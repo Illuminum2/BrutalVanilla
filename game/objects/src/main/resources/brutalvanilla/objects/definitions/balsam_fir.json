@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "aoa:balsam_fir",
+  "family": "tree",
+  "shape": "conifer",
+  "parameters": {
+    "growth": [
+      { "age": 0.00, "height": 1,  "radius": 0 },
+      { "age": 0.25, "height": 5,  "radius": 1 },
+      { "age": 0.65, "height": 11, "radius": 1.9 },
+      { "age": 1.00, "height": 14, "radius": 2.3 }
+    ],
+    "crown": {
+      "leader": 3,
+      "clearance": {"open": 1, "sheltered_stand": 3},
+      "skirt_rise": [0.25, 0.65],
+      "profile": [[0, 1], [1, 0.1]],
+      "collar": true
+    },
+    "boughs": {
+      "tier_spacing": [1, 1],
+      "per_tier": [4, 4],
+      "reach": [1, 1],
+      "broad_gap": [2, 2],
+      "short_reach": [0.5, 0.5]
+    },
+    "needles": {
+      "shape": "fan",
+      "max_width": 3,
+      "tip_lift": 0,
+      "lift_chance": 0.0
+    },
+    "variation": { "height": [0.97, 1.03], "radius": [0.98, 1.02] }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "needles": "foliage",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  },
+  "fallen": {
+    "length": [4, 9],
+    "branches": "broken",
+    "variants": {
+      "fresh": 0.25,
+      "weathered": 0.50,
+      "decayed": 0.25
+    },
+    "attachments": ["moss", "shelf_mushrooms", "lichen"]
+  }
+}

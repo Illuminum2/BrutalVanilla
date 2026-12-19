@@ -1,0 +1,2 @@
+# Replay goldens are compared byte for byte; keep LF on every platform.
+game/objects/examples/** text eol=lf

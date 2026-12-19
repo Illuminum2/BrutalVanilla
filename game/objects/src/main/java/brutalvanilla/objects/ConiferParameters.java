@@ -1,0 +1,204 @@
+package brutalvanilla.objects;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The parameters of a conifer ({@code tree}, {@code conifer}); see the README for each field.
+ *
+ * @param height height in blocks by age, including the leader
+ * @param radius crown radius in blocks by age
+ * @param leader needle blocks at the top above the last log
+ * @param clearance blocks below the lowest needles for each stand; {@code open} is the default
+ * @param skirtRise the ages over which a stand's clearance rises from the open value to its own
+ * @param profile fraction of the radius by fraction up the live crown
+ * @param tierSpacing blocks between successive tiers
+ * @param perTier boughs per tier
+ * @param reach a bough's length as a fraction of the local radius
+ * @param maxWidth the widest a fan gets across, in blocks (odd)
+ * @param tipLift blocks a lifted tip rises
+ * @param liftChance the chance a long bough's tip is lifted
+ * @param prune blocks of open-ground clearance added by age, or null for none
+ * @param collar whether the top log gets four needles when no tier reaches it
+ * @param spacing a factor on the tier spacing by fraction of the grown tree's height, or null for none
+ * @param broadGap tiers between broad tiers; the first gap is the shortest
+ * @param shortReach reach of the short fans between broad tiers
+ * @param betweenReach reach of the fan just below a broad tier after a three-tier gap
+ * @param ownRoots whether a trunk face starts only a bough within an eighth turn of it, instead of the nearest
+ * @param width the widest fan in blocks by fraction up the live crown, or null for {@code maxWidth}
+ * @param droop blocks the outer edge of a drooping fan hangs
+ * @param droopChance the chance a long fan droops
+ * @param heightSpread a seed's height scale
+ * @param radiusSpread a seed's radius scale
+ * @param asymmetry how much shorter the boughs are on a seed's weak side, as a fraction of their length
+ */
+public record ConiferParameters(Curve height, Curve radius, int leader, Map<String, Integer> clearance,
+		Range skirtRise, Curve profile, IntRange tierSpacing, IntRange perTier, Range reach, int maxWidth,
+		int tipLift, double liftChance, @Nullable Curve prune, boolean collar, @Nullable Curve spacing,
+		IntRange broadGap, Range shortReach, double betweenReach, boolean ownRoots, @Nullable Curve width,
+		int droop, double droopChance, Range heightSpread, Range radiusSpread, Range asymmetry)
+		implements ShapeParameters {
+
+	/** The stand of the open form, used for an empty environment. */
+	public static final String OPEN = "open";
+
+	public ConiferParameters {
+		clearance = Map.copyOf(clearance);
+	}
+
+	static ConiferParameters read(Fields f, JsonObject json, String path) {
+		f.only(json, path, Set.of("growth", "crown", "boughs", "needles", "variation"));
+
+		Growth growth = Growth.read(f, f.required(json, "growth", path), Fields.at(path, "growth"));
+
+		String crownPath = Fields.at(path, "crown");
+		JsonObject crown = f.object(f.required(json, "crown", path), crownPath);
+		f.only(crown, crownPath, Set.of("leader", "clearance", "skirt_rise", "profile", "prune", "collar"));
+		int leader = f.integer(f.required(crown, "leader", crownPath), Fields.at(crownPath, "leader"), 1, 8);
+		String clearancePath = Fields.at(crownPath, "clearance");
+		JsonObject stands = f.object(f.required(crown, "clearance", crownPath), clearancePath);
+		Map<String, Integer> clearance = new LinkedHashMap<>();
+		for (String stand : stands.keySet()) {
+			clearance.put(stand, f.integer(stands.get(stand), Fields.at(clearancePath, stand), 0, 64));
+		}
+		if (!clearance.containsKey(OPEN)) {
+			throw f.error(Fields.at(clearancePath, OPEN), "missing field open: the clearance of the open form");
+		}
+		String risePath = Fields.at(crownPath, "skirt_rise");
+		Range skirtRise = f.range(f.required(crown, "skirt_rise", crownPath), risePath, 0, 1);
+		if (skirtRise.min() >= skirtRise.max()) {
+			throw f.error(risePath, "the skirt rises over a span of ages: min must be below max");
+		}
+		Curve profile = profile(f, f.required(crown, "profile", crownPath), Fields.at(crownPath, "profile"));
+		Curve prune = crown.has("prune") ? curve(f, crown.get("prune"), Fields.at(crownPath, "prune"), 0, 32) : null;
+		boolean collar = crown.has("collar") && f.bool(crown.get("collar"), Fields.at(crownPath, "collar"));
+
+		String boughsPath = Fields.at(path, "boughs");
+		JsonObject boughs = f.object(f.required(json, "boughs", path), boughsPath);
+		f.only(boughs, boughsPath, Set.of("tier_spacing", "per_tier", "reach", "spacing", "broad_gap", "short_reach",
+				"between_reach", "roots"));
+		IntRange tierSpacing = f.intRange(f.required(boughs, "tier_spacing", boughsPath),
+				Fields.at(boughsPath, "tier_spacing"), 1, 16);
+		IntRange perTier = f.intRange(f.required(boughs, "per_tier", boughsPath), Fields.at(boughsPath, "per_tier"),
+				1, 12);
+		Range reach = f.range(f.required(boughs, "reach", boughsPath), Fields.at(boughsPath, "reach"), 0, 2);
+		Curve spacing = boughs.has("spacing") ? curve(f, boughs.get("spacing"), Fields.at(boughsPath, "spacing"), 0,
+				4) : null;
+		IntRange broadGap = boughs.has("broad_gap") ? f.intRange(boughs.get("broad_gap"), Fields.at(boughsPath,
+				"broad_gap"), 1, 8) : new IntRange(2, 3);
+		Range shortReach = boughs.has("short_reach") ? f.range(boughs.get("short_reach"), Fields.at(boughsPath,
+				"short_reach"), 0, 2) : new Range(0.55, 0.65);
+		double betweenReach = boughs.has("between_reach") ? f.number(boughs.get("between_reach"), Fields.at(
+				boughsPath, "between_reach"), 0, 2) : 0.8;
+		boolean ownRoots = false;
+		if (boughs.has("roots")) {
+			String rootsPath = Fields.at(boughsPath, "roots");
+			String roots = f.string(boughs.get("roots"), rootsPath);
+			if (!roots.equals("nearest") && !roots.equals("own")) {
+				throw f.error(rootsPath, "roots is nearest or own, got " + roots);
+			}
+			ownRoots = roots.equals("own");
+		}
+
+		String needlesPath = Fields.at(path, "needles");
+		JsonObject needles = f.object(f.required(json, "needles", path), needlesPath);
+		f.only(needles, needlesPath, Set.of("shape", "max_width", "tip_lift", "lift_chance", "width", "droop",
+				"droop_chance"));
+		String shapePath = Fields.at(needlesPath, "shape");
+		String shape = f.string(f.required(needles, "shape", needlesPath), shapePath);
+		if (!shape.equals("fan")) {
+			throw f.error(shapePath, "the only needle shape is fan, got " + shape);
+		}
+		String widthPath = Fields.at(needlesPath, "max_width");
+		int maxWidth = f.integer(f.required(needles, "max_width", needlesPath), widthPath, 1, 9);
+		if (maxWidth % 2 == 0) {
+			throw f.error(widthPath, "a fan is symmetric about its bough: max_width must be odd");
+		}
+		int tipLift = f.integer(f.required(needles, "tip_lift", needlesPath), Fields.at(needlesPath, "tip_lift"), 0,
+				4);
+		double liftChance = f.number(f.required(needles, "lift_chance", needlesPath),
+				Fields.at(needlesPath, "lift_chance"), 0, 1);
+		Curve width = needles.has("width") ? curve(f, needles.get("width"), Fields.at(needlesPath, "width"), 1, 9)
+				: null;
+		int droop = needles.has("droop") ? f.integer(needles.get("droop"), Fields.at(needlesPath, "droop"), 0, 3)
+				: 0;
+		double droopChance = needles.has("droop_chance") ? f.number(needles.get("droop_chance"), Fields.at(
+				needlesPath, "droop_chance"), 0, 1) : 0;
+
+		Range heightSpread = new Range(0.86, 1.14);
+		Range radiusSpread = new Range(0.9, 1.08);
+		Range asymmetry = new Range(0, 0);
+		if (json.has("variation")) {
+			String variationPath = Fields.at(path, "variation");
+			JsonObject variation = f.object(json.get("variation"), variationPath);
+			f.only(variation, variationPath, Set.of("height", "radius", "asymmetry"));
+			if (variation.has("height")) {
+				heightSpread = f.range(variation.get("height"), Fields.at(variationPath, "height"), 0.25, 2);
+			}
+			if (variation.has("radius")) {
+				radiusSpread = f.range(variation.get("radius"), Fields.at(variationPath, "radius"), 0.25, 2);
+			}
+			if (variation.has("asymmetry")) {
+				asymmetry = f.range(variation.get("asymmetry"), Fields.at(variationPath, "asymmetry"), 0, 0.9);
+			}
+		}
+
+		return new ConiferParameters(growth.height(), growth.radius(), leader, clearance, skirtRise,
+				profile, tierSpacing, perTier, reach, maxWidth, tipLift, liftChance, prune, collar, spacing, broadGap,
+				shortReach, betweenReach, ownRoots, width, droop, droopChance, heightSpread, radiusSpread, asymmetry);
+	}
+
+	/** Pairs {@code [x, y]} with x rising within [0, 1] and y within [low, high]. */
+	private static Curve curve(Fields f, JsonElement json, String path, double low, double high) {
+		JsonArray pairs = f.array(json, path);
+		if (pairs.isEmpty()) {
+			throw f.error(path, "expected at least one [x, y] pair");
+		}
+		double[] xs = new double[pairs.size()];
+		double[] ys = new double[pairs.size()];
+		for (int i = 0; i < pairs.size(); i++) {
+			String pairPath = Fields.at(path, i);
+			JsonArray pair = f.array(pairs.get(i), pairPath);
+			if (pair.size() != 2) {
+				throw f.error(pairPath, "expected [x, y]");
+			}
+			xs[i] = f.number(pair.get(0), Fields.at(pairPath, 0), 0, 1);
+			ys[i] = f.number(pair.get(1), Fields.at(pairPath, 1), low, high);
+			if (i > 0 && xs[i] <= xs[i - 1]) {
+				throw f.error(Fields.at(pairPath, 0), "x must rise");
+			}
+		}
+		return new Curve(xs, ys);
+	}
+
+	/** Pairs {@code [crown fraction, radius fraction]} from crown fraction 0 to 1. */
+	static Curve profile(Fields f, JsonElement json, String path) {
+		JsonArray pairs = f.array(json, path);
+		if (pairs.size() < 2) {
+			throw f.error(path, "expected at least two [crown fraction, radius fraction] pairs");
+		}
+		double[] xs = new double[pairs.size()];
+		double[] ys = new double[pairs.size()];
+		for (int i = 0; i < pairs.size(); i++) {
+			String pairPath = Fields.at(path, i);
+			JsonArray pair = f.array(pairs.get(i), pairPath);
+			if (pair.size() != 2) {
+				throw f.error(pairPath, "expected [crown fraction, radius fraction]");
+			}
+			xs[i] = f.number(pair.get(0), Fields.at(pairPath, 0), 0, 1);
+			ys[i] = f.number(pair.get(1), Fields.at(pairPath, 1), 0, 2);
+			if (i > 0 && xs[i] <= xs[i - 1]) {
+				throw f.error(Fields.at(pairPath, 0), "crown fractions must rise");
+			}
+		}
+		if (xs[0] != 0 || xs[xs.length - 1] != 1) {
+			throw f.error(path, "the profile must run from crown fraction 0 to 1");
+		}
+		return new Curve(xs, ys);
+	}
+}

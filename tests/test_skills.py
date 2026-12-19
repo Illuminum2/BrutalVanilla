@@ -1,6 +1,6 @@
 """The skills: Codex reads .agents/skills/, Claude Code .claude/skills/; both hold the same files.
 
-Each pipeline (mobs, items) has its own skills and guides, and none leads into another's."""
+Each pipeline (mobs, items, objects) has its own skills and guides, and none leads into another's."""
 import re
 import unittest
 from pathlib import Path
@@ -8,7 +8,7 @@ from pathlib import Path
 from helpers import ROOT
 
 SOURCE, COPY = ROOT / ".agents" / "skills", ROOT / ".claude" / "skills"
-PIPELINES = {"mob": "mobs", "item": "items"}    # a skill's prefix -> its folder of guides (docs/) and of assets
+PIPELINES = {"mob": "mobs", "item": "items", "object": "objects"}    # a skill's prefix -> its folder of guides (docs/) and of assets
 LINK = re.compile(r"\]\(([^)#\s]+)")
 
 
