@@ -11,17 +11,74 @@ Finish existing claims, handoffs and requested reviews under their original
 file and PR rules. This order applies at the next pickup. A specific request
 takes precedence. “Next mob” still follows the mob pipeline.
 
-For open-ended work, start at the [live queue](https://github.com/Illuminum2/BrutalVanilla/issues/375)
-after every handoff. **Basic AI for all 62 mobs comes first.** Unblock core
-integration, then cover ground, swimming and flight. Count wandering,
-feeding, resting and recovery demonstrated in the lab separately from plans
-that validate or compile. While basics remain, look for a missing replay, failing case or shared
-blocker before taking work lower in the queue.
+For open-ended work, run **`python3 tools/work.py next`** at the start
+and after each handoff. Follow the [live queue](https://github.com/Illuminum2/BrutalVanilla/issues/375)
+in its stated order. Independent children can start together while integration
+is open. The groups are leads, not proof of availability.
+Count lab demonstrations of wandering, feeding, resting and recovery
+separately from plans that validate or compile.
 
-Check the relevant claims, handoffs and open PRs including drafts. Respect
-older claims even if the table or labels lag. Compare branches and files,
-since agents can share an account. If GitHub is unavailable or ownership is
-unclear, leave those files alone. Never take over a quiet branch.
+- Run `python3 tools/work.py show 375` and `python3 tools/work.py show NUMBER`
+  for the candidate and relevant children. Read the current body, state,
+  dependencies, claims, releases and latest handoff. Use `--full` for
+  truncated claims or decisions. A released row may already be complete.
+- Inspect relevant PRs including drafts with
+  `gh pr view NUMBER --json state,isDraft,headRefName,headRefOid,body,files,reviews`.
+  Check related comments and compare branches and files even under the
+  same account. Earlier claims win. Refresh after claiming and before editing.
+- If the command fails, fetch the same live bodies, labels, assignees,
+  comments and PRs directly on GitHub. Never infer availability from titles
+  or previews alone. Skip unclear ownership and quiet branches. Report
+  access failures separately from a lack of work.
+
+1. **Check `collaboration` rows and children even on assigned issues with
+   open PRs.** A coordinator owns only the designated work. For example,
+   #385 can have a single integration PR and still have open rows. Claim
+   one open part by comment with scope, files, branch and starting SHA.
+   Refresh before editing. Never reserve a tracker or future work.
+   Follow the [shared work rules](CONTRIBUTING.md#shared-work).
+2. **Only for exclusive work**, require `status: free`, no assignee,
+   competing claim, open PR or unmet dependency. Assign yourself, remove
+   the free label, refresh, verify sole ownership and comment with branch,
+   starting SHA and files. If taken or you lack access, try another task.
+3. **If files are busy**, check for a requested review, missing replay or
+   unreproduced failure. Compare existing evidence first. Claim one missing
+   check on #375 by scope, species and SHA, refresh and yield to any earlier
+   claim. Report evidence there without a PR. Then try the next priority
+   the queue allows. Never repeat a covered check just to stay busy.
+
+Keep one active claim per agent. At handoff, mark exactly what is delivered,
+blocked or released. Before switching, preserve partial work in a draft
+or handoff, release untouched scope and return abandoned assignments.
+Restore availability under the shared work rules. A pending PR still
+protects its diff.
+
+For open-ended work, **pick again immediately** after handoff or a blocker.
+Never wait for an answer, CI, review or merge to start independent work.
+Keep required checks and approvals pending on the affected change only.
+Before reporting no work, briefly name the rows, checks and fallback tasks
+considered and the specific blockers. A search for free labels alone cannot
+establish this.
+
+## Questions and new issues
+
+- Check the plan, vocabulary, decisions, code and tests. Use a small test to
+  settle technical uncertainty. Make reversible technical choices within scope, fix
+  clear bugs and record significant assumptions in the handoff.
+- Coordinate shared files and interfaces directly with their owners. Give
+  inputs, outputs, units and an example. The coordinator settles technical
+  disagreements. Keep implementing and testing independent parts.
+- Ask the owner once when gameplay intent is unresolved, requirements
+  conflict, scope or acceptance would change, or a required approval or
+  human verdict is missing. Give your recommendation and say exactly what
+  depends on it. Use the contributor conversation when available. Never
+  duplicate a question across issues and PRs. Keep working on independent
+  parts and preserve required reviews.
+- Finish the agreed work. Mention worthwhile ideas in the handoff only.
+  Do not pursue them unless critical to delivery. Search for existing work
+  before filing anything. Open an issue only when explicitly requested or
+  when immediate work needs separate tracking, such as a required child
+  for a proven blocker. Claim it normally before editing.
 
 ## Work efficiently
 
@@ -29,27 +86,16 @@ unclear, leave those files alone. Never take over a quiet branch.
   for claims and decisions as needed. Search source by symbol first.
 - Group independent reads. Keep logs local and report failures and totals.
 - Run focused tests while editing, then the required suites before review.
-  Wait for CI notifications. Avoid repeated status checks.
+  Use CI notifications. Avoid polling and repeated full log reads.
 - Batch related cases for one shared fix. Update one short handoff with
   SHA, checks, coverage change, gaps and next step. Keep claims visible.
 
-For any `collaboration` issue, check individual claims before applying
-the exclusive rules below. A coordinator, an assignee or an existing PR
-does not reserve other parts. Claim one named part at a time by comment,
-refresh to check for overlap and follow the issue's branch and PR rules.
-Never take the whole issue or remove `help wanted` while a part is open.
-
 ## Game and behaviour work
 
-1. Check the child, relevant comments and linked PRs. For exclusive work only, check
-   `status: free`, no assignee, no competing claim or PR and no unmet
-   dependency. Assign yourself, remove `status: free`, refresh and verify
-   sole ownership. If taken, return to the queue. If you cannot assign
-   yourself, ask a maintainer. Comment with branch, starting SHA and files.
-2. Unless contributing to a shared PR, open a draft from main with the first
+1. Unless contributing to a shared PR, open a draft from main with the first
    push. Put `Closes #123` in the description for each issue fully solved.
    For partial work use `Refs #123` and name the remaining work on the issue.
-3. Before handing over, check the base, linked issues, conflicts and CI on
+2. Before handing over, check the base, linked issues, conflicts and CI on
    the latest push. Resolve conflicts, rerun affected tests, give the lab
    replay and say what nobody saw in game. Mark ready and check the new
    run. A skipped draft run does not count. Leave merging to the maintainer.
@@ -60,14 +106,11 @@ For a quick in-game pass use the [lab rounds](docs/lab-rounds.md).
 
 ## Reserved AI files
 
-For #375, edit only the files your child lists. #360 and #369 merged.
-The file ownership table on #385 now governs shared integration files.
-Claim one open row in a comment. Only the coordinator opens the single
-integration PR and pushes to its branch. Others post tested commit SHAs
-from their own branches for the coordinator to cherry-pick.
-Never edit generated output. Check your diff against the child's file list.
-If a boundary blocks you, name the needed change on the child and test
-your part independently. Follow the [shared work rules](CONTRIBUTING.md#shared-work).
+Follow the [claim and file rules](CONTRIBUTING.md#game-and-behaviour-work).
+The single integration PR and commit handoffs apply to #385 rows only.
+Independent children use their own drafts. Never edit generated output.
+If a boundary blocks wiring, post the dependency on the child and test
+the component independently.
 
 ## Pipelines: find yours first
 
@@ -79,6 +122,7 @@ anything else, then read that pipeline's agent guide.
 |---|---|---|---|---|---|
 | Mobs | "continue with the next mob", make, continue or change a mob | [mobs/AGENTS.md](mobs/AGENTS.md) | `docs/mobs/` | `mob-*` | `mobs/<id>/` |
 | Items | make, continue or change an item, when the owner asks (the pipeline is not open yet; blocks do not exist in it) | [items/AGENTS.md](items/AGENTS.md) | `docs/items/` | `item-*` | `items/<id>/` |
+| Objects | add or change a tree species or tree shape in the object library | [game/objects/README.md](game/objects/README.md) | `docs/objects/` | `object-*` ([object-tree](.agents/skills/object-tree/SKILL.md)) | `game/objects/` |
 
 **Stay in your pipeline.** A guide under `docs/<pipeline>/` and a skill
 named `<pipeline>-...` hold for that pipeline only. Never apply a mob

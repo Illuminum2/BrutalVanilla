@@ -63,6 +63,10 @@ What the idea leaves open:
   the air it travels forward again in a sine arc (2.5 texels high in the
   walk, 4.5 in the run). The play data reads the strides 0.5 and 1.5
   back from the feet. Slide and sink are 0.
+- Swim: the frog kick, both hind legs together, 1.4 s a cycle, played
+  by time. The kick takes 0.47 s (was 0.3), so at the plan's 0.86
+  blocks/s the feet push back past the body as fast as the game moves it
+  (#253). The tadpole swims with its tail and has no feet to match.
 
 The walk and the run (0 = all feet land):
 

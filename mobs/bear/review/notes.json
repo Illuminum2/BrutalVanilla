@@ -75,10 +75,24 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-18T12:45:19Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Close the gap between neck and body in eat_ground, seen in the game lab (#385)"
+    },
+    {
+      "at": "2026-12-18T13:33:09Z",
+      "committed": "2026-12-18T13:35:25Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "bear",
-  "next": 18,
+  "next": 20,
   "notes": [
     {
       "camera": {
@@ -534,6 +548,99 @@
       "stage": "animated",
       "status": "accepted",
       "text": "Can you go back to the texture and give everything a bit more? It feels a bit flat otherwise. No huge patterns, just slight colour shifts consistent with the palette, and some single dots or tiny patterns to break up larger bleak areas."
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T12:49:10Z",
+      "model": null,
+      "number": 18,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T12:44:22Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the swim as it is now",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "Tell me what looks wrong",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The swim now paddles at the game's speed of 0.86 blocks/s (it was 1.07, too fast): the same dog paddle in walk order, only slower, 1.5 s a cycle (was 1.2). Only the swim changed (Animations tab, swim). Does it look right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T12:49:47Z",
+        "change": null,
+        "text": "Kept: the swim at 0.86 blocks/s, the dog paddle in walk order, 1.5 s a cycle (#253, PR #419)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T13:03:51Z",
+      "model": null,
+      "number": 19,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T13:01:52Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Fix it in this update"
+              ],
+              "text": ""
+            },
+            "header": "Gap in pounce",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The same way: the front dips more and the head turns about its top back edge; only the pin pose changes",
+                "label": "Fix it in this update",
+                "recommended": true
+              },
+              {
+                "description": "This update stays with eat_ground only",
+                "label": "Leave it as it is",
+                "recommended": false
+              },
+              {
+                "description": "I leave pounce alone here; it can be done in a separate pull request",
+                "label": "Later, as its own update",
+                "recommended": false
+              }
+            ],
+            "question": "pounce shows the same notch between neck and body as eat_ground did: up to 4.0 texels, from about 2.55 to 3.75 s, while the paws pin the fish and the head plunges. I have not changed it. Should I fix it too?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T13:10:38Z",
+        "change": "2733ff61f7f2",
+        "text": "Fixed in pounce, only the pin pose. The notch was 4.0 texels; from the moment the paws land (2.72 s) it is now 0, through the tugs and on the way back up, in both forms. The front dips 11 degrees (was 3) and the head turns 20 (was 40), with its top back edge kept inside the chest. The mouth stays as low: 1.8 to 2.9 texels above the ground in the pin (was 2.0 to 2.9). What remains is at most 0.5 texel during the leap (up to 2.6 s), from the leap pose, which I did not touch. What it costs: the forelegs draw up to 3.5 texels into the chest beyond rest (was 1.8), hidden inside it, and the paws land about 2 texels further back, the mouth 1.4. The watching loop and the leap are as before (within 0.1), the card's values still fit, and apart from eat_ground every other clip is identical."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }

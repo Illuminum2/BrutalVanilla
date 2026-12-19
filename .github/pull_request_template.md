@@ -30,5 +30,6 @@ Everything here is English.
 
 ## Issues
 
-<!-- Assign yourself on the task. Use Closes #123 for a finished issue and Refs #123 for partial work.
+<!-- Assign yourself only on exclusive issues. Claim a collaboration row by comment.
+Use Closes #123 for a finished issue and Refs #123 for partial work.
 Check the base is main, include the replay command for game work, and check CI again after marking ready. -->

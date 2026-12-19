@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- #253 swim: one cycle 1.0 -> 0.42 s with the diagonal dog paddle and its 30-degree swing kept took the swim from 0.54 to 1.29 blocks/s (plan 1.3); `joints` stayed at main's values. The contributor took it at the first look.
 - `measure` on the closest mobs (beaver, wild boar, marmot) before the first box gave the size, leg thickness and head to body ratio as numbers; the blockout passed without a note.
 - `ascii --cube ... --face ...` showed each face feature (eye, brow, nostrils, morrillo) as indices, so the face could be checked without opening a picture.
 - `build --compare` after the reviewer lengthened the rump said exactly which cubes changed (rump, hind legs), so only those needed a look.

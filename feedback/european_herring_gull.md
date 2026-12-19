@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- #253 swim: only the clip length changed, 0.9 -> 0.47 s, and `gait.read_stride` on both legs divided by the length gave 0.86 blocks/s at once; `joints` on the swim matches main in both forms.
 - Starting from the golden eagle: legs at the root, the wing modelled spread and folded by `FOLD`, and the `wings()`/`legs()` pose helpers carried straight over to a bird with a very different stance (15 degrees instead of 45). The whole flight set (take_off, fly, glide, land) came out of the eagle's structure with new numbers.
 - `gait.walk` reading the legs from the model: the same walk keys fit the chick form with shorter legs, slide 0.02 texel on both.
 - `check`'s warning that `take_off` ends and `land` starts off `fly`'s first pose, with the degrees: it found a term in the fly formula that was not 0 at t = 0.
@@ -25,6 +26,7 @@
 
 ## Tips and tricks
 
+- #253 swim: a swim has no stride in `play.json`, so `speeds` shows `-`; compare old and new models' animations as JSON to show that only the swim changed.
 - For a bird that stands nearly level (gull, duck), build the body level and tip it a few degrees at rest (`PERCH = 15`); the eagle's 45 is for upright perchers.
 - Folded wings outside a 4-wide torso make the model 6 wide; say so with the card's width when handing over the model.
 - To key animations once for a smaller form, put the depths that depend on leg length (how far the bill goes down, how far the body sinks to sit) in the form's size table and build the poses from it (`peck(d)`, `asleep_pose(d)`).
@@ -35,6 +37,7 @@
 
 ## Problems found
 
+- #253 swim: the chick shares the adult's timing, so its shorter legs paddle at 0.56 blocks/s, as its walk is slower too; not seen in game (the swim is not in the lab).
 - The animation vocabulary had no name for a display call of the head and neck; I added `call` (motion, action). `whistle` is a gesture and `roar` is neck-forward, neither fits a gull's long call.
 - `docs/mobs/clips/` had no notes for `walk`, `fly`, `glide`, `take_off`, `land`, `eat_ground` or `swim` although merged mobs use them; I wrote drafts from this mob.
 - `notes --resolve` without `--reply` fails with "--resolve needs --reply"; the help text names `--text` for other uses, which made `--text` the first guess.

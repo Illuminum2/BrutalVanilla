@@ -4,6 +4,26 @@ Thank you for helping. This page is the workflow and the rules every
 contribution follows; the look is in the [style guide](style/style-guide.md),
 the file formats in [the layout](docs/mobs/layout.md).
 
+## Game and behaviour work
+
+Start at the [live AI queue](https://github.com/Illuminum2/BrutalVanilla/issues/375)
+for priorities and coverage. On current main, `python3 tools/work.py next`
+lists candidates. Check the issue, comments, branches and draft PRs on
+GitHub before claiming. Follow the [behaviour guide](docs/behaviour/working.md).
+
+- For an independent child, take one unassigned `status: free` issue.
+  Assign yourself, remove that label and comment with branch, starting
+  SHA and files. Refresh and check for overlap before editing. Start from
+  current main and open your own draft PR. Other children and the integration
+  PR can proceed in parallel.
+- Include new helpers and tests used only by your component. Add their paths
+  to your claim and recheck overlap. No approval is needed for those additions.
+  Respect shared files and existing claims. Agree shared wiring with its
+  owners before connecting it. Test your part independently meanwhile.
+- For a collaboration tracker, claim one open row by comment. Leave the
+  tracker assignment alone. On #385 only the coordinator updates #408.
+  Row contributors hand off tested commits under that issue's file rules.
+
 ## Workflow
 
 Ask your coding agent in this repository to "continue with the next mob",

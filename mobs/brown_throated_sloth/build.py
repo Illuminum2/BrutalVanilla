@@ -236,17 +236,18 @@ def browse(mob):
     t.write()
 
 
-SWIM_CYCLE = 2.4
+SWIM_CYCLE, SWIM_SWING = 1.2, 75   # seconds a stroke cycle, degrees each way: the plan's 0.43 blocks/s (#253)
 
 
 def swim(mob):
     """A slow front crawl: afloat, the head up, the long arms reaching forward over the water and pulling back
-    in turn; the hind legs trail and kick a little."""
+    in turn; the hind legs trail and kick a little. The pulling arms move back past the body as fast as the game
+    moves it (#253)."""
     anim = mob.animation("swim", SWIM_CYCLE, "loop")
     t = Timeline(anim)
     t.at(0, FLOAT).hold(until=SWIM_CYCLE)
     for leg, phase in (("front_leg_right", 0.0), ("front_leg_left", 0.5)):
-        t.add(leg, "rotation", x=wave(22, SWIM_CYCLE, phase) + 8, y=wave(15, SWIM_CYCLE, phase + 0.25)
+        t.add(leg, "rotation", x=wave(SWIM_SWING, SWIM_CYCLE, phase) + 8, y=wave(15, SWIM_CYCLE, phase + 0.25)
               * (1 if leg.endswith("right") else -1))
     for leg, phase in (("hind_leg_right", 0.25), ("hind_leg_left", 0.75)):
         t.add(leg, "rotation", x=wave(8, SWIM_CYCLE, phase))

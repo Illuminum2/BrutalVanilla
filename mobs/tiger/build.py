@@ -58,6 +58,7 @@ TIGER_WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right":
 # foot like the walk.
 GALLOP = {"hind_left": (0.0, 0.25), "hind_right": (0.1, 0.25), "fore_right": (0.45, 0.25), "fore_left": (0.57, 0.25)}
 RUN = 0.28                                 # seconds a gallop stride: with swing 30 a 2.38 block stride, the plan's 8.5 blocks/s (#253)
+SWIM = 0.63                                # seconds a paddle cycle: the plan's 1.7 blocks/s (#253)
 EARS = ("ear_right", "ear_left")
 TAILS = ("tail", "tail_mid", "tail_tip")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
@@ -327,7 +328,7 @@ def stalk(mob):
 def swim(mob):
     """Paddling: the fore legs reach and pull in turn, the hind legs kick half a beat later, smaller;
     the body level and a little low, the head up out of the water, the tail trailing straight back."""
-    length = 1.2
+    length = SWIM   # the plan's 1.7 blocks/s (#253)
     anim = mob.animation("swim", length, "loop")
     curve(anim, "front_leg_right", "rotation", x=15 + wave(35, length, 0.0))
     curve(anim, "front_leg_left", "rotation", x=15 + wave(35, length, 0.5))

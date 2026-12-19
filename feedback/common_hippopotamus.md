@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- #253 swim: one cycle 1.8 -> 0.88 s with the bounce's diagonal order, duty 0.35 and swing 22 kept took the swim from 0.93 to 1.91 blocks/s (plan 1.9); `joints` identical to main. Swing 30-40 would keep the cycle slower than the walk but pushed the legs up to 0.65 texel deeper into the body. The contributor took the faster cycle at the first look.
 - Starting every clip from the white rhinoceros's `build.py`: same rig, legs of the same height
   (pivot 12, body bottom 7), so its lying poses, breathe, sway and the warn/attack timeline
   structure carried over with small changes; all ten clips were built in one pass.
