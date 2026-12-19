@@ -2,11 +2,13 @@
 import contextlib
 import io
 import json
+import re
 import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import helpers  # noqa: F401  (puts tools/ on sys.path)
 import lab
@@ -95,6 +97,8 @@ class LabTest(unittest.TestCase):
             [dict(SCENE, stage=[{"piece": "pool", "depth": 3}])],
             [dict(SCENE, stage=[{"piece": "roof", "height": 1.25}])],
             [dict(SCENE, stage=[{"piece": "lava"}])],
+            [dict(SCENE, stage=[{"piece": "bank"}])],       # a place of style/places.toml without a mark
+            [dict(SCENE, stage=[{"piece": "den", "size": 10}])],
         ]
         for scenes in broken:
             with self.subTest(scenes=scenes), self.assertRaises(lab.SceneError):
@@ -129,6 +133,19 @@ class LabTest(unittest.TestCase):
         self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])
         self.assertIn("herd-regroup: the lab runs no regrouping of woolly_rhinoceros", left_out)
 
+    def test_a_hungry_animal_has_its_food_on_every_stage(self):
+        """Without its rest place, which would lie under its feet and may be in a zone without the food."""
+        grazer = {"source": "grass", "feed": {"action": "graze"}}
+        rest = {"at": "cover", "starts": {"tired_above": 0.5}, "lie": {"action": "sleep"}}
+        for source, stage in (("roots", [{"piece": "roots", "size": 9}]), ("grass", None)):
+            with self.subTest(source=source), \
+                    mock.patch.object(lab, "basics", return_value=(dict(grazer, source=source), rest)):
+                chosen, _ = lab.own_scenes("behaviour", "musk_ox")
+                stages = {scene["id"]: scene.get("stage") for scene in chosen}
+                self.assertEqual(stage, stages["neighbour"])
+                self.assertIsNone(stages["threat-wakes"])       # it starts asleep and never feeds
+                self.assertIn({"piece": "cover", "size": 3}, stages["routine"])
+
     def test_plan_hours_apply_to_full_routine(self):
         deer = lab.routine("red_deer", wake=True)
         self.assertIn("auto tired", deer)
@@ -138,6 +155,60 @@ class LabTest(unittest.TestCase):
         self.assertNotIn("auto morning", horse)
         self.assertEqual(horse[-1], "expect awake")
         self.assertGreaterEqual(sum(int(s.split()[1]) for s in horse if s.startswith("wait ")) + 600, 120 * 20)
+
+    def test_routine_lays_out_the_food_and_place_of_every_lab_mob(self):
+        """Each compiled plan's source and place has a mark, or its animal could never eat or rest in the lab."""
+        ran = 0
+        for mob in lab.bc.plan_ids(lab.ROOT):
+            try:
+                lab.compile_plan(lab.ROOT, mob)
+            except ValueError:
+                continue
+            ran += 1
+            with self.subTest(mob=mob):
+                lab.check_scenes(json.dumps([dict(SCENE, mob=mob, stage=lab.marks(mob),
+                                                  setup=lab.routine(mob, wake=True))]), mob)
+        self.assertGreater(ran, 9)
+        self.assertEqual([], lab.marks("cattle"))
+        self.assertEqual(["browse"], [m["piece"] for m in lab.marks("reticulated_giraffe")])
+        self.assertIn("expect browse", lab.routine("reticulated_giraffe", wake=True))
+        self.assertEqual(["ledge"], [m["piece"] for m in lab.marks("alpine_ibex")])
+        ibex = lab.routine("alpine_ibex", wake=True)
+        self.assertEqual(["auto night", "expect sleep"], ibex[:2])            # it starts on its ledge
+        self.assertEqual(["expect awake", "auto day", "expect graze"], ibex[-3:])
+
+    def test_several_feeds_show_the_one_the_routine_chooses(self):
+        """The highest hunger threshold wins; a feed that also waits for a season is not one to choose."""
+        feed, _ = lab.basics("moose")       # browse above 0.3, grass above 0.5, water plants in summer
+        self.assertEqual(("grass", 0.5), (feed["source"], feed["starts"]["hunger_above"]))
+        self.assertEqual([], lab.marks("moose"))
+        self.assertEqual("insects", lab.basics("common_ostrich")[0]["source"])   # grass 0.3, seeds 0.4, insects 0.5
+        self.assertEqual([{"piece": "insects", "size": 9}], lab.marks("common_ostrich"))
+        for missing, source in ((("insects",), "seeds"), (("insects", "seeds"), "grass")):
+            pieces = {name: params for name, params in lab.PIECES.items() if name not in missing}
+            with self.subTest(missing=missing), mock.patch.object(lab, "PIECES", pieces):
+                self.assertEqual(source, lab.basics("common_ostrich")[0]["source"])    # a food with no piece is left out
+
+    def test_marks_agree_with_the_lab_and_the_vocabulary(self):
+        """tools/lab.py, Stage and Marks know the same marks, each a carpet of its own, in the zone of its place."""
+        java = helpers.ROOT / "game/lab/src/main/java/brutalvanilla/lab"
+        source = (java / "Marks.java").read_text(encoding="utf-8")
+        blocks = dict(re.findall(r'"(\w+)", Blocks\.CARPET\.(\w+)\(\)', source))
+        self.assertEqual({"browse": "green", "fruit": "red", "roots": "yellow", "insects": "black",
+                          "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white"}, blocks)
+        stage = re.search(r"MARKS = List\.of\((.*?)\);", (java / "Stage.java").read_text(encoding="utf-8"), re.S)
+        self.assertEqual(set(blocks), set(re.findall(r'"(\w+)"', stage[1])))
+        pieces = {name for name, params in lab.PIECES.items() if set(params) == {"size", "distance"}}
+        self.assertEqual(set(blocks), pieces)
+        zones = re.search(r"PLACES = Map\.of\((.*?)\);", source, re.S)
+        zones = dict(re.findall(r'"(\w+)", "(\w+)"', zones[1]))
+        self.assertEqual({"ledge", "cover", "burrow", "den"}, set(zones))
+        places = lab.bc.load_toml(helpers.ROOT / "style/places.toml")["place"]
+        self.assertEqual({name: places[name]["zone"] for name in zones}, zones)
+        for food in set(blocks) - set(zones):
+            self.assertIn("ground", lab.bc.load_toml(helpers.ROOT / "style/sources.toml")[food]["where"])
+        for mark in blocks:
+            lab.check_scenes(json.dumps([dict(SCENE, stage=[{"piece": mark, "size": 9, "distance": 8}])]), mark)
 
     def test_shapes_report_shows_effective_heights(self):
         code, out = run("shapes")

@@ -61,7 +61,7 @@ public abstract class LabAnimal extends AnimatedMob {
 			stopMove();
 			cut();
 			long seed = setting.equals("live") ? getUUID().getLeastSignificantBits() : 1;
-			routine = new GroundRoutine(plan, this, seed);
+			routine = new GroundRoutine(plan, this, Marks.SITE, seed);
 			if (saved != null) {
 				routine.restore(saved);
 				saved = null;

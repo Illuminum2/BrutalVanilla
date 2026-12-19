@@ -1,11 +1,35 @@
 package brutalvanilla.kit;
 
+import java.util.List;
 import java.util.Random;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
-/** Compiled once per species. Only the routine's changing drives and timers belong on each animal. */
-public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+/**
+ * Compiled once per species. Only the routine's changing drives and timers belong on each animal.
+ *
+ * @param feeds at least one, in plan order
+ */
+public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 		@Nullable Follow follow) {
+	public GroundPlan {
+		feeds = List.copyOf(feeds);
+		if (feeds.isEmpty()) {
+			throw new IllegalArgumentException("a ground plan needs a feed");
+		}
+	}
+
+	/** A plan with one feed. */
+	public GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow) {
+		this(wander, List.of(feed), rest, pastime, threats, follow);
+	}
+
+	/** The first feed in plan order: the only one of most plans. {@link #feedFor} chooses among several. */
+	public Feed feed() {
+		return feeds.getFirst();
+	}
+
 	public record Duration(int minTicks, int maxTicks) {
 		public int sample(Random random) {
 			return random.nextInt(minTicks, maxTicks + 1);
@@ -14,11 +38,13 @@ public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime 
 
 	public record Action(String name, String clip, Duration hold) {}
 	public record Wander(String name, String gait, float speed, double radius) {}
-	public record Feed(Action action, double hungerAbove, float stepSpeed) {}
+	/** {@code source}: what it eats, where {@code diet} allows it. */
+	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet) {}
 	public enum Time { ANY, DAY, NIGHT }
 
-	/** {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit is fear 1). */
-	public record Rest(Action action, double tiredAbove, Time time, boolean hurry, double wakeAbove) {
+	/** {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit is fear 1). {@code at}: only there. */
+	public record Rest(Action action, double tiredAbove, Time time, boolean hurry, double wakeAbove,
+			GroundRestPlace at) {
 		boolean allowed(boolean night) {
 			return time == Time.ANY || time == (night ? Time.NIGHT : Time.DAY);
 		}
@@ -56,16 +82,51 @@ public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime 
 	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {}
 	public enum Response { ALERT, WARN, DEFEND, FLEE }
 
-	/** Score only eligible drives. Once feeding or resting, finish the bout before scoring again. */
-	public @Nullable Action choose(double hunger, double tired, boolean night, boolean grass, boolean pastimeDue) {
-		boolean hungry = grass && hunger > feed.hungerAbove;
-		if (tired > rest.tiredAbove && rest.allowed(night) && (!hungry || tired >= hunger)) {
+	/**
+	 * The feed for this hunger: of those whose threshold it passes and whose source may be eaten {@code here}, the one
+	 * with the highest threshold, the first in plan order among equals (#375). Null when none qualifies.
+	 */
+	public @Nullable Feed feedFor(double hunger, Predicate<Feed> here) {
+		Feed best = null;
+		for (Feed feed : feeds) {
+			if (hunger > feed.hungerAbove && (best == null || feed.hungerAbove > best.hungerAbove) && here.test(feed)) {
+				best = feed;
+			}
+		}
+		return best;
+	}
+
+	/** The choice of an animal that stands where it may rest. */
+	public @Nullable Action choose(double hunger, double tired, boolean night, boolean food, boolean pastimeDue) {
+		return choose(hunger, tired, night, food, true, pastimeDue);
+	}
+
+	/** The choice where every feed's source may be eaten, or none. */
+	public @Nullable Action choose(double hunger, double tired, boolean night, boolean food, boolean restPlace,
+			boolean pastimeDue) {
+		return choose(hunger, tired, night, feedFor(hunger, feed -> food), restPlace, pastimeDue);
+	}
+
+	/**
+	 * Score only eligible drives. Once feeding or resting, finish the bout before scoring again.
+	 *
+	 * @param feed      the one it is hungry for here ({@link #feedFor}), null with none
+	 * @param restPlace it stands where its rest needs it to ({@link GroundRestPlace})
+	 */
+	public @Nullable Action choose(double hunger, double tired, boolean night, @Nullable Feed feed, boolean restPlace,
+			boolean pastimeDue) {
+		if (restPlace && wantsRest(tired, night) && (feed == null || tired >= hunger)) {
 			return rest.action;
 		}
-		if (hungry) {
+		if (feed != null) {
 			return feed.action;
 		}
 		return pastimeDue && pastime != null ? pastime.action : null;
+	}
+
+	/** Tired enough at an hour it rests, wherever it stands. */
+	boolean wantsRest(double tired, boolean night) {
+		return tired > rest.tiredAbove && rest.allowed(night);
 	}
 
 	/**

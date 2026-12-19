@@ -5,8 +5,10 @@ import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Response;
 import brutalvanilla.kit.GroundPlan.Threats;
 import brutalvanilla.kit.MobAnimation.Phase;
+import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -46,8 +48,14 @@ public final class GroundRoutine {
 	private static final float FACING = 20.0F;
 	private final GroundPlan plan;
 	private final AnimatedMob mob;
+	private final GroundSite site;
 	private final BlockPos home;
 	private final Random random;
+	/** The feed it chose last. */
+	private GroundPlan.Feed feed;
+	/** The height it lay down at, and its age then. */
+	private double restY;
+	private int restTick;
 	private double hunger;
 	private double tired;
 	private int nextChoice;
@@ -74,9 +82,11 @@ public final class GroundRoutine {
 	/** Walking back to its group ({@link GroundPlan.Follow}). */
 	private boolean following;
 
-	public GroundRoutine(GroundPlan plan, AnimatedMob mob, long seed) {
+	public GroundRoutine(GroundPlan plan, AnimatedMob mob, GroundSite site, long seed) {
 		this.plan = plan;
+		feed = plan.feed();
 		this.mob = mob;
+		this.site = site;
 		home = mob.blockPosition();
 		random = new Random(seed);
 		hunger = random.nextDouble();
@@ -132,7 +142,7 @@ public final class GroundRoutine {
 		}
 		if (mob.isMoving()) {
 			var gait = mob.rig().gaitFor(response == Response.DEFEND ? plan.threats().defend().speed()
-					: plan.feed().stepSpeed());
+					: feed.stepSpeed());
 			return gait == null ? "stand" : gait.name();
 		}
 		if (!walking()) {
@@ -201,26 +211,35 @@ public final class GroundRoutine {
 		nextChoice = THINK;
 		nextWalk -= THINK;
 		if (!mob.onGround() || mob.isInWater()) {
-			reason = "waiting for dry ground";
+			// A hop on its way does not end a walk, so the walk's reason stands.
+			if (mob.isInWater()) {
+				reason = "waiting to leave the water";
+			} else if (!walking()) {
+				reason = "waiting to land";
+			}
 			return;
 		}
 		if (regroup()) {
 			return;
 		}
-		boolean grass = grassAt(mob.blockPosition());
+		GroundPlan.Feed meal = plan.feedFor(hunger, f -> food(f, mob.blockPosition()).eligible());
+		String noRest = noRestHere();
 		GroundPlan.Pastime pastime = plan.pastime();
 		if (pastime != null && random.nextDouble() < THINK / (pastime.minutes() * 60 * SECOND)) {
 			pastimeDue = true;
 		}
-		Action choice = plan.choose(hunger, tired, night, grass, pastimeDue && !walking());
+		Action choice = plan.choose(hunger, tired, night, meal, noRest == null, pastimeDue && !walking());
 		if (choice != null) {
 			mob.getNavigation().stop();
 			walkLeft = 0;
 			current = choice;
 			holdLeft = choice.hold().sample(random);
-			if (choice == plan.feed().action()) {
-				reason = "hungry on grass";
+			if (meal != null && choice == meal.action()) {
+				feed = meal;
+				reason = "hungry on " + feed.source().name();
 			} else if (choice == plan.rest().action()) {
+				restY = mob.getY();
+				restTick = mob.tickCount;
 				reason = "tired at rest time";
 			} else {
 				reason = "pastime due while idle";
@@ -229,16 +248,31 @@ public final class GroundRoutine {
 			mob.start(choice.clip());
 		} else if (!walking() && nextWalk <= 0) {
 			wander();
+			if (noRest != null && plan.wantsRest(tired, night)) {
+				reason += ", tired but " + noRest;
+			}
+			if (meal == null && hunger > plan.feeds().stream().mapToDouble(GroundPlan.Feed::hungerAbove).min().orElseThrow()) {
+				reason += ", hungry but " + plan.feeds().stream().filter(f -> hunger > f.hungerAbove())
+						.map(f -> food(f, mob.blockPosition()).reason()).collect(Collectors.joining(" and "));
+			}
 		}
 	}
 
 	private void continueAction(boolean night) {
-		boolean feeding = current == plan.feed().action();
+		boolean feeding = current == feed.action();
 		boolean sleeping = current == plan.rest().action();
+		String disturbed = sleeping ? disturbed() : null;
+		if (disturbed != null && (mob.isHeld() || plan.rest().hurry())) {
+			reason = disturbed;
+			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
+			return;
+		}
 		if (!mob.isHeld()) {
 			return;
 		}
-		boolean rest = plan.choose(hunger, tired, night, feeding, false) == plan.rest().action();
+		String noRest = noRestHere();
+		GroundPlan.Feed meal = feeding && hunger > feed.hungerAbove() ? feed : null;
+		boolean rest = plan.choose(hunger, tired, night, meal, noRest == null, false) == plan.rest().action();
 		if (mob.isInWater() || (sleeping ? !plan.rest().allowed(night) : rest)) {
 			reason = mob.isInWater() ? "water" : sleeping ? "rest time ended" : "time to rest";
 			mob.stopMove();
@@ -246,18 +280,22 @@ public final class GroundRoutine {
 			return;
 		}
 		if (mob.phase() != Phase.HOLD) {
+			if (sleeping && noRest != null) {
+				reason = noRest;
+				mob.release();
+			}
 			return;
 		}
-		if (feeding && holdLeft % THINK == 0 && !grassAt(mob.blockPosition())) {
-			reason = "left grass";
+		if (feeding && holdLeft % THINK == 0 && !food(feed, mob.blockPosition()).eligible()) {
+			reason = "left " + feed.source().name();
 			mob.stopMove();
 			mob.release();
 			return;
 		}
-		if (feeding && holdLeft == 2 * SECOND && plan.feed().stepSpeed() > 0) {
+		if (feeding && holdLeft == 2 * SECOND && feed.stepSpeed() > 0) {
 			var target = mob.position().add(mob.heading());
-			if (grassAt(BlockPos.containing(target)) && mob.mayMoveAt(plan.feed().stepSpeed())) {
-				mob.move(target, plan.feed().stepSpeed());
+			if (food(feed, BlockPos.containing(target)).eligible() && mob.mayMoveAt(feed.stepSpeed())) {
+				mob.move(target, feed.stepSpeed());
 			}
 		}
 		if (--holdLeft <= 0) {
@@ -350,7 +388,9 @@ public final class GroundRoutine {
 		reason = switch (next) {
 			case ALERT -> distance <= threats.alert().within()
 					? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.alert().within())
-					: alarm ? "alarm from a neighbour" : String.format(Locale.ROOT, "watching where the %s was", what);
+					: alarm ? "alarm from a neighbour"
+					: threat == null ? "watching, no threat in sight"
+					: String.format(Locale.ROOT, "watching where the %s was", what);
 			case WARN -> String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.warn().within());
 			case DEFEND -> sinceHurt < threats.defend().hurtTicks() ? "hit by " + what
 					: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND);
@@ -590,11 +630,49 @@ public final class GroundRoutine {
 		return nearest;
 	}
 
+	/** Whether this feed's source may be eaten at these feet. */
+	private GroundFood.Decision food(GroundPlan.Feed feed, BlockPos feet) {
+		GroundRestPlace.Observation at = site.place(mob.level(), feet);
+		String zone = at == null ? GroundSite.GROUND : at.zone();
+		List<GroundFood.Observation> seen = site.food(mob.level(), feet).stream()
+				.map(source -> new GroundFood.Observation(source, zone)).toList();
+		return feed.diet().decide(feed.source(), zone, seen);
+	}
+
+	/**
+	 * Whether it is further below where it lay down than it could step: it fell or was pushed off. A knock that ends
+	 * where it lay is no fall, and neither is a place that goes while the ground under it stays (#385).
+	 */
+	private boolean fell() {
+		return mob.getY() < restY - mob.maxUpStep();
+	}
+
+	/**
+	 * What gets it up from its rest by its plan's {@code wake}, null for nothing: a fall, or a hit since it lay down
+	 * while its plan's threat responses are deferred (#385). With them {@link #think} wakes it, as it then answers.
+	 */
+	private @Nullable String disturbed() {
+		if (fell()) {
+			return "fell from its rest";
+		}
+		LivingEntity attacker = mob.getLastHurtByMob();
+		return plan.threats() == null && attacker != null && mob.getLastHurtByMobTimestamp() >= restTick
+				? "woken: hit by " + EntityType.getKey(attacker.getType()).getPath() : null;
+	}
+
+	/** Why it may not rest where it stands, null where it may. */
+	private @Nullable String noRestHere() {
+		return plan.rest().at().refuses(site.place(mob.level(), mob.blockPosition()));
+	}
+
 	private boolean grassAt(BlockPos feet) {
 		return mob.level().getBlockState(feet.below()).is(Blocks.GRASS_BLOCK);
 	}
 
-	/** At most one path request per walk. Give up blocked walks and pause between them. */
+	/**
+	 * At most one path request per walk. Give up blocked walks and pause between them. It walks to any grass block near
+	 * its home, whatever it eats: it is not looking for food.
+	 */
 	private void wander() {
 		nextWalk = random.nextInt(3, 7) * SECOND;
 		GroundPlan.Wander walk = plan.wander();
@@ -608,12 +686,12 @@ public final class GroundRoutine {
 			if (mob.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5,
 					mob.speedModifier(walk.speed()))) {
 				walkLeft = 15 * SECOND;
-				reason = "walking to grass";
+				reason = "wandering to a grass block";
 			} else {
-				reason = "no path to grass";
+				reason = "no path to wander to a grass block";
 			}
 			return;
 		}
-		reason = "no nearby grass";
+		reason = "no grass block near to wander to";
 	}
 }

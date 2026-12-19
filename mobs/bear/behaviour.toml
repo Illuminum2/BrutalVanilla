@@ -49,6 +49,10 @@ where = ["ground"]
 source = "carrion"
 
 [[diet]]
+source = "water_catch"
+where = ["shallows"]            # fishes standing at a rapid (behaviours.fish); owner decision on #385
+
+[[diet]]
 takes = "animal"
 mass = [1, 250]                 # estimate: fish and marmots to deer and calves
 where = ["ground", "shallows"]

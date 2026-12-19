@@ -334,7 +334,9 @@ public final class Review {
 		animal.setPersistenceRequired();
 		animal.addTag(TAG);
 		animal.manual();
-		animal.snapTo(centre.getX() + 0.5, centre.getY() + 1.0, centre.getZ() + 0.5, ANIMAL_YAW, 0.0F);
+		// On top of a mark's carpet: from inside it the first step would be a jump (#385). A pool has no floor.
+		double floor = Math.max(0.0, level.getBlockFloorHeight(centre.above()));
+		animal.snapTo(centre.getX() + 0.5, centre.getY() + 1.0 + floor, centre.getZ() + 0.5, ANIMAL_YAW, 0.0F);
 		animal.setYBodyRot(ANIMAL_YAW);
 		animal.setYHeadRot(ANIMAL_YAW);
 		level.addFreshEntity(animal);
