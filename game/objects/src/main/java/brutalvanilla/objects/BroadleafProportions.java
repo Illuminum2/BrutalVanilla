@@ -174,7 +174,10 @@ final class BroadleafProportions implements TreeProportions {
 		return logs;
 	}
 
-	/** Root flares on a few sides of the base, drawn once per seed; none on a young tree. */
+	/**
+	 * Root flares on a few sides of the base, drawn once per seed; none on a young tree. Each rises against the trunk
+	 * from one block when it first shows to its full height on the oldest tree.
+	 */
 	List<Cell> flares() {
 		List<Cell> flares = new ArrayList<>();
 		if (age >= p.flareAge()) {
@@ -183,7 +186,14 @@ final class BroadleafProportions implements TreeProportions {
 			List<Face> faces = new ArrayList<>(List.of(Face.HORIZONTAL));
 			for (int i = 0; i < roots; i++) {
 				Face face = faces.remove(rng.range(0, faces.size() - 1));
-				flares.add(new Cell(face.dx, 0, face.dz, face.dx != 0 ? Orientation.X : Orientation.Z));
+				int full = Rng.of(seed, "flare height", face.ordinal()).range(p.flareHeight());
+				// A flare that only lies on the ground points away from the trunk.
+				Orientation axis = full > 1 ? Orientation.Y : face.dx != 0 ? Orientation.X : Orientation.Z;
+				double share = p.flareAge() < 1 ? (age - p.flareAge()) / (1 - p.flareAge()) : 1;
+				int height = 1 + (int) Math.round((full - 1) * share);
+				for (int y = 0; y < height; y++) {
+					flares.add(new Cell(face.dx, y, face.dz, axis));
+				}
 			}
 		}
 		return flares;

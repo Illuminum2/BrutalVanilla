@@ -22,9 +22,9 @@ import org.junit.jupiter.api.Test;
 /** The broadleaf shape with the oaks: kept trunk and limbs across ages, connected wood and leaves, the clearance. */
 class BroadleafTest {
 	private static final String OAK = "aoa:white_oak";
-	private static final List<String> OAKS = List.of(OAK, "aoa:english_oak");
-	private static final List<String> SPECIES = List.of(OAK, "aoa:english_oak", "aoa:silver_birch", "aoa:aspen",
-			"aoa:poplar");
+	private static final List<String> OAKS = List.of(OAK, "aoa:english_oak", "aoa:swamp_oak");
+	private static final List<String> SPECIES = List.of(OAK, "aoa:english_oak", "aoa:swamp_oak", "aoa:silver_birch",
+			"aoa:aspen", "aoa:poplar");
 	private static final long SEED = 482917362L;
 	private static final long[] SEEDS = {SEED, 1, 2, 3, 42, -7, 9007199254740993L, Long.MIN_VALUE, Long.MAX_VALUE};
 	private static final double[] AGES = {0.25, 0.45, 0.65, 0.85, 1.0};
@@ -34,6 +34,7 @@ class BroadleafTest {
 	void replaysMatch() {
 		Examples.checkReplayAges(OAK, SEED);
 		Examples.checkReplayAges("aoa:english_oak", SEED);
+		Examples.checkReplayAges("aoa:swamp_oak", SEED);
 		Examples.checkReplayAges("aoa:silver_birch", SEED);
 		Examples.checkReplayAges("aoa:aspen", SEED);
 		Examples.checkReplayAges("aoa:poplar", SEED);
@@ -155,11 +156,11 @@ class BroadleafTest {
 
 	@Test
 	void eachSpeciesKeepsItsCrownProportion() {
-		// The leaf crown's height over the tree's width, the median of many old trees: a ball, a dome, an upright
-		// ellipse, an ovoid and a column.
+		// The leaf crown's height over the tree's width, the median of many old trees: a ball, a dome, a low dome, an
+		// upright ellipse, an ovoid and a column.
 		Map<String, double[]> bounds = Map.of(OAK, new double[] {0.7, 0.95}, "aoa:english_oak",
-				new double[] {0.35, 0.55}, "aoa:silver_birch", new double[] {1.6, 2.5}, "aoa:aspen",
-				new double[] {1.1, 1.6}, "aoa:poplar", new double[] {2.8, 4.5});
+				new double[] {0.35, 0.55}, "aoa:swamp_oak", new double[] {0.3, 0.5},
+				"aoa:silver_birch", new double[] {1.6, 2.5}, "aoa:aspen", new double[] {1.1, 1.6}, "aoa:poplar", new double[] {2.8, 4.5});
 		for (Map.Entry<String, double[]> entry : bounds.entrySet()) {
 			double[] ratios = new double[30];
 			for (int i = 0; i < ratios.length; i++) {
@@ -255,7 +256,7 @@ class BroadleafTest {
 	@Test
 	void anOaksCrownSeenFromAboveIsOneBlobWithFewHoles() {
 		// Notches at the clefts open to the rim and are no holes; the wider English oak may enclose a few more gaps.
-		Map<String, Integer> most = Map.of(OAK, 2, "aoa:english_oak", 4);
+		Map<String, Integer> most = Map.of(OAK, 2, "aoa:english_oak", 4, "aoa:swamp_oak", 4);
 		for (String species : OAKS) {
 			for (int i = 0; i < 20; i++) {
 				for (double age : new double[] {0.65, 0.85, 1.0}) {
@@ -404,6 +405,53 @@ class BroadleafTest {
 		}
 		distances.keySet().removeAll(shell);
 		return distances;
+	}
+
+	@Test
+	void aSwampOakIsLowerAndBroaderThanTheOtherOaks() {
+		for (String species : List.of(OAK, "aoa:english_oak")) {
+			int lower = 0;
+			int broader = 0;
+			int seeds = 30;
+			for (int i = 0; i < seeds; i++) {
+				Map<String, Integer> swamp = generate("aoa:swamp_oak", SEED + i, 1.0).measures();
+				Map<String, Integer> other = generate(species, SEED + i, 1.0).measures();
+				lower += swamp.get("height") < other.get("height") ? 1 : 0;
+				broader += swamp.get("width") > other.get("width") ? 1 : 0;
+			}
+			assertTrue(lower >= 0.8 * seeds, species + ": lower at " + lower + " of " + seeds + " seeds");
+			assertTrue(broader >= 0.8 * seeds, species + ": broader at " + broader + " of " + seeds + " seeds");
+		}
+	}
+
+	@Test
+	void aSwampOaksBaseSwellsOnEverySideAndOnlyGrows() {
+		Set<Integer> heights = new HashSet<>();
+		for (int i = 0; i < 20; i++) {
+			Set<Long> younger = Set.of();
+			for (double age : AGES) {
+				GeneratedObject object = generate("aoa:swamp_oak", SEED + i, age);
+				Set<Long> roots = new HashSet<>();
+				for (Block block : object.blocks()) {
+					if (block.role().equals("root")) {
+						roots.add(Geometry.key(block.x(), block.y(), block.z()));
+					}
+				}
+				assertTrue(roots.containsAll(younger), "seed " + (SEED + i) + ": a root is lost by " + age);
+				younger = roots;
+				for (Face face : Face.HORIZONTAL) {
+					int height = 0;
+					while (roots.contains(Geometry.key(face.dx, height, face.dz))) {
+						height++;
+					}
+					assertEquals(age >= 0.5, height > 0, "seed " + (SEED + i) + " at " + age + ", " + face);
+					if (age == 1) {
+						heights.add(height);
+					}
+				}
+			}
+		}
+		assertEquals(Set.of(1, 2, 3), heights);
 	}
 
 	@Test

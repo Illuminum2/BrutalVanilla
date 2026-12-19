@@ -321,6 +321,7 @@ Neither has a `fallen` block.
 | `trunk.height_spread` | 0–0.4: each seed's height lies within this share either side of the growth height |
 | `trunk.lean` | the most the trunk steps sideways per block up, inside the crown only |
 | `trunk.flare_age`, `trunk.flare_roots` | the age from which root flares show, and how many of the four sides get one |
+| `trunk.flare_height` | optional, 1: integer range, 1–8: blocks each root flare rises against the trunk at age 1, drawn per flare; it starts one block high at `flare_age` |
 | `crown.clearance` | `[[age, blocks], ...]` per stand, never falling: no limb leaves the trunk and no leaf hangs below it (limbs below are shed). It is at most 0.8 of the leader's height, so a short old tree keeps a crown. Once 3 or more, leaves keep one more block clear so the tree can be walked under; `open` is required |
 | `crown.gap` | 0–8: blocks between the clearance and the lowest leaf, so low limbs show under the crown; a short tree keeps two leaf layers above it |
 | `crown.profile` | a limb's reach as a share of the crown radius, over its fraction up the live crown |
@@ -355,7 +356,9 @@ by at least two leaves; leaves not touching the wood through other leaves are
 dropped. A young crown has at least three layers. The bundled species differ by
 parameters only: `white_oak` (*Quercus alba*, a broad ball about 0.8 as high as
 wide, 3–4 clefts), `english_oak` (*Quercus robur*, a dome about half as high as
-wide over low near-level limbs, 3–4 clefts), `silver_birch` (*Betula pendula*,
+wide over low near-level limbs, 3–4 clefts), `swamp_oak`
+(*Quercus bicolor*, lower and broader than the other oaks, on a base of four
+root flares up to 3 high), `silver_birch` (*Betula pendula*,
 an upright ellipse about twice as high as wide from a third of the height, 2–3
 slits), `aspen` (*Populus tremuloides*, a compact ovoid on a bare trunk for about
 60% of the height) and `poplar` (Lombardy poplar, a closed `round` column). The oaks' limbs

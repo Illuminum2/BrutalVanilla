@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
  * @param lean the most a trunk leans, in blocks sideways per block up
  * @param flareAge the age from which the trunk has root flares
  * @param flareRoots root flares around the base, of four sides
+ * @param flareHeight blocks each root flare of an old tree rises against the trunk; a younger one's are lower
  * @param clearance blocks below the lowest limb and leaves by age, for each stand; {@code open} is the default
  * @param gap blocks the leaves keep above the clearance once it is high enough to walk under, so the lowest limbs show
  * @param profile a limb's reach as a share of the crown radius by its fraction up the live crown
@@ -46,11 +47,11 @@ import org.jspecify.annotations.Nullable;
  * @param roughness the share of a leaf crown's outermost leaves that are missing
  */
 public record BroadleafParameters(Curve height, Curve radius, Curve leader, double heightSpread, double lean,
-		double flareAge, IntRange flareRoots, Map<String, Curve> clearance, int gap, Curve profile, Curve envelope,
-		double proportion, double fusion, IntRange clefts, @Nullable Round round, @Nullable Under under, int lowest,
-		IntRange tierSpacing, IntRange perTier, Range reach, Range rise, double riseJitter, double bend, double climb,
-		Range splitAt, Range splitAngle, double deadAge, double deadChance, IntRange stub, Curve leafRadius,
-		double roughness) implements ShapeParameters {
+		double flareAge, IntRange flareRoots, IntRange flareHeight, Map<String, Curve> clearance, int gap,
+		Curve profile, Curve envelope, double proportion, double fusion, IntRange clefts, @Nullable Round round,
+		@Nullable Under under, int lowest, IntRange tierSpacing, IntRange perTier, Range reach, Range rise,
+		double riseJitter, double bend, double climb, Range splitAt, Range splitAngle, double deadAge,
+		double deadChance, IntRange stub, Curve leafRadius, double roughness) implements ShapeParameters {
 
 	/** The stand of the open form, used for an empty environment. */
 	public static final String OPEN = "open";
@@ -86,7 +87,8 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 
 		String trunkPath = Fields.at(path, "trunk");
 		JsonObject trunk = f.object(f.required(json, "trunk", path), trunkPath);
-		f.only(trunk, trunkPath, Set.of("leader", "height_spread", "lean", "flare_age", "flare_roots"));
+		f.only(trunk, trunkPath, Set.of("leader", "height_spread", "lean", "flare_age", "flare_roots",
+				"flare_height"));
 		Curve leader = byAge(f, f.required(trunk, "leader", trunkPath), Fields.at(trunkPath, "leader"), 0.1, 1,
 				false);
 		double heightSpread = f.number(f.required(trunk, "height_spread", trunkPath),
@@ -96,6 +98,8 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 				1);
 		IntRange flareRoots = f.intRange(f.required(trunk, "flare_roots", trunkPath),
 				Fields.at(trunkPath, "flare_roots"), 0, 4);
+		IntRange flareHeight = trunk.has("flare_height") ? f.intRange(trunk.get("flare_height"),
+				Fields.at(trunkPath, "flare_height"), 1, 8) : new IntRange(1, 1);
 
 		String crownPath = Fields.at(path, "crown");
 		JsonObject crown = f.object(f.required(json, "crown", path), crownPath);
@@ -172,9 +176,9 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 				0, 0.8);
 
 		return new BroadleafParameters(growth.height(), growth.radius(), leader, heightSpread, lean, flareAge,
-				flareRoots, clearance, gap, profile, envelope, proportion, fusion, clefts, round, under, lowest,
-				tierSpacing, perTier, reach, rise, riseJitter, bend, climb, splitAt, splitAngle, deadAge, deadChance,
-				stub, leafRadius, roughness);
+				flareRoots, flareHeight, clearance, gap, profile, envelope, proportion, fusion, clefts, round, under,
+				lowest, tierSpacing, perTier, reach, rise, riseJitter, bend, climb, splitAt, splitAngle, deadAge,
+				deadChance, stub, leafRadius, roughness);
 	}
 
 	/** Pairs {@code [age, value]} from age 0 to 1, values in [{@code min}, {@code max}], never falling if asked. */
