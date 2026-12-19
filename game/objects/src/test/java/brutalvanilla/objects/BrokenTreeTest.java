@@ -78,23 +78,24 @@ class BrokenTreeTest {
 	}
 
 	@Test
-	void stubsSitWhereTheTreeHadLimbsUntilTheyRot() {
-		int stubs = 0;
+	void mostBrokenTrunksKeepStubsUntilTheyRot() {
 		for (Definition tree : TREES) {
-			for (long seed = 0; seed < 60; seed++) {
-				Set<Long> cells = cells(standing(tree, seed), false);
+			int bare = 0, splintered = 0, seeds = 200;
+			Set<Integer> counts = new HashSet<>();
+			for (long seed = 0; seed < seeds; seed++) {
 				GeneratedObject fresh = broken(tree, seed, Form.BROKEN, Condition.FRESH);
-				for (Branch stub : fresh.tree().branches().subList(1, fresh.tree().branches().size())) {
-					stubs++;
-					for (int index : stub.blocks()) {
-						assertTrue(cells.contains(FormerTree.key(fresh.blocks().get(index))),
-								tree.id() + " " + seed + " had a limb at " + stub.id());
-					}
-				}
-				assertEquals(1, broken(tree, seed, Form.BROKEN, Condition.DECAYED).tree().branches().size());
+				List<String> ids = fresh.tree().branches().stream().map(Branch::id).toList();
+				int stubs = (int) ids.stream().filter(id -> id.startsWith("stub") || id.equals("top")).count();
+				counts.add(stubs);
+				bare += stubs == 0 ? 1 : 0;
+				splintered += ids.contains("splinter") ? 1 : 0;
+				assertTrue(broken(tree, seed, Form.BROKEN, Condition.DECAYED).tree().branches().stream()
+						.noneMatch(branch -> branch.id().startsWith("stub") || branch.id().equals("top")));
 			}
+			assertTrue(bare > 0.2 * seeds && bare < 0.5 * seeds, tree.id() + " bare: " + bare);
+			assertTrue(counts.size() > 2, tree.id() + " stubs: " + counts);
+			assertTrue(splintered < 0.4 * seeds, tree.id() + " splintered: " + splintered);
 		}
-		assertTrue(stubs > 100, "trunks keep some stubs: " + stubs);
 	}
 
 	/** A stump is as wide as the standing tree's foot, where that has roots, and mostly as its trunk elsewhere. */
@@ -104,8 +105,8 @@ class BrokenTreeTest {
 			int slim = 0, asWide = 0;
 			for (long seed = 0; seed < SEEDS; seed++) {
 				GeneratedObject stump = broken(tree, seed, Form.STUMP, null);
-				Set<Long> foot = cells(stump, true);
-				Set<Long> own = cells(standing(tree, seed), true);
+				Set<Long> foot = foot(stump);
+				Set<Long> own = foot(standing(tree, seed));
 				if (own.size() > 1) {
 					assertTrue(own.containsAll(foot), tree.id() + " " + seed + " stands on its own foot");
 				} else {
@@ -133,7 +134,8 @@ class BrokenTreeTest {
 				assertEquals(Examples.BUNDLED.generate(drawn).blocks(), Examples.BUNDLED.generate(given).blocks());
 				for (double age : new double[] {0, 0.3, 1}) {
 					GenerationRequest aged = new GenerationRequest(tree.id(), 5, age, Map.of(), form, null);
-					assertFalse(Examples.BUNDLED.generate(aged).blocks().isEmpty(), tree.id() + " " + form.id() + " at " + age);
+					assertFalse(Examples.BUNDLED.generate(aged).blocks().isEmpty(),
+							tree.id() + " " + form.id() + " at " + age);
 				}
 				assertEquals("age", assertThrows(ObjectException.class, () -> Examples.BUNDLED.generate(
 						new GenerationRequest(tree.id(), 5, 1.5, Map.of(), form, null))).path());
@@ -154,15 +156,13 @@ class BrokenTreeTest {
 		return Examples.BUNDLED.generate(FormerTree.standing(request(tree, seed, Form.STUMP, null)));
 	}
 
-	/** The object's positions, or only those of its wood at the ground, seen from above. */
-	private static Set<Long> cells(GeneratedObject object, boolean foot) {
+	/** The columns that the object's wood stands on at the ground. */
+	private static Set<Long> foot(GeneratedObject object) {
 		Set<Integer> foliage = new HashSet<>(object.tree().foliage());
 		Set<Long> cells = new HashSet<>();
 		for (int i = 0; i < object.blocks().size(); i++) {
 			Block block = object.blocks().get(i);
-			if (!foot) {
-				cells.add(FormerTree.key(block));
-			} else if (block.y() <= 0 && !foliage.contains(i)) {
+			if (block.y() <= 0 && !foliage.contains(i)) {
 				cells.add(Geometry.key(block.x(), 0, block.z()));
 			}
 		}

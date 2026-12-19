@@ -25,6 +25,8 @@ final class FormerTree {
 	private static final double AGE_EXPONENT = 0.6;
 	/** A limb that starts at most this far above the trunk's end belongs to its fork. */
 	private static final int FORK = 3;
+	/** More root columns than this are a wide foot. */
+	private static final int WIDE_FOOT = 4;
 
 	/** The trunk's logs and the root blocks by position, each in the order they were placed. */
 	final Map<Long, Block> trunk = new LinkedHashMap<>();
@@ -36,6 +38,8 @@ final class FormerTree {
 	/** The standing tree's height, and the height of its topmost log plus one. */
 	final int height;
 	final int logs;
+	/** How far from its origin the standing tree reaches. */
+	final int reach;
 
 	/**
 	 * A limb or a bough where it leaves the trunk.
@@ -60,6 +64,8 @@ final class FormerTree {
 	FormerTree(Definition definition, GeneratedObject standing) {
 		age = standing.request().age();
 		height = standing.measures().get("height");
+		reach = standing.blocks().stream().mapToInt(block -> Math.max(Math.abs(block.x()), Math.abs(block.z())))
+				.max().orElse(0);
 		String root = definition.role("root");
 		Set<Integer> foliage = new HashSet<>(standing.tree().foliage());
 		List<Branch> branches = standing.tree().branches();
@@ -115,6 +121,12 @@ final class FormerTree {
 	boolean thick() {
 		int foot = trunk.values().stream().mapToInt(Block::y).min().orElse(0);
 		return trunk.values().stream().filter(block -> block.y() == foot).count() > 1;
+	}
+
+	/** Whether the tree stands on buttresses or on a ring of roots, not on a few roots beside its trunk. */
+	boolean wideFoot() {
+		return roots.values().stream().map(block -> Geometry.key(block.x(), 0, block.z())).distinct().count()
+				> WIDE_FOOT;
 	}
 
 	/** Whether the trunk ends in a fork of limbs instead of running on through the crown. */

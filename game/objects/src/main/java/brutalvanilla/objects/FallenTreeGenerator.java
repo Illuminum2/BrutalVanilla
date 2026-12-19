@@ -44,6 +44,15 @@ final class FallenTreeGenerator {
 	private static final double STUB_SHARE = 0.5;
 	private static final int FRESH_STUB = 3;
 	private static final int WEATHERED_STUB = 2;
+	/** The chance that a log without a stub of the tree's limbs stays plain. The others get stubs where it had none. */
+	private static final double PLAIN = 0.55;
+	/** Below 1 more of the stubs without a limb sit towards the crown; how often they are two blocks long. */
+	private static final double TOWARDS_CROWN = 0.7;
+	private static final double LONG_STUB = 0.3;
+	/** How often a place for one is drawn at most. */
+	private static final int STUB_TRIES = 16;
+	/** How far the buttresses of a wide foot run along the log at most, behind its root plate. */
+	private static final int BUTT = 3;
 	/** The chance that a stub runs on along the log instead of out from it, block by block. */
 	private static final double STUB_BEND = 0.35;
 	/** The chance that a fresh log has kept leaves, that a stub near its crown end bears them, and for each block. */
@@ -119,7 +128,7 @@ final class FallenTreeGenerator {
 		}
 		branches.add(new Branch(TreeGenerator.TRUNK, null, List.copyOf(trunk)));
 		if (from == 0 && Rng.of(seed, "plate").chance(ROOT_PLATE)) {
-			plate(wide);
+			plate(wide, section);
 		}
 		if (parameters.brokenBranches() && condition != Condition.DECAYED) {
 			stubs(section);
@@ -187,7 +196,7 @@ final class FallenTreeGenerator {
 	}
 
 	/** The roots that came out of the ground with the trunk: an uneven upright fan around the log's first block. */
-	private void plate(int wide) {
+	private void plate(int wide, Map<Integer, List<int[]>> section) {
 		Rng rng = Rng.of(seed, "plate blocks");
 		boolean large = length >= LARGE_PLATE && tree.age >= FormerTree.OLD && rng.chance(0.5);
 		List<int[]> cells = new ArrayList<>();
@@ -225,10 +234,38 @@ final class FallenTreeGenerator {
 				blocks.add(index);
 			}
 		}
+		if (tree.wideFoot()) {
+			butt(wide, section, left, right, blocks);
+		}
 		branches.add(new Branch("roots", TreeGenerator.TRUNK, blocks));
 	}
 
-	/** The stubs of some of the limbs that the section had on its sides and on top; those below it were crushed. */
+	/** The buttresses of a wide foot run on along the log from its root plate, each side as far as the seed wants. */
+	private void butt(int wide, Map<Integer, List<int[]>> section, boolean left, boolean right, List<Integer> blocks) {
+		Rng rng = Rng.of(seed, "butt");
+		int[] run = {left ? rng.range(0, BUTT) : 0, rng.range(1, BUTT), right ? rng.range(0, BUTT) : 0};
+		String role = definition.role(condition == Condition.DECAYED ? "rotten" : "root");
+		for (int side = 0; side < run.length; side++) {
+			// Not past the break of a log in two pieces, nor over the first place where a decayed one may have a gap.
+			for (int i = 1; i <= run[side] && i < split && (i < 2 || condition != Condition.DECAYED); i++) {
+				for (int[] cell : section.get(i)) {
+					boolean outermost = side == 1 ? cell[1] == wide - 1 : cell[0] == (side == 0 ? 0 : wide - 1);
+					if (outermost) {
+						int index = add(i, cell[0] + side - 1 + shift(i), cell[1] + (side == 1 ? 1 : 0), role,
+								alongX ? Orientation.X : Orientation.Z, "roots");
+						if (index >= 0) {
+							blocks.add(index);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * The stubs of some of the limbs that the section had on its sides and on top; those below it were crushed. A log
+	 * that keeps none of them mostly gets a few of its own, so that bare trunks do not all make the same beam.
+	 */
 	private void stubs(Map<Integer, List<int[]>> section) {
 		Rng own = Rng.of(seed, "stubs");
 		// Some logs have shed nearly all their limbs, others hardly any.
@@ -267,6 +304,23 @@ final class FallenTreeGenerator {
 			boolean crown = i >= length * 0.5;
 			stub("stub" + n, i, side, section.get(i),
 					rng.range(1, longest), leafy && crown && rng.chance(LEAFY_STUB), rng);
+		}
+		if (!taken.isEmpty() || Rng.of(seed, "plain").chance(PLAIN)) {
+			return;
+		}
+		// Stubs where the tree had no limb, more of them towards the crown.
+		Rng more = Rng.of(seed, "more stubs");
+		int wanted = more.range(1, 1 + length / 5);
+		for (int n = 0; n < STUB_TRIES && taken.size() < wanted; n++) {
+			int i = 1 + (int) ((length - 1) * StrictMath.pow(more.nextDouble(), TOWARDS_CROWN));
+			int side = more.range(0, 2);
+			if (i >= length || taken.stream().anyMatch(
+					at -> Math.abs(at[0] - i) < (at[1] == side ? STUB_SPACING : 2))) {
+				continue;
+			}
+			taken.add(new int[] {i, side});
+			stub("stub" + (tree.limbs.size() + n), i, side, section.get(i), more.chance(LONG_STUB) ? 2 : 1,
+					leafy && more.chance(LEAFY_STUB), more);
 		}
 	}
 

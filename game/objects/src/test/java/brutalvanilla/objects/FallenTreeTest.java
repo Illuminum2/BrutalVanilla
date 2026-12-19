@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** Fallen trees (084): length, condition weights, what each condition looks like, and how they fit their species. */
@@ -84,7 +85,7 @@ class FallenTreeTest {
 			}
 		}
 		int logs = 50 * FALLING.size();
-		assertTrue(List.of(bare, stubbed, plates, leafy, offset).stream().allMatch(count -> count > logs / 8),
+		assertTrue(bare > logs / 20 && Stream.of(stubbed, plates, leafy, offset).allMatch(count -> count > logs / 8),
 				"logs vary: " + List.of(logs, bare, stubbed, plates, leafy, offset));
 	}
 

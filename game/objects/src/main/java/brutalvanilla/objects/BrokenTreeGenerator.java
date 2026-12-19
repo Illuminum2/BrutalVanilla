@@ -26,8 +26,6 @@ final class BrokenTreeGenerator {
 	private static final double OUTER_FROM = 0.35;
 	/** How many blocks must touch the ground where the species stands on a foot of its own. */
 	private static final int FOOTING = 3;
-	/** More root columns than this are a wide foot. */
-	private static final int WIDE_FOOT = 4;
 	/** The chance that a slim stump or broken trunk shows a root spur, and that a spurred one shows a second. */
 	private static final double STUMP_SPUR = 0.25;
 	private static final double BROKEN_SPUR = 0.12;
@@ -45,7 +43,23 @@ final class BrokenTreeGenerator {
 	/** The chance that a limb below the break leaves a stub, for limbs of wood and for boughs of needles. */
 	private static final double LIMB_STUB = 0.55;
 	private static final double BOUGH_STUB = 0.12;
-	/** Stubs stay within this distance of the origin, or within the trunk's own where that leans further. */
+	/** The chance that a broken trunk has shed every limb. The others show a stub, where the tree had no limb too. */
+	private static final double PLAIN = 0.32;
+	/** Below 1 more of the stubs without a limb sit near the break; how often they are two blocks long or turn up. */
+	private static final double NEAR_BREAK = 0.6;
+	private static final double LONG_STUB = 0.3;
+	private static final double UPTURNED = 0.35;
+	/** Two such stubs on one side are at least this far apart. */
+	private static final int STUB_SPACING = 3;
+	/** How often a place for one is drawn at most. */
+	private static final int STUB_TRIES = 16;
+	/** The chance that the broken-off top still hangs on the break, and that a slim trunk has a splinter beside it. */
+	private static final double HANGING_TOP = 0.12;
+	private static final double SPLINTER = 0.3;
+	/** The least height of a trunk with either. */
+	private static final int HANGING_FROM = 5;
+	private static final int SPLINTER_FROM = 4;
+	/** Stubs stay within this distance of the origin and within the tree's reach, or within the trunk's if it leans. */
 	private static final int STUB_REACH = 2;
 	/** The chance a weathered log is bare at the ground and at the break. */
 	private static final Range EXPOSED = new Range(0.1, 0.8);
@@ -68,12 +82,7 @@ final class BrokenTreeGenerator {
 		stump = request.form() == Form.STUMP;
 		condition = request.condition() != null ? request.condition()
 				: Condition.draw(definition.conditions(), Rng.of(seed, "broken condition").nextDouble());
-		wideFoot = rootColumns() > WIDE_FOOT;
-	}
-
-	/** The columns that the tree's roots stand on. */
-	private long rootColumns() {
-		return tree.roots.values().stream().map(block -> Geometry.key(block.x(), 0, block.z())).distinct().count();
+		wideFoot = tree.wideFoot();
 	}
 
 	/** The remains of {@code tree}. */
@@ -101,11 +110,16 @@ final class BrokenTreeGenerator {
 		}
 		List<Branch> branches = new ArrayList<>();
 		branches.add(new Branch(TreeGenerator.TRUNK, null, place(kept, height)));
-		if (condition != Condition.DECAYED) {
-			if (stump) {
-				shoot(branches);
-			} else {
-				stubs(height, branches);
+		if (stump) {
+			shoot(branches);
+		} else {
+			boolean plain = condition == Condition.DECAYED || Rng.of(seed, "plain").chance(PLAIN);
+			int reach = reach();
+			if (plain || !hangingTop(height, reach, branches)) {
+				splinter(height, reach, branches);
+			}
+			if (!plain) {
+				stubs(kept, height, reach, branches);
 			}
 		}
 		return new GeneratedObject(request, geometry.blocks(), new TreeStructure(branches, foliage),
@@ -251,7 +265,8 @@ final class BrokenTreeGenerator {
 	/** Sometimes a young shoot of one or two leaf blocks beside a broadleaf stump; conifers do not sprout again. */
 	private void shoot(List<Branch> branches) {
 		Rng rng = Rng.of(seed, "shoot");
-		if (definition.parameters() instanceof ConiferParameters || !rng.chance(SHOOT)) {
+		if (condition == Condition.DECAYED || definition.parameters() instanceof ConiferParameters
+				|| !rng.chance(SHOOT)) {
 			return;
 		}
 		int[] foot = tree.spine(1).getFirst();
@@ -281,12 +296,67 @@ final class BrokenTreeGenerator {
 		return false;
 	}
 
-	/** The stubs of some of the limbs the tree had below the break: the first blocks of their own wood. */
-	private void stubs(int height, List<Branch> branches) {
-		int reach = STUB_REACH;
-		for (Block block : geometry.blocks()) {
-			reach = Math.max(reach, Math.max(Math.abs(block.x()), Math.abs(block.z())));
+	/** How far out stubs may reach. */
+	private int reach() {
+		return geometry.blocks().stream().mapToInt(block -> Math.max(Math.abs(block.x()), Math.abs(block.z())))
+				.reduce(Math.min(STUB_REACH, tree.reach), Math::max);
+	}
+
+	/** Sometimes the broken-off top has not come down: it bends over from the break and hangs beside the trunk. */
+	private boolean hangingTop(int height, int reach, List<Branch> branches) {
+		Rng rng = Rng.of(seed, "hanging top");
+		int[] top = tree.spine(height).getLast();
+		Face out = Face.HORIZONTAL[rng.range(0, Face.HORIZONTAL.length - 1)];
+		int x = top[0] + 2 * out.dx, z = top[2] + 2 * out.dz;
+		if (tree.thick() || height < HANGING_FROM || Math.max(Math.abs(x), Math.abs(z)) > reach
+				|| !rng.chance(HANGING_TOP)) {
+			return false;
 		}
+		Orientation over = out.dx != 0 ? Orientation.X : Orientation.Z;
+		List<Integer> blocks = new ArrayList<>();
+		blocks.add(wood(x - out.dx, height - 1, z - out.dz, "exposed", over, "top"));
+		int hanging = rng.range(2, 3);
+		for (int i = 0; i < hanging; i++) {
+			String slot = i == hanging - 1 || condition == Condition.WEATHERED && rng.chance(0.5) ? "exposed" : "trunk";
+			blocks.add(wood(x, height - 1 - i, z, slot, i == 0 ? over : Orientation.Y, "top"));
+		}
+		branches.add(new Branch("top", TreeGenerator.TRUNK, blocks));
+		return true;
+	}
+
+	/** Sometimes a slim trunk splits where it breaks: a splinter one or two blocks long beside it, ending lower. */
+	private void splinter(int height, int reach, List<Branch> branches) {
+		Rng rng = Rng.of(seed, "splinter");
+		int[] top = tree.spine(height).getLast();
+		Face side = Face.HORIZONTAL[rng.range(0, Face.HORIZONTAL.length - 1)];
+		int x = top[0] + side.dx, z = top[2] + side.dz;
+		if (tree.thick() || height < SPLINTER_FROM || Math.max(Math.abs(x), Math.abs(z)) > reach
+				|| geometry.occupied(x, height - 2, z) || !rng.chance(SPLINTER)) {
+			return;
+		}
+		String slot = condition == Condition.DECAYED ? "rotten" : "exposed";
+		List<Integer> blocks = new ArrayList<>();
+		blocks.add(wood(x, height - 2, z, slot, Orientation.Y, "splinter"));
+		if (height > SPLINTER_FROM && !geometry.occupied(x, height - 3, z) && rng.chance(0.5)) {
+			blocks.add(wood(x, height - 3, z, slot, Orientation.Y, "splinter"));
+		}
+		branches.add(new Branch("splinter", TreeGenerator.TRUNK, blocks));
+	}
+
+	/** Adds a block of the role {@code slot}, with the tree's surface where it keeps its bark. */
+	private int wood(int x, int y, int z, String slot, Orientation orientation, String branch) {
+		String role = definition.role(slot);
+		boolean bark = slot.equals("trunk") || slot.equals("branch");
+		return geometry.add(x, y, z, role, orientation, branch, bark ? definition.role("surface") : role);
+	}
+
+	/**
+	 * The stubs of some of the limbs the tree had below the break, the first blocks of their own wood, and further ones
+	 * where it had none, until the trunk has as many as the seed wants.
+	 */
+	private void stubs(Map<Long, Block> kept, int height, int reach, List<Branch> branches) {
+		int before = branches.size();
+		List<int[]> taken = new ArrayList<>();
 		// Some trunks have shed nearly all their limbs, others hardly any.
 		double share = Rng.of(seed, "stubs").range(0.4, 1.4);
 		for (int i = 0; i < tree.limbs.size(); i++) {
@@ -306,9 +376,7 @@ final class BrokenTreeGenerator {
 				if (!touches(block)) {
 					continue;
 				}
-				String role = definition.role(condition == Condition.FRESH ? "branch" : "exposed");
-				int index = geometry.add(block.x(), block.y(), block.z(), role, block.orientation(), id,
-						condition == Condition.FRESH ? definition.role("surface") : role);
+				int index = wood(block.x(), block.y(), block.z(), stubSlot(), block.orientation(), id);
 				// The break's own column can run through the first blocks of a fork.
 				if (index >= 0) {
 					blocks.add(index);
@@ -316,7 +384,53 @@ final class BrokenTreeGenerator {
 			}
 			if (!blocks.isEmpty()) {
 				branches.add(new Branch(id, TreeGenerator.TRUNK, blocks));
+				taken.add(new int[] {limb.y(), limb.side().ordinal()});
 			}
 		}
+		Rng rng = Rng.of(seed, "more stubs");
+		String root = definition.role("root");
+		List<Block> trunk = kept.values().stream().filter(block -> !block.role().equals(root)).toList();
+		int wanted = rng.range(1, 1 + height / 4);
+		// Below the break itself, where a stub would look like the trunk's own bent end.
+		int highest = Math.max(2, height - 2);
+		for (int n = 0; n < STUB_TRIES && branches.size() - before < wanted; n++) {
+			int y = 1 + (int) (highest * StrictMath.pow(rng.nextDouble(), NEAR_BREAK));
+			List<Block> level = trunk.stream().filter(block -> block.y() == y).toList();
+			Face side = Face.HORIZONTAL[rng.range(0, Face.HORIZONTAL.length - 1)];
+			if (level.isEmpty() || taken.stream().anyMatch(
+					at -> at[1] == side.ordinal() && Math.abs(at[0] - y) < STUB_SPACING)) {
+				continue;
+			}
+			Block base = level.get(rng.range(0, level.size() - 1));
+			if (stub("stub" + (tree.limbs.size() + n), base, side, height, reach, rng, branches)) {
+				taken.add(new int[] {y, side.ordinal()});
+			}
+		}
+	}
+
+	private String stubSlot() {
+		return condition == Condition.FRESH ? "branch" : "exposed";
+	}
+
+	/** A stub of one or two blocks on {@code side} of the trunk's block {@code base}, if it has the room. */
+	private boolean stub(String id, Block base, Face side, int height, int reach, Rng rng, List<Branch> branches) {
+		int x = base.x() + side.dx, y = base.y(), z = base.z() + side.dz;
+		if (Math.max(Math.abs(x), Math.abs(z)) > reach || geometry.occupied(x, y, z)
+				|| geometry.occupied(x, y + 1, z) || geometry.occupied(x, y - 1, z)) {
+			return false;
+		}
+		Orientation out = side.dx != 0 ? Orientation.X : Orientation.Z;
+		List<Integer> blocks = new ArrayList<>();
+		blocks.add(wood(x, y, z, stubSlot(), out, id));
+		if (rng.chance(LONG_STUB)) {
+			boolean up = rng.chance(UPTURNED);
+			int endX = up ? x : x + side.dx, endY = up ? y + 1 : y, endZ = up ? z : z + side.dz;
+			if (endY < height && Math.max(Math.abs(endX), Math.abs(endZ)) <= reach
+					&& !geometry.occupied(endX, endY, endZ)) {
+				blocks.add(wood(endX, endY, endZ, stubSlot(), up ? Orientation.Y : out, id));
+			}
+		}
+		branches.add(new Branch(id, TreeGenerator.TRUNK, blocks));
+		return true;
 	}
 }

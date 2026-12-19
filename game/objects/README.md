@@ -93,7 +93,7 @@ The object:
 | Field | |
 |---|---|
 | `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer (stilt roots and sunk fieldstones reach below it), the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
-| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); the limb stubs of fallen and broken trees `stub<n>` (the tree's n-th limb), the root plate of a fallen tree `roots`, a side shoot on a stump `shoot`. Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
+| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); the limb stubs of fallen and broken trees `stub<n>` (the tree's n-th limb, or a number past its last where it had none), the root plate of a fallen tree `roots`, a side shoot on a stump `shoot`. Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
 | `foliage` | indices of the needle blocks |
 | `attachments` | `[{pos, face, role, branch}]`: exposed faces where something may grow. `role` is the surface role (`bark` on wood, the block's own role on exposed or rotten wood and on stone); `branch` is the branch ID or `null`. Foliage has none; down faces at y = 0 are left out |
 | `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (`null` for standing trees and boulders), `measures` |
@@ -137,11 +137,15 @@ species and changes with it. `stump` and `broken` need nothing in the definition
   stumps; a quarter of those from 0.85 on is wider than the trunk. A thick one ends slanted or jagged. Some have a
   small leafy shoot.
 - **Broken trunks** keep the foot and 3 blocks up to 0.6 of the tree's height (0.35 once decayed), with one to three
-  bare blocks at the break. Stubs stand only where the tree had limbs, and not on decayed ones.
+  bare blocks at the break. A slim one may have a splinter beside the break (branch `splinter`), or the broken-off top
+  still hangs from it (`top`). About a third have no stub; the others have some where the tree had limbs and some
+  where it had none, more of them near the break. Decayed ones have no stubs.
 - **Fallen trees** are a section of the trunk, from the ground or from higher up, with its thickness, rolled to any
   side. The length lies in `fallen.length` and within the trunk with the leading limb of a fork, so a short tree
-  leaves less than the least. Some keep a root plate, some lie in two pieces offset by a block, and the stubs are what is left of the tree's limbs, so a conifer has short ones and an oak long ones.
-  A few fresh ones keep leaves near the crown.
+  leaves less than the least. Some keep a root plate, some lie in two pieces offset by a block, and the stubs are what
+  is left of the tree's limbs, so a conifer has short ones and an oak long ones. Nearly half of the logs that keep
+  none of those get a few where the tree had no limb. A trunk with buttresses or a ring of roots keeps part of them
+  along its thick end. A few fresh ones keep leaves near the crown.
 - **Conditions.** Fresh wood is bare (`exposed`) only at its breaks; weathered wood has also lost bark elsewhere, has
   shorter stubs and no leaves, and a weathered stump may have a rotten heart; decayed wood is all `rotten`, without
   stubs, half the decayed stumps on a wide foot are hollow, and a decayed log has gaps.
@@ -507,5 +511,6 @@ ages, for nine seeds including the extremes; stands shed only below the skirt;
 every bough face-connected to the trunk through its own blocks; role resolution
 and invalid parameters with their paths; fallen lengths 4–10 and conditions near
 25/50/25 over 4000 seeds; stumps no wider than the tree's own foot, or three
-blocks more on a slim trunk; stubs only where the tree had limbs; 2^53 + 1 exact and distinct from 2^53; and a real
+blocks more on a slim trunk; a fifth to a half of the fresh broken
+trunks without a stub; 2^53 + 1 exact and distinct from 2^53; and a real
 process round trip with malformed lines between good ones.
