@@ -2,7 +2,10 @@ package brutalvanilla.objects;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /** One seed's conifer at one age: its trunk, and its tiers of boughs as they are drawn, before the fans grow. */
 final class ConiferProportions implements TreeProportions {
@@ -41,6 +44,22 @@ final class ConiferProportions implements TreeProportions {
 
 	/** The boughs leaving the trunk at one height. */
 	record Tier(int y, List<Bough> boughs) {
+		/**
+		 * The bough that starts at a face of the trunk, or null: the nearest in angle that shows, with {@code own}
+		 * only one within an eighth turn of the face.
+		 */
+		@Nullable Bough at(Face face, boolean own) {
+			Bough nearest = null;
+			double best = Double.MAX_VALUE;
+			for (Bough bough : boughs) {
+				double gap = TreeGenerator.angleBetween(StrictMath.atan2(face.dz, face.dx), bough.angle);
+				if (bough.length > 0 && gap < best) {
+					nearest = bough;
+					best = gap;
+				}
+			}
+			return !own || best <= TreeGenerator.TAU / 8 + 1e-9 ? nearest : null;
+		}
 	}
 
 	@Override
@@ -59,7 +78,9 @@ final class ConiferProportions implements TreeProportions {
 		List<Clump> clumps = new ArrayList<>();
 		if (boughsShow()) {
 			for (Tier tier : tiers()) {
-				double reach = tier.boughs.stream().mapToDouble(Bough::length).max().orElse(0);
+				// A bough that starts at no face shows nothing.
+				double reach = Stream.of(Face.HORIZONTAL).map(face -> tier.at(face, p.ownRoots()))
+						.filter(Objects::nonNull).mapToDouble(Bough::length).max().orElse(0);
 				clumps.add(new Clump(0, tier.y, 0, reach));
 			}
 		}

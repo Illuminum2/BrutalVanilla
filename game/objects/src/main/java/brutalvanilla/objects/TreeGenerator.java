@@ -47,24 +47,21 @@ final class TreeGenerator {
 			foliage.add(leader);
 		}
 		List<Branch> branches = new ArrayList<>();
-		boolean topTier = false;
 		for (ConiferProportions.Tier tier : tree.tiers()) {
-			topTier |= tier.y() == trunkTop;
 			List<Fan> fans = tier.boughs().stream().map(Fan::new).toList();
-			addTier(geometry, p, tier.y(), fans, needles);
+			addTier(geometry, p, tier, fans, needles);
 			for (Fan fan : fans) {
 				branches.add(new Branch(fan.id, TRUNK, List.copyOf(fan.blocks)));
 				foliage.addAll(fan.blocks);
 			}
 		}
-		if (p.collar() && !topTier && trunkTop >= tree.crownBase() && tree.boughsShow()) {
-			// No tier reached the top log: give it the needles a tier would, so no bare log shows under the leader.
-			for (Face face : Face.HORIZONTAL) {
-				int collar = geometry.add(face.dx, trunkTop, face.dz, needles, Orientation.NONE, TRUNK, null);
-				if (collar >= 0) {
-					trunk.add(collar);
-					foliage.add(collar);
-				}
+		if (p.collar() && trunkTop >= tree.crownBase() && tree.boughsShow()) {
+			// Cover the sides of the top log that no tier reached, so no bare log shows under the leader.
+			collar(geometry, trunkTop, needles, trunk, foliage);
+		}
+		if (tree.boughsShow()) {
+			for (int y = Math.max(0, trunkTop) + 1; y <= trunkTop + p.tipCover(); y++) {
+				collar(geometry, y, needles, trunk, foliage);
 			}
 		}
 		branches.addFirst(new Branch(TRUNK, null, List.copyOf(trunk)));
@@ -75,29 +72,34 @@ final class TreeGenerator {
 				.toList()), geometry.attachments(), null, Geometry.frozen(measures));
 	}
 
+	/** Puts needles on the four sides of the trunk's column at a height. */
+	private static void collar(Geometry geometry, int y, String needles, List<Integer> trunk, List<Integer> foliage) {
+		for (Face face : Face.HORIZONTAL) {
+			int needle = geometry.add(face.dx, y, face.dz, needles, Orientation.NONE, TRUNK, null);
+			if (needle >= 0) {
+				trunk.add(needle);
+				foliage.add(needle);
+			}
+		}
+	}
+
 	/**
 	 * Grow all spines before widening the fans so a neighbour cannot take a bough's centre line.
 	 * Each of the four blocks beside the trunk starts the bough nearest in angle, so every block has a face-connected
 	 * path through its own fan to the trunk. A bough that gets none of them keeps its identity but shows nothing.
 	 */
-	private static void addTier(Geometry geometry, ConiferParameters p, int y, List<Fan> fans, String role) {
-		Map<Fan, List<int[]>> roots = new HashMap<>();
+	private static void addTier(Geometry geometry, ConiferParameters p, ConiferProportions.Tier tier, List<Fan> fans,
+			String role) {
+		int y = tier.y();
+		Map<ConiferProportions.Bough, List<int[]>> roots = new HashMap<>();
 		for (Face face : Face.HORIZONTAL) {
-			Fan nearest = null;
-			double best = Double.MAX_VALUE;
-			for (Fan fan : fans) {
-				double gap = angleBetween(StrictMath.atan2(face.dz, face.dx), fan.angle);
-				if (fan.length > 0 && gap < best) {
-					nearest = fan;
-					best = gap;
-				}
-			}
-			if (nearest != null && (!p.ownRoots() || best <= TAU / 8 + 1e-9)) {
-				roots.computeIfAbsent(nearest, fan -> new ArrayList<>()).add(new int[] {face.dx, face.dz});
+			ConiferProportions.Bough bough = tier.at(face, p.ownRoots());
+			if (bough != null) {
+				roots.computeIfAbsent(bough, key -> new ArrayList<>()).add(new int[] {face.dx, face.dz});
 			}
 		}
 		for (Fan fan : fans) {
-			grow(geometry, fan, roots.getOrDefault(fan, List.of()), y, role, false);
+			grow(geometry, fan, roots.getOrDefault(fan.bough, List.of()), y, role, false);
 		}
 		for (Fan fan : fans) {
 			List<int[]> cells = new ArrayList<>();
@@ -182,8 +184,8 @@ final class TreeGenerator {
 
 	/** A bough's fan of needles as it grows. */
 	private static final class Fan {
+		final ConiferProportions.Bough bough;
 		final String id;
-		final double angle;
 		final double length;
 		final boolean lift;
 		final double wide;
@@ -195,14 +197,14 @@ final class TreeGenerator {
 		private final double uz;
 
 		Fan(ConiferProportions.Bough bough) {
+			this.bough = bough;
 			id = "b" + bough.tier() + "." + bough.slot();
-			angle = bough.angle();
 			length = bough.length();
 			lift = bough.lift();
 			wide = bough.halfWidth();
 			droop = bough.droop();
-			ux = StrictMath.cos(angle);
-			uz = StrictMath.sin(angle);
+			ux = StrictMath.cos(bough.angle());
+			uz = StrictMath.sin(bough.angle());
 		}
 
 		double along(int x, int z) {
