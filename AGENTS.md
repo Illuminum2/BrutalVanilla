@@ -13,7 +13,8 @@ takes precedence. “Next mob” still follows the mob pipeline.
 
 For open-ended work, run **`python3 tools/work.py next`** at the start
 and after each handoff. Follow the [live queue](https://github.com/Illuminum2/BrutalVanilla/issues/375)
-in its stated order. The groups are leads, not proof of availability.
+in its stated order. Independent children can start together while integration
+is open. The groups are leads, not proof of availability.
 Count lab demonstrations of wandering, feeding, resting and recovery
 separately from plans that validate or compile.
 
@@ -61,14 +62,18 @@ establish this.
 
 ## Questions and new issues
 
-- Use your judgment for routine choices. Check the relevant decision,
-  code or test first. Make a reversible choice within scope and mention
-  consequential assumptions in the handoff. Skip confirmation requests.
-- Ask only for a required approval, missing authority or a material design
-  choice only the owner can settle. Ask once in the contributor conversation
-  when available, with your recommendation and what depends on it. Keep
-  required reviews and shared interface discussions in their designated
-  place. Never duplicate a question across issues and PRs.
+- Check the plan, vocabulary, decisions, code and tests. Use a small test to
+  settle technical uncertainty. Make reversible technical choices within scope, fix
+  clear bugs and record significant assumptions in the handoff.
+- Coordinate shared files and interfaces directly with their owners. Give
+  inputs, outputs, units and an example. The coordinator settles technical
+  disagreements. Keep implementing and testing independent parts.
+- Ask the owner once when gameplay intent is unresolved, requirements
+  conflict, scope or acceptance would change, or a required approval or
+  human verdict is missing. Give your recommendation and say exactly what
+  depends on it. Use the contributor conversation when available. Never
+  duplicate a question across issues and PRs. Keep working on independent
+  parts and preserve required reviews.
 - Finish the agreed work. Mention worthwhile ideas in the handoff only.
   Do not pursue them unless critical to delivery. Search for existing work
   before filing anything. Open an issue only when explicitly requested or
@@ -101,14 +106,11 @@ For a quick in-game pass use the [lab rounds](docs/lab-rounds.md).
 
 ## Reserved AI files
 
-For #375, edit only the files your child lists. #360 and #369 merged.
-The file ownership table on #385 now governs shared integration files.
-Claim one open row in a comment. Only the coordinator opens the single
-integration PR and pushes to its branch. Others post tested commit SHAs
-from their own branches for the coordinator to cherry-pick.
-Never edit generated output. Check your diff against the child's file list.
-If a boundary blocks you, name the needed change on the child and test
-your part independently. Follow the [shared work rules](CONTRIBUTING.md#shared-work).
+Follow the [claim and file rules](CONTRIBUTING.md#game-and-behaviour-work).
+The single integration PR and commit handoffs apply to #385 rows only.
+Independent children use their own drafts. Never edit generated output.
+If a boundary blocks wiring, post the dependency on the child and test
+the component independently.
 
 ## Pipelines: find yours first
 
