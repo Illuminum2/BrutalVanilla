@@ -8,7 +8,7 @@ import java.util.Optional;
  */
 public final class Generator {
 	/** The generation revision: raised whenever the same inputs give different geometry. */
-	public static final int REVISION = 4;
+	public static final int REVISION = 5;
 
 	private final Definitions definitions;
 

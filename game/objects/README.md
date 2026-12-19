@@ -52,7 +52,7 @@ java -jar objects/build/libs/objects-0.1.0-review.jar [--definitions <dir>]
 ```
 
 One JSON message per line on stdin, one response per line on stdout, in order;
-blank lines are skipped. stderr gets a start line (`objects: revision 3,
+blank lines are skipped. stderr gets a start line (`objects: revision 5,
 definitions [...]`) and the stack trace of any internal error. Without
 `--definitions` the bundled definitions are used; with it, every `*.json` in the
 directory (a bad file or argument exits with status 2 before serving). The framing
