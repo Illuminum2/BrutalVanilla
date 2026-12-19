@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /** The broadleaf shape with the oaks: kept trunk and limbs across ages, connected wood and leaves, the clearance. */
@@ -303,6 +304,150 @@ class BroadleafTest {
 						rest.removeAll(mass);
 						assertTrue(mass.size() < 10 || mass.size() >= leaves.size() * 0.98, species + " seed "
 								+ (SEED + i) + " at " + age + ": a separate mass of " + mass.size() + " leaves");
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	void noLivingOakLimbReachesOutUnderTheCrown() {
+		for (String species : OAKS) {
+			for (int i = 0; i < 50; i++) {
+				for (double age : AGES) {
+					GeneratedObject object = generate(species, SEED + i, age);
+					int lowest = object.blocks().stream().filter(block -> block.role().equals("foliage"))
+							.mapToInt(Block::y).min().orElseThrow();
+					for (Block block : object.blocks()) {
+						assertTrue(!block.role().equals("branch") || block.y() >= lowest
+								|| Math.max(Math.abs(block.x()), Math.abs(block.z())) <= 2, species + " seed "
+								+ (SEED + i) + " at " + age + ": bare limb at " + block);
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	void anOldOaksLowestLimbsLeaveTheTrunkOneByOne() {
+		for (String species : OAKS) {
+			for (int i = 0; i < 50; i++) {
+				GeneratedObject object = generate(species, SEED + i, 1.0);
+				int lowest = leaves(object).stream().mapToInt(key -> unpack(key, 21)).min().orElseThrow();
+				Set<Integer> heights = new HashSet<>();
+				for (Branch limb : object.tree().branches()) {
+					if ("trunk".equals(limb.parent()) && !limb.blocks().isEmpty()) {
+						int from = base(object, limb);
+						assertTrue(from > lowest || heights.add(from), species + " seed " + (SEED + i)
+								+ ": two limbs leave the trunk at y " + from);
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	void aFewLeafMassesHangInAnOaksHollowMostlyNearTheShell() {
+		for (String species : OAKS) {
+			JsonObject json = bundled(species);
+			json.getAsJsonObject("parameters").getAsJsonObject("crown").remove("under");
+			Generator empty = new Generator(Definitions.of(List.of(DefinitionReader.read(json, ""))));
+			// The hollow's cells and how many are filled, by blocks from the shell.
+			int[] cells = new int[32];
+			int[] filled = new int[32];
+			for (int i = 0; i < 20; i++) {
+				GenerationRequest request = GenerationRequest.of(species, SEED + i, 1.0);
+				GeneratedObject bare = empty.generate(request);
+				Set<Long> wood = wood(bare, all(bare));
+				Set<Long> leaves = leaves(Examples.BUNDLED.generate(request));
+				Map<Long, Integer> distances = hollow(leaves(bare));
+				for (Map.Entry<Long, Integer> cell : distances.entrySet()) {
+					if (!wood.contains(cell.getKey())) {
+						cells[cell.getValue()]++;
+						filled[cell.getValue()] += leaves.contains(cell.getKey()) ? 1 : 0;
+					}
+				}
+			}
+			double share = (double) IntStream.of(filled).sum() / IntStream.of(cells).sum();
+			assertTrue(share > 0.1 && share < 0.35, species + ": " + share + " of the hollow is filled");
+			for (int distance = 1; distance < 4; distance++) {
+				double near = (double) filled[distance] / cells[distance];
+				double far = (double) filled[distance + 1] / cells[distance + 1];
+				assertTrue(far < 0.85 * near, species + ": " + near + " filled " + distance + " from the shell, "
+						+ far + " one further");
+			}
+		}
+	}
+
+	/** The cells under a shell of leaves, each with its distance from the shell in blocks. */
+	private static Map<Long, Integer> hollow(Set<Long> shell) {
+		int lowest = shell.stream().mapToInt(key -> unpack(key, 21)).min().orElseThrow();
+		Set<Long> under = new HashSet<>();
+		for (long key : shell) {
+			for (int y = unpack(key, 21) - 1; y >= lowest; y--) {
+				under.add(Geometry.key(unpack(key, 42), y, unpack(key, 0)));
+			}
+		}
+		under.removeAll(shell);
+		Map<Long, Integer> distances = new HashMap<>();
+		shell.forEach(key -> distances.put(key, 0));
+		ArrayDeque<Long> open = new ArrayDeque<>(shell);
+		while (!open.isEmpty()) {
+			long key = open.remove();
+			for (Face face : Face.values()) {
+				long next = Geometry.key(unpack(key, 42) + face.dx, unpack(key, 21) + face.dy,
+						unpack(key, 0) + face.dz);
+				if (under.contains(next) && distances.putIfAbsent(next, distances.get(key) + 1) == null) {
+					open.add(next);
+				}
+			}
+		}
+		distances.keySet().removeAll(shell);
+		return distances;
+	}
+
+	@Test
+	void poplarsDifferFromSeedToSeed() {
+		Set<Integer> widths = new HashSet<>();
+		Set<Integer> starts = new HashSet<>();
+		Set<Integer> heights = new HashSet<>();
+		for (int i = 0; i < 50; i++) {
+			Set<Long> leaves = leaves(generate("aoa:poplar", SEED + i, 1.0));
+			widths.add(2 * leaves.stream().mapToInt(key -> unpack(key, 42)).max().orElseThrow() + 1);
+			starts.add(leaves.stream().mapToInt(key -> unpack(key, 21)).min().orElseThrow());
+			heights.add(leaves.stream().mapToInt(key -> unpack(key, 21)).max().orElseThrow());
+		}
+		assertEquals(Set.of(3, 5), widths, "widths");
+		assertTrue(starts.size() >= 3, "crowns start at " + starts);
+		assertTrue(heights.size() >= 6, "tops at " + heights);
+	}
+
+	@Test
+	void aPoplarIsAClosedRoundColumn() {
+		for (int i = 0; i < 50; i++) {
+			for (double age : AGES) {
+				GeneratedObject object = generate("aoa:poplar", SEED + i, age);
+				String where = "seed " + (SEED + i) + " at " + age;
+				Set<Long> leaves = leaves(object);
+				Set<Long> wood = wood(object, all(object));
+				for (long key : leaves) {
+					// The same a quarter turn round the trunk, unless a limb stands there.
+					long turned = Geometry.key(-unpack(key, 0), unpack(key, 21), unpack(key, 42));
+					assertTrue(leaves.contains(turned) || wood.contains(turned), where + ": uneven at y "
+							+ unpack(key, 21));
+				}
+				int lowest = leaves.stream().mapToInt(key -> unpack(key, 21)).min().orElseThrow();
+				for (Block log : object.blocks()) {
+					if (!WOOD.contains(log.role()) || log.y() < lowest) {
+						continue;
+					}
+					for (Face face : Face.HORIZONTAL) {
+						boolean covered = false;
+						for (int out = 1; out <= 4; out++) {
+							covered |= leaves.contains(Geometry.key(log.x() + out * face.dx, log.y(),
+									log.z() + out * face.dz));
+						}
+						assertTrue(covered, where + ": " + log + " shows");
 					}
 				}
 			}
