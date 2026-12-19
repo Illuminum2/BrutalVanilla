@@ -12,7 +12,8 @@ through a JSON process. Nothing here places anything in a world.
 - Shapes: `TreeGenerator` (tree / conifer, standing), `BroadleafGenerator` (tree /
   broadleaf, standing), `RainforestGenerator` (tree / rainforest, standing),
   `UmbrellaGenerator` (tree / umbrella, standing), `StiltGenerator` (tree / stilt,
-  standing), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
+  standing), `BrokenTreeGenerator` (the stump and the broken trunk of every
+  tree), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
   block), `BoulderGenerator` (boulder / rounded). The tree shape `shrub` is
   registered with a placeholder that is not built yet
   ([Adding a shape](#adding-a-shape)).
@@ -44,7 +45,7 @@ java -jar objects/build/libs/objects-0.1.0-review.jar [--definitions <dir>]
 ```
 
 One JSON message per line on stdin, one response per line on stdout, in order;
-blank lines are skipped. stderr gets a start line (`objects: revision 2,
+blank lines are skipped. stderr gets a start line (`objects: revision 3,
 definitions [...]`) and the stack trace of any internal error. Without
 `--definitions` the bundled definitions are used; with it, every `*.json` in the
 directory (a bad file or argument exits with status 2 before serving). The framing
@@ -70,10 +71,10 @@ A request:
 |---|---|---|
 | `definition` | required | a loaded or inline definition ID |
 | `seed` | required | decimal string, signed 64-bit |
-| `age` | standing trees: required, in [0, 1]; boulders and fallen trees: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old |
-| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer), `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and fallen trees: empty |
-| `form` | optional, `standing` (default) or `fallen` | `fallen` needs a definition with a `fallen` block |
-| `condition` | optional, fallen only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the definition's weights |
+| `age` | standing trees: required, in [0, 1]; boulders and the other tree forms: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old |
+| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer), `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
+| `form` | optional, `standing` (default), `fallen`, `stump` or `broken` | `fallen` needs a definition with a `fallen` block; `stump` and `broken` work for every tree |
+| `condition` | optional, fallen, stump and broken only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the weights in the definition's `fallen` block (0.25, 0.5, 0.25 without one) |
 
 Response line: `{"id", "results": [...]}` where each result is
 `{"ok": true, "object": {...}}` or `{"ok": false, "error": {"code", "message", "path"}}`.
@@ -85,10 +86,10 @@ The object:
 | Field | |
 |---|---|
 | `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer, the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
-| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); fallen stubs `stub<i>.<side>` (side 0 left, 1 right, 2 up). Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
+| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); fallen stubs `stub<i>.<side>` (side 0 left, 1 right, 2 up), a broken trunk's `stub<y>.<side>` (north, south, west, east). Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
 | `foliage` | indices of the needle blocks |
 | `attachments` | `[{pos, face, role, branch}]`: exposed faces where something may grow. `role` is the surface role (`bark` on wood, the block's own role on exposed or rotten wood and on stone); `branch` is the branch ID or `null`. Foliage has none; down faces at y = 0 are left out |
-| `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (fallen only, else `null`), `measures` |
+| `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (not for standing trees and boulders, else `null`), `measures` |
 
 `measures`: `height` and `width` (the larger horizontal extent) always; trees also
 `clearance` (the lowest needle tier allowed), fallen trees `length`.
@@ -113,6 +114,16 @@ Missing slots take the default:
 |---|---|
 | tree | `trunk` → `wood`, `surface` → `bark`, `needles` → `foliage`, `leaves` → `foliage`, `branch` → `branch`, `root` → `root`, `exposed` → `exposed_wood`, `rotten` → `rotten_wood` |
 | boulder | `mass` → `bed`, `vein` → `vein`, `inclusion` → `inclusion` |
+
+### Stumps and broken trunks
+
+`stump` and `broken` need nothing in the definition. `BrokenTreeGenerator` grows the species' tree from the same seed at
+an age from 0.65 to 1, keeps its trunk and roots and breaks them: a stump 1 to 3 blocks up (2 to 4 for a thick trunk or
+one on buttresses or stilts, more where stilts start higher), a broken trunk from 3 blocks up to half the tree's height.
+One column reaches the break, the others end lower, so a thick trunk thins to a jagged top; a tree without a root foot
+gets a small flare (`root`). They reach no further than the standing tree. The wood is bare (`exposed`) at the break;
+weathered wood also loses bark, more towards the top; decayed wood is all `rotten`, and half the decayed stumps are
+hollow, except on stilts. Broken trunks keep a few bare branch stubs until they decay.
 
 ### tree / conifer (083)
 

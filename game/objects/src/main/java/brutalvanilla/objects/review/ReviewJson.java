@@ -54,7 +54,7 @@ public final class ReviewJson {
 			String name = FIELDS.string(object.get("form"), "form");
 			form = Form.byId(name);
 			if (form == null) {
-				throw FIELDS.error("form", "form is standing or fallen, got " + name);
+				throw FIELDS.error("form", "form is standing, fallen, stump or broken, got " + name);
 			}
 		}
 		Condition condition = null;

@@ -63,10 +63,4 @@ public record FallenParameters(IntRange length, boolean brokenBranches, Map<Cond
 		}
 		return new FallenParameters(length, branches.equals("broken"), conditions, attachments);
 	}
-
-	/** The weight of {@code condition}, 0 if the species leaves it out. */
-	public double weight(Condition condition) {
-		return conditions.getOrDefault(condition, 0.0);
-	}
-
 }

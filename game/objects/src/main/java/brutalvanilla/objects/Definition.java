@@ -18,8 +18,17 @@ import org.jspecify.annotations.Nullable;
 public record Definition(int version, String id, String family, String shape, ShapeParameters parameters,
 		Map<String, String> materials, @Nullable FallenParameters fallen) {
 
+	/** The weights of a broken tree's conditions for a species without a fallen form. */
+	private static final Map<Condition, Double> CONDITIONS = Map.of(Condition.FRESH, 0.25, Condition.WEATHERED, 0.5,
+			Condition.DECAYED, 0.25);
+
 	public Definition {
 		materials = Map.copyOf(materials);
+	}
+
+	/** The weight of each condition a dead tree of the species is found in. */
+	Map<Condition, Double> conditions() {
+		return fallen == null ? CONDITIONS : fallen.conditions();
 	}
 
 	/** The material role of {@code slot}, such as {@code wood} for {@code trunk}. */

@@ -6,7 +6,7 @@ package brutalvanilla.objects;
  */
 public final class Generator {
 	/** The generation revision: raised whenever the same inputs give different geometry. */
-	public static final int REVISION = 2;
+	public static final int REVISION = 3;
 
 	private final Definitions definitions;
 
@@ -27,10 +27,25 @@ public final class Generator {
 			requireEmptyEnvironment(request, "a fallen tree");
 			return FallenTreeGenerator.generate(definition, fallen, request);
 		}
+		if (request.form() == Form.STUMP || request.form() == Form.BROKEN) {
+			if (!definition.family().equals("tree")) {
+				throw new ObjectException(ObjectException.INVALID_REQUEST, definition.id() + " has no "
+						+ request.form().id() + " form", "form");
+			}
+			requireNoAge(request, "a broken tree");
+			requireEmptyEnvironment(request, "a broken tree");
+			return BrokenTreeGenerator.generate(definition,
+					standing(definition, BrokenTreeGenerator.standing(request)), request);
+		}
 		if (request.condition() != null) {
-			throw new ObjectException(ObjectException.INVALID_REQUEST, "condition applies only to the fallen form",
+			throw new ObjectException(ObjectException.INVALID_REQUEST, "the standing form has no condition",
 					"condition");
 		}
+		return standing(definition, request);
+	}
+
+	/** The definition's own shape. */
+	private static GeneratedObject standing(Definition definition, GenerationRequest request) {
 		return switch (definition.parameters()) {
 			case ConiferParameters conifer -> TreeGenerator.generate(definition, conifer, request, requireAge(request));
 			case BroadleafParameters broadleaf -> BroadleafGenerator.generate(definition, broadleaf, request,

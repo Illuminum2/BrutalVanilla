@@ -10,8 +10,8 @@ import org.jspecify.annotations.Nullable;
  * @param seed the seed
  * @param age a standing tree's age in [0, 1]; null for other objects
  * @param environment environmental inputs; empty for the open form
- * @param form the definition's shape or its fallen tree
- * @param condition a fallen tree's condition; null to draw it from the species' weights
+ * @param form the definition's shape or its fallen tree, stump or broken trunk
+ * @param condition the condition of a fallen tree, stump or broken trunk; null to draw it from the species' weights
  */
 public record GenerationRequest(String definition, long seed, @Nullable Double age, Map<String, String> environment,
 		Form form, @Nullable Condition condition) {
