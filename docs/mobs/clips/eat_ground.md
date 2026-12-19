@@ -80,8 +80,10 @@ with the loop section `[1.05, 3.45]` (three tears,
 sideways), up again by 4.3 s. `Timeline(..., ground=True)` keeps the paws
 on the ground.
 
-- The brown bear: the front 3 degrees down about the hind hips,
-  forepaws forward, the head down about 40 degrees and forward.
+- The brown bear: the front 12 degrees down about the hind hips, the
+  forepaws 12 forward; the head 20 degrees down about its top back edge,
+  half a texel forward (update 4; before: 3, 8 and 40 about a pivot low
+  in the skull, 2.5 forward, which opened a notch, below).
 - The polar bear: the front 10 degrees down about the hind hips, the
   forepaws 24 forward; the neck (a part carrying the head) 14 degrees
   down, the head 20 more on it.
@@ -262,6 +264,15 @@ t.add("jaw", "rotation", x=between(tug(0.5, -14), 0.7, 2.7, fade=0.05))
 
 ## What went wrong before
 
+- **A notch between neck and body** (brown bear, 2026-12, seen in the
+  game lab, #385): the head turned 40 degrees about a pivot low in the
+  skull and slid 2.5 texels forward, so its back's top edge stood 4.2
+  texels out of the chest. `joints` said gap 0, as the bottom edge still
+  touched; only its exposed area (139 square texels) told. Turn the head
+  about its top back edge (`rot(-20, about=(0, 17, -11))`), so that edge
+  stays in the chest, and get the reach from the body's dip: exposed 11,
+  no notch, the mouth as low as before. Pulling the head back without
+  the dip put the skull 2.9 texels into the forelegs.
 - **A form's head angle** (domestic cat kitten, 2026-12): the adult's
   -45 degrees put the kitten's muzzle 1.3 texels into the ground; -25
   puts it on the ground. Keep the angle per form.

@@ -142,6 +142,13 @@ pounce = { loop = [0.75, 1.95], claims = ["ear_right", "ear_left", "tail"] }
 
 ## What went wrong before
 
+- **A notch between neck and body in the pin** (brown bear, 2026-12): the
+  head turned 40 degrees down and slid 2.5 forward stood 4 texels out of
+  the chest at its top back edge. The front 11 degrees down (was 3) and
+  the head 20, offset so that this edge stays in the chest, close it with
+  the mouth as low. Write that offset out in `pos(...)`: an `about=` on
+  the pin's head also moved the head 0.6 texel in the watching pose
+  before it, as the timeline takes the point over to its neighbours.
 - **A lag past the clip's end** (domestic cat, 2026-12): the tail tip's
   0.18 s lag ran past the clip's end. Put the last pose at least the
   longest lag before the end.

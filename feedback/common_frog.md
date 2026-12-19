@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- #253 swim: lengthening only the kick (0.3 -> 0.47 s) inside the kept 1.4 s cycle took the swim from 1.35 to 0.87 blocks/s (plan 0.86) with the poses and `joints` unchanged; the tadpole's tail beat is untouched. The contributor took it at the first look.
 - Gait update: cycle 0.7 -> 0.88 s with duty 0.45 -> 0.56 took the run from 2.14 to 1.70 blocks/s (#253, plan 1.7); slide 0.03, sink 0.
 - `measure`'s per-leg slide and sink, on a walk that is not made by
   `gait.walk`: it read the planted feet of a hand-keyed hop correctly and

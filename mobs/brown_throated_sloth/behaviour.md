@@ -59,8 +59,10 @@ What the idea leaves open, or the real animal does differently:
   the bark at 0.26 blocks per second, the plan's climb (the young's
   shorter slide: 0.17). The game plays the climb by time, so the claws
   match the bark only at that speed.
-- Swim: played by time, with no contact to match; the stroke (2.4 s)
-  has no natural speed. The plan's swim is 0.43 blocks per second.
+- Swim: played by time. The arms crawl in turn, 75 degrees either way,
+  1.2 s a cycle (was 22 degrees and 2.4 s), so at the plan's 0.43 blocks
+  per second the pulling arms move back past the body as fast as the
+  game moves it (#253).
 
 With the step: the body rolls towards the pulling arm and the head swings
 a little towards it; nothing else moves.
