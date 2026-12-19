@@ -1,14 +1,10 @@
 package brutalvanilla.objects;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Broadleaf trees: a trunk of logs up to a leader height, with tiers of limbs anchored to trunk heights from the
@@ -38,6 +34,8 @@ final class BroadleafGenerator {
 	private static final int LOBE_RISE = 1;
 	/** Once a crown is high enough to walk under, its leaves keep the species' gap above the lowest limbs. */
 	private static final int WALK_HEIGHT = 3;
+	/** The highest clearance as a share of the leader's height, so that a short old tree keeps a crown. */
+	private static final double MAX_CLEARANCE = 0.8;
 	/** The fewest layers of leaves left at and below the top log once the gap is kept. */
 	private static final int GAP_LAYERS = 2;
 	/** The age from which a crown has clefts between its lobes; a younger crown is one compact ball. */
@@ -96,7 +94,7 @@ final class BroadleafGenerator {
 			double slope = lean.nextDouble() * p.lean();
 			leanX = slope * StrictMath.cos(direction);
 			leanZ = slope * StrictMath.sin(direction);
-			leanFrom = (int) Math.round(clearanceCurve.at(1));
+			leanFrom = clearance(1);
 		}
 
 		int height(double age) {
@@ -108,18 +106,28 @@ final class BroadleafGenerator {
 		}
 
 		int clearance(double age) {
-			return (int) Math.round(clearanceCurve.at(age));
+			return clearance(age, top(age));
+		}
+
+		/** The clearance at an age where {@link #top} is {@code top}: a short tree's crown starts lower. */
+		private int clearance(double age, int top) {
+			return (int) Math.min(Math.round(clearanceCurve.at(age)), Math.round(top * MAX_CLEARANCE));
 		}
 
 		/** The top log: the highest the leader reached at any age so far, so the trunk never shrinks. */
 		int top(double age) {
 			int top = 0;
 			for (double a : agesUpTo(age)) {
-				int height = height(a);
-				int leader = (int) Math.round(height * Math.min(1, p.leader().at(a) * leaderScale)) - 1;
-				top = Math.max(top, Math.clamp(leader, 0, Math.max(0, height - 2)));
+				top = Math.max(top, leader(a));
 			}
 			return top;
+		}
+
+		/** How high the leader reaches at an age, apart from younger ages. */
+		private int leader(double age) {
+			int height = height(age);
+			int leader = (int) Math.round(height * Math.min(1, p.leader().at(age) * leaderScale)) - 1;
+			return Math.clamp(leader, 0, Math.max(0, height - 2));
 		}
 
 		int trunkX(int y) {
@@ -131,20 +139,31 @@ final class BroadleafGenerator {
 		}
 
 		/**
-		 * A limb's length at {@code age}: its reach of the local crown radius, never less than it was at a younger
+		 * A limb's length at the last of the {@code stages}: its reach of the local crown radius, never less than it was at a younger
 		 * age, so a limb only grows.
 		 */
-		double limbLength(int y, double reach, double age) {
+		double limbLength(int y, double reach, List<Stage> stages) {
 			double length = 0;
-			for (double a : agesUpTo(age)) {
-				if (y > top(a)) {
+			for (Stage stage : stages) {
+				if (y > stage.top) {
 					continue;
 				}
-				int clearance = clearance(a);
-				double crown = Math.clamp((double) (y - clearance) / Math.max(1, height(a) - clearance), 0, 1);
-				length = Math.max(length, reach * radius(a) * p.profile().at(crown));
+				double crown = Math.clamp((double) (y - stage.clearance)
+						/ Math.max(1, stage.height - stage.clearance), 0, 1);
+				length = Math.max(length, reach * stage.radius * p.profile().at(crown));
 			}
 			return length;
+		}
+
+		/** The tree's proportions at every age step up to {@code age}. */
+		private List<Stage> stages(double age) {
+			List<Stage> stages = new ArrayList<>();
+			int top = 0;
+			for (double a : agesUpTo(age)) {
+				top = Math.max(top, leader(a));
+				stages.add(new Stage(height(a), radius(a), clearance(a, top), top));
+			}
+			return stages;
 		}
 
 		GeneratedObject build(Definition definition, GenerationRequest request, double age) {
@@ -214,37 +233,20 @@ final class BroadleafGenerator {
 			BroadleafCrown crown = new BroadleafCrown(p, seed, tips,
 					new BroadleafCrown.Tip(trunkX(top), top, trunkZ(top), TreeGenerator.TRUNK, leafRadius), floor,
 					age >= CLEFT_AGE);
-			Map<Long, Leaf> candidates = new LinkedHashMap<>();
-			for (BroadleafCrown.Leaf leaf : crown.leaves()) {
-				if (!geometry.occupied(leaf.x(), leaf.y(), leaf.z())) {
-					candidates.put(Geometry.key(leaf.x(), leaf.y(), leaf.z()),
-							new Leaf(leaf.x(), leaf.y(), leaf.z(), leaf.branch()));
-				}
-			}
 			Map<String, List<Integer>> owned = new LinkedHashMap<>();
 			owned.put(TreeGenerator.TRUNK, trunk);
 			for (Limb limb : limbs) {
 				owned.put(limb.id, limb.blocks);
 			}
-			Set<Long> stub = new HashSet<>();
-			if (dead != null) {
-				for (Cell cell : stub(dead)) {
-					stub.add(Geometry.key(cell.x, cell.y, cell.z));
-				}
-			}
-			Map<Long, Leaf> kept = new LinkedHashMap<>();
-			for (Map.Entry<Long, Leaf> entry : candidates.entrySet()) {
-				Leaf leaf = entry.getValue();
-				// A dead stub stays bare: no leaf rests on it.
-				if (neighbours(geometry, candidates, leaf) >= LEAF_NEIGHBOURS
-						&& !stub.contains(Geometry.key(leaf.x, leaf.y - 1, leaf.z))) {
-					kept.put(entry.getKey(), leaf);
-				}
-			}
+			LeafBox box = new LeafBox(crown.leaves(), geometry);
+			box.keepSupported(dead == null ? List.of() : stub(dead));
+			box.keepAttached();
+			box.dropCutOff(crown);
 			List<Integer> foliage = new ArrayList<>();
-			for (Leaf leaf : withoutCutOff(attached(geometry, kept), crown)) {
-				int index = geometry.add(leaf.x, leaf.y, leaf.z, leaves, Orientation.NONE, leaf.branch, null);
-				owned.get(leaf.branch).add(index);
+			for (BroadleafCrown.Leaf leaf : box.kept()) {
+				int index = geometry.add(leaf.x(), leaf.y(), leaf.z(), leaves, Orientation.NONE, leaf.branch(),
+						null);
+				owned.get(leaf.branch()).add(index);
 				foliage.add(index);
 			}
 			// No living log shows from straight above: one whose column is open gets a leaf on top. Flare roots lie on
@@ -261,7 +263,7 @@ final class BroadleafGenerator {
 				if (log.y() == 0 || !open(geometry, log.x(), log.y() + 1, log.z(), crownHeight)) {
 					continue;
 				}
-				String branch = branchOf(owned, i);
+				String branch = geometry.branch(i);
 				int index = geometry.add(log.x(), log.y() + 1, log.z(), leaves, Orientation.NONE, branch, null);
 				owned.get(branch).add(index);
 				foliage.add(index);
@@ -312,6 +314,7 @@ final class BroadleafGenerator {
 			// Limbs level out just above the old tree's top log; the old tree's figure keeps a limb's path the same at
 			// every age.
 			double ceiling = top(1) + LOBE_RISE;
+			List<Stage> stages = stages(age);
 			int y = p.lowest();
 			int index = 0;
 			for (int tier = 0; y <= top; tier++) {
@@ -328,7 +331,7 @@ final class BroadleafGenerator {
 						double theta = rotation + (index + slot + rng.range(-JITTER, JITTER)) * GOLDEN;
 						double rise = p.rise().min() + (p.rise().max() - p.rise().min()) * crown
 								+ rng.range(-p.riseJitter(), p.riseJitter());
-						double length = limbLength(y, rng.range(p.reach()), age);
+						double length = limbLength(y, rng.range(p.reach()), stages);
 						double splitAt = rng.range(p.splitAt());
 						double splitAngle = StrictMath.toRadians(rng.range(p.splitAngle()))
 								* (rng.chance(0.5) ? 1 : -1);
@@ -408,91 +411,6 @@ final class BroadleafGenerator {
 			return true;
 		}
 
-		private static String branchOf(Map<String, List<Integer>> owned, int index) {
-			for (Map.Entry<String, List<Integer>> entry : owned.entrySet()) {
-				if (entry.getValue().contains(index)) {
-					return entry.getKey();
-				}
-			}
-			throw new IllegalStateException("block " + index + " has no branch");
-		}
-
-		/** The leaves of {@code kept} that touch the wood, directly or through other leaves, in their order. */
-		private static List<Leaf> attached(Geometry geometry, Map<Long, Leaf> kept) {
-			Set<Long> reached = new HashSet<>();
-			ArrayDeque<Leaf> open = new ArrayDeque<>();
-			for (Map.Entry<Long, Leaf> entry : kept.entrySet()) {
-				Leaf leaf = entry.getValue();
-				for (Face face : Face.values()) {
-					if (geometry.occupied(leaf.x + face.dx, leaf.y + face.dy, leaf.z + face.dz)) {
-						reached.add(entry.getKey());
-						open.add(leaf);
-						break;
-					}
-				}
-			}
-			while (!open.isEmpty()) {
-				Leaf leaf = open.poll();
-				for (Face face : Face.values()) {
-					long next = Geometry.key(leaf.x + face.dx, leaf.y + face.dy, leaf.z + face.dz);
-					if (kept.containsKey(next) && reached.add(next)) {
-						open.add(kept.get(next));
-					}
-				}
-			}
-			return kept.entrySet().stream().filter(entry -> reached.contains(entry.getKey())).map(Map.Entry::getValue)
-					.toList();
-		}
-
-		/** The leaves without the pieces a cleft cut off from the crown's main mass. */
-		private static List<Leaf> withoutCutOff(List<Leaf> leaves, BroadleafCrown crown) {
-			Map<Long, Leaf> cells = new HashMap<>();
-			for (Leaf leaf : leaves) {
-				cells.put(Geometry.key(leaf.x, leaf.y, leaf.z), leaf);
-			}
-			List<List<Leaf>> pieces = new ArrayList<>();
-			Set<Leaf> seen = new HashSet<>();
-			for (Leaf leaf : leaves) {
-				if (!seen.add(leaf)) {
-					continue;
-				}
-				List<Leaf> piece = new ArrayList<>(List.of(leaf));
-				for (int i = 0; i < piece.size(); i++) {
-					Leaf at = piece.get(i);
-					for (Face face : Face.values()) {
-						Leaf next = cells.get(Geometry.key(at.x + face.dx, at.y + face.dy, at.z + face.dz));
-						if (next != null && seen.add(next)) {
-							piece.add(next);
-						}
-					}
-				}
-				pieces.add(piece);
-			}
-			List<Leaf> main = pieces.stream().max(Comparator.comparingInt(List::size)).orElseThrow();
-			Set<Leaf> cutOff = new HashSet<>();
-			for (List<Leaf> piece : pieces) {
-				if (piece != main && piece.stream().anyMatch(leaf -> crown.nearCleft(leaf.x, leaf.y, leaf.z))) {
-					cutOff.addAll(piece);
-				}
-			}
-			List<Leaf> kept = new ArrayList<>(leaves);
-			kept.removeAll(cutOff);
-			return kept;
-		}
-
-		private static int neighbours(Geometry geometry, Map<Long, Leaf> candidates, Leaf leaf) {
-			int count = 0;
-			for (Face face : Face.values()) {
-				int x = leaf.x + face.dx;
-				int y = leaf.y + face.dy;
-				int z = leaf.z + face.dz;
-				if (geometry.occupied(x, y, z) || candidates.containsKey(Geometry.key(x, y, z))) {
-					count++;
-				}
-			}
-			return count;
-		}
-
 		private static GeneratedObject result(GenerationRequest request, Geometry geometry, List<Branch> branches,
 				List<Integer> foliage, int clearance) {
 			Map<String, Integer> measures = geometry.measures();
@@ -516,6 +434,10 @@ final class BroadleafGenerator {
 		if (index >= 0) {
 			blocks.add(index);
 		}
+	}
+
+	/** A tree's proportions at one age; {@code top} is its highest log, reached then or before. */
+	private record Stage(int height, double radius, int clearance, int top) {
 	}
 
 	/** A limb or a limb's fork: its path, and its blocks as they are placed. */
@@ -544,7 +466,167 @@ final class BroadleafGenerator {
 	private record Cell(int x, int y, int z, Orientation axis) {
 	}
 
-	private record Leaf(int x, int y, int z, String branch) {
+	/**
+	 * The leaves a crown would place, on a grid with the wood among them, so that their neighbours are found fast;
+	 * each step takes some away.
+	 */
+	private static final class LeafBox {
+		private static final int EMPTY = 0;
+		private static final int WOOD = -1;
+
+		private final List<BroadleafCrown.Leaf> leaves = new ArrayList<>();
+		private final boolean[] kept;
+		/** Per cell {@link #EMPTY}, {@link #WOOD} or a leaf's number plus one; the outermost layer is empty or wood. */
+		private final int[] cells;
+		/** Each leaf's cell. */
+		private final int[] at;
+		/** The step from a cell to its neighbour at each face. */
+		private final int[] steps = new int[Face.values().length];
+		private int minX = Integer.MAX_VALUE;
+		private int minY = Integer.MAX_VALUE;
+		private int minZ = Integer.MAX_VALUE;
+		private int maxX = Integer.MIN_VALUE;
+		private int maxY = Integer.MIN_VALUE;
+		private int maxZ = Integer.MIN_VALUE;
+		private final int depth;
+		private final int layer;
+
+		LeafBox(List<BroadleafCrown.Leaf> crown, Geometry geometry) {
+			for (BroadleafCrown.Leaf leaf : crown) {
+				if (geometry.occupied(leaf.x(), leaf.y(), leaf.z())) {
+					continue;
+				}
+				leaves.add(leaf);
+				minX = Math.min(minX, leaf.x() - 1);
+				minY = Math.min(minY, leaf.y() - 1);
+				minZ = Math.min(minZ, leaf.z() - 1);
+				maxX = Math.max(maxX, leaf.x() + 1);
+				maxY = Math.max(maxY, leaf.y() + 1);
+				maxZ = Math.max(maxZ, leaf.z() + 1);
+			}
+			kept = new boolean[leaves.size()];
+			at = new int[leaves.size()];
+			depth = leaves.isEmpty() ? 0 : maxZ - minZ + 1;
+			layer = leaves.isEmpty() ? 0 : depth * (maxX - minX + 1);
+			cells = new int[leaves.isEmpty() ? 0 : layer * (maxY - minY + 1)];
+			for (Face face : Face.values()) {
+				steps[face.ordinal()] = face.dy * layer + face.dx * depth + face.dz;
+			}
+			for (int i = 0; i < geometry.size(); i++) {
+				Block wood = geometry.block(i);
+				if (contains(wood.x(), wood.y(), wood.z())) {
+					cells[cell(wood.x(), wood.y(), wood.z())] = WOOD;
+				}
+			}
+			for (int i = 0; i < at.length; i++) {
+				BroadleafCrown.Leaf leaf = leaves.get(i);
+				at[i] = cell(leaf.x(), leaf.y(), leaf.z());
+				cells[at[i]] = i + 1;
+			}
+		}
+
+		private boolean contains(int x, int y, int z) {
+			return x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;
+		}
+
+		private int cell(int x, int y, int z) {
+			return (y - minY) * layer + (x - minX) * depth + z - minZ;
+		}
+
+		/** Keeps the leaves with enough neighbours, and none on a dead stub, which stays bare. */
+		void keepSupported(List<Cell> stub) {
+			for (int i = 0; i < at.length; i++) {
+				int count = 0;
+				for (int step : steps) {
+					count += cells[at[i] + step] == EMPTY ? 0 : 1;
+				}
+				kept[i] = count >= LEAF_NEIGHBOURS;
+			}
+			for (Cell log : stub) {
+				if (contains(log.x, log.y + 1, log.z) && cells[cell(log.x, log.y + 1, log.z)] > EMPTY) {
+					kept[cells[cell(log.x, log.y + 1, log.z)] - 1] = false;
+				}
+			}
+		}
+
+		/** Keeps the leaves that touch the wood, directly or through other kept leaves. */
+		void keepAttached() {
+			boolean[] reached = new boolean[at.length];
+			int[] queue = new int[at.length];
+			int count = 0;
+			for (int i = 0; i < at.length; i++) {
+				for (int step : steps) {
+					if (kept[i] && !reached[i] && cells[at[i] + step] == WOOD) {
+						reached[i] = true;
+						queue[count++] = i;
+					}
+				}
+			}
+			spread(queue, 0, count, reached);
+			System.arraycopy(reached, 0, kept, 0, kept.length);
+		}
+
+		/** Drops the pieces a cleft cut off from the crown's main mass, which is the largest piece. */
+		void dropCutOff(BroadleafCrown crown) {
+			boolean[] seen = new boolean[at.length];
+			// The pieces one after the other, each from its start to the next one's.
+			int[] order = new int[at.length];
+			List<Integer> starts = new ArrayList<>();
+			int count = 0;
+			for (int i = 0; i < at.length; i++) {
+				if (kept[i] && !seen[i]) {
+					starts.add(count);
+					seen[i] = true;
+					order[count] = i;
+					count = spread(order, count, count + 1, seen);
+				}
+			}
+			starts.add(count);
+			int main = 0;
+			for (int piece = 1; piece + 1 < starts.size(); piece++) {
+				if (starts.get(piece + 1) - starts.get(piece) > starts.get(main + 1) - starts.get(main)) {
+					main = piece;
+				}
+			}
+			for (int piece = 0; piece + 1 < starts.size(); piece++) {
+				int[] members = Arrays.copyOfRange(order, starts.get(piece), starts.get(piece + 1));
+				if (piece != main && Arrays.stream(members).mapToObj(leaves::get)
+						.anyMatch(leaf -> crown.nearCleft(leaf.x(), leaf.y(), leaf.z()))) {
+					for (int member : members) {
+						kept[member] = false;
+					}
+				}
+			}
+		}
+
+		/**
+		 * Spreads through touching kept leaves from those in {@code queue} between {@code from} and {@code count},
+		 * appending and marking each leaf met; returns the new count.
+		 */
+		private int spread(int[] queue, int from, int count, boolean[] met) {
+			int end = count;
+			for (int next = from; next < end; next++) {
+				for (int step : steps) {
+					int leaf = cells[at[queue[next]] + step] - 1;
+					if (leaf >= 0 && kept[leaf] && !met[leaf]) {
+						met[leaf] = true;
+						queue[end++] = leaf;
+					}
+				}
+			}
+			return end;
+		}
+
+		/** The leaves still there, in the crown's order. */
+		List<BroadleafCrown.Leaf> kept() {
+			List<BroadleafCrown.Leaf> left = new ArrayList<>();
+			for (int i = 0; i < kept.length; i++) {
+				if (kept[i]) {
+					left.add(leaves.get(i));
+				}
+			}
+			return left;
+		}
 	}
 
 	/**

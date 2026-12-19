@@ -8,9 +8,8 @@ import java.util.List;
  * A broadleaf tree's leaf crown: one envelope around the leader's top and the limb ends, whose outline has a lobe at
  * each limb end and a bay between them, and whose top rises a little over each limb end. Its leaves are a shell, a
  * few blocks thick on the top and sides and open underneath, so the limbs show from below. An old crown has a few
- * deep clefts in from the rim between its lobes, roofed over near the top, so it reads as several rounded masses
- * with limbs showing between them. A crown of low fusion loses clumps of its shell and reads as loose masses with sky
- * between.
+ * deep clefts in from the rim between its lobes, lined with leaves and roofed over near the top, so it reads as
+ * several rounded masses. A crown of low fusion loses clumps of its shell and reads as loose masses with sky between.
  */
 final class BroadleafCrown {
 	/** How far the outline sinks between limb ends: the share it loses facing directly away from a limb end. */
@@ -62,6 +61,9 @@ final class BroadleafCrown {
 	private final List<Tip> tips;
 	private final double cx;
 	private final double cz;
+	/** The direction from the centre toward each tip, as a unit vector; (0, 0) for a tip at the centre. */
+	private final double[] towardX;
+	private final double[] towardZ;
 	private final double[] lobes;
 	private final double[] rises;
 	private final List<Cleft> clefts;
@@ -92,10 +94,17 @@ final class BroadleafCrown {
 		cx = tips.isEmpty() ? leader.x() : leader.x() + OFFSET * (mx / tips.size() - leader.x());
 		cz = tips.isEmpty() ? leader.z() : leader.z() + OFFSET * (mz / tips.size() - leader.z());
 		lobes = new double[this.tips.size()];
+		towardX = new double[this.tips.size()];
+		towardZ = new double[this.tips.size()];
 		double widest = 0;
 		for (int i = 0; i < this.tips.size(); i++) {
 			Tip tip = this.tips.get(i);
-			lobes[i] = Math.hypot(tip.x() - cx, tip.z() - cz) + tip.reach();
+			double out = distance(tip.x(), tip.z());
+			if (out > 0) {
+				towardX[i] = (tip.x() - cx) / out;
+				towardZ[i] = (tip.z() - cz) / out;
+			}
+			lobes[i] = out + tip.reach();
 			widest = Math.max(widest, lobes[i]);
 		}
 		// The crown hangs from just over its highest tip down to its proportion's depth, no lower than the lowest
@@ -107,7 +116,7 @@ final class BroadleafCrown {
 		for (int i = 0; i < this.tips.size(); i++) {
 			Tip tip = this.tips.get(i);
 			rises[i] = tip == leader ? 0 : Rng.of(seed, "lobe", tip.branch().hashCode()).range(LOBE_UP);
-			while (!inside(tip.x(), tip.y() + COVER, tip.z(), 0) && rises[i] < MOST_RISE) {
+			while (!inside(tip.x(), tip.y() + COVER, tip.z()) && rises[i] < MOST_RISE) {
 				rises[i]++;
 			}
 		}
@@ -164,57 +173,96 @@ final class BroadleafCrown {
 	List<Leaf> leaves() {
 		int reach = (int) Math.ceil(max(lobes)) + 1;
 		int above = (int) Math.ceil(max(rises));
+		int minX = (int) Math.floor(cx) - reach;
+		int minZ = (int) Math.floor(cz) - reach;
+		int width = (int) Math.ceil(cx) + reach - minX + 1;
+		int depth = (int) Math.ceil(cz) + reach - minZ + 1;
+		int layers = top + above - bottom + 1;
+		// How far inside the envelope each cell lies, column by column, since a column shares its outline and rise.
+		double[] margins = new double[width * depth * (layers + SHELL)];
+		double[] rise = new double[width * depth];
+		boolean[] slot = new boolean[width * depth];
+		boolean[] lining = new boolean[width * depth];
+		double[] flat = new double[layers + SHELL];
+		for (int layer = 0; layer < flat.length; layer++) {
+			flat[layer] = envelope(bottom + layer, 0);
+		}
+		for (int column = 0; column < width * depth; column++) {
+			int x = minX + column / depth;
+			int z = minZ + column % depth;
+			rise[column] = rise(x, z);
+			slot[column] = inSlot(x, z);
+			lining[column] = !slot[column] && (inSlot(x - 1, z) || inSlot(x + 1, z) || inSlot(x, z - 1)
+					|| inSlot(x, z + 1));
+			double outline = outline(x, z);
+			double distance = distance(x, z);
+			for (int layer = 0; layer < flat.length; layer++) {
+				double envelope = rise[column] == 0 ? flat[layer] : envelope(bottom + layer, rise[column]);
+				margins[layer * width * depth + column] = outline * envelope - distance;
+			}
+		}
+
+		double gaps = (1 - p.fusion()) * GAPS;
 		List<Leaf> leaves = new ArrayList<>();
-		for (int y = bottom; y <= top + above; y++) {
-			for (int x = (int) Math.floor(cx) - reach; x <= (int) Math.ceil(cx) + reach; x++) {
-				for (int z = (int) Math.floor(cz) - reach; z <= (int) Math.ceil(cz) + reach; z++) {
-					if (!inside(x, y, z, 0) || inside(x, y + SHELL, z, 0) && inside(x, y, z, SHELL)) {
+		for (int layer = 0; layer < layers; layer++) {
+			int y = bottom + layer;
+			for (int column = 0; column < width * depth; column++) {
+				int cell = layer * width * depth + column;
+				double margin = margins[cell];
+				// The crown is hollow, but a cleft is lined with leaves, so that it shows neither the hollow nor the trunk.
+				boolean hollow = margin >= SHELL && margins[cell + SHELL * width * depth] >= 0
+						&& !(lining[column] && belowRoof(y, rise[column]));
+				if (!(margin >= 0) || hollow) {
+					continue;
+				}
+				int x = minX + column / depth;
+				int z = minZ + column % depth;
+				if (!covers(x, y, z)) {
+					if (slot[column] && belowRoof(y, rise[column])) {
 						continue;
 					}
-					if (covers(x, y, z)) {
-						leaves.add(new Leaf(x, y, z, nearest(x, y, z)));
-						continue;
-					}
-					if (inCleft(x, y, z)) {
-						continue;
-					}
-					boolean outermost = !inside(x, y + 1, z, 0) || !inside(x, y, z, 1);
+					boolean outermost = margin < 1 || !(margins[cell + width * depth] >= 0);
 					if (outermost && Rng.of(seed, "leaf", x, y, z).nextDouble() < p.roughness() * RAGGED) {
 						continue;
 					}
-					if (Rng.of(seed, "gap", Math.floorDiv(x, 2), Math.floorDiv(y, 2), Math.floorDiv(z, 2))
-							.nextDouble() < (1 - p.fusion()) * GAPS) {
+					if (gaps > 0 && Rng.of(seed, "gap", Math.floorDiv(x, 2), Math.floorDiv(y, 2),
+							Math.floorDiv(z, 2)).nextDouble() < gaps) {
 						continue;
 					}
-					leaves.add(new Leaf(x, y, z, nearest(x, y, z)));
 				}
+				leaves.add(new Leaf(x, y, z, nearest(x, y, z)));
 			}
 		}
 		return leaves;
 	}
 
+	/** Whether a cell lies in the envelope. */
+	private boolean inside(int x, int y, int z) {
+		return distance(x, z) <= outline(x, z) * envelope(y, rise(x, z));
+	}
+
 	/**
-	 * Whether a cell lies in the envelope, its outline drawn {@code shrink} blocks in. The top rises over each limb
-	 * end; the outline's radius at a height follows the envelope curve.
+	 * The crown's radius at a height, as a share of its outline, by the envelope curve; NaN above the crown's top,
+	 * which stands {@code rise} higher, and below its bottom.
 	 */
-	private boolean inside(int x, int y, int z, double shrink) {
-		double h = (y - bottom - rise(x, z)) / Math.max(1, top - bottom);
-		if (y < bottom || h > 1) {
-			return false;
-		}
-		double radius = outline(x, z) * p.envelope().at(Math.max(0, h)) - shrink;
-		return Math.hypot(x - cx, z - cz) <= radius;
+	private double envelope(int y, double rise) {
+		double h = (y - bottom - rise) / Math.max(1, top - bottom);
+		return y < bottom || h > 1 ? Double.NaN : p.envelope().at(Math.max(0, h));
+	}
+
+	private double distance(double x, double z) {
+		return Math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
 	}
 
 	/** The outline's radius toward a cell: largest toward a limb end, sinking into a bay between limb ends. */
 	private double outline(double x, double z) {
-		double angle = Math.atan2(z - cz, x - cx);
+		double distance = distance(x, z);
+		double ux = distance > 0 ? (x - cx) / distance : 1;
+		double uz = distance > 0 ? (z - cz) / distance : 0;
 		double radius = 0;
-		for (int i = 0; i < tips.size(); i++) {
-			Tip tip = tips.get(i);
-			double dx = tip.x() - cx;
-			double dz = tip.z() - cz;
-			double facing = dx == 0 && dz == 0 ? 1 : StrictMath.cos(angle - Math.atan2(dz, dx));
+		for (int i = 0; i < lobes.length; i++) {
+			boolean centred = towardX[i] == 0 && towardZ[i] == 0;
+			double facing = centred ? 1 : ux * towardX[i] + uz * towardZ[i];
 			radius = Math.max(radius, lobes[i] * (1 - BAY * (1 - facing)));
 		}
 		return radius;
@@ -223,19 +271,18 @@ final class BroadleafCrown {
 	/** How far the top rises at a column: most over a limb end, nothing beyond its reach. */
 	private double rise(int x, int z) {
 		double rise = 0;
-		for (int i = 0; i < tips.size(); i++) {
+		for (int i = 0; i < rises.length; i++) {
 			Tip tip = tips.get(i);
-			double d = Math.hypot(x - tip.x(), z - tip.z()) / Math.max(1, tip.reach());
-			rise = Math.max(rise, rises[i] * Math.max(0, 1 - d * d));
+			double dx = x - tip.x();
+			double dz = z - tip.z();
+			double reach = Math.max(1, tip.reach());
+			rise = Math.max(rise, rises[i] * (1 - (dx * dx + dz * dz) / (reach * reach)));
 		}
 		return rise;
 	}
 
-	/** Whether a cell lies in a cleft: in its slot, out from where it starts and below the crown's closed top. */
-	private boolean inCleft(int x, int y, int z) {
-		if (y - bottom - rise(x, z) > CLEFT_TOP * (top - bottom)) {
-			return false;
-		}
+	/** Whether a column lies in a cleft's slot, out from where it starts. */
+	private boolean inSlot(int x, int z) {
 		double dx = x - cx;
 		double dz = z - cz;
 		for (Cleft cleft : clefts) {
@@ -247,14 +294,17 @@ final class BroadleafCrown {
 		return false;
 	}
 
+	/** Whether a height is below the closed top over the clefts, in a column where the crown's top rises. */
+	private boolean belowRoof(int y, double rise) {
+		return y - bottom - rise <= CLEFT_TOP * (top - bottom);
+	}
+
 	/** Whether a cell lies within a few blocks of a cleft, where the cleft and the thinning after it cut leaves off. */
 	boolean nearCleft(int x, int y, int z) {
-		for (int dx = -NEAR_CLEFT; dx <= NEAR_CLEFT; dx++) {
-			for (int dy = -NEAR_CLEFT; dy <= NEAR_CLEFT; dy++) {
-				for (int dz = -NEAR_CLEFT; dz <= NEAR_CLEFT; dz++) {
-					if (inCleft(x + dx, y + dy, z + dz)) {
-						return true;
-					}
+		for (int nx = x - NEAR_CLEFT; nx <= x + NEAR_CLEFT; nx++) {
+			for (int nz = z - NEAR_CLEFT; nz <= z + NEAR_CLEFT; nz++) {
+				if (inSlot(nx, nz) && belowRoof(y - NEAR_CLEFT, rise(nx, nz))) {
+					return true;
 				}
 			}
 		}
