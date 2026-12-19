@@ -124,15 +124,23 @@ Sound playback is outside this first routine.
 
 ## AI issue batches
 
-The first batch covers wander, grass feed and rest for cattle, domestic
-sheep, donkey, horse, musk ox, plains zebra, red deer and woolly rhinoceros
-([#270](https://github.com/Illuminum2/BrutalVanilla/issues/270) through
-[#277](https://github.com/Illuminum2/BrutalVanilla/issues/277)). After
-adding a template, run `cd game && ./gradlew :lab:generateSpecies --rerun-tasks`.
-Compare the compiled routines and deferred names with existing game issues.
-Report newly supported species together in the existing handoff. Keep
-unsupported behaviours deferred until their templates run. Follow the
-[issue rules](../../AGENTS.md#questions-and-new-issues).
+Use the [live queue](https://github.com/Illuminum2/BrutalVanilla/issues/375)
+for priorities and coverage and the [claim rules](../../CONTRIBUTING.md#game-and-behaviour-work)
+for independent components and integration.
+
+Implement what the plan already says. For example, `any` needs at least
+one matching condition and `state = "feeding"` identifies a feed. Test its trigger and
+the hunger change. Ask about competing priorities only when the records
+leave them open. See [questions and new issues](../../AGENTS.md#questions-and-new-issues).
+
+In the lab, defer an unsupported optional behaviour by name and condition
+when a working basic routine remains. Keep dependent responses together.
+Preserve the plan and all gates. Report a missing required routine as
+unsupported. Never count a deferred behaviour as demonstrated.
+
+After adding a template, run `cd game && ./gradlew :lab:generateSpecies --rerun-tasks`.
+Report newly supported species and remaining gaps together in the handoff.
+Keep component tests separate from combined lab replays and human verdicts.
 
 ## Reproduce a decision
 
