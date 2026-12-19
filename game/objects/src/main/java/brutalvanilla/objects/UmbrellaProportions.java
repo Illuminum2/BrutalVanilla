@@ -220,7 +220,7 @@ final class UmbrellaProportions implements TreeProportions {
 	}
 
 	/** A face-connected path from one cell to another, each step along the axis furthest behind the straight line. */
-	private static List<int[]> stair(int[] from, int[] to) {
+	static List<int[]> stair(int[] from, int[] to) {
 		int[] delta = {to[0] - from[0], to[1] - from[1], to[2] - from[2]};
 		int[] done = new int[3];
 		int[] cell = from.clone();
@@ -246,7 +246,7 @@ final class UmbrellaProportions implements TreeProportions {
 	}
 
 	/** The log axis of a limb: upright when it climbs at least as much as it reaches. */
-	private static Orientation orientation(int[] from, int[] to) {
+	static Orientation orientation(int[] from, int[] to) {
 		int dx = Math.abs(to[0] - from[0]);
 		int dy = to[1] - from[1];
 		int dz = Math.abs(to[2] - from[2]);

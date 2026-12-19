@@ -17,9 +17,9 @@ through a JSON process. Nothing here places anything in a world.
   and broken forms, and boulders.
 - Shapes: `TreeGenerator` (tree / conifer, standing), `BroadleafGenerator` (tree /
   broadleaf, standing), `RainforestGenerator` (tree / rainforest, standing),
-  `UmbrellaGenerator` (tree / umbrella, standing), `StiltGenerator` (tree / stilt,
-  standing), `BrokenTreeGenerator` (the stump and the broken trunk of every
-  tree), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
+  `UmbrellaGenerator` (tree / umbrella, standing), `BottleGenerator` (tree / bottle,
+  standing), `StiltGenerator` (tree / stilt, standing), `BrokenTreeGenerator`
+  (the stump and the broken trunk of every tree), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
   block), `BoulderGenerator` (boulder / rounded), `FieldstoneGenerator` (boulder /
   fieldstone). The tree shape `shrub` is
   registered with a placeholder that is not built yet
@@ -28,7 +28,7 @@ through a JSON process. Nothing here places anything in a world.
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
   of each family and their default roles), `definitions/` (one file per
-  species: the conifers, `kapok.json`, `cacao.json`, `acacia.json`, `mangrove.json`, `mixed_boulder.json`, `fieldstone.json`). The build generates `definitions/index.json`, the list of
+  species: the conifers, `kapok.json`, `cacao.json`, `acacia.json`, `baobab.json`, `mangrove.json`, `mixed_boulder.json`, `fieldstone.json`). The build generates `definitions/index.json`, the list of
   the folder's files that `bundled()` reads from the classpath (also inside a jar).
 
 ## Determinism
@@ -79,7 +79,7 @@ A request:
 | `definition` | required | a loaded or inline definition ID |
 | `seed` | required | decimal string, signed 64-bit |
 | `age` | standing trees: required, in [0, 1]; the other tree forms: optional, the age the tree had; boulders: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old. Without it a stump, broken or fallen tree draws one, see [below](#stumps-broken-and-fallen-trees); `meta.age` stays `null` |
-| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer), `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
+| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer), `crown.stands` (rainforest) or `stands` (umbrella, bottle), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
 | `form` | optional, `standing` (default), `fallen`, `stump` or `broken` | `fallen` needs a definition with a `fallen` block; `stump` and `broken` work for every tree |
 | `condition` | optional, fallen, stump and broken only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the weights in the definition's `fallen` block (0.25, 0.5, 0.25 without one) |
 
@@ -277,6 +277,31 @@ tree shows the part below its height, so it keeps its trunk and limbs as it
 grows; a young tree is a small tuft with a cap on one stem. `fallen` works as
 for the conifer.
 
+### tree / bottle
+
+| Parameter | |
+|---|---|
+| `growth` | as for the conifer: `[{age, height, radius}]`, height to the top of the crown, the crown's radius |
+| `stands` | limb reach factor per stand; `open` is required |
+| `trunk.girth` | `[[age, radius]]`, at most 5, never falling: the trunk's radius at the ground |
+| `trunk.profile` | `[[share, factor]]` from 0 to 1, never rising: the trunk's radius over its own height, as a share of the girth |
+| `trunk.bole` | range, 0.3–0.8: where the trunk ends and the limbs begin, as a share of the old height |
+| `trunk.flutes`, `trunk.flute_depth` | integer range, 3–9, and 0–0.3: the grooves down the trunk and their depth as a share of its radius |
+| `limbs.count` | integer range, 3–8: limbs around the trunk's end; one more rises in the middle |
+| `limbs.reach` | range, 0.4–1: a limb's length as a share of the crown radius |
+| `tufts.radius` | range, 1–5: the radius of the flat tuft of leaves on each end |
+
+The baobab: a trunk far too thick for its height, solid in every layer, that
+narrows only at its end, where a few thick limbs leave it, fork once and carry
+a wide, flat crown of separate tufts. Ridges of `root` step out at the ground
+between the grooves; with a girth of 3.5 the whole foot stays within four
+blocks of the origin. The old skeleton is drawn once per seed and a younger
+tree shows the part below its height, so wood never disappears as it grows; a
+young tree is a slim stem with one tuft. Above a girth of 2.4 the limbs are two
+blocks thick up to their fork. `fallen` works as for the conifer, but a trunk
+more than three blocks wide lies as a round log, its levels in line, and its
+root plate sits around the log's end.
+
 ### tree / stilt
 
 | Parameter | |
@@ -394,8 +419,8 @@ second and the third stone lie in patches; a stone of under 6 blocks is all `mas
 Each new tree shape is built in its own files, so several shapes can be built at
 once without touching a shared file. The dispatch (`Generator`, `ShapeParameters`,
 `DefinitionReader`), the generated definition index and the `tree` slots in
-`roles.json` already cover `broadleaf`, `rainforest`, `stilt`, `umbrella` and
-`shrub`. A shape worker owns, and replaces the placeholder in:
+`roles.json` already cover `broadleaf`, `rainforest`, `stilt`, `umbrella`,
+`bottle` and `shrub`. A shape worker owns, and replaces the placeholder in:
 
 | File | |
 |---|---|

@@ -59,6 +59,7 @@ public final class Generator {
 			case RainforestParameters rainforest -> Optional.of(new RainforestProportions(rainforest, request,
 					requireAge(request)));
 			case StiltParameters stilt -> Optional.of(new StiltProportions(stilt, request, requireAge(request)));
+			case BottleParameters bottle -> Optional.of(new BottleProportions(bottle, request, requireAge(request)));
 			case UmbrellaParameters umbrella -> Optional.of(new UmbrellaProportions(umbrella, request,
 					requireAge(request)));
 			default -> Optional.empty();
@@ -82,6 +83,7 @@ public final class Generator {
 			case RainforestParameters rainforest -> RainforestGenerator.generate(definition, rainforest, request,
 					requireAge(request));
 			case StiltParameters stilt -> StiltGenerator.generate(definition, stilt, request, requireAge(request));
+			case BottleParameters bottle -> BottleGenerator.generate(definition, bottle, request, requireAge(request));
 			case UmbrellaParameters umbrella -> UmbrellaGenerator.generate(definition, umbrella, request,
 					requireAge(request));
 			case ShrubParameters shrub -> ShrubGenerator.generate(definition, shrub, request, requireAge(request));

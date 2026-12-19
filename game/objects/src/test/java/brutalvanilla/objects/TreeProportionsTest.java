@@ -31,8 +31,8 @@ class TreeProportionsTest {
 	private static final String ACACIA = "aoa:acacia";
 	private static final List<String> BROADLEAVES = List.of("aoa:aspen", "aoa:english_oak", "aoa:poplar",
 			"aoa:silver_birch", "aoa:white_oak");
-	private static final List<String> SPECIES = Stream.of(CONIFERS, List.of("aoa:kapok", "aoa:cacao", ACACIA), STILTS,
-			BROADLEAVES).flatMap(List::stream).toList();
+	private static final List<String> SPECIES = Stream.of(CONIFERS, List.of("aoa:kapok", "aoa:baobab", "aoa:cacao", ACACIA),
+			STILTS, BROADLEAVES).flatMap(List::stream).toList();
 	private static final List<Long> SEEDS = List.of(482917362L, -7L, 1L, 2L, 3L, 20L);
 
 	@Test
