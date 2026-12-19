@@ -44,6 +44,34 @@ class BroadleafTest {
 		assertEquals(List.of(new Block(0, 0, 0, "foliage", Orientation.NONE)), shoot.blocks());
 	}
 
+	/** This aspen is so short for its age that the clearance once left no room for its crown. */
+	@Test
+	void aShortOldTreeKeepsACrown() {
+		for (String stand : List.of("open", "sheltered_stand")) {
+			long leaves = leaves("aoa:aspen", 1902156788610811387L, 0.988, stand);
+			assertTrue(leaves >= 30, () -> leaves + " leaves in " + stand);
+		}
+	}
+
+	@Test
+	void everySeedHasLeavesAtEveryAge() {
+		int draws = 3000;
+		for (String species : SPECIES) {
+			for (int i = 0; i <= draws; i++) {
+				long seed = i * 0x9E3779B97F4A7C15L;
+				double age = (double) i / draws;
+				String stand = i % 2 == 0 ? "open" : "sheltered_stand";
+				assertTrue(leaves(species, seed, age, stand) > 0,
+						() -> species + " at " + age + ", " + stand + ", seed " + seed);
+			}
+		}
+	}
+
+	private static long leaves(String species, long seed, double age, String stand) {
+		return Examples.BUNDLED.generate(new GenerationRequest(species, seed, age, Map.of("stand", stand),
+				Form.STANDING, null)).blocks().stream().filter(block -> block.role().equals("foliage")).count();
+	}
+
 	@Test
 	void olderTreesKeepTheTrunkAndEveryLimbAboveTheClearance() {
 		for (long seed : SEEDS) {

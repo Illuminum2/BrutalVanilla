@@ -294,7 +294,7 @@ Neither has a `fallen` block.
 | `trunk.height_spread` | 0–0.4: each seed's height lies within this share either side of the growth height |
 | `trunk.lean` | the most the trunk steps sideways per block up, inside the crown only |
 | `trunk.flare_age`, `trunk.flare_roots` | the age from which root flares show, and how many of the four sides get one |
-| `crown.clearance` | `[[age, blocks], ...]` per stand, never falling: no limb leaves the trunk and no leaf hangs below it (limbs below are shed). Once 3 or more, leaves keep one more block clear so the tree can be walked under; `open` is required |
+| `crown.clearance` | `[[age, blocks], ...]` per stand, never falling: no limb leaves the trunk and no leaf hangs below it (limbs below are shed). It is at most 0.8 of the leader's height, so a short old tree keeps a crown. Once 3 or more, leaves keep one more block clear so the tree can be walked under; `open` is required |
 | `crown.gap` | 0–8: blocks between the clearance and the lowest leaf, so low limbs show under the crown; a short tree keeps two leaf layers above it |
 | `crown.profile` | a limb's reach as a share of the crown radius, over its fraction up the live crown |
 | `crown.envelope` | the leaf crown's radius as a share of its widest, over its fraction up the leaf crown (a dome, an ovoid, a spindle) |
@@ -316,9 +316,9 @@ whose outline bulges at each limb end and sinks in the bays between, and whose
 top rises 1–3 blocks over each limb end. From age 0.5 a crown may have a few
 clefts: slots 2–3 blocks wide, in the widest gaps between its outer lobes and at
 least 60° apart, running 3–5 blocks (at most 0.4 of the crown's radius) in from
-the rim and up from the bottom to 0.8 of the crown's height, so the limbs show
-inside them from the side while the top stays closed. Leaves a cleft cuts off
-from the crown are dropped. Its leaves are a shell two blocks thick
+the rim and up from the bottom to 0.8 of the crown's height, so the top stays
+closed. A cleft is lined with leaves: a limb that crosses it shows from the side,
+but not the trunk. Leaves a cleft cuts off from the crown are dropped. Its leaves are a shell two blocks thick
 on the top and sides and open underneath, so the limbs show from below. Every
 living log is covered from straight above, every limb end and the leader's top
 by at least two leaves; leaves not touching the wood through other leaves are

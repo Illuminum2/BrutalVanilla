@@ -2,7 +2,6 @@ package brutalvanilla.objects;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +12,7 @@ final class Geometry {
 	private final List<Block> blocks = new ArrayList<>();
 	private final List<@Nullable String> branches = new ArrayList<>();
 	private final List<@Nullable String> surfaces = new ArrayList<>();
-	private final Map<Long, Integer> byPosition = new HashMap<>();
+	private final PositionSet positions = new PositionSet();
 
 	/**
 	 * Adds a block unless the position is taken.
@@ -24,7 +23,7 @@ final class Geometry {
 	 */
 	int add(int x, int y, int z, String role, Orientation orientation, @Nullable String branch,
 			@Nullable String surface) {
-		if (byPosition.putIfAbsent(key(x, y, z), blocks.size()) != null) {
+		if (!positions.add(key(x, y, z))) {
 			return -1;
 		}
 		blocks.add(new Block(x, y, z, role, orientation));
@@ -34,11 +33,20 @@ final class Geometry {
 	}
 
 	boolean occupied(int x, int y, int z) {
-		return byPosition.containsKey(key(x, y, z));
+		return positions.contains(key(x, y, z));
+	}
+
+	int size() {
+		return blocks.size();
 	}
 
 	Block block(int index) {
 		return blocks.get(index);
+	}
+
+	/** The branch a block was added for, or null. */
+	@Nullable String branch(int index) {
+		return branches.get(index);
 	}
 
 	List<Block> blocks() {
