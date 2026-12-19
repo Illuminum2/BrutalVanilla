@@ -86,11 +86,13 @@ SLAM = Pose(
     ear_right=rot(-20), ear_left=rot(-20),
 )
 # Eating: the front low and the forepaws forward, pinning the food between them; the head down
-# to it. The paws reach the ground through the legs' sockets (Timeline ground=True).
+# to it. The paws reach the ground through the legs' sockets (Timeline ground=True). The reach comes
+# from the front dipping; the head turns about its top back edge, kept inside the chest, so no
+# notch opens between neck and body, not at the tears' turns to the side either (#385).
 EATING = Pose(
-    body=rot(-3, about=HIND_HIPS),
-    head=rot(-40) + pos(0, -1.5, -2.5),
-    front_leg_right=rot(8), front_leg_left=rot(8),
+    body=rot(-12, about=HIND_HIPS),
+    head=rot(-20, about=(0, 17, -11)) + pos(0, -0.7, -0.5),
+    front_leg_right=rot(12) + pos(0, 0, 0.5), front_leg_left=rot(12) + pos(0, 0, 0.5),   # clear of the skull
     ear_right=rot(-6), ear_left=rot(-6), ruff=rot(20),
 )
 # Sleep (behaviour.md): on the belly, the forelegs folded forward and the hind legs stretched
@@ -166,8 +168,9 @@ LEAP = Pose(body=rot(18, about=HIND_HIPS) + pos(0, 1, -LEAP_LUNGE / 2), head=rot
             front_leg_right=rot(40, 0, 8), front_leg_left=rot(46, 0, -8),   # forelegs reaching forward, out past the head
             hind_leg_right=rot(-18), hind_leg_left=rot(-18), ear_right=rot(-20), ear_left=rot(-20), tail=rot(10),
             ruff=rot(60))
-PIN = Pose(body=rot(-3, about=HIND_HIPS) + pos(0, 0, -LEAP_LUNGE), head=rot(-40) + pos(0, -0.5, -2.5),
-           front_leg_right=rot(24), front_leg_left=rot(20),   # paws ahead on the fish
+PIN = Pose(body=rot(-11, about=HIND_HIPS) + pos(0, 0, -LEAP_LUNGE),
+           head=rot(-20) + pos(0, 0.38, 0.81),   # its top back edge stays in the chest, as in EATING; no about=, which the poses before would take over
+           front_leg_right=rot(24) + pos(0, 0, 0.5), front_leg_left=rot(20) + pos(0, 0, 0.5),   # paws ahead on the fish
            hind_leg_right=rot(-8) + pos(0, 0, LEAP_LUNGE / 2), hind_leg_left=rot(-8) + pos(0, 0, LEAP_LUNGE / 2),
            ear_right=rot(-12), ear_left=rot(-12), ruff=rot(35))
 COATS = (None, "coastal", "dark")   # the card's [coats]: textures painted by texture.paint(coat=...)
