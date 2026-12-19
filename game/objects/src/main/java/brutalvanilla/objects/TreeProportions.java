@@ -5,8 +5,8 @@ import java.util.Set;
 
 /**
  * The proportions of one standing tree, worked out from its request before any block is placed; its generator builds
- * the tree from the same figures. {@link Generator#proportions} gives them. The crown and the foot are worked out at
- * each call, so a caller pays only for what it asks.
+ * the tree from the same figures. {@link Generator#proportions} gives them. Each figure is worked out when
+ * it is asked for, so a caller pays only for those it reads.
  */
 public interface TreeProportions {
 	/**

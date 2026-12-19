@@ -46,7 +46,7 @@ public final class Generator {
 	/**
 	 * The proportions {@link #generate} would build {@code request} from, without building it; invalid input is the
 	 * same {@link ObjectException}. Empty for what only the built object tells: a fallen tree, stump or broken trunk, a
-	 * boulder and a tree shape that has none yet.
+	 * shrub and a boulder.
 	 */
 	public Optional<TreeProportions> proportions(GenerationRequest request) {
 		Definition definition = definitions.get(request.definition());
@@ -56,6 +56,8 @@ public final class Generator {
 		requireNoCondition(request);
 		return switch (definition.parameters()) {
 			case ConiferParameters conifer -> Optional.of(new ConiferProportions(conifer, request,
+					requireAge(request)));
+			case BroadleafParameters broadleaf -> Optional.of(new BroadleafProportions(broadleaf, request,
 					requireAge(request)));
 			case RainforestParameters rainforest -> Optional.of(new RainforestProportions(rainforest, request,
 					requireAge(request)));

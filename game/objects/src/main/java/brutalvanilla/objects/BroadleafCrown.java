@@ -169,6 +169,33 @@ final class BroadleafCrown {
 		return clefts;
 	}
 
+	/**
+	 * The crown as clumps: its body, as wide as the outline is square to the widest lobe, and a lobe around each place
+	 * it covers.
+	 */
+	List<TreeProportions.Clump> clumps() {
+		List<TreeProportions.Clump> clumps = new ArrayList<>();
+		clumps.add(new TreeProportions.Clump(cx, (bottom + top) / 2.0, cz, (1 - BAY) * max(lobes)));
+		for (Tip tip : tips) {
+			clumps.add(new TreeProportions.Clump(tip.x(), tip.y(), tip.z(), tip.reach()));
+		}
+		return clumps;
+	}
+
+	/** The highest the crown reaches over the places it covers. */
+	int highest() {
+		int highest = bottom;
+		for (int i = 0; i < tips.size(); i++) {
+			Tip tip = tips.get(i);
+			int y = top + (int) Math.ceil(rises[i]);
+			while (y > highest && !inside(tip.x(), y, tip.z())) {
+				y--;
+			}
+			highest = Math.max(highest, y);
+		}
+		return highest;
+	}
+
 	/** The crown's leaves, outermost first missing by roughness and, for a crown of low fusion, in clumps. */
 	List<Leaf> leaves() {
 		int reach = (int) Math.ceil(max(lobes)) + 1;

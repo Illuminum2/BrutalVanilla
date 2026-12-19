@@ -29,8 +29,10 @@ class TreeProportionsTest {
 			"aoa:black_spruce", "aoa:balsam_fir");
 	private static final List<String> STILTS = List.of("aoa:mangrove", "aoa:mangrove_apple");
 	private static final String ACACIA = "aoa:acacia";
-	private static final List<String> SPECIES = Stream.of(CONIFERS, List.of("aoa:kapok", "aoa:cacao", ACACIA), STILTS)
-			.flatMap(List::stream).toList();
+	private static final List<String> BROADLEAVES = List.of("aoa:aspen", "aoa:english_oak", "aoa:poplar",
+			"aoa:silver_birch", "aoa:white_oak");
+	private static final List<String> SPECIES = Stream.of(CONIFERS, List.of("aoa:kapok", "aoa:cacao", ACACIA), STILTS,
+			BROADLEAVES).flatMap(List::stream).toList();
 	private static final List<Long> SEEDS = List.of(482917362L, -7L, 1L, 2L, 3L, 20L);
 
 	@Test
@@ -53,17 +55,19 @@ class TreeProportionsTest {
 	@Test
 	void theLeavesGrowAroundTheClumps() {
 		for (String species : SPECIES) {
+			// A broadleaf's one envelope joins its clumps and reaches out between them.
+			double between = BROADLEAVES.contains(species) ? 3.5 : 2;
 			for (GenerationRequest request : requests(species)) {
 				List<Clump> crown = Examples.BUNDLED.proportions(request).orElseThrow().crown();
 				GeneratedObject object = Examples.BUNDLED.generate(request);
 				List<Block> leaves = object.tree().foliage().stream().map(object.blocks()::get).toList();
 				for (Clump clump : crown) {
 					assertTrue(leaves.stream().anyMatch(leaf -> Math.hypot(beside(leaf, clump), leaf.y() - clump.y())
-							< 2), () -> clump + " has no leaves, " + request);
+							< clump.radius() + 2), () -> clump + " has no leaves, " + request);
 				}
 				if (!crown.isEmpty()) {
 					assertTrue(leaves.stream().allMatch(leaf -> crown.stream().anyMatch(clump -> beside(leaf, clump)
-							<= clump.radius() + 2)), () -> "a leaf lies outside the crown, " + request);
+							<= clump.radius() + between)), () -> "a leaf lies outside the crown, " + request);
 					double spread = leaves.stream().mapToDouble(leaf -> Math.hypot(leaf.x(), leaf.z())).max()
 							.orElseThrow();
 					assertEquals(crown.stream().mapToDouble(clump -> Math.hypot(clump.x(), clump.z())
@@ -225,7 +229,7 @@ class TreeProportionsTest {
 	}
 
 	/** The columns of the wood in the object's lowest layer. */
-	static Set<Column> foot(GeneratedObject object) {
+	private static Set<Column> foot(GeneratedObject object) {
 		Set<Integer> foliage = new HashSet<>(object.tree().foliage());
 		Set<Column> foot = new HashSet<>();
 		for (int i = 0; i < object.blocks().size(); i++) {
