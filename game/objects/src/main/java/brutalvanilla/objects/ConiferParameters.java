@@ -38,16 +38,20 @@ import org.jspecify.annotations.Nullable;
  * @param heightSpread a seed's height scale
  * @param radiusSpread a seed's radius scale
  * @param asymmetry how much shorter the boughs are on a seed's weak side, as a fraction of their length
+ * @param krummholz the habit in a wind-beaten place, or null for a species that does not grow there
  */
 public record ConiferParameters(Curve height, Curve radius, int leader, Map<String, Integer> clearance,
 		Range skirtRise, Curve profile, IntRange tierSpacing, IntRange perTier, Range reach, int maxWidth,
 		int tipLift, double liftChance, @Nullable Curve prune, boolean collar, int tipCover,
-		@Nullable BrokenTop brokenTop, @Nullable Curve spacing, IntRange broadGap, Range shortReach, double betweenReach, boolean ownRoots, @Nullable Curve width,
-		int droop, double droopChance, Range heightSpread, Range radiusSpread, Range asymmetry)
+		@Nullable BrokenTop brokenTop, @Nullable Curve spacing, IntRange broadGap, Range shortReach,
+		double betweenReach, boolean ownRoots, @Nullable Curve width, int droop, double droopChance,
+		Range heightSpread, Range radiusSpread, Range asymmetry, @Nullable KrummholzParameters krummholz)
 		implements ShapeParameters {
 
 	/** The stand of the open form, used for an empty environment. */
 	public static final String OPEN = "open";
+	/** The stand in which a species with a {@code krummholz} block grows as krummholz. */
+	public static final String WIND_BEATEN = "wind_beaten";
 
 	/**
 	 * The top of an old tree breaks off: it grows no higher, and a side shoot becomes its leader.
@@ -63,7 +67,7 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 	}
 
 	static ConiferParameters read(Fields f, JsonObject json, String path) {
-		f.only(json, path, Set.of("growth", "crown", "boughs", "needles", "variation"));
+		f.only(json, path, Set.of("growth", "crown", "boughs", "needles", "variation", "krummholz"));
 
 		Growth growth = Growth.read(f, f.required(json, "growth", path), Fields.at(path, "growth"));
 
@@ -77,6 +81,10 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 		Map<String, Integer> clearance = new LinkedHashMap<>();
 		for (String stand : stands.keySet()) {
 			clearance.put(stand, f.integer(stands.get(stand), Fields.at(clearancePath, stand), 0, 64));
+		}
+		if (clearance.containsKey(WIND_BEATEN)) {
+			throw f.error(Fields.at(clearancePath, WIND_BEATEN), "a wind-beaten tree is described by the krummholz "
+					+ "block, not by a clearance");
 		}
 		if (!clearance.containsKey(OPEN)) {
 			throw f.error(Fields.at(clearancePath, OPEN), "missing field open: the clearance of the open form");
@@ -170,10 +178,16 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 			}
 		}
 
+		KrummholzParameters krummholz = null;
+		if (json.has("krummholz")) {
+			String krummholzPath = Fields.at(path, "krummholz");
+			krummholz = KrummholzParameters.read(f, f.object(json.get("krummholz"), krummholzPath), krummholzPath);
+		}
+
 		return new ConiferParameters(growth.height(), growth.radius(), leader, clearance, skirtRise,
 				profile, tierSpacing, perTier, reach, maxWidth, tipLift, liftChance, prune, collar, tipCover, brokenTop,
-				spacing, broadGap, shortReach, betweenReach, ownRoots, width, droop, droopChance, heightSpread, radiusSpread,
-				asymmetry);
+				spacing, broadGap, shortReach, betweenReach, ownRoots, width, droop, droopChance, heightSpread,
+				radiusSpread, asymmetry, krummholz);
 	}
 
 	/** Pairs {@code [x, y]} with x rising within [0, 1] and y within [low, high]. */
