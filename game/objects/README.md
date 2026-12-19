@@ -9,6 +9,12 @@ through a JSON process. Nothing here places anything in a world.
 - `Definitions` loads definitions (`bundled()`, or `load(dir)`); `Generator` turns a
   `GenerationRequest` into a `GeneratedObject`. Errors are `ObjectException`s with
   a code and a path.
+- `Generator.proportions(request)` gives a standing tree's `TreeProportions` without
+  building it: its height, the base of its crown, the clumps of leaves that make up
+  the crown, and the exact columns its wood stands on. Each shape's
+  `<Shape>Proportions` works them out, and its generator builds the tree from the
+  same figures. It is empty for what only the built object tells: the fallen, stump
+  and broken forms, and boulders.
 - Shapes: `TreeGenerator` (tree / conifer, standing), `BroadleafGenerator` (tree /
   broadleaf, standing), `RainforestGenerator` (tree / rainforest, standing),
   `UmbrellaGenerator` (tree / umbrella, standing), `StiltGenerator` (tree / stilt,
@@ -370,6 +376,7 @@ once without touching a shared file. The dispatch (`Generator`, `ShapeParameters
 |---|---|
 | `src/main/java/brutalvanilla/objects/<Shape>Parameters.java` | the record and its `read(Fields, JsonObject, String path)`; every field required unless marked, unknown fields are errors (`f.only`) |
 | `src/main/java/brutalvanilla/objects/<Shape>Generator.java` | `static GeneratedObject generate(Definition, <Shape>Parameters, GenerationRequest, double age)`, plus any classes of its own named `<Shape>...` |
+| `src/main/java/brutalvanilla/objects/<Shape>Proportions.java` | a `TreeProportions`: everything about the tree that is settled before the first block. The generator builds from it; it uses no `Geometry`, `Block` or other part of a built object (`TreeProportionsTest` checks that) |
 | `src/main/resources/brutalvanilla/objects/definitions/<species>.json` | the species; it is bundled without further edits |
 | `src/test/java/brutalvanilla/objects/<Shape>Test.java` | the shape's tests, including `Examples.checkReplayAges("aoa:<species>", seed)` |
 | `examples/replay/<species>-0.25.json`, `-0.65.json`, `-1.0.json` | the committed replays that test writes with `-PupdateExamples` |
@@ -467,7 +474,7 @@ restart the viewer after Java changes. Check the revision on a replay.
 
 ## Tested examples
 
-`./gradlew :objects:test` (26 tests). `examples/` holds the inputs and committed
+`./gradlew :objects:test`. `examples/` holds the inputs and committed
 outputs; `./gradlew :objects:test -PupdateExamples` rewrites the outputs (review
 the diff).
 
@@ -475,6 +482,7 @@ the diff).
 |---|---|
 | `replay.jsonl` → `replay/*.json` | the four Wave 1 replay cases (AOA `requests.jsonl`): fir 482917362 at 0.25 (6 high, 3 wide, 18 blocks), 0.65 (13 × 7, 129 blocks), 1.0 (16 × 7, 160 blocks); mixed boulder 9007199254740993 (5 × 3, 30 blocks) |
 | `batch.jsonl` → `batch.responses.jsonl` | three ages in one batch; a sheltered stand, a fallen log, a decayed one; an inline definition |
+| `digests.txt` | a digest of the whole objects of every bundled definition, per stand and form, over eight seeds and the ages around every step of 0.05; a change that must not alter any object leaves it as it is |
 | `errors.jsonl` → `errors.responses.jsonl` | one error per request field, a bad inline definition, a missing field, a non-string id and a truncated line |
 
 The tests also check: the trunk kept and every bough kept on its tier across
