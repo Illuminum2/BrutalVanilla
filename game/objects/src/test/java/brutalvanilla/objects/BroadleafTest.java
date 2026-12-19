@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /** The broadleaf shape with the oaks: kept trunk and limbs across ages, connected wood and leaves, the clearance. */
@@ -328,36 +329,97 @@ class BroadleafTest {
 	}
 
 	@Test
-	void aFewLeafMassesHangInAnOaksHollow() {
+	void anOldOaksLowestLimbsLeaveTheTrunkOneByOne() {
+		for (String species : OAKS) {
+			for (int i = 0; i < 50; i++) {
+				GeneratedObject object = generate(species, SEED + i, 1.0);
+				int lowest = leaves(object).stream().mapToInt(key -> unpack(key, 21)).min().orElseThrow();
+				Set<Integer> heights = new HashSet<>();
+				for (Branch limb : object.tree().branches()) {
+					if ("trunk".equals(limb.parent()) && !limb.blocks().isEmpty()) {
+						int from = base(object, limb);
+						assertTrue(from > lowest || heights.add(from), species + " seed " + (SEED + i)
+								+ ": two limbs leave the trunk at y " + from);
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	void aFewLeafMassesHangInAnOaksHollowMostlyNearTheShell() {
 		for (String species : OAKS) {
 			JsonObject json = bundled(species);
 			json.getAsJsonObject("parameters").getAsJsonObject("crown").remove("under");
 			Generator empty = new Generator(Definitions.of(List.of(DefinitionReader.read(json, ""))));
-			int hollow = 0;
-			int filled = 0;
+			// The hollow's cells and how many are filled, by blocks from the shell.
+			int[] cells = new int[32];
+			int[] filled = new int[32];
 			for (int i = 0; i < 20; i++) {
 				GenerationRequest request = GenerationRequest.of(species, SEED + i, 1.0);
 				GeneratedObject bare = empty.generate(request);
-				Set<Long> shell = leaves(bare);
 				Set<Long> wood = wood(bare, all(bare));
 				Set<Long> leaves = leaves(Examples.BUNDLED.generate(request));
-				int lowest = shell.stream().mapToInt(key -> unpack(key, 21)).min().orElseThrow();
-				for (long key : shell) {
-					for (int y = unpack(key, 21) - 1; y >= lowest; y--) {
-						long under = Geometry.key(unpack(key, 42), y, unpack(key, 0));
-						if (shell.contains(under)) {
-							break;
-						}
-						if (!wood.contains(under)) {
-							hollow++;
-							filled += leaves.contains(under) ? 1 : 0;
-						}
+				Map<Long, Integer> distances = hollow(leaves(bare));
+				for (Map.Entry<Long, Integer> cell : distances.entrySet()) {
+					if (!wood.contains(cell.getKey())) {
+						cells[cell.getValue()]++;
+						filled[cell.getValue()] += leaves.contains(cell.getKey()) ? 1 : 0;
 					}
 				}
 			}
-			double share = (double) filled / hollow;
+			double share = (double) IntStream.of(filled).sum() / IntStream.of(cells).sum();
 			assertTrue(share > 0.1 && share < 0.35, species + ": " + share + " of the hollow is filled");
+			for (int distance = 1; distance < 4; distance++) {
+				double near = (double) filled[distance] / cells[distance];
+				double far = (double) filled[distance + 1] / cells[distance + 1];
+				assertTrue(far < 0.85 * near, species + ": " + near + " filled " + distance + " from the shell, "
+						+ far + " one further");
+			}
 		}
+	}
+
+	/** The cells under a shell of leaves, each with its distance from the shell in blocks. */
+	private static Map<Long, Integer> hollow(Set<Long> shell) {
+		int lowest = shell.stream().mapToInt(key -> unpack(key, 21)).min().orElseThrow();
+		Set<Long> under = new HashSet<>();
+		for (long key : shell) {
+			for (int y = unpack(key, 21) - 1; y >= lowest; y--) {
+				under.add(Geometry.key(unpack(key, 42), y, unpack(key, 0)));
+			}
+		}
+		under.removeAll(shell);
+		Map<Long, Integer> distances = new HashMap<>();
+		shell.forEach(key -> distances.put(key, 0));
+		ArrayDeque<Long> open = new ArrayDeque<>(shell);
+		while (!open.isEmpty()) {
+			long key = open.remove();
+			for (Face face : Face.values()) {
+				long next = Geometry.key(unpack(key, 42) + face.dx, unpack(key, 21) + face.dy,
+						unpack(key, 0) + face.dz);
+				if (under.contains(next) && distances.putIfAbsent(next, distances.get(key) + 1) == null) {
+					open.add(next);
+				}
+			}
+		}
+		distances.keySet().removeAll(shell);
+		return distances;
+	}
+
+	@Test
+	void poplarsDifferFromSeedToSeed() {
+		Set<Integer> widths = new HashSet<>();
+		Set<Integer> starts = new HashSet<>();
+		Set<Integer> heights = new HashSet<>();
+		for (int i = 0; i < 50; i++) {
+			Set<Long> leaves = leaves(generate("aoa:poplar", SEED + i, 1.0));
+			widths.add(2 * leaves.stream().mapToInt(key -> unpack(key, 42)).max().orElseThrow() + 1);
+			starts.add(leaves.stream().mapToInt(key -> unpack(key, 21)).min().orElseThrow());
+			heights.add(leaves.stream().mapToInt(key -> unpack(key, 21)).max().orElseThrow());
+		}
+		assertEquals(Set.of(3, 5), widths, "widths");
+		assertTrue(starts.size() >= 3, "crowns start at " + starts);
+		assertTrue(heights.size() >= 6, "tops at " + heights);
 	}
 
 	@Test

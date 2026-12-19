@@ -127,7 +127,8 @@ What the owner said per species, in their words:
   stacked tiers: "it doesn't look like a tree. The old one fit better."
 - **Poplar:** "Poplar is also not smooth enough around." It is a closed,
   slender, rounded column, close to round from above, that tapers at the
-  top and the bottom and shows no logs.
+  top and the bottom and shows no logs. Height, width, the widest part
+  and the height the crown starts at differ from tree to tree.
 - **Oak:** "can of course have separate 'platforms', but probably a bit
   less intensely in most cases, and potentially with more height than
   planar differences... mostly affecting the first row, maybe the

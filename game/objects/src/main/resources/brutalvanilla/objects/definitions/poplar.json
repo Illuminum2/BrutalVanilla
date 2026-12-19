@@ -27,7 +27,7 @@
       }
     ],
     "trunk": {
-      "height_spread": 0.1,
+      "height_spread": 0.18,
       "leader": [
         [
           0,
@@ -91,7 +91,11 @@
       "proportion": 4,
       "fusion": 1,
       "clefts": [0, 0],
-      "round": true
+      "round": {
+        "width": [0.65, 1.1],
+        "middle": [0.38, 0.62],
+        "clearance": [0.6, 1.6]
+      }
     },
     "limbs": {
       "lowest": 1,
@@ -103,7 +107,7 @@
         1,
         1
       ],
-      "reach": [0.25, 0.35],
+      "reach": [0.2, 0.3],
       "rise": [
         65,
         80

@@ -139,7 +139,7 @@
         3,
         4
       ],
-      "under": {"chance": 0.9, "depth": 5}
+      "under": {"chance": 1, "depth": 4}
     },
     "limbs": {
       "lowest": 4,
@@ -161,7 +161,7 @@
       ],
       "rise_jitter": 8,
       "bend": 4,
-      "climb": 55,
+      "climb": 50,
       "split_at": [
         3,
         5

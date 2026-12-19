@@ -308,12 +308,12 @@ Neither has a `fallen` block.
 | `crown.proportion` | the leaf crown's height as a share of its width, 0.2–4 |
 | `crown.fusion` | 0–1: 1 is one closed leaf shell, lower loses two-block clumps of it so the crown reads as loose masses |
 | `crown.clefts` | `[min, max]`, 0–6: clefts between the outer lobes from age 0.5 |
-| `crown.round` | optional, `false`: a closed crown, round from above and centred on the leader, without lobes or hollow; its radius is `leaves.radius` scaled per seed |
-| `crown.under` | optional, none: `{chance, depth}`, small leaf masses in the hollow: how likely one is right under the shell, and how many blocks below it the chance reaches 0. One also wraps each living limb's end |
+| `crown.round` | optional, none: `{width, middle, clearance}`, a closed crown, round from above and centred on the leader, without lobes or hollow. Each is a range a seed draws from: a factor on `leaves.radius` (0.5–2), the share of the crown's height at which the middle of `crown.envelope` lies (0.2–0.8), and a factor on `crown.clearance` (0–2) |
+| `crown.under` | optional, none: `{chance, depth}`, small leaf masses in the hollow: how likely one is right under the shell, and how many blocks below it the chance reaches 0; it falls fastest near the shell. One also wraps each living limb's end |
 | `limbs.lowest`, `limbs.tier_spacing`, `limbs.per_tier` | height of the lowest tier, blocks between tiers, limbs per tier |
 | `limbs.reach` | a limb's length as a share of the local crown radius |
 | `limbs.rise`, `limbs.rise_jitter`, `limbs.bend` | degrees above level where a limb leaves the trunk (at the crown's base and its top), how far that strays, and degrees it levels out per block |
-| `limbs.climb` | optional, 0–80, 0: degrees at which a limb that leaves the trunk below the leaves climbs at least until it is among them; it reaches as far out as without |
+| `limbs.climb` | optional, 0–80, 0: degrees at which a limb that leaves the trunk below the leaves climbs at least until it is among them, each to its own height; it reaches as far out as without. The lowest limbs then leave the trunk one by one |
 | `limbs.split_at`, `limbs.split_angle` | where along a limb it forks once, in blocks, and the angle of the fork |
 | `dead.age`, `dead.chance`, `dead.stub` | from which age, and how likely, one low limb below the leaf crown is dead: a bare stub of `stub` logs; a tree with fewer than four limbs from the trunk loses none |
 | `leaves.radius` | blocks the leaf crown reaches past a limb's end, by age |

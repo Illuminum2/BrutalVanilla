@@ -34,8 +34,13 @@ final class BroadleafProportions implements TreeProportions {
 	private static final int GAP_LAYERS = 2;
 	/** Blocks of leaves a round crown has past a limb's end at least. */
 	private static final double LIMB_COVER = 1;
-	/** Blocks above the lowest leaves that a climbing limb reaches before it turns to its own rise. */
-	private static final int AMONG_LEAVES = 2;
+	/**
+	 * Blocks above the lowest leaves that a climbing limb reaches before it turns to its own rise. Each limb draws its
+	 * own, so that they do not all spread at one height.
+	 */
+	private static final Range AMONG_LEAVES = new Range(1, 5);
+	/** Up to this many blocks above the lowest leaves, the limbs of a tree whose limbs climb leave it one by one. */
+	private static final int ONE_BY_ONE = 4;
 	/** The age from which a crown has clefts between its lobes; a younger crown is one compact ball. */
 	private static final double CLEFT_AGE = 0.5;
 
@@ -51,6 +56,10 @@ final class BroadleafProportions implements TreeProportions {
 	private final double heightScale;
 	private final double radiusScale;
 	private final double leaderScale;
+	private final double clearanceScale;
+	/** The factor on the leaf radius and the height of the widest part of a round crown; see the parameters. */
+	private final double roundWidth;
+	private final double roundMiddle;
 	private final double leanX;
 	private final double leanZ;
 	/** The height the lean starts from: the old tree's clearance, so a trunk's step hides in the crown. */
@@ -70,6 +79,10 @@ final class BroadleafProportions implements TreeProportions {
 		heightScale = proportions.range(1 - p.heightSpread(), 1 + p.heightSpread());
 		radiusScale = proportions.range(0.88, 1.1);
 		leaderScale = proportions.range(0.9, 1.1);
+		Rng round = Rng.of(seed, "round");
+		roundWidth = p.round() == null ? 1 : round.range(p.round().width());
+		roundMiddle = p.round() == null ? 0.5 : round.range(p.round().middle());
+		clearanceScale = p.round() == null ? 1 : round.range(p.round().clearance());
 		Rng lean = Rng.of(seed, "lean");
 		double direction = lean.nextDouble() * TreeGenerator.TAU;
 		double slope = lean.nextDouble() * p.lean();
@@ -189,19 +202,18 @@ final class BroadleafProportions implements TreeProportions {
 
 	/** The one crown around the leader's top and the living limbs' ends. */
 	BroadleafCrown crown(List<Limb> limbs) {
-		// A round crown is one mass, so it is the whole crown that is wider or narrower from seed to seed.
-		double leafRadius = p.leafRadius().at(age) * (p.round() ? radiusScale : 1);
+		double leafRadius = p.leafRadius().at(age) * roundWidth;
 		List<BroadleafCrown.Tip> tips = new ArrayList<>();
 		for (Limb limb : limbs) {
 			if (!limb.bare) {
 				Cell tip = limb.cells.getLast();
 				tips.add(new BroadleafCrown.Tip(tip.x, tip.y, tip.z, limb.id,
-						p.round() ? LIMB_COVER : leafRadius * limb.massScale));
+						p.round() != null ? LIMB_COVER : leafRadius * limb.massScale));
 			}
 		}
 		BroadleafCrown.Tip leader = new BroadleafCrown.Tip(trunkX(top), top, trunkZ(top), TreeGenerator.TRUNK,
 				leafRadius);
-		return new BroadleafCrown(p, seed, tips, leader, floor, age >= CLEFT_AGE);
+		return new BroadleafCrown(p, seed, tips, leader, floor, age >= CLEFT_AGE, roundMiddle);
 	}
 
 	/** The stand the environment names, {@code open} if none. */
@@ -240,7 +252,7 @@ final class BroadleafProportions implements TreeProportions {
 
 	/** The clearance at an age where {@link #topAt} is {@code top}: a short tree's crown starts lower. */
 	private int clearanceAt(double age, int top) {
-		return (int) Math.min(Math.round(clearanceCurve.at(age)), Math.round(top * MAX_CLEARANCE));
+		return (int) Math.min(Math.round(clearanceCurve.at(age) * clearanceScale), Math.round(top * MAX_CLEARANCE));
 	}
 
 	/** The top log: the highest the leader reached at any age so far, so the trunk never shrinks. */
@@ -305,7 +317,7 @@ final class BroadleafProportions implements TreeProportions {
 		// every age.
 		double ceiling = topAt(1) + LOBE_RISE;
 		// The old tree's figure here too.
-		double climbTo = p.climb() > 0 ? floorOver(finalClearance, topAt(1)) + AMONG_LEAVES : 0;
+		double leaves = p.climb() > 0 ? floorOver(finalClearance, topAt(1)) : 0;
 		List<Stage> stages = stages();
 		int y = p.lowest();
 		int index = 0;
@@ -313,6 +325,11 @@ final class BroadleafProportions implements TreeProportions {
 			Rng tierRng = Rng.of(seed, "tier", tier);
 			int count = tierRng.range(p.perTier());
 			int spacing = tierRng.range(p.tierSpacing());
+			if (p.climb() > 0 && y < leaves + ONE_BY_ONE) {
+				// Seen from below, the trunk forks instead of ending in a block of limbs.
+				count = Math.min(count, 1);
+				spacing = 1;
+			}
 			if (y >= clearance) {
 				// Where the limb sits in the old tree's crown sets how steeply it rises, for good.
 				double crown = Math.clamp((double) (y - finalClearance) / (finalTop - finalClearance), 0, 1);
@@ -328,6 +345,7 @@ final class BroadleafProportions implements TreeProportions {
 					double splitAngle = StrictMath.toRadians(rng.range(p.splitAngle()))
 							* (rng.chance(0.5) ? 1 : -1);
 					double massScale = rng.range(0.85, 1.15);
+					double climbTo = leaves > 0 ? leaves + Rng.of(seed, "climb", tier, slot).range(AMONG_LEAVES) : 0;
 					Face face = nearest(free, theta);
 					if (length < 1 || face == null) {
 						continue;

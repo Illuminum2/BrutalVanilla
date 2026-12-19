@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
  * @param proportion the leaf crown's height as a share of its width
  * @param fusion how closed the leaf crown is: 1 one closed shell, 0 loose clumps with sky between
  * @param clefts deep clefts between the leaf crown's lobes on a wide crown
- * @param round whether the leaf crown is round from above and closed, instead of lobed at its limb ends and hollow
+ * @param round how round, closed leaf crowns differ, or null for a crown lobed at its limb ends and hollow
  * @param under the leaf masses in the hollow under the leaf crown's shell, or null for an empty hollow
  * @param lowest the height of the lowest limb tier
  * @param tierSpacing blocks between limb tiers
@@ -47,13 +47,23 @@ import org.jspecify.annotations.Nullable;
  */
 public record BroadleafParameters(Curve height, Curve radius, Curve leader, double heightSpread, double lean,
 		double flareAge, IntRange flareRoots, Map<String, Curve> clearance, int gap, Curve profile, Curve envelope,
-		double proportion, double fusion, IntRange clefts, boolean round, @Nullable Under under, int lowest,
+		double proportion, double fusion, IntRange clefts, @Nullable Round round, @Nullable Under under, int lowest,
 		IntRange tierSpacing, IntRange perTier, Range reach, Range rise, double riseJitter, double bend, double climb,
 		Range splitAt, Range splitAngle, double deadAge, double deadChance, IntRange stub, Curve leafRadius,
 		double roughness) implements ShapeParameters {
 
 	/** The stand of the open form, used for an empty environment. */
 	public static final String OPEN = "open";
+
+	/**
+	 * A crown that is closed and as wide on every side of the trunk; each seed draws one value from each range.
+	 *
+	 * @param width a factor on the leaf radius
+	 * @param middle the share of the crown's height at which the envelope's middle lies
+	 * @param clearance a factor on the clearance
+	 */
+	public record Round(Range width, Range middle, Range clearance) {
+	}
 
 	/**
 	 * Leaf masses under the shell, where one also wraps every living limb's end.
@@ -109,7 +119,15 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 				0.2, 4);
 		double fusion = f.number(f.required(crown, "fusion", crownPath), Fields.at(crownPath, "fusion"), 0, 1);
 		IntRange clefts = f.intRange(f.required(crown, "clefts", crownPath), Fields.at(crownPath, "clefts"), 0, 6);
-		boolean round = crown.has("round") && f.bool(crown.get("round"), Fields.at(crownPath, "round"));
+		Round round = null;
+		if (crown.has("round")) {
+			String roundPath = Fields.at(crownPath, "round");
+			JsonObject seeds = f.object(crown.get("round"), roundPath);
+			f.only(seeds, roundPath, Set.of("width", "middle", "clearance"));
+			round = new Round(f.range(f.required(seeds, "width", roundPath), Fields.at(roundPath, "width"), 0.5, 2),
+					f.range(f.required(seeds, "middle", roundPath), Fields.at(roundPath, "middle"), 0.2, 0.8),
+					f.range(f.required(seeds, "clearance", roundPath), Fields.at(roundPath, "clearance"), 0, 2));
+		}
 		Under under = null;
 		if (crown.has("under")) {
 			String underPath = Fields.at(crownPath, "under");
