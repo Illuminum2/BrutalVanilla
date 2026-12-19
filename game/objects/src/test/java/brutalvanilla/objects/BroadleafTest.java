@@ -24,7 +24,7 @@ class BroadleafTest {
 	private static final String OAK = "aoa:white_oak";
 	private static final List<String> OAKS = List.of(OAK, "aoa:english_oak");
 	private static final List<String> SPECIES = List.of(OAK, "aoa:english_oak", "aoa:silver_birch", "aoa:aspen",
-			"aoa:poplar");
+			"aoa:poplar", "aoa:southern_magnolia");
 	private static final long SEED = 482917362L;
 	private static final long[] SEEDS = {SEED, 1, 2, 3, 42, -7, 9007199254740993L, Long.MIN_VALUE, Long.MAX_VALUE};
 	private static final double[] AGES = {0.25, 0.45, 0.65, 0.85, 1.0};
@@ -37,6 +37,7 @@ class BroadleafTest {
 		Examples.checkReplayAges("aoa:silver_birch", SEED);
 		Examples.checkReplayAges("aoa:aspen", SEED);
 		Examples.checkReplayAges("aoa:poplar", SEED);
+		Examples.checkReplayAges("aoa:southern_magnolia", SEED);
 	}
 
 	@Test
@@ -156,10 +157,11 @@ class BroadleafTest {
 	@Test
 	void eachSpeciesKeepsItsCrownProportion() {
 		// The leaf crown's height over the tree's width, the median of many old trees: a ball, a dome, an upright
-		// ellipse, an ovoid and a column.
+		// ellipse, an ovoid, a column and a broad cone.
 		Map<String, double[]> bounds = Map.of(OAK, new double[] {0.7, 0.95}, "aoa:english_oak",
 				new double[] {0.35, 0.55}, "aoa:silver_birch", new double[] {1.6, 2.5}, "aoa:aspen",
-				new double[] {1.1, 1.6}, "aoa:poplar", new double[] {2.8, 4.5});
+				new double[] {1.1, 1.6}, "aoa:poplar", new double[] {2.8, 4.5},
+				"aoa:southern_magnolia", new double[] {1.05, 1.5});
 		for (Map.Entry<String, double[]> entry : bounds.entrySet()) {
 			double[] ratios = new double[30];
 			for (int i = 0; i < ratios.length; i++) {
@@ -404,6 +406,35 @@ class BroadleafTest {
 		}
 		distances.keySet().removeAll(shell);
 		return distances;
+	}
+
+	@Test
+	void aMagnoliaIsDenseToLowDownInTheOpenAndNarrowOverAHighStemInAStand() {
+		for (int i = 0; i < 30; i++) {
+			for (double age : new double[] {0.65, 0.85, 1.0}) {
+				GeneratedObject open = generate("aoa:southern_magnolia", SEED + i, age);
+				GeneratedObject stand = Examples.BUNDLED.generate(new GenerationRequest("aoa:southern_magnolia",
+						SEED + i, age, Map.of("stand", "sheltered_stand"), Form.STANDING, null));
+				String where = "seed " + (SEED + i) + " at " + age;
+				assertTrue(lowestLeaf(open) <= 2, where);
+				assertTrue(lowestLeaf(stand) >= 4, where);
+				assertTrue(stand.measures().get("width") <= 0.9 * open.measures().get("width"), where);
+			}
+		}
+	}
+
+	@Test
+	void aSpreadNamesAStandWithAClearance() {
+		JsonObject magnolia = bundled("aoa:southern_magnolia");
+		magnolia.getAsJsonObject("parameters").getAsJsonObject("crown").getAsJsonObject("spread")
+				.addProperty("windswept", 0.8);
+		ObjectException error = assertThrows(ObjectException.class, () -> DefinitionReader.read(magnolia, ""));
+		assertEquals("parameters.crown.spread.windswept", error.path());
+	}
+
+	private static int lowestLeaf(GeneratedObject object) {
+		return object.blocks().stream().filter(block -> block.role().equals("foliage")).mapToInt(Block::y).min()
+				.orElseThrow();
 	}
 
 	@Test

@@ -53,6 +53,8 @@ final class BroadleafProportions implements TreeProportions {
 	private final long seed;
 	private final double age;
 	private final Curve clearanceCurve;
+	/** The stand's factor on the crown's width. */
+	private final double spread;
 	private final double heightScale;
 	private final double radiusScale;
 	private final double leaderScale;
@@ -74,7 +76,9 @@ final class BroadleafProportions implements TreeProportions {
 		this.p = p;
 		this.age = age;
 		seed = request.seed();
-		clearanceCurve = p.clearance().get(stand(p, request));
+		String stand = stand(p, request);
+		clearanceCurve = p.clearance().get(stand);
+		spread = p.spread().getOrDefault(stand, 1.0);
 		Rng proportions = Rng.of(seed, "proportions");
 		heightScale = proportions.range(1 - p.heightSpread(), 1 + p.heightSpread());
 		radiusScale = proportions.range(0.88, 1.1);
@@ -202,7 +206,7 @@ final class BroadleafProportions implements TreeProportions {
 
 	/** The one crown around the leader's top and the living limbs' ends. */
 	BroadleafCrown crown(List<Limb> limbs) {
-		double leafRadius = p.leafRadius().at(age) * roundWidth;
+		double leafRadius = p.leafRadius().at(age) * roundWidth * spread;
 		List<BroadleafCrown.Tip> tips = new ArrayList<>();
 		for (Limb limb : limbs) {
 			if (!limb.bare) {
@@ -243,7 +247,7 @@ final class BroadleafProportions implements TreeProportions {
 	}
 
 	private double radiusAt(double age) {
-		return p.radius().at(age) * radiusScale;
+		return p.radius().at(age) * radiusScale * spread;
 	}
 
 	private int clearanceAt(double age) {

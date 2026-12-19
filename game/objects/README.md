@@ -322,6 +322,7 @@ Neither has a `fallen` block.
 | `trunk.lean` | the most the trunk steps sideways per block up, inside the crown only |
 | `trunk.flare_age`, `trunk.flare_roots` | the age from which root flares show, and how many of the four sides get one |
 | `crown.clearance` | `[[age, blocks], ...]` per stand, never falling: no limb leaves the trunk and no leaf hangs below it (limbs below are shed). It is at most 0.8 of the leader's height, so a short old tree keeps a crown. Once 3 or more, leaves keep one more block clear so the tree can be walked under; `open` is required |
+| `crown.spread` | optional: `{stand: factor}`, 0.25–2, on the limbs' reach and `leaves.radius` in that stand; 1 for a stand it leaves out |
 | `crown.gap` | 0–8: blocks between the clearance and the lowest leaf, so low limbs show under the crown; a short tree keeps two leaf layers above it |
 | `crown.profile` | a limb's reach as a share of the crown radius, over its fraction up the live crown |
 | `crown.envelope` | the leaf crown's radius as a share of its widest, over its fraction up the leaf crown (a dome, an ovoid, a spindle) |
@@ -358,8 +359,10 @@ wide, 3–4 clefts), `english_oak` (*Quercus robur*, a dome about half as high a
 wide over low near-level limbs, 3–4 clefts), `silver_birch` (*Betula pendula*,
 an upright ellipse about twice as high as wide from a third of the height, 2–3
 slits), `aspen` (*Populus tremuloides*, a compact ovoid on a bare trunk for about
-60% of the height) and `poplar` (Lombardy poplar, a closed `round` column). The oaks' limbs
-climb into the leaves, and a few leaf masses hang in their hollow.
+60% of the height), `poplar` (Lombardy poplar, a closed `round` column)
+and `southern_magnolia` (*Magnolia grandiflora*, a dense broad cone to low down,
+narrower over a high stem in a stand). The oaks' limbs climb into the leaves,
+and a few leaf masses hang in their hollow.
 
 ### boulder / rounded
 

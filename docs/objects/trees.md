@@ -115,7 +115,7 @@ inspiration."
 | `rainforest` | kapok, cacao | Kapok: tall bole, emergent crown with its main limbs showing below it, a root collar with fins, rare 2×2. Cacao: low, spreading understory tree |
 | `umbrella` | acacia | A near-round disc, one layer at the rim and two inside, with one smaller, off-centre, uneven third layer when broad, on a visible fan of limbs that fork low; taller than a table, underside stepping down towards the fork |
 | `stilt` | mangrove, mangrove apple | Mangrove (Rhizophora): upright leaf tufts on a trunk raised on arched roots no wider than the crown. Mangrove apple (Sonneratia): tall, full rounded crown on a compact root flare |
-| `broadleaf` | white oak, English oak, silver birch, aspen, poplar | A continuous dome (oaks) or narrow crown (birch, aspen, poplar) on stem-like limbs; no logs on top |
+| `broadleaf` | white oak, English oak, silver birch, aspen, poplar, southern magnolia | A continuous dome (oaks), narrow crown (birch, aspen, poplar) or dense broad cone (magnolia) on stem-like limbs; no logs on top |
 | `shrub` | | Not built |
 
 What the owner said per species, in their words:
