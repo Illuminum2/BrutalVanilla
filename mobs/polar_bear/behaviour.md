@@ -58,8 +58,10 @@ What the idea leaves open, or the real animal does differently:
   timed from footage. The gallop is a 0.36 s stride of 2.6 blocks (swing
   30), so it matches the plan's 7.3 blocks per second at about 2.8 strides
   a second (#253).
-- Swimming: about 2 to 3 m/s; the forepaws stroke in turn, about 1.2 s
-  a full cycle (both strokes), played by time; a guess.
+- Swimming: about 2 to 3 m/s; the forepaws stroke in turn, 32 degrees
+  either way, 0.57 s a full cycle (both strokes), played by time. At the
+  plan's 2.6 blocks/s the stroking forepaws push back past the body as
+  fast as the game moves it (#253).
 
 | leg | walk touch-down (0-1) | walk duty | run touch-down | run duty |
 |---|---|---|---|---|
