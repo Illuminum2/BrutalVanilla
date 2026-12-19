@@ -154,6 +154,7 @@ GALLOP = {"hind_left": (0.0, 0.25), "hind_right": (0.1, 0.25), "fore_left": (0.4
 # The gallop gets its long stride from a wide swing and a short duty, not only from a fast cycle.
 WALK_S, WALK_SWING = 0.55, 26
 RUN_S, RUN_SWING = 0.21, 40
+SWIM = 0.42   # seconds a paddle cycle: the plan's 1.3 blocks/s (#253)
 
 
 def build(form=None):
@@ -227,15 +228,16 @@ def run(mob):
 
 
 def swim(mob):
-    """The dog paddle: diagonal pairs of legs stroke in turn; the body rolls a little, the nose is up."""
-    anim = mob.animation("swim", 1.0, "loop")
+    """The dog paddle: diagonal pairs of legs stroke in turn; the body rolls a little, the nose is up. The feet
+    push back past the body as fast as the game moves it (#253)."""
+    anim = mob.animation("swim", SWIM, "loop")
     for leg, phase in (("front_leg_right", 0.0), ("hind_leg_left", 0.0), ("front_leg_left", 0.5),
                        ("hind_leg_right", 0.5)):
-        curve(anim, leg, "rotation", x=wave(30, 1.0, phase))
-    curve(anim, "body", "rotation", z=wave(1.5, 1.0, 0.1))
-    curve(anim, "head", "rotation", x=8 + wave(1.5, 0.5, -0.1))
+        curve(anim, leg, "rotation", x=wave(30, SWIM, phase))
+    curve(anim, "body", "rotation", z=wave(1.5, SWIM, 0.1))
+    curve(anim, "head", "rotation", x=8 + wave(1.5, SWIM / 2, -0.1))
     for ear in EARS:
-        curve(anim, ear, "rotation", x=wave(3, 0.5, -0.3))
+        curve(anim, ear, "rotation", x=wave(3, SWIM / 2, -0.3))
 
 
 def breathe(mob):

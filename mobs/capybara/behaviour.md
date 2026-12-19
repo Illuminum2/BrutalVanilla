@@ -46,6 +46,8 @@ Walking speed: a lateral-sequence walk at about 0.8 to 1.2 blocks/s. Fleeing: a 
 
 With the step: a small head nod twice per cycle, a slight body roll towards the leg in stance, no tail.
 
+Swimming: the dog paddle in diagonal pairs, 0.42 s a cycle, played by time. At the plan's 1.3 blocks/s the paddling feet push back past the body as fast as the game moves it (#253).
+
 ## Forms and coats
 
 - Sexes: the male has a large dark, hairless scent gland (the morrillo) on top of the snout, visible at a few blocks; females are a little heavier. Main model is the male; `female` (no morrillo) is suggested.
