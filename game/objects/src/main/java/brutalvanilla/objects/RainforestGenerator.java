@@ -30,11 +30,15 @@ final class RainforestGenerator {
 	private static final double FORK = 0.65;
 	/** The radius of the pad on the trunk top as a share of the crown radius, so the limbs' pads fuse around it. */
 	private static final double CORE = 0.5;
+	/** A thick tree's share, which fills the gaps between its few limbs. */
+	private static final double THICK_CORE = 0.65;
 	/** How far a pad's leaves reach, as a share of its radius, so that neighbouring pads fuse. */
 	private static final double FUSE = 1.5;
 	/** The pads' summed weight at the canopy's rim and where it is at its full depth. */
 	private static final double EDGE = 0.12;
 	private static final double FULL = 0.7;
+	/** How near the middle of a thick trunk's top the canopy has no holes, in blocks. */
+	private static final double CLOSED = 2;
 	/** How many blocks the canopy's top rises over its pads where it is at its full depth. */
 	private static final double LIFT = 1;
 	/** The chance a canopy column rises one block above its neighbours. */
@@ -154,7 +158,8 @@ final class RainforestGenerator {
 		List<Pad> pads = new ArrayList<>();
 		if (top >= 0) {
 			int[] cell = b.trunkAt(top);
-			pads.add(new Pad(cell[0] + 0.5, top + 0.5, cell[1] + 0.5, Math.max(padRadius * 0.9, radius * CORE),
+			double core = radius * (thick ? THICK_CORE : CORE);
+			pads.add(new Pad(cell[0] + 0.5, top + 0.5, cell[1] + 0.5, Math.max(padRadius * 0.9, core),
 					TreeGenerator.TRUNK, b.trunkBlocks));
 		}
 		for (Limb limb : limbs) {
@@ -290,6 +295,10 @@ final class RainforestGenerator {
 
 	/** A leaf pad: its centre, its radius, and the branch whose leaves it holds. */
 	private record Pad(double x, double y, double z, double radius, String branch, List<Integer> blocks) {
+		/** The distance of a column's middle from the pad's, in blocks. */
+		double from(int column, int row) {
+			return StrictMath.hypot(column + 0.5 - x, row + 0.5 - z);
+		}
 	}
 
 	/** A canopy cell before it is placed, with the pad that holds it. */
@@ -573,6 +582,18 @@ final class RainforestGenerator {
 			}
 		}
 
+		/** Whether a canopy column has no column beside it. */
+		private static boolean alone(Pad[][] owners, int i, int k) {
+			for (Face face : Face.HORIZONTAL) {
+				int ni = i + face.dx;
+				int nk = k + face.dz;
+				if (ni >= 0 && ni < owners.length && nk >= 0 && nk < owners[ni].length && owners[ni][nk] != null) {
+					return false;
+				}
+			}
+			return true;
+		}
+
 		/**
 		 * The crown's leaves: the pads fuse into one canopy. Each column under the pads is as deep as they overlap
 		 * there, thick in the middle and one leaf at the rim; its top follows the pads' heights and domes where they
@@ -604,7 +625,7 @@ final class RainforestGenerator {
 					double best = 0;
 					Pad owner = null;
 					for (Pad pad : pads) {
-						double share = 1 - StrictMath.hypot(x + 0.5 - pad.x(), z + 0.5 - pad.z()) / (pad.radius() * FUSE);
+						double share = 1 - pad.from(x, z) / (pad.radius() * FUSE);
 						if (share <= 0) {
 							continue;
 						}
@@ -621,7 +642,8 @@ final class RainforestGenerator {
 						continue;
 					}
 					double fill = Math.clamp((weight - EDGE) / (FULL - EDGE), 0.0, 1.0);
-					if (fill >= 1 && rng.chance(p.holes())) {
+					// No hole opens over a thick trunk, whose shoulder would show.
+					if (fill >= 1 && rng.chance(p.holes()) && (thickTop < 0 || pads.getFirst().from(x, z) > CLOSED)) {
 						continue;
 					}
 					// The column always takes in its pads' level, where their wood ends.
@@ -640,7 +662,8 @@ final class RainforestGenerator {
 			Set<Long> volume = new HashSet<>();
 			for (int i = 0; i < width; i++) {
 				for (int k = 0; k < depth; k++) {
-					if (owners[i][k] == null) {
+					// A column that the ragged rim cut off is left out.
+					if (owners[i][k] == null || alone(owners, i, k)) {
 						continue;
 					}
 					// Down to the top of each lower neighbour, so the columns meet face to face at a step. A crown

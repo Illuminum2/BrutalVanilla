@@ -233,7 +233,7 @@ conifer.
 | `limbs.reach` | range, 0–1: a limb end's distance from the fork, as a share of the old disc radius |
 | `disc.pull` | 0–1: how far the disc's centre moves from the limb ends' centroid towards the fork |
 | `disc.bays` | 0–3: the deepest bay in the disc's rim, in blocks |
-| `disc.bumps` | integer range, at most 8: low bumps of a third layer on top of an old disc, each over a limb end |
+| `disc.crest` | range, 0–0.8: the radius of the third layer on a broad disc, as a share of the disc's; 0 leaves it out |
 | `disc.hang` | 0–1: the chance that a rim block of a broad disc has a single leaf hanging under it |
 
 The acacia is an umbrella thorn: a short leaning trunk forks low, at about a
@@ -242,8 +242,8 @@ one thin, nearly round disc of leaves, as wide as the tree is tall or wider.
 The limbs end just under the disc and span several blocks between the fork and
 the disc, so the fan shows from the side; each forks once in its outer half,
 where a twig turns off to one side and climbs to the disc too. The disc is
-flat on top apart from a few low bumps over the limb ends, one layer at the
-rim and two inside; under a broad disc, small pads of leaves hang along the
+one layer at the rim and two inside, and a broad one has one smaller, uneven
+third layer off its centre; under a broad disc, small pads of leaves hang along the
 limbs' upper ends, clear of the rim, so the crown's underside steps down
 towards the fork. The old tree's skeleton is drawn once per seed and a younger
 tree shows the part below its height, so it keeps its trunk and limbs as it
@@ -305,7 +305,7 @@ Neither has a `fallen` block.
 | `limbs.reach` | a limb's length as a share of the local crown radius |
 | `limbs.rise`, `limbs.rise_jitter`, `limbs.bend` | degrees above level where a limb leaves the trunk (at the crown's base and its top), how far that strays, and degrees it levels out per block |
 | `limbs.split_at`, `limbs.split_angle` | where along a limb it forks once, in blocks, and the angle of the fork |
-| `dead.age`, `dead.chance`, `dead.stub` | from which age, and how likely, one low limb below the leaf crown is dead: a bare stub of `stub` logs |
+| `dead.age`, `dead.chance`, `dead.stub` | from which age, and how likely, one low limb below the leaf crown is dead: a bare stub of `stub` logs; a tree with fewer than four limbs from the trunk loses none |
 | `leaves.radius` | blocks the leaf crown reaches past a limb's end, by age |
 | `leaves.roughness` | 0–0.8: half this share of the crown's outermost leaves is missing |
 
