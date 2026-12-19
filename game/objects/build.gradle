@@ -1,0 +1,60 @@
+// The procedural object library: plain Java, no Minecraft classes. Trees and boulders from a definition and a seed,
+// the same in the game and in the review tool. Tested with JUnit (src/test). See README.md.
+
+plugins {
+	id 'java-library'
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	compileOnlyApi 'org.jspecify:jspecify:1.0.0'
+	api 'com.google.code.gson:gson:2.11.0'
+	testImplementation platform('org.junit:junit-bom:5.12.2')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+	inputs.dir('examples')
+	systemProperty 'objects.examples', file('examples').absolutePath
+	// ./gradlew :objects:test -PupdateExamples rewrites the expected outputs in examples/ instead of comparing them.
+	if (providers.gradleProperty('updateExamples').present) {
+		systemProperty 'objects.updateExamples', 'true'
+	}
+}
+
+// definitions/index.json lists the bundled definition files for Definitions.bundled(), which reads them as classpath
+// resources (also from inside a jar). It is generated from the folder, so a new species is one file.
+def definitionsIndex = tasks.register('definitionsIndex') {
+	def folder = file('src/main/resources/brutalvanilla/objects/definitions')
+	def output = layout.buildDirectory.dir('generated/definitionsIndex')
+	inputs.dir(folder)
+	outputs.dir(output)
+	doLast {
+		def names = folder.listFiles().findAll { it.name.endsWith('.json') }.collect { it.name }.sort()
+		def index = output.get().file('brutalvanilla/objects/definitions/index.json').asFile
+		index.parentFile.mkdirs()
+		index.text = groovy.json.JsonOutput.toJson(names) + '\n'
+	}
+}
+sourceSets.main.resources.srcDir(definitionsIndex)
+
+// The review process with Gson in one jar, for `java -jar build/libs/objects-<version>-review.jar`.
+def reviewJar = tasks.register('reviewJar', Jar) {
+	archiveClassifier = 'review'
+	manifest {
+		attributes 'Main-Class': 'brutalvanilla.objects.review.ReviewProcess'
+	}
+	from sourceSets.main.output
+	from { configurations.runtimeClasspath.collect { zipTree(it) } }
+	exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/versions/**', 'module-info.class'
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.named('assemble') {
+	dependsOn reviewJar
+}

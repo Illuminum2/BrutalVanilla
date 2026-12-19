@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "aoa:fieldstone",
+  "family": "boulder",
+  "shape": "fieldstone",
+  "parameters": {
+    "size": [1.0, 6.5],
+    "outlines": { "rounded": 0.3, "slab": 0.25, "wedge": 0.3, "split": 0.15 },
+    "sunk": [0.2, 0.4],
+    "roughness": 0.15,
+    "vein": [0.15, 0.35],
+    "inclusion": [0.08, 0.2]
+  },
+  "materials": { "mass": "bed", "vein": "vein", "inclusion": "inclusion" }
+}

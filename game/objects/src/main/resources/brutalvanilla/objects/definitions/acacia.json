@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "aoa:acacia",
+  "family": "tree",
+  "shape": "umbrella",
+  "parameters": {
+    "growth": [
+      { "age": 0.00, "height": 1,    "radius": 0 },
+      { "age": 0.25, "height": 4,    "radius": 1.5 },
+      { "age": 0.45, "height": 7.5,  "radius": 4 },
+      { "age": 0.65, "height": 10.5, "radius": 5.5 },
+      { "age": 1.00, "height": 13.5, "radius": 8 }
+    ],
+    "stands": { "open": 1.0, "sheltered_stand": 0.75 },
+    "trunk": { "lean": [0.2, 0.5], "fork": [0.25, 0.3] },
+    "limbs": { "count": [4, 6], "reach": [0.72, 0.85] },
+    "disc": { "pull": 0.3, "bays": 1.6, "crest": [0.4, 0.55], "hang": 0.04 }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "leaves": "foliage",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  },
+  "fallen": {
+    "length": [3, 7],
+    "branches": "broken",
+    "variants": { "fresh": 0.3, "weathered": 0.5, "decayed": 0.2 },
+    "attachments": ["lichen"]
+  }
+}

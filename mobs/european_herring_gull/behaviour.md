@@ -46,6 +46,8 @@ What the idea leaves open, or what the real animal does differently:
 
 With the step: the body rolls slightly over the planted foot, the head stays level and steady, the tail rocks late and small. The legs swing 32 degrees each way, a 0.38 block stride a little over twice a second, the plan's 0.86 blocks/s (#253).
 
+Swimming: the feet paddle in turn, 28 degrees either way, a 0.405 block stroke in 0.47 s, about two strokes a second per foot; they push back past the body as fast as the game moves it, the plan's 0.86 blocks/s (#253). The wings stay folded.
+
 ## Forms and coats
 
 - Sexes: alike in plumage; the male is only larger. No `female` form (size alone is not a form).
