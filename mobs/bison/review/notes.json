@@ -77,6 +77,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Hit parts that cover the front and hind legs, from the client check of row G on #385"
+    },
+    {
+      "at": "2026-12-20T20:08:08Z",
+      "committed": "2026-12-20T20:10:00Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "bison",
