@@ -51,6 +51,7 @@ PLAYER_HEIGHT, PLAYER_WIDTH = 2.0, 0.6
 RULER_STEP = 5
 PAD = 14                                # pixels between cells and around the sheet
 NOTE_H = 22                             # pixels under the side view for the object's measures
+NOTE_W = 160                            # least cell width in pixels, for the note under a narrow object
 LABEL_COLUMN = 70                       # pixels left of the first cell: seed labels and the player
 DEFAULT_SEED = 482917362                # the reference fir seed of the library's replay examples
 
@@ -205,7 +206,7 @@ def render(definition: str, results: list[list[dict]], columns: list[str], rows:
     s = min(MAX_BLOCK, (MAX_WIDTH - fixed_w) / per_block_w, (MAX_HEIGHT - fixed_h) / per_block_h)
     s = max(MIN_BLOCK, math.floor(s))
     t = max(2, round(s * TOP_SCALE))
-    cell_w = math.ceil(max(span_x * s, foot_w * t))
+    cell_w = math.ceil(max(span_x * s, foot_w * t, NOTE_W))
     side_h, top_h = math.ceil(span_y * s), foot_h * t
     row_h = label_h + side_h + NOTE_H + top_h + 2 * PAD
     width = LABEL_COLUMN + n_cols * (cell_w + PAD) + PAD
