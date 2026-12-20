@@ -42,7 +42,7 @@ What the idea leaves open:
 | `run` | fleeing, into water | as the walk, longer: hind legs and feet stretch straight out behind, front legs reach forward |
 | `swim` | in water | hind legs and feet kick back together and fold; front legs along the body; `tail` waves (tadpole) |
 | `breathe` | always | `jaw` (the throat) swells down and back fast; `body` slow swell |
-| `eat_ground` | prey nearby | `body` short lunge; `head` dips; `jaw` drops; `tongue` out and back; `jaw` gulp |
+| `eat_ground` | prey nearby | `head` dips to watch; the loop: sits still watching, then `jaw` drops, `tongue` out and back, `jaw` gulp; `head` up again |
 | `croak` | now and then, spring nights | `jaw` (the throat) swells two or three times; `head` tilts up a little; `body` pumps |
 | `sleep` | night, resting | `body` presses flat; legs drawn tight; `head` lowers; `jaw` breathing slows |
 
