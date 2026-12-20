@@ -32,6 +32,7 @@ class StageTest {
 			"{\"piece\": \"roof\", \"height\": 1.25}",   // not half blocks
 			"{\"piece\": \"wall\", \"width\": 3}",       // unknown parameter
 			"{\"piece\": \"trees\", \"count\": \"two\"}", // not a number
+			"{\"piece\": \"ledge\", \"distance\": 9}",   // off the pad
 	})
 	void badPiecesFail(String json) {
 		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> piece(json));

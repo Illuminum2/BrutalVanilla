@@ -10,7 +10,7 @@ archetype = "flier"
 mass = 4.0                      # estimate: cocks 3.5 to 5 kg; behaviour.md: the hen is half
 sex = "male"
 kinds = ["bird"]
-zones = ["tree"]                # roosts and escapes into trees
+zones = ["tree", "perch"]       # roosts and escapes into trees; its roost is a perch
 social = { form = "alone" }     # hens with broods; cocks gather only at the lek
 active = "day"
 bold = 0.4                      # estimate: a displaying cock may stand up to a person

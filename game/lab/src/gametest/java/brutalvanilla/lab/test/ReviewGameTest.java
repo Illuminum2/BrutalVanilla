@@ -209,7 +209,9 @@ public final class ReviewGameTest {
 
 	@GameTest(structure = PAD, maxTicks = 2400, padding = THREAT_PADDING)
 	public void vanishedThreatLeavesNothingStuck(GameTestHelper helper) {
-		runScene(helper, "threat-vanishes", bison -> {});
+		boolean[] said = {false};
+		runScene(helper, "threat-vanishes", bison -> helper.assertTrue(said[0], "never said it sees no threat"),
+				bison -> said[0] |= bison.reason().equals("watching, no threat in sight"));
 	}
 
 	@GameTest(structure = PAD, maxTicks = 2400, padding = THREAT_PADDING)
@@ -485,6 +487,27 @@ public final class ReviewGameTest {
 							&& Math.abs(bison.getBbHeight() - Bison.SHAPE.height()) < 0.001, "manual takeover");
 					review.close();
 				})
+				.thenSucceed();
+	}
+
+	/** On a mark it stands on top of the carpet, so its first step off it is no jump (#385). */
+	@GameTest(structure = PAD, maxTicks = 1200)
+	public void walksOffItsMarkWithoutAJump(GameTestHelper helper) {
+		Path folder = folder("mark");
+		write(folder.resolve("scenes.json"), """
+				[{"id":"den", "title":"Den", "what":"On a den", "mob":"badger", "stage":[{"piece":"den"}],
+				  "setup":["auto morning", "behaves wander", "wait 60"],
+				  "questions":[{"id":"q", "text":"Fine?"}]}]
+				""");
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		LabAnimal badger = helper.getLevel().getEntitiesOfClass(LabAnimal.class,
+				new AABB(helper.absolutePos(CENTRE.above())).inflate(1)).getFirst();
+		double carpet = helper.absolutePos(CENTRE).getY() + 1 + 1 / 16.0;
+		helper.onEachTick(() -> helper.assertTrue(badger.getY() <= carpet + 0.001, "jumped to "
+				+ (badger.getY() - carpet) + " above the carpet: " + badger.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> awaitRoutine(helper, review))
+				.thenExecute(review::close)
 				.thenSucceed();
 	}
 

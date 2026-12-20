@@ -334,7 +334,8 @@ public final class Review {
 		animal.setPersistenceRequired();
 		animal.addTag(TAG);
 		animal.manual();
-		animal.snapTo(centre.getX() + 0.5, centre.getY() + 1.0, centre.getZ() + 0.5, ANIMAL_YAW, 0.0F);
+		// From inside a mark's carpet the first step would be a jump (#385).
+		animal.snapTo(centre.getX() + 0.5, Stage.floor(level, centre), centre.getZ() + 0.5, ANIMAL_YAW, 0.0F);
 		animal.setYBodyRot(ANIMAL_YAW);
 		animal.setYHeadRot(ANIMAL_YAW);
 		level.addFreshEntity(animal);

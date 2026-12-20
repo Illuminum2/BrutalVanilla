@@ -8,7 +8,7 @@ archetype = "flier"
 mass = 1.5                      # estimate (1 to 2 kg)
 sex = "any"
 kinds = ["bird"]
-zones = ["shallows"]
+zones = ["shallows", "perch"]   # fishes in the shallows; its roost is a perch
 social = { form = "alone" }     # nests in colonies, hunts alone
 active = "any"
 bold = 0.3
