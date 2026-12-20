@@ -1,0 +1,115 @@
+package brutalvanilla.kit;
+
+import brutalvanilla.kit.GroundPlan.Action;
+import brutalvanilla.kit.GroundPlan.Duration;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The basic choices of a soaring bird (#449): circling on its own ({@code soar}, which counts as its wandering, owner
+ * on #375), coming down to a carcass and eating it, flying to its rest place ({@code fly_to}) apart from sleeping there,
+ * and starting over after a rest. It never looks at the world: where the bird is, its drives, the time of day and the
+ * nearest carcass are inputs, and the circle's points are plain coordinates.
+ *
+ * <p>Order, most urgent first: rest when it is due (at night before hunger, by day when tiredness is the stronger
+ * drive), flying to the rest place first unless it stands there; food in reach when hungry enough; the {@code fly_to}
+ * on its own start; soaring when hungry by day. A bird aloft with none of these goes back to its rest place.
+ *
+ * <p>Not here: flying itself (the integration moves it at the plan's gait speeds and plays {@code take_off} and
+ * {@code land} when {@link Decision#takeOff} or a landing asks), finding the place, the {@code food} signal, hunting
+ * ({@code stoop}), fleeing by air, pastimes, and wing timing (#253).
+ */
+public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
+	/**
+	 * Blocks from the centre of a soaring circle. shortcut: no plan or template gives one; a vulture's thermal is some
+	 * tens of metres across, so this is a provisional lab number.
+	 */
+	public static final double SOAR_RADIUS = 16;
+	/** Blocks within which it stands at the food. */
+	public static final double AT_FOOD = 1.5;
+
+	/** {@code soar}: blocks above the ground, how long one soar lasts in ticks, and its {@code hunger_above}. */
+	public record Soar(String name, double height, Duration time, double hungerAbove) {
+		public Soar {
+			if (!(height > 0)) {
+				throw new IllegalArgumentException(name + ".height: expected blocks > 0, got " + height);
+			}
+		}
+	}
+
+	/** A feed on carrion: its {@code hunger_above} and {@code carcass_within} in blocks. */
+	public record Feed(Action action, double hungerAbove, double carcassWithin) {
+		public Feed {
+			if (!(carcassWithin >= 0)) {
+				throw new IllegalArgumentException(action.name() + ".starts.carcass_within: expected blocks >= 0, got "
+						+ carcassWithin);
+			}
+		}
+	}
+
+	/** {@code fly_to} its place {@code to}, started by {@code tired_above} or by its own window (an input). */
+	public record FlyTo(String name, String to, double tiredAbove) {}
+
+	/** A rest at the {@code fly_to}'s place; {@code orNight}: its starts is {@code any} of tired and night. */
+	public record Rest(Action action, double tiredAbove, boolean orNight) {}
+
+	public enum Where { AIR, GROUND, LEDGE }
+
+	/**
+	 * What the bird knows this think.
+	 *
+	 * @param where       in the air, on the ground, or standing at its rest place
+	 * @param day         its soar's time of day holds
+	 * @param night       its rest's time of day holds
+	 * @param flyToWindow its {@code fly_to}'s other start holds (the vulture's dusk, the eagle's {@code now_and_then})
+	 * @param carcass     blocks to the nearest carcass it may eat, infinite with none
+	 */
+	public record Now(Where where, double hunger, double tired, boolean day, boolean night, boolean flyToWindow,
+			double carcass) {}
+
+	public enum Choice { SOAR, GO_TO_FOOD, FEED, FLY_TO_LEDGE, REST }
+
+	/**
+	 * The choice, null to stay as it is; the plan behaviour it runs, the action for a feed or rest, whether it takes off
+	 * first, and {@code reason} for the review.
+	 */
+	public record Decision(@Nullable Choice choice, @Nullable String behaviour, @Nullable Action action,
+			boolean takeOff, String reason) {}
+
+	public Decision choose(Now now) {
+		boolean aloft = now.where == Where.AIR;
+		boolean feeds = now.hunger > feed.hungerAbove && now.carcass <= feed.carcassWithin;
+		boolean nightRest = rest.orNight && now.night;
+		boolean restDue = now.tired > rest.tiredAbove || nightRest;
+		if (restDue && (nightRest || !feeds || now.tired >= now.hunger)) {
+			String why = nightRest ? "night" : "tired";
+			return now.where == Where.LEDGE ? new Decision(Choice.REST, rest.action.name(), rest.action, false,
+					why + ", at its " + flyTo.to)
+					: new Decision(Choice.FLY_TO_LEDGE, flyTo.name, null, !aloft, why + ", to its " + flyTo.to);
+		}
+		if (feeds) {
+			boolean at = now.where == Where.GROUND && now.carcass <= AT_FOOD;
+			return at ? new Decision(Choice.FEED, feed.action.name(), feed.action, false, "hungry, at a carcass")
+					: new Decision(Choice.GO_TO_FOOD, feed.action.name(), null, !aloft && now.where != Where.GROUND,
+							"hungry, carcass within " + feed.carcassWithin);
+		}
+		if ((now.tired > flyTo.tiredAbove || now.flyToWindow) && now.where != Where.LEDGE) {
+			return new Decision(Choice.FLY_TO_LEDGE, flyTo.name, null, !aloft, "time for its " + flyTo.to);
+		}
+		if (now.day && now.hunger > soar.hungerAbove) {
+			return new Decision(Choice.SOAR, soar.name, null, !aloft, "hungry by day: circling");
+		}
+		return aloft ? new Decision(Choice.FLY_TO_LEDGE, flyTo.name, null, false, "nothing keeps it aloft")
+				: new Decision(null, null, null, false, "idle");
+	}
+
+	/** The point on its circle at {@code angle} (radians) round a centre, {@code height} above {@code groundY}. */
+	public double[] soarTarget(double centreX, double groundY, double centreZ, double angle) {
+		return new double[] {centreX + Math.cos(angle) * SOAR_RADIUS, groundY + soar.height,
+				centreZ + Math.sin(angle) * SOAR_RADIUS};
+	}
+
+	/** The angle one tick later at {@code speed} blocks per tick, always the same way round. */
+	public double nextAngle(double angle, double speed) {
+		return angle + speed / SOAR_RADIUS;
+	}
+}
