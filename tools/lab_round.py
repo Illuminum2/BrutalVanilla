@@ -12,8 +12,8 @@ def scenes(kind, mobs):
     for mob in mobs:
         clips = lab.clips(mob, "round")
         if kind == "behaviour":
-            yield scene(mob, "routine", lab.routine(mob, wake=False),
-                        "Does it finish grazing and settle into sleep smoothly?")
+            yield dict(scene(mob, "routine", lab.routine(mob, wake=False),
+                             "Does it finish grazing and settle into sleep smoothly?"), stage=lab.marks(mob))
             continue
         yield scene(mob, "stand", ["stand"], "Do the body and end boxes fit the standing animal?")
         yield scene(mob, "run", ["stand", "run 10"], "Do the feet keep pace without sliding?")

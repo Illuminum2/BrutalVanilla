@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "aoa:larch",
+  "family": "tree",
+  "shape": "conifer",
+  "parameters": {
+    "growth": [
+      { "age": 0.00, "height": 1,  "radius": 0 },
+      { "age": 0.25, "height": 6,  "radius": 2.1 },
+      { "age": 0.65, "height": 14, "radius": 3.7 },
+      { "age": 1.00, "height": 18, "radius": 4.4 }
+    ],
+    "crown": {
+      "leader": 2,
+      "clearance": {"open": 1, "sheltered_stand": 5},
+      "skirt_rise": [0.25, 0.65],
+      "profile": [[0, 0.8], [0.12, 1], [0.45, 0.68], [0.8, 0.32], [1, 0]],
+      "prune": [[0.45, 0], [1, 2]],
+      "collar": true,
+      "broken_top": {"from": 0.65, "chance": 0.6}
+    },
+    "boughs": {
+      "tier_spacing": [1, 1],
+      "per_tier": [4, 4],
+      "reach": [0.7, 1],
+      "broad_gap": [2, 3],
+      "short_reach": [0.35, 0.55],
+      "between_reach": 0.75,
+      "roots": "nearest"
+    },
+    "needles": {
+      "shape": "fan",
+      "max_width": 3,
+      "width": [[0, 3], [0.3, 3], [0.4, 1]],
+      "tip_lift": 1,
+      "lift_chance": 0.15
+    },
+    "variation": { "height": [0.85, 1.12], "asymmetry": [0.15, 0.35] }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "needles": "foliage",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  },
+  "fallen": {
+    "length": [5, 11],
+    "branches": "broken",
+    "variants": {
+      "fresh": 0.25,
+      "weathered": 0.50,
+      "decayed": 0.25
+    },
+    "attachments": ["moss", "shelf_mushrooms", "lichen"]
+  }
+}

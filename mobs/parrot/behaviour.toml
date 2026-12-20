@@ -11,7 +11,7 @@ archetype = "flier"
 mass = 1.0                      # estimate: a scarlet macaw, about 1 kg
 sex = "any"
 kinds = ["bird"]
-zones = ["tree"]                # perches and feeds in the canopy
+zones = ["tree", "perch"]       # perches and feeds in the canopy; its roost is a perch
 social = { form = "pair" }      # pairs, within loose flocks
 active = "day"
 bold = 0.3                      # curious, but flies off when chased

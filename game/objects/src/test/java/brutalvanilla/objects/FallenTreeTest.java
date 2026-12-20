@@ -5,21 +5,26 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** The fir's fallen tree (084): length, condition weights and what each condition looks like. */
+/** Fallen trees (084): length, condition weights, what each condition looks like, and how they fit their species. */
 class FallenTreeTest {
 	private static final int SEEDS = 4000;
+	private static final List<Definition> FALLING = Definitions.bundled().ids().stream().sorted()
+			.map(Definitions.bundled()::get).filter(definition -> definition.fallen() != null).toList();
 
 	@Test
 	void lengthsAndConditionsFollowTheSpecies() {
 		Map<Condition, Integer> counts = new EnumMap<>(Condition.class);
 		int shortest = Integer.MAX_VALUE, longest = 0;
 		for (long seed = 0; seed < SEEDS; seed++) {
-			GeneratedObject log = fallen(seed, null);
+			GeneratedObject log = fallen("aoa:fir", seed, null);
 			int length = log.measures().get("length");
 			shortest = Math.min(shortest, length);
 			longest = Math.max(longest, length);
@@ -37,37 +42,77 @@ class FallenTreeTest {
 
 	@Test
 	void conditionsDifferInBarkStubsAndFragments() {
-		for (long seed = 0; seed < 50; seed++) {
-			GeneratedObject fresh = fallen(seed, Condition.FRESH);
-			assertTrue(fresh.blocks().stream().allMatch(b -> Set.of("wood", "foliage").contains(b.role())));
-			assertTrue(fresh.attachments().stream().allMatch(a -> a.role().equals("bark")));
-
-			GeneratedObject weathered = fallen(seed, Condition.WEATHERED);
-			assertTrue(weathered.blocks().stream().allMatch(b -> Set.of("wood", "exposed_wood").contains(b.role())));
-
-			GeneratedObject decayed = fallen(seed, Condition.DECAYED);
-			assertTrue(decayed.blocks().stream().allMatch(b -> b.role().equals("rotten_wood")));
-			assertEquals(1, decayed.tree().branches().size(), "no branches left on a decayed log");
-			assertTrue(decayed.blocks().size() < decayed.measures().get("length"), "a decayed log is fragmented");
-			assertEquals(Condition.DECAYED, decayed.condition());
-
-			for (GeneratedObject log : List.of(fresh, weathered, decayed)) {
-				assertTrue(log.blocks().stream().allMatch(b -> b.y() >= 0 && b.y() <= 3), "lies on the ground; an upward stub and its needles reach y 3");
-				Set<Long> trunk = TreeGrowthTest.cells(log, log.tree().branches().getFirst().blocks());
-				for (Branch stub : log.tree().branches().subList(1, log.tree().branches().size())) {
-					Block first = log.blocks().get(stub.blocks().getFirst());
-					boolean touches = false;
-					for (Face face : Face.values()) {
-						touches |= trunk.contains(Geometry.key(first.x() + face.dx, first.y() + face.dy,
-								first.z() + face.dz));
+		int bare = 0, stubbed = 0, plates = 0, leafy = 0, offset = 0;
+		for (Definition tree : FALLING) {
+			Set<String> fresh = new HashSet<>(List.of(tree.role("trunk"), tree.role("branch"), tree.role("root"),
+					tree.role("exposed"), tree.role("needles"), tree.role("leaves")));
+			Set<String> weathered = Set.of(tree.role("trunk"), tree.role("root"), tree.role("exposed"));
+			for (long seed = 0; seed < 50; seed++) {
+				for (Condition condition : Condition.values()) {
+					GeneratedObject log = fallen(tree.id(), seed, condition);
+					String name = tree.id() + " " + seed + " " + condition.id();
+					List<Branch> branches = log.tree().branches();
+					Set<String> roles = log.blocks().stream().map(Block::role).collect(Collectors.toSet());
+					long stubs = branches.stream().filter(branch -> branch.id().startsWith("stub")).count();
+					assertTrue(stubs <= log.measures().get("length") / 2 + 1, name + " has " + stubs + " stubs");
+					switch (condition) {
+						case FRESH -> {
+							assertTrue(fresh.containsAll(roles), name + roles);
+							leafy += log.tree().foliage().isEmpty() ? 0 : 1;
+							bare += stubs == 0 ? 1 : 0;
+							stubbed += stubs > 0 ? 1 : 0;
+							plates += branches.stream().anyMatch(branch -> branch.id().equals("roots")) ? 1 : 0;
+						}
+						case WEATHERED -> {
+							assertTrue(weathered.containsAll(roles), name + roles);
+							assertTrue(log.tree().foliage().isEmpty(), name + " has no leaves");
+						}
+						case DECAYED -> {
+							assertEquals(Set.of(tree.role("rotten")), roles, name);
+							assertEquals(0, stubs, name);
+							Set<Integer> along = new HashSet<>(), across = new HashSet<>();
+							for (int index : branches.getFirst().blocks()) {
+								along.add(log.blocks().get(index).x());
+								across.add(log.blocks().get(index).z());
+							}
+							assertTrue(Math.max(along.size(), across.size()) < log.measures().get("length"),
+									name + " is fragmented");
+							offset += along.size() == 2 || across.size() == 2 ? 1 : 0;
+						}
 					}
-					assertTrue(touches, stub.id() + " grows from the trunk");
+					assertLies(tree, log, name);
 				}
 			}
 		}
-		long stubs = java.util.stream.LongStream.range(0, 50)
-				.map(seed -> fallen(seed, Condition.FRESH).tree().branches().size() - 1).sum();
-		assertTrue(stubs > 0, "fresh logs keep some broken branches");
+		int logs = 50 * FALLING.size();
+		assertTrue(bare > logs / 20 && Stream.of(stubbed, plates, leafy, offset).allMatch(count -> count > logs / 8),
+				"logs vary: " + List.of(logs, bare, stubbed, plates, leafy, offset));
+	}
+
+	/** On the ground, within the reach of the species' longest log, and every limb and root hangs on the trunk. */
+	private static void assertLies(Definition tree, GeneratedObject log, String name) {
+		int reach = tree.fallen().length().max() / 2 + 1;
+		// The thickest trunk is a bottle tree's, with the roots around its end.
+		int top = tree.parameters() instanceof BottleParameters ? 7 : 5;
+		assertTrue(log.blocks().stream().allMatch(b -> b.y() >= 0 && b.y() <= top
+				&& Math.abs(b.x()) <= reach && Math.abs(b.z()) <= reach), name + " stays in its place");
+		List<Branch> branches = log.tree().branches();
+		Set<Long> trunk = TreeGrowthTest.cells(log, branches.getFirst().blocks());
+		assertTrue(log.condition() == Condition.DECAYED || trunk.contains(Geometry.key(0, 0, 0)),
+				name + " lies on its origin");
+		for (Branch branch : branches.subList(1, branches.size())) {
+			Set<Long> hung = new HashSet<>(trunk);
+			for (int index : branch.blocks()) {
+				Block block = log.blocks().get(index);
+				boolean touches = false;
+				for (Face face : Face.values()) {
+					touches |= hung.contains(Geometry.key(block.x() + face.dx, block.y() + face.dy,
+							block.z() + face.dz));
+				}
+				assertTrue(touches, name + ": " + branch.id() + " hangs on the trunk");
+				hung.add(FormerTree.key(block));
+			}
+		}
 	}
 
 	@Test
@@ -78,8 +123,8 @@ class FallenTreeTest {
 		assertEquals("form", error.path());
 	}
 
-	private static GeneratedObject fallen(long seed, Condition condition) {
-		return Examples.BUNDLED.generate(new GenerationRequest("aoa:fir", seed, null, Map.of(), Form.FALLEN,
+	private static GeneratedObject fallen(String definition, long seed, Condition condition) {
+		return Examples.BUNDLED.generate(new GenerationRequest(definition, seed, null, Map.of(), Form.FALLEN,
 				condition));
 	}
 }

@@ -9,6 +9,7 @@ archetype = "flier"
 mass = 2.0                      # estimate: a laying hen, 1.5 to 2.5 kg
 sex = "female"
 kinds = ["bird"]
+zones = ["perch"]               # its roost
 social = { form = "herd", size = [3, 12] }   # estimate: a yard flock
 active = "day"
 bold = 0.15

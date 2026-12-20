@@ -1,0 +1,217 @@
+package brutalvanilla.objects;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
+
+/** One seed's conifer at one age: its trunk, and its tiers of boughs as they are drawn, before the fans grow. */
+final class ConiferProportions implements TreeProportions {
+	/** How far a tier's rotation strays from half a slot past the tier below, in slots. */
+	private static final double STAGGER = 0.1;
+	/** How far a bough strays from its slot's angle, in slots. */
+	private static final double JITTER = 0.05;
+	/** The crown radius from which boughs show. */
+	private static final double LEAST_RADIUS = 0.5;
+
+	/** The highest log, under the needle leader; negative for a shoot of needles alone. */
+	final int trunkTop;
+	/** The side of the last log on which the leader of a broken top stands, or null for an unbroken one. */
+	final @Nullable Face shoot;
+	private final ConiferParameters p;
+	private final long seed;
+	private final double radius;
+	private final int height;
+	/** The seed's height when old, which fixes where its tiers sit. */
+	private final double grown;
+	private final int clearance;
+
+	/** The proportions of the habit that the request's stand asks for. */
+	static TreeProportions of(ConiferParameters p, GenerationRequest request, double age) {
+		String stand = stand(p, request);
+		return stand.equals(ConiferParameters.WIND_BEATEN)
+				? new KrummholzProportions(p.krummholz(), request.seed(), age)
+				: new ConiferProportions(p, request.seed(), stand, age);
+	}
+
+	private ConiferProportions(ConiferParameters p, long seed, String stand, double age) {
+		this.p = p;
+		this.seed = seed;
+		Rng proportions = Rng.of(seed, "proportions");
+		radius = p.radius().at(age) * proportions.range(p.radiusSpread());
+		double heightScale = proportions.range(p.heightSpread());
+		double broken = brokenAt(p, seed);
+		height = (int) Math.max(1, Math.round(p.height().at(Math.min(age, broken)) * heightScale));
+		grown = p.height().at(1) * heightScale;
+		clearance = clearance(p, stand, age);
+		trunkTop = height - 1 - p.leader();
+		shoot = trunkTop >= 0 && age >= broken ? Face.HORIZONTAL[Rng.of(seed, "shoot").range(new IntRange(0, 3))] : null;
+	}
+
+	/** The age at which the seed's top breaks, infinite if it never does. */
+	private static double brokenAt(ConiferParameters p, long seed) {
+		ConiferParameters.BrokenTop top = p.brokenTop();
+		Rng rng = Rng.of(seed, "broken top");
+		return top != null && rng.chance(top.chance()) ? rng.range(new Range(top.from(), 1))
+				: Double.POSITIVE_INFINITY;
+	}
+
+	/** A bough as drawn: its direction, how far its fan reaches, half the fan's width and what its tip does. */
+	record Bough(int tier, int slot, double angle, double length, boolean lift, double halfWidth, int droop) {
+	}
+
+	/** The boughs leaving the trunk at one height. */
+	record Tier(int y, List<Bough> boughs) {
+		/**
+		 * The bough that starts at a face of the trunk, or null: the nearest in angle that shows, with {@code own}
+		 * only one within an eighth turn of the face.
+		 */
+		@Nullable Bough at(Face face, boolean own) {
+			Bough nearest = null;
+			double best = Double.MAX_VALUE;
+			for (Bough bough : boughs) {
+				double gap = TreeGenerator.angleBetween(StrictMath.atan2(face.dz, face.dx), bough.angle);
+				if (bough.length > 0 && gap < best) {
+					nearest = bough;
+					best = gap;
+				}
+			}
+			return !own || best <= TreeGenerator.TAU / 8 + 1e-9 ? nearest : null;
+		}
+	}
+
+	@Override
+	public int height() {
+		return height;
+	}
+
+	/** Blocks below the lowest needles. */
+	@Override
+	public int crownBase() {
+		return clearance;
+	}
+
+	@Override
+	public List<Clump> crown() {
+		List<Clump> clumps = new ArrayList<>();
+		if (boughsShow()) {
+			for (Tier tier : tiers()) {
+				// A bough that starts at no face shows nothing.
+				double reach = Stream.of(Face.HORIZONTAL).map(face -> tier.at(face, p.ownRoots()))
+						.filter(Objects::nonNull).mapToDouble(Bough::length).max().orElse(0);
+				clumps.add(new Clump(0, tier.y, 0, reach));
+			}
+		}
+		return clumps;
+	}
+
+	@Override
+	public Set<Column> foot() {
+		return trunkTop < 0 ? Set.of() : Set.of(new Column(0, 0));
+	}
+
+	boolean boughsShow() {
+		return radius >= LEAST_RADIUS;
+	}
+
+	/**
+	 * The tiers above the clearance, from the lowest. Each is drawn from the seed and its number alone, so the tiers
+	 * below the clearance count too.
+	 */
+	List<Tier> tiers() {
+		List<Tier> tiers = new ArrayList<>();
+		// The seed's weak side, where boughs fall short of the profile.
+		double weak = Rng.of(seed, "asymmetry").range(p.asymmetry());
+		double weakSide = Rng.of(seed, "asymmetry side").nextDouble() * TreeGenerator.TAU;
+		double rotation = Rng.of(seed, "rotation").nextDouble() * TreeGenerator.TAU;
+		int nextWide = 1;
+		int y = p.clearance().get(ConiferParameters.OPEN);
+		for (int tier = 0; y <= trunkTop; tier++) {
+			Rng tierRng = Rng.of(seed, "tier", tier);
+			int count = tierRng.range(p.perTier());
+			int spacing = tierRng.range(p.tierSpacing());
+			if (p.spacing() != null) {
+				spacing = (int) Math.max(1, Math.round(spacing * p.spacing().at(y / grown)));
+			}
+			rotation += (0.5 + tierRng.range(-STAGGER, STAGGER)) * TreeGenerator.TAU / count;
+			boolean wide = tier == nextWide;
+			if (wide) {
+				nextWide += tier == 1 ? p.broadGap().min() : tierRng.range(p.broadGap());
+			}
+			if (y >= clearance) {
+				double crown = (double) (y - clearance) / Math.max(1, height - 1 - clearance);
+				double local = radius * p.profile().at(crown);
+				double width = p.width() == null ? p.maxWidth() : p.width().at(crown);
+				// Short fans between the broad ones keep the trunk covered without closing the outer gaps.
+				if (y == trunkTop) {
+					// Only the four roots touch the leader, leaving its corners open.
+					local = 0;
+				} else if (!wide) {
+					local *= nextWide - tier == 2 ? p.betweenReach() : tierRng.range(p.shortReach());
+				}
+				List<Bough> boughs = new ArrayList<>();
+				for (int slot = 0; slot < count; slot++) {
+					Rng rng = Rng.of(seed, "bough", tier, slot);
+					double reach = rng.range(p.reach());
+					double angle = rotation + (slot + rng.range(-JITTER, JITTER)) * TreeGenerator.TAU / count;
+					boolean lift = rng.chance(p.liftChance());
+					double shortfall = weak * (1 + StrictMath.cos(angle - weakSide)) / 2;
+					double length = boughsShow() ? reach * local * (1 - shortfall) + 0.5 : 0;
+					int droop = p.droop() > 0 && Rng.of(seed, "droop", tier, slot).chance(p.droopChance()) ? p.droop()
+							: 0;
+					boughs.add(new Bough(tier, slot, angle, length, lift, (width - 1) / 2.0 + 0.25, droop));
+				}
+				tiers.add(new Tier(y, boughs));
+			}
+			y += spacing;
+		}
+		return tiers;
+	}
+
+	/** The stand the environment names, {@code open} if none. */
+	private static String stand(ConiferParameters p, GenerationRequest request) {
+		for (String key : request.environment().keySet()) {
+			if (!key.equals(TreeGenerator.STAND)) {
+				throw new ObjectException(ObjectException.INVALID_ENVIRONMENT, "a conifer reads only "
+						+ TreeGenerator.STAND + " from the environment", Fields.at("environment", key));
+			}
+		}
+		String stand = request.environment().getOrDefault(TreeGenerator.STAND, ConiferParameters.OPEN);
+		if (stand.equals(ConiferParameters.WIND_BEATEN)) {
+			if (p.krummholz() == null) {
+				throw new ObjectException(ObjectException.INVALID_ENVIRONMENT, request.definition()
+						+ " does not grow as krummholz: its definition has no krummholz block", Fields.at(
+						"environment", TreeGenerator.STAND));
+			}
+			return stand;
+		}
+		if (!p.clearance().containsKey(stand)) {
+			Set<String> stands = new TreeSet<>(p.clearance().keySet());
+			if (p.krummholz() != null) {
+				stands.add(ConiferParameters.WIND_BEATEN);
+			}
+			throw new ObjectException(ObjectException.INVALID_ENVIRONMENT, "unknown stand " + stand + "; stands: "
+					+ stands, Fields.at("environment", TreeGenerator.STAND));
+		}
+		return stand;
+	}
+
+	/**
+	 * Blocks below the lowest needles: young trees keep the open skirt, which rises in a stand as they mature and,
+	 * with {@code prune}, in the open as they age.
+	 */
+	private static int clearance(ConiferParameters p, String stand, double age) {
+		int open = p.clearance().get(ConiferParameters.OPEN);
+		double t = (age - p.skirtRise().min()) / (p.skirtRise().max() - p.skirtRise().min());
+		t = Math.clamp(t, 0.0, 1.0);
+		int clearance = (int) Math.round(open + (p.clearance().get(stand) - open) * t);
+		if (p.prune() != null) {
+			// Old trees shed their lowest boughs in the open too.
+			clearance = Math.max(clearance, open + (int) Math.round(p.prune().at(age)));
+		}
+		return clearance;
+	}
+}
