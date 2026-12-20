@@ -67,6 +67,41 @@ class ConiferSpeciesTest {
 	}
 
 	@Test
+	void theTipsOfSpruceAndBalsamFirAreCovered() {
+		for (String species : List.of("aoa:spruce", "aoa:balsam_fir")) {
+			for (long seed : SEEDS) {
+				for (double age : new double[] {0.25, 0.65, 1.0}) {
+					GeneratedObject tree = tree(species, seed, age);
+					int height = tree.measures().get("height");
+					assertTrue(tree.blocks().stream().filter(block -> block.y() == height - 2).count() == 5, species
+							+ " at " + age + ", seed " + seed + ": a bare spike");
+				}
+			}
+		}
+	}
+
+	@Test
+	void aBlackSprucesTrunkIsMostlyCovered() {
+		int sides = 0;
+		int covered = 0;
+		for (long seed : SEEDS) {
+			GeneratedObject tree = tree("aoa:black_spruce", seed, 1.0);
+			Set<Long> needles = tree.blocks().stream().filter(block -> block.role().equals("foliage"))
+					.map(block -> Geometry.key(block.x(), block.y(), block.z())).collect(Collectors.toSet());
+			for (Block log : tree.blocks()) {
+				if (log.role().equals("wood") && log.y() >= tree.measures().get("clearance")) {
+					for (Face face : Face.HORIZONTAL) {
+						sides++;
+						covered += needles.contains(Geometry.key(face.dx, log.y(), face.dz)) ? 1 : 0;
+					}
+				}
+			}
+		}
+		// Not all of it: the gaps are what makes the spindle ragged.
+		assertTrue(covered > 0.8 * sides && covered < sides, covered + " of " + sides + " sides");
+	}
+
+	@Test
 	void everySpeciesFalls() {
 		for (String species : SPECIES) {
 			GeneratedObject log = Examples.BUNDLED.generate(new GenerationRequest(species, SEED, null, Map.of(),

@@ -19,6 +19,8 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// Without a screen of its own the test JVM does not take the window focus on a Mac.
+	systemProperty 'java.awt.headless', 'true'
 	inputs.dir('examples')
 	systemProperty 'objects.examples', file('examples').absolutePath
 	// ./gradlew :objects:test -PupdateExamples rewrites the expected outputs in examples/ instead of comparing them.
