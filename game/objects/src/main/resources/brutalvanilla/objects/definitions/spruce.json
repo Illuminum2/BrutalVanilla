@@ -35,7 +35,20 @@
       "droop": 1,
       "droop_chance": 1.0
     },
-    "variation": { "height": [0.9, 1.1], "asymmetry": [0, 0.15] }
+    "variation": { "height": [0.9, 1.1], "asymmetry": [0, 0.15] },
+    "krummholz": {
+      "growth": [
+        { "age": 0.00, "height": 1, "radius": 0 },
+        { "age": 0.25, "height": 3.0, "radius": 0.8 },
+        { "age": 0.50, "height": 4.8, "radius": 1.7 },
+        { "age": 1.00, "height": 5.1, "radius": 4.2 }
+      ],
+      "spread": 0.16,
+      "stems": [1, 2],
+      "fan": [0.15, 0.4],
+      "flag": [1, 2],
+      "tear": 0.25
+    }
   },
   "materials": {
     "trunk": "wood",

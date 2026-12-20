@@ -1,7 +1,7 @@
 """A review collage of one procedural object definition: a PNG with ages across and seeds down, at one scale.
 
     python tools/objects_collage.py aoa:fir [--ages 0.25,0.45,0.65,0.85,1.0] [--seeds 3] [--seed-base N]
-        [--stand open|sheltered_stand] [--form standing|fallen|stump|broken] [--out path.png]
+        [--stand open|sheltered_stand|wind_beaten] [--form standing|fallen|stump|broken] [--out path.png]
 
 The objects come from the library's Java process through tools/objects_bridge.py, as in the objects review page;
 this file only draws them. By default the process is the review jar built in this checkout
@@ -296,7 +296,7 @@ def main(argv=None):
     parser.add_argument("--ages", default="0.25,0.45,0.65,0.85,1.0", help="comma-separated ages, young to old")
     parser.add_argument("--seeds", type=int, default=3, help="number of seeds (rows, or columns without age)")
     parser.add_argument("--seed-base", type=int, default=DEFAULT_SEED, help="first seed; the others follow it")
-    parser.add_argument("--stand", default="open", help="a key of the tree's crown.clearance")
+    parser.add_argument("--stand", default="open", help="a stand the tree offers")
     parser.add_argument("--form", default="standing", choices=("standing", "fallen", "stump", "broken"))
     parser.add_argument("--out", type=Path, help="PNG to write (default: <definition path>-collage.png here)")
     parser.add_argument("--java-cmd", default=os.environ.get("AOA_OBJECTS_JAVA") or default_java(),

@@ -50,6 +50,10 @@ class ReplayTest {
 					String stand = environment.getOrDefault(TreeGenerator.STAND, "no stand");
 					digests.append(digest(id + " standing, " + stand, Trees.standing(id, environment, SEEDS)));
 				}
+				if (definition.parameters() instanceof ConiferParameters conifer && conifer.krummholz() != null) {
+					digests.append(digest(id + " standing, " + ConiferParameters.WIND_BEATEN, Trees.standing(id,
+							Map.of(TreeGenerator.STAND, ConiferParameters.WIND_BEATEN), SEEDS)));
+				}
 				digests.append(digest(id + " stump", withoutAge(id, Form.STUMP)));
 				digests.append(digest(id + " broken", withoutAge(id, Form.BROKEN)));
 				if (definition.fallen() != null) {

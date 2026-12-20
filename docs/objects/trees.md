@@ -111,11 +111,12 @@ inspiration."
 
 | Shape | Species | Notes |
 |---|---|---|
-| `conifer` | fir, spruce, white spruce, balsam fir, black spruce | Needle fans on tiers, no branch logs. A narrow spindle (black spruce) still needs irregular tiers |
+| `conifer` | fir, spruce, white spruce, balsam fir, black spruce, larch | Needle fans on tiers, no branch logs. A narrow spindle (black spruce) still needs irregular tiers. Larch (Larix): a slender cone of short, tapering boughs, a few to every layer, with longer ones and gaps every two or three layers; airier than spruce and fir, but the trunk does not show within the crown and no tier reads as a plate; many old ones have lost their top. Krummholz is no species but a habit: fir and spruce grow as a small tree bent over to the east, its stem bare at the root and its needles in the lee, when the request's stand is `wind_beaten` ([README](../../game/objects/README.md#krummholz)); how often it stands where is the pack's choice |
 | `rainforest` | kapok, cacao | Kapok: tall bole, emergent crown with its main limbs showing below it, a root collar with fins, rare 2×2. Cacao: low, spreading understory tree |
 | `umbrella` | acacia | A near-round disc, one layer at the rim and two inside, with one smaller, off-centre, uneven third layer when broad, on a visible fan of limbs that fork low; taller than a table, underside stepping down towards the fork |
+| `bottle` | baobab | A barrel of a trunk, five to six blocks across, that ends abruptly in a few thick limbs; a wide, flat crown of separate tufts with gaps between them, each at least three blocks wide. Young: a slim stem with one tuft |
 | `stilt` | mangrove, mangrove apple | Mangrove (Rhizophora): upright leaf tufts on a trunk raised on arched roots no wider than the crown. Mangrove apple (Sonneratia): tall, full rounded crown on a compact root flare |
-| `broadleaf` | white oak, English oak, silver birch, aspen, poplar | A continuous dome (oaks) or narrow crown (birch, aspen, poplar) on stem-like limbs; no logs on top |
+| `broadleaf` | white oak, English oak, swamp oak, silver birch, aspen, poplar, southern magnolia | A continuous dome (oaks; the swamp oak's low and broad, on a swollen base), narrow crown (birch, aspen, poplar) or dense broad cone (magnolia) on stem-like limbs; no logs on top |
 | `shrub` | | Not built |
 
 What the owner said per species, in their words:

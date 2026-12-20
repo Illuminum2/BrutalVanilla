@@ -30,7 +30,15 @@ final class TreeGenerator {
 
 	static GeneratedObject generate(Definition definition, ConiferParameters p, GenerationRequest request,
 			double age) {
-		ConiferProportions tree = new ConiferProportions(p, request, age);
+		return switch (ConiferProportions.of(p, request, age)) {
+			case KrummholzProportions krummholz -> KrummholzGenerator.generate(definition, krummholz, request);
+			case ConiferProportions upright -> upright(definition, p, upright, request);
+			default -> throw new IllegalStateException("a conifer has two habits");
+		};
+	}
+
+	private static GeneratedObject upright(Definition definition, ConiferParameters p, ConiferProportions tree,
+			GenerationRequest request) {
 		int trunkTop = tree.trunkTop;
 		String needles = definition.role("needles");
 
@@ -42,9 +50,12 @@ final class TreeGenerator {
 					definition.role("surface")));
 		}
 		for (int y = Math.max(0, trunkTop + 1); y < tree.height(); y++) {
-			int leader = geometry.add(0, y, 0, needles, Orientation.NONE, TRUNK, null);
-			trunk.add(leader);
-			foliage.add(leader);
+			if (tree.shoot == null || y == trunkTop + 1) {
+				leader(geometry, 0, y, 0, needles, trunk, foliage);
+			}
+			if (tree.shoot != null) {
+				leader(geometry, tree.shoot.dx, y, tree.shoot.dz, needles, trunk, foliage);
+			}
 		}
 		List<Branch> branches = new ArrayList<>();
 		for (ConiferProportions.Tier tier : tree.tiers()) {
@@ -70,6 +81,13 @@ final class TreeGenerator {
 		measures.put("clearance", tree.crownBase());
 		return new GeneratedObject(request, geometry.blocks(), new TreeStructure(branches, foliage.stream().sorted()
 				.toList()), geometry.attachments(), null, Geometry.frozen(measures));
+	}
+
+	private static void leader(Geometry geometry, int x, int y, int z, String needles, List<Integer> trunk,
+			List<Integer> foliage) {
+		int leader = geometry.add(x, y, z, needles, Orientation.NONE, TRUNK, null);
+		trunk.add(leader);
+		foliage.add(leader);
 	}
 
 	/** Puts needles on the four sides of the trunk's column at a height. */

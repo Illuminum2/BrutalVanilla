@@ -26,13 +26,13 @@ import org.junit.jupiter.api.Test;
 /** A tree's proportions, asked for on their own, are those of the object generated from the same request. */
 class TreeProportionsTest {
 	private static final List<String> CONIFERS = List.of("aoa:fir", "aoa:white_spruce", "aoa:spruce",
-			"aoa:black_spruce", "aoa:balsam_fir");
+			"aoa:black_spruce", "aoa:balsam_fir", "aoa:larch");
 	private static final List<String> STILTS = List.of("aoa:mangrove", "aoa:mangrove_apple");
 	private static final String ACACIA = "aoa:acacia";
 	private static final List<String> BROADLEAVES = List.of("aoa:aspen", "aoa:english_oak", "aoa:poplar",
-			"aoa:silver_birch", "aoa:white_oak");
-	private static final List<String> SPECIES = Stream.of(CONIFERS, List.of("aoa:kapok", "aoa:cacao", ACACIA), STILTS,
-			BROADLEAVES).flatMap(List::stream).toList();
+			"aoa:silver_birch", "aoa:southern_magnolia", "aoa:swamp_oak", "aoa:white_oak");
+	private static final List<String> SPECIES = Stream.of(CONIFERS, List.of("aoa:kapok", "aoa:baobab", "aoa:cacao", ACACIA),
+			STILTS, BROADLEAVES).flatMap(List::stream).toList();
 	private static final List<Long> SEEDS = List.of(482917362L, -7L, 1L, 2L, 3L, 20L);
 
 	@Test

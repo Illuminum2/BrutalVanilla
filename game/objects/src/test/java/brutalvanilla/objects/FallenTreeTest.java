@@ -92,7 +92,9 @@ class FallenTreeTest {
 	/** On the ground, within the reach of the species' longest log, and every limb and root hangs on the trunk. */
 	private static void assertLies(Definition tree, GeneratedObject log, String name) {
 		int reach = tree.fallen().length().max() / 2 + 1;
-		assertTrue(log.blocks().stream().allMatch(b -> b.y() >= 0 && b.y() <= 5
+		// The thickest trunk is a bottle tree's, with the roots around its end.
+		int top = tree.parameters() instanceof BottleParameters ? 7 : 5;
+		assertTrue(log.blocks().stream().allMatch(b -> b.y() >= 0 && b.y() <= top
 				&& Math.abs(b.x()) <= reach && Math.abs(b.z()) <= reach), name + " stays in its place");
 		List<Branch> branches = log.tree().branches();
 		Set<Long> trunk = TreeGrowthTest.cells(log, branches.getFirst().blocks());
