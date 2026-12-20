@@ -43,8 +43,9 @@ Additional animals start automatically and answer threats where their plan
 compiles them (the musk ox and the donkey). The review, its scenes and `/lab` work on
 every one of them. The server chooses between
 its feeds, wander, rest and an optional pastime. It reads the ground
-speeds, walking radius, hunger and tiredness thresholds, optional day or
-night restriction, hold ranges in seconds and pastime interval in minutes.
+speeds, walking radius, hunger and tiredness thresholds, the times of day
+each feed, wander and rest may start, hold ranges in seconds and pastime
+interval in minutes.
 A step while grazing must be allowed by the clip. Timings for entering and
 leaving poses come from play data. Drive rates are provisional.
 
@@ -75,6 +76,14 @@ says `any`, tired or at that time; it then ends when neither holds (#385).
 While that time lasts, a rest it wants comes before hunger, even on its food.
 A meal under way is not cut short for it; that takes being as tired as
 hungry. A rest with no time of day always goes by the stronger drive.
+The time of day is one of four phases of the dimension's clock: dawn from
+23000, day from 1000, dusk from 12000 and night from 13000 (`GroundTime`,
+#447). A day sleeper gets up at dusk and a night sleeper at dawn; rain no
+longer makes it night. A feed or wander with a time of day only starts
+then. Outside it the animal stands where it is and its `reason` says
+`not its time to <behaviour>`. One already under way is finished. Today's
+compiler still writes only a rest's day or night (`Time.DAY`, `Time.NIGHT`);
+feeds and wanders get their gates once it emits them.
 A walk keeps to grass at the animal's own height. Only one that stands off
 the grass, as on a roost, may step one block down to it.
 A source or place only in a zone the routine never goes to (`tree`,
@@ -197,7 +206,8 @@ Use the built-in `routine` scene in the review panel or its
 as an example. A controlled scene uses a fixed seed. `auto day` starts
 hungry, `auto night` tired at night, `auto tired` tired by day,
 `auto morning` rested and `auto idle` with a pastime due. These are
-inputs. Use `expect graze`, `expect sleep` or
+inputs. Every one but `auto night` is set at noon (6000 ticks), `auto night`
+at midnight (18000); `auto live` follows the level's clock. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold and any declared box height, and
 `expect awake` to check the animal has stood up. A failed expectation
 stops setup after 600 ticks. `"mob": "<id>"` in a scene names its animal,

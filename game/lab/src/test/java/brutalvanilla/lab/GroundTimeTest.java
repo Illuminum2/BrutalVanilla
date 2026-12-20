@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The four times of day of {@code time_is} (style/conditions.toml: day, dusk, night, dawn) and the gates a plan's
  * {@code starts} builds from them with {@code all}, {@code any} and {@code not} (#447). No world: the day time is an
- * input in ticks, as {@code Level.getDayTime()} gives it.
+ * input in ticks, as {@code Level.getDefaultClockTime()} gives it.
  */
 class GroundTimeTest {
 	// mobs/common_hippopotamus/behaviour.toml
@@ -45,7 +45,7 @@ class GroundTimeTest {
 		assertEquals(Phase.NIGHT, GroundTime.phase(22999));
 	}
 
-	/** getDayTime() keeps counting past one day; the phase repeats every 24000 ticks. */
+	/** The clock keeps counting past one day; the phase repeats every 24000 ticks. */
 	@Test
 	void laterDaysRepeatThePhases() {
 		assertEquals(Phase.NIGHT, GroundTime.phase(24000 * 5 + NIGHT));

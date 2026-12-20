@@ -6,6 +6,7 @@ import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.CattlePlan;
 import java.util.List;
@@ -112,7 +113,7 @@ public final class FeedChoiceGameTest {
 			mob = helper.spawnWithNoFreeWill(Species.CATTLE, new Vec3(12.5, 2.0, 12.5));
 			mob.manual();    // or its own routine starts on its first tick and grazes the real grass beside this one
 			routine = new GroundRoutine(PLAN, mob, this, 1);
-			helper.onEachTick(() -> routine.tick(false));
+			helper.onEachTick(() -> routine.tick(LabAnimal.DAY));
 		}
 
 		@Override

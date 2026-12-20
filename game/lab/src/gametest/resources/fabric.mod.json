@@ -17,7 +17,8 @@
       "brutalvanilla.lab.test.WoollyRhinocerosGameTest",
       "brutalvanilla.lab.test.NeedsGameTest", "brutalvanilla.lab.test.FoodAndPlaceGameTest", "brutalvanilla.lab.test.FeedChoiceGameTest",
       "brutalvanilla.lab.test.HitWakesGameTest", "brutalvanilla.lab.test.AlertExitGameTest",
-      "brutalvanilla.lab.test.RestWindowGameTest", "brutalvanilla.lab.test.WanderGameTest"],
+      "brutalvanilla.lab.test.RestWindowGameTest", "brutalvanilla.lab.test.WanderGameTest",
+      "brutalvanilla.lab.test.GroundTimeGameTest"],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",
       "brutalvanilla.lab.test.LabExitClientGameTest",
