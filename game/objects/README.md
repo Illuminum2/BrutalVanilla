@@ -93,8 +93,8 @@ The object:
 
 | Field | |
 |---|---|
-| `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer (stilt roots, sunk fieldstones and the skirt of krummholz reach below it), the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
-| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); the limb stubs of fallen and broken trees `stub<n>` (the tree's n-th limb, or a number past its last where it had none), the root plate of a fallen tree `roots`, a side shoot on a stump `shoot`. Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
+| `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer (stilt roots and sunk fieldstones reach below it), the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
+| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; krummholz has a further stem per `s<n>` and its needles in `crown`; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); the limb stubs of fallen and broken trees `stub<n>` (the tree's n-th limb, or a number past its last where it had none), the root plate of a fallen tree `roots`, a side shoot on a stump `shoot`. Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
 | `foliage` | indices of the needle blocks |
 | `attachments` | `[{pos, face, role, branch}]`: exposed faces where something may grow. `role` is the surface role (`bark` on wood, the block's own role on exposed or rotten wood and on stone); `branch` is the branch ID or `null`. Foliage has none; down faces at y = 0 are left out |
 | `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (`null` for standing trees and boulders), `measures` |
@@ -208,29 +208,26 @@ of them: [stumps, broken and fallen trees](#stumps-broken-and-fallen-trees).
 #### Krummholz
 
 `"environment": {"stand": "wind_beaten"}` asks a conifer for its habit where the
-wind beats it down: a low, dense mat of needles on the ground, about twice to four
-times as long as high and ragged in outline and height. Needles cover every side and
-the top of its bent stems, which are bark all round (the `surface` role), so no log
-end shows. Any conifer offers it with a `krummholz`
-block (fir and spruce do); without one the request fails with
+wind beats it down: a small tree, bent over. One to three stems rise from one root,
+lean, and run out nearly level downwind; each is the path its tip has taken as it
+grew, so an older tree keeps the younger one's wood. Any conifer offers it with a
+`krummholz` block (fir and spruce do); without one the request fails with
 `invalid_environment`. The other stands and the dead forms ignore the block.
 
-The wind comes from the west: the mat is a wedge, low and narrow at -x, rising and
-spreading towards +x, and a leader carries a flag of needles on its +x side. Turn
-the object to fit the place, or leave it. A skirt of needles reaches below y = 0, the
-deeper the farther from the trunk, and closes the gap on ground that falls by up to
-two blocks in five: place it only where the ground leaves room. A mat one block high
-is needles alone, with an empty `foot`.
+The wind comes from the west, so the stems lean towards +x. Turn the object to fit
+the place, or leave it. Needles cover the top and the lee of the stems and trail past
+their tips; the foot and the upwind side stay bare. The stems are bark all round (the
+`surface` role), so no end grain shows where they turn. Their only wood at y = 0 is
+the root. A seedling one block high is a needle alone, with an empty `foot`.
 
 | Parameter | |
 |---|---|
-| `growth` | `[{age, height, radius}]`, as above, for the mat: the most layers it may have and half its length along the wind, without the tongues that trail past its lee edge |
+| `growth` | `[{age, height, radius}]`, as above: the height with the needle over the stem, and how far downwind of the root the stem's tip lies. The stem follows both, so a height that rises early and a radius that rises late bend it over |
 | `spread` | 0–0.5: how far a seed's height and radius each stray from `growth`, as a share |
-| `tear` | 0–0.5: the share of the columns near the mat's outline that the wind has torn out |
-| `lee` | range in 0–0.8: how far the mat's middle lies downwind of the trunk, as a share of its radius |
-| `breadth` | 0.5–1: width across the wind as a share of the length |
-| `stems` | integer range in 1–6: stems creeping out downwind |
-| `leader.from`, `leader.chance`, `leader.height` | the age from which a thin leader rises out of the mat, the share of seeds with one, and the blocks (integer range in 2–8) it stands over the mat's second layer at age 1 |
+| `stems` | integer range in 1–4: stems from the root; those after the first are smaller |
+| `fan` | range in 0–1: how far those stems drift across the wind, in blocks per block downwind; the first drifts less |
+| `flag` | integer range in 1–4: blocks of needles that trail past a stem's tip |
+| `tear` | 0–0.5: the share of the needles beside the stems that the wind has torn out |
 
 ### tree / rainforest
 
