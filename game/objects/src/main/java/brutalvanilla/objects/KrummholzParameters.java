@@ -9,7 +9,7 @@ import java.util.Set;
  * @param height the mat's height in blocks by age
  * @param radius half the mat's length along the wind by age
  * @param spread how far a seed's height and radius each stray from the growth, as a share
- * @param tear the share of the mat's columns that the wind has torn out
+ * @param tear the share of the columns near the mat's outline that the wind has torn out
  * @param lee how far the mat's middle lies downwind of the trunk, as a share of its radius
  * @param breadth the mat's width across the wind as a share of its length
  * @param stems how many stems creep out from the trunk

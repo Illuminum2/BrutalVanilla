@@ -39,16 +39,16 @@
     "krummholz": {
       "growth": [
         { "age": 0.00, "height": 1, "radius": 0 },
-        { "age": 0.25, "height": 1.9, "radius": 1.2 },
-        { "age": 0.65, "height": 2.6, "radius": 1.9 },
-        { "age": 1.00, "height": 3.1, "radius": 2.3 }
+        { "age": 0.25, "height": 2.1, "radius": 1.2 },
+        { "age": 0.65, "height": 2.6, "radius": 2.5 },
+        { "age": 1.00, "height": 3.0, "radius": 3.1 }
       ],
-      "spread": 0.12,
-      "tear": 0.2,
-      "lee": [0.3, 0.5],
-      "breadth": 0.8,
-      "stems": [2, 4],
-      "leader": { "from": 0.6, "chance": 0.3, "height": [2, 3] }
+      "spread": 0.18,
+      "tear": 0.25,
+      "lee": [0.2, 0.35],
+      "breadth": 0.7,
+      "stems": [2, 3],
+      "leader": { "from": 0.55, "chance": 0.35, "height": [2, 4] }
     }
   },
   "materials": {

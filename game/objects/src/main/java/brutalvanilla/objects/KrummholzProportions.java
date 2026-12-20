@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -12,31 +13,32 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * One seed's krummholz at one age: creeping stems, the ragged mat of needles over them and now and then a leader.
- * The wind blows from the west: the mat is short at -x and trails towards +x.
+ * One seed's krummholz at one age: creeping stems, the dense mat of needles that hides them and now and then a leader.
+ * The wind blows from the west: the mat is a wedge, low and narrow at -x, and rises and spreads towards +x.
  */
 final class KrummholzProportions implements TreeProportions {
 	/** The mat's radius from which it has wood. */
 	private static final double LEAST_RADIUS = 1;
 	/** How far the mat's outline bulges and sinks, as a share of its radius. */
-	private static final double BULGE = 0.25;
-	/** The reach of the mat's second layer and of the few columns over it, as a share of the radius. */
-	private static final double[] RISE = {1, 0.75, 0.6};
-	/** How far the upper layers lie downwind of the mat's middle, as a share of its radius. */
-	private static final double SWEEP = 0.2;
-	/** The share of columns within reach that rise to the second layer. */
-	private static final double RISING = 0.6;
-	/** The share of those downwind that rise to the third. */
-	private static final double PEAKS = 0.3;
-	/** The share of stem logs upwind of the trunk, or beside it, that the wind leaves bare. */
-	private static final double BARE = 0.5;
+	private static final double BULGE = 0.35;
+	/** How much narrower than its middle the mat is at its windward end, and wider at its lee end, as a share. */
+	private static final double FLARE = 0.4;
+	/** The share of its radius from the middle within which the wind tears no holes into the mat. */
+	private static final double WHOLE = 0.6;
+	/** Where along the wind, in radii from the mat's middle, the wedge has risen to its full height. */
+	private static final double CREST = 0.35;
+	/** How steeply the mat falls to its outline, in shares of its height per share of its radius. */
+	private static final double FALL = 2.2;
+	/** How far a column's height strays from the wedge, in blocks. */
+	private static final double RAGGED = 0.75;
 	/** The share of rows along the wind that trail a tongue of needles past the mat's lee edge. */
-	private static final double TONGUES = 0.45;
-	private static final int LONGEST_TONGUE = 2;
+	private static final double TONGUES = 0.4;
+	/** The steepest ground the mat's skirt reaches down to, in blocks per block from the trunk. */
+	private static final double SLOPE = 0.4;
 	/** How far the stems creep, as a share of the mat's radius. */
-	private static final double CREEP = 0.75;
+	private static final double CREEP = 0.55;
 	/** Half the arc downwind over which the stems leave the trunk. */
-	private static final double ARC = 0.36 * TreeGenerator.TAU;
+	private static final double ARC = 0.28 * TreeGenerator.TAU;
 	/** The blocks over which the wind bends a stem to a third of its first heading. */
 	private static final double BEND = 3;
 	private static final Column TRUNK = new Column(0, 0);
@@ -52,7 +54,7 @@ final class KrummholzProportions implements TreeProportions {
 	private final double[] phases;
 	private final List<List<Column>> stems = new ArrayList<>();
 	/** The blocks on every column of the mat, its stems included. */
-	private final Map<Column, Integer> tops = new HashMap<>();
+	private final Map<Column, Integer> tops = new LinkedHashMap<>();
 
 	KrummholzProportions(KrummholzParameters p, long seed, double age) {
 		this.p = p;
@@ -129,6 +131,11 @@ final class KrummholzProportions implements TreeProportions {
 		return tops;
 	}
 
+	/** The blocks the mat's skirt reaches below the ground layer, to close the gap where the ground falls away. */
+	static int skirt(Column column) {
+		return (int) StrictMath.ceil(SLOPE * StrictMath.hypot(column.x(), column.z()));
+	}
+
 	/** Whether the mat has grown past a cushion of needles alone. */
 	boolean hasWood() {
 		return mat > 1 && radius >= LEAST_RADIUS;
@@ -162,15 +169,18 @@ final class KrummholzProportions implements TreeProportions {
 
 	/** The columns of the lowest layer: what the wind has left of the mat, as far as it hangs together, and tongues. */
 	private Set<Column> ground() {
-		Set<Column> wood = new LinkedHashSet<>(Set.of(TRUNK));
-		stems.forEach(wood::addAll);
-		Set<Column> ground = new LinkedHashSet<>(wood);
+		Set<Column> ground = new LinkedHashSet<>();
+		for (Column wood : foot()) {
+			ground.add(wood);
+			ground.addAll(beside(wood));
+		}
+		ground.add(TRUNK);
 		ArrayDeque<Column> open = new ArrayDeque<>(ground);
 		while (!open.isEmpty()) {
-			Column column = open.poll();
-			for (Face face : Face.HORIZONTAL) {
-				Column next = new Column(column.x() + face.dx, column.z() + face.dz);
-				if (inside(next, 0) && !chance("krummholz tear", next, p.tear()) && ground.add(next)) {
+			for (Column next : beside(open.poll())) {
+				double out = out(next);
+				boolean torn = out > WHOLE && chance("krummholz tear", next, p.tear());
+				if (out <= 1 && !torn && ground.add(next)) {
 					open.add(next);
 				}
 			}
@@ -178,67 +188,29 @@ final class KrummholzProportions implements TreeProportions {
 		Map<Integer, Integer> edges = new HashMap<>();
 		ground.forEach(column -> edges.merge(column.z(), column.x(), Math::max));
 		for (var edge : edges.entrySet()) {
-			Rng tongue = Rng.of(seed, "krummholz tongue", edge.getKey());
-			if (edge.getValue() > 0 && tongue.chance(TONGUES)) {
-				int length = tongue.range(1, LONGEST_TONGUE);
-				for (int past = 1; past <= length; past++) {
-					ground.add(new Column(edge.getValue() + past, edge.getKey()));
-				}
+			Column past = new Column(edge.getValue() + 1, edge.getKey());
+			if (edge.getValue() > 0 && chance("krummholz tongue", new Column(0, edge.getKey()), TONGUES)) {
+				ground.add(past);
 			}
 		}
 		return ground;
 	}
 
-	/** Gives every column its height: one or two blocks, so that no flat patch grows, and here and there three. */
+	/** Gives every column its height: the wedge's, ragged, and over a stem at least the needle that hides it. */
 	private void lay(Set<Column> ground) {
 		Set<Column> wood = foot();
-		if (hasWood()) {
-			tops.put(TRUNK, 2);
-		}
-		List<Column> columns = ground.stream().sorted(Comparator.comparingInt(Column::x)
-				.thenComparingInt(Column::z)).toList();
-		for (Column column : columns) {
-			boolean rises = wood.contains(column)
-					? column.x() > 0 || !chance("krummholz bare", column, BARE)
-					: inside(column, 1) && chance("krummholz rise", column, RISING);
-			int top = mat > 1 && rises ? 2 : 1;
-			tops.putIfAbsent(column, mat > 1 && flat(column, top) ? 3 - top : top);
-		}
-		if (mat > 2) {
-			for (Column column : columns) {
-				if (tops.get(column) == 2 && column.x() > 1 && inside(column, 2) && chance("krummholz peak", column,
-						PEAKS) && !besidePeak(column)) {
-					tops.put(column, 3);
-				}
-			}
-		}
+		ground.stream().sorted(Comparator.comparingInt(Column::x).thenComparingInt(Column::z)).forEach(column -> {
+			double along = (column.x() - radius * lee) / (radius + 0.5);
+			double wedge = Math.min(1, (along + 1) / (CREST + 1));
+			double fall = Math.min(1, FALL * (1 - out(column)));
+			double stray = Rng.of(seed, "krummholz height", column.x(), column.z()).range(-RAGGED, RAGGED);
+			int top = (int) Math.round(mat * Math.min(wedge, fall) + stray);
+			tops.put(column, Math.clamp(top, wood.contains(column) ? 2 : 1, mat));
+		});
 	}
 
-	private boolean besidePeak(Column column) {
-		return Stream.of(Face.HORIZONTAL).anyMatch(face -> tops.getOrDefault(new Column(column.x() + face.dx,
-				column.z() + face.dz), 0) == 3);
-	}
-
-	/** Whether {@code top} would finish a patch of two by three columns of one height. */
-	private boolean flat(Column column, int top) {
-		return level(column, top, 2, 3) || level(column, top, 3, 2);
-	}
-
-	/** Whether the other columns of a patch of this size around {@code column} all have the height {@code top}. */
-	private boolean level(Column column, int top, int length, int breadth) {
-		for (int cell = 0; cell < length * breadth; cell++) {
-			int x = column.x() - cell / breadth;
-			int z = column.z() - cell % breadth;
-			boolean level = true;
-			for (int other = 0; other < length * breadth; other++) {
-				Column beside = new Column(x + other / breadth, z + other % breadth);
-				level &= beside.equals(column) || tops.getOrDefault(beside, 0) == top;
-			}
-			if (level) {
-				return true;
-			}
-		}
-		return false;
+	private static List<Column> beside(Column column) {
+		return Stream.of(Face.HORIZONTAL).map(face -> new Column(column.x() + face.dx, column.z() + face.dz)).toList();
 	}
 
 	/** A draw of its own for every column, the same at every age. */
@@ -246,11 +218,13 @@ final class KrummholzProportions implements TreeProportions {
 		return Rng.of(seed, name, column.x(), column.z()).chance(probability);
 	}
 
-	private boolean inside(Column column, int y) {
-		double dx = column.x() - radius * (lee + (y > 0 ? SWEEP : 0));
-		double dz = column.z() / p.breadth();
+	/** How far out a column lies: 0 in the mat's middle, 1 on its outline. */
+	private double out(Column column) {
+		double dx = column.x() - radius * lee;
+		double flare = 1 + FLARE * Math.clamp(dx / (radius + 0.5), -1, 1);
+		double dz = column.z() / (p.breadth() * flare);
 		double angle = StrictMath.atan2(dz, dx);
 		double bulge = 1 + BULGE * (StrictMath.sin(2 * angle + phases[0]) + StrictMath.sin(3 * angle + phases[1])) / 2;
-		return StrictMath.hypot(dx, dz) <= (radius * RISE[y] + 0.5) * bulge;
+		return StrictMath.hypot(dx, dz) / ((radius + 0.5) * bulge);
 	}
 }

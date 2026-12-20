@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 
-/** Conifers in a wind-beaten stand: low mats trailing downwind, the same in the proportions and the object. */
+/** Conifers in a wind-beaten stand: low wedges of needles over hidden wood, the same in the proportions and blocks. */
 class KrummholzTest {
 	private static final List<String> SPECIES = List.of("aoa:fir", "aoa:spruce");
 	private static final Map<String, String> WIND_BEATEN = Map.of("stand", "wind_beaten");
@@ -58,62 +58,82 @@ class KrummholzTest {
 			Set<List<Integer>> cells = object.blocks().stream().map(block -> List.of(block.x(), block.y(), block.z()))
 					.collect(Collectors.toSet());
 			assertEquals(cells.size(), reached(cells).size(), () -> "a loose block, " + request);
-			assertTrue(object.blocks().stream().allMatch(block -> block.y() >= 0));
+		});
+	}
+
+	@Test
+	void theWoodIsHiddenOnEverySideAndAbove() {
+		everyMat((request, object) -> {
+			Set<List<Integer>> cells = object.blocks().stream().map(block -> List.of(block.x(), block.y(), block.z()))
+					.collect(Collectors.toSet());
+			for (Block log : object.blocks().stream().filter(KrummholzTest::isWood).toList()) {
+				for (Face face : Face.values()) {
+					assertTrue(face == Face.DOWN || cells.contains(List.of(log.x() + face.dx, log.y() + face.dy, log.z()
+							+ face.dz)), () -> "bare " + face + " of " + log + ", " + request);
+				}
+			}
+		});
+	}
+
+	@Test
+	void theSkirtReachesTheGroundOnASlope() {
+		everyMat((request, object) -> {
+			Set<List<Integer>> cells = object.blocks().stream().map(block -> List.of(block.x(), block.y(), block.z()))
+					.collect(Collectors.toSet());
+			for (Block block : object.blocks()) {
+				if (block.y() == 0) {
+					// Ground that falls by a block every three from the trunk.
+					int gap = (int) (Math.hypot(block.x(), block.z()) / 3);
+					for (int y = -gap; y < 0; y++) {
+						assertTrue(cells.contains(List.of(block.x(), y, block.z())), () -> "hangs at " + block + ", "
+								+ request);
+					}
+				}
+				assertTrue(block.y() >= 0 || block.role().equals("foliage"), () -> block + ", " + request);
+			}
 		});
 	}
 
 	@Test
 	void theMatIsRaggedWithoutAFlatTop() {
-		everyMat((request, object) -> {
-			Map<Column, Integer> tops = tops(object);
-			boolean cushion = object.blocks().stream().noneMatch(KrummholzTest::isWood);
-			for (Column corner : tops.keySet()) {
-				assertTrue(cushion || Set.of(new Column(2, 1), new Column(1, 2)).stream().noneMatch(far -> level(tops,
-						corner, far)), () -> "a flat top at " + corner + ", " + request);
-			}
-			long peaks = tops.values().stream().filter(top -> top > 2).count();
-			assertTrue(peaks <= 7, () -> peaks + " columns over two blocks, " + request);
-		});
-	}
-
-	@Test
-	void theWindBaresSomeWoodAndMostOfItUpwind() {
 		for (String species : SPECIES) {
-			int wood = 0;
-			int bare = 0;
-			int lee = 0;
+			int flat = 0;
 			for (long seed : SEEDS) {
-				GeneratedObject object = Examples.BUNDLED.generate(request(species, seed, 1));
-				Map<Column, Integer> tops = tops(object);
-				for (Block log : object.blocks().stream().filter(block -> block.y() == 0 && isWood(block)).toList()) {
-					wood++;
-					if (tops.get(new Column(log.x(), log.z())) == 1) {
-						bare++;
-						lee += log.x() > 0 ? 1 : 0;
-					}
+				Map<Column, Integer> tops = tops(Examples.BUNDLED.generate(request(species, seed, 1)));
+				if (tops.keySet().stream().anyMatch(corner -> tops.get(corner) > 1 && level(tops, corner,
+						new Column(2, 2)))) {
+					flat++;
 				}
 			}
-			String counts = species + ": " + bare + " of " + wood + " bare, " + lee + " downwind";
-			assertTrue(bare > wood / 20 && bare < wood / 3 && lee < bare / 2, counts);
+			assertTrue(flat < SEEDS.size() / 4, species + ": " + flat + " mats with a level patch of 3x3");
 		}
 	}
 
 	@Test
-	void anOldMatIsLowWideAndTrailsDownwind() {
+	void anOldMatIsLowWideAndRisesDownwind() {
 		for (String species : SPECIES) {
 			int lee = 0;
+			double rise = 0;
 			for (long seed : SEEDS) {
 				GeneratedObject object = Examples.BUNDLED.generate(request(species, seed, 1));
 				List<Block> mat = object.blocks().stream().filter(block -> block.y() == 0).toList();
 				int length = extent(mat, Block::x);
 				int height = object.measures().get("height");
-				assertTrue(length >= 5 && length <= 9, species + " is " + length + " long, seed " + seed);
-				assertTrue(height >= 2 && height <= 5, species + " is " + height + " high, seed " + seed);
+				assertTrue(length >= 6 && length <= 11, species + " is " + length + " long, seed " + seed);
+				assertTrue(height >= 2 && height <= 6, species + " is " + height + " high, seed " + seed);
 				lee += mat.stream().mapToInt(Block::x).max().orElseThrow()
 						+ mat.stream().mapToInt(Block::x).min().orElseThrow();
+				Map<Column, Integer> tops = tops(object);
+				rise += meanTop(tops, 1, 3) - meanTop(tops, -3, -1);
 			}
 			assertTrue(lee >= SEEDS.size(), species + " trails " + lee + " blocks over all seeds");
+			assertTrue(rise >= 0.5 * SEEDS.size(), species + " rises " + rise + " blocks over all seeds");
 		}
+	}
+
+	private static double meanTop(Map<Column, Integer> tops, int from, int to) {
+		return tops.keySet().stream().filter(column -> column.x() >= from && column.x() <= to).mapToInt(tops::get)
+				.average().orElseThrow();
 	}
 
 	@Test
@@ -180,7 +200,7 @@ class KrummholzTest {
 	}
 
 	private static boolean isWood(Block block) {
-		return block.role().equals("wood");
+		return block.role().equals("bark");
 	}
 
 	private static double beside(Block leaf, Clump clump) {

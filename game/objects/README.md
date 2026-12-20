@@ -93,7 +93,7 @@ The object:
 
 | Field | |
 |---|---|
-| `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer (stilt roots and sunk fieldstones reach below it), the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
+| `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer (stilt roots, sunk fieldstones and the skirt of krummholz reach below it), the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
 | `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); the limb stubs of fallen and broken trees `stub<n>` (the tree's n-th limb, or a number past its last where it had none), the root plate of a fallen tree `roots`, a side shoot on a stump `shoot`. Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
 | `foliage` | indices of the needle blocks |
 | `attachments` | `[{pos, face, role, branch}]`: exposed faces where something may grow. `role` is the surface role (`bark` on wood, the block's own role on exposed or rotten wood and on stone); `branch` is the branch ID or `null`. Foliage has none; down faces at y = 0 are left out |
@@ -208,22 +208,25 @@ of them: [stumps, broken and fallen trees](#stumps-broken-and-fallen-trees).
 #### Krummholz
 
 `"environment": {"stand": "wind_beaten"}` asks a conifer for its habit where the
-wind beats it down: a low, ragged mat of needles on the ground, mostly one or two
-blocks high and nowhere flat for more than about 2×2, over bent stems that creep out
-from the trunk and show bare here and there, mostly upwind. Any conifer offers it with a `krummholz`
+wind beats it down: a low, dense mat of needles on the ground, about twice to four
+times as long as high and ragged in outline and height. Needles cover every side and
+the top of its bent stems, which are bark all round (the `surface` role), so no log
+end shows. Any conifer offers it with a `krummholz`
 block (fir and spruce do); without one the request fails with
 `invalid_environment`. The other stands and the dead forms ignore the block.
 
-The wind comes from the west: the mat is short at -x and trails towards +x, and a
-leader keeps needles on its +x side. Turn the object to fit the place, or leave it.
-The mat's underside is flat, so it belongs on nearly level ground. A mat one
-block high is needles alone, with an empty `foot`.
+The wind comes from the west: the mat is a wedge, low and narrow at -x, rising and
+spreading towards +x, and a leader carries a flag of needles on its +x side. Turn
+the object to fit the place, or leave it. A skirt of needles reaches below y = 0, the
+deeper the farther from the trunk, and closes the gap on ground that falls by up to
+two blocks in five: place it only where the ground leaves room. A mat one block high
+is needles alone, with an empty `foot`.
 
 | Parameter | |
 |---|---|
-| `growth` | `[{age, height, radius}]`, as above, for the mat: the most layers it may have (a third only in single columns) and half its length along the wind, without the tongues that trail past its lee edge |
+| `growth` | `[{age, height, radius}]`, as above, for the mat: the most layers it may have and half its length along the wind, without the tongues that trail past its lee edge |
 | `spread` | 0–0.5: how far a seed's height and radius each stray from `growth`, as a share |
-| `tear` | 0–0.5: the share of the mat's columns the wind has torn out |
+| `tear` | 0–0.5: the share of the columns near the mat's outline that the wind has torn out |
 | `lee` | range in 0–0.8: how far the mat's middle lies downwind of the trunk, as a share of its radius |
 | `breadth` | 0.5–1: width across the wind as a share of the length |
 | `stems` | integer range in 1–6: stems creeping out downwind |
