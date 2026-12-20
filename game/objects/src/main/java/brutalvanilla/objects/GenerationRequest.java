@@ -8,7 +8,8 @@ import org.jspecify.annotations.Nullable;
  *
  * @param definition the definition's ID, such as {@code aoa:fir}
  * @param seed the seed
- * @param age a standing tree's age in [0, 1]; null for other objects
+ * @param age a tree's age in [0, 1]. A standing tree needs one; a fallen tree, stump or broken trunk takes the age the
+ *        tree had reached, or null to draw a mature or old one; null for other objects
  * @param environment environmental inputs; empty for the open form
  * @param form the definition's shape or its fallen tree, stump or broken trunk
  * @param condition the condition of a fallen tree, stump or broken trunk; null to draw it from the species' weights

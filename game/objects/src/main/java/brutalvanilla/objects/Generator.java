@@ -1,12 +1,14 @@
 package brutalvanilla.objects;
 
+import java.util.Optional;
+
 /**
  * Generates objects: the same definition and request give the same local geometry in the game, in review and in
  * tests. The game calls it in memory; only review and tests serialize the result.
  */
 public final class Generator {
 	/** The generation revision: raised whenever the same inputs give different geometry. */
-	public static final int REVISION = 4;
+	public static final int REVISION = 5;
 
 	private final Definitions definitions;
 
@@ -23,25 +25,52 @@ public final class Generator {
 				throw new ObjectException(ObjectException.INVALID_REQUEST, definition.id() + " has no fallen form",
 						"form");
 			}
-			requireNoAge(request, "a fallen tree");
 			requireEmptyEnvironment(request, "a fallen tree");
-			return FallenTreeGenerator.generate(definition, fallen, request);
+			return FallenTreeGenerator.generate(definition, fallen, former(definition, request), request);
 		}
 		if (request.form() == Form.STUMP || request.form() == Form.BROKEN) {
 			if (!definition.family().equals("tree")) {
 				throw new ObjectException(ObjectException.INVALID_REQUEST, definition.id() + " has no "
 						+ request.form().id() + " form", "form");
 			}
-			requireNoAge(request, "a broken tree");
 			requireEmptyEnvironment(request, "a broken tree");
-			return BrokenTreeGenerator.generate(definition,
-					standing(definition, BrokenTreeGenerator.standing(request)), request);
+			return BrokenTreeGenerator.generate(definition, former(definition, request), request);
 		}
-		if (request.condition() != null) {
-			throw new ObjectException(ObjectException.INVALID_REQUEST, "the standing form has no condition",
-					"condition");
-		}
+		requireNoCondition(request);
 		return standing(definition, request);
+	}
+
+	/**
+	 * The proportions {@link #generate} would build {@code request} from, without building it; invalid input is the
+	 * same {@link ObjectException}. Empty for what only the built object tells: a fallen tree, stump or broken trunk, a
+	 * shrub and a boulder.
+	 */
+	public Optional<TreeProportions> proportions(GenerationRequest request) {
+		Definition definition = definitions.get(request.definition());
+		if (request.form() != Form.STANDING) {
+			return Optional.empty();
+		}
+		requireNoCondition(request);
+		return switch (definition.parameters()) {
+			case ConiferParameters conifer -> Optional.of(new ConiferProportions(conifer, request,
+					requireAge(request)));
+			case BroadleafParameters broadleaf -> Optional.of(new BroadleafProportions(broadleaf, request,
+					requireAge(request)));
+			case RainforestParameters rainforest -> Optional.of(new RainforestProportions(rainforest, request,
+					requireAge(request)));
+			case StiltParameters stilt -> Optional.of(new StiltProportions(stilt, request, requireAge(request)));
+			case UmbrellaParameters umbrella -> Optional.of(new UmbrellaProportions(umbrella, request,
+					requireAge(request)));
+			default -> Optional.empty();
+		};
+	}
+
+	/** The standing tree that the dead form {@code request} asks for is cut out of. */
+	private static FormerTree former(Definition definition, GenerationRequest request) {
+		if (request.age() != null) {
+			requireAge(request);
+		}
+		return new FormerTree(definition, standing(definition, FormerTree.standing(request)));
 	}
 
 	/** The definition's own shape. */
@@ -67,6 +96,13 @@ public final class Generator {
 				yield FieldstoneGenerator.generate(definition, fieldstone, request);
 			}
 		};
+	}
+
+	private static void requireNoCondition(GenerationRequest request) {
+		if (request.condition() != null) {
+			throw new ObjectException(ObjectException.INVALID_REQUEST, "the standing form has no condition",
+					"condition");
+		}
 	}
 
 	private static double requireAge(GenerationRequest request) {
