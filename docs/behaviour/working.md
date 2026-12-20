@@ -132,12 +132,19 @@ charges at the `defend` gait and strikes once. The hit lands at the
 strike's `hit` mark, and another warning comes before the next charge. It
 gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
-`wake_above`, or when it is hit. `behaviour` and `reason` in the review
+`wake_above`, or when it is hit. Woken by a hit, it does not choose rest
+again until no threat was sensed for its alert's own `threat_gone`
+within the alert's `threat_within`. Its attacker counts as a threat,
+whatever it is. It may still feed and walk meanwhile (#385).
+`behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
 `tools/ground_plan.py` names the keys they wait for. A hit still gets it
 up from its sleep by its `wake` (#385), but it answers the hit with
-nothing else and lies down again while it is tired.
+nothing else. It lies down again while it is tired, at once until
+`tools/ground_plan.py` passes such a plan its alert's recovery
+(`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
+has none.
 
 A response hurries out the action it interrupts. An alert gives it 0.6 s,
 so a grazer that only starts to watch does not snap its head up. This

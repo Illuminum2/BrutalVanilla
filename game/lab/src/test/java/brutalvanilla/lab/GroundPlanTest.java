@@ -15,6 +15,7 @@ import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.lab.gen.AlpineIbexPlan;
 import brutalvanilla.lab.gen.BisonPlan;
+import brutalvanilla.lab.gen.CattlePlan;
 import brutalvanilla.lab.gen.HorsePlan;
 import brutalvanilla.lab.gen.ParrotPlan;
 import brutalvanilla.lab.gen.ReticulatedGiraffePlan;
@@ -233,5 +234,17 @@ class GroundPlanTest {
 		assertEquals(Response.ALERT, PLAN.respond(17, 0, 0, false, false, 0, true), "hit, but beyond 16");
 		assertEquals(Response.ALERT, PLAN.respond(none, 199, never, false, false, 0, true), "watching the last place");
 		assertNull(PLAN.respond(none, 200, never, false, false, 0, true), "gone 10 s");
+	}
+
+	/** A hit keeps it from rest for its alert's own threat_gone, within the alert's distance (the owner on #385). */
+	@Test
+	void recoveryAfterAHitIsItsAlerts() {
+		var alert = PLAN.threats().alert();
+		assertEquals(new GroundPlan.Recovery(alert.within(), alert.goneTicks()), PLAN.recovery());
+		assertFalse(PLAN.recovery().over(alert.goneTicks() - 1));
+		assertTrue(PLAN.recovery().over(alert.goneTicks()));
+		// Its threat responses deferred, the compiler has given the cattle none yet: it rests again at once.
+		assertNull(CattlePlan.PLAN.threats());
+		assertNull(CattlePlan.PLAN.recovery());
 	}
 }
