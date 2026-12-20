@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
@@ -18,6 +19,8 @@ final class ConiferProportions implements TreeProportions {
 
 	/** The highest log, under the needle leader; negative for a shoot of needles alone. */
 	final int trunkTop;
+	/** The side of the last log on which the leader of a broken top stands, or null for an unbroken one. */
+	final @Nullable Face shoot;
 	private final ConiferParameters p;
 	private final long seed;
 	private final double radius;
@@ -26,16 +29,34 @@ final class ConiferProportions implements TreeProportions {
 	private final double grown;
 	private final int clearance;
 
-	ConiferProportions(ConiferParameters p, GenerationRequest request, double age) {
+	/** The proportions of the habit that the request's stand asks for. */
+	static TreeProportions of(ConiferParameters p, GenerationRequest request, double age) {
+		String stand = stand(p, request);
+		return stand.equals(ConiferParameters.WIND_BEATEN)
+				? new KrummholzProportions(p.krummholz(), request.seed(), age)
+				: new ConiferProportions(p, request.seed(), stand, age);
+	}
+
+	private ConiferProportions(ConiferParameters p, long seed, String stand, double age) {
 		this.p = p;
-		seed = request.seed();
+		this.seed = seed;
 		Rng proportions = Rng.of(seed, "proportions");
 		radius = p.radius().at(age) * proportions.range(p.radiusSpread());
 		double heightScale = proportions.range(p.heightSpread());
-		height = (int) Math.max(1, Math.round(p.height().at(age) * heightScale));
+		double broken = brokenAt(p, seed);
+		height = (int) Math.max(1, Math.round(p.height().at(Math.min(age, broken)) * heightScale));
 		grown = p.height().at(1) * heightScale;
-		clearance = clearance(p, stand(p, request), age);
+		clearance = clearance(p, stand, age);
 		trunkTop = height - 1 - p.leader();
+		shoot = trunkTop >= 0 && age >= broken ? Face.HORIZONTAL[Rng.of(seed, "shoot").range(new IntRange(0, 3))] : null;
+	}
+
+	/** The age at which the seed's top breaks, infinite if it never does. */
+	private static double brokenAt(ConiferParameters p, long seed) {
+		ConiferParameters.BrokenTop top = p.brokenTop();
+		Rng rng = Rng.of(seed, "broken top");
+		return top != null && rng.chance(top.chance()) ? rng.range(new Range(top.from(), 1))
+				: Double.POSITIVE_INFINITY;
 	}
 
 	/** A bough as drawn: its direction, how far its fan reaches, half the fan's width and what its tip does. */
@@ -159,9 +180,21 @@ final class ConiferProportions implements TreeProportions {
 			}
 		}
 		String stand = request.environment().getOrDefault(TreeGenerator.STAND, ConiferParameters.OPEN);
+		if (stand.equals(ConiferParameters.WIND_BEATEN)) {
+			if (p.krummholz() == null) {
+				throw new ObjectException(ObjectException.INVALID_ENVIRONMENT, request.definition()
+						+ " does not grow as krummholz: its definition has no krummholz block", Fields.at(
+						"environment", TreeGenerator.STAND));
+			}
+			return stand;
+		}
 		if (!p.clearance().containsKey(stand)) {
+			Set<String> stands = new TreeSet<>(p.clearance().keySet());
+			if (p.krummholz() != null) {
+				stands.add(ConiferParameters.WIND_BEATEN);
+			}
 			throw new ObjectException(ObjectException.INVALID_ENVIRONMENT, "unknown stand " + stand + "; stands: "
-					+ p.clearance().keySet().stream().sorted().toList(), Fields.at("environment", TreeGenerator.STAND));
+					+ stands, Fields.at("environment", TreeGenerator.STAND));
 		}
 		return stand;
 	}

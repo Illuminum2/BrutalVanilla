@@ -32,6 +32,9 @@ final class FallenTreeGenerator {
 	private static final double MOST_STUBS = 0.5;
 	/** The longest stub that stands up from the log. */
 	private static final int UPRIGHT_STUB = 2;
+	/** A trunk wider than this is round, and each place around its end keeps a root with this chance. */
+	private static final int ROUND_FROM = 3;
+	private static final double ROUND_ROOT = 0.6;
 	/** The least length of a log that shows a larger root plate. */
 	private static final int LARGE_PLATE = 8;
 	/** The chance that the log broke in two in the fall, and the least length for it. */
@@ -147,6 +150,9 @@ final class FallenTreeGenerator {
 				levels.computeIfAbsent(block.y(), y -> new ArrayList<>()).add(block);
 			}
 		}
+		if (levels.values().stream().anyMatch(level -> extent(level) > ROUND_FROM)) {
+			return round(levels);
+		}
 		Map<Integer, List<int[]>> section = new HashMap<>();
 		for (int i = 0; i < length; i++) {
 			// Where a slim trunk leans it steps sideways; on the ground it lies straight.
@@ -160,6 +166,27 @@ final class FallenTreeGenerator {
 			section.put(i, cells.isEmpty() ? List.of(new int[] {0, 0}) : cells);
 		}
 		return section;
+	}
+
+	/**
+	 * The cross-sections of a round trunk: its levels stay in line, on the lowest log of the one at the origin. What
+	 * would reach deeper is pressed into the ground, and a log longer than the trunk goes on like the trunk's end.
+	 */
+	private Map<Integer, List<int[]>> round(Map<Integer, List<Block>> levels) {
+		Block lowest = levels.get(from - start).stream()
+				.min(Comparator.comparingInt(Block::z).thenComparingInt(block -> Math.abs(block.x()))).orElseThrow();
+		int end = Collections.max(levels.keySet());
+		Map<Integer, List<int[]>> section = new HashMap<>();
+		for (int i = 0; i < length; i++) {
+			section.put(i, levels.get(Math.min(from + i, end)).stream().filter(block -> block.z() >= lowest.z())
+					.map(block -> new int[] {block.x() - lowest.x(), block.z() - lowest.z()}).toList());
+		}
+		return section;
+	}
+
+	/** How many blocks wide a level of the trunk is. */
+	private static int extent(List<Block> level) {
+		return 1 + level.stream().mapToInt(Block::x).max().orElse(0) - level.stream().mapToInt(Block::x).min().orElse(0);
 	}
 
 	/** Places a log of the trunk and returns its index. */
@@ -225,6 +252,9 @@ final class FallenTreeGenerator {
 				cells.add(left ? new int[] {-2, 0} : new int[] {wide + 1, 0});
 			}
 		}
+		if (wide > ROUND_FROM) {
+			cells = around(section.get(0));
+		}
 		List<Integer> blocks = new ArrayList<>();
 		for (int[] cell : cells) {
 			String role = definition.role(condition == Condition.DECAYED ? "rotten"
@@ -234,10 +264,26 @@ final class FallenTreeGenerator {
 				blocks.add(index);
 			}
 		}
-		if (tree.wideFoot()) {
+		if (tree.wideFoot() && wide <= ROUND_FROM) {
 			butt(wide, section, left, right, blocks);
 		}
 		branches.add(new Branch("roots", TreeGenerator.TRUNK, blocks));
+	}
+
+	/** Places beside and on top of a round trunk's end, each touching one of its {@code cells}. */
+	private List<int[]> around(List<int[]> cells) {
+		Set<List<Integer>> taken = new HashSet<>();
+		cells.forEach(cell -> taken.add(List.of(cell[0], cell[1])));
+		List<int[]> around = new ArrayList<>();
+		for (int[] cell : cells) {
+			for (int[] place : new int[][] {{cell[0] - 1, cell[1]}, {cell[0] + 1, cell[1]}, {cell[0], cell[1] + 1}}) {
+				if (taken.add(List.of(place[0], place[1]))
+						&& Rng.of(seed, "round plate", place[0], place[1]).chance(ROUND_ROOT)) {
+					around.add(place);
+				}
+			}
+		}
+		return around;
 	}
 
 	/** The buttresses of a wide foot run on along the log from its root plate, each side as far as the seed wants. */

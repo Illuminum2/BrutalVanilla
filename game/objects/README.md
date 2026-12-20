@@ -15,11 +15,12 @@ through a JSON process. Nothing here places anything in a world.
   `<Shape>Proportions` works them out, and its generator builds the tree from the
   same figures. It is empty for what only the built object tells: the fallen, stump
   and broken forms, and boulders.
-- Shapes: `TreeGenerator` (tree / conifer, standing), `BroadleafGenerator` (tree /
+- Shapes: `TreeGenerator` (tree / conifer, standing; `KrummholzGenerator` in a
+  wind-beaten stand), `BroadleafGenerator` (tree /
   broadleaf, standing), `RainforestGenerator` (tree / rainforest, standing),
-  `UmbrellaGenerator` (tree / umbrella, standing), `StiltGenerator` (tree / stilt,
-  standing), `BrokenTreeGenerator` (the stump and the broken trunk of every
-  tree), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
+  `UmbrellaGenerator` (tree / umbrella, standing), `BottleGenerator` (tree / bottle,
+  standing), `StiltGenerator` (tree / stilt, standing), `BrokenTreeGenerator`
+  (the stump and the broken trunk of every tree), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
   block), `BoulderGenerator` (boulder / rounded), `FieldstoneGenerator` (boulder /
   fieldstone). The tree shape `shrub` is
   registered with a placeholder that is not built yet
@@ -28,7 +29,7 @@ through a JSON process. Nothing here places anything in a world.
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
   of each family and their default roles), `definitions/` (one file per
-  species: the conifers, `kapok.json`, `cacao.json`, `acacia.json`, `mangrove.json`, `mixed_boulder.json`, `fieldstone.json`). The build generates `definitions/index.json`, the list of
+  species: the conifers, `kapok.json`, `cacao.json`, `acacia.json`, `baobab.json`, `mangrove.json`, `mixed_boulder.json`, `fieldstone.json`). The build generates `definitions/index.json`, the list of
   the folder's files that `bundled()` reads from the classpath (also inside a jar).
 
 ## Determinism
@@ -79,7 +80,7 @@ A request:
 | `definition` | required | a loaded or inline definition ID |
 | `seed` | required | decimal string, signed 64-bit |
 | `age` | standing trees: required, in [0, 1]; the other tree forms: optional, the age the tree had; boulders: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old. Without it a stump, broken or fallen tree draws one, see [below](#stumps-broken-and-fallen-trees); `meta.age` stays `null` |
-| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer), `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
+| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` or, with a `krummholz` block, [`wind_beaten`](#krummholz) (conifer), `crown.stands` (rainforest) or `stands` (umbrella, bottle), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
 | `form` | optional, `standing` (default), `fallen`, `stump` or `broken` | `fallen` needs a definition with a `fallen` block; `stump` and `broken` work for every tree |
 | `condition` | optional, fallen, stump and broken only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the weights in the definition's `fallen` block (0.25, 0.5, 0.25 without one) |
 
@@ -93,7 +94,7 @@ The object:
 | Field | |
 |---|---|
 | `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer (stilt roots and sunk fieldstones reach below it), the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
-| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); the limb stubs of fallen and broken trees `stub<n>` (the tree's n-th limb, or a number past its last where it had none), the root plate of a fallen tree `roots`, a side shoot on a stump `shoot`. Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
+| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; krummholz has a further stem per `s<n>` and its needles in `crown`; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); the limb stubs of fallen and broken trees `stub<n>` (the tree's n-th limb, or a number past its last where it had none), the root plate of a fallen tree `roots`, a side shoot on a stump `shoot`. Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
 | `foliage` | indices of the needle blocks |
 | `attachments` | `[{pos, face, role, branch}]`: exposed faces where something may grow. `role` is the surface role (`bark` on wood, the block's own role on exposed or rotten wood and on stone); `branch` is the branch ID or `null`. Foliage has none; down faces at y = 0 are left out |
 | `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (`null` for standing trees and boulders), `measures` |
@@ -177,6 +178,7 @@ Optional keys; each default reproduces the fir's output:
 | `crown.prune` | none | open-ground self-pruning: `[[age, blocks], ...]`, extra bare trunk above `open` by age |
 | `crown.collar` | `false` | needles on the faces of the last log that no tier reached (no bare log under the leader) |
 | `crown.tip_cover` | `0` | blocks of the leader, from below, with needles on their four faces, so the tip is no bare spike |
+| `crown.broken_top` | none | `{from, chance}`: this share of seeds loses its top at some age from `from` to 1; the tree grows no higher and its leader stands beside the last log, a side shoot that took over |
 | `boughs.spacing` | none | factor on the tier spacing over the share of the seed's grown height, `[[h, factor], ...]` |
 | `boughs.broad_gap` | `[2, 3]` | integer range: tiers between broad tiers (the first gap takes the minimum) |
 | `boughs.short_reach` | `[0.55, 0.65]` | reach of the short fans just below a broad tier |
@@ -202,6 +204,30 @@ open under the leader. The fir has no separate branch blocks or raised tips.
 stubs of the limbs; `none`), `variants` (weights of `fresh`, `weathered`, `decayed`), and
 `attachments` (what may grow on it, passed through for the game). What it makes
 of them: [stumps, broken and fallen trees](#stumps-broken-and-fallen-trees).
+
+#### Krummholz
+
+`"environment": {"stand": "wind_beaten"}` asks a conifer for its habit where the
+wind beats it down: a small tree, bent over. One to three stems rise from one root,
+lean, and run out nearly level downwind; each is the path its tip has taken as it
+grew, so an older tree keeps the younger one's wood. Any conifer offers it with a
+`krummholz` block (fir and spruce do); without one the request fails with
+`invalid_environment`. The other stands and the dead forms ignore the block.
+
+The wind comes from the west, so the stems lean towards +x. Turn the object to fit
+the place, or leave it. Needles cover the top and the lee of the stems and trail past
+their tips; the foot and the upwind side stay bare. The stems are bark all round (the
+`surface` role), so no end grain shows where they turn. Their only wood at y = 0 is
+the root. A seedling one block high is a needle alone, with an empty `foot`.
+
+| Parameter | |
+|---|---|
+| `growth` | `[{age, height, radius}]`, as above: the height with the needle over the stem, and how far downwind of the root the stem's tip lies. The stem follows both, so a height that rises early and a radius that rises late bend it over |
+| `spread` | 0–0.5: how far a seed's height and radius each stray from `growth`, as a share |
+| `stems` | integer range in 1–4: stems from the root; those after the first are smaller |
+| `fan` | range in 0–1: how far those stems drift across the wind, in blocks per block downwind; the first drifts less |
+| `flag` | integer range in 1–4: blocks of needles that trail past a stem's tip |
+| `tear` | 0–0.5: the share of the needles beside the stems that the wind has torn out |
 
 ### tree / rainforest
 
@@ -277,6 +303,31 @@ tree shows the part below its height, so it keeps its trunk and limbs as it
 grows; a young tree is a small tuft with a cap on one stem. `fallen` works as
 for the conifer.
 
+### tree / bottle
+
+| Parameter | |
+|---|---|
+| `growth` | as for the conifer: `[{age, height, radius}]`, height to the top of the crown, the crown's radius |
+| `stands` | limb reach factor per stand; `open` is required |
+| `trunk.girth` | `[[age, radius]]`, at most 5, never falling: the trunk's radius at the ground |
+| `trunk.profile` | `[[share, factor]]` from 0 to 1, never rising: the trunk's radius over its own height, as a share of the girth |
+| `trunk.bole` | range, 0.3–0.8: where the trunk ends and the limbs begin, as a share of the old height |
+| `trunk.flutes`, `trunk.flute_depth` | integer range, 3–9, and 0–0.3: the grooves down the trunk and their depth as a share of its radius |
+| `limbs.count` | integer range, 3–8: limbs around the trunk's end; one more rises in the middle |
+| `limbs.reach` | range, 0.4–1: a limb's length as a share of the crown radius |
+| `tufts.radius` | range, 1–5: the radius of the flat tuft of leaves on each end |
+
+The baobab: a trunk far too thick for its height, solid in every layer, that
+narrows only at its end, where a few thick limbs leave it, fork once and carry
+a wide, flat crown of separate tufts. Ridges of `root` step out at the ground
+between the grooves; with a girth of 3.5 the whole foot stays within four
+blocks of the origin. The old skeleton is drawn once per seed and a younger
+tree shows the part below its height, so wood never disappears as it grows; a
+young tree is a slim stem with one tuft. Above a girth of 2.4 the limbs are two
+blocks thick up to their fork. `fallen` works as for the conifer, but a trunk
+more than three blocks wide lies as a round log, its levels in line, and its
+root plate sits around the log's end.
+
 ### tree / stilt
 
 | Parameter | |
@@ -321,7 +372,9 @@ Neither has a `fallen` block.
 | `trunk.height_spread` | 0–0.4: each seed's height lies within this share either side of the growth height |
 | `trunk.lean` | the most the trunk steps sideways per block up, inside the crown only |
 | `trunk.flare_age`, `trunk.flare_roots` | the age from which root flares show, and how many of the four sides get one |
+| `trunk.flare_height` | optional, 1: integer range, 1–8: blocks each root flare rises against the trunk at age 1, drawn per flare; it starts one block high at `flare_age` |
 | `crown.clearance` | `[[age, blocks], ...]` per stand, never falling: no limb leaves the trunk and no leaf hangs below it (limbs below are shed). It is at most 0.8 of the leader's height, so a short old tree keeps a crown. Once 3 or more, leaves keep one more block clear so the tree can be walked under; `open` is required |
+| `crown.spread` | optional: `{stand: factor}`, 0.25–2, on the limbs' reach and `leaves.radius` in that stand; 1 for a stand it leaves out |
 | `crown.gap` | 0–8: blocks between the clearance and the lowest leaf, so low limbs show under the crown; a short tree keeps two leaf layers above it |
 | `crown.profile` | a limb's reach as a share of the crown radius, over its fraction up the live crown |
 | `crown.envelope` | the leaf crown's radius as a share of its widest, over its fraction up the leaf crown (a dome, an ovoid, a spindle) |
@@ -355,11 +408,15 @@ by at least two leaves; leaves not touching the wood through other leaves are
 dropped. A young crown has at least three layers. The bundled species differ by
 parameters only: `white_oak` (*Quercus alba*, a broad ball about 0.8 as high as
 wide, 3–4 clefts), `english_oak` (*Quercus robur*, a dome about half as high as
-wide over low near-level limbs, 3–4 clefts), `silver_birch` (*Betula pendula*,
+wide over low near-level limbs, 3–4 clefts), `swamp_oak`
+(*Quercus bicolor*, lower and broader than the other oaks, on a base of four
+root flares up to 3 high), `silver_birch` (*Betula pendula*,
 an upright ellipse about twice as high as wide from a third of the height, 2–3
 slits), `aspen` (*Populus tremuloides*, a compact ovoid on a bare trunk for about
-60% of the height) and `poplar` (Lombardy poplar, a closed `round` column). The oaks' limbs
-climb into the leaves, and a few leaf masses hang in their hollow.
+60% of the height), `poplar` (Lombardy poplar, a closed `round` column)
+and `southern_magnolia` (*Magnolia grandiflora*, a dense broad cone to low down,
+narrower over a high stem in a stand). The oaks' limbs climb into the leaves,
+and a few leaf masses hang in their hollow.
 
 ### boulder / rounded
 
@@ -394,8 +451,8 @@ second and the third stone lie in patches; a stone of under 6 blocks is all `mas
 Each new tree shape is built in its own files, so several shapes can be built at
 once without touching a shared file. The dispatch (`Generator`, `ShapeParameters`,
 `DefinitionReader`), the generated definition index and the `tree` slots in
-`roles.json` already cover `broadleaf`, `rainforest`, `stilt`, `umbrella` and
-`shrub`. A shape worker owns, and replaces the placeholder in:
+`roles.json` already cover `broadleaf`, `rainforest`, `stilt`, `umbrella`,
+`bottle` and `shrub`. A shape worker owns, and replaces the placeholder in:
 
 | File | |
 |---|---|
@@ -508,7 +565,7 @@ the diff).
 |---|---|
 | `replay.jsonl` → `replay/*.json` | the four Wave 1 replay cases (AOA `requests.jsonl`): fir 482917362 at 0.25 (6 high, 3 wide, 18 blocks), 0.65 (13 × 7, 129 blocks), 1.0 (16 × 7, 160 blocks); mixed boulder 9007199254740993 (5 × 3, 30 blocks) |
 | `batch.jsonl` → `batch.responses.jsonl` | three ages in one batch; a sheltered stand, a fallen log, a decayed one; an inline definition |
-| `digests.txt` | a digest of the whole objects of every bundled definition, per stand and form, over eight seeds and the ages around every step of 0.05; a change that must not alter any object leaves it as it is |
+| `digests.txt` | a digest of the whole objects of every bundled definition, per stand (with `wind_beaten` where offered) and form, over eight seeds and the ages around every step of 0.05; a change that must not alter any object leaves it as it is |
 | `errors.jsonl` → `errors.responses.jsonl` | one error per request field, a bad inline definition, a missing field, a non-string id and a truncated line |
 
 The tests also check: the trunk kept and every bough kept on its tier across

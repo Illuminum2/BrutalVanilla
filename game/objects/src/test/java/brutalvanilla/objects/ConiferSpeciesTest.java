@@ -8,12 +8,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** The conifer species besides the fir: data only, told apart by size, each growing like the fir. */
+/** The conifer species besides the fir: data only, told apart by size and habit, each growing like the fir. */
 class ConiferSpeciesTest {
 	private static final List<String> SPECIES = List.of("aoa:spruce", "aoa:black_spruce", "aoa:white_spruce",
-			"aoa:balsam_fir");
+			"aoa:balsam_fir", "aoa:larch");
 	private static final long SEED = 482917362L;
 	private static final long[] SEEDS = {SEED, 1, 2, 3, 42, -7, 9007199254740993L, Long.MIN_VALUE, Long.MAX_VALUE};
 
@@ -86,8 +87,7 @@ class ConiferSpeciesTest {
 		int covered = 0;
 		for (long seed : SEEDS) {
 			GeneratedObject tree = tree("aoa:black_spruce", seed, 1.0);
-			Set<Long> needles = tree.blocks().stream().filter(block -> block.role().equals("foliage"))
-					.map(block -> Geometry.key(block.x(), block.y(), block.z())).collect(Collectors.toSet());
+			Set<Long> needles = needlePositions(tree);
 			for (Block log : tree.blocks()) {
 				if (log.role().equals("wood") && log.y() >= tree.measures().get("clearance")) {
 					for (Face face : Face.HORIZONTAL) {
@@ -99,6 +99,82 @@ class ConiferSpeciesTest {
 		}
 		// Not all of it: the gaps are what makes the spindle ragged.
 		assertTrue(covered > 0.8 * sides && covered < sides, covered + " of " + sides + " sides");
+	}
+
+	@Test
+	void theLarchesTrunkIsNeverBareWithinTheCrown() {
+		for (long seed : SEEDS) {
+			for (double age : new double[] {0.25, 0.45, 0.65, 1.0}) {
+				GeneratedObject tree = tree("aoa:larch", seed, age);
+				Set<Long> needles = needlePositions(tree);
+				int crownBase = needles(tree).mapToInt(Block::y).min().orElseThrow();
+				for (Block log : tree.blocks()) {
+					if (log.role().equals("wood") && log.y() >= crownBase) {
+						for (Face face : Face.HORIZONTAL) {
+							assertTrue(needles.contains(Geometry.key(face.dx, log.y(), face.dz)), "bare " + face
+									+ " at " + log.y() + ", age " + age + ", seed " + seed);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	void theLarchIsNarrowAndAirierThanSpruceAndFir() {
+		for (double age : new double[] {0.65, 1.0}) {
+			double larch = needlesPerLayer("aoa:larch", age);
+			for (String denser : List.of("aoa:spruce", "aoa:fir")) {
+				assertTrue(larch < 0.85 * needlesPerLayer(denser, age), "against " + denser + " at " + age);
+			}
+			for (long seed : SEEDS) {
+				assertTrue(needles(tree("aoa:larch", seed, age)).allMatch(block -> Math.max(Math.abs(block.x()),
+						Math.abs(block.z())) <= 5), "at " + age + ", seed " + seed);
+			}
+		}
+	}
+
+	private static double needlesPerLayer(String species, double age) {
+		double sum = 0;
+		for (long seed : SEEDS) {
+			GeneratedObject tree = tree(species, seed, age);
+			sum += (double) needles(tree).count() / tree.measures().get("height");
+		}
+		return sum / SEEDS.length;
+	}
+
+	private static Set<Long> needlePositions(GeneratedObject tree) {
+		return needles(tree).map(block -> Geometry.key(block.x(), block.y(), block.z())).collect(Collectors.toSet());
+	}
+
+	private static Stream<Block> needles(GeneratedObject tree) {
+		return tree.blocks().stream().filter(block -> block.role().equals("foliage"));
+	}
+
+	@Test
+	void someOldLarchesLoseTheirTopAndGrowNoHigher() {
+		int broken = 0;
+		for (long seed = 0; seed < 400; seed++) {
+			assertFalse(hasBrokenTop(tree("aoa:larch", seed, 0.64)), "too young, seed " + seed);
+			GeneratedObject tree = tree("aoa:larch", seed, 1.0);
+			if (hasBrokenTop(tree)) {
+				broken++;
+				int percent = 65;
+				while (!hasBrokenTop(tree("aoa:larch", seed, percent / 100.0))) {
+					percent++;
+				}
+				assertTrue(tree.measures().get("height").equals(tree("aoa:larch", seed, percent
+						/ 100.0).measures().get("height")), "seed " + seed);
+			}
+		}
+		assertTrue(broken > 200 && broken < 280, broken + " of 400");
+	}
+
+	/** Whether the highest needle stands beside the trunk instead of on it. */
+	private static boolean hasBrokenTop(GeneratedObject tree) {
+		int top = tree.measures().get("height") - 1;
+		return tree.blocks().stream().anyMatch(block -> block.y() == top && Math.abs(block.x()) + Math.abs(block.z())
+				== 1);
 	}
 
 	@Test
