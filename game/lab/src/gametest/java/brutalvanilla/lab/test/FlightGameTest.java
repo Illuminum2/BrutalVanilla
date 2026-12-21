@@ -97,6 +97,126 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * Flying down to one carcass when it goes and another is now the nearest: it turns to the new one, lands there and
+	 * eats it, never landing at the first.
+	 */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void turnsToTheNearestCarcassWhenItsOwnGoes(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
+		Vec3 first = helper.absoluteVec(new Vec3(4.5, FLOOR_Y + 1.0, 18.5));
+		Vec3 second = helper.absoluteVec(new Vec3(20.5, FLOOR_Y + 1.0, 4.5));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.getY() > helper.absoluteVec(ON_GROUND).y
+						+ SOAR_HEIGHT - 2, "did not climb: " + flier.trace))
+				.thenExecute(() -> {
+					flier.carcass = first;
+					flier.driver.drives(0.8, 0);
+				})
+				.thenIdle(SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(flier.driver.where() == Where.AIR && flier.trace.getLast().contains("carcass"),
+							"not on its way to the first carcass: " + flier.trace);
+					flier.carcass = second;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.action() != null
+						&& flier.mob.action().name().equals("eat_held"), "not eating: " + flier.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(flier.landedAt != null && flier.landedAt.distanceTo(second)
+							<= FlightRoutine.AT_FOOD, "landed at " + flier.landedAt + ", not by the carcass now there: "
+							+ flier.trace);
+					helper.assertTrue(flier.mob.position().distanceTo(second) <= FlightRoutine.AT_FOOD,
+							"eats away from the carcass: " + flier.trace);
+					helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("to the nearest carcass")),
+							"did not turn: " + flier.trace);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Leaving its ledge for a carcass behind a wall as high as it flies: it makes no headway, crosses higher, clears the
+	 * wall and comes down to eat, never inside a block.
+	 */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void climbsOverAWallInItsWay(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_LEDGE, 0.8, 0, DAY);
+		Vec3 carcass = helper.absoluteVec(ON_GROUND);
+		flier.carcass = carcass;
+		for (int z = 8; z <= 16; z++) {
+			for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 4; y++) {
+				helper.setBlock(12, y, z, Blocks.STONE);
+			}
+		}
+		neverInABlock(helper, flier);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.action() != null
+						&& flier.mob.action().name().equals("eat_held"), "not eating: " + flier.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(flier.landedAt != null && flier.landedAt.distanceTo(carcass)
+							<= FlightRoutine.AT_FOOD, "landed at " + flier.landedAt + ": " + flier.trace);
+					helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("no headway, crossing")),
+							"did not cross higher: " + flier.trace);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Coming down to a carcass under a roof: blocked above it, it gives the carcass up, says why, and soars again
+	 * instead of pressing on the roof; it does not try that carcass again at once.
+	 */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void givesUpACarcassUnderARoof(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
+		Vec3 carcass = helper.absoluteVec(new Vec3(4.5, FLOOR_Y + 1.0, 18.5));
+		for (int x = 1; x <= 8; x++) {
+			for (int z = 15; z <= 22; z++) {
+				helper.setBlock(x, FLOOR_Y + 3, z, Blocks.STONE);
+			}
+		}
+		neverInABlock(helper, flier);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.getY() > helper.absoluteVec(ON_GROUND).y
+						+ SOAR_HEIGHT - 2, "did not climb: " + flier.trace))
+				.thenExecute(() -> {
+					flier.carcass = carcass;
+					flier.driver.drives(0.8, 0);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("gave up")),
+						"never gave up: " + flier.trace))
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
+						&& flier.driver.where() == Where.AIR, "does not soar again: " + flier.trace))
+				.thenIdle(3 * SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(flier.driver.behaviour().equals("soar"), "went back for it: " + flier.trace);
+					helper.assertTrue(flier.landedAt == null, "landed: " + flier.trace);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * At dusk with a roof over its ledge: it crosses higher when the roof's side stops it, gives the ledge up when
+	 * blocked above it, comes down where it is and stays down instead of trying again at once.
+	 */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void comesDownWhereItIsWhenItsLedgeIsRoofedOver(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DUSK);
+		for (int x = LEDGE.getX() - 1; x <= LEDGE.getX() + 1; x++) {
+			for (int z = LEDGE.getZ() - 1; z <= LEDGE.getZ() + 1; z++) {
+				helper.setBlock(x, LEDGE.getY() + 2, z, Blocks.STONE);
+			}
+		}
+		neverInABlock(helper, flier);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("gave up"))
+						&& flier.driver.where() == Where.GROUND, "not down after giving up: " + flier.trace))
+				.thenIdle(3 * SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(flier.driver.where() == Where.GROUND, "took off again: " + flier.trace);
+					helper.assertTrue(flier.driver.reason().contains("out of reach"), "why: " + flier.trace);
+				})
+				.thenSucceed();
+	}
+
 	/** On the ground at dusk, neither hungry nor tired: its {@code fly_to}'s own start takes it up to its ledge. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
 	public void fliesToItsLedgeAtDusk(GameTestHelper helper) {
@@ -159,6 +279,13 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** Fails the test on the first tick its body overlaps a block. */
+	private static void neverInABlock(GameTestHelper helper, Flier flier) {
+		helper.onEachTick(() -> helper.assertTrue(helper.getLevel().noCollision(flier.mob,
+				flier.mob.getBoundingBox().deflate(1.0E-3)), "inside a block at " + flier.mob.position() + ": "
+				+ flier.trace));
+	}
+
 	private static GroundPlan.Action action(String clip, int holdTicks) {
 		return new GroundPlan.Action(clip, clip, new GroundPlan.Duration(holdTicks, holdTicks));
 	}
@@ -172,6 +299,8 @@ public final class FlightGameTest {
 		long dayTime;
 		/** The carcass in reach, in world coordinates; null with none. */
 		@Nullable Vec3 carcass;
+		/** Where it last came down from the air; null until it has. */
+		@Nullable Vec3 landedAt;
 
 		Flier(GameTestHelper helper, Vec3 at, double hunger, double tired, long dayTime) {
 			this.dayTime = dayTime;
@@ -201,7 +330,11 @@ public final class FlightGameTest {
 					1, mob, helper.absolutePos(LEDGE), carrion, 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {
+				boolean wasAloft = driver.where() == Where.AIR;
 				driver.tick(this.dayTime);
+				if (wasAloft && driver.where() != Where.AIR) {
+					landedAt = mob.position();
+				}
 				String now = driver.behaviour() + " " + driver.where() + ": " + driver.reason();
 				if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
 					trace.add(mob.tickCount + " " + now);
