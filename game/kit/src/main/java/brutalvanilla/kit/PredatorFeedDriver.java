@@ -68,6 +68,11 @@ public final class PredatorFeedDriver {
 		if (phase == Phase.GOING) {
 			return approach(target, x, y, z, hunger);
 		}
+		if (distance(target, x, y, z) > PredatorFeed.AT_FOOD) {
+			// Pushed off the food: walk back; the next bout starts from the hunger it kept.
+			phase = Phase.GOING;
+			return new Step(Phase.GOING, behaviour, target, hunger, "pushed off the carcass, going back");
+		}
 		held++;
 		if (held >= hold) {
 			String done = behaviour;
