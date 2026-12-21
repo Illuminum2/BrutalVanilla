@@ -6,6 +6,7 @@ import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.ParrotPlan;
 import java.util.ArrayList;
@@ -98,7 +99,7 @@ public final class RestWindowGameTest {
 			routine.drives(1, 0, false);
 			boolean[] held = {false};
 			helper.onEachTick(() -> {
-				routine.tick(night);
+				routine.tick(night ? LabAnimal.NIGHT : LabAnimal.DAY);
 				boolean holds = mob.action() != null && mob.phase() == Phase.HOLD;
 				if (holds && !held[0]) {
 					bouts.add(routine.behaviour());

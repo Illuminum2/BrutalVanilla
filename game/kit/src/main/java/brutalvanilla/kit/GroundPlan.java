@@ -1,5 +1,7 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.GroundTime.Gate;
+import brutalvanilla.kit.GroundTime.Phase;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Predicate;
@@ -8,15 +10,22 @@ import org.jspecify.annotations.Nullable;
 /**
  * Compiled once per species. Only the routine's changing drives and timers belong on each animal.
  *
- * @param feeds at least one, in plan order
+ * @param feeds    at least one, in plan order
+ * @param recovery how long a hit keeps it from resting again, null where nothing does
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow) {
+		@Nullable Follow follow, @Nullable Recovery recovery) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		if (feeds.isEmpty()) {
 			throw new IllegalArgumentException("a ground plan needs a feed");
 		}
+	}
+
+	/** A plan whose recovery after a hit is its running alert's, or none while its threat responses are deferred. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow) {
+		this(wander, feeds, rest, pastime, threats, follow, threats == null ? null : Recovery.of(threats.alert()));
 	}
 
 	/** A plan with one feed. */
@@ -37,40 +46,79 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	}
 
 	public record Action(String name, String clip, Duration hold) {}
-	public record Wander(String name, String gait, float speed, double radius) {}
-	/** {@code source}: what it eats, where {@code diet} allows it. */
-	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet) {}
-	public enum Time { ANY, DAY, NIGHT }
+
+	/** {@code when}: the times of day it may start a walk ({@link GroundTime}, #447). */
+	public record Wander(String name, String gait, float speed, double radius, Gate when) {
+		/** A wander at any time of day. */
+		public Wander(String name, String gait, float speed, double radius) {
+			this(name, gait, speed, radius, Gate.ANY);
+		}
+	}
+
+	/** {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start. */
+	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+			Gate when) {
+		/** A feed at any time of day. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet) {
+			this(action, hungerAbove, stepSpeed, source, diet, Gate.ANY);
+		}
+	}
 
 	/**
-	 * {@code either}: tired or at that time, whichever comes first; without it both. {@code hurry}: how it gets up when
-	 * fear passes {@code wakeAbove} (a hit is fear 1). {@code at}: only there.
+	 * The gates a plan compiled before {@link Gate} names its rest's time by: {@code time_is} day or night, or none.
+	 * A day is {@link Phase#DAY} alone, so a day sleeper gets up at dusk and a night sleeper at dawn (#447).
 	 */
-	public record Rest(Action action, double tiredAbove, Time time, boolean either, boolean hurry, double wakeAbove,
+	public static final class Time {
+		public static final Gate ANY = Gate.ANY;
+		public static final Gate DAY = Gate.is(Phase.DAY);
+		public static final Gate NIGHT = Gate.is(Phase.NIGHT);
+
+		private Time() {}
+	}
+
+	/**
+	 * {@code time}: the times of day it rests at, {@link Gate#ANY} for any hour. {@code either}: tired or at that time,
+	 * whichever comes first; without it both. {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit
+	 * is fear 1). {@code at}: only there.
+	 */
+	public record Rest(Action action, double tiredAbove, Gate time, boolean either, boolean hurry, double wakeAbove,
 			GroundRestPlace at) {
-		public Rest(Action action, double tiredAbove, Time time, boolean hurry, double wakeAbove, GroundRestPlace at) {
+		public Rest(Action action, double tiredAbove, Gate time, boolean hurry, double wakeAbove, GroundRestPlace at) {
 			this(action, tiredAbove, time, false, hurry, wakeAbove, at);
 		}
 
-		boolean wanted(double tired, boolean night) {
-			return either ? tired > tiredAbove || allowed(night) : tired > tiredAbove && allowed(night);
+		boolean wanted(double tired, Phase now) {
+			return either ? tired > tiredAbove || time.open(now) : tired > tiredAbove && time.open(now);
 		}
 
 		/** Whether a rest under way may go on; its time ends it, unless it is tired enough to rest at any time. */
-		boolean lasts(double tired, boolean night) {
-			return allowed(night) || either && tired > tiredAbove;
-		}
-
-		boolean allowed(boolean night) {
-			return time == Time.ANY || time == (night ? Time.NIGHT : Time.DAY);
+		boolean lasts(double tired, Phase now) {
+			return time.open(now) || either && tired > tiredAbove;
 		}
 
 		/** Its plan's own sleep time holds now; never for a rest at any hour. */
-		boolean scheduled(boolean night) {
-			return time != Time.ANY && allowed(night);
+		boolean scheduled(Phase now) {
+			return !time.equals(Gate.ANY) && time.open(now);
 		}
 	}
 	public record Pastime(Action action, double minutes) {}
+
+	/**
+	 * Once a hit has woken it, it does not choose rest again until no threat was sensed within {@code within} blocks
+	 * for {@code goneTicks}: its alert's own {@code starts.threat_within} and {@code ends.threat_gone}, also while its
+	 * threat responses are deferred. The attacker counts as a threat, whatever it is. It may still feed and walk (the
+	 * owner on #385).
+	 */
+	public record Recovery(double within, int goneTicks) {
+		public static Recovery of(Alert alert) {
+			return new Recovery(alert.within(), alert.goneTicks());
+		}
+
+		/** Whether it may rest again, {@code sinceSensed} ticks after it last sensed a threat. */
+		public boolean over(int sinceSensed) {
+			return sinceSensed >= goneTicks;
+		}
+	}
 
 	/**
 	 * Regrouping ({@code follow_group}): starts when the nearest member it can see is further than {@code beyond}
@@ -104,40 +152,49 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public enum Response { ALERT, WARN, DEFEND, FLEE }
 
 	/**
-	 * The feed for this hunger: of those whose threshold it passes and whose source may be eaten {@code here}, the one
-	 * with the highest threshold, the first in plan order among equals (#375). Null when none qualifies.
+	 * The feed for this hunger: of those whose threshold it passes, whose time of day it is and whose source may be
+	 * eaten {@code here}, the one with the highest threshold, the first in plan order among equals (#375). Null when
+	 * none qualifies.
 	 */
-	public @Nullable Feed feedFor(double hunger, Predicate<Feed> here) {
+	public @Nullable Feed feedFor(double hunger, Phase now, Predicate<Feed> here) {
 		Feed best = null;
 		for (Feed feed : feeds) {
-			if (hunger > feed.hungerAbove && (best == null || feed.hungerAbove > best.hungerAbove) && here.test(feed)) {
+			if (hunger > feed.hungerAbove && feed.when.open(now) && (best == null || feed.hungerAbove > best.hungerAbove)
+					&& here.test(feed)) {
 				best = feed;
 			}
 		}
 		return best;
 	}
 
-	/** The choice of an animal that stands where it may rest. */
+	/** The choice of an animal that stands where it may rest, in the middle of the day or of the night. */
 	public @Nullable Action choose(double hunger, double tired, boolean night, boolean food, boolean pastimeDue) {
 		return choose(hunger, tired, night, food, true, pastimeDue);
 	}
 
-	/** The choice where every feed's source may be eaten, or none. */
+	/** The choice where every feed's source may be eaten, or none, in the middle of the day or of the night. */
 	public @Nullable Action choose(double hunger, double tired, boolean night, boolean food, boolean restPlace,
 			boolean pastimeDue) {
-		return choose(hunger, tired, night, feedFor(hunger, feed -> food), restPlace, pastimeDue);
+		return choose(hunger, tired, night ? Phase.NIGHT : Phase.DAY, food, restPlace, pastimeDue);
+	}
+
+	/** The choice where every feed's source may be eaten, or none. */
+	public @Nullable Action choose(double hunger, double tired, Phase now, boolean food, boolean restPlace,
+			boolean pastimeDue) {
+		return choose(hunger, tired, now, feedFor(hunger, now, feed -> food), restPlace, pastimeDue);
 	}
 
 	/**
 	 * Score only eligible drives. Once feeding or resting, finish the bout before scoring again. While the plan's sleep
 	 * time lasts, a wanted rest comes before any hunger (the owner on #385); otherwise the stronger drive wins.
 	 *
-	 * @param feed      the one it is hungry for here ({@link #feedFor}), null with none
+	 * @param now       the time of day ({@link GroundTime#phase})
+	 * @param feed      the one it is hungry for here and now ({@link #feedFor}), null with none
 	 * @param restPlace it stands where its rest needs it to ({@link GroundRestPlace})
 	 */
-	public @Nullable Action choose(double hunger, double tired, boolean night, @Nullable Feed feed, boolean restPlace,
+	public @Nullable Action choose(double hunger, double tired, Phase now, @Nullable Feed feed, boolean restPlace,
 			boolean pastimeDue) {
-		if (restPlace && wantsRest(tired, night) && (feed == null || rest.scheduled(night) || tired >= hunger)) {
+		if (restPlace && wantsRest(tired, now) && (feed == null || rest.scheduled(now) || tired >= hunger)) {
 			return rest.action;
 		}
 		if (feed != null) {
@@ -147,8 +204,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	}
 
 	/** It would rest now, wherever it stands. */
-	boolean wantsRest(double tired, boolean night) {
-		return rest.wanted(tired, night);
+	boolean wantsRest(double tired, Phase now) {
+		return rest.wanted(tired, now);
+	}
+
+	/** Its wander's time of day: outside it the animal stands where it is between other choices. */
+	public boolean wanders(Phase now) {
+		return wander.when.open(now);
 	}
 
 	/**

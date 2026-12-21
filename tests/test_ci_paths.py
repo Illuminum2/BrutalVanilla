@@ -33,13 +33,13 @@ class ClassifyTests(unittest.TestCase):
         )
 
     def test_behaviour_plan_only(self):
-        self.assert_route(["mobs/reindeer/behaviour.toml"], {"behaviour", "game"}, previews={"reindeer"})
-        self.assert_route(["mobs/bison/behaviour.toml"], {"behaviour", "game"}, previews={"bison"})
-        self.assert_route(["tools/ground_plan.py"], {"behaviour", "game", "tests"})
+        self.assert_route(["mobs/reindeer/behaviour.toml"], {"behaviour", "game", "scenarios"}, previews={"reindeer"})
+        self.assert_route(["mobs/bison/behaviour.toml"], {"behaviour", "game", "scenarios"}, previews={"bison"})
+        self.assert_route(["tools/ground_plan.py"], {"behaviour", "game", "scenarios", "tests"})
 
     def test_behaviour_vocabulary(self):
         for name in ("archetypes", "conditions", "places", "profile", "signals", "sounds", "sources", "templates"):
-            self.assert_route([f"style/{name}.toml"], {"behaviour", "game"})
+            self.assert_route([f"style/{name}.toml"], {"behaviour", "game", "scenarios"})
 
     def test_behaviour_ci(self):
         self.assert_route(["tools/ci_behaviour.py"], {"tests", "behaviour"})
@@ -48,10 +48,10 @@ class ClassifyTests(unittest.TestCase):
         self.assert_route(["docs/behaviour/format.md"], {"behaviour"})
 
     def test_game_only(self):
-        self.assert_route(["game/lab/build.gradle"], {"game"})
+        self.assert_route(["game/lab/build.gradle"], {"game", "scenarios"})
 
     def test_play_metadata(self):
-        self.assert_route(["mobs/reindeer/reindeer.play.json"], {"game", "behaviour"}, previews={"reindeer"})
+        self.assert_route(["mobs/reindeer/reindeer.play.json"], {"game", "behaviour", "scenarios"}, previews={"reindeer"})
 
     def test_mixed_mob_and_item(self):
         self.assert_route(
@@ -61,7 +61,12 @@ class ClassifyTests(unittest.TestCase):
 
     def test_shared_tools_and_workflow_do_not_rebuild_catalog(self):
         self.assert_route(["tools/brutalvanilla/texture.py", ".github/workflows/check.yml",
-                           "tests/test_ci_paths.py"], {"tests", "behaviour", "game"})
+                           "tests/test_ci_paths.py"], {"tests", "behaviour", "game", "scenarios"})
+
+    def test_scenarios_and_their_runner_run_the_scenes(self):
+        self.assert_route(["tests/ai_scenarios/routines.json"], {"tests", "game", "scenarios"})
+        self.assert_route(["tools/lab.py"], {"tests", "game", "scenarios"})
+        self.assert_route(["tests/ai_scenarios/README.md"], {"tests"})
 
     def test_tooling_and_one_mob_build_only_that_mob(self):
         self.assert_route(["tools/brutalvanilla/check.py", "mobs/reticulated_giraffe/build.py"],

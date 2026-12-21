@@ -8,11 +8,11 @@ import java.util.Set;
 /**
  * The four times of day of the {@code time_is} condition ({@code style/conditions.toml}: day, dusk, night, dawn) and
  * the gate a behaviour's {@code starts} makes of them (#447). It never looks at the world: the caller passes the day
- * time in ticks, as {@code Level.getDayTime()} gives it.
+ * time in ticks, as the dimension's clock gives it ({@code Level.getDefaultClockTime()}).
  *
  * <p>The phases follow vanilla's clock and its {@code /time set} names: dawn from 23000 (the sun comes up) to 1000
  * ({@code day}), day to 12000 (the sun goes down), dusk to 13000 ({@code night}) and night to 23000. Night here is
- * close to, but not the same as, {@code Level.isDarkOutside()}, which {@link GroundRoutine#tick} reads today: that one
+ * close to, but not the same as, {@code Level.isDarkOutside()}, which {@link GroundRoutine#tick} read before: that one
  * also turns with the weather and at slightly different ticks.
  *
  * <p>A gate is the set of phases in which a behaviour's time conditions hold. {@code time_is = "night"} is

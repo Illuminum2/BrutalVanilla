@@ -4,7 +4,7 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Response;
 import brutalvanilla.kit.GroundPlan.Threats;
-import brutalvanilla.kit.MobAnimation.Phase;
+import brutalvanilla.kit.GroundTime.Phase;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -81,6 +81,10 @@ public final class GroundRoutine {
 	private final @Nullable GroundFlee flee;
 	/** Walking back to its group ({@link GroundPlan.Follow}). */
 	private boolean following;
+	/** Up after a hit woke it ({@link GroundPlan.Recovery}): who hit it, and ticks since a threat was last sensed. */
+	private boolean recovering;
+	private @Nullable LivingEntity attacker;
+	private int sinceThreat = NEVER;
 
 	public GroundRoutine(GroundPlan plan, AnimatedMob mob, GroundSite site, long seed) {
 		this.plan = plan;
@@ -184,16 +188,26 @@ public final class GroundRoutine {
 		}
 	}
 
-	public void tick(boolean night) {
+	/**
+	 * One tick of the routine.
+	 *
+	 * @param dayTime the time of day in ticks, as the dimension's clock gives it ({@code Level.getDefaultClockTime()});
+	 *                its {@link GroundTime#phase} gates each behaviour's start (#447)
+	 */
+	public void tick(long dayTime) {
+		Phase now = GroundTime.phase(dayTime);
 		// Provisional lab rates: a minute to work up an appetite, half a day to tire.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
-		if (plan.threats() != null && threats(plan.threats(), night)) {
+		if (recovering) {
+			recover(plan.recovery());
+		}
+		if (plan.threats() != null && threats(plan.threats())) {
 			return;
 		}
 		if (current != null) {
 			if (mob.action() != null) {
-				continueAction(night);
+				continueAction(now);
 				return;
 			}
 			current = null;
@@ -222,13 +236,13 @@ public final class GroundRoutine {
 		if (regroup()) {
 			return;
 		}
-		GroundPlan.Feed meal = plan.feedFor(hunger, f -> food(f, mob.blockPosition()).eligible());
+		GroundPlan.Feed meal = plan.feedFor(hunger, now, f -> food(f, mob.blockPosition()).eligible());
 		String noRest = noRestHere();
 		GroundPlan.Pastime pastime = plan.pastime();
 		if (pastime != null && random.nextDouble() < THINK / (pastime.minutes() * 60 * SECOND)) {
 			pastimeDue = true;
 		}
-		Action choice = plan.choose(hunger, tired, night, meal, noRest == null, pastimeDue && !walking());
+		Action choice = plan.choose(hunger, tired, now, meal, noRest == null, pastimeDue && !walking());
 		if (choice != null) {
 			mob.getNavigation().stop();
 			walkLeft = 0;
@@ -247,23 +261,28 @@ public final class GroundRoutine {
 			}
 			mob.start(choice.clip());
 		} else if (!walking() && nextWalk <= 0) {
-			wander();
-			if (noRest != null && plan.wantsRest(tired, night)) {
+			wander(now);
+			if (noRest != null && plan.wantsRest(tired, now)) {
 				reason += (tired > plan.rest().tiredAbove() ? ", tired but " : ", rest time but ") + noRest;
 			}
 			if (meal == null && hunger > plan.feeds().stream().mapToDouble(GroundPlan.Feed::hungerAbove).min().orElseThrow()) {
 				reason += ", hungry but " + plan.feeds().stream().filter(f -> hunger > f.hungerAbove())
-						.map(f -> food(f, mob.blockPosition()).reason()).collect(Collectors.joining(" and "));
+						.map(f -> f.when().open(now) ? food(f, mob.blockPosition()).reason()
+								: "not its time to " + f.action().name())
+						.collect(Collectors.joining(" and "));
 			}
 		}
 	}
 
-	private void continueAction(boolean night) {
+	private void continueAction(Phase now) {
 		boolean feeding = current == feed.action();
 		boolean sleeping = current == plan.rest().action();
 		String disturbed = sleeping ? disturbed() : null;
 		if (disturbed != null && (mob.isHeld() || plan.rest().hurry())) {
 			reason = disturbed;
+			if (!fell()) {
+				wokenByHit();
+			}
 			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
 			return;
 		}
@@ -273,14 +292,14 @@ public final class GroundRoutine {
 		String noRest = noRestHere();
 		// A meal under way ends early only for the stronger drive: its sleep time decides between bouts, not within one.
 		boolean eats = feeding && hunger > feed.hungerAbove();
-		boolean rest = noRest == null && plan.wantsRest(tired, night) && (!eats || tired >= hunger);
-		if (mob.isInWater() || (sleeping ? !plan.rest().lasts(tired, night) : rest)) {
+		boolean rest = noRest == null && plan.wantsRest(tired, now) && (!eats || tired >= hunger);
+		if (mob.isInWater() || (sleeping ? !plan.rest().lasts(tired, now) : rest)) {
 			reason = mob.isInWater() ? "water" : sleeping ? "rest time ended" : "time to rest";
 			mob.stopMove();
 			mob.release();
 			return;
 		}
-		if (mob.phase() != Phase.HOLD) {
+		if (mob.phase() != MobAnimation.Phase.HOLD) {
 			if (sleeping && noRest != null) {
 				reason = noRest;
 				mob.release();
@@ -313,7 +332,7 @@ public final class GroundRoutine {
 	// --- Threats ---------------------------------------------------------------------------------------------
 
 	/** True while answering a threat, which then owns the mob. Decides on think ticks, acts each tick. */
-	private boolean threats(Threats threats, boolean night) {
+	private boolean threats(Threats threats) {
 		sinceSensed = Math.min(sinceSensed + 1, NEVER);
 		fear = Math.max(0, fear - FEAR_FADE);
 		if (warned) {
@@ -351,6 +370,9 @@ public final class GroundRoutine {
 				return;
 			}
 			reason = String.format(Locale.ROOT, "woken: fear %.2f above %s", fear, plan.rest().wakeAbove());
+			if (sinceHurt < NEVER) {
+				wokenByHit();
+			}
 			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
 		}
 		Response next = plan.respond(distance, sinceSensed, sinceHurt, alarm, warned, stayed, response != null);
@@ -437,6 +459,36 @@ public final class GroundRoutine {
 				: other.typeHolder().is(THREATS));
 	}
 
+	/** A hit got it up from its rest: it may not rest again until it has recovered, if its plan says how. */
+	private void wokenByHit() {
+		if (plan.recovery() != null) {
+			recovering = true;
+			attacker = mob.getLastHurtByMob();
+			sinceThreat = 0;
+		}
+	}
+
+	/**
+	 * Counts the time since it last sensed a threat within its recovery's distance, in sight: its attacker, whatever it
+	 * is, or anything it takes for a threat. Once that is its plan's {@code threat_gone}, it may rest again.
+	 */
+	private void recover(GroundPlan.Recovery recovery) {
+		sinceThreat = Math.min(sinceThreat + 1, NEVER);
+		if (mob.tickCount % THINK == 0) {
+			double range = recovery.within();
+			LivingEntity hitter = attacker;
+			if (hitter != null && hitter.isAlive() && mob.distanceTo(hitter) <= range && mob.hasLineOfSight(hitter)
+					|| !mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range),
+							o -> isThreat(o) && mob.distanceTo(o) <= range && mob.hasLineOfSight(o)).isEmpty()) {
+				sinceThreat = 0;
+			}
+		}
+		if (recovery.over(sinceThreat)) {
+			recovering = false;
+			attacker = null;
+		}
+	}
+
 	/** Ticks since a hit no strike has answered yet; NEVER without one. */
 	private int sinceHurt() {
 		int at = mob.getLastHurtByMobTimestamp();
@@ -474,7 +526,7 @@ public final class GroundRoutine {
 			case WARN -> {
 				var warn = threats.warn().action();
 				if (action != null && action.name().equals(warn.clip())) {
-					if (mob.phase() == Phase.HOLD && --warnLeft <= 0) {
+					if (mob.phase() == MobAnimation.Phase.HOLD && --warnLeft <= 0) {
 						mob.release();
 						warned = true;
 						stayed = 0;
@@ -661,8 +713,11 @@ public final class GroundRoutine {
 				? "woken: hit by " + EntityType.getKey(attacker.getType()).getPath() : null;
 	}
 
-	/** Why it may not rest where it stands, null where it may. */
+	/** Why it may not rest where it stands, null where it may: still recovering from a hit, or not its place. */
 	private @Nullable String noRestHere() {
+		if (recovering) {
+			return "a hit woke it, until no threat for " + plan.recovery().goneTicks() / SECOND + " s";
+		}
 		return plan.rest().at().refuses(site.place(mob.level(), mob.blockPosition()));
 	}
 
@@ -674,10 +729,15 @@ public final class GroundRoutine {
 	 * At most one path request per walk. Give up blocked walks and pause between them. It walks to any grass block near
 	 * its home, whatever it eats: it is not looking for food. Standing off the grass, as on a roost, it may also walk to
 	 * grass one block lower; on grass it keeps its height, or it would drift downhill and never come back up (#385).
+	 * Outside its wander's time of day it stays where it is (#447).
 	 */
-	private void wander() {
+	private void wander(Phase now) {
 		nextWalk = random.nextInt(3, 7) * SECOND;
 		GroundPlan.Wander walk = plan.wander();
+		if (!plan.wanders(now)) {
+			reason = "not its time to " + walk.name();
+			return;
+		}
 		BlockPos feet = mob.blockPosition();
 		boolean mayStepDown = !grassAt(feet);
 		for (int i = 0; i < 6; i++) {

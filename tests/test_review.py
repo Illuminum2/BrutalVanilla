@@ -1418,7 +1418,11 @@ class Context(unittest.TestCase):
         self.assertEqual(note["version"], review.model_version(self.bear.folder / "bear.bbmodel"))
         self.assertIn(f"    model: the main model (bear.bbmodel), build {note['version']['hash']} of", self.text(note))
         self.assertNotIn("rebuilt", self.text(note))
+        coat = {**note, "model": "bear.bbmodel:dark"}       # a note on a coat: the build is the file's, not gone
+        self.assertNotIn("gone", self.text(coat))
+        self.assertNotIn("rebuilt", self.text(coat))
         self.bear.edit_model(shorten_snout)
+        self.assertIn("the model has been rebuilt since this note", self.text(coat))
         self.assertIn("the model has been rebuilt since this note", self.text(note))
         self.assertIn("rebuilt since this note", run(["--root", str(self.bear.root), "notes", "bear"]))
         self.assertEqual(review.model_kind("bear_shaggy.bbmodel", "bear"), "the form 'shaggy' (bear_shaggy.bbmodel)")
