@@ -49,6 +49,9 @@ What the idea leaves open, or the real shark does differently:
 - Charge: bursts of several metres per second over a short distance
   (often quoted 10 m/s; not well measured); tail beats about three
   times as often and twice as wide.
+- Clip timing: as a visual trial (#253), one full charge beat carries the
+  shark 0.7 of its 4.37-block length: 0.44 s a beat at the plan's charge of
+  6.9 blocks per second, 2.3 beats a second. The cruise keeps its 2 s.
 - No legs; the phase table gives the wave:
 
 | part | phase (0-1) | share of the swing |

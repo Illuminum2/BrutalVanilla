@@ -45,7 +45,7 @@
     },
     "charge": {
       "play": "gait",
-      "length": 0.6,
+      "length": 0.44,
       "loops": true,
       "parts": [
         "body",
