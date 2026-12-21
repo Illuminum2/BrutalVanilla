@@ -22,6 +22,10 @@ What the idea leaves open, or the real animal does differently:
 - The teeth are flat planes on the jaws and show when the mouth is shut.
 - Swimming, the legs lie back against the body. Only the tail pushes; the
   body sways a little against it.
+- Swimming speed: the tail makes thrust like a fin, so nothing pushes back
+  past the body. As a visual trial (#253), one full sweep carries the
+  crocodile 0.7 of its 3.62-block length: 0.41 s a sweep at the plan's 6.2
+  blocks per second, 2.4 sweeps a second.
 - The attack starts with a short pull back, then head and body shoot
   forward and the jaws snap shut. The game moves the mob.
 - Blinking is a texture swap (`crocodile_blink`).
