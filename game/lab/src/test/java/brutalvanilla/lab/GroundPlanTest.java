@@ -243,8 +243,8 @@ class GroundPlanTest {
 		assertEquals(new GroundPlan.Recovery(alert.within(), alert.goneTicks()), PLAN.recovery());
 		assertFalse(PLAN.recovery().over(alert.goneTicks() - 1));
 		assertTrue(PLAN.recovery().over(alert.goneTicks()));
-		// Its threat responses deferred, the compiler has given the cattle none yet: it rests again at once.
+		// Its threat responses deferred, the cattle still keeps from rest by its alert: within 24, gone 10 s (#477).
 		assertNull(CattlePlan.PLAN.threats());
-		assertNull(CattlePlan.PLAN.recovery());
+		assertEquals(new GroundPlan.Recovery(24, 200), CattlePlan.PLAN.recovery());
 	}
 }
