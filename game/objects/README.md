@@ -179,6 +179,10 @@ Optional keys; each default reproduces the fir's output:
 | `crown.collar` | `false` | needles on the faces of the last log that no tier reached (no bare log under the leader) |
 | `crown.tip_cover` | `0` | blocks of the leader, from below, with needles on their four faces, so the tip is no bare spike |
 | `crown.broken_top` | none | `{from, chance}`: this share of seeds loses its top at some age from `from` to 1; the tree grows no higher and its leader stands beside the last log, a side shoot that took over |
+| `crown.nod` | `0` | blocks the tip bends over to one side, each hanging one lower (hemlock) |
+| `trunk.wide` | none | `{from, chance, share}`: from an age this share of seeds has a trunk of 2×2 logs, towards +x and +z, up to a share of its height |
+| `trunk.flare` | none | `{from, roots, height}`: from an age, root blocks against this many sides of the trunk (integer range), each this high |
+| `boughs.limb` | none | `{from, share}`: a bough at least `from` blocks long is wood (role `branch`) along this share of its length, with needles over it |
 | `boughs.spacing` | none | factor on the tier spacing over the share of the seed's grown height, `[[h, factor], ...]` |
 | `boughs.broad_gap` | `[2, 3]` | integer range: tiers between broad tiers (the first gap takes the minimum) |
 | `boughs.short_reach` | `[0.55, 0.65]` | reach of the short fans just below a broad tier |
@@ -199,6 +203,14 @@ turns roughly half a slot past the one below.
 The fans meet around the trunk and separate toward the edges. Only the
 four face neighbours of the last log carry needles, leaving the corners
 open under the leader. The fir has no separate branch blocks or raised tips.
+
+The giants of the wet coast (AOA act 7) stand 28 to 38 blocks high.
+Sitka Spruce is a spire whose lowest arms are its longest, on root flares;
+in a stand its stem is bare for 13 blocks. Douglas-fir sheds its low boughs
+even in the open and ends in a broad crown of separate limbs. Half the old
+trees of both have a 2×2 trunk below the crown. Western Hemlock is smaller,
+with uneven, hanging fans and a tip that nods. Only Sitka Spruce of the three
+has a wind-beaten habit.
 
 `fallen` (084): `length` (integer range of the log), `branches` (`broken`:
 stubs of the limbs; `none`), `variants` (weights of `fresh`, `weathered`, `decayed`), and

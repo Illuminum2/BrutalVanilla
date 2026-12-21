@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "id": "aoa:douglas_fir",
+  "family": "tree",
+  "shape": "conifer",
+  "parameters": {
+    "growth": [
+      { "age": 0, "height": 1, "radius": 0 },
+      { "age": 0.25, "height": 10, "radius": 2.2 },
+      { "age": 0.65, "height": 30, "radius": 4.6 },
+      { "age": 0.85, "height": 32, "radius": 6.2 },
+      { "age": 1, "height": 35, "radius": 6.5 }
+    ],
+    "trunk": {
+      "wide": {
+        "from": 0.85,
+        "chance": 0.5,
+        "share": 0.55
+      },
+      "flare": {
+        "from": 0.8,
+        "roots": [0, 2],
+        "height": [1, 1]
+      }
+    },
+    "crown": {
+      "leader": 2,
+      "clearance": {
+        "open": 2,
+        "sheltered_stand": 16
+      },
+      "skirt_rise": [0.25, 0.65],
+      "profile": [[0, 0.6], [0.2, 1], [0.55, 0.9], [0.8, 0.65], [1, 0.3]],
+      "prune": [[0.4, 0], [0.65, 6], [1, 12]],
+      "collar": true,
+      "tip_cover": 1,
+      "broken_top": {
+        "from": 0.8,
+        "chance": 0.3
+      }
+    },
+    "boughs": {
+      "tier_spacing": [1, 2],
+      "spacing": [[0, 0.6], [0.35, 0.6], [0.45, 1], [1, 1]],
+      "per_tier": [3, 3],
+      "reach": [0.7, 1.05],
+      "broad_gap": [2, 3],
+      "short_reach": [0.3, 0.5],
+      "between_reach": 0.6,
+      "limb": {
+        "from": 3.5,
+        "share": 0.6
+      },
+      "roots": "own"
+    },
+    "needles": {
+      "shape": "fan",
+      "max_width": 3,
+      "width": [[0, 3], [0.3, 5], [0.9, 3]],
+      "tip_lift": 1,
+      "lift_chance": 0.3,
+      "droop": 1,
+      "droop_chance": 0.6
+    },
+    "variation": {
+      "height": [0.94, 1.08],
+      "radius": [0.9, 1.05],
+      "asymmetry": [0, 0.25]
+    }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "needles": "foliage",
+    "branch": "branch",
+    "root": "root",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  },
+  "fallen": {
+    "length": [8, 18],
+    "branches": "broken",
+    "variants": {
+      "fresh": 0.25,
+      "weathered": 0.5,
+      "decayed": 0.25
+    },
+    "attachments": [
+      "moss",
+      "shelf_mushrooms",
+      "lichen"
+    ]
+  }
+}

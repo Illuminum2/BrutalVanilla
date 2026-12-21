@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 /** The conifer species besides the fir: data only, told apart by size and habit, each growing like the fir. */
 class ConiferSpeciesTest {
 	private static final List<String> SPECIES = List.of("aoa:spruce", "aoa:black_spruce", "aoa:white_spruce",
-			"aoa:balsam_fir", "aoa:larch");
+			"aoa:balsam_fir", "aoa:larch", "aoa:sitka_spruce", "aoa:western_hemlock", "aoa:douglas_fir");
 	private static final long SEED = 482917362L;
 	private static final long[] SEEDS = {SEED, 1, 2, 3, 42, -7, 9007199254740993L, Long.MIN_VALUE, Long.MAX_VALUE};
 

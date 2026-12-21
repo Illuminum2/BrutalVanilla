@@ -1,11 +1,12 @@
 package brutalvanilla.objects;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /** One seed's conifer at one age: its trunk, and its tiers of boughs as they are drawn, before the fans grow. */
@@ -21,6 +22,12 @@ final class ConiferProportions implements TreeProportions {
 	final int trunkTop;
 	/** The side of the last log on which the leader of a broken top stands, or null for an unbroken one. */
 	final @Nullable Face shoot;
+	/** The side to which the tip nods. */
+	final Face nod;
+	/** The height below which the trunk is two logs wide, towards +x and +z; 0 for a slim one. */
+	final int wideTop;
+	/** The columns of the root flares, each with the blocks it rises. */
+	final Map<Column, Integer> flares;
 	private final ConiferParameters p;
 	private final long seed;
 	private final double radius;
@@ -49,6 +56,35 @@ final class ConiferProportions implements TreeProportions {
 		clearance = clearance(p, stand, age);
 		trunkTop = height - 1 - p.leader();
 		shoot = trunkTop >= 0 && age >= broken ? Face.HORIZONTAL[Rng.of(seed, "shoot").range(new IntRange(0, 3))] : null;
+		nod = Face.HORIZONTAL[Rng.of(seed, "nod").range(0, 3)];
+		ConiferParameters.WideTrunk wide = p.wide();
+		wideTop = wide != null && age >= wide.from() && Rng.of(seed, "wide trunk").chance(wide.chance())
+				? Math.clamp((int) Math.round(wide.share() * height), 0, Math.max(0, trunkTop)) : 0;
+		flares = trunkTop > 0 && p.flare() != null && age >= p.flare().from() ? flares(p.flare()) : Map.of();
+	}
+
+	/** The root flares on some sides of the trunk; on a wide trunk each is two logs wide, one of them lower. */
+	private Map<Column, Integer> flares(ConiferParameters.Flare flare) {
+		Map<Column, Integer> flares = new LinkedHashMap<>();
+		Rng rng = Rng.of(seed, "flares");
+		int count = rng.range(flare.roots());
+		int first = rng.range(0, 3);
+		for (int i = 0; i < count; i++) {
+			Face face = Face.HORIZONTAL[(first + i) % 4];
+			Rng root = Rng.of(seed, "flare", i);
+			int rise = root.range(flare.height());
+			int x = face.dx * out(face, 0), z = face.dz * out(face, 0);
+			flares.put(new Column(x, z), rise);
+			if (wideTop > 0) {
+				flares.put(new Column(x + Math.abs(face.dz), z + Math.abs(face.dx)), Math.max(1, rise - 1));
+			}
+		}
+		return flares;
+	}
+
+	/** Blocks from the origin's column to the first one outside the trunk at a height, straight out from a side. */
+	int out(Face face, int y) {
+		return y < wideTop && face.dx + face.dz > 0 ? 2 : 1;
 	}
 
 	/** The age at which the seed's top breaks, infinite if it never does. */
@@ -59,8 +95,12 @@ final class ConiferProportions implements TreeProportions {
 				: Double.POSITIVE_INFINITY;
 	}
 
-	/** A bough as drawn: its direction, how far its fan reaches, half the fan's width and what its tip does. */
-	record Bough(int tier, int slot, double angle, double length, boolean lift, double halfWidth, int droop) {
+	/**
+	 * A bough as drawn: its direction, how far its fan reaches, half the fan's width, what its tip does and how far out
+	 * it is wood.
+	 */
+	record Bough(int tier, int slot, double angle, double length, boolean lift, double halfWidth, int droop,
+			double wood) {
 	}
 
 	/** The boughs leaving the trunk at one height. */
@@ -100,8 +140,15 @@ final class ConiferProportions implements TreeProportions {
 		if (boughsShow()) {
 			for (Tier tier : tiers()) {
 				// A bough that starts at no face shows nothing.
-				double reach = Stream.of(Face.HORIZONTAL).map(face -> tier.at(face, p.ownRoots()))
-						.filter(Objects::nonNull).mapToDouble(Bough::length).max().orElse(0);
+				double reach = 0;
+				for (Face face : Face.HORIZONTAL) {
+					Bough bough = tier.at(face, p.ownRoots());
+					if (bough != null) {
+						// Even the shortest shows one block beside the trunk.
+						int beside = out(face, tier.y);
+						reach = Math.max(reach, beside > 1 ? Math.max(beside, bough.length()) : bough.length());
+					}
+				}
 				clumps.add(new Clump(0, tier.y, 0, reach));
 			}
 		}
@@ -110,7 +157,15 @@ final class ConiferProportions implements TreeProportions {
 
 	@Override
 	public Set<Column> foot() {
-		return trunkTop < 0 ? Set.of() : Set.of(new Column(0, 0));
+		if (trunkTop < 0) {
+			return Set.of();
+		}
+		Set<Column> foot = new HashSet<>(flares.keySet());
+		foot.add(new Column(0, 0));
+		if (wideTop > 0) {
+			foot.addAll(List.of(new Column(1, 0), new Column(0, 1), new Column(1, 1)));
+		}
+		return foot;
 	}
 
 	boolean boughsShow() {
@@ -162,7 +217,8 @@ final class ConiferProportions implements TreeProportions {
 					double length = boughsShow() ? reach * local * (1 - shortfall) + 0.5 : 0;
 					int droop = p.droop() > 0 && Rng.of(seed, "droop", tier, slot).chance(p.droopChance()) ? p.droop()
 							: 0;
-					boughs.add(new Bough(tier, slot, angle, length, lift, (width - 1) / 2.0 + 0.25, droop));
+					boughs.add(new Bough(tier, slot, angle, length, lift, (width - 1) / 2.0 + 0.25, droop,
+							p.limb() != null && length >= p.limb().from() ? p.limb().share() * length : 0));
 				}
 				tiers.add(new Tier(y, boughs));
 			}

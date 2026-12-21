@@ -26,11 +26,13 @@ import org.jspecify.annotations.Nullable;
  * @param prune blocks of open-ground clearance added by age, or null for none
  * @param collar whether the sides of the top log that no tier reaches get needles
  * @param tipCover blocks of the leader, from below, that get four needles too
+ * @param nod blocks the tip bends over to one side, each hanging one lower; 0 for an upright one
  * @param brokenTop how old trees lose their top, or null where none do
  * @param spacing a factor on the tier spacing by fraction of the grown tree's height, or null for none
  * @param broadGap tiers between broad tiers; the first gap is the shortest
  * @param shortReach reach of the short fans between broad tiers
  * @param betweenReach reach of the fan just below a broad tier after a three-tier gap
+ * @param limb the wood in the longest boughs, or null where every bough is needles alone
  * @param ownRoots whether a trunk face starts only a bough within an eighth turn of it, instead of the nearest
  * @param width the widest fan in blocks by fraction up the live crown, or null for {@code maxWidth}
  * @param droop blocks the outer edge of a drooping fan hangs
@@ -38,14 +40,17 @@ import org.jspecify.annotations.Nullable;
  * @param heightSpread a seed's height scale
  * @param radiusSpread a seed's radius scale
  * @param asymmetry how much shorter the boughs are on a seed's weak side, as a fraction of their length
+ * @param wide the trunk of the oldest giants, or null where every trunk is one log wide
+ * @param flare the root flares of an old trunk, or null for none
  * @param krummholz the habit in a wind-beaten place, or null for a species that does not grow there
  */
 public record ConiferParameters(Curve height, Curve radius, int leader, Map<String, Integer> clearance,
 		Range skirtRise, Curve profile, IntRange tierSpacing, IntRange perTier, Range reach, int maxWidth,
-		int tipLift, double liftChance, @Nullable Curve prune, boolean collar, int tipCover,
+		int tipLift, double liftChance, @Nullable Curve prune, boolean collar, int tipCover, int nod,
 		@Nullable BrokenTop brokenTop, @Nullable Curve spacing, IntRange broadGap, Range shortReach,
-		double betweenReach, boolean ownRoots, @Nullable Curve width, int droop, double droopChance,
-		Range heightSpread, Range radiusSpread, Range asymmetry, @Nullable KrummholzParameters krummholz)
+		double betweenReach, @Nullable Limb limb, boolean ownRoots, @Nullable Curve width, int droop,
+		double droopChance, Range heightSpread, Range radiusSpread, Range asymmetry, @Nullable WideTrunk wide,
+		@Nullable Flare flare, @Nullable KrummholzParameters krummholz)
 		implements ShapeParameters {
 
 	/** The stand of the open form, used for an empty environment. */
@@ -62,19 +67,48 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 	public record BrokenTop(double from, double chance) {
 	}
 
+	/**
+	 * Boughs as strong as a stem: logs along the inner part of a long one, with needles over them.
+	 *
+	 * @param from the length in blocks from which a bough has wood
+	 * @param share the share of its length that is wood
+	 */
+	public record Limb(double from, double share) {
+	}
+
+	/**
+	 * A trunk two logs wide each way from the ground up, one log wide above.
+	 *
+	 * @param from the age from which it is wide
+	 * @param chance the share of trees that widen
+	 * @param share how high it stays wide, as a share of the tree's height
+	 */
+	public record WideTrunk(double from, double chance, double share) {
+	}
+
+	/**
+	 * Root flares that rise against the trunk.
+	 *
+	 * @param from the age from which they show
+	 * @param roots how many of the trunk's four sides have one
+	 * @param height blocks each rises
+	 */
+	public record Flare(double from, IntRange roots, IntRange height) {
+	}
+
 	public ConiferParameters {
 		clearance = Map.copyOf(clearance);
 	}
 
 	static ConiferParameters read(Fields f, JsonObject json, String path) {
-		f.only(json, path, Set.of("growth", "crown", "boughs", "needles", "variation", "krummholz"));
+		f.only(json, path, Set.of("growth", "trunk", "crown", "boughs", "needles", "variation", "krummholz"));
 
 		Growth growth = Growth.read(f, f.required(json, "growth", path), Fields.at(path, "growth"));
 
 		String crownPath = Fields.at(path, "crown");
 		JsonObject crown = f.object(f.required(json, "crown", path), crownPath);
 		f.only(crown, crownPath, Set.of("leader", "clearance", "skirt_rise", "profile", "prune", "collar",
-				"tip_cover", "broken_top"));
+				"tip_cover", "broken_top", "nod"));
 		int leader = f.integer(f.required(crown, "leader", crownPath), Fields.at(crownPath, "leader"), 1, 8);
 		String clearancePath = Fields.at(crownPath, "clearance");
 		JsonObject stands = f.object(f.required(crown, "clearance", crownPath), clearancePath);
@@ -99,6 +133,7 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 		boolean collar = crown.has("collar") && f.bool(crown.get("collar"), Fields.at(crownPath, "collar"));
 		int tipCover = crown.has("tip_cover") ? f.integer(crown.get("tip_cover"), Fields.at(crownPath, "tip_cover"), 0,
 				leader) : 0;
+		int nod = crown.has("nod") ? f.integer(crown.get("nod"), Fields.at(crownPath, "nod"), 0, 3) : 0;
 		BrokenTop brokenTop = null;
 		if (crown.has("broken_top")) {
 			String brokenPath = Fields.at(crownPath, "broken_top");
@@ -111,7 +146,7 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 		String boughsPath = Fields.at(path, "boughs");
 		JsonObject boughs = f.object(f.required(json, "boughs", path), boughsPath);
 		f.only(boughs, boughsPath, Set.of("tier_spacing", "per_tier", "reach", "spacing", "broad_gap", "short_reach",
-				"between_reach", "roots"));
+				"between_reach", "limb", "roots"));
 		IntRange tierSpacing = f.intRange(f.required(boughs, "tier_spacing", boughsPath),
 				Fields.at(boughsPath, "tier_spacing"), 1, 16);
 		IntRange perTier = f.intRange(f.required(boughs, "per_tier", boughsPath), Fields.at(boughsPath, "per_tier"),
@@ -125,6 +160,14 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 				"short_reach"), 0, 2) : new Range(0.55, 0.65);
 		double betweenReach = boughs.has("between_reach") ? f.number(boughs.get("between_reach"), Fields.at(
 				boughsPath, "between_reach"), 0, 2) : 0.8;
+		Limb limb = null;
+		if (boughs.has("limb")) {
+			String limbPath = Fields.at(boughsPath, "limb");
+			JsonObject wood = f.object(boughs.get("limb"), limbPath);
+			f.only(wood, limbPath, Set.of("from", "share"));
+			limb = new Limb(f.number(f.required(wood, "from", limbPath), Fields.at(limbPath, "from"), 2, 16),
+					f.number(f.required(wood, "share", limbPath), Fields.at(limbPath, "share"), 0, 0.8));
+		}
 		boolean ownRoots = false;
 		if (boughs.has("roots")) {
 			String rootsPath = Fields.at(boughsPath, "roots");
@@ -178,6 +221,16 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 			}
 		}
 
+		WideTrunk wide = null;
+		Flare flare = null;
+		if (json.has("trunk")) {
+			String trunkPath = Fields.at(path, "trunk");
+			JsonObject trunk = f.object(json.get("trunk"), trunkPath);
+			f.only(trunk, trunkPath, Set.of("wide", "flare"));
+			wide = trunk.has("wide") ? wideTrunk(f, trunk.get("wide"), Fields.at(trunkPath, "wide")) : null;
+			flare = trunk.has("flare") ? flare(f, trunk.get("flare"), Fields.at(trunkPath, "flare")) : null;
+		}
+
 		KrummholzParameters krummholz = null;
 		if (json.has("krummholz")) {
 			String krummholzPath = Fields.at(path, "krummholz");
@@ -185,9 +238,25 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 		}
 
 		return new ConiferParameters(growth.height(), growth.radius(), leader, clearance, skirtRise,
-				profile, tierSpacing, perTier, reach, maxWidth, tipLift, liftChance, prune, collar, tipCover, brokenTop,
-				spacing, broadGap, shortReach, betweenReach, ownRoots, width, droop, droopChance, heightSpread,
-				radiusSpread, asymmetry, krummholz);
+				profile, tierSpacing, perTier, reach, maxWidth, tipLift, liftChance, prune, collar, tipCover, nod,
+				brokenTop, spacing, broadGap, shortReach, betweenReach, limb, ownRoots, width, droop, droopChance,
+				heightSpread, radiusSpread, asymmetry, wide, flare, krummholz);
+	}
+
+	private static WideTrunk wideTrunk(Fields f, JsonElement json, String path) {
+		JsonObject wide = f.object(json, path);
+		f.only(wide, path, Set.of("from", "chance", "share"));
+		return new WideTrunk(f.number(f.required(wide, "from", path), Fields.at(path, "from"), 0, 1),
+				f.number(f.required(wide, "chance", path), Fields.at(path, "chance"), 0, 1),
+				f.number(f.required(wide, "share", path), Fields.at(path, "share"), 0, 0.8));
+	}
+
+	private static Flare flare(Fields f, JsonElement json, String path) {
+		JsonObject flare = f.object(json, path);
+		f.only(flare, path, Set.of("from", "roots", "height"));
+		return new Flare(f.number(f.required(flare, "from", path), Fields.at(path, "from"), 0, 1),
+				f.intRange(f.required(flare, "roots", path), Fields.at(path, "roots"), 0, 4),
+				f.intRange(f.required(flare, "height", path), Fields.at(path, "height"), 1, 4));
 	}
 
 	/** Pairs {@code [x, y]} with x rising within [0, 1] and y within [low, high]. */
