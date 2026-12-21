@@ -126,10 +126,25 @@ class SwimRoutineTest {
 	@Test
 	void boutsEndByTheirOwnReasons() {
 		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.1, false, "water", List.of()), "food gone");
-		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.0, true, "water", SEAGRASS_HERE), "night: rest is due");
 		assertTrue(TURTLE.continues(Choice.REST, 0.9, 0.0, true, "water", List.of()), "night holds the sleep");
 		assertFalse(TURTLE.continues(Choice.REST, 0.1, 0.0, false, "water", List.of()), "rested by day: wakes");
 		assertFalse(TURTLE.continues(Choice.WANDER, 0.1, 0.1, false, "water", List.of()));
+	}
+
+	/**
+	 * The sleep time decides between bouts, not within one (owner's rule on #385, as GroundRoutine in #408): a meal
+	 * under way goes on when night falls and ends only once tiredness is at least hunger.
+	 */
+	@Test
+	void aMealUnderWayEndsOnlyForTheStrongerDrive() {
+		assertEquals(Choice.REST, TURTLE.choose(0.5, 0.0, true, "water", SEAGRASS_HERE, true).choice(),
+				"between bouts night comes first");
+		assertTrue(TURTLE.continues(Choice.FEED, 0.5, 0.0, true, "water", SEAGRASS_HERE), "night: the meal goes on");
+		assertTrue(TURTLE.continues(Choice.FEED, 0.8, 0.7, false, "water", SEAGRASS_HERE), "tired, hungrier: goes on");
+		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.5, true, "water", SEAGRASS_HERE), "night, as tired as hungry");
+		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.7, false, "water", SEAGRASS_HERE), "tired over hungry");
+		assertTrue(BANK_SLEEPER.continues(Choice.FEED, 0.5, 0.9, false, "water", SEAGRASS_HERE),
+				"a rest on land is deferred and never ends a meal");
 	}
 
 	/** Rest at a bank or burrow needs leaving the water: deferred by name, never played in the water. */

@@ -35,6 +35,20 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-20T18:58:21Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "A looping hold for eat_ground, so the plan's feed has a hold loop (owner decision on #447)"
+    },
+    {
+      "at": "2026-12-20T19:55:15Z",
+      "committed": "2026-12-20T19:55:50Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "common_frog",

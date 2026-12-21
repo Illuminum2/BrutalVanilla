@@ -271,6 +271,7 @@ sends = "alarm"
 
 [burrower.behaviours.sleep]
 template = "rest"
+wake = "hurry"
 at = "burrow"
 starts = { tired_above = 0.6 }
 

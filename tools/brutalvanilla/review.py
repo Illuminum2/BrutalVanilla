@@ -1289,7 +1289,11 @@ def context_text(note: dict, mob_id: str, folder: Path | None) -> list:
         if version:
             line += f", build {version['hash']} of {version['built']}"
             if folder is not None:
-                path = folder / note["model"]
+                try:
+                    file = split_look(note["model"])[0]          # a coat's build is its file's
+                except ValueError:
+                    file = note["model"]                         # an option file
+                path = folder / file
                 if not path.is_file():
                     line += "; the file is gone"
                 elif model_version(path)["hash"] != version["hash"]:
