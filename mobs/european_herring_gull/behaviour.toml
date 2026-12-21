@@ -10,7 +10,7 @@ archetype = "flier"
 mass = 1.0                      # estimate: 0.7 to 1.5 kg, males larger
 sex = "any"
 kinds = ["bird"]
-zones = ["shallows", "perch"]   # wet sand and tide pools; cliff ledges and roofs
+zones = ["shallows", "perch", "cliff"]   # wet sand and tide pools; cliff ledges and roofs
 social = { form = "colony", size = [10, 200] }   # estimate: flocks on the shore, colonies on cliffs
 active = "day"
 bold = 0.4                      # comes close to people for food
