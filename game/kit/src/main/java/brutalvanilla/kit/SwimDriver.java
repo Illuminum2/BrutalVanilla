@@ -1,0 +1,319 @@
+package brutalvanilla.kit;
+
+import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.GroundTime.Gate;
+import brutalvanilla.kit.SwimRoutine.Choice;
+import brutalvanilla.kit.SwimRoutine.Decision;
+import java.util.List;
+import java.util.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Server-side, one swimmer (#448): tells its {@link SwimRoutine} the zone it is in, the food it sees there, whether
+ * water is in reach and whether its rest window is open, and carries out the choice. It swims at its
+ * {@code profile.moves.swim} speed and keeps afloat at the surface.
+ *
+ * <p>Deferred, as {@link SwimRoutine} says: diving and breathing ({@code surface}, {@code air_below}), so it never goes
+ * below the surface; rest at a place on land; hauling out; threats in water. Out of the water it only heads back to it,
+ * walking; a swimmer with no water in reach stays where it is.
+ */
+public final class SwimDriver {
+	private static final int THINK = 10;
+	private static final int SECOND = 20;
+	/**
+	 * Blocks below the surface where {@code deep} starts ("far below the surface", style/places.toml). Provisional: no
+	 * plan or vocabulary entry gives a number, and nothing dives yet, so only the zone of a point a wander asks about
+	 * uses it.
+	 */
+	private static final double DEEP = 8;
+	/** How deep it floats: the share of its height below the surface. */
+	private static final double AFLOAT = 0.5;
+	/** Blocks from a target that count as there. */
+	private static final double ARRIVED = 0.6;
+	/** Longest search for water and for a column's surface and floor, in blocks. */
+	private static final int SEARCH = 16;
+	private final SwimRoutine routine;
+	private final Gate window;
+	private final float speed;
+	private final AnimatedMob mob;
+	private final GroundSite site;
+	private final Random random;
+	private double hunger;
+	private double tired;
+	private @Nullable Choice current;
+	private GroundPlan.@Nullable Action action;
+	private int holdLeft;
+	private @Nullable Vec3 target;
+	private int targetUntil;
+	private int nextChoice;
+	private String reason = "settling";
+
+	/**
+	 * @param window the times of day of its rest ({@code time_is} in the rest's {@code starts}), {@link Gate#ANY} with
+	 *               none
+	 * @param speed  blocks per second in water, its {@code profile.moves.swim} gait's
+	 * @param site   the food at its feet; the zone it works out itself, from the water around it
+	 */
+	public SwimDriver(SwimRoutine routine, Gate window, float speed, AnimatedMob mob, GroundSite site, long seed) {
+		this.routine = routine;
+		this.window = window;
+		this.speed = speed;
+		this.mob = mob;
+		this.site = site;
+		random = new Random(seed);
+		hunger = random.nextDouble();
+		tired = random.nextDouble();
+	}
+
+	public Needs needs() {
+		return new Needs(hunger, tired);
+	}
+
+	/** Takes up saved drives. */
+	public void restore(Needs needs) {
+		hunger = needs.hunger();
+		tired = needs.tired();
+	}
+
+	/** Set the drives for a repeatable observation. */
+	public void drives(double hunger, double tired) {
+		this.hunger = hunger;
+		this.tired = tired;
+		nextChoice = 0;
+	}
+
+	public String behaviour() {
+		if (current == null) {
+			return "idle";
+		}
+		return switch (current) {
+			case FEED, REST -> action.name();
+			case WANDER -> "wander";
+			case RETURN -> "back to the water";
+		};
+	}
+
+	public String reason() {
+		return reason;
+	}
+
+	/** The gait it moves in, {@code stand} when it does not. */
+	public String gait() {
+		if (target == null) {
+			return "stand";
+		}
+		Clip gait = mob.rig().gaitFor(speed);
+		return gait == null ? "stand" : gait.name();
+	}
+
+	/** The zone it is in now. */
+	public String zone() {
+		return zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
+	}
+
+	public void stop() {
+		target = null;
+		current = null;
+		mob.stopMove();
+		mob.getNavigation().stop();
+		mob.cut();
+	}
+
+	/**
+	 * One tick of the routine.
+	 *
+	 * @param dayTime the time of day in ticks, as the dimension's clock gives it; its {@link GroundTime#phase} opens or
+	 *                closes the rest's window
+	 */
+	public void tick(long dayTime) {
+		// The ground routine's provisional lab rates.
+		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
+		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		boolean open = window.openAt(dayTime);
+		String zone = zone();
+		swim();
+		if (current == Choice.FEED || current == Choice.REST) {
+			if (mob.action() != null) {
+				hold(open, zone);
+				return;
+			}
+			current = null;
+			nextChoice = 0;
+		}
+		if (mob.action() != null || --nextChoice > 0) {
+			return;
+		}
+		nextChoice = THINK;
+		if (target != null) {
+			if (current == Choice.RETURN && returning(zone, target) || current == Choice.WANDER
+					&& horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
+				return;
+			}
+			target = null;
+			current = null;
+			mob.stopMove();
+		}
+		BlockPos water = routine.stayIn().contains(zone) ? null : nearestWater();
+		Decision decision = routine.choose(hunger, tired, open, zone, seen(zone), water != null);
+		reason = decision.reason();
+		if (decision.choice() == null) {
+			return;
+		}
+		switch (decision.choice()) {
+			case FEED, REST -> {
+				current = decision.choice();
+				action = decision.action();
+				holdLeft = action.hold().sample(random);
+				mob.start(action.clip());
+			}
+			case RETURN -> {
+				current = Choice.RETURN;
+				target = Vec3.atBottomCenterOf(water);
+				mob.move(target, speed);
+			}
+			case WANDER -> {
+				double[] to = routine.wanderTarget(random, mob.getX(), mob.getY(), mob.getZ(),
+						(x, y, z) -> zoneAt(mob.level(), new Vec3(x, y, z), mob.getBbHeight(), site));
+				if (to == null) {
+					reason += ", no water to swim to";
+					return;
+				}
+				current = Choice.WANDER;
+				target = new Vec3(to[0], to[1], to[2]);
+				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
+			}
+		}
+	}
+
+	/** A bout under way: ended when its routine says so, or at the end of its hold. */
+	private void hold(boolean open, String zone) {
+		if (!mob.isHeld()) {
+			return;
+		}
+		if (mob.tickCount % THINK == 0 && !routine.continues(current, hunger, tired, open, zone, seen(zone))) {
+			reason = current == Choice.FEED ? "stopped feeding" : "rest ended";
+			mob.release();
+			return;
+		}
+		if (--holdLeft <= 0) {
+			if (current == Choice.FEED) {
+				hunger = 0;
+			} else {
+				tired = 0;
+			}
+			mob.release();
+		}
+	}
+
+	/**
+	 * In water, each tick: towards a wander's target at its swim speed, and afloat at the surface. Out of it the ground
+	 * move control walks it back.
+	 */
+	private void swim() {
+		if (!mob.isInWater()) {
+			return;
+		}
+		Level level = mob.level();
+		double surface = surface(level, mob.position());
+		Vec3 velocity = Vec3.ZERO;
+		Vec3 to = current == Choice.WANDER ? target : null;
+		if (to != null && mob.action() == null) {
+			Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
+			double length = flat.length();
+			if (length > ARRIVED) {
+				velocity = flat.scale(Math.min(length, speed / SECOND) / length);
+				float yaw = (float) (Mth.atan2(flat.z, flat.x) * Mth.RAD_TO_DEG) - 90.0F;
+				mob.setYRot(yaw);
+				mob.setYBodyRot(yaw);
+				mob.setYHeadRot(yaw);
+			}
+		}
+		double floatY = surface - AFLOAT * mob.getBbHeight();
+		double up = Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);
+		mob.setDeltaMovement(velocity.x, up, velocity.z);
+	}
+
+	/**
+	 * Whether a return is still under way: it is out of its zones, its move has not ended (arrived, timed out or
+	 * cleared) and its target is still water it may swim in. Otherwise the target is dropped and the next choice looks
+	 * for water again.
+	 */
+	private boolean returning(String zone, Vec3 to) {
+		return !routine.stayIn().contains(zone) && mob.isMoving()
+				&& routine.stayIn().contains(zoneAt(mob.level(), to, mob.getBbHeight(), site));
+	}
+
+	/** Food seen where it stands, in the zone it is in. */
+	private List<GroundFood.Observation> seen(String zone) {
+		return site.food(mob.level(), mob.blockPosition()).stream()
+				.map(source -> new GroundFood.Observation(source, zone)).toList();
+	}
+
+	/** The nearest block within its wander's range whose zone it may swim in, null with none. */
+	private @Nullable BlockPos nearestWater() {
+		BlockPos feet = mob.blockPosition();
+		double range = Math.min(routine.range(), SEARCH);
+		BlockPos best = null;
+		double bestDistance = range * range;
+		int r = (int) Math.ceil(range);
+		for (int dx = -r; dx <= r; dx++) {
+			for (int dz = -r; dz <= r; dz++) {
+				for (int dy = -2; dy <= 1; dy++) {
+					BlockPos pos = feet.offset(dx, dy, dz);
+					double d = dx * dx + dz * dz;
+					if (d <= bestDistance && routine.stayIn().contains(
+							zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site))) {
+						best = pos;
+						bestDistance = d;
+					}
+				}
+			}
+		}
+		return best;
+	}
+
+	private double horizontal(Vec3 to) {
+		return Math.hypot(to.x - mob.getX(), to.z - mob.getZ());
+	}
+
+	/**
+	 * The zone at a point for an animal of this height (style/places.toml): out of water its marked place's or
+	 * {@code ground}; in water {@code deep} far below the surface, {@code shallows} where the water is no deeper than it
+	 * is tall, otherwise {@code water}.
+	 */
+	public static String zoneAt(Level level, Vec3 at, double height, GroundSite site) {
+		BlockPos pos = BlockPos.containing(at);
+		if (!water(level, pos)) {
+			var place = site.place(level, pos);
+			return place == null ? GroundSite.GROUND : place.zone();
+		}
+		double surface = surface(level, at);
+		int floor = pos.getY();
+		for (int i = 0; i < SEARCH && water(level, pos.atY(floor - 1)); i++) {
+			floor--;
+		}
+		if (surface - at.y > DEEP) {
+			return "deep";
+		}
+		return surface - floor <= height ? "shallows" : "water";
+	}
+
+	/** The height of the water's surface above a point in water: the top of its highest water block. */
+	private static double surface(Level level, Vec3 at) {
+		BlockPos pos = BlockPos.containing(at);
+		int top = pos.getY();
+		for (int i = 0; i < SEARCH && water(level, pos.atY(top + 1)); i++) {
+			top++;
+		}
+		return top + 1;
+	}
+
+	private static boolean water(Level level, BlockPos pos) {
+		return level.getFluidState(pos).is(FluidTags.WATER);
+	}
+}
