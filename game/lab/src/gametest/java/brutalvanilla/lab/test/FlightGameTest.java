@@ -234,6 +234,32 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * Soaring by day, rested, with a {@code fly_to} that also starts {@code now_and_then} (the golden eagle's, here
+	 * every 6 s on average instead of every 5 minutes): it flies to its ledge between soars, untired and before dusk,
+	 * and soars again from there while hungry.
+	 */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void fliesToItsLedgeNowAndThen(GameTestHelper helper) {
+		FlightDriver.Plan plan = new FlightDriver.Plan(new FlightRoutine(PLAN.routine().soar(), PLAN.routine().feed(),
+				new FlightRoutine.FlyTo("fly_to_perch", "ledge", 0.5, 0.1), PLAN.routine().rest()),
+				new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT), Gate.ANY.not()), PLAN.soar(),
+				PLAN.fly(), PLAN.walk());
+		Flier flier = new Flier(helper, plan, ON_GROUND, 0.5, 0, DAY);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE,
+						"not at its ledge: " + flier.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("fly_to_perch")
+							&& t.contains("now and then: time for its ledge")),
+							"did not fly there now and then: " + flier.trace);
+					helper.assertTrue(flier.driver.needs().tired() < 0.5, "tired: " + flier.trace);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
+						&& flier.driver.where() == Where.AIR, "did not soar again: " + flier.trace))
+				.thenSucceed();
+	}
+
 	/** On the ground at night: it flies to its ledge first and rests only there. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
 	public void fliesToItsLedgeBeforeItRests(GameTestHelper helper) {
@@ -305,6 +331,10 @@ public final class FlightGameTest {
 		@Nullable Vec3 landedAt;
 
 		Flier(GameTestHelper helper, Vec3 at, double hunger, double tired, long dayTime) {
+			this(helper, PLAN, at, hunger, tired, dayTime);
+		}
+
+		Flier(GameTestHelper helper, FlightDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime) {
 			this.dayTime = dayTime;
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
@@ -328,7 +358,7 @@ public final class FlightGameTest {
 			mob.manual();
 			FlightDriver.Carrion carrion = (level, from, within) ->
 					carcass != null && carcass.distanceTo(from) <= within ? carcass : null;
-			driver = new FlightDriver(PLAN, mob, helper.absolutePos(LEDGE), carrion, 1);
+			driver = new FlightDriver(plan, mob, helper.absolutePos(LEDGE), carrion, 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {
 				boolean wasAloft = driver.where() == Where.AIR;

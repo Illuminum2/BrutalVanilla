@@ -189,7 +189,10 @@ lab yet: `tools/ground_plan.py` does not emit a `SwimRoutine`, and
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
 `FlightRoutine` whether the bird is in the air, on the ground or at its
 rest place, its drives, whether its soar, rest and `fly_to` times of day
-hold (#447's `Gate`), and the distance to the nearest carcass. In the air
+hold (#447's `Gate`), and the distance to the nearest carcass. A
+`fly_to` that also starts `now_and_then` (the golden eagle's) counts as
+due once in that many minutes on average while the bird is away from its
+rest place, and stays due until it stands there. In the air
 it has no gravity. To soar it climbs straight up to its soar's `height`
 and circles there at its soar gait's speed. To land at its rest place or
 a carcass it climbs to just above the place, crosses at that height and

@@ -38,15 +38,23 @@ class FlightPlanTests(unittest.TestCase):
         for name in ("feed.starts.signal", "feed.sends", "squabble", "guard_carcass", "bask", "flee"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
-    def test_golden_eagle_defers_its_now_and_then_and_hunt(self):
+    def test_golden_eagle_flies_to_its_perch_now_and_then_and_defers_hunt(self):
         parts, deferred = flight_plan.compile_plan(ROOT, "golden_eagle")
         # No soar time in the plan: the template's 30 to 120 s.
         self.assertIn('new Soar("soar", 32, new Duration(600, 2400), 0.3)', parts["routine"])
-        self.assertIn('new FlyTo("fly_to_perch", "ledge", 0.5)', parts["routine"])
+        # any [tired_above 0.5, now_and_then 5]: the driver draws the 5 minutes itself, with no time of day.
+        self.assertIn('new FlyTo("fly_to_perch", "ledge", 0.5, 5)', parts["routine"])
         self.assertTrue(parts["times"].endswith("Gate.ANY.not())"))
         self.assertIn('new Gait("glide", 8.2F)', parts["soar"])
-        for name in ("fly_to_perch.starts.now_and_then", "hunt", "eat_kill", "guard_kill", "preen", "flee"):
+        self.assertFalse(any(d.startswith("fly_to_perch") for d in deferred), deferred)
+        for name in ("hunt", "eat_kill", "guard_kill", "preen", "flee"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
+
+    def test_now_and_then_needs_positive_minutes(self):
+        def never(behaviours):
+            behaviours["fly_to_perch"]["starts"] = {"any": [{"tired_above": 0.5}, {"now_and_then": 0}]}
+        with self.assertRaisesRegex(ValueError, "fly_to_perch.starts.now_and_then"):
+            compile_changed("golden_eagle", never)
 
     def test_gull_has_no_place_to_fly_to(self):
         with self.assertRaisesRegex(ValueError, "behaviours.fly_about.to"):

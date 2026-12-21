@@ -115,11 +115,11 @@ def compile_plan(root, mob):
     require(set(starts) <= {"any", "tired_above"} and "tired_above" in tests
             and set(tests) <= {"tired_above", "time_is", "now_and_then"} and len(tests) <= 2,
             "starts", "expected tired_above, or any of it and a time_is or now_and_then")
-    if "now_and_then" in tests:
-        deferred.append(f"{name}.starts.now_and_then (the driver has no flag for it yet; tired_above starts it)")
+    # now_and_then has no time of day: the driver draws its minutes itself (FlyTo's last argument).
+    minutes = f", {positive(tests['now_and_then'], 'starts.now_and_then')}" if "now_and_then" in tests else ""
     fly_to_time = gate([tests["time_is"]] if "time_is" in tests else [])
     fly_gait = b["move"]["gait"]
-    fly_to_value = f"new FlyTo({quote(name)}, {quote(home)}, {tests['tired_above']})"
+    fly_to_value = f"new FlyTo({quote(name)}, {quote(home)}, {tests['tired_above']}{minutes})"
     fly_speed = f"new Gait({quote(fly_gait)}, {speed('fly', fly_gait, 'move.gait')})"
 
     rests = [n for n, b in behaviours.items() if b.get("template") == "rest"]
