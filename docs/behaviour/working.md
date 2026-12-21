@@ -170,6 +170,58 @@ The profile's `bold` and `defence` do not change the response yet (design
 the `threat` signal and bluffing are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 
+A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
+routine. It tells `SwimRoutine` the zone the animal is in, the food at
+its feet, whether water of its `stay_in` zones lies within its wander's
+`range`, and whether its rest's time of day holds (#447's `Gate`). It
+swims to its wander targets at its `profile.moves.swim` speed and keeps
+afloat, half its height below the surface. Out of its zones it walks
+back to the nearest water in reach, or stays and says there is none.
+Zones follow style/places.toml: `shallows` where the water is no deeper
+than the animal is tall, `deep` more than 8 blocks below the surface
+(a provisional number, as nothing dives yet), otherwise `water`.
+Deferred: diving and breathing (`surface`, `air_below`), rest at a place
+on land, hauling out (`change_mode`), threats in water and the swim gait
+on an animal whose body plays its ground gaits. No species runs it in the
+lab yet: `tools/ground_plan.py` does not emit a `SwimRoutine`, and
+`SwimGameTest` drives a capybara with one built by hand.
+
+A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
+`FlightRoutine` whether the bird is in the air, on the ground or at its
+rest place, its drives, whether its soar, rest and `fly_to` times of day
+hold (#447's `Gate`), and the distance to the nearest carcass. In the air
+it has no gravity. To soar it climbs straight up to its soar's `height`
+and circles there at its soar gait's speed. To land at its rest place or
+a carcass it climbs to just above the place, crosses at that height and
+comes straight down, so a ledge's side never stops it. It plays
+`take_off` and `land` where its body has them. It is given its rest
+place, as finding one is deferred. A bird that starts there rests there,
+and one elsewhere flies there first. Deferred: saving a bird while it is
+in the air, the `food` signal, hunting (`stoop`), fleeing by air,
+pastimes and wing timing (#253). No species runs it in the lab yet: the
+compiler does not emit a `FlightRoutine`, carcasses need row E's
+`carrion` mark, and `FlightGameTest` drives a parrot with a routine
+built by hand.
+
+A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
+a `feed` whose source is `carrion`, with its `hunger_above`,
+`carcass_within` (without one, only a carcass where it stands) and zones.
+It counts as one more feed after the others in plan order, and may be a
+plan's only feed, as the spotted hyena's is. Its site reports the
+carcasses in reach (`GroundSite.carcasses`, none by default),
+`PredatorFeed` decides, and `PredatorFeedDriver` (#475) walks it there in
+the feed's `move` and starts the feed only within `AT_FOOD`. On the way it
+asks its site once a think, as the lookup scans the world. Hunger falls
+evenly while it eats (`hungerWhileEating`), so a meal cut short, by the
+carcass going, water or a stronger drive to rest, keeps the rest. A plan
+with no carrion feed, such as one that takes only live prey, is never fed
+carrion. Until hunting exists a carcass is nobody's kill and no hunter is
+at it. Deferred: hunting, pursuit, killing, group hunts, the `food`
+signal, own kills (`eat_kill`) and a carcass being eaten up. No species
+runs it in the lab yet: the compiler does not emit it (row B), carcasses
+need row E's `carrion` mark (#478), and `PredatorFeedGameTest` drives a
+cow with one built by hand.
+
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
 and plan validation and generation in `tools/ground_plan.py`. Use the

@@ -5,10 +5,12 @@ import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Response;
 import brutalvanilla.kit.GroundPlan.Threats;
 import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.kit.PredatorFeedDriver.Seen;
+import brutalvanilla.kit.PredatorFeedDriver.Step;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
-import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -20,6 +22,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Server-side, one ground animal. The kit owns action timing, poses and synchronization. */
@@ -46,13 +49,20 @@ public final class GroundRoutine {
 	/** Degrees a tick the body turns to face a threat, and how near it must face before a display. */
 	private static final float TURN = 15.0F;
 	private static final float FACING = 20.0F;
+	/**
+	 * Blocks past its carrion feed's reach it still keeps track of the carcass it goes to, so a detour on the way does not
+	 * lose it. shortcut: no plan gives one.
+	 */
+	private static final double KEEP_TRACK = 4;
+	/** Blocks across within which it steps straight to a carcass instead of finding a path to it. */
+	private static final double STEP_TO = 3;
 	private final GroundPlan plan;
 	private final AnimatedMob mob;
 	private final GroundSite site;
 	private final BlockPos home;
 	private final Random random;
-	/** The feed it chose last. */
-	private GroundPlan.Feed feed;
+	/** The feed it chose last; null before any in a plan whose only feed is carrion. */
+	private GroundPlan.@Nullable Feed feed;
 	/** The height it lay down at, and its age then. */
 	private double restY;
 	private int restTick;
@@ -85,10 +95,16 @@ public final class GroundRoutine {
 	private boolean recovering;
 	private @Nullable LivingEntity attacker;
 	private int sinceThreat = NEVER;
+	/** Its carrion feed's choice and its walk to the carcass and meal there; null without one in its plan (#450). */
+	private final @Nullable PredatorFeed carrion;
+	private final @Nullable PredatorFeedDriver scavenger;
+	/** The carcasses it last looked up on its way to one, and the ticks until it looks again. */
+	private List<Seen> seen = List.of();
+	private int lookLeft;
 
 	public GroundRoutine(GroundPlan plan, AnimatedMob mob, GroundSite site, long seed) {
 		this.plan = plan;
-		feed = plan.feed();
+		feed = plan.feeds().isEmpty() ? null : plan.feed();
 		this.mob = mob;
 		this.site = site;
 		home = mob.blockPosition();
@@ -97,6 +113,10 @@ public final class GroundRoutine {
 		tired = random.nextDouble();
 		flee = plan.threats() == null || plan.threats().flee() == null ? null
 				: new GroundFlee(plan.threats().flee().run(), mob, random);
+		GroundPlan.Carrion feed = plan.carrion();
+		carrion = feed == null ? null : new PredatorFeed(feed.feed(), null);
+		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
+				.sample(random));
 	}
 
 	public Needs needs() {
@@ -130,6 +150,9 @@ public final class GroundRoutine {
 		if (following) {
 			return plan.follow().name();
 		}
+		if (scavenging()) {
+			return plan.carrion().action().name();
+		}
 		if (current != null) {
 			return current.name();
 		}
@@ -144,7 +167,11 @@ public final class GroundRoutine {
 		if (flee != null && response == Response.FLEE) {
 			return flee.gait();
 		}
-		if (mob.isMoving()) {
+		if (scavenging() && scavenger.phase() == PredatorFeedDriver.Phase.GOING) {
+			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(plan.carrion().speed()) : null;
+			return gait == null ? "stand" : gait.name();
+		}
+		if (mob.isMoving() && (response == Response.DEFEND || feed != null)) {
 			var gait = mob.rig().gaitFor(response == Response.DEFEND ? plan.threats().defend().speed()
 					: feed.stepSpeed());
 			return gait == null ? "stand" : gait.name();
@@ -169,6 +196,9 @@ public final class GroundRoutine {
 		mob.earTarget(null);
 		response = null;
 		following = false;
+		if (scavenger != null) {
+			scavenger.stop();
+		}
 	}
 
 	/** A signal from a neighbour. A mob never answers its own signal. */
@@ -205,6 +235,10 @@ public final class GroundRoutine {
 		if (plan.threats() != null && threats(plan.threats())) {
 			return;
 		}
+		if (scavenging()) {
+			scavenge(now);
+			return;
+		}
 		if (current != null) {
 			if (mob.action() != null) {
 				continueAction(now);
@@ -237,13 +271,21 @@ public final class GroundRoutine {
 			return;
 		}
 		GroundPlan.Feed meal = plan.feedFor(hunger, now, f -> food(f, mob.blockPosition()).eligible());
+		PredatorFeed.Decision carcass = carcass(now);
 		String noRest = noRestHere();
 		GroundPlan.Pastime pastime = plan.pastime();
 		if (pastime != null && random.nextDouble() < THINK / (pastime.minutes() * 60 * SECOND)) {
 			pastimeDue = true;
 		}
-		Action choice = plan.choose(hunger, tired, now, meal, noRest == null, pastimeDue && !walking());
-		if (choice != null) {
+		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
+				noRest == null, pastimeDue && !walking());
+		if (choice != null && plan.carrion() != null && choice == plan.carrion().action()) {
+			mob.getNavigation().stop();
+			walkLeft = 0;
+			reason = carcass.reason();
+			lookLeft = 0;
+			scavenge(now);
+		} else if (choice != null) {
 			mob.getNavigation().stop();
 			walkLeft = 0;
 			current = choice;
@@ -265,17 +307,24 @@ public final class GroundRoutine {
 			if (noRest != null && plan.wantsRest(tired, now)) {
 				reason += (tired > plan.rest().tiredAbove() ? ", tired but " : ", rest time but ") + noRest;
 			}
-			if (meal == null && hunger > plan.feeds().stream().mapToDouble(GroundPlan.Feed::hungerAbove).min().orElseThrow()) {
-				reason += ", hungry but " + plan.feeds().stream().filter(f -> hunger > f.hungerAbove())
+			List<String> lacks = new ArrayList<>();
+			if (meal == null) {
+				plan.feeds().stream().filter(f -> hunger > f.hungerAbove())
 						.map(f -> f.when().open(now) ? food(f, mob.blockPosition()).reason()
 								: "not its time to " + f.action().name())
-						.collect(Collectors.joining(" and "));
+						.forEach(lacks::add);
+			}
+			if (carcass != null && carcass.kind() == null && hunger > plan.carrion().feed().hungerAbove()) {
+				lacks.add(carcass.reason());
+			}
+			if (!lacks.isEmpty()) {
+				reason += ", hungry but " + String.join(" and ", lacks);
 			}
 		}
 	}
 
 	private void continueAction(Phase now) {
-		boolean feeding = current == feed.action();
+		boolean feeding = feed != null && current == feed.action();
 		boolean sleeping = current == plan.rest().action();
 		String disturbed = sleeping ? disturbed() : null;
 		if (disturbed != null && (mob.isHeld() || plan.rest().hurry())) {
@@ -386,6 +435,9 @@ public final class GroundRoutine {
 			mob.getNavigation().stop();
 			walkLeft = 0;
 			following = false;
+			if (scavenger != null) {
+				scavenger.stop();
+			}
 		}
 		Clip action = mob.action();
 		if (response == Response.WARN && action != null && action.name().equals(threats.warn().action().clip())) {
@@ -501,6 +553,9 @@ public final class GroundRoutine {
 		mob.stopMove();
 		walkLeft = 0;
 		current = null;
+		if (scavenger != null) {
+			scavenger.stop();
+		}
 		if (mob.action() != null) {
 			if (hurry || !mob.isHeld()) {
 				mob.hurry(budget);
@@ -622,6 +677,115 @@ public final class GroundRoutine {
 			off -= turn;
 		}
 		return Math.abs(off) <= FACING;
+	}
+
+	// --- Carrion (#450) --------------------------------------------------------------------------------------
+
+	private boolean scavenging() {
+		return scavenger != null && scavenger.phase() != PredatorFeedDriver.Phase.IDLE;
+	}
+
+	/**
+	 * Whether its carrion feed may start now: its {@link PredatorFeed}'s decision on the carcasses its site reports in
+	 * its reach, or why not. Null without a carrion feed in its plan.
+	 */
+	private PredatorFeed.@Nullable Decision carcass(Phase now) {
+		GroundPlan.Carrion feed = plan.carrion();
+		if (feed == null) {
+			return null;
+		}
+		if (!feed.when().open(now)) {
+			return new PredatorFeed.Decision(null, null, null, "not its time to " + feed.action().name());
+		}
+		var sensed = carcasses(feed.reach()).stream().map(c -> new PredatorFeed.Carcass(
+				mob.position().distanceTo(new Vec3(c.x(), c.y(), c.z())), c.zone(), c.own(), c.hunterAtIt())).toList();
+		if (sensed.isEmpty()) {
+			return new PredatorFeed.Decision(null, null, null, "no carcass within " + feed.reach() + " blocks");
+		}
+		return carrion.decide(hunger, sensed);
+	}
+
+	private List<Seen> carcasses(double within) {
+		return site.carcasses(mob.level(), mob.position(), within);
+	}
+
+	/**
+	 * Its carrion feed, each tick from the think that chose it: its {@link PredatorFeedDriver} walks it to the carcass,
+	 * starts the feed's action only at it, and lowers its hunger while it eats, so a meal cut short keeps the rest.
+	 * Water or a stronger drive to rest ends it, as they end a feed.
+	 */
+	private void scavenge(Phase now) {
+		GroundPlan.Carrion feed = plan.carrion();
+		boolean eating = scavenger.phase() == PredatorFeedDriver.Phase.EATING;
+		if (eating && current != null && mob.action() == null && !mob.hasWaiting()) {
+			quitCarrion("its action ended");
+			return;
+		}
+		if (mob.tickCount % THINK == 0) {
+			boolean eats = hunger > feed.feed().hungerAbove();
+			if (mob.isInWater()) {
+				quitCarrion("water");
+				return;
+			}
+			if (noRestHere() == null && plan.wantsRest(tired, now) && (!eats || tired >= hunger)) {
+				quitCarrion("time to rest");
+				return;
+			}
+		}
+		// On its way it looks again once a think, as the lookup scans the world; eating, each tick, so a carcass gone ends
+		// the meal at once.
+		if (eating || --lookLeft <= 0) {
+			seen = carcasses(feed.reach() + KEEP_TRACK);
+			lookLeft = THINK;
+		}
+		Step step = scavenger.tick(mob.getX(), mob.getY(), mob.getZ(), hunger, seen);
+		hunger = step.hunger();
+		switch (step.phase()) {
+			case GOING -> {
+				reason = step.reason();
+				goTo(step.target(), feed.speed());
+			}
+			case EATING -> {
+				if (current == null) {
+					reason = step.reason();
+					mob.getNavigation().stop();
+					mob.stopMove();
+					current = feed.action();
+					mob.start(current.clip());
+				}
+			}
+			case IDLE -> quitCarrion(step.reason());
+		}
+	}
+
+	/** On its way to the carcass: a path to it, or a straight step once it is near. */
+	private void goTo(Seen target, float speed) {
+		if (walking() || mob.isMoving()) {
+			return;
+		}
+		Vec3 to = new Vec3(target.x(), target.y(), target.z());
+		if (Math.hypot(to.x - mob.getX(), to.z - mob.getZ()) <= STEP_TO) {
+			mob.move(to, speed);
+		} else if (!mob.getNavigation().moveTo(to.x, to.y, to.z, mob.speedModifier(speed))) {
+			quitCarrion("no path to the carcass");
+			// It asks again only after a pause, as it would for a blocked walk.
+			nextChoice = 3 * SECOND;
+		}
+	}
+
+	/** Ends its carrion feed, on the way or eating, and keeps the hunger it has: the driver has lowered it already. */
+	private void quitCarrion(String why) {
+		reason = why;
+		scavenger.stop();
+		mob.getNavigation().stop();
+		mob.stopMove();
+		if (current != null) {
+			current = null;
+			if (mob.action() != null) {
+				mob.release();
+			}
+		}
+		nextChoice = 0;
 	}
 
 	// --- Group -----------------------------------------------------------------------------------------------
