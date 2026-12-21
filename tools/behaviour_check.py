@@ -980,8 +980,9 @@ def speeds(root):
     found.sort(key=lambda f: -(f[6] or 0))
     out = ["| Mob | Mode | Top gait | Real m/s | Game blocks/s | Natural | Factor |", "|---|---|---|---|---|---|---|"]
     for mob, mode, gait, real, game, natural, factor in found:
-        out.append(f"| {mob} | {mode} | {gait} | {real} | {game:g} | "
-                   + (f"{natural:.2f} | {factor:.1f} |" if natural else "- | - |"))
+        # A wingbeat or glide makes no stride, so its clip keeps its own pace (owner, #253).
+        rest = "exempt | - |" if mode == "fly" else f"{natural:.2f} | {factor:.1f} |" if natural else "- | - |"
+        out.append(f"| {mob} | {mode} | {gait} | {real} | {game:g} | {rest}")
     return "\n".join(out)
 
 
