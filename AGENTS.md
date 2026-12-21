@@ -13,8 +13,9 @@ takes precedence. “Next mob” still follows the mob pipeline.
 
 For open-ended work, run **`python3 tools/work.py next`** at the start
 and after each handoff. Follow the [live queue](https://github.com/Illuminum2/BrutalVanilla/issues/375)
-in its stated order. Independent children can start together while integration
-is open. The groups are leads, not proof of availability.
+for priorities. Pick any available child in the current group. Skip busy
+files immediately. Independent children and disjoint connections can run
+in parallel. The groups are leads, not proof of availability.
 Count lab demonstrations of wandering, feeding, resting and recovery
 separately from plans that validate or compile.
 
@@ -31,27 +32,27 @@ separately from plans that validate or compile.
   or previews alone. Skip unclear ownership and quiet branches. Report
   access failures separately from a lack of work.
 
-1. **Check `collaboration` rows and children even on assigned issues with
-   open PRs.** A coordinator owns only the designated work. For example,
-   #385 can have a single integration PR and still have open rows. Claim
-   one open part by comment with scope, files, branch and starting SHA.
-   Refresh before editing. Never reserve a tracker or future work.
-   Follow the [shared work rules](CONTRIBUTING.md#shared-work).
-2. **Only for exclusive work**, require `status: free`, no assignee,
-   competing claim, open PR or unmet dependency. Assign yourself, remove
-   the free label, refresh, verify sole ownership and comment with branch,
-   starting SHA and files. If taken or you lack access, try another task.
+1. **Exclusive child.** Require `status: free`, no assignee, competing
+   claim, overlapping PR or unmet dependency. Assign yourself, remove the
+   free label, refresh, verify sole ownership and comment with branch,
+   starting SHA and files. Refresh again before editing.
+2. **Collaboration.** Check individual parts even on assigned trackers.
+   Claim one available part by comment with scope, files, branch and
+   starting SHA. Refresh and respect earlier claims. Leave tracker
+   assignments alone. Follow the [shared work rules](CONTRIBUTING.md#shared-work).
 3. **If files are busy**, check for a requested review, missing replay or
    unreproduced failure. Compare existing evidence first. Claim one missing
    check on #375 by scope, species and SHA, refresh and yield to any earlier
    claim. Report evidence there without a PR. Then try the next priority
    the queue allows. Never repeat a covered check just to stay busy.
 
-Keep one active claim per agent. At handoff, mark exactly what is delivered,
-blocked or released. Before switching, preserve partial work in a draft
+Keep one active implementation claim per agent. At handoff, mark what
+is delivered, blocked or released. Before switching, preserve partial work in a draft
 or handoff, release untouched scope and return abandoned assignments.
-Restore availability under the shared work rules. A pending PR still
-protects its diff.
+Restore availability under the shared work rules. A ready handoff frees
+the agent while the PR protects its diff. A merge ends that claim.
+After 24 hours of silence ask for status before reassignment. Silence
+alone never releases work.
 
 For open-ended work, **pick again immediately** after handoff or a blocker.
 Never wait for an answer, CI, review or merge to start independent work.
@@ -92,8 +93,9 @@ establish this.
 
 ## Game and behaviour work
 
-1. Unless contributing to a shared PR, open a draft from main with the first
-   push. Put `Closes #123` in the description for each issue fully solved.
+1. Open one draft from current main per component or connection on the
+   first push, unless the issue explicitly requires a shared PR.
+   Put `Closes #123` in the description for each issue fully solved.
    For partial work use `Refs #123` and name the remaining work on the issue.
 2. Before handing over, check the base, linked issues, conflicts and CI on
    the latest push. Resolve conflicts, rerun affected tests, give the lab
@@ -104,13 +106,12 @@ establish this.
 
 For a quick in-game pass use the [lab rounds](docs/lab-rounds.md).
 
-## Reserved AI files
+## AI integration
 
-Follow the [claim and file rules](CONTRIBUTING.md#game-and-behaviour-work).
-The single integration PR and commit handoffs apply to #385 rows only.
-Independent children use their own drafts. Never edit generated output.
-If a boundary blocks wiring, post the dependency on the child and test
-the component independently.
+Follow the [file rules](CONTRIBUTING.md#game-and-behaviour-work).
+On #385 claim one connection at a time. Only overlapping files need
+a single writer. Test the child independently and post the interface,
+units, example and remaining wiring. Never edit generated output.
 
 ## Pipelines: find yours first
 
