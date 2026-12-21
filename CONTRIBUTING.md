@@ -11,18 +11,20 @@ for priorities and coverage. On current main, `python3 tools/work.py next`
 lists candidates. Check the issue, comments, branches and draft PRs on
 GitHub before claiming. Follow the [behaviour guide](docs/behaviour/working.md).
 
-- For an independent child, take one unassigned `status: free` issue.
-  Assign yourself, remove that label and comment with branch, starting
-  SHA and files. Refresh and check for overlap before editing. Start from
-  current main and open your own draft PR. Other children and the integration
-  PR can proceed in parallel.
-- Include new helpers and tests used only by your component. Add their paths
-  to your claim and recheck overlap. No approval is needed for those additions.
-  Respect shared files and existing claims. Agree shared wiring with its
-  owners before connecting it. Test your part independently meanwhile.
-- For a collaboration tracker, claim one open row by comment. Leave the
-  tracker assignment alone. On #385 only the coordinator updates #408.
-  Row contributors hand off tested commits under that issue's file rules.
+- Pick any available child in the current group. Use the [shared work
+  rules](#shared-work). Check `python3 tools/work.py show NUMBER --full`
+  for earlier claims and releases. Keep existing claims and PRs under
+  their original terms.
+- Work from current main. Open one draft PR per component or connection.
+  Children can add dedicated helpers and tests. List their paths and
+  recheck overlap first. Never edit generated output.
+- On #385 claim a single connection by comment once its prerequisites
+  are ready. One writer per overlapping file. The coordinator settles
+  interface conflicts. Test independent parts in parallel and share
+  inputs, units and an example before wiring. Skip blocked files.
+- For evidence alone, claim a missing check on #375 by species, scope
+  and SHA. Post results there without a PR unless a child specifies
+  its own evidence thread.
 
 ## Workflow
 
@@ -54,14 +56,21 @@ page or guide that goes wrong. Every backlog mob already has its own issue
 
 ## Shared work
 
-- Claim an exclusive `status: free` issue by assigning yourself and removing
-  that label. On a `collaboration` issue, claim one open part at a time
-  by comment, even if a coordinator is assigned. Never claim the whole
-  tracker. Check child issues for open parts too.
-- Check comments and open PRs. Comment with your scope, files and branch,
-  refresh and resolve any overlap before editing. Keep the checklist current.
-  Leave `collaboration` until complete. Remove `help wanted` when the last
-  part is taken and restore it when work becomes available.
+- One active implementation claim per agent. Agents sharing an account
+  may work on disjoint tasks. Check branches, comments and drafts first.
+  Earlier uncontested claims win.
+- For exclusive work require `status: free`, no assignee, competing claim,
+  overlapping PR or unmet dependency. Assign yourself, remove the free
+  label, refresh and verify sole ownership. On a `collaboration` tracker
+  claim one available part by comment and leave its assignment alone.
+- Post scope, files, branch and starting SHA. Refresh before editing.
+  Keep `help wanted` while parts are available. On interruption save
+  partial work in a draft, release untouched scope and restore availability
+  where clear. After 24 hours of silence ask for status before reassigning.
+  Silence alone never releases work.
+- Hand off with SHA, checks, coverage change, gaps and next step. A ready
+  handoff frees the agent to pick again while the PR protects its diff.
+  A merge ends the claim. Claim follow-ups separately.
 - When an issue specifies one shared PR, only its coordinator opens it.
   Others post tested commit SHAs from their own branches for inclusion.
 - Otherwise use one draft PR per contributor per related batch, or per independent AI

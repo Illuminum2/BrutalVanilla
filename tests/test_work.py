@@ -15,15 +15,16 @@ def issue(number, *labels, owners=()):
 
 
 class WorkTest(unittest.TestCase):
-    def test_collaboration_precedes_free_and_prs_never_count_as_issues(self):
+    def test_free_children_first_and_collaboration_and_prs_separate(self):
         rows = [issue(375), issue(1, "collaboration", "status: free", owners=["lead"]),
                 issue(2, "status: free"), issue(3, "status: free", owners=["busy"]),
                 issue(4), dict(issue(5, "status: free"), pull_request={}, draft=True)]
         text = work.queue(rows)
         self.assertIn("Read the handoff", text)
-        self.assertIn("#1 Task", text.split("Exclusive candidates")[0])
+        exclusive, shared = text.split("Collaboration")
+        self.assertIn("#1 Task", shared.split("Other issues")[0])
         self.assertIn("@lead", text)
-        self.assertIn("#2 Task", text.split("Exclusive candidates")[1].split("Other issues")[0])
+        self.assertIn("#2 Task", exclusive.split("Exclusive candidates")[1])
         other, prs = text.split("Other issues")[1].split("Open PRs")
         self.assertIn("#3 Task", other)
         self.assertIn("#4 Task", other)
@@ -32,8 +33,12 @@ class WorkTest(unittest.TestCase):
 
     def test_full_history_keeps_late_claims(self):
         comment = dict(created_at="today", user=dict(login="lead"), body="x" * 170 + " released B")
-        self.assertIn("--full", work.detail(issue(1), [comment], False))
-        self.assertIn("released B", work.detail(issue(1), [comment], True))
+        comments = [comment, dict(comment, body="y" * 170 + " claimed C")]
+        preview = work.detail(issue(1), comments, False)
+        self.assertIn("--full", preview)
+        self.assertNotIn("released B", preview)
+        self.assertIn("claimed C", preview)
+        self.assertIn("released B", work.detail(issue(1), comments, True))
 
     @mock.patch("work.subprocess.run")
     def test_pages_and_failure(self, run):
