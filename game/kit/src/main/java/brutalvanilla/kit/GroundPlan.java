@@ -10,16 +10,23 @@ import org.jspecify.annotations.Nullable;
 /**
  * Compiled once per species. Only the routine's changing drives and timers belong on each animal.
  *
- * @param feeds    at least one, in plan order
+ * @param feeds    in plan order; none only beside a carrion feed, as a pure scavenger's (#450)
  * @param recovery how long a hit keeps it from resting again, null where nothing does
+ * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
-		if (feeds.isEmpty()) {
-			throw new IllegalArgumentException("a ground plan needs a feed");
+		if (feeds.isEmpty() && carrion == null) {
+			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
+	}
+
+	/** A plan without a carrion feed. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, null);
 	}
 
 	/** A plan whose recovery after a hit is its running alert's, or none while its threat responses are deferred. */
@@ -34,7 +41,10 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		this(wander, List.of(feed), rest, pastime, threats, follow);
 	}
 
-	/** The first feed in plan order: the only one of most plans. {@link #feedFor} chooses among several. */
+	/**
+	 * The first feed in plan order: the only one of most plans. {@link #feedFor} chooses among several. A plan whose only
+	 * feed is carrion has none: there it throws.
+	 */
 	public Feed feed() {
 		return feeds.getFirst();
 	}
@@ -61,6 +71,31 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		/** A feed at any time of day. */
 		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet) {
 			this(action, hungerAbove, stepSpeed, source, diet, Gate.ANY);
+		}
+	}
+
+	/**
+	 * A feed on carrion (#450): its action, whose name is the feed behaviour's, what {@link PredatorFeed} decides it by,
+	 * its {@code move} in blocks per second on the way to the carcass, and the times of day it may start. It eats a
+	 * carcass only standing at it ({@link PredatorFeed#AT_FOOD}) and walks there first. A plan that takes live prey and
+	 * has no carrion feed has none of this, so it is never fed carrion instead.
+	 */
+	public record Carrion(Action action, PredatorFeed.CarrionFeed feed, float speed, Gate when) {
+		public Carrion {
+			if (!action.name().equals(feed.behaviour())) {
+				throw new IllegalArgumentException("carrion action " + action.name() + " is not its feed "
+						+ feed.behaviour());
+			}
+		}
+
+		/** A carrion feed at any time of day. */
+		public Carrion(Action action, PredatorFeed.CarrionFeed feed, float speed) {
+			this(action, feed, speed, Gate.ANY);
+		}
+
+		/** Blocks within which a carcass may start it: its {@code carcass_within}, or where it stands. */
+		public double reach() {
+			return feed.reach();
 		}
 	}
 
@@ -194,11 +229,24 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 */
 	public @Nullable Action choose(double hunger, double tired, Phase now, @Nullable Feed feed, boolean restPlace,
 			boolean pastimeDue) {
-		if (restPlace && wantsRest(tired, now) && (feed == null || rest.scheduled(now) || tired >= hunger)) {
+		return choose(hunger, tired, now, feed, false, restPlace, pastimeDue);
+	}
+
+	/**
+	 * As above, with its {@link #carrion} feed as one more feed after those in plan order: it takes a carcass when
+	 * {@code carrion} (its {@link PredatorFeed} chose one, so its hunger and time of day passed) and its threshold is
+	 * higher than {@code feed}'s, or there is no such feed (#450).
+	 */
+	public @Nullable Action choose(double hunger, double tired, Phase now, @Nullable Feed feed, boolean carrion,
+			boolean restPlace, boolean pastimeDue) {
+		Carrion scavenge = this.carrion;
+		Action eat = scavenge != null && carrion && (feed == null || scavenge.feed().hungerAbove() > feed.hungerAbove)
+				? scavenge.action : feed == null ? null : feed.action;
+		if (restPlace && wantsRest(tired, now) && (eat == null || rest.scheduled(now) || tired >= hunger)) {
 			return rest.action;
 		}
-		if (feed != null) {
-			return feed.action;
+		if (eat != null) {
+			return eat;
 		}
 		return pastimeDue && pastime != null ? pastime.action : null;
 	}

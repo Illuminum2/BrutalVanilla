@@ -38,6 +38,7 @@ source = "grass"
 feed = { action = "graze", gait = "walk" }   # sweeps and crops, a step now and then
 
 [behaviours.follow_herd]
+starts = { group_beyond = 15 } # just inside its short sight
 hurry = { gait = "trot" }       # behaviour.md: it trots when hurrying
 
 [behaviours.alert]

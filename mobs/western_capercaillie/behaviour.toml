@@ -53,14 +53,12 @@ where = ["ground"]              # estimate: mostly the chicks
 
 [behaviours.feed]
 template = "feed"
-feed = { action = "graze" }
-move = { gait = "walk" }
+feed = { action = "graze" }       # pecks where it stands: the clip cannot play with walk
 source = "browse"
 
 [behaviours.feed_berries]
 template = "feed"
 feed = { action = "graze" }
-move = { gait = "walk" }
 source = "fruit"
 starts = { all = [{ hunger_above = 0.3 }, { season = "summer" }] }
 

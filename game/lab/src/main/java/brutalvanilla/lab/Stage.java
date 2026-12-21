@@ -37,7 +37,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <li>{@code browse}, {@code fruit}, {@code roots}, {@code insects}, {@code seeds}, {@code ledge},
  *     {@code cover}, {@code burrow}, {@code den}, {@code roost}: a square
  *     of {@link Marks} on the grass, {@code size} wide, its middle {@code distance} ahead, that stands for this food or
- *     place. A {@code roost} lies on logs, one block above the grass.
+ *     place. A {@code roost} lies on logs, one block above the grass;
+ * <li>{@code carrion}: a square of carcasses, one per carpet, {@code size} wide (one by default), its middle
+ *     {@code distance} ahead (#478).
  * </ul>
  */
 final class Stage {
@@ -52,7 +54,7 @@ final class Stage {
 			{TREE_SPOT, -TREE_SPOT}, {-TREE_SPOT, -TREE_SPOT}};
 	/** The pieces {@link Marks} has a block for; named here, as scenes are also read without the game. */
 	private static final List<String> MARKS = List.of("browse", "fruit", "roots", "insects", "seeds", "ledge", "cover",
-			"burrow", "den", "roost");
+			"burrow", "den", "roost", "carrion");
 	private static final Map<String, Map<String, Param>> PIECES = pieces();
 	private static final int TRUNK = 4;
 	private static final int SLOPE_WIDTH = 7;
@@ -81,7 +83,8 @@ final class Stage {
 		pieces.put("trees", params("count", new Param(4, 1, TREE_SPOTS.length, 1)));
 		pieces.put("slope", params("rise", new Param(2, 1, 6, 1), "length", new Param(6, 2, HALF - 3, 1)));
 		for (String mark : MARKS) {
-			pieces.put(mark, params("size", new Param(5, 1, 9, 1), "distance", new Param(0, 0, 8, 1)));
+			pieces.put(mark, params("size", new Param(mark.equals("carrion") ? 1 : 5, 1, 9, 1), "distance",
+					new Param(0, 0, 8, 1)));
 		}
 		return pieces;
 	}

@@ -35,15 +35,15 @@ class BodyShapeTest {
 		AABB head = BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8).getFirst();
 		assertBox(new AABB(-0.45, 0.8, 0.45, 0.45, 1.5, 1.65), head);
 		AABB rump = BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8).getLast();
-		assertBox(new AABB(-0.45, 0.7, -1.0, 0.45, 1.45, -0.4), rump);
+		assertBox(new AABB(-0.45, 0.0, -1.0, 0.45, 1.45, -0.4), rump);
 	}
 
 	/** A quarter turn (facing -x) turns the part's length onto x; feet elsewhere move it with them. */
 	@Test
 	void partsFollowTheYaw() {
 		assertBox(new AABB(-1.65, 10.8, 4.55, -0.45, 11.5, 5.45), BISON.place(0.0, 10.0, 5.0, 90.0F, 1.0, 1.8).getFirst());
-		assertBox(new AABB(0.4, 0.7, -0.45, 1.0, 1.45, 0.45), BISON.place(0.0, 0.0, 0.0, 90.0F, 1.0, 1.8).getLast());
-		assertBox(new AABB(-0.45, 0.7, -1.0, 0.45, 1.45, -0.4),
+		assertBox(new AABB(0.4, 0.0, -0.45, 1.0, 1.45, 0.45), BISON.place(0.0, 0.0, 0.0, 90.0F, 1.0, 1.8).getLast());
+		assertBox(new AABB(-0.45, 0.0, -1.0, 0.45, 1.45, -0.4),
 				BISON.place(0.0, 0.0, 0.0, 360.0F, 1.0, 1.8).getLast());
 	}
 
@@ -60,12 +60,12 @@ class BodyShapeTest {
 		assertEquals(0.9, rump.getZsize(), PLACED);
 	}
 
-	/** Asleep (1.4) the parts come down with the body by 0.4 and stay within the lowered box. */
+	/** Asleep (1.4) the parts come down with the body by 0.4; the rump, already on the ground, stays there. */
 	@Test
 	void partsComeDownWithTheBody() {
 		List<AABB> parts = BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.4);
 		assertBox(new AABB(-0.45, 0.4, 0.45, 0.45, 1.1, 1.65), parts.getFirst());
-		assertBox(new AABB(-0.45, 0.3, -1.0, 0.45, 1.05, -0.4), parts.getLast());
+		assertBox(new AABB(-0.45, 0.0, -1.0, 0.45, 1.05, -0.4), parts.getLast());
 	}
 
 	/** While graze holds, the head part lies at the grass as the card's graze has it; the rump stays. */
@@ -91,7 +91,7 @@ class BodyShapeTest {
 		BodyShape shape = BodyShape.of(BisonPlay.SIZE, BisonPlay.HIT, List.of(clip("wallow", 1.2F, onTheGround)));
 		List<AABB> parts = shape.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.2, "wallow");
 		assertBox(new AABB(-0.45, 0.0, 0.45, 0.45, 0.6, 1.65), parts.getFirst());
-		assertBox(new AABB(-0.45, 0.1, -1.0, 0.45, 0.85, -0.4), parts.getLast());
+		assertBox(new AABB(-0.45, 0.0, -1.0, 0.45, 0.85, -0.4), parts.getLast());
 	}
 
 	/** A part lowered into the ground stops there and keeps the least height. */
