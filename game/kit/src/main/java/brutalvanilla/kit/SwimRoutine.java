@@ -91,7 +91,7 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 		}
 		var food = feed.food.decide(feed.source, zone, seen);
 		boolean feeds = hunger > feed.hungerAbove && food.eligible();
-		if (restFirst(hunger, tired, window, feeds)) {
+		if (restFirst(hunger, tired, window, true, feeds)) {
 			return new Decision(Choice.REST, rest.action, window && rest.rule != RestRule.TIRED_ONLY
 					? "rest time" : "tired");
 		}
@@ -103,14 +103,19 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 		return new Decision(Choice.WANDER, null, why);
 	}
 
-	/** Whether a running bout goes on: never out of its zones, a feed while its food lasts and rest is not due. */
+	/**
+	 * Whether a running bout goes on: never out of its zones, a feed while its food lasts until rest is due and
+	 * tiredness is at least hunger. The rest window decides between bouts, not within one (owner's rule on #385, as
+	 * {@link GroundRoutine} lets a meal under way finish).
+	 */
 	public boolean continues(Choice current, double hunger, double tired, boolean window, String zone,
 			List<GroundFood.Observation> seen) {
 		if (!stayIn.contains(zone)) {
 			return false;
 		}
 		return switch (current) {
-			case FEED -> feed.food.decide(feed.source, zone, seen).eligible() && !restFirst(hunger, tired, window, true);
+			case FEED -> feed.food.decide(feed.source, zone, seen).eligible()
+					&& !restFirst(hunger, tired, window, false, true);
 			case REST -> rest.at == null && rest.rule.due(tired > rest.tiredAbove, window);
 			case RETURN, WANDER -> false;
 		};
@@ -134,11 +139,15 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 		return null;
 	}
 
-	private boolean restFirst(double hunger, double tired, boolean window, boolean feeds) {
+	/**
+	 * Whether rest wins over feeding. Between bouts an open rest window comes first and rest wins when it cannot feed;
+	 * within a meal only {@code tired >= hunger} ends it.
+	 */
+	private boolean restFirst(double hunger, double tired, boolean window, boolean betweenBouts, boolean feeds) {
 		if (rest.at != null || !rest.rule.due(tired > rest.tiredAbove, window)) {
 			return false;
 		}
-		boolean windowAsks = window && rest.rule != RestRule.TIRED_ONLY;
+		boolean windowAsks = betweenBouts && window && rest.rule != RestRule.TIRED_ONLY;
 		return windowAsks || !feeds || tired >= hunger;
 	}
 
