@@ -275,5 +275,14 @@ class Merge(unittest.TestCase):
         self.assertEqual(merged["graze"]["template"], "feed")
 
 
+class SpeedsTests(unittest.TestCase):
+    def test_flying_clips_are_exempt_and_ground_clips_keep_their_factor(self):
+        """#253: a wingbeat or glide keeps its own pace; a ground gait still shows its natural speed and factor."""
+        rows = {tuple(c.strip() for c in line.split("|")[1:4]): line for line in bc.speeds(ROOT).splitlines()[2:]}
+        self.assertTrue(rows[("golden_eagle", "fly", "glide")].endswith("| exempt | - |"))
+        self.assertTrue(rows[("chicken", "fly", "fly")].endswith("| exempt | - |"))
+        self.assertNotIn("exempt", rows[("bison", "ground", "run")])
+
+
 if __name__ == "__main__":
     unittest.main()
