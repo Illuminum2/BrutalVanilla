@@ -38,6 +38,9 @@ What the idea leaves open, or the real orca does differently:
   (estimate); real orcas cruise at 1.5 to 3 m/s, so 1.5 to 3 blocks per
   second. Bursts up to about 12 m/s (reported around 45 km/h) for
   seconds, where they porpoise (leap clear in arcs, planned later).
+- Clip timing: as a visual trial (#253), one full beat carries the orca
+  0.7 of its 6.38-block length: 0.59 s a beat at the plan's 7.6 blocks per
+  second, 1.7 beats a second.
 - No legs, so the table gives the wave, in pitch, as the pike's does in
   yaw:
 
