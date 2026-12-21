@@ -11,6 +11,8 @@ import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.Response;
 import brutalvanilla.kit.GroundRestPlace;
+import brutalvanilla.kit.GroundTime.Gate;
+import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.lab.gen.AlpineIbexPlan;
 import brutalvanilla.lab.gen.BisonPlan;
 import brutalvanilla.lab.gen.HorsePlan;
@@ -54,7 +56,7 @@ class GroundPlanTest {
 
 	/** The source it feeds on at this hunger where these are found; null when it does not feed. */
 	private static String eats(double hunger, String... here) {
-		var feed = SEVERAL.feedFor(hunger, f -> Set.of(here).contains(f.source().name()));
+		var feed = SEVERAL.feedFor(hunger, Phase.DAY, f -> Set.of(here).contains(f.source().name()));
 		return feed == null ? null : feed.source().name();
 	}
 
@@ -84,10 +86,10 @@ class GroundPlanTest {
 	@Test
 	void severalFeedsKeepTheRestPriority() {
 		var grass = SEVERAL.feeds().get(1);
-		assertSame(SEVERAL.rest().action(), SEVERAL.choose(0.9, 0.8, true, grass, true, false));
-		assertSame(grass.action(), SEVERAL.choose(0.9, 0.5, true, grass, true, false), "not tired, so no rest is due");
-		assertSame(grass.action(), SEVERAL.choose(0.9, 0.8, false, grass, true, false), "not at its time");
-		assertSame(SEVERAL.rest().action(), SEVERAL.choose(0.9, 0.8, true, null, true, false));
+		assertSame(SEVERAL.rest().action(), SEVERAL.choose(0.9, 0.8, Phase.NIGHT, grass, true, false));
+		assertSame(grass.action(), SEVERAL.choose(0.9, 0.5, Phase.NIGHT, grass, true, false), "not tired, so no rest is due");
+		assertSame(grass.action(), SEVERAL.choose(0.9, 0.8, Phase.DAY, grass, true, false), "not at its time");
+		assertSame(SEVERAL.rest().action(), SEVERAL.choose(0.9, 0.8, Phase.NIGHT, null, true, false));
 	}
 
 	@Test
@@ -133,6 +135,75 @@ class GroundPlanTest {
 		assertEquals(GroundPlan.Time.ANY, horse.rest().time());
 		assertSame(horse.feed().action(), horse.choose(1, 0.9, true, true, false), "no sleep time: hungrier than tired");
 		assertSame(horse.rest().action(), horse.choose(0.9, 0.9, true, true, false), "no sleep time: a tie goes to rest");
+	}
+
+	/**
+	 * The hippo's times of day (#447) on the bison's routines: it grazes and wanders ashore only at night and sleeps
+	 * only by day, so at dawn and dusk it does neither. Each gate holds only for the start of its behaviour.
+	 */
+	private static final GroundPlan HIPPO = new GroundPlan(
+			new GroundPlan.Wander("wander", "walk", 0.5F, 16, Gate.is(Phase.NIGHT)),
+			gated(PLAN.feed(), Gate.is(Phase.NIGHT)),
+			new GroundPlan.Rest(PLAN.rest().action(), 0.6, Gate.is(Phase.DAY), false, 1.0, GroundRestPlace.ANYWHERE),
+			null, null, null);
+	/** The frog's {@code not time_is = "day"}: dusk, night and dawn. */
+	private static final GroundPlan FROG = new GroundPlan(
+			new GroundPlan.Wander("wander", "walk", 0.8F, 16, Gate.is(Phase.DAY).not()),
+			gated(PLAN.feed(), Gate.is(Phase.DAY).not()), HIPPO.rest(), null, null, null);
+
+	private static GroundPlan.Feed gated(GroundPlan.Feed feed, Gate when) {
+		return new GroundPlan.Feed(feed.action(), 0.3, feed.stepSpeed(), feed.source(), feed.diet(), when);
+	}
+
+	@Test
+	void aFeedStartsOnlyAtItsTimeOfDay() {
+		for (Phase now : Phase.values()) {
+			boolean night = now == Phase.NIGHT;
+			assertEquals(night ? HIPPO.feed() : null, HIPPO.feedFor(0.8, now, f -> true), "hippo at " + now);
+			assertEquals(night ? HIPPO.feed().action() : null, HIPPO.choose(0.8, 0, now, true, true, false),
+					"hippo at " + now);
+			boolean day = now == Phase.DAY;
+			assertEquals(day ? null : FROG.feed().action(), FROG.choose(0.8, 0, now, true, true, false), "frog at " + now);
+		}
+	}
+
+	@Test
+	void aWanderStartsOnlyAtItsTimeOfDay() {
+		for (Phase now : Phase.values()) {
+			assertEquals(now == Phase.NIGHT, HIPPO.wanders(now), "hippo at " + now);
+			assertEquals(now != Phase.DAY, FROG.wanders(now), "frog at " + now);
+		}
+		assertTrue(PLAN.wanders(Phase.DAWN), "a wander without a time of day goes at any time");
+	}
+
+	/** By day the hippo sleeps before it would eat; at dusk and dawn, tired and hungry, it does neither. */
+	@Test
+	void aDaySleeperRestsOnlyByDay() {
+		assertSame(HIPPO.rest().action(), HIPPO.choose(0, 0.9, Phase.DAY, true, true, false));
+		assertNull(HIPPO.choose(0.8, 0.9, Phase.DUSK, true, true, false));
+		assertNull(HIPPO.choose(0.8, 0.9, Phase.DAWN, true, true, false));
+		assertSame(HIPPO.feed().action(), HIPPO.choose(0.8, 0.9, Phase.NIGHT, true, true, false));
+	}
+
+	/** Gates of several phases: the frog's day sleep is not its feed's time, so the two never compete. */
+	@Test
+	void restAndFeedTimesSplitTheDay() {
+		for (Phase now : Phase.values()) {
+			var choice = FROG.choose(0.8, 0.9, now, true, true, false);
+			assertSame(now == Phase.DAY ? FROG.rest().action() : FROG.feed().action(), choice, "frog at " + now);
+		}
+	}
+
+	/** A plan compiled before gates keeps its day or night: night is from 13000, no longer whenever it is dark. */
+	@Test
+	void compiledRestTimesAreGates() {
+		assertEquals(Gate.is(Phase.NIGHT), GroundPlan.Time.NIGHT);
+		assertEquals(Gate.is(Phase.DAY), GroundPlan.Time.DAY);
+		assertEquals(Gate.ANY, GroundPlan.Time.ANY);
+		assertNull(PLAN.choose(0, 0.9, Phase.DUSK, true, true, false), "the bison tired at dusk");
+		assertSame(PLAN.rest().action(), PLAN.choose(0, 0.9, Phase.NIGHT, true, true, false));
+		assertNull(PLAN.choose(0, 0.9, Phase.DAWN, true, true, false), "the bison tired at dawn");
+		assertSame(HorsePlan.PLAN.rest().action(), HorsePlan.PLAN.choose(0, 0.9, Phase.DUSK, true, true, false));
 	}
 
 	/** The giraffe's own source and diet reach the game: browse feeds it, grass under its feet does not. */

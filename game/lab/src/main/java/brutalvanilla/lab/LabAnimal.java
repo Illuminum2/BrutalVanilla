@@ -19,11 +19,14 @@ import org.jspecify.annotations.Nullable;
  * otherwise its plan's routine runs, on live time and drives or on a scene's controlled ones.
  */
 public abstract class LabAnimal extends AnimatedMob {
+	/** The middle of the day and of the night, as {@code /time set noon} and {@code midnight} give them. */
+	public static final long DAY = 6000, NIGHT = 18000;
 	private final GroundPlan plan;
 	/** The gait of the lab's last move. */
 	private String gait = "stand";
 	private @Nullable GroundRoutine routine;
-	private @Nullable Boolean night;
+	/** A scene's fixed time of day in ticks; null on the level's own clock. */
+	private @Nullable Long dayTime;
 	/** Loaded drives waiting for the routine to start. */
 	private @Nullable Needs saved;
 
@@ -55,7 +58,10 @@ public abstract class LabAnimal extends AnimatedMob {
 		return EntityType.getKey(getType()).getPath();
 	}
 
-	/** Server: live time and drives, or a scene's inputs ({@code night}: tired at night, {@code tired}: tired by day). */
+	/**
+	 * Server: live time and drives, or a scene's inputs ({@code night}: tired at night, {@code tired}: tired by day).
+	 * Every scene's input but {@code night} sets the middle of the day.
+	 */
 	public void automatic(String setting) {
 		if (routine == null) {
 			stopMove();
@@ -67,7 +73,7 @@ public abstract class LabAnimal extends AnimatedMob {
 				saved = null;
 			}
 		}
-		night = setting.equals("live") ? null : setting.equals("night");
+		dayTime = setting.equals("live") ? null : setting.equals("night") ? NIGHT : DAY;
 		switch (setting) {
 			case "day" -> routine.drives(0.8, 0, false);
 			case "night", "tired" -> routine.drives(0, 0.9, false);
@@ -131,7 +137,7 @@ public abstract class LabAnimal extends AnimatedMob {
 	public void tick() {
 		super.tick();
 		if (routine != null) {
-			routine.tick(night == null ? level().isDarkOutside() : night);
+			routine.tick(dayTime == null ? level().getDefaultClockTime() : dayTime);
 		}
 	}
 
