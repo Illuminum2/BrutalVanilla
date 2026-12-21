@@ -132,8 +132,12 @@ public final class SwimGameTest {
 				})
 				.thenWaitUntil(() -> {
 					Vec3 at = swimmer.mob.position();
-					helper.assertTrue(swimmer.driver.zone().equals("water") && at.x < POND_TO_X + 1 && at.z > POND_FROM_Z,
-							"not in the pond: " + swimmer.trace);
+					Vec3 a = helper.absoluteVec(new Vec3(POND_FROM_X, 0, POND_FROM_Z));
+					Vec3 b = helper.absoluteVec(new Vec3(POND_TO_X + 1, 0, POND_TO_Z + 1));
+					boolean inPond = at.x >= Math.min(a.x, b.x) && at.x <= Math.max(a.x, b.x)
+							&& at.z >= Math.min(a.z, b.z) && at.z <= Math.max(a.z, b.z);
+					helper.assertTrue(swimmer.driver.zone().equals("water") && inPond,
+							"not in the pond at " + helper.relativeVec(at) + ": " + swimmer.trace);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("wander"),
 						"did not take up its routine: " + swimmer.trace))
