@@ -32,6 +32,8 @@ public final class SwimGameTest {
 	private static final int SECOND = 20;
 	/** The pool: 11 by 11 blocks in the middle of the pad, 3 deep, with grass round it. */
 	private static final int POOL_FROM = 7, POOL_TO = 17, POOL_DEPTH = 3;
+	/** A second pond, 4 by 5 blocks west of the pool's bank, as deep as the pool; only one test digs it. */
+	private static final int POND_FROM_X = 0, POND_TO_X = 3, POND_FROM_Z = 15, POND_TO_Z = 19;
 	private static final Vec3 IN_POOL = new Vec3(12.5, FLOOR_Y + 1.0, 12.5);
 	private static final GroundFood.Source PLANTS = new GroundFood.Source("water_plants", Set.of("shallows", "water"));
 	private static final SwimRoutine ROUTINE = new SwimRoutine(Set.of("water"), 6,
@@ -97,6 +99,48 @@ public final class SwimGameTest {
 						"did not head back: " + swimmer.trace))
 				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.zone().equals("water"),
 						"not in the water: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/**
+	 * On the bank heading for the pool, which dries up on the way: it drops that return, finds the pond on its other
+	 * side, swims there and goes on with its routine (#466 review).
+	 */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void findsOtherWaterWhenItsReturnFails(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, new Vec3(POOL_FROM - 2.5, FLOOR_Y + 1.0, 12.5), GroundSite.GRASS, 0, 0,
+				LabAnimal.DAY);
+		// A pond beside it, farther than the pool's edge, so the first return heads for the pool.
+		for (int x = POND_FROM_X; x <= POND_TO_X; x++) {
+			for (int z = POND_FROM_Z; z <= POND_TO_Z; z++) {
+				for (int y = FLOOR_Y; y > FLOOR_Y - POOL_DEPTH; y--) {
+					helper.setBlock(x, y, z, Blocks.WATER);
+				}
+			}
+		}
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("back to the water"),
+						"did not head back: " + swimmer.trace))
+				.thenExecute(() -> {
+					for (int x = POOL_FROM; x <= POOL_TO; x++) {
+						for (int z = POOL_FROM; z <= POOL_TO; z++) {
+							for (int y = FLOOR_Y; y > FLOOR_Y - POOL_DEPTH; y--) {
+								helper.setBlock(x, y, z, y == FLOOR_Y ? Blocks.GRASS_BLOCK : Blocks.DIRT);
+							}
+						}
+					}
+				})
+				.thenWaitUntil(() -> {
+					Vec3 at = swimmer.mob.position();
+					Vec3 a = helper.absoluteVec(new Vec3(POND_FROM_X, 0, POND_FROM_Z));
+					Vec3 b = helper.absoluteVec(new Vec3(POND_TO_X + 1, 0, POND_TO_Z + 1));
+					boolean inPond = at.x >= Math.min(a.x, b.x) && at.x <= Math.max(a.x, b.x)
+							&& at.z >= Math.min(a.z, b.z) && at.z <= Math.max(a.z, b.z);
+					helper.assertTrue(swimmer.driver.zone().equals("water") && inPond,
+							"not in the pond at " + helper.relativeVec(at) + ": " + swimmer.trace);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("wander"),
+						"did not take up its routine: " + swimmer.trace))
 				.thenSucceed();
 	}
 

@@ -150,7 +150,7 @@ public final class SwimDriver {
 		}
 		nextChoice = THINK;
 		if (target != null) {
-			if (current == Choice.RETURN && !routine.stayIn().contains(zone) || current == Choice.WANDER
+			if (current == Choice.RETURN && returning(zone, target) || current == Choice.WANDER
 					&& horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
 				return;
 			}
@@ -236,6 +236,16 @@ public final class SwimDriver {
 		double floatY = surface - AFLOAT * mob.getBbHeight();
 		double up = Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
+	}
+
+	/**
+	 * Whether a return is still under way: it is out of its zones, its move has not ended (arrived, timed out or
+	 * cleared) and its target is still water it may swim in. Otherwise the target is dropped and the next choice looks
+	 * for water again.
+	 */
+	private boolean returning(String zone, Vec3 to) {
+		return !routine.stayIn().contains(zone) && mob.isMoving()
+				&& routine.stayIn().contains(zoneAt(mob.level(), to, mob.getBbHeight(), site));
 	}
 
 	/** Food seen where it stands, in the zone it is in. */

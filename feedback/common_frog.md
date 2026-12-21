@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- Update 1: `measure --animation eat_ground` reports the split and the seam (jump and kink) at once, so a new loop section around an approved one-shot needed no picture to check.
 - #253 swim: lengthening only the kick (0.3 -> 0.47 s) inside the kept 1.4 s cycle took the swim from 1.35 to 0.87 blocks/s (plan 0.86) with the poses and `joints` unchanged; the tadpole's tail beat is untouched. The contributor took it at the first look.
 - Gait update: cycle 0.7 -> 0.88 s with duty 0.45 -> 0.56 took the run from 2.14 to 1.70 blocks/s (#253, plan 1.7); slide 0.03, sink 0.
 - `measure`'s per-leg slide and sink, on a walk that is not made by
@@ -24,6 +25,7 @@
 
 ## What did not work
 
+- Update 1: the feed's "needs a hold loop" rule in `tools/ground_plan.py` was only found by the behaviour work (#447), long after the clip was approved; `check` does not warn that a plan's feed action has no loop section.
 - The front legs were hidden under the head and nobody noticed until the
   texture stage; no tool reports a rig part that cannot be seen from
   outside ([common_frog-hidden-legs.md](common_frog-hidden-legs.md)).
@@ -43,6 +45,7 @@
 
 ## Tips and tricks
 
+- Update 1: to give a one-shot action a hold, keep the approved strike unchanged and put it inside the loop between two identical watch poses held still: the seam is then clean by construction.
 - Gait update: to slow a hop, lengthen the sit and keep the stride and the air time (here 0.39 s). The leap stays the same and does not turn into slow motion.
 - A frog: body 6x3x5 with the head the torso's width, the jaw as the
   throat (its own scale for breathing and croaking, no throat box), hind
@@ -67,6 +70,7 @@
 
 ## Problems found
 
+- Update 1: `check` could warn when a behaviour's feed, rest or watch action names a clip without `loop` in `[play]`, as `tools/ground_plan.py` requires.
 - Gait update: `measure common_frog --animation run --model common_frog_young.bbmodel` ends in a numpy traceback (`zero-size array to reduction operation minimum`): the tadpole has no legs. `check` passes it.
 - `check` requires every main-model clip on a form
   (`tools/brutalvanilla/check.py`, `check_variants`), but the guides say
