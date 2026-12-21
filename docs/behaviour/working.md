@@ -203,6 +203,23 @@ compiler does not emit a `FlightRoutine`, carcasses need row E's
 `carrion` mark, and `FlightGameTest` drives a parrot with a routine
 built by hand.
 
+A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
+a `feed` whose source is `carrion`, with its `hunger_above`,
+`carcass_within` (without one, only a carcass where it stands) and zones.
+It counts as one more feed after the others in plan order. Its site
+reports the carcasses in reach (`GroundSite.carcasses`, none by default),
+`PredatorFeed` decides, and `PredatorFeedDriver` (#475) walks it there in
+the feed's `move` and starts the feed only within `AT_FOOD`. Hunger falls
+evenly while it eats (`hungerWhileEating`), so a meal cut short, by the
+carcass going, water or a stronger drive to rest, keeps the rest. A plan
+with no carrion feed, such as one that takes only live prey, is never fed
+carrion. Until hunting exists a carcass is nobody's kill and no hunter is
+at it. Deferred: hunting, pursuit, killing, group hunts, the `food`
+signal, own kills (`eat_kill`) and a carcass being eaten up. No species
+runs it in the lab yet: the compiler does not emit it (row B), carcasses
+need row E's `carrion` mark (#478), and `PredatorFeedGameTest` drives a
+cow with one built by hand.
+
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
 and plan validation and generation in `tools/ground_plan.py`. Use the

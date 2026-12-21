@@ -13,6 +13,7 @@ import brutalvanilla.kit.GroundPlan.Response;
 import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.kit.PredatorFeed;
 import brutalvanilla.lab.gen.AlpineIbexPlan;
 import brutalvanilla.lab.gen.BisonPlan;
 import brutalvanilla.lab.gen.CattlePlan;
@@ -246,5 +247,48 @@ class GroundPlanTest {
 		// Its threat responses deferred, the compiler has given the cattle none yet: it rests again at once.
 		assertNull(CattlePlan.PLAN.threats());
 		assertNull(CattlePlan.PLAN.recovery());
+	}
+
+	private static GroundPlan.Carrion scavenge(double hungerAbove) {
+		return new GroundPlan.Carrion(new GroundPlan.Action("scavenge", "graze", new GroundPlan.Duration(20, 20)),
+				new PredatorFeed.CarrionFeed("scavenge", hungerAbove, 16.0, Set.of("ground")), 2);
+	}
+
+	/** Its carrion feed counts as one more feed after its others, and only when a carcass is in its reach (#450). */
+	@Test
+	void carrionIsOneMoreFeedWhenACarcassIsInReach() {
+		var plan = new GroundPlan(PLAN.wander(), List.of(feed("grass", 0.5)), PLAN.rest(), null, null, null, null,
+				scavenge(0.3));
+		var carrion = plan.carrion().action();
+		var grass = plan.feed();
+		assertSame(carrion, plan.choose(0.4, 0, Phase.DAY, null, true, true, false), "only the carcass");
+		assertNull(plan.choose(0.4, 0, Phase.DAY, null, false, true, false), "no carcass in reach");
+		assertSame(grass.action(), plan.choose(0.8, 0, Phase.DAY, grass, true, true, false), "grass's 0.5 above 0.3");
+		var hungrier = new GroundPlan(PLAN.wander(), List.of(feed("grass", 0.5)), PLAN.rest(), null, null, null, null,
+				scavenge(0.6));
+		assertSame(hungrier.carrion().action(), hungrier.choose(0.8, 0, Phase.DAY, grass, true, true, false),
+				"carrion's 0.6 above grass's 0.5");
+		var tie = new GroundPlan(PLAN.wander(), List.of(feed("grass", 0.5)), PLAN.rest(), null, null, null, null,
+				scavenge(0.5));
+		assertSame(grass.action(), tie.choose(0.8, 0, Phase.DAY, grass, true, true, false), "a tie: plan order");
+		assertSame(plan.rest().action(), plan.choose(0.4, 0.9, Phase.NIGHT, null, true, true, false),
+				"its sleep time comes before carrion");
+	}
+
+	/** A plan without a carrion feed, such as one that takes only live prey, never chooses a carcass (#450). */
+	@Test
+	void aPlanWithoutACarrionFeedNeverChoosesCarrion() {
+		assertNull(PLAN.carrion());
+		assertNull(SEVERAL.choose(0.9, 0, Phase.DAY, null, true, true, false));
+	}
+
+	@Test
+	void aCarrionFeedsActionIsItsBehaviour() {
+		var action = new GroundPlan.Action("eat", "graze", new GroundPlan.Duration(20, 20));
+		var feed = new PredatorFeed.CarrionFeed("scavenge", 0.3, null, Set.of("ground"));
+		var error = assertThrows(IllegalArgumentException.class, () -> new GroundPlan.Carrion(action, feed, 2));
+		assertEquals("carrion action eat is not its feed scavenge", error.getMessage());
+		assertEquals(PredatorFeed.AT_FOOD, new GroundPlan.Carrion(new GroundPlan.Action("scavenge", "graze",
+				new GroundPlan.Duration(20, 20)), feed, 2).reach(), "without carcass_within, only where it stands");
 	}
 }
