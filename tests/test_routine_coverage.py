@@ -30,8 +30,9 @@ class RoutineCoverageTests(unittest.TestCase):
     def test_rejected_ground_plan_keys_its_reason_by_template(self):
         row = cover("spotted_hyena")
         self.assertEqual("unsupported ground", row["class"])
-        self.assertEqual("feed.starts: expected hunger_above", row["reason"])
-        self.assertIn("behaviours.scavenge.starts", row["rejection"])
+        # Its scavenge reads now (#450 row B), but carcass_within needs a move gait its plan does not give.
+        self.assertEqual("feed.move.gait: carcass_within needs a gait to walk to the carcass in", row["reason"])
+        self.assertIn("behaviours.scavenge.move.gait", row["rejection"])
         self.assertEqual("declared", row["routines"]["feed"])   # declared, never running
 
     def test_swimming_and_missing_ground_are_other_locomotion(self):
