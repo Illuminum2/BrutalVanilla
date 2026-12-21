@@ -1,15 +1,18 @@
 package brutalvanilla.kit;
 
+import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * What the world offers a ground animal where it stands: the observations {@link GroundFood} and
  * {@link GroundRestPlace} decide from. The kit knows grass only, as which blocks are other food or make a place is not
- * settled (docs/behaviour/design.md, section 6). A mod that marks them passes its own to {@link GroundRoutine}.
+ * settled (docs/behaviour/design.md, section 6). A mod that marks them passes its own to {@link GroundRoutine}. Nor does
+ * it know a carcass, as no entity is one yet (#450): which are is the mod's to say through {@link #carcasses}.
  */
 public interface GroundSite {
 	/** The zone of an animal at no marked place. The routine waits out water, so it never asks there. */
@@ -24,5 +27,14 @@ public interface GroundSite {
 	/** The marked place (style/places.toml) at these feet with the zone an animal at it is in, null with none. */
 	default GroundRestPlace.@Nullable Observation place(Level level, BlockPos feet) {
 		return null;
+	}
+
+	/**
+	 * The carcasses within {@code within} blocks of {@code from}, each with an id that stays the same while it lies there,
+	 * the zone it lies in and whose kill it is (#450); none by default. shortcut: until hunting exists a carcass is
+	 * nobody's kill and no hunter is at it.
+	 */
+	default List<PredatorFeedDriver.Seen> carcasses(Level level, Vec3 from, double within) {
+		return List.of();
 	}
 }
