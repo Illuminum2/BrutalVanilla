@@ -54,6 +54,14 @@ class SwimPlanTests(unittest.TestCase):
             fields, _ = swim_plan.compile_swim(ROOT, "green_sea_turtle")
         self.assertIn('Set.of("water"), 12, ', fields["SWIM"])
 
+    def test_wander_with_other_starts_is_unsupported(self):
+        for starts in ({"all": [{"idle": True}, {"time_is": "night"}]}, {"time_is": "night"}):
+            with changed_turtle(lambda plan: plan["behaviours"]["wander"].update(starts=starts)):
+                with self.assertRaisesRegex(ValueError, "behaviours.wander.starts: expected idle"):
+                    swim_plan.compile_swim(ROOT, "green_sea_turtle")
+        with changed_turtle(lambda plan: plan["behaviours"]["wander"].update(starts={"idle": True})):
+            swim_plan.compile_swim(ROOT, "green_sea_turtle")
+
     def test_bank_rest_is_unsupported(self):
         with changed_turtle(lambda plan: plan["behaviours"]["sleep"].update(at="bank")):
             with self.assertRaisesRegex(ValueError, "behaviours.sleep.at: .*needs leaving the water"):

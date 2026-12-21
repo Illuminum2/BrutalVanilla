@@ -63,6 +63,8 @@ def compile_swim(root, mob):
     require(len(swims) == 1, "wander", f"expected one wander on a swim gait, found {len(swims)}")
     wander_name, wander = swims[0], behaviours[swims[0]]
     only(wander_name, wander, ["template", "starts", "move", "stay_in", "range"])
+    # SwimDriver has no wander gate: a time or other condition would be dropped silently.
+    require(wander.get("starts", {"idle": True}) == {"idle": True}, f"{wander_name}.starts", "expected idle")
     gait = wander["move"]["gait"]
     stay_in = set(wander.get("stay_in", []))
     require(stay_in, f"{wander_name}.stay_in", "expected the zones it swims in")
