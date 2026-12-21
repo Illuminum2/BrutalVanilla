@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "aoa:gambel_oak",
+  "family": "tree",
+  "shape": "shrub",
+  "parameters": {
+    "growth": [
+      { "age": 0, "height": 1, "radius": 0 },
+      { "age": 0.25, "height": 2.6, "radius": 1.8 },
+      { "age": 0.65, "height": 4, "radius": 3.0 },
+      { "age": 1, "height": 4.6, "radius": 3.4 }
+    ],
+    "height_spread": 0.15,
+    "stands": {
+      "open": { "height": 1, "spread": 1 },
+      "sheltered_stand": { "height": 1, "spread": 0.85 },
+      "wind_beaten": { "height": 0.65, "spread": 1 }
+    },
+    "stems": {
+      "count": [4, 6],
+      "joining": [0.2, 0.7],
+      "height": [0.6, 1],
+      "foot": [1.4, 2.2],
+      "reach": [0.65, 1]
+    },
+    "leaves": {
+      "radius": [[0, 1], [0.25, 1.5], [0.65, 1.7], [1, 2]],
+      "flat": [1, 1.2],
+      "roughness": 0.4
+    }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "leaves": "foliage",
+    "branch": "branch",
+    "root": "root",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  }
+}

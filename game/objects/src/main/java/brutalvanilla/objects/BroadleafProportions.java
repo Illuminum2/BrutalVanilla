@@ -214,19 +214,23 @@ final class BroadleafProportions implements TreeProportions {
 		return limbs;
 	}
 
-	/** The one crown around the leader's top and the living limbs' ends. */
-	BroadleafCrown crown(List<Limb> limbs) {
+	/** The crown around the leader's top and the living limbs' ends. */
+	LeafCrown crown(List<Limb> limbs) {
 		double leafRadius = p.leafRadius().at(age) * roundWidth * spread;
-		List<BroadleafCrown.Tip> tips = new ArrayList<>();
+		List<LeafCrown.Tip> tips = new ArrayList<>();
 		for (Limb limb : limbs) {
 			if (!limb.bare) {
 				Cell tip = limb.cells.getLast();
-				tips.add(new BroadleafCrown.Tip(tip.x, tip.y, tip.z, limb.id,
+				tips.add(new LeafCrown.Tip(tip.x, tip.y, tip.z, limb.id,
 						p.round() != null ? LIMB_COVER : leafRadius * limb.massScale));
 			}
 		}
-		BroadleafCrown.Tip leader = new BroadleafCrown.Tip(trunkX(top), top, trunkZ(top), TreeGenerator.TRUNK,
+		LeafCrown.Tip leader = new LeafCrown.Tip(trunkX(top), top, trunkZ(top), TreeGenerator.TRUNK,
 				leafRadius);
+		if (p.tufts() != null) {
+			tips.add(leader);
+			return new TuftedCrown(seed, p.tufts(), p.roughness(), tips, floor);
+		}
 		return new BroadleafCrown(p, seed, tips, leader, floor, age >= CLEFT_AGE, roundMiddle);
 	}
 

@@ -10,6 +10,7 @@ import com.google.gson.JsonParser;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -24,7 +25,8 @@ class BroadleafTest {
 	private static final String OAK = "aoa:white_oak";
 	private static final List<String> OAKS = List.of(OAK, "aoa:english_oak", "aoa:swamp_oak");
 	private static final List<String> SPECIES = List.of(OAK, "aoa:english_oak", "aoa:swamp_oak", "aoa:silver_birch",
-			"aoa:aspen", "aoa:poplar", "aoa:southern_magnolia");
+			"aoa:aspen", "aoa:poplar", "aoa:southern_magnolia", "aoa:japanese_mountain_cherry",
+			"aoa:darwin_woollybutt");
 	private static final long SEED = 482917362L;
 	private static final long[] SEEDS = {SEED, 1, 2, 3, 42, -7, 9007199254740993L, Long.MIN_VALUE, Long.MAX_VALUE};
 	private static final double[] AGES = {0.25, 0.45, 0.65, 0.85, 1.0};
@@ -39,6 +41,8 @@ class BroadleafTest {
 		Examples.checkReplayAges("aoa:aspen", SEED);
 		Examples.checkReplayAges("aoa:poplar", SEED);
 		Examples.checkReplayAges("aoa:southern_magnolia", SEED);
+		Examples.checkReplayAges("aoa:japanese_mountain_cherry", SEED);
+		Examples.checkReplayAges("aoa:darwin_woollybutt", SEED);
 	}
 
 	@Test
@@ -617,6 +621,29 @@ class BroadleafTest {
 			}
 		}
 		return cells;
+	}
+
+	/** A crown of tufts shows sky between its leaves from the side, which a closed crown does not. */
+	@Test
+	void aCrownOfTuftsIsOpen() {
+		double closed = gaps("aoa:silver_birch");
+		for (String species : List.of("aoa:japanese_mountain_cherry", "aoa:darwin_woollybutt")) {
+			double open = gaps(species);
+			assertTrue(closed < 0.5 && open > 1, () -> species + " has " + open + " gaps, a birch " + closed);
+		}
+	}
+
+	/** The mean number of places in an old tree's crown, seen from the south, where neither leaf nor wood is. */
+	private static double gaps(String species) {
+		int gaps = 0;
+		for (long seed = 0; seed < 64; seed++) {
+			Map<Integer, Set<Integer>> rows = new HashMap<>();
+			Examples.BUNDLED.generate(GenerationRequest.of(species, seed, 1.0)).blocks()
+					.forEach(block -> rows.computeIfAbsent(block.y(), y -> new HashSet<>()).add(block.x()));
+			gaps += rows.values().stream().mapToInt(row -> Collections.max(row) - Collections.min(row) + 1 - row.size())
+					.sum();
+		}
+		return gaps / 64.0;
 	}
 
 	/** The cells of {@code within} face-connected to {@code from} through {@code within}. */

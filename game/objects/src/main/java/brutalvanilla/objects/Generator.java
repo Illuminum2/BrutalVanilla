@@ -29,7 +29,7 @@ public final class Generator {
 			return FallenTreeGenerator.generate(definition, fallen, former(definition, request), request);
 		}
 		if (request.form() == Form.STUMP || request.form() == Form.BROKEN) {
-			if (!definition.family().equals("tree")) {
+			if (!definition.hasTrunk()) {
 				throw new ObjectException(ObjectException.INVALID_REQUEST, definition.id() + " has no "
 						+ request.form().id() + " form", "form");
 			}
@@ -42,8 +42,8 @@ public final class Generator {
 
 	/**
 	 * The proportions {@link #generate} would build {@code request} from, without building it; invalid input is the
-	 * same {@link ObjectException}. Empty for what only the built object tells: a fallen tree, stump or broken trunk, a
-	 * shrub and a boulder.
+	 * same {@link ObjectException}. Empty for what only the built object tells: a fallen tree, stump or broken trunk,
+	 * and a boulder.
 	 */
 	public Optional<TreeProportions> proportions(GenerationRequest request) {
 		Definition definition = definitions.get(request.definition());
@@ -62,7 +62,9 @@ public final class Generator {
 			case BottleParameters bottle -> Optional.of(new BottleProportions(bottle, request, requireAge(request)));
 			case UmbrellaParameters umbrella -> Optional.of(new UmbrellaProportions(umbrella, request,
 					requireAge(request)));
-			default -> Optional.empty();
+			case ShrubParameters shrub -> Optional.of(new ShrubProportions(shrub, request, requireAge(request)));
+			case BoulderParameters boulder -> Optional.empty();
+			case FieldstoneParameters fieldstone -> Optional.empty();
 		};
 	}
 

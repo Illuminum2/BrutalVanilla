@@ -29,6 +29,8 @@ import org.jspecify.annotations.Nullable;
  * @param fusion how closed the leaf crown is: 1 one closed shell, 0 loose clumps with sky between
  * @param clefts deep clefts between the leaf crown's lobes on a wide crown
  * @param round how round, closed leaf crowns differ, or null for a crown lobed at its limb ends and hollow
+ * @param tufts for an open crown of separate tufts at the limb ends, a tuft's height as a share of its width; null for
+ *        one crown over all of them, which the envelope, proportion, fusion, clefts, round and under shape
  * @param under the leaf masses in the hollow under the leaf crown's shell, or null for an empty hollow
  * @param lowest the height of the lowest limb tier
  * @param tierSpacing blocks between limb tiers
@@ -51,7 +53,7 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 		double flareAge, IntRange flareRoots, IntRange flareHeight, Map<String, Curve> clearance,
 		Map<String, Double> spread, int gap,
 		Curve profile, Curve envelope, double proportion, double fusion, IntRange clefts, @Nullable Round round,
-		@Nullable Under under, int lowest, IntRange tierSpacing, IntRange perTier, Range reach, Range rise,
+		@Nullable Range tufts, @Nullable Under under, int lowest, IntRange tierSpacing, IntRange perTier, Range reach, Range rise,
 		double riseJitter, double bend, double climb, Range splitAt, Range splitAngle, double deadAge,
 		double deadChance, IntRange stub, Curve leafRadius, double roughness) implements ShapeParameters {
 
@@ -107,7 +109,7 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 		String crownPath = Fields.at(path, "crown");
 		JsonObject crown = f.object(f.required(json, "crown", path), crownPath);
 		f.only(crown, crownPath, Set.of("clearance", "spread", "gap", "profile", "envelope", "proportion", "fusion",
-				"clefts", "round", "under"));
+				"clefts", "round", "tufts", "under"));
 		String clearancePath = Fields.at(crownPath, "clearance");
 		JsonObject stands = f.object(f.required(crown, "clearance", crownPath), clearancePath);
 		Map<String, Curve> clearance = new LinkedHashMap<>();
@@ -147,6 +149,7 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 					f.range(f.required(seeds, "middle", roundPath), Fields.at(roundPath, "middle"), 0.2, 0.8),
 					f.range(f.required(seeds, "clearance", roundPath), Fields.at(roundPath, "clearance"), 0, 2));
 		}
+		Range tufts = crown.has("tufts") ? f.range(crown.get("tufts"), Fields.at(crownPath, "tufts"), 0.2, 1.5) : null;
 		Under under = null;
 		if (crown.has("under")) {
 			String underPath = Fields.at(crownPath, "under");
@@ -191,13 +194,14 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 				0, 0.8);
 
 		return new BroadleafParameters(growth.height(), growth.radius(), leader, heightSpread, lean, flareAge,
-				flareRoots, flareHeight, clearance, spread, gap, profile, envelope, proportion, fusion, clefts, round, under,
+				flareRoots, flareHeight, clearance, spread, gap, profile, envelope, proportion, fusion, clefts, round, tufts,
+				under,
 				lowest, tierSpacing, perTier, reach, rise, riseJitter, bend, climb, splitAt, splitAngle, deadAge,
 				deadChance, stub, leafRadius, roughness);
 	}
 
 	/** Pairs {@code [age, value]} from age 0 to 1, values in [{@code min}, {@code max}], never falling if asked. */
-	private static Curve byAge(Fields f, JsonElement json, String path, double min, double max, boolean rising) {
+	static Curve byAge(Fields f, JsonElement json, String path, double min, double max, boolean rising) {
 		JsonArray pairs = f.array(json, path);
 		if (pairs.size() < 2) {
 			throw f.error(path, "expected at least two [age, value] pairs");

@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * Broadleaf trees: a trunk of logs up to a leader height, with tiers of limbs anchored to trunk heights from the
  * base. Each limb walks out from a trunk face along a fixed path that levels out as it goes and may fork once; one
- * leaf crown ({@link BroadleafCrown}) covers the leader's top and every living limb's end. A limb's path depends only
+ * leaf crown ({@link LeafCrown}) covers the leader's top and every living limb's end. A limb's path depends only
  * on the seed and its tier, and grows longer with age, so an older tree keeps the trunk and every surviving limb; limbs
  * below the rising clearance are shed ({@link BroadleafProportions}).
  */
@@ -54,13 +54,13 @@ final class BroadleafGenerator {
 			owned.put(limb.id(), blocks);
 		}
 
-		BroadleafCrown crown = tree.crown(limbs);
+		LeafCrown crown = tree.crown(limbs);
 		LeafBox box = new LeafBox(crown.leaves(), geometry);
 		box.keepSupported(stub);
 		box.keepAttached();
 		box.dropCutOff(crown);
 		List<Integer> foliage = new ArrayList<>();
-		for (BroadleafCrown.Leaf leaf : box.kept()) {
+		for (LeafCrown.Leaf leaf : box.kept()) {
 			int index = geometry.add(leaf.x(), leaf.y(), leaf.z(), leaves, Orientation.NONE, leaf.branch(), null);
 			owned.get(leaf.branch()).add(index);
 			foliage.add(index);
@@ -130,7 +130,7 @@ final class BroadleafGenerator {
 		private static final int EMPTY = 0;
 		private static final int WOOD = -1;
 
-		private final List<BroadleafCrown.Leaf> leaves = new ArrayList<>();
+		private final List<LeafCrown.Leaf> leaves = new ArrayList<>();
 		private final boolean[] kept;
 		/** Per cell {@link #EMPTY}, {@link #WOOD} or a leaf's number plus one; the outermost layer is empty or wood. */
 		private final int[] cells;
@@ -147,8 +147,8 @@ final class BroadleafGenerator {
 		private final int depth;
 		private final int layer;
 
-		LeafBox(List<BroadleafCrown.Leaf> crown, Geometry geometry) {
-			for (BroadleafCrown.Leaf leaf : crown) {
+		LeafBox(List<LeafCrown.Leaf> crown, Geometry geometry) {
+			for (LeafCrown.Leaf leaf : crown) {
 				if (geometry.occupied(leaf.x(), leaf.y(), leaf.z())) {
 					continue;
 				}
@@ -175,7 +175,7 @@ final class BroadleafGenerator {
 				}
 			}
 			for (int i = 0; i < at.length; i++) {
-				BroadleafCrown.Leaf leaf = leaves.get(i);
+				LeafCrown.Leaf leaf = leaves.get(i);
 				at[i] = cell(leaf.x(), leaf.y(), leaf.z());
 				cells[at[i]] = i + 1;
 			}
@@ -223,7 +223,7 @@ final class BroadleafGenerator {
 		}
 
 		/** Drops the pieces a cleft cut off from the crown's main mass, which is the largest piece. */
-		void dropCutOff(BroadleafCrown crown) {
+		void dropCutOff(LeafCrown crown) {
 			boolean[] seen = new boolean[at.length];
 			// The pieces one after the other, each from its start to the next one's.
 			int[] order = new int[at.length];
@@ -274,8 +274,8 @@ final class BroadleafGenerator {
 		}
 
 		/** The leaves still there, in the crown's order. */
-		List<BroadleafCrown.Leaf> kept() {
-			List<BroadleafCrown.Leaf> left = new ArrayList<>();
+		List<LeafCrown.Leaf> kept() {
+			List<LeafCrown.Leaf> left = new ArrayList<>();
 			for (int i = 0; i < kept.length; i++) {
 				if (kept[i]) {
 					left.add(leaves.get(i));

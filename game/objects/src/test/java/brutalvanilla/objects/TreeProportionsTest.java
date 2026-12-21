@@ -27,12 +27,13 @@ import org.junit.jupiter.api.Test;
 class TreeProportionsTest {
 	private static final List<String> CONIFERS = List.of("aoa:fir", "aoa:white_spruce", "aoa:spruce",
 			"aoa:black_spruce", "aoa:balsam_fir", "aoa:larch", "aoa:sitka_spruce", "aoa:western_hemlock",
-			"aoa:douglas_fir");
+			"aoa:douglas_fir", "aoa:siberian_larch");
 	private static final List<String> STILTS = List.of("aoa:mangrove", "aoa:mangrove_apple");
 	private static final String ACACIA = "aoa:acacia";
 	private static final List<String> BROADLEAVES = List.of("aoa:aspen", "aoa:english_oak", "aoa:poplar",
-			"aoa:silver_birch", "aoa:southern_magnolia", "aoa:swamp_oak", "aoa:white_oak");
-	private static final List<String> SPECIES = Stream.of(CONIFERS, List.of("aoa:kapok", "aoa:baobab", "aoa:cacao", ACACIA),
+			"aoa:silver_birch", "aoa:southern_magnolia", "aoa:swamp_oak", "aoa:white_oak",
+			"aoa:japanese_mountain_cherry", "aoa:darwin_woollybutt");
+	private static final List<String> SPECIES = Stream.of(CONIFERS, List.of("aoa:kapok", "aoa:baobab", "aoa:cacao", "aoa:gambel_oak", ACACIA),
 			STILTS, BROADLEAVES).flatMap(List::stream).toList();
 	private static final List<Long> SEEDS = List.of(482917362L, -7L, 1L, 2L, 3L, 20L);
 

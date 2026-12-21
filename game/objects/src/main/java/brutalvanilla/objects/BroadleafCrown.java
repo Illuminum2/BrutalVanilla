@@ -13,7 +13,7 @@ import java.util.List;
  * A few smaller leaf masses can hang in the hollow, more of them the nearer the shell. A round crown has no lobes and
  * no hollow: it is the same closed shape all round the trunk.
  */
-final class BroadleafCrown {
+final class BroadleafCrown implements LeafCrown {
 	/** How far the outline sinks between limb ends: the share it loses facing directly away from a limb end. */
 	private static final double BAY = 0.35;
 	/** Blocks the top rises over a limb end, before the rise that keeps the limb end covered. */
@@ -56,14 +56,6 @@ final class BroadleafCrown {
 	private static final double DEEP_WRAP_RADIUS = 1.45;
 	/** A limb end at least this share of the widest lobe out forms a lobe of the outline that clefts lie between. */
 	private static final double OUTER_LOBE = 0.5;
-
-	/** A place the crown must cover: a limb's end or the leader's top, and how far the crown reaches past it. */
-	record Tip(int x, int y, int z, String branch, double reach) {
-	}
-
-	/** A leaf the crown places, owned by the branch whose tip is nearest. */
-	record Leaf(int x, int y, int z, String branch) {
-	}
 
 	/** A cleft: a slot along a direction from the centre, from {@code from} blocks out to the rim. */
 	private record Cleft(double ux, double uz, double from, double halfWidth) {
@@ -201,7 +193,8 @@ final class BroadleafCrown {
 	 * The crown as clumps: its body, as wide as the outline is square to the widest lobe, and a lobe around each place
 	 * it covers.
 	 */
-	List<TreeProportions.Clump> clumps() {
+	@Override
+	public List<TreeProportions.Clump> clumps() {
 		List<TreeProportions.Clump> clumps = new ArrayList<>();
 		clumps.add(new TreeProportions.Clump(cx, (bottom + top) / 2.0, cz, (1 - bay) * max(lobes)));
 		for (Tip tip : tips) {
@@ -210,8 +203,8 @@ final class BroadleafCrown {
 		return clumps;
 	}
 
-	/** The highest the crown reaches over the places it covers. */
-	int highest() {
+	@Override
+	public int highest() {
 		int highest = bottom;
 		for (int i = 0; i < tips.size(); i++) {
 			Tip tip = tips.get(i);
@@ -225,7 +218,8 @@ final class BroadleafCrown {
 	}
 
 	/** The crown's leaves, outermost first missing by roughness and, for a crown of low fusion, in clumps. */
-	List<Leaf> leaves() {
+	@Override
+	public List<Leaf> leaves() {
 		int reach = (int) Math.ceil(max(lobes)) + 1;
 		int above = (int) Math.ceil(max(rises));
 		int minX = (int) Math.floor(cx) - reach;
@@ -278,7 +272,7 @@ final class BroadleafCrown {
 					if (masses[cell]) {
 						int x = minX + column / depth;
 						int z = minZ + column % depth;
-						leaves.add(new Leaf(x, y, z, nearest(x, y, z)));
+						leaves.add(new Leaf(x, y, z, LeafCrown.nearest(tips, x, y, z)));
 					}
 					continue;
 				}
@@ -297,7 +291,7 @@ final class BroadleafCrown {
 						continue;
 					}
 				}
-				leaves.add(new Leaf(x, y, z, nearest(x, y, z)));
+				leaves.add(new Leaf(x, y, z, LeafCrown.nearest(tips, x, y, z)));
 			}
 		}
 		return leaves;
@@ -437,8 +431,8 @@ final class BroadleafCrown {
 		return y - bottom - rise <= CLEFT_TOP * (top - bottom);
 	}
 
-	/** Whether a cell lies within a few blocks of a cleft, where the cleft and the thinning after it cut leaves off. */
-	boolean nearCleft(int x, int y, int z) {
+	@Override
+	public boolean nearCleft(int x, int y, int z) {
 		for (int nx = x - NEAR_CLEFT; nx <= x + NEAR_CLEFT; nx++) {
 			for (int nz = z - NEAR_CLEFT; nz <= z + NEAR_CLEFT; nz++) {
 				if (inSlot(nx, nz) && belowRoof(y - NEAR_CLEFT, rise(nx, nz))) {
@@ -457,22 +451,6 @@ final class BroadleafCrown {
 			}
 		}
 		return false;
-	}
-
-	private String nearest(int x, int y, int z) {
-		String branch = null;
-		double best = Double.MAX_VALUE;
-		for (Tip tip : tips) {
-			double dx = x - tip.x();
-			double dy = y - tip.y();
-			double dz = z - tip.z();
-			double d = dx * dx + dy * dy + dz * dz;
-			if (d < best) {
-				best = d;
-				branch = tip.branch();
-			}
-		}
-		return branch;
 	}
 
 	private static double max(double[] values) {

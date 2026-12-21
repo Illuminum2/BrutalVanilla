@@ -54,8 +54,10 @@ class ReplayTest {
 					digests.append(digest(id + " standing, " + ConiferParameters.WIND_BEATEN, Trees.standing(id,
 							Map.of(TreeGenerator.STAND, ConiferParameters.WIND_BEATEN), SEEDS)));
 				}
-				digests.append(digest(id + " stump", withoutAge(id, Form.STUMP)));
-				digests.append(digest(id + " broken", withoutAge(id, Form.BROKEN)));
+				if (definition.hasTrunk()) {
+					digests.append(digest(id + " stump", withoutAge(id, Form.STUMP)));
+					digests.append(digest(id + " broken", withoutAge(id, Form.BROKEN)));
+				}
 				if (definition.fallen() != null) {
 					digests.append(digest(id + " fallen", withoutAge(id, Form.FALLEN)));
 				}

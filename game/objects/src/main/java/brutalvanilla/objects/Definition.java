@@ -39,4 +39,9 @@ public record Definition(int version, String id, String family, String shape, Sh
 		}
 		return role;
 	}
+
+	/** Whether it has a trunk that can break or be cut to a stump; a boulder and a shrub have none. */
+	boolean hasTrunk() {
+		return family.equals("tree") && !(parameters instanceof ShrubParameters);
+	}
 }

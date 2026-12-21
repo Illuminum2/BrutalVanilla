@@ -22,7 +22,11 @@ class AdultBandTest {
 	private static final List<Band> BANDS = List.of(
 			new Band("aoa:sitka_spruce", 28, 36, 10, 14, 7),
 			new Band("aoa:western_hemlock", 20, 28, 8, 12, 6),
-			new Band("aoa:douglas_fir", 28, 38, 9, 14, 7));
+			new Band("aoa:douglas_fir", 28, 38, 9, 14, 7),
+			new Band("aoa:siberian_larch", 14, 20, 6, 9, 5),
+			new Band("aoa:gambel_oak", 3, 6, 4, 8, 4),
+			new Band("aoa:japanese_mountain_cherry", 9, 14, 8, 13, 7),
+			new Band("aoa:darwin_woollybutt", 15, 22, 9, 14, 7));
 
 	@Test
 	void everyAdultIsWithinItsHeightAndReach() {

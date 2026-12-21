@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 /** The conifer species besides the fir: data only, told apart by size and habit, each growing like the fir. */
 class ConiferSpeciesTest {
 	private static final List<String> SPECIES = List.of("aoa:spruce", "aoa:black_spruce", "aoa:white_spruce",
-			"aoa:balsam_fir", "aoa:larch", "aoa:sitka_spruce", "aoa:western_hemlock", "aoa:douglas_fir");
+			"aoa:balsam_fir", "aoa:larch", "aoa:sitka_spruce", "aoa:western_hemlock", "aoa:douglas_fir",
+			"aoa:siberian_larch");
 	private static final long SEED = 482917362L;
 	private static final long[] SEEDS = {SEED, 1, 2, 3, 42, -7, 9007199254740993L, Long.MIN_VALUE, Long.MAX_VALUE};
 
@@ -37,6 +38,28 @@ class ConiferSpeciesTest {
 		for (long seed : SEEDS) {
 			assertTrue(tree("aoa:black_spruce", seed, 1.0).measures().get("height") < 12, "seed " + seed);
 		}
+	}
+
+	/** The Siberian larch shows more of its trunk between the boughs than the larch. */
+	@Test
+	void theSiberianLarchIsTheAirierLarch() {
+		double siberian = shownTrunk("aoa:siberian_larch"), larch = shownTrunk("aoa:larch");
+		assertTrue(siberian > larch + 0.1, () -> siberian + " of the trunk shows in the crown, a larch's " + larch);
+	}
+
+	/** The mean share of an old tree's trunk logs above its lowest needles without needles right in front. */
+	private static double shownTrunk(String species) {
+		double shown = 0;
+		for (long seed = 0; seed < 64; seed++) {
+			GeneratedObject tree = tree(species, seed, 1.0);
+			Set<Integer> front = tree.tree().foliage().stream().map(tree.blocks()::get)
+					.filter(leaf -> leaf.x() == 0 && leaf.z() > 0).map(Block::y).collect(Collectors.toSet());
+			int lowest = tree.tree().foliage().stream().mapToInt(i -> tree.blocks().get(i).y()).min().orElseThrow();
+			List<Integer> logs = tree.blocks().stream().filter(block -> block.role().equals("wood")
+					&& block.y() >= lowest).map(Block::y).toList();
+			shown += logs.stream().filter(y -> !front.contains(y)).count() / (double) logs.size();
+		}
+		return shown / 64;
 	}
 
 	@Test

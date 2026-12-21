@@ -19,12 +19,11 @@ through a JSON process. Nothing here places anything in a world.
   wind-beaten stand), `BroadleafGenerator` (tree /
   broadleaf, standing), `RainforestGenerator` (tree / rainforest, standing),
   `UmbrellaGenerator` (tree / umbrella, standing), `BottleGenerator` (tree / bottle,
-  standing), `StiltGenerator` (tree / stilt, standing), `BrokenTreeGenerator`
-  (the stump and the broken trunk of every tree), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
+  standing), `StiltGenerator` (tree / stilt, standing), `ShrubGenerator` (tree / shrub,
+  standing), `BrokenTreeGenerator`
+  (the stump and the broken trunk of every tree but a shrub), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
   block), `BoulderGenerator` (boulder / rounded), `FieldstoneGenerator` (boulder /
-  fieldstone). The tree shape `shrub` is
-  registered with a placeholder that is not built yet
-  ([Adding a shape](#adding-a-shape)).
+  fieldstone).
 - `review/` is the only JSON boundary: `ReviewJson` (request and object encoding)
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
@@ -80,8 +79,8 @@ A request:
 | `definition` | required | a loaded or inline definition ID |
 | `seed` | required | decimal string, signed 64-bit |
 | `age` | standing trees: required, in [0, 1]; the other tree forms: optional, the age the tree had; boulders: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old. Without it a stump, broken or fallen tree draws one, see [below](#stumps-broken-and-fallen-trees); `meta.age` stays `null` |
-| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` or, with a `krummholz` block, [`wind_beaten`](#krummholz) (conifer), `crown.stands` (rainforest) or `stands` (umbrella, bottle), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
-| `form` | optional, `standing` (default), `fallen`, `stump` or `broken` | `fallen` needs a definition with a `fallen` block; `stump` and `broken` work for every tree |
+| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` or, with a `krummholz` block, [`wind_beaten`](#krummholz) (conifer), `crown.stands` (rainforest) or `stands` (umbrella, bottle, shrub), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
+| `form` | optional, `standing` (default), `fallen`, `stump` or `broken` | `fallen` needs a definition with a `fallen` block; `stump` and `broken` work for every tree with a trunk, so not for a shrub |
 | `condition` | optional, fallen, stump and broken only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the weights in the definition's `fallen` block (0.25, 0.5, 0.25 without one) |
 
 Response line: `{"id", "results": [...]}` where each result is
@@ -394,6 +393,7 @@ Neither has a `fallen` block.
 | `crown.fusion` | 0–1: 1 is one closed leaf shell, lower loses two-block clumps of it so the crown reads as loose masses |
 | `crown.clefts` | `[min, max]`, 0–6: clefts between the outer lobes from age 0.5 |
 | `crown.round` | optional, none: `{width, middle, clearance}`, a closed crown, round from above and centred on the leader, without lobes or hollow. Each is a range a seed draws from: a factor on `leaves.radius` (0.5–2), the share of the crown's height at which the middle of `crown.envelope` lies (0.2–0.8), and a factor on `crown.clearance` (0–2) |
+| `crown.tufts` | optional, none: `[min, max]`, 0.2–1.5: an open crown of a tuft at every living limb's end and the leader's top instead of one leaf crown. The range is a tuft's half height as a share of its radius; the crown's other fields then only shape the limbs |
 | `crown.under` | optional, none: `{chance, depth}`, small leaf masses in the hollow: how likely one is right under the shell, and how many blocks below it the chance reaches 0; it falls fastest near the shell. One also wraps each living limb's end |
 | `limbs.lowest`, `limbs.tier_spacing`, `limbs.per_tier` | height of the lowest tier, blocks between tiers, limbs per tier |
 | `limbs.reach` | a limb's length as a share of the local crown radius |
@@ -427,8 +427,31 @@ an upright ellipse about twice as high as wide from a third of the height, 2–3
 slits), `aspen` (*Populus tremuloides*, a compact ovoid on a bare trunk for about
 60% of the height), `poplar` (Lombardy poplar, a closed `round` column)
 and `southern_magnolia` (*Magnolia grandiflora*, a dense broad cone to low down,
-narrower over a high stem in a stand). The oaks' limbs climb into the leaves,
+narrower over a high stem in a stand). Two have an open crown of `tufts`, with sky
+between them and their forks in view: `japanese_mountain_cherry` (*Prunus
+jamasakura*, wide and irregular over low forks) and `darwin_woollybutt`
+(*Eucalyptus miniata*, a long bare trunk that divides high up). The oaks' limbs climb into the leaves,
 and a few leaf masses hang in their hollow.
+
+### tree / shrub
+
+| Parameter | |
+|---|---|
+| `growth` | as for the conifer: `[{age, height, radius}]`, height including the leaves, radius of the whole thicket |
+| `height_spread` | 0–0.3: a seed's height varies by this share up and down |
+| `stands` | `{name: {height, spread}}`: each stand's factors on the height and the radius; `open` is required and the default |
+| `stems.count`, `stems.joining` | how many stems, the one in the middle included (integer range); the ages at which the second and the last have come up |
+| `stems.height`, `stems.foot`, `stems.reach` | ranges: a stem's height as a share of the first one's, blocks from the middle to its foot, how far out its leaves reach as a share of the radius |
+| `leaves.radius` | blocks a stem's leaves reach around its end, by age |
+| `leaves.flat` | range, 0.2–1.5: their half height as a share of that radius |
+| `leaves.roughness` | 0–1: the chance that a leaf at the rim is missing |
+
+Several stems stand on feet of their own around the first one (`trunk`; the others
+are `b0.<slot>`), lean outwards and each carry a tuft of leaves, so the thicket's top
+is uneven and its stems show below. An old thicket's stems are drawn first and a
+younger one shows those that have come up; a stem without room beside the others is
+left out. It has no stump, broken or fallen form. The bundled species is
+`gambel_oak` (*Quercus gambelii*); its `wind_beaten` stand is a lower one.
 
 ### boulder / rounded
 
@@ -464,7 +487,7 @@ Each new tree shape is built in its own files, so several shapes can be built at
 once without touching a shared file. The dispatch (`Generator`, `ShapeParameters`,
 `DefinitionReader`), the generated definition index and the `tree` slots in
 `roles.json` already cover `broadleaf`, `rainforest`, `stilt`, `umbrella`,
-`bottle` and `shrub`. A shape worker owns, and replaces the placeholder in:
+`bottle` and `shrub`. A shape worker owns:
 
 | File | |
 |---|---|
