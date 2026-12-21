@@ -47,7 +47,6 @@ where = ["ground"]              # worms on wet sand and fields
 [behaviours.feed]
 template = "feed"
 feed = { action = "eat_ground" }
-move = { gait = "walk" }
 source = "carrion"
 
 [behaviours.forage_shore]
