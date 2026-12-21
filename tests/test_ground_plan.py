@@ -294,6 +294,41 @@ class GroundPlanTests(unittest.TestCase):
                          'new GroundFlee.Plan("flee", "run", 7.6F, 3, 100, 12, new Duration(80, 160)), true))',
                          routines["threats"])
 
+    SCAVENGE = {"template": "feed", "source": "carrion", "feed": {"action": "eat_ground"}, "move": {"gait": "walk"},
+                "starts": {"all": [{"hunger_above": 0.7}, {"carcass_within": 16}]}}
+
+    def test_a_carrion_feed_compiles_to_the_routines_carrion_feed(self):
+        """#450 row B: a feed on carrion is GroundPlan.Carrion, not a feed at the feet, with its reach, zones and walk."""
+        routines, deferred = self.compiled_with("bear", "scavenge", self.SCAVENGE)
+        walk = bc.load_toml(ROOT / "mobs/bear/behaviour.toml")["profile"]["moves"]["ground"]["walk"]
+        self.assertRegex(routines["carrion"], r'^new Carrion\(new Action\("scavenge", "eat_ground", .*\), new PredatorFeed\.'
+                         r'CarrionFeed\("scavenge", 0\.7, 16\.0, Set\.of\("ground", "shallows"\)\), ' + f"{walk}F\\)$")
+        self.assertNotIn("scavenge", routines["feed"])
+        self.assertFalse(any(d.startswith("scavenge") for d in deferred), deferred)
+
+    def test_a_carrion_feed_without_reach_eats_only_where_it_stands_and_one_with_reach_needs_a_gait(self):
+        still = {k: v for k, v in self.SCAVENGE.items() if k != "move"}
+        routines, _ = self.compiled_with("bear", "scavenge", {**still, "starts": {"hunger_above": 0.7}})
+        self.assertIn('0.7, null, Set.of("ground", "shallows")), 0F)', routines["carrion"])
+        with self.assertRaisesRegex(ValueError, "behaviours.scavenge.move.gait: carcass_within needs a gait"):
+            self.compiled_with("bear", "scavenge", still)
+        with self.assertRaisesRegex(ValueError, "behaviours.scavenge.starts: expected hunger_above"):
+            self.compiled_with("bear", "scavenge", {**self.SCAVENGE, "starts": {"carcass_within": 16}})
+        with self.assertRaisesRegex(ValueError, "behaviours.second.source: only one carrion feed"):
+            self.compiled_with("bear", "scavenge", self.SCAVENGE, second=self.SCAVENGE)
+
+    def test_the_written_plan_passes_the_carrion_feed_after_the_recovery(self):
+        routines, _ = self.compiled_with("bear", "scavenge", self.SCAVENGE)
+        self.assertNotIn("recovery", routines)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "BearPlan.java"
+            ground_plan.write_plan(out, "bear", routines)
+            text = out.read_text()
+            self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']});\n}}", text)
+            self.assertIn("import brutalvanilla.kit.PredatorFeed;", text)
+            ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
+            self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one
+
     def compiled_with(self, mob, behaviour, changes, **more):
         plan = ROOT / "mobs" / mob / "behaviour.toml"
         load = bc.load_toml
