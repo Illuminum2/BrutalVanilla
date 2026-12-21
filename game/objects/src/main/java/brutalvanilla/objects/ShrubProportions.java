@@ -14,8 +14,6 @@ final class ShrubProportions implements TreeProportions {
 	private static final double JITTER = 0.3;
 	/** Leaves above a stem's highest log. */
 	private static final int COVER = 1;
-	/** The lowest height a leaf may have, so the feet of the stems show. */
-	private static final int FLOOR = 1;
 	/** How much smaller or larger than the others' a stem's leaves are. */
 	private static final Range LEAF_SCALE = new Range(0.8, 1.2);
 
@@ -60,16 +58,24 @@ final class ShrubProportions implements TreeProportions {
 		return stems;
 	}
 
-	/** The leaves: a tuft on each stem's end. */
+	/** The leaves: a tuft on each stem's end, and a small one at the foot of a stem with leaves down to the ground. */
 	TuftedCrown leaves() {
 		double edge = p.radius().at(age) * stand.spread() + 0.5;
-		List<LeafCrown.Tip> tips = stems.stream().filter(stem -> !stem.path.isEmpty()).map(stem -> {
+		List<LeafCrown.Tip> tips = new ArrayList<>();
+		for (Stem stem : stems) {
+			if (stem.path.isEmpty()) {
+				continue;
+			}
 			int[] end = stem.end();
 			double room = edge - Math.sqrt(end[0] * end[0] + end[2] * end[2]);
-			return new LeafCrown.Tip(end[0], end[1], end[2], stem.id,
-					Math.min(room, leafRadius * leafScale(stem.id)));
-		}).toList();
-		return new TuftedCrown(seed, p.flat(), p.roughness(), tips, Math.min(FLOOR, height - 1));
+			tips.add(new LeafCrown.Tip(end[0], end[1], end[2], stem.id,
+					Math.min(room, leafRadius * leafScale(stem.id))));
+			if (stem != stems.getFirst() && end[1] > 1 && Rng.of(seed, "ground " + stem.id).chance(p.ground())) {
+				int[] foot = stem.path.getFirst();
+				tips.add(new LeafCrown.Tip(foot[0], foot[1], foot[2], stem.id, 0));
+			}
+		}
+		return new TuftedCrown(seed, p.flat(), p.roughness(), tips, 0);
 	}
 
 	@Override

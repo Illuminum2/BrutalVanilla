@@ -17,13 +17,14 @@ import java.util.Set;
  * @param share a stem's height as a share of the first one's
  * @param foot how far from the middle a stem stands, in blocks
  * @param reach how far out a stem's leaves reach, as a share of the radius
+ * @param ground the chance that a stem around the first one has leaves down to the ground
  * @param leafRadius the radius of a stem's leaves in blocks by age
  * @param flat the height of a stem's leaves as a share of their width
  * @param roughness the chance that a leaf at the rim is missing
  */
 public record ShrubParameters(Curve height, Curve radius, double heightSpread, Map<String, Stand> stands,
-		IntRange stems, Range joining, Range share, Range foot, Range reach, Curve leafRadius, Range flat,
-		double roughness) implements ShapeParameters {
+		IntRange stems, Range joining, Range share, Range foot, Range reach, double ground, Curve leafRadius,
+		Range flat, double roughness) implements ShapeParameters {
 
 	/** The stand of the open form, used for an empty environment. */
 	public static final String OPEN = "open";
@@ -72,13 +73,14 @@ public record ShrubParameters(Curve height, Curve radius, double heightSpread, M
 
 		String leavesPath = Fields.at(path, "leaves");
 		JsonObject leaves = f.object(f.required(json, "leaves", path), leavesPath);
-		f.only(leaves, leavesPath, Set.of("radius", "flat", "roughness"));
+		f.only(leaves, leavesPath, Set.of("ground", "radius", "flat", "roughness"));
+		double ground = leaves.has("ground") ? f.number(leaves.get("ground"), Fields.at(leavesPath, "ground"), 0, 1) : 0;
 		Curve leafRadius = BroadleafParameters.byAge(f, f.required(leaves, "radius", leavesPath),
 				Fields.at(leavesPath, "radius"), 0.5, 4, true);
 		Range flat = f.range(f.required(leaves, "flat", leavesPath), Fields.at(leavesPath, "flat"), 0.2, 1.5);
 		double roughness = f.number(f.required(leaves, "roughness", leavesPath), Fields.at(leavesPath, "roughness"), 0, 1);
 
 		return new ShrubParameters(growth.height(), growth.radius(), heightSpread, stands, count, joining, share, foot,
-				reach, leafRadius, flat, roughness);
+				reach, ground, leafRadius, flat, roughness);
 	}
 }

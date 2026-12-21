@@ -179,6 +179,7 @@ Optional keys; each default reproduces the fir's output:
 | `crown.tip_cover` | `0` | blocks of the leader, from below, with needles on their four faces, so the tip is no bare spike |
 | `crown.broken_top` | none | `{from, chance}`: this share of seeds loses its top at some age from `from` to 1; the tree grows no higher and its leader stands beside the last log, a side shoot that took over |
 | `crown.nod` | `0` | blocks the tip bends over to one side, each hanging one lower (hemlock); at most a quarter of a small tree's height |
+| `crown.young` | none | `{ages, profile, width, step}`: up to the first age a small tree's crown has this profile and fan width, from the second on the grown one's. Every second tier has the reach `step`; its boughs carry no wood or raised tips |
 | `crown.old_profile` | none | `{from, profile}`: from this age on the crown changes from `profile` to this one, which it has at age 1 (Douglas-fir: a cone that turns into a broad, flat crown) |
 | `trunk.wide` | none | `{from, chance, share}`: from an age this share of seeds has a trunk of 2×2 logs, towards +x and +z, up to a share of its height |
 | `trunk.flare` | none | `{from, roots, height}`: from an age, root blocks against this many sides of the trunk (integer range), each this high |
@@ -190,6 +191,7 @@ Optional keys; each default reproduces the fir's output:
 | `boughs.roots` | `nearest` | `nearest`: each trunk face roots its nearest bough (every tier a cross); `own`: only a bough within 45° of the face, so a tier keeps 1–3 boughs |
 | `needles.width` | `max_width` | fan width over relative crown height, `[[h, width], ...]` |
 | `boughs.slope` | none | curve over the crown height of −1 to 1: blocks a bough climbs for each block out, hanging where negative; near the ground it hangs less. A clump of its `TreeProportions` stays at the height where its tier leaves the trunk |
+| `boughs.slope_stray` | `0` | how far a bough's slope strays up or down from `boughs.slope`, so neighbouring tiers meet in places |
 | `needles.droop`, `needles.droop_chance` | `0`, `0` | blocks a long fan's outer end steps down (needles only), and how often |
 | `variation.height`, `variation.radius` | `[0.86, 1.14]`, `[0.9, 1.08]` | per-seed scale of height and radius |
 | `variation.asymmetry` | `[0, 0]` | per-seed shortening of the boughs on one side (no wind or direction input), up to 0.9 |
@@ -215,7 +217,9 @@ its low boughs even in the open and ends as a long bare bole under a flat,
 broken crown of separate limbs that rise. Half the old trees of both have a
 2×2 trunk below the crown. Western Hemlock is smaller and rounder: every
 bough hangs, so its sides are a soft curtain without shelves, and its tip
-nods. Only Sitka Spruce of the three has a wind-beaten habit.
+nods. Only Sitka Spruce of the three has a wind-beaten habit. Small trees have
+shapes of their own: a narrow stepped cone (Sitka Spruce), a soft cone with a bent
+tip (Western Hemlock) and an airy one whose trunk shows (Douglas-fir).
 
 `fallen` (084): `length` (integer range of the log), `branches` (`broken`:
 stubs of the limbs; `none`), `variants` (weights of `fresh`, `weathered`, `decayed`), and
@@ -449,12 +453,13 @@ and a few leaf masses hang in their hollow.
 | `stems.count`, `stems.joining` | how many stems, the one in the middle included (integer range); the ages at which the second and the last have come up |
 | `stems.height`, `stems.foot`, `stems.reach` | ranges: a stem's height as a share of the first one's, blocks from the middle to its foot, how far out its leaves reach as a share of the radius |
 | `leaves.radius` | blocks a stem's leaves reach around its end, by age |
+| `leaves.ground` | `0` if left out: the chance that a stem around the first one has leaves down to the ground |
 | `leaves.flat` | range, 0.2–1.5: their half height as a share of that radius |
 | `leaves.roughness` | 0–1: the chance that a leaf at the rim is missing |
 
 Several stems stand on feet of their own around the first one (`trunk`; the others
 are `b0.<slot>`), lean outwards and each carry a tuft of leaves, so the thicket's top
-is uneven and its stems show below. An old thicket's stems are drawn first and a
+is uneven and its stems show below, except where one has leaves to the ground. An old thicket's stems are drawn first and a
 younger one shows those that have come up; a stem without room beside the others is
 left out. It has no stump, broken or fallen form. The bundled species is
 `gambel_oak` (*Quercus gambelii*); its `wind_beaten` stand is a lower one.

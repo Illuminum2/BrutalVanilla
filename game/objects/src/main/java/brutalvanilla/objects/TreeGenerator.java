@@ -74,7 +74,8 @@ final class TreeGenerator {
 		}
 		List<Fan> boughs = new ArrayList<>();
 		for (ConiferProportions.Tier tier : tree.tiers()) {
-			List<Fan> fans = tier.boughs().stream().map(bough -> new Fan(tier.y(), bough)).toList();
+			int out = tree.wideTop > tier.y() ? 2 : 1;
+			List<Fan> fans = tier.boughs().stream().map(bough -> new Fan(tier.y(), out, bough)).toList();
 			addTier(geometry, definition, p, tree, tier, fans);
 			boughs.addAll(fans);
 		}
@@ -90,7 +91,9 @@ final class TreeGenerator {
 		}
 		if (tree.boughsShow()) {
 			for (int y = Math.max(0, trunkTop) + 1; y <= trunkTop + p.tipCover(); y++) {
-				collar(geometry, y, needles, trunk, foliage);
+				if (!tree.stepsIn(y)) {
+					collar(geometry, y, needles, trunk, foliage);
+				}
 			}
 		}
 		branches.addFirst(new Branch(TRUNK, null, List.copyOf(trunk)));
@@ -260,6 +263,8 @@ final class TreeGenerator {
 	private static final class Fan {
 		/** The height at which it leaves the trunk. */
 		final int root;
+		/** Blocks from the origin's column to where it starts, level with its root. */
+		final int out;
 		final ConiferProportions.Bough bough;
 		final String id;
 		final double length;
@@ -277,8 +282,9 @@ final class TreeGenerator {
 		private final double ux;
 		private final double uz;
 
-		Fan(int root, ConiferProportions.Bough bough) {
+		Fan(int root, int out, ConiferProportions.Bough bough) {
 			this.root = root;
+			this.out = out;
 			this.bough = bough;
 			id = "b" + bough.tier() + "." + bough.slot();
 			length = bough.length();
@@ -300,7 +306,7 @@ final class TreeGenerator {
 
 		/** Blocks the fan has climbed, or fallen if negative, by a column. */
 		int rise(int x, int z) {
-			return (int) Math.round(bough.slope() * Math.max(0, along(x, z) - 1));
+			return (int) Math.round(bough.slope() * Math.max(0, along(x, z) - out));
 		}
 
 		boolean fits(int x, int z, double halfWidth) {

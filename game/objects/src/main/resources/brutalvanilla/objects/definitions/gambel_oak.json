@@ -17,13 +17,14 @@
       "wind_beaten": { "height": 0.65, "spread": 1 }
     },
     "stems": {
-      "count": [4, 6],
-      "joining": [0.2, 0.7],
-      "height": [0.45, 1],
-      "foot": [1.4, 2.2],
+      "count": [3, 6],
+      "joining": [0.15, 0.6],
+      "height": [0.4, 1],
+      "foot": [1.4, 2.4],
       "reach": [0.65, 1]
     },
     "leaves": {
+      "ground": 0.25,
       "radius": [[0, 1], [0.25, 1.5], [0.65, 1.7], [1, 2]],
       "flat": [1, 1.2],
       "roughness": 0.4

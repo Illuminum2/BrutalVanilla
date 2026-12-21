@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** The shrub shape through the Gambel Oak: several uneven stems under one broken crown, no main trunk. */
@@ -72,7 +73,7 @@ class ShrubTest {
 
 	@Test
 	void anOldThicketHasSeveralStemsOfUnevenHeight() {
-		int uneven = 0;
+		int uneven = 0, grounded = 0, shown = 0;
 		for (long seed = 0; seed < SEEDS; seed++) {
 			GeneratedObject shrub = shrub(seed, 1, "open");
 			Set<Integer> foliage = new HashSet<>(shrub.tree().foliage());
@@ -81,10 +82,18 @@ class ShrubTest {
 					.orElseThrow()).toList();
 			assertTrue(tops.size() >= 3, tops.size() + " stems, seed " + seed);
 			uneven += tops.stream().distinct().count() > 1 ? 1 : 0;
-			// A shrub's stems show below its leaves.
-			assertTrue(foliage.stream().allMatch(index -> shrub.blocks().get(index).y() >= 1), "seed " + seed);
+			// Leaves reach the ground in places, and stems show between them.
+			List<Block> low = shrub.blocks().stream().filter(block -> block.y() == 0).toList();
+			grounded += low.stream().anyMatch(block -> block.role().equals("foliage")) ? 1 : 0;
+			Set<Long> leaves = foliage.stream().map(index -> FormerTree.key(shrub.blocks().get(index)))
+					.collect(Collectors.toSet());
+			shown += low.stream().filter(block -> !block.role().equals("foliage")).anyMatch(block -> Stream.of(
+					Face.HORIZONTAL).anyMatch(face -> !leaves.contains(Geometry.key(block.x() + face.dx, 0,
+							block.z() + face.dz)))) ? 1 : 0;
 		}
 		assertTrue(uneven > 0.8 * SEEDS, uneven + " uneven");
+		assertTrue(grounded > 0.6 * SEEDS, grounded + " with leaves on the ground");
+		assertTrue(shown > 0.9 * SEEDS, shown + " with a stem that shows");
 	}
 
 	@Test

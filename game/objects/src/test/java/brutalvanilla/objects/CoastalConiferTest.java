@@ -88,6 +88,34 @@ class CoastalConiferTest {
 
 	/** The three are told apart by outline: a spire broad at the foot, a hanging curtain, a crown broad near its top. */
 	@Test
+	void smallOnesAreToldApart() {
+		// The Douglas-fir's trunk shows between its boughs; the others' crowns are closed around it.
+		double open = shownTrunk("aoa:douglas_fir");
+		assertTrue(open > shownTrunk("aoa:sitka_spruce") + 0.1, "against the Sitka Spruce: " + open);
+		assertTrue(open > shownTrunk("aoa:western_hemlock") + 0.1, "against the Western Hemlock: " + open);
+	}
+
+	/** The mean share of small trees' trunk sides within the crown that no needles cover. */
+	private static double shownTrunk(String species) {
+		int shown = 0, sides = 0;
+		for (long seed = 0; seed < SEEDS; seed++) {
+			List<Block> blocks = tree(species, seed, 0.3).blocks();
+			Set<Long> keys = blocks.stream().map(CoastalConiferTest::key).collect(Collectors.toSet());
+			int base = blocks.stream().filter(block -> block.role().equals("foliage")).mapToInt(Block::y).min()
+					.orElseThrow();
+			for (Block log : blocks) {
+				if (log.role().equals("wood") && log.y() >= base) {
+					for (Face face : Face.HORIZONTAL) {
+						sides++;
+						shown += keys.contains(Geometry.key(log.x() + face.dx, log.y(), log.z() + face.dz)) ? 0 : 1;
+					}
+				}
+			}
+		}
+		return (double) shown / sides;
+	}
+
+	@Test
 	void eachHasItsOwnSilhouette() {
 		for (String stand : List.of("open", "sheltered_stand")) {
 			double sitka = broadHeight("aoa:sitka_spruce", stand);

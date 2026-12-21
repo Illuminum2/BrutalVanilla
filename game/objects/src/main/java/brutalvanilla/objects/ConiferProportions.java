@@ -186,6 +186,8 @@ final class ConiferProportions implements TreeProportions {
 		double taper = Rng.of(seed, "taper").range(p.taperSpread());
 		double slopes = Rng.of(seed, "slope").range(p.slopeSpread());
 		double rotation = Rng.of(seed, "rotation").nextDouble() * TreeGenerator.TAU;
+		// A small tree's boughs are plain: no wood, no raised tips, and none hangs below the crown.
+		boolean small = youth() >= 0.5;
 		int nextWide = 1;
 		int y = p.clearance().get(ConiferParameters.OPEN);
 		for (int tier = 0; y <= trunkTop; tier++) {
@@ -203,28 +205,36 @@ final class ConiferProportions implements TreeProportions {
 			if (y >= clearance) {
 				double crown = (double) (y - clearance) / Math.max(1, height - 1 - clearance);
 				double local = radius * StrictMath.pow(profile(crown), taper);
-				// Near the ground a bough hangs less, so the lowest ones do not pile up on it.
-				double slope = p.slope() == null ? 0 : Math.max(slopes * p.slope().at(crown), -(y - 1) / (2 * radius));
-				double width = p.width() == null ? p.maxWidth() : p.width().at(crown);
+				double slope = p.slope() == null ? 0 : slopes * p.slope().at(crown);
+				double steepest = -(y - 1) / (2 * radius);
+				double width = width(crown);
 				// Short fans between the broad ones keep the trunk covered without closing the outer gaps.
 				if (y == trunkTop) {
 					// Only the four roots touch the leader, leaving its corners open.
 					local = 0;
-				} else if (!wide) {
-					local *= nextWide - tier == 2 ? p.betweenReach() : tierRng.range(p.shortReach());
+				} else {
+					double share = wide ? 1 : nextWide - tier == 2 ? p.betweenReach() : tierRng.range(p.shortReach());
+					if (p.young() != null) {
+						share += ((tier % 2 == 0 ? 1 : p.young().step()) - share) * youth();
+					}
+					local *= share;
 				}
 				List<Bough> boughs = new ArrayList<>();
 				for (int slot = 0; slot < count; slot++) {
 					Rng rng = Rng.of(seed, "bough", tier, slot);
 					double reach = rng.range(p.reach());
 					double angle = rotation + (slot + rng.range(-JITTER, JITTER)) * TreeGenerator.TAU / count;
-					boolean lift = rng.chance(p.liftChance());
+					boolean lift = rng.chance(p.liftChance()) && !small;
 					double shortfall = weak * (1 + StrictMath.cos(angle - weakSide)) / 2;
 					double length = boughsShow() ? reach * local * (1 - shortfall) + 0.5 : 0;
-					int droop = p.droop() > 0 && Rng.of(seed, "droop", tier, slot).chance(p.droopChance()) ? p.droop()
-							: 0;
+					double stray = Rng.of(seed, "slope", tier, slot).range(-p.slopeStray(), p.slopeStray()) * (1 - youth());
+					int droop = p.droop() > 0 && Rng.of(seed, "droop", tier, slot).chance(p.droopChance())
+							&& !(small && y - p.droop() < clearance) ? p.droop() : 0;
 					boughs.add(new Bough(tier, slot, angle, length, lift, (width - 1) / 2.0 + 0.25, droop,
-							p.limb() != null && length >= p.limb().from() ? p.limb().share() * length : 0, slope));
+							p.limb() != null && !small && length >= p.limb().from() ? p.limb().share() * length : 0,
+							// Near the ground a bough hangs less, so the lowest ones do not pile up on it;
+							// none climbs over the tree's top.
+							Math.clamp(slope + stray, steepest, (height - 2 - y) / Math.max(1, length))));
 				}
 				tiers.add(new Tier(y, boughs));
 			}
@@ -233,14 +243,37 @@ final class ConiferProportions implements TreeProportions {
 		return tiers;
 	}
 
-	/** The fraction of the radius at a fraction up the live crown, on the way from the young profile to the old one. */
+	/** The fraction of the radius at a fraction up the live crown, between the small, the grown and the old tree's. */
 	private double profile(double crown) {
-		double young = p.profile().at(crown);
-		ConiferParameters.OldProfile old = p.oldProfile();
-		if (old == null || age <= old.from()) {
-			return young;
+		double profile = p.profile().at(crown);
+		if (p.young() != null) {
+			profile += (p.young().profile().at(crown) - profile) * youth();
 		}
-		return young + (old.profile().at(crown) - young) * (age - old.from()) / (1 - old.from());
+		ConiferParameters.OldProfile old = p.oldProfile();
+		if (old != null && age > old.from()) {
+			profile += (old.profile().at(crown) - profile) * (age - old.from()) / (1 - old.from());
+		}
+		return profile;
+	}
+
+	/** The width in blocks of the fans at a fraction up the live crown. */
+	private double width(double crown) {
+		double width = p.width() == null ? p.maxWidth() : p.width().at(crown);
+		return p.young() == null ? width : width + (p.young().width().at(crown) - width) * youth();
+	}
+
+	/** Whether a row of needles around the leader is left out, so that a small tree's tip is stepped like its crown. */
+	boolean stepsIn(int y) {
+		return trunkTop > clearance && youth() >= 0.5 && p.young().step() < 1 && (y - trunkTop) % 2 != 0;
+	}
+
+	/** How much of the small tree's shape the crown has: 1 while small, 0 once grown out of it. */
+	private double youth() {
+		if (p.young() == null) {
+			return 0;
+		}
+		Range ages = p.young().ages();
+		return Math.clamp((ages.max() - age) / (ages.max() - ages.min()), 0.0, 1.0);
 	}
 
 	/** The stand the environment names, {@code open} if none. */
