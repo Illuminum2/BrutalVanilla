@@ -43,6 +43,8 @@ public final class Marks implements GroundSite {
 			Map.entry("roost", Blocks.CARPET.purple()),
 			Map.entry("carrion", Blocks.CARPET.pink()));
 	private static final String CARRION = "carrion";
+	/** Blocks above and below the feet a carcass is looked for: a roost's height, the highest a mark lies. */
+	private static final int LAYERS = 2;
 	/** The zone of each marked place, as style/places.toml gives it. */
 	private static final Map<String, String> PLACES = Map.of("ledge", "cliff", "cover", "ground", "burrow", "burrow",
 			"den", "burrow", "roost", "perch");
@@ -73,9 +75,11 @@ public final class Marks implements GroundSite {
 	 */
 	public List<PredatorFeedDriver.Seen> carcasses(Level level, Vec3 from, double within) {
 		List<PredatorFeedDriver.Seen> seen = new ArrayList<>();
-		int reach = (int) Math.ceil(within);
+		// shortcut: the lab pad is flat, so only its width and the layers a mark can lie on are searched, not a cube of
+		// the reach (99 ms a tick at 32 blocks); a carcass off the pad needs an entity or a level index instead.
+		int reach = Math.min((int) Math.ceil(within), 2 * Stage.HALF);
 		BlockPos centre = BlockPos.containing(from);
-		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-reach, -reach, -reach), centre.offset(reach, reach,
+		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-reach, -LAYERS, -reach), centre.offset(reach, LAYERS,
 				reach))) {
 			Vec3 at = Vec3.atBottomCenterOf(pos);
 			if (CARRION.equals(mark(level, pos)) && at.distanceTo(from) <= within) {
