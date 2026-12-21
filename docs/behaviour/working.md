@@ -60,11 +60,13 @@ above the grass, for a roost. They are stand-ins and settle
 nothing about the game's blocks. A marked place also gives its zone, so
 an ibex on a ledge is in the cliff zone and finds no grass there. A
 burrow or den is only its entrance: the animal sleeps visibly on the
-mark, which reports the burrow zone (#375). When the food or place is
-missing the animal wanders on and its `reason` says what it lacks. It
-never looks for either, only comes by them: "wandering to a grass block"
-is a walk, not a search for food. The compiler names this under deferred
-(`sleep.at`, `graze.source`). A `home` is deferred by its key too.
+mark, which reports the burrow zone (#375). When the food or place it
+needs is not under it, the animal walks to the nearest, within its
+`wander.range` of its spawn point and at most 16 blocks away: "hungry,
+going to its fruit". With both due, a rest in its sleep time comes first,
+otherwise the stronger drive (#385). With none in reach, or no whole path
+to the nearest, it wanders on and its `reason` says what it lacks. A
+`home` is deferred by its key.
 `wander.range` only keeps the animal near where it spawned and does not
 bring it home. A ledge lost before the sleep starts gets the animal up.
 Lost later it sleeps on, as no plan says otherwise. An animal that falls
