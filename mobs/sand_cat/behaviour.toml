@@ -12,6 +12,7 @@ social = { form = "alone" }
 active = "night"
 bold = 0.2                      # presses itself flat, then bolts; fights only cornered
 defence = ["claws"]
+zones = ["burrow"]              # sleeps in its burrow by day
 senses = { sight = "good", eyes = "front", hearing = "keen" }   # hunts by ear
 
 [profile.moves]
@@ -64,7 +65,6 @@ to = "burrow"                   # estimate: takes a catch to its burrow
 [behaviours.hide]
 template = "alert"
 watch = { action = "hide" }     # flat on the ground, chin and ears down, dead still
-state = "alert"
 starts = { any = [{ threat_within = 20 }, { signal = "alarm" }] }
 ends = { any = [{ threat_gone = 10 }, { threat_within = 6 }] }   # bolts when it comes too close
 sends = ""                      # a hiding cat keeps silent
