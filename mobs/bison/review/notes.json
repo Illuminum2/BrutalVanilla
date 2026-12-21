@@ -71,10 +71,24 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-19T19:25:09Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Hit parts that cover the front and hind legs, from the client check of row G on #385"
+    },
+    {
+      "at": "2026-12-20T20:08:08Z",
+      "committed": "2026-12-20T20:10:00Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "bison",
-  "next": 26,
+  "next": 27,
   "notes": [
     {
       "camera": {
@@ -949,7 +963,7 @@
         "text": "neck is now its own part (pivot inside the chest at y 14, z -9) instead of a box of the head: while grazing it tilts 25 degrees, the head 55; its back end stays inside the chest at z -12.4 (the chest's front is at -16), its front end reaches 2.7 texels out to the back of the head; tried 28 and 32 degrees with the neck lowered: those pushed it 1.7-1.8 texels into the forelegs, 25 without lowering touches nothing"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The neck shouldn't tilt as hard, so it's end never clips out of the model"
     },
     {
@@ -1004,7 +1018,7 @@
         "text": "neck moved 2 texels forward while grazing (position z 0 -> -2, tilt still 25 degrees): its front end now sits up to 1 texel inside the back of the skull instead of standing above it, its back end still inside the chest (z -14.4, chest front -16); forelegs no longer touched"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Now it's clipping at the head, it should be moved to the front just a bit."
     },
     {
@@ -1059,7 +1073,7 @@
         "text": "neck tilt while grazing 25 -> 33 degrees (still 2 texels forward): it now follows the head further down; the head's back face left uncovered went from 83 to 54 square texels at its worst moment; the neck's back end stays inside the chest (z -15.4, chest front -16), forelegs touched by 0.5 texel at most"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The neck should tilt a bit more to avoid the gap that is created between the head and neck"
     },
     {
@@ -1084,7 +1098,7 @@
         "text": "calf slimmer from the front: chest 16 -> 12 wide, rump 14 -> 12, skull 10 -> 8, muzzle 8 -> 6 (its nose pad redrawn 6 wide), neck 8 -> 6, forelegs 6 -> 4; horns and ears moved in with the skull; overall width 16 -> 14 texels (12 without the ears); the walk's feet unchanged (slide 0.02, sink 0.01); main model and winter untouched"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The calf bison is way too thick from the front, not thin like expected"
     },
     {
@@ -1109,7 +1123,7 @@
         "text": "calf shorter and shallower from the side, shortened at the back so head and neck stay put: chest 16 -> 14 long and 14 -> 11 high, rump 15 -> 13 long and 11 -> 9 high; length 42 -> 38 texels, height 25 -> 23 (back at y 22 instead of 25); legs unchanged, walk feet unchanged (slide 0.02, sink 0.01)"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Should be a tiny bit shorter and also thinner viewed from the left/right side"
     },
     {
@@ -1165,7 +1179,7 @@
         "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (443, 563)-(507, 627) around the clicked point, 9584/1316553 px in the whole view"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make the legs 1 ixel thinner"
     },
     {
@@ -1210,6 +1224,48 @@
         "at": "2026-12-03T10:24:35Z",
         "change": null,
         "text": "Nothing changed: the preview is there. The turnaround is current ('preview bison' reports it unchanged); the animation sheets are rebuilt at Ship."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-19T19:28:26Z",
+      "model": null,
+      "number": 26,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-19T19:27:17Z",
+        "items": [
+          {
+            "answer": {
+              "original": "wenn in den docs steht das so ein hit daneben gehen soll dann mach es nicht sonst schon",
+              "picked": [],
+              "text": "If the docs say a hit there should miss, don't do it; otherwise yes."
+            },
+            "header": "Under the chin",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A hit under the chin also lands; the guide's worked example gets updated after the merge.",
+                "label": "Keep: legs hittable",
+                "recommended": true
+              },
+              {
+                "description": "The head part goes back to 0.8 (chin), the forelegs stay a miss; the rump keeps reaching the ground.",
+                "label": "Only the hind legs",
+                "recommended": false
+              }
+            ],
+            "question": "With both parts down to the ground, the legs can be hit, but so can the empty space under the head (0.94 to 1.65 ahead, below the chin at 0.8; the mane and beard fill it down to about 0.4). docs/mobs/hitboxes.md says a hit there should miss. With only two parts, one front part cannot cover the forelegs and leave the space under the chin free. Keep it this way?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-19T19:45:01Z",
+        "text": "As the guide says: the head part is back at the chin (0.8 to 1.5 high, 0.45 to 1.65 ahead), so a hit under the chin misses; graze and warn hold their old places (0.05 to 1.0, 0.55 to 1.35). The rump part now reaches the ground (0.0 to 1.45, 0.4 to 1.0 behind), so the hind legs (0.44 to 0.81 behind) can be hit; asleep 0.0 to 1.05, wallowing 0.0 to 0.85. The forelegs (0.56 to 0.94 ahead, under the chest) stay a miss: with two parts they cannot be covered without the space under the head. check: 0 problems."
       },
       "stage": "animated",
       "status": "resolved",

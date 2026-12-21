@@ -1,5 +1,7 @@
 """The lab uses the plan checker and the same archetype overrides as the catalogue."""
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from helpers import ROOT
@@ -257,6 +259,32 @@ class GroundPlanTests(unittest.TestCase):
         self.assertNotIn("defend", deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "red_deer")
         self.assertIn("threat responses (wait for flee.starts.group_state)", deferred)
+
+    def test_deferred_threat_responses_still_recover_from_a_hit_by_the_alert(self):
+        """#477: woken by a hit, it rests again only after its alert's threat_gone, although the responses wait."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "red_deer")
+        self.assertNotIn("threats", routines)
+        # Its alert: starts at threat_within 24, ends threat_gone 10 s (or a threat within 12, handing over to flee).
+        self.assertEqual("new Recovery(24, 200)", routines["recovery"])
+
+    def test_a_running_alert_keeps_its_own_recovery_and_no_alert_gives_none(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "bison")
+        self.assertIn("new Alert(", routines["threats"])
+        self.assertNotIn("recovery", routines)   # GroundPlan's six-argument constructor takes the alert's
+        routines, _ = ground_plan.compile_plan(ROOT, "bear")   # no alert yet (#385)
+        self.assertNotIn("recovery", routines)
+
+    def test_an_alert_the_recovery_cannot_read_is_named_not_fatal(self):
+        routines, deferred = self.compiled_with("red_deer", "alert", {"ends": {"threat_within": 12}})
+        self.assertNotIn("recovery", routines)
+        self.assertTrue(any(d.startswith("recovery after a hit") and "alert.ends.threat_gone" in d for d in deferred), deferred)
+
+    def test_the_written_plan_passes_the_recovery_last(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "red_deer")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "RedDeerPlan.java"
+            ground_plan.write_plan(out, "red_deer", routines)
+            self.assertIn(f"\n\t\t\t{routines['recovery']});\n}}", out.read_text())
 
     def test_solitary_flee_compiles_for_the_donkey(self):
         """#355: its alert and flee run; the calls wait for their template, and alert.hold is named as not played."""
