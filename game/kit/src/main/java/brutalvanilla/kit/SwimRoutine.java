@@ -8,9 +8,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The basic choices of an animal that lives in the water (#448): wander inside its {@code stay_in} zones, feed on a
- * source found there, rest where it swims, and head back when it finds itself out of its zones. It never looks at the
- * world: the zone it is in, the food it sees, whether water is in reach and whether its rest window is open are inputs,
- * and {@link #wanderTarget} asks the caller for the zone at a point.
+ * source found there, rest where it swims or at its place on land ({@link Ashore}), and head back when it finds itself
+ * out of its zones with no rest due. It never looks at the world: the zone it is in, the food it sees, whether water and
+ * its rest place are in reach and whether its rest window is open are inputs, and {@link #wanderTarget} asks the caller
+ * for the zone at a point.
  *
  * <p>Feeding reuses {@link GroundFood}, so a source counts only in its own zones as the diet narrows them. Rest follows
  * the plan's {@code starts}: tiredness alone, tiredness and a time ({@code all}), or either ({@code any}, owner's
@@ -18,8 +19,7 @@ import org.jspecify.annotations.Nullable;
  * wins, as in {@link GroundPlan#choose}.
  *
  * <p>Not here: movement and gait timing (the integration moves it at {@code profile.moves.swim}), breathing
- * ({@code surface}, {@code air_below}), rest at a place on land ({@code at = bank}, {@code burrow}, {@code den}: listed
- * by {@link #deferred()}), hauling out ({@code change_mode}), threats in water and deep-water depth.
+ * ({@code surface}, {@code air_below}), hauling out ({@code change_mode}), threats in water and deep-water depth.
  */
 public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest) {
 	private static final int TRIES = 16;
@@ -46,10 +46,29 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 		}
 	}
 
-	/** A rest with its {@code tired_above}, rule and place ({@code at}); a place is not supported yet. */
-	public record Rest(Action action, double tiredAbove, RestRule rule, @Nullable String at) {}
+	/** A rest with its {@code tired_above} and rule; {@code ashore} is null when it rests in the water. */
+	public record Rest(Action action, double tiredAbove, RestRule rule, @Nullable Ashore ashore) {}
 
-	public enum Choice { RETURN, FEED, REST, WANDER }
+	/**
+	 * A rest's place on land ({@code at = bank}, {@code den}, {@code burrow}).
+	 *
+	 * @param walk blocks per second on the way there and back over land, its {@code profile.moves.ground} walk
+	 */
+	public record Ashore(GroundRestPlace at, float walk) {
+		public Ashore {
+			if (at.place() == null) {
+				throw new IllegalArgumentException("rest.at: expected a place on land");
+			}
+			if (!(walk > 0)) {
+				throw new IllegalArgumentException("profile.moves.ground.walk: expected blocks per second > 0, got " + walk);
+			}
+		}
+	}
+
+	/** Where its rest place on land is, as the caller sees it. */
+	public enum Place { HERE, IN_REACH, NONE }
+
+	public enum Choice { RETURN, ASHORE, FEED, REST, WANDER }
 
 	/** The choice, null when there is nothing it can do; the action for a feed or rest; {@code reason} for the review. */
 	public record Decision(@Nullable Choice choice, @Nullable Action action, String reason) {}
@@ -70,9 +89,9 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 		stayIn = Set.copyOf(stayIn);
 	}
 
-	/** What the plan has that this routine does not play, by key. */
-	public List<String> deferred() {
-		return rest.at == null ? List.of() : List.of(restAt() + ": needs leaving the water");
+	/** Whether rest is due and has its place on land: only then does {@code place} matter to the choices below. */
+	public boolean seeksPlace(double tired, boolean window) {
+		return rest.ashore != null && rest.rule.due(tired > rest.tiredAbove, window);
 	}
 
 	/**
@@ -82,42 +101,44 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	 * @param zone         the zone it is in
 	 * @param seen         food observed where it is
 	 * @param waterInReach one of its {@code stay_in} zones can be reached from here
+	 * @param place        its rest place on land; ignored for a rest in the water
 	 */
 	public Decision choose(double hunger, double tired, boolean window, String zone, List<GroundFood.Observation> seen,
-			boolean waterInReach) {
-		if (!stayIn.contains(zone)) {
+			boolean waterInReach, Place place) {
+		boolean swims = stayIn.contains(zone);
+		var food = feed.food.decide(feed.source, zone, seen);
+		boolean feeds = swims && hunger > feed.hungerAbove && food.eligible();
+		if ((swims || rest.ashore != null) && restFirst(hunger, tired, window, true, feeds, place)) {
+			String why = window && rest.rule != RestRule.TIRED_ONLY ? "rest time" : "tired";
+			return rest.ashore == null || place == Place.HERE ? new Decision(Choice.REST, rest.action, why)
+					: new Decision(Choice.ASHORE, null, why + ", going to its " + rest.ashore.at.place());
+		}
+		if (!swims) {
 			return waterInReach ? new Decision(Choice.RETURN, null, "out of the water (" + zone + "): back")
 					: new Decision(null, null, "out of the water (" + zone + "), no water in reach");
-		}
-		var food = feed.food.decide(feed.source, zone, seen);
-		boolean feeds = hunger > feed.hungerAbove && food.eligible();
-		if (restFirst(hunger, tired, window, true, feeds)) {
-			return new Decision(Choice.REST, rest.action, window && rest.rule != RestRule.TIRED_ONLY
-					? "rest time" : "tired");
 		}
 		if (feeds) {
 			return new Decision(Choice.FEED, feed.action, "hungry, " + feed.source.name() + " here");
 		}
-		String why = rest.at != null && tired > rest.tiredAbove ? "tired, " + restAt() + " deferred"
+		String why = seeksPlace(tired, window) ? "tired, no " + rest.ashore.at.place() + " in reach"
 				: hunger > feed.hungerAbove ? "hungry, " + food.reason() : "idle";
 		return new Decision(Choice.WANDER, null, why);
 	}
 
 	/**
-	 * Whether a running bout goes on: never out of its zones, a feed while its food lasts until rest is due and
-	 * tiredness is at least hunger. The rest window decides between bouts, not within one (owner's rule on #385, as
-	 * {@link GroundRoutine} lets a meal under way finish).
+	 * Whether a running bout goes on: a feed or a rest in the water never out of its zones, a rest on land never in them,
+	 * a feed while its food lasts until rest is due, its place is in reach and tiredness is at least hunger. As on the
+	 * ground, a rest place that is gone does not wake it. The rest window decides between bouts, not within one (owner's
+	 * rule on #385, as {@link GroundRoutine} lets a meal under way finish).
 	 */
 	public boolean continues(Choice current, double hunger, double tired, boolean window, String zone,
-			List<GroundFood.Observation> seen) {
-		if (!stayIn.contains(zone)) {
-			return false;
-		}
+			List<GroundFood.Observation> seen, Place place) {
+		boolean swims = stayIn.contains(zone);
 		return switch (current) {
-			case FEED -> feed.food.decide(feed.source, zone, seen).eligible()
-					&& !restFirst(hunger, tired, window, false, true);
-			case REST -> rest.at == null && rest.rule.due(tired > rest.tiredAbove, window);
-			case RETURN, WANDER -> false;
+			case FEED -> swims && feed.food.decide(feed.source, zone, seen).eligible()
+					&& !restFirst(hunger, tired, window, false, true, place);
+			case REST -> swims == (rest.ashore == null) && rest.rule.due(tired > rest.tiredAbove, window);
+			case RETURN, ASHORE, WANDER -> false;
 		};
 	}
 
@@ -140,18 +161,15 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	}
 
 	/**
-	 * Whether rest wins over feeding. Between bouts an open rest window comes first and rest wins when it cannot feed;
-	 * within a meal only {@code tired >= hunger} ends it.
+	 * Whether rest wins over feeding; never with its place on land out of reach. Between bouts an open rest window comes
+	 * first and rest wins when it cannot feed; within a meal only {@code tired >= hunger} ends it.
 	 */
-	private boolean restFirst(double hunger, double tired, boolean window, boolean betweenBouts, boolean feeds) {
-		if (rest.at != null || !rest.rule.due(tired > rest.tiredAbove, window)) {
+	private boolean restFirst(double hunger, double tired, boolean window, boolean betweenBouts, boolean feeds,
+			Place place) {
+		if (rest.ashore != null && place == Place.NONE || !rest.rule.due(tired > rest.tiredAbove, window)) {
 			return false;
 		}
 		boolean windowAsks = betweenBouts && window && rest.rule != RestRule.TIRED_ONLY;
 		return windowAsks || !feeds || tired >= hunger;
-	}
-
-	private String restAt() {
-		return rest.action.name() + ".at = " + rest.at;
 	}
 }

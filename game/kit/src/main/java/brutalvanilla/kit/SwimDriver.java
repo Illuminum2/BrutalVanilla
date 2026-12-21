@@ -6,6 +6,7 @@ import brutalvanilla.kit.SwimRoutine.Choice;
 import brutalvanilla.kit.SwimRoutine.Decision;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -15,12 +16,14 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, one swimmer (#448): tells its {@link SwimRoutine} the zone it is in, the food it sees there, whether
- * water is in reach and whether its rest window is open, and carries out the choice. It swims at its
- * {@code profile.moves.swim} speed and keeps afloat at the surface.
+ * water is in reach, where its rest place on land is and whether its rest window is open, and carries out the choice. It
+ * swims at its {@code profile.moves.swim} speed and keeps afloat at the surface. To rest at a place on land it swims
+ * towards it, climbs out where the shore stops it and walks on ({@link SwimRoutine.Ashore}); rested, it heads back.
  *
  * <p>Deferred, as {@link SwimRoutine} says: diving and breathing ({@code surface}, {@code air_below}), so it never goes
- * below the surface; rest at a place on land; hauling out; threats in water. Out of the water it only heads back to it,
- * walking; a swimmer with no water in reach stays where it is.
+ * below the surface; the clip of hauling out; threats in water. shortcut: it goes straight, in the water and on land,
+ * and gives a place up for a while when something is in the way; finding a path needs the water's in the navigation.
+ * A swimmer with no water in reach stays where it is.
  */
 public final class SwimDriver {
 	private static final int THINK = 10;
@@ -35,7 +38,11 @@ public final class SwimDriver {
 	private static final double AFLOAT = 0.5;
 	/** Blocks from a target that count as there. */
 	private static final double ARRIVED = 0.6;
-	/** Longest search for water and for a column's surface and floor, in blocks. */
+	/** Upward speed out of the water at a shore that stops it, blocks per tick: the game's own for a swimming mob. */
+	private static final double CLIMB_OUT = 0.3;
+	/** Ticks until it looks again for a rest place it found none of, and for one it did not get to. */
+	private static final int LOOK_AGAIN = 5 * SECOND, TRY_AGAIN = 30 * SECOND;
+	/** Longest search for water, a rest place and a column's surface and floor, in blocks. */
 	private static final int SEARCH = 16;
 	private final SwimRoutine routine;
 	private final Gate window;
@@ -50,6 +57,9 @@ public final class SwimDriver {
 	private int holdLeft;
 	private @Nullable Vec3 target;
 	private int targetUntil;
+	/** The rest place on land last found in reach, and the tick it may look for one again. */
+	private @Nullable BlockPos shore;
+	private int nextShore;
 	private int nextChoice;
 	private String reason = "settling";
 
@@ -85,6 +95,7 @@ public final class SwimDriver {
 		this.hunger = hunger;
 		this.tired = tired;
 		nextChoice = 0;
+		nextShore = 0;
 	}
 
 	public String behaviour() {
@@ -95,6 +106,7 @@ public final class SwimDriver {
 			case FEED, REST -> action.name();
 			case WANDER -> "wander";
 			case RETURN -> "back to the water";
+			case ASHORE -> "to its " + routine.rest().ashore().at().place();
 		};
 	}
 
@@ -107,7 +119,7 @@ public final class SwimDriver {
 		if (target == null) {
 			return "stand";
 		}
-		Clip gait = mob.rig().gaitFor(speed);
+		Clip gait = mob.rig().gaitFor(mob.isInWater() ? speed : landSpeed());
 		return gait == null ? "stand" : gait.name();
 	}
 
@@ -154,12 +166,21 @@ public final class SwimDriver {
 					&& horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
 				return;
 			}
+			if (current == Choice.ASHORE) {
+				boolean there = horizontal(target) <= ARRIVED && atRestPlace(mob.blockPosition());
+				if (!there && routine.seeksPlace(tired, open) && atRestPlace(BlockPos.containing(target))) {
+					if (mob.tickCount < targetUntil) {
+						return;
+					}
+					nextShore = mob.tickCount + TRY_AGAIN;
+				}
+			}
 			target = null;
 			current = null;
 			mob.stopMove();
 		}
 		BlockPos water = routine.stayIn().contains(zone) ? null : nearestWater();
-		Decision decision = routine.choose(hunger, tired, open, zone, seen(zone), water != null);
+		Decision decision = routine.choose(hunger, tired, open, zone, seen(zone), water != null, place(open));
 		reason = decision.reason();
 		if (decision.choice() == null) {
 			return;
@@ -174,7 +195,13 @@ public final class SwimDriver {
 			case RETURN -> {
 				current = Choice.RETURN;
 				target = Vec3.atBottomCenterOf(water);
-				mob.move(target, speed);
+				mob.move(target, landSpeed());
+			}
+			case ASHORE -> {
+				current = Choice.ASHORE;
+				target = Vec3.atBottomCenterOf(shore);
+				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / Math.min(speed, landSpeed()) * SECOND)
+						+ 5 * SECOND;
 			}
 			case WANDER -> {
 				double[] to = routine.wanderTarget(random, mob.getX(), mob.getY(), mob.getZ(),
@@ -195,7 +222,8 @@ public final class SwimDriver {
 		if (!mob.isHeld()) {
 			return;
 		}
-		if (mob.tickCount % THINK == 0 && !routine.continues(current, hunger, tired, open, zone, seen(zone))) {
+		if (mob.tickCount % THINK == 0 && !routine.continues(current, hunger, tired, open, zone, seen(zone),
+				current == Choice.FEED ? place(open) : SwimRoutine.Place.NONE)) {
 			reason = current == Choice.FEED ? "stopped feeding" : "rest ended";
 			mob.release();
 			return;
@@ -211,17 +239,24 @@ public final class SwimDriver {
 	}
 
 	/**
-	 * In water, each tick: towards a wander's target at its swim speed, and afloat at the surface. Out of it the ground
-	 * move control walks it back.
+	 * In water, each tick: towards a wander's target or its rest place at its swim speed, and afloat at the surface, or
+	 * up a shore in its way to that place. Out of it the ground move control walks it there or back.
 	 */
 	private void swim() {
+		boolean ashore = current == Choice.ASHORE && target != null;
 		if (!mob.isInWater()) {
+			if (ashore && !mob.isMoving() && horizontal(target) > ARRIVED) {
+				mob.move(target, landSpeed());
+			}
 			return;
+		}
+		if (ashore) {
+			mob.stopMove();
 		}
 		Level level = mob.level();
 		double surface = surface(level, mob.position());
 		Vec3 velocity = Vec3.ZERO;
-		Vec3 to = current == Choice.WANDER ? target : null;
+		Vec3 to = current == Choice.WANDER || ashore ? target : null;
 		if (to != null && mob.action() == null) {
 			Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
 			double length = flat.length();
@@ -234,7 +269,8 @@ public final class SwimDriver {
 			}
 		}
 		double floatY = surface - AFLOAT * mob.getBbHeight();
-		double up = Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);
+		double up = ashore && mob.horizontalCollision ? CLIMB_OUT
+				: Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
 	}
 
@@ -254,8 +290,44 @@ public final class SwimDriver {
 				.map(source -> new GroundFood.Observation(source, zone)).toList();
 	}
 
+	/** Its speed on land: its walk with a rest place there, else its swim speed. */
+	private float landSpeed() {
+		SwimRoutine.Ashore ashore = routine.rest().ashore();
+		return ashore == null ? speed : ashore.walk();
+	}
+
+	/** Where its rest place on land is; looks around only while rest is due, and keeps the one found in {@link #shore}. */
+	private SwimRoutine.Place place(boolean open) {
+		if (!routine.seeksPlace(tired, open)) {
+			return SwimRoutine.Place.NONE;
+		}
+		if (atRestPlace(mob.blockPosition())) {
+			return SwimRoutine.Place.HERE;
+		}
+		if (mob.tickCount < nextShore) {
+			return SwimRoutine.Place.NONE;
+		}
+		shore = nearest(this::atRestPlace);
+		if (shore == null) {
+			nextShore = mob.tickCount + LOOK_AGAIN;
+			return SwimRoutine.Place.NONE;
+		}
+		return SwimRoutine.Place.IN_REACH;
+	}
+
+	/** Whether a dry block is its plan's rest place on land. */
+	private boolean atRestPlace(BlockPos pos) {
+		return !water(mob.level(), pos) && routine.rest().ashore().at().passes(site.place(mob.level(), pos));
+	}
+
 	/** The nearest block within its wander's range whose zone it may swim in, null with none. */
 	private @Nullable BlockPos nearestWater() {
+		return nearest(pos -> routine.stayIn().contains(
+				zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site)));
+	}
+
+	/** The nearest such block within its wander's range, null with none. */
+	private @Nullable BlockPos nearest(Predicate<BlockPos> wanted) {
 		BlockPos feet = mob.blockPosition();
 		double range = Math.min(routine.range(), SEARCH);
 		BlockPos best = null;
@@ -266,8 +338,7 @@ public final class SwimDriver {
 				for (int dy = -2; dy <= 1; dy++) {
 					BlockPos pos = feet.offset(dx, dy, dz);
 					double d = dx * dx + dz * dz;
-					if (d <= bestDistance && routine.stayIn().contains(
-							zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site))) {
+					if (d <= bestDistance && wanted.test(pos)) {
 						best = pos;
 						bestDistance = d;
 					}

@@ -12,9 +12,12 @@ import brutalvanilla.kit.GroundFood.Observation;
 import brutalvanilla.kit.GroundFood.Source;
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Duration;
+import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.SwimRoutine;
+import brutalvanilla.kit.SwimRoutine.Ashore;
 import brutalvanilla.kit.SwimRoutine.Choice;
 import brutalvanilla.kit.SwimRoutine.Feed;
+import brutalvanilla.kit.SwimRoutine.Place;
 import brutalvanilla.kit.SwimRoutine.Rest;
 import brutalvanilla.kit.SwimRoutine.RestRule;
 import java.util.List;
@@ -24,7 +27,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The basics of an animal that lives in the water (#448): wander inside its {@code stay_in} zones, feed on a source
- * found in water, rest where it swims, and get back to water when it finds itself out of it. No world: the zone it is
+ * found in water, rest where it swims or at its place on land, and get back to water when it finds itself out of it. No world: the zone it is
  * in, the food it sees and whether water is in reach are inputs. Plans as merged; seagrass's zones from
  * style/sources.toml (water, deep).
  */
@@ -38,31 +41,34 @@ class SwimRoutineTest {
 	static final SwimRoutine TURTLE = new SwimRoutine(Set.of("water"), 32,
 			new Feed(GRAZE, new GroundFood(List.of(new GroundFood.Diet("seagrass", null))), SEAGRASS, 0.3),
 			new Rest(SLEEP, 0.6, RestRule.TIRED_OR_WINDOW, null));
-	// mobs/grey_seal's rest shape: sleep at = "bank", which needs leaving the water
+	// mobs/grey_seal's rest shape: sleep at = "bank", tired_above 0.6, ground walk 0.5
 	static final SwimRoutine BANK_SLEEPER = new SwimRoutine(Set.of("water"), 32,
 			new Feed(GRAZE, new GroundFood(List.of(new GroundFood.Diet("seagrass", null))), SEAGRASS, 0.3),
-			new Rest(SLEEP, 0.6, RestRule.TIRED_ONLY, "bank"));
+			new Rest(SLEEP, 0.6, RestRule.TIRED_ONLY, new Ashore(new GroundRestPlace("bank", "ground"), 0.5F)));
+	// mobs/platypus's: sleep at = "burrow", all [tired_above 0.6, time_is day], ground walk 0.3
+	static final SwimRoutine BURROW_SLEEPER = new SwimRoutine(Set.of("water"), 32, BANK_SLEEPER.feed(),
+			new Rest(SLEEP, 0.6, RestRule.TIRED_AND_WINDOW, new Ashore(new GroundRestPlace("burrow", "burrow"), 0.3F)));
 
 	static final List<Observation> SEAGRASS_HERE = List.of(new Observation("seagrass", "water"));
 
 	@Test
 	void restedAndFedItWandersInTheWater() {
-		var d = TURTLE.choose(0.1, 0.1, false, "water", List.of(), true);
+		var d = TURTLE.choose(0.1, 0.1, false, "water", List.of(), true, Place.NONE);
 		assertEquals(Choice.WANDER, d.choice());
 		assertNull(d.action());
 	}
 
 	@Test
 	void hungryOnSeagrassItFeeds() {
-		var d = TURTLE.choose(0.5, 0.1, false, "water", SEAGRASS_HERE, true);
+		var d = TURTLE.choose(0.5, 0.1, false, "water", SEAGRASS_HERE, true, Place.NONE);
 		assertEquals(Choice.FEED, d.choice());
 		assertEquals(GRAZE, d.action());
 	}
 
 	@Test
 	void feedingWaitsForHungerAboveTheThresholdAndForFood() {
-		assertEquals(Choice.WANDER, TURTLE.choose(0.3, 0.1, false, "water", SEAGRASS_HERE, true).choice());
-		var none = TURTLE.choose(0.9, 0.1, false, "water", List.of(), true);
+		assertEquals(Choice.WANDER, TURTLE.choose(0.3, 0.1, false, "water", SEAGRASS_HERE, true, Place.NONE).choice());
+		var none = TURTLE.choose(0.9, 0.1, false, "water", List.of(), true, Place.NONE);
 		assertEquals(Choice.WANDER, none.choice());
 		assertTrue(none.reason().contains("no seagrass"), none.reason());
 	}
@@ -70,24 +76,24 @@ class SwimRoutineTest {
 	/** Seagrass grows in water and deep water; the diet does not narrow it, so it never counts in the shallows. */
 	@Test
 	void seagrassInTheShallowsIsNoFood() {
-		var d = TURTLE.choose(0.9, 0.1, false, "shallows", List.of(new Observation("seagrass", "shallows")), true);
+		var d = TURTLE.choose(0.9, 0.1, false, "shallows", List.of(new Observation("seagrass", "shallows")), true, Place.NONE);
 		assertEquals(Choice.RETURN, d.choice(), "the shallows are not in stay_in water");
 	}
 
 	/** {@code any}: tired OR night (owner, #375). In the sleep window rest comes before ordinary hunger. */
 	@Test
 	void itSleepsWhenTiredOrAtNight() {
-		assertEquals(Choice.REST, TURTLE.choose(0.1, 0.7, false, "water", List.of(), true).choice());
-		assertEquals(Choice.REST, TURTLE.choose(0.1, 0.0, true, "water", List.of(), true).choice());
-		assertEquals(Choice.REST, TURTLE.choose(0.9, 0.0, true, "water", SEAGRASS_HERE, true).choice());
-		assertEquals(Choice.WANDER, TURTLE.choose(0.1, 0.6, false, "water", List.of(), true).choice());
+		assertEquals(Choice.REST, TURTLE.choose(0.1, 0.7, false, "water", List.of(), true, Place.NONE).choice());
+		assertEquals(Choice.REST, TURTLE.choose(0.1, 0.0, true, "water", List.of(), true, Place.NONE).choice());
+		assertEquals(Choice.REST, TURTLE.choose(0.9, 0.0, true, "water", SEAGRASS_HERE, true, Place.NONE).choice());
+		assertEquals(Choice.WANDER, TURTLE.choose(0.1, 0.6, false, "water", List.of(), true, Place.NONE).choice());
 	}
 
 	/** By day only tiredness asks for rest, and then the stronger drive wins, as GroundPlan.choose does. */
 	@Test
 	void byDayTheStrongerDriveWins() {
-		assertEquals(Choice.FEED, TURTLE.choose(0.9, 0.7, false, "water", SEAGRASS_HERE, true).choice());
-		assertEquals(Choice.REST, TURTLE.choose(0.7, 0.9, false, "water", SEAGRASS_HERE, true).choice());
+		assertEquals(Choice.FEED, TURTLE.choose(0.9, 0.7, false, "water", SEAGRASS_HERE, true, Place.NONE).choice());
+		assertEquals(Choice.REST, TURTLE.choose(0.7, 0.9, false, "water", SEAGRASS_HERE, true, Place.NONE).choice());
 	}
 
 	@Test
@@ -105,9 +111,9 @@ class SwimRoutineTest {
 	/** Out of its zones (a wave, a flee onto the beach, a drained pool) it heads back while water is in reach. */
 	@Test
 	void outOfTheWaterItReturnsWhileWaterIsInReach() {
-		var d = TURTLE.choose(0.9, 0.9, true, "ground", SEAGRASS_HERE, true);
+		var d = TURTLE.choose(0.9, 0.9, true, "ground", SEAGRASS_HERE, true, Place.NONE);
 		assertEquals(Choice.RETURN, d.choice());
-		var stranded = TURTLE.choose(0.1, 0.1, false, "ground", List.of(), false);
+		var stranded = TURTLE.choose(0.1, 0.1, false, "ground", List.of(), false, Place.NONE);
 		assertNull(stranded.choice());
 		assertTrue(stranded.reason().contains("no water"), stranded.reason());
 	}
@@ -115,20 +121,20 @@ class SwimRoutineTest {
 	/** Losing the water ends a bout; back in the water the routine picks again, so it recovers by itself. */
 	@Test
 	void aBoutEndsOutOfTheWaterAndTheRoutineRecovers() {
-		assertTrue(TURTLE.continues(Choice.FEED, 0.5, 0.1, false, "water", SEAGRASS_HERE));
-		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.1, false, "ground", SEAGRASS_HERE));
-		assertFalse(TURTLE.continues(Choice.REST, 0.1, 0.9, true, "ground", List.of()));
-		assertEquals(Choice.RETURN, TURTLE.choose(0.5, 0.1, false, "ground", List.of(), true).choice());
-		assertEquals(Choice.FEED, TURTLE.choose(0.5, 0.1, false, "water", SEAGRASS_HERE, true).choice());
+		assertTrue(TURTLE.continues(Choice.FEED, 0.5, 0.1, false, "water", SEAGRASS_HERE, Place.NONE));
+		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.1, false, "ground", SEAGRASS_HERE, Place.NONE));
+		assertFalse(TURTLE.continues(Choice.REST, 0.1, 0.9, true, "ground", List.of(), Place.NONE));
+		assertEquals(Choice.RETURN, TURTLE.choose(0.5, 0.1, false, "ground", List.of(), true, Place.NONE).choice());
+		assertEquals(Choice.FEED, TURTLE.choose(0.5, 0.1, false, "water", SEAGRASS_HERE, true, Place.NONE).choice());
 	}
 
 	/** A bout runs until its food is gone or rest is due; a sleep ends when neither tiredness nor night asks for it. */
 	@Test
 	void boutsEndByTheirOwnReasons() {
-		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.1, false, "water", List.of()), "food gone");
-		assertTrue(TURTLE.continues(Choice.REST, 0.9, 0.0, true, "water", List.of()), "night holds the sleep");
-		assertFalse(TURTLE.continues(Choice.REST, 0.1, 0.0, false, "water", List.of()), "rested by day: wakes");
-		assertFalse(TURTLE.continues(Choice.WANDER, 0.1, 0.1, false, "water", List.of()));
+		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.1, false, "water", List.of(), Place.NONE), "food gone");
+		assertTrue(TURTLE.continues(Choice.REST, 0.9, 0.0, true, "water", List.of(), Place.NONE), "night holds the sleep");
+		assertFalse(TURTLE.continues(Choice.REST, 0.1, 0.0, false, "water", List.of(), Place.NONE), "rested by day: wakes");
+		assertFalse(TURTLE.continues(Choice.WANDER, 0.1, 0.1, false, "water", List.of(), Place.NONE));
 	}
 
 	/**
@@ -137,24 +143,70 @@ class SwimRoutineTest {
 	 */
 	@Test
 	void aMealUnderWayEndsOnlyForTheStrongerDrive() {
-		assertEquals(Choice.REST, TURTLE.choose(0.5, 0.0, true, "water", SEAGRASS_HERE, true).choice(),
+		assertEquals(Choice.REST, TURTLE.choose(0.5, 0.0, true, "water", SEAGRASS_HERE, true, Place.NONE).choice(),
 				"between bouts night comes first");
-		assertTrue(TURTLE.continues(Choice.FEED, 0.5, 0.0, true, "water", SEAGRASS_HERE), "night: the meal goes on");
-		assertTrue(TURTLE.continues(Choice.FEED, 0.8, 0.7, false, "water", SEAGRASS_HERE), "tired, hungrier: goes on");
-		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.5, true, "water", SEAGRASS_HERE), "night, as tired as hungry");
-		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.7, false, "water", SEAGRASS_HERE), "tired over hungry");
-		assertTrue(BANK_SLEEPER.continues(Choice.FEED, 0.5, 0.9, false, "water", SEAGRASS_HERE),
-				"a rest on land is deferred and never ends a meal");
+		assertTrue(TURTLE.continues(Choice.FEED, 0.5, 0.0, true, "water", SEAGRASS_HERE, Place.NONE), "night: the meal goes on");
+		assertTrue(TURTLE.continues(Choice.FEED, 0.8, 0.7, false, "water", SEAGRASS_HERE, Place.NONE),
+				"tired, hungrier: goes on");
+		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.5, true, "water", SEAGRASS_HERE, Place.NONE),
+				"night, as tired as hungry");
+		assertFalse(TURTLE.continues(Choice.FEED, 0.5, 0.7, false, "water", SEAGRASS_HERE, Place.NONE), "tired over hungry");
+		assertTrue(BANK_SLEEPER.continues(Choice.FEED, 0.5, 0.9, false, "water", SEAGRASS_HERE, Place.NONE),
+				"no bank in reach never ends a meal");
+		assertFalse(BANK_SLEEPER.continues(Choice.FEED, 0.5, 0.9, false, "water", SEAGRASS_HERE, Place.IN_REACH),
+				"tired over hungry with a bank in reach");
 	}
 
-	/** Rest at a bank or burrow needs leaving the water: deferred by name, never played in the water. */
+	/** Rest at a bank is never played in the water: it goes ashore, sleeps there and heads back when rested. */
 	@Test
-	void restAtAPlaceOnLandIsDeferred() {
-		var d = BANK_SLEEPER.choose(0.1, 0.9, false, "water", List.of(), true);
+	void aRestOnLandGoesThereAndComesBack() {
+		var tired = BANK_SLEEPER.choose(0.1, 0.9, false, "water", List.of(), true, Place.IN_REACH);
+		assertEquals(Choice.ASHORE, tired.choice());
+		assertEquals("tired, going to its bank", tired.reason());
+		assertEquals(Choice.ASHORE, BANK_SLEEPER.choose(0.1, 0.9, false, "ground", List.of(), true, Place.IN_REACH)
+				.choice(), "out of the water, on its way");
+		var there = BANK_SLEEPER.choose(0.1, 0.9, false, "ground", List.of(), true, Place.HERE);
+		assertEquals(Choice.REST, there.choice());
+		assertEquals(SLEEP, there.action());
+		assertTrue(BANK_SLEEPER.continues(Choice.REST, 0.9, 0.9, false, "ground", List.of(), Place.NONE), "sleeps on");
+		assertFalse(BANK_SLEEPER.continues(Choice.REST, 0.1, 0.9, false, "water", List.of(), Place.NONE), "flooded");
+		assertEquals(Choice.RETURN, BANK_SLEEPER.choose(0.1, 0.0, false, "ground", List.of(), true, Place.NONE)
+				.choice(), "rested: back");
+	}
+
+	@Test
+	void withNoRestPlaceInReachItSwimsOn() {
+		var d = BANK_SLEEPER.choose(0.1, 0.9, false, "water", List.of(), true, Place.NONE);
 		assertEquals(Choice.WANDER, d.choice());
-		assertTrue(d.reason().contains("sleep.at = bank"), d.reason());
-		assertEquals(List.of("sleep.at = bank: needs leaving the water"), BANK_SLEEPER.deferred());
-		assertTrue(TURTLE.deferred().isEmpty());
+		assertEquals("tired, no bank in reach", d.reason());
+		assertEquals(Choice.RETURN, BANK_SLEEPER.choose(0.1, 0.9, false, "ground", List.of(), true, Place.NONE)
+				.choice(), "stranded off its place: back to the water");
+	}
+
+	/** The stronger drive wins between feeding here and resting ashore, as it does for a rest in the water. */
+	@Test
+	void hungrierThanTiredItFeedsBeforeGoingAshore() {
+		assertEquals(Choice.FEED, BANK_SLEEPER.choose(0.9, 0.7, false, "water", SEAGRASS_HERE, true, Place.IN_REACH)
+				.choice());
+		assertEquals(Choice.ASHORE, BANK_SLEEPER.choose(0.7, 0.9, false, "water", SEAGRASS_HERE, true, Place.IN_REACH)
+				.choice());
+		assertEquals(Choice.ASHORE, BANK_SLEEPER.choose(0.9, 0.7, false, "water", List.of(), true, Place.IN_REACH)
+				.choice(), "hungry with nothing here");
+	}
+
+	/** {@code all [tired, day]}: the platypus leaves for its burrow only when tired by day, and wakes at dusk. */
+	@Test
+	void aDaySleeperGoesAshoreOnlyByDay() {
+		assertFalse(BURROW_SLEEPER.seeksPlace(0.9, false));
+		assertFalse(BURROW_SLEEPER.seeksPlace(0.5, true));
+		assertTrue(BURROW_SLEEPER.seeksPlace(0.9, true));
+		assertFalse(TURTLE.seeksPlace(0.9, true), "it rests in the water");
+		assertEquals(Choice.WANDER, BURROW_SLEEPER.choose(0.1, 0.9, false, "water", List.of(), true, Place.IN_REACH)
+				.choice());
+		assertEquals(Choice.ASHORE, BURROW_SLEEPER.choose(0.1, 0.9, true, "water", List.of(), true, Place.IN_REACH)
+				.choice());
+		assertTrue(BURROW_SLEEPER.continues(Choice.REST, 0.1, 0.9, true, "burrow", List.of(), Place.HERE));
+		assertFalse(BURROW_SLEEPER.continues(Choice.REST, 0.1, 0.9, false, "burrow", List.of(), Place.HERE), "dusk");
 	}
 
 	@Test
@@ -179,5 +231,8 @@ class SwimRoutineTest {
 		var range = assertThrows(IllegalArgumentException.class, () -> new SwimRoutine(Set.of("water"), 0,
 				TURTLE.feed(), TURTLE.rest()));
 		assertTrue(range.getMessage().contains("range"), range.getMessage());
+		assertThrows(IllegalArgumentException.class, () -> new Ashore(GroundRestPlace.ANYWHERE, 0.5F));
+		var walk = assertThrows(IllegalArgumentException.class, () -> new Ashore(BANK_SLEEPER.rest().ashore().at(), 0));
+		assertTrue(walk.getMessage().contains("ground.walk"), walk.getMessage());
 	}
 }
