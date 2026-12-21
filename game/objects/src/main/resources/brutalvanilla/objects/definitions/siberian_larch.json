@@ -29,22 +29,26 @@
     "boughs": {
       "tier_spacing": [1, 2],
       "per_tier": [4, 4],
-      "reach": [0.75, 1.05],
+      "reach": [0.7, 1.05],
       "broad_gap": [2, 3],
-      "short_reach": [0.4, 0.6],
+      "short_reach": [0.3, 0.6],
       "between_reach": 0.75,
-      "roots": "nearest"
+      "roots": "nearest",
+      "slope": [[0, -0.35], [0.35, -0.2], [0.6, 0.25], [1, 0.5]],
+      "spacing": [[0, 0.8], [0.5, 0.8], [0.6, 1], [1, 1]]
     },
     "needles": {
       "shape": "fan",
       "max_width": 3,
-      "width": [[0, 3], [0.45, 3], [0.55, 1]],
+      "width": [[0, 3], [0.7, 3], [0.8, 1]],
       "tip_lift": 1,
       "lift_chance": 0.3
     },
     "variation": {
       "height": [0.92, 1.08],
-      "asymmetry": [0.05, 0.25]
+      "asymmetry": [0.05, 0.25],
+      "taper": [0.8, 1.3],
+      "slope": [0.6, 1.3]
     },
     "krummholz": {
       "growth": [

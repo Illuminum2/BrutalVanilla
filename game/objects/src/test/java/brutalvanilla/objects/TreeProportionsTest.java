@@ -220,10 +220,10 @@ class TreeProportionsTest {
 		Map<Integer, Double> reaches = new HashMap<>();
 		for (List<Block> blocks : tiers.values()) {
 			if (!blocks.isEmpty()) {
-				// A bough starts beside the trunk; its tip may lift and its edge hang.
+				// A bough starts beside the trunk; it may slope, its tip lift and its edge hang.
 				int y = blocks.stream().filter(block -> Math.abs(block.x()) + Math.abs(block.z()) == 1)
 						.mapToInt(Block::y).max().orElseThrow();
-				reaches.put(y, blocks.stream().filter(block -> block.y() == y)
+				reaches.put(y, blocks.stream()
 						.mapToDouble(block -> Math.hypot(block.x(), block.z())).max().orElseThrow());
 			}
 		}

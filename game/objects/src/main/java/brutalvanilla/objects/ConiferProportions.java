@@ -35,6 +35,7 @@ final class ConiferProportions implements TreeProportions {
 	/** The seed's height when old, which fixes where its tiers sit. */
 	private final double grown;
 	private final int clearance;
+	private final double age;
 
 	/** The proportions of the habit that the request's stand asks for. */
 	static TreeProportions of(ConiferParameters p, GenerationRequest request, double age) {
@@ -47,6 +48,7 @@ final class ConiferProportions implements TreeProportions {
 	private ConiferProportions(ConiferParameters p, long seed, String stand, double age) {
 		this.p = p;
 		this.seed = seed;
+		this.age = age;
 		Rng proportions = Rng.of(seed, "proportions");
 		radius = p.radius().at(age) * proportions.range(p.radiusSpread());
 		double heightScale = proportions.range(p.heightSpread());
@@ -97,10 +99,10 @@ final class ConiferProportions implements TreeProportions {
 
 	/**
 	 * A bough as drawn: its direction, how far its fan reaches, half the fan's width, what its tip does and how far out
-	 * it is wood.
+	 * it is wood, and how many blocks it climbs for each block out.
 	 */
 	record Bough(int tier, int slot, double angle, double length, boolean lift, double halfWidth, int droop,
-			double wood) {
+			double wood, double slope) {
 	}
 
 	/** The boughs leaving the trunk at one height. */
@@ -181,6 +183,8 @@ final class ConiferProportions implements TreeProportions {
 		// The seed's weak side, where boughs fall short of the profile.
 		double weak = Rng.of(seed, "asymmetry").range(p.asymmetry());
 		double weakSide = Rng.of(seed, "asymmetry side").nextDouble() * TreeGenerator.TAU;
+		double taper = Rng.of(seed, "taper").range(p.taperSpread());
+		double slopes = Rng.of(seed, "slope").range(p.slopeSpread());
 		double rotation = Rng.of(seed, "rotation").nextDouble() * TreeGenerator.TAU;
 		int nextWide = 1;
 		int y = p.clearance().get(ConiferParameters.OPEN);
@@ -198,7 +202,9 @@ final class ConiferProportions implements TreeProportions {
 			}
 			if (y >= clearance) {
 				double crown = (double) (y - clearance) / Math.max(1, height - 1 - clearance);
-				double local = radius * p.profile().at(crown);
+				double local = radius * StrictMath.pow(profile(crown), taper);
+				// Near the ground a bough hangs less, so the lowest ones do not pile up on it.
+				double slope = p.slope() == null ? 0 : Math.max(slopes * p.slope().at(crown), -(y - 1) / (2 * radius));
 				double width = p.width() == null ? p.maxWidth() : p.width().at(crown);
 				// Short fans between the broad ones keep the trunk covered without closing the outer gaps.
 				if (y == trunkTop) {
@@ -218,13 +224,23 @@ final class ConiferProportions implements TreeProportions {
 					int droop = p.droop() > 0 && Rng.of(seed, "droop", tier, slot).chance(p.droopChance()) ? p.droop()
 							: 0;
 					boughs.add(new Bough(tier, slot, angle, length, lift, (width - 1) / 2.0 + 0.25, droop,
-							p.limb() != null && length >= p.limb().from() ? p.limb().share() * length : 0));
+							p.limb() != null && length >= p.limb().from() ? p.limb().share() * length : 0, slope));
 				}
 				tiers.add(new Tier(y, boughs));
 			}
 			y += spacing;
 		}
 		return tiers;
+	}
+
+	/** The fraction of the radius at a fraction up the live crown, on the way from the young profile to the old one. */
+	private double profile(double crown) {
+		double young = p.profile().at(crown);
+		ConiferParameters.OldProfile old = p.oldProfile();
+		if (old == null || age <= old.from()) {
+			return young;
+		}
+		return young + (old.profile().at(crown) - young) * (age - old.from()) / (1 - old.from());
 	}
 
 	/** The stand the environment names, {@code open} if none. */

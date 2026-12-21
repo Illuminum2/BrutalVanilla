@@ -178,7 +178,8 @@ Optional keys; each default reproduces the fir's output:
 | `crown.collar` | `false` | needles on the faces of the last log that no tier reached (no bare log under the leader) |
 | `crown.tip_cover` | `0` | blocks of the leader, from below, with needles on their four faces, so the tip is no bare spike |
 | `crown.broken_top` | none | `{from, chance}`: this share of seeds loses its top at some age from `from` to 1; the tree grows no higher and its leader stands beside the last log, a side shoot that took over |
-| `crown.nod` | `0` | blocks the tip bends over to one side, each hanging one lower (hemlock) |
+| `crown.nod` | `0` | blocks the tip bends over to one side, each hanging one lower (hemlock); at most a quarter of a small tree's height |
+| `crown.old_profile` | none | `{from, profile}`: from this age on the crown changes from `profile` to this one, which it has at age 1 (Douglas-fir: a cone that turns into a broad, flat crown) |
 | `trunk.wide` | none | `{from, chance, share}`: from an age this share of seeds has a trunk of 2×2 logs, towards +x and +z, up to a share of its height |
 | `trunk.flare` | none | `{from, roots, height}`: from an age, root blocks against this many sides of the trunk (integer range), each this high |
 | `boughs.limb` | none | `{from, share}`: a bough at least `from` blocks long is wood (role `branch`) along this share of its length, with needles over it |
@@ -188,9 +189,12 @@ Optional keys; each default reproduces the fir's output:
 | `boughs.between_reach` | `0.8` | reach of the intermediate fan in a three-tier interval |
 | `boughs.roots` | `nearest` | `nearest`: each trunk face roots its nearest bough (every tier a cross); `own`: only a bough within 45° of the face, so a tier keeps 1–3 boughs |
 | `needles.width` | `max_width` | fan width over relative crown height, `[[h, width], ...]` |
+| `boughs.slope` | none | curve over the crown height of −1 to 1: blocks a bough climbs for each block out, hanging where negative; near the ground it hangs less. A clump of its `TreeProportions` stays at the height where its tier leaves the trunk |
 | `needles.droop`, `needles.droop_chance` | `0`, `0` | blocks a long fan's outer end steps down (needles only), and how often |
 | `variation.height`, `variation.radius` | `[0.86, 1.14]`, `[0.9, 1.08]` | per-seed scale of height and radius |
 | `variation.asymmetry` | `[0, 0]` | per-seed shortening of the boughs on one side (no wind or direction input), up to 0.9 |
+| `variation.taper` | `[1, 1]` | a seed's exponent on the profile: above 1 a slimmer crown, below 1 a fuller one |
+| `variation.slope` | `[1, 1]` | a seed's scale on `boughs.slope` |
 
 The fir has a straight log column and a two-block needle leader. From
 the skirt up, each log carries four flat fans. Each seed keeps its height
@@ -204,12 +208,14 @@ four face neighbours of the last log carry needles, leaving the corners
 open under the leader. The fir has no separate branch blocks or raised tips.
 
 The giants of the wet coast (AOA act 7) stand 28 to 38 blocks high.
-Sitka Spruce is a spire whose lowest arms are its longest, on root flares;
-in a stand its stem is bare for 13 blocks. Douglas-fir sheds its low boughs
-even in the open and ends in a broad crown of separate limbs. Half the old
-trees of both have a 2×2 trunk below the crown. Western Hemlock is smaller,
-with uneven, hanging fans and a tip that nods. Only Sitka Spruce of the three
-has a wind-beaten habit.
+They are told apart by silhouette. Sitka Spruce is a dense spire, broad at
+the foot, whose lowest arms are its longest, on root flares; in a stand its
+stem is bare for 13 blocks. Douglas-fir is an open cone while young; it sheds
+its low boughs even in the open and ends as a long bare bole under a flat,
+broken crown of separate limbs that rise. Half the old trees of both have a
+2×2 trunk below the crown. Western Hemlock is smaller and rounder: every
+bough hangs, so its sides are a soft curtain without shelves, and its tip
+nods. Only Sitka Spruce of the three has a wind-beaten habit.
 
 `fallen` (084): `length` (integer range of the log), `branches` (`broken`:
 stubs of the limbs; `none`), `variants` (weights of `fresh`, `weathered`, `decayed`), and

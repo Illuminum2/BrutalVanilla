@@ -14,8 +14,8 @@ final class ShrubProportions implements TreeProportions {
 	private static final double JITTER = 0.3;
 	/** Leaves above a stem's highest log. */
 	private static final int COVER = 1;
-	/** From this height on a shrub shows two blocks of its stems below the leaves, a lower one a single block. */
-	private static final int SHOWS_STEMS = 4;
+	/** The lowest height a leaf may have, so the feet of the stems show. */
+	private static final int FLOOR = 1;
 	/** How much smaller or larger than the others' a stem's leaves are. */
 	private static final Range LEAF_SCALE = new Range(0.8, 1.2);
 
@@ -69,7 +69,7 @@ final class ShrubProportions implements TreeProportions {
 			return new LeafCrown.Tip(end[0], end[1], end[2], stem.id,
 					Math.min(room, leafRadius * leafScale(stem.id)));
 		}).toList();
-		return new TuftedCrown(seed, p.flat(), p.roughness(), tips, Math.min(floor(), height - 1));
+		return new TuftedCrown(seed, p.flat(), p.roughness(), tips, Math.min(FLOOR, height - 1));
 	}
 
 	@Override
@@ -97,11 +97,6 @@ final class ShrubProportions implements TreeProportions {
 
 	private double leafScale(String stem) {
 		return Rng.of(seed, "leaves " + stem).range(LEAF_SCALE);
-	}
-
-	/** The lowest height a leaf may have. */
-	private int floor() {
-		return height >= SHOWS_STEMS ? 2 : 1;
 	}
 
 	private List<Stem> grownStems() {
