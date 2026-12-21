@@ -59,7 +59,6 @@ source = "browse"
 [behaviours.feed_berries]
 template = "feed"
 feed = { action = "graze" }
-move = { gait = "walk" }
 source = "fruit"
 starts = { all = [{ hunger_above = 0.3 }, { season = "summer" }] }
 
