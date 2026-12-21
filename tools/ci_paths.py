@@ -25,7 +25,8 @@ def dependent_assets(root, palettes, rigs):
 
 
 def classify(paths, full=False, root=Path(".")):
-    scopes = dict(full=full, tests=full, behaviour=full, game=full, drops=full)
+    # scenarios: the headless reference scenes in tests/ai_scenarios/, for what the runtime reads from plans
+    scopes = dict(full=full, tests=full, behaviour=full, game=full, scenarios=full, drops=full)
     assets = {"mobs": set(), "items": set(), "blocks": set(), "previews": set()}
     palettes, rigs = set(), set()
     for path in paths:
@@ -36,7 +37,7 @@ def classify(paths, full=False, root=Path(".")):
             "style/archetypes.toml", "style/conditions.toml", "style/places.toml", "style/profile.toml",
             "style/signals.toml", "style/sounds.toml", "style/sources.toml", "style/templates.toml",
         }:
-            scopes.update(behaviour=True, game=True)
+            scopes.update(behaviour=True, game=True, scenarios=True)
             continue
         if path.startswith(("docs/", "feedback/", "backlog/", ".github/ISSUE_TEMPLATE/")) or path in {
             ".github/pull_request_template.md", "LICENSE",
@@ -56,13 +57,16 @@ def classify(paths, full=False, root=Path(".")):
         if path in {"tools/bb2java.py", "tools/brutalvanilla/bbmodel.py", "requirements.txt"}:
             scopes.update(tests=True, game=True)
         if path in {".github/workflows/check.yml", "tools/ground_plan.py", "tools/lab_species.py", "tools/behaviour_check.py"}:
-            scopes.update(tests=True, behaviour=True, game=True)
+            scopes.update(tests=True, behaviour=True, game=True, scenarios=True)
             continue
         if path in {"tools/ci_behaviour.py", "tools/ci_paths.py"}:
             scopes.update(tests=True, behaviour=True)
             continue
         if path.startswith("game/"):
-            scopes["game"] = True
+            scopes.update(game=True, scenarios=True)
+            continue
+        if path == "tools/lab.py" or re.fullmatch(r"tests/ai_scenarios/[^/]+\.json", path):
+            scopes.update(tests=True, game=True, scenarios=True)
             continue
         m = re.fullmatch(r"(mobs|items|blocks)/([a-z0-9_]+)/(.+)", path)
         if m:
@@ -70,7 +74,7 @@ def classify(paths, full=False, root=Path(".")):
             if subpath.startswith(("review/", "preview/")) or subpath in {"idea.md", "behaviour.md"}:
                 continue
             if family == "mobs" and (subpath == "behaviour.toml" or subpath.endswith(".play.json")):
-                scopes.update(behaviour=True, game=True)
+                scopes.update(behaviour=True, game=True, scenarios=True)
                 assets["previews"].add(name)
             else:
                 assets[family].add(name)
