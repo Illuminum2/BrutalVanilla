@@ -52,7 +52,6 @@ source = "carrion"
 [behaviours.forage_shore]
 template = "feed"
 feed = { action = "eat_ground" }
-move = { gait = "walk" }
 source = "shellfish"
 starts = { all = [{ hunger_above = 0.3 }, { in_zone = "shallows" }] }
 
