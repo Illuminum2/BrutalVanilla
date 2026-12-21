@@ -1,9 +1,14 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.MobAnimation.Phase;
+import brutalvanilla.kit.GroundSite;
+import brutalvanilla.kit.PredatorFeedDriver;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
@@ -23,6 +28,46 @@ public final class FoodAndPlaceGameTest {
 	private static final Block FRUIT = Blocks.CARPET.red();
 	private static final Block LEDGE = Blocks.CARPET.gray();
 	private static final Block ROOST = Blocks.CARPET.purple();
+
+	/**
+	 * The carrion mark (#478): each pink carpet is one unowned, unattended carcass in the ground zone, seen within reach
+	 * only, with an id that stays while it lies there; it is neither food at the feet nor a place, and no other mark is
+	 * a carcass.
+	 */
+	@GameTest(structure = PAD, maxTicks = 20, padding = 32)
+	public void carrionMarkIsACarcassSeenWithinReach(GameTestHelper helper) {
+		helper.runAfterDelay(1, () -> {
+			BlockPos centre = helper.absolutePos(BlockPos.containing(CENTRE));
+			Vec3 from = Vec3.atBottomCenterOf(centre);
+			BlockPos mark = new BlockPos(18, FLOOR_Y + 1, 12);
+			BlockPos carcass = helper.absolutePos(mark);
+			helper.setBlock(mark.below(), Blocks.GRASS_BLOCK);        // the pad is bare; a carpet needs ground
+			helper.setBlock(mark.north().below(), Blocks.GRASS_BLOCK);
+			var level = helper.getLevel();
+			helper.assertTrue(Marks.SITE.carcasses(level, from, 10).isEmpty(), "a carcass with no mark");
+			helper.setBlock(mark, FRUIT);
+			helper.assertTrue(Marks.SITE.carcasses(level, from, 10).isEmpty(), "fruit seen as a carcass");
+			helper.setBlock(mark, Blocks.CARPET.pink());
+			List<PredatorFeedDriver.Seen> seen = Marks.SITE.carcasses(level, from, 10);
+			helper.assertTrue(seen.size() == 1, "not one carcass: " + seen);
+			PredatorFeedDriver.Seen it = seen.getFirst();
+			helper.assertTrue(it.x() == carcass.getX() + 0.5 && it.y() == carcass.getY() && it.z() == carcass.getZ() + 0.5,
+					"carcass not where its mark lies: " + it);
+			helper.assertTrue(it.zone().equals(GroundSite.GROUND) && !it.own() && !it.hunterAtIt(), "not unowned and "
+					+ "unattended on the ground: " + it);
+			helper.assertTrue(Marks.SITE.carcasses(level, from, 10).equals(seen), "its id changed while it lies there");
+			helper.assertTrue(Marks.SITE.carcasses(level, from, 5).isEmpty(), "seen beyond reach");
+			helper.assertFalse(Marks.SITE.food(level, carcass).contains("carrion"), "carrion eaten at the feet");
+			helper.assertTrue(Marks.SITE.place(level, carcass) == null, "carrion taken for a place");
+			helper.setBlock(mark.north(), Blocks.CARPET.pink());
+			helper.assertTrue(Marks.SITE.carcasses(level, from, 10).size() == 2, "two carpets are not two carcasses: "
+					+ Marks.SITE.carcasses(level, from, 10));
+			helper.setBlock(mark, Blocks.AIR);
+			helper.setBlock(mark.north(), Blocks.AIR);
+			helper.assertTrue(Marks.SITE.carcasses(level, from, 10).isEmpty(), "a carcass after its mark is gone");
+			helper.succeed();
+		});
+	}
 
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void giraffeBrowsesThenReleases(GameTestHelper helper) {
