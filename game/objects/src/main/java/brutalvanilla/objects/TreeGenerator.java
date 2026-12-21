@@ -68,9 +68,9 @@ final class TreeGenerator {
 				leader(geometry, tree.shoot.dx, y, tree.shoot.dz, needles, trunk, foliage);
 			}
 		}
-		if (p.nod() > 0 && tree.shoot == null && tree.boughsShow()) {
+		if (tree.nodding > 0 && tree.shoot == null && tree.boughsShow()) {
 			// A small tree bends less of its tip.
-			nod(geometry, tree, Math.clamp(tree.height() / 4, 1, p.nod()), needles, trunk, foliage);
+			nod(geometry, tree, Math.clamp(tree.height() / 4, 1, tree.nodding), needles, trunk, foliage);
 		}
 		List<Fan> boughs = new ArrayList<>();
 		for (ConiferProportions.Tier tier : tree.tiers()) {

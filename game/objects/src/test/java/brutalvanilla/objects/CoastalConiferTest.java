@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -153,6 +155,49 @@ class CoastalConiferTest {
 			sum += tree.blocks().stream().filter(block -> Math.hypot(block.x(), block.z()) >= 4)
 					.mapToDouble(block -> (double) (block.y() - base) / (tree.measures().get("height") - base))
 					.average().orElseThrow();
+		}
+		return sum / SEEDS;
+	}
+
+	@Test
+	void theHemlocksTipsBendByDifferentLengths() {
+		Set<Integer> bends = new HashSet<>();
+		for (long seed = 0; seed < SEEDS; seed++) {
+			GeneratedObject tree = tree("aoa:western_hemlock", seed, 1.0);
+			Map<Integer, Branch> owners = new HashMap<>();
+			tree.tree().branches().forEach(branch -> branch.blocks().forEach(index -> owners.put(index, branch)));
+			int bend = 0;
+			for (int i = 0; i < tree.blocks().size(); i++) {
+				Block block = tree.blocks().get(i);
+				if (owners.get(i).id().equals("trunk") && block.role().equals("foliage")) {
+					bend = Math.max(bend, Math.abs(block.x()) + Math.abs(block.z()));
+				}
+			}
+			bends.add(bend);
+		}
+		assertEquals(Set.of(3, 4, 5), bends);
+	}
+
+	/** By outline alone: the spruce narrows to a spire where the hemlock is still full. */
+	@Test
+	void anOldHemlockIsFullWhereASpruceIsASpire() {
+		double hemlock = upperWidth("aoa:western_hemlock"), sitka = upperWidth("aoa:sitka_spruce");
+		assertTrue(hemlock > sitka + 0.15, hemlock + " against " + sitka);
+	}
+
+	/** The mean width of old crowns between two and four fifths of their height, as a share of their widest. */
+	private static double upperWidth(String species) {
+		double sum = 0;
+		for (long seed = 0; seed < SEEDS; seed++) {
+			GeneratedObject tree = tree(species, seed, 1.0);
+			int base = tree.measures().get("clearance"), top = tree.measures().get("height");
+			Map<Integer, IntSummaryStatistics> rows = tree.blocks().stream().filter(block -> block.y() >= base)
+					.collect(Collectors.groupingBy(Block::y, Collectors.summarizingInt(Block::x)));
+			int widest = rows.values().stream().mapToInt(row -> row.getMax() - row.getMin() + 1).max().orElseThrow();
+			sum += rows.entrySet().stream().filter(row -> row.getKey() >= base + (top - base) * 0.4
+					&& row.getKey() <= base + (top - base) * 0.8)
+					.mapToInt(row -> row.getValue().getMax() - row.getValue().getMin() + 1).average().orElseThrow()
+					/ widest;
 		}
 		return sum / SEEDS;
 	}

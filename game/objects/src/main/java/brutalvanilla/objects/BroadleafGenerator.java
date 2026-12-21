@@ -36,7 +36,11 @@ final class BroadleafGenerator {
 		String surface = definition.role("surface");
 		Map<String, List<Integer>> owned = new LinkedHashMap<>();
 		List<Integer> trunk = new ArrayList<>();
-		place(geometry, trunk, tree.trunk(), definition.role("trunk"), TreeGenerator.TRUNK, surface);
+		int smooth = tree.smoothFrom();
+		for (Cell log : tree.trunk()) {
+			place(geometry, trunk, List.of(log), definition.role(log.y() < smooth ? "trunk" : "branch"),
+					TreeGenerator.TRUNK, surface);
+		}
 		place(geometry, trunk, tree.flares(), definition.role("root"), TreeGenerator.TRUNK, surface);
 		owned.put(TreeGenerator.TRUNK, trunk);
 		List<Limb> limbs = tree.limbs();

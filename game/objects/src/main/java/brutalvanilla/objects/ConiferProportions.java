@@ -24,6 +24,10 @@ final class ConiferProportions implements TreeProportions {
 	final @Nullable Face shoot;
 	/** The side to which the tip nods. */
 	final Face nod;
+	/** Blocks the grown tree's tip nods. */
+	final int nodding;
+	/** Whether the crown takes on the shape of an old tree. */
+	private final boolean veteran;
 	/** The height below which the trunk is two logs wide, towards +x and +z; 0 for a slim one. */
 	final int wideTop;
 	/** The columns of the root flares, each with the blocks it rises. */
@@ -59,6 +63,9 @@ final class ConiferProportions implements TreeProportions {
 		trunkTop = height - 1 - p.leader();
 		shoot = trunkTop >= 0 && age >= broken ? Face.HORIZONTAL[Rng.of(seed, "shoot").range(new IntRange(0, 3))] : null;
 		nod = Face.HORIZONTAL[Rng.of(seed, "nod").range(0, 3)];
+		nodding = Rng.of(seed, "nodding").range(p.nod());
+		// The same draw as the wide trunk's, so that the mightiest crowns stand on the mightiest trunks.
+		veteran = p.oldProfile() != null && Rng.of(seed, "wide trunk").chance(p.oldProfile().chance());
 		ConiferParameters.WideTrunk wide = p.wide();
 		wideTop = wide != null && age >= wide.from() && Rng.of(seed, "wide trunk").chance(wide.chance())
 				? Math.clamp((int) Math.round(wide.share() * height), 0, Math.max(0, trunkTop)) : 0;
@@ -228,13 +235,19 @@ final class ConiferProportions implements TreeProportions {
 					double shortfall = weak * (1 + StrictMath.cos(angle - weakSide)) / 2;
 					double length = boughsShow() ? reach * local * (1 - shortfall) + 0.5 : 0;
 					double stray = Rng.of(seed, "slope", tier, slot).range(-p.slopeStray(), p.slopeStray()) * (1 - youth());
-					int droop = p.droop() > 0 && Rng.of(seed, "droop", tier, slot).chance(p.droopChance())
-							&& !(small && y - p.droop() < clearance) ? p.droop() : 0;
+					// Near the ground a bough hangs less, so the lowest ones do not pile up on it; none climbs over the
+					// tree's top.
+					double climb = Math.clamp(slope + stray, steepest, (height - 2 - y) / Math.max(1, length));
+					// A deep droop ends above the clearance.
+					int room = (int) Math.floor(y + climb * length) - clearance;
+					int droop = Math.max(p.droop().min(), Math.min(room,
+							Rng.of(seed, "droop depth", tier, slot).range(p.droop())));
+					if (!Rng.of(seed, "droop", tier, slot).chance(p.droopChance()) || small && y - droop < clearance) {
+						droop = 0;
+					}
 					boughs.add(new Bough(tier, slot, angle, length, lift, (width - 1) / 2.0 + 0.25, droop,
 							p.limb() != null && !small && length >= p.limb().from() ? p.limb().share() * length : 0,
-							// Near the ground a bough hangs less, so the lowest ones do not pile up on it;
-							// none climbs over the tree's top.
-							Math.clamp(slope + stray, steepest, (height - 2 - y) / Math.max(1, length))));
+							climb));
 				}
 				tiers.add(new Tier(y, boughs));
 			}
@@ -250,7 +263,7 @@ final class ConiferProportions implements TreeProportions {
 			profile += (p.young().profile().at(crown) - profile) * youth();
 		}
 		ConiferParameters.OldProfile old = p.oldProfile();
-		if (old != null && age > old.from()) {
+		if (veteran && age > old.from()) {
 			profile += (old.profile().at(crown) - profile) * (age - old.from()) / (1 - old.from());
 		}
 		return profile;

@@ -24,8 +24,6 @@ final class BroadleafProportions implements TreeProportions {
 	private static final int DEAD_TIERS = 2;
 	/** The fewest limbs from the trunk a tree has when it loses one, so that the crown does not shrink to a side. */
 	private static final int DEAD_FEWEST_LIMBS = 4;
-	/** How far above the top log a limb may rise: no limb stands out above the crown. */
-	private static final int LOBE_RISE = 1;
 	/** Once a crown is high enough to walk under, its leaves keep the species' gap above the lowest limbs. */
 	private static final int WALK_HEIGHT = 3;
 	/** The highest clearance as a share of the leader's height, so that a short old tree keeps a crown. */
@@ -176,6 +174,12 @@ final class BroadleafProportions implements TreeProportions {
 			pz = z;
 		}
 		return logs;
+	}
+
+	/** The height from which the trunk's bark is smooth; it stays there while the tree grows. */
+	int smoothFrom() {
+		return p.smooth() == null ? Integer.MAX_VALUE
+				: (int) Math.round(Rng.of(seed, "smooth").range(p.smooth()) * topAt(1));
 	}
 
 	/**
@@ -333,7 +337,7 @@ final class BroadleafProportions implements TreeProportions {
 		int finalTop = Math.max(finalClearance + 1, topAt(1));
 		// Limbs level out just above the old tree's top log; the old tree's figure keeps a limb's path the same at
 		// every age.
-		double ceiling = topAt(1) + LOBE_RISE;
+		double ceiling = topAt(1) + p.overtop();
 		// The old tree's figure here too.
 		double leaves = p.climb() > 0 ? floorOver(finalClearance, topAt(1)) : 0;
 		List<Stage> stages = stages();

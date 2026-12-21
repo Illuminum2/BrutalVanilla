@@ -178,9 +178,9 @@ Optional keys; each default reproduces the fir's output:
 | `crown.collar` | `false` | needles on the faces of the last log that no tier reached (no bare log under the leader) |
 | `crown.tip_cover` | `0` | blocks of the leader, from below, with needles on their four faces, so the tip is no bare spike |
 | `crown.broken_top` | none | `{from, chance}`: this share of seeds loses its top at some age from `from` to 1; the tree grows no higher and its leader stands beside the last log, a side shoot that took over |
-| `crown.nod` | `0` | blocks the tip bends over to one side, each hanging one lower (hemlock); at most a quarter of a small tree's height |
+| `crown.nod` | `[0, 0]` | integer range up to 5, drawn per seed: blocks the tip bends over to one side, each hanging one lower (hemlock); at most a quarter of a small tree's height |
 | `crown.young` | none | `{ages, profile, width, step}`: up to the first age a small tree's crown has this profile and fan width, from the second on the grown one's. Every second tier has the reach `step`; its boughs carry no wood or raised tips |
-| `crown.old_profile` | none | `{from, profile}`: from this age on the crown changes from `profile` to this one, which it has at age 1 (Douglas-fir: a cone that turns into a broad, flat crown) |
+| `crown.old_profile` | none | `{from, profile, chance}`: from this age on the crown changes from `profile` to this one, which it has at age 1 (Douglas-fir: a cone that turns into a broad, flat crown). `chance`, 1 by default, is the share of seeds that change; those with a `trunk.wide` come first (Sitka Spruce: now and then a mighty old tree) |
 | `trunk.wide` | none | `{from, chance, share}`: from an age this share of seeds has a trunk of 2×2 logs, towards +x and +z, up to a share of its height |
 | `trunk.flare` | none | `{from, roots, height}`: from an age, root blocks against this many sides of the trunk (integer range), each this high |
 | `boughs.limb` | none | `{from, share}`: a bough at least `from` blocks long is wood (role `branch`) along this share of its length, with needles over it |
@@ -192,7 +192,8 @@ Optional keys; each default reproduces the fir's output:
 | `needles.width` | `max_width` | fan width over relative crown height, `[[h, width], ...]` |
 | `boughs.slope` | none | curve over the crown height of −1 to 1: blocks a bough climbs for each block out, hanging where negative; near the ground it hangs less. A clump of its `TreeProportions` stays at the height where its tier leaves the trunk |
 | `boughs.slope_stray` | `0` | how far a bough's slope strays up or down from `boughs.slope`, so neighbouring tiers meet in places |
-| `needles.droop`, `needles.droop_chance` | `0`, `0` | blocks a long fan's outer end steps down (needles only), and how often |
+| `needles.droop`, `needles.droop_chance` | `0`, `0` | blocks a long fan's outer end steps down (needles only, up to 5), and how often |
+| `needles.droop_least` | `needles.droop` | the least it steps down; each bough draws its own depth from here to `needles.droop`, less where it would hang below the clearance |
 | `variation.height`, `variation.radius` | `[0.86, 1.14]`, `[0.9, 1.08]` | per-seed scale of height and radius |
 | `variation.asymmetry` | `[0, 0]` | per-seed shortening of the boughs on one side (no wind or direction input), up to 0.9 |
 | `variation.taper` | `[1, 1]` | a seed's exponent on the profile: above 1 a slimmer crown, below 1 a fuller one |
@@ -215,9 +216,9 @@ the foot, whose lowest arms are its longest, on root flares; in a stand its
 stem is bare for 13 blocks. Douglas-fir is an open cone while young; it sheds
 its low boughs even in the open and ends as a long bare bole under a flat,
 broken crown of separate limbs that rise. Half the old trees of both have a
-2×2 trunk below the crown. Western Hemlock is smaller and rounder: every
-bough hangs, so its sides are a soft curtain without shelves, and its tip
-nods. Only Sitka Spruce of the three has a wind-beaten habit. Small trees have
+2×2 trunk below the crown. Western Hemlock is smaller and fuller towards
+the top: long sprays hang from it one above the other with bays between them, and
+its tip bends over by three to five blocks. Only Sitka Spruce of the three has a wind-beaten habit. Small trees have
 shapes of their own: a narrow stepped cone (Sitka Spruce), a soft cone with a bent
 tip (Western Hemlock) and an airy one whose trunk shows (Douglas-fir).
 
@@ -394,6 +395,7 @@ Neither has a `fallen` block.
 | `trunk.lean` | the most the trunk steps sideways per block up, inside the crown only |
 | `trunk.flare_age`, `trunk.flare_roots` | the age from which root flares show, and how many of the four sides get one |
 | `trunk.flare_height` | optional, 1: integer range, 1–8: blocks each root flare rises against the trunk at age 1, drawn per flare; it starts one block high at `flare_age` |
+| `trunk.smooth` | optional, none: range, 0–1: the share of the old trunk's height from which its logs have the role `branch` (smooth bark) instead of `wood`; a seed draws one height and keeps it for life |
 | `crown.clearance` | `[[age, blocks], ...]` per stand, never falling: no limb leaves the trunk and no leaf hangs below it (limbs below are shed). It is at most 0.8 of the leader's height, so a short old tree keeps a crown. Once 3 or more, leaves keep one more block clear so the tree can be walked under; `open` is required |
 | `crown.spread` | optional: `{stand: factor}`, 0.25–2, on the limbs' reach and `leaves.radius` in that stand; 1 for a stand it leaves out |
 | `crown.gap` | 0–8: blocks between the clearance and the lowest leaf, so low limbs show under the crown; a short tree keeps two leaf layers above it |
@@ -409,6 +411,7 @@ Neither has a `fallen` block.
 | `limbs.reach` | a limb's length as a share of the local crown radius |
 | `limbs.rise`, `limbs.rise_jitter`, `limbs.bend` | degrees above level where a limb leaves the trunk (at the crown's base and its top), how far that strays, and degrees it levels out per block |
 | `limbs.climb` | optional, 0–80, 0: degrees at which a limb that leaves the trunk below the leaves climbs at least until it is among them, each to its own height; it reaches as far out as without. The lowest limbs then leave the trunk one by one |
+| `limbs.overtop` | optional, 0–8, 1: blocks limbs may climb over the old tree's top log before they level out |
 | `limbs.split_at`, `limbs.split_angle` | where along a limb it forks once, in blocks, and the angle of the fork |
 | `dead.age`, `dead.chance`, `dead.stub` | from which age, and how likely, one low limb below the leaf crown is dead: a bare stub of `stub` logs; a tree with fewer than four limbs from the trunk loses none |
 | `leaves.radius` | blocks the leaf crown reaches past a limb's end, by age |
@@ -440,7 +443,8 @@ and `southern_magnolia` (*Magnolia grandiflora*, a dense broad cone to low down,
 narrower over a high stem in a stand). Two have an open crown of `tufts`, with sky
 between them and their forks in view: `japanese_mountain_cherry` (*Prunus
 jamasakura*, wide and irregular over low forks) and `darwin_woollybutt`
-(*Eucalyptus miniata*, a long bare trunk that divides high up). The oaks' limbs climb into the leaves,
+(*Eucalyptus miniata*, a long bare trunk, rough below and smooth above, that divides
+high up into steep limbs). The oaks' limbs climb into the leaves,
 and a few leaf masses hang in their hollow.
 
 ### tree / shrub

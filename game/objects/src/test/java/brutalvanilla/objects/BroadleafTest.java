@@ -633,6 +633,40 @@ class BroadleafTest {
 		}
 	}
 
+	@Test
+	void aWoollybuttsTuftsStandApart() {
+		int apart = 0;
+		for (long seed = 0; seed < 64; seed++) {
+			Set<Long> left = leaves(generate("aoa:darwin_woollybutt", seed, 1.0));
+			int tufts = 0;
+			while (!left.isEmpty()) {
+				left.removeAll(reach(Set.of(left.iterator().next()), left));
+				tufts++;
+			}
+			apart += tufts >= 2 ? 1 : 0;
+		}
+		assertTrue(apart >= 56, apart + " of 64 crowns in separate tufts");
+	}
+
+	/** Rough bark below and smooth above, changing at one height for life. */
+	@Test
+	void aWoollybuttsBarkTurnsSmoothPartWayUp() {
+		for (long seed = 0; seed < 64; seed++) {
+			int smooth = smoothFrom(seed, 1.0);
+			assertTrue(smooth >= 4 && smooth <= 10, "seed " + seed + " turns smooth at " + smooth);
+			assertEquals(smooth, smoothFrom(seed, 0.65), "seed " + seed);
+		}
+	}
+
+	/** The lowest smooth log of a woollybutt's trunk, with nothing rough above it. */
+	private static int smoothFrom(long seed, double age) {
+		GeneratedObject tree = generate("aoa:darwin_woollybutt", seed, age);
+		List<Block> logs = branch(tree, "trunk").blocks().stream().map(tree.blocks()::get).toList();
+		int smooth = logs.stream().filter(log -> log.role().equals("branch")).mapToInt(Block::y).min().orElseThrow();
+		assertTrue(logs.stream().noneMatch(log -> log.role().equals("wood") && log.y() >= smooth), "seed " + seed);
+		return smooth;
+	}
+
 	/** The mean number of places in an old tree's crown, seen from the south, where neither leaf nor wood is. */
 	private static double gaps(String species) {
 		int gaps = 0;

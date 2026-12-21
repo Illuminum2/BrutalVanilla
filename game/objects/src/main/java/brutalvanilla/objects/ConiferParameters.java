@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
  * @param prune blocks of open-ground clearance added by age, or null for none
  * @param collar whether the sides of the top log that no tier reaches get needles
  * @param tipCover blocks of the leader, from below, that get four needles too
- * @param nod blocks the tip bends over to one side, each hanging one lower; 0 for an upright one
+ * @param nod blocks a seed's tip bends over to one side, each hanging one lower; 0 for an upright one
  * @param brokenTop how old trees lose their top, or null where none do
  * @param spacing a factor on the tier spacing by fraction of the grown tree's height, or null for none
  * @param broadGap tiers between broad tiers; the first gap is the shortest
@@ -37,7 +37,7 @@ import org.jspecify.annotations.Nullable;
  * @param limb the wood in the longest boughs, or null where every bough is needles alone
  * @param ownRoots whether a trunk face starts only a bough within an eighth turn of it, instead of the nearest
  * @param width the widest fan in blocks by fraction up the live crown, or null for {@code maxWidth}
- * @param droop blocks the outer edge of a drooping fan hangs
+ * @param droop blocks the outer edge of a drooping fan hangs, drawn per bough
  * @param droopChance the chance a long fan droops
  * @param slope blocks a bough climbs for each block out by fraction up the live crown, negative where it hangs, or
  *     null for level boughs
@@ -54,9 +54,9 @@ import org.jspecify.annotations.Nullable;
 public record ConiferParameters(Curve height, Curve radius, int leader, Map<String, Integer> clearance,
 		Range skirtRise, Curve profile, @Nullable Young young, @Nullable OldProfile oldProfile, IntRange tierSpacing,
 		IntRange perTier, Range reach, int maxWidth, int tipLift, double liftChance,
-		@Nullable Curve prune, boolean collar, int tipCover, int nod,
+		@Nullable Curve prune, boolean collar, int tipCover, IntRange nod,
 		@Nullable BrokenTop brokenTop, @Nullable Curve spacing, IntRange broadGap, Range shortReach,
-		double betweenReach, @Nullable Limb limb, boolean ownRoots, @Nullable Curve width, int droop,
+		double betweenReach, @Nullable Limb limb, boolean ownRoots, @Nullable Curve width, IntRange droop,
 		double droopChance, @Nullable Curve slope, double slopeStray, Range heightSpread, Range radiusSpread,
 		Range asymmetry, Range taperSpread, Range slopeSpread, @Nullable WideTrunk wide, @Nullable Flare flare,
 		@Nullable KrummholzParameters krummholz)
@@ -82,10 +82,11 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 	/**
 	 * The profile a crown takes on as it grows old.
 	 *
+	 * @param chance the share of trees that change at all; those with a wide trunk come first
 	 * @param from the youngest age at which it begins to change; at age 1 it has its old shape
 	 * @param profile fraction of the radius by fraction up the live crown at age 1
 	 */
-	public record OldProfile(double from, Curve profile) {
+	public record OldProfile(double chance, double from, Curve profile) {
 	}
 
 	/**
@@ -178,15 +179,17 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 		if (crown.has("old_profile")) {
 			String oldPath = Fields.at(crownPath, "old_profile");
 			JsonObject old = f.object(crown.get("old_profile"), oldPath);
-			f.only(old, oldPath, Set.of("from", "profile"));
-			oldProfile = new OldProfile(f.number(f.required(old, "from", oldPath), Fields.at(oldPath, "from"), 0, 0.99),
+			f.only(old, oldPath, Set.of("chance", "from", "profile"));
+			oldProfile = new OldProfile(old.has("chance") ? f.number(old.get("chance"), Fields.at(oldPath, "chance"), 0, 1)
+					: 1, f.number(f.required(old, "from", oldPath), Fields.at(oldPath, "from"), 0, 0.99),
 					profile(f, f.required(old, "profile", oldPath), Fields.at(oldPath, "profile")));
 		}
 		Curve prune = crown.has("prune") ? curve(f, crown.get("prune"), Fields.at(crownPath, "prune"), 0, 32) : null;
 		boolean collar = crown.has("collar") && f.bool(crown.get("collar"), Fields.at(crownPath, "collar"));
 		int tipCover = crown.has("tip_cover") ? f.integer(crown.get("tip_cover"), Fields.at(crownPath, "tip_cover"), 0,
 				leader) : 0;
-		int nod = crown.has("nod") ? f.integer(crown.get("nod"), Fields.at(crownPath, "nod"), 0, 3) : 0;
+		IntRange nod = crown.has("nod") ? f.intRange(crown.get("nod"), Fields.at(crownPath, "nod"), 0, 5)
+				: new IntRange(0, 0);
 		BrokenTop brokenTop = null;
 		if (crown.has("broken_top")) {
 			String brokenPath = Fields.at(crownPath, "broken_top");
@@ -237,7 +240,7 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 		String needlesPath = Fields.at(path, "needles");
 		JsonObject needles = f.object(f.required(json, "needles", path), needlesPath);
 		f.only(needles, needlesPath, Set.of("shape", "max_width", "tip_lift", "lift_chance", "width", "droop",
-				"droop_chance"));
+				"droop_least", "droop_chance"));
 		String shapePath = Fields.at(needlesPath, "shape");
 		String shape = f.string(f.required(needles, "shape", needlesPath), shapePath);
 		if (!shape.equals("fan")) {
@@ -254,8 +257,9 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 				Fields.at(needlesPath, "lift_chance"), 0, 1);
 		Curve width = needles.has("width") ? curve(f, needles.get("width"), Fields.at(needlesPath, "width"), 1, 9)
 				: null;
-		int droop = needles.has("droop") ? f.integer(needles.get("droop"), Fields.at(needlesPath, "droop"), 0, 3)
-				: 0;
+		int most = needles.has("droop") ? f.integer(needles.get("droop"), Fields.at(needlesPath, "droop"), 0, 5) : 0;
+		IntRange droop = new IntRange(needles.has("droop_least") ? f.integer(needles.get("droop_least"),
+				Fields.at(needlesPath, "droop_least"), 0, most) : most, most);
 		double droopChance = needles.has("droop_chance") ? f.number(needles.get("droop_chance"), Fields.at(
 				needlesPath, "droop_chance"), 0, 1) : 0;
 

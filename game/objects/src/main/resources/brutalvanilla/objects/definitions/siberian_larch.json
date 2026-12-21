@@ -32,12 +32,12 @@
       "per_tier": [3, 4],
       "reach": [0.55, 1.05],
       "broad_gap": [1, 4],
-      "short_reach": [0.05, 0.5],
+      "short_reach": [0.1, 0.5],
       "between_reach": 0.75,
       "roots": "own",
       "slope_stray": 0.35,
       "slope": [[0, -0.35], [0.35, -0.2], [0.6, 0.25], [1, 0.5]],
-      "spacing": [[0, 0.7], [1, 0.7]]
+      "spacing": [[0, 0.7], [0.5, 0.76], [1, 0.76]]
     },
     "needles": {
       "shape": "fan",
@@ -81,10 +81,6 @@
       "weathered": 0.5,
       "decayed": 0.25
     },
-    "attachments": [
-      "moss",
-      "shelf_mushrooms",
-      "lichen"
-    ]
+    "attachments": ["moss", "shelf_mushrooms", "lichen"]
   }
 }
