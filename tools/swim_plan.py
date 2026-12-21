@@ -15,6 +15,7 @@ import sys
 
 import behaviour_check as bc
 from ground_plan import rest_tests
+from recovery_plan import compile_recovery
 
 RULES = {None: "TIRED_ONLY", "all": "TIRED_AND_WINDOW", "any": "TIRED_OR_WINDOW"}
 
@@ -138,15 +139,17 @@ def compile_swim(root, mob):
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items() if n not in played]
     if place and place_zone == "burrow":
         deferred.append(f"{rest_name}.at (sleeps visibly at the entrance of its {place}; going inside waits)")
-    if "wake" in rest:
-        deferred.append(f"{rest_name}.wake (it wakes when no longer due)")
     if "wake_above" in rest:
-        deferred.append(f"{rest_name}.wake_above (a swimmer senses no threats yet)")
+        deferred.append(f"{rest_name}.wake_above (only a hit wakes a swimmer; it senses no threats asleep)")
+    recovery, no_recovery = compile_recovery(behaviours)
+    if no_recovery:
+        deferred.append(f"recovery after a hit ({no_recovery})")
+    hurry = str(rest.get("wake", "release") == "hurry").lower()
     return {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
                  f"new SwimRoutine.Feed({action(feed_name, feed, 'feed')}, {eaten}, {starts['hunger_above']}), "
                  f"new SwimRoutine.Rest({action(rest_name, rest, 'lie')}, {conditions['tired_above']}, "
-                 f"SwimRoutine.RestRule.{rule}, {ashore}))"),
+                 f"SwimRoutine.RestRule.{rule}, {ashore}, {hurry}, {recovery}))"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
     }, deferred

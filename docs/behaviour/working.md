@@ -186,7 +186,9 @@ that only asks to be out of the water (the walrus) takes the nearest
 ground with room for its body. Its `change_mode` into the `ground` plays
 at the shore while the body goes up and over the edge, and starts at that
 behaviour's own `tired_above`; until it is tired enough to sleep it waits
-on land.
+on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
+to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
+land, it goes back into the water.
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number, as nothing dives yet), otherwise `water`.
