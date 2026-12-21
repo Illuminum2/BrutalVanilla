@@ -178,7 +178,9 @@ rest is due, where its rest place on land (`at`) lies in that range. It
 swims to its wander targets at its `profile.moves.swim` speed and keeps
 afloat, half its height below the surface. Out of its zones it walks
 back to the nearest water in reach, or stays and says there is none.
-To sleep at a bank, den or burrow it swims towards the place, climbs out
+Hungry with none of its food under it, it swims to the nearest within
+that range at its own level, and leaves food it cannot get to for 30
+seconds. To sleep at a bank, den or burrow it swims towards the place, climbs out
 where the shore stops it, walks on at its ground `walk` and sleeps there
 (a burrow or den is only its entrance); rested, it returns. It goes
 straight, and gives a place it cannot get to up for 30 seconds. A rest

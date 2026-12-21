@@ -16,12 +16,13 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Server-side, one swimmer (#448): tells its {@link SwimRoutine} the zone it is in, the food it sees there, whether
- * water is in reach, where its rest place on land is and whether its rest window is open, and carries out the choice. It
- * swims at its {@code profile.moves.swim} speed and keeps afloat at the surface. To rest at a place on land it swims
- * towards it, climbs out where the shore stops it and walks on ({@link SwimRoutine.Ashore}); rested, it heads back. A
- * plan with a {@link SwimRoutine.HaulOut} plays its clip at the shore while the body goes up and over the edge.
- * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}).
+ * Server-side, one swimmer (#448): tells its {@link SwimRoutine} the zone it is in, the food it sees there or at its
+ * own level further off, whether water is in reach, where its rest place on land is and whether its rest window is
+ * open, and carries out the choice. It swims at its {@code profile.moves.swim} speed and keeps afloat at the surface.
+ * To rest at a place on land it swims towards it, climbs out where the shore stops it and walks on ({@link
+ * SwimRoutine.Ashore}); rested, it heads back. A plan with a {@link SwimRoutine.HaulOut} plays its clip at the shore
+ * while the body goes up and over the edge. A hit wakes it, and it does not rest again until it has recovered ({@link
+ * HitRecovery}).
  *
  * <p>Deferred, as {@link SwimRoutine} says: diving and breathing ({@code surface}, {@code air_below}), so it never goes
  * below the surface; threats in water. shortcut: it goes straight, in the water and on land,
@@ -41,6 +42,8 @@ public final class SwimDriver {
 	private static final double AFLOAT = 0.5;
 	/** Blocks from a target that count as there. */
 	private static final double ARRIVED = 0.6;
+	/** The same for food, so that its feet are in the food's own block. */
+	private static final double AT_FOOD = 0.3;
 	/** Upward speed out of the water at a shore that stops it, blocks per tick: the game's own for a swimming mob. */
 	private static final double CLIMB_OUT = 0.3;
 	/**
@@ -48,7 +51,7 @@ public final class SwimDriver {
 	 * Provisional: the card does not say when the body leaves the water.
 	 */
 	private static final double RISE_FROM = 0.3, OVER_FROM = 0.6, OVER_TO = 0.95;
-	/** Ticks until it looks again for a rest place it found none of, and for one it did not get to. */
+	/** Ticks until it looks again for a rest place or food it found none of, and for one it did not get to. */
 	private static final int LOOK_AGAIN = 5 * SECOND, TRY_AGAIN = 30 * SECOND;
 	/** Longest search for water, a rest place and a column's surface and floor, in blocks. */
 	private static final int SEARCH = 16;
@@ -69,6 +72,9 @@ public final class SwimDriver {
 	/** The rest place on land last found in reach, and the tick it may look for one again. */
 	private @Nullable BlockPos shore;
 	private int nextShore;
+	/** The food last found elsewhere, and the tick it may look for some again. */
+	private @Nullable BlockPos meal;
+	private int nextMeal;
 	/** Whether this way ashore has played its haul-out, and when that clip began and ends. */
 	private boolean hauled;
 	private int haulFrom, haulTo;
@@ -109,6 +115,7 @@ public final class SwimDriver {
 		this.tired = tired;
 		nextChoice = 0;
 		nextShore = 0;
+		nextMeal = 0;
 	}
 
 	public String behaviour() {
@@ -119,6 +126,7 @@ public final class SwimDriver {
 			case FEED, REST -> action.name();
 			case WANDER -> "wander";
 			case RETURN -> "back to the water";
+			case TO_FOOD -> "to " + routine.feed().source().name();
 			case ASHORE -> hauling() ? routine.rest().ashore().haulOut().name() : routine.rest().ashore().way();
 		};
 	}
@@ -183,6 +191,12 @@ public final class SwimDriver {
 					&& horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
 				return;
 			}
+			if (current == Choice.TO_FOOD && horizontal(target) > AT_FOOD && eatsAt(meal)) {
+				if (mob.tickCount < targetUntil) {
+					return;
+				}
+				nextMeal = mob.tickCount + TRY_AGAIN;
+			}
 			if (current == Choice.ASHORE) {
 				boolean there = horizontal(target) <= ARRIVED && atRestPlace(mob.blockPosition());
 				if (!there && routine.seeksPlace(tired, open) && atRestPlace(BlockPos.containing(target))) {
@@ -198,7 +212,7 @@ public final class SwimDriver {
 		}
 		BlockPos water = routine.stayIn().contains(zone) ? null : nearestWater();
 		Decision decision = routine.choose(hunger, tired, open, zone, seen(zone), water != null,
-				place(tired, open));
+				place(tired, open), foodElsewhere(zone));
 		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
 		if (decision.choice() == null) {
 			return;
@@ -222,6 +236,11 @@ public final class SwimDriver {
 				target = Vec3.atBottomCenterOf(shore);
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / Math.min(speed, landSpeed()) * SECOND)
 						+ 5 * SECOND;
+			}
+			case TO_FOOD -> {
+				current = Choice.TO_FOOD;
+				target = Vec3.atBottomCenterOf(meal);
+				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + 5 * SECOND;
 			}
 			case WANDER -> {
 				double[] to = routine.wanderTarget(random, mob.getX(), mob.getY(), mob.getZ(),
@@ -272,8 +291,8 @@ public final class SwimDriver {
 	}
 
 	/**
-	 * In water, each tick: towards a wander's target or its rest place at its swim speed, and afloat at the surface, or
-	 * up a shore in its way to that place. Out of it the ground move control walks it there or back.
+	 * In water, each tick: towards a wander's target, its food or its rest place at its swim speed, and afloat at the
+	 * surface, or up a shore in its way to that place. Out of it the ground move control walks it there or back.
 	 */
 	private void swim() {
 		if (hauling()) {
@@ -301,11 +320,11 @@ public final class SwimDriver {
 		Level level = mob.level();
 		double surface = surface(level, mob.position());
 		Vec3 velocity = Vec3.ZERO;
-		Vec3 to = current == Choice.WANDER || ashore ? target : null;
+		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || ashore ? target : null;
 		if (to != null && mob.action() == null) {
 			Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
 			double length = flat.length();
-			if (length > ARRIVED) {
+			if (length > (current == Choice.TO_FOOD ? AT_FOOD : ARRIVED)) {
 				velocity = flat.scale(Math.min(length, speed / SECOND) / length);
 				float yaw = (float) (Mth.atan2(flat.z, flat.x) * Mth.RAD_TO_DEG) - 90.0F;
 				mob.setYRot(yaw);
@@ -358,8 +377,35 @@ public final class SwimDriver {
 
 	/** Food seen where it stands, in the zone it is in. */
 	private List<GroundFood.Observation> seen(String zone) {
-		return site.food(mob.level(), mob.blockPosition()).stream()
-				.map(source -> new GroundFood.Observation(source, zone)).toList();
+		return seen(mob.blockPosition(), zone);
+	}
+
+	private List<GroundFood.Observation> seen(BlockPos pos, String zone) {
+		return site.food(mob.level(), pos).stream().map(source -> new GroundFood.Observation(source, zone)).toList();
+	}
+
+	/**
+	 * Whether food lies elsewhere at its own level, as it does not dive yet; looks around only while it seeks some, and
+	 * keeps the nearest in {@link #meal}.
+	 */
+	private boolean foodElsewhere(String zone) {
+		if (mob.tickCount < nextMeal || !routine.seeksFood(hunger, zone, seen(zone))) {
+			return false;
+		}
+		int y = mob.blockPosition().getY();
+		meal = nearest(pos -> pos.getY() == y && eatsAt(pos));
+		if (meal == null) {
+			nextMeal = mob.tickCount + LOOK_AGAIN;
+		}
+		return meal != null;
+	}
+
+	private boolean eatsAt(BlockPos pos) {
+		if (!site.food(mob.level(), pos).contains(routine.feed().source().name())) {
+			return false;
+		}
+		String zone = zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site);
+		return routine.eats(zone, seen(pos, zone));
 	}
 
 	/** Its speed on land: its walk with a rest place there, else its swim speed. */

@@ -78,6 +78,19 @@ class SwimRoutineTest {
 		assertTrue(none.reason().contains("no seagrass"), none.reason());
 	}
 
+	/** The stronger drive wins over food it still has to swim to, as over food under it. */
+	@Test
+	void hungryItSwimsToFoodInReach() {
+		var d = TURTLE.choose(0.9, 0.7, false, "water", List.of(), true, Place.NONE, true);
+		assertEquals(Choice.TO_FOOD, d.choice());
+		assertTrue(d.reason().contains("seagrass"), d.reason());
+		assertEquals(Choice.FEED, TURTLE.choose(0.9, 0.7, false, "water", SEAGRASS_HERE, true, Place.NONE, true).choice());
+		assertEquals(Choice.WANDER, TURTLE.choose(0.3, 0.1, false, "water", List.of(), true, Place.NONE, true).choice());
+		assertEquals(Choice.REST, TURTLE.choose(0.7, 0.9, false, "water", List.of(), true, Place.NONE, true).choice());
+		assertEquals(Choice.REST, TURTLE.choose(0.9, 0.0, true, "water", List.of(), true, Place.NONE, true).choice());
+		assertEquals(Choice.RETURN, TURTLE.choose(0.9, 0.0, false, "ground", List.of(), true, Place.NONE, true).choice());
+	}
+
 	/** Seagrass grows in water and deep water; the diet does not narrow it, so it never counts in the shallows. */
 	@Test
 	void seagrassInTheShallowsIsNoFood() {
