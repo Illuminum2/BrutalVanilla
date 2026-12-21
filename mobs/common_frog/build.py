@@ -110,7 +110,7 @@ def build(form=None):
             curve(mob.animation(name, length, "loop"), "tail", "rotation", y=wave(25, period))
         # Notes 22 and 23: a tadpole neither eats as the frog does nor croaks. check wants every clip of the main
         # model on a form, so those two are empty clips of the adult's lengths: nothing moves.
-        mob.animation("eat_ground", 1.2, "once")
+        mob.animation("eat_ground", EAT_LENGTH, "once")
         mob.animation("croak", 1.6, "once")
         makes = (swim, breathe, tadpole_sleep)
     else:
@@ -259,18 +259,30 @@ def breathe(mob):
     own_scale(anim, "body", x=1.03 + wave(0.03, 2.0), y=1.01 + wave(0.01, 2.0))
 
 
+EAT_LENGTH = 2.8                                     # the young form's empty clip has the same length
+EAT_LOOP = (0.3, 2.5)                                 # card [play]: one watch, strike and gulp per round
+
+
 def eat_ground(mob):
-    """The tongue shot at prey on the ground: the head dips and the jaw drops, the tongue rises into the open
-    mouth and flicks out four texels and back, the mouth shuts and the throat gulps. Played through once."""
-    anim = mob.animation("eat_ground", 1.2, "once")
+    """Sit and wait, then the tongue shot (owner's decision on #447: a looping hold). The way in: the head dips a
+    little to watch the ground. The loop: it sits still watching, then the jaw drops, the tongue rises into the open
+    mouth and flicks out four texels and back, the mouth shuts, the throat gulps and the head settles to watch
+    again. The way out: the head up to rest. The strike is the earlier 1.2 s one-shot's, unchanged."""
+    anim = mob.animation("eat_ground", EAT_LENGTH, "once")
+    start, end = EAT_LOOP
+    watch = Pose(head=rot(-4))
+    strike = 1.2                                       # after 0.9 s of watching
     t = Timeline(anim)
-    t.at(0, REST).at(0.25, OPEN | Pose(head=rot(-6)))
-    t.at(0.32, TONGUE_UP | Pose(head=rot(-8) + pos(0, 0, -0.5)))
-    t.at(0.4, TONGUE_OUT, ease="out")
-    t.at(0.52, TONGUE_UP | Pose(head=rot(-6)), ease="in")
-    t.at(0.62, Pose(head=rot(-4)))
-    t.at(1.2, REST)
-    t.add("jaw", "scale", y=between(twitch(0.0, 0.35, length=0.35), 0.7, 1.15, fade=0.05))   # the gulp
+    t.at(0, REST).at(start, watch)
+    t.hold(until=strike)
+    t.at(strike + 0.25, OPEN | Pose(head=rot(-6)))
+    t.at(strike + 0.32, TONGUE_UP | Pose(head=rot(-8) + pos(0, 0, -0.5)))
+    t.at(strike + 0.4, TONGUE_OUT, ease="out")
+    t.at(strike + 0.52, TONGUE_UP | Pose(head=rot(-6)), ease="in")
+    t.at(strike + 0.62, watch)
+    t.hold(until=end)
+    t.at(EAT_LENGTH, REST)
+    t.add("jaw", "scale", y=between(twitch(0.0, 0.35, length=0.35), strike + 0.7, strike + 1.15, fade=0.05))   # gulp
     t.write()
 
 

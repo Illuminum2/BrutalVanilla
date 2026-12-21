@@ -19,7 +19,13 @@ import org.jspecify.annotations.Nullable;
  * place), its drives, the times of day and the nearest carcass, and carries out the choice, moving in three dimensions.
  * In the air it has no gravity: it climbs straight up to its soar's height and circles there, or flies to its rest
  * place or a carcass and lands. A landing flight climbs to just above the place, crosses at that height and comes
- * straight down, so a ledge's side never stops it. On the ground it walks to food the ground way.
+ * straight down, so a ledge's side never stops it. On the ground it walks to food the ground way. Each think on its
+ * way to food it looks again and turns to the nearest carcass if that has changed.
+ *
+ * <p>A landing flight that stops coming nearer is blocked: it crosses higher, a step at a time up to a limit, and past
+ * that, or when blocked on its way down, it gives the place up for a while and chooses again. A carcass it gave up
+ * counts as none; with its ledge given up it comes down where it is and stays down. It is no pathfinder: it does not
+ * look for a way round, and while the nearest carcass is one it gave up, it does not see one farther off.
  *
  * <p>Its rest place is given ({@code home}): finding one is deferred, as {@link FlightRoutine} says. A bird that
  * starts there rests there; one elsewhere flies there first. It plays {@code take_off} and {@code land} where its rig
@@ -39,6 +45,13 @@ public final class FlightDriver {
 	private static final double AT_HOME = 1;
 	/** Blocks from its circle's point that count as on the circle. */
 	private static final double ON_CIRCLE = 2;
+	/**
+	 * A landing flight that has not come {@code HEADWAY} blocks nearer in {@code STALL} ticks is blocked: it crosses
+	 * {@code RAISE} blocks higher, up to {@code MAX_RAISE}, then gives the place up for {@code AVOID} ticks. So is one
+	 * blocked on its way straight down, at once, as no height helps there. shortcut: provisional lab numbers.
+	 */
+	private static final int STALL = 2 * SECOND, AVOID = 60 * SECOND;
+	private static final double HEADWAY = 0.1, RAISE = 3, MAX_RAISE = 9;
 	private static final String TAKE_OFF = "take_off", LAND = "land";
 
 	/** Where a carcass it may eat lies, null with none within {@code within} blocks of {@code from}. */
@@ -79,6 +92,16 @@ public final class FlightDriver {
 	private int holdLeft;
 	/** Where a landing flight or a walk to food ends; null while it soars or stands. */
 	private @Nullable Vec3 landing;
+	/** Blocks above the usual crossing height this landing flight crosses at. */
+	private double raise;
+	/** The least way left of this landing flight so far, and the ticks since it last came nearer. */
+	private double best;
+	private int stalled;
+	/** A place it gave up, left alone for {@code avoidLeft} more ticks; null with none. */
+	private @Nullable Vec3 avoid;
+	private int avoidLeft;
+	/** The nearest carcass it may eat at its last think, null with none. */
+	private @Nullable Vec3 food;
 	private double centreX, groundY, centreZ, angle;
 	private int soarLeft;
 	private int nextChoice;
@@ -174,6 +197,9 @@ public final class FlightDriver {
 		// The ground routine's provisional lab rates.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		if (avoidLeft > 0 && --avoidLeft == 0) {
+			avoid = null;
+		}
 		if (aloft) {
 			flyOn();
 		}
@@ -191,9 +217,22 @@ public final class FlightDriver {
 		}
 		nextChoice = THINK;
 		Decision decision = choose(dayTime);
+		if (decision.choice() == Choice.FLY_TO_LEDGE && !aloft && avoided(ledge())) {
+			// It gave its ledge up and came down: it stays down until it tries again.
+			decision = new Decision(null, null, null, false, "its " + routine.flyTo().to() + " is out of reach for now");
+		}
 		reason = decision.reason();
 		Choice choice = decision.choice();
 		if (choice == current && choice != null && (choice != Choice.SOAR || soarLeft > 0)) {
+			Vec3 to = target(choice);
+			if (landing != null && to != null && to.distanceTo(landing) > ARRIVED) {
+				// Its carcass is gone and another is the nearest, or it may try its ledge again: there instead.
+				aim(to);
+				reason += choice == Choice.GO_TO_FOOD ? ": to the nearest carcass" : ": trying its "
+						+ routine.flyTo().to() + " again";
+			} else if (landing != null && raise > 0) {
+				reason += "; " + crossing();
+			}
 			return;
 		}
 		landing = null;
@@ -220,28 +259,69 @@ public final class FlightDriver {
 				angle = Math.atan2(mob.getZ() - centreZ, mob.getX() - centreX);
 				soarLeft = routine.soar().time().sample(random);
 			}
-			case FLY_TO_LEDGE -> landing = Vec3.atBottomCenterOf(home);
-			case GO_TO_FOOD -> {
-				landing = carcass();
-				if (landing == null) {
+			case FLY_TO_LEDGE, GO_TO_FOOD -> {
+				Vec3 to = target(choice);
+				if (to == null) {
 					current = null;
 					behaviour = null;
-				} else if (!aloft) {
-					mob.move(landing, walk);
+				} else {
+					aim(to);
+					if (choice == Choice.FLY_TO_LEDGE && avoided(ledge())) {
+						reason += ": its " + routine.flyTo().to() + " is out of reach for now, coming down here";
+					}
 				}
 			}
 		}
 	}
 
 	private Decision choose(long dayTime) {
-		Vec3 food = carcass();
+		food = carcass();
 		double carcass = food == null ? Double.POSITIVE_INFINITY : food.distanceTo(mob.position());
 		return routine.choose(new Now(where(), hunger, tired, times.soar.openAt(dayTime), times.rest.openAt(dayTime),
 				times.flyTo.openAt(dayTime), carcass));
 	}
 
+	/** The nearest carcass, null with none or when that is one it gave up. */
 	private @Nullable Vec3 carcass() {
-		return carrion.nearest(mob.level(), mob.position(), routine.feed().carcassWithin());
+		Vec3 nearest = carrion.nearest(mob.level(), mob.position(), routine.feed().carcassWithin());
+		return nearest == null || avoided(nearest) ? null : nearest;
+	}
+
+	private Vec3 ledge() {
+		return Vec3.atBottomCenterOf(home);
+	}
+
+	private boolean avoided(Vec3 place) {
+		return avoid != null && avoid.distanceTo(place) <= ARRIVED;
+	}
+
+	/**
+	 * Where a {@code fly_to} or a feed's flight or walk ends now: its ledge, or the ground straight below it while it
+	 * avoids the ledge, or the nearest carcass at the last think.
+	 */
+	private @Nullable Vec3 target(Choice choice) {
+		if (choice == Choice.GO_TO_FOOD) {
+			return food;
+		}
+		if (choice != Choice.FLY_TO_LEDGE) {
+			return null;
+		}
+		if (!avoided(ledge())) {
+			return ledge();
+		}
+		return new Vec3(mob.getX(), mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, mob.getBlockX(),
+				mob.getBlockZ()), mob.getZ());
+	}
+
+	/** Sets out for {@code to}, at the usual crossing height, walking there when on the ground. */
+	private void aim(Vec3 to) {
+		landing = to;
+		raise = 0;
+		best = Double.POSITIVE_INFINITY;
+		stalled = 0;
+		if (!aloft) {
+			mob.move(to, walk);
+		}
 	}
 
 	/** A bout under way: ended when its routine chooses otherwise, or at the end of its hold. */
@@ -294,7 +374,7 @@ public final class FlightDriver {
 				}
 				velocity = towards(point, soar.speed / SECOND);
 			}
-		} else if (landing != null) {
+		} else if (landing != null && makesHeadway(landing)) {
 			velocity = landingStep(landing, fly.speed / SECOND);
 			if (velocity == null) {
 				land();
@@ -319,12 +399,63 @@ public final class FlightDriver {
 		if (across <= ARRIVED) {
 			return Math.abs(dy) <= DOWN ? null : new Vec3(dx, Mth.clamp(dy, -step, step), dz);
 		}
-		double cruise = to.y + CLEAR;
+		double cruise = to.y + CLEAR + raise;
 		if (mob.getY() < cruise - DOWN) {
 			return new Vec3(0, Math.min(cruise - mob.getY(), step), 0);
 		}
 		double scale = Math.min(across, step) / across;
 		return new Vec3(dx * scale, 0, dz * scale);
+	}
+
+	/**
+	 * Blocks left of a landing flight by the way {@link #landingStep} goes: up to its crossing height, across, and down.
+	 * It only shrinks while nothing is in the way.
+	 */
+	private double wayLeft(Vec3 to) {
+		double across = Math.hypot(to.x - mob.getX(), to.z - mob.getZ());
+		if (across <= ARRIVED) {
+			return Math.abs(to.y - mob.getY());
+		}
+		double cruise = to.y + CLEAR + raise;
+		return Math.max(0, cruise - mob.getY()) + across + Math.max(mob.getY(), cruise) - to.y;
+	}
+
+	/**
+	 * Whether this landing flight goes on. After {@code STALL} ticks without headway it is blocked: across it crosses
+	 * higher, up to {@code MAX_RAISE}; on its way down, or past that, it gives the place up, hovers and chooses again.
+	 */
+	private boolean makesHeadway(Vec3 to) {
+		double left = wayLeft(to);
+		if (left < best - HEADWAY) {
+			best = left;
+			stalled = 0;
+			return true;
+		}
+		if (++stalled < STALL) {
+			return true;
+		}
+		boolean down = Math.hypot(to.x - mob.getX(), to.z - mob.getZ()) <= ARRIVED;
+		if (!down && raise < MAX_RAISE) {
+			raise += RAISE;
+			best = Double.POSITIVE_INFINITY;
+			stalled = 0;
+			reason = crossing();
+			return true;
+		}
+		reason = "gave up " + (current == Choice.GO_TO_FOOD ? "the carcass" : "its " + routine.flyTo().to()) + ": "
+				+ (down ? "blocked above it" : "no way across " + (int) (CLEAR + raise) + " blocks above it");
+		avoid = to;
+		avoidLeft = AVOID;
+		landing = null;
+		current = null;
+		behaviour = null;
+		// It chooses again next tick, so this tick's reason is seen.
+		nextChoice = 2;
+		return false;
+	}
+
+	private String crossing() {
+		return "no headway, crossing " + (int) (CLEAR + raise) + " blocks above";
 	}
 
 	private Vec3 circle() {
@@ -339,12 +470,14 @@ public final class FlightDriver {
 	}
 
 	private void land() {
+		boolean atLedge = landing != null && landing.distanceTo(ledge()) <= ARRIVED;
 		aloft = false;
 		landing = null;
 		mob.setNoGravity(false);
 		mob.setDeltaMovement(Vec3.ZERO);
 		mob.resetFallDistance();
-		reason = current == Choice.FLY_TO_LEDGE ? "landed at its " + routine.flyTo().to() : "landed by the carcass";
+		reason = current != Choice.FLY_TO_LEDGE ? "landed by the carcass" : atLedge ? "landed at its "
+				+ routine.flyTo().to() : "came down short of its " + routine.flyTo().to();
 		current = null;
 		behaviour = null;
 		nextChoice = 0;

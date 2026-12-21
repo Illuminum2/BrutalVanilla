@@ -85,6 +85,28 @@ class PredatorFeedDriverTest {
 	}
 
 	@Test
+	void pushedOffTheFoodItWalksBackKeepingWhatItAte() {
+		var driver = vulture();
+		var food = List.of(new Seen(1, 0, 64, 0, "ground", false, false));
+		double hunger = driver.tick(0, 64, 0, 0.8, food).hunger();
+		for (int i = 0; i < 4; i++) {
+			hunger = driver.tick(0, 64, 0, hunger, food).hunger();
+		}
+		// Owner's reproduction on #483: moved to 5 blocks, ten more ticks never finish the meal.
+		for (int i = 0; i < HOLD; i++) {
+			Step step = driver.tick(5, 64, 0, hunger, food);
+			assertEquals(Phase.GOING, step.phase());
+			assertEquals(0.8 * 6 / HOLD, step.hunger(), 1e-9);
+			hunger = step.hunger();
+		}
+		// Just beyond the boundary it still walks; at it, it eats again from the hunger it kept.
+		assertEquals(Phase.GOING, driver.tick(1.6, 64, 0, hunger, food).phase());
+		Step step = driver.tick(1.5, 64, 0, hunger, food);
+		assertEquals(Phase.EATING, step.phase());
+		assertEquals(hunger, step.hunger());
+	}
+
+	@Test
 	void aWholeMealEndsAtZeroHungerAndIsNotStartedAgain() {
 		var driver = vulture();
 		var food = List.of(carcass(1, 1));
