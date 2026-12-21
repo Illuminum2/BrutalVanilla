@@ -196,7 +196,7 @@ class LabTest(unittest.TestCase):
         blocks = dict(re.findall(r'"(\w+)", Blocks\.CARPET\.(\w+)\(\)', source))
         self.assertEqual({"browse": "green", "fruit": "red", "roots": "yellow", "insects": "black",
                           "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white",
-                          "roost": "purple"}, blocks)
+                          "roost": "purple", "carrion": "pink"}, blocks)
         stage = re.search(r"MARKS = List\.of\((.*?)\);", (java / "Stage.java").read_text(encoding="utf-8"), re.S)
         self.assertEqual(set(blocks), set(re.findall(r'"(\w+)"', stage[1])))
         pieces = {name for name, params in lab.PIECES.items() if set(params) == {"size", "distance"}}
@@ -210,6 +210,16 @@ class LabTest(unittest.TestCase):
             self.assertIn("ground", lab.bc.load_toml(helpers.ROOT / "style/sources.toml")[food]["where"])
         for mark in blocks:
             lab.check_scenes(json.dumps([dict(SCENE, stage=[{"piece": mark, "size": 9, "distance": 8}])]), mark)
+
+    def test_carrion_is_one_carcass_and_never_a_basic_feed(self):
+        """A carrion piece is one carpet by default; a plan's carrion feed is not shown as its basic feed (#478)."""
+        self.assertEqual({"size": (1, 1, 9, 1), "distance": (0, 0, 8, 1)}, lab.PIECES["carrion"])
+        lab.check_scenes(json.dumps([dict(SCENE, stage=[{"piece": "carrion", "distance": 4}])]), "carrion")
+        with self.assertRaises(lab.SceneError):
+            lab.check_scenes(json.dumps([dict(SCENE, stage=[{"piece": "carcass"}])]), "carcass")
+        for mob in ("bear", "wild_boar"):           # both eat carrion; their routine eats elsewhere
+            with self.subTest(mob=mob):
+                self.assertNotEqual("carrion", lab.basics(mob)[0]["source"])
 
     def test_shapes_report_shows_effective_heights(self):
         code, out = run("shapes")

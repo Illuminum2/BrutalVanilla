@@ -19,6 +19,12 @@ class StageTest {
 	}
 
 	@Test
+	void carrionIsOneCarcassByDefault() {
+		assertEquals(new Stage.Piece("carrion", Map.of("size", 1.0, "distance", 4.0)),
+				piece("{\"piece\": \"carrion\", \"distance\": 4}"));
+	}
+
+	@Test
 	void roofHeightGoesInHalfBlocks() {
 		assertEquals(1.5, piece("{\"piece\": \"roof\", \"height\": 1.5}").values().get("height"));
 	}
@@ -33,6 +39,7 @@ class StageTest {
 			"{\"piece\": \"wall\", \"width\": 3}",       // unknown parameter
 			"{\"piece\": \"trees\", \"count\": \"two\"}", // not a number
 			"{\"piece\": \"ledge\", \"distance\": 9}",   // off the pad
+			"{\"piece\": \"carcass\"}",                  // not the carrion mark
 	})
 	void badPiecesFail(String json) {
 		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> piece(json));

@@ -1,11 +1,12 @@
 # Feedback: bison
 
 - Agent: Claude Code, Claude Opus 5.5; Update 60: Claude Code, Claude Fable 5.2 (a subagent, the orchestrator waiting on the page)
-- Sessions: Update 49: 1; Update 60: 1
-- Rounds: Update 49: animated 1 (a question, no change notes); Update 60: variants 2 (the owner's words relayed by the orchestrator, no notes on the page)
+- Sessions: Update 49: 1; Update 60: 1; Update 3: 2
+- Rounds: Update 49: animated 1 (a question, no change notes); Update 60: variants 2 (the owner's words relayed by the orchestrator, no notes on the page); Update 3: hit parts 1 (note 26)
 
 ## What worked well
 
+- Update 3: `[hit]` in the card and `check` rewriting the play data made the change two numbers; the row G client check on #385 gave the exact leg ranges to cover.
 - Update 49: `update bison --issue 49` set up the branch, the draft pull request and the issue's label and assignee in one command; the mob opened at the animated stage with every approval standing.
 - Update 49: `check bison` listed the rig's wanted animations (`run`, `fall_asleep`, `sleep`, `wake_up`) and the old name `gallop`, so the issue and the warnings together were a complete checklist.
 - Update 49: the mountain bear's `run`, `fall_asleep`, `sleep` and `wake_up` (its `GALLOP` table, the decaying shake in `wake_up`) carried over almost as they were; the bison's existing `LYING` pose and its charge poses were reused for kneeling, sleeping, the rush and the hook.
@@ -18,6 +19,7 @@ Update 2: the #269 selector check, `measure --animation run` and a rebuild of HE
 
 ## What did not work
 
+- Update 3: the leg gap was only found in the game client (row G on #385); nothing in `check` or `measure` compares the hit parts with where the legs stand.
 - Update 49: `measure <id> --animation trot` and `--animation run` print no slide: they read only the card's `[walk]` table, though the card now has `[trot]` and `[run]` tables. The figures had to come from `gait.walk`'s result, printed by wrapping `gait.walk` in a throwaway script.
 - Update 49: `measure --pose` gives no part name for the overall "lowest point" (only for legs). A beard and a tail tuft below the ground had to be found with a throwaway script over `geometry.posed_quads`.
 - Update 60: `update bison --issue 60` refused at first: the branch `update/bison-1` of the earlier update, whose pull request was closed without merging, was still on the remote, and the tool counts any such branch as an open update. Only the owner deleting the branch unblocked it; the run stopped and had to be started again.
@@ -30,6 +32,7 @@ Update 2: swing 34 (the musk ox's) pushed the forelegs 3 texels into the mane an
 
 ## Tips and tricks
 
+- Update 3: on a long mob whose legs stand outside the collision box, let the rump part reach the ground (bottom 0) so the hind legs can be hit; keep the head part at the chin as hitboxes.md asks.
 - Update 49: lying down as cattle do is two poses: `KNEEL` (the body pitched about the hind hips, `rot(-23, about=HIND_HIPS)`, forelegs folded `rot(-80)`, the hind legs countering the pitch with `rot(23)`), then the approved `LYING`. Getting up runs the same two backwards: hind end first.
 - Update 49: when a pose tips the body nose down, hanging planes (beard, mane) swing into the ground with it: fold them back or forward in that pose (here beard `rot(60)`, mane `rot(-75)`).
 - Update 49: for a gallop on a heavy short-legged mob, give the body only `heave`; the rocking goes onto the head and hair as formulas. With the gallop's footfalls, 1 degree of `pitch` sank a forefoot 0.7 texel.
@@ -43,6 +46,7 @@ Update 2: to tell the gait change from tool drift, compare against a fresh build
 
 ## Problems found
 
+- Update 3: docs/mobs/hitboxes.md's worked example and lab table still use the old bison numbers (rump from 0.7); see feedback/bison-hit-legs.md.
 - Update 49: `measure --animation <name>` should use the card's `[trot]` and `[run]` tables for slide, as it uses `[walk]`.
 - Update 49: `bison_calf.bbmodel` changes the rig's parts' boxes (body, head, legs), which `check` warns about; it is issue #60's to settle (forms and coats).
 - Update 60: `update` should tell a closed, unmerged update branch from an open one (by its pull request's state) or offer the next number, instead of needing the owner to delete the branch.

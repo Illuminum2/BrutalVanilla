@@ -48,7 +48,11 @@ PIECES = {
     **dict.fromkeys(["browse", "fruit", "roots", "insects", "seeds", "ledge", "cover", "burrow", "den",
                      "roost"],
                     {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
+    # one carcass per carpet (#478), unowned and unattended (#450)
+    "carrion": {"size": (1, 1, 9, 1), "distance": (0, 0, 8, 1)},
 }
+# Seen from afar, not eaten at the feet: no basic feed. shortcut: until the compiler emits a carrion feed (#385 row B).
+CARCASSES = {"carrion"}
 
 
 class SceneError(ValueError):
@@ -79,7 +83,7 @@ def basics(mob: str) -> tuple[dict, dict]:
     plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
     behaviours = bc.merged_behaviours(plan, bc.Vocab(ROOT)).values()
     feeds = [b for b in behaviours if b.get("template") == "feed" and set(b["starts"]) == {"hunger_above"}
-             and (b["source"] == "grass" or b["source"] in PIECES)]
+             and (b["source"] == "grass" or b["source"] in PIECES.keys() - CARCASSES)]
     return (max(feeds, key=lambda b: b["starts"]["hunger_above"]),
             next(b for b in behaviours if b.get("template") == "rest"))
 
