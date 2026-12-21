@@ -45,22 +45,23 @@ def queue(items: list) -> str:
 
     lines = [f"Live queue #{QUEUE}", body or "Queue missing or closed. Check for a successor."]
     for heading, rows in [
-        ("Collaboration (check individual parts)", shared),
         ("Exclusive candidates (verify before claiming)", exclusive),
+        ("Collaboration (check individual parts and file overlap)", shared),
         ("Other issues (check follow-ups and dependencies)", other),
         ("Open PRs (check scope and files)", pulls),
     ]:
         lines.extend(["", heading, *rows])
-    lines.append("\nInspect claims with python3 tools/work.py show NUMBER before choosing.")
+    lines.append("\nPick one available task in the live queue. Check claims, branches and drafts first.")
+    lines.append("Use python3 tools/work.py show NUMBER --full. Silence never releases a claim.")
     return "\n".join(lines)
 
 
 def detail(issue: dict, comments: list, full: bool) -> str:
     lines = [summary(issue), issue["html_url"], issue["body"] or "", "",
-             f"{len(comments)} comments, oldest first" + ("" if full else " (previews, use --full for complete text)")]
-    for comment in comments:
+             f"{len(comments)} comments, oldest first" + ("" if full else " (latest in full, use --full for earlier comments)")]
+    for index, comment in enumerate(comments):
         body = comment["body"]
-        if not full:
+        if not full and index < len(comments) - 1:
             body = " ".join(body.split())
             if len(body) > 160:
                 body = body[:160] + "…"
