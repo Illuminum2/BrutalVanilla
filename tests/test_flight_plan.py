@@ -1,5 +1,8 @@
 """The flight compiler reads the soaring plans through the plan checker, like the ground one (#473)."""
+import re
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from helpers import ROOT
@@ -74,6 +77,31 @@ class FlightPlanTests(unittest.TestCase):
         for field, change in cases.items():
             with self.subTest(field), self.assertRaisesRegex(ValueError, f"behaviours.{field}"):
                 compile_changed("griffon_vulture", change)
+
+    def test_writes_the_plan_class_the_lab_registers(self):
+        """The shared generator (#385) writes one class a soaring plan, with every name its expressions use imported."""
+        for mob, name in (("griffon_vulture", "GriffonVultureFlight"), ("golden_eagle", "GoldenEagleFlight")):
+            parts, _ = flight_plan.compile_plan(ROOT, mob)
+            with self.subTest(mob), tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "gen" / f"{name}.java"
+                flight_plan.write_plan(out, mob, parts)
+                text = out.read_text(encoding="utf-8")
+                self.assertIn(f"from mobs/{mob}/behaviour.toml", text.splitlines()[0])
+                self.assertIn("package brutalvanilla.lab.gen;", text)
+                self.assertIn(f"public final class {name} {{", text)
+                args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk"))
+                self.assertIn(f"public static final FlightDriver.Plan PLAN = new FlightDriver.Plan(\n\t\t\t{args});", text)
+                imported = set(re.findall(r"^import [\w.]+\.(\w+);$", text, re.M))
+                body = text.split("public final class", 1)[1]
+                used = set(re.findall(r"\bnew (\w+)\(", body)) | set(re.findall(r"(?<![\w.])([A-Z]\w*)\.", body))
+                self.assertEqual(set(), used - imported, "used but not imported")
+                self.assertEqual(set(), imported - used, "imported but not used")
+
+    def test_the_home_is_where_its_fly_to_goes(self):
+        # The lab stands the bird at this place's mark; the record reads it from the routine, so they cannot differ.
+        parts, _ = flight_plan.compile_plan(ROOT, "griffon_vulture")
+        with self.assertRaisesRegex(ValueError, "home roost, but fly_to goes to ledge"):
+            flight_plan.write_plan(Path("unused.java"), "griffon_vulture", {**parts, "home": "roost"})
 
 
 if __name__ == "__main__":

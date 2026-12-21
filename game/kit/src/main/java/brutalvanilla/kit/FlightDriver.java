@@ -74,6 +74,21 @@ public final class FlightDriver {
 	/** A gait of its plan's {@code profile.moves.fly} and its speed in blocks per second. */
 	public record Gait(String name, float speed) {}
 
+	/**
+	 * What a soaring plan compiles to ({@code tools/flight_plan.py}): everything the driver takes but the bird, its rest
+	 * place's block, carcasses and the seed.
+	 *
+	 * @param soar the gait it soars in, its soar's {@code move}
+	 * @param fly  the gait of its {@code fly_to}, also down to food
+	 * @param walk blocks per second on the ground, its feed's {@code move}
+	 */
+	public record Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk) {
+		/** The place it rests at and flies to, such as {@code ledge}: its {@code fly_to}'s {@code to}. */
+		public String home() {
+			return routine.flyTo().to();
+		}
+	}
+
 	private final FlightRoutine routine;
 	private final Times times;
 	private final Gait soar;
@@ -113,6 +128,11 @@ public final class FlightDriver {
 	 * @param walk blocks per second on the ground, its feed's {@code move}
 	 * @param home its rest place: the block it stands in there
 	 */
+	/** @param home the block it stands in at its plan's {@link Plan#home() home} */
+	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion, long seed) {
+		this(plan.routine(), plan.times(), plan.soar(), plan.fly(), plan.walk(), mob, home, carrion, seed);
+	}
+
 	public FlightDriver(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk, AnimatedMob mob,
 			BlockPos home, Carrion carrion, long seed) {
 		this.routine = routine;

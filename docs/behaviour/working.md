@@ -198,10 +198,12 @@ comes straight down, so a ledge's side never stops it. It plays
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. Deferred: saving a bird while it is
 in the air, the `food` signal, hunting (`stoop`), fleeing by air,
-pastimes and wing timing (#253). No species runs it in the lab yet: the
-compiler does not emit a `FlightRoutine`, carcasses need row E's
-`carrion` mark, and `FlightGameTest` drives a parrot with a routine
-built by hand.
+pastimes and wing timing (#253). `tools/flight_plan.py` compiles a
+soaring plan (the griffon vulture and the golden eagle) to a
+`FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
+`home()` is the place its `fly_to` goes to. No species runs it in the lab
+yet: the lab does not register fliers, and `FlightGameTest` drives a
+parrot with a plan built by hand.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,

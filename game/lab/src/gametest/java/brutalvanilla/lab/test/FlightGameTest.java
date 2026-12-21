@@ -40,13 +40,15 @@ public final class FlightGameTest {
 	private static final double SOAR_HEIGHT = 14;
 	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
 	private static final int AROUND = 24;
-	private static final FlightRoutine ROUTINE = new FlightRoutine(
-			new FlightRoutine.Soar("soar", SOAR_HEIGHT, new GroundPlan.Duration(30 * SECOND, 30 * SECOND), 0.2),
-			new FlightRoutine.Feed(action("eat_held", 60), 0.3, 48),
-			new FlightRoutine.FlyTo("fly_to_ledge", "ledge", 0.5),
-			new FlightRoutine.Rest(action("sleep", 200), 0.6, true));
-	private static final FlightDriver.Times TIMES = new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT),
-			Gate.is(Phase.DUSK));
+	/** In the shape {@code tools/flight_plan.py} writes a soaring plan's {@code PLAN}. */
+	private static final FlightDriver.Plan PLAN = new FlightDriver.Plan(
+			new FlightRoutine(
+					new FlightRoutine.Soar("soar", SOAR_HEIGHT, new GroundPlan.Duration(30 * SECOND, 30 * SECOND), 0.2),
+					new FlightRoutine.Feed(action("eat_held", 60), 0.3, 48),
+					new FlightRoutine.FlyTo("fly_to_ledge", "ledge", 0.5),
+					new FlightRoutine.Rest(action("sleep", 200), 0.6, true)),
+			new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT), Gate.is(Phase.DUSK)),
+			new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6), 1);
 
 	/** Hungry by day with no carcass: it takes off and circles its soar's height up, round where it started. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
@@ -326,8 +328,7 @@ public final class FlightGameTest {
 			mob.manual();
 			FlightDriver.Carrion carrion = (level, from, within) ->
 					carcass != null && carcass.distanceTo(from) <= within ? carcass : null;
-			driver = new FlightDriver(ROUTINE, TIMES, new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6),
-					1, mob, helper.absolutePos(LEDGE), carrion, 1);
+			driver = new FlightDriver(PLAN, mob, helper.absolutePos(LEDGE), carrion, 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {
 				boolean wasAloft = driver.where() == Where.AIR;
