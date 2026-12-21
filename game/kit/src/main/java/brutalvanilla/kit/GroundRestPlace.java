@@ -4,10 +4,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The place a rest behaviour requires ({@code behaviours.<rest>.at}, #378): whether what the mob observes now meets
- * it. It only judges an observation and never moves the mob, so finding or reaching a place stays deferred. It is
- * separate from tiredness and time ({@link GroundPlan#choose}): rest may start only when both pass.
- * {@link GroundRoutine} asks when it scores rest and until the sleep starts. Losing the place after that does not wake
- * the mob: no plan says it should.
+ * it. It only judges an observation and never moves the mob. It is separate from tiredness and time
+ * ({@link GroundPlan#choose}): rest may start only when both pass. {@link GroundRoutine} asks when it scores rest and
+ * until the sleep starts. When rest is due elsewhere, the routine also asks it of the blocks around to find the nearest
+ * such place in its wander's range and walk there. Losing the place after that does not wake the mob: no plan says it
+ * should.
  *
  * @param place the plan's {@code at}, null when it may rest anywhere
  * @param zone  the zone {@code style/places.toml} gives that place, null with no place
