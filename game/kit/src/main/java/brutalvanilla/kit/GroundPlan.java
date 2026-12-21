@@ -10,15 +10,22 @@ import org.jspecify.annotations.Nullable;
 /**
  * Compiled once per species. Only the routine's changing drives and timers belong on each animal.
  *
- * @param feeds at least one, in plan order
+ * @param feeds    at least one, in plan order
+ * @param recovery how long a hit keeps it from resting again, null where nothing does
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow) {
+		@Nullable Follow follow, @Nullable Recovery recovery) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		if (feeds.isEmpty()) {
 			throw new IllegalArgumentException("a ground plan needs a feed");
 		}
+	}
+
+	/** A plan whose recovery after a hit is its running alert's, or none while its threat responses are deferred. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow) {
+		this(wander, feeds, rest, pastime, threats, follow, threats == null ? null : Recovery.of(threats.alert()));
 	}
 
 	/** A plan with one feed. */
@@ -95,6 +102,23 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		}
 	}
 	public record Pastime(Action action, double minutes) {}
+
+	/**
+	 * Once a hit has woken it, it does not choose rest again until no threat was sensed within {@code within} blocks
+	 * for {@code goneTicks}: its alert's own {@code starts.threat_within} and {@code ends.threat_gone}, also while its
+	 * threat responses are deferred. The attacker counts as a threat, whatever it is. It may still feed and walk (the
+	 * owner on #385).
+	 */
+	public record Recovery(double within, int goneTicks) {
+		public static Recovery of(Alert alert) {
+			return new Recovery(alert.within(), alert.goneTicks());
+		}
+
+		/** Whether it may rest again, {@code sinceSensed} ticks after it last sensed a threat. */
+		public boolean over(int sinceSensed) {
+			return sinceSensed >= goneTicks;
+		}
+	}
 
 	/**
 	 * Regrouping ({@code follow_group}): starts when the nearest member it can see is further than {@code beyond}

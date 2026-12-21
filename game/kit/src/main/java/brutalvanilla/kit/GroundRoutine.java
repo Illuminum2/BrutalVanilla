@@ -81,6 +81,10 @@ public final class GroundRoutine {
 	private final @Nullable GroundFlee flee;
 	/** Walking back to its group ({@link GroundPlan.Follow}). */
 	private boolean following;
+	/** Up after a hit woke it ({@link GroundPlan.Recovery}): who hit it, and ticks since a threat was last sensed. */
+	private boolean recovering;
+	private @Nullable LivingEntity attacker;
+	private int sinceThreat = NEVER;
 
 	public GroundRoutine(GroundPlan plan, AnimatedMob mob, GroundSite site, long seed) {
 		this.plan = plan;
@@ -195,6 +199,9 @@ public final class GroundRoutine {
 		// Provisional lab rates: a minute to work up an appetite, half a day to tire.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		if (recovering) {
+			recover(plan.recovery());
+		}
 		if (plan.threats() != null && threats(plan.threats())) {
 			return;
 		}
@@ -273,6 +280,9 @@ public final class GroundRoutine {
 		String disturbed = sleeping ? disturbed() : null;
 		if (disturbed != null && (mob.isHeld() || plan.rest().hurry())) {
 			reason = disturbed;
+			if (!fell()) {
+				wokenByHit();
+			}
 			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
 			return;
 		}
@@ -360,6 +370,9 @@ public final class GroundRoutine {
 				return;
 			}
 			reason = String.format(Locale.ROOT, "woken: fear %.2f above %s", fear, plan.rest().wakeAbove());
+			if (sinceHurt < NEVER) {
+				wokenByHit();
+			}
 			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
 		}
 		Response next = plan.respond(distance, sinceSensed, sinceHurt, alarm, warned, stayed, response != null);
@@ -444,6 +457,36 @@ public final class GroundRoutine {
 		return other != mob && other.isAlive() && (other instanceof Player player
 				? !player.isCreative() && !player.isSpectator()
 				: other.typeHolder().is(THREATS));
+	}
+
+	/** A hit got it up from its rest: it may not rest again until it has recovered, if its plan says how. */
+	private void wokenByHit() {
+		if (plan.recovery() != null) {
+			recovering = true;
+			attacker = mob.getLastHurtByMob();
+			sinceThreat = 0;
+		}
+	}
+
+	/**
+	 * Counts the time since it last sensed a threat within its recovery's distance, in sight: its attacker, whatever it
+	 * is, or anything it takes for a threat. Once that is its plan's {@code threat_gone}, it may rest again.
+	 */
+	private void recover(GroundPlan.Recovery recovery) {
+		sinceThreat = Math.min(sinceThreat + 1, NEVER);
+		if (mob.tickCount % THINK == 0) {
+			double range = recovery.within();
+			LivingEntity hitter = attacker;
+			if (hitter != null && hitter.isAlive() && mob.distanceTo(hitter) <= range && mob.hasLineOfSight(hitter)
+					|| !mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range),
+							o -> isThreat(o) && mob.distanceTo(o) <= range && mob.hasLineOfSight(o)).isEmpty()) {
+				sinceThreat = 0;
+			}
+		}
+		if (recovery.over(sinceThreat)) {
+			recovering = false;
+			attacker = null;
+		}
 	}
 
 	/** Ticks since a hit no strike has answered yet; NEVER without one. */
@@ -670,8 +713,11 @@ public final class GroundRoutine {
 				? "woken: hit by " + EntityType.getKey(attacker.getType()).getPath() : null;
 	}
 
-	/** Why it may not rest where it stands, null where it may. */
+	/** Why it may not rest where it stands, null where it may: still recovering from a hit, or not its place. */
 	private @Nullable String noRestHere() {
+		if (recovering) {
+			return "a hit woke it, until no threat for " + plan.recovery().goneTicks() / SECOND + " s";
+		}
 		return plan.rest().at().refuses(site.place(mob.level(), mob.blockPosition()));
 	}
 
