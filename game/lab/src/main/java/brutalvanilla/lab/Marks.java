@@ -2,7 +2,10 @@ package brutalvanilla.lab;
 
 import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundSite;
+import brutalvanilla.kit.PredatorFeedDriver;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -10,6 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -20,14 +24,25 @@ import org.jspecify.annotations.Nullable;
  * <p>A burrow or den is only its entrance (the owner's decision on #375): the animal sleeps visibly on the mark, while
  * the observation reports the {@code burrow} zone, as if it were inside. A roost lies on a block, as it is off the
  * ground ({@link Stage}).
+ *
+ * <p>Carrion is neither food at the feet nor a place: each of its carpets is one carcass, seen from a distance through
+ * {@link #carcasses}, as the agreement on #450 has it.
  */
-final class Marks implements GroundSite {
-	static final GroundSite SITE = new Marks();
+public final class Marks implements GroundSite {
+	public static final Marks SITE = new Marks();
 	/** By source (style/sources.toml) or place (style/places.toml). */
-	static final Map<String, Block> BLOCKS = Map.of("browse", Blocks.CARPET.green(), "fruit", Blocks.CARPET.red(),
-			"roots", Blocks.CARPET.yellow(), "insects", Blocks.CARPET.black(), "seeds", Blocks.CARPET.orange(),
-			"ledge", Blocks.CARPET.gray(), "cover", Blocks.CARPET.blue(), "burrow", Blocks.CARPET.brown(),
-			"den", Blocks.CARPET.white(), "roost", Blocks.CARPET.purple());
+	static final Map<String, Block> BLOCKS = Map.ofEntries(Map.entry("browse", Blocks.CARPET.green()),
+			Map.entry("fruit", Blocks.CARPET.red()),
+			Map.entry("roots", Blocks.CARPET.yellow()),
+			Map.entry("insects", Blocks.CARPET.black()),
+			Map.entry("seeds", Blocks.CARPET.orange()),
+			Map.entry("ledge", Blocks.CARPET.gray()),
+			Map.entry("cover", Blocks.CARPET.blue()),
+			Map.entry("burrow", Blocks.CARPET.brown()),
+			Map.entry("den", Blocks.CARPET.white()),
+			Map.entry("roost", Blocks.CARPET.purple()),
+			Map.entry("carrion", Blocks.CARPET.pink()));
+	private static final String CARRION = "carrion";
 	/** The zone of each marked place, as style/places.toml gives it. */
 	private static final Map<String, String> PLACES = Map.of("ledge", "cliff", "cover", "ground", "burrow", "burrow",
 			"den", "burrow", "roost", "perch");
@@ -39,7 +54,7 @@ final class Marks implements GroundSite {
 	public Set<String> food(Level level, BlockPos feet) {
 		Set<String> food = new HashSet<>(GroundSite.super.food(level, feet));
 		String mark = mark(level, feet);
-		if (mark != null && !PLACES.containsKey(mark)) {
+		if (mark != null && !PLACES.containsKey(mark) && !mark.equals(CARRION)) {
 			food.add(mark);
 		}
 		return food;
@@ -49,6 +64,26 @@ final class Marks implements GroundSite {
 	public GroundRestPlace.@Nullable Observation place(Level level, BlockPos feet) {
 		String mark = mark(level, feet);
 		return mark != null && PLACES.containsKey(mark) ? new GroundRestPlace.Observation(mark, PLACES.get(mark)) : null;
+	}
+
+	/**
+	 * The carcasses within {@code within} blocks of {@code from}: one per carrion carpet, its id from where it lies, in
+	 * the ground zone. It overrides {@code GroundSite.carcasses} once #487 adds it. shortcut: until hunting exists a
+	 * carcass is nobody's kill and no hunter is at it (#450); a kill of the lab's own needs hunting first.
+	 */
+	public List<PredatorFeedDriver.Seen> carcasses(Level level, Vec3 from, double within) {
+		List<PredatorFeedDriver.Seen> seen = new ArrayList<>();
+		int reach = (int) Math.ceil(within);
+		BlockPos centre = BlockPos.containing(from);
+		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-reach, -reach, -reach), centre.offset(reach, reach,
+				reach))) {
+			Vec3 at = Vec3.atBottomCenterOf(pos);
+			if (CARRION.equals(mark(level, pos)) && at.distanceTo(from) <= within) {
+				seen.add(new PredatorFeedDriver.Seen(Long.hashCode(pos.asLong()), at.x, at.y, at.z, GROUND, false,
+						false));
+			}
+		}
+		return seen;
 	}
 
 	private static @Nullable String mark(Level level, BlockPos feet) {
