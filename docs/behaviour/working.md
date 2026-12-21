@@ -170,6 +170,22 @@ The profile's `bold` and `defence` do not change the response yet (design
 the `threat` signal and bluffing are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 
+A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
+routine. It tells `SwimRoutine` the zone the animal is in, the food at
+its feet, whether water of its `stay_in` zones lies within its wander's
+`range`, and whether its rest's time of day holds (#447's `Gate`). It
+swims to its wander targets at its `profile.moves.swim` speed and keeps
+afloat, half its height below the surface. Out of its zones it walks
+back to the nearest water in reach, or stays and says there is none.
+Zones follow style/places.toml: `shallows` where the water is no deeper
+than the animal is tall, `deep` more than 8 blocks below the surface
+(a provisional number, as nothing dives yet), otherwise `water`.
+Deferred: diving and breathing (`surface`, `air_below`), rest at a place
+on land, hauling out (`change_mode`), threats in water and the swim gait
+on an animal whose body plays its ground gaits. No species runs it in the
+lab yet: `tools/ground_plan.py` does not emit a `SwimRoutine`, and
+`SwimGameTest` drives a capybara with one built by hand.
+
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
 and plan validation and generation in `tools/ground_plan.py`. Use the
