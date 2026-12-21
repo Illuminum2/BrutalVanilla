@@ -203,6 +203,19 @@ compiler does not emit a `FlightRoutine`, carcasses need row E's
 `carrion` mark, and `FlightGameTest` drives a parrot with a routine
 built by hand.
 
+An animal that lives on the wing without soaring, the common pipistrelle
+(#449), has `FlitDriver` with `FlitRoutine`. In the air it flits between
+points 2 to 6 blocks up (provisional, no plan gives a height) within its
+wander's `range` of its roost. Hungry, it does the same as its
+`hawk_insects`, plain `steps` with the state `feeding`, and its hunger
+falls evenly meanwhile. Tired or at its rest's time of day it flies to
+its roost, hangs there just below the ceiling and lets go into flight. On
+the ground only its `fly_to` that starts there runs. It flies straight: a
+point it cannot get to is dropped, a roost left alone for a minute. It is
+given its roost. `tools/flit_plan.py` compiles the plan and names what is
+deferred. No species runs it in the lab yet; `FlightGameTest` drives a
+parrot with one built by hand.
+
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,
 `carcass_within` (without one, only a carcass where it stands) and zones.
