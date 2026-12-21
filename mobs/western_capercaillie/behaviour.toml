@@ -53,8 +53,7 @@ where = ["ground"]              # estimate: mostly the chicks
 
 [behaviours.feed]
 template = "feed"
-feed = { action = "graze" }
-move = { gait = "walk" }
+feed = { action = "graze" }       # pecks where it stands: the clip cannot play with walk
 source = "browse"
 
 [behaviours.feed_berries]
