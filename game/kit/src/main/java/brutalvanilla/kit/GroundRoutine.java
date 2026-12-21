@@ -61,8 +61,8 @@ public final class GroundRoutine {
 	private final GroundSite site;
 	private final BlockPos home;
 	private final Random random;
-	/** The feed it chose last. */
-	private GroundPlan.Feed feed;
+	/** The feed it chose last; null before any in a plan whose only feed is carrion. */
+	private GroundPlan.@Nullable Feed feed;
 	/** The height it lay down at, and its age then. */
 	private double restY;
 	private int restTick;
@@ -98,10 +98,13 @@ public final class GroundRoutine {
 	/** Its carrion feed's choice and its walk to the carcass and meal there; null without one in its plan (#450). */
 	private final @Nullable PredatorFeed carrion;
 	private final @Nullable PredatorFeedDriver scavenger;
+	/** The carcasses it last looked up on its way to one, and the ticks until it looks again. */
+	private List<Seen> seen = List.of();
+	private int lookLeft;
 
 	public GroundRoutine(GroundPlan plan, AnimatedMob mob, GroundSite site, long seed) {
 		this.plan = plan;
-		feed = plan.feed();
+		feed = plan.feeds().isEmpty() ? null : plan.feed();
 		this.mob = mob;
 		this.site = site;
 		home = mob.blockPosition();
@@ -168,7 +171,7 @@ public final class GroundRoutine {
 			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(plan.carrion().speed()) : null;
 			return gait == null ? "stand" : gait.name();
 		}
-		if (mob.isMoving()) {
+		if (mob.isMoving() && (response == Response.DEFEND || feed != null)) {
 			var gait = mob.rig().gaitFor(response == Response.DEFEND ? plan.threats().defend().speed()
 					: feed.stepSpeed());
 			return gait == null ? "stand" : gait.name();
@@ -280,6 +283,7 @@ public final class GroundRoutine {
 			mob.getNavigation().stop();
 			walkLeft = 0;
 			reason = carcass.reason();
+			lookLeft = 0;
 			scavenge(now);
 		} else if (choice != null) {
 			mob.getNavigation().stop();
@@ -320,7 +324,7 @@ public final class GroundRoutine {
 	}
 
 	private void continueAction(Phase now) {
-		boolean feeding = current == feed.action();
+		boolean feeding = feed != null && current == feed.action();
 		boolean sleeping = current == plan.rest().action();
 		String disturbed = sleeping ? disturbed() : null;
 		if (disturbed != null && (mob.isHeld() || plan.rest().hurry())) {
@@ -728,7 +732,13 @@ public final class GroundRoutine {
 				return;
 			}
 		}
-		Step step = scavenger.tick(mob.getX(), mob.getY(), mob.getZ(), hunger, carcasses(feed.reach() + KEEP_TRACK));
+		// On its way it looks again once a think, as the lookup scans the world; eating, each tick, so a carcass gone ends
+		// the meal at once.
+		if (eating || --lookLeft <= 0) {
+			seen = carcasses(feed.reach() + KEEP_TRACK);
+			lookLeft = THINK;
+		}
+		Step step = scavenger.tick(mob.getX(), mob.getY(), mob.getZ(), hunger, seen);
 		hunger = step.hunger();
 		switch (step.phase()) {
 			case GOING -> {

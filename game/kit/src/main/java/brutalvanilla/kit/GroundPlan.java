@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Compiled once per species. Only the routine's changing drives and timers belong on each animal.
  *
- * @param feeds    at least one, in plan order
+ * @param feeds    in plan order; none only beside a carrion feed, as a pure scavenger's (#450)
  * @param recovery how long a hit keeps it from resting again, null where nothing does
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
  */
@@ -18,8 +18,8 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
-		if (feeds.isEmpty()) {
-			throw new IllegalArgumentException("a ground plan needs a feed");
+		if (feeds.isEmpty() && carrion == null) {
+			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
 	}
 
@@ -41,7 +41,10 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		this(wander, List.of(feed), rest, pastime, threats, follow);
 	}
 
-	/** The first feed in plan order: the only one of most plans. {@link #feedFor} chooses among several. */
+	/**
+	 * The first feed in plan order: the only one of most plans. {@link #feedFor} chooses among several. A plan whose only
+	 * feed is carrion has none: there it throws.
+	 */
 	public Feed feed() {
 		return feeds.getFirst();
 	}

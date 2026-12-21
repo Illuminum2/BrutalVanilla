@@ -206,10 +206,12 @@ built by hand.
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,
 `carcass_within` (without one, only a carcass where it stands) and zones.
-It counts as one more feed after the others in plan order. Its site
-reports the carcasses in reach (`GroundSite.carcasses`, none by default),
+It counts as one more feed after the others in plan order, and may be a
+plan's only feed, as the spotted hyena's is. Its site reports the
+carcasses in reach (`GroundSite.carcasses`, none by default),
 `PredatorFeed` decides, and `PredatorFeedDriver` (#475) walks it there in
-the feed's `move` and starts the feed only within `AT_FOOD`. Hunger falls
+the feed's `move` and starts the feed only within `AT_FOOD`. On the way it
+asks its site once a think, as the lookup scans the world. Hunger falls
 evenly while it eats (`hungerWhileEating`), so a meal cut short, by the
 carcass going, water or a stronger drive to rest, keeps the rest. A plan
 with no carrion feed, such as one that takes only live prey, is never fed

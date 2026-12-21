@@ -116,6 +116,69 @@ public final class PredatorFeedGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * A plan whose only feed is carrion, as the spotted hyena's: with no carcass in reach it wanders and says why it
+	 * goes hungry; once one lies in reach it walks there and eats it until fed.
+	 */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void aPlanWhoseOnlyFeedIsCarrionEatsACarcass(GameTestHelper helper) {
+		var night = CattlePlan.PLAN.rest();
+		// Its rest tired or at night, so that the test can make it rest by day.
+		var tiredOrNight = new GroundPlan.Rest(night.action(), night.tiredAbove(), night.time(), true, night.hurry(),
+				night.wakeAbove(), night.at());
+		var cow = new Cow(helper, List.of(), tiredOrNight, SCAVENGE, FAR);
+		String rest = tiredOrNight.action().name();
+		cow.routine.drives(0.8, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cow.routine.reason().contains("hungry but no carcass within"),
+						"no reason: " + cow.trace))
+				.thenIdle(3 * SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(cow.mob.action() == null, "fed: " + cow.trace);
+					cow.carcass = helper.absoluteVec(NEAR);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(cow.eating(), "not eating: " + cow.trace))
+				.thenExecute(() -> helper.assertTrue(cow.mob.position().distanceTo(cow.carcass) <= PredatorFeed.AT_FOOD,
+						"eats away from the carcass: " + cow.trace))
+				.thenWaitUntil(() -> helper.assertTrue(!cow.routine.behaviour().equals("scavenge")
+						&& cow.routine.needs().hunger() < 0.05, "not fed: " + cow.trace))
+				// Its other choices go on without a feed of their own.
+				.thenExecute(() -> cow.routine.drives(0, 0.9, false))
+				.thenWaitUntil(() -> helper.assertTrue(cow.routine.behaviour().equals(rest)
+						&& cow.mob.phase() == Phase.HOLD, "not resting: " + cow.trace))
+				.thenIdle(SECOND)
+				.thenExecute(() -> helper.assertTrue(cow.routine.behaviour().equals(rest), "rest ended: " + cow.trace))
+				.thenSucceed();
+	}
+
+	/**
+	 * While it walks to a carcass it asks its site for carcasses once a think, not each tick, as the lookup scans the
+	 * world (#491's mark takes about 99 ms at a hyena's reach).
+	 */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void itLooksForCarcassesOnceAThinkWhileItWalks(GameTestHelper helper) {
+		var cow = new Cow(helper, SCAVENGE, NEAR);
+		cow.routine.drives(0.8, 0, false);
+		int[] walking = {0};
+		int[] lookups = {0};
+		int[] before = {0};
+		helper.onEachTick(() -> {
+			if (cow.routine.behaviour().equals("scavenge") && cow.mob.action() == null) {
+				walking[0]++;
+				lookups[0] += cow.lookups - before[0];
+			}
+			before[0] = cow.lookups;
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cow.eating(), "not eating: " + cow.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(walking[0] >= 40, "walked only " + walking[0] + " ticks: " + cow.trace);
+					helper.assertTrue(lookups[0] <= walking[0] / 5, lookups[0] + " lookups in " + walking[0]
+							+ " ticks on its way: " + cow.trace);
+				})
+				.thenSucceed();
+	}
+
 	/** A plan with no carrion feed, as one that takes live prey: a carcass at its feet is not food to it. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void aPlanWithoutACarrionFeedIsNotFedCarrion(GameTestHelper helper) {
@@ -137,8 +200,15 @@ public final class PredatorFeedGameTest {
 		final List<String> trace = new ArrayList<>();
 		/** The carcass in world coordinates; null once it is gone. */
 		@Nullable Vec3 carcass;
+		/** How often its routine has asked for carcasses. */
+		int lookups;
 
 		Cow(GameTestHelper helper, GroundPlan.@Nullable Carrion carrion, Vec3 carcass) {
+			this(helper, CattlePlan.PLAN.feeds(), CattlePlan.PLAN.rest(), carrion, carcass);
+		}
+
+		Cow(GameTestHelper helper, List<GroundPlan.Feed> feeds, GroundPlan.Rest rest,
+				GroundPlan.@Nullable Carrion carrion, Vec3 carcass) {
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
 					helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
@@ -149,7 +219,7 @@ public final class PredatorFeedGameTest {
 			var wander = cattle.wander();
 			// A short wander, so that it never comes within reach of the far carcass by itself.
 			var plan = new GroundPlan(new GroundPlan.Wander(wander.name(), wander.gait(), wander.speed(), 3),
-					cattle.feeds(), cattle.rest(), null, null, null, null, carrion);
+					feeds, rest, null, null, null, null, carrion);
 			mob = helper.spawnWithNoFreeWill(Species.CATTLE, START);
 			mob.manual();    // or its own routine starts on its first tick
 			routine = new GroundRoutine(plan, mob, this, 1);
@@ -173,6 +243,7 @@ public final class PredatorFeedGameTest {
 
 		@Override
 		public List<PredatorFeedDriver.Seen> carcasses(Level level, Vec3 from, double within) {
+			lookups++;
 			Vec3 at = carcass;
 			return at == null || at.distanceTo(from) > within ? List.of()
 					: List.of(new PredatorFeedDriver.Seen(1, at.x, at.y, at.z, GroundSite.GROUND, false, false));

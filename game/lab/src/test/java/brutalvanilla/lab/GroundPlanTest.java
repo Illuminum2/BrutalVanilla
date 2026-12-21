@@ -96,8 +96,20 @@ class GroundPlanTest {
 
 	@Test
 	void aPlanNeedsAFeed() {
-		assertThrows(IllegalArgumentException.class,
+		var error = assertThrows(IllegalArgumentException.class,
 				() -> new GroundPlan(PLAN.wander(), List.of(), PLAN.rest(), null, null, null));
+		assertEquals("a ground plan needs a feed, or a carrion feed", error.getMessage());
+	}
+
+	/** A scavenger such as the spotted hyena may have carrion as its only feed (#450). */
+	@Test
+	void carrionMayBeItsOnlyFeed() {
+		var plan = new GroundPlan(PLAN.wander(), List.of(), PLAN.rest(), null, null, null, null, scavenge(0.3));
+		assertEquals(List.of(), plan.feeds());
+		assertNull(plan.feedFor(0.9, Phase.DAY, f -> true));
+		assertSame(plan.carrion().action(), plan.choose(0.4, 0, Phase.DAY, null, true, true, false), "a carcass");
+		assertNull(plan.choose(0.9, 0, Phase.DAY, false, true, false), "no carcass in reach");
+		assertSame(plan.rest().action(), plan.choose(0.4, 0.9, Phase.NIGHT, null, true, true, false), "its sleep time");
 	}
 
 	/** Tired where it may not rest, it feeds if it can, and else does nothing: rest is no eligible choice there. */
