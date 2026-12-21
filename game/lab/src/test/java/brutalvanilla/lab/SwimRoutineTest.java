@@ -17,6 +17,7 @@ import brutalvanilla.kit.SwimRoutine;
 import brutalvanilla.kit.SwimRoutine.Ashore;
 import brutalvanilla.kit.SwimRoutine.Choice;
 import brutalvanilla.kit.SwimRoutine.Feed;
+import brutalvanilla.kit.SwimRoutine.HaulOut;
 import brutalvanilla.kit.SwimRoutine.Place;
 import brutalvanilla.kit.SwimRoutine.Rest;
 import brutalvanilla.kit.SwimRoutine.RestRule;
@@ -48,6 +49,10 @@ class SwimRoutineTest {
 	// mobs/platypus's: sleep at = "burrow", all [tired_above 0.6, time_is day], ground walk 0.3
 	static final SwimRoutine BURROW_SLEEPER = new SwimRoutine(Set.of("water"), 32, BANK_SLEEPER.feed(),
 			new Rest(SLEEP, 0.6, RestRule.TIRED_AND_WINDOW, new Ashore(new GroundRestPlace("burrow", "burrow"), 0.3F)));
+	// mobs/walrus's: sleep all [tired_above 0.6, not in_zone water], haul_out into ground from tired_above 0.5
+	static final SwimRoutine WALRUS = new SwimRoutine(Set.of("water"), 32, BANK_SLEEPER.feed(),
+			new Rest(SLEEP, 0.6, RestRule.TIRED_ONLY,
+					new Ashore(GroundRestPlace.ANYWHERE, 0.5F, new HaulOut("haul_out", "haul_out", 0.5))));
 
 	static final List<Observation> SEAGRASS_HERE = List.of(new Observation("seagrass", "water"));
 
@@ -207,6 +212,23 @@ class SwimRoutineTest {
 				.choice());
 		assertTrue(BURROW_SLEEPER.continues(Choice.REST, 0.1, 0.9, true, "burrow", List.of(), Place.HERE));
 		assertFalse(BURROW_SLEEPER.continues(Choice.REST, 0.1, 0.9, false, "burrow", List.of(), Place.HERE), "dusk");
+	}
+
+	/** It hauls out before it is tired enough to sleep, waits on land rather than slide back, sleeps and returns. */
+	@Test
+	void aHaulOutLeavesTheWaterBeforeSleepIsDue() {
+		assertFalse(WALRUS.seeksPlace(0.5, false));
+		assertEquals(Choice.WANDER, WALRUS.choose(0.1, 0.5, false, "water", List.of(), true, Place.NONE).choice());
+		var out = WALRUS.choose(0.1, 0.55, false, "water", List.of(), true, Place.IN_REACH);
+		assertEquals(Choice.ASHORE, out.choice());
+		assertEquals("tired, going to land", out.reason());
+		var waits = WALRUS.choose(0.1, 0.55, false, "ground", List.of(), true, Place.HERE);
+		assertNull(waits.choice(), "neither asleep nor back in the water");
+		assertTrue(waits.reason().contains("not tired enough"), waits.reason());
+		assertEquals(Choice.REST, WALRUS.choose(0.1, 0.61, false, "ground", List.of(), true, Place.HERE).choice());
+		assertEquals(Choice.RETURN, WALRUS.choose(0.1, 0.0, false, "ground", List.of(), true, Place.NONE).choice());
+		assertEquals("tired, no land in reach",
+				WALRUS.choose(0.1, 0.55, false, "water", List.of(), true, Place.NONE).reason());
 	}
 
 	@Test

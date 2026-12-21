@@ -181,12 +181,17 @@ back to the nearest water in reach, or stays and says there is none.
 To sleep at a bank, den or burrow it swims towards the place, climbs out
 where the shore stops it, walks on at its ground `walk` and sleeps there
 (a burrow or den is only its entrance); rested, it returns. It goes
-straight, and gives a place it cannot get to up for 30 seconds.
+straight, and gives a place it cannot get to up for 30 seconds. A rest
+that only asks to be out of the water (the walrus) takes the nearest
+ground with room for its body. Its `change_mode` into the `ground` plays
+at the shore while the body goes up and over the edge, and starts at that
+behaviour's own `tired_above`; until it is tired enough to sleep it waits
+on land.
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number, as nothing dives yet), otherwise `water`.
-Deferred: diving and breathing (`surface`, `air_below`), hauling out
-(`change_mode`), threats in water and the swim gait on an animal whose
+Deferred: diving and breathing (`surface`, `air_below`), any other
+`change_mode`, threats in water and the swim gait on an animal whose
 body plays its ground gaits. No species runs it in the lab yet:
 `tools/ground_plan.py` does not emit a `SwimRoutine`, and `SwimGameTest`
 drives a capybara with one built by hand.

@@ -13,12 +13,16 @@ TURTLE = ROOT / "mobs/green_sea_turtle/behaviour.toml"
 
 
 @contextmanager
-def changed_turtle(change):
-    plan = copy.deepcopy(bc.load_toml(TURTLE))
+def changed_plan(path, change):
+    plan = copy.deepcopy(bc.load_toml(path))
     change(plan)
     load = bc.load_toml
-    with patch.object(bc, "load_toml", lambda p: plan if p == TURTLE else load(p)):
+    with patch.object(bc, "load_toml", lambda p: plan if p == path else load(p)):
         yield
+
+
+def changed_turtle(change):
+    return changed_plan(TURTLE, change)
 
 
 class SwimPlanTests(unittest.TestCase):
@@ -110,9 +114,31 @@ class SwimPlanTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     swim_plan.compile_swim(ROOT, "green_sea_turtle")
 
-    def test_walrus_waits_for_hauling_out(self):
-        with self.assertRaisesRegex(ValueError, "walrus/behaviour.toml behaviours.sleep.starts: "):
-            swim_plan.compile_swim(ROOT, "walrus")
+    def test_walrus_hauls_out_to_sleep(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
+        self.assertIn('0.6, SwimRoutine.RestRule.TIRED_ONLY, new SwimRoutine.Ashore(GroundRestPlace.ANYWHERE, 0.5F, '
+                      'new SwimRoutine.HaulOut("haul_out", "haul_out", 0.5))))', fields["SWIM"])
+        self.assertEqual(fields["SWIM_WINDOW"], "GroundTime.Gate.ANY")
+        self.assertFalse(any(d.startswith("haul_out") for d in deferred), deferred)
+
+    def test_a_rest_out_of_the_water_needs_a_way_out(self):
+        path = ROOT / "mobs/walrus/behaviour.toml"
+
+        def elsewhere(plan):
+            plan["behaviours"]["haul_out"]["into"] = "shallows"
+
+        def other_starts(plan):
+            plan["behaviours"]["haul_out"]["starts"] = {"after": "swim"}
+
+        def later_than_its_sleep(plan):
+            plan["behaviours"]["haul_out"]["starts"]["all"][1]["tired_above"] = 0.8
+
+        for change, key in ((lambda plan: plan["behaviours"].pop("haul_out"), "sleep.starts"),
+                            (elsewhere, "sleep.starts"), (other_starts, "haul_out.starts"),
+                            (later_than_its_sleep, "haul_out.starts")):
+            with changed_plan(path, change), patch.object(bc, "check", lambda *_: []):
+                with self.assertRaisesRegex(ValueError, f"walrus/behaviour.toml behaviours.{key}: "):
+                    swim_plan.compile_swim(ROOT, "walrus")
 
     def test_food_outside_its_zones(self):
         with changed_turtle(lambda plan: plan["behaviours"]["wander"].update(stay_in=["shallows"])):

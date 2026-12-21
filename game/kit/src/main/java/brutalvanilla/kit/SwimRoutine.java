@@ -19,7 +19,8 @@ import org.jspecify.annotations.Nullable;
  * wins, as in {@link GroundPlan#choose}.
  *
  * <p>Not here: movement and gait timing (the integration moves it at {@code profile.moves.swim}), breathing
- * ({@code surface}, {@code air_below}), hauling out ({@code change_mode}), threats in water and deep-water depth.
+ * ({@code surface}, {@code air_below}), any other {@code change_mode} than {@link HaulOut}, threats in water and
+ * deep-water depth.
  */
 public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest) {
 	private static final int TRIES = 16;
@@ -50,18 +51,39 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	public record Rest(Action action, double tiredAbove, RestRule rule, @Nullable Ashore ashore) {}
 
 	/**
-	 * A rest's place on land ({@code at = bank}, {@code den}, {@code burrow}).
+	 * A plan's {@code change_mode} from the water {@code into} the ground: the clip it plays at the shore, and how tired
+	 * it leaves the water for it, no more than its rest needs.
+	 */
+	public record HaulOut(String name, String clip, double tiredAbove) {}
+
+	/**
+	 * A rest's place on land ({@code at = bank}, {@code den}, {@code burrow}), or any ground for a rest that only asks
+	 * to be out of the water and has a {@link HaulOut} to get there.
 	 *
 	 * @param walk blocks per second on the way there and back over land, its {@code profile.moves.ground} walk
 	 */
-	public record Ashore(GroundRestPlace at, float walk) {
+	public record Ashore(GroundRestPlace at, float walk, @Nullable HaulOut haulOut) {
+		public Ashore(GroundRestPlace at, float walk) {
+			this(at, walk, null);
+		}
+
 		public Ashore {
-			if (at.place() == null) {
-				throw new IllegalArgumentException("rest.at: expected a place on land");
+			if (at.place() == null && haulOut == null) {
+				throw new IllegalArgumentException("rest.at: expected a place on land or a way to haul out");
 			}
 			if (!(walk > 0)) {
 				throw new IllegalArgumentException("profile.moves.ground.walk: expected blocks per second > 0, got " + walk);
 			}
+		}
+
+		/** The place for the review: {@code bank}, or {@code land} for any ground. */
+		String name() {
+			return at.place() == null ? "land" : at.place();
+		}
+
+		/** The way there for the review: {@code to its bank}, or {@code to land}. */
+		String way() {
+			return at.place() == null ? "to land" : "to its " + at.place();
 		}
 	}
 
@@ -89,9 +111,13 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 		stayIn = Set.copyOf(stayIn);
 	}
 
-	/** Whether rest is due and has its place on land: only then does {@code place} matter to the choices below. */
+	/**
+	 * Whether it wants to be at its rest place on land, as rest is due or it is tired enough to haul out: only then does
+	 * {@code place} matter to the choices below.
+	 */
 	public boolean seeksPlace(double tired, boolean window) {
-		return rest.ashore != null && rest.rule.due(tired > rest.tiredAbove, window);
+		return rest.ashore != null && (rest.rule.due(tired > rest.tiredAbove, window)
+				|| rest.ashore.haulOut != null && tired > rest.ashore.haulOut.tiredAbove);
 	}
 
 	/**
@@ -110,8 +136,11 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 		boolean feeds = swims && hunger > feed.hungerAbove && food.eligible();
 		if ((swims || rest.ashore != null) && restFirst(hunger, tired, window, true, feeds, place)) {
 			String why = window && rest.rule != RestRule.TIRED_ONLY ? "rest time" : "tired";
-			return rest.ashore == null || place == Place.HERE ? new Decision(Choice.REST, rest.action, why)
-					: new Decision(Choice.ASHORE, null, why + ", going to its " + rest.ashore.at.place());
+			if (rest.ashore != null && place == Place.IN_REACH) {
+				return new Decision(Choice.ASHORE, null, why + ", going " + rest.ashore.way());
+			}
+			return rest.rule.due(tired > rest.tiredAbove, window) ? new Decision(Choice.REST, rest.action, why)
+					: new Decision(null, null, "hauled out, not tired enough to sleep");
 		}
 		if (!swims) {
 			return waterInReach ? new Decision(Choice.RETURN, null, "out of the water (" + zone + "): back")
@@ -120,7 +149,7 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 		if (feeds) {
 			return new Decision(Choice.FEED, feed.action, "hungry, " + feed.source.name() + " here");
 		}
-		String why = seeksPlace(tired, window) ? "tired, no " + rest.ashore.at.place() + " in reach"
+		String why = seeksPlace(tired, window) ? "tired, no " + rest.ashore.name() + " in reach"
 				: hunger > feed.hungerAbove ? "hungry, " + food.reason() : "idle";
 		return new Decision(Choice.WANDER, null, why);
 	}
@@ -166,7 +195,8 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	 */
 	private boolean restFirst(double hunger, double tired, boolean window, boolean betweenBouts, boolean feeds,
 			Place place) {
-		if (rest.ashore != null && place == Place.NONE || !rest.rule.due(tired > rest.tiredAbove, window)) {
+		if (rest.ashore == null ? !rest.rule.due(tired > rest.tiredAbove, window)
+				: place == Place.NONE || !seeksPlace(tired, window)) {
 			return false;
 		}
 		boolean windowAsks = betweenBouts && window && rest.rule != RestRule.TIRED_ONLY;
