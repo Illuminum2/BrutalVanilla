@@ -23,6 +23,7 @@ jobs:
       tests: ${{ steps.diff.outputs.tests }}
       behaviour: ${{ steps.diff.outputs.behaviour }}
       game: ${{ steps.diff.outputs.game }}
+      scenarios: ${{ steps.diff.outputs.scenarios }}
       mobs: ${{ steps.diff.outputs.mobs }}
       items: ${{ steps.diff.outputs.items }}
       blocks: ${{ steps.diff.outputs.blocks }}
@@ -167,6 +168,17 @@ jobs:
       - name: Test the game code
         working-directory: game
         run: ./gradlew :anim:test :lab:test :lab:compileClientJava :lab:runGameTest
+      # The reference scenes of tests/ai_scenarios/, when a plan or the code that reads it changed.
+      - name: Run the AI reference scenes
+        if: needs.changes.outputs.scenarios == 'true'
+        run: python tools/lab.py run tests/ai_scenarios/routines.json
+      # The wrong expectation must fail on its own scene, not because the build broke.
+      - name: Check that a broken routine is caught
+        if: needs.changes.outputs.scenarios == 'true'
+        shell: bash
+        run: |
+          python tools/lab.py run tests/ai_scenarios/must-fail.json | tee must-fail.log || true
+          grep -qx 'FAILED red_deer deer-sleeps-at-night-wrong' must-fail.log
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
