@@ -80,6 +80,11 @@ finish = { action = "attack" }
 [behaviours.eat_kill]
 eat = { action = "eat_ground" }
 
+[behaviours.alert]
+template = "alert"
+starts = { any = [{ threat_within = 16 }, { signal = "alarm" }] }   # estimate for its fair sight; owner decision on #385
+ends = { threat_gone = 10 }     # owner decision on #385: 10 threat-free seconds before it rests again after a hit
+
 [behaviours.warn]
 display = { action = "rear" }
 

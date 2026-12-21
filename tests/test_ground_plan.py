@@ -271,8 +271,24 @@ class GroundPlanTests(unittest.TestCase):
         routines, _ = ground_plan.compile_plan(ROOT, "bison")
         self.assertIn("new Alert(", routines["threats"])
         self.assertNotIn("recovery", routines)   # GroundPlan's six-argument constructor takes the alert's
-        routines, _ = ground_plan.compile_plan(ROOT, "bear")   # no alert yet (#385)
+        routines, _ = self.bear_without_alert()
         self.assertNotIn("recovery", routines)
+
+    def test_the_bears_alert_gives_it_a_recovery(self):
+        """#385: the owner's 16 blocks and 10 threat-free seconds; its warn and defend still wait."""
+        routines, _ = ground_plan.compile_plan(ROOT, "bear")
+        self.assertNotIn("threats", routines)
+        self.assertEqual("new Recovery(16, 200)", routines["recovery"])
+
+    def bear_without_alert(self, **behaviours):
+        """The bear's plan with its alert taken out, plus the behaviours given: a compiled plan with no alert."""
+        plan = ROOT / "mobs" / "bear" / "behaviour.toml"
+        load = bc.load_toml
+        changed = load(plan)
+        del changed["behaviours"]["alert"]
+        changed["behaviours"].update({name: dict(keys) for name, keys in behaviours.items()})
+        with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
+            return ground_plan.compile_plan(ROOT, "bear")
 
     def test_an_alert_the_recovery_cannot_read_is_named_not_fatal(self):
         routines, deferred = self.compiled_with("red_deer", "alert", {"ends": {"threat_within": 12}})
@@ -318,7 +334,7 @@ class GroundPlanTests(unittest.TestCase):
             self.compiled_with("bear", "scavenge", self.SCAVENGE, second=self.SCAVENGE)
 
     def test_the_written_plan_passes_the_carrion_feed_after_the_recovery(self):
-        routines, _ = self.compiled_with("bear", "scavenge", self.SCAVENGE)
+        routines, _ = self.bear_without_alert(scavenge=self.SCAVENGE)
         self.assertNotIn("recovery", routines)
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "BearPlan.java"
