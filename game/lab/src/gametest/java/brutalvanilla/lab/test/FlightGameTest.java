@@ -1,0 +1,212 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.kit.FlightDriver;
+import brutalvanilla.kit.FlightRoutine;
+import brutalvanilla.kit.FlightRoutine.Where;
+import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundTime.Gate;
+import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A flier's tick (#449) drives {@link FlightRoutine}: it soars in circles by day, comes down to a carcass and eats,
+ * flies to its ledge at dusk and before a night's rest, rests where it starts if that is its ledge, and starts over
+ * after the rest. The parrot's body and clips, with a routine built here in the shape the compiler is to emit for a
+ * soaring bird such as the griffon vulture: {@code soar}, a carrion feed, {@code fly_to_ledge} tired or at dusk, and a
+ * rest at the ledge tired or at night. The soar is 14 blocks up instead of the vulture's 40, to keep the test short;
+ * the sky is open above these tests, so the circle clears the pad's walls.
+ */
+public final class FlightGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+	private static final int FLOOR_Y = 1;
+	private static final int SECOND = 20;
+	private static final long DAY = 6000, DUSK = 12500, NIGHT = 18000;
+	/** The ledge: the top of a stone pillar 3 blocks high; the bird stands in the block above it. */
+	private static final BlockPos LEDGE = new BlockPos(18, FLOOR_Y + 4, 12);
+	private static final Vec3 ON_LEDGE = Vec3.atBottomCenterOf(LEDGE);
+	private static final Vec3 ON_GROUND = new Vec3(6.5, FLOOR_Y + 1.0, 12.5);
+	private static final double SOAR_HEIGHT = 14;
+	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
+	private static final int AROUND = 24;
+	private static final FlightRoutine ROUTINE = new FlightRoutine(
+			new FlightRoutine.Soar("soar", SOAR_HEIGHT, new GroundPlan.Duration(30 * SECOND, 30 * SECOND), 0.2),
+			new FlightRoutine.Feed(action("eat_held", 60), 0.3, 48),
+			new FlightRoutine.FlyTo("fly_to_ledge", "ledge", 0.5),
+			new FlightRoutine.Rest(action("sleep", 200), 0.6, true));
+	private static final FlightDriver.Times TIMES = new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT),
+			Gate.is(Phase.DUSK));
+
+	/** Hungry by day with no carcass: it takes off and circles its soar's height up, round where it started. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void soarsInCirclesByDay(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
+		Vec3 centre = flier.mob.position();
+		Set<Integer> quarters = new HashSet<>();
+		helper.onEachTick(() -> {
+			Vec3 at = flier.mob.position();
+			double out = Math.hypot(at.x - centre.x, at.z - centre.z);
+			if (at.y - centre.y > SOAR_HEIGHT - 1.5 && Math.abs(out - FlightRoutine.SOAR_RADIUS) < 3) {
+				quarters.add((at.x > centre.x ? 1 : 0) + (at.z > centre.z ? 2 : 0));
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(quarters.size() == 4,
+						"not once round its circle (" + quarters + "): " + flier.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(flier.driver.where() == Where.AIR, "not in the air: " + flier.trace);
+					helper.assertTrue(flier.driver.behaviour().equals("soar"), "chose " + flier.trace);
+				})
+				.thenSucceed();
+	}
+
+	/** Soaring when a carcass appears and hunger rises: it comes down to it, lands there and eats until fed. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void comesDownToACarcassAndEats(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
+		Vec3 carcass = helper.absoluteVec(new Vec3(4.5, FLOOR_Y + 1.0, 18.5));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.getY() > helper.absoluteVec(ON_GROUND).y
+						+ SOAR_HEIGHT - 2, "did not climb: " + flier.trace))
+				.thenExecute(() -> {
+					flier.carcass = carcass;
+					flier.driver.drives(0.8, 0);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.action() != null
+						&& flier.mob.action().name().equals("eat_held"), "not eating: " + flier.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(flier.driver.where() == Where.GROUND, "eats in the air: " + flier.trace);
+					helper.assertTrue(flier.mob.position().distanceTo(carcass) <= FlightRoutine.AT_FOOD,
+							"eats away from the carcass: " + flier.trace);
+					helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("landed by the carcass")),
+							"did not fly down to it: " + flier.trace);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.needs().hunger() < 0.3, "still hungry: "
+						+ flier.trace))
+				.thenSucceed();
+	}
+
+	/** On the ground at dusk, neither hungry nor tired: its {@code fly_to}'s own start takes it up to its ledge. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void fliesToItsLedgeAtDusk(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DUSK);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE,
+						"not at its ledge: " + flier.trace))
+				.thenExecute(() -> helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("fly_to_ledge")),
+						"did not fly there: " + flier.trace))
+				.thenIdle(SECOND)
+				.thenExecute(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "left its ledge: "
+						+ flier.trace))
+				.thenSucceed();
+	}
+
+	/** On the ground at night: it flies to its ledge first and rests only there. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void fliesToItsLedgeBeforeItRests(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0, 0, NIGHT);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.behaviour().equals("sleep"),
+						"chose " + flier.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(flier.driver.where() == Where.LEDGE, "rests off its ledge: " + flier.trace);
+					helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("fly_to_ledge")),
+							"did not fly there: " + flier.trace);
+				})
+				.thenSucceed();
+	}
+
+	/** At its ledge at night: it rests there and never takes off. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
+	public void restsWhereItStartsAtItsLedge(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_LEDGE, 0, 0, NIGHT);
+		helper.onEachTick(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE,
+				"left its ledge: " + flier.trace));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.behaviour().equals("sleep"),
+						"chose " + flier.trace))
+				.thenIdle(3 * SECOND)
+				.thenExecute(() -> helper.assertTrue(flier.trace.stream().noneMatch(t -> t.contains("fly_to_ledge")),
+						"flew: " + flier.trace))
+				.thenSucceed();
+	}
+
+	/** Resting at its ledge when the day comes and it is hungry: it leaves the rest, takes off and soars again. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void startsOverAfterItsRest(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_LEDGE, 0, 0.9, NIGHT);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.behaviour().equals("sleep"),
+						"chose " + flier.trace))
+				.thenIdle(2 * SECOND)
+				.thenExecute(() -> {
+					flier.dayTime = DAY;
+					flier.driver.drives(0.5, 0);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
+						&& flier.driver.where() == Where.AIR, "did not soar again: " + flier.trace))
+				.thenSucceed();
+	}
+
+	private static GroundPlan.Action action(String clip, int holdTicks) {
+		return new GroundPlan.Action(clip, clip, new GroundPlan.Duration(holdTicks, holdTicks));
+	}
+
+	/** A parrot whose flier tick the test runs itself, at a time of day the test may change. */
+	private static final class Flier {
+		final Grazer mob;
+		final FlightDriver driver;
+		/** Each change of what it does and why, with its tick, for the failure messages. */
+		final List<String> trace = new ArrayList<>();
+		long dayTime;
+		/** The carcass in reach, in world coordinates; null with none. */
+		@Nullable Vec3 carcass;
+
+		Flier(GameTestHelper helper, Vec3 at, double hunger, double tired, long dayTime) {
+			this.dayTime = dayTime;
+			for (int x = 0; x < PAD_SIZE; x++) {
+				for (int z = 0; z < PAD_SIZE; z++) {
+					helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);
+				}
+			}
+			for (int y = FLOOR_Y + 1; y < LEDGE.getY(); y++) {
+				helper.setBlock(LEDGE.getX(), y, LEDGE.getZ(), Blocks.STONE);
+			}
+			// Its circle reaches past the pad, where the test's own chunks end and entities stop ticking.
+			BlockPos low = helper.absolutePos(new BlockPos(-AROUND, 0, -AROUND));
+			BlockPos high = helper.absolutePos(new BlockPos(PAD_SIZE + AROUND, 0, PAD_SIZE + AROUND));
+			int lowX = Math.min(low.getX(), high.getX()) >> 4, highX = Math.max(low.getX(), high.getX()) >> 4;
+			int lowZ = Math.min(low.getZ(), high.getZ()) >> 4, highZ = Math.max(low.getZ(), high.getZ()) >> 4;
+			for (int cx = lowX; cx <= highX; cx++) {
+				for (int cz = lowZ; cz <= highZ; cz++) {
+					helper.getLevel().setChunkForced(cx, cz, true);
+				}
+			}
+			mob = helper.spawnWithNoFreeWill(Species.PARROT, at);
+			mob.manual();
+			FlightDriver.Carrion carrion = (level, from, within) ->
+					carcass != null && carcass.distanceTo(from) <= within ? carcass : null;
+			driver = new FlightDriver(ROUTINE, TIMES, new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6),
+					1, mob, helper.absolutePos(LEDGE), carrion, 1);
+			driver.drives(hunger, tired);
+			helper.onEachTick(() -> {
+				driver.tick(this.dayTime);
+				String now = driver.behaviour() + " " + driver.where() + ": " + driver.reason();
+				if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
+					trace.add(mob.tickCount + " " + now);
+				}
+			});
+		}
+	}
+}
