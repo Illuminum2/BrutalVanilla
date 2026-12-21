@@ -59,6 +59,7 @@ template = "follow_group"
 move = { gait = "walk" }
 hurry = { gait = "run" }
 starts = { group_beyond = 8 }
+keep_within = 8                 # its own threshold: the template's 12 is past where it starts following
 
 # A hen runs a few metres and stops; it does not fly off.
 [behaviours.flee]
