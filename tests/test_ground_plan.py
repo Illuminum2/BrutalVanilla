@@ -288,7 +288,7 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("Time.NIGHT, true, 0.6, ", routines["rest"])
         self.assertNotIn("defend", deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "horse")
-        self.assertIn("threat responses (wait for defend beside flee)", deferred)
+        self.assertIn("threat responses (wait for defend beside flee, buck.starts.all, buck.bluff)", deferred)
 
     def test_deferred_threat_responses_still_recover_from_a_hit_by_the_alert(self):
         """#477: woken by a hit, it rests again only after its alert's threat_gone, although the responses wait."""
