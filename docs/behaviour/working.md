@@ -327,6 +327,13 @@ capercaillie) and a `fly_to` that starts within `threat_within` (the
 chicken's `flutter_up`, before its run), `now_and_then` (`fly_about`) or
 hungry outside a zone (the heron's `fly_to_water`): that one lands in the
 zone, as near as it lies (provisional: no plan names the place).
+A `soar` that starts `hunger_above` with a `time_is` is a patrol (the gull's
+`patrol_shore`): where it would only walk about, it takes off, glides a ring
+of 16 blocks round its spawn point, `height` over the ground or water, for
+its `time`, then lands on ground within 16 blocks. A flight a threat starts
+takes over from it. It is not for a young one, and no patrol starts within
+2 minutes of a flight (the ring, landing distance and pause are provisional).
+The ring does not follow the shore.
 It plays `leave`, flies without gravity up, across and down to a point
 `distance` off and further from the threat, plays `arrive`, and watches as
 after a run. A flight `into` a tree takes a treetop or a roost in reach,
