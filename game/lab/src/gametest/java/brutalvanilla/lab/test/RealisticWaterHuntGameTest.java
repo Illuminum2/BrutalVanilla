@@ -37,7 +37,8 @@ public final class RealisticWaterHuntGameTest {
 			Species.PLATYPUS, new Stats(8, 2),
 			Species.NORTHERN_PIKE, new Stats(8, 4),
 			Species.COMMON_FROG, new Stats(4, 1));
-	private static final Stats FRY = new Stats(2, 1);
+	/** A young pike, one strike; a platypus that several strikes do not kill. */
+	private static final Stats FRY = new Stats(2, 1), TOUGH = new Stats(40, 2);
 
 	@GameTest(structure = PAD, maxTicks = 4800, padding = 40)
 	public void anOrcaHuntsASealAndEatsIt(GameTestHelper helper) {
@@ -75,19 +76,20 @@ public final class RealisticWaterHuntGameTest {
 				.thenSucceed();
 	}
 
-	/** A platypus outlives its one strike: it does not go after it, and leaves it for 30 s. */
+	/** It strikes at a platypus only while that is in reach, does not go after it, and leaves it for 30 s. */
 	@GameTest(structure = PAD, maxTicks = 4800, padding = 40)
-	public void aPikeGivesUpAPlatypusThatOutlivesItsStrike(GameTestHelper helper) {
+	public void aPikeGivesUpAPlatypusThatGetsAway(GameTestHelper helper) {
 		pool(helper);
 		var pike = new Animal(helper, Species.NORTHERN_PIKE, HUNTER, "day", AnimatedMob.MAIN,
 				STATS.get(Species.NORTHERN_PIKE));
-		var platypus = new Animal(helper, Species.PLATYPUS, HUNTER.add(6, 0, 0), "morning", AnimatedMob.MAIN,
-				STATS.get(Species.PLATYPUS));
+		var platypus = new Animal(helper, Species.PLATYPUS, HUNTER.add(6, 0, 0), "morning", AnimatedMob.MAIN, TOUGH);
+		int[] hits = {0};
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(pike.said("lurks") && !pike.mob.behaviour().equals("hunt"),
+				.thenWaitUntil(() -> helper.assertTrue(pike.said("strikes") && !pike.mob.behaviour().equals("hunt"),
 						"still hunts: " + pike.trace + platypus.trace))
+				.thenExecute(() -> hits[0] = platypus.hits)
 				.thenExecuteFor(20 * SECOND, () -> {
-					helper.assertTrue(platypus.mob.isAlive() && platypus.hits <= 1, "caught it: " + pike.trace + platypus.trace);
+					helper.assertTrue(platypus.mob.isAlive() && platypus.hits == hits[0], "goes on: " + pike.trace + platypus.trace);
 					helper.assertFalse(pike.mob.behaviour().equals("hunt"), "hunts again: " + pike.trace);
 				})
 				.thenSucceed();
