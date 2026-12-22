@@ -41,7 +41,10 @@ The lab automatically registers plans that compile with the solitary ground
 templates. Summon one with `/summon brutalvanilla-lab:cattle` on grass.
 Additional animals start automatically and answer threats where their plan
 compiles them (the musk ox and the donkey). The review, its scenes and `/lab` work on
-every one of them. The server chooses between
+every one of them. A plan the ground templates refuse is tried as a
+swimmer (`tools/swim_plan.py`), a soaring bird (`tools/flight_plan.py`)
+and a flier (`tools/flit_plan.py`), and registered with that driver; see
+below. On the ground the server chooses between
 its feeds, wander, rest and an optional pastime. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, the times of day
 each feed, wander and rest may start, hold ranges in seconds and pastime
@@ -211,10 +214,12 @@ threat does not wake a sleeper yet (`wake_above`); a hit does.
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number), otherwise `water`.
-Deferred: a `surface`'s `breathe` clip, any other `change_mode`, a `warn` or `defend` in water and the swim gait on an
-animal whose body plays its ground gaits. No species runs it in the lab yet:
-`tools/ground_plan.py` does not emit a `SwimRoutine`, and `SwimGameTest`
-drives a capybara with one built by hand.
+Deferred: a `surface`'s `breathe` clip, any other `change_mode`, a `warn`
+or `defend` in water and the swim gait on an animal whose body plays its
+ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus
+and walrus run it in the lab. Their food is marked by wool on the floor of
+a pool, as water washes a carpet away: lime for seagrass, light blue for
+water catch, magenta for shellfish and black for insects.
 
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
 `FlightRoutine` whether the bird is in the air, on the ground or at its
@@ -234,9 +239,10 @@ in the air, the `food` signal, hunting (`stoop`), fleeing by air,
 pastimes and wing timing (#253). `tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
-`home()` is the place its `fly_to` goes to. No species runs it in the lab
-yet: the lab does not register fliers, and `FlightGameTest` drives a
-parrot with a plan built by hand.
+`home()` is the place its `fly_to` goes to. The golden eagle and griffon
+vulture run it in the lab. Their home is the nearest `ledge` mark within
+16 blocks and 8 up or down when the routine starts, else where they stand.
+A `carrion` carpet is their carcass, seen at most 24 blocks across.
 
 An animal that lives on the wing without soaring, the common pipistrelle
 (#449), has `FlitDriver` with `FlitRoutine`. In the air it flits between
@@ -248,8 +254,8 @@ its roost, hangs there just below the ceiling and lets go into flight. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
 point it cannot get to is dropped, a roost left alone for a minute. It is
 given its roost. `tools/flit_plan.py` compiles the plan and names what is
-deferred. No species runs it in the lab yet; `FlightGameTest` drives a
-parrot with one built by hand.
+deferred. The common pipistrelle runs it in the lab, with the nearest
+`roost` mark as its roost, found as a bird's ledge is.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,
