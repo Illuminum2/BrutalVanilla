@@ -102,6 +102,7 @@ final class LabRoutines {
 		return (animal, seed) -> {
 			SwimDriver driver = new SwimDriver(swim, window, speed, threats, hunt, LabRoutines::prey, animal, Marks.SITE,
 					seed);
+			driver.seasons(animal::season);
 			return new LabRoutine() {
 				@Override
 				public void mark(String mark) {
@@ -158,8 +159,6 @@ final class LabRoutines {
 
 	static LabRoutine.Factory flight(FlightDriver.Plan plan) {
 		return (animal, seed) -> {
-			// The drivers are not saved aloft, but the entity's gravity is: a reload has to fall.
-			animal.setNoGravity(false);
 			FlightDriver driver = new FlightDriver(plan, animal, home(animal, plan.home()), LabRoutines::carcass, seed);
 			return new LabRoutine() {
 				@Override
@@ -212,7 +211,6 @@ final class LabRoutines {
 
 	static LabRoutine.Factory flit(FlitDriver.Plan plan) {
 		return (animal, seed) -> {
-			animal.setNoGravity(false);
 			FlitDriver driver = new FlitDriver(plan, animal, home(animal, plan.routine().rest().at()), seed);
 			return new LabRoutine() {
 				@Override
@@ -265,13 +263,11 @@ final class LabRoutines {
 
 	/** What a hunter's diet asks of one of the lab's own animals; null for any other, such as a stand-in wolf or sheep. */
 	private static HuntRoutine.@Nullable Profile prey(LivingEntity other) {
-		return other instanceof LabAnimal animal ? PreyProfiles.BY_MOB.get(animal.name()) : null;
+		return other instanceof LabAnimal animal ? PreyProfiles.of(animal.name(), animal.form()) : null;
 	}
 
 	static LabRoutine.Factory climb(ClimbRoutine routine) {
 		return (animal, seed) -> {
-			// As with a flier: a reload lets go of the trunk.
-			animal.setNoGravity(false);
 			ClimbDriver driver = new ClimbDriver(routine, animal, Marks.SITE, seed);
 			return new LabRoutine() {
 				@Override
@@ -324,7 +320,9 @@ final class LabRoutines {
 
 	/** The nearest mark of its rest place, or where it stands with none round it. */
 	private static BlockPos home(LabAnimal animal, String place) {
-		BlockPos feet = animal.blockPosition();
+		// Loaded in the air, it looks from the ground under it.
+		BlockPos feet = animal.isNoGravity() && !place.equals("roost") ? animal.level().getHeightmapPos(
+				Heightmap.Types.MOTION_BLOCKING, animal.blockPosition()) : animal.blockPosition();
 		return BlockPos.betweenClosedStream(feet.offset(-HOME_ACROSS, -HOME_UP, -HOME_ACROSS),
 				feet.offset(HOME_ACROSS, HOME_UP, HOME_ACROSS)).filter(pos -> {
 			GroundRestPlace.Observation seen = Marks.SITE.place(animal.level(), pos);

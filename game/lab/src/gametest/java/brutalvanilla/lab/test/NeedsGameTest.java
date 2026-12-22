@@ -230,6 +230,25 @@ public final class NeedsGameTest {
 				.thenSucceed();
 	}
 
+	/** So is the sea turtle's urge to nest, which its swimmer routine keeps. */
+	@GameTest(structure = PAD, maxTicks = 60, padding = 32)
+	public void theTurtlesUrgeOutlastsAReload(GameTestHelper helper) {
+		grass(helper);
+		LabAnimal turtle = helper.spawnWithNoFreeWill(Species.GREEN_SEA_TURTLE, CENTRE);
+		turtle.season(Season.SUMMER);
+		turtle.automatic("idle");
+		helper.assertTrue(turtle.needs().urge() == 1, "urge " + turtle.needs());
+		CompoundTag tag = save(helper, turtle);
+		turtle.discard();
+
+		LabAnimal loaded = load(helper, turtle, tag);
+		loaded.season(Season.SUMMER);
+		helper.getLevel().addFreshEntity(loaded);
+		helper.startSequence()
+				.thenExecuteAfter(25, () -> helper.assertTrue(loaded.needs().urge() == 1, "after " + loaded.needs()))
+				.thenSucceed();
+	}
+
 	/** A lab setting replaces loaded drives, and manual control forgets them; until either, they are saved on. */
 	@GameTest(structure = PAD, maxTicks = 40, padding = 32)
 	public void labResetsStillWin(GameTestHelper helper) {
@@ -259,7 +278,7 @@ public final class NeedsGameTest {
 	}
 
 	/** Saves, removes and loads an animal into the world, with its drives compared before its first tick. */
-	private static LabAnimal reload(GameTestHelper helper, LabAnimal animal) {
+	static LabAnimal reload(GameTestHelper helper, LabAnimal animal) {
 		Needs before = animal.needs();
 		CompoundTag tag = save(helper, animal);
 		animal.discard();

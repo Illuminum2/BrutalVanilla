@@ -41,8 +41,8 @@ import org.jspecify.annotations.Nullable;
  * and calls {@link #stop} when a threat or another drive takes over. A hit ends a hunt or a meal by itself. The animal
  * needs an {@code ATTACK_DAMAGE} attribute, and its owner must pass the marks of its clips to {@link #mark}.
  *
- * <p>A kill it does not swallow leaves no entity: {@link #kill()} is the carcass, where the prey fell. Deferred, as {@link HuntDriver}:
- * coming back to it ({@code returns}), carrying it, giving way at it, group hunting and signals but its chase's noise. shortcut: it swims
+ * <p>A kill it does not swallow leaves no entity: {@link #kill()} is the carcass, where the prey fell. It is saved with the animal ({@link #saved}). Deferred, as {@link HuntDriver}:
+ * group hunting and signals but its chase's noise. shortcut: it swims
  * straight at its prey without a path, and up or down at {@link SwimDriver}'s 2 blocks per second whatever its gait, so
  * a hunt that does not close in, as on prey far below, ends by its time or its {@code chase_max}.
  */
@@ -135,6 +135,13 @@ public final class WaterHuntDriver {
 		random = new Random(seed);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, swallows() ? "" : routine.eatKill().name()),
 				behaviour -> eatLeft);
+		mob.showStalk(this::closesInOn);
+	}
+
+	/** Whether it swims at its prey and could take this animal too, which then sees it from near; lurking still it is not seen. */
+	private boolean closesInOn(LivingEntity other) {
+		Prey seen = phase == Phase.STALK || phase == Phase.CHASE ? sense(other) : null;
+		return seen != null && routine.refuses(seen) == null;
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. */
@@ -157,6 +164,27 @@ public final class WaterHuntDriver {
 			return new Seen(left.id(), left.x(), left.y(), left.z(), left.zone(), left.own(), false);
 		}
 		return kill;
+	}
+
+	/** Its kill to save with the animal, null without one. */
+	public Needs.@Nullable Kill saved() {
+		Seen at = kill == null ? left : kill;
+		return at == null ? null : new Needs.Kill(at.x(), at.y(), at.z(), at.zone(), meals, kill != null);
+	}
+
+	/** Takes up a saved kill as {@link HuntDriver#restore} does; it does not roll it again. */
+	public void restore(Needs.Kill saved) {
+		if (active()) {
+			return;
+		}
+		var at = new Seen(mob.getId(), saved.x(), saved.y(), saved.z(), saved.zone(), true, saved.atIt());
+		kill = saved.atIt() ? at : null;
+		left = saved.atIt() ? null : at;
+		killTries = 0;
+		eatLeft = routine.eatKill() == null ? 0 : routine.eatKill().hold().sample(random);
+		rolled = true;
+		decided = true;
+		meals = saved.meals();
 	}
 
 	public String behaviour() {
@@ -306,6 +334,12 @@ public final class WaterHuntDriver {
 			eatLeft = routine.eatKill().hold().sample(random);
 			reason = "hungry again, going back to its kill";
 		}
+	}
+
+	/** Whether it is hungry enough to hunt and its diet takes this animal where it is, unless it just gave it up. */
+	boolean wants(LivingEntity other, double hunger) {
+		Prey seen = hunger > routine.hunt().hungerAbove() && mob.canAttack(other) ? sense(other) : null;
+		return seen != null && routine.refuses(seen) == null && avoid.getOrDefault(other.getId(), 0) <= mob.tickCount;
 	}
 
 	/** Whether prey its diet takes is this near, as a feed's {@code not prey_within} asks. */

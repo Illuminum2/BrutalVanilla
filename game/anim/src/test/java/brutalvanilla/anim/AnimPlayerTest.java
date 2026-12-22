@@ -1,6 +1,7 @@
 package brutalvanilla.anim;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -359,6 +360,31 @@ final class AnimPlayerTest {
 		player.update(0, true, ActionState.NONE, 0, 3, 0, frame);
 		player.update(1.25, true, ActionState.NONE, 12, 3, 0, frame);
 		assertTrue(frame.millisOf(water.indexOf(swim)) == 250);
+	}
+
+	/** From the bank into the water the swim takes over from the walk by a fade, at the same speed, and back. */
+	@Test
+	void anotherWayOfMovingFadesIn() {
+		Clip swim = Clip.gait("swim", 1, Float.NaN, List.of("body"), List.of("body"));
+		AnimRig rig = AnimRig.of(List.of(WALK, swim));
+		AnimRig land = rig.forGaits(Map.of("walk", 1.0F));
+		AnimRig water = rig.forGaits(Map.of("swim", 3.0F));
+		int walks = rig.indexOf(WALK);
+		int swims = rig.indexOf(swim);
+		AnimFrame frame = new AnimFrame(8);
+		AnimPlayer player = new AnimPlayer(land, 1);
+		player.update(0, true, ActionState.NONE, 0, 3, 0, frame);
+		assertTrue(frame.weightOf(walks) == 1 && frame.weightOf(swims) == 0);
+		player.moveBy(water);
+		player.update(AnimPlayer.GAIT_FADE / 2, true, ActionState.NONE, 0.4, 3, 0, frame);
+		assertTrue(Math.abs(frame.weightOf(walks) - 0.5F) < EPS && Math.abs(frame.weightOf(swims) - 0.5F) < EPS,
+				"half way: walk " + frame.weightOf(walks) + ", swim " + frame.weightOf(swims));
+		player.update(AnimPlayer.GAIT_FADE + 0.01, true, ActionState.NONE, 0.8, 3, 0, frame);
+		assertTrue(frame.weightOf(walks) == 0 && frame.weightOf(swims) == 1);
+		player.moveBy(land);
+		player.update(1, true, ActionState.NONE, 3, 3, 0, frame);
+		assertTrue(frame.weightOf(walks) == 1 && frame.weightOf(swims) == 0);
+		assertThrows(IllegalArgumentException.class, () -> player.moveBy(AnimRig.of(List.of(WALK))));
 	}
 
 	/** Alone, a gait's phase advances by the distance over its stride. */

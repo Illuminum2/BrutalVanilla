@@ -41,8 +41,7 @@ import org.jspecify.annotations.Nullable;
  * carcass is then the hunter's own position, set down on arrival. A plan's {@code returns} keeps a finished meal's
  * carcass as {@link #kill()} while the hunter is away and not {@link #active()}, and it comes back to it, within its
  * hunt's reach, when hungry again, until it has eaten that many more times.
- * shortcut: the remains and the count live in this driver and are lost with it on a reload; save them with the animal
- * when a plan needs a kill to outlast one.
+ * The kill and the count outlast a reload as {@link #saved()}; a hunt under way does not.
  * A picture of the carried prey on the client is not drawn: the body stays where it fell until the game removes it.
  */
 public final class HuntDriver {
@@ -59,6 +58,7 @@ public final class HuntDriver {
 	private static final int AVOID = 30 * SECOND, SHAKEN = 3 * SECOND;
 	/** Thinks in a row without a path before prey counts as out of reach: one may fail while it jumps. */
 	private static final int NO_PATH = 2;
+	private static final String AIR = "air";
 	/** Blocks across within which it runs straight at its prey, as {@link GroundRoutine} does at a carcass. */
 	private static final double STEP_TO = 3;
 	/** Straight walks to its kill before it leaves it, such as one that fell off a cliff. */
@@ -155,6 +155,30 @@ public final class HuntDriver {
 			return new Seen(left.id(), left.x(), left.y(), left.z(), left.zone(), left.own(), false);
 		}
 		return kill;
+	}
+
+	/** Its kill to save with the animal, null without one. */
+	public Needs.@Nullable Kill saved() {
+		Seen at = kill == null ? left : kill;
+		return at == null ? null : new Needs.Kill(at.x(), at.y(), at.z(), at.zone(), meals, kill != null);
+	}
+
+	/**
+	 * Takes up a saved kill, unless it hunts or is at one. One it was at it goes on eating where that lies, also when it
+	 * was carrying it. The prey's body is gone, so the kill goes by its hunter's own id.
+	 */
+	public void restore(Needs.Kill saved) {
+		if (active()) {
+			return;
+		}
+		newKill(true);
+		meals = saved.meals();
+		var at = new Seen(mob.getId(), saved.x(), saved.y(), saved.z(), saved.zone(), true, saved.atIt());
+		if (saved.atIt()) {
+			kill = at;
+		} else {
+			left = at;
+		}
 	}
 
 	public String behaviour() {
@@ -303,7 +327,9 @@ public final class HuntDriver {
 		Prey seen = target.isAlive() ? sense(target) : null;
 		boolean inReach = mob.distanceTo(target) <= reach(target) && mob.hasLineOfSight(target);
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, pathless >= NO_PATH,
-				seen == null ? null : routine.refuses(seen), mob.distanceTo(target), inReach, playing, chased,
+				// It runs on under prey that takes off, which may land in reach; with no path it gives up.
+				seen == null || seen.zone().equals(AIR) ? null : routine.refuses(seen), mob.distanceTo(target), inReach,
+				playing, chased,
 				mob.tickCount - began, limit,
 				target instanceof AnimatedMob other && other.hasSpotted(mob) ? name(target) : null));
 		if (next.reason() != null) {
@@ -426,11 +452,19 @@ public final class HuntDriver {
 		});
 	}
 
-	/** An animal as its routine's prey, in the zone its marked place gives it; null for one that is nobody's. */
+	/** An animal as its routine's prey, in the zone it is in; null for one that is nobody's. */
 	private @Nullable Prey sense(LivingEntity other) {
 		Profile profile = profiles.apply(other);
-		return profile == null ? null : new Prey(other.getId(), profile,
-				SwimDriver.zoneAt(mob.level(), other.position(), mob.getBbHeight(), site), mob.distanceTo(other));
+		return profile == null ? null : new Prey(other.getId(), profile, zoneOf(other), mob.distanceTo(other));
+	}
+
+	/** The zone of its prey: water, else its marked place's, else up a tree, in the air or on the ground. */
+	private String zoneOf(LivingEntity other) {
+		String zone = SwimDriver.zoneAt(mob.level(), other.position(), mob.getBbHeight(), site);
+		if (!zone.equals(GroundSite.GROUND)) {
+			return zone;
+		}
+		return TreeClimb.up(other) ? ClimbRoutine.TREE : GroundRoutine.aerial(other) ? AIR : zone;
 	}
 
 	private String zone(Entity other) {

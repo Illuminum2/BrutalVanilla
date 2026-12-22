@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSite;
@@ -80,6 +81,16 @@ public final class HunterGameTest {
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
 	public void aFennecFoxFeedsByHunting(GameTestHelper helper) {
 		feeds(helper, Species.FENNEC_FOX, Species.COMMON_FROG, 8);
+	}
+
+	/** Its diet ends at 60 kg: it goes past the grown deer beside it and takes the calf, which it eats. */
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aLynxTakesADeerCalfAndLeavesTheDeer(GameTestHelper helper) {
+		var deer = still(helper, Species.RED_DEER, 5);
+		var lynx = helper.spawnWithNoFreeWill(Species.EURASIAN_LYNX, START);
+		fed(helper, lynx, Species.RED_DEER, 9, AnimatedMob.YOUNG)
+				.thenExecute(() -> helper.assertTrue(deer.getHealth() == deer.getMaxHealth(), "bit the grown deer too"))
+				.thenSucceed();
 	}
 
 	/** Beside a feed the hunt comes first, as it starts at a higher hunger. */
@@ -299,9 +310,14 @@ public final class HunterGameTest {
 	}
 
 	private static GameTestSequence fed(GameTestHelper helper, Grazer mob, EntityType<Grazer> prey, double away) {
+		return fed(helper, mob, prey, away, AnimatedMob.MAIN);
+	}
+
+	private static GameTestSequence fed(GameTestHelper helper, Grazer mob, EntityType<Grazer> prey, double away, String form) {
 		grass(helper);
 		mob.automatic("day");
 		var target = still(helper, prey, away);
+		target.setForm(form);
 		List<String> trace = trace(helper, mob, () -> mob.behaviour() + ": " + mob.reason());
 		return helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(!target.isAlive(), "not killed: " + trace))

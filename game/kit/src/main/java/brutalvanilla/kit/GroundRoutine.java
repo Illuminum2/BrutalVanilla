@@ -12,16 +12,20 @@ import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import brutalvanilla.kit.PredatorFeedDriver.Step;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -56,9 +60,9 @@ public final class GroundRoutine {
 	/** Provisional: how long a glance lasts, the little fear it gives, and when it gives up coming to a hurt animal. */
 	private static final int LOOK_TICKS = 2 * 20;
 	private static final double LOOK_FEAR = 0.1;
-	private static final int COME_TICKS = 15 * 20;
+	static final int COME_TICKS = 15 * 20;
 	/** Provisional: blocks from the hurt animal at which it has arrived. */
-	private static final double COME_TO = 3;
+	static final double COME_TO = 3;
 	static final String RUNS_AT_ONCE = ", runs at once";
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
@@ -97,6 +101,8 @@ public final class GroundRoutine {
 	 */
 	private static final int PLACE_SEARCH = 16;
 	private static final int PLACE_LAYERS = 2;
+	/** How many places, the nearest first, it looks for a way to when none leads to the nearest. Provisional, for its cost. */
+	private static final int PLACES = 100;
 	/** Walks to its rest place or food that may end short, as with another animal in the way, before it wanders instead. */
 	private static final int PLACE_TRIES = 6;
 	private GroundPlan plan;
@@ -112,6 +118,9 @@ public final class GroundRoutine {
 	private boolean roaming;
 	/** The home place it found, kept while the place lasts; else it would drift from one to the next. */
 	private @Nullable BlockPos homePlace;
+	/** The nearest to its home, in blocks, that its walks back have brought it, and how many since brought it no nearer. */
+	private double homeward = Double.POSITIVE_INFINITY;
+	private int homeTries;
 	private final Random random;
 	/** The feed it chose last; null before any in a plan whose only feed is carrion. */
 	private GroundPlan.@Nullable Feed feed;
@@ -133,7 +142,7 @@ public final class GroundRoutine {
 	/** The lab asked for a pastime: an idle one is then taken instead of the walk. */
 	private boolean forced;
 	/** Ticks of its season in which the urge to fight fills. Provisional: half a day, as the plans give no rate (#384). */
-	private static final int URGE = 600 * SECOND;
+	static final int URGE = 600 * SECOND;
 	/** Its leap into a zone and shake after the water, null without either in the plan. */
 	private final @Nullable ChangeMode modes;
 	/** Its side of a rut fight, null without one in the plan. */
@@ -266,6 +275,10 @@ public final class GroundRoutine {
 				: new GroundFlee(plan.threats().flee().run(), plan.threats().flee().refuge(), mob, site, random);
 		air = plan.flights().isEmpty() ? null : new AirEscape(plan.flights(), mob, site, random,
 				plan.threats() == null ? 0 : plan.threats().senses());
+		if (air != null && air.behaviour() != null) {
+			// Loaded in the air: it lives where it lands.
+			spawn = BlockPos.containing(air.below());
+		}
 		calls = new GroundCalls(plan.calls());
 		modes = plan.modes() == null ? null : new ChangeMode(mob, plan.modes(), site);
 		rut = plan.rut() == null ? null : new RutDriver(plan.rut().fight(), mob, new Rival(plan.rut()),
@@ -283,8 +296,6 @@ public final class GroundRoutine {
 		steps = plan.steps().stream().map(own -> new PlanSteps(own, mob, seed)).toList();
 		climb = plan.climb() == null ? null : new GroundClimb(plan.climb(), mob, random);
 		if (climb != null) {
-			// A climb is not saved, but the entity's gravity is: a reload has to fall.
-			mob.setNoGravity(false);
 			if (flee != null && plan.climb().stay() != null) {
 				flee.to(climb::refuge, plan.climb().stay());
 			}
@@ -406,14 +417,17 @@ public final class GroundRoutine {
 	}
 
 	public Needs needs() {
-		return new Needs(hunger, tired, urge);
+		return new Needs(hunger, tired, urge, hunter == null ? null : hunter.saved());
 	}
 
-	/** Takes up saved drives, leaving the choice under way and its timing alone. */
+	/** Takes up saved drives and its hunter's kill, leaving the choice under way and its timing alone. */
 	public void restore(Needs needs) {
 		hunger = needs.hunger();
 		tired = needs.tired();
 		urge = needs.urge();
+		if (hunter != null && needs.kill() != null) {
+			hunter.restore(needs.kill());
+		}
 	}
 
 	/**
@@ -598,15 +612,21 @@ public final class GroundRoutine {
 		steps.forEach(own -> own.stop("stopped"));
 	}
 
-	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind. */
+	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind, or by an alarm about it. */
 	static boolean hears(GroundPlan.Alert alert, String signal, AnimatedMob mob, Entity from) {
-		return from != mob && (alert.hearsAlarm() && signal.equals(ALARM)
+		return from != mob && (alert.hearsAlarm() && signal.equals(ALARM) && !aboutItsKind(mob, from)
 				&& !(alert.runs() == GroundPlan.AlarmFlight.GROUP_LOOKS && from.getType() == mob.getType())
 				|| signal.equals(NOISE) && from.getType() != mob.getType() && switch (alert.noise()) {
 					case IGNORED -> false;
 					case LOOKS, ALARMS -> true;
 					case THREAT_ALARMS -> from.typeHolder().is(THREATS);
 				} || alert.hearsAlarm() && signal.equals(DISTRESS) && mindsAttacker(mob, from));
+	}
+
+	/** Whether the caller warns of this animal or another of its kind, as prey does of the hunter that is after it. */
+	private static boolean aboutItsKind(AnimatedMob mob, Entity from) {
+		Entity danger = from instanceof AnimatedMob caller ? mob.level().getEntity(caller.earTargetId()) : null;
+		return danger != null && danger.getType() == mob.getType();
 	}
 
 	/** Whether what hurt {@code from} alarms it too: whatever hurt one of its kind, else only what it takes for a threat. */
@@ -2503,8 +2523,7 @@ public final class GroundRoutine {
 	/**
 	 * Rest is due but not here: it walks to the nearest of its plan's rest places, in its wander's gait, and rests on
 	 * arrival, as {@link GroundPlan#choose} then finds the place under it. False when it has none in reach, no whole path
-	 * leads there or it tried often enough, so it wanders as before.
-	 * shortcut: it tries the nearest place only, not a further one when that one is out of reach.
+	 * leads to any or it tried often enough, so it wanders as before.
 	 */
 	private boolean toRestPlace() {
 		return toPlace(plan.rest().at(), tired > plan.rest().tiredAbove() ? "tired" : "rest time");
@@ -2516,9 +2535,12 @@ public final class GroundRoutine {
 
 	/** The walk of {@link #toRestPlace} to the nearest of any place, for a pastime and the winter too. */
 	private boolean toPlace(GroundRestPlace at, String why) {
-		BlockPos place = at.place() == null ? null : nearest(pos -> at.passes(site.place(mob.level(), pos)), home(),
-				plan.wander().radius());
-		return place != null && walkOnto(place, why + ", going to its " + at.place());
+		if (at.place() == null) {
+			return false;
+		}
+		Predicate<BlockPos> passes = pos -> at.passes(site.place(mob.level(), pos));
+		BlockPos place = nearest(passes, home(), plan.wander().radius());
+		return place != null && walkOnto(place, passes, plan.wander().radius(), why + ", going to its " + at.place());
 	}
 
 	/** On its way to the place of the pastime it chose; it gives the pastime up when that walk cannot go on. */
@@ -2580,33 +2602,50 @@ public final class GroundRoutine {
 
 	/**
 	 * Hungry with none of its food under it: it walks to the nearest that a feed whose hunger and time of day passed may
-	 * eat, of several such feeds the one {@link GroundPlan#feedFor} takes, and eats on arrival. False as for its rest
-	 * place. {@link #carcass} looks for carrion (#450).
+	 * eat, of several such feeds the one {@link GroundPlan#feedFor} takes, and eats on arrival. With no way to any food of
+	 * that feed it goes for the next feed's. False as for its rest place. {@link #carcass} looks for carrion (#450).
 	 * A feed with a range looks that far from its home, one without as far as its wander does.
 	 */
 	private boolean toFood(Phase now) {
-		BlockPos[] place = {null};
-		// feedFor asks only about a feed it prefers to those before, so the last one found is the chosen feed's.
-		GroundPlan.Feed meal = plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), f -> {
-			if (!due(f)) {
+		Map<GroundPlan.Feed, Optional<BlockPos>> places = new HashMap<>();
+		Set<GroundPlan.Feed> tried = new HashSet<>();
+		while (true) {
+			GroundPlan.Feed meal = plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), f -> !tried.contains(f)
+					&& due(f) && places.computeIfAbsent(f, k -> Optional.ofNullable(nearest(pos -> grows(k, pos), home(),
+							range(k)))).isPresent());
+			if (meal == null) {
 				return false;
 			}
-			BlockPos found = nearest(pos -> sources(f, pos).contains(f.source().name())
-					&& food(f, pos).eligible(), home(), f.range() > 0 ? f.range() : plan.wander().radius());
-			if (found != null) {
-				place[0] = found;
+			if (walkOnto(places.get(meal).orElseThrow(), pos -> grows(meal, pos), range(meal),
+					"hungry, going to its " + meal.source().name())) {
+				return true;
 			}
-			return found != null;
-		});
-		return meal != null && walkOnto(place[0], "hungry, going to its " + meal.source().name());
+			tried.add(meal);
+		}
 	}
 
-	/** Walks onto this block in its wander's gait; false when no whole path leads there or it tried often enough. */
-	private boolean walkOnto(BlockPos place, String why) {
-		Path path = mob.getNavigation().createPath(place, 0);
+	private boolean grows(GroundPlan.Feed feed, BlockPos pos) {
+		return sources(feed, pos).contains(feed.source().name()) && food(feed, pos).eligible();
+	}
+
+	private double range(GroundPlan.Feed feed) {
+		return feed.range() > 0 ? feed.range() : plan.wander().radius();
+	}
+
+	/**
+	 * Walks in its wander's gait onto this block, the nearest that passes, or with no whole path there onto the one of the
+	 * others in {@code radius} of its home that it gets to; false when it gets to none or tried often enough.
+	 */
+	private boolean walkOnto(BlockPos nearest, Predicate<BlockPos> passes, double radius, String why) {
+		Path path = mob.getNavigation().createPath(nearest, 0);
+		if (path == null || !path.canReach()) {
+			// One search for all of them, not one each.
+			path = mob.getNavigation().createPath(places(passes, home(), radius).limit(PLACES).collect(Collectors.toSet()), 0);
+		}
 		if (path == null || !path.canReach()) {
 			return false;
 		}
+		BlockPos place = path.getTarget();
 		if (++placeTries > PLACE_TRIES) {
 			placeTries = 0;
 			return false;
@@ -2657,6 +2696,15 @@ public final class GroundRoutine {
 		return best;
 	}
 
+	/** Every place {@link #nearest} chooses from, the nearest first. */
+	private Stream<BlockPos> places(Predicate<BlockPos> passes, BlockPos centre, double radius) {
+		BlockPos feet = mob.blockPosition();
+		int r = (int) Math.min(Math.ceil(radius), PLACE_SEARCH);
+		return BlockPos.betweenClosedStream(feet.offset(-r, -PLACE_LAYERS, -r), feet.offset(r, PLACE_LAYERS, r))
+				.filter(pos -> pos.distSqr(centre) <= radius * radius && passes.test(pos)).map(BlockPos::immutable)
+				.sorted(Comparator.comparingDouble(pos -> pos.distSqr(feet)));
+	}
+
 	private boolean grassAt(BlockPos feet) {
 		return mob.level().getBlockState(feet.below()).is(Blocks.GRASS_BLOCK);
 	}
@@ -2684,10 +2732,13 @@ public final class GroundRoutine {
 		BlockPos feet = mob.isInWater() ? mob.blockPosition().above() : mob.blockPosition();
 		// A seasonal walk keeps its range of where it set out; its food and places are searched from where it is.
 		BlockPos home = roaming ? spawn : home();
-		if (walk.home().place() != null && feet.distSqr(home) > walk.radius() * walk.radius()) {
+		if (walk.home().place() != null
+				&& (feet.distSqr(home) > walk.radius() * walk.radius() || hungryBeyondItsFeed(now, feet))) {
 			goHome(home, walk);
 			return;
 		}
+		homeTries = 0;
+		homeward = Double.POSITIVE_INFINITY;
 		boolean mayStepDown = !grassAt(feet);
 		for (int i = 0; i < 6; i++) {
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
@@ -2712,9 +2763,28 @@ public final class GroundRoutine {
 		reason = "no grass block near to wander to";
 	}
 
-	/** Beyond its wander's range it heads back. A path that ends short still brings it nearer. */
+	/** Whether it is hungry for a feed it may not take this far from home, though it is within its wander's range. */
+	private boolean hungryBeyondItsFeed(Phase now, BlockPos feet) {
+		return plan.feedFor(hunger, now, seasons.apply(feet), f -> due(f) && f.range() > 0
+				&& feet.distSqr(home()) > f.range() * f.range()) != null;
+	}
+
+	/** Beyond its wander's range, or its feed's when hungry, it heads back. A path that ends short still brings it nearer. */
 	private void goHome(BlockPos home, GroundPlan.Wander walk) {
 		String to = homePlace != null ? "its " + walk.home().place() : "where it started";
+		double left = Math.sqrt(mob.blockPosition().distSqr(home));
+		if (left < homeward - 1) {
+			homeward = left;
+			homeTries = 0;
+		} else if (++homeTries > PLACE_TRIES) {
+			// Out there it may not eat, so one cut off from its home would never eat again.
+			homeTries = 0;
+			homeward = Double.POSITIVE_INFINITY;
+			homePlace = null;
+			spawn = mob.blockPosition();
+			reason = "cannot get back to " + to + ", settles here";
+			return;
+		}
 		if (mob.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5,
 				mob.speedModifier(walk.speed()))) {
 			walkLeft = 15 * SECOND;
