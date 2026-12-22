@@ -215,6 +215,21 @@ class SwimPlanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "behaviours.sleep.starts"):
                 swim_plan.compile_swim(ROOT, "green_sea_turtle")
 
+    def test_a_hunter_without_a_rest_fishes_in_bites(self):
+        for mob, speed, air in (("orca", "7.6F", ", 0.2"), ("great_white_shark", "0.9F", "")):
+            fields, deferred = swim_plan.compile_swim(ROOT, mob)
+            self.assertIn('new SwimRoutine.Feed(new Action("fish", "attack", new Duration(80, 400)), ', fields["SWIM"])
+            self.assertTrue(fields["SWIM"].endswith(f", 0.3), SwimRoutine.Rest.NONE{air})"), fields["SWIM"])
+            self.assertEqual((speed, "GroundTime.Gate.ANY"), (fields["SWIM_SPEED"], fields["SWIM_WINDOW"]))
+            self.assertIn("resting (no rest in its plan)", deferred)
+            self.assertIn("fish.starts.not prey_within (it senses no prey yet, so it always fishes)", deferred)
+
+    def test_a_feed_steps_on_in_its_wanders_gait_only(self):
+        with changed_plan(ROOT / "mobs/great_white_shark/behaviour.toml",
+                          lambda plan: plan["behaviours"]["fish"].update(move={"gait": "charge"})):
+            with self.assertRaisesRegex(ValueError, "behaviours.fish.move: "):
+                swim_plan.compile_swim(ROOT, "great_white_shark")
+
     def test_walker_is_not_a_swimmer(self):
         with self.assertRaisesRegex(ValueError, "bison/behaviour.toml behaviours.wander.move.gait"):
             swim_plan.compile_swim(ROOT, "bison")

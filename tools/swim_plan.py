@@ -132,7 +132,8 @@ def compile_swim(root, mob):
 
     def action(name, b, slot):
         clip = b[slot]["action"]
-        require("loop" in clips[clip], f"{name}.{slot}.action", f"{clip} needs a hold loop")
+        # A feed's clip without one is a bite, which SwimDriver repeats (owner's decision on #385, 2026-12-22).
+        require("loop" in clips[clip] or slot == "feed", f"{name}.{slot}.action", f"{clip} needs a hold loop")
         seconds = b.get("hold", vocab.templates[b["template"]]["numbers"]["hold"])
         low, high = seconds if isinstance(seconds, list) else (seconds, seconds)
         require(0.05 <= low <= high <= 86400, f"{name}.hold", "expected one tick to one day in seconds")
@@ -157,9 +158,13 @@ def compile_swim(root, mob):
     require(isinstance(radius, (int, float)) and 0 < radius < math.inf, f"{wander_name}.range", "expected blocks > 0")
 
     feed_name, feed = one("feed")
-    only(feed_name, feed, ["template", "starts", "feed", "source", "hold"])
+    only(feed_name, feed, ["template", "starts", "feed", "move", "source", "hold"])
+    require(feed.get("move", {"gait": gait}) == {"gait": gait}, f"{feed_name}.move", "expected its wander's gait")
     tests = feed.get("starts", {})
     tests = tests["all"] if set(tests) == {"all"} else [tests]
+    # Fishing only with no prey near: no swimmer hunts yet, so there is never any.
+    fishes = [t for t in tests if set(t) == {"not"} and set(t["not"]) == {"prey_within"}]
+    tests = [t for t in tests if t not in fishes]
     starts = {k: v for test in tests for k, v in test.items()}
     require("hunger_above" in starts and set(starts) <= {"hunger_above", "in_zone"}
             and len(starts) == sum(map(len, tests)),
@@ -181,7 +186,7 @@ def compile_swim(root, mob):
     eaten = (f"new GroundFood(List.of(new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'}))), "
              f"new GroundFood.Source({quote(source)}, {java_set(where)})")
 
-    rest_name, rest = one("rest")
+    rest_name, rest = one("rest") if any(b.get("template") == "rest" for b in behaviours.values()) else (None, {})
     only(rest_name, rest, ["template", "starts", "lie", "hold", "wake", "wake_above", "at"])
     ashore, place = "null", rest.get("at")
     if place:
@@ -214,8 +219,8 @@ def compile_swim(root, mob):
         ashore = (f"new SwimRoutine.Ashore(GroundRestPlace.ANYWHERE, {walk}F, new SwimRoutine.HaulOut("
                   f"{quote(haul_name)}, {quote(haul['act']['action'])}, {found['tired_above']}))")
     conditions = rest_tests(rest_starts)
-    require(conditions, f"{rest_name}.starts", "expected tired_above, alone or with (all) or instead of (any) day or night")
-    time = conditions.get("time_is")
+    require(conditions or not rest_name, f"{rest_name}.starts", "expected tired_above, alone or with (all) or instead of (any) day or night")
+    time = conditions.get("time_is") if rest_name else None
     rule = RULES[next(iter(rest_starts)) if time else None]
     window = f"GroundTime.Gate.is(GroundTime.Phase.{time.upper()})" if time else "GroundTime.Gate.ANY"
 
@@ -240,12 +245,18 @@ def compile_swim(root, mob):
     recovery, no_recovery = compile_recovery(behaviours)
     if no_recovery:
         deferred.append(f"recovery after a hit ({no_recovery})")
-    hurry = str(rest.get("wake", "release") == "hurry").lower()
+    if fishes:
+        deferred.append(f"{feed_name}.starts.not prey_within (it senses no prey yet, so it always fishes)")
+    if rest_name:
+        lies = (f"new SwimRoutine.Rest({action(rest_name, rest, 'lie')}, {conditions['tired_above']}, "
+                f"SwimRoutine.RestRule.{rule}, {ashore}, {str(rest.get('wake', 'release') == 'hurry').lower()}, {recovery})")
+    else:
+        lies = "SwimRoutine.Rest.NONE"
+        deferred.append("resting (no rest in its plan)")
     return {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
                  f"new SwimRoutine.Feed({action(feed_name, feed, 'feed')}, {eaten}, {starts['hunger_above']}), "
-                 f"new SwimRoutine.Rest({action(rest_name, rest, 'lie')}, {conditions['tired_above']}, "
-                 f"SwimRoutine.RestRule.{rule}, {ashore}, {hurry}, {recovery}){air})"),
+                 f"{lies}{air})"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
         "SWIM_THREATS": threats,

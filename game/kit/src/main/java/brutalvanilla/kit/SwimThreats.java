@@ -123,11 +123,6 @@ public final class SwimThreats {
 		return flight == Flight.NONE ? null : danger;
 	}
 
-	/** Its flight as its group sees it. */
-	HerdEscape.@Nullable Seen flight() {
-		return flight == Flight.NONE ? null : new HerdEscape.Seen(flight, danger, sensedAt);
-	}
-
 	String reason() {
 		return reason;
 	}
@@ -148,6 +143,7 @@ public final class SwimThreats {
 		threat = null;
 		heard = false;
 		mob.earTarget(null);
+		mob.showFlight(null);
 	}
 
 	/**
@@ -171,6 +167,7 @@ public final class SwimThreats {
 		ran++;
 		if (mob.tickCount % THINK == 0) {
 			think();
+			mob.showFlight(flight == Flight.NONE ? null : new HerdEscape.Seen(flight, danger, sensedAt));
 		}
 		return response != null;
 	}
@@ -253,12 +250,13 @@ public final class SwimThreats {
 		return threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
 	}
 
-	/** The flights it sees in its group. */
+	/** The flights it sees in its group, but none from a danger so far off that its own would end at once. */
 	private List<HerdEscape.Seen> group() {
 		return mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(plan.flee.sight),
 				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && o.flight() != null
 						&& mob.distanceTo(o) <= plan.flee.sight && mob.hasLineOfSight(o)).stream()
-				.map(AnimatedMob::flight).toList();
+				.map(AnimatedMob::flight).filter(seen -> seen.danger().distanceTo(mob.position()) < plan.flee.distance)
+				.toList();
 	}
 
 	private HerdEscape.Rule rule() {

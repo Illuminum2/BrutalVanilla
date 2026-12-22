@@ -186,11 +186,6 @@ public final class SwimDriver {
 		}
 	}
 
-	/** What its group sees of its flight, null while it does not flee. */
-	public HerdEscape.@Nullable Seen flight() {
-		return answering ? threats.flight() : null;
-	}
-
 	public void stop() {
 		if (threats != null) {
 			threats.stop();
@@ -227,6 +222,13 @@ public final class SwimDriver {
 			return;
 		}
 		if (current == Choice.FEED || current == Choice.REST) {
+			if (mob.action() == null && bites()) {
+				if (holdLeft > 0 && routine.continues(current, hunger, tired, open, zone, seen(zone), place(tired, open))) {
+					mob.start(action.clip());
+				} else {
+					breakOffMeal();
+				}
+			}
 			if (mob.action() != null) {
 				hold(tired, open, zone);
 				return;
@@ -399,7 +401,7 @@ public final class SwimDriver {
 
 	/**
 	 * Whether it comes up for air this tick: from when its breath is low until it has all of it back. A meal it breaks
-	 * off has fed it for its share.
+	 * off counts ({@link #breakOffMeal}).
 	 */
 	private boolean comesUp() {
 		if (!routine.dives()) {
@@ -411,7 +413,7 @@ public final class SwimDriver {
 			nextChoice = 0;
 		} else if (!surfacing && air < routine.airBelow()) {
 			if (current == Choice.FEED) {
-				hunger *= holdLeft / (double) holdTotal;
+				breakOffMeal();
 			}
 			surfacing = true;
 			reason = "low on breath";
@@ -421,6 +423,16 @@ public final class SwimDriver {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		}
 		return surfacing;
+	}
+
+	/** Whether it feeds in bites: its feed's clip has no loop to hold and is played again for each bite. */
+	private boolean bites() {
+		return current == Choice.FEED && Float.isNaN(mob.rig().clip(action.clip()).loopStart());
+	}
+
+	/** A meal that ends before its hold has fed it for its share. */
+	private void breakOffMeal() {
+		hunger *= Math.max(0, holdLeft) / (double) holdTotal;
 	}
 
 	/** A bout under way: ended when its routine says so, or at the end of its hold. */
@@ -441,10 +453,10 @@ public final class SwimDriver {
 				return;
 			}
 		}
-		if (!mob.isHeld()) {
+		if (!mob.isHeld() && !bites()) {
 			return;
 		}
-		if (mob.tickCount % THINK == 0 && !routine.continues(current, hunger, tired, open, zone, seen(zone),
+		if (mob.isHeld() && mob.tickCount % THINK == 0 && !routine.continues(current, hunger, tired, open, zone, seen(zone),
 				current == Choice.FEED ? place(tired, open) : SwimRoutine.Place.NONE)) {
 			reason = current == Choice.FEED ? "stopped feeding" : "rest ended";
 			mob.release();

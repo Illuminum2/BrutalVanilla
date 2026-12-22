@@ -4,7 +4,6 @@ import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.BodyShape;
-import brutalvanilla.kit.HerdEscape;
 import brutalvanilla.kit.Needs;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -98,11 +97,6 @@ public abstract class LabAnimal extends AnimatedMob {
 		if (routine != null) {
 			routine.hear(signal, from);
 		}
-	}
-
-	@Override
-	public HerdEscape.@Nullable Seen flight() {
-		return routine == null ? null : routine.flight();
 	}
 
 	public String behaviour() {

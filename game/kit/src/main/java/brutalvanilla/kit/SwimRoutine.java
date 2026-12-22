@@ -58,6 +58,10 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	 */
 	public record Rest(Action action, double tiredAbove, RestRule rule, @Nullable Ashore ashore, boolean hurry,
 			GroundPlan.@Nullable Recovery recovery) {
+		/** For a plan without a rest, such as the orca's: never due, as tiredness goes no higher than 1. */
+		public static final Rest NONE = new Rest(new Action("rest", "rest", new GroundPlan.Duration(1, 1)), 1,
+				RestRule.TIRED_ONLY, null);
+
 		public Rest(Action action, double tiredAbove, RestRule rule, @Nullable Ashore ashore) {
 			this(action, tiredAbove, rule, ashore, false, null);
 		}

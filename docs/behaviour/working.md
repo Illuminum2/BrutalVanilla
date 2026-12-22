@@ -192,7 +192,10 @@ seconds. A plan with a `surface` dives: it wanders below the surface too
 and finds food down to 8 blocks under it. Below its `air_below` it comes
 up until it has all its breath back; the breath is the game's own air
 supply, as no plan gives one. A meal it breaks off for that has fed it
-for its share. To sleep at a bank, den or burrow it swims towards the place, climbs out
+for its share. A feed whose clip has no loop (the orca's and the great
+white shark's `attack`) is played again for each bite; one that carries
+it out of its food ends the meal the same way. Neither plan has a rest,
+so they never sleep. To sleep at a bank, den or burrow it swims towards the place, climbs out
 where the shore stops it, walks on at its ground `walk` and sleeps there
 (a burrow or den is only its entrance); rested, it returns. It goes
 straight, and gives a place it cannot get to up for 30 seconds. A rest
@@ -219,8 +222,8 @@ than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number), otherwise `water`.
 Deferred: a `surface`'s `breathe` clip, any other `change_mode`, a `warn`
 or `defend` in water and the swim gait on an animal whose body plays its
-ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus
-and walrus run it in the lab. Their food is wool on a pool's floor:
+ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
+walrus, orca and great white shark run it in the lab. Their food is wool on a pool's floor:
 `water_catch` counts in all the water above it, as fish swim, the others
 only in the block above the floor, so an animal dives for them.
 

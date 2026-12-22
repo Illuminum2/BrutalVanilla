@@ -6,7 +6,6 @@ import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundTime;
-import brutalvanilla.kit.HerdEscape;
 import brutalvanilla.kit.Needs;
 import brutalvanilla.kit.SwimDriver;
 import brutalvanilla.kit.SwimRoutine;
@@ -92,11 +91,6 @@ final class LabRoutines {
 				@Override
 				public void hear(String signal, Entity from) {
 					driver.hear(signal, from);
-				}
-
-				@Override
-				public HerdEscape.@Nullable Seen flight() {
-					return driver.flight();
 				}
 
 				@Override

@@ -1,15 +1,21 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
+import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Swimmers by their own plans (#448) in water 5 blocks deep: diving to food, fleeing a threat, fleeing with a group. */
+/**
+ * Swimmers by their own plans (#448) in water 5 blocks deep: diving to food, fishing in bites, fleeing a threat,
+ * fleeing with a group.
+ */
 public final class SwimSpeciesGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
@@ -34,6 +40,46 @@ public final class SwimSpeciesGameTest {
 				})
 				.thenExecute(() -> helper.assertTrue(turtle.getHealth() == turtle.getMaxHealth(), "was hurt: " + seen))
 				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theOrcaFishesInBites(GameTestHelper helper) {
+		fishesInBites(helper, Species.ORCA);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theGreatWhiteSharkFishesInBites(GameTestHelper helper) {
+		fishesInBites(helper, Species.GREAT_WHITE_SHARK);
+	}
+
+	/** Its bite has no loop to hold: it plays it again and again among its fish until it is no longer hungry. */
+	private static void fishesInBites(GameTestHelper helper, EntityType<Grazer> species) {
+		pool(helper);
+		for (int x = 13; x <= TO; x++) {
+			for (int z = 13; z <= TO; z++) {
+				helper.setBlock(x, BOTTOM - 1, z, Blocks.WOOL.lightBlue());
+			}
+		}
+		LabAnimal hunter = helper.spawn(species, new Vec3(9.5, TOP, 9.5));
+		hunter.automatic("day");
+		var seen = new TreeSet<String>();
+		int[] bites = {0};
+		boolean[] biting = {false};
+		helper.onEachTick(() -> {
+			boolean bite = hunter.action() != null;
+			if (bite && !biting[0]) {
+				bites[0]++;
+				helper.assertTrue(hunter.action().name().equals("attack") && Marks.SITE.food(helper.getLevel(),
+						hunter.blockPosition()).contains("water_catch"), "bites away from its fish: " + seen);
+			}
+			biting[0] = bite;
+			seen.add(hunter.behaviour() + ": " + hunter.reason());
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(bites[0] >= 3, bites[0] + " bites: " + seen);
+			helper.assertTrue(!biting[0] && hunter.needs().hunger() < 0.3, "still hungry: " + hunter.needs() + seen);
+			helper.assertTrue(hunter.getHealth() == hunter.getMaxHealth(), "was hurt: " + seen);
+		});
 	}
 
 	/** Its own plan's alert at 12 blocks and flee at 10. */
