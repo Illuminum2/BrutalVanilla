@@ -229,8 +229,14 @@ public final class SwimDriver {
 		return zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
 	}
 
-	/** The strike's {@code hit} mark lands on the threat if it is still within reach, as the ground routine's. */
+	/**
+	 * A mark of its clip. The strike's {@code hit} lands on the threat if it is still within reach, as the ground
+	 * routine's; a hunt's finish lands at its own {@code hit}.
+	 */
 	public void mark(String mark) {
+		if (hunt != null) {
+			hunt.mark(mark);
+		}
 		LivingEntity threat = charging() ? threats.threat() : null;
 		if (mark.equals("hit") && struck && threat != null && threat.isAlive()
 				&& mob.distanceTo(threat) <= reach(threat) + 1) {
@@ -270,13 +276,6 @@ public final class SwimDriver {
 			target = null;
 		}
 		return true;
-	}
-
-	/** A mark of its clip: a hunt's finish lands at its {@code hit}. */
-	public void mark(String mark) {
-		if (hunt != null) {
-			hunt.mark(mark);
-		}
 	}
 
 	/** Whether its hunt from the water owns it now: hunting, or at its kill. */
