@@ -11,6 +11,7 @@
       "brutalvanilla.lab.test.CattleHerdGameTest",
       "brutalvanilla.lab.test.GroundFleeGameTest",
       "brutalvanilla.lab.test.HerdFlightGameTest",
+      "brutalvanilla.lab.test.RefugeGameTest",
       "brutalvanilla.lab.test.DomesticSheepGameTest", "brutalvanilla.lab.test.PlainsZebraGameTest",
       "brutalvanilla.lab.test.RedDeerGameTest", "brutalvanilla.lab.test.CattleGameTest",
       "brutalvanilla.lab.test.HorseGameTest",
