@@ -599,7 +599,17 @@ strikes until the prey is dead. The kill leaves no entity: it is a
 carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
 past `chase_max` or its time, and then leaves that animal alone for 30
-seconds; a hit ends the hunt too. The 30 seconds are provisional. A
+seconds; a hit ends the hunt too. The 30 seconds are provisional. A plan
+that `ends` by `spotted` also gives up its stalk (not its chase) once the
+prey has spotted it, also from strike range: the prey's plan's alert runs
+and its head is turned to the hunter, or it still answers an alarm whose
+caller's ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals
+and swimmers; fliers and vanilla animals never spot). By sight this needs
+a hunter the prey takes for a threat, and no hunting cat is one yet: until
+the food web says so, only an alarm or a hit can make it so. Sneaking
+hides nothing from the sensing pass, so once cats are threats, prey whose
+alert reaches as far as a stalk starts (rabbit 32, zebra and red deer 24,
+seal 20 blocks, against 16 to 24) ends nearly every stalk. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
 hunt. A pack hunter (the `pack_hunter` archetype, which "runs prey down
 together": grey wolf, spotted hyena, goblin) hunts as a group (#450):
@@ -616,7 +626,7 @@ shallows, before it starts to fish or flies to the water, follows it no further 
 its `finish` is the meal. Prey that comes near during its fishing wait is
 left alone until that wait is over.
 `tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
-what is deferred (group roles and the lion's pride, `spotted`, signals, `dig_out`) and writes
+what is deferred (group roles and the lion's pride, signals, `dig_out`) and writes
 what each mob is as prey.
 
 `tools/ground_plan.py` adds the hunt to a plan that compiles one. Beside a

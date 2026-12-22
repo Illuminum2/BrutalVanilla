@@ -31,7 +31,7 @@ def stalker(mob, within, mass, where, never, prefers, stalk, run, chase, hold, t
     return (f'new HuntRoutine(new Hunt("hunt", 0.6, {within}, null, "{mob}", '
             f'{zones}, '
             f'List.of(new Diet({mass}, Map.of({where}), How.AMBUSH, {never}, {prefers}, false)), '
-            f'new Stalk(new Gait("stalk", {stalk}F), "pounce", 4), new Chase(new Gait("run", {run}F), {chase}), '
+            f'new Stalk(new Gait("stalk", {stalk}F), "pounce", 4, true), new Chase(new Gait("run", {run}F), {chase}), '
             f'"attack", false, new Duration(1200, 1800)), new Action("eat_kill", "eat_ground", new Duration({hold})){tail})')
 
 
@@ -88,11 +88,19 @@ class HuntPlanTests(unittest.TestCase):
 
     def test_the_fennec_fox_digs_out_what_it_pounced_on(self):
         hunt, _ = hunt_plan.compile_hunt(ROOT, "fennec_fox")
-        self.assertIn('new Stalk(new Gait("walk", 0.3F), "pounce", 2), new Chase(new Gait("run", 6.3F), 8), "dig"', hunt)
+        self.assertIn('new Stalk(new Gait("walk", 0.3F), "pounce", 2, true), new Chase(new Gait("run", 6.3F), 8), "dig"', hunt)
+
+    def test_a_stalk_ends_by_spotted_only_when_its_plan_says_so(self):
+        self.assertFalse(any("spotted" in d for d in hunt_plan.compile_hunt(ROOT, "eurasian_lynx")[1]))
+
+        def change(p):
+            p["behaviours"].setdefault("hunt", {})["ends"] = {"time": [60, 90]}
+        with changed_lynx(change):
+            java, _ = hunt_plan.compile_hunt(ROOT, "eurasian_lynx")
+        self.assertIn('"pounce", 4), new Chase', java)
 
     def test_what_waits_is_named(self):
         for mob, names in {
-            "eurasian_lynx": ("hunt.ends.spotted ",),
             "sand_cat": ("diet[1] ", "dig_prey ", "listen "),
             "goblin": ("group hunting roles",),
             "grey_wolf": ("group hunting ",),
