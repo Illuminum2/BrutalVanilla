@@ -181,10 +181,14 @@ public final class GroundRefuge {
 	 */
 	static boolean near(AnimatedMob mob, GroundSite site, String place, double blocks) {
 		BlockPos feet = mob.blockPosition();
-		return BlockPos.findClosestMatch(feet, (int) Math.min(blocks, SEARCH), LAYERS, pos -> {
+		int reach = (int) Math.min(blocks, SEARCH);
+		for (BlockPos pos : BlockPos.withinBoxByManhattanDistance(feet, reach, LAYERS, reach)) {
 			GroundRestPlace.Observation seen = site.place(mob.level(), pos);
-			return seen != null && place.equals(seen.place()) && pos.distSqr(feet) <= blocks * blocks;
-		}).isPresent();
+			if (seen != null && place.equals(seen.place()) && pos.distSqr(feet) <= blocks * blocks) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void hide() {
