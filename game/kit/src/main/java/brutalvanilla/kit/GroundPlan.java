@@ -10,17 +10,24 @@ import org.jspecify.annotations.Nullable;
 /**
  * Compiled once per species. Only the routine's changing drives and timers belong on each animal.
  *
- * @param feeds    in plan order; none only beside a carrion feed, as a pure scavenger's (#450)
+ * @param feeds    in plan order; none only beside a carrion feed or a hunt, as a pure scavenger's or hunter's (#450)
  * @param recovery how long a hit keeps it from resting again, null where nothing does
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
+ * @param hunt     its hunt for live prey and its meal at the kill, null without one (#450)
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, @Nullable HuntRoutine hunt) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
-		if (feeds.isEmpty() && carrion == null) {
-			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
+		if (feeds.isEmpty() && carrion == null && hunt == null) {
+			throw new IllegalArgumentException("a ground plan needs a feed, a carrion feed or a hunt");
 		}
+	}
+
+	/** A plan without a hunt. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, null);
 	}
 
 	/** A plan without a carrion feed. */
@@ -43,7 +50,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/**
 	 * The first feed in plan order: the only one of most plans. {@link #feedFor} chooses among several. A plan whose only
-	 * feed is carrion has none: there it throws.
+	 * feed is carrion or live prey has none: there it throws.
 	 */
 	public Feed feed() {
 		return feeds.getFirst();
@@ -254,6 +261,11 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** It would rest now, wherever it stands. */
 	boolean wantsRest(double tired, Phase now) {
 		return rest.wanted(tired, now);
+	}
+
+	/** It wants to rest more than to eat: its sleep time comes before any hunger, else the stronger drive wins. */
+	boolean restsFirst(double hunger, double tired, Phase now) {
+		return wantsRest(tired, now) && (rest.scheduled(now) || tired >= hunger);
 	}
 
 	/** Its wander's time of day: outside it the animal stands where it is between other choices. */

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -115,8 +116,17 @@ public final class GroundRoutine {
 	/** The carcasses it last looked up on its way to one, and the ticks until it looks again. */
 	private List<Seen> seen = List.of();
 	private int lookLeft;
+	/** Its hunt and its meal at the kill; null without one in its plan (#450). */
+	private final @Nullable HuntDriver hunter;
 
+	/** One that knows no animal as prey, so a hunter's never starts its hunt. */
 	public GroundRoutine(GroundPlan plan, AnimatedMob mob, GroundSite site, long seed) {
+		this(plan, mob, site, other -> null, seed);
+	}
+
+	/** @param prey what a hunter's diet asks of an animal; null for one that is nobody's prey */
+	public GroundRoutine(GroundPlan plan, AnimatedMob mob, GroundSite site,
+			Function<LivingEntity, HuntRoutine.@Nullable Profile> prey, long seed) {
 		this.plan = plan;
 		feed = plan.feeds().isEmpty() ? null : plan.feed();
 		this.mob = mob;
@@ -131,6 +141,7 @@ public final class GroundRoutine {
 		carrion = feed == null ? null : new PredatorFeed(feed.feed(), null);
 		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
 				.sample(random));
+		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed);
 	}
 
 	public Needs needs() {
@@ -167,6 +178,9 @@ public final class GroundRoutine {
 		if (scavenging()) {
 			return plan.carrion().action().name();
 		}
+		if (hunting()) {
+			return hunter.behaviour();
+		}
 		if (current != null) {
 			return current.name();
 		}
@@ -174,12 +188,15 @@ public final class GroundRoutine {
 	}
 
 	public String reason() {
-		return flee != null && flee.fleeing() ? flee.reason() : reason;
+		return flee != null && flee.fleeing() ? flee.reason() : hunting() ? hunter.reason() : reason;
 	}
 
 	public String gait() {
 		if (flee != null && response == Response.FLEE) {
 			return flee.gait();
+		}
+		if (hunting()) {
+			return hunter.gait();
 		}
 		if (scavenging() && scavenger.phase() == PredatorFeedDriver.Phase.GOING) {
 			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(plan.carrion().speed()) : null;
@@ -217,6 +234,9 @@ public final class GroundRoutine {
 		if (scavenger != null) {
 			scavenger.stop();
 		}
+		if (hunter != null) {
+			hunter.stop("stopped");
+		}
 	}
 
 	/** A signal from a neighbour. A mob never answers its own signal. */
@@ -227,8 +247,12 @@ public final class GroundRoutine {
 		}
 	}
 
-	/** The strike's {@code hit} mark lands on the threat if it is still within reach. */
+	/** The strike's {@code hit} mark lands on the threat, or on its hunt's prey, if it is still within reach. */
 	public void mark(String mark) {
+		if (hunting()) {
+			hunter.mark(mark);
+			return;
+		}
 		LivingEntity target = threat;
 		if (mark.equals("hit") && response == Response.DEFEND && target != null && target.isAlive()
 				&& mob.distanceTo(target) <= reach(target) + 1) {
@@ -255,6 +279,10 @@ public final class GroundRoutine {
 		}
 		if (scavenging()) {
 			scavenge(now);
+			return;
+		}
+		if (hunting()) {
+			hunt(now);
 			return;
 		}
 		if (current != null) {
@@ -286,6 +314,10 @@ public final class GroundRoutine {
 			return;
 		}
 		if (regroup()) {
+			return;
+		}
+		boolean restsFirst = !recovering && plan.restsFirst(hunger, tired, now);
+		if (!restsFirst && startsHunt()) {
 			return;
 		}
 		GroundPlan.Feed meal = plan.feedFor(hunger, now, f -> food(f, mob.blockPosition()).eligible());
@@ -329,8 +361,10 @@ public final class GroundRoutine {
 			endStep();
 			boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
-			boolean restFirst = restElsewhere && (plan.rest().scheduled(now) || tired >= hunger);
-			if (restFirst && toRestPlace() || toFood(now) || restElsewhere && !restFirst && toRestPlace()) {
+			boolean restFirst = restElsewhere && restsFirst;
+			// With no rest place to go to, it hunts rather than starve.
+			if (restFirst && (toRestPlace() || startsHunt()) || toFood(now)
+					|| restElsewhere && !restFirst && toRestPlace()) {
 				return;
 			}
 			wander(now);
@@ -346,6 +380,9 @@ public final class GroundRoutine {
 			}
 			if (carcass != null && carcass.kind() == null && hunger > plan.carrion().feed().hungerAbove()) {
 				lacks.add(carcass.reason());
+			}
+			if (hunter != null && hunger > plan.hunt().hunt().hungerAbove()) {
+				lacks.add(hunter.reason());
 			}
 			if (!lacks.isEmpty()) {
 				reason += ", hungry but " + String.join(" and ", lacks);
@@ -468,6 +505,9 @@ public final class GroundRoutine {
 			following = false;
 			if (scavenger != null) {
 				scavenger.stop();
+			}
+			if (hunter != null) {
+				hunter.stop("a threat");
 			}
 		}
 		Clip action = mob.action();
@@ -817,6 +857,51 @@ public final class GroundRoutine {
 			}
 		}
 		nextChoice = 0;
+	}
+
+	// --- Hunting (#450) --------------------------------------------------------------------------------------
+
+	private boolean hunting() {
+		return hunter != null && hunter.active();
+	}
+
+	/** On a think with nothing more urgent: true once it goes after prey, which then owns it until {@link #hunt} ends. */
+	private boolean startsHunt() {
+		if (hunter == null) {
+			return false;
+		}
+		hunger = hunter.tick(hunger);
+		if (!hunter.active()) {
+			return false;
+		}
+		// The driver has ended the walk itself.
+		stepping = false;
+		walkLeft = 0;
+		placeTries = 0;
+		return true;
+	}
+
+	/**
+	 * Its hunt and its meal at the kill, each tick: the {@link HuntDriver} moves it, strikes, and lowers its hunger while
+	 * it eats. Deep water or a stronger drive to rest ends it, as they end a feed; it may follow prey into the shallows.
+	 */
+	private void hunt(Phase now) {
+		if (mob.tickCount % THINK == 0) {
+			boolean eats = hunger > plan.hunt().hunt().hungerAbove();
+			if (mob.isInWater() && !SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site)
+					.equals("shallows")) {
+				hunter.stop("water");
+			} else if (noRestHere() == null && plan.wantsRest(tired, now) && (!eats || tired >= hunger)) {
+				hunter.stop("time to rest");
+			}
+		}
+		if (hunter.active()) {
+			hunger = hunter.tick(hunger);
+		}
+		if (!hunter.active()) {
+			reason = hunter.reason();
+			nextChoice = 0;
+		}
 	}
 
 	// --- Group -----------------------------------------------------------------------------------------------

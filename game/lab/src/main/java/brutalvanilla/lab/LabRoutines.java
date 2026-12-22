@@ -6,12 +6,15 @@ import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundTime;
+import brutalvanilla.kit.HuntRoutine;
 import brutalvanilla.kit.Needs;
 import brutalvanilla.kit.SwimDriver;
 import brutalvanilla.kit.SwimRoutine;
+import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.Comparator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +30,7 @@ final class LabRoutines {
 
 	static LabRoutine.Factory ground(GroundPlan plan) {
 		return (animal, seed) -> {
-			GroundRoutine routine = new GroundRoutine(plan, animal, Marks.SITE, seed);
+			GroundRoutine routine = new GroundRoutine(plan, animal, Marks.SITE, LabRoutines::prey, seed);
 			return new LabRoutine() {
 				@Override
 				public void tick(long dayTime) {
@@ -224,6 +227,11 @@ final class LabRoutines {
 				}
 			};
 		};
+	}
+
+	/** What a hunter's diet asks of one of the lab's own animals; null for any other, such as a stand-in wolf or sheep. */
+	private static HuntRoutine.@Nullable Profile prey(LivingEntity other) {
+		return other instanceof LabAnimal animal ? PreyProfiles.BY_MOB.get(animal.name()) : null;
 	}
 
 	/** The nearest mark of its rest place, or where it stands with none round it. */

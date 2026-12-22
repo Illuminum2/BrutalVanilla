@@ -41,6 +41,15 @@ class RoutineCoverageTests(unittest.TestCase):
         self.assertEqual("compiled", cover("spotted_hyena")["class"])
         self.assertEqual("List.of()", compile_plan(ROOT, "spotted_hyena")[0]["feed"])
 
+    def test_a_hunt_may_be_a_plans_only_feed(self):
+        """Counted only while the hunt compiles (#450)."""
+        row = cover("grey_wolf")
+        self.assertEqual("compiled", row["class"])
+        self.assertNotIn("hunt", row["deferred"])
+        row = cover("grey_wolf", lambda p: p["behaviours"]["hunt"].update(finish={"action": "howl"}))
+        self.assertEqual("unsupported ground", row["class"])
+        self.assertIn("missing feed routine, and its hunt does not run", row["rejection"])
+
     def test_swimming_and_missing_ground_are_other_locomotion(self):
         self.assertEqual("other locomotion", cover("crocodile")["class"])          # rejected in its swim gait
         row = cover("great_white_shark")                                          # no ground mode at all

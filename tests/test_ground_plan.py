@@ -8,6 +8,7 @@ from helpers import ROOT
 
 import behaviour_check as bc
 import ground_plan
+import hunt_plan
 
 
 class GroundPlanTests(unittest.TestCase):
@@ -364,6 +365,57 @@ class GroundPlanTests(unittest.TestCase):
             self.assertIn("import brutalvanilla.kit.PredatorFeed;", text)
             ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
             self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one
+
+    # They hunt for their only food.
+    HUNTERS = ("domestic_cat", "eurasian_lynx", "goblin", "grey_wolf", "sabre_toothed_tiger")
+
+    def test_a_hunt_stands_in_for_a_missing_feed(self):
+        """#450: their hunt is HuntRoutine's, with no feed at the feet; the hunt and its meal are not deferred."""
+        for mob in self.HUNTERS:
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                hunt, waits = hunt_plan.compile_hunt(ROOT, mob)
+                self.assertEqual(hunt, routines["hunt"])
+                self.assertEqual("List.of()", routines["feed"])
+                self.assertFalse({"hunt", "eat_kill"} & set(deferred), deferred)
+                self.assertIn("giving way at its kill", deferred)
+                self.assertEqual(any(d.startswith("carry") for d in waits), deferred.count("carry") == 1)
+                self.assertNotIn("carry (carry)", deferred)     # named once
+
+    def test_a_plan_that_feeds_keeps_its_hunt_deferred(self):
+        for mob in ("bear", "wild_boar", "spotted_hyena"):
+            with self.subTest(mob=mob), patch.object(hunt_plan, "compile_hunt", side_effect=AssertionError("asked")):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertNotIn("hunt", routines)
+                self.assertIn("hunt", deferred)
+
+    def test_a_hunt_that_does_not_compile_leaves_the_feed_missing_and_says_why(self):
+        with patch.object(hunt_plan, "compile_hunt", side_effect=ValueError("no hit mark")), \
+                self.assertRaisesRegex(ValueError, "missing feed routine, and its hunt does not run: no hit mark"):
+            ground_plan.compile_plan(ROOT, "eurasian_lynx")
+        with patch.object(hunt_plan, "compile_hunt", return_value=None), \
+                self.assertRaisesRegex(ValueError, "missing feed routine$"):
+            ground_plan.compile_plan(ROOT, "eurasian_lynx")
+
+    def test_the_written_plan_passes_the_hunt_last(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "LynxPlan.java"
+            routines, _ = ground_plan.compile_plan(ROOT, "eurasian_lynx")
+            ground_plan.write_plan(out, "eurasian_lynx", routines)
+            text = out.read_text()
+            self.assertIn(f"\n\t\t\tnull,\n\t\t\tnull,\n\t\t\t{routines['hunt']});\n}}", text)     # recovery, carrion
+            for name in ("FlightDriver.Gait", "HuntRoutine", "HuntRoutine.*"):
+                self.assertIn(f"import brutalvanilla.kit.{name};", text)
+            ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
+            self.assertNotIn("Hunt", out.read_text())
+
+    def test_a_hunter_whose_threat_responses_run_keeps_its_alerts_recovery(self):
+        """The constructor without a recovery takes it from the alert; a hunt's names it."""
+        routines, _ = self.compiled_with("eurasian_lynx", "alert", {
+            "template": "alert", "starts": {"threat_within": 12}, "ends": {"threat_gone": 5}})
+        alert = routines["recovery"].removeprefix("Recovery.of(").removesuffix(")")
+        self.assertRegex(alert, r"^new Alert\(.*, 100\)$")
+        self.assertTrue(routines["threats"].startswith(f"new Threats({alert}, "), routines["threats"])
 
     def test_a_wander_out_of_a_zone_it_never_enters_is_idle_and_its_tree_wander_waits(self):
         """Red squirrel: 'not in a tree' always holds on the ground, and scamper (stay_in tree) is deferred by name."""
