@@ -1,10 +1,12 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.Needs;
 import brutalvanilla.lab.Bison;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.LabMod;
 import brutalvanilla.lab.Species;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -189,6 +191,41 @@ public final class NeedsGameTest {
 					Needs needs = copy.needs();
 					helper.assertTrue(needs != null && needs.hunger() >= 0 && needs.hunger() <= 1
 							&& needs.tired() >= 0 && needs.tired() <= 1, "the old save's routine has " + needs);
+				})
+				.thenSucceed();
+	}
+
+	/** A stag's urge to fight is still there after a reload in the rut; in spring it is gone at once, as without one. */
+	@GameTest(structure = PAD, maxTicks = 60, padding = 32)
+	public void theRutsUrgeOutlastsAReload(GameTestHelper helper) {
+		grass(helper);
+		LabAnimal stag = helper.spawnWithNoFreeWill(Species.RED_DEER, CENTRE);
+		stag.season(Season.AUTUMN);
+		stag.automatic("idle");
+		helper.assertTrue(stag.needs().urge() == 1, "urge " + stag.needs());
+		CompoundTag tag = save(helper, stag);
+		stag.discard();
+
+		CompoundTag old = tag.copy();
+		old.remove("Urge");
+		expect(helper, new Needs(0, 0), load(helper, stag, old));
+		CompoundTag broken = tag.copy();
+		broken.putDouble("Urge", Double.NaN);
+		expect(helper, new Needs(0, 0), load(helper, stag, broken));
+
+		LabAnimal rutting = load(helper, stag, tag);
+		LabAnimal resting = load(helper, stag, tag);
+		rutting.season(Season.AUTUMN);
+		resting.season(Season.SPRING);
+		resting.setPos(helper.absoluteVec(ASIDE));
+		// The two share the saved id, and the level takes one of each.
+		resting.setUUID(UUID.randomUUID());
+		helper.getLevel().addFreshEntity(rutting);
+		helper.getLevel().addFreshEntity(resting);
+		helper.startSequence()
+				.thenExecuteAfter(25, () -> {
+					helper.assertTrue(rutting.needs().urge() == 1, "in the rut " + rutting.needs());
+					helper.assertTrue(resting.needs().urge() == 0, "in spring " + resting.needs());
 				})
 				.thenSucceed();
 	}
