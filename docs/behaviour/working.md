@@ -135,6 +135,12 @@ pastime there. In water with no walk (pushed in) it swims to the nearest dry
 land within 16 blocks. A gait with no swim speed (the wolf's trot) or a second
 `cross_water` is deferred by name; in a flight the animal only keeps afloat and
 its flee still steers it. The pad's `CrossWaterGameTest` covers it.
+A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
+after the threats and a rut fight): one into a zone its path goes through
+(`path_through`, the ibex and chamois onto a ledge) leaps there with its
+`act` clip, and one into the `ground` `after` its `cross_water` (the polar
+bear) shakes once it stands on dry ground. The walk goes on afterwards, and
+any other `change_mode` is deferred by name (`tools/mode_plan.py`).
 A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan.
 
@@ -232,7 +238,10 @@ up from its sleep by its `wake` (#385), but it answers the hit with
 nothing else. It lies down again while it is tired, at once until
 `tools/ground_plan.py` passes such a plan its alert's recovery
 (`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
-has none.
+has none. Its other responses still run (wolf, lion, cat): it senses
+threats as far as the furthest of them reaches and goes on with its day
+when none is due. Between a warning and the `defend` after it, it goes on
+facing the threat.
 
 A plan may hold a `flee` beside a `warn` or `defend`. `tools/threat_start.py`
 compiles their `starts` into the kit's `ThreatStart`. Of several responses
@@ -508,9 +517,17 @@ the mates that were on that prey eat from the same carcass. No plan names a
 role, a side, a smallest group or prey that needs a group, so there are none.
 `tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
 what is deferred (group roles and the lion's pride, `spotted`, signals, `dig_out`) and writes
-what each mob is as prey. No species hunts in the lab yet: the ground
-routine does not call it, and `HuntGameTest` drives a bear with a plan
-built by hand.
+what each mob is as prey.
+
+`tools/ground_plan.py` uses the hunt only for a plan with neither a basic
+feed nor carrion; any other keeps its hunt deferred by name. `GroundPlan`
+takes it last, and `GroundRoutine` runs it after threat responses and
+after a due rest that is stronger than its hunger; deep water ends it. The
+lab writes `PreyProfiles` for its mobs, so vanilla animals are nobody's
+prey there. The scene step `prey <mob>` puts one 8 blocks ahead, and a
+hunter's `routine` scene picks the one the food web grades highest.
+`HunterGameTest` feeds each of these species. A pastime's `after` may name
+the hunt or `eat_kill`, as the cats' grooming does.
 
 A hunter's kill (#450) has two more plan keys, `KillCarry` and `HuntDriver`.
 A `carry` (cats, lynx, lion, tiger, sabre-toothed tiger) takes the kill, once
@@ -542,8 +559,13 @@ swim to within 10 seconds. `tools/water_hunt_plan.py` compiles it and
 returns None for a hunt that does not swim. The great white shark and orca
 are refused while their `eat_kill` is a one-shot `attack` with no hold, and
 the otter and grey seal while their finish `eat_ground` has no `hit` mark:
-their fish feeds run without it. No species runs it in the lab yet:
-`WaterHuntGameTest` drives a bear in a pool with the crocodile's plan.
+their fish feeds run without it. The crocodile has no `feed`, so
+`swim_plan.py` compiles its `SwimRoutine` with none and emits its hunt as
+`WATER_HUNT`. `SwimDriver` ticks the hunt before its own choices, after a
+threat, its breath and a rest under way, which break a hunt off; while a
+hunt or meal is under way the hunt owns the animal. The lab's prey are its
+own mobs, by `PreyProfiles` (each its plan's grown main form).
+`CrocodileGameTest` shows it taking a zebra at the water's edge.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
@@ -586,11 +608,11 @@ Keep component tests separate from combined lab replays and human verdicts.
 Use the built-in `routine` scene in the review panel or its
 [setup](../../game/lab/src/main/resources/brutalvanilla/lab/scenes.json)
 as an example. A controlled scene uses a fixed seed. `auto day` starts
-hungry, `auto night` tired at night, `auto tired` tired by day,
+hungry, `auto evening` hungry at night, `auto night` tired at night, `auto tired` tired by day,
 `auto morning` rested and `auto idle` with a pastime due. `season autumn`
 sets the season; without it the season is unknown, but for `auto live`, which
 takes it from the calendar (`GroundSeason.at`, #385). These are
-inputs. Every one but `auto night` is set at noon (6000 ticks), `auto night`
+inputs. Every one is set at noon (6000 ticks), but `auto evening` and `auto night`
 at midnight (18000); `auto live` follows the level's clock. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold and any declared box height, and
 `expect awake` to check the animal has stood up. A failed expectation

@@ -48,6 +48,19 @@ public final class LabSpeciesGameTest {
 				.thenSucceed();
 	}
 
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theGreenSeaTurtleReturnsToTheWater(GameTestHelper helper) {
+		pool(helper);
+		Grazer turtle = helper.spawnWithNoFreeWill(Species.GREEN_SEA_TURTLE,
+				new Vec3(POOL_FROM - 1.5, FLOOR_Y + 1.0, 12.5));
+		turtle.automatic("idle");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(turtle.behaviour().equals("back to the water"),
+						"does not head back: " + state(turtle)))
+				.thenWaitUntil(() -> helper.assertTrue(turtle.isInWater(), "not in the water: " + state(turtle)))
+				.thenSucceed();
+	}
+
 	/** The lab's bank mark is its place on land. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void theGreySealSleepsOnTheBankMark(GameTestHelper helper) {

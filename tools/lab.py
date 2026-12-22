@@ -18,6 +18,7 @@ import behaviour_check as bc
 import ground_season
 import ground_time
 from ground_plan import compile_plan
+from hunt_plan import HUNTS
 from lab_species import compile_any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,6 +62,8 @@ PIECES = {
 CARCASSES = {"carrion"}
 # Caught from the shallows by a plan with no other feed (the heron, #450).
 FISHED = {"water_catch"}
+PREY_AT = 8  # Step.DEFAULT_BLOCKS: how far ahead `prey` puts one
+KILL_TICKS = 200  # allowed from a hunter's pounce to its meal
 
 
 class SceneError(ValueError):
@@ -87,11 +90,13 @@ def kind(scene: dict) -> str:
 def basics(mob: str) -> tuple[dict, dict]:
     """A compiled plan's feed and its one rest. Of several feeds the one it chooses on that feed's own food at the
     hunger of `auto day`: the highest threshold, first in plan order among equals (GroundPlan.feedFor). With none it is
-    its carrion feed (the hyena, #450) or its fishing (the heron). One with other
-    starts than hunger and its hours (`when`, None for any) is not compiled, and one whose food has no stage piece
+    its carrion feed (the hyena, #450) or its fishing (the heron), and with none of them its meal at its own kill, `hunt`
+    naming the behaviour that makes it. One with other starts than hunger and its hours (`when`, None for any) is not
+    compiled, and one whose food has no stage piece
     cannot be shown."""
     plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
-    behaviours = bc.merged_behaviours(plan, bc.Vocab(ROOT)).values()
+    named = bc.merged_behaviours(plan, bc.Vocab(ROOT))
+    behaviours = named.values()
     feeds, carrion, fishing = [], [], []
     for b in behaviours:
         if b.get("template") == "feed" and (b["source"] == "grass" or b["source"] in PIECES.keys() - CARCASSES):
@@ -105,6 +110,10 @@ def basics(mob: str) -> tuple[dict, dict]:
             carrion.append(b)
         elif b.get("template") == "wait_and_strike" and "source" in b:
             fishing.append({**b, "feed": b["wait"]})
+    if not feeds and not carrion and not fishing:
+        hunt = next(n for n, b in named.items() if b.get("template") in HUNTS)
+        carrion = [{"source": "prey", "hunt": hunt, "feed": next(b["eat"] for b in behaviours
+                                                                 if b.get("template") == "eat_kill")}]
     return (max(feeds, key=lambda b: b["starts"]["hunger_above"]) if feeds else (carrion or fishing)[0],
             next(b for b in behaviours if b.get("template") == "rest"))
 
@@ -118,7 +127,38 @@ def food(mob: str) -> list[dict]:
     if source in CARCASSES:
         # It walks to it, or eats where it stands (see walks_to_food), so its carcass lies under it.
         return [{"piece": source, "distance": 4 if walks_to_food(mob) else 0}]
-    return [] if source == "grass" else [{"piece": source, "size": 9}]
+    return [] if source in ("grass", "prey") else [{"piece": source, "size": 9}]
+
+
+def prey(mob: str) -> str:
+    """The lab mob a hunter is shown: of those its diet takes on the ground, the one the food web grades highest."""
+    vocab = bc.Vocab(ROOT)
+    plans = {m: bc.load_toml(ROOT / "mobs" / m / "behaviour.toml") for m in bc.plan_ids(ROOT)}
+    archetypes = {m: p["archetype"] for m, p in plans.items()}
+    main = {m: bc.rows_of(m, p, vocab)[0] for m, p in plans.items()}
+    taken = {m: bc.take(main[mob], row, vocab, archetypes) for m, row in main.items() if m != mob}
+    for m in sorted((m for m, t in taken.items() if t and "ground" in t[1]), key=lambda m: bc.GRADES.index(taken[m][3])):
+        try:
+            compile_plan(ROOT, m)
+            return m
+        except ValueError:
+            continue
+    raise SceneError(f"routine: the lab has no prey for {mob}")
+
+
+def hunting(mob: str, name: str) -> list[str]:
+    """Its routine's steps from hungry to its hunt, up to where `expect` can wait for its meal: prey ahead of it, its
+    pack near if it hunts only then, and time to stalk at its plan's own speed."""
+    vocab = bc.Vocab(ROOT)
+    plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
+    hunt = bc.merged_behaviours(plan, vocab)[name]
+    pack = [t["not"]["group_beyond"] for t in hunt["starts"].get("all", []) if "group_beyond" in t.get("not", {})]
+    ticks = 0
+    if "approach" in hunt:
+        near = hunt.get("strike_within", vocab.templates[hunt["template"]]["numbers"]["strike_within"])
+        ticks = round(20 * (PREY_AT - near) / plan["profile"]["moves"]["ground"][hunt["approach"]["gait"]])
+    return [*(f"herdmate {blocks - 1:g}" for blocks in pack), f"prey {prey(mob)}", f"behaves {name}",
+            *["wait 500"] * ((ticks + KILL_TICKS) // 500)]
 
 
 def walks_to_food(mob: str) -> bool:
@@ -163,7 +203,7 @@ def routine(mob: str, wake: bool) -> list[str]:
             raise SceneError(f"routine: {unfed(mob)}")
         # A day sleeper that eats off the day (hippo, frog, #447): woken at night, it feeds once its hunger rises.
         return setup + ["wait 40", "auto night", "expect awake", *eats] if wake else setup
-    eat = ["auto day", *eats]
+    eat = ["auto day", *(hunting(mob, feed["hunt"]) if "hunt" in feed else []), *eats]
     # One that cannot walk back to its food eats first, where it starts, and then walks to its rest place.
     last = eat if "at" in rest and walks_to_food(mob) else []
     if not last:
@@ -202,12 +242,13 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
 
     if plan_kind == "Flit":    # its feed is a steps behaviour on the wing
         hawk = next(n for n, b in behaviours.items() if "steps" in b and b.get("state") == "feeding")
-        # no lab setting is night and hungry: tired at night it hangs on until hunger outgrows tiredness
         return [scene("routine", "Hanging and hunting", "It hangs by day, then lets go at night to feed on the wing.",
-                      [{"piece": at, "size": 1}], ["auto day", f"expect {lie}", "auto night", "wait 600", f"behaves {hawk}"],
+                      [{"piece": at, "size": 1}], ["auto day", f"expect {lie}", "auto evening", f"behaves {hawk}"],
                       "Does it let go of its roost and fly without a jump?")]
     feed = next(b for b in behaviours.values() if b.get("template") in ("feed", "wait_and_strike") and "source" in b)
-    eats = feed.get("feed", feed.get("strike"))["action"]
+    # Lying in wait outlasts a step's 30 s (the pike's 10 to 60 s), so the scene checks the wait and shows the strike.
+    waits = feed["template"] == "wait_and_strike"
+    eats = feed["wait" if waits else "feed"]["action"]
     mark = {"piece": feed["source"], "distance": 3, "size": 3}
     if plan_kind == "Swim":
         # Deeper than the walrus is tall, or it is in the shallows; without a rest ashore room for the orca's 6.5 blocks.
@@ -219,7 +260,7 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
         food_stage = [mark | {"distance": 7, "size": 1}]
         rest_stage = [{"piece": at, "size": 1, "distance": 7}]
         ashore = False
-    feeds = scene("feed", "Feeding", "A hungry animal goes to its food and eats.", food_stage,
+    feeds = scene("feed", "Feeding", "A hungry animal goes to its food and " + ("lies in wait, then strikes." if waits else "eats."), food_stage,
                   ["auto day", f"expect {eats}"], "Does it reach its food and eat without a jump?")
     if not rest:
         return [feeds]
@@ -268,7 +309,7 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
         if "follow_group" not in plan and any(step.split()[0] == "herdmate" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no regrouping of {mob}")
             continue
-        if "follow_group" in plan:
+        if "follow_group" in plan and scene["id"] != "routine":
             herdmate_in_sight(scene, plan["follow_group"])
             name = re.match(r'new Follow\("(\w+)"', plan["follow_group"])[1]   # the chicken's is follow_flock
             scene["setup"] = [f"behaves {name}" if step == "behaves follow_herd" else step for step in scene["setup"]]
@@ -378,13 +419,15 @@ def _step(text: str, at: str, mob_clips: dict[str, str]) -> None:
     if len(words) > 2:
         valid = False
     elif verb == "auto":
-        valid = argument in ("day", "night", "tired", "morning", "idle", "live")
+        valid = argument in ("day", "evening", "night", "tired", "morning", "idle", "live")
     elif verb == "season":
         valid = argument in ground_season.SEASONS
     elif verb == "expect":
         valid = argument in ("awake", "calm") or argument in known
     elif verb in ("threat", "neighbour", "herdmate", "approach", "retreat"):
         valid = _non_negative(argument) and 1 <= float(argument) <= STAND_IN_RANGE
+    elif verb == "prey":
+        valid = argument in bc.plan_ids(ROOT) and bool(clips(argument, at))
     elif verb in ("hit", "remove"):
         valid = not argument
     elif verb == "behaves":
