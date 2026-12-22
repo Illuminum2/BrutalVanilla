@@ -495,10 +495,9 @@ def compile_plan(root, mob):
             continue
         if kind == "call":
             try:
-                value, waits_for, during_alert = call_plan.compile_call(plan, vocab, behaviours, name, b, java_sends)
-                if during_alert:
-                    at_alert.append((name, value))
-                routines.setdefault("calls", []).append(value)
+                made, waits_for = call_plan.compile_call(plan, vocab, behaviours, name, b, java_sends)
+                at_alert += [(name, value) for value, during_alert in made if during_alert]
+                routines.setdefault("calls", []).extend(value for value, _ in made)
                 deferred += waits_for
             except ValueError as error:
                 why = str(error)
