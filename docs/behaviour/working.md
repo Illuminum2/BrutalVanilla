@@ -184,6 +184,11 @@ a rest still ends a pastime. `place_within` looks only as far as the
 routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
 for a compiled plan without one.
+A pastime whose clip has no hold loop plays it once, as a swimmer's does,
+whatever its `hold` (the moose shakes after its `wade_feed`). In an `any`,
+an `after` whose behaviour does not run is left out and deferred by name
+while another test can still hold: the wolf shakes after its sleep, not yet
+after its `swim`.
 A pastime may also be one `steps` entry that holds an action until a `time`
 or a `prey_within` (the sand cat's `listen`): it holds the clip for that
 time and ends early when the hunt's own senses find prey that near. Its
@@ -652,7 +657,15 @@ its group further off than that.
 
 A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
 takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
-own species, and the speed its `how` needs, by the food web's rule). An
+own species, and the speed its `how` needs, by the food web's rule). How
+hungry it must be depends on the pair's appeal (`HuntRoutine.grade`, the
+rule of `behaviour_check.take`: defences, group, heavier than the hunter,
+`prefers`, a short escape from a chase). Grade `yes` starts at the hunt's
+`hunger_above`, `low` a third of the way from there to 1 and `hungry only`
+two thirds (0.6, 0.73, 0.87; the thirds are provisional). Of what it is
+hungry enough for it takes preferred prey first, then the better grade,
+then the nearest. This gates only the start: a hunt under way goes on, and
+a mate joins one whatever the grade. An
 ambush stalks, pounces from `strike_within` and runs after what it
 missed; a pursuit runs from the start. The finish lands at its `hit` mark
 as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
