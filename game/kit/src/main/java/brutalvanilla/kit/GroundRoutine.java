@@ -595,15 +595,21 @@ public final class GroundRoutine {
 		steps.forEach(own -> own.stop("stopped"));
 	}
 
-	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind. */
+	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind, or by an alarm about it. */
 	static boolean hears(GroundPlan.Alert alert, String signal, AnimatedMob mob, Entity from) {
-		return from != mob && (alert.hearsAlarm() && signal.equals(ALARM)
+		return from != mob && (alert.hearsAlarm() && signal.equals(ALARM) && !aboutItsKind(mob, from)
 				&& !(alert.runs() == GroundPlan.AlarmFlight.GROUP_LOOKS && from.getType() == mob.getType())
 				|| signal.equals(NOISE) && from.getType() != mob.getType() && switch (alert.noise()) {
 					case IGNORED -> false;
 					case LOOKS, ALARMS -> true;
 					case THREAT_ALARMS -> from.typeHolder().is(THREATS);
 				} || alert.hearsAlarm() && signal.equals(DISTRESS) && mindsAttacker(mob, from));
+	}
+
+	/** Whether the caller warns of this animal or another of its kind, as prey does of the hunter that is after it. */
+	private static boolean aboutItsKind(AnimatedMob mob, Entity from) {
+		Entity danger = from instanceof AnimatedMob caller ? mob.level().getEntity(caller.earTargetId()) : null;
+		return danger != null && danger.getType() == mob.getType();
 	}
 
 	/** Whether what hurt {@code from} alarms it too: whatever hurt one of its kind, else only what it takes for a threat. */
