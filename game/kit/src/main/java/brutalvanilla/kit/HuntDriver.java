@@ -116,6 +116,7 @@ public final class HuntDriver {
 		random = new Random(seed);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, routine.eatKill().name()),
 				behaviour -> routine.eatKill().hold().sample(random));
+		mob.showStalk(other -> phase == Phase.STALK && takes(other));
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */

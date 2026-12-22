@@ -79,6 +79,17 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 		}
 	}
 
+	/** Provisional: the share of its threats' range within which an animal sees one that stalks it (#385). */
+	private static final double STALK_SEEN = 1.0 / 3;
+
+	/**
+	 * Blocks within which prey that senses a threat at {@code range} sees a hunter that stalks it. With its head down,
+	 * eating or asleep, it never does: a stalk strikes from 4 blocks, so else no awake prey was ever caught unseen.
+	 */
+	public static double stalkSeen(double range, boolean headDown) {
+		return headDown ? 0 : range * STALK_SEEN;
+	}
+
 	/** Its run after prey, and the blocks it runs in one hunt before it gives up. */
 	public record Chase(Gait gait, double max) {}
 
