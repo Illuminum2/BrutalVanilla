@@ -14,7 +14,7 @@ LOUD = {"quiet": 8, "normal": 16, "loud": 32, "far": 64}
 DRIVES = ("now_and_then", "urge_above", "company_above")
 
 
-def compile_call(plan, vocab, behaviours, name, b):
+def compile_call(plan, vocab, behaviours, name, b, java_sends):
     """The Java Call, the starts it leaves waiting and whether it needs the plan's alert. Raises ValueError with the key
     after `behaviours.<name>.` for one that cannot run."""
     quote = json.dumps
@@ -60,12 +60,8 @@ def compile_call(plan, vocab, behaviours, name, b):
     # The sound the plan gives this clip and signal, else any it gives the signal, else the signal's own range.
     sounds = [(s.get("clip") == clip, s.get("loud", vocab.sounds[kind]["loud"])) for kind, s in plan.get("sounds", {}).items()
               if s.get("signal", vocab.sounds[kind].get("signal")) == sends]
-    signal = vocab.signals[sends]
-    reach = LOUD[max(sounds, key=lambda s: s[0])[1]] if sounds else signal["range"]
-    channels = signal["channel"] if isinstance(signal["channel"], list) else [signal["channel"]]
-    reactions = ", ".join(f"Relation.{k.upper()}, {quote(v)}" for k, v in sorted(signal["reactions"].items()))
-    java = (f"new Call({quote(name)}, {quote(clip)}, {minutes}, {ground_time.java(when)}, new Sends({quote(sends)}, "
-            f"Set.of({', '.join(f'Channel.{c.upper()}' for c in channels)}), {reach}, Map.of({reactions})))")
+    reach = LOUD[max(sounds, key=lambda s: s[0])[1]] if sounds else vocab.signals[sends]["range"]
+    java = f"new Call({quote(name)}, {quote(clip)}, {minutes}, {ground_time.java(when)}, {java_sends(sends, reach)})"
     if gate or forms is not None or set(drives) - {"now_and_then"}:
         java += (f".only(new Only({ground_season.java(gate)}, "
                  f"Set.of({', '.join(quote(f) for f in sorted(forms or ()))}), "
