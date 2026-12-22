@@ -160,7 +160,8 @@
         "run"
       ],
       "marks": {
-        "sound": 1.75
+        "sound": 1.75,
+        "hit": 0.5
       }
     },
     "sleep": {
