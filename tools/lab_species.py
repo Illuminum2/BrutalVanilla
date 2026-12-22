@@ -73,10 +73,12 @@ def write_routine(out, mob, kind, compiled):
         return f"LabRoutines.flight({holder}.PLAN)", f"{holder}.PLAN.routine().rest().action().clip()"
     if kind == "Swim":
         write_fields(out, mob, ["GroundFood", "GroundPlan", "GroundPlan.Action", "GroundPlan.Duration",
-                                "GroundRestPlace", "GroundTime", "SwimRoutine"],
+                                "GroundRestPlace", "GroundTime", "SwimRoutine", "SwimThreats"],
                      [(t, n, compiled[n]) for t, n in (("SwimRoutine", "SWIM"), ("GroundTime.Gate", "SWIM_WINDOW"),
-                                                       ("float", "SWIM_SPEED"))])
-        return (f"LabRoutines.swim({holder}.SWIM, {holder}.SWIM_WINDOW, {holder}.SWIM_SPEED)",
+                                                       ("float", "SWIM_SPEED"),
+                                                       ("SwimThreats.Plan", "SWIM_THREATS"))])
+        return (f"LabRoutines.swim({holder}.SWIM, {holder}.SWIM_WINDOW, {holder}.SWIM_SPEED, "
+                f"{holder}.SWIM_THREATS)",
                 f"{holder}.SWIM.rest().action().clip()")
     write_fields(out, mob, ["FlightDriver.Gait", "FlitDriver", "FlitRoutine", "FlitRoutine.*", "GroundPlan.Action",
                             "GroundPlan.Duration", "GroundTime.Gate", "GroundTime.Phase"],

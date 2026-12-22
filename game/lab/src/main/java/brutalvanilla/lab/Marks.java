@@ -44,10 +44,13 @@ public final class Marks implements GroundSite {
 			Map.entry("roost", Blocks.CARPET.purple()),
 			Map.entry("bank", Blocks.CARPET.cyan()),
 			Map.entry("carrion", Blocks.CARPET.pink()));
-	/** Food in water: it would wash a carpet away, so wool on the floor marks the whole column above it (#448). */
+	/**
+	 * Food in water: it would wash a carpet away, so wool on the floor marks it (#448). Fish swim, so {@link #CATCH} is
+	 * in the whole column above it; the rest lies on the floor.
+	 */
 	static final Map<String, Block> FLOORS = Map.of("seagrass", Blocks.WOOL.lime(), "water_catch",
 			Blocks.WOOL.lightBlue(), "shellfish", Blocks.WOOL.magenta(), "insects", Blocks.WOOL.black());
-	private static final String CARRION = "carrion";
+	private static final String CARRION = "carrion", CATCH = "water_catch";
 	/** Blocks above and below the feet a carcass is looked for: a roost's height, the highest a mark lies. */
 	private static final int LAYERS = 2;
 	/** The zone of each marked place, as style/places.toml gives it. */
@@ -70,7 +73,7 @@ public final class Marks implements GroundSite {
 		}
 		if (!floor.equals(feet)) {
 			String sunk = named(FLOORS, level.getBlockState(floor));
-			if (sunk != null) {
+			if (sunk != null && (sunk.equals(CATCH) || floor.equals(feet.below()))) {
 				food.add(sunk);
 			}
 		}

@@ -219,7 +219,9 @@ or `defend` in water and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus
 and walrus run it in the lab. Their food is marked by wool on the floor of
 a pool, as water washes a carpet away: lime for seagrass, light blue for
-water catch, magenta for shellfish and black for insects.
+water catch, magenta for shellfish and black for insects. `water_catch`
+counts in all the water above it, as fish swim, the others only in the
+block above the floor, so an animal dives for them.
 
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
 `FlightRoutine` whether the bird is in the air, on the ground or at its
