@@ -13,6 +13,7 @@ import brutalvanilla.lab.gen.ParrotPlan;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -241,6 +242,13 @@ public final class AirEscapeGameTest {
 		for (int x = 0; x < FLOOR; x++) {
 			for (int z = 0; z < FLOOR; z++) {
 				helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);
+			}
+		}
+		// One that lands on the pad's wall may be over a chunk that does not tick, where it would hang in the air.
+		BlockPos low = helper.absolutePos(new BlockPos(-1, 0, -1)), high = helper.absolutePos(new BlockPos(FLOOR, 0, FLOOR));
+		for (int x = Math.min(low.getX(), high.getX()) >> 4; x <= Math.max(low.getX(), high.getX()) >> 4; x++) {
+			for (int z = Math.min(low.getZ(), high.getZ()) >> 4; z <= Math.max(low.getZ(), high.getZ()) >> 4; z++) {
+				helper.getLevel().setChunkForced(x, z, true);
 			}
 		}
 		Grazer bird = helper.spawnWithNoFreeWill(type, CENTRE);

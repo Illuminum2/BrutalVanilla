@@ -604,7 +604,8 @@ seconds since it began or last hit) or when the prey is as far as its
 `prey_within` from where the hunt began. It lands on its kill as on a
 carcass, plays its `finish` (`mantle`) once and eats by its `eat_kill`. It
 leaves the kill when it flies from a threat, when its rest is due, or when
-it cannot get to it or it lies in water. The dive's speed (the plan's
+it cannot get to it or it lies in water. The kill is saved with it, and is
+shown as `food` and left to a heavier comer. The dive's speed (the plan's
 `profile.top.fly`), height and time are provisional, as no plan gives them.
 `tools/stoop_plan.py` compiles it. `StoopGameTest` shows it on a marmot.
 
@@ -676,9 +677,10 @@ logs. With no log or leaf left round it, it falls. On the ground it climbs
 a trunk right beside it, and crawls (its other wander) to the nearest one
 within that wander's `range`, or to any place there when it finds none or
 no way to it. In water it swims there, or to the nearest land, as a
-ground animal with `cross_water` does. It senses no threats: a hit alone
+ground animal with `cross_water` does. It answers no threats but a hit, which
 starts its `defend`, one strike at who hit it, on a trunk and in the crown
-only from where it is. Idle in its tree, it hangs (`hang`): the clip grips the
+only from where it is. After a hit in its sleep it stays awake until 10 seconds pass
+with no threat within 8 blocks (its `alert`, the owner on #385). Idle in its tree, it hangs (`hang`): the clip grips the
 underside of the block above the animal, so it climbs to a free block right
 under leaves or a log, in the crown or just under it one block out from the
 trunk, hangs there for the pastime's `hold` and climbs back up. Finding no

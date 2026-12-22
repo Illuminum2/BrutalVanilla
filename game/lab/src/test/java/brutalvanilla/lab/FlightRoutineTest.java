@@ -135,6 +135,15 @@ class FlightRoutineTest {
 		assertEquals(Choice.FLY_TO_LEDGE, VULTURE.choose(dusk).choice());
 	}
 
+	/** One loaded at its kill has its rest place there. */
+	@Test
+	void itEatsACarcassAtItsLedge() {
+		assertEquals(Choice.FEED, EAGLE.choose(day(Where.LEDGE, 0.9, 0.1, 1)).choice());
+		var off = EAGLE.choose(day(Where.LEDGE, 0.9, 0.1, 10));
+		assertEquals(Choice.GO_TO_FOOD, off.choice());
+		assertTrue(off.takeOff());
+	}
+
 	/** Sleep is tired OR night (owner); at night rest comes before hunger, by day the stronger drive wins. */
 	@Test
 	void nightSendsItToSleepBeforeFood() {
