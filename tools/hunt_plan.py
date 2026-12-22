@@ -166,7 +166,8 @@ def compile_hunt(root, mob):
 
     for n, b, template in ((name, hunt, vocab.templates[hunt["template"]]), (eat_name, eat, templates)):
         signal = b.get("sends", template.get("sends", ""))
-        if signal and not (signal == "noise" and b is hunt):
+        # HuntDriver makes the noise; GroundRoutine shows its kill to those that eat carrion.
+        if signal and (n, signal) not in ((name, "noise"), (eat_name, "food")):
             deferred.append(f"{n}.sends ({signal} is not sent)")
     sends = hunt.get("sends", vocab.templates[hunt["template"]].get("sends", ""))
     returns = eat.get("returns", 0)
@@ -210,7 +211,6 @@ def compile_hunt(root, mob):
         deferred.append("group hunting roles, sides and a smallest group (no plan names one)")
     elif profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
         deferred.append("group hunting (not a pack_hunter: each hunts for itself, the lion's pride_hunt wish needs roles)")
-    deferred.append("giving way at its kill")
     deferred.append("the food web's appeal (a well defended prey is hunted like any other)")
     for n, b in behaviours.items():
         conditions = [b.get("starts", {}), *(s.get("until", {}) for s in b.get("steps", []))]
