@@ -256,6 +256,10 @@ runs it in the lab yet: the compiler does not emit it (row B), carcasses
 need row E's `carrion` mark (#478), and `PredatorFeedGameTest` drives a
 cow with one built by hand.
 
+A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
+`StrikeFeed`, compiled by `tools/strike_plan.py`. No driver or species
+runs it yet, and live prey hunting is deferred.
+
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
 and plan validation and generation in `tools/ground_plan.py`. Use the
