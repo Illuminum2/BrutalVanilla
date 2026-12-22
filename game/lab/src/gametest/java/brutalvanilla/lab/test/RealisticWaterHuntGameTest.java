@@ -75,17 +75,19 @@ public final class RealisticWaterHuntGameTest {
 				.thenSucceed();
 	}
 
-	/** The frog swims on and climbs out while the pike lurks: it does not go after it, and leaves it for 30 s. */
-	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
-	public void aPikeGivesUpAFrogThatSwimsOn(GameTestHelper helper) {
+	/** A platypus outlives its one strike: it does not go after it, and leaves it for 30 s. */
+	@GameTest(structure = PAD, maxTicks = 4800, padding = 40)
+	public void aPikeGivesUpAPlatypusThatOutlivesItsStrike(GameTestHelper helper) {
 		pool(helper);
-		var pike = new Animal(helper, Species.NORTHERN_PIKE, HUNTER.add(0, 0, -5), "day", AnimatedMob.MAIN, STATS.get(Species.NORTHERN_PIKE));
-		var frog = new Animal(helper, Species.COMMON_FROG, HUNTER.add(8, 0, -5), "morning", AnimatedMob.MAIN, STATS.get(Species.COMMON_FROG));
+		var pike = new Animal(helper, Species.NORTHERN_PIKE, HUNTER, "day", AnimatedMob.MAIN,
+				STATS.get(Species.NORTHERN_PIKE));
+		var platypus = new Animal(helper, Species.PLATYPUS, HUNTER.add(6, 0, 0), "morning", AnimatedMob.MAIN,
+				STATS.get(Species.PLATYPUS));
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(pike.said("lurks") && !pike.mob.behaviour().equals("hunt"),
-						"still hunts: " + pike.trace + frog.trace))
+						"still hunts: " + pike.trace + platypus.trace))
 				.thenExecuteFor(20 * SECOND, () -> {
-					helper.assertTrue(frog.mob.isAlive() && frog.hits == 0, "caught it: " + pike.trace + frog.trace);
+					helper.assertTrue(platypus.mob.isAlive() && platypus.hits <= 1, "caught it: " + pike.trace + platypus.trace);
 					helper.assertFalse(pike.mob.behaviour().equals("hunt"), "hunts again: " + pike.trace);
 				})
 				.thenSucceed();
