@@ -107,6 +107,16 @@ public final class DigOutDriver {
 		return reason;
 	}
 
+	/** The gait it moves in, {@code stand} when it does not. */
+	public String gait() {
+		return active() && (mob.isMoving() || !mob.getNavigation().isDone()) ? plan.dig().go().name() : "stand";
+	}
+
+	/** Ends its dig or meal for good, as {@link HuntDriver#quit}: a kill it leaves is not kept. */
+	public void quit(String why) {
+		stop(why);
+	}
+
 	/** Breaks off its dig or meal. The hunger it has eaten off stays with the caller. */
 	public void stop(String why) {
 		if (!active()) {

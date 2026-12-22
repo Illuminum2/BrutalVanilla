@@ -174,6 +174,8 @@ public final class GroundRoutine {
 	private int lookLeft;
 	/** Its hunt and its meal at the kill; null without one in its plan (#450). */
 	private final @Nullable HuntDriver hunter;
+	/** Its digging prey out of a burrow and its meal at the kill; null without one in its plan (#450). */
+	private final @Nullable DigOutDriver digger;
 
 	/** One that knows no animal as prey, so a hunter's never starts its hunt. */
 	public GroundRoutine(GroundPlan plan, AnimatedMob mob, GroundSite site, long seed) {
@@ -208,6 +210,7 @@ public final class GroundRoutine {
 				.sample(random));
 		crossing = plan.crossing() == null ? null : new GroundCrossing(plan.crossing(), mob, plan.wander().speed());
 		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed, site);
+		digger = plan.dig() == null ? null : new DigOutDriver(plan.dig(), mob, prey, site, seed);
 	}
 
 	/** What a rut fight asks of its two animals. */
@@ -329,6 +332,9 @@ public final class GroundRoutine {
 		if (hunting()) {
 			return hunter.behaviour();
 		}
+		if (digging()) {
+			return digger.behaviour();
+		}
 		if (current != null) {
 			return current.name();
 		}
@@ -337,7 +343,7 @@ public final class GroundRoutine {
 
 	public String reason() {
 		return flee != null && flee.fleeing() ? flee.reason() : rut != null && rut.fighting() ? rut.reason()
-				: hunting() ? hunter.reason() : reason;
+				: hunting() ? hunter.reason() : digging() ? digger.reason() : reason;
 	}
 
 	public String gait() {
@@ -352,6 +358,9 @@ public final class GroundRoutine {
 		}
 		if (hunting()) {
 			return hunter.gait();
+		}
+		if (digging()) {
+			return digger.gait();
 		}
 		if (scavenging() && scavenger.phase() == PredatorFeedDriver.Phase.GOING) {
 			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(plan.carrion().speed()) : null;
@@ -398,6 +407,9 @@ public final class GroundRoutine {
 		if (hunter != null) {
 			hunter.quit("stopped");
 		}
+		if (digger != null) {
+			digger.quit("stopped");
+		}
 	}
 
 	/** A signal from a neighbour. A mob never answers its own signal. */
@@ -408,7 +420,7 @@ public final class GroundRoutine {
 		}
 		// Busy or asleep it lets the call pass, as a signal counts only in its moment.
 		if (from != mob && signal.equals(GroundCalls.CONTACT) && plan.follow() != null && from instanceof AnimatedMob member
-				&& current == null && response == null && !scavenging() && !hunting()) {
+				&& current == null && response == null && !scavenging() && !hunting() && !digging()) {
 			caller = member;
 		}
 	}
@@ -417,6 +429,10 @@ public final class GroundRoutine {
 	public void mark(String mark) {
 		if (hunting()) {
 			hunter.mark(mark);
+			return;
+		}
+		if (digging()) {
+			digger.mark(mark);
 			return;
 		}
 		LivingEntity target = threat;
@@ -479,6 +495,10 @@ public final class GroundRoutine {
 			hunt(now);
 			return;
 		}
+		if (digging()) {
+			dig(now);
+			return;
+		}
 		if (current != null) {
 			if (mob.action() != null) {
 				continueAction(now);
@@ -525,7 +545,7 @@ public final class GroundRoutine {
 		}
 		Season season = seasons.apply(mob.blockPosition());
 		boolean restsFirst = !recovering && plan.restsFirst(hunger, tired, now);
-		if (!restsFirst && startsHunt()) {
+		if (!restsFirst && (startsHunt() || startsDig())) {
 			return;
 		}
 		GroundPlan.Feed meal = plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
@@ -584,7 +604,7 @@ public final class GroundRoutine {
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && restsFirst;
 			// With no rest place to go to, it hunts rather than starve.
-			if (restFirst && (toRestPlace() || startsHunt()) || toFood(now)
+			if (restFirst && (toRestPlace() || startsHunt() || startsDig()) || toFood(now)
 					|| restElsewhere && !restFirst && toRestPlace() || toGoing()) {
 				return;
 			}
@@ -605,6 +625,9 @@ public final class GroundRoutine {
 			}
 			if (hunter != null && hunger > plan.hunt().hunt().hungerAbove()) {
 				lacks.add(hunter.reason());
+			}
+			if (digger != null && hunger > plan.dig().dig().hungerAbove()) {
+				lacks.add(digger.reason());
 			}
 			if (!lacks.isEmpty()) {
 				reason += ", hungry but " + String.join(" and ", lacks);
@@ -815,6 +838,9 @@ public final class GroundRoutine {
 			}
 			if (hunter != null) {
 				hunter.stop("a threat");
+			}
+			if (digger != null) {
+				digger.stop("a threat");
 			}
 		}
 		Clip action = mob.action();
@@ -1273,6 +1299,52 @@ public final class GroundRoutine {
 		}
 	}
 
+	// --- Digging prey out (#450) -----------------------------------------------------------------------------
+
+	private boolean digging() {
+		return digger != null && digger.active();
+	}
+
+	/**
+	 * As {@link #startsHunt}, after it: true once it goes to a burrow with prey in it, which then owns it until
+	 * {@link #dig} ends. A sand cat that also hunts digs only while its hunt has not started.
+	 */
+	private boolean startsDig() {
+		if (digger == null || hunting()) {
+			return false;
+		}
+		hunger = digger.tick(hunger);
+		if (!digger.active()) {
+			return false;
+		}
+		stepping = false;
+		walkLeft = 0;
+		placeTries = 0;
+		return true;
+	}
+
+	/** Its dig and its meal at the kill, each tick, ended by deep water or a stronger drive to rest, as {@link #hunt}. */
+	private void dig(Phase now) {
+		String did = digger.behaviour();
+		if (mob.tickCount % THINK == 0) {
+			boolean eats = hunger > plan.dig().dig().hungerAbove();
+			if (mob.isInWater() && !SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site)
+					.equals("shallows")) {
+				digger.quit("water");
+			} else if (noRestHere() == null && plan.wantsRest(tired, now) && (!eats || tired >= hunger)) {
+				digger.quit("time to rest");
+			}
+		}
+		if (digger.active()) {
+			hunger = digger.tick(hunger);
+		}
+		if (!digger.active()) {
+			reason = digger.reason();
+			ended = did;
+			nextChoice = 0;
+		}
+	}
+
 	// --- Group -----------------------------------------------------------------------------------------------
 
 	/**
@@ -1355,7 +1427,7 @@ public final class GroundRoutine {
 
 	private boolean feeding() {
 		return response == null && !following
-				&& (scavenging() || hunting() && hunter.phase() == null
+				&& (scavenging() || hunting() && hunter.phase() == null || digging() && digger.phase() == null
 				|| current != null && plan.feeds().stream().anyMatch(f -> f.action() == current));
 	}
 

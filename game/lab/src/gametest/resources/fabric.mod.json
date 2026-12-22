@@ -14,6 +14,7 @@
       "brutalvanilla.lab.test.ClimbGameTest",
       "brutalvanilla.lab.test.CrossWaterGameTest",
       "brutalvanilla.lab.test.DigOutGameTest",
+      "brutalvanilla.lab.test.DiggerGameTest",
       "brutalvanilla.lab.test.DomesticSheepGameTest",
       "brutalvanilla.lab.test.DonkeyGameTest",
       "brutalvanilla.lab.test.FeedChoiceGameTest",
