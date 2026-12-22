@@ -1,11 +1,14 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.MobAnimation.Phase;
+import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.PredatorFeedDriver;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.ParrotPlan;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -94,6 +97,106 @@ public final class FoodAndPlaceGameTest {
 		});
 	}
 
+	/** Hungry with its browse in reach but none under it, the giraffe walks there in its wander gait and eats on it. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void giraffeWalksToItsBrowseAndEatsThere(GameTestHelper helper) {
+		walksToItsFoodAndEats(helper, Species.RETICULATED_GIRAFFE, BROWSE, "browse", "browse");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void bearWalksToItsFruitAndEatsThere(GameTestHelper helper) {
+		walksToItsFoodAndEats(helper, Species.BEAR, FRUIT, "eat_ground", "fruit");
+	}
+
+	/** Food its plan does not name is none, however near: the giraffe does not go to fruit. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void giraffeDoesNotWalkToOtherFood(GameTestHelper helper) {
+		Grazer giraffe = spawn(helper, Species.RETICULATED_GIRAFFE, Blocks.AIR, "day");
+		patch(helper, 18, FRUIT);
+		helper.onEachTick(() -> {
+			helper.assertTrue(giraffe.action() == null, "ate: " + giraffe.reason());
+			helper.assertFalse(giraffe.reason().contains("going to"), "went for fruit: " + giraffe.reason());
+		});
+		helper.runAfterDelay(300, helper::succeed);
+	}
+
+	/** Food it cannot climb to does not hold it: hungry beside a rock too high to jump, the bear goes on wandering. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void bearWandersOnWithFruitOutOfReach(GameTestHelper helper) {
+		Grazer bear = spawn(helper, Species.BEAR, Blocks.AIR, "day");
+		helper.setBlock(18, FLOOR_Y + 1, 12, Blocks.STONE);
+		helper.setBlock(18, FLOOR_Y + 2, 12, Blocks.STONE);
+		helper.setBlock(18, FLOOR_Y + 3, 12, FRUIT);
+		boolean[] wandered = {false};
+		helper.onEachTick(() -> {
+			helper.assertFalse(plays(bear, "eat_ground"), "ate without fruit");
+			wandered[0] |= bear.reason().startsWith("wandering") && bear.reason().contains("hungry but no fruit here");
+		});
+		helper.runAfterDelay(650, () -> {
+			helper.assertTrue(wandered[0], "held by fruit out of reach: " + bear.reason());
+			helper.succeed();
+		});
+	}
+
+	/** Its fruit goes while it walks there: it does not eat where the fruit was, and wanders on. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void bearWandersOnWhenItsFruitGoesOnTheWay(GameTestHelper helper) {
+		Grazer bear = spawn(helper, Species.BEAR, Blocks.AIR, "day");
+		patch(helper, 18, FRUIT);
+		helper.onEachTick(() -> helper.assertFalse(plays(bear, "eat_ground"), "ate without fruit"));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bear.reason().contains("going to its fruit"),
+						"not on its way: " + bear.reason()))
+				.thenExecute(() -> patch(helper, 18, Blocks.AIR))
+				.thenWaitUntil(() -> helper.assertTrue(bear.reason().startsWith("wandering"), "not wandering: "
+						+ bear.reason()))
+				.thenSucceed();
+	}
+
+	/** By day the parrot may rest or eat, both 4 blocks off on either side: hungrier than tired, it goes to its fruit. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void hungrierThanTiredTheParrotGoesToItsFruitFirst(GameTestHelper helper) {
+		goesFirst(helper, 0.95, 0.8, "eat_held", "sleep");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void moreTiredThanHungryTheParrotGoesToItsRoostFirst(GameTestHelper helper) {
+		goesFirst(helper, 0.4, 0.95, "sleep", "eat_held");
+	}
+
+	private static void goesFirst(GameTestHelper helper, double hunger, double tired, String first, String other) {
+		Grazer parrot = spawn(helper, Species.PARROT, Blocks.AIR, "day");
+		parrot.manual();
+		patch(helper, 16, FRUIT);
+		patch(helper, 8, ROOST);
+		var routine = new GroundRoutine(ParrotPlan.PLAN, parrot, Marks.SITE, 1);
+		routine.drives(hunger, tired, false);
+		helper.onEachTick(() -> {
+			routine.tick(LabAnimal.DAY);
+			helper.assertFalse(plays(parrot, other), other + " first: " + routine.reason());
+			if (plays(parrot, first)) {
+				helper.succeed();
+			}
+		});
+	}
+
+	private static void walksToItsFoodAndEats(GameTestHelper helper, EntityType<Grazer> type, Block food, String clip,
+			String source) {
+		Grazer mob = spawn(helper, type, Blocks.AIR, "day");
+		patch(helper, 18, food);
+		boolean[] said = {false};
+		helper.onEachTick(() -> said[0] |= mob.reason().equals("hungry, going to its " + source));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(plays(mob, clip) && mob.phase() == Phase.HOLD,
+						"not eating: " + mob.reason()))
+				.thenExecute(() -> {
+					helper.assertTrue(helper.getLevel().getBlockState(mob.blockPosition()).is(food),
+							"eats off its " + source + " at " + helper.relativePos(mob.blockPosition()));
+					helper.assertTrue(said[0], "never said it was going to its " + source);
+				})
+				.thenSucceed();
+	}
+
 	/** With its browse taken away while it feeds, it stops. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void giraffeStopsWhenItsBrowseIsGone(GameTestHelper helper) {
@@ -143,7 +246,7 @@ public final class FoodAndPlaceGameTest {
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void ibexDoesNotWalkToAnotherPlace(GameTestHelper helper) {
 		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, Blocks.AIR, "night");
-		patch(helper, ROOST);
+		patch(helper, 18, ROOST);
 		helper.onEachTick(() -> {
 			helper.assertFalse(plays(ibex, "sleep"), "slept without a ledge");
 			helper.assertFalse(ibex.reason().contains("going to"), "went for a roost: " + ibex.reason());
@@ -169,9 +272,9 @@ public final class FoodAndPlaceGameTest {
 		});
 	}
 
-	/** A 3 by 3 patch of {@code mark} centred 6 blocks east of the spawn point, on the grass. */
-	private static void patch(GameTestHelper helper, Block mark) {
-		for (int x = 17; x <= 19; x++) {
+	/** A 3 by 3 patch of {@code mark} on the grass, centred {@code centre} blocks along the pad and level with the spawn point. */
+	private static void patch(GameTestHelper helper, int centre, Block mark) {
+		for (int x = centre - 1; x <= centre + 1; x++) {
 			for (int z = 11; z <= 13; z++) {
 				helper.setBlock(x, FLOOR_Y + 1, z, mark);
 			}
@@ -181,7 +284,7 @@ public final class FoodAndPlaceGameTest {
 	private static void walksToItsPlaceAndSleeps(GameTestHelper helper, EntityType<Grazer> type, Block mark,
 			String setting, String place) {
 		Grazer mob = spawn(helper, type, Blocks.AIR, setting);
-		patch(helper, mark);
+		patch(helper, 18, mark);
 		boolean[] said = {false};
 		helper.onEachTick(() -> said[0] |= mob.reason().contains("going to its " + place));
 		helper.startSequence()

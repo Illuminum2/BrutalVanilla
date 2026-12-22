@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -58,12 +59,12 @@ public final class GroundRoutine {
 	/** Blocks across within which it steps straight to a carcass instead of finding a path to it. */
 	private static final double STEP_TO = 3;
 	/**
-	 * Blocks across and up or down from where it stands that it looks for its rest place in. Its wander's range of its
-	 * home bounds the search too; this only caps the cost of looking (the template's range is 32 blocks).
+	 * Blocks across and up or down from where it stands that it looks for its rest place or food in. Its wander's range of
+	 * its home bounds the search too; this only caps the cost of looking (the template's range is 32 blocks).
 	 */
 	private static final int PLACE_SEARCH = 16;
 	private static final int PLACE_LAYERS = 2;
-	/** Walks to its rest place that may end short of it, as with another animal in the way, before it wanders instead. */
+	/** Walks to its rest place or food that may end short, as with another animal in the way, before it wanders instead. */
 	private static final int PLACE_TRIES = 6;
 	private final GroundPlan plan;
 	private final AnimatedMob mob;
@@ -83,9 +84,9 @@ public final class GroundRoutine {
 	private @Nullable Action current;
 	private int holdLeft;
 	private boolean pastimeDue;
-	/** Walks to its rest place since it last rested or gave up. */
+	/** Walks to its rest place or food since it last rested, fed or gave up. */
 	private int placeTries;
-	/** Whether its move is the last step onto its rest place. */
+	/** Whether its move is the last step onto its rest place or food. */
 	private boolean stepping;
 	private String reason = "settling";
 	private @Nullable Response response;
@@ -312,6 +313,7 @@ public final class GroundRoutine {
 			holdLeft = choice.hold().sample(random);
 			if (meal != null && choice == meal.action()) {
 				feed = meal;
+				placeTries = 0;
 				reason = "hungry on " + feed.source().name();
 			} else if (choice == plan.rest().action()) {
 				restY = mob.getY();
@@ -325,7 +327,10 @@ public final class GroundRoutine {
 			mob.start(choice.clip());
 		} else if (!walking() && nextWalk <= 0) {
 			endStep();
-			if (noRest != null && !recovering && plan.wantsRest(tired, now) && toRestPlace()) {
+			boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
+			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
+			boolean restFirst = restElsewhere && (plan.rest().scheduled(now) || tired >= hunger);
+			if (restFirst && toRestPlace() || toFood(now) || restElsewhere && !restFirst && toRestPlace()) {
 				return;
 			}
 			wander(now);
@@ -919,8 +924,34 @@ public final class GroundRoutine {
 	 */
 	private boolean toRestPlace() {
 		GroundRestPlace at = plan.rest().at();
-		BlockPos place = at.place() == null ? null : nearestPlace(at);
-		Path path = place == null ? null : mob.getNavigation().createPath(place, 0);
+		BlockPos place = at.place() == null ? null : nearest(pos -> at.passes(site.place(mob.level(), pos)));
+		return place != null && walkOnto(place,
+				(tired > plan.rest().tiredAbove() ? "tired" : "rest time") + ", going to its " + at.place());
+	}
+
+	/**
+	 * Hungry with none of its food under it: it walks to the nearest that a feed whose hunger and time of day passed may
+	 * eat, of several such feeds the one {@link GroundPlan#feedFor} takes, and eats on arrival. False as for its rest
+	 * place. {@link #carcass} looks for carrion (#450).
+	 * shortcut: a feed's own range of its home is not kept, only its wander's, as the compiler defers {@code feed.range}.
+	 */
+	private boolean toFood(Phase now) {
+		BlockPos[] place = {null};
+		// feedFor asks only about a feed it prefers to those before, so the last one found is the chosen feed's.
+		GroundPlan.Feed meal = plan.feedFor(hunger, now, f -> {
+			BlockPos found = nearest(pos -> site.food(mob.level(), pos).contains(f.source().name())
+					&& food(f, pos).eligible());
+			if (found != null) {
+				place[0] = found;
+			}
+			return found != null;
+		});
+		return meal != null && walkOnto(place[0], "hungry, going to its " + meal.source().name());
+	}
+
+	/** Walks onto this block in its wander's gait; false when no whole path leads there or it tried often enough. */
+	private boolean walkOnto(BlockPos place, String why) {
+		Path path = mob.getNavigation().createPath(place, 0);
 		if (path == null || !path.canReach()) {
 			return false;
 		}
@@ -939,11 +970,11 @@ public final class GroundRoutine {
 		}
 		// It counts down while it walks, so the step follows the walk without a pause.
 		nextWalk = SECOND;
-		reason = (tired > plan.rest().tiredAbove() ? "tired" : "rest time") + ", going to its " + at.place();
+		reason = why;
 		return true;
 	}
 
-	/** Breaks off the last step onto its rest place, if it is on it. */
+	/** Breaks off the last step onto its rest place or food, if it is on it. */
 	private void endStep() {
 		if (stepping) {
 			mob.stopMove();
@@ -951,10 +982,8 @@ public final class GroundRoutine {
 		}
 	}
 
-	/**
-	 * The nearest block that the site reports as this rest place, within its wander's range of its home; null with none.
-	 */
-	private @Nullable BlockPos nearestPlace(GroundRestPlace at) {
+	/** The nearest block in reach that passes, within its wander's range of its home; null with none. */
+	private @Nullable BlockPos nearest(Predicate<BlockPos> passes) {
 		BlockPos feet = mob.blockPosition();
 		double radius = plan.wander().radius();
 		int r = (int) Math.min(Math.ceil(radius), PLACE_SEARCH);
@@ -966,7 +995,7 @@ public final class GroundRoutine {
 					BlockPos pos = feet.offset(dx, dy, dz);
 					double d = pos.distSqr(feet);
 					if (d < bestDistance && pos.distSqr(home) <= radius * radius
-							&& at.passes(site.place(mob.level(), pos))) {
+							&& passes.test(pos)) {
 						best = pos;
 						bestDistance = d;
 					}
