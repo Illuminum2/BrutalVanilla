@@ -59,7 +59,7 @@ def classify(paths, full=False, root=Path(".")):
         if path in {".github/workflows/check.yml", "tools/ground_plan.py", "tools/lab_species.py", "tools/behaviour_check.py",
                     "tools/swim_plan.py", "tools/flight_plan.py", "tools/flit_plan.py", "tools/climb_plan.py",
                     "tools/recovery_plan.py", "tools/ground_time.py", "tools/ground_season.py", "tools/rut_plan.py",
-                    "tools/pastime_plan.py", "tools/threat_start.py"}:
+                    "tools/pastime_plan.py", "tools/threat_start.py", "tools/hunt_plan.py"}:
             scopes.update(tests=True, behaviour=True, game=True, scenarios=True)
             continue
         if path in {"tools/ci_behaviour.py", "tools/ci_paths.py"}:

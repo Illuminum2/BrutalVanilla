@@ -92,6 +92,8 @@ class LabTest(unittest.TestCase):
             [dict(SCENE, setup=["threat 0.5"])],
             [dict(SCENE, setup=["approach 25"])],
             [dict(SCENE, setup=["hit wolf"])],
+            [dict(SCENE, setup=["prey 8"])],
+            [dict(SCENE, setup=["prey unicorn"])],
             [dict(SCENE, camera="below")],
             [dict(SCENE, colour="red")],
             [dict(SCENE, stage=[{"piece": "pool", "depth": 3}])],
@@ -324,6 +326,29 @@ class LabTest(unittest.TestCase):
         self.assertEqual("expect sleep", sloth["routine"]["setup"][-1])
         chosen, left_out = lab.own_scenes("behaviour", "platypus")    # it can graze, but no ground routine runs it
         self.assertIn("neighbour: a scene of the ground routine, which does not run platypus", left_out)
+
+    def test_a_hunter_is_shown_prey_its_diet_takes(self):
+        """#450: its routine puts a lab mob of the food web ahead of it, and waits out a stalk at the plan's own speed."""
+        rows = {m: lab.bc.rows_of(m, lab.bc.load_toml(lab.ROOT / "mobs" / m / "behaviour.toml"), lab.bc.Vocab(lab.ROOT))[0]
+                for m in lab.bc.plan_ids(lab.ROOT)}
+        for mob in ("domestic_cat", "eurasian_lynx", "goblin", "grey_wolf", "lion", "ocelot",
+                    "sabre_toothed_tiger", "sand_cat", "tiger"):
+            with self.subTest(mob=mob):
+                self.assertEqual([], lab.food(mob))
+                setup = lab.routine(mob, wake=True)
+                prey = next(step for step in setup if step.startswith("prey ")).split()[1]
+                entry = next(d for d in rows[mob].diet if d.get("takes") == "animal")
+                self.assertTrue(entry["mass"][0] <= rows[prey].mass <= entry["mass"][1], prey)
+                lab.compile_plan(lab.ROOT, prey)
+                self.assertLess(setup.index(f"prey {prey}"), setup.index("behaves hunt"))
+                self.assertIn(lab.basics(mob)[0]["feed"]["action"], ("eat_ground", "eat_held"))
+                chosen, _ = lab.own_scenes("behaviour", mob)
+                self.assertIn("routine", [scene["id"] for scene in chosen])
+        self.assertIn("herdmate 9", lab.routine("goblin", wake=True))           # it hunts only near its pack
+        self.assertFalse(any(s.startswith("herdmate") for s in lab.routine("grey_wolf", wake=True)))
+        cat, wolf = lab.routine("domestic_cat", wake=True), lab.routine("grey_wolf", wake=True)
+        self.assertEqual("wait 500", cat[cat.index("behaves hunt") + 1])        # four blocks at 0.12 a second
+        self.assertEqual("expect eat_ground", wolf[wolf.index("behaves hunt") + 1])
 
     def test_shapes_report_shows_effective_heights(self):
         code, out = run("shapes")

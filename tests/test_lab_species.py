@@ -11,7 +11,10 @@ from unittest.mock import patch
 from helpers import ROOT
 
 import behaviour_check as bc
+import hunt_plan
 import lab_species
+import swim_plan
+import water_hunt_plan
 
 
 class LabSpeciesTests(unittest.TestCase):
@@ -68,7 +71,9 @@ class LabSpeciesTests(unittest.TestCase):
                 shutil.copytree(ROOT / "mobs" / mob, root / "mobs" / mob,
                                 ignore=shutil.ignore_patterns("preview", "refs"))
             out = root / "out"
-            with patch.object(bc, "ROOT", root), patch("sys.stdout", new_callable=io.StringIO) as log:
+            # Without its hunt from the water no compiler takes the crocodile: it stands for a plan the lab leaves out.
+            with patch.object(bc, "ROOT", root), patch("sys.stdout", new_callable=io.StringIO) as log, \
+                    patch.object(swim_plan, "compile_water_hunt", lambda *_: None):
                 lab_species.generate(out)
             species = (out / "main/brutalvanilla/lab/Species.java").read_text(encoding="utf-8")
             renderers = (out / "client/brutalvanilla/lab/client/SpeciesRenderers.java").read_text(encoding="utf-8")
@@ -82,7 +87,31 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertLessEqual({"BisonPlan.java", "GreySealSwim.java", "GoldenEagleFlight.java",
                               "CommonPipistrelleFlit.java"}, classes)
         self.assertNotIn("CROCODILE", species)
-        self.assertRegex(log.getvalue(), "Skipping crocodile: .*stay_in")
+        self.assertRegex(log.getvalue(), "Skipping crocodile: .*expected one feed")
+
+    def test_a_swimmer_that_feeds_by_its_hunt_runs_it_and_finds_its_prey(self):
+        """The crocodile (#450): its hunt from the water goes to its swimmer's routine, and the lab's mobs are its prey."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copytree(ROOT / "style", root / "style")
+            for mob in ("bison", "crocodile", "plains_zebra"):
+                shutil.copytree(ROOT / "mobs" / mob, root / "mobs" / mob,
+                                ignore=shutil.ignore_patterns("preview", "refs"))
+            out = root / "out"
+            with patch.object(bc, "ROOT", root), patch("sys.stdout", new_callable=io.StringIO):
+                lab_species.generate(out)
+            main = out / "main/brutalvanilla/lab"
+            species = (main / "Species.java").read_text(encoding="utf-8")
+            crocodile = (main / "gen/CrocodileSwim.java").read_text(encoding="utf-8")
+            prey = (main / "gen/PreyProfiles.java").read_text(encoding="utf-8")
+        self.assertIn("LabRoutines.swim(CrocodileSwim.SWIM, CrocodileSwim.SWIM_WINDOW, CrocodileSwim.SWIM_SPEED, "
+                      "CrocodileSwim.SWIM_THREATS, CrocodileSwim.WATER_HUNT)", species)
+        self.assertIn("public static final WaterHuntDriver.Plan WATER_HUNT = "
+                      + water_hunt_plan.compile_water_hunt(ROOT, "crocodile")[0] + ";", crocodile)
+        for name in ("import brutalvanilla.kit.HuntRoutine.*;", "import brutalvanilla.kit.WaterHuntDriver;",
+                     "import java.util.Map;"):
+            self.assertIn(name, crocodile)
+        self.assertIn('Map.entry("plains_zebra", ' + hunt_plan.prey_profiles(ROOT, "plains_zebra")["main"] + ")", prey)
 
     def test_mobs_the_lab_does_not_register_get_their_pair_for_the_tests(self):
         """The orca (no sleep in its plan) and the pipistrelle (asleep in its roost), as the client's eye test uses them."""
