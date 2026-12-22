@@ -541,12 +541,18 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertEqual(any(d.startswith("carry") for d in waits), deferred.count("carry") == 1)
                 self.assertNotIn("carry (carry)", deferred)     # named once
 
-    def test_a_plan_that_feeds_keeps_its_hunt_deferred(self):
-        for mob in ("bear", "wild_boar", "spotted_hyena"):
-            with self.subTest(mob=mob), patch.object(hunt_plan, "compile_hunt", side_effect=AssertionError("asked")):
+    def test_a_hunt_beside_a_feed_must_start_at_a_higher_hunger(self):
+        for mob, feed in (("bear", "forage"), ("polar_bear", "forage"), ("spotted_hyena", "scavenge"), ("wild_boar", "forage")):
+            with self.subTest(mob=mob):
                 routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn("hunt", routines)
+                self.assertFalse({"hunt", "eat_kill"} & set(deferred), deferred)
+                routines, deferred = self.compiled_with(mob, feed, {"starts": {"hunger_above": 0.8}})
                 self.assertNotIn("hunt", routines)
                 self.assertIn("hunt", deferred)
+        routines, deferred = ground_plan.compile_plan(ROOT, "fennec_fox")    # its finish has no hit mark
+        self.assertNotIn("hunt", routines)
+        self.assertIn("hunt", deferred)
 
     def test_a_hunt_that_does_not_compile_leaves_the_feed_missing_and_says_why(self):
         with patch.object(hunt_plan, "compile_hunt", side_effect=ValueError("no hit mark")), \
