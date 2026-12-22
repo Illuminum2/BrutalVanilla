@@ -1,0 +1,142 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.kit.AirEscape;
+import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.Marks;
+import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.ChickenPlan;
+import brutalvanilla.lab.gen.ParrotPlan;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Ground birds that escape by air, on the server: the test runs their routine itself, on a grass pad, beside a wolf
+ * that stands still. The parrot's flee is shortened to fit the pad (its plan flies 30 to 100 blocks).
+ */
+public final class AirEscapeGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int FLOOR = 41;
+	private static final int FLOOR_Y = 1;
+	private static final Vec3 CENTRE = new Vec3(20.5, 2.0, 20.5);
+	private static final long NOON = 6000;
+	private static final GroundPlan PARROT = ParrotPlan.PLAN.flying(List.of(new AirEscape.Flight("flee", "take_off",
+			"fly", 8.7F, "land", 8, 12, true, 6, 100, 0, false, false)));
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
+	public void aParrotFliesFromAWolfAndLandsFurtherOff(GameTestHelper helper) {
+		Grazer parrot = bird(helper, Species.PARROT);
+		Mob wolf = wolf(helper, 4);
+		boolean[] flew = run(helper, parrot, PARROT);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(flew[0], "never flew");
+			helper.assertTrue(!parrot.isNoGravity() && parrot.onGround(), "not down");
+			helper.assertTrue(parrot.distanceTo(wolf) > 10, "only " + parrot.distanceTo(wolf) + " off");
+		});
+	}
+
+	/** It lands in the tree away from the wolf, and comes down once the wolf has been gone for its alert's time. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	public void aParrotFliesIntoATreeAndComesDownWhenCalm(GameTestHelper helper) {
+		Grazer parrot = bird(helper, Species.PARROT);
+		for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 2; y++) {
+			helper.setBlock(10, y, 20, Blocks.OAK_LOG);
+		}
+		for (int x = 9; x <= 11; x++) {
+			for (int z = 19; z <= 21; z++) {
+				helper.setBlock(x, FLOOR_Y + 3, z, Blocks.OAK_LEAVES);
+			}
+		}
+		Mob wolf = wolf(helper, 4);
+		double grass = parrot.getY();
+		run(helper, parrot, PARROT);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(parrot.onGround() && !parrot.isNoGravity()
+						&& parrot.getY() > grass + 2, "not up the tree, at " + parrot.position()))
+				.thenExecute(wolf::discard)
+				.thenWaitUntil(() -> helper.assertTrue(parrot.onGround() && !parrot.isNoGravity()
+						&& parrot.getY() < grass + 0.5, "not down, at " + parrot.position()))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)
+	public void aChickenFluttersFromANearWolf(GameTestHelper helper) {
+		Grazer chicken = bird(helper, Species.CHICKEN);
+		Mob wolf = wolf(helper, 2);
+		boolean[] flew = run(helper, chicken, ChickenPlan.PLAN);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(flew[0], "never flew");
+			helper.assertTrue(!chicken.isNoGravity() && chicken.distanceTo(wolf) > 4, "not away");
+		});
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)
+	public void aChickenRunsFromAFartherWolf(GameTestHelper helper) {
+		Grazer chicken = bird(helper, Species.CHICKEN);
+		Mob wolf = wolf(helper, 8);
+		boolean[] flew = run(helper, chicken, ChickenPlan.PLAN);
+		helper.succeedWhen(() -> {
+			helper.assertFalse(flew[0], "flew from 8 blocks");
+			helper.assertTrue(chicken.distanceTo(wolf) > 11, "only " + chicken.distanceTo(wolf) + " off");
+		});
+	}
+
+	/** Under a low roof there is no way up: it stays on the ground and says why. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)
+	public void aParrotWithNoWayOutStaysDown(GameTestHelper helper) {
+		Grazer parrot = bird(helper, Species.PARROT);
+		for (int x = 0; x < FLOOR; x++) {
+			for (int z = 0; z < FLOOR; z++) {
+				helper.setBlock(x, FLOOR_Y + 3, z, Blocks.STONE);
+			}
+		}
+		wolf(helper, 4);
+		GroundRoutine routine = new GroundRoutine(PARROT, parrot, Marks.SITE, 1);
+		routine.drives(0, 0, false);
+		boolean[] said = {false};
+		helper.onEachTick(() -> {
+			routine.tick(NOON);
+			said[0] |= routine.reason().contains("no landing point");
+			helper.assertFalse(parrot.isNoGravity(), "took off: " + routine.reason());
+		});
+		helper.runAfterDelay(100, () -> {
+			helper.assertTrue(said[0], "never said why: " + routine.reason());
+			helper.succeed();
+		});
+	}
+
+	/** Runs the bird's routine each tick; whether it has been in the air. */
+	private static boolean[] run(GameTestHelper helper, Grazer bird, GroundPlan plan) {
+		GroundRoutine routine = new GroundRoutine(plan, bird, Marks.SITE, 1);
+		routine.drives(0, 0, false);
+		boolean[] flew = {false};
+		helper.onEachTick(() -> {
+			routine.tick(NOON);
+			flew[0] |= bird.isNoGravity() && routine.gait().equals("fly");
+		});
+		return flew;
+	}
+
+	private static Grazer bird(GameTestHelper helper, EntityType<Grazer> type) {
+		for (int x = 0; x < FLOOR; x++) {
+			for (int z = 0; z < FLOOR; z++) {
+				helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);
+			}
+		}
+		Grazer bird = helper.spawnWithNoFreeWill(type, CENTRE);
+		bird.manual();
+		bird.getRandom().setSeed(1);
+		return bird;
+	}
+
+	private static Mob wolf(GameTestHelper helper, double blocks) {
+		return helper.spawnWithNoFreeWill(EntityTypes.WOLF, CENTRE.add(blocks, 0, 0));
+	}
+}
