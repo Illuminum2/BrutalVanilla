@@ -53,7 +53,7 @@ PIECES = {
     # one carcass per carpet (#478), unowned and unattended (#450)
     "carrion": {"size": (1, 1, 9, 1), "distance": (0, 0, 8, 1)},
 }
-# Seen from afar, not eaten at the feet: no basic feed. shortcut: until the compiler emits a carrion feed (#385 row B).
+# Seen from afar and walked to, so shown only for a plan with no other feed (the hyena).
 CARCASSES = {"carrion"}
 
 
@@ -80,12 +80,13 @@ def kind(scene: dict) -> str:
 
 def basics(mob: str) -> tuple[dict, dict]:
     """A compiled plan's feed and its one rest. Of several feeds the one it chooses on that feed's own food at the
-    hunger of `auto day`: the highest threshold, first in plan order among equals (GroundPlan.feedFor). One with other
+    hunger of `auto day`: the highest threshold, first in plan order among equals (GroundPlan.feedFor). With none it is
+    its carrion feed (the hyena, #450). One with other
     starts than hunger and its hours (`when`, None for any) is not compiled, and one whose food has no stage piece
     cannot be shown."""
     plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
     behaviours = bc.merged_behaviours(plan, bc.Vocab(ROOT)).values()
-    feeds = []
+    feeds, carrion = [], []
     for b in behaviours:
         if b.get("template") == "feed" and (b["source"] == "grass" or b["source"] in PIECES.keys() - CARCASSES):
             try:
@@ -94,13 +95,17 @@ def basics(mob: str) -> tuple[dict, dict]:
                 continue
             if set(starts) == {"hunger_above"}:
                 feeds.append({**b, "starts": starts, "when": when})
-    return (max(feeds, key=lambda b: b["starts"]["hunger_above"]),
+        elif b.get("template") == "feed" and b["source"] in CARCASSES:
+            carrion.append(b)
+    return (max(feeds, key=lambda b: b["starts"]["hunger_above"]) if feeds else carrion[0],
             next(b for b in behaviours if b.get("template") == "rest"))
 
 
 def food(mob: str) -> list[dict]:
     """The stage it needs to feed: its food around it unless that is grass."""
     source = basics(mob)[0]["source"]
+    if source in CARCASSES:
+        return [{"piece": source, "distance": 4}]    # it walks to it
     return [] if source == "grass" else [{"piece": source, "size": 9}]
 
 

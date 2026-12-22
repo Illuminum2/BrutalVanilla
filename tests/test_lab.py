@@ -262,6 +262,7 @@ class LabTest(unittest.TestCase):
         for mob in ("bear", "wild_boar"):           # both eat carrion; their routine eats elsewhere
             with self.subTest(mob=mob):
                 self.assertNotEqual("carrion", lab.basics(mob)[0]["source"])
+        self.assertEqual([{"piece": "carrion", "distance": 4}], lab.marks("spotted_hyena"))    # its only feed
 
     def test_shapes_report_shows_effective_heights(self):
         code, out = run("shapes")
