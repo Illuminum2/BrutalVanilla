@@ -18,10 +18,11 @@ import org.jspecify.annotations.Nullable;
  * @param calls    the calls it makes now and then, in plan order ({@link GroundCalls}, #385)
  * @param young    what its young do otherwise, null for a plan compiled without it
  * @param pastimes in plan order ({@link GroundPastimes}); {@code pastime} is the first, or the only one given there
+ * @param winter   its sleep through a season, null without one (#385)
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
-		@Nullable Young young, List<Pastime> pastimes) {
+		@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		calls = List.copyOf(calls);
@@ -36,7 +37,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** A plan whose young do as the grown, with at most one pastime. */
 	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
-		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null, List.of());
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null, List.of(), null);
 	}
 
 	/** A plan without calls. */
@@ -47,7 +48,8 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/** This plan with its young's part. */
 	public GroundPlan with(Young young) {
-		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes);
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter);
 	}
 
 	/** A plan without a carrion feed. */
@@ -70,7 +72,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/** This plan with these pastimes, in plan order. */
 	public GroundPlan withPastimes(List<Pastime> pastimes) {
-		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes);
+		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes, winter);
+	}
+
+	/** This plan with a sleep through its season. */
+	public GroundPlan with(Hibernate winter) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter);
 	}
 
 	/**
@@ -218,6 +226,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 					GroundRestPlace.ANYWHERE);
 		}
 	}
+
+	/**
+	 * Sleeps through the seasons of {@code when} at its place {@code at} ({@code hibernate}, #385): it goes there before
+	 * any other choice and lies until the season has passed, whatever its hunger. Only a hit wakes it, as no plan gives a
+	 * fear that does. The action's hold is not used, as the season ends it.
+	 */
+	public record Hibernate(Action action, GroundRestPlace at, GroundSeason when) {}
 
 	/**
 	 * Once a hit has woken it, it does not choose rest again until no threat was sensed within {@code within} blocks

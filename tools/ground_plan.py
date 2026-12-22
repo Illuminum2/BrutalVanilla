@@ -194,10 +194,10 @@ def compile_plan(root, mob):
         return (f"new GroundFood.Source({quote(source)}, {java_set(where)}), new GroundFood(List.of("
                 f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))")
 
-    def rest_place(place, field="at"):
+    def rest_place(place, field="at", own_zone=True):
         zone = vocab.places[place]["zone"]
         require(zone in RESTED, field, f"{place} is in {zone}, where the ground routine never goes")
-        require(zone in reach, field, f"{place} is in {zone}, not one of its zones (profile.zones)")
+        require(zone in reach or not own_zone, field, f"{place} is in {zone}, not one of its zones (profile.zones)")
         return f"new GroundRestPlace({quote(place)}, {quote(zone)})"
 
     def call():
@@ -357,6 +357,21 @@ def compile_plan(root, mob):
         if kind == "follow_group" and plan["profile"].get("social", {}).get("form") == "alone":
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).
             deferred.append(f"{name} (social.form is alone)")
+            continue
+        if kind == "hibernate":
+            try:
+                only(b, ["template", "starts", "hold", "at", "state"])
+                require("winter" not in routines, "template", "only one hibernate supported")
+                when, left = ground_season.split(b.get("starts", {}), plan.get("seasons", {}))
+                require(when and not left, "starts", "expected a season")
+                # Written after the loop, as without a hold it lies as in its rest.
+                # The bear dens but lists no burrow zone, as that would let it follow prey into one: its at is enough.
+                routines["winter"] = (name, b.get("hold", {}).get("action"), rest_place(b["at"], own_zone=False),
+                                      ground_season.java(when))
+                deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']}; going inside waits)")
+            except ValueError as error:
+                why = str(error)
+                deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
             continue
         if kind == "call" and name not in threats and "threat_within" not in tests_in(b.get("starts", {})):
             try:
@@ -545,6 +560,11 @@ def compile_plan(root, mob):
     follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
     routines["young"] = f"new Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})"
     routines["feed"] = f"List.of({', '.join(routines.get('feed', []))})"
+    if "winter" in routines:
+        name, clip, place, when = routines["winter"]
+        # As its rest, it is seen at the entrance (owner, #375), so it lies in the same action.
+        clip = clip or next(b["lie"]["action"] for b in behaviours.values() if b.get("template") == "rest")
+        routines["winter"] = f"new Hibernate(new Action({quote(name)}, {quote(clip)}, new Duration(1, 1)), {place}, {when})"
     if "calls" in routines:
         routines["calls"] = f"List.of({', '.join(routines['calls'])})"
     if threat:
@@ -604,6 +624,7 @@ def write_plan(out, mob, routines):
     young = f"\n\t\t\t.with({routines['young']})" if "young" in routines else ""
     # The pastimes, a list, come after the plan.
     wither = f"\n\t\t\t.withPastimes({routines['pastime']})" if "pastime" in routines else ""
+    winter = f"\n\t\t\t.with({routines['winter']})" if "winter" in routines else ""
     scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
     caller = ("import brutalvanilla.kit.GroundCalls.Call;\nimport brutalvanilla.kit.GroundCalls.Sends;\n"
               "import brutalvanilla.kit.SignalDelivery.Channel;\nimport brutalvanilla.kit.SignalDelivery.Relation;\n"
@@ -625,7 +646,7 @@ import brutalvanilla.kit.GroundRestPlace;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args}){young}{wither};
+\t\t\t{args}){young}{wither}{winter};
 }}
 """, encoding="utf-8")
 
