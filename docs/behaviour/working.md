@@ -175,18 +175,32 @@ may be at most 5 seconds, because the game forgets the attacker then.
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at
 its feet, whether water of its `stay_in` zones lies within its wander's
-`range`, and whether its rest's time of day holds (#447's `Gate`). It
+`range`, whether its rest's time of day holds (#447's `Gate`) and, when
+rest is due, where its rest place on land (`at`) lies in that range. It
 swims to its wander targets at its `profile.moves.swim` speed and keeps
 afloat, half its height below the surface. Out of its zones it walks
 back to the nearest water in reach, or stays and says there is none.
+Hungry with none of its food under it, it swims to the nearest within
+that range at its own level, and leaves food it cannot get to for 30
+seconds. To sleep at a bank, den or burrow it swims towards the place, climbs out
+where the shore stops it, walks on at its ground `walk` and sleeps there
+(a burrow or den is only its entrance); rested, it returns. It goes
+straight, and gives a place it cannot get to up for 30 seconds. A rest
+that only asks to be out of the water (the walrus) takes the nearest
+ground with room for its body. Its `change_mode` into the `ground` plays
+at the shore while the body goes up and over the edge, and starts at that
+behaviour's own `tired_above`; until it is tired enough to sleep it waits
+on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
+to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
+land, it goes back into the water.
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number, as nothing dives yet), otherwise `water`.
-Deferred: diving and breathing (`surface`, `air_below`), rest at a place
-on land, hauling out (`change_mode`), threats in water and the swim gait
-on an animal whose body plays its ground gaits. No species runs it in the
-lab yet: `tools/ground_plan.py` does not emit a `SwimRoutine`, and
-`SwimGameTest` drives a capybara with one built by hand.
+Deferred: diving and breathing (`surface`, `air_below`), any other
+`change_mode`, threats in water and the swim gait on an animal whose
+body plays its ground gaits. No species runs it in the lab yet:
+`tools/ground_plan.py` does not emit a `SwimRoutine`, and `SwimGameTest`
+drives a capybara with one built by hand.
 
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
 `FlightRoutine` whether the bird is in the air, on the ground or at its

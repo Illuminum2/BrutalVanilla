@@ -13,12 +13,16 @@ TURTLE = ROOT / "mobs/green_sea_turtle/behaviour.toml"
 
 
 @contextmanager
-def changed_turtle(change):
-    plan = copy.deepcopy(bc.load_toml(TURTLE))
+def changed_plan(path, change):
+    plan = copy.deepcopy(bc.load_toml(path))
     change(plan)
     load = bc.load_toml
-    with patch.object(bc, "load_toml", lambda p: plan if p == TURTLE else load(p)):
+    with patch.object(bc, "load_toml", lambda p: plan if p == path else load(p)):
         yield
+
+
+def changed_turtle(change):
+    return changed_plan(TURTLE, change)
 
 
 class SwimPlanTests(unittest.TestCase):
@@ -29,11 +33,28 @@ class SwimPlanTests(unittest.TestCase):
             'new SwimRoutine.Feed(new Action("feed", "graze", new Duration(80, 400)), new GroundFood(List.of('
             'new GroundFood.Diet("seagrass", null))), new GroundFood.Source("seagrass", Set.of("deep", "water")), 0.3), '
             'new SwimRoutine.Rest(new Action("sleep", "sleep", new Duration(1200, 6000)), 0.6, '
-            'SwimRoutine.RestRule.TIRED_OR_WINDOW, null))'))
+            'SwimRoutine.RestRule.TIRED_OR_WINDOW, null, false, new GroundPlan.Recovery(12, 200)))'))
         self.assertEqual(fields["SWIM_WINDOW"], "GroundTime.Gate.is(GroundTime.Phase.NIGHT)")
         self.assertEqual(fields["SWIM_SPEED"], "1.7F")
         for name in ("surface", "nest", "alert", "flee"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
+
+    def test_a_hit_wakes_and_keeps_awake_by_the_alert(self):
+        for mob, hurry, within in (("grey_seal", "true", 20), ("eurasian_otter", "true", 24), ("platypus", "true", 20),
+                                   ("green_sea_turtle", "false", 12), ("walrus", "true", 16)):
+            fields, deferred = swim_plan.compile_swim(ROOT, mob)
+            self.assertTrue(fields["SWIM"].endswith(f", {hurry}, new GroundPlan.Recovery({within}, 200)))"),
+                            f"{mob}: {fields['SWIM']}")
+            self.assertFalse([d for d in deferred if d.startswith(("sleep.wake ", "recovery"))], mob)
+
+    def test_an_alert_without_an_end_gives_no_recovery(self):
+        def change(plan):
+            plan["behaviours"]["alert"]["ends"] = {"threat_within": 5}
+
+        with changed_turtle(change):
+            fields, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
+        self.assertTrue(fields["SWIM"].endswith(", false, null))"), fields["SWIM"])
+        self.assertIn("recovery after a hit (alert: expected any of threat_within and threat_gone)", deferred)
 
     def test_rest_rules_and_windows(self):
         def tired_only(plan):
@@ -62,10 +83,79 @@ class SwimPlanTests(unittest.TestCase):
         with changed_turtle(lambda plan: plan["behaviours"]["wander"].update(starts={"idle": True})):
             swim_plan.compile_swim(ROOT, "green_sea_turtle")
 
-    def test_bank_rest_is_unsupported(self):
-        with changed_turtle(lambda plan: plan["behaviours"]["sleep"].update(at="bank")):
-            with self.assertRaisesRegex(ValueError, "behaviours.sleep.at: .*needs leaving the water"):
-                swim_plan.compile_swim(ROOT, "green_sea_turtle")
+    def test_rests_at_a_place_on_land(self):
+        # Fields as written in each plan: the rest, its place and zone, and profile.moves.ground.walk.
+        for mob, rest, walk in (
+                ("grey_seal", 'SwimRoutine.RestRule.TIRED_ONLY, new SwimRoutine.Ashore('
+                              'new GroundRestPlace("bank", "ground"), ', "0.5F"),
+                ("eurasian_otter", 'SwimRoutine.RestRule.TIRED_AND_WINDOW, new SwimRoutine.Ashore('
+                                   'new GroundRestPlace("den", "burrow"), ', "0.5F"),
+                ("platypus", 'SwimRoutine.RestRule.TIRED_AND_WINDOW, new SwimRoutine.Ashore('
+                             'new GroundRestPlace("burrow", "burrow"), ', "0.3F")):
+            with self.subTest(mob):
+                fields, deferred = swim_plan.compile_swim(ROOT, mob)
+                self.assertIn(f"0.6, {rest}{walk}), true, ", fields["SWIM"])
+                self.assertEqual(any(d.startswith("sleep.at ") for d in deferred), '"burrow"' in rest)
+
+    def test_what_wakes_the_sleeper_is_deferred_by_name(self):
+        _, deferred = swim_plan.compile_swim(ROOT, "grey_seal")
+        for name in ("sleep.wake_above ", "bask ", "hunt ", "flee "):
+            self.assertTrue(any(d.startswith(name) for d in deferred), name)
+
+    def test_feed_kept_to_one_zone(self):
+        # The otter swims in the shallows too, but its fishing starts only in_zone water.
+        fields, _ = swim_plan.compile_swim(ROOT, "eurasian_otter")
+        self.assertIn('new SwimRoutine(Set.of("shallows", "water"), 32, ', fields["SWIM"])
+        self.assertIn('new GroundFood.Diet("water_catch", Set.of("water"))', fields["SWIM"])
+
+    def test_feed_with_other_conditions(self):
+        for starts in ({"all": [{"hunger_above": 0.3}, {"in_zone": "shallows"}]},
+                       {"all": [{"hunger_above": 0.3}, {"time_is": "night"}]},
+                       {"any": [{"hunger_above": 0.3}, {"in_zone": "water"}]}):
+            with self.subTest(starts), changed_turtle(lambda plan: plan["behaviours"]["feed"].update(starts=starts)):
+                with self.assertRaisesRegex(ValueError, r"behaviours\.feed\.starts(\.in_zone)?: "):
+                    swim_plan.compile_swim(ROOT, "green_sea_turtle")
+
+    def test_rest_place_it_cannot_reach(self):
+        def in_a_burrow(plan):
+            plan["behaviours"]["sleep"]["at"] = "burrow"
+
+        def on_a_bank_without_a_walk(plan):
+            plan["behaviours"]["sleep"]["at"] = "bank"
+            del plan["profile"]["moves"]["ground"]
+
+        for change, message in ((in_a_burrow, "behaviours.sleep.at: burrow is in burrow, not one of its zones"),
+                                (on_a_bank_without_a_walk, "behaviours.sleep.at: .*profile.moves.ground.walk")):
+            # The checker has its own word on such plans; this asks the compiler alone.
+            with changed_turtle(change), patch.object(bc, "check", lambda *_: []):
+                with self.assertRaisesRegex(ValueError, message):
+                    swim_plan.compile_swim(ROOT, "green_sea_turtle")
+
+    def test_walrus_hauls_out_to_sleep(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
+        self.assertIn('0.6, SwimRoutine.RestRule.TIRED_ONLY, new SwimRoutine.Ashore(GroundRestPlace.ANYWHERE, 0.5F, '
+                      'new SwimRoutine.HaulOut("haul_out", "haul_out", 0.5)), true, ', fields["SWIM"])
+        self.assertEqual(fields["SWIM_WINDOW"], "GroundTime.Gate.ANY")
+        self.assertFalse(any(d.startswith("haul_out") for d in deferred), deferred)
+
+    def test_a_rest_out_of_the_water_needs_a_way_out(self):
+        path = ROOT / "mobs/walrus/behaviour.toml"
+
+        def elsewhere(plan):
+            plan["behaviours"]["haul_out"]["into"] = "shallows"
+
+        def other_starts(plan):
+            plan["behaviours"]["haul_out"]["starts"] = {"after": "swim"}
+
+        def later_than_its_sleep(plan):
+            plan["behaviours"]["haul_out"]["starts"]["all"][1]["tired_above"] = 0.8
+
+        for change, key in ((lambda plan: plan["behaviours"].pop("haul_out"), "sleep.starts"),
+                            (elsewhere, "sleep.starts"), (other_starts, "haul_out.starts"),
+                            (later_than_its_sleep, "haul_out.starts")):
+            with changed_plan(path, change), patch.object(bc, "check", lambda *_: []):
+                with self.assertRaisesRegex(ValueError, f"walrus/behaviour.toml behaviours.{key}: "):
+                    swim_plan.compile_swim(ROOT, "walrus")
 
     def test_food_outside_its_zones(self):
         with changed_turtle(lambda plan: plan["behaviours"]["wander"].update(stay_in=["shallows"])):
