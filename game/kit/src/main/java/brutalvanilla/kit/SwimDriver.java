@@ -1272,12 +1272,12 @@ public final class SwimDriver {
 
 	/**
 	 * The nearest block within its wander's range whose zone it may swim in, null with none. One with water under all of
-	 * its body comes first: at the edge block an animal wider than a block stays lying on the shore.
+	 * its body comes first, wherever in the block its move ends: at the edge block a wide one stays lying on the shore.
 	 */
 	private @Nullable BlockPos nearestWater() {
 		Predicate<BlockPos> swims = pos -> routine.stayIn().contains(
 				zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site));
-		int r = (int) Math.ceil((mob.getBbWidth() - 1) / 2);
+		int r = (int) Math.ceil((mob.getBbWidth() - 1) / 2 + AnimatedMob.ARRIVED);
 		BlockPos roomy = r <= 0 ? null : nearest(pos -> swims.test(pos) && BlockPos.betweenClosedStream(
 				pos.offset(-r, 0, -r), pos.offset(r, 0, r)).allMatch(p -> water(mob.level(), p)));
 		return roomy != null ? roomy : nearest(swims);
