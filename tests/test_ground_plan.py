@@ -377,6 +377,21 @@ class GroundPlanTests(unittest.TestCase):
         self.assertEqual(f'List.of(new Call("bray", "roar", 15, Gate.ANY, {contact}).only({company}))', routines["calls"])
         self.assertFalse([d for d in deferred if d.startswith("bray.")])
 
+    def test_a_rutting_call_waits_for_its_season_sex_and_urge(self):
+        """#385: the red deer's roar at dusk in autumn and the capercaillie's display at dawn in spring, the males only."""
+        for mob, call, phase, season, forms in (("red_deer", "roar", "dusk", "autumn", '"main", "old"'),
+                                                ("western_capercaillie", "display", "dawn", "spring", '"main"')):
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn(f'new Call("{call}", "{call}", 0, Gate.of(List.of("{phase}")), new Sends("courting"',
+                              routines["calls"])
+                self.assertIn(f'new Only(GroundSeason.of(List.of("{season}")), Set.of({forms}), 0.5, 1)', routines["calls"])
+                self.assertFalse([d for d in deferred if d.startswith((f"{call} ", f"{call}."))])
+                with tempfile.TemporaryDirectory() as tmp:
+                    out = Path(tmp) / "Plan.java"
+                    ground_plan.write_plan(out, mob, routines)
+                    self.assertIn("import brutalvanilla.kit.GroundCalls.Only;", out.read_text())
+
     def test_a_call_that_cannot_run_is_deferred_by_its_key(self):
         _, deferred = self.compiled_with("donkey", "bray", {"starts": {"tired_above": 0.5}})
         self.assertIn("bray (starts: expected now_and_then, urge_above or company_above, with season, time_is and sex_is)",

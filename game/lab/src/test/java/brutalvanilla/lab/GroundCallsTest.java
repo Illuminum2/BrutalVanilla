@@ -10,6 +10,7 @@ import brutalvanilla.kit.GroundCalls.Me;
 import brutalvanilla.kit.GroundCalls.Only;
 import brutalvanilla.kit.GroundCalls.Sends;
 import brutalvanilla.kit.GroundSeason;
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.SignalDelivery.Channel;
@@ -82,6 +83,25 @@ class GroundCallsTest {
 		assertEquals(bray, calls.take(Phase.DAY, alone + GroundCalls.AGAIN, ME));
 		calls.together(alone + 2 * GroundCalls.AGAIN);
 		assertNull(calls.take(Phase.DAY, alone + 2 * GroundCalls.AGAIN, ME), "its group is back");
+	}
+
+	/** The red deer's roar: a stag in its rut, its urge above one half; it asks by itself, a minute apart. */
+	@Test
+	void aCallWaitingForItsUrgeIsOnlyForItsSeasonAndSex() {
+		Call roar = new Call("roar", "roar", 0, Gate.ANY, CONTACT)
+				.only(new Only(GroundSeason.of(List.of("autumn")), Set.of("main"), 0.5, 1));
+		var calls = new GroundCalls(List.of(roar));
+		var stag = new Me(Season.AUTUMN, "main", 0.6);
+		calls.roll(10, Phase.DUSK, new Random(1));
+		assertNull(calls.take(Phase.DUSK, 0, new Me(Season.SUMMER, "main", 0.6)), "not its season");
+		assertNull(calls.take(Phase.DUSK, 0, new Me(null, "main", 0.6)), "season unknown");
+		assertNull(calls.take(Phase.DUSK, 0, new Me(Season.AUTUMN, "female", 0.6)), "a hind");
+		assertNull(calls.take(Phase.DUSK, 0, new Me(Season.AUTUMN, "main", 0.5)), "urge too low");
+		assertEquals(roar, calls.take(Phase.DUSK, 0, stag));
+		assertNull(calls.take(Phase.DUSK, GroundCalls.AGAIN - 1, stag), "back to back");
+		assertEquals(roar, calls.take(Phase.DUSK, GroundCalls.AGAIN, stag));
+		assertNull(calls.sending("contact", new Me(Season.AUTUMN, "female", 0.6)), "a hind does not answer");
+		assertEquals(roar, calls.sending("contact", stag));
 	}
 
 	@Test

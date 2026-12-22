@@ -142,6 +142,11 @@ public final class GroundCalls {
 		again[i] = tick + AGAIN;
 	}
 
+	/** Whether one of its calls waits for an urge that rises in this season. */
+	public boolean urges(@Nullable Season season) {
+		return calls.stream().anyMatch(c -> c.only().urgeAbove() >= 0 && c.only().season().open(season));
+	}
+
 	/** Its first call in plan order that sends this signal and that it may make; null with none. */
 	public @Nullable Call sending(String signal, Me me) {
 		return calls.stream().filter(c -> c.sends().signal().equals(signal) && c.may(me)).findFirst().orElse(null);

@@ -274,17 +274,19 @@ public final class GroundRoutine {
 	}
 
 	/**
-	 * Its seasonal urge rises in the season of its fights and is gone outside it and after a fight it finished.
+	 * Its seasonal urge rises in the season of its fights or of a call that waits for it, and is gone outside it and after
+	 * a fight it finished.
 	 * True while it fights, which then owns the animal.
 	 */
 	private boolean fights() {
-		if (rut == null) {
-			return false;
-		}
 		if (mob.tickCount % THINK == 0) {
 			Season season = seasons.apply(mob.blockPosition());
-			urge = season == null || !plan.rut().fight().encounter().starts().seasons().contains(season.name().toLowerCase(Locale.ROOT)) ? 0
-					: Math.min(1, urge + (double) THINK / URGE);
+			boolean rising = calls.urges(season) || rut != null && season != null
+					&& plan.rut().fight().encounter().starts().seasons().contains(season.name().toLowerCase(Locale.ROOT));
+			urge = rising ? Math.min(1, urge + (double) THINK / URGE) : 0;
+		}
+		if (rut == null) {
+			return false;
 		}
 		if (rut.tick()) {
 			// Its rival may have started the fight before its own tick, so it keeps count itself.
