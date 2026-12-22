@@ -14,9 +14,9 @@ import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.PredatorFeed;
+import brutalvanilla.lab.gen.CapybaraPlan;
 import brutalvanilla.lab.gen.AlpineIbexPlan;
 import brutalvanilla.lab.gen.BisonPlan;
-import brutalvanilla.lab.gen.CattlePlan;
 import brutalvanilla.lab.gen.HorsePlan;
 import brutalvanilla.lab.gen.ParrotPlan;
 import brutalvanilla.lab.gen.ReticulatedGiraffePlan;
@@ -256,9 +256,9 @@ class GroundPlanTest {
 		assertEquals(new GroundPlan.Recovery(alert.within(), alert.goneTicks()), PLAN.recovery());
 		assertFalse(PLAN.recovery().over(alert.goneTicks() - 1));
 		assertTrue(PLAN.recovery().over(alert.goneTicks()));
-		// Its threat responses deferred, the cattle still keeps from rest by its alert: within 24, gone 10 s (#477).
-		assertNull(CattlePlan.PLAN.threats());
-		assertEquals(new GroundPlan.Recovery(24, 200), CattlePlan.PLAN.recovery());
+		// Its threat responses deferred, the capybara still keeps from rest by its alert: within 20, gone 10 s (#477).
+		assertNull(CapybaraPlan.PLAN.threats());
+		assertEquals(new GroundPlan.Recovery(20, 200), CapybaraPlan.PLAN.recovery());
 	}
 
 	private static GroundPlan.Carrion scavenge(double hungerAbove) {

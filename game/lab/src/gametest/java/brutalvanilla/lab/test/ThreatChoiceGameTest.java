@@ -68,7 +68,7 @@ public final class ThreatChoiceGameTest {
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void aHorseBitesBackThenRuns(GameTestHelper helper) {
 		Grazer horse = spawn(helper, Species.HORSE);
-		Mob wolf = wolf(helper, 2, 1);
+		Mob wolf = wolf(helper, 1.5, 1);
 		horse.hurtServer(helper.getLevel(), horse.damageSources().mobAttack(wolf), 1.0F);
 		helper.startSequence()
 				.thenWaitUntil(() -> becomes(helper, horse, "buck"))
@@ -116,7 +116,7 @@ public final class ThreatChoiceGameTest {
 	/** Stands still, cannot be hurt, and is {@code scale} times its size. */
 	private static Mob wolf(GameTestHelper helper, double blocks, double scale) {
 		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, EDGE.add(0, 0, -blocks));
-		wolf.setInvulnerable(true);
+		wolf.setPermanentlyInvulnerable(true);
 		wolf.getAttribute(Attributes.SCALE).setBaseValue(scale);
 		return wolf;
 	}
