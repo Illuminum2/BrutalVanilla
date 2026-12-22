@@ -13,14 +13,23 @@ import org.jspecify.annotations.Nullable;
  * @param feeds    in plan order; none only beside a carrion feed, as a pure scavenger's (#450)
  * @param recovery how long a hit keeps it from resting again, null where nothing does
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
+ * @param pastimes in plan order ({@link GroundPastimes}); {@code pastime} is the first, or the only one given there
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<Pastime> pastimes) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
+		pastimes = pastimes.isEmpty() && pastime != null ? List.of(pastime) : List.copyOf(pastimes);
+		pastime = pastimes.isEmpty() ? null : pastimes.getFirst();
 		if (feeds.isEmpty() && carrion == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
+	}
+
+	/** A plan with at most one pastime. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, List.of());
 	}
 
 	/** A plan without a carrion feed. */
@@ -39,6 +48,11 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 			@Nullable Follow follow) {
 		this(wander, List.of(feed), rest, pastime, threats, follow);
+	}
+
+	/** This plan with these pastimes, in plan order. */
+	public GroundPlan withPastimes(List<Pastime> pastimes) {
+		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, pastimes);
 	}
 
 	/**
@@ -136,7 +150,18 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return !time.equals(Gate.ANY) && time.open(now);
 		}
 	}
-	public record Pastime(Action action, double minutes) {}
+
+	/**
+	 * {@code starts}: when it may start ({@link GroundPastimes}). {@code minutes}: its {@code now_and_then}, 0 with none.
+	 * {@code at}: where it plays, which it walks to first like a rest place; anywhere without one.
+	 */
+	public record Pastime(Action action, double minutes, GroundPastimes.Cond starts, GroundRestPlace at) {
+		/** Idle, now and then, anywhere: the one form there was. */
+		public Pastime(Action action, double minutes) {
+			this(action, minutes, new GroundPastimes.All(List.of(new GroundPastimes.Idle(), new GroundPastimes.Paced())),
+					GroundRestPlace.ANYWHERE);
+		}
+	}
 
 	/**
 	 * Once a hit has woken it, it does not choose rest again until no threat was sensed within {@code within} blocks
@@ -248,6 +273,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 */
 	public @Nullable Action choose(double hunger, double tired, Phase now, @Nullable Feed feed, boolean carrion,
 			boolean restPlace, boolean pastimeDue) {
+		return choose(hunger, tired, now, feed, carrion, restPlace, pastimeDue ? pastime : null);
+	}
+
+	/** As above, with the pastime it would start if nothing more urgent comes first, null for none. */
+	public @Nullable Action choose(double hunger, double tired, Phase now, @Nullable Feed feed, boolean carrion,
+			boolean restPlace, @Nullable Pastime pastime) {
 		Carrion scavenge = this.carrion;
 		Action eat = scavenge != null && carrion && (feed == null || scavenge.feed().hungerAbove() > feed.hungerAbove)
 				? scavenge.action : feed == null ? null : feed.action;
@@ -257,7 +288,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		if (eat != null) {
 			return eat;
 		}
-		return pastimeDue && pastime != null ? pastime.action : null;
+		return pastime == null ? null : pastime.action;
 	}
 
 	/** It would rest now, wherever it stands. */

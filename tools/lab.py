@@ -48,7 +48,7 @@ PIECES = {
     "slope": {"rise": (2, 1, 6, 1), "length": (6, 2, 9, 1)},
     # Marks.BLOCKS: carpets that stand for a food or a place; a roost lies one block up, on logs
     **dict.fromkeys(["browse", "fruit", "roots", "insects", "seeds", "ledge", "cover", "burrow", "den",
-                     "roost", "bank"],
+                     "roost", "bank", "tree"],
                     {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
     # Marks.FLOORS: wool on the floor of a pool named before it, food for swimmers (#448); insects lie there too
     **dict.fromkeys(["seagrass", "water_catch", "shellfish"], {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),

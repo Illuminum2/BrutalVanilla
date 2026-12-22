@@ -264,12 +264,47 @@ class GroundPlanTests(unittest.TestCase):
                 self.compiled_with("cattle", "extra", {**self.SECOND[kind], "starts": starts})
 
     def test_a_pastime_that_cannot_run_is_deferred_by_its_key(self):
-        routines, deferred = ground_plan.compile_plan(ROOT, "bear")
+        routines, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"idle": True}, {"sex_is": "female"}]}})
         self.assertNotIn("pastime", routines)
-        self.assertIn("rub (at: not supported by the solitary ground routine)", deferred)
-        routines, deferred = self.compiled_with("bison", "wallow", {"starts": {"idle": True}})
+        self.assertIn("wallow (starts.sex_is: not supported by the solitary ground routine)", deferred)
+        routines, deferred = ground_plan.compile_plan(ROOT, "moose")    # its wade_feed does not run on the ground
         self.assertNotIn("pastime", routines)
-        self.assertIn("wallow (starts: expected idle and now_and_then)", deferred)
+        self.assertIn("shake (starts.after: wade_feed does not run, so it never just ended)", deferred)
+        _, deferred = self.compiled_with("bison", "wallow", {"starts": {"not": {"idle": True}}})
+        self.assertIn("wallow (starts.not: not supported by the solitary ground routine)", deferred)
+        _, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"now_and_then": 3}, {"now_and_then": 4}]}})
+        self.assertIn("wallow (starts.now_and_then: only one now_and_then runs in a pastime)", deferred)
+
+    def test_a_bisons_pastime_is_what_it_was(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "bison")
+        self.assertIn('new Pastime(new Action("wallow", "wallow", new Duration(100, 300)), 10, '
+                      'new GroundPastimes.All(List.of(new GroundPastimes.Idle(), new GroundPastimes.Paced())), '
+                      'GroundRestPlace.ANYWHERE)', routines["pastime"])
+
+    def test_pastimes_run_with_their_own_pacing_conditions_and_place(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "capybara")    # idle alone: no pacing of its own
+        self.assertIn('new Pastime(new Action("sit", "sit", new Duration(400, 1800)), 0, new GroundPastimes.Idle(), '
+                      'GroundRestPlace.ANYWHERE)', routines["pastime"])
+        routines, _ = ground_plan.compile_plan(ROOT, "dromedary")    # only gates
+        self.assertIn("new GroundPastimes.HungerBelow(0.3), new GroundPastimes.TiredAbove(0.3)", routines["pastime"])
+        routines, _ = ground_plan.compile_plan(ROOT, "reticulated_giraffe")    # a place and place_within
+        self.assertIn('new GroundPastimes.Near("bank", 48)', routines["pastime"])
+        self.assertIn('new GroundRestPlace("bank", "ground"))', routines["pastime"])
+        routines, _ = ground_plan.compile_plan(ROOT, "white_rhinoceros")    # now_and_then and the day, at the bank
+        self.assertIn('new GroundPastimes.Time(Gate.of(List.of("day")))', routines["pastime"])
+
+    def test_several_pastimes_and_after_a_behaviour_that_runs(self):
+        routines, deferred = self.compiled_with("bison", "shake", {"template": "pastime", "act": {"action": "wallow"},
+                                                                   "starts": {"any": [{"after": "sleep"}, {"now_and_then": 3}]}})
+        self.assertEqual(2, routines["pastime"].count("new Pastime("))
+        self.assertIn('new GroundPastimes.After("sleep")', routines["pastime"])
+        self.assertFalse([d for d in deferred if d.startswith("shake")])
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "BisonPlan.java"
+            ground_plan.write_plan(out, "bison", routines)
+            text = out.read_text()
+        self.assertIn(f".withPastimes({routines['pastime']});\n}}", text)
+        self.assertIn("import brutalvanilla.kit.GroundPastimes;", text)
 
     def test_threat_responses_and_wake_come_from_the_plan(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bison")
@@ -371,7 +406,7 @@ class GroundPlanTests(unittest.TestCase):
             out = Path(tmp) / "BearPlan.java"
             ground_plan.write_plan(out, "bear", routines)
             text = out.read_text()
-            self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']});\n}}", text)
+            self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']})\n\t\t\t.withPastimes({routines['pastime']});\n}}", text)
             self.assertIn("import brutalvanilla.kit.PredatorFeed;", text)
             ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
             self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one
