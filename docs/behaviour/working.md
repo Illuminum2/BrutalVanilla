@@ -445,6 +445,14 @@ which finds water with that catch in its zones and runs it on a walker or
 a swimmer. No routine or species calls it yet, and live prey hunting is
 deferred.
 
+Rut fights (`RutDriver`, #384) of the bison, musk ox, moose, red deer and
+reindeer run in the routine, after threats and before everything else. The
+urge fills over half a day in the plan's season (provisional) and is gone
+outside it and after a fight. The lighter one gives in, by the mass of its
+form, so two of one form tie. Nobody is hurt. In the lab set two of them to
+`auto idle` near each other and the season to theirs: `auto idle` fills the
+urge.
+
 A behaviour a plan writes as its own `steps`, outside the threat responses,
 has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either
 an action played to its end (the red squirrel's `cache`) or a gait towards

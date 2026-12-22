@@ -113,6 +113,14 @@ public final class GroundRoutine {
 	private final boolean[] due;
 	/** The lab asked for a pastime: an idle one is then taken instead of the walk. */
 	private boolean forced;
+	/** Ticks of its season in which the urge to fight fills. Provisional: half a day, as the plans give no rate (#384). */
+	private static final int URGE = 600 * SECOND;
+	/** Its side of a rut fight, null without one in the plan. */
+	private final @Nullable RutDriver rut;
+	/** 0 to 1. shortcut: not saved, so it fills again after a reload; keep it in Needs once births need it too. */
+	private double urge;
+	/** It was in a fight at its last tick. */
+	private boolean fighting;
 	/** The behaviour that ended since the last decision, for {@code after}. */
 	private @Nullable String ended;
 	/** The pastime it chose and is walking to its place for. */
@@ -179,6 +187,9 @@ public final class GroundRoutine {
 		flee = plan.threats() == null || plan.threats().flee() == null ? null
 				: new GroundFlee(plan.threats().flee().run(), plan.threats().flee().refuge(), mob, site, random);
 		calls = new GroundCalls(plan.calls());
+		rut = plan.rut() == null ? null : new RutDriver(plan.rut().fight(), mob, new Rival(plan.rut()),
+				place -> this.seasons.apply(place), random);
+		mob.rut(rut);
 		if (mob.isYoung() && plan.young() != null) {
 			mob.getAttribute(Attributes.SCALE).setBaseValue(plan.young().scale());
 		}
@@ -187,6 +198,67 @@ public final class GroundRoutine {
 		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
 				.sample(random));
 		crossing = plan.crossing() == null ? null : new GroundCrossing(plan.crossing(), mob, plan.wander().speed());
+	}
+
+	/** What a rut fight asks of its two animals. */
+	private final class Rival implements RutDriver.Inputs {
+		private final GroundPlan.Rut plan;
+
+		Rival(GroundPlan.Rut plan) {
+			this.plan = plan;
+		}
+
+		@Override
+		public RutDriver.@Nullable Traits traits() {
+			Double mass = plan.mass().get(mob.form());
+			return mass == null ? null : new RutDriver.Traits(mob.form(), mass, urge);
+		}
+
+		@Override
+		public @Nullable RutDriver driver(AnimatedMob other) {
+			return other.rut();
+		}
+	}
+
+	/**
+	 * Its seasonal urge rises in the season of its fights and is gone outside it and after a fight it finished.
+	 * True while it fights, which then owns the animal.
+	 */
+	private boolean fights() {
+		if (rut == null) {
+			return false;
+		}
+		if (mob.tickCount % THINK == 0) {
+			Season season = seasons.apply(mob.blockPosition());
+			urge = season == null || !plan.rut().fight().encounter().starts().seasons().contains(season.name().toLowerCase(Locale.ROOT)) ? 0
+					: Math.min(1, urge + (double) THINK / URGE);
+		}
+		if (rut.tick()) {
+			// Its rival may have started the fight before its own tick, so it keeps count itself.
+			if (!fighting) {
+				fighting = true;
+				// Its own walk is over; the fight has given its orders already, so nothing here may stop them.
+				current = null;
+				walkLeft = 0;
+				following = false;
+				caller = null;
+				stepping = false;
+				going = null;
+				if (scavenger != null) {
+					scavenger.stop();
+				}
+			}
+			return true;
+		}
+		if (fighting) {
+			fighting = false;
+			if (rut.lastEnd() == RutEncounter.End.DONE || rut.lastEnd() == RutEncounter.End.TIE) {
+				urge = 0;
+			}
+			reason = rut.reason();
+			nextChoice = 0;
+		}
+		return false;
 	}
 
 	/** What tells it the season at a place; without this no season-gated feed starts ({@link GroundSeason}). */
@@ -206,7 +278,7 @@ public final class GroundRoutine {
 
 	/**
 	 * Set the drives for a repeatable observation. Let the kit play out any action it interrupts. {@code pastimeDue}
-	 * makes its calls due too.
+	 * makes its calls due too, and its urge full.
 	 */
 	public void drives(double hunger, double tired, boolean pastimeDue) {
 		this.hunger = hunger;
@@ -217,6 +289,7 @@ public final class GroundRoutine {
 			going = null;
 		}
 		calls.set(pastimeDue);
+		urge = pastimeDue ? 1 : 0;
 		nextChoice = 0;
 	}
 
@@ -234,6 +307,9 @@ public final class GroundRoutine {
 		if (crossing != null && crossing.swimming()) {
 			return crossing.name();
 		}
+		if (rut != null && rut.fighting()) {
+			return rut.plan().name();
+		}
 		if (following) {
 			return follow().name();
 		}
@@ -247,7 +323,7 @@ public final class GroundRoutine {
 	}
 
 	public String reason() {
-		return flee != null && flee.fleeing() ? flee.reason() : reason;
+		return flee != null && flee.fleeing() ? flee.reason() : rut != null && rut.fighting() ? rut.reason() : reason;
 	}
 
 	public String gait() {
@@ -256,6 +332,9 @@ public final class GroundRoutine {
 		}
 		if (flee != null && response == Response.FLEE) {
 			return flee.gait();
+		}
+		if (rut != null && rut.fighting()) {
+			return rut.gait();
 		}
 		if (scavenging() && scavenger.phase() == PredatorFeedDriver.Phase.GOING) {
 			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(plan.carrion().speed()) : null;
@@ -280,6 +359,9 @@ public final class GroundRoutine {
 	}
 
 	public void stop() {
+		if (rut != null) {
+			rut.stop();
+		}
 		if (flee != null) {
 			flee.stop();
 		}
@@ -360,6 +442,9 @@ public final class GroundRoutine {
 			recover(plan.recovery());
 		}
 		if (plan.threats() != null && threats(plan.threats())) {
+			return;
+		}
+		if (fights()) {
 			return;
 		}
 		if (scavenging()) {
@@ -678,6 +763,9 @@ public final class GroundRoutine {
 			return;
 		}
 		if (response == null) {
+			if (rut != null) {
+				rut.stop();
+			}
 			if (current != null) {
 				leave(true, next == Response.ALERT ? ALERT_HURRY : MobAnimation.DEFAULT_HURRY);
 			}
