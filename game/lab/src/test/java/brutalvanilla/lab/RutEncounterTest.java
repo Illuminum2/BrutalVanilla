@@ -210,4 +210,18 @@ class RutEncounterTest {
 		assertNull(encounter.tick(16.1, IDLE, IDLE));
 		assertEquals(new Order(new Slot(false, "run"), true), encounter.order("b"));
 	}
+
+	/** A bout in play passes in every season whatever its urge, but only for its forms. */
+	@Test
+	void aBoutInPlayStartsInAnySeasonWithoutUrge() {
+		var play = new Plan(Starts.anyTime(Set.of("male")), CLASH.other(), CLASH.steps(), CLASH.limitTicks());
+		for (var season : List.of("spring", "summer", "autumn", "winter")) {
+			engaged.clear();
+			assertNotNull(RutEncounter.start(play, season, bull("a", 900, 0), bull("b", 800, 0), engaged, new Random(7)),
+					season);
+		}
+		engaged.clear();
+		assertNull(RutEncounter.start(play, "summer", bull("a", 900, 0), new Animal("b", "bison", "female", 800, 0),
+				engaged, new Random(7)));
+	}
 }

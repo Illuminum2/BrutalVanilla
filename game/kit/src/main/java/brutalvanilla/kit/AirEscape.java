@@ -95,11 +95,6 @@ public final class AirEscape {
 		mob.setNoGravity(false);
 	}
 
-	/** The one place that says whether a threat comes from the air. None does, until threats carry that. */
-	private static boolean aerial(LivingEntity threat) {
-		return false;
-	}
-
 	/** The first flight in plan order that this threat or hit starts, null with none. */
 	public static @Nullable Flight due(List<Flight> flights, double threat, boolean aerial, int sinceHurt) {
 		return flights.stream().filter(f -> f.flees(threat, aerial, sinceHurt)).findFirst().orElse(null);
@@ -160,7 +155,7 @@ public final class AirEscape {
 			}
 			double distance = mob.distanceTo(threat);
 			int sinceHurt = sinceHurt();
-			flight = due(flights, distance, aerial(threat), sinceHurt);
+			flight = due(flights, distance, GroundRoutine.aerial(threat), sinceHurt);
 			if (flight == null) {
 				return false;
 			}

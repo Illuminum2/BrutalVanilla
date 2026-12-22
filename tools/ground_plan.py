@@ -101,7 +101,9 @@ def threat_steps(b):
 
 def threat_blockers(behaviours, places, air=()):
     """Why the routine cannot run a plan's threat responses, each naming its key; none if it can.
-    air: the flees that run by air (tools/air_escape_plan.py), not on foot."""
+    air: the behaviours that run by air (tools/air_escape_plan.py), not on foot."""
+    templates = {b.get("template") for b in behaviours.values()}
+    escapes = {n for n in air if "now_and_then" not in tests_in(behaviours[n].get("starts", {}))}
     flees = [n for n, b in behaviours.items() if b.get("template") == "flee" and n not in air]
     # Water is a refuge only for an animal that swims across it: into a pool, never at its marked places.
     swum = {"water"} if any(b.get("template") == "cross_water" for b in behaviours.values()) else set()
@@ -111,16 +113,20 @@ def threat_blockers(behaviours, places, air=()):
         keys = FLEE_KEYS | REFUGE_KEYS if refuge_zone(b, places) in WALKED_ZONES | swum else FLEE_KEYS
         out += [f"{name}.{key}" for key in sorted(b.keys() - keys)]
     # shortcut: the kit has one refuge for all of an animal's flights; one each when a plan needs it.
-    second = len(flees) > 1 or any((threat_steps(b) or [""])[0] == "leap" for b in behaviours.values())
+    second = len(flees) > 1 or escapes or any((threat_steps(b) or [""])[0] == "leap" for b in behaviours.values())
     if second and any(REFUGE_KEYS & behaviours[n].keys() for n in flees):
         out.append("a refuge beside a second flight")
+    # A flight by air starts before the others are weighed against each other (ThreatStart.strength).
+    out += [f"{kind} beside a flight by air" for kind in ("warn", "defend") if escapes and kind in templates]
     for name, b in behaviours.items():
-        if b.get("template") in threat_start.PLAIN or threat_steps(b):
+        if name not in air and (b.get("template") in threat_start.PLAIN or threat_steps(b)):
             own, group, unknown, _ = threat_start.split(b.get("starts", {}))
             unknown |= {"after"} & {k for tests in own for k, v, _ in tests
                                     if k == "after" and behaviours[v].get("template") != "alert"}
             unknown |= {"group_state"} if group and b.get("template") != "flee" else set()   # only a flee starts with its group
             out += [f"{name}.starts.{key}" for key in sorted(unknown)]
+    if escapes and "alert" not in templates:
+        out.append("a flight by air without an alert")
     return out
 
 
@@ -160,9 +166,8 @@ def compile_plan(root, mob):
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
     flights = air_escape_plan.flights(plan, behaviours, vocab.templates, clips)
     air = []
-    waits = (sorted({behaviours[n].get("template", n) for n in threats - flights.keys()
-                     if not threat_steps(behaviours[n])} - set(THREAT))
-             + threat_blockers(behaviours, vocab.places, flights))
+    waits = (sorted({behaviours[n].get("template", n) for n in threats - flights.keys() if not threat_steps(behaviours[n])}
+                    - set(THREAT)) + threat_blockers(behaviours, vocab.places, flights))
     waits += response_blockers(behaviours)
     waits += [f"{n}.display ({b['display']['action']} needs a hold loop)" for n, b in behaviours.items()
               if b.get("template") == "warn" and "loop" not in clips.get(b.get("display", {}).get("action"), {"loop"})]
@@ -358,7 +363,7 @@ def compile_plan(root, mob):
                 gait = b["move"]["gait"]
                 distance = b.get("distance", defaults["distance"])
                 # Of a [least, most] range it runs to the most (the chicken's [5, 12]); stopping nearer would restart it.
-                distance = positive(distance[1] if isinstance(distance, list) and len(distance) == 2 else distance, "distance")
+                distance = positive(distance[1] if isinstance(distance, list) else distance, "distance")
                 # Else a flight would end where it starts, and start again at once.
                 require(distance >= within, "distance", f"must not be less than starts.threat_within ({within})")
                 sends = b.get("sends", "")
@@ -438,6 +443,9 @@ def compile_plan(root, mob):
                 deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
             continue
         if kind == "interact":
+            interacts = [n for n, o in behaviours.items() if o.get("template") == "interact"]
+            if name != interacts[0]:
+                continue                # one compile covers its fight and its bout in play (the ibex's play_spar)
             try:
                 fight, waits_for = rut_plan.compile_rut(root, mob)
                 mass = {"main": plan["profile"]["mass"]} | {f: t.get("mass", plan["profile"]["mass"])
@@ -446,7 +454,7 @@ def compile_plan(root, mob):
                 routines["rut"] = f"new Rut({fight}, Map.of({masses}))"
                 deferred += waits_for
             except ValueError as error:
-                deferred.append(f"{name} ({str(error).split('behaviour.toml ', 1)[-1]})")
+                deferred += [f"{n} ({str(error).split('behaviour.toml ', 1)[-1]})" for n in interacts]
             continue
         if kind == "change_mode":
             # All of a plan's change_mode compile together, at the first: a leap into a zone and a shake after the water.
@@ -649,6 +657,8 @@ def compile_plan(root, mob):
             raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine{why if kind == 'feed' else ''}")
+    if air:
+        routines["air"] = f"List.of({', '.join(air)})"
     young = plan["profile"]["young"]
     care = young.get("care", "follow")
     if care == "carried":
@@ -662,8 +672,6 @@ def compile_plan(root, mob):
         # As its rest, it is seen at the entrance (owner, #375), so it lies in the same action.
         clip = clip or next(b["lie"]["action"] for b in behaviours.values() if b.get("template") == "rest")
         routines["winter"] = f"new Hibernate(new Action({quote(name)}, {quote(clip)}, new Duration(1, 1)), {place}, {when})"
-    if air:
-        routines["air"] = f"List.of({', '.join(air)})"
     if "calls" in routines:
         routines["calls"] = f"List.of({', '.join(routines['calls'])})"
     if threat:
@@ -731,9 +739,9 @@ def write_plan(out, mob, routines):
              "import brutalvanilla.kit.RutEncounter.Other;\nimport brutalvanilla.kit.RutEncounter.Role;\n"
              "import brutalvanilla.kit.RutEncounter.Slot;\nimport brutalvanilla.kit.RutEncounter.Starts;\n"
              "import brutalvanilla.kit.RutEncounter.Step;\nimport brutalvanilla.kit.RutEncounter.Until;\n" if rut else "")
-    scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
-    flying = f".flying({routines['air']})" if "air" in routines else ""
+    flying = f"\n\t\t\t.flying({routines['air']})" if "air" in routines else ""
     escape = "import brutalvanilla.kit.AirEscape;\n" if "air" in routines else ""
+    scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
     caller = ("import brutalvanilla.kit.GroundCalls.Call;\nimport brutalvanilla.kit.GroundCalls.Sends;\n"
               "import brutalvanilla.kit.SignalDelivery.Channel;\nimport brutalvanilla.kit.SignalDelivery.Relation;\n"
               if "calls" in routines else "")

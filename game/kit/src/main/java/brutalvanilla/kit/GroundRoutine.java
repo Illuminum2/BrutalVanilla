@@ -202,7 +202,7 @@ public final class GroundRoutine {
 		flee = plan.threats() == null || plan.threats().flee() == null ? null
 				: new GroundFlee(plan.threats().flee().run(), plan.threats().flee().refuge(), mob, site, random);
 		air = plan.flights().isEmpty() ? null : new AirEscape(plan.flights(), mob, site, random,
-				plan.threats() == null ? 0 : plan.threats().alert().within());
+				plan.threats() == null ? 0 : plan.threats().senses());
 		calls = new GroundCalls(plan.calls());
 		modes = plan.modes() == null ? null : new ChangeMode(mob, plan.modes(), site);
 		rut = plan.rut() == null ? null : new RutDriver(plan.rut().fight(), mob, new Rival(plan.rut()),
@@ -273,7 +273,7 @@ public final class GroundRoutine {
 		}
 		if (fighting) {
 			fighting = false;
-			if (rut.lastEnd() == RutEncounter.End.DONE || rut.lastEnd() == RutEncounter.End.TIE) {
+			if (!rut.lastPlayed() && (rut.lastEnd() == RutEncounter.End.DONE || rut.lastEnd() == RutEncounter.End.TIE)) {
 				urge = 0;
 			}
 			reason = rut.reason();
@@ -332,7 +332,7 @@ public final class GroundRoutine {
 			return crossing.name();
 		}
 		if (rut != null && rut.fighting()) {
-			return rut.plan().name();
+			return rut.name();
 		}
 		if (modes != null && modes.behaviour() != null) {
 			return modes.behaviour();
@@ -503,7 +503,8 @@ public final class GroundRoutine {
 			recover(plan.recovery());
 		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
-		if (air != null && air.tick(threat, response == null, restsFirst(now) ? 0 : hunger, this::makeWay)) {
+		if (air != null && air.tick(threat, response == null && (rut == null || !rut.fighting()),
+				restsFirst(now) ? 0 : hunger, this::makeWay)) {
 			return;
 		}
 		if (plan.threats() != null && threats(plan.threats())) {
@@ -989,11 +990,19 @@ public final class GroundRoutine {
 	/** The same of any animal and its threat; the swimmers' too. */
 	static ThreatStart.Facts facts(AnimatedMob mob, LivingEntity from, double distance, int sinceHurt, boolean warned,
 			int stayed, double fear, double member, boolean alerted) {
-		double box = from.getBbWidth() * from.getBbWidth() * from.getBbHeight();
-		boolean aerial = from.isFallFlying() || !from.onGround() && (from.isNoGravity()
-				|| from instanceof Mob other && other.getNavigation() instanceof FlyingPathNavigation);
-		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, DENSITY * box, aerial, mob.withYoung(),
+		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, mass(from), aerial(from), mob.withYoung(),
 				member, alerted, GroundRefuge.deep(mob.level(), mob.blockPosition()));
+	}
+
+	/** Whether a threat is in the air ({@code threat_aerial}). */
+	static boolean aerial(LivingEntity from) {
+		return from.isFallFlying() || !from.onGround() && (from.isNoGravity()
+				|| from instanceof Mob other && other.getNavigation() instanceof FlyingPathNavigation);
+	}
+
+	/** Kilograms, estimated from its box; the fliers' too. */
+	static double mass(LivingEntity of) {
+		return DENSITY * of.getBbWidth() * of.getBbWidth() * of.getBbHeight();
 	}
 
 	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */
@@ -1070,20 +1079,19 @@ public final class GroundRoutine {
 		if (flee != null) {
 			flee.stop();
 		}
-		if (rut != null) {
-			rut.stop();
+		if (hunter != null) {
+			hunter.stop("a flight");
 		}
 		if (fisher != null) {
-			fisher.stop("takes off");
-		}
-		if (hunter != null) {
-			hunter.stop("takes off");
+			fisher.stop("a flight");
 		}
 		joining = null;
+		opened = false;
+		watching = false;
+		going = null;
 		calling = null;
 		caller = null;
 		following = false;
-		going = null;
 		nextChoice = 0;
 	}
 

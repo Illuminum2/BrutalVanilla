@@ -33,9 +33,9 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		@Nullable Rut rut, ChangeMode.@Nullable Plan modes, StrikeFeed.@Nullable Plan strike,
 		@Nullable HuntRoutine hunt, List<AirEscape.Flight> flights) {
 	public GroundPlan {
-		flights = List.copyOf(flights);
 		feeds = List.copyOf(feeds);
 		calls = List.copyOf(calls);
+		flights = List.copyOf(flights);
 		pastimes = pastimes.isEmpty() && pastime != null ? List.of(pastime) : List.copyOf(pastimes);
 		pastime = pastimes.isEmpty() ? null : pastimes.getFirst();
 		recovery = recovery == null && threats != null && threats.alert != null ? Recovery.of(threats.alert()) : recovery;
@@ -109,16 +109,16 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 				null, null, strike, null, List.of());
 	}
 
-	/** This plan with these short flights. */
-	public GroundPlan flying(List<AirEscape.Flight> flights) {
-		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights);
-	}
-
 	/** This plan with these pastimes, in plan order. */
 	public GroundPlan withPastimes(List<Pastime> pastimes) {
 		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes, winter,
 				crossing, rut, modes, strike, hunt, flights);
+	}
+
+	/** This plan with these short flights. */
+	public GroundPlan flying(List<AirEscape.Flight> flights) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, crossing, rut, modes, strike, hunt, flights);
 	}
 
 	/** This plan with a sleep through its season. */

@@ -37,6 +37,17 @@ class AirEscapePlanTests(unittest.TestCase):
                       routines["air"])
         self.assertEqual(deferred, ["hunt"])
 
+    def test_what_a_flight_by_air_would_pass_over_waits(self):
+        flee = {"template": "flee", "starts": {"threat_within": 6}}
+        plan = {"alert": {"template": "alert"}, "flee": flee}
+        places = {"den": {"zone": "burrow"}}
+        self.assertEqual([], ground_plan.threat_blockers(plan, places, {"flee"}))
+        self.assertEqual(["warn beside a flight by air"], ground_plan.threat_blockers(
+            {**plan, "warn": {"template": "warn", "starts": {"threat_within": 3}}}, places, {"flee"}))
+        self.assertEqual(["a refuge beside a second flight"], ground_plan.threat_blockers(
+            {**plan, "run": {**flee, "to": "den"}}, places, {"flee"}))
+        self.assertEqual(["a flight by air without an alert"], ground_plan.threat_blockers({"flee": flee}, places, {"flee"}))
+
 
 if __name__ == "__main__":
     unittest.main()

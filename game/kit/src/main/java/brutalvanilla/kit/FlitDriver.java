@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.FlitRoutine.Choice;
 import brutalvanilla.kit.FlitRoutine.Decision;
 import brutalvanilla.kit.FlitRoutine.Now;
@@ -30,7 +31,8 @@ import org.jspecify.annotations.Nullable;
  * its roost, by its ceiling for one, it hovers while it looks for a way round by a few straight legs between points
  * about the roost; a roost it still cannot get to is left alone for a while. Its roost is given; finding one is
  * deferred, as {@link FlitRoutine} says with the rest. A reload finds an animal that was aloft on the ground.
- * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}).
+ * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}). A threat is answered by
+ * {@link FlightThreats}, over whatever it was doing.
  */
 public final class FlitDriver {
 	private static final int THINK = 10;
@@ -43,7 +45,7 @@ public final class FlitDriver {
 	 */
 	private static final int STALL = 2 * SECOND, AVOID = 60 * SECOND;
 	private static final double HEADWAY = 0.1;
-	private static final String TAKE_OFF = "take_off";
+	private static final String TAKE_OFF = "take_off", LAND = "land";
 	/** Blocks beside, and above or below, its roost of the points a way round may go by. Provisional lab numbers. */
 	private static final int[] BESIDE = {-4, -2, 0, 2, 4}, UPWARD = {-2, -1, 0, 2, 4};
 	/**
@@ -60,7 +62,18 @@ public final class FlitDriver {
 	 * @param rest the time of day at which it rests untired
 	 * @param fly  blocks per second in the air, its {@code profile.moves.fly} gait's
 	 */
-	public record Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly) {}
+	public record Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats,
+			@Nullable FlitGround ground) {
+		/** With no threat responses. */
+		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly) {
+			this(routine, rest, fly, null);
+		}
+
+		/** With nothing of its own on the ground. */
+		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats) {
+			this(routine, rest, fly, threats, null);
+		}
+	}
 
 	private final FlitRoutine routine;
 	private final Gate rest;
@@ -69,6 +82,10 @@ public final class FlitDriver {
 	private final BlockPos home;
 	private final Random random;
 	private final HitRecovery recovery;
+	private final @Nullable FlightThreats threats;
+	private final @Nullable FlitGround ground;
+	/** Where its crawl set out. */
+	private Vec3 crawlFrom = Vec3.ZERO;
 	private double hunger;
 	private double tired;
 	/** Null until its first tick finds it at its roost or not. */
@@ -101,10 +118,12 @@ public final class FlitDriver {
 		routine = plan.routine;
 		rest = plan.rest;
 		fly = plan.fly;
+		ground = plan.ground;
 		this.mob = mob;
 		this.home = home;
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
+		threats = plan.threats == null ? null : new FlightThreats(plan.threats, mob, recovery, random);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -127,11 +146,14 @@ public final class FlitDriver {
 	}
 
 	public String behaviour() {
+		if (threats != null && threats.active()) {
+			return threats.behaviour();
+		}
 		return behaviour == null ? "idle" : behaviour;
 	}
 
 	public String reason() {
-		return reason;
+		return threats != null && threats.active() ? threats.reason() : reason;
 	}
 
 	public Where where() {
@@ -140,7 +162,14 @@ public final class FlitDriver {
 
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
-		return where == Where.AIR ? fly.name() : "stand";
+		if (where == Where.AIR) {
+			return fly.name();
+		}
+		if (current != Choice.CRAWL || !mob.isMoving()) {
+			return "stand";
+		}
+		Clip gait = mob.rig().gaitFor(ground.crawl().speed());
+		return gait == null ? "stand" : gait.name();
 	}
 
 	/** Lets it go: in the air or at its roost it falls. */
@@ -149,6 +178,9 @@ public final class FlitDriver {
 		choose(null, null);
 		mob.setNoGravity(false);
 		mob.cut();
+		if (threats != null) {
+			threats.stop();
+		}
 	}
 
 	/**
@@ -174,6 +206,9 @@ public final class FlitDriver {
 		}
 		if (current == Choice.REST) {
 			if (mob.action() != null) {
+				if (threats != null) {
+					threats.asleep();
+				}
 				hang(dayTime);
 				return;
 			}
@@ -182,7 +217,13 @@ public final class FlitDriver {
 			where = Where.AIR;
 			choose(null, null);
 		}
-		if (mob.action() != null || --nextChoice > 0 || current == Choice.TAKE_OFF) {
+		if (threats != null && threats.tick(where != Where.GROUND)) {
+			choose(null, null);
+			where = threats.aloft() ? Where.AIR : Where.GROUND;
+			return;
+		}
+		if (mob.action() != null || --nextChoice > 0 || current == Choice.TAKE_OFF
+				|| current == Choice.COME_DOWN) {
 			return;
 		}
 		nextChoice = THINK;
@@ -196,6 +237,9 @@ public final class FlitDriver {
 		String noRest = recovery.noRest();
 		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
 		if (decision.choice() == current) {
+			if (current == Choice.CRAWL && !mob.isMoving()) {
+				crawl();
+			}
 			return;
 		}
 		choose(decision.choice(), decision.behaviour());
@@ -214,6 +258,14 @@ public final class FlitDriver {
 				nextPoint();
 			}
 			case TO_ROOST -> aim(roost());
+			case COME_DOWN -> {
+				double[] to = around(mob.position(), ground.comeDown().low(), ground.comeDown().high());
+				aim(aboveGround(new double[] {to[0], 0, to[1]}));
+			}
+			case CRAWL -> {
+				crawlFrom = mob.position();
+				crawl();
+			}
 			case REST -> {
 				holdLeft = routine.rest().action().hold().sample(random);
 				mob.start(routine.rest().action().clip());
@@ -235,11 +287,14 @@ public final class FlitDriver {
 	private Decision decide(long dayTime) {
 		// Recovering from a hit it is as if it were neither tired nor its time to rest.
 		boolean may = recovery.noRest() == null;
-		return routine.choose(new Now(where, hunger, may ? tired : 0, may && rest.openAt(dayTime), avoidLeft == 0,
-				airborneDue));
+		Decision decision = routine.choose(new Now(where, hunger, may ? tired : 0, may && rest.openAt(dayTime),
+				avoidLeft == 0, airborneDue));
+		return ground == null ? decision
+				: ground.choose(decision, where, may ? tired : 0, roost().distanceTo(mob.position()));
 	}
 
 	private void choose(@Nullable Choice choice, @Nullable String name) {
+		mob.stopMove();
 		current = choice;
 		behaviour = name;
 		target = null;
@@ -305,7 +360,12 @@ public final class FlitDriver {
 		}
 		Vec3 way = target.subtract(mob.position());
 		double left = way.length();
-		if (left <= (current == Choice.TO_ROOST ? AT_ROOST : NEAR)) {
+		if (current == Choice.COME_DOWN && (left <= AT_ROOST || mob.onGround())) {
+			comeDown();
+			return;
+		}
+		// A come-down goes on to the ground: ended a block above it, it would never land.
+		if (left <= (current == Choice.TO_ROOST || current == Choice.COME_DOWN ? AT_ROOST : NEAR)) {
 			if (current == Choice.TO_ROOST) {
 				if (!legs.isEmpty()) {
 					aim(legs.poll());
@@ -441,11 +501,32 @@ public final class FlitDriver {
 
 	/** Its flight up from the ground is over, or there is another point to flit to. */
 	private void onward() {
-		if (current == Choice.TAKE_OFF) {
+		if (current == Choice.TAKE_OFF || current == Choice.COME_DOWN) {
 			choose(null, null);
 		} else {
 			nextPoint();
 		}
+	}
+
+	private void comeDown() {
+		where = Where.GROUND;
+		mob.setNoGravity(false);
+		mob.setDeltaMovement(Vec3.ZERO);
+		choose(null, null);
+		if (mob.rig().clips().stream().anyMatch(clip -> clip.name().equals(LAND))) {
+			mob.play(LAND);
+		}
+	}
+
+	private void crawl() {
+		double[] to = around(crawlFrom, 0, ground.crawl().range());
+		mob.move(new Vec3(to[0], mob.getY(), to[1]), ground.crawl().speed());
+	}
+
+	/** An x and z {@code low} to {@code high} blocks from a point. */
+	private double[] around(Vec3 from, double low, double high) {
+		double angle = random.nextDouble() * 2 * Math.PI, distance = low + random.nextDouble() * (high - low);
+		return new double[] {from.x + Math.cos(angle) * distance, from.z + Math.sin(angle) * distance};
 	}
 
 	private void nextPoint() {
