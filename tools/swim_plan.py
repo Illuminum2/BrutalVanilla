@@ -23,7 +23,7 @@ FLEE_KEYS = {"template", "starts", "move", "then", "into", "distance", "time", "
 RULES = {None: "TIRED_ONLY", "all": "TIRED_AND_WINDOW", "any": "TIRED_OR_WINDOW"}
 
 
-def compile_threats(plan, vocab, behaviours, stay_in, speed):
+def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
     """The Java SwimThreats.Plan of the plan's alert and flee, or "null"; what of them runs, and what is deferred.
 
     They run together or not at all, as on the ground: a plan with a response SwimThreats cannot run keeps them all.
@@ -97,7 +97,7 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed):
             f"{sees['threat_within']}, {java_bool('signal' in sees)}, {java_bool(sends[alert_name] == 'alarm')}, "
             f"{round(ends['threat_gone'] * 20)}), new SwimThreats.Flee({quote(flee_name)}, {run}F, {swim}F, "
             f"{runs.get('threat_within', 0)}, {round(runs.get('hurt', 0) * 20)}, {distance}, "
-            f"new Duration({round(low * 20)}, {round(high * 20)}), {java_bool(sends[flee_name] == 'alarm')}))",
+            f"new Duration({round(low * 20)}, {round(high * 20)}), {java_bool(sends[flee_name] == 'alarm')}), {wake_above})",
             {alert_name, flee_name}, deferred)
 
 
@@ -216,7 +216,9 @@ def compile_swim(root, mob):
     rule = RULES[next(iter(rest_starts)) if time else None]
     window = f"GroundTime.Gate.is(GroundTime.Phase.{time.upper()})" if time else "GroundTime.Gate.ANY"
 
-    threats, answered, waiting = compile_threats(plan, vocab, behaviours, stay_in, swim[gait])
+    threats, answered, waiting = compile_threats(plan, vocab, behaviours, stay_in, swim[gait],
+                                                 # Without one only a hit wakes it (fear 1).
+                                                 rest.get("wake_above", 1.0))
     # Its breath is the game's own; a plan without a surface stays afloat.
     dives = [(n, b) for n, b in behaviours.items() if b.get("template") == "surface"
              and set(b.get("starts", {})) == {"air_below"}]
@@ -230,8 +232,8 @@ def compile_swim(root, mob):
         deferred.append(f"{dives[0][0]}.breathe (it comes up without its clip)")
     if place and place_zone == "burrow":
         deferred.append(f"{rest_name}.at (sleeps visibly at the entrance of its {place}; going inside waits)")
-    if "wake_above" in rest:
-        deferred.append(f"{rest_name}.wake_above (only a hit wakes a swimmer; it senses no threats asleep)")
+    if "wake_above" in rest and not answered:
+        deferred.append(f"{rest_name}.wake_above (only a hit wakes it while its threat responses wait)")
     recovery, no_recovery = compile_recovery(behaviours)
     if no_recovery:
         deferred.append(f"recovery after a hit ({no_recovery})")

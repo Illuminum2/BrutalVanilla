@@ -13,12 +13,15 @@ import org.jspecify.annotations.Nullable;
  * What a swimmer does about a threat (#448): watch it within its alert's distance, get away from it within its flee's or
  * after a hit. It senses and decides by the ground routine's rules; {@link SwimDriver} moves the animal.
  *
- * <p>Not here: waking a sleeper ({@code wake_above}; a hit wakes it, {@link HitRecovery}), {@code group_state},
- * {@code warn}, {@code defend}.
+ * <p>Not here: a sleeper's hit ({@link HitRecovery}), {@code group_state}, {@code warn}, {@code defend}.
  */
 public final class SwimThreats {
-	/** An alert with the flee it hands over to. */
-	public record Plan(Alert alert, Flee flee) {
+	/**
+	 * An alert with the flee it hands over to.
+	 *
+	 * @param wakeAbove its rest's {@code wake_above}: the fear a sleeper wakes at, 1 without one, when only a hit does
+	 */
+	public record Plan(Alert alert, Flee flee, double wakeAbove) {
 		/**
 		 * The response, null with nothing to answer.
 		 *
@@ -57,6 +60,8 @@ public final class SwimThreats {
 
 	public enum Response { ALERT, FLEE }
 
+	/** The fear a neighbour's alarm gives, as the ground routine's. */
+	private static final double ALARM_FEAR = 0.75;
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
@@ -113,6 +118,21 @@ public final class SwimThreats {
 		threat = null;
 		heard = false;
 		mob.earTarget(null);
+	}
+
+	/**
+	 * On a sleeper's think: why it wakes, null while it sleeps on. Fear is 0 at its alert's distance and 1 beside the
+	 * threat. An alarm that wakes it is still answered once it is up.
+	 */
+	@Nullable String wakes() {
+		sense();
+		double fear = Math.max(heard ? ALARM_FEAR : 0,
+				threat == null ? 0 : 1 - mob.distanceTo(threat) / plan.alert.within());
+		if (fear > plan.wakeAbove) {
+			return String.format(Locale.ROOT, "woken: fear %.2f above %s", fear, plan.wakeAbove);
+		}
+		heard = false;
+		return null;
 	}
 
 	/** Every tick while awake: senses and decides on a think. True while it answers a threat. */

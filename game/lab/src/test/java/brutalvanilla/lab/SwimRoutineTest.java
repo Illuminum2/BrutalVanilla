@@ -279,7 +279,7 @@ class SwimRoutineTest {
 		int never = Integer.MAX_VALUE / 2;
 		double none = Double.POSITIVE_INFINITY;
 		var plan = new SwimThreats.Plan(new GroundPlan.Alert("alert", null, 12, true, false, 200),
-				new SwimThreats.Flee("flee", 1, 2, 10, 100, 32, new GroundPlan.Duration(200, 400), false));
+				new SwimThreats.Flee("flee", 1, 2, 10, 100, 32, new GroundPlan.Duration(200, 400), false), 1);
 		assertNull(plan.respond(13, never, never, false, false), "beyond its alert's distance");
 		assertEquals(SwimThreats.Response.ALERT, plan.respond(12, 0, never, false, false));
 		assertEquals(SwimThreats.Response.FLEE, plan.respond(10, 0, never, false, false));

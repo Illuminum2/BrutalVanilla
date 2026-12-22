@@ -210,7 +210,8 @@ plays on land only. Within the flee's `threat_within`, or within `hurt` of
 a hit, it goes to the nearest water at its `move` gait and then swims from
 point to point away from the threat, at its `then` gait or without one at
 its wander's, for the flee's `distance` or `time`. Cornered, it stays. A
-threat does not wake a sleeper yet (`wake_above`); a hit does.
+threat or an alarm wakes a sleeper by its rest's `wake_above`, as on the
+ground, while its threat responses run.
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number), otherwise `water`.

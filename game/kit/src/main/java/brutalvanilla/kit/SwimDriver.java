@@ -179,9 +179,9 @@ public final class SwimDriver {
 		return zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
 	}
 
-	/** A signal from a neighbour; asleep it hears none yet. */
+	/** A signal from a neighbour. */
 	public void hear(String signal, Entity from) {
-		if (threats != null && current != Choice.REST) {
+		if (threats != null) {
 			threats.hear(signal, from);
 		}
 	}
@@ -423,6 +423,9 @@ public final class SwimDriver {
 		SwimRoutine.Rest rest = routine.rest();
 		if (current == Choice.REST && (mob.isHeld() || rest.hurry())) {
 			String woken = recovery.woken();
+			if (woken == null && threats != null && mob.tickCount % THINK == 0) {
+				woken = threats.wakes();
+			}
 			if (woken != null) {
 				reason = woken;
 				if (rest.hurry()) {

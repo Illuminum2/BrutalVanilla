@@ -38,7 +38,7 @@ class SwimPlanTests(unittest.TestCase):
         self.assertEqual(fields["SWIM_SPEED"], "1.7F")
         self.assertEqual(fields["SWIM_THREATS"], (
             'new SwimThreats.Plan(new GroundPlan.Alert("alert", null, 12, true, false, 200), '
-            'new SwimThreats.Flee("flee", 0.17F, 1.7F, 10, 100, 32, new Duration(200, 400), false))'))
+            'new SwimThreats.Flee("flee", 0.17F, 1.7F, 10, 100, 32, new Duration(200, 400), false), 1.0)'))
         self.assertFalse([d for d in deferred if d.startswith(("alert", "flee", "threat"))], deferred)
         self.assertTrue(any(d.startswith("nest") for d in deferred), deferred)
         self.assertFalse([d for d in deferred if d.startswith(("surface", "diving"))], deferred)
@@ -62,7 +62,8 @@ class SwimPlanTests(unittest.TestCase):
         # No gait for the water of its own: it swims on in its wander's. Both send their alarm.
         self.assertEqual(fields["SWIM_THREATS"], (
             'new SwimThreats.Plan(new GroundPlan.Alert("lookout", "lookout", 24, true, true, 200), '
-            'new SwimThreats.Flee("flee", 2.6F, 2.6F, 10, 100, 32, new Duration(200, 400), true))'))
+            'new SwimThreats.Flee("flee", 2.6F, 2.6F, 10, 100, 32, new Duration(200, 400), true), 0.4)'))
+        self.assertFalse([d for d in deferred if d.startswith("sleep.wake")], deferred)
         self.assertIn("lookout.starts.signal noise (nothing sends it yet)", deferred)
         fields, _ = swim_plan.compile_swim(ROOT, "platypus")
         self.assertIn('new SwimThreats.Flee("flee", 0.95F, 0.86F, 12, 100, 32, ', fields["SWIM_THREATS"])
