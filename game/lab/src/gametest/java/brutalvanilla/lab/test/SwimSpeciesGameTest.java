@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Swimmers by their own plans (#448) in water 5 blocks deep: diving to food, fishing in bites or by a strike,
- * watching and fleeing a threat, fleeing with a group.
+ * watching and fleeing a threat, fleeing with a group, pastimes.
  */
 public final class SwimSpeciesGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -194,6 +194,64 @@ public final class SwimSpeciesGameTest {
 					helper.assertFalse(own[0], "came within its own flee distance first: " + seen);
 					helper.assertTrue(far.reason().contains("member fleeing"), "fled something else: " + seen);
 				})
+				.thenSucceed();
+	}
+
+	/** By day and not hungry it hauls out onto its bank and lies there. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theSealBasksOnItsBank(GameTestHelper helper) {
+		pool(helper);
+		for (int x = 11; x <= 14; x++) {
+			for (int z = TO + 1; z <= TO + 3; z++) {
+				helper.setBlock(x, TOP + 1, z, Blocks.CARPET.cyan());
+			}
+		}
+		LabAnimal seal = helper.spawn(Species.GREY_SEAL, AFLOAT);
+		seal.automatic("idle");
+		var seen = new TreeSet<String>();
+		helper.succeedWhen(() -> {
+			seen.add(seal.behaviour() + ": " + seal.reason());
+			helper.assertTrue(seal.isHeld() && seal.action().name().equals("bask"), "does not bask: " + seen);
+			helper.assertTrue(!seal.isInWater() && Marks.SITE.place(helper.getLevel(), seal.blockPosition()) != null,
+					"basks off its bank, at " + helper.relativePos(seal.blockPosition()));
+		});
+	}
+
+	/** Its meal over, it comes up from the floor and chews afloat. */
+	@GameTest(structure = PAD, maxTicks = 2000, padding = 32)
+	public void thePlatypusChewsAtTheSurface(GameTestHelper helper) {
+		pool(helper);
+		helper.setBlock(13, BOTTOM - 1, 13, Blocks.WOOL.black());
+		LabAnimal platypus = helper.spawn(Species.PLATYPUS, AFLOAT);
+		platypus.automatic("day");
+		var seen = new TreeSet<String>();
+		boolean[] fed = {false};
+		helper.succeedWhen(() -> {
+			seen.add(platypus.behaviour() + ": " + platypus.reason());
+			fed[0] |= platypus.isHeld() && platypus.action().name().equals("graze");
+			helper.assertTrue(platypus.isHeld() && platypus.action().name().equals("float"), "does not chew: " + seen);
+			helper.assertTrue(fed[0], "chews before any meal: " + seen);
+			helper.assertTrue(helper.getLevel().getFluidState(platypus.blockPosition().above()).isEmpty(),
+					"chews under water, at " + helper.relativePos(platypus.blockPosition()));
+		});
+	}
+
+	/** Due once, it comes up and breaches once: the clip has no loop to hold. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theOrcaBreachesOnce(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(12.5, BOTTOM, 12.5));
+		orca.automatic("idle");
+		var breaches = new TreeSet<Double>();
+		helper.onEachTick(() -> {
+			if (orca.action() != null && orca.action().name().equals("breach") && breaches.add(orca.actionState().start())) {
+				helper.assertTrue(helper.relativePos(orca.blockPosition()).getY() >= BOTTOM + 2, "breaches from the floor");
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!breaches.isEmpty() && orca.action() == null,
+						"no breach: " + orca.behaviour() + ", " + orca.reason()))
+				.thenExecuteFor(100, () -> helper.assertTrue(breaches.size() == 1, breaches.size() + " breaches"))
 				.thenSucceed();
 	}
 

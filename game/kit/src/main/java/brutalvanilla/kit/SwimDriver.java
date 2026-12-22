@@ -4,6 +4,7 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.SwimRoutine.Choice;
 import brutalvanilla.kit.SwimRoutine.Decision;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -100,6 +101,14 @@ public final class SwimDriver {
 	/** Whether this way ashore has played its haul-out, and when that clip began and ends. */
 	private boolean hauled;
 	private int haulFrom, haulTo;
+	/** One per pastime of its plan: its {@code now_and_then} came up, or the lab asked for it, and it has not played yet. */
+	private final boolean[] due;
+	/** The lab asked for a pastime: an idle one is then taken instead of a wander. */
+	private boolean forced;
+	/** The behaviour that ended since the last decision, for {@code after}. */
+	private @Nullable String ended;
+	/** The pastime it comes up or goes ashore for; null once it plays. */
+	private GroundPlan.@Nullable Pastime going;
 	private int nextChoice;
 	private String reason = "settling";
 
@@ -121,6 +130,7 @@ public final class SwimDriver {
 		this.speed = speed;
 		this.mob = mob;
 		this.site = site;
+		due = new boolean[routine.pastimes().size()];
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		this.threats = threats == null ? null : new SwimThreats(threats, mob, recovery, random);
@@ -147,6 +157,15 @@ public final class SwimDriver {
 		nextMeal = 0;
 	}
 
+	/** As above; {@code pastimeDue} makes its pastimes due. */
+	public void drives(double hunger, double tired, boolean pastimeDue) {
+		drives(hunger, tired);
+		forced = pastimeDue;
+		if (pastimeDue) {
+			Arrays.fill(due, true);
+		}
+	}
+
 	public String behaviour() {
 		if (answering) {
 			return threats.behaviour();
@@ -159,11 +178,12 @@ public final class SwimDriver {
 		}
 		return switch (current) {
 			case FEED, REST -> action.name();
+			case PASTIME -> (going != null ? going.action() : action).name();
 			case WANDER -> "wander";
 			case FOLLOW -> routine.follow().name();
 			case RETURN -> "back to the water";
 			case TO_FOOD -> "to " + routine.feed().source().name();
-			case ASHORE -> hauling() ? routine.rest().ashore().haulOut().name() : routine.rest().ashore().way();
+			case ASHORE -> going != null && !hauling() ? "to " + going.action().name() : hauling() ? routine.rest().ashore().haulOut().name() : routine.rest().ashore().way();
 		};
 	}
 
@@ -200,6 +220,7 @@ public final class SwimDriver {
 		surfacing = false;
 		target = null;
 		current = null;
+		going = null;
 		mob.stopMove();
 		mob.getNavigation().stop();
 		mob.cut();
@@ -227,7 +248,19 @@ public final class SwimDriver {
 		if (answers || surfaces) {
 			return;
 		}
-		if (current == Choice.FEED || current == Choice.REST) {
+		if (current == Choice.PASTIME && going != null) {
+			if (!mob.isInWater() || mob.tickCount >= targetUntil) {
+				reason = "cannot come up to " + going.action().name();
+				going = null;
+				current = null;
+			} else {
+				if (afloat() && mob.action() == null) {
+					begin(going);
+				}
+				return;
+			}
+		}
+		if (current == Choice.FEED || current == Choice.REST || current == Choice.PASTIME) {
 			if (mob.action() == null && bites()) {
 				if (holdLeft > 0 && routine.continues(current, hunger, tired, open, zone, seen(zone), place(tired, open))) {
 					mob.play(action.clip());
@@ -240,6 +273,7 @@ public final class SwimDriver {
 				hold(tired, open, zone);
 				return;
 			}
+			ended = action.name();
 			current = null;
 			nextChoice = 0;
 		}
@@ -247,6 +281,7 @@ public final class SwimDriver {
 			return;
 		}
 		nextChoice = THINK;
+		GroundPastimes.roll(routine.pastimes(), due, THINK, SECOND, random);
 		if (target != null) {
 			if (current == Choice.RETURN && returning(zone, target) || current == Choice.WANDER
 					&& horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
@@ -260,7 +295,7 @@ public final class SwimDriver {
 			}
 			if (current == Choice.ASHORE) {
 				boolean there = horizontal(target) <= ARRIVED && atRestPlace(mob.blockPosition());
-				if (!there && routine.seeksPlace(tired, open) && atRestPlace(BlockPos.containing(target))) {
+				if (!there && (going != null || routine.seeksPlace(tired, open)) && atRestPlace(BlockPos.containing(target))) {
 					if (mob.tickCount < targetUntil) {
 						return;
 					}
@@ -271,6 +306,14 @@ public final class SwimDriver {
 			current = null;
 			mob.stopMove();
 		}
+		if (going != null) {
+			GroundPlan.Pastime pastime = going;
+			going = null;
+			if (atRestPlace(mob.blockPosition())) {
+				begin(pastime);
+				return;
+			}
+		}
 		if (regroups(zone)) {
 			return;
 		}
@@ -278,7 +321,11 @@ public final class SwimDriver {
 		Decision decision = routine.choose(hunger, tired, open, zone, seen(zone), water != null,
 				place(tired, open), foodElsewhere(zone));
 		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
-		if (decision.choice() == null) {
+		boolean idle = decision.choice() == Choice.WANDER && hunger <= routine.feed().hungerAbove()
+				&& !routine.seeksPlace(tired, open);
+		boolean plays = idle && startsPastime(dayTime);
+		ended = null;
+		if (decision.choice() == null || plays) {
 			return;
 		}
 		switch (decision.choice()) {
@@ -299,13 +346,7 @@ public final class SwimDriver {
 				target = Vec3.atBottomCenterOf(water);
 				mob.move(target, landSpeed());
 			}
-			case ASHORE -> {
-				current = Choice.ASHORE;
-				hauled = false;
-				target = Vec3.atBottomCenterOf(shore);
-				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / Math.min(speed, landSpeed()) * SECOND)
-						+ 5 * SECOND;
-			}
+			case ASHORE -> goAshore();
 			case TO_FOOD -> {
 				current = Choice.TO_FOOD;
 				target = Vec3.atBottomCenterOf(meal).add(0, routine.dives() ? IN_BLOCK : 0, 0);
@@ -323,8 +364,64 @@ public final class SwimDriver {
 				target = new Vec3(to[0], to[1], to[2]);
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
 			}
-			case FOLLOW -> throw new IllegalStateException("chosen by regroups");
+			case FOLLOW, PASTIME -> throw new IllegalStateException("the driver's own");
 		}
+	}
+
+	/**
+	 * Idle, instead of a wander: whether it starts a pastime or sets out for it, by the ground routine's rule
+	 * ({@link GroundPastimes}). In the water it comes up first, as every such clip plays at the surface.
+	 */
+	private boolean startsPastime(long dayTime) {
+		var in = new GroundPastimes.Inputs(GroundTime.phase(dayTime), hunger, tired, ended, (place, blocks) -> false);
+		GroundPlan.Pastime pick = GroundPastimes.pickDue(routine.pastimes(), due, in, random);
+		if (pick == null) {
+			pick = GroundPastimes.pickIdle(routine.pastimes(), in, forced, random);
+		}
+		if (pick == null) {
+			return false;
+		}
+		if (pick.at().place() == null) {
+			current = Choice.PASTIME;
+			targetUntil = mob.tickCount + (int) (2 * Math.max(0, surface(mob.level(), mob.position()) - mob.getY()) / CLIMB)
+					+ 5 * SECOND;
+		} else {
+			if (mob.tickCount < nextShore) {
+				return false;
+			}
+			shore = nearest(this::atRestPlace);
+			if (shore == null) {
+				nextShore = mob.tickCount + LOOK_AGAIN;
+				return false;
+			}
+			goAshore();
+		}
+		going = pick;
+		reason = "idle, wants to " + pick.action().name();
+		return true;
+	}
+
+	/** Plays its pastime for its hold, or once for a clip with no loop to hold (the orca's breach). */
+	private void begin(GroundPlan.Pastime pastime) {
+		going = null;
+		forced = false;
+		due[routine.pastimes().indexOf(pastime)] = false;
+		current = Choice.PASTIME;
+		action = pastime.action();
+		holdLeft = holdTotal = action.hold().sample(random);
+		if (mob.rig().clip(action.clip()).hasLoop()) {
+			mob.start(action.clip());
+		} else {
+			mob.play(action.clip());
+		}
+	}
+
+	/** Sets out for {@link #shore}. */
+	private void goAshore() {
+		current = Choice.ASHORE;
+		hauled = false;
+		target = Vec3.atBottomCenterOf(shore);
+		targetUntil = mob.tickCount + (int) (2 * horizontal(target) / Math.min(speed, landSpeed()) * SECOND) + 5 * SECOND;
 	}
 
 	/**
@@ -401,6 +498,7 @@ public final class SwimDriver {
 	/** Drops what it was doing and where it was going. */
 	private void halt() {
 		current = null;
+		going = null;
 		target = null;
 		mob.stopMove();
 	}
@@ -459,6 +557,7 @@ public final class SwimDriver {
 		} else if (!surfacing && air < routine.airBelow()) {
 			if (current == Choice.FEED) {
 				breakOffMeal();
+				ended = action.name();
 			}
 			surfacing = true;
 			breathed = false;
@@ -468,12 +567,16 @@ public final class SwimDriver {
 		String breathe = routine.breathe();
 		if (surfacing && mob.action() != null && !mob.action().name().equals(breathe)) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
-		} else if (surfacing && breathe != null && !breathed && mob.action() == null && mob.isInWater()
-				&& mob.getY() > surface(mob.level(), mob.position()) - AFLOAT * mob.getBbHeight() - IN_BLOCK) {
+		} else if (surfacing && breathe != null && !breathed && mob.action() == null && mob.isInWater() && afloat()) {
 			breathed = true;
 			mob.play(breathe);
 		}
 		return surfacing;
+	}
+
+	/** Whether it is up at the surface. */
+	private boolean afloat() {
+		return mob.getY() > surface(mob.level(), mob.position()) - AFLOAT * mob.getBbHeight() - IN_BLOCK;
 	}
 
 	/** Whether it feeds in bites: its feed's clip has no loop to hold and is played again for each bite. */
@@ -488,6 +591,12 @@ public final class SwimDriver {
 
 	/** A bout under way: ended when its routine says so, or at the end of its hold. */
 	private void hold(double tired, boolean open, String zone) {
+		if (current == Choice.PASTIME) {
+			if (mob.isHeld() && --holdLeft <= 0) {
+				mob.release();
+			}
+			return;
+		}
 		SwimRoutine.Rest rest = routine.rest();
 		if (current == Choice.REST && (mob.isHeld() || rest.hurry())) {
 			String woken = recovery.woken();

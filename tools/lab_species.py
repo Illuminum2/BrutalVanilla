@@ -72,8 +72,9 @@ def write_routine(out, mob, kind, compiled):
         flight_plan.write_plan(out, mob, compiled)
         return f"LabRoutines.flight({holder}.PLAN)", f"{holder}.PLAN.routine().rest().action().clip()"
     if kind == "Swim":
-        write_fields(out, mob, ["GroundFood", "GroundPlan", "GroundPlan.Action", "GroundPlan.Duration",
-                                "GroundRestPlace", "GroundTime", "SwimRoutine", "SwimThreats"],
+        write_fields(out, mob, ["GroundFood", "GroundPastimes", "GroundPlan", "GroundPlan.Action", "GroundPlan.Duration",
+                                "GroundPlan.Pastime", "GroundRestPlace", "GroundTime", "GroundTime.Gate", "SwimRoutine",
+                                "SwimThreats"],
                      [(t, n, compiled[n]) for t, n in (("SwimRoutine", "SWIM"), ("GroundTime.Gate", "SWIM_WINDOW"),
                                                        ("float", "SWIM_SPEED"),
                                                        ("SwimThreats.Plan", "SWIM_THREATS"))])

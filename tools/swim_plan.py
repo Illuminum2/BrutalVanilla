@@ -15,6 +15,7 @@ import math
 import sys
 
 import behaviour_check as bc
+import pastime_plan
 from ground_plan import rest_tests
 from recovery_plan import compile_recovery
 
@@ -163,8 +164,9 @@ def compile_swim(root, mob):
 
     def action(name, b, slot):
         clip = b[slot]["action"]
-        # A feed's clip without one is a bite, which SwimDriver repeats (owner's decision on #385, 2026-12-22).
-        require("loop" in clips[clip] or slot == "feed", f"{name}.{slot}.action", f"{clip} needs a hold loop")
+        # A feed's clip without one is a bite, which SwimDriver repeats (owner's decision on #385, 2026-12-22); a
+        # pastime's plays once (the orca's breach).
+        require("loop" in clips[clip] or slot in ("feed", "act"), f"{name}.{slot}.action", f"{clip} needs a hold loop")
         seconds = b.get("hold", vocab.templates[b["template"]]["numbers"]["hold"])
         low, high = seconds if isinstance(seconds, list) else (seconds, seconds)
         require(0.05 <= low <= high <= 86400, f"{name}.hold", "expected one tick to one day in seconds")
@@ -274,10 +276,28 @@ def compile_swim(root, mob):
     air = f", {dives[0][1]['starts']['air_below']}" if len(dives) == 1 else ""
     breathe = dives[0][1].get("breathe", {}).get("action") if air else None
     follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, swim[gait])
-    if breathe or follow != "null":
+    # In the water a pastime plays at the surface, on land at its rest's own place, which it knows the way to.
+    pastimes, idles, idle_waits = [], set(), []
+    for name, b in behaviours.items():
+        if b.get("template") != "pastime":
+            continue
+        try:
+            only(name, b, ["template", "starts", "act", "hold", "at", "state"])
+            require("at" not in b or place and b["at"] == place, f"{name}.at", "goes ashore only to its rest's place")
+            starts_when, minutes = pastime_plan.condition(b.get("starts", {}), {feed_name, rest_name} - {None},
+                                                          lambda ok, field, why, n=name: require(ok, f"{n}.{field}", why))
+            require("GroundPastimes.Near(" not in starts_when, f"{name}.starts.place_within", "a swimmer does not look for it")
+            at = f"new GroundRestPlace({quote(place)}, {quote(place_zone)})" if "at" in b else "GroundRestPlace.ANYWHERE"
+            pastimes.append(f"new Pastime({action(name, b, 'act')}, {minutes}, {starts_when}, {at})")
+            idles.add(name)
+        except ValueError as error:
+            idle_waits.append(f"{name} ({str(error).split(f'behaviours.{name}.', 1)[1]})")
+    if breathe or follow != "null" or pastimes:
         air = f"{air or ', 0'}, {quote(breathe) if breathe else 'null'}, {follow}"
-    played = {wander_name, feed_name, rest_name, haul_name, follow_name, *answered} | {n for n, _ in dives if air}
-    deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items() if n not in played]
+    air += f", List.of({', '.join(pastimes)})" if pastimes else ""
+    played = {wander_name, feed_name, rest_name, haul_name, follow_name, *answered, *idles} | {n for n, _ in dives if air}
+    deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items()
+                if n not in played and b.get("template") != "pastime"] + idle_waits
     deferred += waiting + no_follow
     if len(dives) != 1:
         deferred.append("diving (no surface to say when it comes up to breathe)")

@@ -12,6 +12,7 @@ from pathlib import Path
 import behaviour_check as bc
 import ground_season
 import ground_time
+import pastime_plan
 
 THREAT = ("alert", "warn", "defend", "flee")
 # The zones a ground gait walks in (style/places.toml); the routine waits out water and never climbs, digs or flies.
@@ -231,36 +232,9 @@ def compile_plan(root, mob):
         """A GroundPlan.Pastime: its action, pacing, conditions (GroundPastimes) and place. A condition the routine
         cannot judge, or an after on a behaviour that does not run, refuses it by key."""
         only(b, ["template", "starts", "act", "hold", "at"])
-        paced = []
-
-        def cond(c, field="starts"):
-            if set(c) in ({"any"}, {"all"}):
-                kind = next(iter(c))
-                require(c[kind], field, f"{kind} needs a test")
-                return f"new GroundPastimes.{kind.title()}(List.of({', '.join(cond(t, field) for t in c[kind])}))"
-            require(len(c) == 1, field, "expected one test, or any or all")
-            test, value = next(iter(c.items()))
-            field = f"{field}.{test}"
-            if test == "idle":
-                return "new GroundPastimes.Idle()"
-            if test == "now_and_then":
-                require(not paced, field, "only one now_and_then runs in a pastime")
-                paced.append(positive(value, field))
-                return "new GroundPastimes.Paced()"
-            if test == "time_is":
-                return f"new GroundPastimes.Time({ground_time.java(ground_time.gate_of({value}))})"
-            if test in ("hunger_below", "tired_above"):
-                return f"new GroundPastimes.{test.title().replace('_', '')}({value})"
-            if test == "after":
-                require(value in ran, field, f"{value} does not run, so it never just ended")
-                return f"new GroundPastimes.After({quote(value)})"
-            if test == "place_within":
-                return f"new GroundPastimes.Near({quote(value['place'])}, {positive(value['blocks'], field)})"
-            require(False, field, "not supported by the solitary ground routine")
-
-        starts = cond(b.get("starts", {}))
+        starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require)
         place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
-        return f"new Pastime({action('act', 'hold')}, {paced[0] if paced else 0}, {starts}, {place})"
+        return f"new Pastime({action('act', 'hold')}, {minutes}, {starts}, {place})"
 
     for name, b in behaviours.items():
         key = f"behaviours.{name}"

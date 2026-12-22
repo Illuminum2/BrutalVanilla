@@ -285,7 +285,12 @@ than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number), otherwise `water`.
 A `surface` with a `breathe` clip (the orca's) plays it once, up there. A
 `follow_group` runs as on the ground, before any other choice, but in the
-water only and at the wander's speed.
+water only and at the wander's speed. Its pastimes follow the ground
+routine's rule (`GroundPastimes`) in place of an idle wander: the
+platypus chews after a meal, the orca breaches now and then, the grey seal
+basks by day. In the water it comes up first, as those clips play at the
+surface; on land it goes to its rest's own place, and a pastime at any
+other waits by name. A clip with no loop plays once, whatever its `hold`.
 Deferred: following a group on land, any other `change_mode`, a `warn`
 or `defend` in water and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
