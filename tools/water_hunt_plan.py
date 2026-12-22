@@ -196,10 +196,10 @@ def compile_water_hunt(root, mob):
              f"{within if waits else positive(key + '.chase_max', hunt.get('chase_max', defaults['chase_max']))})")
     # From a wait it follows no further than it starts on prey, and its hold is how long it lurks.
     time = hunt.get("hold", defaults["hold"]) if waits else hunt.get("time", defaults["time"])
+    kill = f"{carry or ', null'}, {returns}" if carry or returns else ""
     routine = (f"new HuntRoutine(new Hunt({quote(name)}, {found['hunger_above']}, {within}, null, {quote(mob)}, "
                f"{java_set(zones)}, List.of({', '.join(diets)}), {stalk}, {chase}, {quote(clip)}, "
-               f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}), {eaten_by}"
-               f"{f'{carry or ', null'}, {returns}' if carry or returns else ''})")
+               f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}), {eaten_by}{kill})")
     if hunt.get("sends", vocab.templates[hunt["template"]].get("sends", "")) == "noise":
         routine += ".heard()"
     routine += f".weighs({profile['mass']})"
