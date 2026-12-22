@@ -1,0 +1,34 @@
+"""Ground birds that escape by air compile their alert and their flight (tools/air_escape_plan.py)."""
+import unittest
+
+from helpers import ROOT
+
+import ground_plan
+
+
+class AirEscapePlanTests(unittest.TestCase):
+    def test_a_flee_in_a_flying_gait_and_a_fly_about(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "parrot")
+        self.assertIn('new AirEscape.Flight("flee", "take_off", "fly", 8.7F, "land", 30, 100, true, 6, 100, 0, true, false)',
+                      routines["air"])
+        self.assertIn('new AirEscape.Flight("fly_about", "take_off", "fly", 8.7F, "land", 15, 50, false, 0, 0, 2, false, false)',
+                      routines["air"])
+        self.assertIn('new Alert("alert"', routines["threats"])
+        self.assertIn(", null, null, null)", routines["threats"])    # it never runs
+        self.assertFalse([d for d in deferred if d in ("alert", "flee", "fly_about") or d.startswith("threat")])
+
+    def test_a_flutter_beside_a_run(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "chicken")
+        self.assertIn('new AirEscape.Flight("flutter_up", null, "fly", 4.3F, null, 2, 5, false, 3, 0, 0, true, true)',
+                      routines["air"])
+        self.assertIn('new GroundFlee.Plan("flee", "run", 3.4F, 12, 100, 12,', routines["threats"])
+        self.assertFalse([d for d in deferred if d in ("alert", "flee", "flutter_up") or d.startswith("threat")])
+
+    def test_a_burst_into_a_tree(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "western_capercaillie")
+        self.assertIn('8, 30, true, 12, 100, 0, true, false)', routines["air"])
+        self.assertNotIn("recovery", routines)
+
+
+if __name__ == "__main__":
+    unittest.main()

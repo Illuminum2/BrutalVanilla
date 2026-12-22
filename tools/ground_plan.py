@@ -9,6 +9,7 @@ import math
 import sys
 from pathlib import Path
 
+import air_escape_plan
 import behaviour_check as bc
 import ground_time
 
@@ -56,13 +57,14 @@ def rest_tests(starts):
     return found if basic else None
 
 
-def flee_blockers(behaviours):
-    """Why the solitary flight cannot run a plan's threat responses, each naming its key; none if it can."""
+def flee_blockers(behaviours, air=()):
+    """Why the solitary flight cannot run a plan's threat responses, each naming its key; none if it can.
+    air: the flees that run by air (tools/air_escape_plan.py), not on foot."""
     flees = [n for n, b in behaviours.items() if b.get("template") == "flee"]
     if not flees:
         return []
     out = [f"only one flee runs, not {' and '.join(flees)}"] if len(flees) > 1 else []
-    for name in flees:
+    for name in set(flees) - set(air):
         b = behaviours[name]
         out += [f"{name}.{key}" for key in sorted(b.keys() - FLEE_KEYS)]
         starts = b.get("starts", {})
@@ -91,7 +93,10 @@ def compile_plan(root, mob):
     # A call at a threat only adds its sound, so it is deferred on its own.
     threats = {n for n, b in behaviours.items() if b.get("template") in THREAT or b.get("template") != "call" and any(
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
-    waits = sorted({behaviours[n].get("template", n) for n in threats} - set(THREAT)) + flee_blockers(behaviours)
+    flights = air_escape_plan.flights(plan, behaviours, vocab.templates, clips)
+    air = []
+    waits = (sorted({behaviours[n].get("template", n) for n in threats - flights.keys()} - set(THREAT))
+             + flee_blockers(behaviours, flights))
     run_threats = not waits
     threat = {}
 
@@ -164,6 +169,9 @@ def compile_plan(root, mob):
     for name, b in behaviours.items():
         key = f"behaviours.{name}"
         kind = b.get("template")
+        if name in flights and (run_threats or name not in threats):
+            air.append(flights[name])
+            continue
         if kind in THREAT and run_threats:
             require(kind not in threat, "template", f"only one {kind} supported")
             defaults = vocab.templates[kind]["numbers"]
@@ -178,7 +186,11 @@ def compile_plan(root, mob):
                 tests = any_of(starts, ["threat_within", "signal"], "starts")
                 require(tests.get("signal", "alarm") == "alarm", "starts.signal", "only alarm is heard")
                 within = positive(tests.get("threat_within"), "starts.threat_within")
-                gone = positive(any_of(b.get("ends", {}), ["threat_gone"], "ends").get("threat_gone"), "ends.threat_gone")
+                ends = any_of(b.get("ends", {}), ["threat_gone", "threat_within"], "ends")
+                gone = positive(ends.get("threat_gone"), "ends.threat_gone")
+                # A threat closing in hands over to the flee, which starts at its own distance (owner, #351).
+                handover = "threat_within" not in ends or any(o.get("template") == "flee" for o in behaviours.values())
+                require(handover, "ends.threat_within", "hands over to a flee, and the plan has none")
                 sends = b.get("sends", vocab.templates[kind]["sends"])
                 require(sends in ("alarm", ""), "sends", "only alarm can be sent")
                 clip = None
@@ -201,9 +213,13 @@ def compile_plan(root, mob):
                 # The game forgets who hit a mob after 5 s.
                 require(tests.get("hurt", 0) <= 5, "starts.hurt", "at most 5 s: the game forgets the attacker then")
                 hurt = round(positive(tests["hurt"], "starts.hurt") * 20) if "hurt" in tests else 0
-                distance = positive(b.get("distance", defaults["distance"]), "distance")
-                # Else a flight would end where it starts, and start again at once.
-                require(distance > within, "distance", f"must exceed starts.threat_within ({within})")
+                distance = b.get("distance", defaults["distance"])
+                ranged = isinstance(distance, list) and len(distance) == 2
+                # Of a [least, most] range it runs to the most (the chicken's [5, 12]); stopping nearer would restart it.
+                distance = positive(distance[1] if ranged else distance, "distance")
+                # Else a flight would end where it starts, and start again at once. A range may end at the threshold.
+                require(distance > within or ranged and distance == within, "distance",
+                        f"must exceed starts.threat_within ({within})")
                 sends = b.get("sends", "")
                 require(sends in ("alarm", ""), "sends", "only alarm can be sent")
                 threat[kind] = (f"new Flee(new GroundFlee.Plan({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
@@ -367,6 +383,8 @@ def compile_plan(root, mob):
             raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
+    if air:
+        routines["air"] = f"List.of({', '.join(air)})"
     routines["feed"] = f"List.of({', '.join(routines.get('feed', []))})"
     if threat:
         key = "behaviours"
@@ -413,10 +431,12 @@ def write_plan(out, mob, routines):
                                 + (("recovery", "carrion") if "carrion" in routines else
                                    ("recovery",) if "recovery" in routines else ()))
     scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
+    flying = f".flying({routines['air']})" if "air" in routines else ""
+    escape = "import brutalvanilla.kit.AirEscape;\n" if "air" in routines else ""
     out.write_text(f"""// Generated by tools/ground_plan.py from mobs/{mob}/behaviour.toml.
 package brutalvanilla.lab.gen;
 
-import brutalvanilla.kit.GroundFlee;
+{escape}import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
@@ -427,7 +447,7 @@ import java.util.Set;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args});
+\t\t\t{args}){flying};
 }}
 """, encoding="utf-8")
 

@@ -103,6 +103,8 @@ public final class GroundRoutine {
 	private int answeredHit = -1;
 	/** Null without a flee in the plan. */
 	private final @Nullable GroundFlee flee;
+	/** Its short flights; null without one in the plan. */
+	private final @Nullable AirEscape air;
 	/** Walking back to its group ({@link GroundPlan.Follow}). */
 	private boolean following;
 	/** Up after a hit woke it ({@link GroundPlan.Recovery}): who hit it, and ticks since a threat was last sensed. */
@@ -127,6 +129,8 @@ public final class GroundRoutine {
 		tired = random.nextDouble();
 		flee = plan.threats() == null || plan.threats().flee() == null ? null
 				: new GroundFlee(plan.threats().flee().run(), mob, random);
+		air = plan.flights().isEmpty() ? null : new AirEscape(plan.flights(), mob, site, random,
+				plan.threats() == null ? 0 : plan.threats().alert().within());
 		GroundPlan.Carrion feed = plan.carrion();
 		carrion = feed == null ? null : new PredatorFeed(feed.feed(), null);
 		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
@@ -152,6 +156,9 @@ public final class GroundRoutine {
 	}
 
 	public String behaviour() {
+		if (air != null && air.behaviour() != null) {
+			return air.behaviour();
+		}
 		Threats threats = plan.threats();
 		if (response != null && threats != null) {
 			return switch (response) {
@@ -174,10 +181,16 @@ public final class GroundRoutine {
 	}
 
 	public String reason() {
+		if (air != null && air.reason() != null) {
+			return air.reason();
+		}
 		return flee != null && flee.fleeing() ? flee.reason() : reason;
 	}
 
 	public String gait() {
+		if (air != null && air.gait() != null) {
+			return air.gait();
+		}
 		if (flee != null && response == Response.FLEE) {
 			return flee.gait();
 		}
@@ -206,6 +219,9 @@ public final class GroundRoutine {
 	public void stop() {
 		if (flee != null) {
 			flee.stop();
+		}
+		if (air != null) {
+			air.stop();
 		}
 		mob.getNavigation().stop();
 		mob.stopMove();
@@ -249,6 +265,10 @@ public final class GroundRoutine {
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
 		if (recovering) {
 			recover(plan.recovery());
+		}
+		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
+		if (air != null && air.tick(threat, response == null, this::makeWay)) {
+			return;
 		}
 		if (plan.threats() != null && threats(plan.threats())) {
 			return;
@@ -576,6 +596,17 @@ public final class GroundRoutine {
 	private int sinceHurt() {
 		int at = mob.getLastHurtByMobTimestamp();
 		return mob.getLastHurtByMob() == null || at <= answeredHit ? NEVER : mob.tickCount - at;
+	}
+
+	/** Drops what it does on the ground, for a flight. */
+	private void makeWay() {
+		leave(true, MobAnimation.DEFAULT_HURRY);
+		endStep();
+		if (flee != null) {
+			flee.stop();
+		}
+		following = false;
+		nextChoice = 0;
 	}
 
 	/** Leaves the routine's walk and action: hurried within {@code budget} seconds, or released if it is held. */
