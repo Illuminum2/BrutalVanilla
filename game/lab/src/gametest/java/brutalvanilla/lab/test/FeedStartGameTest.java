@@ -16,6 +16,7 @@ import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -97,7 +98,7 @@ public final class FeedStartGameTest {
 		Set<String> food = Set.of();
 		@Nullable BlockPos tree;
 
-		Animal(GameTestHelper helper, Species species, GroundPlan plan) {
+		Animal(GameTestHelper helper, EntityType<Grazer> species, GroundPlan plan) {
 			this.helper = helper;
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
