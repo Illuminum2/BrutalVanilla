@@ -38,7 +38,7 @@ class AirEscapePlanTests(unittest.TestCase):
             {**plan, "warn": {"template": "warn", "starts": {"threat_within": 3}}}, places, {"flee"}))
         self.assertEqual(["a refuge beside a second flight"], ground_plan.threat_blockers(
             {**plan, "run": {**flee, "to": "den"}}, places, {"flee"}))
-        self.assertEqual(["flee without an alert"], ground_plan.threat_blockers({"flee": flee}, places, {"flee"}))
+        self.assertEqual(["a flight by air without an alert"], ground_plan.threat_blockers({"flee": flee}, places, {"flee"}))
 
 
 if __name__ == "__main__":
