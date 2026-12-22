@@ -65,7 +65,8 @@
       ],
       "with": [],
       "marks": {
-        "sound": 2.1
+        "sound": 2.1,
+        "hit": 2.1
       }
     },
     "fly": {

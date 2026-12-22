@@ -151,9 +151,9 @@ def response_blockers(behaviours):
     return out
 
 
-def hungriest(behaviours, templates):
-    """The highest hunger_above any behaviour of these templates starts at; 0 without one."""
-    return max((t["hunger_above"] for b in behaviours.values() if b.get("template") in templates
+def hungriest(behaviours):
+    """The highest hunger_above any of these behaviours starts at; 0 without one."""
+    return max((t["hunger_above"] for b in behaviours.values()
                 for t in [b["starts"], *b["starts"].get("all", [])] if "hunger_above" in t), default=0)
 
 
@@ -652,21 +652,21 @@ def compile_plan(root, mob):
             ran.add(name)
 
     why = ""
-    if {"feed", "carrion"} & routines.keys() or not compile_strike(root, mob):
-        from hunt_plan import HUNTS, compile_hunt      # it imports this module
-        try:
-            hunt = compile_hunt(root, mob)
-        except ValueError as error:
-            hunt, why = None, f", and its hunt does not run: {error}"
-        # Of several feeds the one with the highest threshold comes first (#375), and the routine asks its hunt first.
-        if hunt and hungriest(behaviours, HUNTS) <= hungriest(behaviours, {"feed"}):
-            hunt = None
-        if hunt:
-            routines["hunt"], unplayed = hunt
-            runs = {n for n, b in behaviours.items() if b.get("template") in HUNTS | {"eat_kill", "carry"}}
-            ran |= runs
-            # What the hunt's compiler leaves out it names itself, a carry it cannot run too.
-            deferred = [d for d in deferred if d not in runs] + unplayed
+    from hunt_plan import compile_hunt, hunts_in      # it imports this module
+    try:
+        hunt = compile_hunt(root, mob)
+    except ValueError as error:
+        hunt, why = None, f", and its hunt does not run: {error}"
+    # Of several feeds the one with the highest threshold comes first (#375), and the routine asks its hunt first.
+    hunts = {n: behaviours[n] for n in hunts_in(behaviours)}
+    if hunt and hungriest(hunts) <= hungriest({n: b for n, b in behaviours.items() if b.get("template") == "feed"}):
+        hunt = None
+    if hunt:
+        routines["hunt"], unplayed = hunt
+        runs = hunts.keys() | {n for n, b in behaviours.items() if b.get("template") in ("eat_kill", "carry")}
+        ran |= runs
+        # What the hunt's compiler leaves out it names itself, a carry it cannot run too.
+        deferred = [d for d in deferred if d not in runs] + unplayed
 
     from dig_plan import compile_dig      # it imports hunt_plan, which imports this module
     try:
@@ -697,8 +697,6 @@ def compile_plan(root, mob):
         routines["pastime"] = f"List.of({', '.join(compiled)})"
 
     for kind in ("wander", "feed", "rest"):
-        if kind == "feed" and ("carrion" in routines or "hunt" in routines):
-            continue    # carrion may be its only feed (#487), as the hyena's until it hunts, or live prey (#450)
         if kind == "feed" and kind not in routines and (strike := compile_strike(root, mob)):
             # Fishing is its only feed (the heron, #450). It takes the feed's place in the plan.
             routines["strike"] = strike[0]
@@ -706,6 +704,8 @@ def compile_plan(root, mob):
             fishes = next(n for n, b in behaviours.items() if b.get("template") == "wait_and_strike" and "source" in b)
             deferred.remove(fishes)
             continue
+        if kind == "feed" and ("carrion" in routines or "hunt" in routines):
+            continue    # carrion may be its only feed (#487), as the hyena's until it hunts, or live prey (#450)
         if kind in gated and (kind not in routines or kind == "feed" and not any_season):
             basic = "plain hunger feed" if kind == "feed" else f"basic {kind}"
             raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")

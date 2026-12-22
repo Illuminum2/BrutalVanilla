@@ -652,9 +652,15 @@ public final class GroundRoutine {
 		if (climb != null && climbs(now)) {
 			return;
 		}
+		// Live prey beside it comes before its fishing and the flight to where it fishes.
+		if (fisher != null && !fishing() && !hunting() && (air == null || air.behaviour() == null) && response == null
+				&& current == null && mob.onGround() && mob.action() == null && !mob.hasWaiting() && !restsFirst(now)) {
+			// Its hunter looks once a think; on the first tick that a flight could leave, it has looked.
+			startsHunt();
+		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
 		if (air != null && air.tick(threat, response == null && (rut == null || !rut.fighting()),
-				restsFirst(now) ? 0 : hunger, this::makeWay)) {
+				restsFirst(now) || hunting() ? 0 : hunger, this::makeWay)) {
 			return;
 		}
 		if (plan.threats() != null && threats(plan.threats())) {
@@ -902,7 +908,7 @@ public final class GroundRoutine {
 	 * stronger wish to rest keeps it from starting, and ends it until it strikes. True on a tick that belongs to it.
 	 */
 	private boolean fishes(Phase now) {
-		if (fisher == null) {
+		if (fisher == null || hunting()) {
 			return false;
 		}
 		boolean before = fisher.active();
@@ -1733,8 +1739,9 @@ public final class GroundRoutine {
 		String did = hunter.behaviour();
 		if (mob.tickCount % THINK == 0) {
 			boolean eats = hunger > plan.hunt().hunt().hungerAbove();
-			if (mob.isInWater() && !SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site)
-					.equals("shallows")) {
+			// Its feet above the water, as in a hop up the bank, is no depth.
+			if (mob.isInWater() && Set.of("water", "deep")
+					.contains(SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site))) {
 				hunter.quit("water");
 			} else if (noRestHere() == null && plan.wantsRest(tired, now) && (!eats || tired >= hunger)) {
 				hunter.quit("time to rest");

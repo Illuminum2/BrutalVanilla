@@ -35,7 +35,7 @@ class AirEscapePlanTests(unittest.TestCase):
                       'false, false, 0.4, "shallows")', routines["air"])
         self.assertIn('new AirEscape.Flight("flee", "take_off", "fly", 6.9F, "land", 30, 100, false, 12, 100, 0, true, false)',
                       routines["air"])
-        self.assertEqual(deferred, ["hunt"])
+        self.assertNotIn("hunt", deferred)
 
     def test_what_a_flight_by_air_would_pass_over_waits(self):
         flee = {"template": "flee", "starts": {"threat_within": 6}}

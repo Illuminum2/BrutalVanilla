@@ -546,7 +546,7 @@ a swimmer. The heron runs it in its ground routine as its only feed. It
 starts between two actions, and a stronger wish to rest ends it until it
 strikes. In the shallows it fishes in, it also preens, rests and wanders
 as on land. Hungry elsewhere, it flies to the nearest shallows it finds
-(`fly_to_water`, on `AirEscape` below). Its hunt for live prey is deferred.
+(`fly_to_water`, on `AirEscape` below). Its hunt for live prey is below.
 
 Rut fights (`RutDriver`, #384) of the bison, musk ox, moose, red deer and
 reindeer run in the routine, after threats and before everything else. The
@@ -597,6 +597,11 @@ the others read; the lowest id of several mates is followed, and a hunt
 already under way is not changed. The one that lands the blow makes the kill;
 the mates that were on that prey eat from the same carcass. No plan names a
 role, a side, a smallest group or prey that needs a group, so there are none.
+A `wait_and_strike` without a `source` (the heron's) is a hunt too: it takes
+prey by `how = "strike"` within its `prey_within` at once, also from the
+shallows, before it starts to fish or flies to the water, follows it no further than that, and
+its `finish` is the meal. Prey that comes near during its fishing wait is
+left alone until that wait is over.
 `tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
 what is deferred (group roles and the lion's pride, `spotted`, signals, `dig_out`) and writes
 what each mob is as prey.
@@ -639,11 +644,21 @@ kill in those zones it plays the clip once and then eats; elsewhere it
 eats at once. It eats within `PredatorFeed.AT_FOOD`, so a kill on a shelf
 or bank where its body cannot float counts, and it leaves a kill it cannot
 swim to within 10 seconds. `tools/water_hunt_plan.py` compiles it and
-returns None for a hunt that does not swim. The great white shark and orca
-are refused while their `eat_kill` is a one-shot `attack` with no hold, and
-the otter and grey seal while their finish `eat_ground` has no `hit` mark:
-their fish feeds run without it. The crocodile has no `feed`, so
-`swim_plan.py` compiles its `SwimRoutine` with none and emits its hunt as
+returns None for a hunt that does not swim. The great white shark's and orca's
+`eat_kill` is their one-shot `attack`: a clip with no loop is eaten in bites,
+each facing the kill, and it swims back between two where a bite's travel
+carried it out of reach. One whose zones take in `deep` follows prey and kill
+below the surface; a fish (`kinds`) loses no breath while it hunts, and the
+orca breaks off a hunt or meal to breathe, in time for the way up. It returns
+to its kill, but not to one too deep to reach on one breath, and leaves the
+prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
+down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's
+`sends = "noise"` is heard round its chase. The otter's and grey seal's hunts
+wait while their finish `eat_ground` has no `hit` mark: their fish feeds run
+without them. Beside a hunt, a feed's `not prey_within` runs: with prey that
+near it does not start to fish, and no hunt starts during a fishing bout. The
+crocodile has no `feed`, so `swim_plan.py` compiles its `SwimRoutine` with
+none. A plan's hunt comes out as
 `WATER_HUNT`. `SwimDriver` ticks the hunt before its own choices, after a
 threat, its breath and a rest under way, which break a hunt off; while a
 hunt or meal is under way the hunt owns the animal. The lab's prey are its
