@@ -167,7 +167,6 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("mast (starts.season: only plain hunger feeds run)", deferred)
         for gate, starts in [
             ("season", {"all": [{"hunger_above": 0.3}, {"season": "summer"}]}),
-            ("time_is", {"all": [{"hunger_above": 0.3}, {"not": {"time_is": "day"}}]}),
             ("after", {"after": "graze"}),
             ("now_and_then", {"all": [{"hunger_above": 0.3}, {"now_and_then": 2}]}),
             ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "water"}]}),
@@ -179,6 +178,27 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertIn(f"browse (starts.{gate}: only plain hunger feeds run)", deferred)
                 with self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml behaviours.graze.starts.{gate}: no plain"):
                     self.compiled_with("cattle", "graze", {"starts": starts})
+
+    def test_a_time_of_day_gates_a_wander_or_feed_instead_of_deferring_it(self):
+        """#447 and #474: hippo and frog wander and feed only at their hours; their rest keeps its own time."""
+        for mob, phases in (("common_hippopotamus", '"night"'), ("common_frog", '"dawn", "dusk", "night"')):
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertTrue(routines["wander"].endswith(f", Gate.of(List.of({phases})))"), routines["wander"])
+                self.assertTrue(routines["feed"].endswith(f", Gate.of(List.of({phases}))))"), routines["feed"])
+                self.assertIn("Time.DAY", routines["rest"])
+        # A plain feed beside it keeps any hour, and a second feed at night runs instead of waiting.
+        night = {"all": [{"hunger_above": 0.3}, {"not": {"time_is": "day"}}]}
+        routines, deferred = self.compiled_with(
+            "cattle", "browse", {"template": "feed", "source": "grass", "feed": {"action": "graze"}, "starts": night})
+        self.assertEqual(2, routines["feed"].count("new Feed("))
+        self.assertEqual(1, routines["feed"].count('Gate.of(List.of("dawn", "dusk", "night"))'))
+        self.assertFalse(any(d.startswith("browse") for d in deferred))
+        self.assertNotIn("Gate", routines["wander"])                       # cattle wander at any hour
+        # A time mixed with other tests in an any cannot become a gate, and the key says so.
+        mixed = {"any": [{"hunger_above": 0.3}, {"time_is": "night"}]}
+        with self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.graze.starts: time_is is combined"):
+            self.compiled_with("cattle", "graze", {"starts": mixed})
 
     def test_the_ordinary_feed_runs_beside_an_occasional_or_water_feed(self):
         """Owner, #385 and #375: now_and_then for these four, in_zone = "water" for the capybara."""

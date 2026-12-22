@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import behaviour_check as bc
+import ground_time
 
 THREAT = ("alert", "warn", "defend", "flee")
 # The zones a ground gait walks in (style/places.toml); the routine waits out water and never climbs, digs or flies.
@@ -233,6 +234,18 @@ def compile_plan(root, mob):
             continue
         starts = b.get("starts", {})
         second = kind in ("rest", "wander") and sum(o.get("template") == kind for o in behaviours.values()) > 1
+        when = None
+        # The one wander it can walk: one kept to zones it never walks (the hippo's day_in_water) does not count.
+        walks = lambda o: not o.get("stay_in") or bool(set(o["stay_in"]) & WALKED)
+        basic_wander = kind == "wander" and walks(b) and sum(
+            o.get("template") == "wander" and walks(o) for o in behaviours.values()) == 1
+        if (kind == "feed" or basic_wander) and "time_is" in tests_in(starts):
+            # #447: its hours become its own gate instead of deferring it (#474). A rest keeps rest_tests.
+            try:
+                when, starts = ground_time.split(starts)
+            except ValueError as error:
+                require(False, *str(error).split(": ", 1))
+        gate = f", {ground_time.java(when)}" if when else ""
         gates = GATES & set(tests_in(starts)) if kind == "feed" or second else set()
         gates = sorted(gates | feed_gates(starts) if kind == "feed" else gates)
         # The day or night of a basic rest runs, so it is no gate.
@@ -259,7 +272,7 @@ def compile_plan(root, mob):
             gait = b["move"]["gait"]
             radius = b.get("range", defaults["range"])
             require(isinstance(radius, (int, float)) and 0 < radius < math.inf, "range", "expected a positive radius")
-            value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius})"
+            value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius}{gate})"
             defer_home()
         elif kind == "feed" and b["source"] == "carrion":
             # #450: it walks in its move gait to a carcass it senses and eats it there (GroundPlan.Carrion, #487).
@@ -290,7 +303,7 @@ def compile_plan(root, mob):
                 require(b["feed"].get("gait", gait) == gait, "move.gait", "conflicts with feed.gait")
                 require(gait in clips[b["feed"]["action"]].get("with", []), "move.gait", "not allowed while feeding")
             step = speed(gait, "move.gait") if gait else "0F"
-            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten})"
+            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten}{gate})"
             if b["source"] != "grass":
                 deferred.append(f"{name}.source (eats {b['source']} it stands at; going to it waits)")
             defer_home()
@@ -409,6 +422,7 @@ import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
+import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundRestPlace;
 {scavenger}import java.util.List;
 import java.util.Set;
