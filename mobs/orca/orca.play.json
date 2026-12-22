@@ -25,7 +25,7 @@
   "clips": {
     "swim": {
       "play": "gait",
-      "length": 1.2,
+      "length": 0.59,
       "loops": true,
       "parts": [
         "body",

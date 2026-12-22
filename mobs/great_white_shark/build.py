@@ -96,9 +96,11 @@ def swim(mob):
 
 
 def charge(mob):
-    """The rush: beats three times as fast and nearly twice as wide, pectorals swept back, the mouth just parted."""
-    anim = mob.animation("charge", 0.6, "loop")
-    tail_wave(anim, 0.6, RUSH)
+    """The rush: beats faster and nearly twice as wide, pectorals swept back, the mouth just parted. One beat
+    covers 0.7 of the 4.37-block body: 0.7 x 4.37 / 6.9 blocks/s (the plan) = 0.44 s (#253)."""
+    length = 0.44
+    anim = mob.animation("charge", length, "loop")
+    tail_wave(anim, length, RUSH)
     curve(anim, "fin_right", "rotation", y=-12)
     curve(anim, "fin_left", "rotation", y=12)
     curve(anim, "jaw", "rotation", x=-6)

@@ -369,13 +369,23 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 */
 	public record Young(double scale, @Nullable Follow follow) {}
 
+	/** Whose alarm it runs from at once, without looking first ({@code [reactions.alarm]}); it only watches at others'. */
+	public enum AlarmFlight {
+		NOBODY, GROUP, ANYBODY
+	}
+
+	/** What a noise does to it: it only looks, or it is alarmed too, by any or only by that of a threat. */
+	public enum Noise {
+		IGNORED, LOOKS, ALARMS, THREAT_ALARMS
+	}
+
 	/** Watches a threat within {@code within} (or on a neighbour's alarm) until none was sensed for {@code goneTicks}. */
 	public record Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,
-			int goneTicks, boolean hearsNoise) {
-		/** Deaf to noise. */
+			int goneTicks, Noise noise, AlarmFlight runs) {
+		/** Without a reaction of its own: deaf to noise, and it watches at an alarm. */
 		public Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,
 				int goneTicks) {
-			this(name, clip, within, hearsAlarm, sendsAlarm, goneTicks, false);
+			this(name, clip, within, hearsAlarm, sendsAlarm, goneTicks, Noise.IGNORED, AlarmFlight.NOBODY);
 		}
 	}
 	/** {@code within}: the furthest any of its starts reaches. */
@@ -606,7 +616,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		if (alert == null) {
 			return facts.warned() && threats.defend != null ? Response.ALERT : null;
 		}
-		if (facts.distance() <= alert.within || alarm && (alert.hearsAlarm || alert.hearsNoise) || alerted && sinceSensed < alert.goneTicks) {
+		if (facts.distance() <= alert.within || alarm && (alert.hearsAlarm || alert.noise != Noise.IGNORED) || alerted && sinceSensed < alert.goneTicks) {
 			return Response.ALERT;
 		}
 		return null;
