@@ -5,6 +5,7 @@ import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.SwimRoutine.Choice;
 import brutalvanilla.kit.SwimRoutine.Decision;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -37,8 +38,8 @@ import org.jspecify.annotations.Nullable;
  * HitRecovery}). A plan with {@link SwimThreats} watches a threat, floating or standing still and facing it, and flees
  * it: on land to the nearest water, in the water away from the threat.
  *
- * <p>shortcut: it goes straight, in the water and on land,
- * and gives a place up for a while when something is in the way; finding a path needs the water's in the navigation.
+ * <p>It goes straight. In the water it finds its way round what stops it ({@link WaterWay}), but not on its way ashore,
+ * in a flight or a charge. shortcut: there and on land it gives a place up for a while when something is in the way.
  * A swimmer with no water in reach stays where it is.
  */
 public final class SwimDriver {
@@ -55,6 +56,8 @@ public final class SwimDriver {
 	private static final double ARRIVED = 0.6;
 	/** The same for food, so that its feet are in the food's own block. */
 	private static final double AT_FOOD = 0.3;
+	/** Provisional: seconds until it looks for a way round again after it found none. */
+	private static final int NO_WAY = 10;
 	/** Blocks a tick it goes up or down at most, and blocks above a dive's block its feet stay, to be inside it. */
 	static final double CLIMB = 0.1, IN_BLOCK = 0.25;
 	/** Upward speed out of the water at a shore that stops it, blocks per tick: the game's own for a swimming mob. */
@@ -108,6 +111,10 @@ public final class SwimDriver {
 	private boolean following;
 	private @Nullable Vec3 target;
 	private int targetUntil;
+	/** Its way round something to {@link #wayTo}, its next turn first, empty while it goes straight; and when it may look for one. */
+	private final ArrayDeque<Vec3> way = new ArrayDeque<>();
+	private Vec3 wayTo = Vec3.ZERO;
+	private int nextWay;
 	/** The rest place on land last found in reach, and the tick it may look for one again. */
 	private @Nullable BlockPos shore;
 	private int nextShore;
@@ -1101,10 +1108,16 @@ public final class SwimDriver {
 		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW
 				|| current == Choice.COME || ashore
 				|| fleeing() || charging() ? target : null;
+		boolean straight = to == null || ashore || fleeing() || charging() || mob.action() != null;
+		if (straight) {
+			way.clear();
+		} else {
+			to = round(to);
+		}
 		if (to != null && mob.action() == null) {
 			Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
 			double length = flat.length();
-			if (length > (current == Choice.TO_FOOD ? AT_FOOD : ARRIVED)) {
+			if (length > (!way.isEmpty() ? 0 : current == Choice.TO_FOOD ? AT_FOOD : ARRIVED)) {
 				velocity = flat.scale(Math.min(length, swimSpeed() / SECOND) / length);
 				float yaw = (float) (Mth.atan2(flat.z, flat.x) * Mth.RAD_TO_DEG) - 90.0F;
 				mob.setYRot(yaw);
@@ -1120,7 +1133,7 @@ public final class SwimDriver {
 				floatY = Math.min(floatY, feedY);
 			} else if (target != null && (current == Choice.WANDER || current == Choice.TO_FOOD
 					|| current == Choice.FOLLOW || current == Choice.COME)) {
-				floatY = Math.min(floatY, target.y);
+				floatY = Math.min(floatY, straight ? target.y : to.y);
 			}
 		}
 		if (charging() && target != null) {
@@ -1130,6 +1143,33 @@ public final class SwimDriver {
 		double up = (ashore || charging()) && mob.horizontalCollision ? CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -CLIMB, CLIMB);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
+	}
+
+	/** Where it swims next on its way there: straight at it, or once something stopped it, the next turn of a way round. */
+	private Vec3 round(Vec3 to) {
+		if (wayTo.distanceToSqr(to) > 4) {
+			way.clear();
+		}
+		boolean stopped = mob.horizontalCollision || routine.dives() && mob.verticalCollisionBelow && to.y < mob.getY() - 1;
+		if (way.isEmpty() && stopped && mob.tickCount >= nextWay) {
+			wayTo = to;
+			way.addAll(WaterWay.find(mob, to, routine.dives(), routine.dives() ? IN_BLOCK : mob.getY() - mob.getBlockY()));
+			nextWay = mob.tickCount + (way.isEmpty() ? NO_WAY : 1) * SECOND;
+			double length = 0;
+			Vec3 at = mob.position();
+			for (Vec3 turn : way) {
+				length += turn.distanceTo(at);
+				at = turn;
+			}
+			if (length > 0) {
+				targetUntil = Math.max(targetUntil, mob.tickCount + (int) (2 * length / speed * SECOND) + 5 * SECOND);
+			}
+		}
+		while (!way.isEmpty() && horizontal(way.peek()) <= AT_FOOD
+				&& (!routine.dives() || Math.abs(way.peek().y - mob.getY()) < 2 * IN_BLOCK)) {
+			way.poll();
+		}
+		return way.isEmpty() ? to : way.peek();
 	}
 
 	/** Whether its haul-out clip plays: from the shore until its body is over the edge. */
