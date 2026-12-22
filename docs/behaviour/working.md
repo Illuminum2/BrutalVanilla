@@ -421,9 +421,16 @@ there, if its rest takes it ashore too; otherwise it waits by name. One that
 is `not` in the zone `water` (the walrus's `scratch`) may start once as it
 gets up on land, before it heads back. A clip with no loop plays once,
 whatever its `hold`.
-Deferred: following a group on land, any other `change_mode` and the swim gait on an animal whose body plays its
-ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
-walrus, orca, great white shark and northern pike run it in the lab. Their food is marked
+A `call` (`SwimCalls`, `tools/call_plan.py`) runs with the ground's pacing and signals: `now_and_then` in place of an
+idle wander (the orca's tail slap), or at once in answer to its own kind, to the signal that starts it (`threat`, which
+nothing sends yet) or to the signal it sends (`courting`, not answered back). `sex_is` keeps it to those forms. In the
+water it comes up first; a threat, its breath, food and rest come before it. A `noise` reaches every animal in range,
+whose own plan says what it makes of it, never its own kind. A `cross_water` with its wander's gait and no `starts` is
+covered by the driver itself: in the water it swims, and a way ashore or a charge at a threat climbs out.
+Deferred: following a group on land, any other `change_mode`, a call that waits for a season or an urge (the walrus's
+`bellow` in the rut) and the walrus's `follow_colony`: it sees 16 blocks and follows only beyond 16. The green sea
+turtle, grey seal, Eurasian otter, platypus, walrus, orca, great white shark and northern pike run it in the lab.
+Their food is marked
 by wool on the floor of a pool, as water washes a carpet away: lime for
 seagrass, light blue for water catch, magenta for shellfish and black for
 insects. `water_catch` counts in all the water above it, as fish swim, the
