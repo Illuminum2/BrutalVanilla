@@ -22,6 +22,7 @@ import org.jspecify.annotations.Nullable;
  * <p>It flies straight, no pathfinder: a point it stops coming nearer to is dropped for another, and a roost it cannot
  * get to is left alone for a while. Its roost is given; finding one is deferred, as {@link FlitRoutine} says with the
  * rest. A reload finds an animal that was aloft on the ground.
+ * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}).
  */
 public final class FlitDriver {
 	private static final int THINK = 10;
@@ -51,6 +52,7 @@ public final class FlitDriver {
 	private final AnimatedMob mob;
 	private final BlockPos home;
 	private final Random random;
+	private final HitRecovery recovery;
 	private double hunger;
 	private double tired;
 	/** Null until its first tick finds it at its roost or not. */
@@ -78,6 +80,7 @@ public final class FlitDriver {
 		this.mob = mob;
 		this.home = home;
 		random = new Random(seed);
+		recovery = new HitRecovery(mob, routine.rest().recovery());
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -134,6 +137,7 @@ public final class FlitDriver {
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
 		avoidLeft = Math.max(0, avoidLeft - 1);
+		recovery.tick();
 		if (where == null) {
 			boolean atRoost = roost().distanceTo(mob.position()) <= NEAR;
 			where = atRoost ? Where.ROOST : Where.GROUND;
@@ -165,7 +169,8 @@ public final class FlitDriver {
 			// Its hunger_above starts a bout of feeding; its time ends it, or its rest.
 			return;
 		}
-		reason = decision.reason();
+		String noRest = recovery.noRest();
+		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
 		if (decision.choice() == current) {
 			return;
 		}
@@ -188,6 +193,7 @@ public final class FlitDriver {
 			case REST -> {
 				holdLeft = routine.rest().action().hold().sample(random);
 				mob.start(routine.rest().action().clip());
+				recovery.liesDown();
 			}
 			case TAKE_OFF -> {
 				airborneDue = false;
@@ -203,7 +209,10 @@ public final class FlitDriver {
 	}
 
 	private Decision decide(long dayTime) {
-		return routine.choose(new Now(where, hunger, tired, rest.openAt(dayTime), avoidLeft == 0, airborneDue));
+		// Recovering from a hit it is as if it were neither tired nor its time to rest.
+		boolean may = recovery.noRest() == null;
+		return routine.choose(new Now(where, hunger, may ? tired : 0, may && rest.openAt(dayTime), avoidLeft == 0,
+				airborneDue));
 	}
 
 	private void choose(@Nullable Choice choice, @Nullable String name) {
@@ -215,6 +224,19 @@ public final class FlitDriver {
 
 	/** Hanging: ended when its routine chooses otherwise, or at the end of its hold. */
 	private void hang(long dayTime) {
+		boolean hurry = routine.rest().hurry();
+		if (mob.isHeld() || hurry) {
+			String woken = recovery.woken();
+			if (woken != null) {
+				reason = woken;
+				if (hurry) {
+					mob.hurry(MobAnimation.DEFAULT_HURRY);
+				} else {
+					mob.release();
+				}
+				return;
+			}
+		}
 		if (!mob.isHeld()) {
 			return;
 		}

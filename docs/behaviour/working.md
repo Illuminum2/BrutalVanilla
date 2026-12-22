@@ -224,6 +224,12 @@ soaring plan (the griffon vulture and the golden eagle) to a
 yet: the lab does not register fliers, and `FlightGameTest` drives a
 parrot with a plan built by hand.
 
+A hit wakes a resting flier of either kind by its rest's `wake`, and it
+then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
+feeding and flying meanwhile. The eagle's and the vulture's plans have no
+alert, so a hit only wakes them and they may rest again at once; their
+compiler names that recovery as deferred.
+
 An animal that lives on the wing without soaring, the common pipistrelle
 (#449), has `FlitDriver` with `FlitRoutine`. In the air it flits between
 points 2 to 6 blocks up (provisional, no plan gives a height) within its
