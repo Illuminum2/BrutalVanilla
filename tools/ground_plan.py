@@ -14,6 +14,7 @@ import behaviour_check as bc
 import ground_season
 import ground_time
 import pastime_plan
+import rut_plan
 import threat_start
 
 THREAT = ("alert", "warn", "defend", "flee")
@@ -395,6 +396,19 @@ def compile_plan(root, mob):
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).
             deferred.append(f"{name} (social.form is alone)")
             continue
+        if kind == "cross_water":
+            # Its swim speed is the plan's for that gait in the water; a gait with none (the wolf's trot) cannot swim.
+            gait = b.get("move", {}).get("gait")
+            swim = plan["profile"].get("moves", {}).get("swim", {}).get(gait, 0)
+            if "crossing" in routines:
+                deferred.append(f"{name} (only one cross_water runs)")
+            elif not swim > 0:
+                deferred.append(f"{name} (move.gait {gait} has no profile.moves.swim speed)")
+            elif b.get("starts", {}) not in ({}, {"path_through": "water"}) or b.keys() - {"template", "starts", "move"}:
+                deferred.append(f"{name} (expected only move.gait, and starts path_through water)")
+            else:
+                routines["crossing"] = f"new Crossing({quote(name)}, {quote(gait)}, {swim}F)"
+            continue
         if kind == "hibernate":
             try:
                 only(b, ["template", "starts", "hold", "at", "state"])
@@ -418,6 +432,17 @@ def compile_plan(root, mob):
             except ValueError as error:
                 why = str(error)
                 deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
+            continue
+        if kind == "interact":
+            try:
+                fight, waits_for = rut_plan.compile_rut(root, mob)
+                mass = {"main": plan["profile"]["mass"]} | {f: t.get("mass", plan["profile"]["mass"])
+                                                            for f, t in plan["profile"].get("forms", {}).items()}
+                masses = ", ".join(f"{quote(f)}, {float(kg)}" for f, kg in sorted(mass.items()))
+                routines["rut"] = f"new Rut({fight}, Map.of({masses}))"
+                deferred += waits_for
+            except ValueError as error:
+                deferred.append(f"{name} ({str(error).split('behaviour.toml ', 1)[-1]})")
             continue
         if kind not in ("wander", "feed", "rest", "pastime", "sentry", "follow_group"):
             deferred.append(name)
@@ -664,6 +689,12 @@ def write_plan(out, mob, routines):
     # The pastimes, a list, come after the plan.
     wither = f"\n\t\t\t.withPastimes({routines['pastime']})" if "pastime" in routines else ""
     winter = f"\n\t\t\t.with({routines['winter']})" if "winter" in routines else ""
+    crossing = f"\n\t\t\t.withCrossing({routines['crossing']})" if "crossing" in routines else ""
+    rut = f"\n\t\t\t.with({routines['rut']})" if "rut" in routines else ""
+    rival = ("import brutalvanilla.kit.RutDriver;\nimport brutalvanilla.kit.RutEncounter;\n"
+             "import brutalvanilla.kit.RutEncounter.Other;\nimport brutalvanilla.kit.RutEncounter.Role;\n"
+             "import brutalvanilla.kit.RutEncounter.Slot;\nimport brutalvanilla.kit.RutEncounter.Starts;\n"
+             "import brutalvanilla.kit.RutEncounter.Step;\nimport brutalvanilla.kit.RutEncounter.Until;\n" if rut else "")
     flying = f"\n\t\t\t.flying({routines['air']})" if "air" in routines else ""
     escape = "import brutalvanilla.kit.AirEscape;\n" if "air" in routines else ""
     scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
@@ -683,12 +714,12 @@ import brutalvanilla.kit.GroundRefuge;
 import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundRestPlace;
-{scavenger}{caller}{starts}import java.util.List;
-{"import java.util.Map;" + chr(10) if caller else ""}import java.util.Set;
+{rival}{scavenger}{caller}{starts}import java.util.List;
+{"import java.util.Map;" + chr(10) if caller or rut else ""}import java.util.Set;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args}){young}{wither}{winter}{flying};
+\t\t\t{args}){young}{wither}{winter}{crossing}{rut}{flying};
 }}
 """, encoding="utf-8")
 
