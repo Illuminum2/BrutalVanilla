@@ -107,8 +107,16 @@ def food(mob: str) -> list[dict]:
     """The stage it needs to feed: its food around it unless that is grass."""
     source = basics(mob)[0]["source"]
     if source in CARCASSES:
-        return [{"piece": source, "distance": 4}]    # it walks to it
+        # It walks to it, or eats where it stands (see walks_to_food), so its carcass lies under it.
+        return [{"piece": source, "distance": 4 if walks_to_food(mob) else 0}]
     return [] if source == "grass" else [{"piece": source, "size": 9}]
+
+
+def walks_to_food(mob: str) -> bool:
+    """Whether it walks to its basic feed's food. A carrion feed without a move gait eats only a carcass where it
+    stands, as the compiler makes up no walk speed for it (polar bear, herring gull)."""
+    feed = basics(mob)[0]
+    return feed["source"] not in CARCASSES or "gait" in feed.get("move", {})
 
 
 def marks(mob: str) -> list[dict]:
@@ -144,7 +152,8 @@ def routine(mob: str, wake: bool) -> list[str]:
         # A day sleeper that eats off the day (hippo, frog, #447): woken at night, it feeds once its hunger rises.
         return setup + ["wait 40", "auto night", "expect awake", *eats] if wake else setup
     eat = ["auto day", *eats]
-    last = eat if "at" in rest else []
+    # One that cannot walk back to its food eats first, where it starts, and then walks to its rest place.
+    last = eat if "at" in rest and walks_to_food(mob) else []
     if not last:
         setup = [*eat, "wait 30", *setup]
     if not wake:

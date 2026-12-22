@@ -272,6 +272,18 @@ class LabTest(unittest.TestCase):
                 self.assertNotEqual("carrion", lab.basics(mob)[0]["source"])
         self.assertEqual([{"piece": "carrion", "distance": 4}], lab.marks("spotted_hyena"))    # its only feed
 
+    def test_carrion_without_a_gait_lies_under_it(self):
+        """A carrion feed with no move gait eats only where the animal stands (#534): the carcass lies under it, and one
+        with a rest place eats there first and then walks to its place."""
+        self.assertTrue(lab.walks_to_food("spotted_hyena"))
+        for mob in ("polar_bear", "european_herring_gull"):
+            with self.subTest(mob=mob):
+                self.assertFalse(lab.walks_to_food(mob))
+                self.assertEqual({"piece": "carrion", "distance": 0}, lab.marks(mob)[0])
+        gull = lab.routine("european_herring_gull", wake=True)
+        self.assertLess(gull.index("expect eat_ground"), gull.index("expect sleep"))
+        self.assertEqual({"piece": "ledge", "size": 3, "distance": 7}, lab.marks("european_herring_gull")[1])
+
     def test_shapes_report_shows_effective_heights(self):
         code, out = run("shapes")
         self.assertEqual(code, 0)
