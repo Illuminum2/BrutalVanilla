@@ -125,6 +125,16 @@ that does is refused. A feed whose `starts` is
 that many minutes, then stays due until it is eaten, and competes with the
 others by its threshold. One that cannot run is deferred by its name. On
 carrion `now_and_then` still waits.
+A ground plan's `cross_water` (gait with a `profile.moves.swim` speed, `starts`
+absent or `path_through = "water"`) lets that animal, and only that one, path
+through water (#375): every walk may lead through it. While its body is in
+water `GroundCrossing` carries it at that speed, afloat at the surface and up
+the far bank, then it walks on to the goal it kept; `behaviour()` is the
+crossing and `gait()` the swim gait meanwhile, and it starts no feed, rest or
+pastime there. In water with no walk (pushed in) it swims to the nearest dry
+land within 16 blocks. A gait with no swim speed (the wolf's trot) or a second
+`cross_water` is deferred by name; in a flight the animal only keeps afloat and
+its flee still steers it. The pad's `CrossWaterGameTest` covers it.
 A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan.
 
@@ -143,6 +153,11 @@ a rest still ends a pastime. `place_within` looks only as far as the
 routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
 for a compiled plan without one.
+A `sentry` runs as a pastime with its `watch` for the action (#385):
+`none_running` holds while no member of its group in sight runs that
+behaviour, so one at a time keeps the lookout, and `group_state` takes only
+`feeding`. An animal alone keeps the lookout for itself unless its plan
+asks for a feeding group.
 
 A plan's `follow_group` regroups it. Once idle, before choosing a new
 feed, rest or wander, it walks in the `move` gait towards the nearest
@@ -243,7 +258,7 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred are a flight into water or a tree, the `arrive`
+the alert does. Deferred are a flight into a tree, the `arrive`
 action, and a start by a `signal`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
@@ -266,6 +281,13 @@ flee. If the threat is still close then, it hides again. A hit in the
 refuge drives it out, and that flight goes to no refuge. With none in
 reach it runs away as above and looks again every second. In the lab it
 stays visible on the mark.
+
+An animal that also crosses water (`cross_water`, the hippo) may flee
+`into = "water"`: its refuge is then any water deeper than it stands,
+which the game shows without a mark. It swims there and stays afloat for
+its `stay`. Of the zones a threat response's `starts` tests only
+`in_zone = "water"`, so the hippo runs for the water only while on land.
+A flight into water by an animal that does not swim stays deferred.
 
 Two answers written as `steps` run beside these. An action to its end and
 then a gait for some blocks, in the state `fleeing`, is a second flight
@@ -429,6 +451,14 @@ A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
 which finds water with that catch in its zones and runs it on a walker or
 a swimmer. No routine or species calls it yet, and live prey hunting is
 deferred.
+
+Rut fights (`RutDriver`, #384) of the bison, musk ox, moose, red deer and
+reindeer run in the routine, after threats and before everything else. The
+urge fills over half a day in the plan's season (provisional) and is gone
+outside it and after a fight. The lighter one gives in, by the mass of its
+form, so two of one form tie. Nobody is hurt. In the lab set two of them to
+`auto idle` near each other and the season to theirs: `auto idle` fills the
+urge.
 
 A behaviour a plan writes as its own `steps`, outside the threat responses,
 has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either

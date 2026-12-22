@@ -98,6 +98,38 @@ public final class PastimeGameTest {
 				.thenSucceed();
 	}
 
+	/** Both due at once, one keeps the lookout while its group feeds, and the other takes its turn only after it. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void oneAtATimeKeepsTheLookout(GameTestHelper helper) {
+		var plan = CattlePlan.PLAN.withPastimes(List.of(pastime("lookout", 5, new GroundPastimes.All(List.of(
+				new GroundPastimes.Paced(), new GroundPastimes.NoneRunning("lookout", 32))), GroundRestPlace.ANYWHERE)));
+		var one = new Cow(helper, plan, Site.NONE);
+		var other = new Cow(helper, plan, Site.NONE, new Vec3(8.5, 2.0, 12.5));
+		one.routine.drives(0, 0, true);
+		other.routine.drives(0, 0, true);
+		helper.onEachTick(() -> helper.assertTrue(!(one.routine.behaviour().equals("lookout")
+				&& other.routine.behaviour().equals("lookout")), "both keep the lookout"));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(one.seen.contains("lookout") && other.seen.contains("lookout"),
+						one.seen + " and " + other.seen))
+				.thenSucceed();
+	}
+
+	/** It waits for a member of its group to feed, and alone it never starts. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aLookoutWaitsForAFeedingGroup(GameTestHelper helper) {
+		var plan = CattlePlan.PLAN.withPastimes(List.of(pastime("lookout", 5, new GroundPastimes.All(List.of(
+				new GroundPastimes.Paced(), new GroundPastimes.GroupFeeds(32))), GroundRestPlace.ANYWHERE)));
+		var one = new Cow(helper, plan, Site.NONE);
+		one.routine.drives(0, 0, true);
+		helper.startSequence()
+				.thenExecuteFor(200, () -> helper.assertTrue(!one.seen.contains("lookout"), "alone: " + one.seen))
+				.thenExecute(() -> new Cow(helper, CattlePlan.PLAN, Site.NONE, new Vec3(8.5, 2.0, 12.5)).routine
+						.drives(1, 0, false))
+				.thenWaitUntil(() -> helper.assertTrue(one.seen.contains("lookout"), "with one that feeds: " + one.seen))
+				.thenSucceed();
+	}
+
 	/** A place at one block, or none. */
 	private record Site(BlockPos tree) implements GroundSite {
 		static final Site NONE = new Site(null);
@@ -121,12 +153,16 @@ public final class PastimeGameTest {
 		long dayTime = LabAnimal.DAY;
 
 		Cow(GameTestHelper helper, GroundPlan plan, Site site) {
+			this(helper, plan, site, new Vec3(12.5, 2.0, 12.5));
+		}
+
+		Cow(GameTestHelper helper, GroundPlan plan, Site site, Vec3 at) {
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
 					helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
 				}
 			}
-			mob = helper.spawnWithNoFreeWill(Species.CATTLE, new Vec3(12.5, 2.0, 12.5));
+			mob = helper.spawnWithNoFreeWill(Species.CATTLE, at);
 			mob.manual();
 			routine = new GroundRoutine(plan, mob, site, 1);
 			helper.onEachTick(() -> {

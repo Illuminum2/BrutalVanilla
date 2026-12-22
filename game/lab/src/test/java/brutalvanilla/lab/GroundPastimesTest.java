@@ -64,6 +64,19 @@ class GroundPastimesTest {
 	}
 
 	@Test
+	void aLookoutLooksAtItsGroup() {
+		GroundPastimes.Group group = sight -> sight < 8 ? List.of()
+				: List.of(new GroundPastimes.Doing("graze", true), new GroundPastimes.Doing("lookout", false));
+		var herd = new Inputs(Phase.DAY, 0, 0, null, (place, blocks) -> false, group);
+		assertFalse(GroundPastimes.holds(new GroundPastimes.NoneRunning("lookout", 32), herd, false));
+		assertTrue(GroundPastimes.holds(new GroundPastimes.NoneRunning("lookout", 4), herd, false), "out of its sight");
+		assertTrue(GroundPastimes.holds(new GroundPastimes.NoneRunning("sleep", 32), herd, false));
+		assertTrue(GroundPastimes.holds(new GroundPastimes.GroupFeeds(32), herd, false));
+		assertTrue(GroundPastimes.holds(new GroundPastimes.NoneRunning("lookout", 32), NOON, false), "alone it watches");
+		assertFalse(GroundPastimes.holds(new GroundPastimes.GroupFeeds(32), NOON, false));
+	}
+
+	@Test
 	void onlyPacingOrAnEventMakesAPastimeEventful() {
 		assertTrue(GroundPastimes.eventful(new All(List.of(new Idle(), new Paced()))));
 		assertTrue(GroundPastimes.eventful(new Any(List.of(new After("sleep"), new Idle()))));

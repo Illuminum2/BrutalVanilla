@@ -21,6 +21,7 @@ TESTS = {
     "fear_above": ("fearAbove", lambda v, mass: v),
     "group_beyond": ("groupBeyond", lambda v, mass: v),
     "after": ("alerted", lambda v, mass: ""),    # only after its alert; ground_plan.threat_blockers refuses any other
+    "in_zone": ("inWater", lambda v, mass: ""),  # water only, which the game shows; any other zone waits (split)
 }
 # What starts such a response today without a ThreatStart: any of these alone.
 PLAIN = {"warn": {"threat_within"}, "flee": {"threat_within", "hurt"}, "defend": {"threat_stays", "hurt"}}
@@ -56,12 +57,14 @@ def split(starts):
     own, group, unknown, unheard = [], None, set(), []
     for tests in alternatives(starts):
         names = {k for k, _, _ in tests}
+        # Of the zones only water is known, which the game shows: any other in_zone waits.
+        untested = names - set(TESTS) | {k for k, v, _ in tests if k == "in_zone" and v != "water"}
         if tests == [("group_state", "fleeing", False)]:
             group = "fleeing"
         elif names & UNHEARD:
             unheard += [f"{k} {v}" for k, v, _ in tests if k in UNHEARD]
-        elif names - set(TESTS):
-            unknown |= names - set(TESTS)
+        elif untested:
+            unknown |= untested
         else:
             own.append(tests)
     return own, group, unknown, unheard

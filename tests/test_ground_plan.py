@@ -23,7 +23,8 @@ class GroundPlanTests(unittest.TestCase):
         with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
             routines, deferred = ground_plan.compile_plan(ROOT, "bison")
         self.assertIn("0.85", routines["feed"])
-        self.assertIn("fight_rival", deferred)
+        self.assertIn("new Rut(new RutDriver.Plan(\"fight_rival\"", routines["rut"])
+        self.assertIn('Map.of("female", 400.0, "main", 600.0, "old", 700.0)', routines["rut"])
         changed["behaviours"]["graze"]["ends"] = {"idle": True}
         with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
             with self.assertRaisesRegex(ValueError, "bison/behaviour.toml behaviours.graze.ends"):
@@ -341,6 +342,16 @@ class GroundPlanTests(unittest.TestCase):
         routines, _ = ground_plan.compile_plan(ROOT, "white_rhinoceros")    # now_and_then and the day, at the bank
         self.assertIn('new GroundPastimes.Time(Gate.of(List.of("day")))', routines["pastime"])
 
+    def test_a_sentry_is_a_pastime_that_looks_at_its_group(self):
+        for mob, clip, feeds in [("alpine_marmot", "lookout", False), ("european_rabbit", "lookout", False),
+                                 ("plains_zebra", "alert", True)]:
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn(f'new Pastime(new Action("lookout", "{clip}", new Duration(100, 800)), 2, ', routines["pastime"])
+                self.assertIn('new GroundPastimes.NoneRunning("lookout", 32)', routines["pastime"])
+                self.assertEqual(feeds, "new GroundPastimes.GroupFeeds(32)" in routines["pastime"])
+                self.assertFalse([d for d in deferred if d.startswith("lookout")])
+
     def test_several_pastimes_and_after_a_behaviour_that_runs(self):
         routines, deferred = self.compiled_with("bison", "shake", {"template": "pastime", "act": {"action": "wallow"},
                                                                    "starts": {"any": [{"after": "sleep"}, {"now_and_then": 3}]}})
@@ -351,7 +362,7 @@ class GroundPlanTests(unittest.TestCase):
             out = Path(tmp) / "BisonPlan.java"
             ground_plan.write_plan(out, "bison", routines)
             text = out.read_text()
-        self.assertIn(f".withPastimes({routines['pastime']});\n}}", text)
+        self.assertIn(f".withPastimes({routines['pastime']})\n\t\t\t.with({routines['rut']});\n}}", text)
         self.assertIn("import brutalvanilla.kit.GroundPastimes;", text)
 
     def test_a_call_now_and_then_carries_its_signal_as_far_as_its_sound(self):
@@ -384,7 +395,7 @@ class GroundPlanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "BearPlan.java"
             ground_plan.write_plan(out, "bear", routines)
-            self.assertIn(f"\n\t\t\t.with({routines['winter']});\n}}", out.read_text())
+            self.assertIn(f"\n\t\t\t.with({routines['winter']})", out.read_text())   # a crossing may follow
 
     def test_a_hibernation_without_a_season_is_deferred(self):
         _, deferred = self.compiled_with("alpine_marmot", "hibernate", {"starts": {"tired_above": 0.5}})
@@ -506,7 +517,8 @@ class GroundPlanTests(unittest.TestCase):
             ground_plan.write_plan(out, "bear", routines)
             text = out.read_text()
             self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']})\n\t\t\t.with({routines['young']})"
-                          f"\n\t\t\t.withPastimes({routines['pastime']})\n\t\t\t.with({routines['winter']});\n}}", text)
+                          f"\n\t\t\t.withPastimes({routines['pastime']})\n\t\t\t.with({routines['winter']})"
+                          f"\n\t\t\t.withCrossing({routines['crossing']});\n}}", text)   # the bear also swims, last
             self.assertIn("import brutalvanilla.kit.PredatorFeed;", text)
             ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
             self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one
@@ -540,6 +552,17 @@ class GroundPlanTests(unittest.TestCase):
                 routines, _ = ground_plan.compile_plan(ROOT, mob)
                 self.assertIn(f".to(new {refuge})", routines["threats"])
         self.assertNotIn("GroundRefuge", ground_plan.compile_plan(ROOT, "donkey")[0]["threats"])
+
+    def test_water_is_a_refuge_only_for_an_animal_that_crosses_it(self):
+        """The hippo runs for the water while on land; the chamois, which does not swim, still waits for it."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "common_hippopotamus")
+        self.assertIn('.to(new GroundRefuge.Plan(null, "water", new Duration(600, 2400), null))', routines["threats"])
+        self.assertIn("ThreatStart.not(ThreatStart.inWater())", routines["threats"])
+        self.assertFalse(any(d.startswith("threat responses") for d in deferred), deferred)
+        behaviours = {"flee": {"template": "flee", "into": "water"}, "alert": {"template": "alert"}}
+        self.assertIn("flee.into", ground_plan.threat_blockers(behaviours, {}))
+        behaviours["cross"] = {"template": "cross_water"}
+        self.assertNotIn("flee.into", ground_plan.threat_blockers(behaviours, {}))
 
     def test_a_refuge_it_cannot_walk_into_defers_the_responses(self):
         for changes, key in [({"to": "tree", "into": "tree"}, "flee.into"), ({"to": "roost"}, "flee.to"),
@@ -583,7 +606,7 @@ class GroundPlanTests(unittest.TestCase):
 
     def test_an_unsupported_threat_condition_defers_the_responses_by_its_key(self):
         for behaviour, changes, key in [
-            ("defend", {"starts": {"all": [{"hurt": 5}, {"in_zone": "water"}]}}, "defend.starts.in_zone"),
+            ("defend", {"starts": {"all": [{"hurt": 5}, {"in_zone": "cliff"}]}}, "defend.starts.in_zone"),
             ("defend", {"ends": {"any": [{"beyond": 16}, {"group_beyond": 9}]}}, "defend.ends.group_beyond"),
             ("warn", {"starts": {"group_state": "fleeing"}}, "warn.starts.group_state"),
             ("alert", {"starts": {"any": [{"threat_within": 9}, {"signal": "noise"}, {"signal": "alarm"}]}},

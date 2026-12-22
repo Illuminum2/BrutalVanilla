@@ -46,15 +46,15 @@ public final class SwimDriver {
 	 */
 	private static final double DEEP = 8;
 	/** How deep it floats: the share of its height below the surface. */
-	private static final double AFLOAT = 0.5;
+	static final double AFLOAT = 0.5;
 	/** Blocks from a target that count as there. */
 	private static final double ARRIVED = 0.6;
 	/** The same for food, so that its feet are in the food's own block. */
 	private static final double AT_FOOD = 0.3;
 	/** Blocks a tick it goes up or down at most, and blocks above a dive's block its feet stay, to be inside it. */
-	private static final double CLIMB = 0.1, IN_BLOCK = 0.25;
+	static final double CLIMB = 0.1, IN_BLOCK = 0.25;
 	/** Upward speed out of the water at a shore that stops it, blocks per tick: the game's own for a swimming mob. */
-	private static final double CLIMB_OUT = 0.3;
+	static final double CLIMB_OUT = 0.3;
 	/**
 	 * Shares of a haul-out clip at which the body rises, goes forward and settles; before that it reaches for the edge.
 	 * Provisional: the card does not say when the body leaves the water.
@@ -1040,7 +1040,7 @@ public final class SwimDriver {
 	}
 
 	/** The height of the water's surface above a point in water: the top of its highest water block. */
-	private static double surface(Level level, Vec3 at) {
+	static double surface(Level level, Vec3 at) {
 		BlockPos pos = BlockPos.containing(at);
 		int top = pos.getY();
 		for (int i = 0; i < SEARCH && water(level, pos.atY(top + 1)); i++) {

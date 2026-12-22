@@ -13,6 +13,7 @@ import behaviour_check as bc
 import ground_season
 import ground_time
 import pastime_plan
+import rut_plan
 import threat_start
 
 THREAT = ("alert", "warn", "defend", "flee")
@@ -98,10 +99,12 @@ def threat_steps(b):
 def threat_blockers(behaviours, places):
     """Why the routine cannot run a plan's threat responses, each naming its key; none if it can."""
     flees = [n for n, b in behaviours.items() if b.get("template") == "flee"]
+    # Water is a refuge only for an animal that swims across it: into a pool, never at its marked places.
+    swum = {"water"} if any(b.get("template") == "cross_water" for b in behaviours.values()) else set()
     out = [f"at most two flees run, not {' and '.join(flees)}"] if len(flees) > 2 else []
     for name in flees:
         b = behaviours[name]
-        keys = FLEE_KEYS | REFUGE_KEYS if refuge_zone(b, places) in WALKED_ZONES else FLEE_KEYS
+        keys = FLEE_KEYS | REFUGE_KEYS if refuge_zone(b, places) in WALKED_ZONES | swum else FLEE_KEYS
         out += [f"{name}.{key}" for key in sorted(b.keys() - keys)]
     # shortcut: the kit has one refuge for all of an animal's flights; one each when a plan needs it.
     second = len(flees) > 1 or any((threat_steps(b) or [""])[0] == "leap" for b in behaviours.values())
@@ -253,12 +256,14 @@ def compile_plan(root, mob):
         return f"{value}F"
 
     def pastime(name, b, ran):
-        """A GroundPlan.Pastime: its action, pacing, conditions (GroundPastimes) and place. A condition the routine
+        """A GroundPlan.Pastime, or a sentry, which is one with a watch for its act: its action, pacing, conditions (GroundPastimes) and place. A condition the routine
         cannot judge, or an after on a behaviour that does not run, refuses it by key."""
-        only(b, ["template", "starts", "act", "hold", "at"])
-        starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require)
+        act = "watch" if b["template"] == "sentry" else "act"
+        only(b, ["template", "starts", act, "hold", "at"])
+        sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+        starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require, sight)
         place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
-        return f"new Pastime({action('act', 'hold')}, {minutes}, {starts}, {place})"
+        return f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place})"
 
     def threat_starts(kind, reach):
         """A warn's, defend's or flee's starts: what it tests itself, the ThreatStart the kit's default does not cover
@@ -379,6 +384,19 @@ def compile_plan(root, mob):
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).
             deferred.append(f"{name} (social.form is alone)")
             continue
+        if kind == "cross_water":
+            # Its swim speed is the plan's for that gait in the water; a gait with none (the wolf's trot) cannot swim.
+            gait = b.get("move", {}).get("gait")
+            swim = plan["profile"].get("moves", {}).get("swim", {}).get(gait, 0)
+            if "crossing" in routines:
+                deferred.append(f"{name} (only one cross_water runs)")
+            elif not swim > 0:
+                deferred.append(f"{name} (move.gait {gait} has no profile.moves.swim speed)")
+            elif b.get("starts", {}) not in ({}, {"path_through": "water"}) or b.keys() - {"template", "starts", "move"}:
+                deferred.append(f"{name} (expected only move.gait, and starts path_through water)")
+            else:
+                routines["crossing"] = f"new Crossing({quote(name)}, {quote(gait)}, {swim}F)"
+            continue
         if kind == "hibernate":
             try:
                 only(b, ["template", "starts", "hold", "at", "state"])
@@ -403,7 +421,18 @@ def compile_plan(root, mob):
                 why = str(error)
                 deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
             continue
-        if kind not in ("wander", "feed", "rest", "pastime", "follow_group"):
+        if kind == "interact":
+            try:
+                fight, waits_for = rut_plan.compile_rut(root, mob)
+                mass = {"main": plan["profile"]["mass"]} | {f: t.get("mass", plan["profile"]["mass"])
+                                                            for f, t in plan["profile"].get("forms", {}).items()}
+                masses = ", ".join(f"{quote(f)}, {float(kg)}" for f, kg in sorted(mass.items()))
+                routines["rut"] = f"new Rut({fight}, Map.of({masses}))"
+                deferred += waits_for
+            except ValueError as error:
+                deferred.append(f"{name} ({str(error).split('behaviour.toml ', 1)[-1]})")
+            continue
+        if kind not in ("wander", "feed", "rest", "pastime", "sentry", "follow_group"):
             deferred.append(name)
             continue
         starts = b.get("starts", {})
@@ -555,7 +584,7 @@ def compile_plan(root, mob):
     compiled = []
     for name, b, starts in pastimes:
         key = f"behaviours.{name}"
-        defaults = vocab.templates["pastime"]["numbers"]
+        defaults = vocab.templates[b["template"]]["numbers"]
         try:
             compiled.append(pastime(name, b, ran))
             ran.add(name)
@@ -646,6 +675,12 @@ def write_plan(out, mob, routines):
     # The pastimes, a list, come after the plan.
     wither = f"\n\t\t\t.withPastimes({routines['pastime']})" if "pastime" in routines else ""
     winter = f"\n\t\t\t.with({routines['winter']})" if "winter" in routines else ""
+    crossing = f"\n\t\t\t.withCrossing({routines['crossing']})" if "crossing" in routines else ""
+    rut = f"\n\t\t\t.with({routines['rut']})" if "rut" in routines else ""
+    rival = ("import brutalvanilla.kit.RutDriver;\nimport brutalvanilla.kit.RutEncounter;\n"
+             "import brutalvanilla.kit.RutEncounter.Other;\nimport brutalvanilla.kit.RutEncounter.Role;\n"
+             "import brutalvanilla.kit.RutEncounter.Slot;\nimport brutalvanilla.kit.RutEncounter.Starts;\n"
+             "import brutalvanilla.kit.RutEncounter.Step;\nimport brutalvanilla.kit.RutEncounter.Until;\n" if rut else "")
     scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
     caller = ("import brutalvanilla.kit.GroundCalls.Call;\nimport brutalvanilla.kit.GroundCalls.Sends;\n"
               "import brutalvanilla.kit.SignalDelivery.Channel;\nimport brutalvanilla.kit.SignalDelivery.Relation;\n"
@@ -663,12 +698,12 @@ import brutalvanilla.kit.GroundRefuge;
 import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundRestPlace;
-{scavenger}{caller}{starts}import java.util.List;
-{"import java.util.Map;" + chr(10) if caller else ""}import java.util.Set;
+{rival}{scavenger}{caller}{starts}import java.util.List;
+{"import java.util.Map;" + chr(10) if caller or rut else ""}import java.util.Set;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args}){young}{wither}{winter};
+\t\t\t{args}){young}{wither}{winter}{crossing}{rut};
 }}
 """, encoding="utf-8")
 
