@@ -97,7 +97,7 @@ def threat_blockers(behaviours):
             own, group, unknown, _ = threat_start.split(b.get("starts", {}))
             unknown |= {"after"} & {k for tests in own for k, v, _ in tests
                                     if k == "after" and behaviours[v].get("template") != "alert"}
-            unknown |= {"group_state"} if group and threat_steps(b) else set()
+            unknown |= {"group_state"} if group and b.get("template") != "flee" else set()   # only a flee starts with its group
             out += [f"{name}.starts.{key}" for key in sorted(unknown)]
     if flees and not any(b.get("template") == "alert" for b in behaviours.values()):
         out.append("flee without an alert")
@@ -313,8 +313,7 @@ def compile_plan(root, mob):
                                 f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)})")
             elif kind == "warn":
                 only(b, common + ["display", "hold", "sends"])
-                _, custom, group, within, _ = threat_starts(kind, *watched)
-                require(not group, "starts.group_state", "only a flee starts with its group")
+                _, custom, _, within, _ = threat_starts(kind, *watched)
                 require("action" in b["display"], "display", "only an action display is supported")
                 threat[kind] = f"new Warn({action('display', 'hold')}, {within}{f', {custom}' if custom else ''})"
             elif kind == "flee":
@@ -335,8 +334,7 @@ def compile_plan(root, mob):
             else:
                 only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
                 bluff = b.get("bluff", 0)
-                own, custom, group, _, hurt = threat_starts(kind, 0)
-                require(not group, "starts.group_state", "only a flee starts with its group")
+                own, custom, _, _, hurt = threat_starts(kind, 0)
                 ends = any_of(b.get("ends", {"beyond": b.get("give_up_beyond", defaults["give_up_beyond"])}),
                               ["beyond"], "ends")
                 beyond = positive(ends.get("beyond"), "ends.beyond")

@@ -553,7 +553,9 @@ class GroundPlanTests(unittest.TestCase):
 
     def test_an_unsupported_threat_condition_defers_the_responses_by_its_key(self):
         for behaviour, changes, key in [
+            ("defend", {"starts": {"all": [{"hurt": 5}, {"in_zone": "water"}]}}, "defend.starts.in_zone"),
             ("defend", {"ends": {"any": [{"beyond": 16}, {"group_beyond": 9}]}}, "defend.ends.group_beyond"),
+            ("warn", {"starts": {"group_state": "fleeing"}}, "warn.starts.group_state"),
             ("alert", {"starts": {"any": [{"threat_within": 9}, {"signal": "noise"}, {"signal": "alarm"}]}},
              "alert.starts.signal"),
             ("alert", {"ends": {"beyond": 3}}, "alert.ends.beyond"),
@@ -569,7 +571,6 @@ class GroundPlanTests(unittest.TestCase):
         for behaviour, field, value, key in [
             ("warn", "starts", {"threat_within": -1}, "behaviours.warn.starts.threat_within"),
             ("alert", "ends", {"threat_gone": -1}, "behaviours.alert.ends.threat_gone"),
-            ("warn", "starts", {"group_state": "fleeing"}, "behaviours.warn.starts"),
             ("defend", "starts", {"hurt": 8}, "behaviours.defend.starts.hurt"),
         ]:
             changed = bc.load_toml(plan)
