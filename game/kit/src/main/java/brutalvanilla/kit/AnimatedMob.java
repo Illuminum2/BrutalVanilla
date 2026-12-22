@@ -62,6 +62,8 @@ import org.jspecify.annotations.Nullable;
 public abstract class AnimatedMob extends PathfinderMob implements MobAnimation {
 	/** Blocks per tick on an axis below which {@code LivingEntity.aiStep} drops a movement. */
 	private static final double DROPPED = 0.003;
+	/** Ticks from one time a mob thinks to the next. */
+	private static final int THINK = 10;
 	/** Blocks a hurt animal is heard (style/signals.toml). */
 	private static final double DISTRESS_RANGE = 16;
 	/** Blocks a splash or a take-off is heard (style/signals.toml, noise). */
@@ -194,6 +196,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		entityData.define(DATA_PARTS_ACTION, (byte) 0);
 		entityData.define(DATA_GESTURE, (byte) 0);
 		entityData.define(DATA_GESTURE_START, 0L);
+	}
+
+	/** Whether this is one of its ticks to think in; those of a herd that came together are spread by id. */
+	boolean thinks() {
+		return (tickCount + getId()) % THINK == 0;
 	}
 
 	@Override

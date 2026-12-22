@@ -6,6 +6,10 @@ dependencies {
 	include project(':anim')
 }
 
+tasks.named('jar') {
+	from file('../LICENSE')
+}
+
 loom {
 	mods {
 		register('brutalvanilla-kit') {

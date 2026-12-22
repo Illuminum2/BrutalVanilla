@@ -1,0 +1,91 @@
+package brutalvanilla.kit;
+
+import java.util.Comparator;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/** The kit's drivers as {@link AnimalRoutine}s, one factory for each kind of plan the generator writes. */
+public final class AnimalRoutines {
+	/** Blocks across and up or down that a flier's marked rest place is looked for when it starts. */
+	private static final int HOME_ACROSS = 16, HOME_UP = 8;
+
+	private AnimalRoutines() {
+	}
+
+	/**
+	 * What a mod tells its animals of its world.
+	 *
+	 * @param prey what a hunter's diet asks of an entity (#450), null for one no diet names
+	 * @param season the season an animal is told at a place, null where it is unknown
+	 */
+	public record World(GroundSite site, Function<LivingEntity, HuntRoutine.@Nullable Profile> prey,
+			BiFunction<AnimatedMob, BlockPos, GroundSeason.@Nullable Season> season) {
+	}
+
+	public static AnimalRoutine.Factory ground(World world, GroundPlan plan) {
+		return (animal, seed) -> {
+			GroundRoutine routine = new GroundRoutine(plan, animal, world.site(), world.prey()::apply, seed);
+			routine.seasons(place -> world.season().apply(animal, place));
+			return routine;
+		};
+	}
+
+	public static AnimalRoutine.Factory swim(World world, SwimRoutine swim, GroundTime.Gate window, float speed,
+			SwimThreats.@Nullable Plan threats) {
+		return swim(world, swim, window, speed, threats, null);
+	}
+
+	/** A swimmer with its hunt from the water (the crocodile's), null for none. */
+	public static AnimalRoutine.Factory swim(World world, SwimRoutine swim, GroundTime.Gate window, float speed,
+			SwimThreats.@Nullable Plan threats, WaterHuntDriver.@Nullable Plan hunt) {
+		return (animal, seed) -> {
+			SwimDriver driver = new SwimDriver(swim, window, speed, threats, hunt, world.prey()::apply, animal, world.site(),
+					seed);
+			driver.seasons(place -> world.season().apply(animal, place));
+			return driver;
+		};
+	}
+
+	public static AnimalRoutine.Factory flight(World world, FlightDriver.Plan plan) {
+		return (animal, seed) -> new FlightDriver(plan, animal, home(world.site(), animal, plan.home()),
+				(level, from, within) -> carcass(world.site(), level, from, within), world.prey()::apply, seed);
+	}
+
+	public static AnimalRoutine.Factory flit(World world, FlitDriver.Plan plan) {
+		return (animal, seed) -> new FlitDriver(plan, animal, home(world.site(), animal, plan.routine().rest().at()), seed);
+	}
+
+	public static AnimalRoutine.Factory climb(World world, ClimbRoutine routine) {
+		return (animal, seed) -> new ClimbDriver(routine, animal, world.site(), seed);
+	}
+
+	/** The nearest mark of its rest place, or where it stands with none round it. */
+	private static BlockPos home(GroundSite site, AnimatedMob animal, String place) {
+		// Loaded in the air, it looks from the ground under it.
+		BlockPos feet = animal.isNoGravity() && !place.equals("roost") ? animal.level().getHeightmapPos(
+				Heightmap.Types.MOTION_BLOCKING, animal.blockPosition()) : animal.blockPosition();
+		return BlockPos.betweenClosedStream(feet.offset(-HOME_ACROSS, -HOME_UP, -HOME_ACROSS),
+				feet.offset(HOME_ACROSS, HOME_UP, HOME_ACROSS)).filter(pos -> {
+			GroundRestPlace.Observation seen = site.place(animal.level(), pos);
+			return seen != null && seen.place().equals(place);
+		}).map(BlockPos::immutable).min(Comparator.comparingDouble(pos -> pos.distSqr(feet))).orElse(feet);
+	}
+
+	/**
+	 * The nearest of the site's carcasses, seen from the ground under {@code from} so a soaring bird finds it. shortcut:
+	 * one far below the ground under it, as beside a cliff, is not seen.
+	 */
+	private static @Nullable Vec3 carcass(GroundSite site, Level level, Vec3 from, double within) {
+		BlockPos under = BlockPos.containing(from);
+		Vec3 ground = new Vec3(from.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, under.getX(), under.getZ()),
+				from.z);
+		return site.carcasses(level, ground, within).stream().map(seen -> new Vec3(seen.x(), seen.y(), seen.z()))
+				.min(Comparator.comparingDouble(from::distanceToSqr)).orElse(null);
+	}
+}
