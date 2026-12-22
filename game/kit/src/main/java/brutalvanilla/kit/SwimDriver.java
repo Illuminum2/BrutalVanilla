@@ -18,6 +18,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -159,6 +160,9 @@ public final class SwimDriver {
 		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
+		if (mob.isYoung() && routine.young() != null) {
+			mob.getAttribute(Attributes.SCALE).setBaseValue(routine.young().scale());
+		}
 	}
 
 	/** Where it gets the season from; without it none is known. */
@@ -212,7 +216,7 @@ public final class SwimDriver {
 			case FEED, REST -> action.name();
 			case PASTIME -> (going != null ? going.action() : action).name();
 			case WANDER -> "wander";
-			case FOLLOW -> routine.follow().name();
+			case FOLLOW -> follow().name();
 			case RETURN -> "back to the water";
 			case TO_FOOD -> "to " + routine.feed().source().name();
 			case ASHORE -> going != null && !hauling() ? "to " + going.action().name() : hauling() ? routine.rest().ashore().haulOut().name() : routine.rest().ashore().way();
@@ -571,30 +575,60 @@ public final class SwimDriver {
 
 	/**
 	 * Left behind by its group it swims after the nearest member in sight, before any other choice, by the ground
-	 * routine's rule ({@link GroundPlan.Follow}); one on land it leaves there.
+	 * routine's rule ({@link GroundPlan.Follow}); one on land it leaves there. A young one goes after its parent instead
+	 * while it sees one.
 	 */
 	private boolean regroups(String zone) {
-		GroundPlan.Follow follow = routine.follow();
+		mob.parent(parent());
+		GroundPlan.Follow follow = follow();
 		if (follow == null || !routine.stayIn().contains(zone)) {
+			following = false;
 			return false;
 		}
-		AnimatedMob mate = null;
-		double nearest = Double.POSITIVE_INFINITY;
-		for (AnimatedMob other : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(follow.sight()),
-				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && o.isInWater())) {
-			double d = mob.distanceTo(other);
-			if (d < nearest && mob.hasLineOfSight(other)) {
-				mate = other;
-				nearest = d;
-			}
-		}
+		AnimatedMob mate = mob.parent() != null ? mob.parent() : nearestSwimmer(follow.sight(), o -> true);
+		double nearest = mate == null ? Double.POSITIVE_INFINITY : mob.distanceTo(mate);
 		following = following ? !follow.regrouped(nearest) : follow.leftBehind(nearest);
 		if (following) {
 			current = Choice.FOLLOW;
 			target = mate.position();
-			reason = String.format(Locale.ROOT, "group at %.1f, beyond %s", nearest, follow.keepWithin());
+			reason = String.format(Locale.ROOT, "%s at %.1f, beyond %s", mob.parent() != null ? "parent" : "group", nearest,
+					follow.keepWithin());
 		}
 		return following;
+	}
+
+	/** The rule it regroups by: a young one's while it has a parent, else its group's. */
+	private GroundPlan.@Nullable Follow follow() {
+		return mob.parent() != null ? routine.young().follow() : routine.follow();
+	}
+
+	/**
+	 * A young one's parent, as the ground routine picks it: the one it has while that is alive, in the water and in range,
+	 * else the nearest grown one it sees there.
+	 */
+	private @Nullable AnimatedMob parent() {
+		if (!mob.isYoung() || routine.young() == null || routine.young().follow() == null) {
+			return null;
+		}
+		double sight = routine.young().follow().sight();
+		AnimatedMob parent = mob.parent();
+		return parent != null && parent.isAlive() && !parent.isYoung() && parent.isInWater() && parent.level() == mob.level()
+				&& mob.distanceTo(parent) <= sight ? parent : nearestSwimmer(sight, o -> !o.isYoung());
+	}
+
+	/** The nearest such member of its species it sees in the water, null with none. */
+	private @Nullable AnimatedMob nearestSwimmer(double sight, Predicate<AnimatedMob> which) {
+		AnimatedMob mate = null;
+		double nearest = Double.POSITIVE_INFINITY;
+		for (AnimatedMob other : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(sight),
+				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && o.isInWater())) {
+			double d = mob.distanceTo(other);
+			if (d < nearest && which.test(other) && mob.hasLineOfSight(other)) {
+				mate = other;
+				nearest = d;
+			}
+		}
+		return mate;
 	}
 
 	/** Whether it answers a threat this tick, which then owns it; a sleeper and a body half out of the water do not. */

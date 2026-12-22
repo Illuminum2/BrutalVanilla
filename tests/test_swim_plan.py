@@ -38,7 +38,7 @@ class SwimPlanTests(unittest.TestCase):
             '.with(new SwimRoutine.Urged(new Pastime(new Action("nest", "dig", new Duration(600, 1800)), 0, '
             'new GroundPastimes.All(List.of(new GroundPastimes.FormIs(Set.of("main")), '
             'new GroundPastimes.Time(Gate.of(List.of("night"))))), new GroundRestPlace("bank", "ground")), '
-            'GroundSeason.of(List.of("summer")), 0.6, 0.17F))'))
+            'GroundSeason.of(List.of("summer")), 0.6, 0.17F)).with(new GroundPlan.Young(0.058, null))'))
         self.assertEqual(fields["SWIM_WINDOW"], "GroundTime.Gate.is(GroundTime.Phase.NIGHT)")
         self.assertEqual(fields["SWIM_SPEED"], "1.7F")
         self.assertEqual(fields["SWIM_THREATS"], (
@@ -273,7 +273,8 @@ class SwimPlanTests(unittest.TestCase):
     def test_the_pike_waits_strikes_and_only_flees(self):
         fields, deferred = swim_plan.compile_swim(ROOT, "northern_pike")
         self.assertIn('new SwimRoutine.Feed(new Action("fish", "lurk", new Duration(200, 1200)), ', fields["SWIM"])
-        self.assertTrue(fields["SWIM"].endswith(', 0.3, "attack"), SwimRoutine.Rest.NONE)'), fields["SWIM"])
+        self.assertTrue(fields["SWIM"].endswith(
+            ', 0.3, "attack"), SwimRoutine.Rest.NONE).with(new GroundPlan.Young(0.215, null))'), fields["SWIM"])
         # No alert and no gait on land: it moves off in the water at once.
         self.assertEqual(fields["SWIM_THREATS"], (
             'new SwimThreats.Plan(null, new SwimThreats.Flee("flee", 0F, 3.4F, 6, 100, 12, new Duration(200, 400), false), '
@@ -297,6 +298,21 @@ class SwimPlanTests(unittest.TestCase):
         self.assertIn(", 0.2, null, null, List.of(", fields["SWIM"])    # no breath clip, no colony
         self.assertIn("follow_colony (expected keep_within <= starts.group_beyond < its sight, 16)", deferred)
 
+    def test_the_young_have_their_size_and_follow_their_parent(self):
+        otter = ROOT / "mobs/eurasian_otter/behaviour.toml"
+        for care, follow, waits in (
+                ("follow", 'new GroundPlan.Follow("follow_parent", "swim", 2.6F, null, 6, 3, 24)', False),
+                ("none", "null", False), ("carried", "null", True)):
+            def change(plan):
+                young = plan["profile"]["young"]
+                young["care"] = care
+                if care == "none":
+                    young.pop("follows", None)
+            with self.subTest(care), changed_plan(otter, change):
+                fields, deferred = swim_plan.compile_swim(ROOT, "eurasian_otter")
+                self.assertTrue(fields["SWIM"].endswith(f".with(new GroundPlan.Young(0.721, {follow}))"), fields["SWIM"])
+                self.assertEqual("young.care (carried: riding on its parent waits)" in deferred, waits)
+
     def test_pastimes(self):
         for mob, java in (
                 ("orca", 'new Pastime(new Action("breach", "breach", new Duration(100, 600)), 8, new GroundPastimes.All('
@@ -313,7 +329,7 @@ class SwimPlanTests(unittest.TestCase):
                               'new GroundRestPlace("bank", "ground"))')):
             with self.subTest(mob):
                 fields, _ = swim_plan.compile_swim(ROOT, mob)
-                self.assertTrue(fields["SWIM"].endswith(f", List.of({java}))"), fields["SWIM"])
+                self.assertTrue(f", List.of({java})).with(new GroundPlan.Young(" in fields["SWIM"], fields["SWIM"])
 
     def test_a_pastime_on_land_needs_a_way_ashore(self):
         """Without a rest ashore only an urge takes it there, in its season, to a place on the ground."""

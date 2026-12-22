@@ -29,9 +29,11 @@ import org.jspecify.annotations.Nullable;
  *                 feeds it, and this routine never chooses to feed
  * @param pastimes in plan order ({@link GroundPastimes}): at the surface, or at its rest's place on land
  * @param urged    what a seasonal urge takes it ashore for (the green sea turtle's nest); null without one
+ * @param young    its young's size and whom they swim after; null for young that do as the grown
  */
 public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow,
-		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes, @Nullable Urged urged) {
+		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes, @Nullable Urged urged,
+		GroundPlan.@Nullable Young young) {
 	private static final int TRIES = 16;
 	private static final double CLIMB = 4;
 
@@ -184,12 +186,17 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 	/** One without a seasonal urge. */
 	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow, @Nullable String breathe,
 			GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes) {
-		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, null);
+		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, null, null);
 	}
 
 	/** This routine, whose animal also goes ashore when its urge asks for it. */
 	public SwimRoutine with(Urged urged) {
-		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, urged);
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, urged, young);
+	}
+
+	/** This routine with its young's part. */
+	public SwimRoutine with(GroundPlan.Young young) {
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, urged, young);
 	}
 
 	public SwimRoutine {
