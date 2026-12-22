@@ -75,6 +75,8 @@ and at most 16 blocks away, and kept while the place lasts; with none, its
 home is where it started (the spawn point, or after a reload where it
 then stands). Beyond `wander.range` of its home it walks back, and its
 searches for food and a rest place are bounded by that range round it.
+With no way to the nearest of them it looks for one to the others, up to
+the hundred nearest, and then to the food of the next feed it would take.
 A `feed.range` keeps the feed, and the walk to its food, within that many
 blocks of home; a feed without one has no limit of its own. A `feed.home`
 other than the wander's is deferred by its key. Going inside a burrow or
