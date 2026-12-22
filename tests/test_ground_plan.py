@@ -544,6 +544,20 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertEqual(any(d.startswith("carry") for d in waits), deferred.count("carry") == 1)
                 self.assertNotIn("carry (carry)", deferred)     # named once
 
+    def test_a_behaviour_of_its_own_steps_runs(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "goblin")
+        self.assertIn('new PlanSteps.Plan("skulk"', routines["steps"])
+        self.assertIn("ThreatStart.all(ThreatStart.distress())), 16)", routines["threats"])    # defend.ends.group_beyond
+        self.assertFalse({"skulk", "warn", "defend", "flee"} & set(deferred), deferred)
+        routines, deferred = ground_plan.compile_plan(ROOT, "red_squirrel")
+        self.assertIn('new PlanSteps.Plan("cache"', routines["steps"])
+        self.assertNotIn("cache", deferred)
+
+    def test_a_step_to_a_threat_waits_with_the_threat_responses(self):
+        routines, deferred = self.compiled_with("goblin", "warn", {"starts": {"in_zone": "cliff"}})
+        self.assertNotIn("steps", routines)
+        self.assertIn("skulk", deferred)
+
     def test_a_hunt_beside_a_feed_must_start_at_a_higher_hunger(self):
         for mob, feed in (("bear", "forage"), ("polar_bear", "forage"), ("spotted_hyena", "scavenge"), ("wild_boar", "forage")):
             with self.subTest(mob=mob):
@@ -750,7 +764,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_an_unsupported_threat_condition_defers_the_responses_by_its_key(self):
         for behaviour, changes, key in [
             ("defend", {"starts": {"all": [{"hurt": 5}, {"in_zone": "cliff"}]}}, "defend.starts.in_zone"),
-            ("defend", {"ends": {"any": [{"beyond": 16}, {"group_beyond": 9}]}}, "defend.ends.group_beyond"),
+            ("defend", {"ends": {"any": [{"beyond": 16}, {"fear_above": 0.9}]}}, "defend.ends.fear_above"),
             ("warn", {"starts": {"group_state": "fleeing"}}, "warn.starts.group_state"),
             ("alert", {"starts": {"any": [{"threat_within": 9}, {"signal": "food"}, {"signal": "alarm"}]}},
              "alert.starts.signal"),

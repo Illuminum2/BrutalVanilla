@@ -14,6 +14,7 @@ import brutalvanilla.lab.gen.BadgerPlan;
 import brutalvanilla.lab.gen.CattlePlan;
 import brutalvanilla.lab.gen.CommonOstrichPlan;
 import brutalvanilla.lab.gen.DomesticSheepPlan;
+import brutalvanilla.lab.gen.GoblinPlan;
 import brutalvanilla.lab.gen.HorsePlan;
 import brutalvanilla.lab.gen.ThreeBandedArmadilloPlan;
 import brutalvanilla.lab.gen.WhiteRhinocerosPlan;
@@ -67,6 +68,12 @@ class ThreatStartTest {
 		assertEquals(Response.DEFEND, respond(plan, new Facts(5, NEVER, true, 60, 1, WOLF, false, false, NONE)));
 		assertEquals(Response.DEFEND, respond(plan, facts(2.5, 0, MAMMOTH, false)), "hit from close by");
 		assertEquals(Response.FLEE, respond(plan, facts(7, 0, WOLF, false)), "hit from further off");
+	}
+
+	@Test
+	void aGoblinsChargeBreaksWhenItsPackIsGone() {
+		assertEquals(Response.DEFEND, respond(GoblinPlan.PLAN, new Facts(12, 60, false, 0, 1, WOLF, false, false, 16)));
+		assertNull(respond(GoblinPlan.PLAN, new Facts(12, 60, false, 0, 1, WOLF, false, false, 17)));
 	}
 
 	@Test
