@@ -694,6 +694,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return food == null ? null : food.kill();
 	}
 
+	/** Server: its kill in the water as swimmers find it, null without one. */
+	PredatorFeedDriver.@Nullable Seen sunkKill() {
+		return food == null ? null : food.sunkKill();
+	}
+
 	/** Server: leaves its kill to a heavier one. */
 	void giveWay(AnimatedMob to) {
 		if (food != null) {

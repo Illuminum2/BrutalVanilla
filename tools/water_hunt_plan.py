@@ -7,7 +7,8 @@ shallows and on the ground (the orca's and great white shark's also in the deep)
 diet takes prey in by its swim speed, and a roll of its kill in water before it eats (the crocodile's death_roll).
 A wait_and_strike without a source (the pike's) lurks beside its prey and swallows it: no eat_kill.
 Shows the Java expression and what is still deferred. The names it uses are those of HuntRoutine (all its records),
-WaterHuntDriver (qualified), FlightDriver.Gait and GroundPlan's Action and Duration.
+WaterHuntDriver, FoodSignal, GroundCalls and SignalDelivery (qualified), FlightDriver.Gait and GroundPlan's Action and
+Duration.
 """
 import json
 import math
@@ -174,8 +175,18 @@ def compile_water_hunt(root, mob):
     require(isinstance(returns, int) and returns >= 0, "behaviours.eat_kill.returns", "expected a whole number of returns")
     if profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
         deferred.append("group hunting (each hunts for itself)")
-    if eat:
-        deferred.append("others coming to a kill in the water")
+    comes = ""
+    if eat and any(d.get("source") == "carrion" for d in plan["diet"]):
+        # Another's kill in the water draws it, as one on land draws those that walk (ground_plan.py).
+        food = vocab.signals["food"]
+        channels = food["channel"] if isinstance(food["channel"], list) else [food["channel"]]
+
+        def reactions(table):
+            return f"Map.of({', '.join(f'SignalDelivery.Relation.{k.upper()}, {quote(v)}' for k, v in sorted(table.items()))})"
+
+        comes = (f'.with(new FoodSignal.Comes(new GroundCalls.Sends("food", '
+                 f"Set.of({', '.join(f'SignalDelivery.Channel.{c.upper()}' for c in channels)}), {food['range']}, "
+                 f"{reactions(food['reactions'])}), {reactions(plan.get('reactions', {}).get('food', {}))}))")
     carry = ""
     for n, b in behaviours.items():
         if b.get("template") == "carry":
@@ -204,7 +215,7 @@ def compile_water_hunt(root, mob):
         routine += ".heard()"
     routine += f".weighs({profile['mass']})"
     gills = ", true" if "fish" in profile.get("kinds", []) else ""
-    return f"new WaterHuntDriver.Plan({routine}, {roll}, {walk}F{gills})", deferred
+    return f"new WaterHuntDriver.Plan({routine}, {roll}, {walk}F{gills}){comes}", deferred
 
 
 def main():

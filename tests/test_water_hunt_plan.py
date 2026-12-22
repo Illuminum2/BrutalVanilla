@@ -16,7 +16,9 @@ CROCODILE_JAVA = (
     'How.AMBUSH, List.of(), List.of(new Selector("kind", "hoofed")), false)), null, '
     'new Chase(new Gait("swim", 6.2F), 12), "attack", false, new Duration(60, 160)), '
     'new Action("eat_kill", "eat_ground", new Duration(600, 2400)), null, 2).weighs(400), '
-    'new WaterHuntDriver.Roll("death_roll", "death_roll", Set.of("water")), 0.4F)')
+    'new WaterHuntDriver.Roll("death_roll", "death_roll", Set.of("water")), 0.4F)'
+    '.with(new FoodSignal.Comes(new GroundCalls.Sends("food", Set.of(SignalDelivery.Channel.SEEN), 16, '
+    'Map.of(SignalDelivery.Relation.EATS_IT, "come_if_heavier")), Map.of()))')
 
 
 @contextmanager
@@ -36,7 +38,7 @@ class WaterHuntPlanTests(unittest.TestCase):
     def test_the_crocodile(self):
         java, deferred = water_hunt_plan.compile_water_hunt(ROOT, "crocodile")
         self.assertEqual(java, CROCODILE_JAVA)
-        self.assertIn("others coming to a kill in the water", deferred)
+        self.assertFalse([d for d in deferred if "coming to a kill" in d], deferred)
         self.assertFalse([d for d in deferred if d.startswith("eat_kill")], deferred)
 
     def test_ground_hunters_and_plans_without_a_hunt_are_not_its(self):
@@ -77,6 +79,20 @@ class WaterHuntPlanTests(unittest.TestCase):
         with changed_crocodile(change):
             java = water_hunt_plan.compile_water_hunt(ROOT, "crocodile")[0]
         self.assertIn(")), null, 2).weighs(400), null, 0.4F)", java)
+
+    def test_only_a_carrion_eater_comes_to_anothers_kill(self):
+        def change(plan):
+            plan["diet"] = [d for d in plan["diet"] if d.get("source") != "carrion"]
+        with changed_crocodile(change):
+            self.assertNotIn("FoodSignal", water_hunt_plan.compile_water_hunt(ROOT, "crocodile")[0])
+        for mob in ("great_white_shark", "orca", "grey_seal"):
+            self.assertNotIn("FoodSignal", water_hunt_plan.compile_water_hunt(ROOT, mob)[0], mob)
+
+        def come(plan):
+            plan["reactions"] = {"food": {"eats_it": "come"}}
+        with changed_crocodile(come):
+            self.assertIn('Map.of(SignalDelivery.Relation.EATS_IT, "come")))',
+                          water_hunt_plan.compile_water_hunt(ROOT, "crocodile")[0])
 
     def test_what_it_does_not_play_is_named(self):
         def behaviour(name, **keys):

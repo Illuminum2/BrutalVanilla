@@ -87,7 +87,10 @@ def write_routine(out, mob, kind, compiled, package):
         write_fields(out, mob, package, ["GroundFood", "GroundPastimes", "GroundPlan", "GroundPlan.Action", "GroundPlan.Duration",
                                 "GroundPlan.Pastime", "GroundRestPlace", "GroundSeason", "GroundTime", "GroundTime.Gate", "SwimRoutine",
                                 "SwimThreats", "ThreatStart"]
-                     + (["GroundCalls", "SignalDelivery", "SwimCalls"] if "SwimCalls" in compiled["SWIM"] else [])
+                     + (["SwimCalls"] if "SwimCalls" in compiled["SWIM"] else [])
+                     + (["FoodSignal"] if hunts and "FoodSignal" in compiled["WATER_HUNT"] else [])
+                     + (["GroundCalls", "SignalDelivery"] if "SwimCalls" in compiled["SWIM"]
+                        or hunts and "FoodSignal" in compiled["WATER_HUNT"] else [])
                      + (["FlightDriver.Gait", "HuntRoutine", "HuntRoutine.*", "WaterHuntDriver"] if hunts else []),
                      [(t, n, compiled[n]) for t, n in (("SwimRoutine", "SWIM"), ("GroundTime.Gate", "SWIM_WINDOW"),
                                                        ("float", "SWIM_SPEED"),

@@ -153,13 +153,28 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 	 * @param appeal  what its defences and group leave of its appeal to any hunter, 1 for none
 	 *                ({@code behaviour_check.own_appeal})
 	 * @param escapes the zones of its short escapes ({@code escape}), such as a chicken's flapping hop
+	 * @param bold    0 to 1, how near a threat may come before it gives way
 	 */
 	public record Profile(String mob, @Nullable String archetype, double mass, Set<String> kinds, Set<String> defences,
-			float speed, Set<String> refuges, double appeal, Set<String> escapes) {
+			float speed, Set<String> refuges, double appeal, Set<String> escapes, double bold) {
+		/** One that is not bold. */
+		public Profile(String mob, @Nullable String archetype, double mass, Set<String> kinds, Set<String> defences,
+				float speed, Set<String> refuges, double appeal, Set<String> escapes) {
+			this(mob, archetype, mass, kinds, defences, speed, refuges, appeal, escapes, 0);
+		}
+
 		/** One that nothing makes less appealing. */
 		public Profile(String mob, @Nullable String archetype, double mass, Set<String> kinds, Set<String> defences,
 				float speed, Set<String> refuges) {
 			this(mob, archetype, mass, kinds, defences, speed, refuges, 1, Set.of());
+		}
+
+		/**
+		 * Whether a warning of the other's drives this one off ({@code give_way_or_answer}, style/signals.toml): not the
+		 * heavier one, nor one at least as bold with a defence besides its group.
+		 */
+		public boolean givesWayTo(Profile other) {
+			return mass <= other.mass && (bold < other.bold || defences.stream().allMatch("group"::equals));
 		}
 	}
 

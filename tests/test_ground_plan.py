@@ -420,14 +420,18 @@ class GroundPlanTests(unittest.TestCase):
             self.compiled_with("moose", "sleep", {"lie": {"action": "shake"}})
 
     def test_a_pastime_leaves_out_what_never_ends_beside_what_does(self):
-        """The wolf shakes after its sleep; after its swim, which does not run, it waits by name."""
+        """The wolf shakes after its sleep and its swim; after a swim that does not run it waits by name."""
         routines, deferred = ground_plan.compile_plan(ROOT, "grey_wolf")
-        self.assertIn('new Pastime(new Action("shake", "shake", new Duration(20, 40)), 0, '
-                      'new GroundPastimes.Any(List.of(new GroundPastimes.After("sleep"))), ', routines["pastime"])
+        self.assertIn('new Crossing("swim", "trot", 1F)', routines["crossing"])
+        self.assertIn('new Pastime(new Action("shake", "shake", new Duration(20, 40)), 0, new GroundPastimes.Any('
+                      'List.of(new GroundPastimes.After("sleep"), new GroundPastimes.After("swim"))), ', routines["pastime"])
+        self.assertFalse([d for d in deferred if d.startswith(("shake", "swim"))], deferred)
+        routines, deferred = self.compiled_with("grey_wolf", "swim", {"move": {"gait": "run"}})
+        self.assertIn('new GroundPastimes.Any(List.of(new GroundPastimes.After("sleep"))), ', routines["pastime"])
         self.assertIn("shake.starts.after (swim does not run, so it never just ended)", deferred)
         # With none that runs it is refused as before.
-        _, deferred = self.compiled_with("grey_wolf", "shake", {"starts": {"any": [{"after": "swim"}]}})
-        self.assertIn("shake (starts.after: swim does not run, so it never just ended)", deferred)
+        _, deferred = self.compiled_with("grey_wolf", "shake", {"starts": {"any": [{"after": "howl"}]}})
+        self.assertIn("shake (starts.after: howl does not run, so it never just ended)", deferred)
 
     def test_listen_is_a_pastime_that_prey_ends(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "sand_cat")

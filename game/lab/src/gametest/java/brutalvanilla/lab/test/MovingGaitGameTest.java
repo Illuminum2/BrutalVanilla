@@ -31,7 +31,7 @@ public final class MovingGaitGameTest {
 	/** It is still a walker by its own rig in water: its plan gives it no swim. */
 	@GameTest(structure = PAD, padding = 32)
 	public void oneWithoutASwimKeepsItsGroundGaits(GameTestHelper helper) {
-		changes(helper, Species.GREY_WOLF, 1.0F, "walk", "walk");
+		changes(helper, Species.CATTLE, 0.6F, "walk", "walk");
 	}
 
 	@GameTest(structure = PAD, padding = 32)
