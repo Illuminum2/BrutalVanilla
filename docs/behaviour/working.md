@@ -119,7 +119,8 @@ water for it, but swims about in water it got into. A plan without a
 In the lab a walk keeps to grass at the animal's own height. Only one that
 stands off the grass, as on a roost, may step one block down to it. A mod
 whose land has slopes says in its `GroundSite` which ground is `walkable` and
-how many blocks up or down a walk may lead (`strollHeight`). Its animals then
+how many blocks up or down a walk may lead (`strollHeight`). Food and places
+are then found twice as far up and down as that. Its animals then
 walk up as readily as down, and take a drop they could not climb back only
 once nothing else is left for a while. One driven beyond its range walks back
 towards it.

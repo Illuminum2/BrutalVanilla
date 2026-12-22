@@ -31,7 +31,8 @@ public interface GroundSite {
 
 	/**
 	 * Blocks up or down from its own height that a stroll may lead. 0 keeps an animal on its plateau; a world with
-	 * slopes needs more, or one that stands on a hillside has nowhere to go (#385).
+	 * slopes needs more, or one that stands on a hillside has nowhere to go (#385). Its food and places are looked for
+	 * twice as far up and down, and always two blocks.
 	 */
 	default int strollHeight() {
 		return 0;
@@ -39,7 +40,7 @@ public interface GroundSite {
 
 	/**
 	 * Ticks before an animal looks again for a food or place that a whole search did not find, as each looks at some 5000
-	 * blocks. 0 looks again before every walk, so one set down beside it is found at once.
+	 * blocks, more with a {@link #strollHeight}. 0 looks again before every walk, so one set down beside it is found at once.
 	 */
 	default int searchPause() {
 		return 0;

@@ -27,6 +27,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -169,6 +170,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		this.rig = rig;
 		this.shape = shape;
 		getNavigation().setRequiredPathLength(PATH_LENGTH);
+	}
+
+	@Override
+	protected PathNavigation createNavigation(Level level) {
+		return new AimNavigation(this, level);
 	}
 
 	/** The mob's clips and their play data. */
