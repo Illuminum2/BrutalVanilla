@@ -499,9 +499,10 @@ There it has gravity again, feeds with leaves in reach as its `browse`,
 sleeps, and `now_and_then` climbs to another place of the crown within its
 wander's `range`. It is in the `tree` zone on a trunk, on leaves and on
 logs. With no log or leaf left round it, it falls. On the ground it climbs
-a trunk right beside it. `tools/climb_plan.py` names what is deferred:
-crawling to a trunk further off, `hang` (it needs a branch overhead),
-swimming and defence. A reloaded animal that was on a trunk falls. To see
+a trunk right beside it, and crawls (its other wander) to the nearest one
+within that wander's `range`, or to any place there when it finds none or
+no way to it. `tools/climb_plan.py` names what is deferred: `hang` (it
+needs a branch overhead), swimming and defence. A reloaded animal that was on a trunk falls. To see
 it, summon it on or beside a tree.
 
 A ground animal climbs by `GroundClimb`, compiled by
