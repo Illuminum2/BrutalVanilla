@@ -87,7 +87,7 @@ public final class CrocodileGameTest {
 	}
 
 	/** The pool, with its east column a shelf: half a block of water over a slab, and a wall of stone behind it. */
-	private static void pool(GameTestHelper helper) {
+	static void pool(GameTestHelper helper) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				boolean pool = x >= FROM && x <= TO && z >= FROM && z <= TO;
