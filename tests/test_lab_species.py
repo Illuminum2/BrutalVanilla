@@ -44,6 +44,7 @@ class LabSpeciesTests(unittest.TestCase):
         call = renderers[renderers.index("Species.DONKEY"):].split(";")[0]
         plan = (out / "main/brutalvanilla/lab/gen/DonkeyPlan.java").read_text(encoding="utf-8")
         self.prey = (out / "main/brutalvanilla/lab/gen/PreyProfiles.java").read_text(encoding="utf-8")
+        self.childhoods = (out / "main/brutalvanilla/lab/gen/Childhoods.java").read_text(encoding="utf-8")
         return call, plan, {p.name for p in out.rglob("*.png")}
 
     def test_a_pair_is_extracted_and_named(self):
@@ -150,13 +151,19 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertIn('"bison", Kind.GROUND, BisonPlay.RIG, null, null,', animals)
         prey = hunt_plan.prey_profiles(ROOT, "bison")
         self.assertIn(prey["main"], animals)
-        self.assertIn(f'Map.entry("young", {prey["young"]})', animals)
+        self.assertIn(f'Map.entry("young", {prey["young"]})), 1536000)', animals)
         self.assertIn("BisonAnimations.BY_NAME, true, Set.of(BisonPlan.PLAN.rest().action().clip())", models)
         self.assertLessEqual({mob + suffix for mob in mobs for suffix in (".png", "_blink.png")}, textures)
         for path, text in java.items():
             package = "com.example.animals" + (".client" if path.startswith("client") else "")
             self.assertIn(f"\npackage {package};\n", "\n" + text, path)
             self.assertNotIn("brutalvanilla.lab", text, path)
+
+    def test_the_young_grow_up_after_their_months_a_year_at_most(self):
+        """A month is 5 1/3 days of the 64-day year: the pipistrelle takes one, the sloth 6, the bison's 36 are a year."""
+        self.assertEqual([128_000, 768_000, 1_536_000, 1_536_000], [lab_species.childhood(m) for m in (1, 6, 12, 36)])
+        self.generate()
+        self.assertIn('Map.entry("bison", 1536000)', self.childhoods)
 
     def test_mobs_the_lab_does_not_register_get_their_pair_for_the_tests(self):
         """The orca (no sleep in its plan) and the pipistrelle (asleep in its roost), as the client's eye test uses them."""
