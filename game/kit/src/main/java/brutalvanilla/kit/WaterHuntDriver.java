@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.HuntRoutine.Carry;
 import brutalvanilla.kit.HuntRoutine.Hunt;
 import brutalvanilla.kit.HuntRoutine.Next;
 import brutalvanilla.kit.HuntRoutine.Now;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -38,8 +40,8 @@ import org.jspecify.annotations.Nullable;
  * and calls {@link #stop} when a threat or another drive takes over. A hit ends a hunt or a meal by itself. The animal
  * needs an {@code ATTACK_DAMAGE} attribute, and its owner must pass the marks of its clips to {@link #mark}.
  *
- * <p>A kill it does not swallow leaves no entity: {@link #kill()} is the carcass, where the prey fell. Deferred, as {@link HuntDriver}:
- * coming back to it ({@code returns}), carrying it, giving way at it, group hunting and signals but its chase's noise. shortcut: it swims
+ * <p>A kill it does not swallow leaves no entity: {@link #kill()} is the carcass, where the prey fell. It is saved with the animal ({@link #saved}). Deferred, as {@link HuntDriver}:
+ * group hunting and signals but its chase's noise. shortcut: it swims
  * straight at its prey without a path, and up or down at {@link SwimDriver}'s 2 blocks per second whatever its gait, so
  * a hunt that does not close in, as on prey far below, ends by its time or its {@code chase_max}.
  */
@@ -66,6 +68,10 @@ public final class WaterHuntDriver {
 	private static final int AVOID = 30 * SECOND, SHAKEN = 3 * SECOND;
 	/** Straight walks to its kill on land, and ticks it swims for it, before it leaves it as out of reach. */
 	private static final int KILL_TRIES = 3, KILL_SWIM = 10 * SECOND;
+	/** Blocks around it a place for its kill is looked for, layers up and down, and ticks of its way there: as {@link HuntDriver}. */
+	private static final int PLACE_SEARCH = 16, LAYERS = 2, CARRY_TIME = 30 * SECOND;
+	/** Blocks from the place's centre that count as there. */
+	private static final double PLACED = 0.5;
 	/** How deep it floats, and the horizontal blocks to its kill at which it stops: as {@link SwimDriver}'s. */
 	private static final double AFLOAT = 0.5, AT_KILL = 0.6;
 	/** Blocks a chase is heard (style/signals.toml, noise). */
@@ -78,6 +84,7 @@ public final class WaterHuntDriver {
 	private final Function<LivingEntity, @Nullable Profile> profiles;
 	private final Random random;
 	private final PredatorFeedDriver meal;
+	private final GroundSite site;
 	private @Nullable Phase phase;
 	private @Nullable LivingEntity prey;
 	private boolean killed;
@@ -91,10 +98,17 @@ public final class WaterHuntDriver {
 	private @Nullable Seen kill;
 	private @Nullable LivingEntity body;
 	private int killTries;
+	/** Meals it ate from this kill, and the kill it left and may come back to: as {@link HuntDriver}. */
+	private int meals;
+	private @Nullable Seen left;
 	/** Ticks its meal at this kill still takes: a meal broken off, as to breathe, goes on with the rest. */
 	private int eatLeft;
 	/** The tick it began to swim to its kill, -1 while it does not. */
 	private int swimFrom = -1;
+	/** Whether it chose where to eat this kill, the place it carries it to, and the tick it sets it down at the latest. */
+	private boolean decided;
+	private @Nullable BlockPos destination;
+	private int carryUntil;
 	/** Whether it has rolled its kill, and whether its roll plays now. */
 	private boolean rolled;
 	private boolean rolling;
@@ -104,6 +118,13 @@ public final class WaterHuntDriver {
 
 	/** @param profiles what a diet asks of an animal; null for one that is nobody's prey */
 	public WaterHuntDriver(Plan plan, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles, long seed) {
+		this(plan, mob, profiles, seed, GroundSite.GRASS);
+	}
+
+	/** @param site the marked places a kill is carried to; the default knows none, so it eats where it killed */
+	public WaterHuntDriver(Plan plan, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles, long seed,
+			GroundSite site) {
+		this.site = site;
 		this.plan = plan;
 		routine = plan.routine();
 		this.mob = mob;
@@ -111,6 +132,13 @@ public final class WaterHuntDriver {
 		random = new Random(seed);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, swallows() ? "" : routine.eatKill().name()),
 				behaviour -> eatLeft);
+		mob.showStalk(this::closesInOn);
+	}
+
+	/** Whether it swims at its prey and could take this animal too, which then sees it from near; lurking still it is not seen. */
+	private boolean closesInOn(LivingEntity other) {
+		Prey seen = phase == Phase.STALK || phase == Phase.CHASE ? sense(other) : null;
+		return seen != null && routine.refuses(seen) == null;
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. */
@@ -118,14 +146,42 @@ public final class WaterHuntDriver {
 		return phase != null || kill != null;
 	}
 
+	boolean carrying() {
+		return destination != null;
+	}
+
 	/** Its hunt's phase, null without a hunt under way. */
 	public @Nullable Phase phase() {
 		return phase;
 	}
 
-	/** Its kill as others sense it; null with none. */
+	/** Its kill as others sense it, its hunter away from the one it left and may return to; null with none. */
 	public @Nullable Seen kill() {
+		if (kill == null && left != null) {
+			return new Seen(left.id(), left.x(), left.y(), left.z(), left.zone(), left.own(), false);
+		}
 		return kill;
+	}
+
+	/** Its kill to save with the animal, null without one. */
+	public Needs.@Nullable Kill saved() {
+		Seen at = kill == null ? left : kill;
+		return at == null ? null : new Needs.Kill(at.x(), at.y(), at.z(), at.zone(), meals, kill != null);
+	}
+
+	/** Takes up a saved kill as {@link HuntDriver#restore} does; it does not roll it again. */
+	public void restore(Needs.Kill saved) {
+		if (active()) {
+			return;
+		}
+		var at = new Seen(mob.getId(), saved.x(), saved.y(), saved.z(), saved.zone(), true, saved.atIt());
+		kill = saved.atIt() ? at : null;
+		left = saved.atIt() ? null : at;
+		killTries = 0;
+		eatLeft = routine.eatKill() == null ? 0 : routine.eatKill().hold().sample(random);
+		rolled = true;
+		decided = true;
+		meals = saved.meals();
 	}
 
 	public String behaviour() {
@@ -135,7 +191,7 @@ public final class WaterHuntDriver {
 		if (kill == null) {
 			return "idle";
 		}
-		return rolling ? plan.roll().behaviour() : routine.eatKill().name();
+		return rolling ? plan.roll().behaviour() : carrying() ? routine.carry().behaviour() : routine.eatKill().name();
 	}
 
 	public String reason() {
@@ -144,6 +200,9 @@ public final class WaterHuntDriver {
 
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
+		if (carrying() && mob.isInWater()) {
+			return routine.carry().gait().name();
+		}
 		return phase == Phase.STALK || phase == Phase.CHASE || phase == Phase.FINISH && routine.hunt().finishOnTheRun()
 				? routine.hunt().chase().gait().name() : "stand";
 	}
@@ -159,6 +218,10 @@ public final class WaterHuntDriver {
 		if (prey != null && prey.isAlive()) {
 			avoid.put(prey.getId(), mob.tickCount + AVOID);
 		}
+		if (destination != null) {
+			// Broken off on the way, its kill lies where it dropped it, still its own.
+			setDown("dropped its kill: " + why);
+		}
 		boolean acted = playing || rolling || meal.phase() == PredatorFeedDriver.Phase.EATING;
 		phase = null;
 		prey = null;
@@ -169,6 +232,16 @@ public final class WaterHuntDriver {
 		halt();
 		if (acted) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		}
+	}
+
+	/** Leaves its kill, or the one it might have come back to, to a heavier animal, and does not hunt for a moment. */
+	void giveWay(String why) {
+		left = null;
+		if (kill != null) {
+			stop(why);
+			leaveKill(why);
+			nextLook = mob.tickCount + SHAKEN;
 		}
 	}
 
@@ -234,6 +307,7 @@ public final class WaterHuntDriver {
 		var decision = routine.choose(new Now(hunger, Double.POSITIVE_INFINITY, sensed));
 		reason = decision.reason();
 		if (decision.prey() == null) {
+			returnToKill(hunger);
 			return;
 		}
 		prey = (LivingEntity) mob.level().getEntity(decision.prey().id());
@@ -246,6 +320,19 @@ public final class WaterHuntDriver {
 		began = mob.tickCount;
 		limit = hunt.time().sample(random);
 		halt();
+	}
+
+	/** Back to the kill it left, hungry again and within its hunt's reach. */
+	private void returnToKill(double hunger) {
+		Seen remains = left;
+		if (remains != null && KillCarry.returns(meals, routine.returns(), hunger, routine.hunt().hungerAbove(),
+				new Vec3(remains.x(), remains.y(), remains.z()).distanceTo(mob.position()), routine.hunt().within())) {
+			kill = remains;
+			left = null;
+			killTries = 0;
+			eatLeft = routine.eatKill().hold().sample(random);
+			reason = "hungry again, going back to its kill";
+		}
 	}
 
 	/** Whether it is hungry enough to hunt and its diet takes this animal where it is, unless it just gave it up. */
@@ -349,6 +436,9 @@ public final class WaterHuntDriver {
 				eatLeft = routine.eatKill().hold().sample(random);
 				rolled = false;
 				rolling = false;
+				decided = false;
+				meals = 0;
+				left = null;
 			}
 			case GIVEN_UP -> giveUp(target);
 		}
@@ -442,6 +532,10 @@ public final class WaterHuntDriver {
 			leaveKill("its meal was cut short");
 			return hunger;
 		}
+		if (destination != null) {
+			carryOn();
+			return hunger;
+		}
 		// At it within the feed's reach: a kill on a shelf or a bank may lie where its body cannot float.
 		// A bite's travel may carry it past its kill: it swims back between two bites, the meal under way.
 		if ((!eating || bites && free) && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
@@ -476,6 +570,16 @@ public final class WaterHuntDriver {
 			reason = "rolls its kill";
 			return hunger;
 		}
+		if (!eating && !decided) {
+			decided = true;
+			destination = carryTo();
+			if (destination != null) {
+				body = null;
+				pickUp();
+				carryUntil = mob.tickCount + CARRY_TIME;
+				return hunger;
+			}
+		}
 		// In bites it is at its kill until the next one.
 		Vec3 from = bites && eating ? to : mob.position();
 		var step = meal.tick(from.x, from.y, from.z, hunger, List.of(at));
@@ -500,12 +604,59 @@ public final class WaterHuntDriver {
 				meal.stop();
 				mob.release();
 			}
-			case IDLE -> leaveKill(step.reason());
+			case IDLE -> {
+				if (step.behaviour() != null && ++meals <= routine.returns()) {
+					// A finished meal: the kill stays where it lies for the next.
+					left = at;
+				}
+				leaveKill(step.reason());
+			}
 		}
 		return step.hunger();
 	}
 
+	/** The marked place it carries its kill to; null when it eats where it killed. */
+	private @Nullable BlockPos carryTo() {
+		Carry carry = routine.carry();
+		if (carry == null || KillCarry.refuses(carry, site.place(mob.level(), mob.blockPosition()), Double.POSITIVE_INFINITY) != null) {
+			return null;
+		}
+		return KillCarry.nearest(mob.blockPosition(), (int) Math.min(routine.hunt().within(), PLACE_SEARCH), LAYERS,
+				pos -> carry.to().passes(site.place(mob.level(), pos)));
+	}
+
+	/**
+	 * One tick of the way: straight through the water in the carry's gait, up the shore and on at its walk. The carcass is
+	 * where the hunter is, until it is set down at the place or, with no way there, where its time ran out.
+	 */
+	private void carryOn() {
+		Vec3 goal = Vec3.atBottomCenterOf(destination);
+		pickUp();
+		String to = routine.carry().to().place();
+		if (!mob.isInWater() && mob.onGround() && Math.hypot(goal.x - mob.getX(), goal.z - mob.getZ()) <= PLACED) {
+			setDown("set its kill down at the " + to);
+		} else if (mob.tickCount >= carryUntil) {
+			setDown("could not reach its " + to + ", set its kill down");
+		} else {
+			reason = "carrying its kill to the " + to;
+			go(goal, routine.carry().gait().speed(), 0);
+		}
+	}
+
+	/** Its kill is where it is. */
+	private void pickUp() {
+		kill = new Seen(kill.id(), mob.getX(), mob.getY(), mob.getZ(), zone(), true, true);
+	}
+
+	private void setDown(String why) {
+		reason = why;
+		destination = null;
+		halt();
+		pickUp();
+	}
+
 	private void leaveKill(String why) {
+		destination = null;
 		reason = why;
 		swimFrom = -1;
 		kill = null;
@@ -553,7 +704,9 @@ public final class WaterHuntDriver {
 		if (to != null && routine.hunt().zones().contains("deep")) {
 			floatY = Math.min(floatY, to.y);
 		}
-		mob.setDeltaMovement(velocity.x, Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1), velocity.z);
+		double up = carrying() && mob.horizontalCollision ? SwimDriver.CLIMB_OUT
+				: Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);
+		mob.setDeltaMovement(velocity.x, up, velocity.z);
 	}
 
 	private void halt() {

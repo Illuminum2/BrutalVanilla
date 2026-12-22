@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.anim.AnimRig;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -8,13 +9,21 @@ import org.jspecify.annotations.Nullable;
  *
  * @param id its folder in {@code mobs/}, such as {@code musk_ox}
  * @param rig the rig it moves by; of one that lives in the crowns, its climbing one
- * @param climbRig of an animal of the ground that also climbs ({@link AnimatedMob#climbsBy}), null for any other
- * @param prey what a hunter's diet asks of it (#450)
+ * @param waterRig its swimming gaits, null for one that has none ({@link AnimatedMob#movesBy})
+ * @param airRig its flying gaits, or its climbing ones on a trunk, null for one that has neither
+ * @param prey what a hunter's diet asks of its main form (#450)
+ * @param formPrey the same of its other forms, by form
  */
-public record AnimalSpecies(String id, Kind kind, AnimRig rig, @Nullable AnimRig climbRig, BodyShape shape,
-		AnimalRoutine.Factory routine, HuntRoutine.Profile prey) {
+public record AnimalSpecies(String id, Kind kind, AnimRig rig, @Nullable AnimRig waterRig, @Nullable AnimRig airRig,
+		BodyShape shape, AnimalRoutine.Factory routine, HuntRoutine.Profile prey,
+		Map<String, HuntRoutine.Profile> formPrey) {
 	/** The driver that runs it. */
 	public enum Kind {
 		GROUND, SWIM, FLIGHT, FLIT, CLIMB
+	}
+
+	/** What a hunter's diet asks of an animal in this form ({@link AnimatedMob#form}); an unknown one has the main one's. */
+	public HuntRoutine.Profile prey(String form) {
+		return formPrey.getOrDefault(form, prey);
 	}
 }

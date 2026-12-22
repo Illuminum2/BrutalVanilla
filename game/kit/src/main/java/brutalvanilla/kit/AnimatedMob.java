@@ -105,7 +105,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Blocks per second per squared speed on flat ground: 20 * 0.98 / (1 - 0.6 * 0.91). */
 	public static final double GROUND_SPEED = 20.0 * 0.98 / (1.0 - 0.6 * 0.91);
 	/** Closer than this, a move has arrived. */
-	private static final double ARRIVED = 0.2;
+	static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
 	private static final String TAG_FORM = "Form";
 	/** The names of the forms every mob has ({@code form_is}); a card may have others. */
@@ -121,9 +121,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private float partsYaw;
 	private byte partsAction;
 	private @Nullable AnimPlayer animPlayer;
-	/** The rig {@link #animPlayer} plays, and the one with its climbing gaits; null for a mob with one way of moving. */
-	private @Nullable AnimRig played;
-	private @Nullable AnimRig climbRig;
+	/** The rigs with its gaits in the water and off the ground ({@link #movesBy}); null where it has none of its own. */
+	private @Nullable AnimRig waterRig;
+	private @Nullable AnimRig airRig;
 	private final Odometer odometer = new Odometer();
 	private float earLockWeight;
 	private float earYaw;
@@ -160,6 +160,25 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** The mob's clips and their play data. */
 	public final AnimRig rig() {
 		return rig;
+	}
+
+	/**
+	 * Gives a mob with more than one way of moving the rigs of the others' gaits, null for one it does not have.
+	 *
+	 * @param waterRig its swimming gaits
+	 * @param airRig   its gaits without gravity: flying ones, or climbing ones on a trunk
+	 */
+	public void movesBy(@Nullable AnimRig waterRig, @Nullable AnimRig airRig) {
+		this.waterRig = waterRig;
+		this.airRig = airRig;
+	}
+
+	/** Both sides: the rig with the gaits it moves in where it is now, off the ground, in the water or on land. */
+	public AnimRig movingRig() {
+		if (airRig != null && isNoGravity()) {
+			return airRig;
+		}
+		return waterRig != null && isInWater() ? waterRig : rig;
 	}
 
 	@Override
@@ -425,6 +444,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	public @Nullable Clip lastGesture() {
 		int index = Byte.toUnsignedInt(entityData.get(DATA_GESTURE));
 		return index == 0 ? null : rig.clips().get(index - 1);
+	}
+
+	/** The game tick the last gesture was asked for. */
+	public long gestureStarted() {
+		return entityData.get(DATA_GESTURE_START);
 	}
 
 	/** Server: tells the listener of the last gesture's marks, each on the tick its time is reached. */
@@ -751,22 +775,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	// --- Client bookkeeping -----------------------------------------------------------------------------------
 
-	/** Gives a mob that also climbs the rig of its climbing gaits; without gravity it is on a trunk and plays by it. */
-	public void climbsBy(@Nullable AnimRig climbRig) {
-		this.climbRig = climbRig;
-	}
-
 	/**
-	 * Client: this mob's animation player, made on first use.
-	 * shortcut: onto and off a trunk it starts afresh, so the pose changes at once; fading needs gaits of two modes in
-	 * one player.
+	 * Client: this mob's animation player, made on first use, moving in the gaits of where the mob is
+	 * ({@link #movingRig}).
 	 */
 	public AnimPlayer animPlayer() {
-		AnimRig now = climbRig != null && isNoGravity() ? climbRig : rig;
-		if (animPlayer == null || played != now) {
-			played = now;
-			animPlayer = new AnimPlayer(now, getUUID().getLeastSignificantBits());
+		if (animPlayer == null) {
+			animPlayer = new AnimPlayer(rig, getUUID().getLeastSignificantBits());
 		}
+		animPlayer.moveBy(movingRig());
 		return animPlayer;
 	}
 

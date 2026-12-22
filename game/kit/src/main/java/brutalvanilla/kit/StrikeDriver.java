@@ -220,7 +220,7 @@ public final class StrikeDriver {
 		List<BlockPos> found = new ArrayList<>();
 		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-r, -2, -r), feet.offset(r, 1, r))) {
 			double dx = pos.getX() - feet.getX(), dz = pos.getZ() - feet.getZ();
-			if (dx * dx + dz * dz <= range * range && fishable(pos)
+			if (dx * dx + dz * dz <= range * range && fishable(pos) && (plan.waitZone() == null || room(pos))
 					&& plan.source().where().contains(zone(Vec3.atBottomCenterOf(pos)))) {
 				found.add(pos.immutable());
 			}
@@ -298,6 +298,16 @@ public final class StrikeDriver {
 		}
 		double floatY = top.getY() + 1 - AFLOAT * mob.getBbHeight();
 		mob.setDeltaMovement(velocity.x, Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1), velocity.z);
+	}
+
+	/**
+	 * Water all round, as wide as it is: on the bank's edge a wide animal stays standing on the bank and never gets in.
+	 * shortcut: water narrower than the animal is not fished by one that waits standing in it.
+	 */
+	private boolean room(BlockPos pos) {
+		int half = Mth.ceil(mob.getBbWidth() / 2);
+		return BlockPos.betweenClosedStream(pos.offset(-half, 0, -half), pos.offset(half, 0, half))
+				.allMatch(p -> water(mob.level(), p));
 	}
 
 	/** The top block of a water column with something to catch. */

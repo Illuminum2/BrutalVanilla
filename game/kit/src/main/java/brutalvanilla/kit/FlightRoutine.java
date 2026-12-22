@@ -2,6 +2,7 @@ package brutalvanilla.kit;
 
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Duration;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -36,13 +37,22 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 		}
 	}
 
-	/** A feed on carrion: its {@code hunger_above} and {@code carcass_within} in blocks. */
-	public record Feed(Action action, double hungerAbove, double carcassWithin) {
+	/**
+	 * A feed on carrion: its {@code hunger_above}, {@code carcass_within} in blocks, and the zones its diet takes carrion
+	 * in, which say what kills of other animals it comes to.
+	 */
+	public record Feed(Action action, double hungerAbove, double carcassWithin, Set<String> zones) {
 		public Feed {
+			zones = Set.copyOf(zones);
 			if (!(carcassWithin >= 0)) {
 				throw new IllegalArgumentException(action.name() + ".starts.carcass_within: expected blocks >= 0, got "
 						+ carcassWithin);
 			}
+		}
+
+		/** On carcasses that lie on the ground. */
+		public Feed(Action action, double hungerAbove, double carcassWithin) {
+			this(action, hungerAbove, carcassWithin, Set.of("ground"));
 		}
 	}
 

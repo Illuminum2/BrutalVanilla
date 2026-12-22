@@ -105,6 +105,8 @@ public final class GroundClimb {
 	private @Nullable BlockPos foot;
 	private boolean urgent;
 	private boolean down;
+	/** Loaded on a trunk, it has not looked for its way on yet: the climb itself is not saved. */
+	private boolean resumed;
 	/** On its wander about the crown, and where it got up to; null until it wanders there. */
 	private boolean wanders;
 	private @Nullable BlockPos home;
@@ -119,6 +121,8 @@ public final class GroundClimb {
 		this.mob = mob;
 		this.random = random;
 		climb = new TreeClimb(mob, plan.speed());
+		climb.resume();
+		resumed = climb.holding();
 	}
 
 	/** On its way to a trunk, up or down one. */
@@ -185,7 +189,16 @@ public final class GroundClimb {
 		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
 		if (!climb.tick()) {
 			reason = "lost its hold";
+			resumed = false;
 			return false;
+		}
+		if (resumed) {
+			resumed = false;
+			List<BlockPos> top = climb.toFloor();
+			if (top != null && !top.isEmpty()) {
+				go(top, false, "back up to its crown");
+				return true;
+			}
 		}
 		if (climb.moving()) {
 			if (down && think && distance <= plan.threatWithin(mob.isYoung())) {

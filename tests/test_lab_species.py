@@ -43,6 +43,7 @@ class LabSpeciesTests(unittest.TestCase):
         renderers = (out / "client/brutalvanilla/lab/client/SpeciesRenderers.java").read_text(encoding="utf-8")
         call = renderers[renderers.index("Species.DONKEY"):].split(";")[0]
         plan = (out / "main/brutalvanilla/lab/gen/DonkeyPlan.java").read_text(encoding="utf-8")
+        self.prey = (out / "main/brutalvanilla/lab/gen/PreyProfiles.java").read_text(encoding="utf-8")
         return call, plan, {p.name for p in out.rglob("*.png")}
 
     def test_a_pair_is_extracted_and_named(self):
@@ -56,6 +57,14 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertIn("null, Set.of(", call)
         self.assertIn("donkey.png", textures)
         self.assertNotIn("donkey_blink.png", textures)
+
+    def test_prey_is_judged_by_its_form(self):
+        self.generate()
+        prey = self.prey
+        self.assertIn('Map.entry("bison", new Profile("bison", "bold_grazer", 600, ', prey)
+        for form, mass in (("female", 400), ("old", 700), ("young", 90)):
+            self.assertIn(f'Map.entry("bison/{form}", new Profile("bison", "bold_grazer", {mass}, ', prey)
+        self.assertNotIn("bison/main", prey)
 
     def test_the_sleeping_action_is_the_plans(self):
         """As the pipistrelle's roost: any action the rest lies in, not one named sleep."""
@@ -137,9 +146,11 @@ class LabSpeciesTests(unittest.TestCase):
             self.assertIn(f'new AnimalSpecies("{mob}", Kind.{kind}, ', animals)
             self.assertIn(f"AnimalRoutines.{factory}", animals)
             self.assertIn(f'new AnimalModel("{mob}", ', models)
-        self.assertIn('"red_squirrel", Kind.GROUND, RedSquirrelPlay.RIG, RedSquirrelPlay.CLIMB_RIG,', animals)
-        self.assertIn('"bison", Kind.GROUND, BisonPlay.RIG, null,', animals)
-        self.assertIn(hunt_plan.prey_profiles(ROOT, "bison")["main"], animals)
+        self.assertIn('"red_squirrel", Kind.GROUND, RedSquirrelPlay.RIG, null, RedSquirrelPlay.CLIMB_RIG,', animals)
+        self.assertIn('"bison", Kind.GROUND, BisonPlay.RIG, null, null,', animals)
+        prey = hunt_plan.prey_profiles(ROOT, "bison")
+        self.assertIn(prey["main"], animals)
+        self.assertIn(f'Map.entry("young", {prey["young"]})', animals)
         self.assertIn("BisonAnimations.BY_NAME, true, Set.of(BisonPlan.PLAN.rest().action().clip())", models)
         self.assertLessEqual({mob + suffix for mob in mobs for suffix in (".png", "_blink.png")}, textures)
         for path, text in java.items():

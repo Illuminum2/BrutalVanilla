@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.anim.Clip;
 import net.minecraft.world.entity.Entity;
 
 /** What a game asks of the routine that runs one animal, whichever of the kit's drivers that is. */
@@ -28,6 +29,11 @@ public interface AnimalRoutine {
 	void stop();
 
 	default void mark(String mark) {
+	}
+
+	/** A mark with the clip that passed it: an action, or a gesture over it. */
+	default void mark(Clip clip, String mark) {
+		mark(mark);
 	}
 
 	default void hear(String signal, Entity from) {
