@@ -39,9 +39,14 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 	 *
 	 * @param strike the clip that ends its hold for a {@code wait_and_strike} (the pike's), whose action is the wait;
 	 *               null for a feed
+	 * @param preyWithin its {@code not prey_within}: with prey this near it does not start to feed, as it hunts; 0 for none
 	 */
 	public record Feed(Action action, GroundFood food, GroundFood.Source source, double hungerAbove,
-			@Nullable String strike) {
+			@Nullable String strike, double preyWithin) {
+		public Feed(Action action, GroundFood food, GroundFood.Source source, double hungerAbove, @Nullable String strike) {
+			this(action, food, source, hungerAbove, strike, 0);
+		}
+
 		public Feed(Action action, GroundFood food, GroundFood.Source source, double hungerAbove) {
 			this(action, food, source, hungerAbove, null);
 		}
