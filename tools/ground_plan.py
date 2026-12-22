@@ -101,6 +101,21 @@ def threat_steps(b):
     return None
 
 
+def listen_steps(b):
+    """A pastime written as steps: one action held for a time or until prey comes near (the sand cat's listen). None for
+    any other behaviour."""
+    steps = b.get("steps", [])
+    if b.keys() - {"steps", "state", "starts"} or [set(s) for s in steps] != [{"action", "until"}]:
+        return None
+    until = steps[0]["until"]
+    ends = until["any"] if set(until) == {"any"} else [until]
+    if sorted(key for end in ends for key in end) != ["prey_within", "time"]:
+        return None
+    merged = {key: value for end in ends for key, value in end.items()}
+    return {"template": "pastime", "starts": b.get("starts", {}), "act": {"action": steps[0]["action"]},
+            "hold": merged["time"], "until_prey": merged["prey_within"]}
+
+
 def threat_blockers(behaviours, places, air=()):
     """Why the routine cannot run a plan's threat responses, each naming its key; none if it can.
     air: the behaviours that run by air (tools/air_escape_plan.py), not on foot."""
@@ -299,11 +314,16 @@ def compile_plan(root, mob):
         """A GroundPlan.Pastime, or a sentry, which is one with a watch for its act: its action, pacing, conditions (GroundPastimes) and place. A condition the routine
         cannot judge, or an after on a behaviour that does not run, refuses it by key."""
         act = "watch" if b["template"] == "sentry" else "act"
-        only(b, ["template", "starts", act, "hold", "at"])
+        only(b, ["template", "starts", act, "hold", "at", "until_prey"])
         sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
-        starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require, sight, profile=plan["profile"])
+        starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require, sight, profile=plan["profile"],
+                                                  prey="hunt" in routines)
+        until = ""
+        if "until_prey" in b:
+            require("hunt" in routines, "steps.until.prey_within", "needs a hunt that runs, which senses its prey")
+            until = f", {positive(b['until_prey'], 'steps.until.prey_within')}"
         place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
-        return f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place})"
+        return f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place}{until})"
 
     def threat_starts(kind, reach):
         """A warn's, defend's or flee's starts: what it tests itself, the ThreatStart the kit's default does not cover
@@ -329,6 +349,9 @@ def compile_plan(root, mob):
             air.append(flights[name])
             continue
         if name in own_steps:
+            continue
+        if listen := listen_steps(b):
+            pastimes.append((name, listen, listen["starts"]))
             continue
         response = threat_steps(b)
         if response and name in threats and run_threats:
@@ -700,6 +723,7 @@ def compile_plan(root, mob):
         try:
             compiled.append(pastime(name, b, ran))
             ran.add(name)
+            deferred = [d for d in deferred if d != f"{name} (steps)"]    # the hunt's compiler names it as waiting
         except ValueError as error:
             # A pastime is optional: one that cannot run is named, and does not hold back feeding and rest.
             deferred.append(f"{name} ({str(error).split(f'{key}.', 1)[1]})")
