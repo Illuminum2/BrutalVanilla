@@ -249,20 +249,21 @@ public final class HunterGameTest {
 	/** Each new line with the animal's age when it came. */
 	private static List<String> trace(GameTestHelper helper, Grazer mob, Supplier<String> line) {
 		List<String> trace = new ArrayList<>();
-		helper.onEachTick(() -> {
-			String now = line.get();
-			if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
-				trace.add(mob.tickCount + " " + now);
-			}
-		});
+		helper.onEachTick(() -> note(trace, mob, line.get()));
 		return trace;
+	}
+
+	private static void note(List<String> trace, Grazer mob, String now) {
+		if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
+			trace.add(mob.tickCount + " " + now);
+		}
 	}
 
 	/** A grey wolf whose routine the test ticks itself, at the middle of the day. */
 	private static final class Wolf {
 		final Grazer mob;
 		final GroundRoutine routine;
-		final List<String> trace;
+		final List<String> trace = new ArrayList<>();
 
 		Wolf(GameTestHelper helper, GroundPlan plan) {
 			grass(helper);
@@ -276,8 +277,11 @@ public final class HunterGameTest {
 					routine.mark(mark);
 				}
 			});
-			helper.onEachTick(() -> routine.tick(LabAnimal.DAY));
-			trace = trace(helper, mob, () -> routine.behaviour() + ": " + routine.reason());
+			// In one callback: the game runs a tick's callbacks in no fixed order, and some states last one tick.
+			helper.onEachTick(() -> {
+				routine.tick(LabAnimal.DAY);
+				note(trace, mob, routine.behaviour() + ": " + routine.reason());
+			});
 		}
 
 		boolean hunts() {
