@@ -29,6 +29,7 @@ final class LabRoutines {
 	static LabRoutine.Factory ground(GroundPlan plan) {
 		return (animal, seed) -> {
 			GroundRoutine routine = new GroundRoutine(plan, animal, Marks.SITE, seed);
+			routine.seasons(animal::season);
 			return new LabRoutine() {
 				@Override
 				public void tick(long dayTime) {
