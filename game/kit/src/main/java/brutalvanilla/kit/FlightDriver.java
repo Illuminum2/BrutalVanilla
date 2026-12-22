@@ -8,8 +8,10 @@ import brutalvanilla.kit.FlightRoutine.Where;
 import brutalvanilla.kit.GroundTime.Gate;
 import java.util.Comparator;
 import java.util.Random;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -34,9 +36,14 @@ import org.jspecify.annotations.Nullable;
  * has them. A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}); with no alert in
  * its plan it may at once. A threat is answered by {@link FlightThreats}, over whatever it was doing.
  *
+ * <p>A raptor that hunts from the air has a {@link StoopDriver}: with prey in reach a hunt takes the place of soaring,
+ * and it lands on and eats its kill by the way it has to a carcass. A flight from a threat leaves the kill.
+ *
+ * <p>One with a {@link Squabble} has it out with another of its kind at a carcass, breaking off its meal.
+ *
  * <p>Hungry, it also comes down to a kill its hunter has left ({@link AnimatedMob#kill}), as a ground animal does.
  *
- * <p>One saved in the air flies on after the load and chooses afresh. Deferred: the {@code food} signal, hunting, and wing timing (#253).
+ * <p>One saved in the air flies on after the load and chooses afresh. Deferred: the {@code food} signal and wing timing (#253).
  */
 public final class FlightDriver {
 	private static final int THINK = 10;
@@ -90,7 +97,15 @@ public final class FlightDriver {
 	 * @param walk blocks per second on the ground, its feed's {@code move}
 	 */
 	public record Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
-			FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime) {
+			FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
+			StoopDriver.@Nullable Plan stoop, Squabble.@Nullable Plan squabble) {
+		/** With no squabble at a carcass. */
+		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
+				FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
+				StoopDriver.@Nullable Plan stoop) {
+			this(routine, times, soar, fly, walk, threats, pastime, stoop, null);
+		}
+
 		/** With no threat responses. */
 		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk) {
 			this(routine, times, soar, fly, walk, null);
@@ -100,6 +115,12 @@ public final class FlightDriver {
 		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
 				FlightThreats.@Nullable Plan threats) {
 			this(routine, times, soar, fly, walk, threats, null);
+		}
+
+		/** With no hunt from the air. */
+		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
+				FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime) {
+			this(routine, times, soar, fly, walk, threats, pastime, null);
 		}
 
 		/** The place it rests at and flies to, such as {@code ledge}: its {@code fly_to}'s {@code to}. */
@@ -120,7 +141,10 @@ public final class FlightDriver {
 	private final HitRecovery recovery;
 	private final Glance glance;
 	private @Nullable FlightThreats threats;
+	private FlightThreats.@Nullable Guard guard;
 	private @Nullable PerchPastime pastime;
+	private @Nullable StoopDriver stoop;
+	private @Nullable Squabble squabble;
 	private double hunger;
 	private double tired;
 	private boolean aloft;
@@ -141,6 +165,8 @@ public final class FlightDriver {
 	private int avoidLeft;
 	/** The nearest carcass it may eat at its last think, null with none. */
 	private @Nullable Vec3 food;
+	/** What it was told at its last think. */
+	private @Nullable Now now;
 	private double centreX, groundY, centreZ, angle;
 	private int soarLeft;
 	/** Its {@code fly_to}'s {@code now_and_then} came up since it last stood at its rest place. */
@@ -148,14 +174,31 @@ public final class FlightDriver {
 	private int nextChoice;
 	private String reason = "settling";
 
-	/** @param home the block it stands in at its plan's {@link Plan#home() home} */
+	/** With nobody for prey. */
 	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion, long seed) {
+		this(plan, mob, home, carrion, other -> null, seed);
+	}
+
+	/**
+	 * @param home the block it stands in at its plan's {@link Plan#home() home}
+	 * @param prey what a diet asks of an animal; null for one that is nobody's prey
+	 */
+	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion,
+			Function<LivingEntity, HuntRoutine.@Nullable Profile> prey, long seed) {
 		this(plan.routine(), plan.times(), plan.soar(), plan.fly(), plan.walk(), mob, home, carrion, seed);
 		if (plan.threats() != null) {
 			threats = new FlightThreats(plan.threats(), mob, recovery, random);
+			guard = plan.threats().guard();
 		}
 		if (plan.pastime() != null) {
 			pastime = new PerchPastime(plan.pastime(), mob, random);
+		}
+		if (plan.stoop() != null) {
+			stoop = new StoopDriver(plan.stoop(), mob, prey, random);
+		}
+		if (plan.squabble() != null) {
+			double mass = plan.threats() == null ? 1 : plan.threats().mass();
+			squabble = new Squabble(plan.squabble(), mob, mass, plan.routine().feed().action().clip(), random);
 		}
 	}
 
@@ -203,11 +246,17 @@ public final class FlightDriver {
 		if (threats != null && threats.active()) {
 			return threats.behaviour();
 		}
+		if (squabbling()) {
+			return squabble.plan().name();
+		}
 		return behaviour == null ? "idle" : behaviour;
 	}
 
 	public String reason() {
-		return threats != null && threats.active() ? threats.reason() : reason;
+		if (threats != null && threats.active()) {
+			return threats.reason();
+		}
+		return squabbling() ? squabble.driver().reason() : reason;
 	}
 
 	/** Where it is now, as its routine is told. */
@@ -220,8 +269,25 @@ public final class FlightDriver {
 				? Where.LEDGE : Where.GROUND;
 	}
 
+	/** A mark of the animal's clip, for its stoop. */
+	public void mark(String mark) {
+		if (stoop != null) {
+			stoop.mark(mark);
+		}
+	}
+
+	private boolean squabbling() {
+		return squabble != null && squabble.driver().fighting();
+	}
+
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
+		if (squabbling()) {
+			return squabble.driver().gait();
+		}
+		if (stoop != null && stoop.hunting()) {
+			return stoop.routine().hunt().chase().gait().name();
+		}
 		if (aloft) {
 			return current == Choice.SOAR ? soar.name : fly.name;
 		}
@@ -244,6 +310,13 @@ public final class FlightDriver {
 		mob.cut();
 		if (threats != null) {
 			threats.stop();
+		}
+		if (squabble != null) {
+			squabble.stop();
+		}
+		if (stoop != null) {
+			stoop.stop("stopped");
+			stoop.leaveKill();
 		}
 	}
 
@@ -279,15 +352,46 @@ public final class FlightDriver {
 		if (threats != null) {
 			if (current == Choice.REST && mob.action() != null) {
 				threats.asleep();
-			} else if (threats.tick(aloft)) {
+			} else if (threats.tick(aloft, this::atFood)) {
 				glance.stop();
 				current = null;
 				behaviour = null;
 				landing = null;
 				aloft = threats.aloft();
 				nextChoice = 0;
+				if (squabble != null) {
+					squabble.stop();
+				}
+				if (aloft && stoop != null) {
+					stoop.stop(threats.reason());
+					stoop.leaveKill();
+				}
 				return;
 			}
+		}
+		if (stoop != null && stoop.hunting()) {
+			glance.stop();
+			Vec3 way = stoop.fly();
+			reason = stoop.reason();
+			if (way != null) {
+				mob.resetFallDistance();
+				move(way);
+				return;
+			}
+			behaviour = null;
+			// It chooses again next tick, so this tick's reason is seen.
+			nextChoice = 2;
+			if (stoop.kill() != null) {
+				// Down onto it at once, its feet still forward.
+				current = Choice.GO_TO_FOOD;
+				behaviour = stoop.routine().eatKill().name();
+				aim(stoop.kill());
+			}
+			return;
+		}
+		if (squabble != null && squabbleOn()) {
+			glance.stop();
+			return;
 		}
 		glance.tick();
 		if (aloft) {
@@ -317,6 +421,17 @@ public final class FlightDriver {
 			flyToDue = true;
 		}
 		Decision decision = choose(dayTime);
+		if (stoop != null && stoop.kill() == null && routine.mayHunt(now) && stoop.look(hunger)) {
+			landing = null;
+			mob.stopMove();
+			current = null;
+			behaviour = stoop.behaviour();
+			reason = stoop.reason();
+			if (!aloft) {
+				takeOff();
+			}
+			return;
+		}
 		if (decision.choice() == Choice.FLY_TO_LEDGE && !aloft && avoided(ledge())) {
 			// It gave its ledge up and came down: it stays down until it tries again.
 			decision = new Decision(null, null, null, false, "its " + routine.flyTo().to() + " is out of reach for now");
@@ -349,6 +464,14 @@ public final class FlightDriver {
 		}
 		if (decision.takeOff()) {
 			takeOff();
+		}
+		String finish = choice == Choice.FEED && stoop != null && stoop.kill() != null ? stoop.finish() : null;
+		if (finish != null) {
+			current = null;
+			behaviour = stoop.behaviour();
+			reason = "over its kill";
+			mob.play(finish);
+			return;
 		}
 		switch (choice) {
 			case FEED, REST -> {
@@ -388,8 +511,14 @@ public final class FlightDriver {
 		boolean window = times.flyTo.openAt(dayTime);
 		// Recovering from a hit it is as if it were neither tired nor its time to rest.
 		boolean may = recovery.noRest() == null;
-		Decision decision = routine.choose(new Now(where(), hunger, may ? tired : 0, times.soar.openAt(dayTime),
-				may && times.rest.openAt(dayTime), window || flyToDue, carcass));
+		now = new Now(where(), hunger, may ? tired : 0, times.soar.openAt(dayTime),
+				may && times.rest.openAt(dayTime), window || flyToDue, carcass);
+		Decision decision = (stoop == null || stoop.kill() == null ? routine
+				: routine.atKill(stoop.routine().eatKill(), stoop.routine().hunt().within())).choose(now);
+		if (stoop != null && decision.choice() != Choice.FEED && decision.choice() != Choice.GO_TO_FOOD) {
+			// Its rest is due, or it cannot get to it.
+			stoop.leaveKill();
+		}
 		if (flyToDue && !window && decision.choice() == Choice.FLY_TO_LEDGE
 				&& decision.reason().startsWith("time for")) {
 			return new Decision(decision.choice(), decision.behaviour(), decision.action(), decision.takeOff(),
@@ -398,8 +527,38 @@ public final class FlightDriver {
 		return decision;
 	}
 
-	/** The nearest carcass or kill its hunter has left, null with none; one it gave up does not count. */
+	/** Its squabble's turn on the ground, awake: true while it has the bird. */
+	private boolean squabbleOn() {
+		if (mob.tickCount % THINK == 0
+				&& (aloft || carrion.nearest(mob.level(), mob.position(), Squabble.LEFT) == null)) {
+			squabble.leave();
+		}
+		if (aloft || current == Choice.REST
+				|| !squabble.tick(hunger, carrion.nearest(mob.level(), mob.position(), squabble.plan().within()) != null)) {
+			return false;
+		}
+		current = null;
+		behaviour = null;
+		landing = null;
+		nextChoice = 0;
+		return true;
+	}
+
+	/** Whether it stands at the food its guard asks for: its own kill, or a carcass this near. */
+	private boolean atFood() {
+		Double within = guard.carcassWithin();
+		if (within != null) {
+			return carrion.nearest(mob.level(), mob.position(), within) != null;
+		}
+		return stoop != null && stoop.kill() != null
+				&& stoop.kill().distanceTo(mob.position()) <= FlightRoutine.AT_FOOD;
+	}
+
+	/** Its own kill, else the nearest carcass or kill its hunter has left, null with none; one it gave up does not count. */
 	private @Nullable Vec3 carcass() {
+		if (stoop != null && stoop.kill() != null) {
+			return avoided(stoop.kill()) ? null : stoop.kill();
+		}
 		Vec3 nearest = carrion.nearest(mob.level(), mob.position(), routine.feed().carcassWithin());
 		if (nearest != null && avoided(nearest)) {
 			nearest = null;
@@ -494,6 +653,9 @@ public final class FlightDriver {
 		if (--holdLeft <= 0) {
 			if (current == Choice.FEED) {
 				hunger = 0;
+				if (stoop != null) {
+					stoop.leaveKill();
+				}
 			} else {
 				tired = 0;
 			}
@@ -537,6 +699,10 @@ public final class FlightDriver {
 		} else {
 			velocity = Vec3.ZERO;
 		}
+		move(velocity);
+	}
+
+	private void move(Vec3 velocity) {
 		mob.setDeltaMovement(velocity);
 		if (velocity.horizontalDistanceSqr() > 1.0E-6) {
 			float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90.0F;

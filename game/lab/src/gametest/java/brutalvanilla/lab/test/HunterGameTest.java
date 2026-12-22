@@ -57,6 +57,14 @@ public final class HunterGameTest {
 		feeds(helper, Species.GREY_WOLF, Species.DOMESTIC_SHEEP, 8);
 	}
 
+	/** Farther than the 16 blocks the game looks for a path by itself. */
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aGreyWolfReachesPrey22BlocksAway(GameTestHelper helper) {
+		var wolf = helper.spawnWithNoFreeWill(Species.GREY_WOLF, START.add(-5, 0, 0));
+		helper.onEachTick(() -> helper.assertFalse(wolf.reason().contains("no path"), wolf.reason()));
+		fed(helper, wolf, Species.DOMESTIC_SHEEP, 17).thenSucceed();
+	}
+
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
 	public void aSabreToothedTigerFeedsByHunting(GameTestHelper helper) {
 		feeds(helper, Species.SABRE_TOOTHED_TIGER, Species.RED_DEER, 8);
@@ -135,6 +143,8 @@ public final class HunterGameTest {
 				.thenExecute(() -> {
 					helper.assertFalse(lion.said("prey out of reach"), "had to run: " + lion.trace);
 					helper.assertTrue(lion.mob.position().distanceTo(crouched[0]) > 1, "did not leap: " + lion.trace);
+					// Crouch 1.8 s, leap until 0.7 s after it, then no more than 0.25 s and a tick or two for the rest.
+					helper.assertTrue(ticks[0] <= 2.95 * SECOND, "stood in its pounce for " + ticks[0] + " ticks");
 				})
 				.thenWaitUntil(() -> helper.assertTrue(!zebra.isAlive(), "not killed: " + lion.trace))
 				.thenSucceed();
