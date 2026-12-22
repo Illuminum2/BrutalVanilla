@@ -1,5 +1,7 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.GroundPlan.Crossing;
+import brutalvanilla.kit.GroundPlan.Defend;
 import brutalvanilla.kit.GroundPlan.Feed;
 import brutalvanilla.kit.GroundPlan.Recovery;
 import brutalvanilla.kit.GroundPlan.Rest;
@@ -9,19 +11,24 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The basic choices of an animal that lives in the crowns of trees, such as the brown-throated sloth: feeding, sleeping
- * and moving about up there, and climbing back up a trunk beside it when it is on the ground. It never looks at the
+ * and moving about up there, and on the ground crawling to a trunk and climbing back up it. It never looks at the
  * world: where the animal is, its drives and what is in reach are inputs. The stronger drive wins, and its sleep time
  * comes before any hunger, as in {@link GroundPlan#choose}.
  *
- * <p>Not here: climbing itself ({@link ClimbDriver}), crawling to a trunk, hanging under a branch, swimming and defence.
+ * <p>Not here: climbing and crawling itself ({@link ClimbDriver}), swimming ({@link GroundCrossing}), its answer to a hit
+ * and hanging under a branch.
  *
  * @param climb    its {@code climb} behaviour's name
  * @param wander   its {@code wander} in the {@code tree} zone, in its climbing gait
  * @param minutes  how often it wanders on average, its {@code now_and_then}
  * @param recovery how long a hit keeps it from resting again, null where nothing does
+ * @param crawl    its {@code wander} on the ground, null for one that waits there for a trunk beside it
+ * @param swim     its {@code cross_water}, null for one that has none
+ * @param defend   its {@code defend} against one that hit it, which comes before any choice here; null for none
  */
 public record ClimbRoutine(String climb, Wander wander, double minutes, Feed feed, Rest rest,
-		@Nullable Recovery recovery) {
+		@Nullable Recovery recovery, @Nullable Wander crawl, @Nullable Crossing swim,
+		@Nullable Defend defend) {
 	public static final String TREE = "tree";
 
 	public ClimbRoutine {
@@ -42,7 +49,7 @@ public record ClimbRoutine(String climb, Wander wander, double minutes, Feed fee
 	public record Now(boolean inTree, boolean trunk, double hunger, double tired, Phase time, boolean food,
 			boolean mayRest, boolean wanderDue) {}
 
-	public enum Choice { CLIMB, FEED, REST, WANDER }
+	public enum Choice { CLIMB, CRAWL, FEED, REST, WANDER }
 
 	/** The choice, null to stay as it is; what it does, a plan behaviour by name, and {@code reason} for the review. */
 	public record Decision(@Nullable Choice choice, @Nullable String behaviour, String reason) {}
@@ -50,6 +57,7 @@ public record ClimbRoutine(String climb, Wander wander, double minutes, Feed fee
 	public Decision choose(Now now) {
 		if (!now.inTree) {
 			return now.trunk ? new Decision(Choice.CLIMB, climb, "on the ground beside a trunk")
+					: crawl != null ? new Decision(Choice.CRAWL, crawl.name(), "on the ground")
 					: new Decision(null, null, "on the ground, no trunk beside it");
 		}
 		boolean hungry = now.hunger > feed.hungerAbove() && feed.when().open(now.time);

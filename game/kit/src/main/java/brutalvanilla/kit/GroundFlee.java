@@ -253,6 +253,13 @@ public final class GroundFlee {
 		return true;
 	}
 
+	/** Whether it leaves out what it plays as it gets to its refuge. */
+	void quiet(boolean quiet) {
+		if (refuge != null) {
+			refuge.quiet = quiet;
+		}
+	}
+
 	/** Ends a flight at once, for an interruption; the hit it answered stays answered. */
 	public void stop() {
 		fleeing = false;

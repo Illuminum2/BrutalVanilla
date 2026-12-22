@@ -21,11 +21,13 @@ class ClimbRoutineTest {
 	}
 
 	@Test
-	void onTheGroundItOnlyClimbsATrunkBesideIt() {
+	void onTheGroundItClimbsATrunkBesideItOrCrawls() {
 		var beside = SLOTH.choose(new Now(false, true, 0.9, 0.9, Phase.DAY, true, true, true));
 		assertEquals(Choice.CLIMB, beside.choice());
 		assertEquals("climb", beside.behaviour());
-		assertNull(SLOTH.choose(new Now(false, false, 0.9, 0.9, Phase.DAY, true, true, true)).choice());
+		var away = SLOTH.choose(new Now(false, false, 0.9, 0.9, Phase.DAY, true, true, true));
+		assertEquals(Choice.CRAWL, away.choice());
+		assertEquals("crawl", away.behaviour());
 	}
 
 	@Test
@@ -53,6 +55,6 @@ class ClimbRoutineTest {
 	@Test
 	void aWanderNeedsItsMinutes() {
 		assertThrows(IllegalArgumentException.class, () -> new ClimbRoutine("climb", SLOTH.wander(), 0, SLOTH.feed(),
-				SLOTH.rest(), null));
+				SLOTH.rest(), null, null, null, null));
 	}
 }

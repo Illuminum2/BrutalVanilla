@@ -270,6 +270,11 @@ final class LabRoutines {
 			ClimbDriver driver = new ClimbDriver(routine, animal, Marks.SITE, seed);
 			return new LabRoutine() {
 				@Override
+				public void mark(String mark) {
+					driver.mark(mark);
+				}
+
+				@Override
 				public void tick(long dayTime) {
 					driver.tick(dayTime);
 				}

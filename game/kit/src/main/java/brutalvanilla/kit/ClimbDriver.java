@@ -4,34 +4,57 @@ import brutalvanilla.kit.ClimbRoutine.Choice;
 import brutalvanilla.kit.ClimbRoutine.Decision;
 import brutalvanilla.kit.ClimbRoutine.Now;
 import brutalvanilla.kit.GroundPlan.Action;
+import brutalvanilla.kit.GroundPlan.Defend;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.util.LandRandomPos;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, one animal that lives in the crowns of trees: tells its {@link ClimbRoutine} where it is, its drives and
  * what is in reach, and carries out the choice by {@link TreeClimb}. Real leaves in reach count as its {@code browse}.
- * It wanders from place to place of the crown it can climb to, and never comes down by itself. On the ground it climbs
- * a trunk beside it; one further off it does not get to yet. A hit wakes it ({@link HitRecovery}). A tree felled under
- * it lets it fall. A reload finds an animal that was on a trunk falling.
+ * It wanders from place to place of the crown it can climb to, and never comes down by itself. On the ground it crawls
+ * to the nearest trunk within its crawl's range and climbs it; with none there it crawls about. In water it swims on to
+ * where it crawls, or to the nearest land ({@link GroundCrossing}). A hit wakes it ({@link HitRecovery}), and with a
+ * {@code defend} it turns on who hit it for one strike: in a tree only from where it is. A tree felled under it lets it
+ * fall. A reload finds an animal that was on a trunk falling.
  */
 public final class ClimbDriver {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	private static final String BROWSE = "browse";
+	/** Crawls to one place that may end short before it gives it up, as {@link GroundClimb}. Provisional. */
+	private static final int TRIES = 6;
+	/** How far up or down a place to crawl to may lie, in blocks. */
+	private static final int LAYERS = 7;
 	private final ClimbRoutine routine;
 	private final AnimatedMob mob;
 	private final GroundSite site;
 	private final TreeClimb climb;
 	private final HitRecovery recovery;
+	private final @Nullable GroundCrossing crossing;
 	private final Random random;
 	/** Where it last got into a crown: its wander's range goes from there. Null on the ground. */
 	private @Nullable BlockPos home;
 	private double hunger;
 	private double tired;
 	private boolean wanderDue;
+	/** Where it crawls to, null when it does not, and whether it just gave up a trunk it could not get to. */
+	private @Nullable BlockPos crawlTo;
+	private int tries;
+	private boolean noWay;
+	/** Who it turns on for a hit, null when it does not, and whether it has struck. */
+	private @Nullable LivingEntity foe;
+	private boolean struck;
+	/** The time of the last hit it struck for. */
+	private int answered = -1;
 	private @Nullable Choice current;
 	private @Nullable String behaviour;
 	private int holdLeft;
@@ -44,6 +67,8 @@ public final class ClimbDriver {
 		this.site = site;
 		climb = new TreeClimb(mob, routine.wander().speed());
 		recovery = new HitRecovery(mob, routine.recovery());
+		crossing = routine.swim() == null ? null : new GroundCrossing(routine.swim(), mob,
+				(routine.crawl() == null ? routine.wander() : routine.crawl()).speed());
 		random = new Random(seed);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
@@ -68,7 +93,7 @@ public final class ClimbDriver {
 	}
 
 	public String behaviour() {
-		return behaviour == null ? "idle" : behaviour;
+		return swimming() ? crossing.name() : foe != null ? routine.defend().name() : behaviour == null ? "idle" : behaviour;
 	}
 
 	public String reason() {
@@ -77,7 +102,11 @@ public final class ClimbDriver {
 
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
-		return climb.moving() ? routine.wander().gait() : "stand";
+		if (foe != null && !swimming()) {
+			var gait = mob.isMoving() ? mob.rig().gaitFor(routine.defend().speed()) : null;
+			return gait == null ? "stand" : gait.name();
+		}
+		return swimming() ? crossing.gait() : climb.moving() ? routine.wander().gait() : crawlTo != null && walking() ? routine.crawl().gait() : "stand";
 	}
 
 	/** Whether it is in the {@code tree} zone. */
@@ -88,6 +117,9 @@ public final class ClimbDriver {
 	/** Lets it go: on a trunk it falls. */
 	public void stop() {
 		climb.stop();
+		endCrawl();
+		foe = null;
+		struck = false;
 		choose(null, null);
 		mob.cut();
 	}
@@ -102,11 +134,21 @@ public final class ClimbDriver {
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
 		recovery.tick();
-		if (!climb.tick()) {
+		if (!climb.tick(foe == null)) {
 			reason = "lost its hold";
 			choose(null, null);
 		}
-		if (climb.moving()) {
+		if (crossing != null && !climb.inTree() && crossing.tick(true)) {
+			reason = "swimming to land";
+			if (mob.action() != null) {
+				mob.hurry(MobAnimation.DEFAULT_HURRY);
+			}
+			return;
+		}
+		if (defends()) {
+			return;
+		}
+		if (climb.moving() || crawlTo != null && crawls()) {
 			return;
 		}
 		if (mob.action() != null || mob.hasWaiting()) {
@@ -121,6 +163,64 @@ public final class ClimbDriver {
 		}
 		nextChoice = THINK;
 		decide(dayTime);
+	}
+
+	/** A mark of its clip: the strike's {@code hit} lands on who it turned on if that one is still in reach. */
+	public void mark(String mark) {
+		if (mark.equals("hit") && struck && foe != null && foe.isAlive() && mob.distanceTo(foe) <= reach(foe) + 1) {
+			mob.doHurtTarget((ServerLevel) mob.level(), foe);
+		}
+	}
+
+	/**
+	 * One tick of its answer to a hit: out of any other action, at who hit it and one strike, as the ground routine's.
+	 * False with nothing to answer, once it has struck, and while that one is too far off or the hit too long ago.
+	 */
+	private boolean defends() {
+		Defend defend = routine.defend();
+		LivingEntity by = mob.getLastHurtByMob();
+		int at = mob.getLastHurtByMobTimestamp();
+		if (defend == null || foe == null && (by == null || at <= answered)) {
+			return false;
+		}
+		boolean busy = mob.action() != null || mob.hasWaiting();
+		if (struck ? !busy : by == null || !by.isAlive() || mob.distanceTo(by) > defend.beyond()
+				|| defend.starts().strength(new ThreatStart.Facts(mob.distanceTo(by), mob.tickCount - at, false, 0)) == 0) {
+			if (foe != null) {
+				answered = struck ? at : answered;
+				foe = null;
+				struck = false;
+				mob.stopMove();
+			}
+			return false;
+		}
+		if (struck) {
+			return true;
+		}
+		if (foe == null) {
+			endCrawl();
+			if (current == Choice.REST) {
+				recovery.woken();
+			}
+			reason = "hit by " + EntityType.getKey(by.getType()).getPath();
+		}
+		foe = by;
+		if (busy) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		} else if (mob.distanceTo(foe) <= reach(foe)) {
+			mob.stopMove();
+			climb.face(foe.position().subtract(mob.position()));
+			mob.play(defend.strike());
+			struck = true;
+		} else if (!climb.inTree() && (!mob.isMoving() || mob.tickCount % THINK == 0)) {
+			mob.move(foe.position(), defend.speed());
+		}
+		return true;
+	}
+
+	/** Centre to centre, where the strike's travel meets the other's side: the ground routine's. */
+	private double reach(LivingEntity other) {
+		return (mob.getBbWidth() + other.getBbWidth()) / 2 + 1;
 	}
 
 	private void decide(long dayTime) {
@@ -142,6 +242,7 @@ public final class ClimbDriver {
 		choose(decision.choice(), decision.behaviour());
 		switch (decision.choice()) {
 			case CLIMB -> climb.go(up);
+			case CRAWL -> startCrawl();
 			case FEED -> start(routine.feed().action());
 			case REST -> {
 				start(routine.rest().action());
@@ -158,6 +259,61 @@ public final class ClimbDriver {
 				}
 			}
 		}
+	}
+
+	/** To the nearest trunk, or anywhere on the ground with none in range or no way to it. */
+	private void startCrawl() {
+		double range = routine.crawl().radius();
+		BlockPos trunk = noWay ? null : climb.foot(range, null);
+		Vec3 about = trunk == null ? LandRandomPos.getPos(mob, (int) range, LAYERS) : null;
+		noWay = false;
+		tries = 0;
+		crawlTo = trunk != null ? trunk : about == null ? null : BlockPos.containing(about);
+		reason += trunk != null ? ", to a trunk" : crawlTo != null ? ", no trunk in reach" : ", nowhere to crawl to";
+		if (crawlTo == null) {
+			choose(null, null);
+		}
+	}
+
+	/** One tick of its crawl; false once it is there or has given it up. */
+	private boolean crawls() {
+		BlockPos to = crawlTo;
+		if (!mob.blockPosition().equals(to) && !mob.isInWater()) {
+			if (walking()) {
+				return true;
+			}
+			float speed = routine.crawl().speed();
+			Path path = mob.getNavigation().createPath(to, 0);
+			if (path != null && path.canReach() && tries++ < TRIES) {
+				// A walk ends a little short of its last block, so from the block before it steps straight on.
+				if (path.getNodeCount() <= 2) {
+					mob.move(Vec3.atBottomCenterOf(to), speed);
+				} else {
+					mob.getNavigation().moveTo(path, mob.speedModifier(speed));
+				}
+				return true;
+			}
+			noWay = true;
+			reason = "gave up its crawl";
+		}
+		endCrawl();
+		return false;
+	}
+
+	private void endCrawl() {
+		if (crawlTo != null) {
+			crawlTo = null;
+			mob.getNavigation().stop();
+			mob.stopMove();
+		}
+	}
+
+	private boolean swimming() {
+		return crossing != null && crossing.swimming();
+	}
+
+	private boolean walking() {
+		return mob.isMoving() || !mob.getNavigation().isDone();
 	}
 
 	private void choose(@Nullable Choice choice, @Nullable String name) {

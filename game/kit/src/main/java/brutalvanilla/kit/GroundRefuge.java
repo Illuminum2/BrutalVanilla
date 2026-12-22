@@ -64,6 +64,8 @@ public final class GroundRefuge {
 	private final Random random;
 	private final float speed;
 	private State state = State.NONE;
+	/** Whether this flight leaves its arrival out, as the animal has made that call for this danger already. */
+	boolean quiet;
 	private @Nullable BlockPos goal;
 	private int tries;
 	private int nextLook;
@@ -198,7 +200,7 @@ public final class GroundRefuge {
 		stayLeft = stay;
 		hidSince = mob.tickCount;
 		state = State.HIDING;
-		if (plan.arrive() != null) {
+		if (plan.arrive() != null && !quiet) {
 			mob.play(plan.arrive());
 		}
 	}
