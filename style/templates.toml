@@ -138,7 +138,7 @@ slice = "predation"
 does = "Approaches seen prey in a slow gait, pounces from close, chases briefly and finishes it; gives up when spotted"
 state = { approach = "stalking", strike = "attacking", chase = "attacking", finish = "attacking" }
 slots.approach = { takes = ["gait"], required = true, means = "The stalking gait" }
-slots.strike = { takes = ["action"], required = true, means = "The pounce" }
+slots.strike = { takes = ["action"], required = true, means = "The pounce; one that lands in reach hurts once" }
 slots.chase = { takes = ["gait"], required = false, means = "The gait of a short chase after a missed pounce" }
 slots.finish = { takes = ["action"], required = true, means = "The kill; the hit lands at its mark hit" }
 numbers = { start_within = 24, strike_within = 4, chase_max = 30, time = [60, 90] }

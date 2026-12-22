@@ -13,12 +13,14 @@ import brutalvanilla.lab.gen.PlainsZebraPlan;
 import brutalvanilla.lab.gen.PolarBearPlan;
 import brutalvanilla.lab.gen.PreyProfiles;
 import brutalvanilla.lab.gen.RedDeerPlan;
+import brutalvanilla.lab.gen.SpottedHyenaPlan;
 import brutalvanilla.lab.gen.TigerPlan;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -138,6 +140,91 @@ public final class SpottedGameTest {
 				})
 				.thenWaitUntil(() -> helper.assertTrue(lion.said("spotted by the plains_zebra"),
 						"not given up: " + lion.trace))
+				.thenSucceed();
+	}
+
+	/** Fed and up, a hyena 5 blocks away counts; the deer minds it although it hunts nothing. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 40)
+	public void aDeerIsWaryOfACalmHyenaNearIt(GameTestHelper helper) {
+		grass(helper);
+		var hyena = new Animal(helper, Species.SPOTTED_HYENA, SpottedHyenaPlan.PLAN, START);
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(5, 0, 0));
+		helper.onEachTick(() -> helper.assertFalse(hyena.routine.behaviour().equals("hunt"), "hunts: " + hyena.trace));
+		helper.succeedWhen(() -> helper.assertTrue(deer.said("hyena"), "does not mind it: " + deer.trace));
+	}
+
+	/** Asleep, the same hyena counts for nothing. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aDeerDoesNotMindASleepingHyena(GameTestHelper helper) {
+		grass(helper);
+		var hyena = new Animal(helper, Species.SPOTTED_HYENA, SpottedHyenaPlan.PLAN, START);
+		hyena.routine.drives(0, 1, false);
+		Animal[] deer = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hyena.mob.isHeld() && !hyena.mob.headUp(), "not asleep: " + hyena.trace))
+				.thenExecute(() -> deer[0] = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(5, 0, 0)))
+				.thenExecuteFor(5 * SECOND, () -> helper.assertFalse(!hyena.mob.headUp() && deer[0].said("hyena"),
+						"minds it: " + deer[0].trace))
+				.thenSucceed();
+	}
+
+	/** Nothing tags a hyena as a threat, but one that runs at it is one: the deer is off before the first bite. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void aDeerRunsFromAHyenaThatChargesIt(GameTestHelper helper) {
+		grass(helper);
+		var hyena = new Animal(helper, Species.SPOTTED_HYENA, SpottedHyenaPlan.PLAN, START.add(-3, 0, 0));
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 0));
+		helper.startSequence()
+				.thenIdle(2 * SECOND)
+				.thenExecute(() -> {
+					helper.assertFalse(deer.said("hyena"), "minds a hyena that does not hunt: " + deer.trace);
+					hyena.routine.drives(0.9, 0, false);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(deer.trace.getLast().contains("flee: "), "does not run: " + deer.trace
+						+ ", hyena " + hyena.trace))
+				.thenExecute(() -> helper.assertTrue(deer.mob.getHealth() == deer.mob.getMaxHealth(),
+						"ran only once it was bitten: " + deer.trace))
+				.thenSucceed();
+	}
+
+	/** Its flight ends after 10 to 20 seconds. With the hyena still after it, it is off again at once, bitten or not. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aDeerRunsOnWhileAHyenaChasesIt(GameTestHelper helper) {
+		grass(helper);
+		var hyena = new Animal(helper, Species.SPOTTED_HYENA, SpottedHyenaPlan.PLAN, START.add(-3, 0, 0));
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 0));
+		deer.mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+		deer.mob.setHealth(1000);
+		hyena.routine.drives(0.9, 0, false);
+		int[] flights = {0};
+		int[] stood = {0};
+		helper.onEachTick(() -> {
+			// The hits are not what it runs from here.
+			deer.mob.setLastHurtByMob(null);
+			boolean chased = hyena.routine.behaviour().equals("hunt") && hyena.mob.distanceTo(deer.mob) < 12;
+			if (deer.mob.flight() != null) {
+				flights[0] += flights[0] == 0 || stood[0] > 0 ? 1 : 0;
+				stood[0] = 0;
+			} else if (flights[0] > 0 && chased) {
+				helper.assertTrue(++stood[0] <= SECOND, "stands while it is chased: " + deer.trace);
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue(flights[0] >= 2, flights[0] + " flights: " + deer.trace
+				+ ", hyena " + hyena.trace));
+	}
+
+	/** It gives up once, unhurt prey, and does not start the same stalk again. */
+	private static void givesUp(GameTestHelper helper, Animal hunter, Animal prey, String why, Runnable then) {
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunter.said(why), "not given up: " + hunter.trace))
+				.thenIdle(5 * SECOND)
+				.thenExecute(() -> {
+					then.run();
+					helper.assertTrue(prey.mob.getHealth() == prey.mob.getMaxHealth(), "hurt: " + hunter.trace);
+					helper.assertFalse(hunter.routine.behaviour().equals("hunt"), "stalks on: " + hunter.trace);
+					helper.assertTrue(hunter.trace.stream().filter(t -> t.contains(" hunt: hungry")).count() == 1,
+							"tried again: " + hunter.trace);
+				})
 				.thenSucceed();
 	}
 

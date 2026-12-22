@@ -30,7 +30,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, one ground hunter (#450): senses prey for its {@link HuntRoutine}, carries out the hunt and eats the kill
- * through {@link PredatorFeedDriver}. Its strike lands at its finish's {@code hit} mark as the game's own melee hit, so
+ * through {@link PredatorFeedDriver}. A pounce that lands in reach hits once, and its finish at its {@code hit} mark,
+ * both as the game's own melee hit, so
  * the animal needs an {@code ATTACK_DAMAGE} attribute, and its owner must pass the marks of its clips to {@link #mark}.
  *
  * <p>It owns the animal only while {@link #active()}. The caller ticks it every tick in which nothing more urgent runs,
@@ -128,8 +129,11 @@ public final class HuntDriver {
 		random = new Random(seed);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, routine.eatKill().name()),
 				behaviour -> routine.eatKill().hold().sample(random));
-		mob.showStalk(other -> phase == Phase.STALK && takes(other));
-		mob.showFreeze(other -> phase == Phase.STALK && (frozen || other == prey));
+		mob.showHunt(other -> (phase == Phase.STALK || phase == Phase.POUNCE && !leaps()) && takes(other),
+				other -> (phase == Phase.POUNCE && leaps() || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
+				other -> !active() && takes(other));
+		// The crouch before its leap holds still too.
+		mob.showFreeze(other -> phase == Phase.STALK && (frozen || other == prey) || phase == Phase.POUNCE && !leaps());
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */
@@ -139,6 +143,12 @@ public final class HuntDriver {
 
 	boolean hunts(LivingEntity other) {
 		return active() && prey == other;
+	}
+
+	/** Whether its pounce is past the crouch (the clip's loop), which is still part of the stalk. */
+	private boolean leaps() {
+		Clip clip = mob.action();
+		return clip != null && (!clip.hasLoop() || leapTicks >= Math.round(clip.loopEnd() * SECOND));
 	}
 
 	/** Whether its diet allows this animal as prey where it is ({@code i_can_take_it}, style/signals.toml). */
@@ -265,9 +275,13 @@ public final class HuntDriver {
 
 	/** A mark of the animal's clip: its finish's {@code hit} lands on prey still within reach. */
 	public void mark(String mark) {
-		LivingEntity target = prey;
-		if (mark.equals(HIT) && phase == Phase.FINISH && target != null && target.isAlive()
-				&& mob.distanceTo(target) <= reach(target) + 1 && mob.hasLineOfSight(target)) {
+		if (mark.equals(HIT) && phase == Phase.FINISH && prey != null) {
+			hit(prey);
+		}
+	}
+
+	private void hit(LivingEntity target) {
+		if (target.isAlive() && mob.distanceTo(target) <= reach(target) + 1 && mob.hasLineOfSight(target)) {
 			mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
 		}
@@ -443,7 +457,10 @@ public final class HuntDriver {
 		if (leapTicks >= from && leapTicks < to) {
 			mob.move(MoverType.SELF, leap);
 		} else if (leapTicks == to) {
-			// Down: the bite or the chase follows at once, before the prey is away.
+			// Down: one hit if it landed on prey it may still take, then the bite or the chase at once.
+			if (takes(target)) {
+				hit(target);
+			}
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		}
 		leapTicks++;

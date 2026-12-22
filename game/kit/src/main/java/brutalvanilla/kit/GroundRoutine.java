@@ -1730,7 +1730,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		LivingEntity nearest = null;
 		double best = range;
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class,
-				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o))) {
+				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o) || wary(o, mob, range))) {
 			double d = mob.distanceTo(other);
 			if (d <= Math.min(seenFrom(other, mob, range, headDown()), best) && mob.hasLineOfSight(other)) {
 				nearest = other;
@@ -1766,15 +1766,32 @@ public final class GroundRoutine implements AnimalRoutine {
 		return other instanceof AnimatedMob hunter && hunter.unseenBy(mob) ? 0 : HuntRoutine.stalkSeen(range, headDown);
 	}
 
+	/**
+	 * Whether the other is a hunter with no hunt on, near enough to be wary of: at a third of the distance of a threat
+	 * (the owner on #385). shortcut: ground hunters only, as one that lurks in the water is not to be noticed.
+	 */
+	static boolean wary(LivingEntity other, AnimatedMob mob, double range) {
+		return other != mob && other.isAlive() && other instanceof AnimatedMob hunter
+				&& mob.distanceTo(other) <= HuntRoutine.stalkSeen(range, false) && hunter.mayHunt(mob);
+	}
+
 	/** Eating or asleep: it sees no hunter that stalks. */
 	private boolean headDown() {
 		return feeding() || current != null && current == plan.rest().action() || hibernating();
 	}
 
+	/**
+	 * Whether the other is a hunter that charges and could take this animal: a threat like any other while it does,
+	 * whichever prey it runs at. shortcut: ground hunters only, as a swimmer's lunge would lose its surprise.
+	 */
+	static boolean charges(LivingEntity other, AnimatedMob mob) {
+		return other instanceof AnimatedMob hunter && hunter.charges(mob);
+	}
+
 	private boolean isThreat(LivingEntity other) {
-		return other != mob && other.isAlive() && (other instanceof Player player
+		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
 				? !player.isCreative() && !player.isSpectator()
-				: other.typeHolder().is(THREATS));
+				: other.typeHolder().is(THREATS)));
 	}
 
 	/** A hit got it up from its rest: it may not rest again until it has recovered, if its plan says how. */

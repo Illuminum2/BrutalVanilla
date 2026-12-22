@@ -146,7 +146,7 @@ public final class WaterHuntDriver {
 		random = new Random(seed);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, swallows() ? "" : routine.eatKill().name()),
 				behaviour -> eatLeft);
-		mob.showStalk(this::closesInOn);
+		mob.showHunt(this::closesInOn, other -> false, other -> false);
 	}
 
 	/** Whether it swims at its prey and could take this animal too, which then sees it from near; lurking still it is not seen. */

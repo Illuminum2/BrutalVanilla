@@ -153,6 +153,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private @Nullable Predicate<LivingEntity> stalking;
 	private @Nullable Predicate<LivingEntity> unseenBy;
 	private @Nullable BooleanSupplier headDown;
+	private @Nullable Predicate<LivingEntity> charging;
+	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	private @Nullable Vec3 moveTarget;
@@ -740,8 +742,20 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return stalking != null && stalking.test(other);
 	}
 
-	void showStalk(Predicate<LivingEntity> stalking) {
+	/** Server: whether it runs or springs at prey, in the open, and could take {@code other} too. */
+	boolean charges(LivingEntity other) {
+		return charging != null && charging.test(other);
+	}
+
+	/** Server: whether it is a hunter up and about that does not hunt now, nor eat, and could take {@code other} some time. */
+	boolean mayHunt(LivingEntity other) {
+		return calm != null && headUp() && calm.test(other);
+	}
+
+	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm) {
 		this.stalking = stalking;
+		this.charging = charging;
+		this.calm = calm;
 	}
 
 	/** Server: whether {@code other} does not notice its stalk: it holds still, or {@code other} is the prey it freezes for. */
@@ -754,7 +768,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	}
 
 	/** Server: whether it has its head up and would see a hunter creep. False for one that never spots a stalk. */
-	boolean headUp() {
+	public boolean headUp() {
 		return headDown != null && !headDown.getAsBoolean();
 	}
 
