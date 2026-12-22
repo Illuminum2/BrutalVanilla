@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
  * {@code defend} it turns on who hit it for one strike: in a tree only from where it is. A tree felled under it lets it
  * fall. A reload finds an animal that was on a trunk falling.
  */
-public final class ClimbDriver {
+public final class ClimbDriver implements AnimalRoutine {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	private static final String BROWSE = "browse";

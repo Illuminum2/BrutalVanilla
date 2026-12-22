@@ -1,35 +1,12 @@
 package brutalvanilla.lab;
 
-import brutalvanilla.kit.Needs;
-import net.minecraft.world.entity.Entity;
+import brutalvanilla.kit.AnimalRoutine;
 
-/** What a {@link LabAnimal} asks of the routine that runs it, whichever of the kit's drivers that is. */
+/** The {@link AnimalRoutine} of a {@link LabAnimal}. */
 public interface LabRoutine {
-	/** Makes the routine of one animal, as it takes over. */
+	/** Makes the routine of one animal, as it takes over. Only a lab animal's: it asks that for the scene's season. */
 	@FunctionalInterface
 	interface Factory {
-		LabRoutine create(LabAnimal animal, long seed);
-	}
-
-	void tick(long dayTime);
-
-	void drives(double hunger, double tired, boolean pastimeDue);
-
-	void restore(Needs needs);
-
-	Needs needs();
-
-	String behaviour();
-
-	String reason();
-
-	String gait();
-
-	void stop();
-
-	default void mark(String mark) {
-	}
-
-	default void hear(String signal, Entity from) {
+		AnimalRoutine create(LabAnimal animal, long seed);
 	}
 }

@@ -43,7 +43,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Server-side, one ground animal. The kit owns action timing, poses and synchronization. */
-public final class GroundRoutine {
+public final class GroundRoutine implements AnimalRoutine {
 	/**
 	 * What every ground mob takes for a threat: a player who can be hurt, or a type in this tag.
 	 * shortcut: one list for every species, until the food web says who can take whom.

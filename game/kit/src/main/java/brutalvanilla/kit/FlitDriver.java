@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}). A threat is answered by
  * {@link FlightThreats}, over whatever it was doing.
  */
-public final class FlitDriver {
+public final class FlitDriver implements AnimalRoutine {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	/** Blocks from a point in the air, and from its roost, that count as there. */
@@ -144,6 +144,12 @@ public final class FlitDriver {
 		this.hunger = hunger;
 		this.tired = tired;
 		nextChoice = 0;
+	}
+
+	/** As above: it has no pastime. */
+	@Override
+	public void drives(double hunger, double tired, boolean pastimeDue) {
+		drives(hunger, tired);
 	}
 
 	public String behaviour() {

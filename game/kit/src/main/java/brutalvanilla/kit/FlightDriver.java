@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Deferred: being saved while aloft (a reload finds it on the ground), the {@code food} signal, hunting, and wing timing (#253).
  */
-public final class FlightDriver {
+public final class FlightDriver implements AnimalRoutine {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	/** Blocks from a landing point that count as there across, and up and down. */
@@ -189,6 +189,12 @@ public final class FlightDriver {
 		this.hunger = hunger;
 		this.tired = tired;
 		nextChoice = 0;
+	}
+
+	/** As above: it has no pastime. */
+	@Override
+	public void drives(double hunger, double tired, boolean pastimeDue) {
+		drives(hunger, tired);
 	}
 
 	public String behaviour() {

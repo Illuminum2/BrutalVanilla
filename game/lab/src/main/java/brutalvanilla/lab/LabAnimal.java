@@ -2,6 +2,7 @@ package brutalvanilla.lab;
 
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.AnimalRoutine;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.GroundSeason;
@@ -28,7 +29,7 @@ public abstract class LabAnimal extends AnimatedMob {
 	private final LabRoutine.Factory factory;
 	/** The gait of the lab's last move. */
 	private String gait = "stand";
-	private @Nullable LabRoutine routine;
+	private @Nullable AnimalRoutine routine;
 	/** A scene's fixed time of day in ticks; null on the level's own clock. */
 	private @Nullable Long dayTime;
 	/** The season a scene set, null without one. */

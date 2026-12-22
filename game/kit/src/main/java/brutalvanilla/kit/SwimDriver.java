@@ -37,7 +37,7 @@ import org.jspecify.annotations.Nullable;
  * and gives a place up for a while when something is in the way; finding a path needs the water's in the navigation.
  * A swimmer with no water in reach stays where it is.
  */
-public final class SwimDriver {
+public final class SwimDriver implements AnimalRoutine {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	/**
