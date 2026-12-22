@@ -302,7 +302,8 @@ def compile_plan(root, mob):
         """A warn's, defend's or flee's starts: what it tests itself, the ThreatStart the kit's default does not cover
         (else None), and the group_state that starts it. `reach`: the blocks a start without a distance or hit has."""
         own, group, _, unheard = threat_start.split(starts)
-        deferred.extend(f"{name}.starts.{signal} (nothing sends it yet)" for signal in unheard)
+        deferred.extend(f"{name}.starts.{signal} (nothing sends it yet)" for signal in unheard
+                        if (kind, signal) != ("flee", "signal alarm"))    # its alert hears it (threat_start.reactions)
         wrong = threat_start.check(own)
         require(not wrong, *(f"starts.{wrong}".split(": ", 1) if wrong else ("", "")))
         require(own, "starts", "nothing the routine senses starts it")
@@ -372,8 +373,13 @@ def compile_plan(root, mob):
                     only(b["watch"], ["action"], "watch.")
                     clip = b["watch"]["action"]
                     require("loop" in clips[clip], "watch.action", f"{clip} needs a hold loop")
+                # An alarm in its flee's own starts is any alarm it hears (the rabbit's).
+                flees = any({"signal": "alarm"} in b.get("starts", {}).get("any", []) for b in behaviours.values()
+                            if b.get("template") == "flee")
+                own, waiting = threat_start.reactions(plan, noise, flees)
+                deferred.extend(waiting)
                 threat[kind] = (f"new Alert({quote(name)}, {quote(clip) if clip else 'null'}, {within}, "
-                                f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)}{', true' if noise else ''})")
+                                f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)}{own})")
             elif kind == "warn":
                 only(b, common + ["display", "hold", "sends"])
                 _, custom, _, within, _ = threat_starts(kind, *watched)

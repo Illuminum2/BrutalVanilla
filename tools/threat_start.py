@@ -31,6 +31,30 @@ NEGATIONS = {"place_beyond": "place_within"}
 PLAIN = {"warn": {"threat_within"}, "flee": {"threat_within", "hurt"}, "defend": {"threat_stays", "hurt"}}
 
 
+def reactions(plan, hears_noise, starts_flee):
+    """The Java arguments an Alert ends with for the plan's own [reactions.alarm] and [reactions.noise] ("" when it has
+    none), and what of them does not run. `hears_noise`: its alert starts on noise; `starts_flee`: its flee on any alarm."""
+    own, deferred = plan.get("reactions", {}), []
+    noise, runs = "LOOKS" if hears_noise else "IGNORED", "ANYBODY" if starts_flee else "NOBODY"
+    alone = plan["profile"]["social"]["form"] == "alone"
+    for relation, reaction in own.get("alarm", {}).items():
+        # Any other of its species counts as its group for now (#327), so kin need no flight of their own beside it.
+        if reaction == "flee" and (relation == "group" and not alone
+                                   or relation == "kin" and own["alarm"].get("group") == "flee"):
+            runs = "ANYBODY" if starts_flee else "GROUP"
+        else:
+            deferred.append(f"reactions.alarm.{relation} {reaction}")
+    for relation, reaction in own.get("noise", {}).items():
+        if reaction == "alert" and relation in ("other", "it_can_take_me"):
+            # A plan's own reaction to `other` holds for whoever makes the noise.
+            noise = "ALARMS" if relation == "other" or noise == "ALARMS" else "THREAT_ALARMS"
+        else:
+            deferred.append(f"reactions.noise.{relation} {reaction}")
+    if (noise, runs) == ("IGNORED", "NOBODY"):
+        return "", deferred
+    return f", GroundPlan.Noise.{noise}, GroundPlan.AlarmFlight.{runs}", deferred
+
+
 def alternatives(condition):
     """The condition as any of lists of (test, value, negated), each list all of it."""
     out = [[]]
