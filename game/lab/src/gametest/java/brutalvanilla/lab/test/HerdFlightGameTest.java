@@ -105,7 +105,8 @@ public final class HerdFlightGameTest {
 		Grazer near = deer(helper, new Vec3(12.5, 2.0, 7.5));
 		Grazer hidden = deer(helper, new Vec3(15.5, 2.0, 7.5));
 		wall(helper);
-		wolf(helper);
+		// Close enough that the near deer senses it wherever it strolls first.
+		wolf(helper, new Vec3(6.5, 2.0, 4.5));
 		helper.succeedWhen(() -> {
 			helper.assertTrue(flees(near) || flees(hidden), "nobody flees");
 			helper.assertTrue(flees(hidden) && hidden.reason().startsWith("member fleeing"), hidden.reason());
@@ -291,6 +292,10 @@ public final class HerdFlightGameTest {
 	}
 
 	private static Mob wolf(GameTestHelper helper) {
-		return helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
+		return wolf(helper, WOLF);
+	}
+
+	private static Mob wolf(GameTestHelper helper, Vec3 at) {
+		return helper.spawnWithNoFreeWill(EntityTypes.WOLF, at);
 	}
 }
