@@ -91,7 +91,7 @@ def write_routine(out, mob, kind, compiled):
                 f"{holder}.SWIM.rest().action().clip()")
     if kind == "Climb":
         write_fields(out, mob, ["ClimbRoutine", "GroundFood", "GroundPlan.*", "GroundRestPlace", "GroundTime.Gate",
-                                "GroundTime.Phase"], [("ClimbRoutine", "ROUTINE", compiled["routine"])])
+                                "GroundTime.Phase", "ThreatStart"], [("ClimbRoutine", "ROUTINE", compiled["routine"])])
         return f"LabRoutines.climb({holder}.ROUTINE)", f"{holder}.ROUTINE.rest().action().clip()"
     write_fields(out, mob, ["FlitGround", "FlightThreats", "FlightDriver.Gait", "FlitDriver", "FlitRoutine", "FlitRoutine.*", "GroundPlan",
                             "GroundPlan.Action", "GroundPlan.Duration", "GroundTime.Gate", "GroundTime.Phase"],

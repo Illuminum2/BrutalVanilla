@@ -88,6 +88,11 @@ final class TreeClimb {
 
 	/** Every tick: on along its way. False when it has just lost its hold and falls. */
 	boolean tick() {
+		return tick(true);
+	}
+
+	/** {@code goes}: false to stay where it is for this tick, holding on. */
+	boolean tick(boolean goes) {
 		if (!holding) {
 			return true;
 		}
@@ -99,7 +104,7 @@ final class TreeClimb {
 		mob.setDeltaMovement(Vec3.ZERO);
 		mob.resetFallDistance();
 		double left = speed / AnimatedMob.TICKS_PER_SECOND;
-		while (moving() && left > 0) {
+		while (goes && moving() && left > 0) {
 			BlockPos to = way.peek();
 			Vec3 step = place(to).subtract(mob.position());
 			double length = step.length();
@@ -266,6 +271,11 @@ final class TreeClimb {
 			Direction bark = besideLog(to);
 			ahead = bark == null ? step : bark.getUnitVec3();
 		}
+		face(ahead);
+	}
+
+	/** Turns this way, whatever its height. */
+	void face(Vec3 ahead) {
 		if (ahead.horizontalDistanceSqr() > 1.0E-6) {
 			float yaw = (float) (Mth.atan2(ahead.z, ahead.x) * Mth.RAD_TO_DEG) - 90.0F;
 			mob.setYRot(yaw);

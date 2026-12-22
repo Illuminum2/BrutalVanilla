@@ -29,11 +29,18 @@ public final class GroundClimb {
 	 * @param hurry  blocks per second on its way to the trunk from a threat, its fastest gait on the ground
 	 * @param walk   the same with no threat, its wander's
 	 * @param stay   how long its flee stays at the foot of a tree, its {@code to}; null for a flee that goes elsewhere
+	 * @param about  its wander in the tree, in the same gait; null for one that stays where it got to
 	 */
 	public record Plan(String name, String gait, float speed, float hurry, float walk, List<Start> starts,
-			@Nullable Duration stay) {
+			@Nullable Duration stay, @Nullable About about) {
 		public Plan {
 			starts = List.copyOf(starts);
+		}
+
+		/** One that stays where it got to. */
+		public Plan(String name, String gait, float speed, float hurry, float walk, List<Start> starts,
+				@Nullable Duration stay) {
+			this(name, gait, speed, hurry, walk, starts, stay, null);
 		}
 
 		/** The furthest threat that starts it for a young or a grown one, 0 with none. */
@@ -51,6 +58,9 @@ public final class GroundClimb {
 			return starts.stream().filter(start -> start.holds(now)).findFirst().orElse(null);
 		}
 	}
+
+	/** A wander about the crown, within {@code range} blocks across of where it got up to. */
+	public record About(String name, double range) {}
 
 	/**
 	 * One of its {@code any}, on the ground; all that is set must hold.
@@ -95,6 +105,9 @@ public final class GroundClimb {
 	private @Nullable BlockPos foot;
 	private boolean urgent;
 	private boolean down;
+	/** On its wander about the crown, and where it got up to; null until it wanders there. */
+	private boolean wanders;
+	private @Nullable BlockPos home;
 	private boolean fled;
 	private boolean due;
 	private int tries;
@@ -115,6 +128,11 @@ public final class GroundClimb {
 
 	boolean inTree() {
 		return climb.inTree();
+	}
+
+	/** The behaviour it plays while it is {@link #busy}. */
+	String name() {
+		return wanders && climb.moving() ? plan.about().name() : plan.name();
 	}
 
 	/** Whether an animal with its feet here is in the {@code tree} zone. */
@@ -207,6 +225,7 @@ public final class GroundClimb {
 			return false;
 		}
 		foot = trunk;
+		home = null;
 		urgent = start.urgent();
 		due = false;
 		tries = 0;
@@ -258,6 +277,21 @@ public final class GroundClimb {
 		return false;
 	}
 
+	/** Idle up there: on to another place of the crown, if its plan wanders there and it can get to one. */
+	void about() {
+		if (plan.about() == null) {
+			return;
+		}
+		if (home == null) {
+			home = mob.blockPosition();
+		}
+		List<List<BlockPos>> ways = List.copyOf(climb.crown(home, plan.about().range()).values());
+		if (!ways.isEmpty()) {
+			go(ways.get(random.nextInt(ways.size())), false, "about the branches");
+			wanders = true;
+		}
+	}
+
 	/** Starts down the nearest trunk; false with no way down. */
 	boolean down(String why) {
 		List<BlockPos> way = climb.down(SEARCH);
@@ -269,6 +303,7 @@ public final class GroundClimb {
 
 	private void go(List<BlockPos> way, boolean down, String why) {
 		this.down = down;
+		wanders = false;
 		reason = why;
 		climb.go(way);
 	}
