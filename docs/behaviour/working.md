@@ -78,6 +78,8 @@ plan's `wake` says, so `hurry` cuts the sleep clip short (#385). A
 bird starts on its roost and sleeps there off the ground; it never flies
 to one. A rest starts tired at the plan's time of day or, when the plan
 says `any`, tired or at that time; it then ends when neither holds (#385).
+Such a plan may ask for less tiredness at that time than at others (the
+lion and tiger: above 0.6 at any time, above 0.3 by day).
 While that time lasts, a rest it wants comes before hunger, even on its food.
 A meal under way is not cut short for it; that takes being as tired as
 hungry. A rest with no time of day always goes by the stronger drive.
@@ -103,9 +105,9 @@ The compiler emits every basic feed in plan order and refuses the plan
 by the key of one that cannot run. A feed that waits for `season` or
 `after`, or a second rest or wander that waits for these or `time_is`, is
 deferred by its key while a basic one runs; with only such ones the plan
-is refused. A feed
-alone may also wait for `now_and_then` or for `in_zone = "water"`, and
-for no other zone (#385); a second rest or wander that does is refused.
+is refused. A feed alone may also wait for `now_and_then`, `place_within`,
+or `in_zone` water or shallows, and for no other zone (#385); a second
+rest or wander that does is refused.
 A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan. To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
@@ -123,6 +125,17 @@ too. `hurry` is compiled but not played. A plan whose `social.form` is
 equal to `group_beyond` (cattle, sheep), a wander step out again starts
 another regrouping at once, so the `herd-regroup` scene shows a second,
 short one ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)).
+
+A `call` that starts `now_and_then`, alone or at a time of day, runs on
+the ground (`GroundCalls`): the spotted hyena whoops at night and the
+donkey brays. An idle animal plays it once, and at the clip's `sound`
+mark its signal goes out through `SignalDelivery`, as far as the `loud`
+class of the sound that carries it. A member of its group that is free
+walks up to a `contact` call until within its `keep_within`, also from
+further than it can see. A sleeping or busy one lets it pass. `courting`
+is sent, but nothing answers it yet. Deferred by name: calls at a threat,
+calls as a gesture (the kit cannot play one over another action), and
+starts by season, urge, sex or `company_above`.
 
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
@@ -147,7 +160,9 @@ whatever it is. It may still feed and walk meanwhile (#385).
 `behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
-`tools/ground_plan.py` names the keys they wait for. A hit still gets it
+`tools/ground_plan.py` names the keys they wait for: also a condition of
+`alert`, `warn` or `defend` it cannot test, such as `with_young` or a
+`noise` signal, and `bluff`. A hit still gets it
 up from its sleep by its `wake` (#385), but it answers the hit with
 nothing else. It lies down again while it is tired, at once until
 `tools/ground_plan.py` passes such a plan its alert's recovery
@@ -302,8 +317,17 @@ eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
 past `chase_max` or its time, and then leaves that animal alone for 30
 seconds; a hit ends the hunt too. The 30 seconds are provisional. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
-hunt. `tools/hunt_plan.py` compiles the hunt, names what is deferred (group
-hunting, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
+hunt. A pack hunter (the `pack_hunter` archetype, which "runs prey down
+together": grey wolf, spotted hyena, goblin) hunts as a group (#450):
+`GroupHunt` has a member join the prey that a mate in sight already hunts,
+when it may take that prey itself, else choose as a lone hunter does, so a
+lone member simply hunts alone. A member shows its prey as its target, which
+the others read; the lowest id of several mates is followed, and a hunt
+already under way is not changed. The one that lands the blow makes the kill;
+the mates that were on that prey eat from the same carcass. No plan names a
+role, a side, a smallest group or prey that needs a group, so there are none.
+`tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
+what is deferred (group roles and the lion's pride, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
 what each mob is as prey. No species hunts in the lab yet: the ground
 routine does not call it, and `HuntGameTest` drives a bear with a plan
 built by hand.
