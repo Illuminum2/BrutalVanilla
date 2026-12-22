@@ -47,8 +47,9 @@ A mod of its own gets the same species with
 `AnimalSpecies` to register; `client/` with the models and
 `AnimalModels.all()` for an `AnimatedMobRenderer` each; and `resources/` with
 the textures. `world` (`AnimalRoutines.World`) says what the mod's blocks and
-entities are to the animals: its `GroundSite`, what each entity is as prey, and
-the season at a place. The mod's entity extends `AnimatedMob`, makes its
+entities are to the animals: its `GroundSite`, what each entity is as prey, the
+season at a place, and how fast they get hungry and tired (`NeedRates`, the
+lab's by default). The mod's entity extends `AnimatedMob`, makes its
 `AnimalRoutine` on its first server tick and passes ticks, marks and signals to
 it, as the lab's `LabAnimal` does. With many animals loaded, a `searchPause` in
 the site keeps those that found no food or place from looking again each walk.
