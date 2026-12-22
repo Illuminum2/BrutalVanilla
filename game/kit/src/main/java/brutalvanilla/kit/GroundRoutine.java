@@ -712,6 +712,10 @@ public final class GroundRoutine {
 			// Its hunter looks once a think; on the first tick that a flight could leave, it has looked.
 			startsHunt();
 		}
+		// A flight by air skips the threat responses, so a patrol senses for itself.
+		if (air != null && air.patrolling() && plan.threats() != null && mob.tickCount % THINK == 0) {
+			sense(plan.threats().senses());
+		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
 		if (air != null && air.tick(threat, response == null && (rut == null || !rut.fighting()),
 				restsFirst(now) || hunting() ? 0 : hunger, this::makeWay)) {
@@ -880,6 +884,10 @@ public final class GroundRoutine {
 			// With no rest place to go to, it hunts rather than starve.
 			if (restFirst && (toRestPlace() || startsHunt() || startsDig()) || toFood(now)
 					|| restElsewhere && !restFirst && toRestPlace() || toGoing()) {
+				return;
+			}
+			// Nothing better to do than walk about: it may take off on a patrol instead.
+			if (air != null && !restsFirst && air.patrol(hunger, now, this::makeWay)) {
 				return;
 			}
 			wander(now);

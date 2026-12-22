@@ -1,5 +1,7 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.GroundTime.Gate;
+import brutalvanilla.kit.GroundTime.Phase;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -18,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, the short flights of an animal that otherwise lives on the ground: away from a threat, to where it feeds,
- * or now and then.
+ * now and then, or a patrol ({@code soar}): it glides a ring round its spawn point and lands again.
  * It plays {@code leave}, flies in its gait without gravity up, across and down ({@link FlightDriver}'s way) to a
  * landing point, plays {@code arrive} and hands the animal back to {@link GroundRoutine}. It starts only when the whole
  * way there is clear. No plan says how a bird that fled into a tree gets down again, and the ground routine cannot walk
@@ -37,10 +39,18 @@ public final class AirEscape {
 	 * @param groundOnly not from a threat in the air
 	 * @param hungerAbove the hunger that starts a flight to {@code zone}, unused without one
 	 * @param zone       the zone it lands in, and never starts from, null for a flight to plain ground or a tree
+	 * @param patrol     it glides a ring before it lands, null for the others
 	 */
 	public record Flight(String name, @Nullable String leave, String gait, float speed, @Nullable String arrive,
 			double min, double max, boolean intoTree, double within, int hurtTicks, double minutes, boolean sendsAlarm,
-			boolean groundOnly, double hungerAbove, @Nullable String zone) {
+			boolean groundOnly, double hungerAbove, @Nullable String zone, @Nullable Patrol patrol) {
+		public Flight(String name, @Nullable String leave, String gait, float speed, @Nullable String arrive,
+				double min, double max, boolean intoTree, double within, int hurtTicks, double minutes,
+				boolean sendsAlarm, boolean groundOnly, double hungerAbove, @Nullable String zone) {
+			this(name, leave, gait, speed, arrive, min, max, intoTree, within, hurtTicks, minutes, sendsAlarm,
+					groundOnly, hungerAbove, zone, null);
+		}
+
 		public Flight(String name, @Nullable String leave, String gait, float speed, @Nullable String arrive, double min,
 				double max, boolean intoTree, double within, int hurtTicks, double minutes, boolean sendsAlarm,
 				boolean groundOnly) {
@@ -48,12 +58,31 @@ public final class AirEscape {
 					0, null);
 		}
 
+		/** A plan's {@code soar}: this flight is then how it lands. */
+		public Flight patrolling(double height, int minTicks, int maxTicks, double hungerAbove, Gate when) {
+			return new Flight(name, leave, gait, speed, arrive, min, max, intoTree, within, hurtTicks, minutes,
+					sendsAlarm, groundOnly, this.hungerAbove, zone,
+					new Patrol(height, minTicks, maxTicks, hungerAbove, when));
+		}
+
 		boolean flees(double threat, boolean aerial, int sinceHurt) {
 			return !(groundOnly && aerial) && (within > 0 && threat <= within || sinceHurt < hurtTicks);
 		}
 	}
 
+	/**
+	 * A patrol, from a plan's {@code soar}.
+	 *
+	 * @param height   blocks above the ground or water under each point of the ring
+	 * @param minTicks how long it glides before it looks for a landing point, at least and at most
+	 */
+	public record Patrol(double height, int minTicks, int maxTicks, double hungerAbove, Gate when) {}
+
 	private static final int SECOND = 20;
+	/** Ticks after any flight before a patrol may start. Provisional: no plan or template gives a pause. */
+	private static final int PAUSE = 120 * SECOND;
+	/** Points of a patrol's ring. */
+	private static final int LEGS = 8;
 	private static final int THINK = 10;
 	/** Ticks between two looks for a zone to fly to: it looks far, so not often. Provisional. */
 	private static final int LOOK = 5 * SECOND;
@@ -83,6 +112,13 @@ public final class AirEscape {
 	private int wait;
 	private int nextLook;
 	private int answeredHit = -1;
+	/** The centre of a patrol's ring, its spawn point. */
+	private final Vec3 home;
+	private int nextPatrol;
+	/** Ticks of the patrol left to glide, its bearing on the ring, and which way round. */
+	private int patrolLeft;
+	private double bearing;
+	private int round;
 	private @Nullable String reason;
 
 	public AirEscape(List<Flight> flights, AnimatedMob mob, GroundSite site, Random random, double alarmRange) {
@@ -91,6 +127,7 @@ public final class AirEscape {
 		this.site = site;
 		this.random = random;
 		this.alarmRange = alarmRange;
+		home = mob.position();
 		// A flight is not saved, but the entity's gravity is: a reload aloft has to fall.
 		mob.setNoGravity(false);
 	}
@@ -120,6 +157,57 @@ public final class AirEscape {
 		reason = null;
 		mob.setNoGravity(false);
 		mob.resetFallDistance();
+		nextPatrol = mob.tickCount + PAUSE;
+	}
+
+	/** Whether it glides its ring, when the routine goes on sensing threats for it. */
+	public boolean patrolling() {
+		return flying != null && flying.patrol != null;
+	}
+
+	/**
+	 * Starts a plan's patrol if one is due; the routine asks when it has nothing better to do than walk about. True if
+	 * it took off.
+	 */
+	public boolean patrol(double hunger, Phase now, Runnable makeWay) {
+		Flight due = mob.isYoung() || wait > 0 || mob.tickCount < nextPatrol ? null : flights.stream()
+				.filter(f -> f.patrol != null && hunger > f.patrol.hungerAbove && f.patrol.when.open(now))
+				.findFirst().orElse(null);
+		if (due == null) {
+			return false;
+		}
+		bearing = Math.atan2(mob.getZ() - home.z, mob.getX() - home.x);
+		round = random.nextBoolean() ? 1 : -1;
+		Way first = leg(due);
+		if (first == null) {
+			wait = THINK;
+			return false;
+		}
+		patrolLeft = due.patrol.minTicks + random.nextInt(due.patrol.maxTicks - due.patrol.minTicks + 1);
+		makeWay.run();
+		takeOff(due, first);
+		reason = due.name + ": hungry, looking about";
+		return true;
+	}
+
+	/** The next point of the ring with a clear way to it, null if none of them has one. */
+	private @Nullable Way leg(Flight flight) {
+		Level level = mob.level();
+		Vec3 from = mob.position();
+		for (int i = 0; i < LEGS; i++) {
+			bearing += round * 2 * Math.PI / LEGS;
+			// The ring is as wide as a soaring bird's circle.
+			double x = home.x + Math.cos(bearing) * FlightRoutine.SOAR_RADIUS;
+			double z = home.z + Math.sin(bearing) * FlightRoutine.SOAR_RADIUS;
+			Vec3 to = new Vec3(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z))
+					+ flight.patrol.height, z);
+			double cruise = Math.max(from.y, to.y);
+			Vec3 up = new Vec3(from.x, cruise, from.z), over = new Vec3(x, cruise, z);
+			if (clear(from, up) && clear(up, over) && clear(over, to)) {
+				return new Way(to, cruise);
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -138,7 +226,10 @@ public final class AirEscape {
 			return false;
 		}
 		if (flying != null) {
-			flyOn();
+			// A patrol is long: a threat that starts a flight takes over from it.
+			if (!patrolling() || !fleeFromAloft(threat)) {
+				flyOn();
+			}
 			return true;
 		}
 		if (wait > 0) {
@@ -198,6 +289,21 @@ public final class AirEscape {
 		return true;
 	}
 
+	/** Switches from a patrol to the flight this threat starts; false with none, or no way. */
+	private boolean fleeFromAloft(@Nullable LivingEntity threat) {
+		if (threat == null || !threat.isAlive() || mob.tickCount % THINK != 0) {
+			return false;
+		}
+		Flight flight = due(flights, mob.distanceTo(threat), GroundRoutine.aerial(threat), sinceHurt());
+		Way found = flight == null ? null : find(flight, threat.position());
+		if (found == null) {
+			return false;
+		}
+		takeOff(flight, found);
+		reason = flight.name + ": " + EntityType.getKey(threat.getType()).getPath() + " while patrolling";
+		return true;
+	}
+
 	private void takeOff(Flight flight, Way to) {
 		answeredHit = mob.getLastHurtByMobTimestamp();
 		flying = flight;
@@ -217,6 +323,7 @@ public final class AirEscape {
 
 	private void flyOn() {
 		mob.resetFallDistance();
+		patrolLeft--;
 		Vec3 velocity = FlightDriver.landingStep(mob.position(), way.to, way.cruise, flying.speed / SECOND);
 		if (velocity != null && ++ticks % STALL == 0) {
 			if (mob.position().distanceTo(mark) >= HEADWAY) {
@@ -231,6 +338,18 @@ public final class AirEscape {
 				return;
 			} else {
 				velocity = null;
+			}
+		}
+		if (velocity == null && patrolling() && !comingDown && way.to.y > mob.level()
+				.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(way.to.x), Mth.floor(way.to.z)) + 1) {
+			// At a point of its ring: on to the next, or down once its time is up.
+			Way next = patrolLeft > 0 ? leg(flying) : find(flying, null);
+			if (next == null) {
+				next = patrolLeft > 0 ? find(flying, null) : leg(flying);
+			}
+			if (next != null) {
+				way = next;
+				return;
 			}
 		}
 		if (velocity == null) {

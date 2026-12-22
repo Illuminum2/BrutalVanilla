@@ -105,7 +105,8 @@ def threat_blockers(behaviours, places, air=()):
     """Why the routine cannot run a plan's threat responses, each naming its key; none if it can.
     air: the behaviours that run by air (tools/air_escape_plan.py), not on foot."""
     templates = {b.get("template") for b in behaviours.values()}
-    escapes = {n for n in air if "now_and_then" not in tests_in(behaviours[n].get("starts", {}))}
+    escapes = {n for n in air if "now_and_then" not in tests_in(behaviours[n].get("starts", {}))
+               and behaviours[n].get("template") != "soar"}
     flees = [n for n, b in behaviours.items() if b.get("template") == "flee" and n not in air]
     # Water is a refuge only for an animal that swims across it: into a pool, never at its marked places.
     swims = [b.get("move") for b in behaviours.values() if b.get("template") == "cross_water"]
