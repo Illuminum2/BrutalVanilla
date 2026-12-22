@@ -7,6 +7,7 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.anim.Odometer;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -144,6 +145,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
 	private @Nullable Predicate<Entity> wary;
 	private @Nullable Predicate<LivingEntity> stalking;
+	private @Nullable Predicate<LivingEntity> unseenBy;
+	private @Nullable BooleanSupplier headDown;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	private @Nullable Vec3 moveTarget;
@@ -708,6 +711,24 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	void showStalk(Predicate<LivingEntity> stalking) {
 		this.stalking = stalking;
+	}
+
+	/** Server: whether {@code other} does not notice its stalk: it holds still, or {@code other} is the prey it freezes for. */
+	boolean unseenBy(LivingEntity other) {
+		return unseenBy != null && unseenBy.test(other);
+	}
+
+	void showFreeze(Predicate<LivingEntity> unseenBy) {
+		this.unseenBy = unseenBy;
+	}
+
+	/** Server: whether it has its head up and would see a hunter creep. False for one that never spots a stalk. */
+	boolean headUp() {
+		return headDown != null && !headDown.getAsBoolean();
+	}
+
+	void showHead(BooleanSupplier headDown) {
+		this.headDown = headDown;
 	}
 
 	/** Whether its head is turned to the other, as close as it turns before a display. */

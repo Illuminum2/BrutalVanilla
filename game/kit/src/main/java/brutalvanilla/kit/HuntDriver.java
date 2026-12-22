@@ -80,6 +80,8 @@ public final class HuntDriver {
 	private final GroundSite site;
 	/** The hunt under way; null without one. */
 	private @Nullable Phase phase;
+	/** Whether its stalk holds still, as its prey has its head up. */
+	private boolean frozen;
 	private @Nullable LivingEntity prey;
 	private boolean killed;
 	private boolean playing;
@@ -127,6 +129,7 @@ public final class HuntDriver {
 		meal = new PredatorFeedDriver(new PredatorFeed(null, routine.eatKill().name()),
 				behaviour -> routine.eatKill().hold().sample(random));
 		mob.showStalk(other -> phase == Phase.STALK && takes(other));
+		mob.showFreeze(other -> phase == Phase.STALK && (frozen || other == prey));
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */
@@ -336,8 +339,15 @@ public final class HuntDriver {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");
 		}
 		phase = next.phase();
+		frozen = phase == Phase.STALK && target instanceof AnimatedMob other && other.headUp();
 		switch (phase) {
-			case STALK -> follow(target, hunt.stalk().approach().speed());
+			case STALK -> {
+				if (frozen) {
+					halt();
+				} else {
+					follow(target, hunt.stalk().approach().speed());
+				}
+			}
 			case CHASE -> {
 				follow(target, hunt.chase().gait().speed());
 				if (routine.noisy() && mob.tickCount % THINK == 0) {

@@ -172,6 +172,8 @@ public final class SwimThreats {
 	private int stayed;
 	/** The hit a flight or charge already answered: one hit starts one. */
 	private int answeredHit = -1;
+	/** Whether it last sensed in its sleep. */
+	private boolean asleep;
 	private String reason = "calm";
 
 	/** @param threats tells what counts as a threat */
@@ -181,6 +183,7 @@ public final class SwimThreats {
 		this.threats = threats;
 		this.random = random;
 		mob.showWary(this::spotted);
+		mob.showHead(() -> asleep);
 	}
 
 	/** {@code spotted}, as {@link GroundRoutine}'s. */
@@ -430,14 +433,14 @@ public final class SwimThreats {
 	 * ({@link HuntRoutine#stalkSeen}), or the mob whose hit it has not answered.
 	 */
 	private void sense(boolean asleep) {
+		this.asleep = asleep;
 		LivingEntity attacker = mob.getLastHurtByMob();
 		threat = null;
 		double best = plan.senses();
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(best),
 				o -> GroundRoutine.stalks(o, mob) || o.isAlive() && threats.isThreat(o))) {
 			double d = mob.distanceTo(other);
-			double seen = GroundRoutine.stalks(other, mob) ? HuntRoutine.stalkSeen(plan.senses(), asleep) : best;
-			if (d <= Math.min(seen, best) && mob.hasLineOfSight(other)) {
+			if (d <= Math.min(GroundRoutine.seenFrom(other, mob, plan.senses(), asleep), best) && mob.hasLineOfSight(other)) {
 				threat = other;
 				best = d;
 			}
