@@ -929,7 +929,7 @@ public final class GroundRoutine {
 			}
 		}
 		Season season = seasons.apply(mob.blockPosition());
-		boolean restsFirst = !recovering && plan.restsFirst(hunger, tired, now);
+		boolean restsFirst = !recovering && !tooAfraid() && plan.restsFirst(hunger, tired, now);
 		PredatorFeed.Decision carcass = carcass(now);
 		// A kill that another is at comes before its own hunt, else it would hunt the one it only has to drive off.
 		boolean drawn = carcass != null && carcass.target() != null && carcass.target().called();
@@ -950,7 +950,7 @@ public final class GroundRoutine {
 				: plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
 		String noRest = noRestHere();
 		calls.roll(THINK, now, random);
-		boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
+		boolean restElsewhere = noRest != null && !recovering && !tooAfraid() && plan.wantsRest(tired, now);
 		GroundPlan.Pastime pastime = pastime(now, restElsewhere || plan.feedFor(hunger, now, season, this::due) != null
 				|| hunter != null && hunger > plan.hunt().hunt().hungerAbove()
 				|| digger != null && hunger > plan.dig().dig().hungerAbove());
@@ -1064,7 +1064,7 @@ public final class GroundRoutine {
 	/** Its rest, with a place in reach or none needed, or a feed that is due takes it out of its water. */
 	private boolean wantsAshore(Phase now) {
 		GroundRestPlace at = plan.rest().at();
-		return !recovering && plan.restsFirst(hunger, tired, now)
+		return !recovering && !tooAfraid() && plan.restsFirst(hunger, tired, now)
 				&& (at.place() == null || placeWithin(at.place(), plan.wander().radius()))
 				// shortcut: due, not found: with none of its food ashore it goes back and forth at the bank.
 				|| plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), this::due) != null
@@ -1087,7 +1087,7 @@ public final class GroundRoutine {
 
 	/** Whether it wants to rest more than to feed. */
 	private boolean restsFirst(Phase now) {
-		return plan.wantsRest(tired, now) && (plan.rest().scheduled(now) || tired > hunger);
+		return !tooAfraid() && plan.wantsRest(tired, now) && (plan.rest().scheduled(now) || tired > hunger);
 	}
 
 	/** The one of its own steps that runs now, null with none. */
@@ -1865,7 +1865,7 @@ public final class GroundRoutine {
 	private boolean staysInTree(Phase now) {
 		// As between two walks on the ground.
 		nextWalk = random.nextInt(3, 7) * SECOND;
-		boolean toRest = !recovering && noRestHere() != null && plan.wantsRest(tired, now);
+		boolean toRest = !recovering && !tooAfraid() && noRestHere() != null && plan.wantsRest(tired, now);
 		if (hungry(now) || toRest) {
 			return climb.down(toRest ? "down to rest" : "hungry, down its tree");
 		}
@@ -2348,13 +2348,21 @@ public final class GroundRoutine {
 				? "woken: hit by " + EntityType.getKey(attacker.getType()).getPath() : null;
 	}
 
-	/** Why it may not rest where it stands, null where it may: still recovering from a hit, or not its place. */
+	/** Its threat responses would wake it at once. Without them nothing fades its fear, and only a hit wakes it. */
+	private boolean tooAfraid() {
+		return plan.threats() != null && plan.rest().tooAfraid(fear, THINK * FEAR_FADE);
+	}
+
+	/** Why it may not rest where it stands, null where it may: recovering from a hit, afraid, or not its place. */
 	private @Nullable String noRestHere() {
 		if (recovering) {
 			return "a hit woke it, until no threat for " + plan.recovery().goneTicks() / SECOND + " s";
 		}
 		if (fisher == null && mob.isInWater()) {
 			return "it stands in water";
+		}
+		if (tooAfraid()) {
+			return "too afraid to lie down";
 		}
 		return plan.rest().at().refuses(site.place(mob.level(), mob.blockPosition()));
 	}
