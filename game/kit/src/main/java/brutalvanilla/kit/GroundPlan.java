@@ -180,8 +180,17 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public record Warn(Action action, double within) {}
 	/** Charges after a threat stayed {@code staysTicks} past a finished warning, or after a hit; gives up beyond. */
 	public record Defend(String name, String strike, float speed, int staysTicks, int hurtTicks, double beyond) {}
-	/** A solitary flight ({@link GroundFlee}); {@code sendsAlarm} as it starts. */
-	public record Flee(GroundFlee.Plan run, boolean sendsAlarm) {}
+	/**
+	 * A flight ({@link GroundFlee}); {@code sendsAlarm} as it starts one of its own. With a {@code groupState}
+	 * ({@code starts.group_state}) it also flees when a member of its group within {@code sight} blocks shows that state
+	 * ({@link HerdEscape}, #381).
+	 */
+	public record Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight) {
+		/** A flight only its own threats and hits start. */
+		public Flee(GroundFlee.Plan run, boolean sendsAlarm) {
+			this(run, sendsAlarm, null, 0);
+		}
+	}
 	/** shortcut: no plan runs a flee beside a warn or defend, as the format does not say which wins (#355). */
 	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {}
 	public enum Response { ALERT, WARN, DEFEND, FLEE }
