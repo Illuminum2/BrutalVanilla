@@ -59,13 +59,13 @@ class WaterHuntPlanTests(unittest.TestCase):
         java, deferred = water_hunt_plan.compile_water_hunt(ROOT, "northern_pike")
         self.assertIn('How.STRIKE, ', java)
         self.assertIn('new Stalk(new Gait("swim", 3.4F), "lurk", 2), new Chase(new Gait("swim", 3.4F), 8), '
-                      '"attack", true, new Duration(200, 1200)), null), null, 0F, true)', java)
+                      '"attack", true, new Duration(200, 1200)), null).weighs(5), null, 0F, true)', java)
         self.assertFalse(any(d.startswith(("eat_kill", "hunt")) for d in deferred), deferred)
 
     def test_the_otter_and_seal_eat_with_the_clip_that_kills(self):
         otter, deferred = water_hunt_plan.compile_water_hunt(ROOT, "eurasian_otter")
         self.assertIn('"eat_ground", false, new Duration(200, 400)), new Action("eat_kill", "eat_ground", '
-                      'new Duration(300, 800))), null, 0.5F)', otter)
+                      'new Duration(300, 800))).weighs(8), null, 0.5F)', otter)
         self.assertTrue(any(d.startswith("carry (carry: it cannot take its kill out of the water") for d in deferred),
                         deferred)
         seal = water_hunt_plan.compile_water_hunt(ROOT, "grey_seal")[0]
