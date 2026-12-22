@@ -4,6 +4,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
+import java.util.ArrayList;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -13,8 +14,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Swimmers by their own plans (#448) in water 5 blocks deep: diving to food, fishing in bites, fleeing a threat,
- * fleeing with a group.
+ * Swimmers by their own plans (#448) in water 5 blocks deep: diving to food, fishing in bites or by a strike,
+ * watching and fleeing a threat, fleeing with a group.
  */
 public final class SwimSpeciesGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -52,32 +53,82 @@ public final class SwimSpeciesGameTest {
 		fishesInBites(helper, Species.GREAT_WHITE_SHARK);
 	}
 
+	/** Among its fish it hangs still and waits, then strikes once and is fed. */
+	@GameTest(structure = PAD, maxTicks = 2000, padding = 32)
+	public void thePikeWaitsAndStrikes(GameTestHelper helper) {
+		pool(helper);
+		fish(helper);
+		LabAnimal pike = helper.spawn(Species.NORTHERN_PIKE, new Vec3(9.5, TOP, 9.5));
+		pike.automatic("day");
+		var clips = new ArrayList<String>();
+		helper.onEachTick(() -> {
+			String clip = pike.action() == null ? "none" : pike.action().name();
+			if (clips.isEmpty() || !clips.getLast().equals(clip)) {
+				clips.add(clip);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(pike.isHeld() && pike.action().name().equals("lurk")
+						&& Marks.SITE.food(helper.getLevel(), pike.blockPosition()).contains("water_catch"),
+						"does not wait among its fish: " + pike.behaviour() + ", " + pike.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(clips.getLast().equals("attack"), "does not strike: " + clips))
+				.thenExecute(() -> {
+					helper.assertTrue(clips.stream().filter("lurk"::equals).count() == 1, "waited again first: " + clips);
+					helper.assertTrue(pike.needs().hunger() < 0.3, "still hungry: " + pike.needs());
+				})
+				.thenSucceed();
+	}
+
+	/** Its plan has no alert: nothing until the wolf is within its flee's 6 blocks, then off through the water. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void thePikeFlees(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal pike = helper.spawn(Species.NORTHERN_PIKE, new Vec3(12.5, TOP, 17.5));
+		pike.automatic("morning");
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, TOP + 1, TO + 1.5));
+		var seen = new TreeSet<String>();
+		helper.succeedWhen(() -> {
+			seen.add(pike.behaviour() + ": " + pike.reason());
+			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("flee: ")) && pike.distanceTo(wolf) > 8,
+					"did not get away: " + seen);
+			helper.assertTrue(pike.isInWater(), "left the water: " + seen);
+		});
+	}
+
+	/** It looks at a wolf on the shore with its head out of the water, then loses interest though the wolf stays. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theOrcaSpyhops(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal orca = helper.spawn(Species.ORCA, AFLOAT);
+		orca.automatic("morning");
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, TOP + 1, TO + 1.5));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(orca.isHeld() && orca.action().name().equals("spyhop"),
+						"does not spyhop: " + orca.behaviour() + ", " + orca.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(orca.action() == null && !orca.behaviour().equals("spyhop"),
+						"does not stop: " + orca.behaviour() + ", " + orca.reason()))
+				.thenExecuteFor(100, () -> helper.assertFalse(orca.behaviour().equals("spyhop"), "looks again at once"))
+				.thenSucceed();
+	}
+
 	/** Its bite has no loop to hold: it plays it again and again among its fish until it is no longer hungry. */
 	private static void fishesInBites(GameTestHelper helper, EntityType<Grazer> species) {
 		pool(helper);
-		for (int x = 13; x <= TO; x++) {
-			for (int z = 13; z <= TO; z++) {
-				helper.setBlock(x, BOTTOM - 1, z, Blocks.WOOL.lightBlue());
-			}
-		}
+		fish(helper);
 		LabAnimal hunter = helper.spawn(species, new Vec3(9.5, TOP, 9.5));
 		hunter.automatic("day");
 		var seen = new TreeSet<String>();
-		int[] bites = {0};
-		boolean[] biting = {false};
+		var bites = new TreeSet<Double>();
 		helper.onEachTick(() -> {
-			boolean bite = hunter.action() != null;
-			if (bite && !biting[0]) {
-				bites[0]++;
+			if (hunter.action() != null && bites.add(hunter.actionState().start())) {
 				helper.assertTrue(hunter.action().name().equals("attack") && Marks.SITE.food(helper.getLevel(),
 						hunter.blockPosition()).contains("water_catch"), "bites away from its fish: " + seen);
 			}
-			biting[0] = bite;
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
 		});
 		helper.succeedWhen(() -> {
-			helper.assertTrue(bites[0] >= 3, bites[0] + " bites: " + seen);
-			helper.assertTrue(!biting[0] && hunter.needs().hunger() < 0.3, "still hungry: " + hunter.needs() + seen);
+			helper.assertTrue(bites.size() >= 3, bites.size() + " bites: " + seen);
+			helper.assertTrue(hunter.action() == null && hunter.needs().hunger() < 0.3, "still hungry: " + hunter.needs() + seen);
 			helper.assertTrue(hunter.getHealth() == hunter.getMaxHealth(), "was hurt: " + seen);
 		});
 	}
@@ -123,6 +174,15 @@ public final class SwimSpeciesGameTest {
 					helper.assertTrue(far.reason().contains("member fleeing"), "fled something else: " + seen);
 				})
 				.thenSucceed();
+	}
+
+	/** Its fish: all the water in the pool's far corner. */
+	private static void fish(GameTestHelper helper) {
+		for (int x = 13; x <= TO; x++) {
+			for (int z = 13; z <= TO; z++) {
+				helper.setBlock(x, BOTTOM - 1, z, Blocks.WOOL.lightBlue());
+			}
+		}
 	}
 
 	private static void pool(GameTestHelper helper) {

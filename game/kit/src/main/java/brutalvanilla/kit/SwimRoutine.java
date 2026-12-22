@@ -28,8 +28,18 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	private static final int TRIES = 16;
 	private static final double CLIMB = 4;
 
-	/** A feed behaviour on a source found in water, with its {@code hunger_above}. */
-	public record Feed(Action action, GroundFood food, GroundFood.Source source, double hungerAbove) {}
+	/**
+	 * A feed behaviour on a source found in water, with its {@code hunger_above}.
+	 *
+	 * @param strike the clip that ends its hold for a {@code wait_and_strike} (the pike's), whose action is the wait;
+	 *               null for a feed
+	 */
+	public record Feed(Action action, GroundFood food, GroundFood.Source source, double hungerAbove,
+			@Nullable String strike) {
+		public Feed(Action action, GroundFood food, GroundFood.Source source, double hungerAbove) {
+			this(action, food, source, hungerAbove, null);
+		}
+	}
 
 	/** How a rest's {@code starts} combines {@code tired_above} with a time of day. */
 	public enum RestRule {
@@ -227,12 +237,12 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 
 	/**
 	 * A point within {@code range} blocks across and a few up or down that lies in one of its zones, or null when none
-	 * of a few tries finds one.
+	 * of a few tries finds one. Each try looks nearer, so it also finds the way about a pool much smaller than its range.
 	 */
 	public double @Nullable [] wanderTarget(Random random, double x, double y, double z, ZoneAt zoneAt) {
 		for (int i = 0; i < TRIES; i++) {
 			double angle = random.nextDouble() * 2 * Math.PI;
-			double distance = range * Math.sqrt(random.nextDouble());
+			double distance = range * (TRIES - i) / TRIES * Math.sqrt(random.nextDouble());
 			double tx = x + Math.cos(angle) * distance;
 			double tz = z + Math.sin(angle) * distance;
 			double ty = y + (random.nextDouble() * 2 - 1) * CLIMB;

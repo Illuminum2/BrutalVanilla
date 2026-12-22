@@ -224,6 +224,24 @@ class SwimPlanTests(unittest.TestCase):
             self.assertIn("resting (no rest in its plan)", deferred)
             self.assertIn("fish.starts.not prey_within (it senses no prey yet, so it always fishes)", deferred)
 
+    def test_the_pike_waits_strikes_and_only_flees(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "northern_pike")
+        self.assertIn('new SwimRoutine.Feed(new Action("fish", "lurk", new Duration(200, 1200)), ', fields["SWIM"])
+        self.assertTrue(fields["SWIM"].endswith(', 0.3, "attack"), SwimRoutine.Rest.NONE)'), fields["SWIM"])
+        # No alert and no gait on land: it moves off in the water at once.
+        self.assertEqual(fields["SWIM_THREATS"], (
+            'new SwimThreats.Plan(null, new SwimThreats.Flee("flee", 0F, 3.4F, 6, 100, 12, new Duration(200, 400), false), '
+            '1.0)'))
+        self.assertIn("hunt (wait_and_strike)", deferred)
+        self.assertFalse([d for d in deferred if d.startswith(("flee", "threat"))], deferred)
+
+    def test_the_orca_loses_interest_after_a_time(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "orca")
+        self.assertEqual(fields["SWIM_THREATS"], (
+            'new SwimThreats.Plan(new GroundPlan.Alert("spyhop", "spyhop", 16, false, false, 200), '
+            'new SwimThreats.Flee("flee", 0F, 7.6F, 0, 100, 64, new Duration(200, 400), false), 1.0, new Duration(100, 300))'))
+        self.assertFalse([d for d in deferred if d.startswith("spyhop")], deferred)
+
     def test_a_feed_steps_on_in_its_wanders_gait_only(self):
         with changed_plan(ROOT / "mobs/great_white_shark/behaviour.toml",
                           lambda plan: plan["behaviours"]["fish"].update(move={"gait": "charge"})):

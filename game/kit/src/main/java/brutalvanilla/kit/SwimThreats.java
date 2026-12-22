@@ -23,11 +23,22 @@ import org.jspecify.annotations.Nullable;
  */
 public final class SwimThreats {
 	/**
-	 * An alert with the flee it hands over to.
+	 * An alert with the flee it hands over to, or a flee alone (the pike's).
 	 *
 	 * @param wakeAbove its rest's {@code wake_above}: the fear a sleeper wakes at, 1 without one, when only a hit does
+	 * @param watches   the alert's other end, a {@code time} in ticks after which it loses interest until the threat has
+	 *                  been gone for {@code threat_gone} (the orca's spyhop); null without one
 	 */
-	public record Plan(Alert alert, Flee flee, double wakeAbove) {
+	public record Plan(@Nullable Alert alert, Flee flee, double wakeAbove, @Nullable Duration watches) {
+		public Plan(@Nullable Alert alert, Flee flee, double wakeAbove) {
+			this(alert, flee, wakeAbove, null);
+		}
+
+		/** Blocks it senses a threat within: its alert's, or its flee's without one. */
+		double senses() {
+			return alert == null ? flee.within : alert.within();
+		}
+
 		/**
 		 * The response, null with nothing to answer.
 		 *
@@ -42,6 +53,9 @@ public final class SwimThreats {
 			if (distance < Double.POSITIVE_INFINITY && (distance <= flee.within || sinceHurt < flee.hurtTicks)) {
 				return Response.FLEE;
 			}
+			if (alert == null) {
+				return null;
+			}
 			return distance <= alert.within() || alarm && alert.hearsAlarm() || alerted && sinceSensed < alert.goneTicks()
 					? Response.ALERT : null;
 		}
@@ -51,7 +65,7 @@ public final class SwimThreats {
 	 * A flee {@code into} the water. As on the ground it ends {@code distance} blocks from the threat or after
 	 * {@code time}, whichever comes first.
 	 *
-	 * @param run       blocks per second on land, its {@code move}
+	 * @param run       blocks per second on land, its {@code move}; 0 for an animal that never walks
 	 * @param swim      blocks per second in the water, its {@code then}, or its wander's gait without one
 	 * @param within    {@code starts.threat_within} in blocks, 0 without one
 	 * @param hurtTicks {@code starts.hurt} in ticks, 0 without one
@@ -88,7 +102,12 @@ public final class SwimThreats {
 	private @Nullable LivingEntity threat;
 	private int sinceSensed = NEVER;
 	private boolean heard;
+	/** Just woken, so it decides at once and does not lie down again before its next think. */
+	private boolean woken;
 	private int ran, limit;
+	/** Ticks left of an alert that ends after a time, and whether it has lost interest in the threat still there. */
+	private int watchLeft;
+	private boolean bored;
 	private Flight flight = Flight.NONE;
 	/** Where what it flees was last seen, by itself or the member it fled with, and when. */
 	private @Nullable Vec3 danger;
@@ -132,7 +151,8 @@ public final class SwimThreats {
 	}
 
 	void hear(String signal, Entity from) {
-		if (from != mob && signal.equals(GroundRoutine.ALARM) && plan.alert.hearsAlarm()) {
+		if (from != mob && signal.equals(GroundRoutine.ALARM) && plan.alert != null
+				&& plan.alert.hearsAlarm()) {
 			heard = true;
 		}
 	}
@@ -153,8 +173,9 @@ public final class SwimThreats {
 	@Nullable String wakes() {
 		sense();
 		double fear = Math.max(heard ? ALARM_FEAR : 0,
-				threat == null ? 0 : 1 - mob.distanceTo(threat) / plan.alert.within());
+				threat == null ? 0 : 1 - mob.distanceTo(threat) / Math.max(1, plan.senses()));
 		if (fear > plan.wakeAbove) {
+			woken = true;
 			return String.format(Locale.ROOT, "woken: fear %.2f above %s", fear, plan.wakeAbove);
 		}
 		heard = false;
@@ -165,7 +186,8 @@ public final class SwimThreats {
 	boolean tick() {
 		sinceSensed = Math.min(sinceSensed + 1, NEVER);
 		ran++;
-		if (mob.tickCount % THINK == 0) {
+		if (woken || mob.tickCount % THINK == 0) {
+			woken = false;
 			think();
 			mob.showFlight(flight == Flight.NONE ? null : new HerdEscape.Seen(flight, danger, sensedAt));
 		}
@@ -208,6 +230,18 @@ public final class SwimThreats {
 		if (group != null && group.start() == HerdEscape.Start.GROUP) {
 			next = Response.FLEE;
 		}
+		if (next == Response.ALERT && plan.watches != null) {
+			if (response != Response.ALERT && !bored) {
+				watchLeft = plan.watches.sample(random);
+			}
+			watchLeft -= THINK;
+			bored |= watchLeft <= 0;
+			if (bored) {
+				next = null;
+			}
+		} else if (next == null && (plan.alert == null || sinceSensed >= plan.alert.goneTicks())) {
+			bored = false;
+		}
 		if (next == response && next != Response.FLEE) {
 			return;
 		}
@@ -215,13 +249,14 @@ public final class SwimThreats {
 		response = next;
 		mob.earTarget(threat);
 		if (next == null) {
-			reason = "no threat for " + plan.alert.goneTicks() / SECOND + " s";
+			reason = bored ? "watched it long enough" : plan.alert == null ? "out of its reach"
+					: "no threat for " + plan.alert.goneTicks() / SECOND + " s";
 			return;
 		}
 		String what = threat == null ? "nothing" : EntityType.getKey(threat.getType()).getPath();
 		reason = next == Response.FLEE ? String.format(Locale.ROOT, "getting away from %s at %.1f", what, distance)
-				: distance <= plan.alert.within()
-						? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, plan.alert.within())
+				: distance <= plan.senses()
+						? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, plan.senses())
 						: alarm ? "alarm from a neighbour" : "watching, no threat near";
 		if (next == Response.FLEE) {
 			ran = 0;
@@ -240,8 +275,8 @@ public final class SwimThreats {
 		}
 		// The alert's once, when it first senses the threat itself: a passed-on alarm is not passed on again.
 		if (flight == Flight.DIRECT && plan.flee.sendsAlarm
-				|| starting && !alarm && distance <= plan.alert.within() && plan.alert.sendsAlarm()) {
-			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(plan.alert.within()),
+				|| starting && !alarm && plan.alert != null && distance <= plan.senses() && plan.alert.sendsAlarm()) {
+			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(plan.senses()),
 					o -> o != mob).forEach(o -> o.hear(GroundRoutine.ALARM, mob));
 		}
 	}
@@ -269,7 +304,7 @@ public final class SwimThreats {
 	private void sense() {
 		LivingEntity attacker = mob.getLastHurtByMob();
 		threat = null;
-		double best = plan.alert.within();
+		double best = plan.senses();
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(best),
 				o -> o.isAlive() && threats.isThreat(o))) {
 			double d = mob.distanceTo(other);

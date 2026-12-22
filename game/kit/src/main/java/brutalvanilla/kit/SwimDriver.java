@@ -229,7 +229,8 @@ public final class SwimDriver {
 					breakOffMeal();
 				}
 			}
-			if (mob.action() != null) {
+			// Between its wait and its strike no action plays for a tick.
+			if (mob.action() != null || mob.hasWaiting()) {
 				hold(tired, open, zone);
 				return;
 			}
@@ -320,7 +321,8 @@ public final class SwimDriver {
 		boolean was = answering;
 		boolean fled = fleeing();
 		answering = threats.tick();
-		String watch = threats.plan().alert().clip();
+		SwimThreats.Plan plan = threats.plan();
+		String watch = plan.alert() == null ? null : plan.alert().clip();
 		boolean watches = mob.action() != null && mob.action().name().equals(watch);
 		if (!answering) {
 			if (was) {
@@ -341,8 +343,9 @@ public final class SwimDriver {
 			flee();
 		} else {
 			face(threats.threat());
-			// Its watch clip, such as sitting up, is one for land.
-			if (watch != null && mob.action() == null && !mob.hasWaiting() && !mob.isInWater()) {
+			// Its watch clip, such as sitting up, is one for land; the orca's spyhop, as it never walks, for the water.
+			if (watch != null && mob.action() == null && !mob.hasWaiting()
+					&& mob.isInWater() == (plan.flee().run() == 0)) {
 				mob.start(watch);
 			}
 		}
@@ -468,7 +471,11 @@ public final class SwimDriver {
 			} else {
 				this.tired = 0;
 			}
-			mob.release();
+			if (current == Choice.FEED && routine.feed().strike() != null) {
+				mob.play(routine.feed().strike());
+			} else {
+				mob.release();
+			}
 		}
 	}
 
@@ -608,7 +615,7 @@ public final class SwimDriver {
 
 	/** Its speed on land: its flee's from a threat, else its walk with a rest place there, else its swim speed. */
 	private float landSpeed() {
-		if (fleeing()) {
+		if (fleeing() && threats.plan().flee().run() > 0) {
 			return threats.plan().flee().run();
 		}
 		SwimRoutine.Ashore ashore = routine.rest().ashore();

@@ -30,23 +30,25 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
     """
     names = {kind: [n for n, b in behaviours.items() if b.get("template") == kind] for kind in THREAT}
     waits = [n for kind in ("warn", "defend") for n in names[kind]]
-    waits += [f"one {kind}, not {len(names[kind])}" for kind in ("alert", "flee") if len(names[kind]) != 1]
+    # Without an alert it only flees (the pike).
+    waits += [f"one {kind}, not {len(names[kind])}" for kind, counts in (("alert", (0, 1)), ("flee", (1,)))
+              if len(names[kind]) not in counts]
     if waits:
         return "null", set(), [f"threat responses (wait for {', '.join(waits)})"] if any(names.values()) else []
-    alert_name, flee_name = names["alert"][0], names["flee"][0]
-    alert, flee = behaviours[alert_name], behaviours[flee_name]
+    flee_name, alert_name = names["flee"][0], names["alert"][0] if names["alert"] else None
+    flee, alert = behaviours[flee_name], behaviours.get(alert_name, {})
     deferred = []
 
     def tests_of(name, key):
         """The tests of an any, or the one test; a test it cannot run is named in waits."""
-        table = behaviours[name].get(key, {})
+        table = behaviours.get(name, {}).get(key, {})
         tests = table["any"] if set(table) == {"any"} else [table]
         found = {}
         for test in tests:
             if test == {"signal": "noise"}:
                 # Nothing sends it yet, and its other starts stand on their own (any).
                 deferred.append(f"{name}.starts.signal noise (nothing sends it yet)")
-            elif len(test) != 1 or set(test) & set(found):
+            elif name and (len(test) != 1 or set(test) & set(found)):
                 waits.append(f"{name}.{key}")
             else:
                 found.update(test)
@@ -55,8 +57,8 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
     sees, ends, runs = tests_of(alert_name, "starts"), tests_of(alert_name, "ends"), tests_of(flee_name, "starts")
     # The alert's other end, a threat closing in, hands over to the flee, which starts by its own distance.
     for name, key, found, allowed, needed in (
-            (alert_name, "starts", sees, {"threat_within", "signal"}, "threat_within"),
-            (alert_name, "ends", ends, {"threat_gone", "threat_within"}, "threat_gone"),
+            (alert_name, "starts", sees, {"threat_within", "signal"}, alert_name and "threat_within"),
+            (alert_name, "ends", ends, {"threat_gone", "threat_within", "time"}, alert_name and "threat_gone"),
             (flee_name, "starts", runs, {"threat_within", "hurt", "group_state"}, None)):
         waits += [f"{name}.{key}.{test}" for test in sorted(set(found) - allowed)]
         if needed and needed not in found:
@@ -64,15 +66,20 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
     waits += [f"{alert_name}.{key}" for key in sorted(alert.keys() - {"template", "starts", "ends", "watch", "sends", "hold"})]
     waits += [f"{flee_name}.{key}" for key in sorted(flee.keys() - FLEE_KEYS)]
     moves, numbers = plan["profile"]["moves"], vocab.templates["flee"]["numbers"]
-    run = moves.get("ground", {}).get(flee.get("move", {}).get("gait"), 0)
-    then = flee.get("then", {}).get("gait")
+    gait, then = flee.get("move", {}).get("gait"), flee.get("then", {}).get("gait")
+    walks = "ground" in moves
+    # One that never walks moves off in the water at once.
+    run = moves["ground"].get(gait, 0) if walks else 0
+    then = then or (None if walks else gait)
     # Without a gait for the water it goes on in its wander's.
     swim = moves["swim"].get(then, 0) if then else speed
     distance, time = flee.get("distance", numbers["distance"]), flee.get("time", numbers["time"])
     low, high = time if isinstance(time, list) else (time, time)
-    sends = {alert_name: alert.get("sends", vocab.templates["alert"]["sends"]), flee_name: flee.get("sends", "")}
+    sends = {flee_name: flee.get("sends", "")}
+    if alert_name:
+        sends[alert_name] = alert.get("sends", vocab.templates["alert"]["sends"])
     for ok, key in ((sees.get("signal", "alarm") == "alarm", f"{alert_name}.starts.signal"),
-                    (flee.get("into") in stay_in, f"{flee_name}.into"), (run > 0, f"{flee_name}.move.gait"),
+                    (flee.get("into") in stay_in, f"{flee_name}.into"), (run > 0 or not walks, f"{flee_name}.move.gait"),
                     (runs.get("group_state", "fleeing") == "fleeing", f"{flee_name}.starts.group_state"),
                     (swim > 0, f"{flee_name}.then.gait"),
                     # The game forgets who hit a mob after 5 s.
@@ -87,7 +94,7 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
     if "hold" in alert:
         deferred.append(f"{alert_name}.hold (ends.threat_gone decides)")
     clip = alert.get("watch", {}).get("action")
-    if clip:
+    if clip and walks:
         deferred.append(f"{alert_name}.watch in the water (plays on land only)")
 
     def java_bool(value):
@@ -96,12 +103,18 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
     quote = json.dumps
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     group = f", {quote(runs['group_state'])}, {sight}" if "group_state" in runs else ""
-    return (f"new SwimThreats.Plan(new GroundPlan.Alert({quote(alert_name)}, {quote(clip) if clip else 'null'}, "
-            f"{sees['threat_within']}, {java_bool('signal' in sees)}, {java_bool(sends[alert_name] == 'alarm')}, "
-            f"{round(ends['threat_gone'] * 20)}), new SwimThreats.Flee({quote(flee_name)}, {run}F, {swim}F, "
+    watched = "null" if not alert_name else (
+        f"new GroundPlan.Alert({quote(alert_name)}, {quote(clip) if clip else 'null'}, "
+        f"{sees['threat_within']}, {java_bool('signal' in sees)}, {java_bool(sends[alert_name] == 'alarm')}, "
+        f"{round(ends['threat_gone'] * 20)})")
+    bored = ""
+    if "time" in ends:
+        least, most = ends["time"] if isinstance(ends["time"], list) else (ends["time"], ends["time"])
+        bored = f", new Duration({round(least * 20)}, {round(most * 20)})"
+    return (f"new SwimThreats.Plan({watched}, new SwimThreats.Flee({quote(flee_name)}, {run}F, {swim}F, "
             f"{runs.get('threat_within', 0)}, {round(runs.get('hurt', 0) * 20)}, {distance}, "
-            f"new Duration({round(low * 20)}, {round(high * 20)}), {java_bool(sends[flee_name] == 'alarm')}{group}), {wake_above})",
-            {alert_name, flee_name}, deferred)
+            f"new Duration({round(low * 20)}, {round(high * 20)}), {java_bool(sends[flee_name] == 'alarm')}{group}), {wake_above}{bored})",
+            {alert_name, flee_name} - {None}, deferred)
 
 
 def compile_swim(root, mob):
@@ -157,9 +170,19 @@ def compile_swim(root, mob):
     radius = wander.get("range", vocab.templates["wander"]["numbers"]["range"])
     require(isinstance(radius, (int, float)) and 0 < radius < math.inf, f"{wander_name}.range", "expected blocks > 0")
 
-    feed_name, feed = one("feed")
-    only(feed_name, feed, ["template", "starts", "feed", "move", "source", "hold"])
-    require(feed.get("move", {"gait": gait}) == {"gait": gait}, f"{feed_name}.move", "expected its wander's gait")
+    # A wait_and_strike on a source (the pike's) is a feed whose hold is the wait, ended by the strike.
+    strikes = [n for n, b in behaviours.items() if b.get("template") == "wait_and_strike" and "source" in b]
+    strikes = [] if any(b.get("template") == "feed" for b in behaviours.values()) else strikes
+    slot, way, strike = "feed", "move", ""
+    if len(strikes) == 1:
+        slot, way, feed_name, feed = "wait", "approach", strikes[0], behaviours[strikes[0]]
+        only(feed_name, feed, ["template", "starts", "approach", "wait", "strike", "strike_within", "source", "hold"])
+        require("strike" in feed, f"{feed_name}.strike", "expected a clip of its own for the strike")
+        strike = f", {quote(feed['strike']['action'])}"
+    else:
+        feed_name, feed = one("feed")
+        only(feed_name, feed, ["template", "starts", "feed", "move", "source", "hold"])
+    require(feed.get(way, {"gait": gait}) == {"gait": gait}, f"{feed_name}.{way}", "expected its wander's gait")
     tests = feed.get("starts", {})
     tests = tests["all"] if set(tests) == {"all"} else [tests]
     # Fishing only with no prey near: no swimmer hunts yet, so there is never any.
@@ -169,9 +192,9 @@ def compile_swim(root, mob):
     require("hunger_above" in starts and set(starts) <= {"hunger_above", "in_zone"}
             and len(starts) == sum(map(len, tests)),
             f"{feed_name}.starts", "expected hunger_above, alone or with (all) in_zone")
-    feed_gait = feed["feed"].get("gait")
-    require(feed_gait is None or feed_gait in clips[feed["feed"]["action"]].get("with", []),
-            f"{feed_name}.feed.gait", "not allowed while feeding")
+    feed_gait = feed[slot].get("gait")
+    require(feed_gait is None or feed_gait in clips[feed[slot]["action"]].get("with", []),
+            f"{feed_name}.{slot}.gait", "not allowed while feeding")
     source = feed["source"]
     entries = [d for d in plan.get("diet", []) if d.get("source") == source]
     require(len(entries) == 1, f"{feed_name}.source", f"{source} needs one [[diet]] entry, not {len(entries)}")
@@ -243,8 +266,10 @@ def compile_swim(root, mob):
     if "wake_above" in rest and not answered:
         deferred.append(f"{rest_name}.wake_above (only a hit wakes it while its threat responses wait)")
     recovery, no_recovery = compile_recovery(behaviours)
-    if no_recovery:
+    if no_recovery and rest_name:
         deferred.append(f"recovery after a hit ({no_recovery})")
+    if "strike_within" in feed:
+        deferred.append(f"{feed_name}.strike_within (it waits and strikes among its {source}, not beside it)")
     if fishes:
         deferred.append(f"{feed_name}.starts.not prey_within (it senses no prey yet, so it always fishes)")
     if rest_name:
@@ -255,7 +280,7 @@ def compile_swim(root, mob):
         deferred.append("resting (no rest in its plan)")
     return {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
-                 f"new SwimRoutine.Feed({action(feed_name, feed, 'feed')}, {eaten}, {starts['hunger_above']}), "
+                 f"new SwimRoutine.Feed({action(feed_name, feed, slot)}, {eaten}, {starts['hunger_above']}{strike}), "
                  f"{lies}{air})"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
