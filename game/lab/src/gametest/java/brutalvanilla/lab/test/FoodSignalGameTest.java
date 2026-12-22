@@ -71,7 +71,7 @@ public final class FoodSignalGameTest {
 				.thenSucceed();
 	}
 
-	/** The same hyena without its plan's own reaction: the signal's default keeps the lighter one away. */
+	/** The same hyena without its plan's own reaction (and no hunt): the signal's default keeps the lighter one away. */
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 40)
 	public void aLighterOneStaysAway(GameTestHelper helper) {
 		GroundPlan plan = SpottedHyenaPlan.PLAN;

@@ -114,8 +114,35 @@ public final class ThreatChoiceGameTest {
 	/** Without an alert too it keeps facing the wolf it warned, and charges when that stays. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void aLionRoarsFacesAWolfThenCharges(GameTestHelper helper) {
-		Grazer lion = spawn(helper, Species.LION);
-		wolf(helper, 8, 1);
+		roarsThenCharges(helper, Species.LION);
+	}
+
+	/** Its roar has no hold loop: the warning is over once it has played out. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aTigerRoarsFacesAWolfThenCharges(GameTestHelper helper) {
+		roarsThenCharges(helper, Species.TIGER);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aGoblinWithItsPackWarnsThenCharges(GameTestHelper helper) {
+		helper.spawnWithNoFreeWill(Species.GOBLIN, EDGE.add(4, 0, 0)).manual();
+		roarsThenCharges(helper, Species.GOBLIN);
+	}
+
+	/** Alone it sneaks towards the wolf, and runs once it is within 10 blocks. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aLoneGoblinSkulksThenRuns(GameTestHelper helper) {
+		Grazer goblin = spawn(helper, Species.GOBLIN);
+		wolf(helper, 11.5, 1);
+		helper.startSequence()
+				.thenWaitUntil(() -> becomes(helper, goblin, "skulk"))
+				.thenWaitUntil(() -> becomes(helper, goblin, "flee"))
+				.thenSucceed();
+	}
+
+	private static void roarsThenCharges(GameTestHelper helper, EntityType<Grazer> type) {
+		Grazer lion = spawn(helper, type);
+		wolf(helper, 6, 1);
 		helper.startSequence()
 				.thenWaitUntil(() -> becomes(helper, lion, "warn"))
 				.thenWaitUntil(() -> helper.assertTrue(lion.reason().equals("facing the wolf after its warning"),
@@ -146,6 +173,50 @@ public final class ThreatChoiceGameTest {
 		Grazer grey = spawn(helper, Species.GREY_WOLF);
 		wolf(helper, 8, 1);
 		helper.succeedWhen(() -> becomes(helper, grey, "flee"));
+	}
+
+	/** A cow is no threat to them, so only the hurt member's distress brings the other. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aPackDefendsAHurtMember(GameTestHelper helper) {
+		defendsAHurtMember(helper, Species.GREY_WOLF);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aClanOfHyenasDefendsAHurtMember(GameTestHelper helper) {
+		defendsAHurtMember(helper, Species.SPOTTED_HYENA);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aPrideDefendsAHurtMember(GameTestHelper helper) {
+		defendsAHurtMember(helper, Species.LION);
+	}
+
+	private static void defendsAHurtMember(GameTestHelper helper, EntityType<Grazer> type) {
+		Grazer other = spawn(helper, type);
+		Grazer hurt = helper.spawnWithNoFreeWill(type, EDGE.add(4, 0, 0));
+		hurt.manual();
+		Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, EDGE.add(4, 0, -6));
+		helper.startSequence()
+				.thenExecuteFor(40, () -> helper.assertFalse(other.behaviour().equals("defend"), other.reason()))
+				.thenExecute(() -> hurt.hurtServer(helper.getLevel(), hurt.damageSources().mobAttack(cow), 1.0F))
+				.thenWaitUntil(() -> {
+					becomes(helper, other, "defend");
+					helper.assertTrue(other.reason().equals("one of its group was hurt by cow"), other.reason());
+				})
+				.thenWaitUntil(() -> helper.assertTrue(cow.getHealth() < cow.getMaxHealth(), "never struck the cow"))
+				.thenSucceed();
+	}
+
+	/** Another species' distress is none of its business. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 32)
+	public void aWolfLeavesAHurtSheepAlone(GameTestHelper helper) {
+		Grazer grey = spawn(helper, Species.GREY_WOLF);
+		Grazer sheep = helper.spawnWithNoFreeWill(Species.DOMESTIC_SHEEP, EDGE.add(4, 0, 0));
+		sheep.manual();
+		Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, EDGE.add(4, 0, -6));
+		sheep.hurtServer(helper.getLevel(), sheep.damageSources().mobAttack(cow), 1.0F);
+		helper.onEachTick(() -> helper.assertFalse(grey.behaviour().equals("defend"), grey.reason()));
+		helper.runAfterDelay(100, helper::succeed);
 	}
 
 	private static void becomes(GameTestHelper helper, Grazer mob, String behaviour) {

@@ -131,7 +131,7 @@ public final class ClimbDriver {
 			home = mob.blockPosition();
 		}
 		wanderDue |= inTree && random.nextDouble() < THINK / (routine.minutes() * 60 * SECOND);
-		List<BlockPos> up = inTree ? null : climb.up();
+		List<BlockPos> up = inTree ? null : climb.up(mob.blockPosition());
 		String noRest = recovery.noRest();
 		Decision decision = routine.choose(new Now(inTree, up != null, hunger, tired, GroundTime.phase(dayTime), food(),
 				noRest == null && climb.floor(mob.blockPosition()), wanderDue));

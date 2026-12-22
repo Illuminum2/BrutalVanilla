@@ -26,6 +26,8 @@ public final class GroundCalls {
 	/** The signal that keeps a group together, and its reaction: towards the caller until within the group's distance. */
 	public static final String CONTACT = "contact";
 	public static final String MOVE_NEARER = "move_nearer";
+	/** The reaction of a rival or mate to a call ({@code courting}): it calls back with its own call of that signal. */
+	public static final String ANSWER = "answer";
 	/** A call plays through once, so it is never held. */
 	private static final Duration ONCE = new Duration(1, 1);
 
@@ -71,6 +73,11 @@ public final class GroundCalls {
 			}
 		}
 		return null;
+	}
+
+	/** Its first call in plan order that sends this signal, which answers one heard; null with none. */
+	public @Nullable Call sending(String signal) {
+		return calls.stream().filter(c -> c.sends().signal().equals(signal)).findFirst().orElse(null);
 	}
 
 	/**

@@ -35,11 +35,24 @@ public final class HeronGameTest {
 				.thenSucceed();
 	}
 
-	/** Hungry on land: its plan fishes only from the shallows, and the flight there waits. */
-	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
-	public void doesNotFishFromLand(GameTestHelper helper) {
+	/** Hungry on land: it takes off, flies to the shallows, lands in them and fishes there. */
+	@GameTest(structure = PAD, maxTicks = 2200, padding = 32, skyAccess = true)
+	public void fliesToTheShallowsToFish(GameTestHelper helper) {
 		Grazer heron = heron(helper, ON_LAND, "day");
-		helper.onEachTick(() -> helper.assertFalse(acts(heron, "strike"), state(heron)));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("fly_to_water") && !heron.onGround(),
+						state(heron)))
+				.thenWaitUntil(() -> helper.assertTrue(heron.isInWater() && !heron.behaviour().equals("fly_to_water"),
+						state(heron)))
+				.thenWaitUntil(() -> helper.assertTrue(acts(heron, "strike"), state(heron)))
+				.thenSucceed();
+	}
+
+	/** Fed on land, it does not fly to the water. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
+	public void staysOnLandWhenFed(GameTestHelper helper) {
+		Grazer heron = heron(helper, ON_LAND, "idle");
+		helper.onEachTick(() -> helper.assertFalse(heron.behaviour().equals("fly_to_water"), state(heron)));
 		helper.runAfterDelay(200, helper::succeed);
 	}
 

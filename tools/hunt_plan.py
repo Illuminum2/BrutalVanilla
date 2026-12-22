@@ -151,8 +151,10 @@ def compile_hunt(root, mob):
 
     for n, b, template in ((name, hunt, vocab.templates[hunt["template"]]), (eat_name, eat, templates)):
         signal = b.get("sends", template.get("sends", ""))
-        if signal and (n, signal) != (eat_name, "food"):     # GroundRoutine shows its kill to those that eat carrion
+        # HuntDriver makes the noise; GroundRoutine shows its kill to those that eat carrion.
+        if signal and (n, signal) not in ((name, "noise"), (eat_name, "food")):
             deferred.append(f"{n}.sends ({signal} is not sent)")
+    sends = hunt.get("sends", vocab.templates[hunt["template"]].get("sends", ""))
     returns = eat.get("returns", 0)
     require(isinstance(returns, int) and returns >= 0, f"{eat_key}.returns", "expected a whole number of returns")
     carry, carry_name = "null", None
@@ -207,7 +209,8 @@ def compile_hunt(root, mob):
             f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}{', true' if group else ''}), "
             f"new Action({quote(eat_name)}, {quote(eaten)}, "
             f"{duration(eat_key + '.hold', eat.get('hold', templates['numbers']['hold']))})"
-            f"{f', {carry}, {returns}' if carry_name or returns else ''})"), deferred
+            f"{f', {carry}, {returns}' if carry_name or returns else ''})"
+            f"{'.heard()' if sends == 'noise' else ''}"), deferred
 
 
 def prey_profiles(root, mob):

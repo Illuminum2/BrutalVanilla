@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 
 /** A lab animal that starts its routine on the first server tick, unless a scene or command takes control first. */
 public final class Grazer extends LabAnimal {
@@ -21,9 +22,19 @@ public final class Grazer extends LabAnimal {
 	}
 
 	static EntityType<Grazer> register(String id, AnimRig rig, BodyShape shape, LabRoutine.Factory factory) {
+		return register(id, rig, null, shape, factory);
+	}
+
+	/** {@code climbRig}: of an animal of the ground that also climbs. */
+	static EntityType<Grazer> register(String id, AnimRig rig, @Nullable AnimRig climbRig, BodyShape shape,
+			LabRoutine.Factory factory) {
 		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, LabMod.id(id));
 		var type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<Grazer>of(
-				(t, level) -> new Grazer(t, level, rig, shape, factory), MobCategory.CREATURE)
+				(t, level) -> {
+					Grazer animal = new Grazer(t, level, rig, shape, factory);
+					animal.climbsBy(climbRig);
+					return animal;
+				}, MobCategory.CREATURE)
 				.sized(shape.side(), shape.height()).clientTrackingRange(10).build(key));
 		FabricDefaultAttributeRegistry.register(type, Bison.createAttributes());
 		return type;

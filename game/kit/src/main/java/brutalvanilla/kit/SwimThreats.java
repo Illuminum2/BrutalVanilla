@@ -96,7 +96,7 @@ public final class SwimThreats {
 			if (alert == null) {
 				return null;
 			}
-			return distance <= alert.within() || alarm && alert.hearsAlarm() || alerted && sinceSensed < alert.goneTicks()
+			return distance <= alert.within() || alarm && (alert.hearsAlarm() || alert.hearsNoise()) || alerted && sinceSensed < alert.goneTicks()
 					? Response.ALERT : null;
 		}
 	}
@@ -150,7 +150,8 @@ public final class SwimThreats {
 	/** The nearest threat at the last think. */
 	private @Nullable LivingEntity threat;
 	private int sinceSensed = NEVER;
-	private boolean heard;
+	/** The signal it heard since its last think that starts its alert, null without one. */
+	private @Nullable String heard;
 	/** Just woken or done with a charge, so it decides at once; a sleeper would else lie down again before its think. */
 	private boolean woken;
 	private int ran, limit;
@@ -227,9 +228,8 @@ public final class SwimThreats {
 	}
 
 	void hear(String signal, Entity from) {
-		if (from != mob && signal.equals(GroundRoutine.ALARM) && plan.alert != null
-				&& plan.alert.hearsAlarm()) {
-			heard = true;
+		if (plan.alert != null && GroundRoutine.hears(plan.alert, signal, mob, from) && !GroundRoutine.ALARM.equals(heard)) {
+			heard = signal;
 		}
 	}
 
@@ -238,7 +238,7 @@ public final class SwimThreats {
 		flight = Flight.NONE;
 		threat = null;
 		warned = false;
-		heard = false;
+		heard = null;
 		mob.earTarget(null);
 		mob.showFlight(null);
 	}
@@ -249,13 +249,13 @@ public final class SwimThreats {
 	 */
 	@Nullable String wakes() {
 		sense();
-		double fear = Math.max(heard ? ALARM_FEAR : 0,
+		double fear = Math.max(GroundRoutine.ALARM.equals(heard) ? ALARM_FEAR : 0,
 				threat == null ? 0 : 1 - mob.distanceTo(threat) / Math.max(1, plan.senses()));
 		if (fear > plan.wakeAbove) {
 			woken = true;
 			return String.format(Locale.ROOT, "woken: fear %.2f above %s", fear, plan.wakeAbove);
 		}
-		heard = false;
+		heard = null;
 		return null;
 	}
 
@@ -273,8 +273,9 @@ public final class SwimThreats {
 	}
 
 	private void think() {
-		boolean alarm = heard;
-		heard = false;
+		String signal = heard;
+		boolean alarm = signal != null;
+		heard = null;
 		LivingEntity fled = threat;
 		sense();
 		if (flight == Flight.DIRECT) {
@@ -340,7 +341,7 @@ public final class SwimThreats {
 						: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND)
 				: distance <= plan.senses()
 						? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, plan.senses())
-						: alarm ? "alarm from a neighbour" : "watching, no threat near";
+						: alarm ? GroundRoutine.ALARM.equals(signal) ? "alarm from a neighbour" : "a noise nearby" : "watching, no threat near";
 		if (next == Response.FLEE) {
 			ran = 0;
 			limit = plan.flee.time.sample(random);
@@ -364,13 +365,13 @@ public final class SwimThreats {
 		}
 	}
 
-	/** What its responses decide by. No plan of a swimmer tests how far its group is. */
+	/** What its responses decide by. No plan of a swimmer tests how far its group or a place is. */
 	private Facts facts() {
 		int hurt = sinceHurt();
 		double distance = distance();
 		return threat == null ? new Facts(distance, hurt, warned, stayed) : GroundRoutine.facts(mob, threat, distance, hurt,
 				warned, stayed, hurt < plan.hurtTicks() ? 1 : 1 - Math.min(1, distance / Math.max(1, plan.senses())),
-				Double.POSITIVE_INFINITY, response == Response.ALERT);
+				Double.POSITIVE_INFINITY, response == Response.ALERT, false, (place, blocks) -> false);
 	}
 
 	private double distance() {

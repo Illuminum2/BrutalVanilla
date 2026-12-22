@@ -1,0 +1,275 @@
+package brutalvanilla.kit;
+
+import brutalvanilla.kit.GroundPlan.Duration;
+import java.util.List;
+import java.util.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Server-side, the climb of one ground animal: when it starts, its way to the nearest trunk, up it and down again. It
+ * owns the mob while {@link #busy}; up in its tree {@link GroundRoutine} goes on, and asks for the way {@link #down} when
+ * it needs the ground, as the plan format has no word for coming down. {@link TreeClimb} moves it.
+ */
+public final class GroundClimb {
+	private static final int THINK = 10;
+	private static final int SECOND = 20;
+	/** Blocks within which it knows a trunk, as the ground routine's search for food and places. */
+	private static final int SEARCH = 16;
+	/** Walks to a trunk that may end short, and ticks it then leaves climbing be. Provisional, as the swimmer's. */
+	private static final int TRIES = 6, AVOID = 30 * SECOND;
+
+	/**
+	 * The plan's climb row.
+	 *
+	 * @param speed  blocks per second on the trunk, its {@code profile.moves.climb} gait's
+	 * @param hurry  blocks per second on its way to the trunk from a threat, its fastest gait on the ground
+	 * @param walk   the same with no threat, its wander's
+	 * @param stay   how long its flee stays at the foot of a tree, its {@code to}; null for a flee that goes elsewhere
+	 */
+	public record Plan(String name, String gait, float speed, float hurry, float walk, List<Start> starts,
+			@Nullable Duration stay) {
+		public Plan {
+			starts = List.copyOf(starts);
+		}
+
+		/** The furthest threat that starts it for a young or a grown one, 0 with none. */
+		public double threatWithin(boolean young) {
+			return starts.stream().filter(start -> young || !start.young).mapToDouble(Start::threatWithin).filter(Double::isFinite).max().orElse(0);
+		}
+
+		/** How often it climbs for no other reason, in minutes; 0 for never. */
+		public double minutes() {
+			return starts.stream().mapToDouble(Start::minutes).max().orElse(0);
+		}
+
+		/** The start that holds now, null with none. */
+		public @Nullable Start starts(Now now) {
+			return starts.stream().filter(start -> start.holds(now)).findFirst().orElse(null);
+		}
+	}
+
+	/**
+	 * One of its {@code any}, on the ground; all that is set must hold.
+	 *
+	 * @param afterFlee    straight after its flight
+	 * @param threatWithin blocks, infinite without one
+	 * @param tiredAbove   below 0 without one
+	 * @param minutes      its {@code now_and_then}, 0 without one
+	 * @param trunkWithin  its {@code place_within} a tree in blocks, infinite without one
+	 * @param young        only the young ({@code form_is})
+	 */
+	public record Start(boolean afterFlee, double threatWithin, double tiredAbove, double minutes, double trunkWithin,
+			boolean young) {
+		/** It climbs from danger, whatever it is doing; otherwise only when nothing else is wanted. */
+		public boolean urgent() {
+			return afterFlee || threatWithin < Double.POSITIVE_INFINITY;
+		}
+
+		/** Whether it holds with a trunk within {@link #trunkWithin}. */
+		boolean holds(Now now) {
+			return (!afterFlee || now.fled) && now.threat <= threatWithin && now.tired > tiredAbove
+					&& (minutes == 0 || now.due) && (!young || now.young)
+					&& (urgent() || now.calm);
+		}
+	}
+
+	/**
+	 * What it knows this think, but for the trunk, as finding one scans the world.
+	 *
+	 * @param fled   its flight has just ended
+	 * @param threat blocks to the nearest threat, infinite with none
+	 * @param due    its {@code now_and_then} came up
+	 * @param calm   it answers no threat, does nothing and wants no food
+	 */
+	public record Now(boolean fled, double threat, double tired, boolean due, boolean young, boolean calm) {}
+
+	private final Plan plan;
+	private final AnimatedMob mob;
+	private final Random random;
+	private final TreeClimb climb;
+	/** The foot of the trunk it is on its way to, and whether from danger. */
+	private @Nullable BlockPos foot;
+	private boolean urgent;
+	private boolean down;
+	private boolean fled;
+	private boolean due;
+	private int tries;
+	private int nextStart;
+	private String reason = "";
+
+	GroundClimb(Plan plan, AnimatedMob mob, Random random) {
+		this.plan = plan;
+		this.mob = mob;
+		this.random = random;
+		climb = new TreeClimb(mob, plan.speed());
+	}
+
+	/** On its way to a trunk, up or down one. */
+	boolean busy() {
+		return foot != null || climb.moving();
+	}
+
+	boolean inTree() {
+		return climb.inTree();
+	}
+
+	/** Whether an animal with its feet here is in the {@code tree} zone. */
+	boolean inTree(BlockPos feet) {
+		return climb.inTree(feet);
+	}
+
+	String reason() {
+		return reason;
+	}
+
+	String gait() {
+		if (climb.moving()) {
+			return plan.gait();
+		}
+		var gait = mob.isMoving() || !mob.getNavigation().isDone() ? mob.rig().gaitFor(urgent ? plan.hurry() : plan.walk())
+				: null;
+		return gait == null ? "stand" : gait.name();
+	}
+
+	/** Its {@code now_and_then} comes up, for a repeatable observation. */
+	void due() {
+		due = true;
+	}
+
+	/** Its flight has just ended: a climb may start straight after it. */
+	void fled() {
+		fled = true;
+	}
+
+	/** Lets go: on a trunk it falls. */
+	void stop() {
+		foot = null;
+		climb.stop();
+	}
+
+	/** Where to flee to: the foot of the nearest trunk it is nearer to than the danger, null with none. */
+	@Nullable BlockPos refuge(Vec3 danger) {
+		return climb.foot(SEARCH, danger);
+	}
+
+	/**
+	 * Every tick, before anything else is chosen. True while it owns the mob.
+	 *
+	 * @param threat the nearest threat sensed, null with none
+	 * @param calm   as {@link Now#calm}
+	 */
+	boolean tick(@Nullable LivingEntity threat, double tired, boolean calm) {
+		boolean think = mob.tickCount % THINK == 0;
+		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
+		if (!climb.tick()) {
+			reason = "lost its hold";
+			return false;
+		}
+		if (climb.moving()) {
+			if (down && think && distance <= plan.threatWithin(mob.isYoung())) {
+				List<BlockPos> up = climb.up(mob.blockPosition());
+				if (up != null) {
+					go(up, false, "a threat below, up again");
+				}
+			}
+			return true;
+		}
+		if (foot != null) {
+			return approach(threat != null);
+		}
+		if (!think && !fled || climb.inTree()) {
+			fled &= !climb.inTree();
+			if (climb.holding() && calm) {
+				nextStart = mob.tickCount + AVOID;
+				down("nowhere to stand up there");
+			}
+			return climb.moving();
+		}
+		due |= think && calm && random.nextDouble() < THINK / (plan.minutes() * 60 * SECOND);
+		boolean after = fled;
+		fled = false;
+		if (mob.tickCount < nextStart || !mob.onGround() || mob.isInWater()) {
+			return false;
+		}
+		Start start = plan.starts(new Now(after, distance, tired, due, mob.isYoung(), calm));
+		if (start == null) {
+			return false;
+		}
+		BlockPos trunk = climb.foot(Math.min(SEARCH, start.trunkWithin()), start.urgent() && threat != null ? threat.position() : null);
+		if (trunk == null) {
+			if (!start.urgent()) {
+				nextStart = mob.tickCount + AVOID;
+			}
+			return false;
+		}
+		foot = trunk;
+		urgent = start.urgent();
+		due = false;
+		tries = 0;
+		reason = start.afterFlee() ? "up the tree it fled to" : urgent ? "up a tree from a threat"
+				: start.minutes() > 0 ? "up a tree now and then" : "tired, up a tree";
+		return true;
+	}
+
+	/** To the foot of its trunk, once out of its action, and up it. */
+	private boolean approach(boolean threatened) {
+		BlockPos to = foot;
+		List<BlockPos> up = climb.up(to);
+		if (up == null || threatened && !urgent || tries > TRIES) {
+			return giveUp();
+		}
+		if (mob.action() != null) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			return true;
+		}
+		if (mob.blockPosition().equals(to)) {
+			foot = null;
+			go(up, false, reason);
+			return true;
+		}
+		if (mob.isMoving() || !mob.getNavigation().isDone()) {
+			return true;
+		}
+		float speed = urgent ? plan.hurry() : plan.walk();
+		Path path = mob.getNavigation().createPath(to, 0);
+		tries++;
+		if (path == null || !path.canReach()) {
+			return giveUp();
+		}
+		// A walk ends a little short of its last block, so from the block before it steps straight on.
+		if (path.getNodeCount() <= 2) {
+			mob.move(Vec3.atBottomCenterOf(to), speed);
+		} else {
+			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
+		}
+		return true;
+	}
+
+	private boolean giveUp() {
+		reason = "gave up its climb";
+		foot = null;
+		nextStart = mob.tickCount + AVOID;
+		mob.getNavigation().stop();
+		mob.stopMove();
+		return false;
+	}
+
+	/** Starts down the nearest trunk; false with no way down. */
+	boolean down(String why) {
+		List<BlockPos> way = climb.down(SEARCH);
+		if (way != null) {
+			go(way, true, why);
+		}
+		return way != null;
+	}
+
+	private void go(List<BlockPos> way, boolean down, String why) {
+		this.down = down;
+		reason = why;
+		climb.go(way);
+	}
+}

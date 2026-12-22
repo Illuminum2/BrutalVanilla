@@ -69,11 +69,11 @@ class HuntPlanTests(unittest.TestCase):
     def test_the_nine_hunters(self):
         for mob, expected in REAL.items():
             with self.subTest(mob):
-                self.assertEqual(hunt_plan.compile_hunt(ROOT, mob)[0], expected)
+                self.assertEqual(hunt_plan.compile_hunt(ROOT, mob)[0], expected + ".heard()")
 
     def test_what_waits_is_named(self):
         for mob, names in {
-            "eurasian_lynx": ("hunt.ends.spotted ", "hunt.sends "),
+            "eurasian_lynx": ("hunt.ends.spotted ",),
             "sand_cat": ("diet[1] ", "dig_prey ", "listen "),
             "goblin": ("group hunting roles",),
             "grey_wolf": ("group hunting ",),

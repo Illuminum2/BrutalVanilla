@@ -124,8 +124,16 @@ class LabTest(unittest.TestCase):
         chosen, left_out = lab.own_scenes("behaviour", "cattle")
         self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "threat-wakes", "flee-near",
                                                              "flee-hit", "flee-asleep", "herd-regroup"])
-        _, left_out = lab.own_scenes("behaviour", "capybara")
-        self.assertIn("threat-wakes: the lab runs no threat response of capybara", left_out)
+        # Every plan runs its threat responses now, so the case is made up.
+        real = lab.compile_any
+
+        def calm(mob):
+            kind, routines, deferred = real(mob)
+            return kind, {k: v for k, v in routines.items() if k != "threats"}, deferred
+
+        with mock.patch.object(lab, "compile_any", calm):
+            _, left_out = lab.own_scenes("behaviour", "ocelot")
+        self.assertIn("threat-wakes: the lab runs no threat response of ocelot", left_out)
         # the donkey watches and runs, the musk ox warns and charges
         chosen, _ = lab.own_scenes("behaviour", "donkey")
         self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "threat-wakes", "flee-near",
@@ -319,6 +327,17 @@ class LabTest(unittest.TestCase):
                 self.assertEqual(["ledge"], [p["piece"] for p in got["rest"]["stage"]])
         self.assertEqual(["auto day", "expect roost", "auto evening", "behaves hawk_insects"],
                          scenes("common_pipistrelle")["routine"]["setup"])
+        sloth = scenes("brown_throated_sloth")
+        self.assertEqual(["routine"], list(sloth))
+        self.assertEqual(["oak"], [p["piece"] for p in sloth["routine"]["stage"]])
+        self.assertEqual(["behaves climb", "wait 400", "expect browse"], sloth["routine"]["setup"][1:4])
+        self.assertEqual("expect sleep", sloth["routine"]["setup"][-1])
+        self.assertEqual(["auto day", "prey chicken"], lab.routine("sand_cat", wake=True)[:2])    # hunts, then rests
+        crocodile = scenes("crocodile")    # no feed but its hunt from the water
+        self.assertEqual(["feed", "rest"], list(crocodile))
+        self.assertEqual(["behaves hunt", "expect attack"], crocodile["feed"]["setup"][-2:])
+        self.assertEqual("auto night", crocodile["rest"]["setup"][0])    # it sleeps only then
+        self.assertEqual(["pool", "bank"], [p["piece"] for p in crocodile["rest"]["stage"]])
         chosen, left_out = lab.own_scenes("behaviour", "platypus")    # it can graze, but no ground routine runs it
         self.assertIn("neighbour: a scene of the ground routine, which does not run platypus", left_out)
 
