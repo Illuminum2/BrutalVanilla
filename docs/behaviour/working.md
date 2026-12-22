@@ -219,7 +219,9 @@ or `defend` in water and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus
 and walrus run it in the lab. Their food is marked by wool on the floor of
 a pool, as water washes a carpet away: lime for seagrass, light blue for
-water catch, magenta for shellfish and black for insects.
+water catch, magenta for shellfish and black for insects. `water_catch`
+counts in all the water above it, as fish swim, the others only in the
+block above the floor, so an animal dives for them.
 
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
 `FlightRoutine` whether the bird is in the air, on the ground or at its
@@ -243,6 +245,12 @@ soaring plan (the griffon vulture and the golden eagle) to a
 vulture run it in the lab. Their home is the nearest `ledge` mark within
 16 blocks and 8 up or down when the routine starts, else where they stand.
 A `carrion` carpet is their carcass, seen at most 24 blocks across.
+
+A hit wakes a resting flier of either kind by its rest's `wake`, and it
+then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
+feeding and flying meanwhile. The eagle's and the vulture's plans have no
+alert, so a hit only wakes them and they may rest again at once; their
+compiler names that recovery as deferred.
 
 An animal that lives on the wing without soaring, the common pipistrelle
 (#449), has `FlitDriver` with `FlitRoutine`. In the air it flits between
@@ -278,6 +286,24 @@ hyena runs it in the lab, with a pink `carrion` carpet as the carcass
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
 `StrikeFeed`, compiled by `tools/strike_plan.py`. No driver or species
 runs it yet, and live prey hunting is deferred.
+
+A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
+takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
+own species, and the speed its `how` needs, by the food web's rule). An
+ambush stalks, pounces from `strike_within` and runs after what it
+missed; a pursuit runs from the start. The finish lands at its `hit` mark
+as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
+strikes until the prey is dead. The kill leaves no entity: it is a
+carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
+eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
+past `chase_max` or its time, and then leaves that animal alone for 30
+seconds; a hit ends the hunt too. The 30 seconds are provisional. A
+`group_beyond` in its `starts` stays a gate, so a goblin alone does not
+hunt. `tools/hunt_plan.py` compiles the hunt, names what is deferred (group
+hunting, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
+what each mob is as prey. No species hunts in the lab yet: the ground
+routine does not call it, and `HuntGameTest` drives a bear with a plan
+built by hand.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,

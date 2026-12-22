@@ -1,4 +1,4 @@
-"""How a plan's animal recovers from a hit on its rest, for the kit's HitRecovery (swimmers, #448)."""
+"""How a plan's animal recovers from a hit on its rest, for the kit's HitRecovery (swimmers #448, fliers #449)."""
 
 
 def compile_recovery(behaviours):

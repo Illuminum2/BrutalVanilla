@@ -85,6 +85,14 @@ class FlightRoutineTest {
 		assertEquals(40, VULTURE.soarTarget(0, 0, 0, 0)[1], 1e-9);
 	}
 
+	/** The raptors' plans have no alert: a hit only wakes them, and nothing keeps them from resting again (#449). */
+	@Test
+	void aRestWithNoAlertHasNoRecovery() {
+		var rest = new Rest(SLEEP, 0.6, true);
+		assertFalse(rest.hurry());
+		assertNull(rest.recovery());
+	}
+
 	@Test
 	void aSoarLastsItsPlannedTime() {
 		assertEquals(new Duration(600, 2400), EAGLE.soar().time());

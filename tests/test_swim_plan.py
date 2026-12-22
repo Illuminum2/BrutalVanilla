@@ -47,11 +47,15 @@ class SwimPlanTests(unittest.TestCase):
         for mob, hurry, within in (("grey_seal", "true", 20), ("eurasian_otter", "true", 24), ("platypus", "true", 20),
                                    ("green_sea_turtle", "false", 12), ("walrus", "true", 16)):
             fields, deferred = swim_plan.compile_swim(ROOT, mob)
-            air = "" if mob == "walrus" else ", 0.2"             # the walrus's plan has no surface
-            self.assertEqual(not air, any(d.startswith("diving") for d in deferred), mob)
-            self.assertTrue(fields["SWIM"].endswith(f", {hurry}, new GroundPlan.Recovery({within}, 200)){air})"),
+            self.assertTrue(fields["SWIM"].endswith(f", {hurry}, new GroundPlan.Recovery({within}, 200)), 0.2)"),
                             f"{mob}: {fields['SWIM']}")
             self.assertFalse([d for d in deferred if d.startswith(("sleep.wake ", "recovery"))], mob)
+
+    def test_a_plan_without_a_surface_does_not_dive(self):
+        with changed_turtle(lambda plan: plan["behaviours"].pop("surface")):
+            fields, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
+        self.assertTrue(fields["SWIM"].endswith("new GroundPlan.Recovery(12, 200)))"), fields["SWIM"])
+        self.assertIn("diving (no surface to say when it comes up to breathe)", deferred)
 
     def test_threats_in_water(self):
         fields, deferred = swim_plan.compile_swim(ROOT, "eurasian_otter")
