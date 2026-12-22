@@ -30,10 +30,9 @@ import org.jspecify.annotations.Nullable;
  * <p>Its rest place is given ({@code home}): finding one is deferred, as {@link FlightRoutine} says. A bird that
  * starts there rests there; one elsewhere flies there first. It plays {@code take_off} and {@code land} where its rig
  * has them. A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}); with no alert in
- * its plan it may at once.
+ * its plan it may at once. A threat is answered by {@link FlightThreats}, over whatever it was doing.
  *
- * <p>Deferred: being saved while aloft (a reload finds it on the ground), the {@code food} signal, hunting, fleeing by
- * air, pastimes, and wing timing (#253).
+ * <p>Deferred: being saved while aloft (a reload finds it on the ground), the {@code food} signal, hunting, and wing timing (#253).
  */
 public final class FlightDriver {
 	private static final int THINK = 10;
@@ -84,7 +83,19 @@ public final class FlightDriver {
 	 * @param fly  the gait of its {@code fly_to}, also down to food
 	 * @param walk blocks per second on the ground, its feed's {@code move}
 	 */
-	public record Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk) {
+	public record Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
+			FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime) {
+		/** With no threat responses. */
+		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk) {
+			this(routine, times, soar, fly, walk, null);
+		}
+
+		/** With no pastime on its perch. */
+		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
+				FlightThreats.@Nullable Plan threats) {
+			this(routine, times, soar, fly, walk, threats, null);
+		}
+
 		/** The place it rests at and flies to, such as {@code ledge}: its {@code fly_to}'s {@code to}. */
 		public String home() {
 			return routine.flyTo().to();
@@ -101,6 +112,8 @@ public final class FlightDriver {
 	private final Carrion carrion;
 	private final Random random;
 	private final HitRecovery recovery;
+	private @Nullable FlightThreats threats;
+	private @Nullable PerchPastime pastime;
 	private double hunger;
 	private double tired;
 	private boolean aloft;
@@ -130,6 +143,12 @@ public final class FlightDriver {
 	/** @param home the block it stands in at its plan's {@link Plan#home() home} */
 	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion, long seed) {
 		this(plan.routine(), plan.times(), plan.soar(), plan.fly(), plan.walk(), mob, home, carrion, seed);
+		if (plan.threats() != null) {
+			threats = new FlightThreats(plan.threats(), mob, recovery, random);
+		}
+		if (plan.pastime() != null) {
+			pastime = new PerchPastime(plan.pastime(), mob, random);
+		}
 	}
 
 	/**
@@ -172,11 +191,14 @@ public final class FlightDriver {
 	}
 
 	public String behaviour() {
+		if (threats != null && threats.active()) {
+			return threats.behaviour();
+		}
 		return behaviour == null ? "idle" : behaviour;
 	}
 
 	public String reason() {
-		return reason;
+		return threats != null && threats.active() ? threats.reason() : reason;
 	}
 
 	/** Where it is now, as its routine is told. */
@@ -211,6 +233,9 @@ public final class FlightDriver {
 		mob.stopMove();
 		mob.getNavigation().stop();
 		mob.cut();
+		if (threats != null) {
+			threats.stop();
+		}
 	}
 
 	/**
@@ -227,6 +252,18 @@ public final class FlightDriver {
 			avoid = null;
 		}
 		recovery.tick();
+		if (threats != null) {
+			if (current == Choice.REST && mob.action() != null) {
+				threats.asleep();
+			} else if (threats.tick(aloft)) {
+				current = null;
+				behaviour = null;
+				landing = null;
+				aloft = threats.aloft();
+				nextChoice = 0;
+				return;
+			}
+		}
 		if (aloft) {
 			flyOn();
 		}
@@ -238,6 +275,9 @@ public final class FlightDriver {
 			current = null;
 			behaviour = null;
 			nextChoice = 0;
+		}
+		if (pastime != null && pastime.playing()) {
+			pastime.hold(() -> choose(dayTime).choice() != null);
 		}
 		if (mob.action() != null || --nextChoice > 0) {
 			return;
@@ -275,6 +315,10 @@ public final class FlightDriver {
 		current = choice;
 		behaviour = decision.behaviour();
 		if (choice == null) {
+			if (pastime != null && where() == Where.LEDGE && pastime.start(dayTime)) {
+				behaviour = pastime.name();
+				reason = "idle on its " + routine.flyTo().to();
+			}
 			return;
 		}
 		if (decision.takeOff()) {

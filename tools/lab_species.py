@@ -93,10 +93,10 @@ def write_routine(out, mob, kind, compiled):
         write_fields(out, mob, ["ClimbRoutine", "GroundFood", "GroundPlan.*", "GroundRestPlace", "GroundTime.Gate",
                                 "GroundTime.Phase"], [("ClimbRoutine", "ROUTINE", compiled["routine"])])
         return f"LabRoutines.climb({holder}.ROUTINE)", f"{holder}.ROUTINE.rest().action().clip()"
-    write_fields(out, mob, ["FlightDriver.Gait", "FlitDriver", "FlitRoutine", "FlitRoutine.*", "GroundPlan",
+    write_fields(out, mob, ["FlitGround", "FlightThreats", "FlightDriver.Gait", "FlitDriver", "FlitRoutine", "FlitRoutine.*", "GroundPlan",
                             "GroundPlan.Action", "GroundPlan.Duration", "GroundTime.Gate", "GroundTime.Phase"],
                  [("FlitDriver.Plan", "PLAN",
-                   f"new FlitDriver.Plan({compiled['routine']}, {compiled['rest']}, {compiled['fly']})")])
+                   f"new FlitDriver.Plan({compiled['routine']}, {compiled['rest']}, {compiled['fly']}, {compiled['threats']}, {compiled['ground']})")])
     return f"LabRoutines.flit({holder}.PLAN)", f"{holder}.PLAN.routine().rest().action().clip()"
 
 

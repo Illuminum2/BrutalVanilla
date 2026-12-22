@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import brutalvanilla.kit.FlitGround;
 import brutalvanilla.kit.FlitRoutine;
 import brutalvanilla.kit.FlitRoutine.Airborne;
 import brutalvanilla.kit.FlitRoutine.Choice;
@@ -30,6 +31,20 @@ class FlitRoutineTest {
 
 	private static FlitRoutine.Decision choose(Where where, double hunger, double tired, boolean day) {
 		return BAT.choose(new Now(where, hunger, tired, day, true, false));
+	}
+
+	@Test
+	void itComesDownWornOutFarFromItsRoostAndCrawlsIdleOnTheGround() {
+		var ground = new FlitGround(new FlitGround.Crawl("crawl", 2, 0.17F),
+				new FlitGround.ComeDown("come_down", 0.85, 48, 3, 10));
+		var flying = choose(Where.AIR, 0, 0.9, false);
+		assertEquals(Choice.COME_DOWN, ground.choose(flying, Where.AIR, 0.9, 49).choice());
+		assertEquals(flying, ground.choose(flying, Where.AIR, 0.9, 48));
+		assertEquals(flying, ground.choose(flying, Where.AIR, 0.85, 49));
+		var down = choose(Where.GROUND, 0, 0, false);
+		assertEquals(Choice.CRAWL, ground.choose(down, Where.GROUND, 0, 5).choice());
+		var up = BAT.choose(new Now(Where.GROUND, 0, 0, false, true, true));
+		assertEquals(up, ground.choose(up, Where.GROUND, 0, 5));
 	}
 
 	@Test
