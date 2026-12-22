@@ -330,7 +330,8 @@ Use the built-in `routine` scene in the review panel or its
 [setup](../../game/lab/src/main/resources/brutalvanilla/lab/scenes.json)
 as an example. A controlled scene uses a fixed seed. `auto day` starts
 hungry, `auto night` tired at night, `auto tired` tired by day,
-`auto morning` rested and `auto idle` with a pastime due. These are
+`auto morning` rested and `auto idle` with a pastime due. `season autumn`
+sets the season; without it the season is unknown. These are
 inputs. Every one but `auto night` is set at noon (6000 ticks), `auto night`
 at midnight (18000); `auto live` follows the level's clock. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold and any declared box height, and

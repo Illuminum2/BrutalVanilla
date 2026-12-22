@@ -4,6 +4,7 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Response;
 import brutalvanilla.kit.GroundPlan.Threats;
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import brutalvanilla.kit.PredatorFeedDriver.Step;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -81,6 +83,7 @@ public final class GroundRoutine {
 	private int restTick;
 	private double hunger;
 	private double tired;
+	private Function<BlockPos, @Nullable Season> seasons = place -> null;
 	private int nextChoice;
 	private int nextWalk;
 	private int walkLeft;
@@ -134,6 +137,11 @@ public final class GroundRoutine {
 		carrion = feed == null ? null : new PredatorFeed(feed.feed(), null);
 		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
 				.sample(random));
+	}
+
+	/** What tells it the season at a place; without this no season-gated feed starts ({@link GroundSeason}). */
+	public void seasons(Function<BlockPos, @Nullable Season> seasons) {
+		this.seasons = seasons;
 	}
 
 	public Needs needs() {
@@ -295,7 +303,8 @@ public final class GroundRoutine {
 		if (nextWalk <= 0 && !walking()) {
 			findHome();
 		}
-		GroundPlan.Feed meal = plan.feedFor(hunger, now, f -> food(f, mob.blockPosition()).eligible());
+		GroundPlan.Feed meal = plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()),
+				f -> food(f, mob.blockPosition()).eligible());
 		PredatorFeed.Decision carcass = carcass(now);
 		String noRest = noRestHere();
 		GroundPlan.Pastime pastime = plan.pastime();
@@ -967,7 +976,7 @@ public final class GroundRoutine {
 	private boolean toFood(Phase now) {
 		BlockPos[] place = {null};
 		// feedFor asks only about a feed it prefers to those before, so the last one found is the chosen feed's.
-		GroundPlan.Feed meal = plan.feedFor(hunger, now, f -> {
+		GroundPlan.Feed meal = plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), f -> {
 			BlockPos found = nearest(pos -> site.food(mob.level(), pos).contains(f.source().name())
 					&& food(f, pos).eligible(), home(), f.range() > 0 ? f.range() : plan.wander().radius());
 			if (found != null) {

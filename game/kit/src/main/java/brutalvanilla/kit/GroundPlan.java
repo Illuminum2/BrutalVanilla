@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import java.util.List;
@@ -203,15 +204,21 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {}
 	public enum Response { ALERT, WARN, DEFEND, FLEE }
 
+	/** The feed for this hunger while the season is unknown, so none that waits for one. */
+	public @Nullable Feed feedFor(double hunger, Phase now, Predicate<Feed> here) {
+		return feedFor(hunger, now, null, here);
+	}
+
 	/**
-	 * The feed for this hunger: of those whose threshold it passes, whose time of day it is and whose source may be
-	 * eaten {@code here}, the one with the highest threshold, the first in plan order among equals (#375). Null when
+	 * The feed for this hunger: of those whose threshold it passes, whose time of day and season it is and whose source
+	 * may be eaten {@code here}, the one with the highest threshold, the first in plan order among equals (#375). Null when
 	 * none qualifies.
 	 */
-	public @Nullable Feed feedFor(double hunger, Phase now, Predicate<Feed> here) {
+	public @Nullable Feed feedFor(double hunger, Phase now, @Nullable Season season, Predicate<Feed> here) {
 		Feed best = null;
 		for (Feed feed : feeds) {
-			if (hunger > feed.hungerAbove && feed.when.open(now) && (best == null || feed.hungerAbove > best.hungerAbove)
+			if (hunger > feed.hungerAbove && feed.when.open(now) && feed.season.open(season)
+					&& (best == null || feed.hungerAbove > best.hungerAbove)
 					&& here.test(feed)) {
 				best = feed;
 			}

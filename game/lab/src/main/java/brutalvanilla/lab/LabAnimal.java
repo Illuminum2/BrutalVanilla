@@ -4,6 +4,7 @@ import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.BodyShape;
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.Needs;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -25,6 +26,8 @@ public abstract class LabAnimal extends AnimatedMob {
 	private @Nullable LabRoutine routine;
 	/** A scene's fixed time of day in ticks; null on the level's own clock. */
 	private @Nullable Long dayTime;
+	/** The season a scene set; null, unknown, without one: nothing gives the game a calendar yet. */
+	private @Nullable Season season;
 	/** Loaded drives waiting for the routine to start. */
 	private @Nullable Needs saved;
 
@@ -81,6 +84,15 @@ public abstract class LabAnimal extends AnimatedMob {
 			case "live" -> {}
 			default -> throw new IllegalArgumentException("Unknown setting " + setting);
 		}
+	}
+
+	/** Server: the season its routine is told, wherever it stands. */
+	void season(Season season) {
+		this.season = season;
+	}
+
+	@Nullable Season season() {
+		return season;
 	}
 
 	/** Manual control forgets the drives, so the next routine starts afresh. */

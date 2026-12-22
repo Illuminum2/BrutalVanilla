@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import behaviour_check as bc
+import ground_season
 import ground_time
 from ground_plan import compile_plan
 
@@ -313,6 +314,8 @@ def _step(text: str, at: str, mob_clips: dict[str, str]) -> None:
         valid = False
     elif verb == "auto":
         valid = argument in ("day", "night", "tired", "morning", "idle", "live")
+    elif verb == "season":
+        valid = argument in ground_season.SEASONS
     elif verb == "expect":
         valid = argument in ("awake", "calm") or argument in known
     elif verb in ("threat", "neighbour", "herdmate", "approach", "retreat"):
