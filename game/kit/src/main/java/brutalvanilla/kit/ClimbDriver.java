@@ -73,6 +73,7 @@ public final class ClimbDriver implements AnimalRoutine {
 		this.routine = routine;
 		this.mob = mob;
 		this.site = site;
+		mob.sizeYoung(routine.young());
 		climb = new TreeClimb(mob, routine.wander().speed());
 		recovery = new HitRecovery(mob, routine.recovery());
 		crossing = routine.swim() == null ? null : new GroundCrossing(routine.swim(), mob,
@@ -250,7 +251,13 @@ public final class ClimbDriver implements AnimalRoutine {
 		if (!inTree) {
 			home = null;
 		} else if (home == null) {
-			home = mob.blockPosition();
+			home = climb.feet();
+		}
+		if (inTree && !climb.feet().equals(mob.blockPosition())) {
+			reason = "back from the rim of its crown";
+			choose(Choice.CLIMB, routine.climb());
+			climb.go(List.of(climb.feet()));
+			return;
 		}
 		// Under its crown or on a trunk it can neither sleep nor wander.
 		List<BlockPos> top = climb.holding() ? climb.toFloor() : null;

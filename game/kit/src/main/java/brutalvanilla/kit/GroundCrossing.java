@@ -2,6 +2,8 @@ package brutalvanilla.kit;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
@@ -25,6 +27,10 @@ public final class GroundCrossing {
 	private static final int SECOND = 20;
 	/** Blocks across, down and up from where it floats that it looks for land in; shortcut: farther is out of reach. */
 	private static final int REACH = 16, DOWN = 1, UP = 2;
+	/** With no land that near: blocks it looks over the water along each of its bearings; provisional. */
+	private static final int FAR = 64, BEARINGS = 16;
+	/** Degrees it turns where something blocks its way on: not a right angle, or it would swim round a square pool. */
+	private static final float TURN = 100;
 	/** Longest it keeps going over the edge of a bank once it is above the water: shortcut, a guess of about a second. */
 	private static final int LEAVING = 20;
 	/** Steps ahead on its path that it swims towards. */
@@ -176,7 +182,39 @@ public final class GroundCrossing {
 				}
 			}
 		}
-		return best == null ? null : Vec3.atBottomCenterOf(best);
+		return best == null ? farther(level, feet) : Vec3.atBottomCenterOf(best);
+	}
+
+	/** The nearest shore straight over the water along its bearings, in loaded chunks; with none, on the way it faces. */
+	private Vec3 farther(Level level, BlockPos feet) {
+		BlockPos top = feet.atY(Mth.floor(SwimDriver.surface(level, mob.position())) - 1);
+		BlockPos best = null;
+		int near = FAR + 1;
+		for (int i = 0; i < BEARINGS; i++) {
+			double angle = 2 * Math.PI * i / BEARINGS;
+			for (int away = 1; away < near; away++) {
+				BlockPos column = top.offset((int) Math.round(Math.cos(angle) * away), 0,
+						(int) Math.round(Math.sin(angle) * away));
+				if (!level.isLoaded(column)) {
+					break;
+				}
+				if (level.getFluidState(column).is(FluidTags.WATER)) {
+					continue;
+				}
+				for (int dy = 0; dy <= UP; dy++) {
+					if (standable(level, column.above(dy))) {
+						best = column.above(dy);
+						near = away;
+					}
+				}
+				break;
+			}
+		}
+		if (best != null) {
+			return Vec3.atBottomCenterOf(best);
+		}
+		float yaw = mob.getYRot() + (mob.horizontalCollision ? TURN : 0);
+		return mob.position().add(Vec3.directionFromRotation(0, yaw).scale(REACH));
 	}
 
 	/** Dry, with room for its feet and a floor of land under them. */

@@ -74,6 +74,9 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final int LOOK_AGAIN = 5 * SECOND, TRY_AGAIN = 30 * SECOND;
 	/** Longest search for water, a rest place and a column's surface and floor, in blocks. */
 	private static final int SEARCH = 16;
+	/** What a warning sends and how far it is heard (style/signals.toml, threat). */
+	private static final String WARNING = "threat";
+	private static final double WARNING_RANGE = 12;
 	private final SwimRoutine routine;
 	private final Gate window;
 	private final float speed;
@@ -93,7 +96,7 @@ public final class SwimDriver implements AnimalRoutine {
 	private double hunger;
 	private double tired;
 	private final NeedClock clock = new NeedClock();
-	/** 0 to 1, of its {@link SwimRoutine.Urged}, saved with {@link Needs}. */
+	/** 0 to 1, of its {@link SwimRoutine.Urged} or a call that waits for it, saved with {@link Needs}. */
 	private double urge;
 	/** The season where it is, null while unknown: then no urge rises. */
 	private Function<BlockPos, @Nullable Season> seasons = place -> null;
@@ -422,8 +425,9 @@ public final class SwimDriver implements AnimalRoutine {
 	public void tick(long dayTime) {
 		hunger = clock.hunger(hunger);
 		tired = clock.tired(tired, current == Choice.REST && mob.isHeld(), holdLeft);
-		if (routine.urged() != null && mob.thinks()) {
-			urge = routine.urged().season().open(seasons.apply(mob.blockPosition()))
+		if ((routine.urged() != null || calls.waitsForUrge()) && mob.thinks()) {
+			GroundSeason.Season season = seasons.apply(mob.blockPosition());
+			urge = routine.urged() != null && routine.urged().season().open(season) || calls.urges(season)
 					? Math.min(1, urge + (double) THINK / GroundRoutine.URGE) : 0;
 		}
 		recovery.tick();
@@ -735,7 +739,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Idle, whether a call now and then is due, which it then makes. */
 	private boolean startsCall(long dayTime) {
-		GroundCalls.Call call = calls.take(GroundTime.phase(dayTime));
+		GroundCalls.Call call = calls.take(GroundTime.phase(dayTime), seasons.apply(mob.blockPosition()), urge);
 		if (call == null) {
 			return false;
 		}
@@ -889,6 +893,11 @@ public final class SwimDriver implements AnimalRoutine {
 		} else if (!threats.warned() && !mob.hasWaiting() && mob.isInWater() == inWater) {
 			holdLeft = warn.hold().sample(random);
 			mob.start(warn.clip());
+			// Only its own kind's plans start anything on another's warning (the bull walrus's bellow). What the one it
+			// warns does (style/signals.toml, give_way_or_answer) is not built.
+			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(WARNING_RANGE),
+					o -> o != mob && o.isAlive() && o.getType() == mob.getType() && mob.distanceTo(o) <= WARNING_RANGE)
+					.forEach(o -> o.hear(WARNING, mob));
 		}
 	}
 
