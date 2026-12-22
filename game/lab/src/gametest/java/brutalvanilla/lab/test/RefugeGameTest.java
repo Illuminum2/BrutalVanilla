@@ -87,6 +87,47 @@ public final class RefugeGameTest {
 		});
 	}
 
+	/** A wolf outweighs the badger: with its den near it goes there, although the wolf is still too far off to warn. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 64)
+	public void theBadgerGoesToADenThatIsNear(GameTestHelper helper) {
+		Grazer badger = animal(helper, Species.BADGER);
+		mark(helper, REFUGE, Blocks.CARPET.white());
+		wolf(helper);
+		helper.succeedWhen(() -> helper.assertTrue(hides(badger), badger.behaviour() + ", " + badger.reason()));
+	}
+
+	/** With none it holds its ground: it warns the wolf that comes near, then goes for it. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 64)
+	public void theBadgerHoldsItsGroundWithoutADen(GameTestHelper helper) {
+		Grazer badger = animal(helper, Species.BADGER);
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, ANIMAL.subtract(5, 0, 0));
+		helper.onEachTick(() -> helper.assertFalse(badger.behaviour().equals("flee"), "fled: " + badger.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(badger.behaviour().equals("warn"), badger.behaviour()))
+				.thenWaitUntil(() -> helper.assertTrue(badger.behaviour().equals("defend"), badger.behaviour()))
+				.thenSucceed();
+	}
+
+	/** The armadillo runs to cover within 6 blocks of it. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 64)
+	public void theArmadilloRunsToCoverThatIsNear(GameTestHelper helper) {
+		Grazer armadillo = animal(helper, Species.THREE_BANDED_ARMADILLO);
+		mark(helper, new BlockPos(13, 2, 12), Blocks.CARPET.blue());
+		wolf(helper);
+		helper.succeedWhen(() -> helper.assertTrue(hides(armadillo), armadillo.behaviour() + ", " + armadillo.reason()));
+	}
+
+	/** Cover farther off than that is too far: it rolls up where it stands. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 64)
+	public void theArmadilloRollsUpWhenCoverIsTooFar(GameTestHelper helper) {
+		Grazer armadillo = animal(helper, Species.THREE_BANDED_ARMADILLO);
+		mark(helper, REFUGE, Blocks.CARPET.blue());
+		wolf(helper);
+		helper.onEachTick(() -> helper.assertFalse(armadillo.behaviour().equals("flee"), "ran: " + armadillo.reason()));
+		helper.succeedWhen(() -> helper.assertTrue(armadillo.behaviour().equals("roll_up") && armadillo.action() != null
+				&& armadillo.action().name().equals("roll_up"), armadillo.behaviour() + ", " + armadillo.reason()));
+	}
+
 	private static boolean hides(Grazer animal) {
 		return animal.behaviour().equals("flee") && animal.reason().contains("hiding in its");
 	}

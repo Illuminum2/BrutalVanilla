@@ -25,7 +25,7 @@ WALKED = {"ground", "cliff"}
 # At a roost it starts on it and sleeps off the ground, in the perch zone (owner, #375); it never flies there.
 RESTED = WALKED | {"burrow", "perch"}
 FLEE_KEYS = {"template", "starts", "move", "distance", "time", "sends"}
-REFUGE_KEYS = {"to", "into", "stay", "leave"}
+REFUGE_KEYS = {"to", "into", "stay", "leave", "arrive"}
 # The zones of style/places.toml a ground animal walks into; the others need swimming, climbing or flight.
 WALKED_ZONES = {"ground", "burrow", "cliff"}
 # Blocks a sound of each loud class carries its signal (style/sounds.toml).
@@ -102,11 +102,14 @@ def threat_blockers(behaviours, places):
     """Why the routine cannot run a plan's threat responses, each naming its key; none if it can."""
     flees = [n for n, b in behaviours.items() if b.get("template") == "flee"]
     # Water is a refuge only for an animal that swims across it: into a pool, never at its marked places.
-    swum = {"water"} if any(b.get("template") == "cross_water" for b in behaviours.values()) else set()
+    swims = [b.get("move") for b in behaviours.values() if b.get("template") == "cross_water"]
+    swum = {"water"} if swims else set()
     out = [f"at most two flees run, not {' and '.join(flees)}"] if len(flees) > 2 else []
     for name in flees:
         b = behaviours[name]
         keys = FLEE_KEYS | REFUGE_KEYS if refuge_zone(b, places) in WALKED_ZONES | swum else FLEE_KEYS
+        # In the water it swims as it crosses any, so only that gait can come `then`.
+        keys = keys | {"then"} if b.get("into") == "water" and b.get("then") in swims else keys
         out += [f"{name}.{key}" for key in sorted(b.keys() - keys)]
     # shortcut: the kit has one refuge for all of an animal's flights; one each when a plan needs it.
     second = len(flees) > 1 or any((threat_steps(b) or [""])[0] == "leap" for b in behaviours.values())
@@ -354,12 +357,12 @@ def compile_plan(root, mob):
                 require(sends in ("alarm", ""), "sends", "only alarm can be sent")
                 refuge, zone = "", refuge_zone(b, vocab.places)
                 if zone:
-                    leave = "null"
-                    if "leave" in b:
-                        only(b["leave"], ["action"], "leave.")
-                        leave = quote(b["leave"]["action"])
+                    for slot in b.keys() & {"leave", "arrive"}:
+                        only(b[slot], ["action"], slot + ".")
+                    leave = quote(b["leave"]["action"]) if "leave" in b else "null"
+                    arrive = f", {quote(b['arrive']['action'])}" if "arrive" in b else ""
                     refuge = (f".to(new GroundRefuge.Plan({quote(b['to']) if 'to' in b else 'null'}, {quote(zone)}, "
-                              f"{duration('stay')}, {leave}))")
+                              f"{duration('stay')}, {leave}{arrive}))")
                 threat.setdefault(kind, []).append((plan["profile"]["moves"]["ground"].get(gait, 0), shown, (
                     f"new Flee(new GroundFlee.Plan({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
                     f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()}{group}"

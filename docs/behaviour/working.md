@@ -267,8 +267,8 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred are a flight into a tree, the `arrive`
-action, and a start by a `signal`. An alert's `hold`
+the alert does. Deferred are a flight into a tree, an `arrive` action
+without a refuge, and a start by a `signal`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
@@ -284,28 +284,35 @@ nothing: the alarm wakes it first.
 With a refuge (`to` a burrow, den or cover, or `into` the cliff zone:
 marmot, fennec, ibex, chamois) it runs to the nearest such place within
 16 blocks that a whole path leads to and that is nearer to it than to the
-danger (`GroundRefuge`). A `leave` action comes first. It hides there for
+danger (`GroundRefuge`). A `leave` action comes first, an `arrive` action
+as it gets there (the beaver's `tail_slap`). It hides there for
 its `stay`, whatever goes on outside, and its group no longer sees it
 flee. If the threat is still close then, it hides again. A hit in the
 refuge drives it out, and that flight goes to no refuge. With none in
 reach it runs away as above and looks again every second. In the lab it
 stays visible on the mark.
 
-An animal that also crosses water (`cross_water`, the hippo) may flee
-`into = "water"`: its refuge is then any water deeper than it stands,
+An animal that also crosses water (`cross_water`: the hippo, capybara,
+beaver and frog) may flee `into = "water"`: its refuge is then any water
+deeper than it stands (one block for an animal lower than the water in it),
 which the game shows without a mark. It swims there and stays afloat for
-its `stay`. Of the zones a threat response's `starts` tests only
-`in_zone = "water"`, so the hippo runs for the water only while on land.
+its `stay`; a `then` must name the gait of its `cross_water`. Of the zones
+a threat response's `starts` tests only `in_zone = "water"`, so the hippo
+runs for the water only while on land.
 A flight into water by an animal that does not swim stays deferred.
+
+`place_within` and `place_beyond` in those `starts` ask whether a marked
+place of that kind lies within the blocks given, at most 16. So the badger
+goes to a den that is near and else holds its ground, and the armadillo
+runs to cover within 6 blocks and else rolls up.
 
 Two answers written as `steps` run beside these. An action to its end and
 then a gait for some blocks, in the state `fleeing`, is a second flight
 that opens with that action (the saiga's `spring_up`, `after` its alert):
 its blocks run as the time they take. One action until `threat_gone`, in
 the state `hiding`, holds that action where the animal stands (the
-armadillo's `roll_up`) and comes before every other response. The
-armadillo itself still waits for its refuge and the `place_beyond` in its
-starts. Any other `steps` at a threat is deferred by its key (#385).
+armadillo's `roll_up`) and comes before every other response. Any other
+`steps` at a threat is deferred by its key (#385).
 
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,

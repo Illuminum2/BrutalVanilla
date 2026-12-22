@@ -15,8 +15,8 @@ import org.jspecify.annotations.Nullable;
  * #385): a burrow, a den, cover or steep rock. {@link GroundFlee} owns it and asks it first; while it has none in reach
  * the animal runs away as without one. It takes the nearest it can reach that is nearer to it than to the danger.
  *
- * <p>Water ({@code into = "water"}, the hippo) the game shows itself, so no {@link GroundSite} marks it: the refuge is
- * any water deeper than the animal stands, and only a plan with {@code cross_water} has it, which swims there.
+ * <p>Water ({@code into = "water"}, the hippo, the frog) the game shows itself, so no {@link GroundSite} marks it: the
+ * refuge is any water deeper than the animal stands, and only a plan with {@code cross_water} has it, which swims there.
  */
 public final class GroundRefuge {
 	/** Blocks across and up or down from where it stands that it looks for a refuge in, as for a rest place. */
@@ -27,6 +27,8 @@ public final class GroundRefuge {
 	private static final int TRIES = 3;
 	/** Blocks within which it steps straight on, as a path ends a little short of its last block. */
 	private static final double STEP = 2;
+	/** How high water stands in one block of it: an animal lower than that swims in it. */
+	private static final double ONE_DEEP = 8 / 9.0;
 
 	private enum State { NONE, LEAVING, GOING, HIDING }
 
@@ -36,8 +38,14 @@ public final class GroundRefuge {
 	 * @param place {@code to}, null when any place of the zone will do ({@code into})
 	 * @param zone  {@code into}, or the zone style/places.toml gives the place
 	 * @param leave the action that starts the escape, null without one
+	 * @param arrive the action it plays as it gets there (the beaver's tail slap), null without one
 	 */
-	public record Plan(@Nullable String place, String zone, Duration stay, @Nullable String leave) {
+	public record Plan(@Nullable String place, String zone, Duration stay, @Nullable String leave,
+			@Nullable String arrive) {
+		public Plan(@Nullable String place, String zone, Duration stay, @Nullable String leave) {
+			this(place, zone, stay, leave, null);
+		}
+
 		/** The zone a plan names that is water, not a marked place. */
 		public static final String WATER = "water";
 
@@ -156,13 +164,27 @@ public final class GroundRefuge {
 	}
 
 	private boolean refuge(BlockPos pos) {
-		return plan.place() == null && plan.zone().equals(Plan.WATER) ? deep(mob.level(), pos)
+		return plan.place() == null && plan.zone().equals(Plan.WATER) ? deep(mob, pos)
 				: plan.passes(site.place(mob.level(), pos));
 	}
 
-	/** Water at these feet with more water under them: deeper than an animal stands, so it swims. */
-	static boolean deep(Level level, BlockPos feet) {
-		return level.getFluidState(feet).is(FluidTags.WATER) && level.getFluidState(feet.below()).is(FluidTags.WATER);
+	/** Water at these feet deeper than this animal stands, so it swims: for all but a low one with more water under it. */
+	static boolean deep(AnimatedMob mob, BlockPos feet) {
+		Level level = mob.level();
+		return level.getFluidState(feet).is(FluidTags.WATER)
+				&& (mob.getBbHeight() < ONE_DEEP || level.getFluidState(feet.below()).is(FluidTags.WATER));
+	}
+
+	/**
+	 * Whether a place of this kind is within these blocks of where the animal is.
+	 * shortcut: it looks no farther than for a refuge; upgrade with a level index of places.
+	 */
+	static boolean near(AnimatedMob mob, GroundSite site, String place, double blocks) {
+		BlockPos feet = mob.blockPosition();
+		return BlockPos.findClosestMatch(feet, (int) Math.min(blocks, SEARCH), LAYERS, pos -> {
+			GroundRestPlace.Observation seen = site.place(mob.level(), pos);
+			return seen != null && place.equals(seen.place()) && pos.distSqr(feet) <= blocks * blocks;
+		}).isPresent();
 	}
 
 	private void hide() {
@@ -172,6 +194,9 @@ public final class GroundRefuge {
 		stayLeft = stay;
 		hidSince = mob.tickCount;
 		state = State.HIDING;
+		if (plan.arrive() != null) {
+			mob.play(plan.arrive());
+		}
 	}
 
 	/** The way to the refuge it goes to, or to the nearest; false with none, or none a whole path leads to. */

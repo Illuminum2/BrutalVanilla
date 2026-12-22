@@ -1,12 +1,15 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.GroundPastimes.NearPlace;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * When a threat response's plan lets it start ({@code starts}, #385): any of these alternatives, each with every test in
  * it. {@link #strength} says how specific the one that holds is, which decides between a flee and a warn or defend that
  * could both run (the owner on #385): each test counts one, {@code hurt} and {@code threat_stays} two, as they already
- * imply a near threat. Compiled by {@code tools/threat_start.py}; it never looks at the world.
+ * imply a near threat. Compiled by {@code tools/threat_start.py}; only a place is looked for in the world, and only once
+ * every test before it holds.
  */
 public record ThreatStart(List<List<Test>> any) {
 	/** What {@code group_state} alone counts: the flight a member of its group shows it ({@link HerdEscape}). */
@@ -30,9 +33,17 @@ public record ThreatStart(List<List<Test>> any) {
 	 * @param member     blocks to the nearest member of its group, infinite with none
 	 * @param alerted    its alert ran until now
 	 * @param inWater    it is in water deeper than it stands ({@code in_zone = "water"})
+	 * @param near       whether a place of a kind is within some blocks
 	 */
 	public record Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
-			boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater) {
+			boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater, NearPlace near) {
+		/** With no place near. */
+		public Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
+				boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater) {
+			this(distance, sinceHurt, warned, stayed, fear, threatMass, aerial, withYoung, member, alerted, inWater,
+					(place, blocks) -> false);
+		}
+
 		/** For an animal on land. */
 		public Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
 				boolean aerial, boolean withYoung, double member, boolean alerted) {
@@ -51,10 +62,17 @@ public record ThreatStart(List<List<Test>> any) {
 		}
 	}
 
-	public enum Kind { WITHIN, HURT, STAYS, HEAVIER, AERIAL, WITH_YOUNG, FEAR_ABOVE, GROUP_BEYOND, ALERTED, IN_WATER }
+	public enum Kind { WITHIN, HURT, STAYS, HEAVIER, AERIAL, WITH_YOUNG, FEAR_ABOVE, GROUP_BEYOND, ALERTED, IN_WATER, NEAR }
 
-	/** One test of a plan's vocabulary (style/conditions.toml); {@code value} in blocks, ticks, kilograms or fear. */
-	public record Test(Kind kind, double value, boolean negated) {
+	/**
+	 * One test of a plan's vocabulary (style/conditions.toml); {@code value} in blocks, ticks, kilograms or fear, and
+	 * {@code place} only for {@link Kind#NEAR}.
+	 */
+	public record Test(Kind kind, double value, boolean negated, @Nullable String place) {
+		public Test(Kind kind, double value, boolean negated) {
+			this(kind, value, negated, null);
+		}
+
 		int weight() {
 			return kind == Kind.HURT || kind == Kind.STAYS ? 2 : 1;
 		}
@@ -71,6 +89,7 @@ public record ThreatStart(List<List<Test>> any) {
 				case GROUP_BEYOND -> f.member > value;
 				case ALERTED -> f.alerted;
 				case IN_WATER -> f.inWater;
+				case NEAR -> f.near.within(place, value);
 			};
 		}
 	}
@@ -127,8 +146,13 @@ public record ThreatStart(List<List<Test>> any) {
 		return new Test(Kind.IN_WATER, 0, false);
 	}
 
+	/** {@code place_within}; {@code place_beyond} is its negation. */
+	public static Test near(String place, double blocks) {
+		return new Test(Kind.NEAR, blocks, false, place);
+	}
+
 	public static Test not(Test test) {
-		return new Test(test.kind, test.value, !test.negated);
+		return new Test(test.kind, test.value, !test.negated, test.place);
 	}
 
 	/** The furthest any alternative reaches, in blocks; 0 without a distance. */

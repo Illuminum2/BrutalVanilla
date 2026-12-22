@@ -40,6 +40,18 @@ class ThreatStartTests(unittest.TestCase):
                                              "ThreatStart.fearAbove(0.7)))")
         self.assertEqual(ts.split({"all": [{"hurt": 5}, {"in_zone": "ground"}]})[2], {"in_zone"})
 
+    def test_a_place_is_near_or_not(self):
+        """The armadillo's: place_beyond is the kit's place_within, negated."""
+        cover = {"place": "cover", "blocks": 6}
+        for starts, text in (({"place_within": cover}, 'ThreatStart.near("cover", 6)'),
+                             ({"place_beyond": cover}, 'ThreatStart.not(ThreatStart.near("cover", 6))'),
+                             ({"not": {"place_beyond": cover}}, 'ThreatStart.near("cover", 6)')):
+            with self.subTest(starts=starts):
+                own, _, unknown, _ = ts.split(starts)
+                self.assertEqual((unknown, ts.check(own)), (set(), None))
+                self.assertEqual(ts.java(own, 1), f"ThreatStart.any(ThreatStart.all({text}))")
+        self.assertIn("positive", ts.check(ts.split({"place_within": {**cover, "blocks": 0}})[0]))
+
     def test_only_starts_the_kit_has_by_default_are_plain(self):
         self.assertTrue(ts.is_plain("flee", ts.split({"any": [{"threat_within": 12}, {"hurt": 5}]})[0]))
         self.assertFalse(ts.is_plain("flee", ts.split({"all": [{"threat_within": 12}, {"hurt": 5}]})[0]))

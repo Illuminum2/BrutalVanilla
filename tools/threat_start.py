@@ -22,7 +22,10 @@ TESTS = {
     "group_beyond": ("groupBeyond", lambda v, mass: v),
     "after": ("alerted", lambda v, mass: ""),    # only after its alert; ground_plan.threat_blockers refuses any other
     "in_zone": ("inWater", lambda v, mass: ""),  # water only, which the game shows; any other zone waits (split)
+    "place_within": ("near", lambda v, mass: f"{json.dumps(v['place'])}, {v['blocks']}"),
 }
+# Tests the kit has only as another one's negation.
+NEGATIONS = {"place_beyond": "place_within"}
 # What starts such a response today without a ThreatStart: any of these alone.
 PLAIN = {"warn": {"threat_within"}, "flee": {"threat_within", "hurt"}, "defend": {"threat_stays", "hurt"}}
 # Nothing sends these yet: an alternative that needs one never holds, so it is left out by name.
@@ -46,7 +49,7 @@ def alternatives(condition):
             for tests in inner:
                 parts = [a + [(k, v, not n)] for a in parts for k, v, n in tests]
         else:
-            parts = [[(key, value, False)]]
+            parts = [[(NEGATIONS.get(key, key), value, key in NEGATIONS)]]
         out = [a + b for a in out for b in parts]
     return out
 
@@ -98,7 +101,8 @@ def check(own):
     """What is wrong with a number, or None."""
     for tests in own:
         for key, value, _ in tests:
-            if not isinstance(value, (bool, str)) and not 0 < value < math.inf:
+            number = value["blocks"] if isinstance(value, dict) else value
+            if not isinstance(number, (bool, str)) and not 0 < number < math.inf:
                 return f"{key}: expected a positive number"
             # The game forgets who hit a mob after 5 s.
             if key == "hurt" and value > 5:
