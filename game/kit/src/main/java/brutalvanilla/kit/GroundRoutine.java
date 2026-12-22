@@ -253,6 +253,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private final @Nullable GroundClimb climb;
 	/** Its swim through water on a walk and out of it; null without a cross_water in its plan. */
 	private final @Nullable GroundCrossing crossing;
+	/** Whether it swam its crossing since its last decision on land. */
+	private boolean swam;
 	/** Its wander in water, null without one in its plan. */
 	private final @Nullable GroundWaterWander water;
 	/** Whether something on land comes before its water. */
@@ -913,6 +915,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		boolean swimming = !wading && !fishes && crossing != null
 				&& crossing.tick(response != Response.FLEE && !grazesAfloat()
 				&& !(water != null && water.holds() && mob.getNavigation().isDone()));
+		swam |= swimming;
 		if (swimming && walkLeft > 0) {
 			walkLeft = 15 * SECOND;    // the walk goes on past the water
 		}
@@ -1033,6 +1036,10 @@ public final class GroundRoutine implements AnimalRoutine {
 			comeTo = null;
 		} else if (comes()) {
 			return;
+		}
+		if (swam && !mob.isInWater()) {
+			swam = false;
+			ended = crossing.name();
 		}
 		// A feed that follows what just ended comes before any it is hungry for.
 		GroundPlan.Feed then = plan.chained().stream()

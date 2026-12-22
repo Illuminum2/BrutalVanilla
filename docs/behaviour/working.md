@@ -167,7 +167,8 @@ the far bank, then it walks on to the goal it kept; `behaviour()` is the
 crossing and `gait()` the swim gait meanwhile, and it starts no feed, rest or
 pastime there. In water with no walk (pushed in) it swims to the nearest dry
 land within 16 blocks; with none, to land it sees along 16 bearings up to 64
-blocks off (provisional), else straight on. A gait with no swim speed (the wolf's trot) or a second
+blocks off (provisional), else straight on. The wolf paddles in its trot,
+provisional until it has a swim clip. A gait with no swim speed or a second
 `cross_water` is deferred by name; in a flight the animal only keeps afloat and
 its flee still steers it. The pad's `CrossWaterGameTest` covers it.
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
@@ -199,8 +200,8 @@ for a compiled plan without one.
 A pastime whose clip has no hold loop plays it once, as a swimmer's does,
 whatever its `hold` (the moose shakes after its `wade_feed`). In an `any`,
 an `after` whose behaviour does not run is left out and deferred by name
-while another test can still hold: the wolf shakes after its sleep, not yet
-after its `swim`.
+while another test can still hold. A `cross_water` has ended at the first
+decision on land: the wolf shakes after its sleep and after its `swim`.
 A pastime may also be one `steps` entry that holds an action until a `time`
 or a `prey_within` (the sand cat's `listen`): it holds the clip for that
 time and ends early when the hunt's own senses find prey that near. Its

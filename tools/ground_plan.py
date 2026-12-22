@@ -477,7 +477,7 @@ def compile_plan(root, mob):
             deferred.append(f"{name} (social.form is alone)")
             continue
         if kind == "cross_water":
-            # Its swim speed is the plan's for that gait in the water; a gait with none (the wolf's trot) cannot swim.
+            # Its swim speed is the plan's for that gait in the water; a gait with none cannot swim.
             gait = b.get("move", {}).get("gait")
             swim = plan["profile"].get("moves", {}).get("swim", {}).get(gait, 0)
             if "crossing" in routines:
@@ -488,6 +488,7 @@ def compile_plan(root, mob):
                 deferred.append(f"{name} (expected only move.gait, and starts path_through water)")
             else:
                 routines["crossing"] = f"new Crossing({quote(name)}, {quote(gait)}, {swim}F)"
+                ran.add(name)
             continue
         if kind == "hibernate":
             try:

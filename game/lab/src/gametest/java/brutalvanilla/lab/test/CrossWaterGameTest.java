@@ -127,6 +127,30 @@ public final class CrossWaterGameTest {
 		});
 	}
 
+	/** A wolf in a pool paddles out in its trot (owner on #385) and shakes itself on dry ground. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void wolfSwimsOutOfAPoolAndShakes(GameTestHelper helper) {
+		Grazer wolf = spawn(helper, Species.GREY_WOLF, 2.5, Blocks.AIR);
+		for (int x = 8; x <= 16; x++) {
+			for (int z = 8; z <= 16; z++) {
+				water(helper, x, z);
+			}
+		}
+		wolf.automatic("morning");
+		Vec3 middle = helper.absoluteVec(new Vec3(12.5, GRASS_Y + 0.5, 12.5));
+		wolf.snapTo(middle.x, middle.y, middle.z);
+		boolean[] swum = {false};
+		helper.onEachTick(() -> {
+			swum[0] |= wolf.isInWater() && wolf.behaviour().equals("swim") && wolf.gait().equals("trot");
+			helper.assertFalse(wolf.isInWater() && wolf.behaviour().equals("shake"), "shakes in the water");
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.behaviour().equals("shake"), "no shake after " + wolf.tickCount
+						+ ": " + wolf.behaviour() + ", " + wolf.reason() + " at " + helper.relativeVec(wolf.position())))
+				.thenExecute(() -> helper.assertTrue(swum[0], "never swam"))
+				.thenSucceed();
+	}
+
 	/** Without cross_water the giraffe stays on its side of the channel, hungry for browse across it. */
 	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
 	public void giraffeDoesNotEnterTheChannel(GameTestHelper helper) {
