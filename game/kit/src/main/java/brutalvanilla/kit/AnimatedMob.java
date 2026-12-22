@@ -7,6 +7,7 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.anim.Odometer;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -56,6 +57,8 @@ import org.jspecify.annotations.Nullable;
  * synched in it from its first tick and does not play the way in again.
  */
 public abstract class AnimatedMob extends PathfinderMob implements MobAnimation {
+	/** Blocks per tick on an axis below which {@code LivingEntity.aiStep} drops a movement. */
+	private static final double DROPPED = 0.003;
 	private static final EntityDataAccessor<Byte> DATA_ACTION =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Long> DATA_ACTION_START =
@@ -87,6 +90,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Closer than this, a move has arrived. */
 	private static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
+	private static final String TAG_FORM = "Form";
+	/** The names of the forms every mob has ({@code form_is}); a card may have others. */
+	public static final String MAIN = "main", YOUNG = "young";
+	/** Blocks within which a young one that follows this mob counts for {@link #withYoung}. Provisional: no plan has one. */
+	private static final double YOUNG_NEAR = 32;
 
 	private final AnimRig rig;
 	private final BodyShape shape;
@@ -103,6 +111,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private float earLockWeight;
 	private float earYaw;
 	private double lastFrame = Double.NaN;
+	private String form = MAIN;
+	private @Nullable AnimatedMob parent;
 
 	/** The action asked for while another plays; it starts once that one has played out. */
 	private @Nullable Request waiting;
@@ -113,6 +123,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private @Nullable ActionListener listener;
 	/** The phase last reported to the listener. */
 	private Phase reportedPhase = Phase.NONE;
+	private HerdEscape.@Nullable Seen flight;
+	private @Nullable Supplier<GroundPastimes.Doing> doing;
 	private @Nullable Vec3 moveTarget;
 	private float moveSpeed;
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
@@ -171,6 +183,31 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 			waiting = null;
 			begin(next);
 		}
+	}
+
+	/** Its movement before the game drops what is left of a slow one; null outside {@link #aiStep}. */
+	private @Nullable Vec3 carried;
+
+	@Override
+	public void aiStep() {
+		carried = getDeltaMovement();
+		super.aiStep();
+		carried = null;
+	}
+
+	/**
+	 * The game sets a movement below 0.003 blocks per tick on an axis to 0 before each step, so a gait below about 0.25
+	 * blocks per second never builds up from rest and covers less than half its speed. A mob on its way keeps it.
+	 */
+	@Override
+	public void travel(Vec3 input) {
+		Vec3 before = carried;
+		if (before != null && onGround() && !level().isClientSide() && (isMoving() || !getNavigation().isDone())) {
+			Vec3 now = getDeltaMovement();
+			setDeltaMovement(now.x == 0 && Math.abs(before.x) < DROPPED ? before.x : now.x, now.y,
+					now.z == 0 && Math.abs(before.z) < DROPPED ? before.z : now.z);
+		}
+		super.travel(input);
 	}
 
 	/** Server, before the move control: carries out the move, hurrying out an action that does not allow its gait. */
@@ -500,6 +537,25 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	public void hear(String signal, Entity from) {
 	}
 
+	/** Server: what its group sees it do now, null for one without a ground routine. */
+	GroundPastimes.@Nullable Doing doing() {
+		return doing == null ? null : doing.get();
+	}
+
+	/** Read live, so of two that choose in one tick the second sees what the first took. */
+	void showDoing(Supplier<GroundPastimes.Doing> doing) {
+		this.doing = doing;
+	}
+
+	/** Server: what its group sees of its flight ({@link HerdEscape}), null while it does not flee. Not saved. */
+	public HerdEscape.@Nullable Seen flight() {
+		return flight;
+	}
+
+	void showFlight(HerdEscape.@Nullable Seen flight) {
+		this.flight = flight;
+	}
+
 	@Override
 	public void earTarget(@Nullable Entity target) {
 		int id = target == null ? NO_TARGET : target.getId();
@@ -604,6 +660,37 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return earYaw;
 	}
 
+	// --- Form -------------------------------------------------------------------------------------------------
+
+	/** Server: which form of its card it is: {@link #MAIN}, {@link #YOUNG} or another of the card's. */
+	public final String form() {
+		return form;
+	}
+
+	/** Server: set before its routine starts, which gives the young their size. */
+	public final void setForm(String form) {
+		this.form = form;
+	}
+
+	public final boolean isYoung() {
+		return form.equals(YOUNG);
+	}
+
+	/** Server: the grown one this young one follows, null with none. */
+	public final @Nullable AnimatedMob parent() {
+		return parent;
+	}
+
+	final void parent(@Nullable AnimatedMob parent) {
+		this.parent = parent;
+	}
+
+	/** Server: whether young follow this mob now ({@code with_young}). */
+	public final boolean withYoung() {
+		return !level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(YOUNG_NEAR),
+				o -> o.isAlive() && o.isYoung() && o.parent == this).isEmpty();
+	}
+
 	// --- Save -------------------------------------------------------------------------------------------------
 
 	@Override
@@ -613,11 +700,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		if (action != null && action.hasLoop() && isHeld()) {
 			output.putString(TAG_HELD_ACTION, action.name());
 		}
+		if (!form.equals(MAIN)) {
+			output.putString(TAG_FORM, form);
+		}
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
+		form = input.getString(TAG_FORM).orElse(MAIN);
 		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {

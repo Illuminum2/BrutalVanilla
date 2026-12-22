@@ -2,8 +2,8 @@
 
     python3 tools/hunt_plan.py eurasian_lynx
 
-Shows the Java expression for HuntDriver, what is still deferred, and the mob's prey profiles by form. The names it
-uses are those of HuntRoutine (all its records), FlightDriver.Gait and GroundPlan's Action and Duration.
+Shows the Java expression for HuntDriver (a pack hunter's hunt is a group's, GroupHunt), what is still deferred, and the mob's prey profiles by form. The names it
+uses are those of HuntRoutine (all its records, Carry too), FlightDriver.Gait and GroundPlan's Action and Duration.
 """
 import json
 import math
@@ -64,12 +64,15 @@ def compile_hunt(root, mob):
          | ({"ends", "approach", "strike", "strike_within"} if stalks else set()))
     require(run in hunt, f"{key}.{run}", "needs the gait it runs in")
 
+    def gait_of(slot, where):
+        gait_name = slot["gait"]
+        speed = profile["moves"].get("ground", {}).get(gait_name, 0)
+        require(speed > 0, f"{where}.gait", f"{gait_name} needs a positive profile.moves.ground speed")
+        return f"new Gait({quote(gait_name)}, {speed}F)"
+
     def gait(slot):
         only(f"{key}.{slot}", hunt[slot], ["gait"])
-        gait_name = hunt[slot]["gait"]
-        speed = profile["moves"].get("ground", {}).get(gait_name, 0)
-        require(speed > 0, f"{key}.{slot}.gait", f"{gait_name} needs a positive profile.moves.ground speed")
-        return f"new Gait({quote(gait_name)}, {speed}F)"
+        return gait_of(hunt[slot], f"{key}.{slot}")
 
     # Its starts: all of hunger_above and prey_within, and not group_beyond for one that needs its pack.
     starts = hunt.get("starts", {})
@@ -150,24 +153,61 @@ def compile_hunt(root, mob):
         signal = b.get("sends", template.get("sends", ""))
         if signal:
             deferred.append(f"{n}.sends ({signal} is not sent)")
-    if eat.get("returns", 0):
-        deferred.append(f"{eat_name}.returns (it eats once and leaves its kill)")
-    if profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
-        deferred.append("group hunting (each hunts for itself)")
+    returns = eat.get("returns", 0)
+    require(isinstance(returns, int) and returns >= 0, f"{eat_key}.returns", "expected a whole number of returns")
+    carry, carry_name = "null", None
+    carries = [n for n, b in behaviours.items() if b.get("template") == "carry"]
+    if carries:
+        require(len(carries) == 1, "behaviours", f"expected one carry, found {' and '.join(carries)}")
+        carry_name, carried = carries[0], behaviours[carries[0]]
+        carry_key = f"behaviours.{carry_name}"
+        only(carry_key, carried, ["template", "starts", "sends", "move", "to"])
+        only(f"{carry_key}.move", carried["move"], ["gait"])
+        if profile["moves"].get("ground", {}).get(carried["move"]["gait"], 0) <= 0:
+            # An otter swims its catch to the bank: a swimmer's hunt is not this one's.
+            deferred.append(f"{carry_name} (carry in the {carried['move']['gait']} gait, which it does not walk)")
+            carry_name = None
+        else:
+            # Its starts: all of has_food, not at_place and, for a hunter that drags a kill off only when pressed, threat_within.
+            tests = carried.get("starts", {}).get("all", [])
+            found = {k: v for t in tests for k, v in t.items() if k != "not"}
+            unless = [t["not"]["at_place"] for t in tests if set(t) == {"not"} and set(t["not"]) == {"at_place"}]
+            require(set(carried.get("starts", {})) == {"all"} and len(tests) == len(found) + len(unless)
+                    and len(unless) == 1 and found.get("has_food") is True and set(found) <= {"has_food", "threat_within"},
+                    f"{carry_key}.starts", "expected all of has_food and not at_place, with or without threat_within")
+            threat = positive(f"{carry_key}.starts.threat_within", found["threat_within"]) if "threat_within" in found else "null"
+
+            def place(at):
+                require(vocab.places[at]["zone"] in zones, f"{carry_key}", f"{at} is in {vocab.places[at]['zone']}, not one of its zones")
+                return f"new GroundRestPlace({quote(at)}, {quote(vocab.places[at]['zone'])})"
+
+            require(unless[0] == carried["to"], f"{carry_key}.starts.not.at_place",
+                    f"waits until it is away from {unless[0]}, but it carries to {carried['to']}")
+            carry = (f"new Carry({quote(carry_name)}, {gait_of(carried['move'], carry_key + '.move')}, "
+                     f"{place(carried['to'])}, {threat})")
+            deferred.append("the carried kill is not drawn on the client (no picture of prey in its mouth)")
+    # shortcut: no plan key says who hunts as a group; the pack_hunter archetype ("runs prey down together") does, until
+    # a plan can name roles, sides or a smallest group.
+    group = plan["archetype"] == "pack_hunter"
+    if group:
+        deferred.append("group hunting roles, sides and a smallest group (no plan names one)")
+    elif profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
+        deferred.append("group hunting (not a pack_hunter: each hunts for itself, the lion's pride_hunt wish needs roles)")
     deferred.append("giving way at its kill")
     deferred.append("the food web's appeal (a well defended prey is hunted like any other)")
     for n, b in behaviours.items():
         conditions = [b.get("starts", {}), *(s.get("until", {}) for s in b.get("steps", []))]
         about = any(vocab.conditions[t]["group"] == "prey" for c in conditions for t in tests_in(c))
-        if n not in (name, eat_name) and b.get("template") != "feed" and (about or b.get("template") in ("carry", "dig_out")):
+        if n not in (name, eat_name, carry_name) and b.get("template") != "feed" and (about or b.get("template") in ("carry", "dig_out")):
             deferred.append(f"{n} ({b.get('template', 'steps')})")
 
     chase = f"new Chase({gait(run)}, {positive(key + '.chase_max', hunt.get('chase_max', defaults['chase_max']))})"
     return (f"new HuntRoutine(new Hunt({quote(name)}, {hungry}, {within}, {near}, {quote(mob)}, "
             f"{java_set(zones)}, List.of({', '.join(diets)}), {stalk}, {chase}, {quote(clip)}, "
-            f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}), "
+            f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}{', true' if group else ''}), "
             f"new Action({quote(eat_name)}, {quote(eaten)}, "
-            f"{duration(eat_key + '.hold', eat.get('hold', templates['numbers']['hold']))}))"), deferred
+            f"{duration(eat_key + '.hold', eat.get('hold', templates['numbers']['hold']))})"
+            f"{f', {carry}, {returns}' if carry_name or returns else ''})"), deferred
 
 
 def prey_profiles(root, mob):

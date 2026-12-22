@@ -45,7 +45,7 @@ every one of them. A plan the ground templates refuse is tried as a
 swimmer (`tools/swim_plan.py`), a soaring bird (`tools/flight_plan.py`),
 a flier (`tools/flit_plan.py`) and an animal of the crowns
 (`tools/climb_plan.py`), and registered with that driver; see below. On the ground the server chooses between
-its feeds, wander, rest and an optional pastime. It reads the ground
+its feeds, wander, rest and any number of pastimes. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, the times of day
 each feed, wander and rest may start, hold ranges in seconds and pastime
 interval in minutes.
@@ -59,7 +59,7 @@ only. The lab adds marks: a green carpet stands for browse, a red one
 for fruit, a yellow one for roots, a black one for insects, an orange
 one for seeds, a gray one for a ledge, a blue one for cover, a brown one
 for a burrow, a white one for a den and a purple one, on logs one block
-above the grass, for a roost. They are stand-ins and settle
+above the grass, for a roost, and a light gray one for the foot of a tree. They are stand-ins and settle
 nothing about the game's blocks. A marked place also gives its zone, so
 an ibex on a ledge is in the cliff zone and finds no grass there. A
 burrow or den is only its entrance: the animal sleeps visibly on the
@@ -68,16 +68,27 @@ needs is not under it, the animal walks to the nearest, within its
 `wander.range` of its spawn point and at most 16 blocks away: "hungry,
 going to its fruit". With both due, a rest in its sleep time comes first,
 otherwise the stronger drive (#385). With none in reach, or no whole path
-to the nearest, it wanders on and its `reason` says what it lacks. A
-`home` is deferred by its key.
-`wander.range` only keeps the animal near where it spawned and does not
-bring it home. A ledge lost before the sleep starts gets the animal up.
+to the nearest, it wanders on and its `reason` says what it lacks.
+A plan's `wander.home` names a home place. Its home is the nearest such
+place it has found, searched within `wander.range` of where it started
+and at most 16 blocks away, and kept while the place lasts; with none, its
+home is where it started (the spawn point, or after a reload where it
+then stands). Beyond `wander.range` of its home it walks back, and its
+searches for food and a rest place are bounded by that range round it.
+A `feed.range` keeps the feed, and the walk to its food, within that many
+blocks of home; a feed without one has no limit of its own. A `feed.home`
+other than the wander's is deferred by its key. Going inside a burrow or
+den still waits. A plan without a home place only picks wander targets
+within `wander.range` of where it started and does not walk back.
+A ledge lost before the sleep starts gets the animal up.
 Lost later it sleeps on, as no plan says otherwise. An animal that falls
 or is pushed more than a step below where it lay down gets up as its
 plan's `wake` says, so `hurry` cuts the sleep clip short (#385). A
 bird starts on its roost and sleeps there off the ground; it never flies
 to one. A rest starts tired at the plan's time of day or, when the plan
 says `any`, tired or at that time; it then ends when neither holds (#385).
+Such a plan may ask for less tiredness at that time than at others (the
+lion and tiger: above 0.6 at any time, above 0.3 by day).
 While that time lasts, a rest it wants comes before hunger, even on its food.
 A meal under way is not cut short for it; that takes being as tired as
 hungry. A rest with no time of day always goes by the stronger drive.
@@ -100,16 +111,43 @@ hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
 does not feed (#375). Only the food of the feed it chose ends its bout.
 The compiler emits every basic feed in plan order and refuses the plan
-by the key of one that cannot run. A feed that waits for `season` or
-`after`, or a second rest or wander that waits for these or `time_is`, is
+by the key of one that cannot run. A feed with a `season` starts only then
+(`GroundSeason`, `tools/ground_season.py`): the routine asks for the season
+at the animal's place, and while that is unknown such a feed stays off, so
+a plan needs another feed too (#385). One whose food the routine never
+reaches, a feed that waits for `after`, or a second rest or wander that waits for
+`season`, `after` or `time_is`, is
 deferred by its key while a basic one runs; with only such ones the plan
-is refused. A feed
-alone may also wait for `now_and_then` or for `in_zone = "water"`, and
-for no other zone (#385); a second rest or wander that does is refused.
+is refused. A feed alone may also wait for `place_within`, or `in_zone`
+water or shallows, and for no other zone (#385); a second rest or wander
+that does is refused. A feed whose `starts` is
+`hunger_above` and `now_and_then` runs: it comes up on average once in
+that many minutes, then stays due until it is eaten, and competes with the
+others by its threshold. One that cannot run is deferred by its name. On
+carrion `now_and_then` still waits.
 A pastime that cannot run is deferred by its key and does not hold back
-the rest of the plan. To run a new source or place in the lab, add its
+the rest of the plan.
+
+Pastimes (`GroundPastimes`, #375): a plan may have several. A pastime's
+`starts` may combine `idle`, `now_and_then`, `time_is`, `hunger_below`,
+`tired_above`, `after` and `place_within` with `any` and `all`; `after`
+names a feed or rest that runs (or an earlier pastime) and holds at the
+first decision after it ended. `sex_is` and `form_is` wait by name, until
+the animal knows its sex and form. With `at` it walks to the nearest such
+place as to a rest place, then plays. A pastime with `now_and_then` or
+`after` is due on its own (one due flag each); one without, such as `idle`
+alone or only gates, shares the walk: when it would next start an idle
+walk it picks evenly at random between the walk and the pastimes open
+then, and never while a need waits. Threats, feeding and rest come first;
+a rest still ends a pastime. `place_within` looks only as far as the
+routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
 for a compiled plan without one.
+A `sentry` runs as a pastime with its `watch` for the action (#385):
+`none_running` holds while no member of its group in sight runs that
+behaviour, so one at a time keeps the lookout, and `group_state` takes only
+`feeding`. An animal alone keeps the lookout for itself unless its plan
+asks for a feeding group.
 
 A plan's `follow_group` regroups it. Once idle, before choosing a new
 feed, rest or wander, it walks in the `move` gait towards the nearest
@@ -123,6 +161,37 @@ too. `hurry` is compiled but not played. A plan whose `social.form` is
 equal to `group_beyond` (cattle, sheep), a wander step out again starts
 another regrouping at once, so the `herd-regroup` scene shows a second,
 short one ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)).
+
+A `call` that starts `now_and_then`, alone or at a time of day, runs on
+the ground (`GroundCalls`): the spotted hyena whoops at night and the
+donkey brays. An idle animal plays it once, and at the clip's `sound`
+mark its signal goes out through `SignalDelivery`, as far as the `loud`
+class of the sound that carries it. A member of its group that is free
+walks up to a `contact` call until within its `keep_within`, also from
+further than it can see. A sleeping or busy one lets it pass. `courting`
+is sent, but nothing answers it yet. Deferred by name: calls at a threat,
+calls as a gesture (the kit cannot play one over another action), and
+starts by season, urge, sex or `company_above`.
+
+A `hibernate` sleeps through its season at its place (marmot, bear). It
+comes before any other choice: the animal walks to the nearest such
+place in its wander's range, lies down and stays until the season has
+passed, whatever its hunger. Only a hit wakes it, and once it has
+recovered it goes back. With no place in reach it lives on as in any
+season. As in its rest it is seen at the entrance, and an unknown season
+starts nothing.
+
+A mob knows which form of its card it is (`AnimatedMob.form()`: `main`,
+`young` or another), saved with it; `/summon brutalvanilla-lab:cattle ~ ~ ~
+{Form:"young"}` makes a calf. The young live by the same plan at their
+own size, from the plan's two masses. With `care = "follow"` one walks
+after the nearest grown one of its species it sees once that is 6 blocks
+off, until it is within 3 (provisional), also where the grown live alone.
+With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
+the source of `with_young`, and `sex_is` is a matter of forms
+(`behaviour_check.forms_of_sex`). Deferred: `care = "carried"`, the
+`follows` form, growing up after `months`, the young's own model and
+young swimmers and fliers (#385).
 
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
@@ -147,12 +216,25 @@ whatever it is. It may still feed and walk meanwhile (#385).
 `behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
-`tools/ground_plan.py` names the keys they wait for. A hit still gets it
+`tools/ground_plan.py` names the keys they wait for: also a condition it
+cannot test, such as `in_zone`, or an alert's `noise` signal. A hit still gets it
 up from its sleep by its `wake` (#385), but it answers the hit with
 nothing else. It lies down again while it is tired, at once until
 `tools/ground_plan.py` passes such a plan its alert's recovery
 (`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
 has none.
+
+A plan may hold a `flee` beside a `warn` or `defend`. `tools/threat_start.py`
+compiles their `starts` into the kit's `ThreatStart`. Of several responses
+whose starts hold, the one with the more specific start runs, and on a tie
+the animal flees (the owner on #385). Each condition counts one, `hurt` and
+`threat_stays` two, and of an `any` the best alternative that holds counts.
+So a horse runs from a wolf, but one that is bitten from within 3 blocks
+rears first. Of two flees the faster runs once its start holds, also in the
+middle of the slower one (cattle trot off, then gallop). `threat_heavier`
+estimates the threat's mass from its box, and `with_young` holds while a
+young one follows it. A plan's `bluff` is the share of charges that stop
+short of the threat without a strike.
 
 A response hurries out the action it interrupts. An alert gives it 0.6 s,
 so a grazer that only starts to watch does not snap its head up. This
@@ -166,16 +248,56 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred are `group_state`, a refuge that is not a tree, water, the `leave`
-and `arrive` actions, a second flee, and a flee beside a `warn` or
-`defend`: the format does not say which of those wins. An alert's `hold`
+the alert does. Deferred on foot are a flight into water, or to a tree by
+an animal that does not climb, the `arrive` action, and a start by a `signal`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
 
+With `group_state = "fleeing"` in its starts (red deer, zebra) an animal
+also flees when it sees a member of its group flee a threat that member
+sensed itself (`HerdEscape`, the owner on #381). It runs from where the
+member last sensed the danger, however far off it is itself, unless that
+is already beyond its own `distance`. Such a flight sends no alarm and
+starts no other. A threat or hit of its own replaces it. A sleeper sees
+nothing: the alarm wakes it first.
+
+With a refuge (`to` a burrow, den or cover, or `into` the cliff zone:
+marmot, fennec, ibex, chamois) it runs to the nearest such place within
+16 blocks that a whole path leads to and that is nearer to it than to the
+danger (`GroundRefuge`). A `leave` action comes first. It hides there for
+its `stay`, whatever goes on outside, and its group no longer sees it
+flee. If the threat is still close then, it hides again. A hit in the
+refuge drives it out, and that flight goes to no refuge. With none in
+reach it runs away as above and looks again every second. In the lab it
+stays visible on the mark.
+
+Two answers written as `steps` run beside these. An action to its end and
+then a gait for some blocks, in the state `fleeing`, is a second flight
+that opens with that action (the saiga's `spring_up`, `after` its alert):
+its blocks run as the time they take. One action until `threat_gone`, in
+the state `hiding`, holds that action where the animal stands (the
+armadillo's `roll_up`) and comes before every other response. The
+armadillo itself still waits for its refuge and the `place_beyond` in its
+starts. Any other `steps` at a threat is deferred by its key (#385).
+
+A ground animal may also take short flights (`AirEscape`,
+`tools/air_escape_plan.py`): a `flee` whose gait is a `fly` move (parrot, gull,
+capercaillie) and a `fly_to` that starts within `threat_within` (the
+chicken's `flutter_up`, before its run) or `now_and_then` (`fly_about`).
+It plays `leave`, flies without gravity up, across and down to a point
+`distance` off and further from the threat, plays `arrive`, and watches as
+after a run. A flight `into` a tree takes a treetop or a roost in reach,
+else ground. It starts only when the whole way is clear; otherwise it
+stays and says there is no landing point. Once calm, a bird left in a tree
+(not on a roost) flies back down; no plan says so yet. A flight by air comes
+before every other response, so a plan with a `warn` or `defend` beside it,
+or a refuge on foot, is deferred. Of a flee's `distance` range on foot it
+runs to the most.
+
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
-the `threat` signal and bluffing are not modelled either. A plan's `hurt`
+and the `threat` signal are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
@@ -192,7 +314,12 @@ seconds. A plan with a `surface` dives: it wanders below the surface too
 and finds food down to 8 blocks under it. Below its `air_below` it comes
 up until it has all its breath back; the breath is the game's own air
 supply, as no plan gives one. A meal it breaks off for that has fed it
-for its share. To sleep at a bank, den or burrow it swims towards the place, climbs out
+for its share. A feed whose clip has no loop (the orca's and the great
+white shark's `attack`) is played again for each bite; one that carries
+it out of its food ends the meal the same way. Neither plan has a rest,
+so they never sleep. The northern pike's `wait_and_strike` on a source is
+a feed too: its `wait` is held for the `hold` among the fish and ended by
+its `strike`, whatever `strike_within` says. To sleep at a bank, den or burrow it swims towards the place, climbs out
 where the shore stops it, walks on at its ground `walk` and sleeps there
 (a burrow or den is only its entrance); rested, it returns. It goes
 straight, and gives a place it cannot get to up for 30 seconds. A rest
@@ -204,24 +331,41 @@ on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
 to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
 land, it goes back into the water. An alert and a flee `into` the water
 run together (`SwimThreats`), or wait together with the keys they wait
-for. Within the alert's `threat_within` the swimmer stops and faces the
+for. A `warn` and a `defend` follow the ground routine's choice above. The
+display plays on land, or in the water for one that never walks (the great
+white shark); the charge goes at its `move` gait, a walrus's in the water at
+its wander's. One that never walks leaves off a threat out of the water.
+Within the alert's `threat_within` the swimmer stops and faces the
 threat until it has been gone for `threat_gone`; the alert's `watch` clip
-plays on land only. Within the flee's `threat_within`, or within `hurt` of
+plays on land only, but in the water for one without a gait on land (the
+orca's `spyhop`). An alert that also ends after a `time` starts again only
+once the threat was gone for `threat_gone`. A plan without an alert (the
+pike) only flees. Within the flee's `threat_within`, or within `hurt` of
 a hit, it goes to the nearest water at its `move` gait and then swims from
 point to point away from the threat, at its `then` gait or without one at
 its wander's, for the flee's `distance` or `time`. Cornered, it stays. A
-threat does not wake a sleeper yet (`wake_above`); a hit does.
+threat or an alarm wakes a sleeper by its rest's `wake_above`, as on the
+ground, while its threat responses run. With a `group_state` of `fleeing`
+(the grey seal) it also flees what another of its species in sight fled
+first-hand, from where that was last seen (`HerdEscape`, #381).
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number), otherwise `water`.
-Deferred: a `surface`'s `breathe` clip, any other `change_mode`, a `warn`
-or `defend` in water and the swim gait on an animal whose body plays its
-ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus
-and walrus run it in the lab. Their food is marked by wool on the floor of
-a pool, as water washes a carpet away: lime for seagrass, light blue for
-water catch, magenta for shellfish and black for insects. `water_catch`
-counts in all the water above it, as fish swim, the others only in the
-block above the floor, so an animal dives for them.
+A `surface` with a `breathe` clip (the orca's) plays it once, up there. A
+`follow_group` runs as on the ground, before any other choice, but in the
+water only and at the wander's speed. Its pastimes follow the ground
+routine's rule (`GroundPastimes`) in place of an idle wander: the
+platypus chews after a meal, the orca breaches now and then, the grey seal
+basks by day. In the water it comes up first, as those clips play at the
+surface; on land it goes to its rest's own place, and a pastime at any
+other waits by name. A clip with no loop plays once, whatever its `hold`.
+Deferred: following a group on land, any other `change_mode` and the swim gait on an animal whose body plays its
+ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
+walrus, orca, great white shark and northern pike run it in the lab. Their food is marked
+by wool on the floor of a pool, as water washes a carpet away: lime for
+seagrass, light blue for water catch, magenta for shellfish and black for
+insects. `water_catch` counts in all the water above it, as fish swim, the
+others only in the block above the floor, so an animal dives for them.
 
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
 `FlightRoutine` whether the bird is in the air, on the ground or at its
@@ -248,9 +392,8 @@ A `carrion` carpet is their carcass, seen at most 24 blocks across.
 
 A hit wakes a resting flier of either kind by its rest's `wake`, and it
 then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
-feeding and flying meanwhile. The eagle's and the vulture's plans have no
-alert, so a hit only wakes them and they may rest again at once; their
-compiler names that recovery as deferred.
+feeding and flying meanwhile. A plan without an alert only wakes, and its
+compiler names the recovery as deferred.
 
 An animal that lives on the wing without soaring, the common pipistrelle
 (#449), has `FlitDriver` with `FlitRoutine`. In the air it flits between
@@ -260,10 +403,12 @@ wander's `range` of its roost. Hungry, it does the same as its
 falls evenly meanwhile. Tired or at its rest's time of day it flies to
 its roost, hangs there just below the ceiling and lets go into flight. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
-point it cannot get to is dropped, a roost left alone for a minute. It is
-given its roost. `tools/flit_plan.py` compiles the plan and names what is
-deferred. The common pipistrelle runs it in the lab, with the nearest
-`roost` mark as its roost, found as a bird's ledge is.
+point it cannot get to is dropped. Blocked on its way to its roost, it goes
+round by straight legs, so it can get under a ceiling from above or beside;
+a roost with no such way is left alone for a minute. It is given its
+roost. `tools/flit_plan.py` compiles the plan and names what is deferred.
+The common pipistrelle runs it in the lab, with the nearest `roost` mark as
+its roost, found as a bird's ledge is.
 
 An animal that lives in the crowns of trees, the brown-throated sloth, has
 `ClimbDriver` with `ClimbRoutine`. `TreeClimb` moves it, from block to
@@ -286,15 +431,16 @@ A ground animal climbs by `GroundClimb`, compiled by
 `now_and_then`, each alone or with `place_within` a tree, `form_is` young,
 idle and not `in_zone` tree. Any other start waits by its key. It goes to
 the foot of the nearest trunk within 16 blocks, from danger at its fastest
-ground gait. A flee `to` a tree runs to the nearest trunk that is nearer to
-it than to the threat, and away as any other flee without one. Up there it
-watches as its alert does, but does not flee, and rests where it stands.
-The format has no word for coming down. Provisionally it climbs down the
-nearest trunk when it is hungry or its rest place is on the ground, and up
-again from a threat below. The red squirrel flees up a tree this way and
-climbs one when tired. The bear climbs one now and then; its young, which
-the lab does not have yet, would do so from a threat. The climb clip plays
-while the animal has no gravity, and starts without a fade.
+ground gait. A flee `to` a tree runs to the nearest trunk that is nearer
+to it than to the threat, and away as any other flee without one. Up
+there it watches as its alert does, but neither flees, warns nor
+defends, and rests where it stands. The format has no word for coming
+down. Provisionally it climbs down the nearest trunk when it is hungry,
+its rest place is on the ground, its season to sleep has come or its
+parent is far off, and up again from a threat below. The red squirrel
+flees up a tree this way and climbs one when tired. The bear climbs one
+now and then; its young do so from a threat. The climb clip plays while
+the animal has no gravity, and starts without a fade.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,
@@ -315,8 +461,18 @@ hyena runs it in the lab, with a pink `carrion` carpet as the carcass
 (#478).
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
-`StrikeFeed`, compiled by `tools/strike_plan.py`. No driver or species
-runs it yet, and live prey hunting is deferred.
+`StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,
+which finds water with that catch in its zones and runs it on a walker or
+a swimmer. No routine or species calls it yet, and live prey hunting is
+deferred.
+
+A behaviour a plan writes as its own `steps`, outside the threat responses,
+has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either
+an action played to its end (the red squirrel's `cache`) or a gait towards
+the threat until a time or a `threat_within` (the goblin's `skulk`). Its
+`starts` may test `season`, `hunger_below`, `now_and_then`, `threat_within`
+and `group_beyond`; anything else is deferred by its key. No routine or
+species calls it yet.
 
 A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
 takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
@@ -330,11 +486,37 @@ eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
 past `chase_max` or its time, and then leaves that animal alone for 30
 seconds; a hit ends the hunt too. The 30 seconds are provisional. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
-hunt. `tools/hunt_plan.py` compiles the hunt, names what is deferred (group
-hunting, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
+hunt. A pack hunter (the `pack_hunter` archetype, which "runs prey down
+together": grey wolf, spotted hyena, goblin) hunts as a group (#450):
+`GroupHunt` has a member join the prey that a mate in sight already hunts,
+when it may take that prey itself, else choose as a lone hunter does, so a
+lone member simply hunts alone. A member shows its prey as its target, which
+the others read; the lowest id of several mates is followed, and a hunt
+already under way is not changed. The one that lands the blow makes the kill;
+the mates that were on that prey eat from the same carcass. No plan names a
+role, a side, a smallest group or prey that needs a group, so there are none.
+`tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
+what is deferred (group roles and the lion's pride, `spotted`, signals, `dig_out`) and writes
 what each mob is as prey. No species hunts in the lab yet: the ground
 routine does not call it, and `HuntGameTest` drives a bear with a plan
 built by hand.
+
+A hunter's kill (#450) has two more plan keys, `KillCarry` and `HuntDriver`.
+A `carry` (cats, lynx, lion, tiger, sabre-toothed tiger) takes the kill, once
+the finishing clip is over, to the nearest marked `to` place within the hunt's
+reach (16 blocks at most), in the carry's gait, sets it down and eats there;
+the kill is the hunter's own position while it carries. It does not carry
+when it already stands at that place, when the plan has a `threat_within` and
+none is near (the lion eats where it kills unless pressed; the check is made
+once, at the kill), or when no place is in reach with a path: then it eats
+where it killed. A `stop` on the way drops the kill where it stands and it
+eats there. `eat_kill.returns = n` keeps the kill where it lies after each
+finished meal: `active()` is false while away, `kill()` shows it with its
+hunter away, and when the hunter is above the hunt's `hunger_above` again
+(provisional: `eat_kill` names no level) within the hunt's reach it goes back
+to it, up to n more meals. Not kept across a reload. The otter's swim carry
+stays deferred (its hunt does not compile), and the carried prey is not drawn
+on the client. `KillCarryGameTest` runs all four cases with a bear.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
@@ -378,7 +560,9 @@ Use the built-in `routine` scene in the review panel or its
 [setup](../../game/lab/src/main/resources/brutalvanilla/lab/scenes.json)
 as an example. A controlled scene uses a fixed seed. `auto day` starts
 hungry, `auto night` tired at night, `auto tired` tired by day,
-`auto morning` rested and `auto idle` with a pastime due. These are
+`auto morning` rested and `auto idle` with a pastime due. `season autumn`
+sets the season; without it the season is unknown, but for `auto live`, which
+takes it from the calendar (`GroundSeason.at`, #385). These are
 inputs. Every one but `auto night` is set at noon (6000 ticks), `auto night`
 at midnight (18000); `auto live` follows the level's clock. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold and any declared box height, and

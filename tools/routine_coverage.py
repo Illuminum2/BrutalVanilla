@@ -74,7 +74,9 @@ def cover(root, mob, problems):
                 _, row["deferred"] = compiler(root, mob)
             except ValueError:
                 continue
-            row.update({"class": name, "routines": dict.fromkeys(BASIC, "compiled")})
+            # A swimmer may have no rest in its plan (the orca).
+            basic = [k for k in BASIC if (name, k, row["routines"][k]) != ("swims", "rest", "absent")]
+            row.update({"class": name, "routines": {**row["routines"], **dict.fromkeys(basic, "compiled")}})
             return row
         found = MESSAGE.match(str(error))
         key, text = found["key"] or "", found["text"]

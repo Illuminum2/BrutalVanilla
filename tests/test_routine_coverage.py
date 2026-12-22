@@ -43,18 +43,17 @@ class RoutineCoverageTests(unittest.TestCase):
 
     def test_swimming_and_missing_ground_are_other_locomotion(self):
         self.assertEqual("other locomotion", cover("crocodile")["class"])          # rejected in its swim gait
-        row = cover("great_white_shark")                                          # no ground mode at all
-        self.assertEqual("other locomotion", row["class"])
-        self.assertEqual("absent", row["routines"]["rest"])
+        row = cover("great_white_shark")                                          # no ground mode at all, never rests
+        self.assertEqual(("swims", "absent", "compiled"), (row["class"], row["routines"]["rest"], row["routines"]["feed"]))
 
     def test_swimmers_and_fliers_are_counted_apart_from_the_ground(self):
-        for mob, runs in (("grey_seal", "swims"), ("golden_eagle", "soars"), ("common_pipistrelle", "flits"),
-                          ("brown_throated_sloth", "climbs")):
+        for mob, runs, waits in (("grey_seal", "swims", "hunt"), ("golden_eagle", "soars", "flee"),
+                                 ("common_pipistrelle", "flits", "flee"), ("brown_throated_sloth", "climbs", "defend")):
             with self.subTest(mob=mob):
                 row = cover(mob)
                 self.assertEqual((runs, None), (row["class"], row["reason"]))
                 self.assertEqual(dict.fromkeys(rc.BASIC, "compiled"), row["routines"])
-                self.assertRegex(" ".join(row["deferred"]), "flee|defend")     # what waits is still named
+                self.assertIn(waits, " ".join(row["deferred"]))        # what waits is still named
 
     def test_checker_error_is_invalid_data(self):
         row = cover("bison", lambda p: p["behaviours"]["graze"].update(template="no_such_template"))

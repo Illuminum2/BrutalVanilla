@@ -151,9 +151,9 @@ public final class GroundClimb {
 		climb.stop();
 	}
 
-	/** Where to flee to: the foot of the nearest trunk it is nearer to than the threat, null with none. */
-	@Nullable BlockPos refuge(LivingEntity threat) {
-		return climb.foot(SEARCH, threat.position());
+	/** Where to flee to: the foot of the nearest trunk it is nearer to than the danger, null with none. */
+	@Nullable BlockPos refuge(Vec3 danger) {
+		return climb.foot(SEARCH, danger);
 	}
 
 	/**
@@ -195,7 +195,7 @@ public final class GroundClimb {
 		if (mob.tickCount < nextStart || !mob.onGround() || mob.isInWater()) {
 			return false;
 		}
-		Start start = plan.starts(new Now(after, distance, tired, due, mob.isBaby(), calm));
+		Start start = plan.starts(new Now(after, distance, tired, due, mob.isYoung(), calm));
 		if (start == null) {
 			return false;
 		}

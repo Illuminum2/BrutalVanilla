@@ -139,6 +139,22 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** Up in a tree the bear neither rears at a wolf below nor charges it off the crown: it watches. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void theBearInItsTreeOnlyWatches(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal bear = helper.spawn(Species.BEAR, TOP);
+		bear.automatic("idle");
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TRUNK + 7.5, FOOT, TRUNK + 0.5));
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> seen.add(bear.behaviour() + ": " + bear.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bear.behaviour().equals("alert"), "does not watch: " + seen))
+				.thenExecuteFor(300, () -> helper.assertTrue(bear.behaviour().equals("alert") && onLeaves(helper, bear),
+						"does not stay and watch: " + seen))
+				.thenSucceed();
+	}
+
 	private static boolean holds(LabAnimal animal, String clip) {
 		return animal.action() != null && animal.action().name().equals(clip) && animal.phase() == Phase.HOLD;
 	}
