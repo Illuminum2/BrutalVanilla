@@ -183,6 +183,11 @@ a rest still ends a pastime. `place_within` looks only as far as the
 routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
 for a compiled plan without one.
+A pastime whose clip has no hold loop plays it once, as a swimmer's does,
+whatever its `hold` (the moose shakes after its `wade_feed`). In an `any`,
+an `after` whose behaviour does not run is left out and deferred by name
+while another test can still hold: the wolf shakes after its sleep, not yet
+after its `swim`.
 A pastime may also be one `steps` entry that holds an action until a `time`
 or a `prey_within` (the sand cat's `listen`): it holds the clip for that
 time and ends early when the hunt's own senses find prey that near. Its
@@ -463,8 +468,10 @@ Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number), otherwise `water`.
 A `surface` with a `breathe` clip (the orca's) plays it once, up there. A
-`follow_group` runs as on the ground, before any other choice, but in the
-water only and at the wander's speed. Its pastimes follow the ground
+`follow_group` runs as on the ground, before any other choice: in the
+water at the wander's speed, after members in the water. One that goes
+ashore also walks after its group at its ground `walk` (the walrus, beyond
+a provisional 12 of the 16 blocks it sees); with none in sight it stays. Its pastimes follow the ground
 routine's rule (`GroundPastimes`) in place of an idle wander: the
 platypus chews after a meal, the orca breaches now and then, the grey seal
 basks by day. In the water it comes up first, as those clips play at the
@@ -478,9 +485,16 @@ A second wander that starts `idle` and `not in_zone water` (the otter's
 it would head back to the water with no hunger, it walks to a spot within the
 wander's `range` of its `home` as often as it goes back (even odds, provisional).
 Nothing takes it ashore for that walk alone.
-Deferred: following a group on land, any other `change_mode` and the swim gait on an animal whose body plays its
-ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
-walrus, orca, great white shark and northern pike run it in the lab. Their food is marked
+A `call` (`SwimCalls`, `tools/call_plan.py`) runs with the ground's pacing and signals: `now_and_then` in place of an
+idle wander (the orca's tail slap), or at once in answer to its own kind, to the signal that starts it (`threat`, which
+nothing sends yet) or to the signal it sends (`courting`, not answered back). `sex_is` keeps it to those forms. In the
+water it comes up first; a threat, its breath, food and rest come before it. A `noise` reaches every animal in range,
+whose own plan says what it makes of it, never its own kind. A `cross_water` with its wander's gait and no `starts` is
+covered by the driver itself: in the water it swims, and a way ashore or a charge at a threat climbs out.
+Deferred: any other `change_mode` and a call that waits for a season or an urge (the walrus's
+`bellow` in the rut). The green sea
+turtle, grey seal, Eurasian otter, platypus, walrus, orca, great white shark and northern pike run it in the lab.
+Their food is marked
 by wool on the floor of a pool, as water washes a carpet away: lime for
 seagrass, light blue for water catch, magenta for shellfish and black for
 insects. `water_catch` counts in all the water above it, as fish swim, the
@@ -656,7 +670,15 @@ its group further off than that.
 
 A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
 takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
-own species, and the speed its `how` needs, by the food web's rule). An
+own species, and the speed its `how` needs, by the food web's rule). How
+hungry it must be depends on the pair's appeal (`HuntRoutine.grade`, the
+rule of `behaviour_check.take`: defences, group, heavier than the hunter,
+`prefers`, a short escape from a chase). Grade `yes` starts at the hunt's
+`hunger_above`, `low` a third of the way from there to 1 and `hungry only`
+two thirds (0.6, 0.73, 0.87; the thirds are provisional). Of what it is
+hungry enough for it takes preferred prey first, then the better grade,
+then the nearest. This gates only the start: a hunt under way goes on, and
+a mate joins one whatever the grade. An
 ambush stalks, pounces from `strike_within` and runs after what it
 missed. The `pounce` clips leap on the spot, so the game carries the
 animal to its prey while the body is in the air, 0.2 to 0.7 seconds after

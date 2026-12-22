@@ -176,7 +176,6 @@ def compile_water_hunt(root, mob):
         deferred.append("group hunting (each hunts for itself)")
     if eat:
         deferred.append("others coming to a kill in the water")
-    deferred.append("the food web's appeal (a well defended prey is hunted like any other)")
     carry = ""
     for n, b in behaviours.items():
         if b.get("template") == "carry":
@@ -203,6 +202,7 @@ def compile_water_hunt(root, mob):
                f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}), {eaten_by}{kill})")
     if hunt.get("sends", vocab.templates[hunt["template"]].get("sends", "")) == "noise":
         routine += ".heard()"
+    routine += f".weighs({profile['mass']})"
     gills = ", true" if "fish" in profile.get("kinds", []) else ""
     return f"new WaterHuntDriver.Plan({routine}, {roll}, {walk}F{gills})", deferred
 

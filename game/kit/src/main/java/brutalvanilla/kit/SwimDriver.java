@@ -77,6 +77,7 @@ public final class SwimDriver {
 	private final AnimatedMob mob;
 	private final GroundSite site;
 	private final Random random;
+	private final SwimCalls calls;
 	private final HitRecovery recovery;
 	private final @Nullable SwimThreats threats;
 	/** Its hunt from the water, null for one that does not hunt (#450). */
@@ -153,6 +154,7 @@ public final class SwimDriver {
 		this.site = site;
 		due = new boolean[routine.pastimes().size()];
 		random = new Random(seed);
+		calls = new SwimCalls(routine.calls(), mob, random);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		this.threats = threats == null ? null : new SwimThreats(threats, mob, recovery, random);
 		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed, site);
@@ -204,6 +206,7 @@ public final class SwimDriver {
 	public void drives(double hunger, double tired, boolean pastimeDue) {
 		drives(hunger, tired);
 		forced = pastimeDue;
+		calls.set(pastimeDue);
 		if (pastimeDue) {
 			Arrays.fill(due, true);
 		}
@@ -223,7 +226,7 @@ public final class SwimDriver {
 			return "idle";
 		}
 		return switch (current) {
-			case FEED, REST -> action.name();
+			case FEED, REST, CALL -> action.name();
 			case PASTIME -> (going != null ? going.action() : action).name();
 			case WANDER -> "wander";
 			case FOLLOW -> routine.follow().name();
@@ -266,6 +269,7 @@ public final class SwimDriver {
 		if (hunt != null) {
 			hunt.mark(mark);
 		}
+		calls.mark(mark);
 		LivingEntity threat = charging() ? threats.threat() : null;
 		if (mark.equals("hit") && struck && threat != null && threat.isAlive()
 				&& mob.distanceTo(threat) <= reach(threat) + 1) {
@@ -277,6 +281,10 @@ public final class SwimDriver {
 	public void hear(String signal, Entity from) {
 		if (threats != null) {
 			threats.hear(signal, from);
+		}
+		// Busy or asleep it lets the call pass, as a signal counts only in its moment.
+		if (free() && !answering && !hunting()) {
+			calls.hear(signal, from);
 		}
 	}
 
@@ -323,6 +331,7 @@ public final class SwimDriver {
 		}
 		answering = false;
 		surfacing = false;
+		calls.stop();
 		target = null;
 		current = null;
 		going = null;
@@ -356,6 +365,13 @@ public final class SwimDriver {
 		swim();
 		if (answers || surfaces) {
 			return;
+		}
+		if (current == Choice.CALL) {
+			if (calls.play(!mob.isInWater() || afloat())) {
+				return;
+			}
+			current = null;
+			nextChoice = 0;
 		}
 		if (current == Choice.PASTIME && going != null) {
 			if (!mob.isInWater() || mob.tickCount >= targetUntil) {
@@ -391,6 +407,12 @@ public final class SwimDriver {
 		}
 		nextChoice = THINK;
 		GroundPastimes.roll(routine.pastimes(), due, THINK, SECOND, random);
+		calls.roll(THINK, GroundTime.phase(dayTime));
+		GroundCalls.Call answer = free() ? calls.takeAnswer() : null;
+		if (answer != null) {
+			begin(answer, "answers a call");
+			return;
+		}
 		if (current == Choice.STROLL) {
 			if (!mob.isInWater() && !mob.getNavigation().isDone() && mob.tickCount < targetUntil) {
 				return;
@@ -452,7 +474,7 @@ public final class SwimDriver {
 						|| decision.choice() == Choice.WANDER && hunger <= feed.hungerAbove())
 				// Out of the water it is idle only as it gets up, before it heads back.
 				|| decision.choice() == Choice.RETURN && routine.rest().action().name().equals(ended));
-		boolean plays = idle && startsPastime(dayTime);
+		boolean plays = idle && (startsPastime(dayTime) || startsCall(dayTime));
 		ended = null;
 		if (decision.choice() == null || plays) {
 			return;
@@ -499,7 +521,7 @@ public final class SwimDriver {
 				target = new Vec3(to[0], to[1], to[2]);
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
 			}
-			case FOLLOW, PASTIME, STROLL -> throw new IllegalStateException("the driver's own");
+			case FOLLOW, PASTIME, CALL, STROLL -> throw new IllegalStateException("the driver's own");
 		}
 	}
 
@@ -594,6 +616,31 @@ public final class SwimDriver {
 		}
 	}
 
+	/** Whether it has nothing under way but moving about, which a call may break off. */
+	private boolean free() {
+		return current == null || current == Choice.WANDER || current == Choice.RETURN || current == Choice.STROLL;
+	}
+
+	/** Idle, whether a call now and then is due, which it then makes. */
+	private boolean startsCall(long dayTime) {
+		GroundCalls.Call call = calls.take(GroundTime.phase(dayTime));
+		if (call == null) {
+			return false;
+		}
+		begin(call, "calls now and then");
+		return true;
+	}
+
+	/** Stops where it is and takes up a call; in the water it comes up first. */
+	private void begin(GroundCalls.Call call, String why) {
+		halt();
+		mob.getNavigation().stop();
+		current = Choice.CALL;
+		action = call.action();
+		reason = why;
+		calls.start(call);
+	}
+
 	/** Sets out for {@link #shore}. */
 	private void goAshore() {
 		current = Choice.ASHORE;
@@ -604,17 +651,19 @@ public final class SwimDriver {
 
 	/**
 	 * Left behind by its group it swims after the nearest member in sight, before any other choice, by the ground
-	 * routine's rule ({@link GroundPlan.Follow}); one on land it leaves there.
+	 * routine's rule ({@link GroundPlan.Follow}); one on land it leaves there. Out of the water, one that goes ashore
+	 * (the walrus) walks to the nearest member in sight, in the water or not.
 	 */
 	private boolean regroups(String zone) {
 		GroundPlan.Follow follow = routine.follow();
-		if (follow == null || !routine.stayIn().contains(zone)) {
+		boolean land = !mob.isInWater() && routine.rest().ashore() != null;
+		if (follow == null || !land && !routine.stayIn().contains(zone)) {
 			return false;
 		}
 		AnimatedMob mate = null;
 		double nearest = Double.POSITIVE_INFINITY;
 		for (AnimatedMob other : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(follow.sight()),
-				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && o.isInWater())) {
+				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && (land || o.isInWater()))) {
 			double d = mob.distanceTo(other);
 			if (d < nearest && mob.hasLineOfSight(other)) {
 				mate = other;
@@ -626,6 +675,9 @@ public final class SwimDriver {
 			current = Choice.FOLLOW;
 			target = mate.position();
 			reason = String.format(Locale.ROOT, "group at %.1f, beyond %s", nearest, follow.keepWithin());
+			if (land) {
+				mob.move(target, landSpeed());
+			}
 		}
 		return following;
 	}
@@ -735,6 +787,7 @@ public final class SwimDriver {
 	/** Drops what it was doing and where it was going. */
 	private void halt() {
 		struck = false;
+		calls.stop();
 		current = null;
 		going = null;
 		target = null;
@@ -934,7 +987,8 @@ public final class SwimDriver {
 		if (charging() && target != null) {
 			floatY = Math.min(floatY, target.y);
 		}
-		double up = ashore && mob.horizontalCollision ? CLIMB_OUT
+		// A charge leads it up the far bank too (its cross_water).
+		double up = (ashore || charging()) && mob.horizontalCollision ? CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -CLIMB, CLIMB);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
 	}

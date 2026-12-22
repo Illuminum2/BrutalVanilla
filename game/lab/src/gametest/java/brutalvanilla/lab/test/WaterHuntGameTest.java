@@ -69,7 +69,6 @@ public final class WaterHuntGameTest {
 		hunter.killsAndEats(pig, 0);
 	}
 
-	/** On the bank, with the pig in reach: it hunts only from the water. */
 	/** Fed it leaves its kill; hungry again it comes back for the one more meal its returns allow, and then no more. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
 	public void itComesBackToItsKill(GameTestHelper helper) {
@@ -101,6 +100,7 @@ public final class WaterHuntGameTest {
 				.thenSucceed();
 	}
 
+	/** On the bank, with the pig in reach: it hunts only from the water. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void onLandItDoesNotHunt(GameTestHelper helper) {
 		var hunter = new Hunter(helper, plan(ROLL), ON_BANK, 0.8);
@@ -270,7 +270,7 @@ public final class WaterHuntGameTest {
 		helper.succeedWhen(() -> {
 			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("otter") && s.contains("gave way to the spotted_hyena")),
 					"did not give way: " + seen);
-			helper.assertTrue(seen.contains("hyena scavenge: eating"), "the hyena does not eat: " + seen);
+			helper.assertTrue(seen.contains("hyena idle: finished eating"), "the hyena does not eat: " + seen);
 			helper.assertTrue(otter.isAlive() && otter.isInWater(), "not back in the water: " + seen);
 		});
 	}

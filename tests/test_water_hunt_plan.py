@@ -15,7 +15,7 @@ CROCODILE_JAVA = (
     'Set.of("ground", "shallows", "water"), List.of(new Diet(1, 500, Map.of("shallows", 6.2F, "water", 6.2F), '
     'How.AMBUSH, List.of(), List.of(new Selector("kind", "hoofed")), false)), null, '
     'new Chase(new Gait("swim", 6.2F), 12), "attack", false, new Duration(60, 160)), '
-    'new Action("eat_kill", "eat_ground", new Duration(600, 2400)), null, 2), '
+    'new Action("eat_kill", "eat_ground", new Duration(600, 2400)), null, 2).weighs(400), '
     'new WaterHuntDriver.Roll("death_roll", "death_roll", Set.of("water")), 0.4F)')
 
 
@@ -47,25 +47,25 @@ class WaterHuntPlanTests(unittest.TestCase):
     def test_the_orca_and_shark_eat_in_bites(self):
         """Their attack has no loop to hold; the orca's chase is heard, the shark's gills need no breath."""
         orca, deferred = water_hunt_plan.compile_water_hunt(ROOT, "orca")
-        self.assertIn('new Action("eat_kill", "attack", new Duration(400, 1200))).heard(), null, 0F)', orca)
+        self.assertIn('new Action("eat_kill", "attack", new Duration(400, 1200))).heard().weighs(5000), null, 0F)', orca)
         self.assertFalse(any(d.startswith("hunt.sends") for d in deferred), deferred)
         shark = water_hunt_plan.compile_water_hunt(ROOT, "great_white_shark")[0]
         self.assertIn('new Chase(new Gait("charge", 6.9F), 30), "attack", true, new Duration(80, 200)), '
-                      'new Action("eat_kill", "attack", new Duration(400, 1200)), null, 2), null, 0F, true)', shark)
+                      'new Action("eat_kill", "attack", new Duration(400, 1200)), null, 2).weighs(1100), null, 0F, true)', shark)
 
     def test_the_pike_lurks_and_swallows(self):
         """Its stalk is its wait; no eat_kill, so none is compiled."""
         java, deferred = water_hunt_plan.compile_water_hunt(ROOT, "northern_pike")
         self.assertIn('How.STRIKE, ', java)
         self.assertIn('new Stalk(new Gait("swim", 3.4F), "lurk", 2), new Chase(new Gait("swim", 3.4F), 8), '
-                      '"attack", true, new Duration(200, 1200)), null), null, 0F, true)', java)
+                      '"attack", true, new Duration(200, 1200)), null).weighs(5), null, 0F, true)', java)
         self.assertFalse(any(d.startswith(("eat_kill", "hunt")) for d in deferred), deferred)
 
     def test_the_otter_and_seal_eat_with_the_clip_that_kills(self):
         otter, deferred = water_hunt_plan.compile_water_hunt(ROOT, "eurasian_otter")
         self.assertIn('"eat_ground", false, new Duration(200, 400)), new Action("eat_kill", "eat_ground", '
                       'new Duration(300, 800)), new Carry("carry", new Gait("swim", 2.6F), '
-                      'new GroundRestPlace("bank", "ground"), null), 0), null, 0.5F)', otter)
+                      'new GroundRestPlace("bank", "ground"), null), 0).weighs(8), null, 0.5F)', otter)
         self.assertFalse([d for d in deferred if d.startswith("carry")], deferred)
         seal = water_hunt_plan.compile_water_hunt(ROOT, "grey_seal")[0]
         self.assertIn('"eat_ground", true, new Duration(200, 400)), new Action("eat_kill", "eat_ground", ', seal)
@@ -76,7 +76,7 @@ class WaterHuntPlanTests(unittest.TestCase):
             p["behaviours"]["eat_kill"]["starts"] = {"has_food": True}
         with changed_crocodile(change):
             java = water_hunt_plan.compile_water_hunt(ROOT, "crocodile")[0]
-        self.assertIn(")), null, 2), null, 0.4F)", java)
+        self.assertIn(")), null, 2).weighs(400), null, 0.4F)", java)
 
     def test_what_it_does_not_play_is_named(self):
         def behaviour(name, **keys):

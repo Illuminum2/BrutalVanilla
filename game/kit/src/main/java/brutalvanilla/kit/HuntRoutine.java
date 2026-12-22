@@ -18,8 +18,11 @@ import org.jspecify.annotations.Nullable;
  * and finishes it. A pursuit starts with the run. A hunt ends with the kill, or is given up.
  *
  * <p>A group's choice of prey is {@link GroupHunt}'s. What it does with its kill is {@link KillCarry}'s: carrying it to
- * a place, and coming back to it. Not here: roles in a group, its signals, digging prey out, giving way
- * at the kill, and the food web's appeal (a well defended prey is hunted like any other).
+ * a place, and coming back to it. Not here: roles in a group, its signals, digging prey out and giving way
+ * at the kill.
+ *
+ * <p>The food web's appeal decides only where a hunt starts ({@link #choose}): prey of a lower grade is hunted only by
+ * a hungrier hunter ({@code docs/behaviour/design.md}, step 4).
  *
  * @param eatKill how it eats its kill, null for a hunter that swallows it ({@link WaterHuntDriver} only)
  * @param carry   the plan's {@code carry} behaviour, null with none
@@ -38,6 +41,14 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 	/** The same with its chase heard around it. */
 	public HuntRoutine heard() {
 		return new HuntRoutine(hunt, eatKill, carry, returns, true);
+	}
+
+	/** The same for a hunter of this mass in kg: prey heavier than it is less appealing. */
+	public HuntRoutine weighs(double kg) {
+		Hunt h = hunt;
+		return new HuntRoutine(new Hunt(h.behaviour(), h.hungerAbove(), h.within(), h.packWithin(), h.mob(), h.zones(),
+				h.diet(), h.stalk(), h.chase(), h.finish(), h.finishOnTheRun(), h.time(), h.group(), kg), eatKill, carry,
+				returns, noisy);
 	}
 
 	/**
@@ -60,10 +71,18 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 	 * @param time       how long a hunt may take
 	 * @param group      whether it hunts as a group ({@link GroupHunt}): a pack hunter's, whose archetype runs prey down
 	 *                   together
+	 * @param mass       its own mass in kg ({@link #weighs}); infinite where no prey counts as heavier
 	 */
 	public record Hunt(String behaviour, double hungerAbove, double within, @Nullable Double packWithin, String mob,
 			Set<String> zones, List<Diet> diet, @Nullable Stalk stalk, Chase chase, String finish,
-			boolean finishOnTheRun, Duration time, boolean group) {
+			boolean finishOnTheRun, Duration time, boolean group, double mass) {
+		public Hunt(String behaviour, double hungerAbove, double within, @Nullable Double packWithin, String mob,
+				Set<String> zones, List<Diet> diet, @Nullable Stalk stalk, Chase chase, String finish,
+				boolean finishOnTheRun, Duration time, boolean group) {
+			this(behaviour, hungerAbove, within, packWithin, mob, zones, diet, stalk, chase, finish, finishOnTheRun, time,
+					group, Double.POSITIVE_INFINITY);
+		}
+
 		public Hunt(String behaviour, double hungerAbove, double within, @Nullable Double packWithin, String mob,
 				Set<String> zones, List<Diet> diet, @Nullable Stalk stalk, Chase chase, String finish,
 				boolean finishOnTheRun, Duration time) {
@@ -129,9 +148,34 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 	 *
 	 * @param speed   its top speed on the ground
 	 * @param refuges the zones it lives in where a hunter may not follow
+	 * @param appeal  what its defences and group leave of its appeal to any hunter, 1 for none
+	 *                ({@code behaviour_check.own_appeal})
+	 * @param escapes the zones of its short escapes ({@code escape}), such as a chicken's flapping hop
 	 */
 	public record Profile(String mob, @Nullable String archetype, double mass, Set<String> kinds, Set<String> defences,
-			float speed, Set<String> refuges) {}
+			float speed, Set<String> refuges, double appeal, Set<String> escapes) {
+		/** One that nothing makes less appealing. */
+		public Profile(String mob, @Nullable String archetype, double mass, Set<String> kinds, Set<String> defences,
+				float speed, Set<String> refuges) {
+			this(mob, archetype, mass, kinds, defences, speed, refuges, 1, Set.of());
+		}
+	}
+
+	/** The food web's grades of appeal, best first ({@code behaviour_check.GRADES}). */
+	public enum Grade {
+		YES("yes"), LOW("low"), HUNGRY_ONLY("hungry only");
+
+		public final String word;
+
+		Grade(String word) {
+			this.word = word;
+		}
+
+		/** The hunger above which a hunter starts on prey of this grade: the gap from its own to full, in thirds. */
+		public double hungerAbove(double hunts) {
+			return hunts + ordinal() * (1 - hunts) / values().length;
+		}
+	}
 
 	/** An animal it senses: a stable id (such as the entity id), the zone it is in and the blocks to it. */
 	public record Prey(int id, Profile profile, String zone, double distance) {}
@@ -170,7 +214,10 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 	/** The phase to be in now, with why it changed; null while it does not. */
 	public record Next(Phase phase, @Nullable String reason) {}
 
-	/** The prey to start on: of what its diet allows within its reach, what it prefers, then the nearest. */
+	/**
+	 * The prey to start on: of what its diet allows within its reach and it is hungry enough for ({@link #grade}), what
+	 * it prefers, then the better grade, then the nearest.
+	 */
 	public Decision choose(Now now) {
 		if (!(now.hunger() > hunt.hungerAbove())) {
 			return new Decision(null, "not hungry enough to hunt");
@@ -180,13 +227,47 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 		}
 		var near = now.sensed().stream().filter(p -> p.distance() <= hunt.within())
 				.sorted(Comparator.comparingDouble(Prey::distance)).toList();
-		var best = near.stream().filter(p -> refuses(p) == null)
-				.min(Comparator.comparing((Prey p) -> !prefers(p)).thenComparingDouble(Prey::distance));
+		var allowed = near.stream().filter(p -> refuses(p) == null).toList();
+		var best = allowed.stream().filter(p -> now.hunger() > grade(p).hungerAbove(hunt.hungerAbove()))
+				.min(Comparator.comparing((Prey p) -> !prefers(p)).thenComparing(this::grade)
+						.thenComparingDouble(Prey::distance));
 		if (best.isPresent()) {
 			return new Decision(best.get(), "hungry, " + best.get().profile().mob() + " in reach");
 		}
+		if (!allowed.isEmpty()) {
+			Prey first = allowed.getFirst();
+			return new Decision(null, "not hungry enough for the " + first.profile().mob() + " (appeal "
+					+ grade(first).word + ")");
+		}
 		return new Decision(null, near.isEmpty() ? "no prey within " + hunt.within() + " blocks"
 				: "leaves the " + refuses(near.getFirst()));
+	}
+
+	/**
+	 * How appealing this prey is to it, by the best of the diets that allow it: the food web's rule
+	 * ({@code tools/behaviour_check.py}, {@code take} and {@code grade}). Its defences and group, half for prey heavier
+	 * than the hunter, half again for a preferred one up to 1; a short escape costs a chase one grade.
+	 */
+	public Grade grade(Prey prey) {
+		Profile profile = prey.profile();
+		Grade best = Grade.HUNGRY_ONLY;
+		for (Diet diet : hunt.diet()) {
+			if (refuses(diet, prey) != null) {
+				continue;
+			}
+			double appeal = profile.appeal() * (profile.mass() > hunt.mass() ? 0.5 : 1);
+			if (diet.prefers().stream().anyMatch(s -> s.matches(profile))) {
+				appeal = Math.min(1, appeal * 1.5);
+			}
+			int i = appeal >= 0.4 ? 0 : appeal >= 0.15 ? 1 : 2;
+			boolean chased = diet.how() == How.RUSH || diet.how() == How.PURSUIT;
+			if (chased && !hunt.zones().containsAll(profile.escapes())) {
+				i++;
+			}
+			Grade grade = Grade.values()[Math.min(i, Grade.values().length - 1)];
+			best = grade.compareTo(best) < 0 ? grade : best;
+		}
+		return best;
 	}
 
 	/** Why its diet does not allow this prey where it is, null when it does. */
