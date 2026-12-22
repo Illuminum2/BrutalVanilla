@@ -442,6 +442,33 @@ public final class FoodAndPlaceGameTest {
 				.thenSucceed();
 	}
 
+	/** A path that found no way is not searched again at once: steps built to the ledge are seen a little later. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aLedgeWithNoWayUpIsNotSearchedForAgainAtOnce(GameTestHelper helper) {
+		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, Blocks.AIR, "night");
+		// Bare stone: with no grass to wander to it stays put and chooses again every think.
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, FLOOR_Y, z, Blocks.STONE);
+			}
+		}
+		for (int y = 1; y <= 3; y++) {
+			helper.setBlock(18, FLOOR_Y + y, 12, Blocks.STONE);
+		}
+		helper.setBlock(18, FLOOR_Y + 4, 12, LEDGE);
+		helper.startSequence()
+				.thenIdle(30)
+				.thenExecute(() -> {
+					helper.setBlock(16, FLOOR_Y + 1, 12, Blocks.STONE);
+					helper.setBlock(17, FLOOR_Y + 1, 12, Blocks.STONE);
+					helper.setBlock(17, FLOOR_Y + 2, 12, Blocks.STONE);
+				})
+				.thenExecuteFor(50, () -> helper.assertFalse(ibex.reason().contains("going to its ledge"),
+						"searched again at once: " + ibex.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(ibex.reason().contains("going to its ledge"), ibex.reason()))
+				.thenSucceed();
+	}
+
 	private static void asleepOnIts(GameTestHelper helper, Grazer parrot, double grass) {
 		helper.assertTrue(plays(parrot, "sleep") && parrot.phase() == Phase.HOLD, "not asleep: " + parrot.reason());
 		helper.assertTrue(parrot.getY() > grass + 1, "asleep on the ground");

@@ -79,6 +79,7 @@ nearer, it settles where it is. Its
 searches for food and a rest place are bounded by that range round it.
 With no way to the nearest of them it looks for one to the others, up to
 the hundred nearest, and then to the food of the next feed it would take.
+After no way was found, the same nearest block is not searched for again for 5 s.
 A `feed.range` keeps the feed, and the walk to its food, within that many
 blocks of home; a feed without one has no limit of its own. A `feed.home`
 other than the wander's is deferred by its key. Going inside a burrow or
