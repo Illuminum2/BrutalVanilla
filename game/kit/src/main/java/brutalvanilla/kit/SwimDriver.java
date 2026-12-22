@@ -73,6 +73,9 @@ public final class SwimDriver {
 	private static final int LOOK_AGAIN = 5 * SECOND, TRY_AGAIN = 30 * SECOND;
 	/** Longest search for water, a rest place and a column's surface and floor, in blocks. */
 	private static final int SEARCH = 16;
+	/** What a warning sends and how far it is heard (style/signals.toml, threat). */
+	private static final String WARNING = "threat";
+	private static final double WARNING_RANGE = 12;
 	private final SwimRoutine routine;
 	private final Gate window;
 	private final float speed;
@@ -880,6 +883,11 @@ public final class SwimDriver {
 		} else if (!threats.warned() && !mob.hasWaiting() && mob.isInWater() == inWater) {
 			holdLeft = warn.hold().sample(random);
 			mob.start(warn.clip());
+			// Only its own kind's plans start anything on another's warning (the bull walrus's bellow). What the one it
+			// warns does (style/signals.toml, give_way_or_answer) is not built.
+			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(WARNING_RANGE),
+					o -> o != mob && o.isAlive() && o.getType() == mob.getType() && mob.distanceTo(o) <= WARNING_RANGE)
+					.forEach(o -> o.hear(WARNING, mob));
 		}
 	}
 

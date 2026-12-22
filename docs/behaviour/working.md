@@ -514,7 +514,8 @@ wander's `range` of its `home` as often as it goes back (even odds, provisional)
 Nothing takes it ashore for that walk alone.
 A `call` (`SwimCalls`, `tools/call_plan.py`) runs with the ground's pacing and signals: `now_and_then` in place of an
 idle wander (the orca's tail slap), or at once in answer to its own kind, to the signal that starts it (`threat`, which
-nothing sends yet) or to the signal it sends (`courting`, not answered back). `sex_is` keeps it to those forms. In the
+a swimmer's `warn` sends its own kind within 12 blocks as its display begins; what the warned one does is not built)
+or to the signal it sends (`courting`, not answered back). `sex_is` keeps it to those forms. In the
 water it comes up first; a threat, its breath, food and rest come before it. A `noise` reaches every animal in range,
 whose own plan says what it makes of it, never its own kind. A `cross_water` with its wander's gait and no `starts` is
 covered by the driver itself: in the water it swims, and a way ashore or a charge at a threat climbs out.
