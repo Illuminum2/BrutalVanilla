@@ -28,9 +28,10 @@ import org.jspecify.annotations.Nullable;
  * @param feed     null for a swimmer whose only food is what it kills (the crocodile's): its {@link WaterHuntDriver}
  *                 feeds it, and this routine never chooses to feed
  * @param pastimes in plan order ({@link GroundPastimes}): at the surface, or at its rest's place on land
+ * @param urged    what a seasonal urge takes it ashore for (the green sea turtle's nest); null without one
  */
 public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow,
-		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes) {
+		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes, @Nullable Urged urged) {
 	private static final int TRIES = 16;
 	private static final double CLIMB = 4;
 
@@ -125,6 +126,27 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 		}
 	}
 
+	/**
+	 * A pastime at a place on land that waits for an urge ({@code urge_above}), which rises in its seasons only. The urge
+	 * is a need: unlike other pastimes it comes before rest and food.
+	 *
+	 * @param pastime its place and its other {@code starts}
+	 * @param walk    blocks per second over land, its {@code profile.moves.ground} walk
+	 */
+	public record Urged(GroundPlan.Pastime pastime, GroundSeason season, double above, float walk) {
+		public Urged {
+			if (pastime.at().place() == null) {
+				throw new IllegalArgumentException("pastime.at: expected a place on land");
+			}
+			if (!(above >= 0 && above < 1)) {
+				throw new IllegalArgumentException("starts.urge_above: expected 0 to below 1, got " + above);
+			}
+			if (!(walk > 0)) {
+				throw new IllegalArgumentException("profile.moves.ground.walk: expected blocks per second > 0, got " + walk);
+			}
+		}
+	}
+
 	/** Where its rest place on land is, as the caller sees it. */
 	public enum Place { HERE, IN_REACH, NONE }
 
@@ -157,6 +179,17 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow, @Nullable String breathe,
 			GroundPlan.@Nullable Follow follow) {
 		this(stayIn, range, feed, rest, airBelow, breathe, follow, List.of());
+	}
+
+	/** One without a seasonal urge. */
+	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow, @Nullable String breathe,
+			GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes) {
+		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, null);
+	}
+
+	/** This routine, whose animal also goes ashore when its urge asks for it. */
+	public SwimRoutine with(Urged urged) {
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, urged);
 	}
 
 	public SwimRoutine {

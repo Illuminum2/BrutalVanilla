@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.SwimRoutine.Choice;
 import brutalvanilla.kit.SwimRoutine.Decision;
@@ -85,6 +86,10 @@ public final class SwimDriver {
 	private boolean struck;
 	private double hunger;
 	private double tired;
+	/** 0 to 1, of its {@link SwimRoutine.Urged}. shortcut: not saved, as the ground routine's. */
+	private double urge;
+	/** The season where it is, null while unknown: then no urge rises. */
+	private Function<BlockPos, @Nullable Season> seasons = place -> null;
 	private @Nullable Choice current;
 	private GroundPlan.@Nullable Action action;
 	private int holdLeft, holdTotal;
@@ -156,6 +161,11 @@ public final class SwimDriver {
 		tired = random.nextDouble();
 	}
 
+	/** Where it gets the season from; without it none is known. */
+	public void seasons(Function<BlockPos, @Nullable Season> seasons) {
+		this.seasons = seasons;
+	}
+
 	public Needs needs() {
 		return new Needs(hunger, tired);
 	}
@@ -175,9 +185,10 @@ public final class SwimDriver {
 		nextMeal = 0;
 	}
 
-	/** As above; {@code pastimeDue} makes its pastimes due. */
+	/** As above; {@code pastimeDue} makes its pastimes due and its urge full. */
 	public void drives(double hunger, double tired, boolean pastimeDue) {
 		drives(hunger, tired);
+		urge = pastimeDue ? 1 : 0;
 		forced = pastimeDue;
 		if (pastimeDue) {
 			Arrays.fill(due, true);
@@ -312,6 +323,10 @@ public final class SwimDriver {
 		// The ground routine's provisional lab rates.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		if (routine.urged() != null && mob.tickCount % THINK == 0) {
+			urge = routine.urged().season().open(seasons.apply(mob.blockPosition()))
+					? Math.min(1, urge + (double) THINK / GroundRoutine.URGE) : 0;
+		}
 		recovery.tick();
 		// Recovering from a hit it is as if it were neither tired nor its time to rest.
 		String noRest = recovery.noRest();
@@ -394,7 +409,7 @@ public final class SwimDriver {
 				return;
 			}
 		}
-		if (regroups(zone)) {
+		if (regroups(zone) || noRest == null && followsUrge(dayTime)) {
 			return;
 		}
 		BlockPos water = routine.stayIn().contains(zone) ? null : nearestWater();
@@ -502,11 +517,40 @@ public final class SwimDriver {
 		return true;
 	}
 
+	/**
+	 * Before its rest and food: whether it sets out for the place its urge asks for. The urge is gone once it has played
+	 * its hold there, so one driven off comes back, after a hit once it has recovered.
+	 */
+	private boolean followsUrge(long dayTime) {
+		SwimRoutine.Urged urged = routine.urged();
+		if (urged == null || urge <= urged.above() || !mob.isInWater() || mob.tickCount < nextShore
+				|| !urged.season().open(seasons.apply(mob.blockPosition()))) {
+			return false;
+		}
+		GroundPlan.Pastime pastime = urged.pastime();
+		if (!GroundPastimes.holds(pastime.starts(), new GroundPastimes.Inputs(GroundTime.phase(dayTime), hunger, tired, ended,
+				(place, blocks) -> false, sight -> List.of(), false, mob.form()), false)) {
+			return false;
+		}
+		shore = nearest(pos -> atPlace(pos, pastime.at()));
+		if (shore == null) {
+			nextShore = mob.tickCount + LOOK_AGAIN;
+			return false;
+		}
+		goAshore();
+		going = pastime;
+		ended = null;
+		reason = String.format(Locale.ROOT, "urge %.2f to %s", urge, pastime.action().name());
+		return true;
+	}
+
 	/** Plays its pastime for its hold, or once for a clip with no loop to hold (the orca's breach). */
 	private void begin(GroundPlan.Pastime pastime) {
 		going = null;
-		forced = false;
-		due[routine.pastimes().indexOf(pastime)] = false;
+		if (routine.pastimes().contains(pastime)) {
+			forced = false;
+			due[routine.pastimes().indexOf(pastime)] = false;
+		}
 		current = Choice.PASTIME;
 		action = pastime.action();
 		holdLeft = holdTotal = action.hold().sample(random);
@@ -759,6 +803,9 @@ public final class SwimDriver {
 		if (current == Choice.PASTIME) {
 			if (mob.isHeld() && --holdLeft <= 0) {
 				mob.release();
+				if (routine.urged() != null && routine.urged().pastime().action() == action) {
+					urge = 0;
+				}
 			}
 			return;
 		}
@@ -819,7 +866,7 @@ public final class SwimDriver {
 		}
 		if (ashore) {
 			mob.stopMove();
-			SwimRoutine.HaulOut haulOut = routine.rest().ashore().haulOut();
+			SwimRoutine.HaulOut haulOut = routine.rest().ashore() == null ? null : routine.rest().ashore().haulOut();
 			if (haulOut != null && !hauled && mob.action() == null && mob.horizontalCollision) {
 				hauled = true;
 				mob.play(haulOut.clip());
@@ -940,7 +987,10 @@ public final class SwimDriver {
 		return fleeing() ? threats.plan().flee().swim() : charging() ? threats.plan().charge() : speed;
 	}
 
-	/** Its speed on land: its flee's from a threat, its charge's at one, else its walk with a rest place there, else its swim speed. */
+	/**
+	 * Its speed on land: its flee's from a threat, its charge's at one, else its walk with a rest place or a seasonal
+	 * urge there, else its swim speed.
+	 */
 	private float landSpeed() {
 		if (fleeing() && threats.plan().flee().run() > 0) {
 			return threats.plan().flee().run();
@@ -949,7 +999,7 @@ public final class SwimDriver {
 			return threats.plan().defend().speed();
 		}
 		SwimRoutine.Ashore ashore = routine.rest().ashore();
-		return ashore == null ? speed : ashore.walk();
+		return ashore != null ? ashore.walk() : routine.urged() != null ? routine.urged().walk() : speed;
 	}
 
 	/** Where its rest place on land is; looks around only while rest is due, and keeps the one found in {@link #shore}. */
