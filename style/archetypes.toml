@@ -217,6 +217,7 @@ starts = { group_beyond = 16 }
 
 [pack_hunter.behaviours.hunt]
 template = "chase"
+together = true
 move = { gait = "run" }
 chase_max = 200
 time = [30, 90]

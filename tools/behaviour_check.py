@@ -356,13 +356,14 @@ class Checker:
         if tname is None:
             if not self.expect("steps" in b, key, "needs a template or steps"):
                 return
-            template = {"slots": {}, "numbers": {}, "names": {}, "state": None}
+            template = {"slots": {}, "numbers": {}, "names": {}, "flags": {}, "state": None}
         else:
             if not self.expect(tname in self.vocab.templates, f"{key}.template", f"{tname!r} is not in style/templates.toml"):
                 return
             template = self.vocab.templates[tname]
         slots, numbers, names = template.get("slots", {}), template.get("numbers", {}), template.get("names", {})
-        for k in set(b) - COMMON_KEYS - set(slots) - set(numbers) - set(names):
+        flags = template.get("flags", {})
+        for k in set(b) - COMMON_KEYS - set(slots) - set(numbers) - set(names) - set(flags):
             self.error(f"{key}.{k}", f"not a key of the template {tname}")
         for slot, spec in slots.items():
             if slot in b:
@@ -377,6 +378,9 @@ class Checker:
         for n, vocab in names.items():
             if n in b:
                 self.check_name(f"{key}.{n}", b[n], vocab)
+        for n in flags:
+            if n in b:
+                self.expect(isinstance(b[n], bool), f"{key}.{n}", "true or false")
         for n in template.get("needs", []):
             if n not in b:
                 self.error(f"{key}.{n}", f"the template {tname} needs this")

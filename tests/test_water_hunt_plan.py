@@ -53,6 +53,16 @@ class WaterHuntPlanTests(unittest.TestCase):
         self.assertIn('new Chase(new Gait("charge", 6.9F), 30), "attack", true, new Duration(80, 200)), '
                       'new Action("eat_kill", "attack", new Duration(400, 1200)), null, 2).weighs(1100), null, 0F, true)', shark)
 
+    def test_only_the_orca_hunts_together(self):
+        """Its plan says so on the chase; the grey seal lives in a colony and hunts for itself."""
+        orca, deferred = water_hunt_plan.compile_water_hunt(ROOT, "orca")
+        self.assertIn('"attack", true, new Duration(600, 1800), true), ', orca)
+        self.assertFalse([d for d in deferred if "each hunts for itself" in d], deferred)
+        for mob in ("grey_seal", "great_white_shark", "crocodile"):
+            with self.subTest(mob):
+                self.assertNotRegex(water_hunt_plan.compile_water_hunt(ROOT, mob)[0], r"new Duration\(\d+, \d+\), true\)")
+        self.assertIn("group hunting (each hunts for itself)", water_hunt_plan.compile_water_hunt(ROOT, "grey_seal")[1])
+
     def test_the_pike_lurks_and_swallows(self):
         """Its stalk is its wait; no eat_kill, so none is compiled."""
         java, deferred = water_hunt_plan.compile_water_hunt(ROOT, "northern_pike")

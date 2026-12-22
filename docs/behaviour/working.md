@@ -794,8 +794,8 @@ strikes from 4 blocks, so a zebra or deer (alert at 24) has the last 4 of
 a threat tag for it reacts only to the first hit. A water hunter is seen by
 the same rule while it swims at its prey, but not while it lurks. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
-hunt. A pack hunter (the `pack_hunter` archetype, which "runs prey down
-together": grey wolf, spotted hyena, goblin) hunts as a group (#450):
+hunt. A `chase` with `together = true` (the `pack_hunter` archetype's: grey
+wolf, spotted hyena, goblin; and the orca's) is hunted as a group (#450):
 `GroupHunt` has a member join the prey that a mate in sight already hunts,
 when it may take that prey itself, else choose as a lone hunter does, so a
 lone member simply hunts alone. A member shows its prey as its target, which
@@ -857,7 +857,10 @@ returns None for a hunt that does not swim. The great white shark's and orca's
 each facing the kill, and it swims back between two where a bite's travel
 carried it out of reach. One whose zones take in `deep` follows prey and kill
 below the surface; a fish (`kinds`) loses no breath while it hunts, and the
-orca breaks off a hunt or meal to breathe, in time for the way up. It returns
+orca breaks off a hunt or meal to breathe, in time for the way up. A pod of
+orcas hunts by the wolves' `GroupHunt`: one joins the prey that a mate in sight
+hunts, and all that were on it eat from the one kill (#385). One that was up
+for air when the prey died gets no share. An orca returns
 to its kill, but not to one too deep to reach on one breath, and leaves the
 prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
 down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's

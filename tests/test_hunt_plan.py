@@ -106,7 +106,7 @@ class HuntPlanTests(unittest.TestCase):
             "sand_cat": ("diet[1] ", "dig_prey ", "listen "),
             "goblin": ("group hunting roles",),
             "grey_wolf": ("group hunting ",),
-            "lion": ("group hunting (not a pack_hunter",),
+            "lion": ("group hunting (not together",),
         }.items():
             deferred = hunt_plan.compile_hunt(ROOT, mob)[1]
             for name in names:
