@@ -171,7 +171,7 @@ def main():
         raise SystemExit(str(error))
     for name, value in parts.items():
         print(f"{name}: {value}")
-    print(f"Deferred: {', '.join(deferred)}.")
+    print(f"Deferred: {', '.join(deferred) or 'nothing'}.")
 
 
 if __name__ == "__main__":
