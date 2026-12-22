@@ -193,12 +193,13 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
 
     if plan_kind == "Flit":    # its feed is a steps behaviour on the wing
         hawk = next(n for n, b in behaviours.items() if "steps" in b and b.get("state") == "feeding")
-        # no lab setting is night and hungry: tired at night it hangs on until hunger outgrows tiredness
         return [scene("routine", "Hanging and hunting", "It hangs by day, then lets go at night to feed on the wing.",
-                      [{"piece": at, "size": 1}], ["auto day", f"expect {lie}", "auto night", "wait 600", f"behaves {hawk}"],
+                      [{"piece": at, "size": 1}], ["auto day", f"expect {lie}", "auto evening", f"behaves {hawk}"],
                       "Does it let go of its roost and fly without a jump?")]
     feed = next(b for b in behaviours.values() if b.get("template") in ("feed", "wait_and_strike") and "source" in b)
-    eats = feed.get("feed", feed.get("strike"))["action"]
+    # Lying in wait outlasts a step's 30 s (the pike's 10 to 60 s), so the scene checks the wait and shows the strike.
+    waits = feed["template"] == "wait_and_strike"
+    eats = feed["wait" if waits else "feed"]["action"]
     mark = {"piece": feed["source"], "distance": 3, "size": 3}
     if plan_kind == "Swim":
         # Deeper than the walrus is tall, or it is in the shallows; without a rest ashore room for the orca's 6.5 blocks.
@@ -210,7 +211,7 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
         food_stage = [mark | {"distance": 7, "size": 1}]
         rest_stage = [{"piece": at, "size": 1, "distance": 7}]
         ashore = False
-    feeds = scene("feed", "Feeding", "A hungry animal goes to its food and eats.", food_stage,
+    feeds = scene("feed", "Feeding", "A hungry animal goes to its food and " + ("lies in wait, then strikes." if waits else "eats."), food_stage,
                   ["auto day", f"expect {eats}"], "Does it reach its food and eat without a jump?")
     if not rest:
         return [feeds]
@@ -369,7 +370,7 @@ def _step(text: str, at: str, mob_clips: dict[str, str]) -> None:
     if len(words) > 2:
         valid = False
     elif verb == "auto":
-        valid = argument in ("day", "night", "tired", "morning", "idle", "live")
+        valid = argument in ("day", "evening", "night", "tired", "morning", "idle", "live")
     elif verb == "season":
         valid = argument in ground_season.SEASONS
     elif verb == "expect":

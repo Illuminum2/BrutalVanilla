@@ -11,9 +11,11 @@ MOBS = ("cattle", "donkey", "domestic_sheep", "horse", "musk_ox", "plains_zebra"
 def scenes(kind, mobs):
     for mob in mobs:
         clips = lab.clips(mob, "round")
-        if kind == "behaviour" and lab.compile_any(mob)[0] != "Plan":    # swimmers and fliers: the lab's own routine scenes
-            for wild in lab.wild_routine(mob, lab.compile_any(mob)[0]):
-                yield dict(wild, id=mob.replace("_", "-") + "-" + wild["id"], title=f"{mob.replace('_', ' ')} / {wild['title']}")
+        plan_kind = lab.compile_any(mob)[0]
+        if kind == "behaviour" and plan_kind != "Plan":    # swimmers and fliers: the lab's own routine scenes
+            for wild in lab.wild_routine(mob, plan_kind):
+                yield dict(wild, id=mob.replace("_", "-") + "-" + wild["id"],
+                           title=f"{mob.replace('_', ' ')} / {wild['title']}")
             continue
         if kind == "behaviour":
             yield dict(scene(mob, "routine", lab.routine(mob, wake=False),
