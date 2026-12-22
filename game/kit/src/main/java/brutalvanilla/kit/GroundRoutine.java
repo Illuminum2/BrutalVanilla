@@ -120,6 +120,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	private static final double NEARER = 1;
 	private static final int REGROUP_PAUSE = 30 * SECOND;
+	/** Ticks before it searches again for a path to a block it found no way to. */
+	private static final int PATH_PAUSE = 5 * SECOND;
 	private GroundPlan plan;
 	/** The plan as compiled; {@link #plan} has its nap as its rest while that holds. */
 	private final GroundPlan base;
@@ -129,6 +131,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private final Map<Object, Integer> missedUntil = new HashMap<>();
 	/** Where it last found no place of a kind near it. */
 	private final Map<String, Miss> nearMisses = new HashMap<>();
+	/** By the nearest block it looked for: until when a walk onto it that found no way is not searched again. */
+	private final Map<BlockPos, Integer> noWayUntil = new HashMap<>();
 	private int dropsRefused;
 	/** Where it started: its home until it finds its plan's home place. */
 	private BlockPos spawn;
@@ -1702,7 +1706,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			int stayed, double fear, double member, boolean alerted, boolean distress,
 			GroundPastimes.NearPlace near) {
 		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, mass(from), aerial(from), mob.withYoung(),
-				member, alerted, GroundRefuge.deep(mob, mob.blockPosition()), distress, near);
+				member, alerted, GroundRefuge.deep(mob, mob.blockPosition()), distress, near, ownMass(mob, 0));
 	}
 
 	/** Whether a threat is in the air ({@code threat_aerial}). */
@@ -1719,12 +1723,18 @@ public final class GroundRoutine implements AnimalRoutine {
 		return DENSITY * of.getBbWidth() * of.getBbWidth() * of.getBbHeight();
 	}
 
+	/** Its own kilograms in the form it has, or its plan's where it does not say. */
+	static double ownMass(AnimatedMob mob, double plan) {
+		Double own = mob.kilograms();
+		return own == null ? plan : own;
+	}
+
 	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */
 	private void sense(double range) {
 		LivingEntity nearest = null;
 		double best = range;
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class,
-				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o))) {
+				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o) || wary(o, mob, range, headDown()))) {
 			double d = mob.distanceTo(other);
 			if (d <= Math.min(seenFrom(other, mob, range, headDown()), best) && mob.hasLineOfSight(other)) {
 				nearest = other;
@@ -1760,15 +1770,32 @@ public final class GroundRoutine implements AnimalRoutine {
 		return other instanceof AnimatedMob hunter && hunter.unseenBy(mob) ? 0 : HuntRoutine.stalkSeen(range, headDown);
 	}
 
+	/**
+	 * Whether the other is a hunter with no hunt on, near enough to be wary of: as one that stalks, at a third of the
+	 * distance of a threat and not with its head down (the owner on #385). shortcut: ground hunters only, as one that lurks in the water is not to be noticed.
+	 */
+	static boolean wary(LivingEntity other, AnimatedMob mob, double range, boolean headDown) {
+		return other != mob && other.isAlive() && other instanceof AnimatedMob hunter
+				&& mob.distanceTo(other) <= HuntRoutine.stalkSeen(range, headDown) && hunter.mayHunt(mob);
+	}
+
 	/** Eating or asleep: it sees no hunter that stalks. */
 	private boolean headDown() {
 		return feeding() || current != null && current == plan.rest().action() || hibernating();
 	}
 
+	/**
+	 * Whether the other is a hunter that charges and could take this animal: a threat like any other while it does,
+	 * whichever prey it runs at. shortcut: ground hunters only, as a swimmer's lunge would lose its surprise.
+	 */
+	static boolean charges(LivingEntity other, AnimatedMob mob) {
+		return other instanceof AnimatedMob hunter && hunter.charges(mob);
+	}
+
 	private boolean isThreat(LivingEntity other) {
-		return other != mob && other.isAlive() && (other instanceof Player player
+		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
 				? !player.isCreative() && !player.isSpectator()
-				: other.typeHolder().is(THREATS));
+				: other.typeHolder().is(THREATS)));
 	}
 
 	/** A hit got it up from its rest: it may not rest again until it has recovered, if its plan says how. */
@@ -2756,12 +2783,20 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * others in {@code radius} of its home that it gets to; false when it gets to none or tried often enough.
 	 */
 	private boolean walkOnto(BlockPos nearest, Predicate<BlockPos> passes, double radius, String why) {
+		if (mob.tickCount < noWayUntil.getOrDefault(nearest, 0)) {
+			return false;
+		}
 		Path path = mob.getNavigation().createPath(nearest, 0);
 		if (path == null || !path.canReach()) {
 			// One search for all of them, not one each.
 			path = mob.getNavigation().createPath(places(passes, home(), radius).limit(PLACES).collect(Collectors.toSet()), 0);
 		}
 		if (path == null || !path.canReach()) {
+			// With no path at all it could not search, in the air say: that is no answer.
+			if (path != null) {
+				noWayUntil.values().removeIf(until -> until <= mob.tickCount);
+				noWayUntil.put(nearest, mob.tickCount + PATH_PAUSE);
+			}
 			return false;
 		}
 		BlockPos place = path.getTarget();

@@ -154,6 +154,8 @@ public final class FlightDriver implements AnimalRoutine {
 	private @Nullable PerchPastime pastime;
 	private @Nullable StoopDriver stoop;
 	private @Nullable Squabble squabble;
+	/** A carcass was within its squabble's reach at its last think. */
+	private boolean atCarcass;
 	private double hunger;
 	private double tired;
 	private final NeedClock clock = new NeedClock();
@@ -551,12 +553,15 @@ public final class FlightDriver implements AnimalRoutine {
 
 	/** Its squabble's turn on the ground, awake: true while it has the bird. */
 	private boolean squabbleOn() {
-		if (mob.thinks()
-				&& (aloft || carrion.nearest(mob.level(), mob.position(), Squabble.LEFT) == null)) {
-			squabble.leave();
+		// The carcass is looked for once a think: a search is too dear for every tick.
+		if (mob.thinks()) {
+			atCarcass = !aloft && carrion.nearest(mob.level(), mob.position(), squabble.plan().within()) != null;
+			if (aloft || carrion.nearest(mob.level(), mob.position(), Squabble.LEFT) == null) {
+				squabble.leave();
+			}
 		}
 		if (aloft || current == Choice.REST
-				|| !squabble.tick(hunger, carrion.nearest(mob.level(), mob.position(), squabble.plan().within()) != null)) {
+				|| !squabble.tick(hunger, atCarcass)) {
 			return false;
 		}
 		current = null;

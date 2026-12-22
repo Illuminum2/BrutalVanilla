@@ -140,13 +140,13 @@ public final class WaterHuntDriver {
 			GroundSite site) {
 		this.site = site;
 		this.plan = plan;
-		routine = plan.routine();
+		routine = plan.routine().of(mob);
 		this.mob = mob;
 		this.profiles = profiles;
 		random = new Random(seed);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, swallows() ? "" : routine.eatKill().name()),
 				behaviour -> eatLeft);
-		mob.showStalk(this::closesInOn);
+		mob.showHunt(this::closesInOn, other -> false, other -> false);
 	}
 
 	/** Whether it swims at its prey and could take this animal too, which then sees it from near; lurking still it is not seen. */
@@ -785,6 +785,7 @@ public final class WaterHuntDriver {
 	/** Its kill is where it is. */
 	private void pickUp() {
 		kill = new Seen(kill.id(), mob.getX(), mob.getY(), mob.getZ(), zone(), true, true);
+		mob.carry(carrying());
 	}
 
 	private void setDown(String why) {
@@ -800,6 +801,7 @@ public final class WaterHuntDriver {
 			avoid.put(kill.id(), mob.tickCount + AVOID);
 		}
 		destination = null;
+		mob.carry(false);
 		reason = why;
 		swimFrom = -1;
 		kill = null;

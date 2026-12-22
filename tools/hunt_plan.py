@@ -188,7 +188,6 @@ def compile_hunt(root, mob):
         else:
             carry = compile_carry(carry_name, carried, gait_of(carried["move"], carry_key + ".move"), vocab, zones,
                                   require, positive)
-            deferred.append("the carried kill is not drawn on the client (no picture of prey in its mouth)")
     group = hunt.get("together", False)    # only a chase has it
     if group:
         deferred.append("group hunting roles, sides and a smallest group (no plan names one)")

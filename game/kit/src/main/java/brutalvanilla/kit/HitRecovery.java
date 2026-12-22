@@ -73,9 +73,9 @@ final class HitRecovery {
 		return other != null && other.isAlive() && mob.distanceTo(other) <= plan.within() && mob.hasLineOfSight(other);
 	}
 
-	/** What any swimmer takes for a threat: a player who can be hurt, or a type in the ground routine's tag. */
+	/** What a swimmer or flier fears: a player who can be hurt, a type in the ground routine's tag, or a hunter that charges. */
 	boolean isThreat(LivingEntity other) {
-		return other != mob && (other instanceof Player player ? !player.isCreative() && !player.isSpectator()
-				: other.typeHolder().is(GroundRoutine.THREATS));
+		return other != mob && (GroundRoutine.charges(other, mob) || (other instanceof Player player
+				? !player.isCreative() && !player.isSpectator() : other.typeHolder().is(GroundRoutine.THREATS)));
 	}
 }

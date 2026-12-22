@@ -17,10 +17,13 @@ import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -46,8 +49,12 @@ public final class KillCarryGameTest {
 		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
 		boolean[] carried = {false};
 		helper.onEachTick(() -> {
+			if (hunter.eating()) {
+				helper.assertTrue(hunter.mob.carried() == null, "eats it and still draws it in its mouth");
+			}
 			if (hunter.driver.behaviour().equals("carry") && hunter.driver.kill() != null) {
 				carried[0] = true;
+				helper.assertTrue(hunter.mob.carried() == EntityTypes.PIG, "carries no pig to draw: " + hunter.mob.carried());
 				var kill = hunter.driver.kill();
 				helper.assertTrue(new Vec3(kill.x(), kill.y(), kill.z()).distanceTo(hunter.mob.position()) < 0.5,
 						"the kill is not with it: " + hunter.trace);
@@ -137,7 +144,9 @@ public final class KillCarryGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(hunter.driver.behaviour().equals("carry")
 						&& hunter.mob.position().distanceTo(helper.absoluteVec(COVER)) < 6, "not carrying yet: " + hunter.trace))
 				.thenExecute(() -> {
+					helper.assertTrue(hunter.mob.carried() == EntityTypes.PIG, "carries no pig to draw");
 					hunter.driver.stop("a threat");
+					helper.assertTrue(hunter.mob.carried() == null, "dropped it and still draws it");
 					dropped[0] = hunter.mob.position();
 					var kill = hunter.driver.kill();
 					helper.assertTrue(kill != null && new Vec3(kill.x(), kill.y(), kill.z()).distanceTo(dropped[0]) < 0.1,
@@ -152,6 +161,27 @@ public final class KillCarryGameTest {
 				})
 				.thenWaitUntil(() -> helper.assertTrue(hunter.hunger < 0.01 && !hunter.driver.active(),
 						"not fed: " + hunter.trace))
+				.thenSucceed();
+	}
+
+	/** A reload ends the carry, as the kill then lies where the hunter was: nothing is left in its mouth. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void aReloadedHunterKeepsItsKillButCarriesNothing(GameTestHelper helper) {
+		var hunter = new Hunter(helper, 0, true);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunter.mob.carried() == EntityTypes.PIG, "not carrying: " + hunter.trace))
+				.thenExecute(() -> {
+					var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+					hunter.mob.saveWithoutId(out);
+					var loaded = helper.spawnWithNoFreeWill(Species.BEAR, START);
+					loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(),
+							out.buildResult()));
+					var again = new HuntDriver(routine(0), loaded, Hunter::profile, 1, Marks.SITE);
+					again.restore(hunter.driver.saved());
+					helper.assertTrue(again.kill() != null && loaded.carried() == null, "draws a kill it does not carry");
+					loaded.discard();
+				})
 				.thenSucceed();
 	}
 
