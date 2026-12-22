@@ -135,6 +135,14 @@ is sent, but nothing answers it yet. Deferred by name: calls at a threat,
 calls as a gesture (the kit cannot play one over another action), and
 starts by season, urge, sex or `company_above`.
 
+A `hibernate` sleeps through its season at its place (marmot, bear). It
+comes before any other choice: the animal walks to the nearest such
+place in its wander's range, lies down and stays until the season has
+passed, whatever its hunger. Only a hit wakes it, and once it has
+recovered it goes back. With no place in reach it lives on as in any
+season. As in its rest it is seen at the entrance, and an unknown season
+starts nothing.
+
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
 player who can be hurt, or an entity type in the kit's tag

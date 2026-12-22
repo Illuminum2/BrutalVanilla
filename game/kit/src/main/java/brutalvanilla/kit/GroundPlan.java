@@ -14,9 +14,11 @@ import org.jspecify.annotations.Nullable;
  * @param recovery how long a hit keeps it from resting again, null where nothing does; a running alert gives its own
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
  * @param calls    the calls it makes now and then, in plan order ({@link GroundCalls}, #385)
+ * @param winter   its sleep through a season, null without one (#385)
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
+		@Nullable Hibernate winter) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		calls = List.copyOf(calls);
@@ -24,6 +26,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		if (feeds.isEmpty() && carrion == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
+	}
+
+	/** A plan that does not hibernate. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion,
+			List<GroundCalls.Call> calls) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null);
 	}
 
 	/** A plan without calls. */
@@ -145,6 +154,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return !time.equals(Gate.ANY) && time.open(now);
 		}
 	}
+	/**
+	 * Sleeps through the seasons of {@code when} at its place {@code at} ({@code hibernate}, #385): it goes there before
+	 * any other choice and lies until the season has passed, whatever its hunger. Only a hit wakes it, as no plan gives a
+	 * fear that does. The action's hold is not used, as the season ends it.
+	 */
+	public record Hibernate(Action action, GroundRestPlace at, GroundSeason when) {}
 	public record Pastime(Action action, double minutes) {}
 
 	/**

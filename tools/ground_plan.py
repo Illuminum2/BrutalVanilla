@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import behaviour_check as bc
+import ground_season
 import ground_time
 
 THREAT = ("alert", "warn", "defend", "flee")
@@ -148,10 +149,10 @@ def compile_plan(root, mob):
         return (f"new GroundFood.Source({quote(source)}, {java_set(where)}), new GroundFood(List.of("
                 f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))")
 
-    def rest_place(place):
+    def rest_place(place, own_zone=True):
         zone = vocab.places[place]["zone"]
         require(zone in RESTED, "at", f"{place} is in {zone}, where the ground routine never goes")
-        require(zone in reach, "at", f"{place} is in {zone}, not one of its zones (profile.zones)")
+        require(zone in reach or not own_zone, "at", f"{place} is in {zone}, not one of its zones (profile.zones)")
         return f"new GroundRestPlace({quote(place)}, {quote(zone)})"
 
     def call():
@@ -262,6 +263,21 @@ def compile_plan(root, mob):
         if kind == "follow_group" and plan["profile"].get("social", {}).get("form") == "alone":
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).
             deferred.append(f"{name} (social.form is alone)")
+            continue
+        if kind == "hibernate":
+            try:
+                only(b, ["template", "starts", "hold", "at", "state"])
+                require("winter" not in routines, "template", "only one hibernate supported")
+                when, left = ground_season.split(b.get("starts", {}), plan.get("seasons", {}))
+                require(when and not left, "starts", "expected a season")
+                # Written after the loop, as without a hold it lies as in its rest.
+                # The bear dens but lists no burrow zone, as that would let it follow prey into one: its at is enough.
+                routines["winter"] = (name, b.get("hold", {}).get("action"), rest_place(b["at"], own_zone=False),
+                                      ground_season.java(when))
+                deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']}; going inside waits)")
+            except ValueError as error:
+                why = str(error)
+                deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
             continue
         if kind == "call" and name not in threats and "threat_within" not in tests_in(b.get("starts", {})):
             try:
@@ -411,6 +427,11 @@ def compile_plan(root, mob):
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
     routines["feed"] = f"List.of({', '.join(routines.get('feed', []))})"
+    if "winter" in routines:
+        name, clip, place, when = routines["winter"]
+        # As its rest, it is seen at the entrance (owner, #375), so it lies in the same action.
+        clip = clip or next(b["lie"]["action"] for b in behaviours.values() if b.get("template") == "rest")
+        routines["winter"] = f"new Hibernate(new Action({quote(name)}, {quote(clip)}, new Duration(1, 1)), {place}, {when})"
     if "calls" in routines:
         routines["calls"] = f"List.of({', '.join(routines['calls'])})"
     if threat:
@@ -453,9 +474,10 @@ def main():
 
 def write_plan(out, mob, routines):
     out.parent.mkdir(parents=True, exist_ok=True)
-    args = ",\n\t\t\t".join(routines.get(k, "null") for k in ("wander", "feed", "rest", "pastime", "threats", "follow_group")
+    args = ",\n\t\t\t".join(routines.get(k, "List.of()" if k == "calls" else "null") for k in ("wander", "feed", "rest", "pastime", "threats", "follow_group")
                                 # GroundPlan takes them last, in this order, each only when present or a later one is.
-                                + (("recovery", "carrion", "calls") if "calls" in routines else
+                                + (("recovery", "carrion", "calls", "winter") if "winter" in routines else
+                                   ("recovery", "carrion", "calls") if "calls" in routines else
                                    ("recovery", "carrion") if "carrion" in routines else
                                    ("recovery",) if "recovery" in routines else ()))
     scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
@@ -469,6 +491,7 @@ import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
+import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundRestPlace;
 {scavenger}{caller}import java.util.List;
