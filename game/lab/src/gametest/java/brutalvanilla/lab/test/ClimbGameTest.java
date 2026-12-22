@@ -156,6 +156,68 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** Idle in its crown it climbs down under the leaves, hangs there by its claws and climbs back up. */
+	@GameTest(structure = PAD, maxTicks = 5200, padding = 32)
+	public void theSlothHangsUnderABranch(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, TOP);
+		sloth.automatic("morning");
+		var seen = new LinkedHashSet<String>();
+		int[] held = {0};
+		helper.onEachTick(() -> {
+			seen.add(sloth.behaviour() + ": " + sloth.reason());
+			if (sloth.action() != null && sloth.action().name().equals("hang")) {
+				BlockPos feet = sloth.blockPosition();
+				// The clip grips the underside of the block above; under it are free air and no trunk to be in the way.
+				helper.assertTrue(helper.getLevel().getBlockState(feet.above()).is(BlockTags.LEAVES)
+						&& helper.getLevel().getBlockState(feet).isAir() && sloth.position().equals(Vec3.atBottomCenterOf(feet))
+						&& sloth.isNoGravity(), "hangs from nothing at " + sloth.position() + ": " + seen);
+				held[0] += sloth.phase() == Phase.HOLD ? 1 : 0;
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(sloth.behaviour().equals("hang") && sloth.gait().equals("climb"),
+						"does not go to hang: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "hang"), "does not hang: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(sloth.behaviour().equals("climb"), "does not climb back: " + seen))
+				.thenExecute(() -> helper.assertTrue(held[0] >= 600, "hung only " + held[0] + " ticks"))
+				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, sloth) && !sloth.isNoGravity(), "not back up: " + seen))
+				.thenExecute(() -> helper.assertTrue(sloth.getHealth() == sloth.getMaxHealth(), "was hurt: " + seen))
+				.thenSucceed();
+	}
+
+	/** Its branch cut while it hangs, it lets go of the clip and climbs back to its crown. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theSlothLeavesABranchThatGoes(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, TOP);
+		sloth.automatic("morning");
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> seen.add(sloth.behaviour() + ": " + sloth.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "hang"), "does not hang: " + seen))
+				.thenExecute(() -> helper.getLevel().setBlockAndUpdate(sloth.blockPosition().above(),
+						Blocks.AIR.defaultBlockState()))
+				.thenExecuteAfter(2, () -> helper.assertTrue(sloth.reason().equals("its branch is gone"), "still hangs: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, sloth) && !sloth.isNoGravity(), "not back up: " + seen))
+				.thenSucceed();
+	}
+
+	/** On a bare trunk there is no branch: it stays where it is. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theSlothOnABareTrunkDoesNotHang(GameTestHelper helper) {
+		ground(helper);
+		trunk(helper, LOGS);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, new Vec3(TRUNK + 0.5, FOOT + LOGS, TRUNK + 0.5));
+		sloth.automatic("morning");
+		Vec3 at = sloth.position();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(sloth.reason().contains("no branch to hang under"), sloth.reason()))
+				.thenExecuteFor(200, () -> helper.assertTrue(sloth.action() == null && sloth.position().distanceTo(at) < 0.1,
+						sloth.behaviour() + ": " + sloth.reason()))
+				.thenSucceed();
+	}
+
 	/** Its trunk felled under it, a climber falls and has its gravity back. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
 	public void aClimberFallsWhenItsTrunkGoes(GameTestHelper helper) {

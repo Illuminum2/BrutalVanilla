@@ -6,6 +6,7 @@ import brutalvanilla.kit.ClimbRoutine.Now;
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Defend;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
@@ -20,8 +21,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * Server-side, one animal that lives in the crowns of trees: tells its {@link ClimbRoutine} where it is, its drives and
  * what is in reach, and carries out the choice by {@link TreeClimb}. Real leaves in reach count as its {@code browse}.
- * It wanders from place to place of the crown it can climb to, and never comes down by itself. On the ground it crawls
- * to the nearest trunk within its crawl's range and climbs it; with none there it crawls about. In water it swims on to
+ * It wanders from place to place of the crown it can climb to, and never comes down by itself. For its {@code hang} it
+ * climbs to a place with a branch right overhead, often just under the crown, and back up afterwards. On the ground it
+ * crawls to the nearest trunk within its crawl's range and climbs it; with none there it crawls about. In water it swims on to
  * where it crawls, or to the nearest land ({@link GroundCrossing}). A hit wakes it ({@link HitRecovery}), and with a
  * {@code defend} it turns on who hit it for one strike: in a tree only from where it is. A tree felled under it lets it
  * fall. A reload finds an animal that was on a trunk falling.
@@ -34,6 +36,8 @@ public final class ClimbDriver {
 	private static final int TRIES = 6;
 	/** How far up or down a place to crawl to may lie, in blocks. */
 	private static final int LAYERS = 7;
+	/** Ticks before it looks again for a branch to hang under after it found none. Provisional. */
+	private static final int NO_BRANCH = 60 * SECOND;
 	private final ClimbRoutine routine;
 	private final AnimatedMob mob;
 	private final GroundSite site;
@@ -50,6 +54,10 @@ public final class ClimbDriver {
 	private @Nullable BlockPos crawlTo;
 	private int tries;
 	private boolean noWay;
+	/** Whether it is still on its way to hang, the way back up from there or null, and when it may look for a branch again. */
+	private boolean toHang;
+	private @Nullable List<BlockPos> back;
+	private int nextHang;
 	/** Who it turns on for a hit, null when it does not, and whether it has struck. */
 	private @Nullable LivingEntity foe;
 	private boolean struck;
@@ -120,6 +128,7 @@ public final class ClimbDriver {
 		endCrawl();
 		foe = null;
 		struck = false;
+		back = null;
 		choose(null, null);
 		mob.cut();
 	}
@@ -153,6 +162,11 @@ public final class ClimbDriver {
 		}
 		if (mob.action() != null || mob.hasWaiting()) {
 			hold(dayTime);
+			return;
+		}
+		if (toHang) {
+			toHang = false;
+			start(routine.hang());
 			return;
 		}
 		if (current != null) {
@@ -227,14 +241,24 @@ public final class ClimbDriver {
 		boolean inTree = climb.inTree();
 		if (!inTree) {
 			home = null;
+			back = null;
 		} else if (home == null) {
 			home = mob.blockPosition();
 		}
+		if (back != null && !climb.floor(mob.blockPosition())) {
+			// Under its crown it can neither sleep nor wander.
+			reason = "back up from its branch";
+			choose(Choice.CLIMB, routine.climb());
+			climb.go(back);
+			back = null;
+			return;
+		}
+		back = null;
 		wanderDue |= inTree && random.nextDouble() < THINK / (routine.minutes() * 60 * SECOND);
 		List<BlockPos> up = inTree ? null : climb.up(mob.blockPosition());
 		String noRest = recovery.noRest();
 		Decision decision = routine.choose(new Now(inTree, up != null, hunger, tired, GroundTime.phase(dayTime), food(),
-				noRest == null && climb.floor(mob.blockPosition()), wanderDue));
+				noRest == null && climb.floor(mob.blockPosition()), wanderDue, mob.tickCount >= nextHang));
 		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
 		if (decision.choice() == null) {
 			return;
@@ -258,6 +282,26 @@ public final class ClimbDriver {
 					climb.go(ways.get(random.nextInt(ways.size())));
 				}
 			}
+			case HANG -> goHang();
+		}
+	}
+
+	/** To a place under a branch, where {@link #tick} starts its clip once it is there. */
+	private void goHang() {
+		BlockPos from = mob.blockPosition();
+		List<BlockPos> way = climb.toBranch(home, routine.wander().radius());
+		if (way == null) {
+			reason += ", no branch to hang under";
+			nextHang = mob.tickCount + NO_BRANCH;
+			choose(null, null);
+			return;
+		}
+		toHang = true;
+		if (!way.isEmpty()) {
+			back = new ArrayList<>(way.subList(0, way.size() - 1));
+			Collections.reverse(back);
+			back.add(from);
+			climb.go(way);
 		}
 	}
 
@@ -318,6 +362,7 @@ public final class ClimbDriver {
 
 	private void choose(@Nullable Choice choice, @Nullable String name) {
 		current = choice;
+		toHang = false;
 		behaviour = name;
 	}
 
@@ -326,7 +371,7 @@ public final class ClimbDriver {
 		mob.start(action.clip());
 	}
 
-	/** Feeding or asleep: until its hold is over, its food or its tree is gone, or a hit wakes it. */
+	/** Feeding, asleep or hanging: until its hold is over, its food, branch or tree is gone, or a hit wakes it. */
 	private void hold(long dayTime) {
 		if (!climb.inTree()) {
 			reason = "fell from its tree";
@@ -353,10 +398,13 @@ public final class ClimbDriver {
 		} else if (current == Choice.REST && !routine.rest().lasts(tired, GroundTime.phase(dayTime))) {
 			reason = "rest time ended";
 			mob.release();
+		} else if (current == Choice.HANG && !climb.underBranch(mob.blockPosition())) {
+			reason = "its branch is gone";
+			mob.release();
 		} else if (--holdLeft <= 0) {
 			if (current == Choice.FEED) {
 				hunger = 0;
-			} else {
+			} else if (current == Choice.REST) {
 				tired = 0;
 			}
 			mob.release();

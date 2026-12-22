@@ -176,6 +176,39 @@ final class TreeClimb {
 	}
 
 	/**
+	 * The way to a place to hang under a branch, null with none: the nearest place of its crown with one right overhead,
+	 * else out from the trunk just under the crown. Empty when it is at one.
+	 */
+	@Nullable List<BlockPos> toBranch(BlockPos home, double range) {
+		if (underBranch(mob.blockPosition())) {
+			return List.of();
+		}
+		for (var place : crown(home, range).entrySet()) {
+			if (underBranch(place.getKey())) {
+				return place.getValue();
+			}
+		}
+		List<BlockPos> down = down(range);
+		for (int i = 0; down != null && i < down.size(); i++) {
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				BlockPos out = down.get(i).relative(side);
+				if (carries(down.get(i).above()) && underBranch(out)) {
+					List<BlockPos> way = new ArrayList<>(down.subList(0, i + 1));
+					way.add(out);
+					return way;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** Whether an animal here can grip leaves or a log right above it, off the ground and with no trunk in its way. */
+	boolean underBranch(BlockPos feet) {
+		return carries(feet.above()) && !leaves(feet) && fits(feet) && besideLog(feet) == null
+				&& (inTree(feet) || !floor(feet));
+	}
+
+	/**
 	 * The way up the trunk beside these feet, null with none: up along the logs, on through the leaves over it to the top of
 	 * them, or onto the trunk's own top when it is bare. Under something solid it ends there, holding on.
 	 */
