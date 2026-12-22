@@ -1,0 +1,340 @@
+package brutalvanilla.kit;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Server-side, the short flights of an animal that otherwise lives on the ground: away from a threat, or now and then.
+ * It plays {@code leave}, flies in its gait without gravity up, across and down ({@link FlightDriver}'s way) to a
+ * landing point, plays {@code arrive} and hands the animal back to {@link GroundRoutine}. It starts only when the whole
+ * way there is clear. No plan says how a bird that fled into a tree gets down again, and the ground routine cannot walk
+ * off one, so once calm it flies back to the ground (provisional).
+ */
+public final class AirEscape {
+	/**
+	 * A plan's flight ({@code tools/air_escape_plan.py}).
+	 *
+	 * @param speed      blocks per second, its {@code profile.moves.fly} gait's
+	 * @param min        the least blocks across to the landing point
+	 * @param intoTree   it lands on a tree or a roost if one is in reach
+	 * @param within     {@code starts.threat_within} in blocks, 0 without one
+	 * @param hurtTicks  {@code starts.hurt} in ticks, 0 without one
+	 * @param minutes    {@code starts.now_and_then}, 0 for a flight from a threat
+	 * @param groundOnly not from a threat in the air
+	 */
+	public record Flight(String name, @Nullable String leave, String gait, float speed, @Nullable String arrive,
+			double min, double max, boolean intoTree, double within, int hurtTicks, double minutes, boolean sendsAlarm,
+			boolean groundOnly) {
+		boolean flees(double threat, boolean aerial, int sinceHurt) {
+			return !(groundOnly && aerial) && (within > 0 && threat <= within || sinceHurt < hurtTicks);
+		}
+	}
+
+	private static final int SECOND = 20;
+	private static final int THINK = 10;
+	private static final int NEVER = Integer.MAX_VALUE / 2;
+	/** A flight that has moved less than {@code HEADWAY} in {@code STALL} ticks is blocked. Provisional lab numbers. */
+	private static final int STALL = SECOND;
+	private static final double HEADWAY = 0.1;
+	/** Blocks above the higher end it crosses at, tried in this order. Provisional. */
+	private static final double[] LIFTS = {FlightDriver.CLEAR, FlightDriver.CLEAR + 3, FlightDriver.CLEAR + 6};
+	/** Bearings off straight away from the threat, in degrees: the nearest to straight first. */
+	private static final double[] AWAY = {0, 22.5, -22.5, 45, -45, 67.5, -67.5, 90, -90};
+	/** Distances tried along a bearing. */
+	private static final int STEPS = 12;
+
+	private record Way(Vec3 to, double cruise) {}
+
+	private final List<Flight> flights;
+	private final AnimatedMob mob;
+	private final GroundSite site;
+	private final Random random;
+	private final double alarmRange;
+	private @Nullable Flight flying;
+	private @Nullable Way way;
+	private Vec3 mark = Vec3.ZERO;
+	private int ticks;
+	private boolean comingDown;
+	private int wait;
+	private int answeredHit = -1;
+	private @Nullable String reason;
+
+	public AirEscape(List<Flight> flights, AnimatedMob mob, GroundSite site, Random random, double alarmRange) {
+		this.flights = flights;
+		this.mob = mob;
+		this.site = site;
+		this.random = random;
+		this.alarmRange = alarmRange;
+		// A flight is not saved, but the entity's gravity is: a reload aloft has to fall.
+		mob.setNoGravity(false);
+	}
+
+	/** The first flight in plan order that this threat or hit starts, null with none. */
+	public static @Nullable Flight due(List<Flight> flights, double threat, boolean aerial, int sinceHurt) {
+		return flights.stream().filter(f -> f.flees(threat, aerial, sinceHurt)).findFirst().orElse(null);
+	}
+
+	/** The flight under way, null on the ground. */
+	public @Nullable String behaviour() {
+		return flying == null ? null : flying.name;
+	}
+
+	public @Nullable String gait() {
+		return flying == null ? null : flying.gait;
+	}
+
+	/** Why it flies, or why it cannot; null when it has nothing to say. */
+	public @Nullable String reason() {
+		return reason;
+	}
+
+	/** Ends a flight at once: it falls. */
+	public void stop() {
+		flying = null;
+		reason = null;
+		mob.setNoGravity(false);
+		mob.resetFallDistance();
+	}
+
+	/**
+	 * Every tick of the routine; true while a flight owns the animal.
+	 *
+	 * @param threat  the threat the routine last sensed, null with none
+	 * @param calm    it answers no threat: a sleeper the routine has not woken is calm
+	 * @param makeWay drops what it does on the ground, before it takes off
+	 */
+	public boolean tick(@Nullable LivingEntity threat, boolean calm, Runnable makeWay) {
+		if (!mob.isAlive()) {
+			if (flying != null) {
+				stop();
+			}
+			return false;
+		}
+		if (flying != null) {
+			flyOn();
+			return true;
+		}
+		if (wait > 0) {
+			wait--;
+			return false;
+		}
+		reason = null;
+		Flight flight;
+		Vec3 danger = null;
+		String why;
+		if (!calm) {
+			if (threat == null || !threat.isAlive()) {
+				return false;
+			}
+			double distance = mob.distanceTo(threat);
+			int sinceHurt = sinceHurt();
+			flight = due(flights, distance, GroundRoutine.aerial(threat), sinceHurt);
+			if (flight == null) {
+				return false;
+			}
+			danger = threat.position();
+			why = String.format(Locale.ROOT, "%s: %s at %.1f", flight.name,
+					EntityType.getKey(threat.getType()).getPath(), distance);
+		} else if (mob.action() != null || mob.hasWaiting() || !mob.onGround()) {
+			return false;
+		} else if (perched()) {
+			flight = flights.stream().filter(Flight::intoTree).findFirst().map(f -> new Flight(f.name, f.leave, f.gait,
+					f.speed, f.arrive, 1, f.max, false, 0, 0, 0, false, false)).orElse(null);
+			if (flight == null) {
+				return false;
+			}
+			why = flight.name + ": calm, back to the ground";
+		} else {
+			flight = flights.stream().filter(f -> f.minutes > 0
+					&& random.nextDouble() < 1 / (f.minutes * 60 * SECOND)).findFirst().orElse(null);
+			if (flight == null) {
+				return false;
+			}
+			why = flight.name + ": now and then";
+		}
+		Way found = find(flight, danger);
+		if (found == null) {
+			reason = why + ", but no landing point";
+			wait = THINK;
+			return false;
+		}
+		makeWay.run();
+		if (mob.action() != null) {
+			// Out of any action first, as before a run.
+			reason = why;
+			return true;
+		}
+		takeOff(flight, found);
+		reason = why;
+		return true;
+	}
+
+	private void takeOff(Flight flight, Way to) {
+		answeredHit = mob.getLastHurtByMobTimestamp();
+		flying = flight;
+		way = to;
+		mark = mob.position();
+		ticks = 0;
+		comingDown = false;
+		mob.getNavigation().stop();
+		mob.stopMove();
+		mob.setNoGravity(true);
+		play(flight.leave);
+		if (flight.sendsAlarm) {
+			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(alarmRange), o -> o != mob)
+					.forEach(o -> o.hear(GroundRoutine.ALARM, mob));
+		}
+	}
+
+	private void flyOn() {
+		mob.resetFallDistance();
+		Vec3 velocity = FlightDriver.landingStep(mob.position(), way.to, way.cruise, flying.speed / SECOND);
+		if (velocity != null && ++ticks % STALL == 0) {
+			if (mob.position().distanceTo(mark) >= HEADWAY) {
+				mark = mob.position();
+			} else if (!comingDown) {
+				// Something came in its way: it comes down where it is.
+				comingDown = true;
+				Level level = mob.level();
+				int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, mob.getBlockX(), mob.getBlockZ());
+				way = new Way(new Vec3(mob.getX(), Math.min(ground, mob.getY()), mob.getZ()), mob.getY());
+				mark = Vec3.ZERO;
+				return;
+			} else {
+				velocity = null;
+			}
+		}
+		if (velocity == null) {
+			String arrive = flying.arrive;
+			stop();
+			mob.setDeltaMovement(Vec3.ZERO);
+			play(arrive);
+			return;
+		}
+		mob.setDeltaMovement(velocity);
+		if (velocity.horizontalDistanceSqr() > 1.0E-6) {
+			float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90.0F;
+			mob.setYRot(yaw);
+			mob.setYBodyRot(yaw);
+			mob.setYHeadRot(yaw);
+		}
+	}
+
+	/**
+	 * A landing point {@code min} to {@code max} blocks across with a clear way to it: a tree or roost first for a flight
+	 * into one, else ground. From a threat it lies further from it than the animal does now. Null with none.
+	 * shortcut: samples bearings and distances rather than every block, so a lone small tree may be missed.
+	 */
+	private @Nullable Way find(Flight flight, @Nullable Vec3 danger) {
+		Vec3 from = mob.position();
+		double away = danger == null ? random.nextDouble() * 360
+				: Math.toDegrees(Math.atan2(from.z - danger.z, from.x - danger.x));
+		double[] turns = AWAY;
+		if (danger == null) {
+			turns = new double[16];
+			for (int i = 0; i < turns.length; i++) {
+				turns[i] = i * 22.5;
+			}
+		}
+		double step = Math.max(1, (flight.max - flight.min) / STEPS);
+		int count = (int) ((flight.max - flight.min) / step) + 1;
+		int first = random.nextInt(count);
+		// The way up is the same for every landing point with that crossing height.
+		Map<Double, Boolean> rises = new HashMap<>();
+		for (boolean trees : flight.intoTree ? new boolean[] {true, false} : new boolean[] {false}) {
+			for (double turn : turns) {
+				double angle = Math.toRadians(away + turn);
+				for (int i = 0; i < count; i++) {
+					double d = flight.min + (first + i) % count * step;
+					Vec3 to = landingAt(from.x + Math.cos(angle) * d, from.z + Math.sin(angle) * d, trees);
+					if (to == null || danger != null && across(to, danger) <= across(from, danger)) {
+						continue;
+					}
+					// The middle of the block may be a little nearer or further than the point sampled.
+					double off = across(from, to);
+					if (off < flight.min - 0.75 || off > flight.max + 0.75) {
+						continue;
+					}
+					for (double lift : LIFTS) {
+						double cruise = Math.max(from.y, to.y) + lift;
+						Vec3 up = new Vec3(from.x, cruise, from.z), over = new Vec3(to.x, cruise, to.z);
+						if (rises.computeIfAbsent(cruise, height -> clear(from, up)) && clear(over, to)
+								&& clear(up, over)) {
+							return new Way(to, cruise);
+						}
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	/** Where it would stand in this column: on a tree or roost, or on plain ground; null if not that. */
+	private @Nullable Vec3 landingAt(double x, double z, boolean tree) {
+		Level level = mob.level();
+		int bx = Mth.floor(x), bz = Mth.floor(z);
+		int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+		BlockPos feet = new BlockPos(bx, y, bz);
+		if (y <= level.getMinY() || !level.getFluidState(feet).isEmpty()) {
+			return null;
+		}
+		BlockState below = level.getBlockState(feet.below());
+		boolean wood = below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS);
+		boolean fits = tree ? wood || roost(feet)
+				: !wood && below.isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP);
+		return fits ? Vec3.atBottomCenterOf(feet) : null;
+	}
+
+	private boolean roost(BlockPos feet) {
+		GroundRestPlace.Observation at = site.place(mob.level(), feet);
+		return at != null && at.place().equals("roost");
+	}
+
+	/** Up a tree and not on a roost, where it may stay to sleep. */
+	private boolean perched() {
+		BlockPos feet = mob.blockPosition();
+		BlockState below = mob.level().getBlockState(mob.getOnPos());
+		return (below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS)) && !roost(feet);
+	}
+
+	/** Its body passes from a to b, a little above what it lands on. */
+	private boolean clear(Vec3 a, Vec3 b) {
+		int steps = (int) Math.ceil(a.distanceTo(b) * 2);
+		for (int i = 0; i <= steps; i++) {
+			Vec3 at = a.lerp(b, steps == 0 ? 0 : (double) i / steps).subtract(mob.position());
+			if (!mob.level().noCollision(mob, mob.getBoundingBox().move(at.x, at.y + 0.1, at.z))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static double across(Vec3 a, Vec3 b) {
+		return Math.hypot(a.x - b.x, a.z - b.z);
+	}
+
+	/** Ticks since a hit no flight has answered yet; NEVER without one. */
+	private int sinceHurt() {
+		int at = mob.getLastHurtByMobTimestamp();
+		return mob.getLastHurtByMob() == null || at <= answeredHit ? NEVER : mob.tickCount - at;
+	}
+
+	private void play(@Nullable String clip) {
+		if (clip != null && mob.rig().clips().stream().anyMatch(c -> c.name().equals(clip))) {
+			mob.play(clip);
+		}
+	}
+}

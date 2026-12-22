@@ -52,6 +52,9 @@ public final class GroundPastimes {
 	/** What a member of its group shows of its routine. */
 	public record Doing(String behaviour, boolean feeding) {}
 
+	/** {@code not = { in_zone = "water" }} of a swimmer: it is out of the water. */
+	public record OnLand() implements Cond {}
+
 	public record Any(List<Cond> of) implements Cond {
 		public Any {
 			of = List.copyOf(of);
@@ -64,8 +67,16 @@ public final class GroundPastimes {
 		}
 	}
 
-	/** What a decision knows; {@code ended} is the behaviour that ended since the last decision, null for none. */
-	public record Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near, Group group) {
+	/**
+	 * What a decision knows; {@code ended} is the behaviour that ended since the last decision, null for none.
+	 * {@code onLand} is a swimmer's: only its plans test it.
+	 */
+	public record Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near, Group group,
+			boolean onLand) {
+		public Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near, Group group) {
+			this(now, hunger, tired, ended, near, group, false);
+		}
+
 		/** Without a group. */
 		public Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near) {
 			this(now, hunger, tired, ended, near, sight -> List.of());
@@ -104,6 +115,7 @@ public final class GroundPastimes {
 			case Near n -> in.near.within(n.place, n.blocks);
 			case NoneRunning n -> in.group.within(n.sight).stream().noneMatch(o -> o.behaviour.equals(n.behaviour));
 			case GroupFeeds g -> in.group.within(g.sight).stream().anyMatch(Doing::feeding);
+			case OnLand l -> in.onLand;
 			case Any any -> any.of.stream().anyMatch(c -> holds(c, in, due));
 			case All all -> all.of.stream().allMatch(c -> holds(c, in, due));
 		};
