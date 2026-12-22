@@ -553,7 +553,8 @@ public final class GroundRoutine {
 		String noRest = noRestHere();
 		calls.roll(THINK, now, random);
 		boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
-		GroundPlan.Pastime pastime = pastime(now, restElsewhere || plan.feedFor(hunger, now, season, this::due) != null);
+		GroundPlan.Pastime pastime = pastime(now, restElsewhere || plan.feedFor(hunger, now, season, this::due) != null
+				|| hunter != null && hunger > plan.hunt().hunt().hungerAbove());
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastime);
 		GroundCalls.Call call = choice == null && !walking() ? calls.take(now) : null;
@@ -910,7 +911,7 @@ public final class GroundRoutine {
 		boolean aerial = from.isFallFlying() || !from.onGround() && (from.isNoGravity()
 				|| from instanceof Mob other && other.getNavigation() instanceof FlyingPathNavigation);
 		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, DENSITY * box, aerial, mob.withYoung(),
-				member, alerted);
+				member, alerted, GroundRefuge.deep(mob.level(), mob.blockPosition()));
 	}
 
 	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */
