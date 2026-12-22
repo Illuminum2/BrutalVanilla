@@ -3,6 +3,7 @@ import unittest
 
 from helpers import ROOT
 
+import air_escape_plan
 import ground_plan
 
 
@@ -36,6 +37,18 @@ class AirEscapePlanTests(unittest.TestCase):
         self.assertIn('new AirEscape.Flight("flee", "take_off", "fly", 6.9F, "land", 30, 100, false, 12, 100, 0, true, false)',
                       routines["air"])
         self.assertNotIn("hunt", deferred)
+
+    def test_a_soar_is_a_patrol(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "european_herring_gull")
+        self.assertIn('new AirEscape.Flight("patrol_shore", "take_off", "glide", 6.5F, "land", 1, 16, false, 0, 0, 0, '
+                      'false, false).patrolling(12, 600, 2400, 0.3, Gate.of(List.of("day")))', routines["air"])
+        self.assertNotIn("patrol_shore", deferred)
+
+    def test_a_soar_it_cannot_run_waits(self):
+        soar = {"template": "soar", "move": {"gait": "glide"}, "starts": {"now_and_then": 3}}
+        plan = {"profile": {"moves": {"fly": {"glide": 6.5}}}}
+        numbers = {"soar": {"numbers": {"height": 24, "time": [30, 120]}}}
+        self.assertEqual({}, air_escape_plan.flights(plan, {"patrol": soar}, numbers, {}))
 
     def test_what_a_flight_by_air_would_pass_over_waits(self):
         flee = {"template": "flee", "starts": {"threat_within": 6}}

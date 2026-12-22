@@ -67,10 +67,11 @@ def compile_threats(root, plan, behaviours):
         begins, ends = tests("starts"), tests("ends")
         if positive(begins.get("threat_within")) and positive(ends.get("threat_gone")):
             used.add(other)
-            alert = (f"new FlightThreats.Alert({json.dumps(other)}, {begins['threat_within']}, "
-                     f"{round(ends['threat_gone'] * 20)})")
-            if "signal" in begins:
-                deferred.append(f"{other}.starts.signal (a flier hears no alarm yet)")
+            hears = begins.get("signal") == "alarm"
+            alert = (f"new GroundPlan.Alert({json.dumps(other)}, null, {begins['threat_within']}, {str(hears).lower()}, "
+                     f"false, {round(ends['threat_gone'] * 20)})")
+            if "signal" in begins and not hears:
+                deferred.append(f"{other}.starts.signal ({begins['signal']}: a flier hears only an alarm)")
             if a.get("sends"):
                 deferred.append(f"{other}.sends (a flier warns nobody yet)")
             if "watch" in a:

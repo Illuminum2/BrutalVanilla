@@ -38,7 +38,10 @@ public interface MobAnimation {
 		PLAYED_OUT, HURRIED, CUT
 	}
 
-	/** Server events of the actions: marks passed and phase changes, each in the tick or call that caused it. */
+	/**
+	 * Server events of the actions: marks passed and phase changes, each in the tick or call that caused it. A
+	 * gesture's marks come through {@link #mark} too, with the gesture as the clip.
+	 */
 	interface ActionListener {
 		/** The action's clip time passed one of its marks (not once it is hurried). */
 		default void mark(Clip action, String mark) {
@@ -81,6 +84,12 @@ public interface MobAnimation {
 	 * already hurried (the first hurry stands, also against a shorter budget).
 	 */
 	void hurry(float budget);
+
+	/**
+	 * Plays a gesture once, over whatever action or gait runs: momentary, so a client that does not track the mob then
+	 * misses it. A client does not show it where the action or gait claims its parts; its marks are reported anyway.
+	 */
+	void gesture(String clip);
 
 	/** Stops the action at once and drops the waiting one; clients freeze it and fade it out. */
 	void cut();

@@ -108,8 +108,9 @@ def compile_dig(root, mob):
     for n, b in behaviours.items():
         if b.get("template") == "carry":
             deferred.append(f"{n} (a dug-out kill is eaten where it was dug)")
-    signal = dig.get("sends", vocab.templates["dig_out"].get("sends", ""))
-    if signal:
+    # Digging makes noise (style/signals.toml), though the template names no signal; "" keeps a digger silent.
+    signal = dig.get("sends", vocab.templates["dig_out"].get("sends", "noise"))
+    if signal not in ("", "noise"):
         deferred.append(f"{name}.sends ({signal} is not sent)")
     deferred.append("the dug ground is not changed (no hole is left)")
 
@@ -118,7 +119,8 @@ def compile_dig(root, mob):
             f"new Action({quote(name)}, {quote(clip)}, {duration(key + '.hold', dig.get('hold', defaults['hold']))}), "
             f"{quote(finish)}), "
             f"new Action({quote(eat_name)}, {quote(eaten)}, "
-            f"{duration(eat_key + '.hold', eat.get('hold', vocab.templates['eat_kill']['numbers']['hold']))}))"), deferred
+            f"{duration(eat_key + '.hold', eat.get('hold', vocab.templates['eat_kill']['numbers']['hold']))}))"
+            f"{'.heard()' if signal == 'noise' else ''}"), deferred
 
 
 def main():

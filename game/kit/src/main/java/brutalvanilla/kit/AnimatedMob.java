@@ -7,6 +7,7 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.anim.Odometer;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -85,6 +86,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** The action holding that gives hit parts their own places, as its index + 1; 0 for none. */
 	private static final EntityDataAccessor<Byte> DATA_PARTS_ACTION =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
+	/** The last gesture asked for, as its index + 1 (0 for none), and the game tick it was asked for. */
+	private static final EntityDataAccessor<Byte> DATA_GESTURE =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
+	private static final EntityDataAccessor<Long> DATA_GESTURE_START =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
@@ -129,6 +135,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private Phase reportedPhase = Phase.NONE;
 	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
+	private @Nullable Predicate<Entity> wary;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	private @Nullable Vec3 moveTarget;
@@ -160,6 +167,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		entityData.define(DATA_EAR_TARGET, NO_TARGET);
 		entityData.define(DATA_HEIGHT_SCALE, 1.0F);
 		entityData.define(DATA_PARTS_ACTION, (byte) 0);
+		entityData.define(DATA_GESTURE, (byte) 0);
+		entityData.define(DATA_GESTURE_START, 0L);
 	}
 
 	@Override
@@ -168,6 +177,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		long now = level().getGameTime();
 		if (level().isClientSide()) {
 			animPlayer().tick(now / TICKS_PER_SECOND, actionState());
+			Clip gesture = lastGesture();
+			if (gesture != null) {
+				animPlayer().gesture(gesture, entityData.get(DATA_GESTURE_START) / TICKS_PER_SECOND);
+			}
 			return;
 		}
 		Clip action = action();
@@ -181,6 +194,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 				reportPhase(action, hurriedTick == NEVER ? End.PLAYED_OUT : End.HURRIED);
 			}
 		}
+		gestureMarks(now);
 		if (reportedPhase != Phase.HOLD) {
 			standUp();
 		}
@@ -379,6 +393,37 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		entityData.set(DATA_ACTION_RELEASE, NEVER);
 		entityData.set(DATA_ACTION_HURRY, NEVER);
 		markTime = Float.NaN;
+	}
+
+	@Override
+	public void gesture(String name) {
+		Clip clip = rig.clip(name);
+		if (clip.play() != Clip.Play.GESTURE) {
+			throw new IllegalArgumentException(name + " is a " + clip.play() + ", not a gesture");
+		}
+		entityData.set(DATA_GESTURE, (byte) (rig.indexOf(clip) + 1));
+		entityData.set(DATA_GESTURE_START, level().getGameTime());
+	}
+
+	/** The last gesture asked for, whether or not it is still playing; null for none. */
+	public @Nullable Clip lastGesture() {
+		int index = Byte.toUnsignedInt(entityData.get(DATA_GESTURE));
+		return index == 0 ? null : rig.clips().get(index - 1);
+	}
+
+	/** Server: tells the listener of the last gesture's marks, each on the tick its time is reached. */
+	private void gestureMarks(long now) {
+		Clip gesture = lastGesture();
+		ActionListener listener = this.listener;
+		if (gesture == null || listener == null || !isAlive()) {
+			return;
+		}
+		long elapsed = now - entityData.get(DATA_GESTURE_START);
+		for (Map.Entry<String, Float> mark : gesture.marks().entrySet()) {
+			if (elapsed == Math.max(1, ticks(mark.getValue()))) {
+				listener.mark(gesture, mark.getKey());
+			}
+		}
 	}
 
 	@Override
@@ -588,6 +633,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Read live, so of two that choose in one tick the second sees what the first took. */
 	void showDoing(Supplier<GroundPastimes.Doing> doing) {
 		this.doing = doing;
+	}
+
+	/** Server: whether {@code hunter} is spotted: its alert looks at it, or an alarm it heard is about it. */
+	public boolean hasSpotted(Entity hunter) {
+		return wary != null && wary.test(hunter);
+	}
+
+	void showWary(Predicate<Entity> wary) {
+		this.wary = wary;
+	}
+
+	/** Whether its head is turned to the other, as close as it turns before a display. */
+	boolean looksAt(Entity other) {
+		float want = (float) (Mth.atan2(other.getZ() - getZ(), other.getX() - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+		return Math.abs(Mth.wrapDegrees(want - getYHeadRot())) <= 20;
 	}
 
 	/** Server: what its group sees of its flight ({@link HerdEscape}), null while it does not flee. Not saved. */

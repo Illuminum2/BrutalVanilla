@@ -4,6 +4,7 @@ import brutalvanilla.kit.GroundPlan.Duration;
 import java.util.Locale;
 import java.util.Random;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -14,8 +15,8 @@ import org.jspecify.annotations.Nullable;
  * What a flier does about a threat (#449), as {@link SwimThreats} for a swimmer: watch it from its perch or the ground
  * until no threat was sensed for its alert's {@code threat_gone}, and fly away from it within its flee's distance or
  * after a hit, taking off first when it is not in the air. It moves the animal itself; {@link FlightDriver} or
- * {@link FlitDriver} goes on with its routine afterwards. A sleeper senses nothing: only a hit wakes it
- * ({@link HitRecovery}).
+ * {@link FlitDriver} goes on with its routine afterwards. A neighbour's alarm starts its alert, where
+ * its plan's does. A sleeper senses and hears nothing: only a hit wakes it ({@link HitRecovery}).
  *
  * <p>{@code threat_heavier} compares kilograms: a player's is the plan's, any other animal's is
  * {@link GroundRoutine#mass}'s estimate.
@@ -33,14 +34,11 @@ public final class FlightThreats {
 	public record Flee(String name, float fly, double within, boolean heavier, int hurtTicks, double least,
 			double most, Duration time, boolean lands) {}
 
-	/** {@code within} blocks it watches a threat, until none was sensed for {@code goneTicks}. */
-	public record Alert(String name, double within, int goneTicks) {}
-
 	/**
 	 * @param mass       its own, kilograms
 	 * @param playerMass the player's, kilograms
 	 */
-	public record Plan(double mass, double playerMass, Flee flee, @Nullable Alert alert) {
+	public record Plan(double mass, double playerMass, Flee flee, GroundPlan.@Nullable Alert alert) {
 		/**
 		 * The response, null with nothing to answer.
 		 *
@@ -55,7 +53,7 @@ public final class FlightThreats {
 			if (sinceHurt < flee.hurtTicks || distance <= flee.within && (heavier || !flee.heavier)) {
 				return Response.FLEE;
 			}
-			return alert != null && (distance <= alert.within || alerted && sinceSensed < alert.goneTicks)
+			return alert != null && (distance <= alert.within() || alerted && sinceSensed < alert.goneTicks())
 					? Response.ALERT : null;
 		}
 	}
@@ -81,6 +79,8 @@ public final class FlightThreats {
 	private int answeredHit = -1;
 	/** What hit it in its sleep: it flies off however long it took to get up, and the game forgets sooner. */
 	private @Nullable LivingEntity wokenBy;
+	/** The signal it heard since its last think that starts its alert, null without one. */
+	private @Nullable String heard;
 	private boolean aloft, flying, descending;
 	private int ran, limit;
 	private double goal, climbTo;
@@ -106,23 +106,32 @@ public final class FlightThreats {
 	}
 
 	String behaviour() {
-		return response == Response.FLEE ? plan.flee.name : plan.alert.name;
+		return response == Response.FLEE ? plan.flee.name : plan.alert.name();
 	}
 
 	String reason() {
 		return reason;
 	}
 
+	/** A signal from a neighbour: it watches, as for a threat it senses itself. */
+	void hear(String signal, Entity from) {
+		if (plan.alert != null && GroundRoutine.hears(plan.alert, signal, mob, from)) {
+			heard = signal;
+		}
+	}
+
 	void stop() {
 		response = null;
 		threat = null;
 		wokenBy = null;
+		heard = null;
 		flying = descending = false;
 		mob.earTarget(null);
 	}
 
 	/** Instead of {@link #tick} while it sleeps: a hit is kept until it is up. */
 	void asleep() {
+		heard = null;
 		if (sinceHurt() < NEVER) {
 			wokenBy = mob.getLastHurtByMob();
 		}
@@ -154,10 +163,16 @@ public final class FlightThreats {
 
 	private void think() {
 		sense();
+		String signal = heard;
+		heard = null;
+		if (signal != null) {
+			sinceSensed = 0;
+		}
 		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
-		Response next = plan.respond(distance, heavier, sinceSensed, wokenBy != null ? 0 : sinceHurt(), response != null);
+		Response next = plan.respond(distance, heavier, sinceSensed, wokenBy != null ? 0 : sinceHurt(),
+				response != null || signal != null);
 		if (next == null && response != null) {
-			reason = "no threat for " + plan.alert.goneTicks / SECOND + " s";
+			reason = "no threat for " + plan.alert.goneTicks() / SECOND + " s";
 			mob.earTarget(null);
 		}
 		response = next;
@@ -166,7 +181,8 @@ public final class FlightThreats {
 		}
 		mob.earTarget(threat);
 		if (threat == null) {
-			reason = next == Response.FLEE ? "getting away after a hit" : "watching, no threat near";
+			reason = next == Response.FLEE ? "getting away after a hit"
+					: signal != null ? GroundRoutine.heard(signal) : "watching, no threat near";
 			return;
 		}
 		reason = String.format(Locale.ROOT, next == Response.FLEE ? "getting away from %s at %.1f"
@@ -175,7 +191,7 @@ public final class FlightThreats {
 
 	/** The nearest threat in sight it flees from, else the nearest it watches, else what hit it. */
 	private void sense() {
-		double alert = plan.alert == null ? 0 : plan.alert.within;
+		double alert = plan.alert == null ? 0 : plan.alert.within();
 		LivingEntity found = null;
 		boolean foundFlees = false;
 		double best = Double.POSITIVE_INFINITY;
@@ -278,6 +294,7 @@ public final class FlightThreats {
 
 	private void finish() {
 		response = null;
+		heard = null;
 		threat = null;
 		flying = descending = false;
 		sinceSensed = NEVER;

@@ -6,12 +6,12 @@ import behaviour_check as bc
 import ground_time
 
 
-def condition(starts, ran, require, sight=None, swims=False, profile=None):
+def condition(starts, ran, require, sight=None, swims=False, profile=None, prey=False):
     """(the Java condition, its now_and_then in minutes or 0). `ran` names the behaviours that run, for `after`;
     `require(ok, field, message)` refuses by key what the runtime cannot judge. `sight`: the
     blocks it sees its group in, None where the driver does not watch the group. `swims`: a swimmer's, whose driver
     tells land from water. `profile`: the plan's, for sex_is and form_is, None where the driver does not know its
-    animal's form."""
+    animal's form. `prey`: a hunt runs that senses prey, for `not prey_within`."""
     paced = []
 
     def positive(value, field):
@@ -34,7 +34,7 @@ def condition(starts, ran, require, sight=None, swims=False, profile=None):
             return "new GroundPastimes.Paced()"
         if test == "time_is":
             return f"new GroundPastimes.Time({ground_time.java(ground_time.gate_of({value}))})"
-        if test in ("hunger_below", "tired_above"):
+        if test in ("hunger_above", "hunger_below", "tired_above"):
             return f"new GroundPastimes.{test.title().replace('_', '')}({value})"
         if test == "after":
             require(value in ran, field, f"{value} does not run, so it never just ended")
@@ -43,6 +43,8 @@ def condition(starts, ran, require, sight=None, swims=False, profile=None):
             return f"new GroundPastimes.Near({json.dumps(value['place'])}, {positive(value['blocks'], field)})"
         if test == "not" and value == {"in_zone": "water"} and swims:
             return "new GroundPastimes.OnLand()"
+        if test == "not" and set(value) == {"prey_within"} and prey:
+            return f"new GroundPastimes.NoPrey({positive(value['prey_within'], field)})"
         if test in ("sex_is", "form_is") and profile:
             # Both are a set of the forms it may be: "main", a card form or "young" (AnimatedMob.form()).
             known = {"main", "young"} | set(profile.get("forms", {}))

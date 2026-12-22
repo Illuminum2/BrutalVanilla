@@ -12,10 +12,12 @@ import brutalvanilla.kit.GroundPastimes.All;
 import brutalvanilla.kit.GroundPastimes.Any;
 import brutalvanilla.kit.GroundPastimes.Cond;
 import brutalvanilla.kit.GroundPastimes.FormIs;
+import brutalvanilla.kit.GroundPastimes.HungerAbove;
 import brutalvanilla.kit.GroundPastimes.HungerBelow;
 import brutalvanilla.kit.GroundPastimes.Idle;
 import brutalvanilla.kit.GroundPastimes.Inputs;
 import brutalvanilla.kit.GroundPastimes.Near;
+import brutalvanilla.kit.GroundPastimes.NoPrey;
 import brutalvanilla.kit.GroundPastimes.Paced;
 import brutalvanilla.kit.GroundPastimes.TiredAbove;
 import brutalvanilla.kit.GroundPastimes.Time;
@@ -52,6 +54,21 @@ class GroundPastimesTest {
 		assertTrue(GroundPastimes.holds(new Near("bank", 48), NOON, false));
 		assertFalse(GroundPastimes.holds(new Near("tree", 48), NOON, false));
 		assertFalse(GroundPastimes.holds(new Near("bank", 5), NOON, false));
+	}
+
+	@Test
+	void hungerAboveHoldsOnlyAboveIt() {
+		assertTrue(GroundPastimes.holds(new HungerAbove(0.4), NOON, false));
+		assertFalse(GroundPastimes.holds(new HungerAbove(0.5), NOON, false));
+	}
+
+	@Test
+	void noPreyHoldsWhileNoneIsThatNear() {
+		var in = new Inputs(Phase.NIGHT, 0.5, 0, null, (place, blocks) -> false, sight -> List.of(), false, "main",
+				blocks -> blocks >= 10);
+		assertTrue(GroundPastimes.holds(new NoPrey(8), in, false));
+		assertFalse(GroundPastimes.holds(new NoPrey(16), in, false));
+		assertTrue(GroundPastimes.holds(new NoPrey(16), NOON, false), "a driver that senses none");
 	}
 
 	@Test

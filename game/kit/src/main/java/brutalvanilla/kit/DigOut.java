@@ -22,8 +22,18 @@ import org.jspecify.annotations.Nullable;
  *
  * @param dig     the {@code dig_out} behaviour
  * @param eatKill its {@code eat_kill}: how it eats what it dug out
+ * @param noisy   its digging is heard around it (the {@code noise} signal, unless its plan {@code sends} otherwise)
  */
-public record DigOut(Dig dig, Action eatKill) {
+public record DigOut(Dig dig, Action eatKill, boolean noisy) {
+	public DigOut(Dig dig, Action eatKill) {
+		this(dig, eatKill, false);
+	}
+
+	/** The same with its digging heard around it. */
+	public DigOut heard() {
+		return new DigOut(dig, eatKill, true);
+	}
+
 	/** The zone of an animal at a burrow ({@code style/places.toml}). */
 	public static final String BURROW = "burrow";
 

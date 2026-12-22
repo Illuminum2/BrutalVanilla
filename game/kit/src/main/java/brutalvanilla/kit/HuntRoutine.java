@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  * and finishes it. A pursuit starts with the run. A hunt ends with the kill, or is given up.
  *
  * <p>A group's choice of prey is {@link GroupHunt}'s. What it does with its kill is {@link KillCarry}'s: carrying it to
- * a place, and coming back to it. Not here: roles in a group, being spotted, its signals, digging prey out, giving way
+ * a place, and coming back to it. Not here: roles in a group, its signals, digging prey out, giving way
  * at the kill, and the food web's appeal (a well defended prey is hunted like any other).
  *
  * @param carry   the plan's {@code carry} behaviour, null with none
@@ -72,7 +72,12 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 	}
 
 	/** Its approach unseen, and the clip it strikes with from {@code strikeWithin} blocks. */
-	public record Stalk(Gait approach, String strike, double strikeWithin) {}
+	public record Stalk(Gait approach, String strike, double strikeWithin, boolean endsSpotted) {
+		/** One whose plan does not end by {@code spotted}. */
+		public Stalk(Gait approach, String strike, double strikeWithin) {
+			this(approach, strike, strikeWithin, false);
+		}
+	}
 
 	/** Its run after prey, and the blocks it runs in one hunt before it gives up. */
 	public record Chase(Gait gait, double max) {}
@@ -138,9 +143,17 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 	 * @param playing whether its strike's or finish's clip still plays
 	 * @param chased  blocks it ran after it
 	 * @param ticks   since the hunt began, of {@code limit}
+	 * @param spottedBy the prey's name once it has spotted the hunter, null while it has not
 	 */
 	public record Progress(Phase phase, boolean alive, boolean killed, boolean blocked, @Nullable String refused,
-			double distance, boolean inReach, boolean playing, double chased, int ticks, int limit) {}
+			double distance, boolean inReach, boolean playing, double chased, int ticks, int limit,
+			@Nullable String spottedBy) {
+		/** One whose prey has not spotted it, or cannot. */
+		public Progress(Phase phase, boolean alive, boolean killed, boolean blocked, @Nullable String refused,
+				double distance, boolean inReach, boolean playing, double chased, int ticks, int limit) {
+			this(phase, alive, killed, blocked, refused, distance, inReach, playing, chased, ticks, limit, null);
+		}
+	}
 
 	/** The phase to be in now, with why it changed; null while it does not. */
 	public record Next(Phase phase, @Nullable String reason) {}
@@ -240,6 +253,9 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			return new Next(Phase.GIVEN_UP, over);
 		}
 		if (now.phase() == Phase.STALK) {
+			if (hunt.stalk().endsSpotted() && now.spottedBy() != null) {
+				return new Next(Phase.GIVEN_UP, "spotted by the " + now.spottedBy());
+			}
 			boolean close = now.inReach() || now.distance() <= hunt.stalk().strikeWithin();
 			return close ? new Next(Phase.POUNCE, "close enough to strike") : new Next(Phase.STALK, null);
 		}

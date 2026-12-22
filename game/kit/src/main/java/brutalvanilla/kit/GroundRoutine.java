@@ -53,6 +53,12 @@ public final class GroundRoutine {
 	public static final String ALARM = "alarm";
 	public static final String DISTRESS = "distress";
 	public static final String NOISE = "noise";
+	/** Provisional: how long a glance lasts, the little fear it gives, and when it gives up coming to a hurt animal. */
+	private static final int LOOK_TICKS = 2 * 20;
+	private static final double LOOK_FEAR = 0.1;
+	private static final int COME_TICKS = 15 * 20;
+	/** Provisional: blocks from the hurt animal at which it has arrived. */
+	private static final double COME_TO = 3;
 	static final String RUNS_AT_ONCE = ", runs at once";
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
@@ -154,6 +160,8 @@ public final class GroundRoutine {
 	private @Nullable String heard;
 	/** The danger an alarm since its last think makes it run from at once, null without one. */
 	private HerdEscape.@Nullable Seen alarmed;
+	/** Whom the last alarm it heard is about, as the caller's ears show; -1 without one. */
+	private int alarmAbout = -1;
 	private boolean warned;
 	private int stayed;
 	private int warnLeft;
@@ -193,6 +201,9 @@ public final class GroundRoutine {
 	/** The call it plays answers another, so nobody answers it back: a call that is answered does not relay. */
 	private boolean answering;
 	private @Nullable AnimatedMob caller;
+	/** Whom it glances at, for {@code lookTicks} more; and the hurt animal it comes to until {@code comeUntil}. */
+	private @Nullable Entity lookAt, comeTo;
+	private int lookTicks, comeUntil;
 	/** Up after a hit woke it ({@link GroundPlan.Recovery}): who hit it, and ticks since a threat was last sensed. */
 	private boolean recovering;
 	private @Nullable LivingEntity attacker;
@@ -243,6 +254,7 @@ public final class GroundRoutine {
 		this.site = site;
 		profiles = prey;
 		mob.showKill(new Kill());
+		mob.showWary(this::spotted);
 		spawn = mob.blockPosition();
 		stroll = plan.wander();
 		random = new Random(seed);
@@ -564,6 +576,8 @@ public final class GroundRoutine {
 		opened = false;
 		watching = false;
 		following = false;
+		comeTo = null;
+		lookTicks = 0;
 		if (scavenger != null) {
 			scavenger.stop();
 		}
@@ -584,6 +598,7 @@ public final class GroundRoutine {
 	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind. */
 	static boolean hears(GroundPlan.Alert alert, String signal, AnimatedMob mob, Entity from) {
 		return from != mob && (alert.hearsAlarm() && signal.equals(ALARM)
+				&& !(alert.runs() == GroundPlan.AlarmFlight.GROUP_LOOKS && from.getType() == mob.getType())
 				|| signal.equals(NOISE) && from.getType() != mob.getType() && switch (alert.noise()) {
 					case IGNORED -> false;
 					case LOOKS, ALARMS -> true;
@@ -628,7 +643,7 @@ public final class GroundRoutine {
 			return by == null ? null : new HerdEscape.Seen(Flight.DIRECT, by.position(), mob.level().getGameTime());
 		}
 		if (!signal.equals(ALARM) || !switch (alert.runs()) {
-			case NOBODY -> false;
+			case NOBODY, GROUP_LOOKS -> false;
 			case GROUP -> from.getType() == mob.getType();
 			case ANYBODY -> true;
 		}) {
@@ -638,6 +653,49 @@ public final class GroundRoutine {
 		return new HerdEscape.Seen(Flight.DIRECT, (danger == null ? from : danger).position(), mob.level().getGameTime());
 	}
 
+	/** {@code spotted} (style/conditions.toml), asked of this animal by the one that stalks it. */
+	private boolean spotted(Entity hunter) {
+		return response != null && alarmAbout == hunter.getId() || response == Response.ALERT
+				&& plan.threats().alert() != null && threat == hunter && mob.looksAt(hunter);
+	}
+
+	/** A glance wakes no sleeper and breaks off nothing; only an animal with nothing to do comes to a call. */
+	private void notice(GroundPlan.@Nullable Alert alert, String signal, Entity from) {
+		if (from == mob || !(from instanceof LivingEntity sender) || response != null || hunting() || digging() || fishing()
+				|| current == plan.rest().action() || hibernating()) {
+			return;
+		}
+		String reaction = SignalDelivery.unalerted(signal,
+				alert != null && alert.runs() == GroundPlan.AlarmFlight.GROUP_LOOKS, from.getType() == mob.getType(),
+				sender.typeHolder().is(THREATS), hunter != null && hunter.takes(sender));
+		if (reaction.equals(SignalDelivery.LOOK)) {
+			lookAt = from;
+			lookTicks = LOOK_TICKS;
+			fear = Math.max(fear, LOOK_FEAR);
+		} else if (reaction.equals(SignalDelivery.COME) && current == null && !scavenging() && !recovering
+				&& hunger > plan.hunt().hunt().hungerAbove()) {
+			comeTo = from;
+			comeUntil = mob.tickCount + COME_TICKS;
+		}
+	}
+
+	/** Walks to the hurt animal it heard, in its wander's gait; its hunt starts there as it always does. */
+	private boolean comes() {
+		if (comeTo == null) {
+			return false;
+		}
+		if (comeTo.isAlive() && mob.tickCount < comeUntil && mob.distanceTo(comeTo) > COME_TO
+				&& mob.getNavigation().moveTo(comeTo, mob.speedModifier(plan.wander().speed()))) {
+			walkLeft = comeUntil - mob.tickCount;
+			reason = "comes to a hurt animal";
+			return true;
+		}
+		comeTo = null;
+		mob.getNavigation().stop();
+		walkLeft = 0;
+		return false;
+	}
+
 	/** A signal from a neighbour. A mob never answers its own signal. */
 	public void hear(String signal, Entity from) {
 		GroundPlan.Alert alert = plan.threats() == null ? null : plan.threats().alert();
@@ -645,11 +703,16 @@ public final class GroundRoutine {
 		boolean defends = signal.equals(DISTRESS) && from.getType() == mob.getType() && plan.threats() != null
 				&& plan.threats().defend() != null && plan.threats().defend().starts().hearsDistress();
 		if (alert != null && !defends && hears(alert, signal, mob, from)) {
+			if (ALARM.equals(signal) && from instanceof AnimatedMob alarmer) {
+				alarmAbout = alarmer.earTargetId();
+			}
 			heard = ALARM.equals(heard) ? ALARM : signal;
 			HerdEscape.Seen danger = runsFrom(alert, signal, mob, from,
 					plan.threats().flee() != null && plan.threats().flee().groupState() != null);
 			alarmed = danger == null ? alarmed : danger;
 			fear = Math.max(fear, fearOf(alert, signal, danger));
+		} else if (!defends) {
+			notice(alert, signal, from);
 		}
 		if (defends) {
 			LivingEntity by = attacker(from);
@@ -737,6 +800,10 @@ public final class GroundRoutine {
 	 */
 	public void tick(long dayTime) {
 		Phase now = GroundTime.phase(dayTime);
+		// The look control forgets its target after a tick or two, so a glance is renewed; a threat or a hunt has its own.
+		if (lookTicks > 0 && lookTicks-- > 0 && response == null && !hunting() && lookAt.isAlive()) {
+			mob.getLookControl().setLookAt(lookAt);
+		}
 		// Provisional lab rates: a minute to work up an appetite, half a day to tire.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
@@ -768,6 +835,10 @@ public final class GroundRoutine {
 				&& current == null && mob.onGround() && mob.action() == null && !mob.hasWaiting() && !restsFirst(now)) {
 			// Its hunter looks once a think; on the first tick that a flight could leave, it has looked.
 			startsHunt();
+		}
+		// A flight by air skips the threat responses, so a patrol senses for itself.
+		if (air != null && air.patrolling() && plan.threats() != null && mob.tickCount % THINK == 0) {
+			sense(plan.threats().senses());
 		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
 		if (air != null && air.tick(threat, response == null && (rut == null || !rut.fighting()),
@@ -858,11 +929,16 @@ public final class GroundRoutine {
 			}
 		}
 		Season season = seasons.apply(mob.blockPosition());
-		boolean restsFirst = !recovering && plan.restsFirst(hunger, tired, now);
+		boolean restsFirst = !recovering && !tooAfraid() && plan.restsFirst(hunger, tired, now);
 		PredatorFeed.Decision carcass = carcass(now);
 		// A kill that another is at comes before its own hunt, else it would hunt the one it only has to drive off.
 		boolean drawn = carcass != null && carcass.target() != null && carcass.target().called();
 		if (!restsFirst && !drawn && (startsHunt() || startsDig())) {
+			return;
+		}
+		if (restsFirst) {
+			comeTo = null;
+		} else if (comes()) {
 			return;
 		}
 		// A feed that follows what just ended comes before any it is hungry for.
@@ -874,7 +950,7 @@ public final class GroundRoutine {
 				: plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
 		String noRest = noRestHere();
 		calls.roll(THINK, now, random);
-		boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
+		boolean restElsewhere = noRest != null && !recovering && !tooAfraid() && plan.wantsRest(tired, now);
 		GroundPlan.Pastime pastime = pastime(now, restElsewhere || plan.feedFor(hunger, now, season, this::due) != null
 				|| hunter != null && hunger > plan.hunt().hunt().hungerAbove()
 				|| digger != null && hunger > plan.dig().dig().hungerAbove());
@@ -947,6 +1023,10 @@ public final class GroundRoutine {
 					|| restElsewhere && !restFirst && toRestPlace() || toGoing() || toWater()) {
 				return;
 			}
+			// Nothing better to do than walk about: it may take off on a patrol instead.
+			if (air != null && !restsFirst && air.patrol(hunger, now, this::makeWay)) {
+				return;
+			}
 			wander(now);
 			if (water != null && water.goes()) {
 				reason += ", no water near to stay in";
@@ -984,7 +1064,7 @@ public final class GroundRoutine {
 	/** Its rest, with a place in reach or none needed, or a feed that is due takes it out of its water. */
 	private boolean wantsAshore(Phase now) {
 		GroundRestPlace at = plan.rest().at();
-		return !recovering && plan.restsFirst(hunger, tired, now)
+		return !recovering && !tooAfraid() && plan.restsFirst(hunger, tired, now)
 				&& (at.place() == null || placeWithin(at.place(), plan.wander().radius()))
 				// shortcut: due, not found: with none of its food ashore it goes back and forth at the bank.
 				|| plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), this::due) != null
@@ -1007,7 +1087,7 @@ public final class GroundRoutine {
 
 	/** Whether it wants to rest more than to feed. */
 	private boolean restsFirst(Phase now) {
-		return plan.wantsRest(tired, now) && (plan.rest().scheduled(now) || tired > hunger);
+		return !tooAfraid() && plan.wantsRest(tired, now) && (plan.rest().scheduled(now) || tired > hunger);
 	}
 
 	/** The one of its own steps that runs now, null with none. */
@@ -1150,6 +1230,13 @@ public final class GroundRoutine {
 		}
 		if (feeding && holdLeft % THINK == 0 && !food(feed, mob.blockPosition()).eligible()) {
 			reason = "left " + feed.source().name();
+			mob.stopMove();
+			mob.release();
+			return;
+		}
+		if (holdLeft % THINK == 0 && plan.pastimes().stream()
+				.anyMatch(p -> p.action() == current && p.untilPrey() > 0 && preyWithin(p.untilPrey()))) {
+			reason = "prey nearby";
 			mob.stopMove();
 			mob.release();
 			return;
@@ -1309,6 +1396,9 @@ public final class GroundRoutine {
 		if (next == Response.FLEE && !opened) {
 			flight = joining != null ? threats.flee() : plan.flight(facts);
 		}
+		if (next == null) {
+			alarmAbout = -1;
+		}
 		if (next == response) {
 			return;
 		}
@@ -1328,6 +1418,7 @@ public final class GroundRoutine {
 			walkLeft = 0;
 			following = false;
 			caller = null;
+			comeTo = null;
 			if (scavenger != null) {
 				scavenger.stop();
 			}
@@ -1774,7 +1865,7 @@ public final class GroundRoutine {
 	private boolean staysInTree(Phase now) {
 		// As between two walks on the ground.
 		nextWalk = random.nextInt(3, 7) * SECOND;
-		boolean toRest = !recovering && noRestHere() != null && plan.wantsRest(tired, now);
+		boolean toRest = !recovering && !tooAfraid() && noRestHere() != null && plan.wantsRest(tired, now);
 		if (hungry(now) || toRest) {
 			return climb.down(toRest ? "down to rest" : "hungry, down its tree");
 		}
@@ -2257,13 +2348,21 @@ public final class GroundRoutine {
 				? "woken: hit by " + EntityType.getKey(attacker.getType()).getPath() : null;
 	}
 
-	/** Why it may not rest where it stands, null where it may: still recovering from a hit, or not its place. */
+	/** Its threat responses would wake it at once. Without them nothing fades its fear, and only a hit wakes it. */
+	private boolean tooAfraid() {
+		return plan.threats() != null && plan.rest().tooAfraid(fear, THINK * FEAR_FADE);
+	}
+
+	/** Why it may not rest where it stands, null where it may: recovering from a hit, afraid, or not its place. */
 	private @Nullable String noRestHere() {
 		if (recovering) {
 			return "a hit woke it, until no threat for " + plan.recovery().goneTicks() / SECOND + " s";
 		}
 		if (fisher == null && mob.isInWater()) {
 			return "it stands in water";
+		}
+		if (tooAfraid()) {
+			return "too afraid to lie down";
 		}
 		return plan.rest().at().refuses(site.place(mob.level(), mob.blockPosition()));
 	}
@@ -2276,6 +2375,10 @@ public final class GroundRoutine {
 	 */
 	private boolean toRestPlace() {
 		return toPlace(plan.rest().at(), tired > plan.rest().tiredAbove() ? "tired" : "rest time");
+	}
+
+	private boolean preyWithin(double blocks) {
+		return hunter != null && hunter.preyWithin(blocks);
 	}
 
 	/** The walk of {@link #toRestPlace} to the nearest of any place, for a pastime and the winter too. */
@@ -2306,7 +2409,7 @@ public final class GroundRoutine {
 			return null;
 		}
 		GroundPastimes.Inputs in = new GroundPastimes.Inputs(now, hunger, tired, ended, this::placeWithin, this::groupDoes,
-				mob.form());
+				false, mob.form(), this::preyWithin);
 		GroundPastimes.roll(all, due, THINK, SECOND, random);
 		if (walking()) {
 			return null;
