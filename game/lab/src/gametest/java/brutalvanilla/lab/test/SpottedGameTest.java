@@ -10,6 +10,7 @@ import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.LionPlan;
 import brutalvanilla.lab.gen.PlainsZebraPlan;
+import brutalvanilla.lab.gen.PolarBearPlan;
 import brutalvanilla.lab.gen.PreyProfiles;
 import brutalvanilla.lab.gen.RedDeerPlan;
 import brutalvanilla.lab.gen.TigerPlan;
@@ -22,8 +23,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A stalk ends once its prey has spotted the hunter ({@code spotted}). No animal takes a cat for a threat yet, so this
- * mod's data tags the tiger as one, standing in for the food web. A prey that does not notice is struck:
+ * A stalk ends once its prey has spotted the hunter ({@code spotted}). Prey takes no cat for a threat otherwise, but sees
+ * one that stalks it from a third of its threats' range, unless its head is down. Prey without a routine never notices:
  * {@link HunterGameTest}.
  */
 public final class SpottedGameTest {
@@ -32,14 +33,53 @@ public final class SpottedGameTest {
 	private static final int SECOND = 20;
 	private static final Vec3 START = new Vec3(6.5, 2.0, 12.5);
 
-	/** Past the deer's flee distance and within its alert's: it stands and looks. */
-	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void aTigerGivesUpOnADeerThatLooksAtIt(GameTestHelper helper) {
+	/** Its alert reaches 24 blocks, so it sees the tiger from 8: no sooner, then it runs. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aTigerGivesUpOnADeerThatSeesItFromNear(GameTestHelper helper) {
 		grass(helper);
 		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
-		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(14, 0, 0));
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(9.5, 0, 0));
 		tiger.routine.drives(0.8, 0, false);
-		givesUp(helper, tiger, deer, "spotted by the red_deer");
+		helper.onEachTick(() -> {
+			boolean aware = deer.said("tiger at ");
+			if (!aware) {
+				// It would else walk about and meet the tiger, or graze and miss it.
+				deer.routine.drives(0, 0, false);
+				deer.mob.getNavigation().stop();
+				helper.assertTrue(tiger.mob.distanceTo(deer.mob) > 7.5, "not seen: " + deer.trace);
+			} else if (deer.seenAt == 0) {
+				deer.seenAt = tiger.mob.distanceTo(deer.mob);
+			}
+		});
+		givesUp(helper, tiger, deer, "spotted by the red_deer", () -> helper.assertTrue(deer.seenAt <= 8.2,
+				"seen from " + deer.seenAt + ": " + deer.trace));
+	}
+
+	/** Its head is down, so the tiger gets to its strike. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aGrazingDeerDoesNotSeeTheTiger(GameTestHelper helper) {
+		grass(helper);
+		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(6, 0, 0));
+		helper.onEachTick(() -> deer.routine.drives(1, 0, false));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(deer.routine.behaviour().equals("graze"), "no meal: " + deer.trace))
+				.thenExecute(() -> tiger.routine.drives(0.8, 0, false))
+				.thenWaitUntil(() -> helper.assertTrue(tiger.said("close enough to strike"), "no strike: " + tiger.trace))
+				.thenExecute(() -> helper.assertFalse(tiger.said("spotted"), "spotted: " + deer.trace))
+				.thenSucceed();
+	}
+
+	/** A swimmer ashore sees its hunter by the same rule. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aPolarBearGivesUpOnASealThatSeesIt(GameTestHelper helper) {
+		grass(helper);
+		var bear = new Animal(helper, Species.POLAR_BEAR, PolarBearPlan.PLAN, START);
+		var seal = helper.spawnWithNoFreeWill(Species.GREY_SEAL, START.add(8, 0, 0));
+		seal.automatic("morning");
+		bear.routine.drives(0.8, 0, false);
+		helper.succeedWhen(() -> helper.assertTrue(bear.said("spotted by the grey_seal"),
+				"not given up: " + bear.trace + ", seal " + seal.behaviour() + ": " + seal.reason()));
 	}
 
 	/** The zebra does not see the lion as a threat, but the alarm of one of its herd is about it. */
@@ -63,11 +103,12 @@ public final class SpottedGameTest {
 	}
 
 	/** It gives up once, unhurt prey, and does not start the same stalk again. */
-	private static void givesUp(GameTestHelper helper, Animal hunter, Animal prey, String why) {
+	private static void givesUp(GameTestHelper helper, Animal hunter, Animal prey, String why, Runnable then) {
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(hunter.said(why), "not given up: " + hunter.trace))
 				.thenIdle(5 * SECOND)
 				.thenExecute(() -> {
+					then.run();
 					helper.assertTrue(prey.mob.getHealth() == prey.mob.getMaxHealth(), "hurt: " + hunter.trace);
 					helper.assertFalse(hunter.routine.behaviour().equals("hunt"), "stalks on: " + hunter.trace);
 					helper.assertTrue(hunter.trace.stream().filter(t -> t.contains(" hunt: hungry")).count() == 1,
@@ -89,6 +130,8 @@ public final class SpottedGameTest {
 		final Grazer mob;
 		final GroundRoutine routine;
 		final List<String> trace = new ArrayList<>();
+		/** Blocks to the hunter when it first saw it. */
+		double seenAt;
 
 		Animal(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan, Vec3 at) {
 			mob = helper.spawnWithNoFreeWill(type, at);
