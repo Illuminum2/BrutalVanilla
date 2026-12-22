@@ -79,6 +79,7 @@ public final class SwimDriver {
 	private final Random random;
 	private final SwimCalls calls;
 	private final HitRecovery recovery;
+	private final Glance glance;
 	private final @Nullable SwimThreats threats;
 	/** Its hunt from the water, null for one that does not hunt (#450). */
 	private final @Nullable WaterHuntDriver hunt;
@@ -156,6 +157,7 @@ public final class SwimDriver {
 		random = new Random(seed);
 		calls = new SwimCalls(routine.calls(), mob, random);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
+		glance = new Glance(mob);
 		this.threats = threats == null ? null : new SwimThreats(threats, mob, recovery, random);
 		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed, site);
 		hunger = random.nextDouble();
@@ -286,6 +288,9 @@ public final class SwimDriver {
 		if (free() && !answering && !hunting()) {
 			calls.hear(signal, from);
 		}
+		if (!answering && !hunting() && current != Choice.REST) {
+			glance.hear(signal, from, from instanceof LivingEntity other && hunt != null && hunt.takes(other));
+		}
 	}
 
 	/**
@@ -360,8 +365,13 @@ public final class SwimDriver {
 		boolean answers = answersThreat();
 		boolean surfaces = !answers && comesUp();
 		if (hunts(answers, surfaces)) {
+			glance.stop();
 			return;
 		}
+		if (answers) {
+			glance.stop();
+		}
+		glance.tick();
 		swim();
 		if (answers || surfaces) {
 			return;
@@ -972,7 +982,9 @@ public final class SwimDriver {
 				float yaw = (float) (Mth.atan2(flat.z, flat.x) * Mth.RAD_TO_DEG) - 90.0F;
 				mob.setYRot(yaw);
 				mob.setYBodyRot(yaw);
-				mob.setYHeadRot(yaw);
+				if (!glance.on()) {
+					mob.setYHeadRot(yaw);
+				}
 			}
 		}
 		double floatY = surface - AFLOAT * mob.getBbHeight();
