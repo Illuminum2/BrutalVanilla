@@ -6,6 +6,7 @@ import brutalvanilla.kit.FlightRoutine.Decision;
 import brutalvanilla.kit.FlightRoutine.Now;
 import brutalvanilla.kit.FlightRoutine.Where;
 import brutalvanilla.kit.GroundTime.Gate;
+import java.util.Comparator;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -26,12 +27,14 @@ import org.jspecify.annotations.Nullable;
  * <p>A landing flight that stops coming nearer is blocked: it crosses higher, a step at a time up to a limit, and past
  * that, or when blocked on its way down, it gives the place up for a while and chooses again. A carcass it gave up
  * counts as none; with its ledge given up it comes down where it is and stays down. It is no pathfinder: it does not
- * look for a way round, and while the nearest carcass is one it gave up, it does not see one farther off.
+ * look for a way round, and while the nearest of {@link Carrion}'s is one it gave up, it does not see one of those farther off.
  *
  * <p>Its rest place is given ({@code home}): finding one is deferred, as {@link FlightRoutine} says. A bird that
  * starts there rests there; one elsewhere flies there first. It plays {@code take_off} and {@code land} where its rig
  * has them. A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}); with no alert in
  * its plan it may at once. A threat is answered by {@link FlightThreats}, over whatever it was doing.
+ *
+ * <p>Hungry, it also comes down to a kill its hunter has left ({@link AnimatedMob#kill}), as a ground animal does.
  *
  * <p>Deferred: being saved while aloft (a reload finds it on the ground), the {@code food} signal, hunting, and wing timing (#253).
  */
@@ -53,6 +56,8 @@ public final class FlightDriver {
 	 */
 	private static final int STALL = 2 * SECOND, AVOID = 60 * SECOND;
 	private static final double HEADWAY = 0.1, RAISE = 3, MAX_RAISE = 9;
+	/** Blocks a hunter may be from the kill it left and still be found with it. shortcut: provisional. */
+	private static final double HUNTER_AWAY = 32;
 	private static final String TAKE_OFF = "take_off", LAND = "land";
 
 	/** Where a carcass it may eat lies, null with none within {@code within} blocks of {@code from}. */
@@ -387,10 +392,34 @@ public final class FlightDriver {
 		return decision;
 	}
 
-	/** The nearest carcass, null with none or when that is one it gave up. */
+	/** The nearest carcass or kill its hunter has left, null with none; one it gave up does not count. */
 	private @Nullable Vec3 carcass() {
 		Vec3 nearest = carrion.nearest(mob.level(), mob.position(), routine.feed().carcassWithin());
-		return nearest == null || avoided(nearest) ? null : nearest;
+		if (nearest != null && avoided(nearest)) {
+			nearest = null;
+		}
+		Vec3 kill = leftKill();
+		return nearest == null || kill != null
+				&& kill.distanceTo(mob.position()) < nearest.distanceTo(mob.position()) ? kill : nearest;
+	}
+
+	/**
+	 * The nearest kill whose hunter is away from it, in its diet's zones; only once it is hungry enough to come. It takes
+	 * the kill from nobody: with the hunter back at it, it is no carcass any more, and the bird leaves it.
+	 */
+	private @Nullable Vec3 leftKill() {
+		FlightRoutine.Feed feed = routine.feed();
+		if (hunger <= feed.hungerAbove()) {
+			return null;
+		}
+		Vec3 at = mob.position();
+		return mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(HUNTER_AWAY
+						+ feed.carcassWithin()), o -> o != mob && o.isAlive()).stream()
+				.map(AnimatedMob::kill)
+				.filter(k -> k != null && !k.hunterAtIt() && feed.zones().contains(k.zone()))
+				.map(k -> new Vec3(k.x(), k.y(), k.z()))
+				.filter(k -> k.distanceTo(at) <= feed.carcassWithin() && !avoided(k))
+				.min(Comparator.comparingDouble(at::distanceToSqr)).orElse(null);
 	}
 
 	private Vec3 ledge() {

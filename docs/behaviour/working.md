@@ -537,8 +537,12 @@ a carcass it climbs to just above the place, crosses at that height and
 comes straight down, so a ledge's side never stops it. It plays
 `take_off` and `land` where its body has them. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
-and one elsewhere flies there first. Deferred: saving a bird while it is
-in the air, coming to another animal's kill (the `food` signal reaches only a
+and one elsewhere flies there first. Hungry, it also comes down to a kill
+its hunter has left (`eat_kill.returns`, #450) within its feed's
+`carcass_within`, in the zones of its carrion diet. It takes the kill from
+nobody: once the hunter is back at it, the bird leaves it
+(`LeftKillGameTest`). Deferred: saving a bird while it is
+in the air, coming to a kill its hunter is still at (the `food` signal reaches only a
 ground plan), hunting (`stoop`) and wing timing (#253). `tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
