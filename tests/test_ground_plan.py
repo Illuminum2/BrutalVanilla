@@ -436,9 +436,9 @@ class GroundPlanTests(unittest.TestCase):
         routines, _ = ground_plan.compile_plan(ROOT, "bison")
         self.assertIn("new Alert(", routines["threats"])
         self.assertNotIn("recovery", routines)   # GroundPlan's six-argument constructor takes the alert's
-        routines, deferred = self.bear_without_alert()
+        routines, _ = self.bear_without_alert()
         self.assertNotIn("recovery", routines)
-        self.assertIn("threat responses (wait for warn without an alert, defend without an alert)", deferred)
+        self.assertTrue(routines["threats"].startswith("new Threats(null, new Warn("), routines["threats"])
 
     def test_the_bears_alert_gives_it_a_recovery(self):
         """#385: the owner's 16 blocks and 10 threat-free seconds; its running alert carries them."""
