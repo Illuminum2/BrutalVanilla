@@ -144,6 +144,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
 	private @Nullable Predicate<Entity> wary;
 	private @Nullable Predicate<LivingEntity> stalking;
+	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	private @Nullable Vec3 moveTarget;
@@ -706,8 +707,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return stalking != null && stalking.test(other);
 	}
 
-	void showStalk(Predicate<LivingEntity> stalking) {
+	/** Server: whether it runs or springs at prey, in the open, and could take {@code other} too. */
+	boolean charges(LivingEntity other) {
+		return charging != null && charging.test(other);
+	}
+
+	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging) {
 		this.stalking = stalking;
+		this.charging = charging;
 	}
 
 	/** Whether its head is turned to the other, as close as it turns before a display. */
