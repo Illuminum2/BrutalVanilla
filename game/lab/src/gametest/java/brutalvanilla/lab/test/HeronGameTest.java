@@ -2,6 +2,8 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -90,12 +92,19 @@ public final class HeronGameTest {
 	public void takesAFrogBesideIt(GameTestHelper helper) {
 		Grazer heron = heron(helper, IN_POOL, "day");
 		Grazer frog = frog(helper, IN_POOL.add(1.2, 0, 0));
+		List<String> trace = new ArrayList<>();
+		helper.onEachTick(() -> {
+			String now = heron.behaviour() + ": " + heron.reason() + " / frog " + (frog.isAlive() ? "alive" : "dead");
+			if (trace.isEmpty() || !trace.getLast().equals(now)) {
+				trace.add(now);
+			}
+		});
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "strike"), state(heron)))
-				.thenWaitUntil(() -> helper.assertFalse(frog.isAlive(), state(heron)))
-				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "eat_ground"), state(heron)))
-				.thenWaitUntil(() -> helper.assertFalse(heron.behaviour().equals("hunt"), state(heron)))
-				.thenExecute(() -> helper.assertTrue(heron.needs().hunger() < 0.5, "still hungry: " + state(heron)))
+				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "strike"), trace.toString()))
+				.thenWaitUntil(() -> helper.assertFalse(frog.isAlive(), trace.toString()))
+				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "eat_ground"), trace.toString()))
+				.thenWaitUntil(() -> helper.assertFalse(heron.behaviour().equals("hunt"), trace.toString()))
+				.thenExecute(() -> helper.assertTrue(heron.needs().hunger() < 0.5, "still hungry: " + trace.toString()))
 				.thenSucceed();
 	}
 
