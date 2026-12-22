@@ -740,11 +740,15 @@ public final class GroundRoutine {
 	/** The same of any animal and its threat; the swimmers' too. */
 	static ThreatStart.Facts facts(AnimatedMob mob, LivingEntity from, double distance, int sinceHurt, boolean warned,
 			int stayed, double fear, double member, boolean alerted) {
-		double box = from.getBbWidth() * from.getBbWidth() * from.getBbHeight();
 		boolean aerial = from.isFallFlying() || !from.onGround() && (from.isNoGravity()
 				|| from instanceof Mob other && other.getNavigation() instanceof FlyingPathNavigation);
-		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, DENSITY * box, aerial, mob.withYoung(),
+		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, mass(from), aerial, mob.withYoung(),
 				member, alerted);
+	}
+
+	/** Kilograms, estimated from its box; the fliers' too. */
+	static double mass(LivingEntity of) {
+		return DENSITY * of.getBbWidth() * of.getBbWidth() * of.getBbHeight();
 	}
 
 	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */

@@ -13,10 +13,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -117,11 +115,6 @@ public final class FlitDriver {
 
 	/** @param home the block it hangs in at its plan's rest place */
 	public FlitDriver(Plan plan, AnimatedMob mob, BlockPos home, long seed) {
-		this(plan, mob, home, seed, other -> Double.NaN);
-	}
-
-	/** @param mass kilograms of an animal that is not a player, NaN where nothing gives one ({@link FlightThreats}) */
-	public FlitDriver(Plan plan, AnimatedMob mob, BlockPos home, long seed, ToDoubleFunction<LivingEntity> mass) {
 		routine = plan.routine;
 		rest = plan.rest;
 		fly = plan.fly;
@@ -130,7 +123,7 @@ public final class FlitDriver {
 		this.home = home;
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
-		threats = plan.threats == null ? null : new FlightThreats(plan.threats, mob, recovery, mass, random);
+		threats = plan.threats == null ? null : new FlightThreats(plan.threats, mob, recovery, random);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}

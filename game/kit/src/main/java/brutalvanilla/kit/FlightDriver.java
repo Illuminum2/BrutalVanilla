@@ -7,10 +7,8 @@ import brutalvanilla.kit.FlightRoutine.Now;
 import brutalvanilla.kit.FlightRoutine.Where;
 import brutalvanilla.kit.GroundTime.Gate;
 import java.util.Random;
-import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -144,15 +142,9 @@ public final class FlightDriver {
 
 	/** @param home the block it stands in at its plan's {@link Plan#home() home} */
 	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion, long seed) {
-		this(plan, mob, home, carrion, seed, other -> Double.NaN);
-	}
-
-	/** @param mass kilograms of an animal that is not a player, NaN where nothing gives one ({@link FlightThreats}) */
-	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion, long seed,
-			ToDoubleFunction<LivingEntity> mass) {
 		this(plan.routine(), plan.times(), plan.soar(), plan.fly(), plan.walk(), mob, home, carrion, seed);
 		if (plan.threats() != null) {
-			threats = new FlightThreats(plan.threats(), mob, recovery, mass, random);
+			threats = new FlightThreats(plan.threats(), mob, recovery, random);
 		}
 		if (plan.pastime() != null) {
 			pastime = new PerchPastime(plan.pastime(), mob, random);

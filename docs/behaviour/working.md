@@ -383,9 +383,8 @@ takes off, flies away until the threat is as far as a draw from its
 `distance` (or its `time` is up), lands where the plan has an `arrive`, and
 goes on with its routine. In the air it only turns away. A sleeper senses
 nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
-for itself and the player's; other animals' only where the integration
-gives them (the lab gives none, so there its raptors flee players and hits,
-not wolves). `tools/air_threats_plan.py` compiles it.
+for itself and the player's; other animals' is the ground routine's
+estimate from their box (a wolf is about 35 kg, so the raptors flee it). `tools/air_threats_plan.py` compiles it.
 
 Idle on its rest place a soaring bird now and then plays its plan's
 pastime (`PerchPastime`: the eagle's `preen`, the vulture's `bask` at dawn

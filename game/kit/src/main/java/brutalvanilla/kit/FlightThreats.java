@@ -3,7 +3,6 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.GroundPlan.Duration;
 import java.util.Locale;
 import java.util.Random;
-import java.util.function.ToDoubleFunction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,8 +17,8 @@ import org.jspecify.annotations.Nullable;
  * {@link FlitDriver} goes on with its routine afterwards. A sleeper senses nothing: only a hit wakes it
  * ({@link HitRecovery}).
  *
- * <p>{@code threat_heavier} compares kilograms: a player's is the plan's, any other animal's is given by the
- * integration, and one nothing gives a mass for (NaN) does not count as heavier.
+ * <p>{@code threat_heavier} compares kilograms: a player's is the plan's, any other animal's is
+ * {@link GroundRoutine#mass}'s estimate.
  */
 public final class FlightThreats {
 	/**
@@ -73,7 +72,6 @@ public final class FlightThreats {
 	private final Plan plan;
 	private final AnimatedMob mob;
 	private final HitRecovery threats;
-	private final ToDoubleFunction<LivingEntity> mass;
 	private final Random random;
 	private @Nullable Response response;
 	private @Nullable LivingEntity threat;
@@ -89,16 +87,11 @@ public final class FlightThreats {
 	private Vec3 away = new Vec3(1, 0, 0);
 	private String reason = "calm";
 
-	/**
-	 * @param threats tells what counts as a threat
-	 * @param mass    kilograms of an animal that is not a player, NaN where nothing gives one
-	 */
-	FlightThreats(Plan plan, AnimatedMob mob, HitRecovery threats, ToDoubleFunction<LivingEntity> mass,
-			Random random) {
+	/** @param threats tells what counts as a threat */
+	FlightThreats(Plan plan, AnimatedMob mob, HitRecovery threats, Random random) {
 		this.plan = plan;
 		this.mob = mob;
 		this.threats = threats;
-		this.mass = mass;
 		this.random = random;
 	}
 
@@ -210,7 +203,7 @@ public final class FlightThreats {
 	}
 
 	private boolean outweighs(LivingEntity other) {
-		return (other instanceof Player ? plan.playerMass : mass.applyAsDouble(other)) > plan.mass;
+		return (other instanceof Player ? plan.playerMass : GroundRoutine.mass(other)) > plan.mass;
 	}
 
 	/** Ticks since a hit no flight has answered yet; NEVER without one. */

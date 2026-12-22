@@ -39,7 +39,7 @@ public final class FlierThreatGameTest {
 	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
 	public void aBirdFliesOffFromAHeavierThreat(GameTestHelper helper) {
 		Grazer mob = stage(helper, true);
-		FlightDriver driver = bird(helper, mob, 40);
+		FlightDriver driver = bird(helper, mob, 8);
 		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
 				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
 		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
@@ -56,7 +56,7 @@ public final class FlierThreatGameTest {
 	@GameTest(structure = PAD, maxTicks = 6000, padding = 48, skyAccess = true)
 	public void aBirdIgnoresALighterAnimal(GameTestHelper helper) {
 		Grazer mob = stage(helper, true);
-		FlightDriver driver = bird(helper, mob, 2);
+		FlightDriver driver = bird(helper, mob, 80);
 		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
 				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
 		helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
@@ -151,8 +151,8 @@ public final class FlierThreatGameTest {
 		return mob;
 	}
 
-	/** A soaring bird of 8 kg that flees heavier threats, its wolves {@code wolfMass} kg. */
-	private static FlightDriver bird(GameTestHelper helper, Grazer mob, double wolfMass) {
+	/** A soaring bird of {@code mass} kg that flees heavier threats; a wolf's box makes it about 35 kg. */
+	private static FlightDriver bird(GameTestHelper helper, Grazer mob, double mass) {
 		FlightDriver.Plan plan = new FlightDriver.Plan(
 				new FlightRoutine(new FlightRoutine.Soar("soar", 14, new GroundPlan.Duration(600, 600), 0.9),
 						new FlightRoutine.Feed(action("eat_held", 60), 0.9, 8),
@@ -160,11 +160,10 @@ public final class FlierThreatGameTest {
 						new FlightRoutine.Rest(action("sleep", 200), 0.9, false)),
 				new FlightDriver.Times(Gate.is(Phase.DAY), Gate.ANY.not(), Gate.ANY.not()),
 				new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6), 1,
-				new FlightThreats.Plan(8, 70, new FlightThreats.Flee("flee", 6, 10, true, 100, 20, 22,
+				new FlightThreats.Plan(mass, 70, new FlightThreats.Flee("flee", 6, 10, true, 100, 20, 22,
 						new GroundPlan.Duration(400, 400), true), null),
 				new PerchPastime.Plan(action("preen", 60), Gate.ANY));
-		FlightDriver driver = new FlightDriver(plan, mob, helper.absolutePos(PERCH), FlightDriver.Carrion.NONE, 1,
-				other -> wolfMass);
+		FlightDriver driver = new FlightDriver(plan, mob, helper.absolutePos(PERCH), FlightDriver.Carrion.NONE, 1);
 		driver.drives(0, 0);
 		return driver;
 	}
