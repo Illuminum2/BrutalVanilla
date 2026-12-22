@@ -182,8 +182,18 @@ class LabTest(unittest.TestCase):
                 chosen, _ = lab.own_scenes("behaviour", "musk_ox")
                 stages = {scene["id"]: scene.get("stage") for scene in chosen}
                 self.assertEqual(stage, stages["neighbour"])
-                self.assertIsNone(stages["threat-wakes"])       # it starts asleep and never feeds
+                self.assertEqual([{"piece": "cover", "size": 3}], stages["threat-wakes"])    # asleep, it never feeds
                 self.assertIn({"piece": "cover", "size": 3, "distance": 7}, stages["routine"])
+
+    def test_a_sleeper_a_wolf_wakes_lies_at_its_place_and_hour(self):
+        for mob, tired, stage in (("donkey", "auto night", None), ("red_deer", "auto tired", None),
+                                  ("alpine_marmot", "auto night", [{"piece": "burrow", "size": 3}]),
+                                  ("fennec_fox", "auto tired", [{"piece": "burrow", "size": 3}])):
+            with self.subTest(mob=mob):
+                scenes = {s["id"]: s for s in lab.own_scenes("behaviour", mob)[0]}
+                for scene in ("threat-wakes", "flee-asleep"):
+                    self.assertEqual([tired, "expect sleep"], scenes[scene]["setup"][:2])
+                    self.assertEqual(stage, scenes[scene].get("stage"))
 
     def test_a_day_sleeper_that_eats_off_the_day_feeds_after_waking_at_night(self):
         """#447: `auto day` makes it hungry in daylight, when hippo and frog may not eat, so their routine wakes them

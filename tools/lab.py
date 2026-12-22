@@ -187,16 +187,25 @@ def unfed(mob: str) -> str | None:
     return f"the lab makes {mob} hungry by day only, and it eats at {', '.join(hours)}" if hours and "day" not in hours else None
 
 
+def rest_hours(rest: dict) -> str | None:
+    """The time of day its rest asks for, None for any."""
+    starts = rest["starts"]
+    return next((t["time_is"] for t in starts.get("all", starts.get("any", [starts])) if "time_is" in t), None)
+
+
+def tires(rest: dict) -> str:
+    """The setting that sends it to its rest: only an animal that rests by day alone gets tired by day."""
+    return "auto tired" if rest_hours(rest) == "day" else "auto night"
+
+
 def routine(mob: str, wake: bool) -> list[str]:
     """Use the plan's rest hours. Unrestricted sleepers wake when their sampled hold ends. An animal that rests at a
     place walks there first and feeds last, so that it walks back to its food too."""
     vocab = bc.Vocab(ROOT)
     feed, rest = basics(mob)
-    starts = rest["starts"]
-    hours = next((t["time_is"] for t in starts.get("all", starts.get("any", [starts])) if "time_is" in t), None)
-    tired = "auto tired" if hours == "day" else "auto night"
+    hours = rest_hours(rest)
     # A slow animal needs longer for the 7 blocks than one step's 600 ticks. A meal is short: a fast one ends it by 400.
-    setup = [tired, *(["wait 400"] if "at" in rest else []), f"expect {rest['lie']['action']}"]
+    setup = [tires(rest), *(["wait 400"] if "at" in rest else []), f"expect {rest['lie']['action']}"]
     # Food on the stage is a walk away; a carcass under it is eaten at once, and a short meal would end in the wait.
     eats = [*(["wait 200"] if food(mob) and walks_to_food(mob) else []), f"expect {feed['feed']['action']}"]
     if unfed(mob):
@@ -318,6 +327,12 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
             if scene["setup"][0] != "auto day":       # it does not feed before it lies down
                 scene["questions"] = [q for q in scene["questions"] if q["id"] != "settle"]
             scene["what"] = "Watch it feed, sleep at its rest time and wake. Replay to start again."
+        elif scene.get("setup", [])[:2] == ["auto night", "expect sleep"]:
+            rest = basics(mob)[1]
+            scene["setup"][:2] = [tires(rest), f"expect {rest['lie']['action']}"]
+            if "at" in rest:
+                # It has to lie down at once, so its place is under it and not a walk away as in the routine.
+                scene["stage"] = scene.get("stage", []) + [{"piece": rest["at"], "size": 3}]
         elif "auto day" in scene.get("setup", []) and food(mob):
             scene["stage"] = scene.get("stage", []) + food(mob)
         if "threats" not in plan and any(step.split()[0] == "threat" for step in scene.get("setup", [])):
