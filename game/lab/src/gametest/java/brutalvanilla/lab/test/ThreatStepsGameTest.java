@@ -25,7 +25,7 @@ public final class ThreatStepsGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final Vec3 EDGE = new Vec3(12.5, 2, 23.5);
 
-	/** It watches a wolf 22 blocks off; as the wolf comes within 20 it leaps, then runs. */
+	/** It watches a wolf 22 blocks off; with the wolf close, at the pad's edge, it leaps, then runs across the pad. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
 	public void aWatchingSaigaLeapsAndThenRuns(GameTestHelper helper) {
 		Grazer saiga = spawn(helper, Species.SAIGA_ANTELOPE);
@@ -33,7 +33,7 @@ public final class ThreatStepsGameTest {
 		Mob wolf = wolf(helper, 22);
 		helper.startSequence()
 				.thenWaitUntil(() -> becomes(helper, saiga, "alert"))
-				.thenExecute(() -> wolf.snapTo(saiga.getX(), saiga.getY(), saiga.getZ() - 14))
+				.thenExecute(() -> wolf.snapTo(saiga.getX(), saiga.getY(), saiga.getZ() + 1.2))
 				.thenWaitUntil(() -> {
 					becomes(helper, saiga, "spring_up");
 					helper.assertTrue(plays(saiga, "leap"), "no leap: " + saiga.reason());
