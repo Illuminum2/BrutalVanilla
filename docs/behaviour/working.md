@@ -83,9 +83,11 @@ The time of day is one of four phases of the dimension's clock: dawn from
 #447). A day sleeper gets up at dusk and a night sleeper at dawn; rain no
 longer makes it night. A feed or wander with a time of day only starts
 then. Outside it the animal stands where it is and its `reason` says
-`not its time to <behaviour>`. One already under way is finished. Today's
-compiler still writes only a rest's day or night (`Time.DAY`, `Time.NIGHT`);
-feeds and wanders get their gates once it emits them.
+`not its time to <behaviour>`. One already under way is finished. The
+compiler writes a rest's day or night (`Time.DAY`, `Time.NIGHT`), and the
+hours of a feed or of the one wander it walks as their `Gate`
+(`tools/ground_time.py`, #474). A wander kept to zones the routine never
+walks, as the hippo's `day_in_water`, does not count as that wander.
 A walk keeps to grass at the animal's own height. Only one that stands off
 the grass, as on a roost, may step one block down to it.
 A source or place only in a zone the routine never goes to (`tree`,
@@ -95,9 +97,10 @@ hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
 does not feed (#375). Only the food of the feed it chose ends its bout.
 The compiler emits every basic feed in plan order and refuses the plan
-by the key of one that cannot run. A feed, or a second rest or wander,
-that waits for `season`, `time_is` or `after` is deferred by its key
-while a basic one runs; with only such ones the plan is refused. A feed
+by the key of one that cannot run. A feed that waits for `season` or
+`after`, or a second rest or wander that waits for these or `time_is`, is
+deferred by its key while a basic one runs; with only such ones the plan
+is refused. A feed
 alone may also wait for `now_and_then` or for `in_zone = "water"`, and
 for no other zone (#385); a second rest or wander that does is refused.
 A pastime that cannot run is deferred by its key and does not hold back
@@ -251,10 +254,9 @@ carcass going, water or a stronger drive to rest, keeps the rest. A plan
 with no carrion feed, such as one that takes only live prey, is never fed
 carrion. Until hunting exists a carcass is nobody's kill and no hunter is
 at it. Deferred: hunting, pursuit, killing, group hunts, the `food`
-signal, own kills (`eat_kill`) and a carcass being eaten up. No species
-runs it in the lab yet: the compiler does not emit it (row B), carcasses
-need row E's `carrion` mark (#478), and `PredatorFeedGameTest` drives a
-cow with one built by hand.
+signal, own kills (`eat_kill`) and a carcass being eaten up. The spotted
+hyena runs it in the lab, with a pink `carrion` carpet as the carcass
+(#478).
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
