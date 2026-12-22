@@ -94,7 +94,7 @@ public final class SwimDriver {
 	private boolean struck;
 	private double hunger;
 	private double tired;
-	/** 0 to 1, of its {@link SwimRoutine.Urged}, saved with {@link Needs}. */
+	/** 0 to 1, of its {@link SwimRoutine.Urged} or a call that waits for it, saved with {@link Needs}. */
 	private double urge;
 	/** The season where it is, null while unknown: then no urge rises. */
 	private Function<BlockPos, @Nullable Season> seasons = place -> null;
@@ -416,8 +416,9 @@ public final class SwimDriver {
 		// The ground routine's provisional lab rates.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
-		if (routine.urged() != null && mob.tickCount % THINK == 0) {
-			urge = routine.urged().season().open(seasons.apply(mob.blockPosition()))
+		if ((routine.urged() != null || calls.waitsForUrge()) && mob.tickCount % THINK == 0) {
+			GroundSeason.Season season = seasons.apply(mob.blockPosition());
+			urge = routine.urged() != null && routine.urged().season().open(season) || calls.urges(season)
 					? Math.min(1, urge + (double) THINK / GroundRoutine.URGE) : 0;
 		}
 		recovery.tick();
@@ -729,7 +730,7 @@ public final class SwimDriver {
 
 	/** Idle, whether a call now and then is due, which it then makes. */
 	private boolean startsCall(long dayTime) {
-		GroundCalls.Call call = calls.take(GroundTime.phase(dayTime));
+		GroundCalls.Call call = calls.take(GroundTime.phase(dayTime), seasons.apply(mob.blockPosition()), urge);
 		if (call == null) {
 			return false;
 		}
