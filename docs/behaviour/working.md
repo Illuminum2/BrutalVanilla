@@ -143,6 +143,11 @@ a rest still ends a pastime. `place_within` looks only as far as the
 routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
 for a compiled plan without one.
+A `sentry` runs as a pastime with its `watch` for the action (#385):
+`none_running` holds while no member of its group in sight runs that
+behaviour, so one at a time keeps the lookout, and `group_state` takes only
+`feeding`. An animal alone keeps the lookout for itself unless its plan
+asks for a feeding group.
 
 A plan's `follow_group` regroups it. Once idle, before choosing a new
 feed, rest or wander, it walks in the `move` gait towards the nearest

@@ -341,6 +341,16 @@ class GroundPlanTests(unittest.TestCase):
         routines, _ = ground_plan.compile_plan(ROOT, "white_rhinoceros")    # now_and_then and the day, at the bank
         self.assertIn('new GroundPastimes.Time(Gate.of(List.of("day")))', routines["pastime"])
 
+    def test_a_sentry_is_a_pastime_that_looks_at_its_group(self):
+        for mob, clip, feeds in [("alpine_marmot", "lookout", False), ("european_rabbit", "lookout", False),
+                                 ("plains_zebra", "alert", True)]:
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn(f'new Pastime(new Action("lookout", "{clip}", new Duration(100, 800)), 2, ', routines["pastime"])
+                self.assertIn('new GroundPastimes.NoneRunning("lookout", 32)', routines["pastime"])
+                self.assertEqual(feeds, "new GroundPastimes.GroupFeeds(32)" in routines["pastime"])
+                self.assertFalse([d for d in deferred if d.startswith("lookout")])
+
     def test_several_pastimes_and_after_a_behaviour_that_runs(self):
         routines, deferred = self.compiled_with("bison", "shake", {"template": "pastime", "act": {"action": "wallow"},
                                                                    "starts": {"any": [{"after": "sleep"}, {"now_and_then": 3}]}})
