@@ -42,9 +42,9 @@ templates. Summon one with `/summon brutalvanilla-lab:cattle` on grass.
 Additional animals start automatically and answer threats where their plan
 compiles them (the musk ox and the donkey). The review, its scenes and `/lab` work on
 every one of them. A plan the ground templates refuse is tried as a
-swimmer (`tools/swim_plan.py`), a soaring bird (`tools/flight_plan.py`)
-and a flier (`tools/flit_plan.py`), and registered with that driver; see
-below. On the ground the server chooses between
+swimmer (`tools/swim_plan.py`), a soaring bird (`tools/flight_plan.py`),
+a flier (`tools/flit_plan.py`) and an animal of the crowns
+(`tools/climb_plan.py`), and registered with that driver; see below. On the ground the server chooses between
 its feeds, wander, rest and an optional pastime. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, the times of day
 each feed, wander and rest may start, hold ranges in seconds and pastime
@@ -323,6 +323,21 @@ a roost with no such way is left alone for a minute. It is given its
 roost. `tools/flit_plan.py` compiles the plan and names what is deferred.
 The common pipistrelle runs it in the lab, with the nearest `roost` mark as
 its roost, found as a bird's ledge is.
+
+An animal that lives in the crowns of trees, the brown-throated sloth, has
+`ClimbDriver` with `ClimbRoutine`. `TreeClimb` moves it, from block to
+block at its `profile.moves.climb` speed and without gravity. A trunk is a
+column of logs, two or more high, with free blocks or leaves beside it. The
+animal goes straight up beside it, through the leaves, until it stands on
+them or on the top of a bare trunk. Under something solid it holds on.
+There it has gravity again, feeds with leaves in reach as its `browse`,
+sleeps, and `now_and_then` climbs to another place of the crown within its
+wander's `range`. It is in the `tree` zone on a trunk, on leaves and on
+logs. With no log or leaf left round it, it falls. On the ground it climbs
+a trunk right beside it. `tools/climb_plan.py` names what is deferred:
+crawling to a trunk further off, `hang` (it needs a branch overhead),
+swimming and defence. A reloaded animal that was on a trunk falls. To see
+it, summon it on or beside a tree.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,

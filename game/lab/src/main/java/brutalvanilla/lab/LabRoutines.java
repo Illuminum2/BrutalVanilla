@@ -1,5 +1,7 @@
 package brutalvanilla.lab;
 
+import brutalvanilla.kit.ClimbDriver;
+import brutalvanilla.kit.ClimbRoutine;
 import brutalvanilla.kit.FlightDriver;
 import brutalvanilla.kit.FlitDriver;
 import brutalvanilla.kit.GroundPlan;
@@ -253,6 +255,55 @@ final class LabRoutines {
 	/** What a hunter's diet asks of one of the lab's own animals; null for any other, such as a stand-in wolf or sheep. */
 	private static HuntRoutine.@Nullable Profile prey(LivingEntity other) {
 		return other instanceof LabAnimal animal ? PreyProfiles.BY_MOB.get(animal.name()) : null;
+	}
+
+	static LabRoutine.Factory climb(ClimbRoutine routine) {
+		return (animal, seed) -> {
+			// As with a flier: a reload lets go of the trunk.
+			animal.setNoGravity(false);
+			ClimbDriver driver = new ClimbDriver(routine, animal, Marks.SITE, seed);
+			return new LabRoutine() {
+				@Override
+				public void tick(long dayTime) {
+					driver.tick(dayTime);
+				}
+
+				@Override
+				public void drives(double hunger, double tired, boolean pastimeDue) {
+					driver.drives(hunger, tired, pastimeDue);
+				}
+
+				@Override
+				public void restore(Needs needs) {
+					driver.restore(needs);
+				}
+
+				@Override
+				public Needs needs() {
+					return driver.needs();
+				}
+
+				@Override
+				public String behaviour() {
+					return driver.behaviour();
+				}
+
+				@Override
+				public String reason() {
+					return driver.reason();
+				}
+
+				@Override
+				public String gait() {
+					return driver.gait();
+				}
+
+				@Override
+				public void stop() {
+					driver.stop();
+				}
+			};
+		};
 	}
 
 	/** The nearest mark of its rest place, or where it stands with none round it. */

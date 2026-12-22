@@ -48,7 +48,7 @@ class RoutineCoverageTests(unittest.TestCase):
 
     def test_swimmers_and_fliers_are_counted_apart_from_the_ground(self):
         for mob, runs, waits in (("grey_seal", "swims", "hunt"), ("golden_eagle", "soars", "flee"),
-                                 ("common_pipistrelle", "flits", "flee")):
+                                 ("common_pipistrelle", "flits", "flee"), ("brown_throated_sloth", "climbs", "defend")):
             with self.subTest(mob=mob):
                 row = cover(mob)
                 self.assertEqual((runs, None), (row["class"], row["reason"]))
@@ -66,8 +66,8 @@ class RoutineCoverageTests(unittest.TestCase):
                  "reason": "feed.source: only grass is available"} for m, c in
                 [("a", "unsupported ground"), ("b", "other locomotion")]]
         text = rc.report(rows)
-        self.assertIn("2 plans checked: 0 compiled, 0 swims, 0 soars, 0 flits, 0 invalid, 1 unsupported ground, "
-                      "1 other locomotion; 0 run", text)
+        self.assertIn("2 plans checked: 0 compiled, 0 swims, 0 soars, 0 flits, 0 climbs, 0 invalid, "
+                      "1 unsupported ground, 1 other locomotion; 0 run", text)
         self.assertIn("  2 feed.source: only grass is available", text)
         self.assertEqual(rc.reason("behaviours.x.starts.group_beyond", "within its sight (16)",
                                    {"x": {"template": "follow_group"}}),
