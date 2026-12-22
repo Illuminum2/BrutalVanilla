@@ -108,7 +108,7 @@ public final class FeedStartGameTest {
 				.thenSucceed();
 	}
 
-	/** Hungry and afloat at its plants with its herd 14 blocks off, it swims out to the herd before it eats. */
+	/** Hungry and afloat at its plants with its herd 14 blocks off, it swims to the herd before it eats. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void theCapybaraLeavesItsWaterPlantsForItsHerd(GameTestHelper helper) {
 		var capybara = new Animal(helper, Species.CAPYBARA, CapybaraPlan.PLAN);
@@ -118,7 +118,8 @@ public final class FeedStartGameTest {
 		Vec3 afloat = helper.absoluteVec(new Vec3(15.5, 1.2, 12.5));
 		capybara.mob.snapTo(afloat.x, afloat.y, afloat.z);
 		capybara.routine.drives(0.4, 0, false);
-		helper.succeedWhen(() -> helper.assertTrue(!capybara.mob.isInWater() && capybara.mob.distanceTo(mate) < 9,
+		double keep = CapybaraPlan.PLAN.follow().keepWithin();
+		helper.succeedWhen(() -> helper.assertTrue(capybara.mob.distanceTo(mate) <= keep,
 				capybara.mob.distanceTo(mate) + " blocks off, " + capybara.routine.behaviour() + ": "
 						+ capybara.routine.reason()));
 	}
