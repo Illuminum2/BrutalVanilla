@@ -26,7 +26,7 @@ class FlightPlanTests(unittest.TestCase):
         parts, deferred = flight_plan.compile_plan(ROOT, "griffon_vulture")
         self.assertEqual(parts, {
             "routine": 'new FlightRoutine(new Soar("soar", 40, new Duration(1200, 6000), 0.3), '
-                       'new Feed(new Action("feed", "eat_ground", new Duration(80, 400)), 0.3, 96), '
+                       'new Feed(new Action("feed", "eat_ground", new Duration(80, 400)), 0.3, 96, Set.of("ground")), '
                        'new FlyTo("fly_to_ledge", "ledge", 0.5), '
                        'new Rest(new Action("sleep", "sleep", new Duration(1200, 6000)), 0.6, true, false, '
                        'new GroundPlan.Recovery(10, 200)))',

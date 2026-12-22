@@ -53,7 +53,7 @@ class StrikePlanTests(unittest.TestCase):
 
         for change, key in (
                 (feed(sends="food"), "feed.sends"),
-                (feed(starts={"all": [{"hunger_above": 0.3}, {"season": "autumn"}]}), "feed.starts"),
+                (feed(starts={"any": [{"hunger_above": 0.3}, {"season": "autumn"}]}), "feed.starts"),
                 (feed(starts={"any": [{"hunger_above": 0.3}, {"in_zone": "shallows"}]}), "feed.starts"),
                 (feed(starts={"all": [{"hunger_above": 0.3}, {"in_zone": "water"}]}), "feed.starts.in_zone"),
                 (feed(wait={"action": "strike", "until": {"time_is": "day"}}), "feed.wait.until"),
@@ -67,9 +67,17 @@ class StrikePlanTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, f"heron/behaviour.toml behaviours.{key}: "):
                     strike_plan.compile_strike(ROOT, "heron")
 
-    def test_the_bears_season_is_not_supported(self):
-        with self.assertRaisesRegex(ValueError, r"bear/behaviour.toml behaviours\.\w+\.starts: "):
-            strike_plan.compile_strike(ROOT, "bear")
+    def test_the_bear_keeps_its_season_and_walks_to_its_zone(self):
+        expression, _ = strike_plan.compile_strike(ROOT, "bear", ("walk", 0.5))
+        self.assertEqual(expression, (
+            'new StrikeFeed.Plan("fish", 0.4, null, new GroundFood.Source("water_catch", Set.of("shallows")), '
+            '"walk", 0.5F, 2, new GroundPlan.Duration(200, 1200), "pounce", null, "eat_ground")'
+            '.during(GroundSeason.of(List.of("autumn"))).in("shallows")'))
+
+    def test_without_a_walk_it_stays_in_its_zone(self):
+        expression, _ = strike_plan.compile_strike(ROOT, "bear")
+        self.assertIn('"shallows", new GroundFood.Source', expression)
+        self.assertIn("null, 0F, 2, ", expression)
 
 
 if __name__ == "__main__":

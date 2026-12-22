@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -64,6 +65,22 @@ final class TreeClimb {
 	/** The first tick after a reload: one saved without gravity holds on where it is, and falls if no tree is left there. */
 	void resume() {
 		holding |= mob.isNoGravity();
+	}
+
+	/**
+	 * Whether any animal is up a tree, out of reach from the ground: without gravity at a trunk or branch, or on leaves or
+	 * logs at least two high. One on a fallen log is not.
+	 */
+	static boolean up(LivingEntity animal) {
+		Level level = animal.level();
+		BlockPos feet = animal.blockPosition();
+		if (animal.isNoGravity() && !animal.onGround()) {
+			return BlockPos.betweenClosedStream(feet.offset(-1, -1, -1), feet.offset(1, 1, 1))
+					.anyMatch(pos -> carries(level, pos));
+		}
+		BlockPos under = feet.below(), lower = under.below();
+		return (carries(level, under) || level.getBlockState(feet).is(BlockTags.LEAVES)) && (carries(level, lower)
+				|| level.getBlockState(lower).getCollisionShape(level, lower).isEmpty());
 	}
 
 	/** Holding on where nothing carries it. */
@@ -380,7 +397,12 @@ final class TreeClimb {
 	}
 
 	private boolean carries(BlockPos pos) {
-		return log(pos) || leaves(pos);
+		return carries(level(), pos);
+	}
+
+	private static boolean carries(Level level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
 	}
 
 	private boolean log(BlockPos pos) {

@@ -172,8 +172,11 @@ def compile_plan(root, mob):
         tests.update(alternatives)
     require(set(starts) <= {"all"} and set(tests) == {"hunger_above", "carcass_within"},
             "starts", "expected hunger_above and carcass_within")
+    entry = next((d for d in plan.get("diet", []) if d.get("source") == "carrion"), {})
+    zones = entry.get("where") or vocab.sources["carrion"]["where"]
     feed = (f"new Feed({action(name, b, 'feed', 'hold', vocab.templates['feed']['numbers'])}, {tests['hunger_above']}, "
-            f"{positive(tests['carcass_within'], 'starts.carcass_within')})")
+            f"{positive(tests['carcass_within'], 'starts.carcass_within')}, "
+            f"Set.of({', '.join(map(quote, sorted(zones)))}))")
 
     # A pastime on its perch is optional: one that cannot run is named.
     pastime, played = "null", set()

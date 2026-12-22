@@ -186,24 +186,8 @@ def compile_hunt(root, mob):
             deferred.append(f"{carry_name} (carry in the {carried['move']['gait']} gait, which it does not walk)")
             carry_name = None
         else:
-            # Its starts: all of has_food, not at_place and, for a hunter that drags a kill off only when pressed, threat_within.
-            tests = carried.get("starts", {}).get("all", [])
-            found = {k: v for t in tests for k, v in t.items() if k != "not"}
-            unless = [t["not"]["at_place"] for t in tests if set(t) == {"not"} and set(t["not"]) == {"at_place"}]
-            require(set(carried.get("starts", {})) == {"all"} and len(tests) == len(found) + len(unless)
-                    and len(unless) == 1 and found.get("has_food") is True and set(found) <= {"has_food", "threat_within"},
-                    f"{carry_key}.starts", "expected all of has_food and not at_place, with or without threat_within")
-            threat = (float(positive(f"{carry_key}.starts.threat_within", found["threat_within"]))
-                      if "threat_within" in found else "null")
-
-            def place(at):
-                require(vocab.places[at]["zone"] in zones, f"{carry_key}", f"{at} is in {vocab.places[at]['zone']}, not one of its zones")
-                return f"new GroundRestPlace({quote(at)}, {quote(vocab.places[at]['zone'])})"
-
-            require(unless[0] == carried["to"], f"{carry_key}.starts.not.at_place",
-                    f"waits until it is away from {unless[0]}, but it carries to {carried['to']}")
-            carry = (f"new Carry({quote(carry_name)}, {gait_of(carried['move'], carry_key + '.move')}, "
-                     f"{place(carried['to'])}, {threat})")
+            carry = compile_carry(carry_name, carried, gait_of(carried["move"], carry_key + ".move"), vocab, zones,
+                                  require, positive)
             deferred.append("the carried kill is not drawn on the client (no picture of prey in its mouth)")
     # shortcut: no plan key says who hunts as a group; the pack_hunter archetype ("runs prey down together") does, until
     # a plan can name roles, sides or a smallest group.
@@ -226,6 +210,24 @@ def compile_hunt(root, mob):
             f"{duration(eat_key + '.hold', eat.get('hold', templates['numbers']['hold']))})"
             f"{f', {carry}, {returns}' if carry_name or returns else ''})"
             f"{'.heard()' if sends == 'noise' else ''}.weighs({profile['mass']})"), deferred
+
+
+def compile_carry(name, carried, gait, vocab, zones, require, positive):
+    """The Java Carry of a carry behaviour in this gait (a Java Gait), also a swimmer's (water_hunt_plan.py)."""
+    quote, key = json.dumps, f"behaviours.{name}"
+    # Its starts: all of has_food, not at_place and, for a hunter that drags a kill off only when pressed, threat_within.
+    tests = carried.get("starts", {}).get("all", [])
+    found = {k: v for t in tests for k, v in t.items() if k != "not"}
+    unless = [t["not"]["at_place"] for t in tests if set(t) == {"not"} and set(t["not"]) == {"at_place"}]
+    require(set(carried.get("starts", {})) == {"all"} and len(tests) == len(found) + len(unless)
+            and len(unless) == 1 and found.get("has_food") is True and set(found) <= {"has_food", "threat_within"},
+            f"{key}.starts", "expected all of has_food and not at_place, with or without threat_within")
+    threat = (float(positive(f"{key}.starts.threat_within", found["threat_within"])) if "threat_within" in found else "null")
+    at = carried["to"]
+    require(unless[0] == at, f"{key}.starts.not.at_place", f"waits until it is away from {unless[0]}, but it carries to {at}")
+    zone = vocab.places[at]["zone"]
+    require(zone in zones, key, f"{at} is in {zone}, not one of its zones")
+    return f"new Carry({quote(name)}, {gait}, new GroundRestPlace({quote(at)}, {quote(zone)}), {threat})"
 
 
 def prey_profiles(root, mob):

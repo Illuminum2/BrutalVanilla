@@ -52,8 +52,10 @@ against the base revision. It does not simulate hysteresis or pathfinding.
 A generated class exposes a rig per planned mode, e.g. `HeronPlay.FLY_RIG`.
 `RIG` defaults to ground or the first available mode. Mode rigs keep the
 same clip indices. Strided gaits advance by distance. Other gaits use
-elapsed seconds and their plan speeds for selection. Mode changes and
-navigation in air and water remain the controller's responsibility.
+elapsed seconds and their plan speeds for selection. Given the other rigs
+(`AnimatedMob.movesBy`), a mob moves in its swim gaits in water and in its
+fly or climb gaits without gravity. They fade in like any other gait.
+Navigation in air and water remains the controller's responsibility.
 
 ## Body shape
 
