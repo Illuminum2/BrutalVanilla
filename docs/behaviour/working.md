@@ -747,7 +747,9 @@ and meal are `eat_ground`, whose `hit` is where the muzzle first reaches the
 food. A `carry` in a swim gait (the otter's) takes the kill straight through
 the water to the nearest marked `to` place within the hunt's reach, up the shore
 and on at its walk, and it eats there. With no such place, or after 30 seconds
-(provisional) without getting there, it eats where it is. The pike's `wait_and_strike` without a `source` lurks: it glides
+(provisional) without getting there, it eats where it is. `returns` (crocodile,
+great white shark) works as for a ground hunter, from the water. A kill on land is
+shown as `food` and left to a heavier comer, a kill in the water to nobody. The pike's `wait_and_strike` without a `source` lurks: it glides
 to within its `strike_within` of prey, holds its `wait` clip still and, once
 that clip is in its loop and the prey is that near, strikes, following no
 further. It swallows what it kills (no `eat_kill`), which ends all its hunger

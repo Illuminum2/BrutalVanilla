@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
@@ -157,6 +158,27 @@ public final class SwimDriver {
 		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed, site);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
+		if (this.hunt != null) {
+			mob.showKill(new Kill());
+		}
+	}
+
+	/** Its kill on land, as those round it find it: nobody comes to one in the water ({@link FoodSignal}). */
+	private final class Kill implements FoodSignal.Holder {
+		@Override
+		public PredatorFeedDriver.@Nullable Seen kill() {
+			PredatorFeedDriver.Seen kill = hunt.carrying() ? null : hunt.kill();
+			return kill == null || water(mob.level(), BlockPos.containing(kill.x(), kill.y(), kill.z())) ? null
+					: new PredatorFeedDriver.Seen(kill.id(), kill.x(), kill.y(), kill.z(), kill.zone(), false,
+							kill.hunterAtIt());
+		}
+
+		@Override
+		public void giveWay(AnimatedMob to) {
+			hunt.giveWay("gave way to the " + EntityType.getKey(to.getType()).getPath());
+			reason = hunt.reason();
+			nextChoice = 0;
+		}
 	}
 
 	public Needs needs() {

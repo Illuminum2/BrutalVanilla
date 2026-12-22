@@ -70,6 +70,37 @@ public final class WaterHuntGameTest {
 	}
 
 	/** On the bank, with the pig in reach: it hunts only from the water. */
+	/** Fed it leaves its kill; hungry again it comes back for the one more meal its returns allow, and then no more. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void itComesBackToItsKill(GameTestHelper helper) {
+		var hunter = new Hunter(helper, plan(null, 1), IN_POOL, 0.9);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, ON_SHELF);
+		int[] meals = {0};
+		boolean[] was = {false};
+		helper.onEachTick(() -> {
+			boolean now = hunter.eating();
+			meals[0] += now && !was[0] ? 1 : 0;
+			was[0] = now;
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!pig.isAlive() && meals[0] == 1 && hunter.hunger < 0.01
+						&& !hunter.driver.active(), "not away from its kill: " + hunter.trace))
+				.thenExecute(() -> {
+					var kill = hunter.driver.kill();
+					helper.assertTrue(kill != null && !kill.hunterAtIt(), "no kill left for others to sense");
+					hunter.hunger = 0.9;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(meals[0] == 2 && hunter.hunger < 0.01 && !hunter.driver.active(),
+						"did not eat again: " + hunter.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(hunter.driver.kill() == null, "kept its kill beyond its returns");
+					hunter.hunger = 0.9;
+				})
+				.thenIdle(5 * SECOND)
+				.thenExecute(() -> helper.assertTrue(meals[0] == 2, "came back once too often: " + hunter.trace))
+				.thenSucceed();
+	}
+
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void onLandItDoesNotHunt(GameTestHelper helper) {
 		var hunter = new Hunter(helper, plan(ROLL), ON_BANK, 0.8);
@@ -214,6 +245,34 @@ public final class WaterHuntGameTest {
 		catchesAndEats(helper, Species.EURASIAN_OTTER, Species.COMMON_FROG);
 	}
 
+	/** At its bank a hungry hyena, which is the heavier, takes its catch, and it goes back to the water. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterLosesItsCatchToAHyena(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		helper.setBlock(new BlockPos(POOL_TO + 2, OPEN_TOP + 1, 12), Blocks.CARPET.cyan());
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
+		held(helper, Species.COMMON_FROG, new Vec3(14.5, OPEN_TOP, 12.5));
+		LabAnimal hyena = helper.spawn(Species.SPOTTED_HYENA, new Vec3(POOL_TO + 3.5, OPEN_TOP + 1, 3.5));
+		otter.automatic("day");
+		var seen = new LinkedHashSet<String>();
+		boolean[] came = {false};
+		helper.onEachTick(() -> {
+			seen.add("otter " + otter.behaviour() + ": " + otter.reason());
+			if (came[0]) {
+				seen.add("hyena " + hyena.behaviour() + ": " + hyena.reason());
+			} else if (otter.behaviour().equals("eat_kill") && otter.reason().equals("eating")) {
+				came[0] = true;
+				hyena.automatic("evening");
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("otter") && s.contains("gave way to the spotted_hyena")),
+					"did not give way: " + seen);
+			helper.assertTrue(seen.contains("hyena scavenge: eating"), "the hyena does not eat: " + seen);
+			helper.assertTrue(otter.isAlive() && otter.isInWater(), "not back in the water: " + seen);
+		});
+	}
+
 	/** With a bank near, it swims there with its kill, climbs out and eats there. */
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
@@ -325,13 +384,17 @@ public final class WaterHuntGameTest {
 
 	/** The crocodile's plan as tools/water_hunt_plan.py compiles it, with the bear's clips and a test's hold. */
 	private static WaterHuntDriver.Plan plan(WaterHuntDriver.@Nullable Roll roll) {
+		return plan(roll, 0);
+	}
+
+	private static WaterHuntDriver.Plan plan(WaterHuntDriver.@Nullable Roll roll, int returns) {
 		var diet = new HuntRoutine.Diet(1, 500, Map.of("shallows", 6.2F, "water", 6.2F), HuntRoutine.How.AMBUSH,
 				List.of(), List.of(new HuntRoutine.Selector("kind", "hoofed")), false);
 		var hunt = new HuntRoutine.Hunt("hunt", 0.6, 10, null, "crocodile", Set.of("ground", "shallows", "water"),
 				List.of(diet), null, new HuntRoutine.Chase(new Gait("swim", 6.2F), 12), "attack", false,
 				new GroundPlan.Duration(160, 160));
 		return new WaterHuntDriver.Plan(new HuntRoutine(hunt,
-				new GroundPlan.Action("eat_kill", "eat_ground", new GroundPlan.Duration(HOLD, HOLD))), roll, 0.4F);
+				new GroundPlan.Action("eat_kill", "eat_ground", new GroundPlan.Duration(HOLD, HOLD)), null, returns), roll, 0.4F);
 	}
 
 	/** A bear in or by the pool whose water hunt the test ticks itself, at a hunger that only its meals change. */

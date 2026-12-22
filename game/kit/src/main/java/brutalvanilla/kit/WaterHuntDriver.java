@@ -101,6 +101,9 @@ public final class WaterHuntDriver {
 	private @Nullable Seen kill;
 	private @Nullable LivingEntity body;
 	private int killTries;
+	/** Meals it ate from this kill, and the kill it left and may come back to: as {@link HuntDriver}. */
+	private int meals;
+	private @Nullable Seen left;
 	/** Ticks its meal at this kill still takes: a meal broken off, as to breathe, goes on with the rest. */
 	private int eatLeft;
 	/** The tick it began to swim to its kill, -1 while it does not. */
@@ -139,13 +142,20 @@ public final class WaterHuntDriver {
 		return phase != null || kill != null;
 	}
 
+	boolean carrying() {
+		return destination != null;
+	}
+
 	/** Its hunt's phase, null without a hunt under way. */
 	public @Nullable Phase phase() {
 		return phase;
 	}
 
-	/** Its kill as others sense it; null with none. */
+	/** Its kill as others sense it, its hunter away from the one it left and may return to; null with none. */
 	public @Nullable Seen kill() {
+		if (kill == null && left != null) {
+			return new Seen(left.id(), left.x(), left.y(), left.z(), left.zone(), left.own(), false);
+		}
 		return kill;
 	}
 
@@ -156,7 +166,7 @@ public final class WaterHuntDriver {
 		if (kill == null) {
 			return "idle";
 		}
-		return rolling ? plan.roll().behaviour() : destination != null ? routine.carry().behaviour() : routine.eatKill().name();
+		return rolling ? plan.roll().behaviour() : carrying() ? routine.carry().behaviour() : routine.eatKill().name();
 	}
 
 	public String reason() {
@@ -165,7 +175,7 @@ public final class WaterHuntDriver {
 
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
-		if (destination != null && mob.isInWater()) {
+		if (carrying() && mob.isInWater()) {
 			return routine.carry().gait().name();
 		}
 		return phase == Phase.STALK || phase == Phase.CHASE || phase == Phase.FINISH && routine.hunt().finishOnTheRun()
@@ -196,6 +206,16 @@ public final class WaterHuntDriver {
 		halt();
 		if (acted) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		}
+	}
+
+	/** Leaves its kill, or the one it might have come back to, to a heavier animal, and does not hunt for a moment. */
+	void giveWay(String why) {
+		left = null;
+		if (kill != null) {
+			stop(why);
+			leaveKill(why);
+			nextLook = mob.tickCount + SHAKEN;
 		}
 	}
 
@@ -261,6 +281,7 @@ public final class WaterHuntDriver {
 		var decision = routine.choose(new Now(hunger, Double.POSITIVE_INFINITY, sensed));
 		reason = decision.reason();
 		if (decision.prey() == null) {
+			returnToKill(hunger);
 			return;
 		}
 		prey = (LivingEntity) mob.level().getEntity(decision.prey().id());
@@ -272,6 +293,19 @@ public final class WaterHuntDriver {
 		began = mob.tickCount;
 		limit = hunt.time().sample(random);
 		halt();
+	}
+
+	/** Back to the kill it left, hungry again and within its hunt's reach. */
+	private void returnToKill(double hunger) {
+		Seen remains = left;
+		if (remains != null && KillCarry.returns(meals, routine.returns(), hunger, routine.hunt().hungerAbove(),
+				new Vec3(remains.x(), remains.y(), remains.z()).distanceTo(mob.position()), routine.hunt().within())) {
+			kill = remains;
+			left = null;
+			killTries = 0;
+			eatLeft = routine.eatKill().hold().sample(random);
+			reason = "hungry again, going back to its kill";
+		}
 	}
 
 	/** Whether prey its diet takes is this near, as a feed's {@code not prey_within} asks. */
@@ -363,6 +397,8 @@ public final class WaterHuntDriver {
 				rolled = false;
 				rolling = false;
 				decided = false;
+				meals = 0;
+				left = null;
 			}
 			case GIVEN_UP -> giveUp(target);
 		}
@@ -526,7 +562,13 @@ public final class WaterHuntDriver {
 				meal.stop();
 				mob.release();
 			}
-			case IDLE -> leaveKill(step.reason());
+			case IDLE -> {
+				if (step.behaviour() != null && ++meals <= routine.returns()) {
+					// A finished meal: the kill stays where it lies for the next.
+					left = at;
+				}
+				leaveKill(step.reason());
+			}
 		}
 		return step.hunger();
 	}
@@ -620,7 +662,7 @@ public final class WaterHuntDriver {
 		if (to != null && routine.hunt().zones().contains("deep")) {
 			floatY = Math.min(floatY, to.y);
 		}
-		double up = destination != null && mob.horizontalCollision ? SwimDriver.CLIMB_OUT
+		double up = carrying() && mob.horizontalCollision ? SwimDriver.CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
 	}

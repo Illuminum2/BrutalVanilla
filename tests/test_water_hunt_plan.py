@@ -15,7 +15,7 @@ CROCODILE_JAVA = (
     'Set.of("ground", "shallows", "water"), List.of(new Diet(1, 500, Map.of("shallows", 6.2F, "water", 6.2F), '
     'How.AMBUSH, List.of(), List.of(new Selector("kind", "hoofed")), false)), null, '
     'new Chase(new Gait("swim", 6.2F), 12), "attack", false, new Duration(60, 160)), '
-    'new Action("eat_kill", "eat_ground", new Duration(600, 2400))), '
+    'new Action("eat_kill", "eat_ground", new Duration(600, 2400)), null, 2), '
     'new WaterHuntDriver.Roll("death_roll", "death_roll", Set.of("water")), 0.4F)')
 
 
@@ -36,9 +36,8 @@ class WaterHuntPlanTests(unittest.TestCase):
     def test_the_crocodile(self):
         java, deferred = water_hunt_plan.compile_water_hunt(ROOT, "crocodile")
         self.assertEqual(java, CROCODILE_JAVA)
-        for name in ("eat_kill.returns ", "eat_kill.sends ", "giving way at its kill"):
-            with self.subTest(name):
-                self.assertTrue(any(d.startswith(name) for d in deferred), deferred)
+        self.assertIn("others coming to a kill in the water", deferred)
+        self.assertFalse([d for d in deferred if d.startswith("eat_kill")], deferred)
 
     def test_ground_hunters_and_plans_without_a_hunt_are_not_its(self):
         for mob in ("eurasian_lynx", "grey_wolf", "bear", "bison", "golden_eagle", "heron"):
@@ -52,7 +51,7 @@ class WaterHuntPlanTests(unittest.TestCase):
         self.assertFalse(any(d.startswith("hunt.sends") for d in deferred), deferred)
         shark = water_hunt_plan.compile_water_hunt(ROOT, "great_white_shark")[0]
         self.assertIn('new Chase(new Gait("charge", 6.9F), 30), "attack", true, new Duration(80, 200)), '
-                      'new Action("eat_kill", "attack", new Duration(400, 1200))), null, 0F, true)', shark)
+                      'new Action("eat_kill", "attack", new Duration(400, 1200)), null, 2), null, 0F, true)', shark)
 
     def test_the_pike_lurks_and_swallows(self):
         """Its stalk is its wait; no eat_kill, so none is compiled."""
@@ -77,7 +76,7 @@ class WaterHuntPlanTests(unittest.TestCase):
             p["behaviours"]["eat_kill"]["starts"] = {"has_food": True}
         with changed_crocodile(change):
             java = water_hunt_plan.compile_water_hunt(ROOT, "crocodile")[0]
-        self.assertIn("))), null, 0.4F)", java)
+        self.assertIn(")), null, 2), null, 0.4F)", java)
 
     def test_what_it_does_not_play_is_named(self):
         def behaviour(name, **keys):

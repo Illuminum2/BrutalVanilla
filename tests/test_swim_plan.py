@@ -164,8 +164,7 @@ class SwimPlanTests(unittest.TestCase):
 
     def test_what_does_not_run_is_deferred_by_name(self):
         _, deferred = swim_plan.compile_swim(ROOT, "grey_seal")
-        for name in ("eat_kill.sends ", "giving way at its kill"):
-            self.assertTrue(any(d.startswith(name) for d in deferred), name)
+        self.assertIn("others coming to a kill in the water", deferred)
 
     def test_feed_kept_to_one_zone(self):
         # The otter swims in the shallows too, but its fishing starts only in_zone water.
@@ -335,7 +334,7 @@ class SwimPlanTests(unittest.TestCase):
         self.assertIn('new SwimRoutine.Ashore(new GroundRestPlace("bank", "ground"), 0.4F)', fields["SWIM"])
         for played in ("hunt", "death_roll", "eat_kill"):
             self.assertFalse(any(d.startswith(f"{played} (") for d in deferred), deferred)
-        self.assertIn("eat_kill.returns (it eats once and leaves its kill)", deferred)
+        self.assertFalse([d for d in deferred if d.startswith("eat_kill")], deferred)
 
     def test_a_swimmer_with_a_feed_has_no_water_hunt(self):
         for mob in ("green_sea_turtle", "platypus"):
