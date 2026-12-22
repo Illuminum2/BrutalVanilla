@@ -275,6 +275,10 @@ signal, own kills (`eat_kill`) and a carcass being eaten up. The spotted
 hyena runs it in the lab, with a pink `carrion` carpet as the carcass
 (#478).
 
+A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
+`StrikeFeed`, compiled by `tools/strike_plan.py`. No driver or species
+runs it yet, and live prey hunting is deferred.
+
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
 and plan validation and generation in `tools/ground_plan.py`. Use the
