@@ -24,7 +24,7 @@ import ground_season
 import pastime_plan
 import threat_start
 from call_plan import compile_swim_call
-from ground_plan import rest_tests
+from ground_plan import YOUNG_BEYOND, YOUNG_KEEP, rest_tests
 from hunt_plan import hunts_in
 from recovery_plan import compile_recovery
 from water_hunt_plan import compile_water_hunt
@@ -189,6 +189,17 @@ def compile_follow(plan, vocab, behaviours, speed, ashore):
     gait = json.dumps(follow["move"]["gait"])
     return (name, f"new GroundPlan.Follow({json.dumps(name)}, {gait}, {speed}F, null, {beyond}, {keep}, {sight})",
             [f"{name} on land (it follows in the water only)"] if walks else [])
+
+
+def compile_young(plan, vocab, gait, speed):
+    """The Java GroundPlan.Young of the plan's young, as ground_plan.py's, following at the wander's gait; and what waits."""
+    young = plan["profile"]["young"]
+    care = young.get("care", "follow")
+    sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+    follow = (f'new GroundPlan.Follow("follow_parent", {json.dumps(gait)}, {speed}F, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, '
+              f'{sight})' if care == "follow" else "null")
+    return (f"new GroundPlan.Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})",
+            ["young.care (carried: riding on its parent waits)"] if care == "carried" else [])
 
 
 def compile_urged(plan, name, b, action, at, zone, require):
@@ -464,10 +475,12 @@ def compile_swim(root, mob):
         strike = f"{strike or ', null'}, {fishes[0]['not']['prey_within']}"
     fed = "null" if not feed_name else (f"new SwimRoutine.Feed({action(feed_name, feed, slot)}, {eaten}, "
                                         f"{starts['hunger_above']}{strike})")
+    young, no_young = compile_young(plan, vocab, gait, swim[gait])
+    deferred += no_young
     fields = {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
                  f"{fed}, "
-                 f"{lies}{air}){stroll}{urged}"),
+                 f"{lies}{air}){stroll}{urged}.with({young})"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
         "SWIM_THREATS": threats,

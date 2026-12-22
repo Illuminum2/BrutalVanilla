@@ -32,10 +32,12 @@ import org.jspecify.annotations.Nullable;
  * @param stroll   its wander on land, for one that is idle there (the otter's {@code walk_bank}); null without one, which
  *                 heads back to the water
  * @param urged    what a seasonal urge takes it ashore for (the green sea turtle's nest); null without one
+ * @param young    its young's size and whom they swim after; null for young that do as the grown
  */
 public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow,
 		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes,
-		List<SwimCalls.Own> calls, GroundPlan.@Nullable Wander stroll, @Nullable Urged urged) {
+		List<SwimCalls.Own> calls, GroundPlan.@Nullable Wander stroll, @Nullable Urged urged,
+		GroundPlan.@Nullable Young young) {
 	private static final int TRIES = 16;
 	private static final double CLIMB = 4;
 
@@ -195,17 +197,22 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 	/** One that does not wander on land and has no seasonal urge. */
 	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow, @Nullable String breathe,
 			GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes, List<SwimCalls.Own> calls) {
-		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, null, null);
+		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, null, null, null);
 	}
 
 	/** The same with a wander on land. */
 	public SwimRoutine strolling(GroundPlan.Wander stroll) {
-		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged);
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young);
 	}
 
 	/** This routine, whose animal also goes ashore when its urge asks for it. */
 	public SwimRoutine with(Urged urged) {
-		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged);
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young);
+	}
+
+	/** This routine with its young's part. */
+	public SwimRoutine with(GroundPlan.Young young) {
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young);
 	}
 
 	public SwimRoutine {

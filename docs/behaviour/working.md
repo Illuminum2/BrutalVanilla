@@ -257,7 +257,8 @@ With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
 (`behaviour_check.forms_of_sex`). Deferred: `care = "carried"`, the
 `follows` form, growing up after `months`, the young's own model and
-young swimmers and fliers (#385).
+young fliers (#385). A young swimmer has its size and follows by the same
+rule, in the water only, at its wander's speed.
 
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
