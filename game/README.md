@@ -169,7 +169,7 @@ the pad's centre facing east. `setup` is lab steps run in order:
 `walk|trot|run [blocks]`, `start|play <action>`, `release`, `hurry [budget]`,
 `cut`, `stand` (ends the move and cuts the action), `wait <ticks>` and
 `wait <phase>` (gives up after 30 s). For [behaviour scenes](../docs/behaviour/working.md#reproduce-a-decision)
-use `auto day|night|tired|morning|idle|live` and `expect <action>|awake|calm`
+use `auto day|night|tired|morning|idle|live`, `season spring|summer|autumn|winter` and `expect <action>|awake|calm`
 (`calm`: no threat response runs), or
 `behaves <behaviour>` for the routine's choice whether or not a clip plays. Stand-ins for threat scenes:
 `threat <blocks>` puts a wolf, `neighbour <blocks>` a sheep, that far ahead
@@ -198,7 +198,7 @@ directory than `game/lab/run`):
 | Command | Does |
 |---|---|
 | `python3 tools/lab.py scenes <file>` | Checks a scene file with the lab's rules and installs it; the running lab picks it up within a second and starts a new round (the tester is told). A refused file is not installed |
-| `python3 tools/lab.py scenes --kind art\|behaviour --mob <id>` | Installs the lab's own scenes of that kind on that mob, saying which its clips leave out. A scene is about behaviour if its setup has an `auto` step |
+| `python3 tools/lab.py scenes --kind art\|behaviour --mob <id>` | Installs the lab's own scenes of that kind on that mob, saying which it leaves out. A swimmer or a flier gets routine scenes built from its plan instead of the ground routine's. A scene is about behaviour if its setup has an `auto` step |
 | `python3 tools/lab.py run [<file>] [--kind ...] [--mob <id>] [--verbose]` | Runs scenes in the test server without the game's window (about 15 s; the whole GameTest suite runs along). Prints each scene's outcome and the decisions behind a failure; exit code 1 if one failed. Needs Java 25 |
 | `python3 tools/lab.py scenes --default` | Removes it: the lab's own scenes again |
 | `python3 tools/lab.py state` | What the review shows now, and a broken scene file's error |
