@@ -2,6 +2,7 @@ package brutalvanilla.lab;
 
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.AnimalRoutine;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.GroundSeason;
@@ -11,6 +12,7 @@ import brutalvanilla.kit.Needs;
 import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -30,7 +32,7 @@ public abstract class LabAnimal extends AnimatedMob {
 	private final LabRoutine.Factory factory;
 	/** The gait of the lab's last move. */
 	private String gait = "stand";
-	private @Nullable LabRoutine routine;
+	private @Nullable AnimalRoutine routine;
 	/** A scene's fixed time of day in ticks; null on the level's own clock. */
 	private @Nullable Long dayTime;
 	/** The season a scene set, null without one. */
@@ -166,10 +168,19 @@ public abstract class LabAnimal extends AnimatedMob {
 		}
 	}
 
+	/** Its routine ends with it. */
+	@Override
+	public void die(DamageSource source) {
+		super.die(source);
+		if (routine != null) {
+			routine.stop();
+		}
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
-		if (routine != null) {
+		if (routine != null && isAlive()) {
 			routine.tick(dayTime == null ? level().getDefaultClockTime() : dayTime);
 		}
 	}

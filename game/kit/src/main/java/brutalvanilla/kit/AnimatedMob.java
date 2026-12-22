@@ -63,6 +63,8 @@ import org.jspecify.annotations.Nullable;
 public abstract class AnimatedMob extends PathfinderMob implements MobAnimation {
 	/** Blocks per tick on an axis below which {@code LivingEntity.aiStep} drops a movement. */
 	private static final double DROPPED = 0.003;
+	/** Ticks from one time a mob thinks to the next. */
+	private static final int THINK = 10;
 	/** Blocks a hurt animal is heard (style/signals.toml). */
 	private static final double DISTRESS_RANGE = 16;
 	/** Blocks a splash or a take-off is heard (style/signals.toml, noise). */
@@ -200,6 +202,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		entityData.define(DATA_PARTS_ACTION, (byte) 0);
 		entityData.define(DATA_GESTURE, (byte) 0);
 		entityData.define(DATA_GESTURE_START, 0L);
+	}
+
+	/** Whether this is one of its ticks to think in; those of a herd that came together are spread by id. */
+	boolean thinks() {
+		return (tickCount + getId()) % THINK == 0;
 	}
 
 	@Override
@@ -638,6 +645,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return hurt;
 	}
 
+	/** It stops where it is, and its action is cut: no mark of it lands any more (design.md). */
+	@Override
+	public void die(DamageSource source) {
+		super.die(source);
+		if (!level().isClientSide()) {
+			stopMove();
+			getNavigation().stop();
+			cut();
+		}
+	}
+
 	/** Into the water at a run, or falling in, it is heard; a mob that wades in is not. */
 	@Override
 	protected void doWaterSplashEffect() {
@@ -857,6 +875,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	public final boolean isYoung() {
 		return form.equals(YOUNG);
+	}
+
+	/** Server: a young one gets this share of the grown one's size. */
+	final void sizeYoung(double scale) {
+		if (isYoung()) {
+			getAttribute(Attributes.SCALE).setBaseValue(scale);
+		}
 	}
 
 	/** Server: its mass in kilograms by its plan, null where that is not known: others then judge it by its box. */

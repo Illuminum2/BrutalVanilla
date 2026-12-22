@@ -110,6 +110,49 @@ public final class StoopGameTest {
 				.thenSucceed();
 	}
 
+	/** A marmot in its burrow or up a tree is left alone, and hunted once it is out on the ground. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
+	public void aMarmotInItsBurrowIsLeftUntilItComesOut(GameTestHelper helper) {
+		helper.setBlock(PREY, Blocks.CARPET.brown());
+		leavesUntilOut(helper, new Hunt(helper));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
+	public void aMarmotInATreeIsLeftUntilItComesDown(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		helper.setBlock(PREY, Blocks.OAK_LOG);
+		helper.setBlock(PREY.above(), Blocks.OAK_LOG);
+		hunt.prey.snapTo(hunt.prey.getX(), hunt.prey.getY() + 2, hunt.prey.getZ());
+		leavesUntilOut(helper, hunt);
+	}
+
+	private static void leavesUntilOut(GameTestHelper helper, Hunt hunt) {
+		helper.startSequence()
+				.thenExecuteFor(20 * SECOND, () -> helper.assertTrue(!hunt.eagle.behaviour().equals("hunt")
+						&& hunt.prey.getHealth() == Hunt.HEALTH, "hunted: " + hunt.trace))
+				.thenExecute(() -> {
+					Vec3 out = helper.absoluteVec(Vec3.atBottomCenterOf(PREY.south(4)));
+					hunt.prey.snapTo(out.x, out.y, out.z);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace))
+				.thenSucceed();
+	}
+
+	/** A marmot that gets to its burrow in mid-dive has escaped. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 64, skyAccess = true)
+	public void aStoopEndsAtTheBurrow(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunt.stoops() && hunt.above() < 15, "no stoop: " + hunt.trace))
+				.thenExecute(() -> helper.setBlock(PREY, Blocks.CARPET.brown()))
+				.thenWaitUntil(() -> helper.assertTrue(hunt.said("in burrow") && hunt.said("gave up the alpine_marmot"),
+						"goes on: " + hunt.trace))
+				.thenIdle(5 * SECOND)
+				.thenExecute(() -> helper.assertTrue(hunt.prey.getHealth() == Hunt.HEALTH && !hunt.landed,
+						"went on: " + hunt.trace))
+				.thenSucceed();
+	}
+
 	/** A threat no heavier than the eagle near its kill: it mantles over it, watches, and eats on once it is gone. */
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 64, skyAccess = true)
 	public void itMantlesOverItsKillAtALighterThreat(GameTestHelper helper) {

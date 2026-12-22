@@ -185,7 +185,7 @@ public final class GroundClimb {
 	 * @param calm   as {@link Now#calm}
 	 */
 	boolean tick(@Nullable LivingEntity threat, double tired, boolean calm) {
-		boolean think = mob.tickCount % THINK == 0;
+		boolean think = mob.thinks();
 		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
 		if (!climb.tick()) {
 			reason = "lost its hold";
@@ -296,7 +296,7 @@ public final class GroundClimb {
 			return;
 		}
 		if (home == null) {
-			home = mob.blockPosition();
+			home = climb.feet();
 		}
 		List<List<BlockPos>> ways = List.copyOf(climb.crown(home, plan.about().range()).values());
 		if (!ways.isEmpty()) {

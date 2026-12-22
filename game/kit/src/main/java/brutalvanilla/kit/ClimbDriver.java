@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
  * {@code defend} it turns on who hit it for one strike: in a tree only from where it is. A tree felled under it lets it
  * fall. After a reload one that hung or was on a trunk holds on again and climbs back up.
  */
-public final class ClimbDriver {
+public final class ClimbDriver implements AnimalRoutine {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	private static final String BROWSE = "browse";
@@ -72,6 +72,7 @@ public final class ClimbDriver {
 		this.routine = routine;
 		this.mob = mob;
 		this.site = site;
+		mob.sizeYoung(routine.young());
 		climb = new TreeClimb(mob, routine.wander().speed());
 		recovery = new HitRecovery(mob, routine.recovery());
 		crossing = routine.swim() == null ? null : new GroundCrossing(routine.swim(), mob,
@@ -228,7 +229,7 @@ public final class ClimbDriver {
 			climb.face(foe.position().subtract(mob.position()));
 			mob.play(defend.strike());
 			struck = true;
-		} else if (!climb.inTree() && (!mob.isMoving() || mob.tickCount % THINK == 0)) {
+		} else if (!climb.inTree() && (!mob.isMoving() || mob.thinks())) {
 			mob.move(foe.position(), defend.speed());
 		}
 		return true;
@@ -244,7 +245,13 @@ public final class ClimbDriver {
 		if (!inTree) {
 			home = null;
 		} else if (home == null) {
-			home = mob.blockPosition();
+			home = climb.feet();
+		}
+		if (inTree && !climb.feet().equals(mob.blockPosition())) {
+			reason = "back from the rim of its crown";
+			choose(Choice.CLIMB, routine.climb());
+			climb.go(List.of(climb.feet()));
+			return;
 		}
 		// Under its crown or on a trunk it can neither sleep nor wander.
 		List<BlockPos> top = climb.holding() ? climb.toFloor() : null;

@@ -58,7 +58,7 @@ public final class HuntDriver {
 	private static final int AVOID = 30 * SECOND, SHAKEN = 3 * SECOND;
 	/** Thinks in a row without a path before prey counts as out of reach: one may fail while it jumps. */
 	private static final int NO_PATH = 2;
-	private static final String AIR = "air";
+	static final String AIR = "air";
 	/** Blocks across within which it runs straight at its prey, as {@link GroundRoutine} does at a carcass. */
 	private static final double STEP_TO = 3;
 	/** Straight walks to its kill before it leaves it, such as one that fell off a cliff. */
@@ -350,7 +350,7 @@ public final class HuntDriver {
 			}
 			case CHASE -> {
 				follow(target, hunt.chase().gait().speed());
-				if (routine.noisy() && mob.tickCount % THINK == 0) {
+				if (routine.noisy() && mob.thinks()) {
 					near(AnimatedMob.class, NOISE_RANGE).forEach(o -> o.hear(GroundRoutine.NOISE, mob));
 				}
 			}
@@ -434,7 +434,7 @@ public final class HuntDriver {
 
 	/** After its prey: a path to it once a think, or straight on once it is near and in sight. */
 	private void follow(LivingEntity target, float speed) {
-		if (mob.tickCount % THINK != 0 && (mob.isMoving() || !mob.getNavigation().isDone()) || !mob.onGround()) {
+		if (!mob.thinks() && (mob.isMoving() || !mob.getNavigation().isDone()) || !mob.onGround()) {
 			return;
 		}
 		boolean near = Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= STEP_TO
@@ -444,7 +444,7 @@ public final class HuntDriver {
 			mob.move(target.position(), speed);
 			return;
 		}
-		if (mob.tickCount % THINK != 0) {
+		if (!mob.thinks()) {
 			return;
 		}
 		mob.stopMove();
@@ -468,12 +468,12 @@ public final class HuntDriver {
 	/** An animal as its routine's prey, in the zone it is in; null for one that is nobody's. */
 	private @Nullable Prey sense(LivingEntity other) {
 		Profile profile = profiles.apply(other);
-		return profile == null ? null : new Prey(other.getId(), profile, zoneOf(other), mob.distanceTo(other));
+		return profile == null ? null : new Prey(other.getId(), profile, zoneOf(mob, other, site), mob.distanceTo(other));
 	}
 
-	/** The zone of its prey: water, else its marked place's, else up a tree, in the air or on the ground. */
-	private String zoneOf(LivingEntity other) {
-		String zone = SwimDriver.zoneAt(mob.level(), other.position(), mob.getBbHeight(), site);
+	/** The zone a hunter's prey is in: water, else its marked place's, else up a tree, in the air or on the ground. */
+	static String zoneOf(AnimatedMob hunter, LivingEntity other, GroundSite site) {
+		String zone = SwimDriver.zoneAt(hunter.level(), other.position(), hunter.getBbHeight(), site);
 		if (!zone.equals(GroundSite.GROUND)) {
 			return zone;
 		}
