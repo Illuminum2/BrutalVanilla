@@ -2,14 +2,16 @@
 import json
 import math
 
+import behaviour_check as bc
 import ground_time
 
 
-def condition(starts, ran, require, sight=None, swims=False):
+def condition(starts, ran, require, sight=None, swims=False, profile=None):
     """(the Java condition, its now_and_then in minutes or 0). `ran` names the behaviours that run, for `after`;
     `require(ok, field, message)` refuses by key what the runtime cannot judge. `sight`: the
     blocks it sees its group in, None where the driver does not watch the group. `swims`: a swimmer's, whose driver
-    tells land from water."""
+    tells land from water. `profile`: the plan's, for sex_is and form_is, None where the driver does not know its
+    animal's form."""
     paced = []
 
     def positive(value, field):
@@ -41,6 +43,12 @@ def condition(starts, ran, require, sight=None, swims=False):
             return f"new GroundPastimes.Near({json.dumps(value['place'])}, {positive(value['blocks'], field)})"
         if test == "not" and value == {"in_zone": "water"} and swims:
             return "new GroundPastimes.OnLand()"
+        if test in ("sex_is", "form_is") and profile:
+            # Both are a set of the forms it may be: "main", a card form or "young" (AnimatedMob.form()).
+            known = {"main", "young"} | set(profile.get("forms", {}))
+            forms = bc.forms_of_sex(profile, value) if test == "sex_is" else {value} & known
+            require(forms, field, f"no form is {value}")
+            return f"new GroundPastimes.FormIs(Set.of({', '.join(json.dumps(f) for f in sorted(forms))}))"
         if test == "none_running" and sight:
             return f"new GroundPastimes.NoneRunning({json.dumps(value)}, {sight})"
         if test == "group_state" and value == "feeding" and sight:

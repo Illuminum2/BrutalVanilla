@@ -314,9 +314,9 @@ class GroundPlanTests(unittest.TestCase):
                 self.compiled_with("cattle", "extra", {**self.SECOND[kind], "starts": starts})
 
     def test_a_pastime_that_cannot_run_is_deferred_by_its_key(self):
-        routines, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"idle": True}, {"sex_is": "female"}]}})
+        routines, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"idle": True}, {"in_zone": "water"}]}})
         self.assertNotIn("pastime", routines)
-        self.assertIn("wallow (starts.sex_is: not supported by the solitary ground routine)", deferred)
+        self.assertIn("wallow (starts.in_zone: not supported by the solitary ground routine)", deferred)
         routines, deferred = ground_plan.compile_plan(ROOT, "moose")    # its wade_feed does not run on the ground
         self.assertNotIn("pastime", routines)
         self.assertIn("shake (starts.after: wade_feed does not run, so it never just ended)", deferred)
@@ -618,6 +618,17 @@ class GroundPlanTests(unittest.TestCase):
                     self.assertIn("import brutalvanilla.kit.ChangeMode;\n", text)
                     self.assertTrue(text.endswith(f"\n\t\t\t.with({routines['modes']});\n}}\n"), text[-300:])
         self.assertNotIn("ChangeMode", ground_plan.compile_plan(ROOT, "donkey")[0].get("modes", ""))
+
+    def test_a_pastime_starts_by_sex_and_form(self):
+        """The chicken lays as a hen of the main form; sex_is is the forms of that sex, form_is the one named."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "chicken")
+        self.assertIn('new GroundPastimes.All(List.of(new GroundPastimes.FormIs(Set.of("main")), '
+                      'new GroundPastimes.FormIs(Set.of("main")), new GroundPastimes.Paced()))', routines["pastime"])
+        self.assertFalse(any("lay_egg" in d for d in deferred), deferred)
+        for starts, forms in [({"sex_is": "male"}, '"male"'), ({"form_is": "young"}, '"young"')]:
+            with self.subTest(starts=starts):
+                routines, _ = self.compiled_with("chicken", "lay_egg", {"starts": starts})
+                self.assertIn(f"new GroundPastimes.FormIs(Set.of({forms}))", routines["pastime"])
 
     def test_a_flee_to_a_refuge_names_its_place_or_zone(self):
         for mob, refuge in [

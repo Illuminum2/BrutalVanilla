@@ -1641,7 +1641,8 @@ public final class GroundRoutine {
 		if (all.isEmpty()) {
 			return null;
 		}
-		GroundPastimes.Inputs in = new GroundPastimes.Inputs(now, hunger, tired, ended, this::placeWithin, this::groupDoes);
+		GroundPastimes.Inputs in = new GroundPastimes.Inputs(now, hunger, tired, ended, this::placeWithin, this::groupDoes,
+				mob.form());
 		ended = null;
 		GroundPastimes.roll(all, due, THINK, SECOND, random);
 		if (walking()) {

@@ -278,7 +278,7 @@ def compile_plan(root, mob):
         act = "watch" if b["template"] == "sentry" else "act"
         only(b, ["template", "starts", act, "hold", "at"])
         sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
-        starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require, sight)
+        starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require, sight, plan["profile"])
         place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
         return f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place})"
 
