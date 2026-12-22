@@ -173,10 +173,11 @@ def walks_to_food(mob: str) -> bool:
 
 def marks(mob: str) -> list[dict]:
     """The stage its routine needs, so that it has to walk (#503, #509): it starts 7 blocks from the place it rests at,
-    in its food, or without such a place 7 blocks from its food."""
-    rest = basics(mob)[1]
+    in its food, or without such a place 7 blocks from its food. A hunter's place is 4 blocks ahead, short of the prey
+    at PREY_AT: prey on a burrow or a ledge is out of its reach."""
+    feed, rest = basics(mob)
     if "at" in rest:
-        return food(mob) + [{"piece": rest["at"], "size": 3, "distance": 7}]
+        return food(mob) + [{"piece": rest["at"], "size": 3, "distance": 4 if feed["source"] == "prey" else 7}]
     return [piece | {"size": 5, "distance": 7} if "size" in piece else piece for piece in food(mob)]
 
 
