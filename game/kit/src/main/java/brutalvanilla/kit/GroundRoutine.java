@@ -167,6 +167,8 @@ public final class GroundRoutine {
 	/** Its carrion feed's choice and its walk to the carcass and meal there; null without one in its plan (#450). */
 	private final @Nullable PredatorFeed carrion;
 	private final @Nullable PredatorFeedDriver scavenger;
+	/** Its swim through water on a walk and out of it; null without a cross_water in its plan. */
+	private final @Nullable GroundCrossing crossing;
 	/** The carcasses it last looked up on its way to one, and the ticks until it looks again. */
 	private List<Seen> seen = List.of();
 	private int lookLeft;
@@ -195,6 +197,7 @@ public final class GroundRoutine {
 		carrion = feed == null ? null : new PredatorFeed(feed.feed(), null);
 		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
 				.sample(random));
+		crossing = plan.crossing() == null ? null : new GroundCrossing(plan.crossing(), mob, plan.wander().speed());
 	}
 
 	/** What a rut fight asks of its two animals. */
@@ -301,6 +304,9 @@ public final class GroundRoutine {
 				case FLEE -> flee.fleeing() ? flee.plan().name() : flight.run().name();
 			};
 		}
+		if (crossing != null && crossing.swimming()) {
+			return crossing.name();
+		}
 		if (rut != null && rut.fighting()) {
 			return rut.name();
 		}
@@ -321,6 +327,9 @@ public final class GroundRoutine {
 	}
 
 	public String gait() {
+		if (crossing != null && crossing.swimming()) {
+			return crossing.gait();
+		}
 		if (flee != null && response == Response.FLEE) {
 			return flee.gait();
 		}
@@ -425,6 +434,10 @@ public final class GroundRoutine {
 		// Provisional lab rates: a minute to work up an appetite, half a day to tire.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		boolean swimming = crossing != null && crossing.tick(response != Response.FLEE);
+		if (swimming && walkLeft > 0) {
+			walkLeft = 15 * SECOND;    // the walk goes on past the water
+		}
 		if (recovering) {
 			recover(plan.recovery());
 		}
@@ -461,7 +474,7 @@ public final class GroundRoutine {
 		if (!mob.onGround() || mob.isInWater()) {
 			// A hop on its way does not end a walk, so the walk's reason stands.
 			if (mob.isInWater()) {
-				reason = "waiting to leave the water";
+				reason = crossing != null ? "crossing the water" : "waiting to leave the water";
 			} else if (!walking()) {
 				reason = "waiting to land";
 			}

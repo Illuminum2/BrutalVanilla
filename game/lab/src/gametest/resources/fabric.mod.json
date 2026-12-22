@@ -10,7 +10,10 @@
       "brutalvanilla.lab.test.AlertExitGameTest",
       "brutalvanilla.lab.test.CattleGameTest",
       "brutalvanilla.lab.test.CattleHerdGameTest",
+      "brutalvanilla.lab.test.ChangeModeGameTest",
       "brutalvanilla.lab.test.ClimbGameTest",
+      "brutalvanilla.lab.test.CrossWaterGameTest",
+      "brutalvanilla.lab.test.DigOutGameTest",
       "brutalvanilla.lab.test.DomesticSheepGameTest",
       "brutalvanilla.lab.test.DonkeyGameTest",
       "brutalvanilla.lab.test.FeedChoiceGameTest",
@@ -51,6 +54,7 @@
       "brutalvanilla.lab.test.ThreatChoiceGameTest",
       "brutalvanilla.lab.test.ThreatStepsGameTest",
       "brutalvanilla.lab.test.WanderGameTest",
+      "brutalvanilla.lab.test.WaterHuntGameTest",
       "brutalvanilla.lab.test.WoollyRhinocerosGameTest",
       "brutalvanilla.lab.test.YoungGameTest"
     ],

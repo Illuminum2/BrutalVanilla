@@ -395,7 +395,7 @@ class GroundPlanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "BearPlan.java"
             ground_plan.write_plan(out, "bear", routines)
-            self.assertIn(f"\n\t\t\t.with({routines['winter']});\n}}", out.read_text())
+            self.assertIn(f"\n\t\t\t.with({routines['winter']})", out.read_text())   # a crossing may follow
 
     def test_a_hibernation_without_a_season_is_deferred(self):
         _, deferred = self.compiled_with("alpine_marmot", "hibernate", {"starts": {"tired_above": 0.5}})
@@ -517,7 +517,8 @@ class GroundPlanTests(unittest.TestCase):
             ground_plan.write_plan(out, "bear", routines)
             text = out.read_text()
             self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']})\n\t\t\t.with({routines['young']})"
-                          f"\n\t\t\t.withPastimes({routines['pastime']})\n\t\t\t.with({routines['winter']});\n}}", text)
+                          f"\n\t\t\t.withPastimes({routines['pastime']})\n\t\t\t.with({routines['winter']})"
+                          f"\n\t\t\t.withCrossing({routines['crossing']});\n}}", text)   # the bear also swims, last
             self.assertIn("import brutalvanilla.kit.PredatorFeed;", text)
             ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
             self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one

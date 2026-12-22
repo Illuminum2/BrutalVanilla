@@ -1,0 +1,189 @@
+"""Compile a checked plan's lone hunt from the water into the kit's WaterHuntDriver.Plan (#450, #448).
+
+    python3 tools/water_hunt_plan.py crocodile
+
+A swimmer's hunt: its chase moves in a profile.moves.swim gait, and it takes prey in its water zones as well as in the
+shallows and on the ground. What it is to hunt (HuntRoutine) is hunt_plan.py's; this adds the water: the zones its
+diet takes prey in by its swim speed, and a roll of its kill in water before it eats (the crocodile's death_roll).
+Shows the Java expression and what is still deferred. The names it uses are those of HuntRoutine (all its records),
+WaterHuntDriver (qualified), FlightDriver.Gait and GroundPlan's Action and Duration.
+"""
+import json
+import math
+import sys
+
+import behaviour_check as bc
+from hunt_plan import HOWS, HUNTS, java_set
+
+
+def compile_water_hunt(root, mob):
+    """The WaterHuntDriver.Plan expression and what of the plan's hunting it does not play; None for a plan whose hunt
+    does not swim (hunt_plan.py's) or that has none."""
+    for level, file, key, text in bc.check(root, [mob]):
+        if level == "error":
+            raise ValueError(f"{file} {key}: {text}")
+    folder = root / "mobs" / mob
+    plan = bc.load_toml(folder / "behaviour.toml")
+    vocab = bc.Vocab(root)
+    clips = bc.Card(folder).clips
+    behaviours = bc.merged_behaviours(plan, vocab)
+    profile = plan["profile"]
+    swim = profile.get("moves", {}).get("swim", {})
+    quote = json.dumps
+
+    def require(ok, key, message):
+        if not ok:
+            raise ValueError(f"mobs/{mob}/behaviour.toml {key}: {message}")
+
+    def only(key, table, allowed):
+        for field in sorted(table.keys() - set(allowed)):
+            require(False, f"{key}.{field}", "not supported by the water hunt")
+
+    def positive(key, value):
+        require(isinstance(value, (int, float)) and 0 < value < math.inf, key, "expected a positive number")
+        return value
+
+    def duration(key, seconds):
+        low, high = seconds if isinstance(seconds, list) else (seconds, seconds)
+        require(0.05 <= low <= high <= 86400, key, "expected one tick to one day in seconds")
+        return f"new Duration({round(low * 20)}, {round(high * 20)})"
+
+    hunts = [n for n, b in behaviours.items() if b.get("template") in HUNTS]
+    if not hunts:
+        return None
+    require(len(hunts) == 1, "behaviours", f"expected one hunt, found {' and '.join(hunts)}")
+    name, hunt = hunts[0], behaviours[hunts[0]]
+    key = f"behaviours.{name}"
+    if hunt["template"] != "chase" or swim.get(hunt.get("move", {}).get("gait"), 0) <= 0:
+        return None
+    defaults = vocab.templates["chase"]["numbers"]
+    only(key, hunt, {"template", "starts", "sends", "finish", "start_within", "chase_max", "time", "move"})
+    only(f"{key}.move", hunt["move"], ["gait"])
+    gait = hunt["move"]["gait"]
+
+    starts = hunt.get("starts", {})
+    tests = starts.get("all", []) if set(starts) == {"all"} else []
+    found = {k: v for t in tests for k, v in t.items()}
+    require(set(found) == {"hunger_above", "prey_within"} and len(tests) == 2, f"{key}.starts",
+            "expected all of hunger_above and prey_within")
+    within = positive(f"{key}.starts.prey_within", found["prey_within"])
+    within = min(within, positive(f"{key}.start_within", hunt.get("start_within", within)))
+
+    finish = hunt["finish"]
+    only(f"{key}.finish", finish, ["action", "gait"])
+    clip = finish["action"]
+    require("hit" in clips[clip].get("marks", {}), f"{key}.finish.action", f"{clip} has no hit mark for its strike to land at")
+    if "gait" in finish:
+        require(finish["gait"] == gait and finish["gait"] in clips[clip].get("with", []), f"{key}.finish.gait",
+                f"expected its move gait, allowed by {clip}")
+
+    zones = bc.zones_of(profile, vocab)
+    speeds = bc.top_speeds(profile)
+
+    def selectors(entries):
+        return f"List.of({', '.join(f'new Selector({quote(k)}, {quote(v)})' for e in entries for k, v in e.items())})"
+
+    deferred = []
+    diets = []
+    for i, entry in enumerate(plan["diet"]):
+        if entry.get("takes") != "animal":
+            continue
+        if entry["how"] not in HOWS:
+            deferred.append(f"diet[{i}] (how = {entry['how']} waits)")
+            continue
+        where = {}
+        for zone in sorted(entry["where"]):
+            mode = bc.zone_mode(zone, vocab)
+            require(mode in ("swim", "ground"), f"diet[{i}].where", f"takes prey in {zone}, where a water hunt never goes")
+            # As the food web has it: an ambusher that swims lunges at what stands in the shallows.
+            lunge = speeds.get("swim", 0) if zone == "shallows" and entry["how"] == "ambush" else 0
+            where[zone] = max(speeds.get(mode, 0), lunge)
+        low, high = entry["mass"]
+        diets.append(f"new Diet({low}, {high}, Map.of({', '.join(f'{quote(z)}, {s}F' for z, s in where.items())}), "
+                     f"How.{entry['how'].upper()}, {selectors(entry.get('never', []))}, {selectors(entry.get('prefers', []))}, "
+                     f"{str(entry.get('own_species', False)).lower()})")
+    require(diets, "diet", f"no animals taken by {', '.join(sorted(HOWS))}")
+
+    # A roll of its kill: one step that plays to its end, with food, in some zones, once (the crocodile's death_roll).
+    rolls = [n for n, b in behaviours.items() if "steps" in b and b.get("state") == "feeding"
+             and any(t.get("has_food") for t in b.get("starts", {}).get("all", []))]
+    require(len(rolls) <= 1, "behaviours", f"expected at most one roll of its kill, found {' and '.join(rolls)}")
+    roll, roll_zones = "null", set()
+    if rolls:
+        roll_name, step_plan = rolls[0], behaviours[rolls[0]]
+        roll_key = f"behaviours.{roll_name}"
+        only(roll_key, step_plan, ["steps", "state", "starts"])
+        steps = step_plan["steps"]
+        require(len(steps) == 1 and set(steps[0]) == {"action", "until"} and steps[0]["until"] == {"action_done": True},
+                f"{roll_key}.steps", "expected one action played to its end")
+        rolled = steps[0]["action"]
+        require("loop" not in clips[rolled], f"{roll_key}.steps", f"{rolled} must play once, not hold")
+        tests = step_plan["starts"].get("all", []) if set(step_plan["starts"]) == {"all"} else []
+        roll_zones = {t["in_zone"] for t in tests if set(t) == {"in_zone"}}
+        require(roll_zones and len(tests) == 2 + len(roll_zones) and {"has_food": True} in tests
+                and {"not": {"after": roll_name}} in tests, f"{roll_key}.starts",
+                f"expected all of has_food, in_zone and not after {roll_name}")
+        roll = f"new WaterHuntDriver.Roll({quote(roll_name)}, {quote(rolled)}, {java_set(roll_zones)})"
+
+    meals = [n for n, b in behaviours.items() if b.get("template") == "eat_kill"]
+    require(len(meals) == 1, "behaviours.eat_kill", f"expected one eat_kill, found {len(meals)}")
+    eat_name, eat = meals[0], behaviours[meals[0]]
+    eat_key = f"behaviours.{eat_name}"
+    only(eat_key, eat, ["template", "starts", "sends", "eat", "hold", "returns"])
+    if rolls:
+        # After the roll, or straight away where it does not roll.
+        unrolled = [{"has_food": True}, *({"not": {"in_zone": z}} for z in sorted(roll_zones))]
+        require(eat.get("starts") == {"any": [{"after": roll_name}, {"all": unrolled}]}
+                or eat.get("starts") == {"any": [{"all": unrolled}, {"after": roll_name}]}, f"{eat_key}.starts",
+                f"expected any of after {roll_name} and has_food where it does not roll")
+    else:
+        require(eat.get("starts") == {"has_food": True}, f"{eat_key}.starts", "expected has_food")
+    only(f"{eat_key}.eat", eat["eat"], ["action"])
+    eaten = eat["eat"]["action"]
+    require("loop" in clips[eaten], f"{eat_key}.eat.action", f"{eaten} needs a hold loop")
+    templates = vocab.templates["eat_kill"]
+
+    for n, b, template in ((name, hunt, vocab.templates["chase"]), (eat_name, eat, templates)):
+        signal = b.get("sends", template.get("sends", ""))
+        if signal:
+            deferred.append(f"{n}.sends ({signal} is not sent)")
+    if eat.get("returns", 0):
+        deferred.append(f"{eat_name}.returns (it eats once and leaves its kill)")
+    if profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
+        deferred.append("group hunting (each hunts for itself)")
+    deferred.append("giving way at its kill")
+    deferred.append("the food web's appeal (a well defended prey is hunted like any other)")
+    for n, b in behaviours.items():
+        if b.get("template") in ("carry", "dig_out"):
+            deferred.append(f"{n} ({b['template']})")
+
+    ground = profile.get("moves", {}).get("ground", {})
+    walk = ground.get("walk", min(ground.values(), default=0))
+    chase = (f"new Chase(new Gait({quote(gait)}, {swim[gait]}F), "
+             f"{positive(key + '.chase_max', hunt.get('chase_max', defaults['chase_max']))})")
+    routine = (f"new HuntRoutine(new Hunt({quote(name)}, {found['hunger_above']}, {within}, null, {quote(mob)}, "
+               f"{java_set(zones)}, List.of({', '.join(diets)}), null, {chase}, {quote(clip)}, "
+               f"{str('gait' in finish).lower()}, {duration(key + '.time', hunt.get('time', defaults['time']))}), "
+               f"new Action({quote(eat_name)}, {quote(eaten)}, "
+               f"{duration(eat_key + '.hold', eat.get('hold', templates['numbers']['hold']))}))")
+    return f"new WaterHuntDriver.Plan({routine}, {roll}, {walk}F)", deferred
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    mob = sys.argv[1]
+    if mob not in bc.plan_ids(bc.ROOT):
+        raise SystemExit(f"No plan for {mob!r}. Run from a checkout with mobs/<id>/behaviour.toml.")
+    try:
+        compiled = compile_water_hunt(bc.ROOT, mob)
+    except ValueError as error:
+        raise SystemExit(str(error))
+    if compiled:
+        print(f"WATER_HUNT = {compiled[0]}\nDeferred: {', '.join(compiled[1])}.")
+    else:
+        print(f"{mob}: no hunt from the water.")
+
+
+if __name__ == "__main__":
+    main()
