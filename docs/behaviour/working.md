@@ -270,8 +270,8 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred on foot are a flight into a tree, the
-`arrive` action, and a start by a `signal`. An alert's `hold`
+the alert does. Deferred on foot are a flight to a tree by an animal
+that does not climb, the `arrive` action, and a start by a `signal`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
@@ -473,6 +473,23 @@ a trunk right beside it. `tools/climb_plan.py` names what is deferred:
 crawling to a trunk further off, `hang` (it needs a branch overhead),
 swimming and defence. A reloaded animal that was on a trunk falls. To see
 it, summon it on or beside a tree.
+
+A ground animal climbs by `GroundClimb`, compiled by
+`tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts
+`after` its flee, from a threat within `threat_within`, `tired_above` or
+`now_and_then`, each alone or with `place_within` a tree, `form_is` young,
+idle and not `in_zone` tree. Any other start waits by its key. It goes to
+the foot of the nearest trunk within 16 blocks, from danger at its fastest
+ground gait. A flee `to` a tree runs to the nearest trunk that is nearer
+to it than to the threat, and away as any other flee without one. Up
+there it watches as its alert does, but neither flees, warns nor
+defends, and rests where it stands. The format has no word for coming
+down. Provisionally it climbs down the nearest trunk when it is hungry,
+its rest place is on the ground, its season to sleep has come or its
+parent is far off, and up again from a threat below. The red squirrel
+flees up a tree this way and climbs one when tired. The bear climbs one
+now and then; its young do so from a threat. The climb clip plays while
+the animal has no gravity, and starts without a fade.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,

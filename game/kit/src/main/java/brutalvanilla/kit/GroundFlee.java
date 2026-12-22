@@ -5,9 +5,12 @@ import brutalvanilla.kit.HerdEscape.Flight;
 import brutalvanilla.kit.HerdEscape.Seen;
 import java.util.Locale;
 import java.util.Random;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -16,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * it ends. It owns the mob's navigation while {@link #fleeing()}. {@link GroundRoutine} calls {@link #consider} or, for a
  * flight its group starts (#381), {@link #join}, and then {@link #tick} every tick while it flees. The mob shows the flight
  * to its group ({@link AnimatedMob#flight}). With a {@link GroundRefuge} it runs there and hides
- * instead, where it can. Water is not handled.
+ * instead, where it can; a tree it climbs is given by {@link #to}. Water is not handled.
  */
 public final class GroundFlee {
 	/** How far up or down a point to run to may lie, in blocks. */
@@ -25,6 +28,8 @@ public final class GroundFlee {
 	private static final int NEAREST = 4;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
+	/** Blocks from its refuge that count as there, as a walk ends a little short of its last block. */
+	private static final double AT_REFUGE = 1.5;
 	private static final String NO_WAY = "; no way away yet";
 
 	/**
@@ -66,6 +71,12 @@ public final class GroundFlee {
 	/** What it ran from when it last knew, for when it no longer shows its flight. */
 	private Vec3 danger = Vec3.ZERO;
 	private String reason = "calm";
+	/** Where to, given what it flees from, and how long it stays there; null for a flee that only runs away. */
+	private @Nullable Function<Vec3, @Nullable BlockPos> tree;
+	private @Nullable Duration stay;
+	/** The tree it runs to in this flight, null with none in reach, and the ticks it still stays there. */
+	private @Nullable BlockPos goal;
+	private int stayLeft;
 
 	public GroundFlee(Plan plan, AnimatedMob mob, Random random) {
 		this(plan, null, mob, GroundSite.GRASS, random);
@@ -77,6 +88,12 @@ public final class GroundFlee {
 		this.mob = mob;
 		this.random = random;
 		this.refuge = refuge == null ? null : new GroundRefuge(refuge, mob, site, plan.speed(), random);
+	}
+
+	/** It flees to the foot of this tree while it finds one, else away as before, and stays there for {@code stay}. */
+	void to(Function<Vec3, @Nullable BlockPos> tree, Duration stay) {
+		this.tree = tree;
+		this.stay = stay;
 	}
 
 	public Plan plan() {
@@ -223,7 +240,15 @@ public final class GroundFlee {
 			return false;
 		}
 		if (mob.getNavigation().isDone()) {
-			runAway();
+			if (goal != null && Vec3.atBottomCenterOf(goal).distanceTo(mob.position()) <= AT_REFUGE) {
+				if (--stayLeft <= 0) {
+					reason = "at its refuge";
+					stop();
+					return false;
+				}
+			} else {
+				runAway();
+			}
 		}
 		return true;
 	}
@@ -232,6 +257,7 @@ public final class GroundFlee {
 	public void stop() {
 		fleeing = false;
 		from = null;
+		goal = null;
 		mob.showFlight(null);
 		mob.getNavigation().stop();
 		if (refuge != null) {
@@ -242,6 +268,14 @@ public final class GroundFlee {
 
 	/** A reachable point away from the threat, up to the plan's distance or nearer; with none it tries again next tick. */
 	private void runAway() {
+		goal = tree == null ? null : tree.apply(danger());
+		Path path = goal == null ? null : mob.getNavigation().createPath(goal, 0);
+		if (path != null && path.canReach()) {
+			stayLeft = stay.sample(random);
+			mob.getNavigation().moveTo(path, mob.speedModifier(plan.speed()));
+			return;
+		}
+		goal = null;
 		Vec3 to = null;
 		// The points are random: in a pen or on an island the far ones nearly all miss, so then nearer ones.
 		for (int range = (int) Math.ceil(plan.distance()); to == null && range >= NEAREST; range /= 2) {

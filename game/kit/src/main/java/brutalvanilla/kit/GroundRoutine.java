@@ -180,6 +180,8 @@ public final class GroundRoutine {
 	private final @Nullable PredatorFeedDriver scavenger;
 	/** Its fishing; null without it in its plan (#450). */
 	private final @Nullable StrikeDriver fisher;
+	/** Null without a climb in its plan. */
+	private final @Nullable GroundClimb climb;
 	/** Its swim through water on a walk and out of it; null without a cross_water in its plan. */
 	private final @Nullable GroundCrossing crossing;
 	/** The carcasses it last looked up on its way to one, and the ticks until it looks again. */
@@ -224,6 +226,14 @@ public final class GroundRoutine {
 				: new StrikeDriver(plan.strike(), mob, site, plan.wander().radius(), false, seed);
 		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
 				.sample(random));
+		climb = plan.climb() == null ? null : new GroundClimb(plan.climb(), mob, random);
+		if (climb != null) {
+			// A climb is not saved, but the entity's gravity is: a reload has to fall.
+			mob.setNoGravity(false);
+			if (flee != null && plan.climb().stay() != null) {
+				flee.to(climb::refuge, plan.climb().stay());
+			}
+		}
 		crossing = plan.crossing() == null ? null : new GroundCrossing(plan.crossing(), mob, plan.wander().speed());
 		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed, site);
 	}
@@ -317,11 +327,17 @@ public final class GroundRoutine {
 			going = null;
 		}
 		calls.set(pastimeDue);
+		if (climb != null && pastimeDue) {
+			climb.due();
+		}
 		urge = pastimeDue ? 1 : 0;
 		nextChoice = 0;
 	}
 
 	public String behaviour() {
+		if (climb != null && climb.busy()) {
+			return plan.climb().name();
+		}
 		if (air != null && air.behaviour() != null) {
 			return air.behaviour();
 		}
@@ -372,6 +388,9 @@ public final class GroundRoutine {
 	}
 
 	public String gait() {
+		if (climb != null && climb.busy()) {
+			return climb.gait();
+		}
 		if (air != null && air.gait() != null) {
 			return air.gait();
 		}
@@ -418,6 +437,9 @@ public final class GroundRoutine {
 		}
 		if (flee != null) {
 			flee.stop();
+		}
+		if (climb != null) {
+			climb.stop();
 		}
 		if (air != null) {
 			air.stop();
@@ -518,6 +540,9 @@ public final class GroundRoutine {
 		}
 		if (recovering) {
 			recover(plan.recovery());
+		}
+		if (climb != null && climbs(now)) {
+			return;
 		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
 		if (air != null && air.tick(threat, response == null && (rut == null || !rut.fighting()), this::makeWay)) {
@@ -655,6 +680,9 @@ public final class GroundRoutine {
 			}
 			mob.start(choice.clip());
 		} else if (!walking() && nextWalk <= 0) {
+			if (climb != null && climb.inTree() && staysInTree(now)) {
+				return;
+			}
 			endStep();
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && restsFirst;
@@ -805,14 +833,21 @@ public final class GroundRoutine {
 		return plan.winter() != null && current == plan.winter().action();
 	}
 
+	private boolean wintering(@Nullable Season season) {
+		return plan.winter() != null && !recovering && plan.winter().when().open(season);
+	}
+
 	/**
 	 * In its season it lies down at its place, or goes there; true while that is all it does. With none in reach it lives
 	 * on as in any season. Up after a hit it first recovers, as for its rest.
 	 */
 	private boolean hibernate(@Nullable Season season) {
 		GroundPlan.Hibernate winter = plan.winter();
-		if (winter == null || recovering || !winter.when().open(season)) {
+		if (!wintering(season)) {
 			return false;
+		}
+		if (climb != null && climb.inTree()) {
+			return climb.down("its season to sleep, down its tree");
 		}
 		if (winter.at().passes(site.place(mob.level(), mob.blockPosition()))) {
 			endStep();
@@ -917,6 +952,11 @@ public final class GroundRoutine {
 		}
 		if (joining != null) {
 			next = Response.FLEE;
+		}
+		if (next != null && climb != null && climb.inTree()) {
+			// Up there it only watches: it can neither run nor charge.
+			next = Response.ALERT;
+			joining = null;
 		}
 		if (next == Response.FLEE && !opened) {
 			flight = joining != null ? threats.flee() : plan.flight(facts);
@@ -1189,6 +1229,9 @@ public final class GroundRoutine {
 				boolean ran = flee.fleeing();
 				if (!flee(flee, target, action)) {
 					response = Response.ALERT;
+					if (ran && climb != null) {
+						climb.fled();
+					}
 					think(threats);
 					if (ran && (response == Response.ALERT || response == null)) {
 						reason = flee.reason();
@@ -1288,6 +1331,66 @@ public final class GroundRoutine {
 			off -= turn;
 		}
 		return Math.abs(off) <= FACING;
+	}
+
+	// --- Trees -----------------------------------------------------------------------------------------------
+
+	/** Its way to a trunk and up or down it ({@link GroundClimb}), which then owns the mob; before its threats. */
+	private boolean climbs(Phase now) {
+		boolean busy = climb.busy();
+		if (!busy && (current == plan.rest().action() || hibernating())) {
+			return false;
+		}
+		if (mob.tickCount % THINK == 0 && (busy || plan.threats() == null)) {
+			sense(plan.threats() == null ? plan.climb().threatWithin(mob.isYoung()) : plan.threats().senses());
+		}
+		boolean calm = response == null && current == null && mob.action() == null && !scavenging() && !hunting()
+				&& !fishing() && !hungry(now)
+				&& !wintering(seasons.apply(mob.blockPosition()));
+		boolean owns = climb.tick(threat, tired, calm);
+		if (owns && !busy) {
+			if (flee != null) {
+				flee.stop();
+			}
+			if (hunter != null) {
+				hunter.stop("a climb");
+			}
+			if (fisher != null) {
+				fisher.stop("a climb");
+			}
+			endStep();
+			leave(true, MobAnimation.DEFAULT_HURRY);
+			mob.earTarget(null);
+			response = null;
+			joining = null;
+			opened = false;
+			watching = false;
+			following = false;
+		}
+		if (owns || busy) {
+			reason = climb.reason();
+		}
+		return owns;
+	}
+
+	/**
+	 * Up in its tree with nothing to do there: it comes down for food or a rest place on the ground, and else stays.
+	 * Provisional, as the plan format has no word for coming down. False where it finds no trunk to come down by.
+	 */
+	private boolean staysInTree(Phase now) {
+		nextWalk = SECOND;
+		boolean toRest = !recovering && noRestHere() != null && plan.wantsRest(tired, now);
+		if (hungry(now) || toRest) {
+			return climb.down(toRest ? "down to rest" : "hungry, down its tree");
+		}
+		reason = "idle in its tree";
+		return true;
+	}
+
+	private boolean hungry(Phase now) {
+		Season season = seasons.apply(mob.blockPosition());
+		return plan.feeds().stream().anyMatch(f -> hunger > f.hungerAbove() && f.when().open(now)
+				&& f.season().open(season) && due(f));
 	}
 
 	// --- Carrion (#450) --------------------------------------------------------------------------------------
@@ -1407,7 +1510,8 @@ public final class GroundRoutine {
 
 	/** On a think with nothing more urgent: true once it goes after prey, which then owns it until {@link #hunt} ends. */
 	private boolean startsHunt() {
-		if (hunter == null) {
+		// Not from up a tree: hungry, it comes down first.
+		if (hunter == null || climb != null && climb.inTree()) {
 			return false;
 		}
 		hunger = hunter.tick(hunger);
@@ -1478,6 +1582,9 @@ public final class GroundRoutine {
 		}
 		if (!following && caller == null && !follow.leftBehind(nearest)) {
 			return false;
+		}
+		if (climb != null && climb.inTree()) {
+			return climb.down("down its tree to its " + who);
 		}
 		// Re-path every two seconds, as the one it follows may move.
 		if (following && !mob.getNavigation().isDone() && mob.tickCount % (2 * SECOND) >= THINK) {
@@ -1573,7 +1680,7 @@ public final class GroundRoutine {
 	/** Whether this feed's source may be eaten at these feet. */
 	private GroundFood.Decision food(GroundPlan.Feed feed, BlockPos feet) {
 		GroundRestPlace.Observation at = site.place(mob.level(), feet);
-		String zone = at == null ? GroundSite.GROUND : at.zone();
+		String zone = at != null ? at.zone() : climb != null && climb.inTree(feet) ? ClimbRoutine.TREE : GroundSite.GROUND;
 		List<GroundFood.Observation> seen = site.food(mob.level(), feet).stream()
 				.map(source -> new GroundFood.Observation(source, zone)).toList();
 		GroundFood.Decision decision = feed.diet().decide(feed.source(), zone, seen);

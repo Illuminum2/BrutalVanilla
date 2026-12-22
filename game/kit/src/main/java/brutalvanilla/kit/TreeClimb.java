@@ -19,13 +19,15 @@ import org.jspecify.annotations.Nullable;
 /**
  * Server-side, moves one animal in a tree: up a trunk and about its crown, from block to block, straight and without
  * gravity. A trunk is a column of logs with a free column beside it, a crown the leaves and log tops it can stand on.
- * It passes through leaves, as the crown closes round the trunk. Whoever decides where it goes ({@link ClimbDriver})
- * calls {@link #tick} every tick.
+ * It passes through leaves, as the crown closes round the trunk. Whoever decides where it goes ({@link ClimbDriver},
+ * {@link GroundClimb}) calls {@link #tick} every tick.
  *
  * <p>It has gravity again as soon as something carries it, or when no log or leaf is left round it: then it falls. The
  * way is not saved, so its owner has to give a reloaded animal its gravity back.
  */
 final class TreeClimb {
+	/** Blocks up or down that it looks for the foot of a trunk in, as the ground routine for food. */
+	private static final int LAYERS = 2;
 	/** Highest climb in blocks, and the most crown blocks looked at for a way: they only bound the cost of looking. */
 	private static final int HIGHEST = 64, CROWN = 256;
 	/** Blocks up or down between two neighbouring places of a crown it still climbs. Provisional: no plan gives one. */
@@ -50,7 +52,17 @@ final class TreeClimb {
 
 	/** In the {@code tree} zone: holding on to a trunk, or on leaves or a log. */
 	boolean inTree() {
-		return holding || carries(mob.blockPosition().below()) || leaves(mob.blockPosition());
+		return holding || inTree(mob.blockPosition());
+	}
+
+	/** Whether these feet are on leaves or a log, or among leaves. */
+	boolean inTree(BlockPos feet) {
+		return carries(feet.below()) || leaves(feet);
+	}
+
+	/** Holding on where nothing carries it. */
+	boolean holding() {
+		return holding;
 	}
 
 	void go(List<BlockPos> to) {
@@ -106,11 +118,63 @@ final class TreeClimb {
 	}
 
 	/**
-	 * The way up the trunk beside it, null with none: up along the logs, on through the leaves over it to the top of
+	 * The foot of the nearest trunk within these blocks across, null with none. Away from a {@code threat}, only one the
+	 * animal is nearer to than the threat is.
+	 */
+	@Nullable BlockPos foot(double within, @Nullable Vec3 threat) {
+		BlockPos feet = mob.blockPosition();
+		int reach = (int) Math.ceil(within) + 1;
+		BlockPos best = null;
+		double bestDistance = within * within;
+		for (BlockPos log : BlockPos.betweenClosed(feet.offset(-reach, -LAYERS, -reach), feet.offset(reach, LAYERS, reach))) {
+			if (!log(log) || !log(log.above())) {
+				continue;
+			}
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				BlockPos foot = log.relative(side);
+				double distance = foot.distSqr(feet);
+				if (distance <= bestDistance && floor(foot) && !inTree(foot) && up(foot) != null && (threat == null
+						|| foot.distToCenterSqr(threat) > foot.distToCenterSqr(mob.position()))) {
+					best = foot;
+					bestDistance = distance;
+				}
+			}
+		}
+		return best;
+	}
+
+	/** The way to the ground down the nearest trunk of its crown within these blocks, null with none. */
+	@Nullable List<BlockPos> down(double range) {
+		BlockPos start = mob.blockPosition();
+		Map<BlockPos, List<BlockPos>> places = new LinkedHashMap<>();
+		places.put(start, List.of());
+		places.putAll(crown(start, range));
+		for (var place : places.entrySet()) {
+			List<BlockPos> tops = new ArrayList<>(List.of(place.getKey()));
+			Direction.Plane.HORIZONTAL.forEach(side -> tops.add(place.getKey().relative(side)));
+			for (BlockPos top : tops) {
+				List<BlockPos> way = new ArrayList<>(place.getValue());
+				BlockPos at = top;
+				while (fits(at) && way.size() < HIGHEST + CROWN) {
+					way.add(at);
+					if (floor(at) && !inTree(at)) {
+						return way;
+					}
+					at = at.below();
+					if (!leaves(at) && besideLog(at) == null) {
+						break;
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The way up the trunk beside these feet, null with none: up along the logs, on through the leaves over it to the top of
 	 * them, or onto the trunk's own top when it is bare. Under something solid it ends there, holding on.
 	 */
-	@Nullable List<BlockPos> up() {
-		BlockPos foot = mob.blockPosition();
+	@Nullable List<BlockPos> up(BlockPos foot) {
 		for (Direction towards : Direction.Plane.HORIZONTAL) {
 			if (!log(foot.relative(towards)) || !log(foot.above().relative(towards))) {
 				// A stump or a fallen log is no trunk.
@@ -187,10 +251,9 @@ final class TreeClimb {
 	private Vec3 place(BlockPos feet) {
 		Vec3 middle = Vec3.atBottomCenterOf(feet);
 		if (!floor(feet)) {
-			for (Direction side : Direction.Plane.HORIZONTAL) {
-				if (log(feet.relative(side))) {
-					return middle.add(side.getUnitVec3().scale(Math.max(0, 0.5 - mob.getBbWidth() / 2)));
-				}
+			Direction bark = besideLog(feet);
+			if (bark != null) {
+				return middle.add(bark.getUnitVec3().scale(Math.max(0, 0.5 - mob.getBbWidth() / 2)));
 			}
 		}
 		return middle;
@@ -200,12 +263,8 @@ final class TreeClimb {
 	private void face(BlockPos to, Vec3 step) {
 		Vec3 ahead = step;
 		if (step.horizontalDistance() < Math.abs(step.y)) {
-			for (Direction side : Direction.Plane.HORIZONTAL) {
-				if (log(to.relative(side))) {
-					ahead = side.getUnitVec3();
-					break;
-				}
-			}
+			Direction bark = besideLog(to);
+			ahead = bark == null ? step : bark.getUnitVec3();
 		}
 		if (ahead.horizontalDistanceSqr() > 1.0E-6) {
 			float yaw = (float) (Mth.atan2(ahead.z, ahead.x) * Mth.RAD_TO_DEG) - 90.0F;
@@ -225,6 +284,11 @@ final class TreeClimb {
 			}
 		}
 		return true;
+	}
+
+	/** The side of these feet a log is on, null with none. */
+	private @Nullable Direction besideLog(BlockPos feet) {
+		return Direction.Plane.HORIZONTAL.stream().filter(side -> log(feet.relative(side))).findFirst().orElse(null);
 	}
 
 	private boolean touchesTree(BlockPos feet) {

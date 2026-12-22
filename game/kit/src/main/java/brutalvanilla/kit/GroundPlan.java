@@ -26,12 +26,14 @@ import org.jspecify.annotations.Nullable;
  * @param strike   its feed at the water ({@link StrikeDriver}), null for one that does not fish (#450)
  * @param hunt     its hunt for live prey and its meal at the kill, null without one (#450)
  * @param flights  its short flights ({@link AirEscape}), in plan order; none for an animal that never takes off
+ * @param climb    its climb up a tree and what starts it, null without one
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
 		@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter, @Nullable Crossing crossing,
 		@Nullable Rut rut, ChangeMode.@Nullable Plan modes, StrikeFeed.@Nullable Plan strike,
-		@Nullable HuntRoutine hunt, List<AirEscape.Flight> flights) {
+		@Nullable HuntRoutine hunt, List<AirEscape.Flight> flights,
+		GroundClimb.@Nullable Plan climb) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		calls = List.copyOf(calls);
@@ -49,7 +51,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
 			@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter) {
 		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes, winter, null, null,
-				null, null, null, List.of());
+				null, null, null, List.of(), null);
 	}
 
 	/** A plan whose young do as the grown, with at most one pastime. */
@@ -63,7 +65,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
 			HuntRoutine hunt) {
 		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null, List.of(), null, null, null, null, null, hunt,
-				List.of());
+				List.of(), null);
 	}
 
 	/** A plan without calls. */
@@ -75,13 +77,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** This plan with its young's part. */
 	public GroundPlan with(Young young) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights);
+				winter, crossing, rut, modes, strike, hunt, flights, climb);
 	}
 
 	/** This plan, whose animal also crosses water as {@code crossing} says. */
 	public GroundPlan withCrossing(Crossing crossing) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights);
+				winter, crossing, rut, modes, strike, hunt, flights, climb);
 	}
 
 	/** A plan without a carrion feed. */
@@ -106,37 +108,43 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public GroundPlan(Wander wander, StrikeFeed.Plan strike, Rest rest, @Nullable Pastime pastime,
 			@Nullable Threats threats, @Nullable Follow follow, @Nullable Recovery recovery) {
 		this(wander, List.of(), rest, pastime, threats, follow, recovery, null, List.of(), null, List.of(), null, null,
-				null, null, strike, null, List.of());
+				null, null, strike, null, List.of(), null);
 	}
 
 	/** This plan with these pastimes, in plan order. */
 	public GroundPlan withPastimes(List<Pastime> pastimes) {
 		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes, winter,
-				crossing, rut, modes, strike, hunt, flights);
+				crossing, rut, modes, strike, hunt, flights, climb);
 	}
 
 	/** This plan with these short flights. */
 	public GroundPlan flying(List<AirEscape.Flight> flights) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights);
+				winter, crossing, rut, modes, strike, hunt, flights, climb);
+	}
+
+	/** This plan with a climb. */
+	public GroundPlan with(GroundClimb.Plan climb) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, crossing, rut, modes, strike, hunt, flights, climb);
 	}
 
 	/** This plan with a sleep through its season. */
 	public GroundPlan with(Hibernate winter) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights);
+				winter, crossing, rut, modes, strike, hunt, flights, climb);
 	}
 
 	/** This plan with its leaps into a zone and shake after the water. */
 	public GroundPlan with(ChangeMode.Plan modes) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights);
+				winter, crossing, rut, modes, strike, hunt, flights, climb);
 	}
 
 	/** This plan with its rut fights. */
 	public GroundPlan with(Rut rut) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights);
+				winter, crossing, rut, modes, strike, hunt, flights, climb);
 	}
 
 	/**
