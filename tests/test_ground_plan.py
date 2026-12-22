@@ -427,8 +427,9 @@ class GroundPlanTests(unittest.TestCase):
 
     def test_deferred_threat_responses_still_recover_from_a_hit_by_the_alert(self):
         """#477: woken by a hit, it rests again only after its alert's threat_gone, although the responses wait."""
-        routines, deferred = ground_plan.compile_plan(ROOT, "capybara")
+        routines, deferred = self.compiled_with("capybara", "flee", {"then": {"gait": "walk"}})
         self.assertNotIn("threats", routines)
+        self.assertIn("threat responses (wait for flee.then)", deferred)   # in water it swims, whatever `then` says
         # Its alert: starts at threat_within 20, ends threat_gone 10 s (or a threat within 10, handing over to flee).
         self.assertEqual("new Recovery(20, 200)", routines["recovery"])
 
@@ -457,12 +458,13 @@ class GroundPlanTests(unittest.TestCase):
             return ground_plan.compile_plan(ROOT, "bear")
 
     def test_an_alert_the_recovery_cannot_read_is_named_not_fatal(self):
-        routines, deferred = self.compiled_with("capybara", "alert", {"ends": {"threat_within": 10}})
+        routines, deferred = self.compiled_with("capybara", "alert", {"ends": {"threat_within": 10}},
+                                               flee={"then": {"gait": "walk"}})
         self.assertNotIn("recovery", routines)
         self.assertTrue(any(d.startswith("recovery after a hit") and "alert.ends.threat_gone" in d for d in deferred), deferred)
 
     def test_the_written_plan_passes_the_recovery_last(self):
-        routines, _ = ground_plan.compile_plan(ROOT, "capybara")
+        routines, _ = self.compiled_with("capybara", "flee", {"then": {"gait": "walk"}})
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "CapybaraPlan.java"
             ground_plan.write_plan(out, "capybara", routines)
@@ -652,6 +654,15 @@ class GroundPlanTests(unittest.TestCase):
         behaviours["cross"] = {"template": "cross_water"}
         self.assertNotIn("flee.into", ground_plan.threat_blockers(behaviours, {}))
 
+    def test_it_swims_on_in_the_water_and_may_play_an_action_there(self):
+        water = 'Plan(null, "water", new Duration(200, 1200), null'
+        for mob, refuge in (("capybara", water + "))"), ("common_frog", water + "))"),
+                            ("eurasian_beaver", water + ', "tail_slap"))')):
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn(refuge, routines["threats"])
+                self.assertFalse([d for d in deferred if d.startswith("threat responses")])
+
     def test_a_refuge_it_cannot_walk_into_defers_the_responses(self):
         for changes, key in [({"to": "tree", "into": "tree"}, "flee.into"), ({"to": "roost"}, "flee.to"),
                              ({"into": "water", "leave": {"action": "leap"}}, "flee.leave")]:
@@ -835,7 +846,7 @@ class GroundPlanTests(unittest.TestCase):
                 "starts": {"any": [{"threat_within": 4}, {"hurt": 5}]}}
         for changes, waits in (
             ({}, None),
-            ({"starts": {"place_beyond": {"place": "cover", "blocks": 6}}}, "spring_up.starts.place_beyond"),
+            ({"starts": {"in_zone": "cliff"}}, "spring_up.starts.in_zone"),
             ({"starts": {"after": "graze"}}, "spring_up.starts.after"),
             ({"state": "threatening"}, "spring_up"),
         ):

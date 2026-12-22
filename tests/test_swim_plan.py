@@ -101,8 +101,12 @@ class SwimPlanTests(unittest.TestCase):
         def by_its_group(plan):
             plan["behaviours"]["flee"]["starts"] = {"group_beyond": 9}
 
+        def by_a_place(plan):
+            plan["behaviours"]["flee"]["starts"] = {"place_within": {"place": "bank", "blocks": 9}}
+
         for change, key in ((into_a_den, "flee.into"), (too_near, "flee.distance"),
-                            (by_its_group, "flee.starts.group_beyond")):
+                            (by_its_group, "flee.starts.group_beyond"),
+                            (by_a_place, "flee.starts.place_within")):
             with changed_turtle(change), patch.object(bc, "check", lambda *_: []):
                 fields, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
             self.assertEqual(fields["SWIM_THREATS"], "null")

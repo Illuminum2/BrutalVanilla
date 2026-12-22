@@ -1067,14 +1067,16 @@ public final class GroundRoutine {
 		}
 		double member = members(GROUP_SEARCH).stream().mapToDouble(mob::distanceTo).min()
 				.orElse(Double.POSITIVE_INFINITY);
-		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, member, watching, distressed());
+		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, member, watching, distressed(),
+				(place, blocks) -> GroundRefuge.near(mob, site, place, blocks));
 	}
 
 	/** The same of any animal and its threat; the swimmers' too. */
 	static ThreatStart.Facts facts(AnimatedMob mob, LivingEntity from, double distance, int sinceHurt, boolean warned,
-			int stayed, double fear, double member, boolean alerted, boolean distress) {
+			int stayed, double fear, double member, boolean alerted, boolean distress,
+			GroundPastimes.NearPlace near) {
 		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, mass(from), aerial(from), mob.withYoung(),
-				member, alerted, GroundRefuge.deep(mob.level(), mob.blockPosition()), distress);
+				member, alerted, GroundRefuge.deep(mob, mob.blockPosition()), distress, near);
 	}
 
 	/** Whether a threat is in the air ({@code threat_aerial}). */

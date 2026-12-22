@@ -5,6 +5,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Block;
@@ -96,10 +97,10 @@ public final class CrossWaterGameTest {
 		Grazer hippo = spawn(helper, Species.COMMON_HIPPOPOTAMUS, 8.5, Blocks.AIR);
 		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(6.5, GRASS_Y + 1, 12.5));
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(hiding(hippo), "not in the water after " + hippo.tickCount + ": "
+				.thenWaitUntil(() -> helper.assertTrue(hiding(hippo, "back_to_water"), "not in the water after " + hippo.tickCount + ": "
 						+ hippo.behaviour() + ", " + hippo.reason() + " at " + helper.relativeVec(hippo.position())))
 				.thenExecuteFor(200, () -> {
-					helper.assertTrue(hiding(hippo), "left the water: " + hippo.behaviour() + ", " + hippo.reason());
+					helper.assertTrue(hiding(hippo, "back_to_water"), "left the water: " + hippo.behaviour() + ", " + hippo.reason());
 					// Afloat it bobs at the surface, so the game's isInWater flickers; its refuge holds by the water under it.
 					Vec3 at = helper.relativeVec(hippo.position());
 					helper.assertTrue(at.x > CHANNEL_FROM && at.x < CHANNEL_TO + 1, "out of the channel at " + at);
@@ -107,8 +108,54 @@ public final class CrossWaterGameTest {
 				.thenSucceed();
 	}
 
-	private static boolean hiding(Grazer animal) {
-		return animal.behaviour().equals("back_to_water") && animal.reason().contains("hiding in its water");
+	/** One block of water is deeper than a frog stands: it leaps in and stays there (#385). */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void frogFleesIntoShallowWater(GameTestHelper helper) {
+		Grazer frog = spawn(helper, Species.COMMON_FROG, 8.5, Blocks.AIR);
+		for (int x = CHANNEL_FROM; x <= CHANNEL_TO; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, GRASS_Y - 1, z, Blocks.STONE);
+			}
+		}
+		staysInTheWater(helper, frog, 4.5).thenSucceed();
+	}
+
+	/** The capybara gallops for the water and swims there. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void capybaraFleesIntoTheWater(GameTestHelper helper) {
+		staysInTheWater(helper, spawn(helper, Species.CAPYBARA, 8.5, Blocks.AIR), 2.5).thenSucceed();
+	}
+
+	/** The beaver slaps its tail as it gets into the water, not before. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void beaverSlapsItsTailOnceItIsInTheWater(GameTestHelper helper) {
+		Grazer beaver = spawn(helper, Species.EURASIAN_BEAVER, 8.5, Blocks.AIR);
+		boolean[] slapped = {false};
+		helper.onEachTick(() -> {
+			if (beaver.action() != null && beaver.action().name().equals("tail_slap")) {
+				helper.assertTrue(slapped[0] || hiding(beaver, "flee"), "slapped on land: " + beaver.reason());
+				slapped[0] = true;
+			}
+		});
+		staysInTheWater(helper, beaver, 2.5).thenExecute(() -> helper.assertTrue(slapped[0], "never slapped"))
+				.thenSucceed();
+	}
+
+	/** With a wolf at {@code wolf} on its side it flees into the channel and stays there. */
+	private static GameTestSequence staysInTheWater(GameTestHelper helper, Grazer animal, double wolf) {
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(wolf, GRASS_Y + 1, 12.5));
+		return helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hiding(animal, "flee"), "not in the water after " + animal.tickCount
+						+ ": " + animal.behaviour() + ", " + animal.reason() + " at " + helper.relativeVec(animal.position())))
+				.thenExecuteFor(150, () -> {
+					helper.assertTrue(hiding(animal, "flee"), "left the water: " + animal.behaviour() + ", " + animal.reason());
+					Vec3 at = helper.relativeVec(animal.position());
+					helper.assertTrue(at.x > CHANNEL_FROM && at.x < CHANNEL_TO + 1, "out of the channel at " + at);
+				});
+	}
+
+	private static boolean hiding(Grazer animal, String flee) {
+		return animal.behaviour().equals(flee) && animal.reason().contains("hiding in its water");
 	}
 
 	private static void water(GameTestHelper helper, int x, int z) {

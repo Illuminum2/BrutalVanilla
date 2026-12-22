@@ -364,13 +364,13 @@ public final class SwimThreats {
 		}
 	}
 
-	/** What its responses decide by. No plan of a swimmer tests how far its group is. */
+	/** What its responses decide by. No plan of a swimmer tests how far its group or a place is. */
 	private Facts facts() {
 		int hurt = sinceHurt();
 		double distance = distance();
 		return threat == null ? new Facts(distance, hurt, warned, stayed) : GroundRoutine.facts(mob, threat, distance, hurt,
 				warned, stayed, hurt < plan.hurtTicks() ? 1 : 1 - Math.min(1, distance / Math.max(1, plan.senses())),
-				Double.POSITIVE_INFINITY, response == Response.ALERT, false);
+				Double.POSITIVE_INFINITY, response == Response.ALERT, false, (place, blocks) -> false);
 	}
 
 	private double distance() {
