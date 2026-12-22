@@ -33,7 +33,7 @@ class FlightRoutineTest {
 	// now_and_then 5]; sleep at ledge, any [tired_above 0.6, time_is night] (raptor)
 	static final FlightRoutine EAGLE = new FlightRoutine(
 			new Soar("soar", 32, new Duration(30 * SECOND, 120 * SECOND), 0.3),
-			new Feed(EAT, 0.6, 64), new FlyTo("fly_to_perch", "ledge", 0.5), new Rest(SLEEP, 0.6, true));
+			new Feed(EAT, 0.6, 64), new FlyTo("fly_to_perch", "ledge", 0.5, 5), new Rest(SLEEP, 0.6, true));
 	// mobs/griffon_vulture: soar height 40, time [60, 300]; feed all [hunger_above 0.3, any [carcass_within 96, signal
 	// food]] (the signal branch deferred); fly_to_ledge any [tired_above 0.5, time_is dusk]; sleep at ledge as above
 	static final FlightRoutine VULTURE = new FlightRoutine(
@@ -167,5 +167,8 @@ class FlightRoutineTest {
 		assertTrue(height.getMessage().contains("soar.height"), height.getMessage());
 		var within = assertThrows(IllegalArgumentException.class, () -> new Feed(EAT, 0.6, -1));
 		assertTrue(within.getMessage().contains("carcass_within"), within.getMessage());
+		var minutes = assertThrows(IllegalArgumentException.class, () -> new FlyTo("fly_to_perch", "ledge", 0.5, -1));
+		assertTrue(minutes.getMessage().contains("fly_to_perch.starts.now_and_then"), minutes.getMessage());
+		assertEquals(0, new FlyTo("fly_to_ledge", "ledge", 0.5).minutes(), "no now_and_then");
 	}
 }

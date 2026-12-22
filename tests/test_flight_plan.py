@@ -1,5 +1,8 @@
 """The flight compiler reads the soaring plans through the plan checker, like the ground one (#473)."""
+import re
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from helpers import ROOT
@@ -35,15 +38,23 @@ class FlightPlanTests(unittest.TestCase):
         for name in ("feed.starts.signal", "feed.sends", "squabble", "guard_carcass", "bask", "flee"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
-    def test_golden_eagle_defers_its_now_and_then_and_hunt(self):
+    def test_golden_eagle_flies_to_its_perch_now_and_then_and_defers_hunt(self):
         parts, deferred = flight_plan.compile_plan(ROOT, "golden_eagle")
         # No soar time in the plan: the template's 30 to 120 s.
         self.assertIn('new Soar("soar", 32, new Duration(600, 2400), 0.3)', parts["routine"])
-        self.assertIn('new FlyTo("fly_to_perch", "ledge", 0.5)', parts["routine"])
+        # any [tired_above 0.5, now_and_then 5]: the driver draws the 5 minutes itself, with no time of day.
+        self.assertIn('new FlyTo("fly_to_perch", "ledge", 0.5, 5)', parts["routine"])
         self.assertTrue(parts["times"].endswith("Gate.ANY.not())"))
         self.assertIn('new Gait("glide", 8.2F)', parts["soar"])
-        for name in ("fly_to_perch.starts.now_and_then", "hunt", "eat_kill", "guard_kill", "preen", "flee"):
+        self.assertFalse(any(d.startswith("fly_to_perch") for d in deferred), deferred)
+        for name in ("hunt", "eat_kill", "guard_kill", "preen", "flee"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
+
+    def test_now_and_then_needs_positive_minutes(self):
+        def never(behaviours):
+            behaviours["fly_to_perch"]["starts"] = {"any": [{"tired_above": 0.5}, {"now_and_then": 0}]}
+        with self.assertRaisesRegex(ValueError, "fly_to_perch.starts.now_and_then"):
+            compile_changed("golden_eagle", never)
 
     def test_gull_has_no_place_to_fly_to(self):
         with self.assertRaisesRegex(ValueError, "behaviours.fly_about.to"):
@@ -74,6 +85,31 @@ class FlightPlanTests(unittest.TestCase):
         for field, change in cases.items():
             with self.subTest(field), self.assertRaisesRegex(ValueError, f"behaviours.{field}"):
                 compile_changed("griffon_vulture", change)
+
+    def test_writes_the_plan_class_the_lab_registers(self):
+        """The shared generator (#385) writes one class a soaring plan, with every name its expressions use imported."""
+        for mob, name in (("griffon_vulture", "GriffonVultureFlight"), ("golden_eagle", "GoldenEagleFlight")):
+            parts, _ = flight_plan.compile_plan(ROOT, mob)
+            with self.subTest(mob), tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "gen" / f"{name}.java"
+                flight_plan.write_plan(out, mob, parts)
+                text = out.read_text(encoding="utf-8")
+                self.assertIn(f"from mobs/{mob}/behaviour.toml", text.splitlines()[0])
+                self.assertIn("package brutalvanilla.lab.gen;", text)
+                self.assertIn(f"public final class {name} {{", text)
+                args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk"))
+                self.assertIn(f"public static final FlightDriver.Plan PLAN = new FlightDriver.Plan(\n\t\t\t{args});", text)
+                imported = set(re.findall(r"^import [\w.]+\.(\w+);$", text, re.M))
+                body = text.split("public final class", 1)[1]
+                used = set(re.findall(r"\bnew (\w+)\(", body)) | set(re.findall(r"(?<![\w.])([A-Z]\w*)\.", body))
+                self.assertEqual(set(), used - imported, "used but not imported")
+                self.assertEqual(set(), imported - used, "imported but not used")
+
+    def test_the_home_is_where_its_fly_to_goes(self):
+        # The lab stands the bird at this place's mark; the record reads it from the routine, so they cannot differ.
+        parts, _ = flight_plan.compile_plan(ROOT, "griffon_vulture")
+        with self.assertRaisesRegex(ValueError, "home roost, but fly_to goes to ledge"):
+            flight_plan.write_plan(Path("unused.java"), "griffon_vulture", {**parts, "home": "roost"})
 
 
 if __name__ == "__main__":

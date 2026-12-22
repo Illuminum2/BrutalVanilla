@@ -40,13 +40,15 @@ public final class FlightGameTest {
 	private static final double SOAR_HEIGHT = 14;
 	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
 	private static final int AROUND = 24;
-	private static final FlightRoutine ROUTINE = new FlightRoutine(
-			new FlightRoutine.Soar("soar", SOAR_HEIGHT, new GroundPlan.Duration(30 * SECOND, 30 * SECOND), 0.2),
-			new FlightRoutine.Feed(action("eat_held", 60), 0.3, 48),
-			new FlightRoutine.FlyTo("fly_to_ledge", "ledge", 0.5),
-			new FlightRoutine.Rest(action("sleep", 200), 0.6, true));
-	private static final FlightDriver.Times TIMES = new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT),
-			Gate.is(Phase.DUSK));
+	/** In the shape {@code tools/flight_plan.py} writes a soaring plan's {@code PLAN}. */
+	private static final FlightDriver.Plan PLAN = new FlightDriver.Plan(
+			new FlightRoutine(
+					new FlightRoutine.Soar("soar", SOAR_HEIGHT, new GroundPlan.Duration(30 * SECOND, 30 * SECOND), 0.2),
+					new FlightRoutine.Feed(action("eat_held", 60), 0.3, 48),
+					new FlightRoutine.FlyTo("fly_to_ledge", "ledge", 0.5),
+					new FlightRoutine.Rest(action("sleep", 200), 0.6, true)),
+			new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT), Gate.is(Phase.DUSK)),
+			new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6), 1);
 
 	/** Hungry by day with no carcass: it takes off and circles its soar's height up, round where it started. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
@@ -232,6 +234,32 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * Soaring by day, rested, with a {@code fly_to} that also starts {@code now_and_then} (the golden eagle's, here
+	 * every 6 s on average instead of every 5 minutes): it flies to its ledge between soars, untired and before dusk,
+	 * and soars again from there while hungry.
+	 */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void fliesToItsLedgeNowAndThen(GameTestHelper helper) {
+		FlightDriver.Plan plan = new FlightDriver.Plan(new FlightRoutine(PLAN.routine().soar(), PLAN.routine().feed(),
+				new FlightRoutine.FlyTo("fly_to_perch", "ledge", 0.5, 0.1), PLAN.routine().rest()),
+				new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT), Gate.ANY.not()), PLAN.soar(),
+				PLAN.fly(), PLAN.walk());
+		Flier flier = new Flier(helper, plan, ON_GROUND, 0.5, 0, DAY);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE,
+						"not at its ledge: " + flier.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("fly_to_perch")
+							&& t.contains("now and then: time for its ledge")),
+							"did not fly there now and then: " + flier.trace);
+					helper.assertTrue(flier.driver.needs().tired() < 0.5, "tired: " + flier.trace);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
+						&& flier.driver.where() == Where.AIR, "did not soar again: " + flier.trace))
+				.thenSucceed();
+	}
+
 	/** On the ground at night: it flies to its ledge first and rests only there. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
 	public void fliesToItsLedgeBeforeItRests(GameTestHelper helper) {
@@ -303,6 +331,10 @@ public final class FlightGameTest {
 		@Nullable Vec3 landedAt;
 
 		Flier(GameTestHelper helper, Vec3 at, double hunger, double tired, long dayTime) {
+			this(helper, PLAN, at, hunger, tired, dayTime);
+		}
+
+		Flier(GameTestHelper helper, FlightDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime) {
 			this.dayTime = dayTime;
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
@@ -326,8 +358,7 @@ public final class FlightGameTest {
 			mob.manual();
 			FlightDriver.Carrion carrion = (level, from, within) ->
 					carcass != null && carcass.distanceTo(from) <= within ? carcass : null;
-			driver = new FlightDriver(ROUTINE, TIMES, new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6),
-					1, mob, helper.absolutePos(LEDGE), carrion, 1);
+			driver = new FlightDriver(plan, mob, helper.absolutePos(LEDGE), carrion, 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {
 				boolean wasAloft = driver.where() == Where.AIR;

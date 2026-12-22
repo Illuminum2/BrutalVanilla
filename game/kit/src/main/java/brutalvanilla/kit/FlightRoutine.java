@@ -46,8 +46,22 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 		}
 	}
 
-	/** {@code fly_to} its place {@code to}, started by {@code tired_above} or by its own window (an input). */
-	public record FlyTo(String name, String to, double tiredAbove) {}
+	/**
+	 * {@code fly_to} its place {@code to}, started by {@code tired_above} or by its own window (an input). {@code minutes}
+	 * is its {@code now_and_then}, 0 with none: the driver draws it and passes it in as that window.
+	 */
+	public record FlyTo(String name, String to, double tiredAbove, double minutes) {
+		public FlyTo {
+			if (!(minutes >= 0 && minutes < Double.POSITIVE_INFINITY)) {
+				throw new IllegalArgumentException(name + ".starts.now_and_then: expected minutes > 0, got " + minutes);
+			}
+		}
+
+		/** With no {@code now_and_then}. */
+		public FlyTo(String name, String to, double tiredAbove) {
+			this(name, to, tiredAbove, 0);
+		}
+	}
 
 	/** A rest at the {@code fly_to}'s place; {@code orNight}: its starts is {@code any} of tired and night. */
 	public record Rest(Action action, double tiredAbove, boolean orNight) {}

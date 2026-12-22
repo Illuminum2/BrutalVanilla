@@ -189,7 +189,10 @@ lab yet: `tools/ground_plan.py` does not emit a `SwimRoutine`, and
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
 `FlightRoutine` whether the bird is in the air, on the ground or at its
 rest place, its drives, whether its soar, rest and `fly_to` times of day
-hold (#447's `Gate`), and the distance to the nearest carcass. In the air
+hold (#447's `Gate`), and the distance to the nearest carcass. A
+`fly_to` that also starts `now_and_then` (the golden eagle's) counts as
+due once in that many minutes on average while the bird is away from its
+rest place, and stays due until it stands there. In the air
 it has no gravity. To soar it climbs straight up to its soar's `height`
 and circles there at its soar gait's speed. To land at its rest place or
 a carcass it climbs to just above the place, crosses at that height and
@@ -198,10 +201,12 @@ comes straight down, so a ledge's side never stops it. It plays
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. Deferred: saving a bird while it is
 in the air, the `food` signal, hunting (`stoop`), fleeing by air,
-pastimes and wing timing (#253). No species runs it in the lab yet: the
-compiler does not emit a `FlightRoutine`, carcasses need row E's
-`carrion` mark, and `FlightGameTest` drives a parrot with a routine
-built by hand.
+pastimes and wing timing (#253). `tools/flight_plan.py` compiles a
+soaring plan (the griffon vulture and the golden eagle) to a
+`FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
+`home()` is the place its `fly_to` goes to. No species runs it in the lab
+yet: the lab does not register fliers, and `FlightGameTest` drives a
+parrot with a plan built by hand.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,
