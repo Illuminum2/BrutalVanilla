@@ -46,7 +46,9 @@ public final class SwimSpeciesGameTest {
 		pool(helper);
 		for (int x = FROM; x < TO - 1; x++) {
 			for (int z = FROM; z <= TO; z++) {
-				helper.setBlock(x, TOP, z, Blocks.GRASS_BLOCK);
+				for (int y = BOTTOM; y <= TOP; y++) {
+					helper.setBlock(x, y, z, Blocks.DIRT);
+				}
 			}
 		}
 		goesBackIn(helper, Species.GREY_SEAL);
