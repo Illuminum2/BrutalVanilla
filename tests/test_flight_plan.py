@@ -107,7 +107,7 @@ class FlightPlanTests(unittest.TestCase):
             behaviours["alert"] = {"template": "alert", "starts": {"threat_within": 16}, "ends": {"threat_gone": 10}}
         with patch.object(bc, "check", lambda *_: []):
             parts, deferred = compile_changed("golden_eagle", alerted)
-            self.assertIn('new GroundPlan.Alert("alert", null, 16, false, false, 200))', parts["threats"])
+            self.assertIn('new GroundPlan.Alert("alert", null, 16, false, false, 200), ', parts["threats"])
             self.assertFalse(any(d.startswith(("alert", "flee")) for d in deferred), deferred)
             parts, deferred = compile_changed("golden_eagle", lambda b: b["flee"].update(to="ledge"))
         self.assertEqual("null", parts["threats"])
