@@ -2360,7 +2360,8 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		homePlace = null;
-		homePlace = nearest(at, pos -> at.passes(site.place(mob.level(), pos)), spawn, plan.wander().radius());
+		// Its own key: a rest at the same kind of place is searched round its home, not round where it started.
+		homePlace = nearest(List.of("home", at), pos -> at.passes(site.place(mob.level(), pos)), spawn, plan.wander().radius());
 	}
 
 	/**
@@ -2632,13 +2633,13 @@ public final class GroundRoutine implements AnimalRoutine {
 			dropsRefused = 0;
 			if (mob.getNavigation().moveTo(path, mob.speedModifier(walk.speed()))) {
 				walkLeft = 15 * SECOND;
-				reason = "wandering to a grass block";
+				reason = "wandering";
 			} else {
-				reason = "no path to wander to a grass block";
+				reason = "no path to wander there";
 			}
 			return;
 		}
-		reason = "no grass block near to wander to";
+		reason = "no ground near to wander to";
 	}
 
 	/**
