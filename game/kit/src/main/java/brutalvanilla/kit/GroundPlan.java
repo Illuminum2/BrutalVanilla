@@ -13,14 +13,26 @@ import org.jspecify.annotations.Nullable;
  * @param feeds    in plan order; none only beside a carrion feed, as a pure scavenger's (#450)
  * @param recovery how long a hit keeps it from resting again, null where nothing does
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
+ * @param crossing its {@code cross_water}, null without one: then it never paths through water
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, @Nullable Crossing crossing) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		if (feeds.isEmpty() && carrion == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
+	}
+
+	/** A plan that never crosses water. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, null);
+	}
+
+	/** This plan, whose animal also crosses water as {@code crossing} says. */
+	public GroundPlan withCrossing(Crossing crossing) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, crossing);
 	}
 
 	/** A plan without a carrion feed. */
@@ -136,6 +148,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return !time.equals(Gate.ANY) && time.open(now);
 		}
 	}
+
+	/**
+	 * {@code cross_water}: the animal may path through water, swimming in {@code gait} at {@code speed} blocks per second
+	 * ({@code profile.moves.swim}) while its body is in it ({@link GroundCrossing}).
+	 */
+	public record Crossing(String name, String gait, float speed) {}
+
 	public record Pastime(Action action, double minutes) {}
 
 	/**

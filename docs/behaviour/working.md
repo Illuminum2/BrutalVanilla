@@ -106,6 +106,16 @@ deferred by its key while a basic one runs; with only such ones the plan
 is refused. A feed
 alone may also wait for `now_and_then` or for `in_zone = "water"`, and
 for no other zone (#385); a second rest or wander that does is refused.
+A ground plan's `cross_water` (gait with a `profile.moves.swim` speed, `starts`
+absent or `path_through = "water"`) lets that animal, and only that one, path
+through water (#375): every walk may lead through it. While its body is in
+water `GroundCrossing` carries it at that speed, afloat at the surface and up
+the far bank, then it walks on to the goal it kept; `behaviour()` is the
+crossing and `gait()` the swim gait meanwhile, and it starts no feed, rest or
+pastime there. In water with no walk (pushed in) it swims to the nearest dry
+land within 16 blocks. A gait with no swim speed (the wolf's trot) or a second
+`cross_water` is deferred by name; in a flight the animal only keeps afloat and
+its flee still steers it. The pad's `CrossWaterGameTest` covers it.
 A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan. To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
