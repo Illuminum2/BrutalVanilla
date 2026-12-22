@@ -83,7 +83,8 @@ A `feed.range` keeps the feed, and the walk to its food, within that many
 blocks of home; a feed without one has no limit of its own. A `feed.home`
 other than the wander's is deferred by its key. Going inside a burrow or
 den still waits. A plan without a home place only picks wander targets
-within `wander.range` of where it started and does not walk back.
+within `wander.range` of where it started. Driven off beyond it, it
+strolls back or settles by the same rule of six walks.
 A ledge lost before the sleep starts gets the animal up.
 Lost later it sleeps on, as no plan says otherwise. An animal that falls
 or is pushed more than a step below where it lay down gets up as its

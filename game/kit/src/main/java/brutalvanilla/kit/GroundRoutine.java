@@ -2736,8 +2736,15 @@ public final class GroundRoutine {
 			goHome(home, walk);
 			return;
 		}
-		homeTries = 0;
-		homeward = Double.POSITIVE_INFINITY;
+		double away = Math.sqrt(feet.distSqr(home));
+		if (away <= walk.radius()) {
+			homeTries = 0;
+			homeward = Double.POSITIVE_INFINITY;
+		} else if (cutOff(home, "where it started")) {
+			return;
+		}
+		// Driven off beyond its range, any stroll that brings it nearer its home will do.
+		double reach = Math.max(walk.radius(), away);
 		boolean mayStepDown = !grassAt(feet);
 		for (int i = 0; i < 6; i++) {
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
@@ -2746,7 +2753,7 @@ public final class GroundRoutine {
 					&& !mob.level().getBlockState(lower).isCollisionShapeFullBlock(mob.level(), lower)) {
 				target = lower;
 			}
-			if (target.distSqr(feet) < 4 || target.distSqr(home) > walk.radius() * walk.radius()
+			if (target.distSqr(feet) < 4 || target.distSqr(home) > reach * reach
 					|| !grassAt(target)) {
 				continue;
 			}
@@ -2762,6 +2769,28 @@ public final class GroundRoutine {
 		reason = "no grass block near to wander to";
 	}
 
+	/**
+	 * Asked before each walk back: once {@link #PLACE_TRIES} of them brought it no nearer, its home is where it stands.
+	 * Its food and places are searched from its home, so one cut off from it would find neither again.
+	 */
+	private boolean cutOff(BlockPos home, String to) {
+		double left = Math.sqrt(mob.blockPosition().distSqr(home));
+		if (left < homeward - 1) {
+			homeward = left;
+			homeTries = 0;
+			return false;
+		}
+		if (++homeTries <= PLACE_TRIES) {
+			return false;
+		}
+		homeTries = 0;
+		homeward = Double.POSITIVE_INFINITY;
+		homePlace = null;
+		spawn = mob.blockPosition();
+		reason = "cannot get back to " + to + ", settles here";
+		return true;
+	}
+
 	/** Whether it is hungry for a feed it may not take this far from home, though it is within its wander's range. */
 	private boolean hungryBeyondItsFeed(Phase now, BlockPos feet) {
 		return plan.feedFor(hunger, now, seasons.apply(feet), f -> due(f) && f.range() > 0
@@ -2771,17 +2800,7 @@ public final class GroundRoutine {
 	/** Beyond its wander's range, or its feed's when hungry, it heads back. A path that ends short still brings it nearer. */
 	private void goHome(BlockPos home, GroundPlan.Wander walk) {
 		String to = homePlace != null ? "its " + walk.home().place() : "where it started";
-		double left = Math.sqrt(mob.blockPosition().distSqr(home));
-		if (left < homeward - 1) {
-			homeward = left;
-			homeTries = 0;
-		} else if (++homeTries > PLACE_TRIES) {
-			// Out there it may not eat, so one cut off from its home would never eat again.
-			homeTries = 0;
-			homeward = Double.POSITIVE_INFINITY;
-			homePlace = null;
-			spawn = mob.blockPosition();
-			reason = "cannot get back to " + to + ", settles here";
+		if (cutOff(home, to)) {
 			return;
 		}
 		if (mob.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5,
