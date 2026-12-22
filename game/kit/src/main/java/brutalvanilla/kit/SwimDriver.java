@@ -574,17 +574,19 @@ public final class SwimDriver {
 
 	/**
 	 * Left behind by its group it swims after the nearest member in sight, before any other choice, by the ground
-	 * routine's rule ({@link GroundPlan.Follow}); one on land it leaves there.
+	 * routine's rule ({@link GroundPlan.Follow}); one on land it leaves there. Out of the water, one that goes ashore
+	 * (the walrus) walks to the nearest member in sight, in the water or not.
 	 */
 	private boolean regroups(String zone) {
 		GroundPlan.Follow follow = routine.follow();
-		if (follow == null || !routine.stayIn().contains(zone)) {
+		boolean land = !mob.isInWater() && routine.rest().ashore() != null;
+		if (follow == null || !land && !routine.stayIn().contains(zone)) {
 			return false;
 		}
 		AnimatedMob mate = null;
 		double nearest = Double.POSITIVE_INFINITY;
 		for (AnimatedMob other : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(follow.sight()),
-				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && o.isInWater())) {
+				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && (land || o.isInWater()))) {
 			double d = mob.distanceTo(other);
 			if (d < nearest && mob.hasLineOfSight(other)) {
 				mate = other;
@@ -596,6 +598,9 @@ public final class SwimDriver {
 			current = Choice.FOLLOW;
 			target = mate.position();
 			reason = String.format(Locale.ROOT, "group at %.1f, beyond %s", nearest, follow.keepWithin());
+			if (land) {
+				mob.move(target, landSpeed());
+			}
 		}
 		return following;
 	}

@@ -279,10 +279,11 @@ class SwimPlanTests(unittest.TestCase):
         self.assertIn(', SwimRoutine.Rest.NONE, 0.2, "surface", new GroundPlan.Follow("follow_pod", "swim", 7.6F, null, 24, 24, 32), ',
                       fields["SWIM"])
         self.assertFalse([d for d in deferred if d.startswith(("follow", "surface"))], deferred)
-        # It sees 16 blocks, and would only follow beyond 16.
+        # The walrus has no breath clip; it follows its colony below the 16 blocks it sees, on land too.
         fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
-        self.assertIn(", 0.2, null, null, List.of(", fields["SWIM"])    # no breath clip, no colony
-        self.assertIn("follow_colony (expected keep_within <= starts.group_beyond < its sight, 16)", deferred)
+        self.assertIn(", 0.2, null, new GroundPlan.Follow(", fields["SWIM"])
+        self.assertIn('new GroundPlan.Follow("follow_colony", "walk", 6.2F, null, 12, 12, 16)', fields["SWIM"])
+        self.assertFalse([d for d in deferred if d.startswith("follow_colony")])
 
     def test_calls(self):
         fields, deferred = swim_plan.compile_swim(ROOT, "orca")

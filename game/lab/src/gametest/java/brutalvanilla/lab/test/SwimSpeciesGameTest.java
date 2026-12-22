@@ -452,6 +452,21 @@ public final class SwimSpeciesGameTest {
 				"did not cross: " + swam[0] + " " + seen));
 	}
 
+	/** On land it walks after a colony member it sees further off than its follow_colony's 12 blocks. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theWalrusWalksAfterItsColony(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal walrus = helper.spawn(Species.WALRUS, new Vec3(5.5, TOP + 1, 22.5));
+		LabAnimal mate = helper.spawn(Species.WALRUS, new Vec3(19.5, TOP + 1, 22.5));
+		walrus.automatic("morning");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(walrus.behaviour().equals("follow_colony"),
+						walrus.behaviour() + ", " + walrus.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(walrus.distanceTo(mate) <= 12.5 && !walrus.isInWater(),
+						"at " + walrus.distanceTo(mate) + ": " + walrus.reason()))
+				.thenSucceed();
+	}
+
 	private static void roars(LabAnimal walrus, TreeSet<Double> into) {
 		if (walrus.action() != null && walrus.action().name().equals("roar")) {
 			into.add(walrus.actionState().start());

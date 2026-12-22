@@ -459,8 +459,10 @@ Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number), otherwise `water`.
 A `surface` with a `breathe` clip (the orca's) plays it once, up there. A
-`follow_group` runs as on the ground, before any other choice, but in the
-water only and at the wander's speed. Its pastimes follow the ground
+`follow_group` runs as on the ground, before any other choice: in the
+water at the wander's speed, after members in the water. One that goes
+ashore also walks after its group at its ground `walk` (the walrus, beyond
+a provisional 12 of the 16 blocks it sees); with none in sight it stays. Its pastimes follow the ground
 routine's rule (`GroundPastimes`) in place of an idle wander: the
 platypus chews after a meal, the orca breaches now and then, the grey seal
 basks by day. In the water it comes up first, as those clips play at the
@@ -475,8 +477,8 @@ nothing sends yet) or to the signal it sends (`courting`, not answered back). `s
 water it comes up first; a threat, its breath, food and rest come before it. A `noise` reaches every animal in range,
 whose own plan says what it makes of it, never its own kind. A `cross_water` with its wander's gait and no `starts` is
 covered by the driver itself: in the water it swims, and a way ashore or a charge at a threat climbs out.
-Deferred: following a group on land, any other `change_mode`, a call that waits for a season or an urge (the walrus's
-`bellow` in the rut) and the walrus's `follow_colony`: it sees 16 blocks and follows only beyond 16. The green sea
+Deferred: any other `change_mode` and a call that waits for a season or an urge (the walrus's
+`bellow` in the rut). The green sea
 turtle, grey seal, Eurasian otter, platypus, walrus, orca, great white shark and northern pike run it in the lab.
 Their food is marked
 by wool on the floor of a pool, as water washes a carpet away: lime for

@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
  * @param airBelow the share of its breath below which it comes up ({@code surface}'s {@code air_below}); 0 for a plan
  *                 without one, which stays at the surface
  * @param breathe  the clip of its breath up there, {@code surface}'s {@code breathe}; null without one
- * @param follow   its {@code follow_group}, swum at its wander's speed and only in the water; null without one
+ * @param follow   its {@code follow_group}, swum at its wander's speed, and walked on land by one that goes ashore; null without one
  * @param feed     null for a swimmer whose only food is what it kills (the crocodile's): its {@link WaterHuntDriver}
  *                 feeds it, and this routine never chooses to feed
  * @param calls    its {@code call}s ({@link SwimCalls})

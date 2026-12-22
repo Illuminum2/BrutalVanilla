@@ -170,7 +170,7 @@ def compile_threats(plan, vocab, clips, behaviours, stay_in, speed, wake_above):
             {alert_name, warn_name, defend_name, flee_name} - {None}, deferred)
 
 
-def compile_follow(plan, vocab, behaviours, speed):
+def compile_follow(plan, vocab, behaviours, speed, ashore):
     """The name and the Java GroundPlan.Follow of the plan's follow_group, or None and "null"; and why one waits."""
     names = [n for n, b in behaviours.items() if b.get("template") == "follow_group"]
     if len(names) != 1 or plan["profile"].get("social", {}).get("form") == "alone":
@@ -181,8 +181,9 @@ def compile_follow(plan, vocab, behaviours, speed):
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     if set(follow.get("starts", {})) != {"group_beyond"} or not 0 < keep <= beyond < sight:
         return name, "null", [f"{name} (expected keep_within <= starts.group_beyond < its sight, {sight})"]
-    # In the water it follows at its wander's speed; a gait for land, as the walrus's, waits with following there.
-    walks = follow["move"]["gait"] not in plan["profile"]["moves"]["swim"]
+    # In the water it follows at its wander's speed. One that goes ashore also walks after its group on land; without
+    # that a gait for land waits with following there.
+    walks = not ashore and follow["move"]["gait"] not in plan["profile"]["moves"]["swim"]
     gait = json.dumps(follow["move"]["gait"])
     return (name, f"new GroundPlan.Follow({json.dumps(name)}, {gait}, {speed}F, null, {beyond}, {keep}, {sight})",
             [f"{name} on land (it follows in the water only)"] if walks else [])
@@ -341,7 +342,7 @@ def compile_swim(root, mob):
              and set(b.get("starts", {})) == {"air_below"}]
     air = f", {dives[0][1]['starts']['air_below']}" if len(dives) == 1 else ""
     breathe = dives[0][1].get("breathe", {}).get("action") if air else None
-    follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, swim[gait])
+    follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, swim[gait], ashore != "null")
     # In the water a pastime plays at the surface, on land at its place. Going ashore takes a rest that does.
     pastimes, idles, idle_waits = [], set(), []
     for name, b in behaviours.items():
