@@ -352,6 +352,12 @@ class LabTest(unittest.TestCase):
         chosen, left_out = lab.own_scenes("behaviour", "platypus")    # it can graze, but no ground routine runs it
         self.assertIn("neighbour: a scene of the ground routine, which does not run platypus", left_out)
 
+    def test_a_hunters_rest_place_does_not_shelter_its_prey(self):
+        """#385: prey on a burrow is out of a hunter's reach, so the sand cat's burrow ends short of its prey."""
+        burrow = lab.marks("sand_cat")[0]
+        self.assertEqual("burrow", burrow["piece"])
+        self.assertLess(burrow["distance"] + burrow["size"] / 2, lab.PREY_AT)
+
     def test_a_hunter_is_shown_prey_its_diet_takes(self):
         """#450: its routine puts a lab mob of the food web ahead of it, and waits out a stalk at the plan's own speed."""
         rows = {m: lab.bc.rows_of(m, lab.bc.load_toml(lab.ROOT / "mobs" / m / "behaviour.toml"), lab.bc.Vocab(lab.ROOT))[0]
