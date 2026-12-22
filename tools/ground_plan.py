@@ -193,6 +193,7 @@ def compile_plan(root, mob):
     routines, gated = {}, {}
     chained = []        # feeds that follow right after another behaviour (GroundPlan.Then), resolved once all are compiled
     seasonal = []       # further wanders, each walked while its season is open (GroundPlan.withWanders)
+    stroll = None       # (gait, speed) of its basic wander
     at_alert = []            # the calls made during its alert, which need the threat responses
     any_season = False       # whether a feed runs in every season: a plan needs one, as the season may be unknown
     # The pastimes, compiled once every behaviour they may follow is known, and the names of those that run.
@@ -625,6 +626,8 @@ def compile_plan(root, mob):
             if "home" in b:
                 home = f"{gate or ', Gate.ANY'}, {rest_place(b['home'], 'home')}"
             value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius}{home or gate})"
+            if not season:
+                stroll = gait, speed(gait, "move.gait").removesuffix("F")
             if season:
                 require(not home, "home", "a seasonal wander keeps to where it set out")
                 seasonal.append(f"new Wander({quote(name)}, {walk}, {radius}, Gate.ANY, GroundRestPlace.ANYWHERE, "
@@ -804,13 +807,28 @@ def compile_plan(root, mob):
     if compiled:
         routines["pastime"] = f"List.of({', '.join(compiled)})"
 
-    for kind in ("wander", "feed", "rest"):
-        if kind == "feed" and kind not in routines and (strike := compile_strike(root, mob)):
-            # Fishing is its only feed (the heron, #450). It takes the feed's place in the plan.
+    fishes = next((n for n, b in behaviours.items() if b.get("template") == "wait_and_strike" and "source" in b), None)
+    if fishes:
+        try:
+            strike = compile_strike(root, mob, stroll)
+            # Beside other feeds it is asked before them, so it must start at a higher hunger (#375).
+            if "feed" in routines and hungriest({fishes: behaviours[fishes]}) <= hungriest(
+                    {n: b for n, b in behaviours.items() if b.get("template") == "feed"}):
+                raise ValueError(f"behaviours.{fishes}.starts.hunger_above: must be above its other feeds'")
+        except ValueError as error:
+            if "feed" not in routines:
+                raise
+            strike = None
+            deferred = [f"{d} ({str(error).split(f'behaviours.{fishes}.', 1)[-1]})" if d == fishes else d
+                        for d in deferred]
+        if strike:
             routines["strike"] = strike[0]
-            routines.setdefault("recovery", "null")
-            fishes = next(n for n, b in behaviours.items() if b.get("template") == "wait_and_strike" and "source" in b)
             deferred.remove(fishes)
+
+    for kind in ("wander", "feed", "rest"):
+        if kind == "feed" and kind not in routines and "strike" in routines:
+            # Fishing is its only feed (the heron, #450). It takes the feed's place in the plan.
+            routines.setdefault("recovery", "null")
             continue
         if kind == "feed" and ("carrion" in routines or "hunt" in routines):
             continue    # carrion may be its only feed (#487), as the hyena's until it hunts, or live prey (#450)
@@ -830,7 +848,10 @@ def compile_plan(root, mob):
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
     routines["young"] = f"new Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})"
-    routines["feed"] = routines.pop("strike", None) or f"List.of({', '.join(routines.get('feed', []))})"
+    if "feed" in routines:
+        routines["feed"] = f"List.of({', '.join(routines['feed'])})"
+    else:
+        routines["feed"] = routines.pop("strike", "List.of()")
     if "nap" in routines:
         routines["rest"] += routines.pop("nap")
     if "water" in routines:
@@ -914,6 +935,7 @@ def write_plan(out, mob, routines):
     rut = f"\n\t\t\t.with({routines['rut']})" if "rut" in routines else ""
     modes = f"\n\t\t\t.with({routines['modes']})" if "modes" in routines else ""
     dig = f"\n\t\t\t.with({routines['dig']})" if "dig" in routines else ""
+    fishing = f"\n\t\t\t.with({routines['strike']})" if "strike" in routines else ""
     rival = ("import brutalvanilla.kit.RutDriver;\nimport brutalvanilla.kit.RutEncounter;\n"
              "import brutalvanilla.kit.RutEncounter.Other;\nimport brutalvanilla.kit.RutEncounter.Role;\n"
              "import brutalvanilla.kit.RutEncounter.Slot;\nimport brutalvanilla.kit.RutEncounter.Starts;\n"
@@ -925,7 +947,7 @@ def write_plan(out, mob, routines):
     own = f"\n\t\t\t.stepping({routines['steps']})" if "steps" in routines else ""
     caller = call_plan.imports(routines.get("calls", "")) if "calls" in routines or scavenger else ""
     starts = "import brutalvanilla.kit.ThreatStart;\n" if "ThreatStart" in args else ""
-    starts = ("import brutalvanilla.kit.StrikeFeed;\n" if "StrikeFeed" in args else "") + starts
+    starts = ("import brutalvanilla.kit.StrikeFeed;\n" if "StrikeFeed" in args + fishing else "") + starts
     hunter = "".join(f"import brutalvanilla.kit.{name};\n" for name in sorted(
         ({"FlightDriver.Gait", "HuntRoutine", "HuntRoutine.*"} if "hunt" in routines else set())
         | ({"DigOut", "FlightDriver.Gait", "HuntRoutine"} if "dig" in routines else set())))
@@ -946,7 +968,7 @@ import brutalvanilla.kit.GroundRestPlace;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args}){young}{wither}{migrates}{then}{climbs}{winter}{crossing}{rut}{modes}{flying}{own}{dig};
+\t\t\t{args}){young}{wither}{migrates}{then}{climbs}{winter}{crossing}{rut}{modes}{flying}{own}{dig}{fishing};
 }}
 """, encoding="utf-8")
 

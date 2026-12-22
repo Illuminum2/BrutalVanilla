@@ -73,7 +73,9 @@ A plan's `wander.home` names a home place. Its home is the nearest such
 place it has found, searched within `wander.range` of where it started
 and at most 16 blocks away, and kept while the place lasts; with none, its
 home is where it started (the spawn point, or after a reload where it
-then stands). Beyond `wander.range` of its home it walks back, and its
+then stands). Beyond `wander.range` of its home, or hungry beyond its
+`feed.range`, it walks back; once six walks (provisional) bring it no
+nearer, it settles where it is. Its
 searches for food and a rest place are bounded by that range round it.
 With no way to the nearest of them it looks for one to the others, up to
 the hundred nearest, and then to the food of the next feed it would take.
@@ -227,14 +229,17 @@ from further than it can see; one that has a `courting` call of its own
 and may make it answers once. A sleeping or busy one lets a call pass.
 In an alert, a donkey brays once its freeze (the alert's `hold`) is over
 with the threat within 16, and a beaver in water slaps at a threat or an
-alarm, once for a danger, also counting the slap of its flight. A gull
-gives its long call now and then and, once for a danger, at a neighbour's
+alarm, once for a danger, also counting the slap of its flight. A call with
+a `gesture` (the marmot's and the chamois' whistle) plays over its alert or
+its flight alike: at a threat, at an alarm (marmot) or while a member of its
+group in sight flees (chamois), each animal once for a danger, so an alarm
+answered by an alarm runs through a colony once and ends.
+A gull gives its long call now and then and, once for a danger, at a neighbour's
 alarm; it has no `sends`, so it is only heard and no animal reacts
 (`Sends.NOTHING`).
 Provisional: a call that a drive asks for repeats after 60 s at the
 soonest, and the wish for company fills in 10 min away from the group.
-Deferred by name: calls as a gesture (the kit plays one with `gesture`,
-plans do not use it yet) and other starts.
+Deferred by name: a gesture outside an alert and other starts.
 
 A `hibernate` sleeps through its season at its place (marmot, bear). It
 comes before any other choice: the animal walks to the nearest such
@@ -254,7 +259,8 @@ With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
 (`behaviour_check.forms_of_sex`). Deferred: `care = "carried"`, the
 `follows` form, growing up after `months`, the young's own model and
-young swimmers and fliers (#385).
+young fliers (#385). A young swimmer has its size and follows by the same
+rule, in the water only, at its wander's speed.
 
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
@@ -405,7 +411,8 @@ Every animal hit by another species sends `distress`, heard 16 blocks
 around (`AnimatedMob.hurtServer`). A member of its group whose `defend`
 starts on it (wolf, hyena, lion) takes the attacker as its own threat for
 5 seconds, unless it is hunting that one. Any other animal that hears
-alarms is alarmed when one of its species is hurt, or anyone by something
+alarms (but not one about itself or its own kind, so a hunter goes on when its
+prey warns of it) is alarmed when one of its species is hurt, or anyone by something
 in `brutalvanilla-kit:threats`; one whose flee has a `group_state` runs from
 the attacker of its own kind at once.
 
@@ -482,8 +489,10 @@ Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number), otherwise `water`.
 A `surface` with a `breathe` clip (the orca's) plays it once, up there. A
-`follow_group` runs as on the ground, before any other choice, but in the
-water only and at the wander's speed. Its pastimes follow the ground
+`follow_group` runs as on the ground, before any other choice: in the
+water at the wander's speed, after members in the water. One that goes
+ashore also walks after its group at its ground `walk` (the walrus, beyond
+a provisional 12 of the 16 blocks it sees); with none in sight it stays. Its pastimes follow the ground
 routine's rule (`GroundPastimes`) in place of an idle wander: the
 platypus chews after a meal, the orca breaches now and then, the grey seal
 basks by day. In the water it comes up first, as those clips play at the
@@ -497,9 +506,21 @@ She lays no eggs. Her urge is saved with her. One that
 is `not` in the zone `water` (the walrus's `scratch`) may start once as it
 gets up on land, before it heads back. A clip with no loop plays once,
 whatever its `hold`.
-Deferred: following a group on land, any other `change_mode` and the swim gait on an animal whose body plays its
-ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
-walrus, orca, great white shark and northern pike run it in the lab. Their food is marked
+A second wander that starts `idle` and `not in_zone water` (the otter's
+`walk_bank`) runs on land, such as after a rest or a meal at the bank: each time
+it would head back to the water with no hunger, it walks to a spot within the
+wander's `range` of its `home` as often as it goes back (even odds, provisional).
+Nothing takes it ashore for that walk alone.
+A `call` (`SwimCalls`, `tools/call_plan.py`) runs with the ground's pacing and signals: `now_and_then` in place of an
+idle wander (the orca's tail slap), or at once in answer to its own kind, to the signal that starts it (`threat`, which
+nothing sends yet) or to the signal it sends (`courting`, not answered back). `sex_is` keeps it to those forms. In the
+water it comes up first; a threat, its breath, food and rest come before it. A `noise` reaches every animal in range,
+whose own plan says what it makes of it, never its own kind. A `cross_water` with its wander's gait and no `starts` is
+covered by the driver itself: in the water it swims, and a way ashore or a charge at a threat climbs out.
+Deferred: any other `change_mode` and a call that waits for a season or an urge (the walrus's
+`bellow` in the rut). The green sea
+turtle, grey seal, Eurasian otter, platypus, walrus, orca, great white shark and northern pike run it in the lab.
+Their food is marked
 by wool on the floor of a pool, as water washes a carpet away: lime for
 seagrass, light blue for water catch, magenta for shellfish, green for
 water plants and black for insects. The capybara and the moose, whose ground
@@ -519,8 +540,13 @@ a carcass it climbs to just above the place, crosses at that height and
 comes straight down, so a ledge's side never stops it. It plays
 `take_off` and `land` where its body has them. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
-and one elsewhere flies there first. Deferred: saving a bird while it is
-in the air, coming to another animal's kill (the `food` signal reaches only a
+and one elsewhere flies there first. A flier saved in the air flies on after
+the load and chooses afresh, with its home searched round the ground under it;
+a ground bird comes straight down and lands. Hungry, a soaring bird also comes
+down to a kill its hunter has left (`eat_kill.returns`, #450) within its feed's
+`carcass_within`, in the zones of its carrion diet. It takes the kill from
+nobody: once the hunter is back at it, the bird leaves it
+(`LeftKillGameTest`). Deferred: coming to a kill its hunter is still at (the `food` signal reaches only a
 ground plan), hunting (`stoop`) and wing timing (#253). `tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
@@ -609,7 +635,8 @@ parent is far off, and up again from a threat below. The red squirrel
 flees up a tree this way and climbs one when tired. With nothing to do up
 there it goes about the crown (`scamper`, a wander in the climb's gait that
 stays in the tree) within its `range`. The bear climbs one
-now and then; its young do so from a threat. The climb clip plays while
+now and then; its young do so from a threat. One loaded on a trunk holds on
+and climbs up to the crown. The climb clip plays while
 the animal has no gravity, and starts without a fade.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
@@ -650,6 +677,18 @@ starts between two actions, and a stronger wish to rest ends it until it
 strikes. In the shallows it fishes in, it also preens, rests and wanders
 as on land. Hungry elsewhere, it flies to the nearest shallows it finds
 (`fly_to_water`, on `AirEscape` below). Its hunt for live prey is below.
+
+The bear's `fish` runs beside its `forage` (`GroundPlan.strike` with its
+feeds). Feeds are ordered by their hunger threshold, so the compiler takes a
+strike feed beside others only with a higher `hunger_above` than all of
+theirs, else it is deferred by its key; a hunt, asked first, still needs a
+higher one than the feeds. It starts only in its `season` (an unknown season
+closes it). Without an `approach`, `in_zone` holds where it eats, not where it
+sets out, as for a feed: it walks in its wander's gait into that zone and waits
+and strikes standing in it.
+With nothing to catch in reach, too little hunger or out of its season, it
+forages. In its season it stands in the water it fishes in and walks out from
+it; it never rests there.
 
 Rut fights (`RutDriver`, #384) of the bison, musk ox, moose, red deer and
 reindeer run in the routine, after threats and before everything else. The
@@ -692,10 +731,15 @@ then the nearest. This gates only the start: a hunt under way goes on, and
 a mate joins one whatever the grade. Prey at a marked place is in that
 place's zone: one in its burrow, on a ledge or on its roost is left by a
 hunter whose `where` does not name the zone, and a chase that ends there is
-given up. An
+given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
+two high, is in the `tree` zone (`TreeClimb.up`). No hunt starts on prey in
+the air, but a chase runs on under prey that takes off, until it lands or no
+path leads to it. An
 ambush stalks, pounces from `strike_within` and runs after what it
-missed; a pursuit runs from the start. The finish lands at its `hit` mark
-as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
+missed. The `pounce` clips leap on the spot, so the game carries the
+animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
+the crouch (the clip's loop). A pursuit runs from the start. The finish
+lands at its `hit` mark as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
 strikes until the prey is dead. The kill leaves no entity: it is a
 carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
@@ -712,7 +756,8 @@ as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 with its head down, eating or asleep. The third is provisional. A stalk
 strikes from 4 blocks, so a zebra or deer (alert at 24) has the last 4 of
 8 blocks to notice it, a rabbit (32) has 7. Once it pounces, prey without
-a threat tag for it reacts only to the first hit. A
+a threat tag for it reacts only to the first hit. A water hunter is seen by
+the same rule while it swims at its prey, but not while it lurks. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
 hunt. A pack hunter (the `pack_hunter` archetype, which "runs prey down
 together": grey wolf, spotted hyena, goblin) hunts as a group (#450):
@@ -756,9 +801,10 @@ eats there. `eat_kill.returns = n` keeps the kill where it lies after each
 finished meal: `active()` is false while away, `kill()` shows it with its
 hunter away, and when the hunter is above the hunt's `hunger_above` again
 (provisional: `eat_kill` names no level) within the hunt's reach it goes back
-to it, up to n more meals. Not kept across a reload. The otter's swim carry
-stays deferred (its hunt does not compile), and the carried prey is not drawn
-on the client. `KillCarryGameTest` runs all four cases with a bear.
+to it, up to n more meals. The kill and the meals eaten from it are saved with
+the animal, a water hunter's too; a carried kill then lies where it was saved.
+The otter's swim carry is `WaterHuntDriver`'s, below, and the carried prey is
+not drawn on the client. `KillCarryGameTest` runs all four cases with a bear.
 
 A hunter that takes its prey from the water, the crocodile, has the same
 `HuntRoutine` run by `WaterHuntDriver` (#450, #448). Its chase moves in a
@@ -781,9 +827,12 @@ prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
 down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's
 `sends = "noise"` is heard round its chase. The otter's and grey seal's finish
 and meal are `eat_ground`, whose `hit` is where the muzzle first reaches the
-food. The otter eats where it killed: its `carry` to the bank waits, as
-`KillCarry` only says whether and where, and `HuntDriver`'s walk neither swims
-nor climbs out. The pike's `wait_and_strike` without a `source` lurks: it glides
+food. A `carry` in a swim gait (the otter's) takes the kill straight through
+the water to the nearest marked `to` place within the hunt's reach, up the shore
+and on at its walk, and it eats there. With no such place, or after 30 seconds
+(provisional) without getting there, it eats where it is. `returns` (crocodile,
+great white shark) works as for a ground hunter, from the water. A kill on land is
+shown as `food` and left to a heavier comer, a kill in the water to nobody. The pike's `wait_and_strike` without a `source` lurks: it glides
 to within its `strike_within` of prey, holds its `wait` clip still and, once
 that clip is in its loop and the prey is that near, strikes, following no
 further. It swallows what it kills (no `eat_kill`), which ends all its hunger
@@ -794,7 +843,8 @@ none. A plan's hunt comes out as
 `WATER_HUNT`. `SwimDriver` ticks the hunt before its own choices, after a
 threat, its breath and a rest under way, which break a hunt off; while a
 hunt or meal is under way the hunt owns the animal. The lab's prey are its
-own mobs, by `PreyProfiles` (each its plan's grown main form).
+own mobs, by `PreyProfiles`: each in the form it has, so a calf is prey with
+its own mass, speed and defence.
 `CrocodileGameTest` shows it taking a zebra at the water's edge.
 
 For a new library capability, start with a failing scenario. Keep shared

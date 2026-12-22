@@ -22,10 +22,33 @@ public final class StrikeFeed {
 	 * catches and the zones a spot counts in. {@code gait} and {@code speed}: the way to a spot, null and 0 without an
 	 * {@code approach}. {@code strikeWithin}: blocks from the spot at which it waits and strikes. {@code strikeClip}: null
 	 * when the strike is the way out of {@code waitClip}. {@code finishClip}: null when it swallows the catch in the strike.
+	 * {@code season}: when it starts, which the caller asks. {@code waitZone}: the zone it must stand in to wait and
+	 * strike, so it goes on into it from within {@code strikeWithin}; null for any.
 	 */
 	public record Plan(String behaviour, double hungerAbove, @Nullable String startZone, GroundFood.Source source,
 			@Nullable String gait, float speed, double strikeWithin, GroundPlan.Duration hold, String waitClip,
-			@Nullable String strikeClip, @Nullable String finishClip) {}
+			@Nullable String strikeClip, @Nullable String finishClip, GroundSeason season,
+			@Nullable String waitZone) {
+		/** A feed in any season. */
+		public Plan(String behaviour, double hungerAbove, @Nullable String startZone, GroundFood.Source source,
+				@Nullable String gait, float speed, double strikeWithin, GroundPlan.Duration hold, String waitClip,
+				@Nullable String strikeClip, @Nullable String finishClip) {
+			this(behaviour, hungerAbove, startZone, source, gait, speed, strikeWithin, hold, waitClip, strikeClip,
+					finishClip, GroundSeason.ANY, null);
+		}
+
+		/** This feed, which starts only in these seasons. */
+		public Plan during(GroundSeason season) {
+			return new Plan(behaviour, hungerAbove, startZone, source, gait, speed, strikeWithin, hold, waitClip,
+					strikeClip, finishClip, season, waitZone);
+		}
+
+		/** This feed, which waits and strikes only standing in {@code waitZone}. */
+		public Plan in(String waitZone) {
+			return new Plan(behaviour, hungerAbove, startZone, source, gait, speed, strikeWithin, hold, waitClip,
+					strikeClip, finishClip, season, waitZone);
+		}
+	}
 
 	/** A spot of a source as the caller senses it: a stable id, the source, its position and its zone. */
 	public record Spot(int id, String source, double x, double y, double z, String zone) {}
@@ -74,7 +97,7 @@ public final class StrikeFeed {
 	public Step tick(double x, double y, double z, String zone, double hunger, int actionTicks, List<Spot> sensed) {
 		return switch (phase) {
 			case IDLE -> begin(x, y, z, zone, hunger, sensed);
-			case GOING, WAITING -> atSpot(x, y, z, hunger, sensed);
+			case GOING, WAITING -> atSpot(x, y, z, zone, hunger, sensed);
 			case STRIKING -> struck(hunger, actionTicks);
 			case FINISHING -> finishing(hunger, actionTicks);
 		};
@@ -97,11 +120,11 @@ public final class StrikeFeed {
 		}
 		target = nearest;
 		phase = Phase.GOING;
-		return atSpot(x, y, z, hunger, sensed);
+		return atSpot(x, y, z, zone, hunger, sensed);
 	}
 
 	/** On the way to the spot or waiting at it: the spot is followed by its id. */
-	private Step atSpot(double x, double y, double z, double hunger, List<Spot> sensed) {
+	private Step atSpot(double x, double y, double z, String zone, double hunger, List<Spot> sensed) {
 		int id = target.id();
 		Spot spot = sensed.stream().filter(s -> s.id() == id && counts(s)).findFirst().orElse(null);
 		if (spot == null) {
@@ -110,7 +133,8 @@ public final class StrikeFeed {
 			return new Step(Phase.IDLE, null, null, cue, cue == Cue.NONE ? null : plan.waitClip(), hunger, "spot gone");
 		}
 		target = spot;
-		if (distance(spot, x, y, z) > plan.strikeWithin()) {
+		if (distance(spot, x, y, z) > plan.strikeWithin()
+				|| plan.waitZone() != null && !plan.waitZone().equals(zone)) {
 			Cue cue = phase == Phase.WAITING ? Cue.HURRY : Cue.NONE;
 			phase = Phase.GOING;
 			return step(cue, cue == Cue.NONE ? null : plan.waitClip(), hunger, "going to the spot");

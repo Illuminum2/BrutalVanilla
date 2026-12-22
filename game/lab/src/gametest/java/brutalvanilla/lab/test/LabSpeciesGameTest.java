@@ -81,7 +81,7 @@ public final class LabSpeciesGameTest {
 				.thenSucceed();
 	}
 
-	/** It soars by day, then flies to the ledge mark and rests there. A reload aloft does not leave it hanging. */
+	/** It soars by day, then flies to the ledge mark and rests there. A reload aloft does not drop it. */
 	@GameTest(structure = PAD, maxTicks = 2000, padding = 48, skyAccess = true)
 	public void theGoldenEagleSoarsAndRestsAtItsLedge(GameTestHelper helper) {
 		ground(helper);
@@ -102,7 +102,8 @@ public final class LabSpeciesGameTest {
 					copy.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(),
 							save(helper, eagle).buildResult()));
 					copy.automatic("idle");
-					helper.assertFalse(copy.isNoGravity(), "a reloaded eagle still floats");
+					// What it does next is ReloadAloftGameTest's.
+					helper.assertTrue(copy.isNoGravity(), "a reloaded eagle falls");
 					eagle.automatic("tired");
 				})
 				.thenWaitUntil(() -> helper.assertTrue(eagle.behaviour().equals("sleep") && eagle.action() != null,
