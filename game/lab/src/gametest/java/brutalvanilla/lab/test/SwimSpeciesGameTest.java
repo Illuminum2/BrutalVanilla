@@ -114,8 +114,9 @@ public final class SwimSpeciesGameTest {
 				helper.assertTrue(!otter.isInWater(), "walks its bank in the water: " + seen);
 				walked[0] = Math.max(walked[0], otter.position().distanceTo(start));
 			} else if (walked[0] <= 1.5 && otter.isInWater()) {
-				// It goes back as often as it walks: ashore again, for its next choice.
+				// It goes back as often as it walks: ashore again and stopped, or it would only go on with its way back.
 				otter.snapTo(start.x, start.y, start.z);
+				otter.stopMove();
 			}
 		});
 		helper.succeedWhen(() -> {
