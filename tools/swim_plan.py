@@ -22,6 +22,7 @@ import sys
 import behaviour_check as bc
 import pastime_plan
 import threat_start
+from call_plan import compile_call
 from ground_plan import rest_tests
 from recovery_plan import compile_recovery
 from water_hunt_plan import compile_water_hunt
@@ -360,16 +361,31 @@ def compile_swim(root, mob):
             idles.add(name)
         except ValueError as error:
             idle_waits.append(f"{name} ({str(error).split(f'behaviours.{name}.', 1)[1]})")
-    if breathe or follow != "null" or pastimes:
+    calls, called, call_waits = [], set(), []
+    for name, b in behaviours.items():
+        if b.get("template") != "call":
+            continue
+        try:
+            java, waits = compile_call(plan, vocab, name, b)
+            calls.append(java)
+            called.add(name)
+            call_waits += waits
+        except ValueError as error:
+            call_waits.append(f"{name} ({error})")
+    # Its cross_water is what the driver does anyway: in the water it swims, on its way ashore it climbs out.
+    crosses = {n for n, b in behaviours.items() if b.get("template") == "cross_water"
+               and set(b) <= {"template", "move"} and b.get("move") == {"gait": gait}}
+    if breathe or follow != "null" or pastimes or calls:
         air = f"{air or ', 0'}, {quote(breathe) if breathe else 'null'}, {follow}"
-    air += f", List.of({', '.join(pastimes)})" if pastimes else ""
-    played = {wander_name, feed_name, rest_name, haul_name, follow_name, *answered, *idles} | {n for n, _ in dives if air}
+    air += f", List.of({', '.join(pastimes)})" if pastimes or calls else ""
+    air += f", List.of({', '.join(calls)})" if calls else ""
+    played = {wander_name, feed_name, rest_name, haul_name, follow_name, *answered, *idles, *called, *crosses} | {n for n, _ in dives if air}
     if hunt is not None:
         hunted = [n for n, b in behaviours.items() if b.get("template") in ("chase", "eat_kill")
                   or "steps" in b and b.get("state") == "feeding"]
         played |= set(hunted)
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items()
-                if n not in played and b.get("template") != "pastime"] + idle_waits
+                if n not in played and b.get("template") not in ("pastime", "call")] + idle_waits + call_waits
     deferred += waiting + no_follow + (hunt[1] if hunt else hunt_waits)
     if len(dives) != 1:
         deferred.append("diving (no surface to say when it comes up to breathe)")

@@ -80,6 +80,7 @@ def write_routine(out, mob, kind, compiled):
         write_fields(out, mob, ["GroundFood", "GroundPastimes", "GroundPlan", "GroundPlan.Action", "GroundPlan.Duration",
                                 "GroundPlan.Pastime", "GroundRestPlace", "GroundTime", "GroundTime.Gate", "SwimRoutine",
                                 "SwimThreats", "ThreatStart"]
+                     + (["GroundCalls", "SignalDelivery", "SwimCalls"] if "SwimCalls" in compiled["SWIM"] else [])
                      + (["FlightDriver.Gait", "HuntRoutine", "HuntRoutine.*", "WaterHuntDriver"] if hunts else []),
                      [(t, n, compiled[n]) for t, n in (("SwimRoutine", "SWIM"), ("GroundTime.Gate", "SWIM_WINDOW"),
                                                        ("float", "SWIM_SPEED"),
