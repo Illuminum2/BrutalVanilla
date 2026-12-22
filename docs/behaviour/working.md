@@ -135,6 +135,12 @@ pastime there. In water with no walk (pushed in) it swims to the nearest dry
 land within 16 blocks. A gait with no swim speed (the wolf's trot) or a second
 `cross_water` is deferred by name; in a flight the animal only keeps afloat and
 its flee still steers it. The pad's `CrossWaterGameTest` covers it.
+A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
+after the threats and a rut fight): one into a zone its path goes through
+(`path_through`, the ibex and chamois onto a ledge) leaps there with its
+`act` clip, and one into the `ground` `after` its `cross_water` (the polar
+bear) shakes once it stands on dry ground. The walk goes on afterwards, and
+any other `change_mode` is deferred by name (`tools/mode_plan.py`).
 A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan.
 

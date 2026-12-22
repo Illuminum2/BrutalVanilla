@@ -115,6 +115,8 @@ public final class GroundRoutine {
 	private boolean forced;
 	/** Ticks of its season in which the urge to fight fills. Provisional: half a day, as the plans give no rate (#384). */
 	private static final int URGE = 600 * SECOND;
+	/** Its leap into a zone and shake after the water, null without either in the plan. */
+	private final @Nullable ChangeMode modes;
 	/** Its side of a rut fight, null without one in the plan. */
 	private final @Nullable RutDriver rut;
 	/** 0 to 1. shortcut: not saved, so it fills again after a reload; keep it in Needs once births need it too. */
@@ -187,6 +189,7 @@ public final class GroundRoutine {
 		flee = plan.threats() == null || plan.threats().flee() == null ? null
 				: new GroundFlee(plan.threats().flee().run(), plan.threats().flee().refuge(), mob, site, random);
 		calls = new GroundCalls(plan.calls());
+		modes = plan.modes() == null ? null : new ChangeMode(mob, plan.modes(), site);
 		rut = plan.rut() == null ? null : new RutDriver(plan.rut().fight(), mob, new Rival(plan.rut()),
 				place -> this.seasons.apply(place), random);
 		mob.rut(rut);
@@ -310,6 +313,9 @@ public final class GroundRoutine {
 		if (rut != null && rut.fighting()) {
 			return rut.plan().name();
 		}
+		if (modes != null && modes.behaviour() != null) {
+			return modes.behaviour();
+		}
 		if (following) {
 			return follow().name();
 		}
@@ -323,7 +329,8 @@ public final class GroundRoutine {
 	}
 
 	public String reason() {
-		return flee != null && flee.fleeing() ? flee.reason() : rut != null && rut.fighting() ? rut.reason() : reason;
+		return flee != null && flee.fleeing() ? flee.reason() : rut != null && rut.fighting() ? rut.reason()
+				: modes != null && modes.behaviour() != null ? modes.reason() : reason;
 	}
 
 	public String gait() {
@@ -445,6 +452,9 @@ public final class GroundRoutine {
 			return;
 		}
 		if (fights()) {
+			return;
+		}
+		if (modes != null && modes.tick()) {
 			return;
 		}
 		if (scavenging()) {

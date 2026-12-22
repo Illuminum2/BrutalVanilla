@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The ground's {@code change_mode} (#385), driven without the routine: the test leads the animal along a path and ticks
- * the component, as the routine will.
+ * the component, as the routine does. The last test runs it in the routine itself.
  */
 public final class ChangeModeGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -60,6 +60,41 @@ public final class ChangeModeGameTest {
 			bear.assertArrived();
 			helper.assertTrue(bear.clips == 1, "shook " + bear.clips + " times");
 		});
+	}
+
+	/** In its own routine the polar bear swims out of a pool by its cross_water, then shakes once on dry ground. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 40)
+	public void theRoutineShakesTheBearOutOfThePool(GameTestHelper helper) {
+		for (int x = 0; x < 14; x++) {
+			for (int z = 0; z < 13; z++) {
+				boolean pool = x >= 4 && x <= 9 && z >= 4 && z <= 8;
+				helper.setBlock(x, 0, z, Blocks.STONE);
+				helper.setBlock(x, 1, z, pool ? Blocks.WATER : Blocks.STONE);
+				helper.setBlock(x, 2, z, pool ? Blocks.WATER : Blocks.AIR);
+			}
+		}
+		Grazer bear = helper.spawnWithNoFreeWill(Species.POLAR_BEAR, new Vec3(6.5, 2, 6.5));
+		bear.automatic("day");
+		boolean[] wet = {false};
+		int[] shakes = {0};
+		String[] last = {""};
+		helper.onEachTick(() -> {
+			wet[0] |= bear.isInWater();
+			String now = bear.behaviour();
+			if (now.equals("shake_off") && !last[0].equals(now)) {
+				shakes[0]++;
+				helper.assertFalse(bear.isInWater(), "shakes in the water");
+			}
+			last[0] = now;
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(shakes[0] == 1 && !bear.behaviour().equals("shake_off"),
+						"no shake after " + bear.tickCount + ": " + bear.behaviour() + ", " + bear.reason() + " at "
+								+ helper.relativeVec(bear.position())))
+				.thenExecute(() -> helper.assertTrue(wet[0], "never in the water"))
+				.thenIdle(100)
+				.thenExecute(() -> helper.assertTrue(shakes[0] == 1, "shook " + shakes[0] + " times"))
+				.thenSucceed();
 	}
 
 	/** {@code ledgeY}: the height of the feet on the ledge, 2 level with the floor. */
