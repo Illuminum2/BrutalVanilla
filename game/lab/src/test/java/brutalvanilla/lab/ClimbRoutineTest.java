@@ -55,6 +55,6 @@ class ClimbRoutineTest {
 	@Test
 	void aWanderNeedsItsMinutes() {
 		assertThrows(IllegalArgumentException.class, () -> new ClimbRoutine("climb", SLOTH.wander(), 0, SLOTH.feed(),
-				SLOTH.rest(), null, null));
+				SLOTH.rest(), null, null, null));
 	}
 }

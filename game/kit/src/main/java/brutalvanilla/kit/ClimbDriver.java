@@ -17,7 +17,8 @@ import org.jspecify.annotations.Nullable;
  * Server-side, one animal that lives in the crowns of trees: tells its {@link ClimbRoutine} where it is, its drives and
  * what is in reach, and carries out the choice by {@link TreeClimb}. Real leaves in reach count as its {@code browse}.
  * It wanders from place to place of the crown it can climb to, and never comes down by itself. On the ground it crawls
- * to the nearest trunk within its crawl's range and climbs it; with none there it crawls about. A hit wakes it ({@link HitRecovery}). A tree felled under
+ * to the nearest trunk within its crawl's range and climbs it; with none there it crawls about. In water it swims on to
+ * where it crawls, or to the nearest land ({@link GroundCrossing}). A hit wakes it ({@link HitRecovery}). A tree felled under
  * it lets it fall. A reload finds an animal that was on a trunk falling.
  */
 public final class ClimbDriver {
@@ -33,6 +34,7 @@ public final class ClimbDriver {
 	private final GroundSite site;
 	private final TreeClimb climb;
 	private final HitRecovery recovery;
+	private final @Nullable GroundCrossing crossing;
 	private final Random random;
 	/** Where it last got into a crown: its wander's range goes from there. Null on the ground. */
 	private @Nullable BlockPos home;
@@ -55,6 +57,8 @@ public final class ClimbDriver {
 		this.site = site;
 		climb = new TreeClimb(mob, routine.wander().speed());
 		recovery = new HitRecovery(mob, routine.recovery());
+		crossing = routine.swim() == null ? null : new GroundCrossing(routine.swim(), mob,
+				(routine.crawl() == null ? routine.wander() : routine.crawl()).speed());
 		random = new Random(seed);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
@@ -79,7 +83,7 @@ public final class ClimbDriver {
 	}
 
 	public String behaviour() {
-		return behaviour == null ? "idle" : behaviour;
+		return swimming() ? crossing.name() : behaviour == null ? "idle" : behaviour;
 	}
 
 	public String reason() {
@@ -88,7 +92,7 @@ public final class ClimbDriver {
 
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
-		return climb.moving() ? routine.wander().gait() : crawlTo != null && walking() ? routine.crawl().gait() : "stand";
+		return swimming() ? crossing.gait() : climb.moving() ? routine.wander().gait() : crawlTo != null && walking() ? routine.crawl().gait() : "stand";
 	}
 
 	/** Whether it is in the {@code tree} zone. */
@@ -117,6 +121,13 @@ public final class ClimbDriver {
 		if (!climb.tick()) {
 			reason = "lost its hold";
 			choose(null, null);
+		}
+		if (crossing != null && !climb.inTree() && crossing.tick(true)) {
+			reason = "swimming to land";
+			if (mob.action() != null) {
+				mob.hurry(MobAnimation.DEFAULT_HURRY);
+			}
+			return;
 		}
 		if (climb.moving() || crawlTo != null && crawls()) {
 			return;
@@ -218,6 +229,10 @@ public final class ClimbDriver {
 			mob.getNavigation().stop();
 			mob.stopMove();
 		}
+	}
+
+	private boolean swimming() {
+		return crossing != null && crossing.swimming();
 	}
 
 	private boolean walking() {

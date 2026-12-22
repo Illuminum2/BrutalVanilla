@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.GroundPlan.Crossing;
 import brutalvanilla.kit.GroundPlan.Feed;
 import brutalvanilla.kit.GroundPlan.Recovery;
 import brutalvanilla.kit.GroundPlan.Rest;
@@ -13,16 +14,17 @@ import org.jspecify.annotations.Nullable;
  * world: where the animal is, its drives and what is in reach are inputs. The stronger drive wins, and its sleep time
  * comes before any hunger, as in {@link GroundPlan#choose}.
  *
- * <p>Not here: climbing and crawling itself ({@link ClimbDriver}), hanging under a branch, swimming and defence.
+ * <p>Not here: climbing and crawling itself ({@link ClimbDriver}), swimming ({@link GroundCrossing}), hanging under a branch and defence.
  *
  * @param climb    its {@code climb} behaviour's name
  * @param wander   its {@code wander} in the {@code tree} zone, in its climbing gait
  * @param minutes  how often it wanders on average, its {@code now_and_then}
  * @param recovery how long a hit keeps it from resting again, null where nothing does
  * @param crawl    its {@code wander} on the ground, null for one that waits there for a trunk beside it
+ * @param swim     its {@code cross_water}, null for one that has none
  */
 public record ClimbRoutine(String climb, Wander wander, double minutes, Feed feed, Rest rest,
-		@Nullable Recovery recovery, @Nullable Wander crawl) {
+		@Nullable Recovery recovery, @Nullable Wander crawl, @Nullable Crossing swim) {
 	public static final String TREE = "tree";
 
 	public ClimbRoutine {

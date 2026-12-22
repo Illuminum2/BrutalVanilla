@@ -107,7 +107,15 @@ def compile_climb(root, mob):
         crawls = (f"new Wander({quote(crawl_name)}, {quote(crawl['move']['gait'])}, {walks[crawl['move']['gait']]}F, "
                   f"{blocks})")
 
-    deferred = [n for n in behaviours if n not in {wander_name, climb_name, feed_name, rest_name, crawl_name}]
+    # In water it swims as a ground animal that crosses it.
+    swim_name, swim = next(((n, b) for n, b in behaviours.items() if b.get("template") == "cross_water"
+                            and b.keys() <= {"template", "starts", "move"}
+                            and b.get("starts", {}) in ({}, {"path_through": "water"})), (None, None))
+    speed = swim and plan["profile"]["moves"].get("swim", {}).get(swim["move"].get("gait"), 0)
+    swims = f"new Crossing({quote(swim_name)}, {quote(swim['move']['gait'])}, {speed}F)" if speed else "null"
+
+    played = {wander_name, climb_name, feed_name, rest_name, crawl_name, swim_name if speed else None}
+    deferred = [n for n in behaviours if n not in played]
     if not crawl:
         deferred.append(f"{climb_name} to a trunk that is not beside it (it does not crawl there)")
     if "wake_above" in rest:
@@ -126,7 +134,7 @@ def compile_climb(root, mob):
                     f"new GroundFood.Source({quote(source)}, {java_set(where)}), new GroundFood(List.of("
                     f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))), "
                     f"new Rest({action(rest_name, 'lie')}, {conditions['tired_above']}, {window}, {either}, {hurry}, "
-                    f"{rest.get('wake_above', 1.0)}, GroundRestPlace.ANYWHERE), {recovery}, {crawls})"),
+                    f"{rest.get('wake_above', 1.0)}, GroundRestPlace.ANYWHERE), {recovery}, {crawls}, {swims})"),
     }, deferred
 
 
