@@ -264,7 +264,8 @@ public final class SwimDriver {
 			hunt.stop(answers ? "answers a threat" : surfaces ? "comes up for air" : "rests");
 			return false;
 		}
-		if (!hunt.active() && (mob.action() != null || mob.hasWaiting())) {
+		// A fishing bout goes on: no hunt starts in the gap between two of its bites.
+		if (!hunt.active() && (mob.action() != null || mob.hasWaiting() || current == Choice.FEED)) {
 			return false;
 		}
 		hunger = hunt.tick(hunger);
@@ -273,6 +274,7 @@ public final class SwimDriver {
 		}
 		if (current != null) {
 			current = null;
+			going = null;
 			target = null;
 		}
 		return true;
@@ -280,7 +282,7 @@ public final class SwimDriver {
 
 	/** Whether its hunt from the water owns it now: hunting, or at its kill. */
 	private boolean hunting() {
-		return hunt != null && hunt.active();
+		return hunt != null && hunt.active() && !surfacing;
 	}
 
 	public void stop() {
@@ -396,12 +398,16 @@ public final class SwimDriver {
 			return;
 		}
 		BlockPos water = routine.stayIn().contains(zone) ? null : nearestWater();
-		Decision decision = routine.choose(hunger, tired, open, zone, seen(zone), water != null,
-				place(tired, open), foodElsewhere(zone));
-		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
+		SwimRoutine.Feed feed = routine.feed();
+		// Its feed's not prey_within: with prey near it sees no food of its own.
+		boolean preyNear = hunt != null && feed != null && feed.preyWithin() > 0 && hunger > feed.hungerAbove()
+				&& hunt.preyWithin(feed.preyWithin());
+		Decision decision = routine.choose(hunger, tired, open, zone, preyNear ? List.of() : seen(zone), water != null,
+				place(tired, open), !preyNear && foodElsewhere(zone));
+		reason = preyNear ? "prey near, does not fish" : decision.reason();
+		reason = noRest == null ? reason : reason + "; " + noRest;
 		// Between two dives of one meal it is still hungry, but it has its time at the surface (the platypus chews there).
 		// One fed by its hunt alone has no meal here: wandering, its pastimes' own starts say when.
-		SwimRoutine.Feed feed = routine.feed();
 		boolean idle = !routine.seeksPlace(tired, open) && ((feed == null ? decision.choice() == Choice.WANDER
 				: feed.action().name().equals(ended)
 						|| decision.choice() == Choice.WANDER && hunger <= feed.hungerAbove())

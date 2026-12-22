@@ -238,10 +238,22 @@ class SwimPlanTests(unittest.TestCase):
         for mob, speed, air in (("orca", "7.6F", ", 0.2"), ("great_white_shark", "0.9F", "")):
             fields, deferred = swim_plan.compile_swim(ROOT, mob)
             self.assertIn('new SwimRoutine.Feed(new Action("fish", "attack", new Duration(80, 400)), ', fields["SWIM"])
-            self.assertIn(f", 0.3), SwimRoutine.Rest.NONE{air}", fields["SWIM"])
+            within = {"orca": 32, "great_white_shark": 24}[mob]
+            self.assertIn(f", 0.3, null, {within}), SwimRoutine.Rest.NONE{air}", fields["SWIM"])
             self.assertEqual((speed, "GroundTime.Gate.ANY"), (fields["SWIM_SPEED"], fields["SWIM_WINDOW"]))
             self.assertIn("resting (no rest in its plan)", deferred)
-            self.assertIn("fish.starts.not prey_within (it senses no prey yet, so it always fishes)", deferred)
+            # With its hunt it senses prey, so not prey_within runs.
+            self.assertEqual(fields["WATER_HUNT"], water_hunt_plan.compile_water_hunt(ROOT, mob)[0])
+            self.assertFalse([d for d in deferred if d.startswith(("hunt", "eat_kill (", "fish."))], deferred)
+
+    def test_a_hunt_that_cannot_run_waits_beside_the_feed(self):
+        for mob in ("grey_seal", "eurasian_otter"):
+            with self.subTest(mob):
+                fields, deferred = swim_plan.compile_swim(ROOT, mob)
+                self.assertNotIn("WATER_HUNT", fields)
+                for waits in ("hunt (chase)", "eat_kill (eat_kill)",
+                              "the hunt from the water (eat_ground has no hit mark for its strike to land at)"):
+                    self.assertIn(waits, deferred)
 
     def test_the_pike_waits_strikes_and_only_flees(self):
         fields, deferred = swim_plan.compile_swim(ROOT, "northern_pike")
@@ -309,7 +321,7 @@ class SwimPlanTests(unittest.TestCase):
         self.assertIn("eat_kill.returns (it eats once and leaves its kill)", deferred)
 
     def test_a_swimmer_with_a_feed_has_no_water_hunt(self):
-        for mob in ("green_sea_turtle", "great_white_shark", "orca", "eurasian_otter"):
+        for mob in ("green_sea_turtle", "northern_pike", "platypus"):
             with self.subTest(mob):
                 self.assertNotIn("WATER_HUNT", swim_plan.compile_swim(ROOT, mob)[0])
 

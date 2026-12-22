@@ -7,12 +7,15 @@ import brutalvanilla.kit.HuntRoutine;
 import brutalvanilla.kit.MobAnimation;
 import brutalvanilla.kit.WaterHuntDriver;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -30,6 +33,9 @@ import org.jspecify.annotations.Nullable;
  * block wide along its east side, half a block of water over a slab, where the prey stands against a wall, so the strikes cannot knock it
  * out of the hunter's reach and the kill is made from deep water. Between hunts the test keeps it afloat, as its
  * {@code SwimDriver} does in the game.
+ *
+ * <p>The orca and great white shark run their own plans, by their {@code SwimDriver}, in water 5 blocks deep with their
+ * fish all over its floor and a grey seal that has sunk to it for prey.
  */
 public final class WaterHuntGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -40,6 +46,7 @@ public final class WaterHuntGameTest {
 	private static final int HOLD = 100;
 	private static final Vec3 IN_POOL = new Vec3(POOL_TO - 7.5, FLOOR_Y - 1.0, 12.5);
 	private static final Vec3 ON_SHELF = new Vec3(POOL_TO + 0.5, FLOOR_Y + 0.5, 12.5);
+	private static final int OPEN_BOTTOM = 1, OPEN_TOP = 5;
 	private static final Vec3 ON_BANK = new Vec3(2.5, FLOOR_Y + 1.0, 12.5);
 	private static final WaterHuntDriver.Roll ROLL = new WaterHuntDriver.Roll("death_roll", "attack", Set.of("water"));
 
@@ -82,6 +89,84 @@ public final class WaterHuntGameTest {
 		var hunter = new Hunter(helper, plan(ROLL), IN_POOL, 0.3);
 		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, ON_SHELF);
 		hunter.leaves("not hungry enough to hunt", pig);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 4000, padding = 32)
+	public void theOrcaHuntsRatherThanFishesAndEatsInBitesBreathingBetween(GameTestHelper helper) {
+		huntsAndEats(helper, Species.ORCA, true);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 4000, padding = 32)
+	public void theSharkHuntsRatherThanFishesAndEatsDownThereWithoutDrowning(GameTestHelper helper) {
+		huntsAndEats(helper, Species.GREAT_WHITE_SHARK, false);
+	}
+
+	/** A seal that is off to the far side as soon as it gets near: its chase ends, and with prey near it does not fish. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theSharkGivesAHuntUpAtItsLimits(GameTestHelper helper) {
+		openWater(helper);
+		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(6.5, OPEN_BOTTOM, 12.5));
+		LabAnimal shark = helper.spawn(Species.GREAT_WHITE_SHARK, new Vec3(17.5, OPEN_TOP, 12.5));
+		shark.automatic("day");
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> {
+			seen.add(shark.behaviour() + ": " + shark.reason());
+			if (shark.distanceTo(seal) < 7) {
+				Vec3 far = helper.absoluteVec(new Vec3(shark.getX() - helper.absoluteVec(new Vec3(12.5, 0, 0)).x > 0
+						? 6.5 : 18.5, OPEN_BOTTOM, 12.5));
+				seal.snapTo(far.x, far.y, far.z);
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(seen.stream().anyMatch(s -> s.contains("gave up the grey_seal")), "goes on: " + seen);
+			helper.assertTrue(shark.reason().startsWith("prey near, does not fish"), "not beside its prey: " + seen);
+			helper.assertTrue(seal.getHealth() == seal.getMaxHealth() && seen.stream().noneMatch(s -> s.startsWith("fish")),
+					"caught it or fished: " + seen);
+		});
+	}
+
+	private static void huntsAndEats(GameTestHelper helper, EntityType<Grazer> species, boolean breathes) {
+		openWater(helper);
+		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(16.5, OPEN_BOTTOM, 12.5));
+		LabAnimal hunter = helper.spawn(species, new Vec3(8.5, OPEN_TOP, 12.5));
+		hunter.automatic("day");
+		var seen = new LinkedHashSet<String>();
+		var bites = new TreeSet<Double>();
+		Vec3[] fell = new Vec3[1];
+		helper.onEachTick(() -> {
+			seen.add(hunter.behaviour() + ": " + hunter.reason());
+			if (!seal.isAlive() && fell[0] == null) {
+				fell[0] = seal.position();
+			}
+			if (fell[0] == null) {
+				helper.assertFalse(hunter.behaviour().equals("fish"), "fishes beside its prey: " + seen);
+			} else if (hunter.behaviour().equals("eat_kill") && hunter.action() != null
+					&& bites.add(hunter.actionState().start())) {
+				double off = hunter.position().distanceTo(fell[0]);
+				helper.assertTrue(off <= 2, "bites " + off + " blocks from its kill: " + seen);
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(fell[0] != null && seal.getLastHurtByMob() == hunter, "not killed: " + seen);
+			helper.assertTrue(bites.size() >= 5 && hunter.needs().hunger() < 0.1
+					&& !hunter.behaviour().equals("eat_kill") && !hunter.behaviour().equals("surface"),
+					bites.size() + " bites, hunger " + hunter.needs().hunger() + ": " + seen);
+			helper.assertTrue(!breathes || seen.stream().anyMatch(s -> s.startsWith("surface")), "never breathed: " + seen);
+			helper.assertTrue(hunter.getHealth() == hunter.getMaxHealth(), "was hurt: " + seen);
+		});
+	}
+
+	/** A pool 5 blocks deep over the middle 15 by 15 blocks, with fish all over its floor. */
+	private static void openWater(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean pool = x >= POOL_FROM && x <= POOL_TO && z >= POOL_FROM && z <= POOL_TO;
+				helper.setBlock(x, OPEN_BOTTOM - 1, z, pool ? Blocks.WOOL.lightBlue() : Blocks.DIRT);
+				for (int y = OPEN_BOTTOM; y <= OPEN_TOP; y++) {
+					helper.setBlock(x, y, z, pool ? Blocks.WATER : Blocks.DIRT);
+				}
+			}
+		}
 	}
 
 	/** The crocodile's plan as tools/water_hunt_plan.py compiles it, with the bear's clips and a test's hold. */

@@ -3,7 +3,7 @@
     python3 tools/water_hunt_plan.py crocodile
 
 A swimmer's hunt: its chase moves in a profile.moves.swim gait, and it takes prey in its water zones as well as in the
-shallows and on the ground. What it is to hunt (HuntRoutine) is hunt_plan.py's; this adds the water: the zones its
+shallows and on the ground (the orca's and great white shark's also in the deep). What it is to hunt (HuntRoutine) is hunt_plan.py's; this adds the water: the zones its
 diet takes prey in by its swim speed, and a roll of its kill in water before it eats (the crocodile's death_roll).
 Shows the Java expression and what is still deferred. The names it uses are those of HuntRoutine (all its records),
 WaterHuntDriver (qualified), FlightDriver.Gait and GroundPlan's Action and Duration.
@@ -140,12 +140,12 @@ def compile_water_hunt(root, mob):
         require(eat.get("starts") == {"has_food": True}, f"{eat_key}.starts", "expected has_food")
     only(f"{eat_key}.eat", eat["eat"], ["action"])
     eaten = eat["eat"]["action"]
-    require("loop" in clips[eaten], f"{eat_key}.eat.action", f"{eaten} needs a hold loop")
+    # A clip without a loop is a bite, which WaterHuntDriver repeats, as SwimDriver a feed's.
     templates = vocab.templates["eat_kill"]
 
     for n, b, template in ((name, hunt, vocab.templates["chase"]), (eat_name, eat, templates)):
         signal = b.get("sends", template.get("sends", ""))
-        if signal:
+        if signal and not (signal == "noise" and b is hunt):
             deferred.append(f"{n}.sends ({signal} is not sent)")
     if eat.get("returns", 0):
         deferred.append(f"{eat_name}.returns (it eats once and leaves its kill)")
@@ -166,7 +166,10 @@ def compile_water_hunt(root, mob):
                f"{str('gait' in finish).lower()}, {duration(key + '.time', hunt.get('time', defaults['time']))}), "
                f"new Action({quote(eat_name)}, {quote(eaten)}, "
                f"{duration(eat_key + '.hold', eat.get('hold', templates['numbers']['hold']))}))")
-    return f"new WaterHuntDriver.Plan({routine}, {roll}, {walk}F)", deferred
+    if hunt.get("sends", vocab.templates["chase"].get("sends", "")) == "noise":
+        routine += ".heard()"
+    gills = ", true" if "fish" in profile.get("kinds", []) else ""
+    return f"new WaterHuntDriver.Plan({routine}, {roll}, {walk}F{gills})", deferred
 
 
 def main():

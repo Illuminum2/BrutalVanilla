@@ -630,11 +630,18 @@ kill in those zones it plays the clip once and then eats; elsewhere it
 eats at once. It eats within `PredatorFeed.AT_FOOD`, so a kill on a shelf
 or bank where its body cannot float counts, and it leaves a kill it cannot
 swim to within 10 seconds. `tools/water_hunt_plan.py` compiles it and
-returns None for a hunt that does not swim. The great white shark and orca
-are refused while their `eat_kill` is a one-shot `attack` with no hold, and
-the otter and grey seal while their finish `eat_ground` has no `hit` mark:
-their fish feeds run without it. The crocodile has no `feed`, so
-`swim_plan.py` compiles its `SwimRoutine` with none and emits its hunt as
+returns None for a hunt that does not swim. The great white shark's and orca's
+`eat_kill` is their one-shot `attack`: a clip with no loop is eaten in bites,
+each facing the kill, and it swims back between two where a bite's travel
+carried it out of reach. One whose zones take in `deep` follows prey and kill
+below the surface; a fish (`kinds`) loses no breath while it hunts, and the
+orca breaks off a hunt or meal to breathe and returns to its kill. The orca's
+`sends = "noise"` is heard round its chase. The otter's and grey seal's hunts
+wait while their finish `eat_ground` has no `hit` mark: their fish feeds run
+without them. Beside a hunt, a feed's `not prey_within` runs: with prey that
+near it does not start to fish, and no hunt starts during a fishing bout. The
+crocodile has no `feed`, so `swim_plan.py` compiles its `SwimRoutine` with
+none. A plan's hunt comes out as
 `WATER_HUNT`. `SwimDriver` ticks the hunt before its own choices, after a
 threat, its breath and a rest under way, which break a hunt off; while a
 hunt or meal is under way the hunt owns the animal. The lab's prey are its

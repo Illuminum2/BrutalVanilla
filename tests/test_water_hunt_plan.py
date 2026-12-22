@@ -45,11 +45,18 @@ class WaterHuntPlanTests(unittest.TestCase):
             with self.subTest(mob):
                 self.assertIsNone(water_hunt_plan.compile_water_hunt(ROOT, mob))
 
+    def test_the_orca_and_shark_eat_in_bites(self):
+        """Their attack has no loop to hold; the orca's chase is heard, the shark's gills need no breath."""
+        orca, deferred = water_hunt_plan.compile_water_hunt(ROOT, "orca")
+        self.assertIn('new Action("eat_kill", "attack", new Duration(400, 1200))).heard(), null, 0F)', orca)
+        self.assertFalse(any(d.startswith("hunt.sends") for d in deferred), deferred)
+        shark = water_hunt_plan.compile_water_hunt(ROOT, "great_white_shark")[0]
+        self.assertIn('new Chase(new Gait("charge", 6.9F), 30), "attack", true, new Duration(80, 200)), '
+                      'new Action("eat_kill", "attack", new Duration(400, 1200))), null, 0F, true)', shark)
+
     def test_the_other_swimming_hunters_say_what_they_lack(self):
         """Their fish feeds run without it; their hunts wait for these, named."""
-        for mob, key in (("great_white_shark", "behaviours.eat_kill.eat.action"),
-                         ("orca", "behaviours.eat_kill.eat.action"),
-                         ("eurasian_otter", "behaviours.hunt.finish.action"),
+        for mob, key in (("eurasian_otter", "behaviours.hunt.finish.action"),
                          ("grey_seal", "behaviours.hunt.finish.action")):
             with self.subTest(mob), self.assertRaises(ValueError) as caught:
                 water_hunt_plan.compile_water_hunt(ROOT, mob)
@@ -80,7 +87,6 @@ class WaterHuntPlanTests(unittest.TestCase):
                 (behaviour("death_roll", starts={"all": [{"has_food": True}, {"in_zone": "water"}]}),
                  "behaviours.death_roll.starts"),
                 (behaviour("eat_kill", starts={"has_food": True}), "behaviours.eat_kill.starts"),
-                (behaviour("eat_kill", eat={"action": "attack"}), "behaviours.eat_kill.eat.action"),
                 (lambda p: p["diet"][0].update(where=["air"]), "diet[0].where"),
                 (lambda p: p["diet"][0].update(how="stoop"), "diet")):
             with self.subTest(key), changed_crocodile(change):
