@@ -587,6 +587,22 @@ class GroundPlanTests(unittest.TestCase):
         with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
             return ground_plan.compile_plan(ROOT, mob)
 
+    def test_change_mode_compiles_into_the_plan(self):
+        """The ibex and chamois leap onto rock, the polar bear shakes after the water; each is written last."""
+        for mob, modes in [("alpine_ibex", 'new ChangeMode.Hop("ledge_hop", "leap", "cliff"), null'),
+                           ("polar_bear", 'null, new ChangeMode.Shake("shake_off", "shake")')]:
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertEqual(routines["modes"], f"new ChangeMode.Plan({modes})")
+                self.assertFalse(any("change_mode" in d for d in deferred), deferred)
+                with tempfile.TemporaryDirectory() as tmp:
+                    out = Path(tmp) / "Plan.java"
+                    ground_plan.write_plan(out, mob, routines)
+                    text = out.read_text()
+                    self.assertIn("import brutalvanilla.kit.ChangeMode;\n", text)
+                    self.assertTrue(text.endswith(f"\n\t\t\t.with({routines['modes']});\n}}\n"), text[-300:])
+        self.assertNotIn("ChangeMode", ground_plan.compile_plan(ROOT, "donkey")[0].get("modes", ""))
+
     def test_a_flee_to_a_refuge_names_its_place_or_zone(self):
         for mob, refuge in [
             ("alpine_marmot", 'GroundRefuge.Plan("burrow", "burrow", new Duration(200, 1200), null)'),
