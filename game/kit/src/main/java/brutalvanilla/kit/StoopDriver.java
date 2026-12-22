@@ -110,6 +110,7 @@ public final class StoopDriver {
 	private final AnimatedMob mob;
 	private final Function<LivingEntity, @Nullable Profile> profiles;
 	private final Random random;
+	private final GroundSite site;
 	private final int hitTicks;
 	private @Nullable Phase phase;
 	private @Nullable LivingEntity prey;
@@ -127,12 +128,17 @@ public final class StoopDriver {
 	private final Map<Integer, Integer> avoid = new HashMap<>();
 	private String reason = "settling";
 
-	/** @param profiles what a diet asks of an animal; null for one that is nobody's prey */
-	StoopDriver(Plan plan, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles, Random random) {
+	/**
+	 * @param profiles what a diet asks of an animal; null for one that is nobody's prey
+	 * @param site     tells the marked places where prey is safe, such as its burrow
+	 */
+	StoopDriver(Plan plan, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles, GroundSite site,
+			Random random) {
 		this.plan = plan;
 		routine = plan.routine();
 		this.mob = mob;
 		this.profiles = profiles;
+		this.site = site;
 		this.random = random;
 		hitTicks = AnimatedMob.ticks(mob.rig().clip(routine.hunt().finish()).marks().get(HIT));
 	}
@@ -225,7 +231,8 @@ public final class StoopDriver {
 		}
 		boolean alive = target.isAlive() && !target.isRemoved() && mob.level().hasChunkAt(target.blockPosition());
 		Prey seen = alive ? sense(target) : null;
-		String refused = seen == null ? null : routine.refuses(seen);
+		// Prey that flutters up for a moment is followed, as in a chase on the ground.
+		String refused = seen == null || seen.zone().equals(HuntDriver.AIR) ? null : routine.refuses(seen);
 		return phase == Phase.DIVE ? dive(target, seen != null, refused) : above(target, seen != null, refused);
 	}
 
@@ -329,8 +336,8 @@ public final class StoopDriver {
 
 	private @Nullable Prey sense(LivingEntity other) {
 		Profile profile = profiles.apply(other);
-		return profile == null ? null : new Prey(other.getId(), profile, SwimDriver.zoneAt(mob.level(),
-				other.position(), mob.getBbHeight(), GroundSite.GRASS), mob.distanceTo(other));
+		return profile == null ? null
+				: new Prey(other.getId(), profile, HuntDriver.zoneOf(mob, other, site), mob.distanceTo(other));
 	}
 
 	/** A straight line to it, all of it loaded: to look along one that is not would load it. */

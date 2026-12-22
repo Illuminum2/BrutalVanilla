@@ -160,7 +160,7 @@ final class LabRoutines {
 	static LabRoutine.Factory flight(FlightDriver.Plan plan) {
 		return (animal, seed) -> {
 			FlightDriver driver = new FlightDriver(plan, animal, home(animal, plan.home()), LabRoutines::carcass,
-					LabRoutines::prey, seed);
+					LabRoutines::prey, Marks.SITE, seed);
 			return new LabRoutine() {
 				@Override
 				public void mark(String mark) {
