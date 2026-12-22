@@ -263,7 +263,7 @@ final class LabRoutines {
 
 	/** What a hunter's diet asks of one of the lab's own animals; null for any other, such as a stand-in wolf or sheep. */
 	private static HuntRoutine.@Nullable Profile prey(LivingEntity other) {
-		return other instanceof LabAnimal animal ? PreyProfiles.BY_MOB.get(animal.name()) : null;
+		return other instanceof LabAnimal animal ? PreyProfiles.of(animal.name(), animal.form()) : null;
 	}
 
 	static LabRoutine.Factory climb(ClimbRoutine routine) {
