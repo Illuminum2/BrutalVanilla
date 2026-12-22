@@ -309,10 +309,27 @@ already under way is not changed. The one that lands the blow makes the kill;
 the mates that were on that prey eat from the same carcass. No plan names a
 role, a side, a smallest group or prey that needs a group, so there are none.
 `tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
-what is deferred (group roles and the lion's pride, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
+what is deferred (group roles and the lion's pride, `spotted`, signals, `dig_out`) and writes
 what each mob is as prey. No species hunts in the lab yet: the ground
 routine does not call it, and `HuntGameTest` drives a bear with a plan
 built by hand.
+
+A hunter's kill (#450) has two more plan keys, `KillCarry` and `HuntDriver`.
+A `carry` (cats, lynx, lion, tiger, sabre-toothed tiger) takes the kill, once
+the finishing clip is over, to the nearest marked `to` place within the hunt's
+reach (16 blocks at most), in the carry's gait, sets it down and eats there;
+the kill is the hunter's own position while it carries. It does not carry
+when it already stands at that place, when the plan has a `threat_within` and
+none is near (the lion eats where it kills unless pressed; the check is made
+once, at the kill), or when no place is in reach with a path: then it eats
+where it killed. A `stop` on the way drops the kill where it stands and it
+eats there. `eat_kill.returns = n` keeps the kill where it lies after each
+finished meal: `active()` is false while away, `kill()` shows it with its
+hunter away, and when the hunter is above the hunt's `hunger_above` again
+(provisional: `eat_kill` names no level) within the hunt's reach it goes back
+to it, up to n more meals. Not kept across a reload. The otter's swim carry
+stays deferred (its hunt does not compile), and the carried prey is not drawn
+on the client. `KillCarryGameTest` runs all four cases with a bear.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,

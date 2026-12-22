@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.HuntRoutine.Carry;
 import brutalvanilla.kit.HuntRoutine.Hunt;
 import brutalvanilla.kit.HuntRoutine.Next;
 import brutalvanilla.kit.HuntRoutine.Now;
@@ -14,11 +15,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -31,8 +34,14 @@ import org.jspecify.annotations.Nullable;
  * <p>It owns the animal only while {@link #active()}. The caller ticks it every tick in which nothing more urgent runs,
  * and calls {@link #stop} when a threat or another drive takes over. A hit ends a hunt or a meal by itself.
  *
- * <p>A kill leaves no entity: {@link #kill()} is the carcass, where the prey fell. It lasts while its hunter is at it:
- * until it has eaten, or has left it, as coming back ({@code returns}) is deferred.
+ * <p>A kill leaves no entity: {@link #kill()} is the carcass, where the prey fell. Its hunter at it owns the animal
+ * until it has eaten or left it. A plan's {@code carry} ({@link KillCarry}) first takes the carcass to its place: the
+ * carcass is then the hunter's own position, set down on arrival. A plan's {@code returns} keeps a finished meal's
+ * carcass as {@link #kill()} while the hunter is away and not {@link #active()}, and it comes back to it, within its
+ * hunt's reach, when hungry again, until it has eaten that many more times.
+ * shortcut: the remains and the count live in this driver and are lost with it on a reload; save them with the animal
+ * when a plan needs a kill to outlast one.
+ * A picture of the carried prey on the client is not drawn: the body stays where it fell until the game removes it.
  */
 public final class HuntDriver {
 	private static final int THINK = 10;
@@ -49,12 +58,18 @@ public final class HuntDriver {
 	/** Straight walks to its kill before it leaves it, such as one that fell off a cliff. */
 	private static final int KILL_TRIES = 3;
 	private static final String HIT = "hit";
+	/** Blocks around it a place for its kill is looked for, as {@link GroundRoutine} looks for a rest place, and layers. */
+	private static final int PLACE_SEARCH = 16, LAYERS = 2;
+	/** Walks to its place before it sets the kill down where it is, and blocks from the place's centre that count as there. */
+	private static final int CARRY_TRIES = 4;
+	private static final double PLACED = 0.5;
 
 	private final HuntRoutine routine;
 	private final AnimatedMob mob;
 	private final Function<LivingEntity, @Nullable Profile> profiles;
 	private final Random random;
 	private final PredatorFeedDriver meal;
+	private final GroundSite site;
 	/** The hunt under way; null without one. */
 	private @Nullable Phase phase;
 	private @Nullable LivingEntity prey;
@@ -69,6 +84,13 @@ public final class HuntDriver {
 	private @Nullable Seen kill;
 	private @Nullable LivingEntity body;
 	private int killTries;
+	/** Whether it chose where to eat this kill, the place it carries it to, and the walks it made there. */
+	private boolean decided;
+	private @Nullable BlockPos destination;
+	private int carryTries;
+	/** Meals it ate from this kill, and the kill it left and may come back to. */
+	private int meals;
+	private @Nullable Seen left;
 	/** The age until which it leaves each prey it gave up. */
 	private final Map<Integer, Integer> avoid = new HashMap<>();
 	private int nextLook;
@@ -77,6 +99,13 @@ public final class HuntDriver {
 	/** @param profiles what a diet asks of an animal; null for one that is nobody's prey */
 	public HuntDriver(HuntRoutine routine, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles,
 			long seed) {
+		this(routine, mob, profiles, seed, GroundSite.GRASS);
+	}
+
+	/** @param site the marked places a kill is carried to; the default knows none, so it eats where it killed */
+	public HuntDriver(HuntRoutine routine, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles,
+			long seed, GroundSite site) {
+		this.site = site;
 		this.routine = routine;
 		this.mob = mob;
 		this.profiles = profiles;
@@ -85,7 +114,7 @@ public final class HuntDriver {
 				behaviour -> routine.eatKill().hold().sample(random));
 	}
 
-	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. */
+	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */
 	public boolean active() {
 		return phase != null || kill != null;
 	}
@@ -95,13 +124,17 @@ public final class HuntDriver {
 		return phase;
 	}
 
-	/** Its kill as others sense it (its hunter at it, not their own); null with none. */
+	/** Its kill as others sense it (its hunter at it, not their own); the one it left and may return to has its hunter away. */
 	public @Nullable Seen kill() {
+		if (kill == null && left != null) {
+			return new Seen(left.id(), left.x(), left.y(), left.z(), left.zone(), left.own(), false);
+		}
 		return kill;
 	}
 
 	public String behaviour() {
-		return phase != null ? routine.hunt().behaviour() : kill != null ? routine.eatKill().name() : "idle";
+		return phase != null ? routine.hunt().behaviour() : carrying() ? routine.carry().behaviour()
+				: kill != null ? routine.eatKill().name() : "idle";
 	}
 
 	public String reason() {
@@ -112,6 +145,9 @@ public final class HuntDriver {
 	public String gait() {
 		if (!mob.isMoving() && mob.getNavigation().isDone() || !active()) {
 			return "stand";
+		}
+		if (carrying()) {
+			return routine.carry().gait().name();
 		}
 		return phase == Phase.STALK ? routine.hunt().stalk().approach().name() : routine.hunt().chase().gait().name();
 	}
@@ -126,6 +162,10 @@ public final class HuntDriver {
 		}
 		reason = why;
 		boolean acted = playing || meal.phase() == PredatorFeedDriver.Phase.EATING;
+		if (carrying()) {
+			// A threat during the carry: it drops the kill where it stands, still its own.
+			setDown("dropped its kill: " + why);
+		}
 		phase = null;
 		prey = null;
 		mob.setTarget(null);
@@ -193,6 +233,7 @@ public final class HuntDriver {
 		var decision = GroupHunt.choose(routine, new Now(hunger, member(), sensed), mates());
 		reason = decision.reason();
 		if (decision.prey() == null) {
+			returnToKill(hunger);
 			return;
 		}
 		prey = (LivingEntity) mob.level().getEntity(decision.prey().id());
@@ -248,7 +289,7 @@ public final class HuntDriver {
 				halt();
 				body = target;
 				kill = at(target);
-				killTries = 0;
+				newKill(false);
 			}
 			case GIVEN_UP -> {
 				phase = null;
@@ -259,7 +300,8 @@ public final class HuntDriver {
 					// A mate made the kill: one kill, and the group eats from it.
 					body = target;
 					kill = at(target);
-					killTries = 0;
+					// Only the one that made the kill carries it.
+					newKill(true);
 				} else {
 					avoid.put(target.getId(), mob.tickCount + AVOID);
 				}
@@ -358,6 +400,10 @@ public final class HuntDriver {
 			return hunger;
 		}
 		Vec3 to = new Vec3(at.x(), at.y(), at.z());
+		if (carrying()) {
+			carryOn();
+			return hunger;
+		}
 		if (!eating && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
 			if (!mob.isMoving()) {
 				if (to.distanceTo(mob.position()) > routine.hunt().within() || ++killTries > KILL_TRIES) {
@@ -368,6 +414,16 @@ public final class HuntDriver {
 				mob.move(to, routine.hunt().chase().gait().speed());
 			}
 			return hunger;
+		}
+		if (!eating && !decided) {
+			decided = true;
+			destination = carryTo();
+			if (destination != null) {
+				body = null;
+				mob.stopMove();
+				carryTries = 0;
+				return hunger;
+			}
 		}
 		var step = meal.tick(mob.getX(), mob.getY(), mob.getZ(), hunger, List.of(at));
 		reason = step.reason();
@@ -384,12 +440,117 @@ public final class HuntDriver {
 				meal.stop();
 				mob.release();
 			}
-			case IDLE -> leaveKill(step.reason());
+			case IDLE -> {
+				if (step.behaviour() != null && ++meals <= routine.returns()) {
+					// A finished meal: the kill stays where it lies for the next.
+					left = at;
+				}
+				leaveKill(step.reason());
+			}
 		}
 		return step.hunger();
 	}
 
+	/** A new kill of its own: the meals and the choice of where to eat begin again. */
+	private void newKill(boolean eatsHere) {
+		killTries = 0;
+		decided = eatsHere;
+		destination = null;
+		meals = 0;
+		left = null;
+	}
+
+	/** Back to the kill it left, hungry again and within its hunt's reach. */
+	private void returnToKill(double hunger) {
+		Seen remains = left;
+		if (remains != null && KillCarry.returns(meals, routine.returns(), hunger, routine.hunt().hungerAbove(),
+				new Vec3(remains.x(), remains.y(), remains.z()).distanceTo(mob.position()), routine.hunt().within())) {
+			kill = remains;
+			left = null;
+			killTries = 0;
+			decided = true;
+			reason = "hungry again, going back to its kill";
+		}
+	}
+
+	// --- Carrying it -----------------------------------------------------------------------------------------
+
+	private boolean carrying() {
+		return destination != null;
+	}
+
+	/** The marked place it carries its kill to; null (with the reason) when it eats where it killed. */
+	private @Nullable BlockPos carryTo() {
+		Carry carry = routine.carry();
+		if (carry == null) {
+			return null;
+		}
+		String refused = KillCarry.refuses(carry, site.place(mob.level(), mob.blockPosition()), threat(carry));
+		if (refused != null) {
+			reason = refused;
+			return null;
+		}
+		BlockPos place = KillCarry.nearest(mob.blockPosition(), (int) Math.min(routine.hunt().within(), PLACE_SEARCH),
+				LAYERS, pos -> carry.to().passes(site.place(mob.level(), pos)));
+		Path path = place == null ? null : mob.getNavigation().createPath(place, 0);
+		if (path == null || !path.canReach()) {
+			reason = "no " + carry.to().place() + " in reach, eats where it killed";
+			return null;
+		}
+		reason = "carrying its kill to the " + carry.to().place();
+		return place;
+	}
+
+	/**
+	 * Blocks to the nearest threat within the carry's {@code threat_within}, infinite with none or when the plan has none.
+	 * shortcut: a threat is a player who can be hurt or a type in {@link GroundRoutine#THREATS}, as that routine's own
+	 * (private) test has it.
+	 */
+	private double threat(Carry carry) {
+		Double within = carry.threatWithin();
+		return within == null ? Double.POSITIVE_INFINITY : near(LivingEntity.class, within).stream()
+				.filter(o -> o instanceof Player player ? !player.isCreative() && !player.isSpectator()
+						: o.typeHolder().is(GroundRoutine.THREATS))
+				.mapToDouble(mob::distanceTo).min().orElse(Double.POSITIVE_INFINITY);
+	}
+
+	/** One tick of the walk: the carcass is where the hunter is, until it is set down at the place or on a failure. */
+	private void carryOn() {
+		Vec3 goal = Vec3.atBottomCenterOf(destination);
+		kill = new Seen(kill.id(), mob.getX(), mob.getY(), mob.getZ(), zone(mob), true, true);
+		double flat = Math.hypot(goal.x - mob.getX(), goal.z - mob.getZ());
+		if (flat <= PLACED && Math.abs(goal.y - mob.getY()) <= mob.maxUpStep() + 1) {
+			setDown("set its kill down at the " + routine.carry().to().place());
+			return;
+		}
+		if (mob.isMoving() || !mob.getNavigation().isDone() || !mob.onGround()) {
+			return;
+		}
+		if (++carryTries > CARRY_TRIES) {
+			setDown("could not reach its " + routine.carry().to().place() + ", set its kill down");
+			return;
+		}
+		float speed = routine.carry().gait().speed();
+		Path path = flat <= STEP_TO ? null : mob.getNavigation().createPath(destination, 0);
+		if (flat <= STEP_TO) {
+			mob.move(goal, speed);
+		} else if (path != null && path.canReach()) {
+			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
+		} else {
+			setDown("no way on to its " + routine.carry().to().place() + ", set its kill down");
+		}
+	}
+
+	/** Ends the carry: the kill lies where the hunter stands, and it eats there (or goes on eating after a stop). */
+	private void setDown(String why) {
+		reason = why;
+		destination = null;
+		halt();
+		kill = new Seen(kill.id(), mob.getX(), mob.getY(), mob.getZ(), zone(mob), true, true);
+	}
+
 	private void leaveKill(String why) {
+		destination = null;
 		reason = why;
 		kill = null;
 		body = null;
