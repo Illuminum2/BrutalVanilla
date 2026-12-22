@@ -91,7 +91,8 @@ class GroundCallsTest {
 	/** The red deer's roar: a stag in its rut, its urge above one half; it asks by itself, a minute apart. */
 	@Test
 	void aCallWaitingForItsUrgeIsOnlyForItsSeasonAndSex() {
-		Call roar = new Call("roar", "roar", 0, Gate.ANY, CONTACT)
+		var courting = new Sends("courting", Set.of(Channel.HEARD), 64, Map.of(Relation.GROUP, GroundCalls.ANSWER));
+		Call roar = new Call("roar", "roar", 0, Gate.ANY, courting)
 				.only(new Only(GroundSeason.of(List.of("autumn")), Set.of("main"), 0.5, 1));
 		var calls = new GroundCalls(List.of(roar));
 		var stag = new Me(Season.AUTUMN, "main", 0.6);
@@ -103,8 +104,8 @@ class GroundCallsTest {
 		assertEquals(roar, calls.take(Phase.DUSK, 0, stag));
 		assertNull(calls.take(Phase.DUSK, GroundCalls.AGAIN - 1, stag), "back to back");
 		assertEquals(roar, calls.take(Phase.DUSK, GroundCalls.AGAIN, stag));
-		assertNull(calls.sending("contact", new Me(Season.AUTUMN, "female", 0.6)), "a hind does not answer");
-		assertEquals(roar, calls.sending("contact", stag));
+		assertNull(calls.sending("courting", new Me(Season.AUTUMN, "female", 0.6)), "a hind does not answer");
+		assertEquals(roar, calls.sending("courting", stag));
 	}
 
 	/** The donkey's bray at an intruder: once, as its freeze ends, only if the threat is still within 16. */
