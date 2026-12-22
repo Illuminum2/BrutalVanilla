@@ -122,7 +122,9 @@ reaches, a feed that waits for `after`, or a second rest or wander that waits fo
 deferred by its key while a basic one runs; with only such ones the plan
 is refused. A feed alone may also wait for `place_within`, or `in_zone`
 water or shallows, and for no other zone (#385); a second rest or wander
-that does is refused. A feed whose `starts` is
+that does is refused. A second wander that waits only for its season (and
+idle) runs: while the season is open it is walked instead of the basic one,
+keeping its `range` of where it set out, and where it got to is home after. A feed whose `starts` is
 `hunger_above` and `now_and_then` runs: it comes up on average once in
 that many minutes, then stays due until it is eaten, and competes with the
 others by its threshold. One that cannot run is deferred by its name. On

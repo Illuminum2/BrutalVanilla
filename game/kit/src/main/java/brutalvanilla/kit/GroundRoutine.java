@@ -94,7 +94,11 @@ public final class GroundRoutine {
 	private final AnimatedMob mob;
 	private final GroundSite site;
 	/** Where it started: its home until it finds its plan's home place. */
-	private final BlockPos spawn;
+	private BlockPos spawn;
+	/** The wander of the walk it is on: a seasonal one while its season is open ({@link GroundPlan#wanderIn}). */
+	private GroundPlan.Wander stroll;
+	/** It walks a seasonal wander, which moves its home with it. */
+	private boolean roaming;
 	/** The home place it found, kept while the place lasts; else it would drift from one to the next. */
 	private @Nullable BlockPos homePlace;
 	private final Random random;
@@ -219,6 +223,7 @@ public final class GroundRoutine {
 		mob.showDoing(() -> new GroundPastimes.Doing(behaviour(), feeding()));
 		this.site = site;
 		spawn = mob.blockPosition();
+		stroll = plan.wander();
 		random = new Random(seed);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
@@ -398,7 +403,7 @@ public final class GroundRoutine {
 		if (current != null) {
 			return current.name();
 		}
-		return (walking() || stepping && mob.isMoving()) ? plan.wander().name() : "idle";
+		return (walking() || stepping && mob.isMoving()) ? stroll.name() : "idle";
 	}
 
 	public String reason() {
@@ -454,7 +459,7 @@ public final class GroundRoutine {
 		if (!walking()) {
 			return "stand";
 		}
-		return following ? follow().gait() : plan.wander().gait();
+		return following ? follow().gait() : stroll.gait();
 	}
 
 	private boolean walking() {
@@ -1954,7 +1959,7 @@ public final class GroundRoutine {
 	}
 
 	private BlockPos home() {
-		return homePlace != null ? homePlace : spawn;
+		return roaming ? mob.blockPosition() : homePlace != null ? homePlace : spawn;
 	}
 
 	/**
@@ -2111,6 +2116,7 @@ public final class GroundRoutine {
 			return false;
 		}
 		GroundPlan.Wander walk = plan.wander();
+		stroll = walk;
 		// A walk ends a little short of its last block, so from the block before it steps straight on.
 		if (path.getNodeCount() <= 2) {
 			mob.move(Vec3.atBottomCenterOf(place), walk.speed());
@@ -2167,14 +2173,21 @@ public final class GroundRoutine {
 	 */
 	private void wander(Phase now) {
 		nextWalk = random.nextInt(3, 7) * SECOND;
-		GroundPlan.Wander walk = plan.wander();
-		if (!plan.wanders(now)) {
+		GroundPlan.Wander walk = plan.wanderIn(seasons.apply(mob.blockPosition()));
+		stroll = walk;
+		if (walk == plan.wander() && roaming) {
+			// The season of its walk is over: where it got to is home now.
+			spawn = mob.blockPosition();
+		}
+		roaming = walk != plan.wander();
+		if (walk == plan.wander() && !plan.wanders(now)) {
 			reason = "not its time to " + walk.name();
 			return;
 		}
 		// The bank is a block above the bottom it wades on.
 		BlockPos feet = mob.isInWater() ? mob.blockPosition().above() : mob.blockPosition();
-		BlockPos home = home();
+		// A seasonal walk keeps its range of where it set out; its food and places are searched from where it is.
+		BlockPos home = roaming ? spawn : home();
 		if (walk.home().place() != null && feet.distSqr(home) > walk.radius() * walk.radius()) {
 			goHome(home, walk);
 			return;

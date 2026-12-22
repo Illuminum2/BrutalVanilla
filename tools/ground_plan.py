@@ -166,6 +166,7 @@ def compile_plan(root, mob):
     vocab = bc.Vocab(root)
     clips = bc.Card(folder).clips
     routines, gated = {}, {}
+    seasonal = []       # further wanders, each walked while its season is open (GroundPlan.withWanders)
     any_season = False       # whether a feed runs in every season: a plan needs one, as the season may be unknown
     # The pastimes, compiled once every behaviour they may follow is known, and the names of those that run.
     pastimes, ran = [], set()
@@ -509,10 +510,14 @@ def compile_plan(root, mob):
         starts = b.get("starts", {})
         second = kind in ("rest", "wander") and sum(o.get("template") == kind for o in behaviours.values()) > 1
         when = season = None
-        if kind == "feed" and b["source"] != "carrion" and "season" in tests_in(starts):
+        walk_too = second and kind == "wander"
+        if (kind == "feed" and b["source"] != "carrion" or walk_too) and "season" in tests_in(starts):
             try:
                 season, rest = ground_season.split(starts, plan.get("seasons", {}))
-                food(b["source"])
+                if kind == "feed":
+                    food(b["source"])
+                elif rest != {"idle": True}:
+                    raise ValueError("it waits for more than its season")
                 starts = rest
             except ValueError:
                 season = None       # it cannot run here, so its season stays a gate that defers it
@@ -540,7 +545,7 @@ def compile_plan(root, mob):
             # Like the capybara's water feed (owner, #375): a second wander kept to zones it never walks waits by name.
             deferred.append(f"{name} (stay_in {', '.join(sorted(stay))}: the ground routine never goes there)")
             continue
-        require(kind == "feed" or kind not in routines, "template", f"only one {kind} supported")
+        require(kind == "feed" or season or kind not in routines, "template", f"only one {kind} supported")
         defaults = vocab.templates[kind]["numbers"]
         common = ["template", "starts"]
         if kind == "wander":
@@ -558,6 +563,13 @@ def compile_plan(root, mob):
             if "home" in b:
                 home = f"{gate or ', Gate.ANY'}, {rest_place(b['home'], 'home')}"
             value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius}{home or gate})"
+            if season:
+                require(not home, "home", "a seasonal wander keeps to where it set out")
+                seasonal.append(f"new Wander({quote(name)}, {walk}, {radius}, Gate.ANY, GroundRestPlace.ANYWHERE, "
+                                f"{ground_season.java(season)})")
+                gated.setdefault("wander", f"{key}.starts.season")
+                ran.add(name)
+                continue
         elif kind == "feed" and b["source"] == "carrion":
             # #450: it walks in its move gait to a carcass it senses and eats it there (GroundPlan.Carrion, #487).
             only(b, common + ["source", "feed", "move", "hold"])
@@ -712,6 +724,8 @@ def compile_plan(root, mob):
             raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine{why if kind == 'feed' else ''}")
+    if seasonal:
+        routines["wanders"] = f"List.of({', '.join(seasonal)})"
     if air:
         routines["air"] = f"List.of({', '.join(air)})"
     young = plan["profile"]["young"]
@@ -787,6 +801,7 @@ def write_plan(out, mob, routines):
                                    ("recovery",) if "recovery" in routines else ()))
     young = f"\n\t\t\t.with({routines['young']})" if "young" in routines else ""
     # The pastimes, a list, come after the plan.
+    migrates = f"\n\t\t\t.withWanders({routines['wanders']})" if "wanders" in routines else ""
     wither = f"\n\t\t\t.withPastimes({routines['pastime']})" if "pastime" in routines else ""
     winter = f"\n\t\t\t.with({routines['winter']})" if "winter" in routines else ""
     crossing = f"\n\t\t\t.withCrossing({routines['crossing']})" if "crossing" in routines else ""
@@ -827,7 +842,7 @@ import brutalvanilla.kit.GroundRestPlace;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args}){young}{wither}{climbs}{winter}{crossing}{rut}{modes}{flying}{own}{dig};
+\t\t\t{args}){young}{wither}{migrates}{climbs}{winter}{crossing}{rut}{modes}{flying}{own}{dig};
 }}
 """, encoding="utf-8")
 

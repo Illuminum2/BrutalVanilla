@@ -9,6 +9,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.MoosePlan;
+import brutalvanilla.lab.gen.ReindeerPlan;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -36,6 +37,24 @@ public final class FeedStartGameTest {
 					wet[0] = moose.mob.isInWater();
 				})
 				.thenExecute(() -> helper.assertTrue(wet[0], "ate the water plants out of the water"))
+				.thenSucceed();
+	}
+
+	/** In its migration season the reindeer trots its second wander; after it, it walks its basic one from there. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theReindeerTrotsItsMigrationInItsSeason(GameTestHelper helper) {
+		var reindeer = new Animal(helper, Species.REINDEER, ReindeerPlan.PLAN);
+		var season = new GroundSeason.Season[] {GroundSeason.Season.AUTUMN};
+		reindeer.routine.seasons(at -> season[0]);
+		reindeer.routine.drives(0, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(reindeer.routine.behaviour().equals("migrate")
+						&& reindeer.routine.gait().equals("trot"),
+						reindeer.routine.behaviour() + ": " + reindeer.routine.reason()))
+				.thenExecute(() -> season[0] = GroundSeason.Season.SUMMER)
+				.thenWaitUntil(() -> helper.assertTrue(reindeer.routine.behaviour().equals("wander")
+						&& reindeer.routine.gait().equals("walk"),
+						reindeer.routine.behaviour() + ": " + reindeer.routine.reason()))
 				.thenSucceed();
 	}
 

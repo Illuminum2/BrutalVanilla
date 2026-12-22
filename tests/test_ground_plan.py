@@ -296,15 +296,28 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "addax")
         self.assertIn("0.6, Time.NIGHT", routines["rest"])                  # sleep, not shade
         self.assertIn("shade (starts.time_is: only the basic rest runs)", deferred)
-        routines, deferred = ground_plan.compile_plan(ROOT, "saiga_antelope")
-        self.assertIn('new Wander("wander", ', routines["wander"])
-        self.assertIn("migrate (starts.season: only the basic wander runs)", deferred)
         for kind, extra in self.SECOND.items():
             for gate, test in [("season", {"season": "summer"}), ("time_is", {"not": {"time_is": "day"}}),
                                ("after", {"after": "graze"})]:
                 with self.subTest(kind=kind, gate=gate):
                     _, deferred = self.compiled_with("cattle", "extra", {**extra, "starts": {"all": [{"idle": True}, test]}})
+                    if (kind, gate) == ("wander", "season"):
+                        continue    # it runs: test_a_second_wander_runs_in_its_season
                     self.assertIn(f"extra (starts.{gate}: only the basic {kind} runs)", deferred)
+
+    def test_a_second_wander_runs_in_its_season(self):
+        """The saiga and reindeer migrate: the plan's season name becomes calendar seasons."""
+        for mob in ("saiga_antelope", "reindeer"):
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn('new Wander("wander", "walk", ', routines["wander"])
+                self.assertRegex(routines["wanders"], r'new Wander\("migrate", "trot", [0-9.]+F, 256, Gate.ANY, '
+                                 r'GroundRestPlace.ANYWHERE, GroundSeason.of\(List.of\("spring", "autumn"\)\)\)')
+                self.assertFalse([d for d in deferred if d.startswith("migrate")])
+        night = {"all": [{"season": "summer"}, {"time_is": "night"}]}
+        routines, deferred = self.compiled_with("cattle", "extra", {**self.SECOND["wander"], "starts": night})
+        self.assertNotIn("wanders", routines)
+        self.assertIn("extra (starts.season: only the basic wander runs)", deferred)
 
     def test_a_gated_rest_or_wander_never_stands_in_for_the_basic_one(self):
         gated = {"starts": {"season": "summer"}}
