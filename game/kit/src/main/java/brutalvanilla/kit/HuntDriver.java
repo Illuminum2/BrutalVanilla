@@ -41,8 +41,7 @@ import org.jspecify.annotations.Nullable;
  * carcass is then the hunter's own position, set down on arrival. A plan's {@code returns} keeps a finished meal's
  * carcass as {@link #kill()} while the hunter is away and not {@link #active()}, and it comes back to it, within its
  * hunt's reach, when hungry again, until it has eaten that many more times.
- * shortcut: the remains and the count live in this driver and are lost with it on a reload; save them with the animal
- * when a plan needs a kill to outlast one.
+ * The kill and the count outlast a reload as {@link #saved()}; a hunt under way does not.
  * A picture of the carried prey on the client is not drawn: the body stays where it fell until the game removes it.
  */
 public final class HuntDriver {
@@ -155,6 +154,30 @@ public final class HuntDriver {
 			return new Seen(left.id(), left.x(), left.y(), left.z(), left.zone(), left.own(), false);
 		}
 		return kill;
+	}
+
+	/** Its kill to save with the animal, null without one. */
+	public Needs.@Nullable Kill saved() {
+		Seen at = kill == null ? left : kill;
+		return at == null ? null : new Needs.Kill(at.x(), at.y(), at.z(), at.zone(), meals, kill != null);
+	}
+
+	/**
+	 * Takes up a saved kill, unless it hunts or is at one. One it was at it goes on eating where that lies, also when it
+	 * was carrying it. The prey's body is gone, so the kill goes by its hunter's own id.
+	 */
+	public void restore(Needs.Kill saved) {
+		if (active()) {
+			return;
+		}
+		newKill(true);
+		meals = saved.meals();
+		var at = new Seen(mob.getId(), saved.x(), saved.y(), saved.z(), saved.zone(), true, saved.atIt());
+		if (saved.atIt()) {
+			kill = at;
+		} else {
+			left = at;
+		}
 	}
 
 	public String behaviour() {

@@ -186,13 +186,16 @@ public final class SwimDriver {
 	}
 
 	public Needs needs() {
-		return new Needs(hunger, tired);
+		return new Needs(hunger, tired, 0, hunt == null ? null : hunt.saved());
 	}
 
-	/** Takes up saved drives. */
+	/** Takes up saved drives and its hunt's kill. */
 	public void restore(Needs needs) {
 		hunger = needs.hunger();
 		tired = needs.tired();
+		if (hunt != null && needs.kill() != null) {
+			hunt.restore(needs.kill());
+		}
 	}
 
 	/** Set the drives for a repeatable observation. */

@@ -775,8 +775,10 @@ eats there. `eat_kill.returns = n` keeps the kill where it lies after each
 finished meal: `active()` is false while away, `kill()` shows it with its
 hunter away, and when the hunter is above the hunt's `hunger_above` again
 (provisional: `eat_kill` names no level) within the hunt's reach it goes back
-to it, up to n more meals. Not kept across a reload. The otter's swim carry
-is `WaterHuntDriver`'s, below, and the carried prey is not drawn on the client. `KillCarryGameTest` runs all four cases with a bear.
+to it, up to n more meals. The kill and the meals eaten from it are saved with
+the animal, a water hunter's too; a carried kill then lies where it was saved.
+The otter's swim carry is `WaterHuntDriver`'s, below, and the carried prey is
+not drawn on the client. `KillCarryGameTest` runs all four cases with a bear.
 
 A hunter that takes its prey from the water, the crocodile, has the same
 `HuntRoutine` run by `WaterHuntDriver` (#450, #448). Its chase moves in a
