@@ -6,12 +6,13 @@ import behaviour_check as bc
 import ground_time
 
 
-def condition(starts, ran, require, sight=None, swims=False, profile=None, prey=False):
+def condition(starts, ran, require, sight=None, swims=False, profile=None, prey=False, left_out=None):
     """(the Java condition, its now_and_then in minutes or 0). `ran` names the behaviours that run, for `after`;
     `require(ok, field, message)` refuses by key what the runtime cannot judge. `sight`: the
     blocks it sees its group in, None where the driver does not watch the group. `swims`: a swimmer's, whose driver
     tells land from water. `profile`: the plan's, for sex_is and form_is, None where the driver does not know its
-    animal's form. `prey`: a hunt runs that senses prey, for `not prey_within`."""
+    animal's form. `prey`: a hunt runs that senses prey, for `not prey_within`. `left_out`: a list that takes each
+    behaviour an `any` waits for `after` that does not run, where another of its tests can still hold; None refuses it."""
     paced = []
 
     def positive(value, field):
@@ -22,7 +23,12 @@ def condition(starts, ran, require, sight=None, swims=False, profile=None, prey=
         if set(c) in ({"any"}, {"all"}):
             kind = next(iter(c))
             require(c[kind], field, f"{kind} needs a test")
-            return f"new GroundPastimes.{kind.title()}(List.of({', '.join(cond(t, field) for t in c[kind])}))"
+            tests = c[kind]
+            never = [t for t in tests if set(t) == {"after"} and t["after"] not in ran]
+            if kind == "any" and left_out is not None and len(never) < len(tests):
+                left_out.extend(t["after"] for t in never)
+                tests = [t for t in tests if t not in never]
+            return f"new GroundPastimes.{kind.title()}(List.of({', '.join(cond(t, field) for t in tests)}))"
         require(len(c) == 1, field, "expected one test, or any or all")
         test, value = next(iter(c.items()))
         field = f"{field}.{test}"

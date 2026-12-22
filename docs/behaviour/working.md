@@ -183,6 +183,11 @@ a rest still ends a pastime. `place_within` looks only as far as the
 routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
 for a compiled plan without one.
+A pastime whose clip has no hold loop plays it once, as a swimmer's does,
+whatever its `hold` (the moose shakes after its `wade_feed`). In an `any`,
+an `after` whose behaviour does not run is left out and deferred by name
+while another test can still hold: the wolf shakes after its sleep, not yet
+after its `swim`.
 A pastime may also be one `steps` entry that holds an action until a `time`
 or a `prey_within` (the sand cat's `listen`): it holds the clip for that
 time and ends early when the hunt's own senses find prey that near. Its
