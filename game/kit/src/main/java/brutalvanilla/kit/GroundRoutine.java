@@ -301,9 +301,6 @@ public final class GroundRoutine implements AnimalRoutine {
 		tired = random.nextDouble();
 		flee = plan.threats() == null || plan.threats().flee() == null ? null
 				: new GroundFlee(plan.threats().flee().run(), plan.threats().flee().refuge(), mob, site, random);
-		if (flee != null && plan.threats().flee().groupState() != null) {
-			flee.with(() -> middle(plan.threats().flee().sight()));
-		}
 		air = plan.flights().isEmpty() ? null : new AirEscape(plan.flights(), mob, site, random,
 				plan.threats() == null ? 0 : plan.threats().senses());
 		if (air != null && air.behaviour() != null) {
@@ -2481,13 +2478,6 @@ public final class GroundRoutine implements AnimalRoutine {
 				.filter(o -> o.flight() != null && (mob.distanceTo(o) <= AnimatedMob.NOISE_RANGE || mob.hasLineOfSight(o)))
 				.map(AnimatedMob::flight)
 				.filter(seen -> mob.position().distanceTo(seen.danger()) < rule.run().distance()).toList();
-	}
-
-	/** The middle of the members within these blocks, itself with them; null without another. */
-	private @Nullable Vec3 middle(double sight) {
-		List<AnimatedMob> others = members(sight);
-		return others.isEmpty() ? null : others.stream().map(AnimatedMob::position).reduce(mob.position(), Vec3::add)
-				.scale(1.0 / (others.size() + 1));
 	}
 
 	/** What the members of its group in sight do, without those no ground routine moves. */

@@ -4,11 +4,9 @@ import brutalvanilla.kit.HerdEscape.Flight;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -36,8 +34,6 @@ public final class HerdFlightGameTest {
 	private static final int WALL_TOP = 6;
 	/** More than the 8 blocks a run is heard from the wall, wherever the deer behind it runs. */
 	private static final Vec3 OUT_OF_HEARING = new Vec3(23.5, 2.0, 19.5);
-	/** Blocks of floor round the pad, for a herd to run to. */
-	private static final int AROUND = 32;
 
 	/** It joins the flight away from the wolf it never sensed, and once that is over both stay calm. */
 	@GameTest(structure = PAD, maxTicks = 1400, padding = 64)
@@ -73,32 +69,6 @@ public final class HerdFlightGameTest {
 			helper.assertTrue(fled.size() == herd.size(), fled.size() + " fled");
 			helper.assertTrue(Set.copyOf(fled.values()).size() == herd.size(), "all fled in one tick");
 		});
-	}
-
-	/** Six deer round one spot run the same way from the wolf, none off to a side. */
-	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
-	public void aHerdRunsOneWay(GameTestHelper helper) {
-		for (int x = -AROUND; x < PAD_SIZE + AROUND; x++) {
-			for (int z = -AROUND; z < PAD_SIZE + AROUND; z++) {
-				helper.setBlock(x, FLOOR_Y, z, Blocks.STONE);
-			}
-		}
-		List<Grazer> herd = Stream.of(NEAR, NEAR.add(3, 0, 0), NEAR.add(0, 0, 3), NEAR.add(3, 0, 3), NEAR.add(6, 0, 2),
-				NEAR.add(2, 0, 6)).map(at -> deer(helper, at)).toList();
-		Mob wolf = wolf(helper);
-		Vec3 middle = herd.stream().map(Grazer::position).reduce(Vec3.ZERO, Vec3::add).scale(1.0 / herd.size());
-		Vec3 way = middle.subtract(wolf.position()).horizontal().normalize();
-		Set<Grazer> ran = new HashSet<>();
-		helper.onEachTick(() -> {
-			for (Grazer deer : herd) {
-				if (flees(deer) && deer.getNavigation().getTargetPos() != null && ran.add(deer)) {
-					Vec3 to = Vec3.atBottomCenterOf(deer.getNavigation().getTargetPos()).subtract(deer.position()).horizontal();
-					double sideways = to.subtract(way.scale(to.dot(way))).length();
-					helper.assertTrue(to.dot(way) > 0 && sideways <= 0.6 * to.dot(way) + 1, "runs off to a side: " + to);
-				}
-			}
-		});
-		helper.succeedWhen(() -> helper.assertTrue(ran.size() == herd.size(), ran.size() + " ran"));
 	}
 
 	/** Behind the wall it hears the near deer run past close by, and runs too. */
