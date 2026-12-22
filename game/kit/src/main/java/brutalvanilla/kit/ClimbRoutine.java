@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Crossing;
 import brutalvanilla.kit.GroundPlan.Defend;
 import brutalvanilla.kit.GroundPlan.Feed;
@@ -15,8 +16,8 @@ import org.jspecify.annotations.Nullable;
  * world: where the animal is, its drives and what is in reach are inputs. The stronger drive wins, and its sleep time
  * comes before any hunger, as in {@link GroundPlan#choose}.
  *
- * <p>Not here: climbing and crawling itself ({@link ClimbDriver}), swimming ({@link GroundCrossing}), its answer to a hit
- * and hanging under a branch.
+ * <p>Not here: climbing and crawling itself ({@link ClimbDriver}), swimming ({@link GroundCrossing}) and its answer to
+ * a hit.
  *
  * @param climb    its {@code climb} behaviour's name
  * @param wander   its {@code wander} in the {@code tree} zone, in its climbing gait
@@ -25,10 +26,11 @@ import org.jspecify.annotations.Nullable;
  * @param crawl    its {@code wander} on the ground, null for one that waits there for a trunk beside it
  * @param swim     its {@code cross_water}, null for one that has none
  * @param defend   its {@code defend} against one that hit it, which comes before any choice here; null for none
+ * @param hang     its pastime under a branch while idle in its tree, null for none
  */
 public record ClimbRoutine(String climb, Wander wander, double minutes, Feed feed, Rest rest,
 		@Nullable Recovery recovery, @Nullable Wander crawl, @Nullable Crossing swim,
-		@Nullable Defend defend) {
+		@Nullable Defend defend, @Nullable Action hang) {
 	public static final String TREE = "tree";
 
 	public ClimbRoutine {
@@ -45,11 +47,12 @@ public record ClimbRoutine(String climb, Wander wander, double minutes, Feed fee
 	 * @param food      its feed's source is in reach
 	 * @param mayRest   something carries it, and it has recovered from the last hit
 	 * @param wanderDue its {@code now_and_then} came up
+	 * @param mayHang   it has not just looked for a branch to hang under in vain
 	 */
 	public record Now(boolean inTree, boolean trunk, double hunger, double tired, Phase time, boolean food,
-			boolean mayRest, boolean wanderDue) {}
+			boolean mayRest, boolean wanderDue, boolean mayHang) {}
 
-	public enum Choice { CLIMB, CRAWL, FEED, REST, WANDER }
+	public enum Choice { CLIMB, CRAWL, FEED, REST, WANDER, HANG }
 
 	/** The choice, null to stay as it is; what it does, a plan behaviour by name, and {@code reason} for the review. */
 	public record Decision(@Nullable Choice choice, @Nullable String behaviour, String reason) {}
@@ -72,6 +75,7 @@ public record ClimbRoutine(String climb, Wander wander, double minutes, Feed fee
 			return new Decision(Choice.WANDER, wander.name(),
 					hungry ? "hungry, no " + feed.source().name() + " in reach" : "moving on now and then");
 		}
-		return new Decision(null, null, "idle in its tree");
+		return hang != null && now.mayHang ? new Decision(Choice.HANG, hang.name(), "idle in its tree")
+				: new Decision(null, null, "idle in its tree");
 	}
 }

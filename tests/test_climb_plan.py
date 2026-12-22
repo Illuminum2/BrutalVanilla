@@ -34,10 +34,9 @@ class ClimbPlanTests(unittest.TestCase):
                        '1.0, GroundRestPlace.ANYWHERE), null, new Wander("crawl", "walk", 0.06F, 8), '
                        'new Crossing("swim", "swim", 0.43F), '
                        'new Defend("defend", "attack", 0.06F, 100, 2, 0, '
-                       'ThreatStart.any(ThreatStart.all(ThreatStart.hurt(100), ThreatStart.within(2)))))'})
-        for name in ("hang", "recovery after a hit"):
-            self.assertTrue(any(d.startswith(name) for d in deferred), name)
-        self.assertFalse(any(d.startswith(("wander", "feed", "sleep", "crawl", "climb", "swim", "defend")) for d in deferred), deferred)
+                       'ThreatStart.any(ThreatStart.all(ThreatStart.hurt(100), ThreatStart.within(2)))), '
+                       'new Action("hang", "hang", new Duration(600, 2400)))'})
+        self.assertEqual(["recovery after a hit (expected one alert, found 0)"], deferred)
 
     def test_a_crawl_it_cannot_play_stays_deferred(self):
         with changed_sloth(lambda plan: plan["behaviours"]["crawl"].update(starts={"now_and_then": 3})):
@@ -58,8 +57,16 @@ class ClimbPlanTests(unittest.TestCase):
                        {"move": {"gait": "climb"}}):
             with self.subTest(change), changed_sloth(lambda plan: plan["behaviours"]["defend"].update(change)):
                 parts, deferred = climb_plan.compile_climb(ROOT, "brown_throated_sloth")
-                self.assertTrue(parts["routine"].endswith(', new Crossing("swim", "swim", 0.43F), null)'), parts["routine"])
+                self.assertTrue(', new Crossing("swim", "swim", 0.43F), null, new Action("hang", ' in parts["routine"], parts["routine"])
                 self.assertIn("defend", deferred)
+
+    def test_a_pastime_that_does_not_hang_idle_in_the_tree_stays_deferred(self):
+        for change in ({"starts": {"idle": True}}, {"starts": {"all": [{"now_and_then": 3}, {"in_zone": "tree"}]}},
+                       {"act": {"action": "browse"}}, {"at": "tree_trunk"}):
+            with self.subTest(change), changed_sloth(lambda plan: plan["behaviours"]["hang"].update(change)):
+                parts, deferred = climb_plan.compile_climb(ROOT, "brown_throated_sloth")
+                self.assertTrue(parts["routine"].endswith(", null)"), parts["routine"])
+                self.assertIn("hang", deferred)
 
     def test_what_it_does_not_play_is_named(self):
         for change, key in (
