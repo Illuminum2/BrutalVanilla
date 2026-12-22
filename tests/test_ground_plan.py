@@ -522,6 +522,15 @@ class GroundPlanTests(unittest.TestCase):
         _, deferred = self.compiled_with("alpine_marmot", "hibernate", {"starts": {"tired_above": 0.5}})
         self.assertIn("hibernate (starts: expected a season)", deferred)
 
+    def test_a_strike_that_names_its_charges_gait_is_made_on_the_run(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "woolly_rhinoceros")
+        self.assertRegex(routines["threats"], r'new Defend\("defend", "attack", 7\.3F, [^\n]*?\)\.onTheRun\(\)')
+        self.assertFalse([d for d in deferred if d.startswith("defend")], deferred)
+        # Any other gait than its charge's waits by name.
+        routines, deferred = self.compiled_with("woolly_rhinoceros", "defend", {"strike": {"action": "attack", "gait": "walk"}})
+        self.assertNotIn("onTheRun", routines["threats"])
+        self.assertIn("defend.strike.gait (it stops to strike)", deferred)
+
     def test_threat_responses_and_wake_come_from_the_plan(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bison")
         self.assertIn('new Alert("alert", "alert", 16, true, true, 200)', routines["threats"])
