@@ -47,8 +47,19 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 		}
 	}
 
-	/** A rest with its {@code tired_above} and rule; {@code ashore} is null when it rests in the water. */
-	public record Rest(Action action, double tiredAbove, RestRule rule, @Nullable Ashore ashore) {}
+	/**
+	 * A rest with its {@code tired_above} and rule.
+	 *
+	 * @param ashore   null when it rests in the water
+	 * @param hurry    how a hit gets it up, its {@code wake}: hurried out of its clip, or let go of it
+	 * @param recovery how long a hit then keeps it from resting again, null where nothing does
+	 */
+	public record Rest(Action action, double tiredAbove, RestRule rule, @Nullable Ashore ashore, boolean hurry,
+			GroundPlan.@Nullable Recovery recovery) {
+		public Rest(Action action, double tiredAbove, RestRule rule, @Nullable Ashore ashore) {
+			this(action, tiredAbove, rule, ashore, false, null);
+		}
+	}
 
 	/**
 	 * A plan's {@code change_mode} from the water {@code into} the ground: the clip it plays at the shore, and how tired

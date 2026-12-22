@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  * swims at its {@code profile.moves.swim} speed and keeps afloat at the surface. To rest at a place on land it swims
  * towards it, climbs out where the shore stops it and walks on ({@link SwimRoutine.Ashore}); rested, it heads back. A
  * plan with a {@link SwimRoutine.HaulOut} plays its clip at the shore while the body goes up and over the edge.
+ * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}).
  *
  * <p>Deferred, as {@link SwimRoutine} says: diving and breathing ({@code surface}, {@code air_below}), so it never goes
  * below the surface; threats in water. shortcut: it goes straight, in the water and on land,
@@ -57,6 +58,7 @@ public final class SwimDriver {
 	private final AnimatedMob mob;
 	private final GroundSite site;
 	private final Random random;
+	private final HitRecovery recovery;
 	private double hunger;
 	private double tired;
 	private @Nullable Choice current;
@@ -86,6 +88,7 @@ public final class SwimDriver {
 		this.mob = mob;
 		this.site = site;
 		random = new Random(seed);
+		recovery = new HitRecovery(mob, routine.rest().recovery());
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -156,12 +159,16 @@ public final class SwimDriver {
 		// The ground routine's provisional lab rates.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
-		boolean open = window.openAt(dayTime);
+		recovery.tick();
+		// Recovering from a hit it is as if it were neither tired nor its time to rest.
+		String noRest = recovery.noRest();
+		boolean open = noRest == null && window.openAt(dayTime);
+		double tired = noRest == null ? this.tired : 0;
 		String zone = zone();
 		swim();
 		if (current == Choice.FEED || current == Choice.REST) {
 			if (mob.action() != null) {
-				hold(open, zone);
+				hold(tired, open, zone);
 				return;
 			}
 			current = null;
@@ -190,8 +197,9 @@ public final class SwimDriver {
 			mob.stopMove();
 		}
 		BlockPos water = routine.stayIn().contains(zone) ? null : nearestWater();
-		Decision decision = routine.choose(hunger, tired, open, zone, seen(zone), water != null, place(open));
-		reason = decision.reason();
+		Decision decision = routine.choose(hunger, tired, open, zone, seen(zone), water != null,
+				place(tired, open));
+		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
 		if (decision.choice() == null) {
 			return;
 		}
@@ -201,6 +209,7 @@ public final class SwimDriver {
 				action = decision.action();
 				holdLeft = action.hold().sample(random);
 				mob.start(action.clip());
+				recovery.liesDown();
 			}
 			case RETURN -> {
 				current = Choice.RETURN;
@@ -229,12 +238,25 @@ public final class SwimDriver {
 	}
 
 	/** A bout under way: ended when its routine says so, or at the end of its hold. */
-	private void hold(boolean open, String zone) {
+	private void hold(double tired, boolean open, String zone) {
+		SwimRoutine.Rest rest = routine.rest();
+		if (current == Choice.REST && (mob.isHeld() || rest.hurry())) {
+			String woken = recovery.woken();
+			if (woken != null) {
+				reason = woken;
+				if (rest.hurry()) {
+					mob.hurry(MobAnimation.DEFAULT_HURRY);
+				} else {
+					mob.release();
+				}
+				return;
+			}
+		}
 		if (!mob.isHeld()) {
 			return;
 		}
 		if (mob.tickCount % THINK == 0 && !routine.continues(current, hunger, tired, open, zone, seen(zone),
-				current == Choice.FEED ? place(open) : SwimRoutine.Place.NONE)) {
+				current == Choice.FEED ? place(tired, open) : SwimRoutine.Place.NONE)) {
 			reason = current == Choice.FEED ? "stopped feeding" : "rest ended";
 			mob.release();
 			return;
@@ -243,7 +265,7 @@ public final class SwimDriver {
 			if (current == Choice.FEED) {
 				hunger = 0;
 			} else {
-				tired = 0;
+				this.tired = 0;
 			}
 			mob.release();
 		}
@@ -347,7 +369,7 @@ public final class SwimDriver {
 	}
 
 	/** Where its rest place on land is; looks around only while rest is due, and keeps the one found in {@link #shore}. */
-	private SwimRoutine.Place place(boolean open) {
+	private SwimRoutine.Place place(double tired, boolean open) {
 		if (!routine.seeksPlace(tired, open)) {
 			return SwimRoutine.Place.NONE;
 		}
