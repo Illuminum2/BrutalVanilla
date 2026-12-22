@@ -158,6 +158,50 @@ public final class ThreatChoiceGameTest {
 		helper.succeedWhen(() -> becomes(helper, grey, "flee"));
 	}
 
+	/** A cow is no threat to them, so only the hurt member's distress brings the other. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aPackDefendsAHurtMember(GameTestHelper helper) {
+		defendsAHurtMember(helper, Species.GREY_WOLF);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aClanOfHyenasDefendsAHurtMember(GameTestHelper helper) {
+		defendsAHurtMember(helper, Species.SPOTTED_HYENA);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aPrideDefendsAHurtMember(GameTestHelper helper) {
+		defendsAHurtMember(helper, Species.LION);
+	}
+
+	private static void defendsAHurtMember(GameTestHelper helper, EntityType<Grazer> type) {
+		Grazer other = spawn(helper, type);
+		Grazer hurt = helper.spawnWithNoFreeWill(type, EDGE.add(4, 0, 0));
+		hurt.manual();
+		Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, EDGE.add(4, 0, -6));
+		helper.startSequence()
+				.thenExecuteFor(40, () -> helper.assertFalse(other.behaviour().equals("defend"), other.reason()))
+				.thenExecute(() -> hurt.hurtServer(helper.getLevel(), hurt.damageSources().mobAttack(cow), 1.0F))
+				.thenWaitUntil(() -> {
+					becomes(helper, other, "defend");
+					helper.assertTrue(other.reason().equals("one of its group was hurt by cow"), other.reason());
+				})
+				.thenWaitUntil(() -> helper.assertTrue(cow.getHealth() < cow.getMaxHealth(), "never struck the cow"))
+				.thenSucceed();
+	}
+
+	/** Another species' distress is none of its business. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 32)
+	public void aWolfLeavesAHurtSheepAlone(GameTestHelper helper) {
+		Grazer grey = spawn(helper, Species.GREY_WOLF);
+		Grazer sheep = helper.spawnWithNoFreeWill(Species.DOMESTIC_SHEEP, EDGE.add(4, 0, 0));
+		sheep.manual();
+		Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, EDGE.add(4, 0, -6));
+		sheep.hurtServer(helper.getLevel(), sheep.damageSources().mobAttack(cow), 1.0F);
+		helper.onEachTick(() -> helper.assertFalse(grey.behaviour().equals("defend"), grey.reason()));
+		helper.runAfterDelay(100, helper::succeed);
+	}
+
 	private static void becomes(GameTestHelper helper, Grazer mob, String behaviour) {
 		helper.assertTrue(mob.behaviour().equals(behaviour),
 				"not " + behaviour + ": " + mob.behaviour() + ", " + mob.reason());

@@ -370,7 +370,7 @@ public final class SwimThreats {
 		double distance = distance();
 		return threat == null ? new Facts(distance, hurt, warned, stayed) : GroundRoutine.facts(mob, threat, distance, hurt,
 				warned, stayed, hurt < plan.hurtTicks() ? 1 : 1 - Math.min(1, distance / Math.max(1, plan.senses())),
-				Double.POSITIVE_INFINITY, response == Response.ALERT);
+				Double.POSITIVE_INFINITY, response == Response.ALERT, false);
 	}
 
 	private double distance() {

@@ -30,9 +30,18 @@ public record ThreatStart(List<List<Test>> any) {
 	 * @param member     blocks to the nearest member of its group, infinite with none
 	 * @param alerted    its alert ran until now
 	 * @param inWater    it is in water deeper than it stands ({@code in_zone = "water"})
+	 * @param distress   the threat hurt a member of its group a moment ago
 	 */
 	public record Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
-			boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater) {
+			boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater,
+			boolean distress) {
+		/** For an animal whose group is not hurt. */
+		public Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
+				boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater) {
+			this(distance, sinceHurt, warned, stayed, fear, threatMass, aerial, withYoung, member, alerted, inWater,
+					false);
+		}
+
 		/** For an animal on land. */
 		public Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
 				boolean aerial, boolean withYoung, double member, boolean alerted) {
@@ -51,12 +60,12 @@ public record ThreatStart(List<List<Test>> any) {
 		}
 	}
 
-	public enum Kind { WITHIN, HURT, STAYS, HEAVIER, AERIAL, WITH_YOUNG, FEAR_ABOVE, GROUP_BEYOND, ALERTED, IN_WATER }
+	public enum Kind { WITHIN, HURT, STAYS, HEAVIER, AERIAL, WITH_YOUNG, FEAR_ABOVE, GROUP_BEYOND, ALERTED, IN_WATER, DISTRESS }
 
 	/** One test of a plan's vocabulary (style/conditions.toml); {@code value} in blocks, ticks, kilograms or fear. */
 	public record Test(Kind kind, double value, boolean negated) {
 		int weight() {
-			return kind == Kind.HURT || kind == Kind.STAYS ? 2 : 1;
+			return kind == Kind.HURT || kind == Kind.STAYS || kind == Kind.DISTRESS ? 2 : 1;
 		}
 
 		boolean holds(Facts f) {
@@ -71,6 +80,7 @@ public record ThreatStart(List<List<Test>> any) {
 				case GROUP_BEYOND -> f.member > value;
 				case ALERTED -> f.alerted;
 				case IN_WATER -> f.inWater;
+				case DISTRESS -> f.distress;
 			};
 		}
 	}
@@ -127,6 +137,11 @@ public record ThreatStart(List<List<Test>> any) {
 		return new Test(Kind.IN_WATER, 0, false);
 	}
 
+	/** {@code signal = "distress"}: a member of its group is hurt. */
+	public static Test distress() {
+		return new Test(Kind.DISTRESS, 0, false);
+	}
+
 	public static Test not(Test test) {
 		return new Test(test.kind, test.value, !test.negated);
 	}
@@ -135,6 +150,11 @@ public record ThreatStart(List<List<Test>> any) {
 	public double within() {
 		return any.stream().flatMap(List::stream).filter(t -> t.kind == Kind.WITHIN && !t.negated)
 				.mapToDouble(Test::value).max().orElse(0);
+	}
+
+	/** Whether any alternative tests its group's distress. */
+	public boolean hearsDistress() {
+		return any.stream().flatMap(List::stream).anyMatch(t -> t.kind == Kind.DISTRESS);
 	}
 
 	/** How specific the most specific alternative that holds is, 0 when none does or there is no threat. */

@@ -119,6 +119,10 @@ public final class HuntDriver {
 		return phase != null || kill != null;
 	}
 
+	boolean hunts(LivingEntity other) {
+		return active() && prey == other;
+	}
+
 	/** Its hunt's phase, null without a hunt under way. */
 	public @Nullable Phase phase() {
 		return phase;

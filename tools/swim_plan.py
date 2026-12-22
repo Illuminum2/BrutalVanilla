@@ -73,8 +73,8 @@ def compile_threats(plan, vocab, clips, behaviours, stay_in, speed, wake_above):
     def starts_of(name):
         """A warn's, defend's or flee's starts for a ThreatStart, and the group_state beside them."""
         own, group, unknown, unheard = threat_start.split(behaviours.get(name, {}).get("starts", {}))
-        # It does not look how far its group is, nor for what ran before.
-        unknown |= {k for tests in own for k, _, _ in tests} & {"group_beyond", "after"}
+        # It does not look how far its group is, nor for what ran before, nor hears its group's distress.
+        unknown |= {k for tests in own for k, _, _ in tests} & {"group_beyond", "after", "signal"}
         waits.extend(f"{name}.starts.{test}" for test in sorted(unknown))
         if wrong := threat_start.check(own):
             waits.append(f"{name}.starts.{wrong}")

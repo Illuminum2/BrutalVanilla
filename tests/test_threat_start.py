@@ -27,10 +27,17 @@ class ThreatStartTests(unittest.TestCase):
         self.assertNotIn("not(", ts.java([[("with_young", False, True)]], 1))
 
     def test_group_unsensed_and_unheard_tests_are_named_apart(self):
-        own, group, unknown, unheard = ts.split({"any": [{"hurt": 5}, {"group_state": "fleeing"}, {"signal": "distress"},
+        own, group, unknown, unheard = ts.split({"any": [{"hurt": 5}, {"group_state": "fleeing"}, {"signal": "noise"},
                                                          {"all": [{"threat_within": 9}, {"in_zone": "cliff"}]}]})
         self.assertEqual((own, group, unknown, unheard),
-                         ([[("hurt", 5, False)]], "fleeing", {"in_zone"}, ["signal distress"]))
+                         ([[("hurt", 5, False)]], "fleeing", {"in_zone"}, ["signal noise"]))
+
+    def test_a_defend_hears_its_group_s_distress(self):
+        own, _, unknown, unheard = ts.split({"any": [{"hurt": 5}, {"signal": "distress"}]})
+        self.assertEqual((unknown, unheard), (set(), []))
+        self.assertFalse(ts.is_plain("defend", own))
+        self.assertIn("ThreatStart.all(ThreatStart.distress())", ts.java(own, 40))
+        self.assertEqual(ts.largest(own, "threat_within", 16), 0)
 
     def test_of_the_zones_only_water_is_tested(self):
         """The game shows water; the other zones are marked places, which a start cannot test yet (the hippo's)."""
