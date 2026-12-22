@@ -119,7 +119,7 @@ def unfed(mob: str) -> str | None:
 
 def routine(mob: str, wake: bool) -> list[str]:
     """Use the plan's rest hours. Unrestricted sleepers wake when their sampled hold ends. An animal that rests at a
-    place starts there and feeds last, as it can walk off its place but not look for it."""
+    place starts there and feeds last, so that a scene shows the rest before any walk."""
     vocab = bc.Vocab(ROOT)
     feed, rest = basics(mob)
     starts = rest["starts"]

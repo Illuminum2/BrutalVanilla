@@ -304,8 +304,6 @@ def compile_plan(root, mob):
                 require(gait in clips[b["feed"]["action"]].get("with", []), "move.gait", "not allowed while feeding")
             step = speed(gait, "move.gait") if gait else "0F"
             value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten}{gate})"
-            if b["source"] != "grass":
-                deferred.append(f"{name}.source (eats {b['source']} it stands at; going to it waits)")
             defer_home()
             if "range" in b:
                 blocks = positive(b["range"], "range")
@@ -313,10 +311,8 @@ def compile_plan(root, mob):
         elif kind == "rest":
             only(b, common + ["lie", "hold", "wake", "wake_above", "at"])
             place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
-            if "at" in b:
-                deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']} it stands at; going to it and inside waits)"
-                                if vocab.places[b["at"]]["zone"] == "burrow" else
-                                f"{name}.at (rests at a {b['at']} it stands at; going to it waits)")
+            if "at" in b and vocab.places[b["at"]]["zone"] == "burrow":
+                deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']}; going inside waits)")
             conditions = rest_tests(starts)
             require(conditions, "starts", "expected tired_above, alone or with (all) or instead of (any) day or night")
             time = conditions.get("time_is", "any").upper()
