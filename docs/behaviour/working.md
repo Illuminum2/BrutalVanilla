@@ -65,10 +65,19 @@ needs is not under it, the animal walks to the nearest, within its
 `wander.range` of its spawn point and at most 16 blocks away: "hungry,
 going to its fruit". With both due, a rest in its sleep time comes first,
 otherwise the stronger drive (#385). With none in reach, or no whole path
-to the nearest, it wanders on and its `reason` says what it lacks. A
-`home` is deferred by its key.
-`wander.range` only keeps the animal near where it spawned and does not
-bring it home. A ledge lost before the sleep starts gets the animal up.
+to the nearest, it wanders on and its `reason` says what it lacks.
+A plan's `wander.home` names a home place. Its home is the nearest such
+place it has found, searched within `wander.range` of where it started
+and at most 16 blocks away, and kept while the place lasts; with none, its
+home is where it started (the spawn point, or after a reload where it
+then stands). Beyond `wander.range` of its home it walks back, and its
+searches for food and a rest place are bounded by that range round it.
+A `feed.range` keeps the feed, and the walk to its food, within that many
+blocks of home; a feed without one has no limit of its own. A `feed.home`
+other than the wander's is deferred by its key. Going inside a burrow or
+den still waits. A plan without a home place only picks wander targets
+within `wander.range` of where it started and does not walk back.
+A ledge lost before the sleep starts gets the animal up.
 Lost later it sleeps on, as no plan says otherwise. An animal that falls
 or is pushed more than a step below where it lay down gets up as its
 plan's `wake` says, so `hurry` cuts the sleep clip short (#385). A
