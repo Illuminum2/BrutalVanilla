@@ -52,6 +52,12 @@ public final class GroundRoutine {
 	public static final String ALARM = "alarm";
 	public static final String DISTRESS = "distress";
 	public static final String NOISE = "noise";
+	/** Provisional: how long a glance lasts, the little fear it gives, and when it gives up coming to a hurt animal. */
+	private static final int LOOK_TICKS = 2 * 20;
+	private static final double LOOK_FEAR = 0.1;
+	private static final int COME_TICKS = 15 * 20;
+	/** Provisional: blocks from the hurt animal at which it has arrived. */
+	private static final double COME_TO = 3;
 	static final String RUNS_AT_ONCE = ", runs at once";
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
@@ -185,6 +191,9 @@ public final class GroundRoutine {
 	/** The call it plays answers another, so nobody answers it back: a call that is answered does not relay. */
 	private boolean answering;
 	private @Nullable AnimatedMob caller;
+	/** Whom it glances at, for {@code lookTicks} more; and the hurt animal it comes to until {@code comeUntil}. */
+	private @Nullable Entity lookAt, comeTo;
+	private int lookTicks, comeUntil;
 	/** Up after a hit woke it ({@link GroundPlan.Recovery}): who hit it, and ticks since a threat was last sensed. */
 	private boolean recovering;
 	private @Nullable LivingEntity attacker;
@@ -538,6 +547,8 @@ public final class GroundRoutine {
 		opened = false;
 		watching = false;
 		following = false;
+		comeTo = null;
+		lookTicks = 0;
 		if (scavenger != null) {
 			scavenger.stop();
 		}
@@ -558,6 +569,7 @@ public final class GroundRoutine {
 	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind. */
 	static boolean hears(GroundPlan.Alert alert, String signal, AnimatedMob mob, Entity from) {
 		return from != mob && (alert.hearsAlarm() && signal.equals(ALARM)
+				&& !(alert.runs() == GroundPlan.AlarmFlight.GROUP_LOOKS && from.getType() == mob.getType())
 				|| signal.equals(NOISE) && from.getType() != mob.getType() && switch (alert.noise()) {
 					case IGNORED -> false;
 					case LOOKS, ALARMS -> true;
@@ -602,7 +614,7 @@ public final class GroundRoutine {
 			return by == null ? null : new HerdEscape.Seen(Flight.DIRECT, by.position(), mob.level().getGameTime());
 		}
 		if (!signal.equals(ALARM) || !switch (alert.runs()) {
-			case NOBODY -> false;
+			case NOBODY, GROUP_LOOKS -> false;
 			case GROUP -> from.getType() == mob.getType();
 			case ANYBODY -> true;
 		}) {
@@ -616,6 +628,43 @@ public final class GroundRoutine {
 	private boolean spotted(Entity hunter) {
 		return response != null && alarmAbout == hunter.getId() || response == Response.ALERT
 				&& plan.threats().alert() != null && threat == hunter && mob.looksAt(hunter);
+	}
+
+	/** A glance wakes no sleeper and breaks off nothing; only an animal with nothing to do comes to a call. */
+	private void notice(GroundPlan.@Nullable Alert alert, String signal, Entity from) {
+		if (from == mob || !(from instanceof LivingEntity sender) || response != null || hunting() || digging() || fishing()
+				|| current == plan.rest().action() || hibernating()) {
+			return;
+		}
+		String reaction = SignalDelivery.unalerted(signal,
+				alert != null && alert.runs() == GroundPlan.AlarmFlight.GROUP_LOOKS, from.getType() == mob.getType(),
+				sender.typeHolder().is(THREATS), hunter != null && hunter.takes(sender));
+		if (reaction.equals(SignalDelivery.LOOK)) {
+			lookAt = from;
+			lookTicks = LOOK_TICKS;
+			fear = Math.max(fear, LOOK_FEAR);
+		} else if (reaction.equals(SignalDelivery.COME) && current == null && !scavenging() && !recovering
+				&& hunger > plan.hunt().hunt().hungerAbove()) {
+			comeTo = from;
+			comeUntil = mob.tickCount + COME_TICKS;
+		}
+	}
+
+	/** Walks to the hurt animal it heard, in its wander's gait; its hunt starts there as it always does. */
+	private boolean comes() {
+		if (comeTo == null) {
+			return false;
+		}
+		if (comeTo.isAlive() && mob.tickCount < comeUntil && mob.distanceTo(comeTo) > COME_TO
+				&& mob.getNavigation().moveTo(comeTo, mob.speedModifier(plan.wander().speed()))) {
+			walkLeft = comeUntil - mob.tickCount;
+			reason = "comes to a hurt animal";
+			return true;
+		}
+		comeTo = null;
+		mob.getNavigation().stop();
+		walkLeft = 0;
+		return false;
 	}
 
 	/** A signal from a neighbour. A mob never answers its own signal. */
@@ -633,6 +682,8 @@ public final class GroundRoutine {
 					plan.threats().flee() != null && plan.threats().flee().groupState() != null);
 			alarmed = danger == null ? alarmed : danger;
 			fear = Math.max(fear, fearOf(alert, signal, danger));
+		} else if (!defends) {
+			notice(alert, signal, from);
 		}
 		if (defends) {
 			LivingEntity by = attacker(from);
@@ -705,6 +756,10 @@ public final class GroundRoutine {
 	 */
 	public void tick(long dayTime) {
 		Phase now = GroundTime.phase(dayTime);
+		// The look control forgets its target after a tick or two, so a glance is renewed; a threat or a hunt has its own.
+		if (lookTicks > 0 && lookTicks-- > 0 && response == null && !hunting() && lookAt.isAlive()) {
+			mob.getLookControl().setLookAt(lookAt);
+		}
 		// Provisional lab rates: a minute to work up an appetite, half a day to tire.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
@@ -818,6 +873,11 @@ public final class GroundRoutine {
 		// A kill that another is at comes before its own hunt, else it would hunt the one it only has to drive off.
 		boolean drawn = carcass != null && carcass.target() != null && carcass.target().called();
 		if (!restsFirst && !drawn && (startsHunt() || startsDig())) {
+			return;
+		}
+		if (restsFirst) {
+			comeTo = null;
+		} else if (comes()) {
 			return;
 		}
 		GroundPlan.Feed meal = plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
@@ -1245,6 +1305,7 @@ public final class GroundRoutine {
 			walkLeft = 0;
 			following = false;
 			caller = null;
+			comeTo = null;
 			if (scavenger != null) {
 				scavenger.stop();
 			}

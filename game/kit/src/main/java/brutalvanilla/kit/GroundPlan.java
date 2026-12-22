@@ -390,9 +390,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 */
 	public record Young(double scale, @Nullable Follow follow) {}
 
-	/** Whose alarm it runs from at once, without looking first ({@code [reactions.alarm]}); it only watches at others'. */
+	/**
+	 * Whose alarm it runs from at once, without looking first ({@code [reactions.alarm]}); it only watches at others'.
+	 * {@code GROUP_LOOKS} runs from none and does not even watch at its group's: it glances at the caller (the badger).
+	 */
 	public enum AlarmFlight {
-		NOBODY, GROUP, ANYBODY
+		NOBODY, GROUP, ANYBODY, GROUP_LOOKS
 	}
 
 	/** What a noise does to it: it only looks, or it is alarmed too, by any or only by that of a threat. */

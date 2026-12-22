@@ -127,6 +127,12 @@ public final class HuntDriver {
 		return active() && prey == other;
 	}
 
+	/** Whether its diet allows this animal as prey where it is ({@code i_can_take_it}, style/signals.toml). */
+	boolean takes(LivingEntity other) {
+		Prey seen = sense(other);
+		return seen != null && routine.refuses(seen) == null;
+	}
+
 	/** Its hunt's phase, null without a hunt under way. */
 	public @Nullable Phase phase() {
 		return phase;

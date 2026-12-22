@@ -31,9 +31,10 @@ NEGATIONS = {"place_beyond": "place_within"}
 PLAIN = {"warn": {"threat_within"}, "flee": {"threat_within", "hurt"}, "defend": {"threat_stays", "hurt"}}
 
 
-def reactions(plan, hears_noise, starts_flee):
+def reactions(plan, hears_noise, starts_flee, looks=False):
     """The Java arguments an Alert ends with for the plan's own [reactions.alarm] and [reactions.noise] ("" when it has
-    none), and what of them does not run. `hears_noise`: its alert starts on noise; `starts_flee`: its flee on any alarm."""
+    none), and what of them does not run. `hears_noise`: its alert starts on noise; `starts_flee`: its flee on any alarm;
+    `looks`: the routine can glance at its group instead of watching (the ground routine only)."""
     own, deferred = plan.get("reactions", {}), []
     noise, runs = "LOOKS" if hears_noise else "IGNORED", "ANYBODY" if starts_flee else "NOBODY"
     alone = plan["profile"]["social"]["form"] == "alone"
@@ -42,6 +43,9 @@ def reactions(plan, hears_noise, starts_flee):
         if reaction == "flee" and (relation == "group" and not alone
                                    or relation == "kin" and own["alarm"].get("group") == "flee"):
             runs = "ANYBODY" if starts_flee else "GROUP"
+        elif looks and reaction == "look" and not starts_flee and (
+                relation == "group" and not alone or relation == "kin" and own["alarm"].get("group") == "look"):
+            runs = "GROUP_LOOKS"
         else:
             deferred.append(f"reactions.alarm.{relation} {reaction}")
     for relation, reaction in own.get("noise", {}).items():

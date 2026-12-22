@@ -228,8 +228,9 @@ alarm when it first senses a threat itself and never answers its own. A
 heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
 in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once
 from what the caller watches, with fear 1, and the rabbit, whose flee starts
-on an `alarm`, from any animal's. Other reactions to an alarm (the badger's
-`look`) are deferred by name. The
+on an `alarm`, from any animal's. With `alarm.group = "look"` (the badger) a
+ground animal only glances at a caller of its kind. Other reactions to an
+alarm are deferred by name. The
 warning faces the threat first, then holds for `hold`. Once a warning has
 run its hold, it is not repeated while the threat stays within its
 distance. After `threat_stays` there, or within `hurt` of a hit, the mob
@@ -354,8 +355,13 @@ starts on it (wolf, hyena, lion) takes the attacker as its own threat for
 5 seconds, unless it is hunting that one. Any other animal that hears
 alarms is alarmed when one of its species is hurt, or anyone by something
 in `brutalvanilla-kit:threats`; one whose flee has a `group_state` runs from
-the attacker of its own kind at once. `come` (a hunter to a hurt animal) is
-not built.
+the attacker of its own kind at once.
+
+A ground hunter comes to the call of a hurt animal its diet takes and that
+cannot take it, when it is hungry and has nothing to do (`come`): it walks
+there in its wander's gait, stops 3 blocks short, and gives up after 15 s
+(provisional). Its hunt starts as it always does. Carrion eaters, diggers,
+swimmers and fliers do not come.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
@@ -363,8 +369,10 @@ its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. A
 plan's own `[reactions.noise]` alarms it as a neighbour's alarm does: any
 noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
 A dig (`DigOutDriver`) is heard the same way while it digs, unless its plan
-`sends` `""`. The `look` of all others and the noise of splashes and wings
-are not built.
+`sends` `""`. Any other ground animal only looks (`look`) at the noise of a
+threat or of what it hunts: its head turns for 2 s (provisional) and it gets
+a little fear, which wakes no sleeper and breaks off nothing. The `look` of
+swimmers and fliers and the noise of splashes and wings are not built.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at
