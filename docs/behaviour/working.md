@@ -732,9 +732,15 @@ orca breaks off a hunt or meal to breathe, in time for the way up. It returns
 to its kill, but not to one too deep to reach on one breath, and leaves the
 prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
 down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's
-`sends = "noise"` is heard round its chase. The otter's and grey seal's hunts
-wait while their finish `eat_ground` has no `hit` mark: their fish feeds run
-without them. Beside a hunt, a feed's `not prey_within` runs: with prey that
+`sends = "noise"` is heard round its chase. The otter's and grey seal's finish
+and meal are `eat_ground`, whose `hit` is where the muzzle first reaches the
+food. The otter eats where it killed: its `carry` to the bank waits, as
+`KillCarry` only says whether and where, and `HuntDriver`'s walk neither swims
+nor climbs out. The pike's `wait_and_strike` without a `source` lurks: it glides
+to within its `strike_within` of prey, holds its `wait` clip still and, once
+that clip is in its loop and the prey is that near, strikes, following no
+further. It swallows what it kills (no `eat_kill`), which ends all its hunger
+(provisional). A miss gives the hunt up, as does the end of its `hold`. Beside a hunt, a feed's `not prey_within` runs: with prey that
 near it does not start to fish, and no hunt starts during a fishing bout. The
 crocodile has no `feed`, so `swim_plan.py` compiles its `SwimRoutine` with
 none. A plan's hunt comes out as
