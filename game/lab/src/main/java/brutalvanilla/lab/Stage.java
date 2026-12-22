@@ -35,7 +35,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <li>{@code trees}: {@code count} placeholder oaks at the pad's corners;
  * <li>{@code slope}: a hill ahead of the bison, from two blocks ahead, rising {@code rise} over {@code length};
  * <li>{@code browse}, {@code fruit}, {@code roots}, {@code insects}, {@code seeds}, {@code ledge},
- *     {@code cover}, {@code burrow}, {@code den}, {@code roost}: a square
+ *     {@code cover}, {@code burrow}, {@code den}, {@code roost}, {@code bank}: a square
  *     of {@link Marks} on the grass, {@code size} wide, its middle {@code distance} ahead, that stands for this food or
  *     place. A {@code roost} lies on logs, one block above the grass;
  * <li>{@code carrion}: a square of carcasses, one per carpet, {@code size} wide (one by default), its middle
@@ -54,7 +54,7 @@ final class Stage {
 			{TREE_SPOT, -TREE_SPOT}, {-TREE_SPOT, -TREE_SPOT}};
 	/** The pieces {@link Marks} has a block for; named here, as scenes are also read without the game. */
 	private static final List<String> MARKS = List.of("browse", "fruit", "roots", "insects", "seeds", "ledge", "cover",
-			"burrow", "den", "roost", "carrion");
+			"burrow", "den", "roost", "bank", "carrion");
 	private static final Map<String, Map<String, Param>> PIECES = pieces();
 	private static final int TRUNK = 4;
 	private static final int SLOPE_WIDTH = 7;
