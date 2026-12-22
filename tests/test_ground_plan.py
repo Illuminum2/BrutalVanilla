@@ -742,7 +742,7 @@ class GroundPlanTests(unittest.TestCase):
             ("defend", {"starts": {"all": [{"hurt": 5}, {"in_zone": "cliff"}]}}, "defend.starts.in_zone"),
             ("defend", {"ends": {"any": [{"beyond": 16}, {"group_beyond": 9}]}}, "defend.ends.group_beyond"),
             ("warn", {"starts": {"group_state": "fleeing"}}, "warn.starts.group_state"),
-            ("alert", {"starts": {"any": [{"threat_within": 9}, {"signal": "noise"}, {"signal": "alarm"}]}},
+            ("alert", {"starts": {"any": [{"threat_within": 9}, {"signal": "food"}, {"signal": "alarm"}]}},
              "alert.starts.signal"),
             ("alert", {"ends": {"beyond": 3}}, "alert.ends.beyond"),
         ]:

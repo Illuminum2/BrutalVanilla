@@ -141,7 +141,7 @@ def response_blockers(behaviours):
             condition = b.get(field, {})
             tests = condition.get("any", [condition]) if set(condition) <= {"any"} else [condition]
             found = {k for t in tests for k in t} - allowed
-            if any(t.get("signal", "alarm") != "alarm" for t in tests):
+            if any(t.get("signal", "alarm") not in ("alarm", "noise") for t in tests):
                 found.add("signal")
             out += [f"{name}.{field}.{key}" for key in sorted(found)]
     return out
@@ -339,8 +339,10 @@ def compile_plan(root, mob):
                     # The template gives every alert a hold, but the format does not say what it means beside ends.
                     duration("hold")
                     deferred.append(f"{name}.hold (ends.threat_gone decides)")
-                tests = any_of(starts, ["threat_within", "signal"], "starts")
-                require(tests.get("signal", "alarm") == "alarm", "starts.signal", "only alarm is heard")
+                noise = {"signal": "noise"} in starts.get("any", [])
+                tests = any_of({"any": [t for t in starts["any"] if t != {"signal": "noise"}]} if noise else starts,
+                               ["threat_within", "signal"], "starts")
+                require(tests.get("signal", "alarm") == "alarm", "starts.signal", "only alarm and noise are heard")
                 within = positive(tests.get("threat_within"), "starts.threat_within")
                 ends = any_of(b.get("ends", {}), ["threat_gone", "threat_within"], "ends")
                 gone = positive(ends.get("threat_gone"), "ends.threat_gone")
@@ -355,7 +357,7 @@ def compile_plan(root, mob):
                     clip = b["watch"]["action"]
                     require("loop" in clips[clip], "watch.action", f"{clip} needs a hold loop")
                 threat[kind] = (f"new Alert({quote(name)}, {quote(clip) if clip else 'null'}, {within}, "
-                                f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)})")
+                                f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)}{', true' if noise else ''})")
             elif kind == "warn":
                 only(b, common + ["display", "hold", "sends"])
                 _, custom, _, within, _ = threat_starts(kind, *watched)

@@ -48,6 +48,7 @@ public final class GroundRoutine {
 			Identifier.fromNamespaceAndPath("brutalvanilla-kit", "threats"));
 	public static final String ALARM = "alarm";
 	public static final String DISTRESS = "distress";
+	public static final String NOISE = "noise";
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
@@ -138,7 +139,8 @@ public final class GroundRoutine {
 	private double distance = Double.POSITIVE_INFINITY;
 	private int sinceSensed = NEVER;
 	private double fear;
-	private boolean heard;
+	/** The signal it heard since its last think that starts its alert, null without one. */
+	private @Nullable String heard;
 	private boolean warned;
 	private int stayed;
 	private int warnLeft;
@@ -469,12 +471,19 @@ public final class GroundRoutine {
 		}
 	}
 
+	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind. */
+	static boolean hears(GroundPlan.Alert alert, String signal, AnimatedMob mob, Entity from) {
+		return from != mob && (alert.hearsAlarm() && signal.equals(ALARM)
+				|| alert.hearsNoise() && signal.equals(NOISE) && from.getType() != mob.getType());
+	}
+
 	/** A signal from a neighbour. A mob never answers its own signal. */
 	public void hear(String signal, Entity from) {
-		if (from != mob && signal.equals(ALARM) && plan.threats() != null && plan.threats().alert() != null
-				&& plan.threats().alert().hearsAlarm()) {
-			heard = true;
-			fear = Math.max(fear, ALARM_FEAR);
+		if (plan.threats() != null && plan.threats().alert() != null && hears(plan.threats().alert(), signal, mob, from)
+				&& !ALARM.equals(heard)) {
+			heard = signal;
+			// A noise only makes it look; it wakes no sleeper.
+			fear = signal.equals(ALARM) ? Math.max(fear, ALARM_FEAR) : fear;
 		}
 		if (signal.equals(DISTRESS) && from.getType() == mob.getType() && from instanceof AnimatedMob member
 				&& plan.threats() != null && plan.threats().defend() != null
@@ -904,7 +913,7 @@ public final class GroundRoutine {
 		sense(threats.senses());
 		if (flee != null && flee.hiding()) {
 			// It stays its time, whatever goes on outside; what hits it there ends it (GroundRefuge).
-			heard = false;
+			heard = null;
 			return;
 		}
 		int sinceHurt = sinceHurt();
@@ -923,7 +932,7 @@ public final class GroundRoutine {
 					}
 				}
 				// It runs its distance or time; an alarm meanwhile tells it nothing new.
-				heard = false;
+				heard = null;
 				return;
 			}
 			// What it now senses itself comes before what its group showed it.
@@ -931,15 +940,16 @@ public final class GroundRoutine {
 			response = null;
 		}
 		if (response == Response.HIDE && sinceSensed < threats.hide().goneTicks()) {
-			heard = false;
+			heard = null;
 			return;
 		}
 		if (warned && (threats.warn() == null || distance > threats.warn().within())) {
 			warned = false;
 			stayed = 0;
 		}
-		boolean alarm = heard;
-		heard = false;
+		String signal = heard;
+		boolean alarm = signal != null;
+		heard = null;
 		if (alarm) {
 			sinceSensed = 0;
 		}
@@ -1033,7 +1043,7 @@ public final class GroundRoutine {
 			case ALERT -> threats.alert() == null ? "facing the " + what + " after its warning"
 					: distance <= threats.senses()
 					? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.senses())
-					: alarm ? "alarm from a neighbour"
+					: alarm ? ALARM.equals(signal) ? "alarm from a neighbour" : "a noise nearby"
 					: threat == null ? "watching, no threat in sight"
 					: String.format(Locale.ROOT, "watching where the %s was", what);
 			case WARN -> String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.warn().within());
