@@ -2,6 +2,7 @@
 import argparse
 import json
 import subprocess
+import sys
 
 REPO = "Illuminum2/BrutalVanilla"
 QUEUE = 375
@@ -11,7 +12,7 @@ def fetch(path: str) -> list:
     try:
         result = subprocess.run(
             ["gh", "api", "--paginate", "--slurp", f"repos/{REPO}/{path}?per_page=100"],
-            stdout=subprocess.PIPE, text=True, check=True)
+            stdout=subprocess.PIPE, encoding="utf-8", check=True)
     except (FileNotFoundError, subprocess.CalledProcessError) as error:
         raise SystemExit("Cannot read GitHub. Check gh, login and network access.") from error
     pages = json.loads(result.stdout)
@@ -77,6 +78,7 @@ def main() -> None:
     show.add_argument("number", type=int)
     show.add_argument("--full", action="store_true", help="print comments in full")
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")    # Windows pipes default to the code page
     if args.command == "next":
         print(queue(fetch("issues")))
     else:
