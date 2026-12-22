@@ -256,6 +256,24 @@ runs it in the lab yet: the compiler does not emit it (row B), carcasses
 need row E's `carrion` mark (#478), and `PredatorFeedGameTest` drives a
 cow with one built by hand.
 
+A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
+takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
+own species, and the speed its `how` needs, by the food web's rule). An
+ambush stalks, pounces from `strike_within` and runs after what it
+missed; a pursuit runs from the start. The finish lands at its `hit` mark
+as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
+strikes until the prey is dead. The kill leaves no entity: it is a
+carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
+eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
+past `chase_max` or its time, and then leaves that animal alone for 30
+seconds; a hit ends the hunt too. The 30 seconds are provisional. A
+`group_beyond` in its `starts` stays a gate, so a goblin alone does not
+hunt. `tools/hunt_plan.py` compiles the hunt, names what is deferred (group
+hunting, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
+what each mob is as prey. No species hunts in the lab yet: the ground
+routine does not call it, and `HuntGameTest` drives a bear with a plan
+built by hand.
+
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
 and plan validation and generation in `tools/ground_plan.py`. Use the

@@ -17,6 +17,7 @@ import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -41,7 +42,7 @@ public final class HuntGameTest {
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aHungryStalkerKillsAndEats(GameTestHelper helper) {
 		var hunter = new Hunter(helper, STALKER, 0.8);
-		var pig = helper.spawnWithNoFreeWill(EntityType.PIG, NEAR);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
 		hunter.killsAndEats(pig, Set.of(HuntRoutine.Phase.STALK, HuntRoutine.Phase.POUNCE, HuntRoutine.Phase.FINISH));
 	}
 
@@ -49,14 +50,14 @@ public final class HuntGameTest {
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aHungryPursuerKillsAndEats(GameTestHelper helper) {
 		var hunter = new Hunter(helper, pursuer(null), 0.8);
-		var pig = helper.spawnWithNoFreeWill(EntityType.PIG, NEAR);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
 		hunter.killsAndEats(pig, Set.of(HuntRoutine.Phase.CHASE, HuntRoutine.Phase.FINISH));
 	}
 
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void aFedHunterLeavesPrey(GameTestHelper helper) {
 		var hunter = new Hunter(helper, pursuer(null), 0.3);
-		var pig = helper.spawnWithNoFreeWill(EntityType.PIG, NEAR);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
 		hunter.leaves("not hungry enough to hunt", pig);
 	}
 
@@ -64,8 +65,8 @@ public final class HuntGameTest {
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void preyItsDietDoesNotAllowIsLeft(GameTestHelper helper) {
 		var hunter = new Hunter(helper, pursuer(null), 0.8);
-		var cow = helper.spawnWithNoFreeWill(EntityType.COW, NEAR);
-		var wolf = helper.spawnWithNoFreeWill(EntityType.WOLF, NEAR.add(0, 0, 4));
+		var cow = helper.spawnWithNoFreeWill(EntityTypes.COW, NEAR);
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, NEAR.add(0, 0, 4));
 		hunter.leaves("leaves the cow", cow, wolf);
 	}
 
@@ -76,7 +77,7 @@ public final class HuntGameTest {
 			helper.setBlock(14, y, 12, Blocks.STONE);
 		}
 		var hunter = new Hunter(helper, pursuer(null), 0.8);
-		var pig = helper.spawnWithNoFreeWill(EntityType.PIG, NEAR.add(0, 4, 0));
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR.add(0, 4, 0));
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(hunter.said("no path to its prey: gave up the pig"),
 						"not given up: " + hunter.trace))
@@ -93,7 +94,7 @@ public final class HuntGameTest {
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aHunterThatNeedsItsPackWaitsForIt(GameTestHelper helper) {
 		var hunter = new Hunter(helper, pursuer(10.0), 0.8);
-		var pig = helper.spawnWithNoFreeWill(EntityType.PIG, NEAR);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(hunter.said("its pack is not within 10.0 blocks"),
 						"no reason: " + hunter.trace))
@@ -110,8 +111,8 @@ public final class HuntGameTest {
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aHitInterruptsItsMeal(GameTestHelper helper) {
 		var hunter = new Hunter(helper, pursuer(null), 0.8);
-		helper.spawnWithNoFreeWill(EntityType.PIG, NEAR);
-		var wolf = helper.spawnWithNoFreeWill(EntityType.WOLF, new Vec3(2.5, 2, 2.5));
+		helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(2.5, 2, 2.5));
 		double[] cut = {0};
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(hunter.eating() && hunter.hunger < 0.6, "not eating: " + hunter.trace))
