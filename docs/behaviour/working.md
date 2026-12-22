@@ -369,8 +369,11 @@ water only and at the wander's speed. Its pastimes follow the ground
 routine's rule (`GroundPastimes`) in place of an idle wander: the
 platypus chews after a meal, the orca breaches now and then, the grey seal
 basks by day. In the water it comes up first, as those clips play at the
-surface; on land it goes to its rest's own place, and a pastime at any
-other waits by name. A clip with no loop plays once, whatever its `hold`.
+surface. One with a place on land (the platypus digs at a `bank`) takes it
+there, if its rest takes it ashore too; otherwise it waits by name. One that
+is `not` in the zone `water` (the walrus's `scratch`) may start once as it
+gets up on land, before it heads back. A clip with no loop plays once,
+whatever its `hold`.
 Deferred: following a group on land, any other `change_mode` and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
 walrus, orca, great white shark and northern pike run it in the lab. Their food is marked
