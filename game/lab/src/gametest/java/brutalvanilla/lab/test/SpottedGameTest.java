@@ -115,8 +115,8 @@ public final class SpottedGameTest {
 				.thenSucceed();
 	}
 
-	/** A swimmer ashore is stalked by the same rule. It never lowers its head here, so the hunt's time ends the stalk. */
-	@GameTest(structure = PAD, maxTicks = 2600, padding = 40)
+	/** A swimmer ashore is stalked by the same rule. It never lowers its head here: holding still does not count as hunting, but the stalk ends after 3 minutes. */
+	@GameTest(structure = PAD, maxTicks = 4400, padding = 40)
 	public void aPolarBearRunsOutOfTimeOnAWakefulSeal(GameTestHelper helper) {
 		grass(helper);
 		var bear = new Animal(helper, Species.POLAR_BEAR, PolarBearPlan.PLAN, START);
@@ -127,7 +127,7 @@ public final class SpottedGameTest {
 			helper.assertFalse(seal.reason().contains("polar_bear at "), "seen: " + bear.trace + ", seal " + seal.reason());
 		});
 		bear.routine.drives(0.8, 0, false);
-		helper.succeedWhen(() -> helper.assertTrue(bear.said("gave up the grey_seal"),
+		helper.succeedWhen(() -> helper.assertTrue(bear.said("stalked for 180 s: gave up the grey_seal"),
 				"not given up: " + bear.trace + ", seal " + seal.behaviour() + ": " + seal.reason()));
 	}
 
