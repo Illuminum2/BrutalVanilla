@@ -10,6 +10,7 @@
       "brutalvanilla.lab.test.AlertExitGameTest",
       "brutalvanilla.lab.test.CattleGameTest",
       "brutalvanilla.lab.test.CattleHerdGameTest",
+      "brutalvanilla.lab.test.ClimbGameTest",
       "brutalvanilla.lab.test.DomesticSheepGameTest",
       "brutalvanilla.lab.test.DonkeyGameTest",
       "brutalvanilla.lab.test.FeedChoiceGameTest",

@@ -2,9 +2,9 @@
 
     python3 tools/routine_coverage.py
 
-A plan the ground routine refuses may compile for a swimmer (swim_plan.py), a soaring bird (flight_plan.py) or a
-flitting flier (flit_plan.py); each is counted apart from the ground. For every plan: its class, its wander, feed and rest (compiled, declared or
-absent), what a compiled plan defers and a rejected plan's first rejection.
+A plan the ground routine refuses may compile for a swimmer (swim_plan.py), a soaring bird (flight_plan.py), a
+flitting flier (flit_plan.py) or an animal of the crowns (climb_plan.py); each is counted apart from the ground. For
+every plan: its class, its wander, feed and rest (compiled, declared or absent), what a compiled plan defers and a rejected plan's first rejection.
 Then the count per class and per reason. A declared routine is not a running
 one, and the first rejection can hide others behind it.
 """
@@ -13,13 +13,15 @@ from collections import Counter
 
 import behaviour_check as bc
 import flight_plan
+from climb_plan import compile_climb
 from flit_plan import compile_flit
 from ground_plan import compile_plan
 from swim_plan import compile_swim
 
 BASIC = ("wander", "feed", "rest")
 # The other routines, tried in this order when the ground's refuses a plan, as tools/lab_species.py does.
-ROUTINES = (("swims", compile_swim), ("soars", flight_plan.compile_plan), ("flits", compile_flit))
+ROUTINES = (("swims", compile_swim), ("soars", flight_plan.compile_plan), ("flits", compile_flit),
+            ("climbs", compile_climb))
 RUNS = ("compiled", *(name for name, _ in ROUTINES))
 CLASSES = (*RUNS, "invalid", "unsupported ground", "other locomotion")
 MESSAGE = re.compile(r"^(?P<file>\S+)(?: (?P<key>[^:]+))?: (?P<text>.*)$", re.S)
