@@ -38,6 +38,18 @@ public final class HitWakesGameTest {
 		hitWhile(helper, Phase.IN);
 	}
 
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aBrokenSleepTakesOffItsShare(GameTestHelper helper) {
+		Grazer cow = spawn(helper);
+		var rest = CattlePlan.PLAN.rest();
+		int hold = 200;
+		GroundRoutine routine = routine(helper, cow, TIRED, new GroundPlan.Rest(new GroundPlan.Action(rest.action().name(),
+				rest.action().clip(), new GroundPlan.Duration(hold, hold)), rest.tiredAbove(), rest.time(), rest.either(),
+				rest.hurry(), rest.wakeAbove(), rest.at()));
+		BrokenSleep.takesOffItsShare(helper, () -> sleeps(cow) && cow.phase() == Phase.HOLD, hold, () -> hit(helper, cow),
+				() -> routine.needs().tired());
+	}
+
 	/** Hit while it still stood, it lies down and falls asleep undisturbed: that hit is over. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void aHitBeforeItLiesDownDoesNotWakeIt(GameTestHelper helper) {
@@ -93,9 +105,13 @@ public final class HitWakesGameTest {
 
 	/** Its routine at night without threat responses, which the test runs itself. */
 	private static GroundRoutine routine(GameTestHelper helper, Grazer cow, double tired) {
+		return routine(helper, cow, tired, CattlePlan.PLAN.rest());
+	}
+
+	private static GroundRoutine routine(GameTestHelper helper, Grazer cow, double tired, GroundPlan.Rest rest) {
 		GroundPlan plan = CattlePlan.PLAN;
 		GroundRoutine routine = new GroundRoutine(
-				new GroundPlan(plan.wander(), plan.feeds(), plan.rest(), null, null, null), cow, GroundSite.GRASS, 1);
+				new GroundPlan(plan.wander(), plan.feeds(), rest, null, null, null), cow, GroundSite.GRASS, 1);
 		routine.drives(0, tired, false);
 		helper.onEachTick(() -> routine.tick(LabAnimal.NIGHT));
 		return routine;

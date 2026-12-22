@@ -55,6 +55,7 @@
       "brutalvanilla.lab.test.OwnAlarmGameTest",
       "brutalvanilla.lab.test.MuskOxGameTest",
       "brutalvanilla.lab.test.NapGameTest",
+      "brutalvanilla.lab.test.NeedRatesGameTest",
       "brutalvanilla.lab.test.NeedsGameTest",
       "brutalvanilla.lab.test.PastimeGameTest",
       "brutalvanilla.lab.test.PlainsZebraGameTest",

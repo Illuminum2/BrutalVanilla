@@ -90,6 +90,7 @@ public final class FlitDriver implements AnimalRoutine {
 	private Vec3 crawlFrom = Vec3.ZERO;
 	private double hunger;
 	private double tired;
+	private final NeedClock clock = new NeedClock();
 	/** Null until its first tick finds it at its roost or not. */
 	private @Nullable Where where;
 	private @Nullable Choice current;
@@ -108,7 +109,7 @@ public final class FlitDriver implements AnimalRoutine {
 	private int stalled;
 	private int avoidLeft;
 	private int hawkLeft;
-	/** How much its hunger falls each tick of this bout. */
+	/** How much its hunger falls each tick of this bout, which outweighs how it grows. */
 	private double hawkFeeds;
 	private int holdLeft;
 	private boolean airborneDue;
@@ -129,6 +130,11 @@ public final class FlitDriver implements AnimalRoutine {
 		threats = plan.threats == null ? null : new FlightThreats(plan.threats, mob, recovery, random);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
+	}
+
+	@Override
+	public void rates(NeedRates rates) {
+		clock.rates(rates);
 	}
 
 	public Needs needs() {
@@ -208,9 +214,8 @@ public final class FlitDriver implements AnimalRoutine {
 	 * @param dayTime the time of day in ticks, as the dimension's clock gives it
 	 */
 	public void tick(long dayTime) {
-		// The ground routine's provisional lab rates; a bout of feeding outweighs its hunger's.
-		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
-		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		hunger = clock.hunger(hunger);
+		tired = clock.tired(tired, current == Choice.REST && mob.isHeld(), holdLeft);
 		avoidLeft = Math.max(0, avoidLeft - 1);
 		recovery.tick();
 		if (where == null) {
@@ -276,7 +281,7 @@ public final class FlitDriver implements AnimalRoutine {
 			case FLIT -> nextPoint();
 			case HAWK -> {
 				hawkLeft = routine.hawk().time().sample(random);
-				hawkFeeds = hunger / hawkLeft + 1.0 / (60 * SECOND);
+				hawkFeeds = hunger / hawkLeft + clock.hungerPerTick();
 				nextPoint();
 			}
 			case TO_ROOST -> aim(roost());

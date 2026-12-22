@@ -452,6 +452,13 @@ public final class SwimGameTest {
 		staysAwakeBesideItsAttacker(helper, swimmer);
 	}
 
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void itsBrokenSleepTakesOffItsShare(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 0.9, LabAnimal.NIGHT, woken(ROUTINE, false, null));
+		BrokenSleep.takesOffItsShare(helper, () -> swimmer.sleeps() && swimmer.mob.isHeld(),
+				ROUTINE.rest().action().hold().maxTicks(), () -> swimmer.bitten(helper), () -> swimmer.driver.needs().tired());
+	}
+
 	/** With no alert to recover by, a hit wakes it all the same, and it sleeps again beside its attacker. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aHitWakesItWithNoRecoveryToo(GameTestHelper helper) {

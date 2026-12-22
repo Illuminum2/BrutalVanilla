@@ -146,6 +146,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private int restTick;
 	private double hunger;
 	private double tired;
+	private final NeedClock clock = new NeedClock();
 	private Function<BlockPos, @Nullable Season> seasons = place -> null;
 	private int nextChoice;
 	private int nextWalk;
@@ -434,6 +435,11 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** What tells it the season at a place; without this no season-gated feed starts ({@link GroundSeason}). */
 	public void seasons(Function<BlockPos, @Nullable Season> seasons) {
 		this.seasons = seasons;
+	}
+
+	@Override
+	public void rates(NeedRates rates) {
+		clock.rates(rates);
 	}
 
 	public Needs needs() {
@@ -863,9 +869,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (lookTicks > 0 && lookTicks-- > 0 && response == null && !hunting() && lookAt.isAlive()) {
 			mob.getLookControl().setLookAt(lookAt);
 		}
-		// Provisional lab rates: a minute to work up an appetite, half a day to tire.
-		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
-		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		hunger = clock.hunger(hunger);
+		tired = clock.tired(tired, current == plan.rest().action() && mob.isHeld()
+				&& mob.phase() == MobAnimation.Phase.HOLD, holdLeft);
 		if (current == null) {
 			plan = base.napping(hunger, tired, now);
 		}

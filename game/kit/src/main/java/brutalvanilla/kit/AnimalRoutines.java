@@ -23,17 +23,31 @@ public final class AnimalRoutines {
 	 *
 	 * @param prey what a hunter's diet asks of an entity (#450), null for one no diet names
 	 * @param season the season an animal is told at a place, null where it is unknown
+	 * @param rates how fast its animals get hungry and tired
 	 */
 	public record World(GroundSite site, Function<LivingEntity, HuntRoutine.@Nullable Profile> prey,
-			BiFunction<AnimatedMob, BlockPos, GroundSeason.@Nullable Season> season) {
+			BiFunction<AnimatedMob, BlockPos, GroundSeason.@Nullable Season> season, NeedRates rates) {
+		/** A world with the lab's rates. */
+		public World(GroundSite site, Function<LivingEntity, HuntRoutine.@Nullable Profile> prey,
+				BiFunction<AnimatedMob, BlockPos, GroundSeason.@Nullable Season> season) {
+			this(site, prey, season, NeedRates.LAB);
+		}
+
+		private AnimalRoutine.Factory rated(AnimalRoutine.Factory routines) {
+			return (animal, seed) -> {
+				AnimalRoutine routine = routines.create(animal, seed);
+				routine.rates(rates);
+				return routine;
+			};
+		}
 	}
 
 	public static AnimalRoutine.Factory ground(World world, GroundPlan plan) {
-		return (animal, seed) -> {
+		return world.rated((animal, seed) -> {
 			GroundRoutine routine = new GroundRoutine(plan, animal, world.site(), world.prey()::apply, seed);
 			routine.seasons(place -> world.season().apply(animal, place));
 			return routine;
-		};
+		});
 	}
 
 	public static AnimalRoutine.Factory swim(World world, SwimRoutine swim, GroundTime.Gate window, float speed,
@@ -44,26 +58,26 @@ public final class AnimalRoutines {
 	/** A swimmer with its hunt from the water (the crocodile's), null for none. */
 	public static AnimalRoutine.Factory swim(World world, SwimRoutine swim, GroundTime.Gate window, float speed,
 			SwimThreats.@Nullable Plan threats, WaterHuntDriver.@Nullable Plan hunt) {
-		return (animal, seed) -> {
+		return world.rated((animal, seed) -> {
 			SwimDriver driver = new SwimDriver(swim, window, speed, threats, hunt, world.prey()::apply, animal,
 					world.site(), seed);
 			driver.seasons(place -> world.season().apply(animal, place));
 			return driver;
-		};
+		});
 	}
 
 	public static AnimalRoutine.Factory flight(World world, FlightDriver.Plan plan) {
-		return (animal, seed) -> new FlightDriver(plan, animal, home(world.site(), animal, plan.home()),
-				(level, from, within) -> carcass(world.site(), level, from, within), world.prey()::apply, seed);
+		return world.rated((animal, seed) -> new FlightDriver(plan, animal, home(world.site(), animal, plan.home()),
+				(level, from, within) -> carcass(world.site(), level, from, within), world.prey()::apply, seed));
 	}
 
 	public static AnimalRoutine.Factory flit(World world, FlitDriver.Plan plan) {
-		return (animal, seed) -> new FlitDriver(plan, animal, home(world.site(), animal, plan.routine().rest().at()),
-				seed);
+		return world.rated((animal, seed) -> new FlitDriver(plan, animal, home(world.site(), animal, plan.routine().rest().at()),
+				seed));
 	}
 
 	public static AnimalRoutine.Factory climb(World world, ClimbRoutine routine) {
-		return (animal, seed) -> new ClimbDriver(routine, animal, world.site(), seed);
+		return world.rated((animal, seed) -> new ClimbDriver(routine, animal, world.site(), seed));
 	}
 
 	/** The nearest mark of its rest place, or where it stands with none round it. */

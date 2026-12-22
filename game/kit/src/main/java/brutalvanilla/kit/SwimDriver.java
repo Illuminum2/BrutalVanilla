@@ -92,6 +92,7 @@ public final class SwimDriver implements AnimalRoutine {
 	private boolean struck;
 	private double hunger;
 	private double tired;
+	private final NeedClock clock = new NeedClock();
 	/** 0 to 1, of its {@link SwimRoutine.Urged}, saved with {@link Needs}. */
 	private double urge;
 	/** The season where it is, null while unknown: then no urge rises. */
@@ -203,6 +204,11 @@ public final class SwimDriver implements AnimalRoutine {
 	/** Where it gets the season from; without it none is known. */
 	public void seasons(Function<BlockPos, @Nullable Season> seasons) {
 		this.seasons = seasons;
+	}
+
+	@Override
+	public void rates(NeedRates rates) {
+		clock.rates(rates);
 	}
 
 	public Needs needs() {
@@ -414,9 +420,8 @@ public final class SwimDriver implements AnimalRoutine {
 	 *                closes the rest's window
 	 */
 	public void tick(long dayTime) {
-		// The ground routine's provisional lab rates.
-		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
-		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		hunger = clock.hunger(hunger);
+		tired = clock.tired(tired, current == Choice.REST && mob.isHeld(), holdLeft);
 		if (routine.urged() != null && mob.thinks()) {
 			urge = routine.urged().season().open(seasons.apply(mob.blockPosition()))
 					? Math.min(1, urge + (double) THINK / GroundRoutine.URGE) : 0;
