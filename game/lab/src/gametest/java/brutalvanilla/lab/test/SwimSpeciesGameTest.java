@@ -118,6 +118,8 @@ public final class SwimSpeciesGameTest {
 				// It goes back as often as it walks: ashore again and stopped, or it would only go on with its way back.
 				otter.snapTo(start.x, start.y, start.z);
 				otter.stopMove();
+				// Hungry, as it is after 18 s, it no longer walks its bank but looks for food in the water.
+				otter.drives(0, 0, false);
 			}
 		});
 		helper.succeedWhen(() -> {
