@@ -114,6 +114,14 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 				null, null, strike, null, List.of(), null, List.of(), null);
 	}
 
+	/** A plan that fishes and hunts (the heron, #450). */
+	public GroundPlan(Wander wander, StrikeFeed.Plan strike, Rest rest, @Nullable Pastime pastime,
+			@Nullable Threats threats, @Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion,
+			List<GroundCalls.Call> calls, HuntRoutine hunt) {
+		this(wander, List.of(), rest, pastime, threats, follow, recovery, carrion, calls, null, List.of(), null, null,
+				null, null, strike, hunt, List.of(), null, List.of(), null);
+	}
+
 	/** This plan with these pastimes, in plan order. */
 	public GroundPlan withPastimes(List<Pastime> pastimes) {
 		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes, winter,

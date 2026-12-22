@@ -906,16 +906,16 @@ public final class GroundRoutine {
 			return false;
 		}
 		boolean before = fisher.active();
-		// Live prey beside it comes before the wait for a catch.
-		if (!before && current == null && !restsFirst(now) && startsHunt()) {
-			return true;
-		}
 		if (!before && (current != null || mob.tickCount % THINK != 0)) {
 			return false;
 		}
 		if ((!before || fisher.empty()) && restsFirst(now)) {
 			fisher.stop("time to rest");
 			return false;
+		}
+		// Live prey beside it comes before the wait for a catch.
+		if (!before && startsHunt()) {
+			return true;
 		}
 		hunger = fisher.tick(hunger);
 		if (fisher.active()) {
