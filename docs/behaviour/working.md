@@ -125,6 +125,16 @@ that does is refused. A feed whose `starts` is
 that many minutes, then stays due until it is eaten, and competes with the
 others by its threshold. One that cannot run is deferred by its name. On
 carrion `now_and_then` still waits.
+A ground plan's `cross_water` (gait with a `profile.moves.swim` speed, `starts`
+absent or `path_through = "water"`) lets that animal, and only that one, path
+through water (#375): every walk may lead through it. While its body is in
+water `GroundCrossing` carries it at that speed, afloat at the surface and up
+the far bank, then it walks on to the goal it kept; `behaviour()` is the
+crossing and `gait()` the swim gait meanwhile, and it starts no feed, rest or
+pastime there. In water with no walk (pushed in) it swims to the nearest dry
+land within 16 blocks. A gait with no swim speed (the wolf's trot) or a second
+`cross_water` is deferred by name; in a flight the animal only keeps afloat and
+its flee still steers it. The pad's `CrossWaterGameTest` covers it.
 A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan.
 

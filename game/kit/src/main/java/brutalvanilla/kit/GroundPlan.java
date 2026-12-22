@@ -19,10 +19,11 @@ import org.jspecify.annotations.Nullable;
  * @param young    what its young do otherwise, null for a plan compiled without it
  * @param pastimes in plan order ({@link GroundPastimes}); {@code pastime} is the first, or the only one given there
  * @param winter   its sleep through a season, null without one (#385)
+ * @param crossing its {@code cross_water}, null without one: then it never paths through water
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
-		@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter) {
+		@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter, @Nullable Crossing crossing) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		calls = List.copyOf(calls);
@@ -32,6 +33,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		if (feeds.isEmpty() && carrion == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
+	}
+
+	/** A plan that never crosses water. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
+			@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes, winter, null);
 	}
 
 	/** A plan whose young do as the grown, with at most one pastime. */
@@ -49,7 +57,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** This plan with its young's part. */
 	public GroundPlan with(Young young) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter);
+				winter, crossing);
+	}
+
+	/** This plan, whose animal also crosses water as {@code crossing} says. */
+	public GroundPlan withCrossing(Crossing crossing) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, crossing);
 	}
 
 	/** A plan without a carrion feed. */
@@ -72,13 +86,14 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/** This plan with these pastimes, in plan order. */
 	public GroundPlan withPastimes(List<Pastime> pastimes) {
-		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes, winter);
+		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes, winter,
+				crossing);
 	}
 
 	/** This plan with a sleep through its season. */
 	public GroundPlan with(Hibernate winter) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter);
+				winter, crossing);
 	}
 
 	/**
@@ -214,6 +229,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return !time.equals(Gate.ANY) && time.open(now);
 		}
 	}
+
+	/**
+	 * {@code cross_water}: the animal may path through water, swimming in {@code gait} at {@code speed} blocks per second
+	 * ({@code profile.moves.swim}) while its body is in it ({@link GroundCrossing}).
+	 */
+	public record Crossing(String name, String gait, float speed) {}
 
 	/**
 	 * {@code starts}: when it may start ({@link GroundPastimes}). {@code minutes}: its {@code now_and_then}, 0 with none.

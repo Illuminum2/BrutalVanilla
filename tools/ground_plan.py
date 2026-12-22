@@ -381,6 +381,19 @@ def compile_plan(root, mob):
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).
             deferred.append(f"{name} (social.form is alone)")
             continue
+        if kind == "cross_water":
+            # Its swim speed is the plan's for that gait in the water; a gait with none (the wolf's trot) cannot swim.
+            gait = b.get("move", {}).get("gait")
+            swim = plan["profile"].get("moves", {}).get("swim", {}).get(gait, 0)
+            if "crossing" in routines:
+                deferred.append(f"{name} (only one cross_water runs)")
+            elif not swim > 0:
+                deferred.append(f"{name} (move.gait {gait} has no profile.moves.swim speed)")
+            elif b.get("starts", {}) not in ({}, {"path_through": "water"}) or b.keys() - {"template", "starts", "move"}:
+                deferred.append(f"{name} (expected only move.gait, and starts path_through water)")
+            else:
+                routines["crossing"] = f"new Crossing({quote(name)}, {quote(gait)}, {swim}F)"
+            continue
         if kind == "hibernate":
             try:
                 only(b, ["template", "starts", "hold", "at", "state"])
@@ -648,6 +661,7 @@ def write_plan(out, mob, routines):
     # The pastimes, a list, come after the plan.
     wither = f"\n\t\t\t.withPastimes({routines['pastime']})" if "pastime" in routines else ""
     winter = f"\n\t\t\t.with({routines['winter']})" if "winter" in routines else ""
+    crossing = f"\n\t\t\t.withCrossing({routines['crossing']})" if "crossing" in routines else ""
     scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
     caller = ("import brutalvanilla.kit.GroundCalls.Call;\nimport brutalvanilla.kit.GroundCalls.Sends;\n"
               "import brutalvanilla.kit.SignalDelivery.Channel;\nimport brutalvanilla.kit.SignalDelivery.Relation;\n"
@@ -670,7 +684,7 @@ import brutalvanilla.kit.GroundRestPlace;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args}){young}{wither}{winter};
+\t\t\t{args}){young}{wither}{winter}{crossing};
 }}
 """, encoding="utf-8")
 
