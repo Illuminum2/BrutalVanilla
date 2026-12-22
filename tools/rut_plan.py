@@ -65,9 +65,12 @@ def compile_rut(root, mob):
     key = f"interaction[{index}]"
     other = inter["other"]
     only(f"{key}.other", other, ["same_species", "sex", "mass_within"])
-    for field in ("same_species", "sex", "mass_within"):
+    for field in ("same_species", "sex"):
         require(field in other, f"{key}.other.{field}", "missing")
     require(other["same_species"] is True, f"{key}.other.same_species", "expected true: both play this mob's clips")
+
+    # Without mass_within a rival of any mass will do (the capercaillie's lek): a whole of the heavier one's mass.
+    mass_within = other.get("mass_within", 1.0)
 
     def forms(at, sex):
         found = bc.forms_of_sex(plan["profile"], sex)
@@ -123,7 +126,7 @@ def compile_rut(root, mob):
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     return (f"new RutDriver.Plan({quote(name)}, {sight}, new RutEncounter.Plan("
             f"new Starts({java_set(gate)}, {java_set(fighters)}, {starts['urge_above']}), "
-            f"new Other(true, {java_set(rivals)}, {other['mass_within']}), List.of({steps}), {STEP_LIMIT}){play})", deferred)
+            f"new Other(true, {java_set(rivals)}, {mass_within}), List.of({steps}), {STEP_LIMIT}){play})", deferred)
 
 
 def main():

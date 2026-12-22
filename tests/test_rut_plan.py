@@ -63,11 +63,17 @@ class RutPlanTests(unittest.TestCase):
         self.assertIsNone(rut_plan.compile_rut(ROOT, "cattle"))
 
     def test_other_interactions_are_refused_by_key(self):
-        for mob, key in (("griffon_vulture", "behaviours.squabble.starts"),
-                         ("western_capercaillie", "interaction[0].other.mass_within")):
-            with self.subTest(mob=mob), self.assertRaises(ValueError) as error:
-                rut_plan.compile_rut(ROOT, mob)
-            self.assertIn(f"behaviour.toml {key}: ", str(error.exception))
+        with self.assertRaises(ValueError) as error:
+            rut_plan.compile_rut(ROOT, "griffon_vulture")
+        self.assertIn("behaviour.toml behaviours.squabble.starts: ", str(error.exception))
+
+    def test_cocks_of_any_mass_face_each_other_at_the_lek(self):
+        java, deferred = rut_plan.compile_rut(ROOT, "western_capercaillie")
+        steps = [act("BOTH", "display", "new Until.Time(new Duration(100, 300))"), go("LIGHTER", "walk", "Moved(6)")]
+        self.assertEqual(java, (
+            'new RutDriver.Plan("lek_standoff", 32, new RutEncounter.Plan(new Starts(Set.of("spring"), Set.of("main"), '
+            f'0.7), new Other(true, Set.of("main"), 1.0), List.of({", ".join(steps)}), {rut_plan.STEP_LIMIT}))'))
+        self.assertEqual([d.split(" ")[0] for d in deferred], ["lek_standoff.state", "interaction[0].state"])
 
     def test_the_ibex_spars_in_its_rut_and_in_play_all_year(self):
         java, deferred = rut_plan.compile_rut(ROOT, "alpine_ibex")
