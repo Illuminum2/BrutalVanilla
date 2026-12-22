@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.FoodSignal;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
@@ -9,6 +10,7 @@ import brutalvanilla.kit.MobAnimation;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.EurasianLynxPlan;
 import brutalvanilla.lab.gen.GreyWolfPlan;
 import brutalvanilla.lab.gen.LionPlan;
 import brutalvanilla.lab.gen.PolarBearPlan;
@@ -55,6 +57,38 @@ public final class FoodSignalGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(bear.routine.needs().hunger() < 0.05, "not fed: " + bear.trace))
 				.thenExecute(() -> helper.assertTrue(wolf.trace.stream().filter(t -> t.endsWith("eating")).count() <= 1,
 						"went back to its meal: " + wolf.trace))
+				.thenSucceed();
+	}
+
+	/** A cub weighs its own 25 kg, not its mother's 450: more than a lynx of 22. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aPolarBearCubTakesALynxsKill(GameTestHelper helper) {
+		var lynx = new Animal(helper, Species.EURASIAN_LYNX, EurasianLynxPlan.PLAN, HUNTER, LabAnimal.NIGHT);
+		var cub = new Animal(helper, Species.POLAR_BEAR, PolarBearPlan.PLAN, COMER, LabAnimal.NIGHT);
+		cub.mob.setForm(AnimatedMob.YOUNG);
+		kills(helper, Species.ALPINE_CHAMOIS, lynx)
+				.thenExecute(() -> cub.comes(0.8))
+				.thenWaitUntil(() -> helper.assertTrue(cub.eats("forage"), "not eating: " + cub.trace + lynx.trace))
+				.thenExecute(() -> helper.assertTrue(lynx.said("gave way to the polar_bear"),
+						"did not give way: " + lynx.trace))
+				.thenSucceed();
+	}
+
+	/** Less than a wolf of 38: the kill its mother would take, it leaves alone. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 40)
+	public void aPolarBearCubLeavesAWolfItsKill(GameTestHelper helper) {
+		var wolf = new Animal(helper, Species.GREY_WOLF, GreyWolfPlan.PLAN, HUNTER, LabAnimal.DAY);
+		// Without its hunt, which would take the wolf for prey.
+		GroundPlan plan = PolarBearPlan.PLAN;
+		var cub = new Animal(helper, Species.POLAR_BEAR, new GroundPlan(plan.wander(), plan.feeds(), plan.rest(),
+				null, null, null, null, plan.carrion()), COMER, LabAnimal.DAY);
+		cub.mob.setForm(AnimatedMob.YOUNG);
+		kills(helper, Species.DOMESTIC_SHEEP, wolf)
+				.thenExecute(() -> cub.comes(0.8))
+				.thenWaitUntil(() -> helper.assertTrue(cub.said("its hunter is still at the kill"),
+						"no reason: " + cub.trace))
+				.thenExecuteFor(5 * SECOND, () -> helper.assertFalse(cub.routine.behaviour().equals("forage")
+						|| wolf.said("gave way"), "took it: " + cub.trace + wolf.trace))
 				.thenSucceed();
 	}
 
@@ -132,7 +166,7 @@ public final class FoodSignalGameTest {
 			mob = helper.spawnWithNoFreeWill(type, at);
 			mob.manual();
 			routine = new GroundRoutine(plan, mob, GroundSite.GRASS,
-					other -> other instanceof LabAnimal animal ? PreyProfiles.BY_MOB.get(animal.name()) : null, 1);
+					other -> other instanceof LabAnimal animal ? PreyProfiles.of(animal.name(), animal.form()) : null, 1);
 			mob.listen(new MobAnimation.ActionListener() {
 				@Override
 				public void mark(Clip action, String mark) {

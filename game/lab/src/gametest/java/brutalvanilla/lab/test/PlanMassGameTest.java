@@ -1,7 +1,11 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
+import brutalvanilla.lab.LabMod;
 import brutalvanilla.lab.Species;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -35,6 +39,17 @@ public final class PlanMassGameTest {
 			helper.assertTrue(answered[0], "never answered the hit: " + tiger.behaviour() + ", " + tiger.reason());
 			helper.succeed();
 		});
+	}
+
+	/** The bull, the cow and the calf each weigh what the bison's plan gives their form. */
+	@GameTest(structure = PAD, maxTicks = 20, padding = 64)
+	public void eachFormWeighsItsOwn(GameTestHelper helper) {
+		LabAnimal bison = helper.spawnWithNoFreeWill(LabMod.BISON, new Vec3(12.5, 2, 12.5));
+		Map.of("main", 600.0, "female", 400.0, AnimatedMob.YOUNG, 90.0).forEach((form, mass) -> {
+			bison.setForm(form);
+			helper.assertTrue(mass.equals(bison.kilograms()), form + " weighs " + bison.kilograms() + ", not " + mass);
+		});
+		helper.succeed();
 	}
 
 	/** A rested, fed tiger, hit once by one of these that stands 4 blocks from it. */
