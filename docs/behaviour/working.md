@@ -269,10 +269,11 @@ after the nearest grown one of its species it sees once that is 6 blocks
 off, until it is within 3 (provisional), also where the grown live alone.
 With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
-(`behaviour_check.forms_of_sex`). Deferred: `care = "carried"`, the
-`follows` form, growing up after `months`, the young's own model and
+(`behaviour_check.forms_of_sex`). `care = "carried"` runs for animals of the
+crowns (see the sloth below); the ground and water compilers still defer it.
+Deferred: the `follows` form of young that follow, growing up after `months`, the young's own model and
 following a parent in the air (#385). A young swimmer has its size and follows by
-the same rule, in the water only, at its wander's speed. Young fliers and sloths
+the same rule, in the water only, at its wander's speed. Young fliers
 have their size too, but follow nobody yet.
 
 Threats come before the routine. Every 10 ticks one sensing pass finds
@@ -678,6 +679,23 @@ such place, it looks again after a minute (provisional). `tools/climb_plan.py`
 names what is deferred. A reloaded animal that hung or was on a trunk
 holds on there and climbs back to its crown. One pushed half over the edge of
 its crown is still in the tree and steps back. To see it, summon it on or beside a tree.
+
+A young sloth (`care = "carried"`) rides on its parent (`CarriedYoung`), as the
+game's own passenger, so the game moves, syncs and saves the two together. It
+gets onto the nearest grown one of the form its plan `follows` that carries
+nobody, from 2 blocks, and climbs over the crown to one within its wander's
+`range`. One parent carries one young. On it the young has no will of its own:
+it plays the feed and the sleep of its parent along with it, and either one stills its
+own drive. It sits in the middle of its parent, half its height into the
+parent's box: on its back while that lies or crawls, before its belly on a
+trunk. While the parent hangs, belly up, it lies on the belly. The parent acts as it
+does without a young. With the parent dead or gone, the young holds
+on to the tree where it is, climbs back to the crown and lives there by the
+plan's own rules, until another parent is free. With no tree beside it, it
+falls. No plan gives the 2 blocks, the one young, the place or how it is fed:
+all four are provisional. To see it, summon a sloth on a tree and one with
+`{Form:"young"}` beside it. How it looks nobody has seen yet, least of all the
+step onto the belly when a hang begins.
 
 A ground animal climbs by `GroundClimb`, compiled by
 `tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts

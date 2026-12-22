@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.ClimbRoutine.Choice;
 import brutalvanilla.kit.ClimbRoutine.Decision;
 import brutalvanilla.kit.ClimbRoutine.Now;
@@ -8,6 +9,7 @@ import brutalvanilla.kit.GroundPlan.Defend;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -25,7 +27,9 @@ import org.jspecify.annotations.Nullable;
  * crawls to the nearest trunk within its crawl's range and climbs it; with none there it crawls about. In water it swims on to
  * where it crawls, or to the nearest land ({@link GroundCrossing}). A hit wakes it ({@link HitRecovery}), and with a
  * {@code defend} it turns on who hit it for one strike: in a tree only from where it is. A tree felled under it lets it
- * fall. After a reload one that hung or was on a trunk holds on again and climbs back up.
+ * fall. After a reload one that hung or was on a trunk holds on again and climbs back up. Its young with
+ * {@code care = "carried"} climb to a free parent in the crown and ride on it ({@link CarriedYoung}); one that loses its
+ * parent holds on to the tree where it is, and lives by its own routine.
  */
 public final class ClimbDriver implements AnimalRoutine {
 	private static final int THINK = 10;
@@ -43,6 +47,8 @@ public final class ClimbDriver implements AnimalRoutine {
 	private final TreeClimb climb;
 	private final HitRecovery recovery;
 	private final @Nullable GroundCrossing crossing;
+	/** For a young one that is carried, null for any other. */
+	private final @Nullable CarriedYoung carried;
 	private final Random random;
 	/** Where it last got into a crown: its wander's range goes from there. Null on the ground. */
 	private @Nullable BlockPos home;
@@ -78,6 +84,8 @@ public final class ClimbDriver implements AnimalRoutine {
 		recovery = new HitRecovery(mob, routine.recovery());
 		crossing = routine.swim() == null ? null : new GroundCrossing(routine.swim(), mob,
 				(routine.crawl() == null ? routine.wander() : routine.crawl()).speed());
+		carried = routine.carrier() == null || !mob.isYoung() ? null : new CarriedYoung(mob, routine.carrier(),
+				Set.of(routine.feed().action().clip(), routine.rest().action().clip()));
 		random = new Random(seed);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
@@ -152,6 +160,9 @@ public final class ClimbDriver implements AnimalRoutine {
 			ticked = true;
 			climb.resume();
 		}
+		if (carried != null && carried()) {
+			return;
+		}
 		if (!climb.tick(foe == null)) {
 			reason = "lost its hold";
 			choose(null, null);
@@ -186,6 +197,45 @@ public final class ClimbDriver implements AnimalRoutine {
 		}
 		nextChoice = THINK;
 		decide(dayTime);
+	}
+
+	/** One tick of a carried young one: true while it rides, eating and sleeping as its parent does. */
+	private boolean carried() {
+		if (!carried.rides()) {
+			if (carried.lost()) {
+				// From a trunk or a branch it would fall: it holds on, if there is still a tree.
+				stop();
+				mob.setNoGravity(true);
+				climb.resume();
+				reason = "lost its parent";
+			}
+			AnimatedMob parent = mob.isPassenger() || !mob.thinks() ? null : carried.nearest(CarriedYoung.REACH);
+			if (parent == null || !mob.hasLineOfSight(parent) && !(climb.inTree() && TreeClimb.up(parent))) {
+				return false;
+			}
+			stop();
+			if (crossing != null) {
+				crossing.stand();
+			}
+			if (!carried.board(parent) || !carried.rides()) {
+				return false;
+			}
+		}
+		Clip own = mob.phase() == MobAnimation.Phase.HOLD ? mob.action() : null;
+		boolean feeds = own != null && own.name().equals(routine.feed().action().clip());
+		boolean rests = own != null && own.name().equals(routine.rest().action().clip());
+		// Its parent's meal and sleep are its own. Provisional: no plan says how a carried one is fed.
+		hunger = feeds ? 0 : hunger;
+		tired = rests ? 0 : tired;
+		choose(null, CarriedYoung.NAME);
+		reason = feeds ? "feeds with its parent" : rests ? "sleeps with its parent" : "rides on its parent";
+		return true;
+	}
+
+	/** The way over the crown to a parent up there that carries no young yet, null with none to go to. */
+	private @Nullable List<BlockPos> toParent() {
+		AnimatedMob parent = carried == null ? null : carried.nearest(routine.wander().radius());
+		return parent == null ? null : climb.crown(home, routine.wander().radius()).get(parent.blockPosition());
 	}
 
 	/** A mark of its clip: the strike's {@code hit} lands on who it turned on if that one is still in reach. */
@@ -265,6 +315,13 @@ public final class ClimbDriver implements AnimalRoutine {
 			reason = "back up to its crown";
 			choose(Choice.CLIMB, routine.climb());
 			climb.go(top);
+			return;
+		}
+		List<BlockPos> toParent = inTree ? toParent() : null;
+		if (toParent != null) {
+			reason = "to its parent";
+			choose(Choice.WANDER, "follow_parent");
+			climb.go(toParent);
 			return;
 		}
 		wanderDue |= inTree && random.nextDouble() < THINK / (routine.minutes() * 60 * SECOND);
