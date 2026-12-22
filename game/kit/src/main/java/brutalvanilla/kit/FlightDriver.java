@@ -40,7 +40,7 @@ public final class FlightDriver {
 	/** Blocks from a landing point that count as there across, and up and down. */
 	private static final double ARRIVED = 0.6, DOWN = 0.3;
 	/** Blocks above a landing point it crosses at, at least. */
-	private static final double CLEAR = 2;
+	static final double CLEAR = 2;
 	/** Blocks from its rest place that count as standing at it. */
 	private static final double AT_HOME = 1;
 	/** Blocks from its circle's point that count as on the circle. */
@@ -498,14 +498,18 @@ public final class FlightDriver {
 
 	/** Up to just above the point, across at that height, then straight down; null once there. */
 	private @Nullable Vec3 landingStep(Vec3 to, double step) {
-		double dx = to.x - mob.getX(), dz = to.z - mob.getZ(), dy = to.y - mob.getY();
+		return landingStep(mob.position(), to, to.y + CLEAR + raise, step);
+	}
+
+	/** As above from {@code at}, crossing at the height {@code cruise}; {@link AirEscape} flies the same way. */
+	static @Nullable Vec3 landingStep(Vec3 at, Vec3 to, double cruise, double step) {
+		double dx = to.x - at.x, dz = to.z - at.z, dy = to.y - at.y;
 		double across = Math.hypot(dx, dz);
 		if (across <= ARRIVED) {
 			return Math.abs(dy) <= DOWN ? null : new Vec3(dx, Mth.clamp(dy, -step, step), dz);
 		}
-		double cruise = to.y + CLEAR + raise;
-		if (mob.getY() < cruise - DOWN) {
-			return new Vec3(0, Math.min(cruise - mob.getY(), step), 0);
+		if (at.y < cruise - DOWN) {
+			return new Vec3(0, Math.min(cruise - at.y, step), 0);
 		}
 		double scale = Math.min(across, step) / across;
 		return new Vec3(dx * scale, 0, dz * scale);

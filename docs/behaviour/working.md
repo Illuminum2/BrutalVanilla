@@ -267,8 +267,8 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred are a flight into a tree, the `arrive`
-action, and a start by a `signal`. An alert's `hold`
+the alert does. Deferred on foot are a flight into a tree, the
+`arrive` action, and a start by a `signal`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
@@ -306,6 +306,20 @@ the state `hiding`, holds that action where the animal stands (the
 armadillo's `roll_up`) and comes before every other response. The
 armadillo itself still waits for its refuge and the `place_beyond` in its
 starts. Any other `steps` at a threat is deferred by its key (#385).
+
+A ground animal may also take short flights (`AirEscape`,
+`tools/air_escape_plan.py`): a `flee` whose gait is a `fly` move (parrot, gull,
+capercaillie) and a `fly_to` that starts within `threat_within` (the
+chicken's `flutter_up`, before its run) or `now_and_then` (`fly_about`).
+It plays `leave`, flies without gravity up, across and down to a point
+`distance` off and further from the threat, plays `arrive`, and watches as
+after a run. A flight `into` a tree takes a treetop or a roost in reach,
+else ground. It starts only when the whole way is clear; otherwise it
+stays and says there is no landing point. Once calm, a bird left in a tree
+(not on a roost) flies back down; no plan says so yet. A flight by air comes
+before every other response, so a plan with a `warn` or `defend` beside it,
+or a refuge on foot, is deferred. Of a flee's `distance` range on foot it
+runs to the most.
 
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
