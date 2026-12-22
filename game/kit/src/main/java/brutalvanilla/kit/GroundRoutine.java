@@ -186,6 +186,8 @@ public final class GroundRoutine {
 	private final @Nullable PredatorFeedDriver scavenger;
 	/** Its fishing; null without it in its plan (#450). */
 	private final @Nullable StrikeDriver fisher;
+	/** The behaviours its plan writes as its own steps (#385); one runs at a time. */
+	private final List<PlanSteps> steps;
 	/** Null without a climb in its plan. */
 	private final @Nullable GroundClimb climb;
 	/** Its swim through water on a walk and out of it; null without a cross_water in its plan. */
@@ -232,6 +234,7 @@ public final class GroundRoutine {
 				: new StrikeDriver(plan.strike(), mob, site, plan.wander().radius(), false, seed);
 		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
 				.sample(random));
+		steps = plan.steps().stream().map(own -> new PlanSteps(own, mob, seed)).toList();
 		climb = plan.climb() == null ? null : new GroundClimb(plan.climb(), mob, random);
 		if (climb != null) {
 			// A climb is not saved, but the entity's gravity is: a reload has to fall.
@@ -333,6 +336,7 @@ public final class GroundRoutine {
 			going = null;
 		}
 		calls.set(pastimeDue);
+		steps.forEach(own -> own.set(pastimeDue));
 		if (climb != null && pastimeDue) {
 			climb.due();
 		}
@@ -378,6 +382,9 @@ public final class GroundRoutine {
 		if (fishing()) {
 			return fisher.behaviour();
 		}
+		if (stepsNow() != null) {
+			return stepsNow().behaviour();
+		}
 		if (current != null) {
 			return current.name();
 		}
@@ -390,7 +397,7 @@ public final class GroundRoutine {
 		}
 		return flee != null && flee.fleeing() ? flee.reason() : rut != null && rut.fighting() ? rut.reason()
 				: modes != null && modes.behaviour() != null ? modes.reason() : fishing() ? fisher.reason()
-				: hunting() ? hunter.reason() : reason;
+				: hunting() ? hunter.reason() : stepsNow() != null ? stepsNow().reason() : reason;
 	}
 
 	public String gait() {
@@ -414,6 +421,9 @@ public final class GroundRoutine {
 		}
 		if (fishing()) {
 			return fisher.gait();
+		}
+		if (stepsNow() != null) {
+			return stepsNow().gait();
 		}
 		if (scavenging() && scavenger.phase() == PredatorFeedDriver.Phase.GOING) {
 			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(plan.carrion().speed()) : null;
@@ -469,6 +479,7 @@ public final class GroundRoutine {
 		if (fisher != null) {
 			fisher.stop("stopped");
 		}
+		steps.forEach(own -> own.stop("stopped"));
 	}
 
 	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind. */
@@ -589,6 +600,9 @@ public final class GroundRoutine {
 		}
 		if (hunting()) {
 			hunt(now);
+			return;
+		}
+		if (takesSteps()) {
 			return;
 		}
 		if (current != null) {
@@ -739,6 +753,50 @@ public final class GroundRoutine {
 				reason += ", hungry but " + String.join(" and ", lacks);
 			}
 		}
+	}
+
+	/** The one of its own steps that runs now, null with none. */
+	private @Nullable PlanSteps stepsNow() {
+		for (PlanSteps own : steps) {
+			if (own.active()) {
+				return own;
+			}
+		}
+		return null;
+	}
+
+	/** Its own steps, which start between two actions on the ground. True on a tick that belongs to one. */
+	private boolean takesSteps() {
+		PlanSteps before = stepsNow();
+		if (steps.isEmpty() || before == null && (current != null || mob.tickCount % THINK != 0 || mob.isInWater()
+				|| climb != null && climb.inTree())) {
+			return false;
+		}
+		Season season = seasons.apply(mob.blockPosition());
+		double member = nearestMember();
+		for (PlanSteps own : before == null ? steps : List.of(before)) {
+			String did = own.behaviour();
+			own.tick(season, hunger, threat, member);
+			if (own.active()) {
+				if (before == null) {
+					// It has ended the walk itself.
+					stepping = false;
+					walkLeft = 0;
+					placeTries = 0;
+					going = null;
+					following = false;
+					caller = null;
+				}
+				return true;
+			}
+			if (before != null) {
+				reason = own.reason();
+				ended = did;
+				nextChoice = 0;
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private boolean fishing() {
@@ -1009,6 +1067,7 @@ public final class GroundRoutine {
 			if (fisher != null) {
 				fisher.stop("a threat");
 			}
+			steps.forEach(own -> own.stop("a threat"));
 		}
 		Clip action = mob.action();
 		if (response == Response.WARN && action != null && action.name().equals(threats.warn().action().clip())) {
@@ -1070,9 +1129,12 @@ public final class GroundRoutine {
 		if (from == null) {
 			return new ThreatStart.Facts(distance, sinceHurt, warned, stayed);
 		}
-		double member = members(GROUP_SEARCH).stream().mapToDouble(mob::distanceTo).min()
-				.orElse(Double.POSITIVE_INFINITY);
-		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, member, watching, distressed());
+		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, nearestMember(), watching, distressed());
+	}
+
+	/** Blocks to the nearest of its group, infinite with none. */
+	private double nearestMember() {
+		return members(GROUP_SEARCH).stream().mapToDouble(mob::distanceTo).min().orElse(Double.POSITIVE_INFINITY);
 	}
 
 	/** The same of any animal and its threat; the swimmers' too. */
@@ -1181,6 +1243,7 @@ public final class GroundRoutine {
 		if (fisher != null) {
 			fisher.stop("a flight");
 		}
+		steps.forEach(own -> own.stop("a flight"));
 		joining = null;
 		opened = false;
 		watching = false;
@@ -1379,7 +1442,7 @@ public final class GroundRoutine {
 			sense(plan.threats() == null ? plan.climb().threatWithin(mob.isYoung()) : plan.threats().senses());
 		}
 		boolean calm = response == null && current == null && mob.action() == null && !scavenging() && !hunting()
-				&& !fishing() && !hungry(now)
+				&& !fishing() && stepsNow() == null && !hungry(now)
 				&& !wintering(seasons.apply(mob.blockPosition()));
 		boolean owns = climb.tick(threat, tired, calm);
 		if (owns && !busy) {
@@ -1392,6 +1455,7 @@ public final class GroundRoutine {
 			if (fisher != null) {
 				fisher.stop("a climb");
 			}
+			steps.forEach(own -> own.stop("a climb"));
 			endStep();
 			leave(true, MobAnimation.DEFAULT_HURRY);
 			mob.earTarget(null);

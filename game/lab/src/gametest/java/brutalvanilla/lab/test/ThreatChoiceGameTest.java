@@ -123,6 +123,23 @@ public final class ThreatChoiceGameTest {
 		roarsThenCharges(helper, Species.TIGER);
 	}
 
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aGoblinWithItsPackWarnsThenCharges(GameTestHelper helper) {
+		helper.spawnWithNoFreeWill(Species.GOBLIN, EDGE.add(4, 0, 0)).manual();
+		roarsThenCharges(helper, Species.GOBLIN);
+	}
+
+	/** Alone it sneaks towards the wolf, and runs once it is within 10 blocks. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aLoneGoblinSkulksThenRuns(GameTestHelper helper) {
+		Grazer goblin = spawn(helper, Species.GOBLIN);
+		wolf(helper, 11.5, 1);
+		helper.startSequence()
+				.thenWaitUntil(() -> becomes(helper, goblin, "skulk"))
+				.thenWaitUntil(() -> becomes(helper, goblin, "flee"))
+				.thenSucceed();
+	}
+
 	private static void roarsThenCharges(GameTestHelper helper, EntityType<Grazer> type) {
 		Grazer lion = spawn(helper, type);
 		wolf(helper, 6, 1);

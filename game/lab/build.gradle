@@ -6,7 +6,7 @@ def generated = layout.buildDirectory.dir('generated/species')
 // lab_species.py and what it imports.
 def generators = ['lab_species.py', 'ground_plan.py', 'swim_plan.py', 'flight_plan.py', 'flit_plan.py', 'climb_plan.py',
 		'hunt_plan.py', 'recovery_plan.py', 'ground_time.py', 'ground_season.py', 'pastime_plan.py', 'rut_plan.py', 'threat_start.py',
-		'air_escape_plan.py', 'ground_climb.py', 'behaviour_check.py', 'bb2java.py']
+		'air_escape_plan.py', 'steps_plan.py', 'ground_climb.py', 'behaviour_check.py', 'bb2java.py']
 
 tasks.register('generateSpecies', Exec) {
 	inputs.files(fileTree(new File(repo, 'tools')) { include generators },

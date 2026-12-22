@@ -551,8 +551,12 @@ has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either
 an action played to its end (the red squirrel's `cache`) or a gait towards
 the threat until a time or a `threat_within` (the goblin's `skulk`). Its
 `starts` may test `season`, `hunger_below`, `now_and_then`, `threat_within`
-and `group_beyond`; anything else is deferred by its key. No routine or
-species calls it yet.
+and `group_beyond`; anything else is deferred by its key. `GroundRoutine`
+runs them between two actions, after the threat responses and any hunt or
+meal, and before its drives. A threat, a flight or a climb ends them. A
+step towards a threat runs only if the plan's threat responses run.
+A `defend` that `ends` by `group_beyond` neither starts nor goes on with
+its group further off than that.
 
 A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
 takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
