@@ -86,6 +86,7 @@
       "brutalvanilla.lab.test.WaterHuntGameTest",
       "brutalvanilla.lab.test.WaterHunterSeenGameTest",
       "brutalvanilla.lab.test.RealisticWaterHuntGameTest",
+      "brutalvanilla.lab.test.WaterWayGameTest",
       "brutalvanilla.lab.test.WaterWanderGameTest",
       "brutalvanilla.lab.test.WoollyRhinocerosGameTest",
       "brutalvanilla.lab.test.YoungGameTest"
