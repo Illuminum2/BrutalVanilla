@@ -62,6 +62,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final double COME_TO = 3;
 	static final String RUNS_AT_ONCE = ", runs at once";
 	private static final int THINK = 10;
+	/** Blocks after which it looks for a place near it again. */
+	private static final double MOVED_ON = 4;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** The fear a neighbour's alarm gives: it wakes a sleeper whose wake_above is lower. */
@@ -117,6 +119,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private final GroundSite site;
 	/** Until when a search that found nothing is not repeated, by what it looked for ({@link GroundSite#searchPause}). */
 	private final Map<Object, Integer> missedUntil = new HashMap<>();
+	/** Where it last found no place of a kind near it. */
+	private final Map<String, Miss> nearMisses = new HashMap<>();
 	private int dropsRefused;
 	/** Where it started: its home until it finds its plan's home place. */
 	private BlockPos spawn;
@@ -1536,7 +1540,24 @@ public final class GroundRoutine implements AnimalRoutine {
 			return new ThreatStart.Facts(distance, sinceHurt, warned, stayed);
 		}
 		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, nearestMember(), watching, distressed(),
-				(place, blocks) -> GroundRefuge.near(mob, site, place, blocks));
+				this::nearPlace);
+	}
+
+	/** Where a search for a place near it found none, how far it looked and until when that holds. */
+	private record Miss(BlockPos at, double blocks, int until) {}
+
+	/** {@link GroundRefuge#near}; after a miss it does not look again for a while unless it has moved on. */
+	private boolean nearPlace(String place, double blocks) {
+		Miss miss = nearMisses.get(place);
+		if (miss != null && mob.tickCount < miss.until() && miss.blocks() == blocks
+				&& miss.at().closerThan(mob.blockPosition(), MOVED_ON)) {
+			return false;
+		}
+		boolean near = GroundRefuge.near(mob, site, place, blocks);
+		if (!near) {
+			nearMisses.put(place, new Miss(mob.blockPosition(), blocks, mob.tickCount + site.searchPause()));
+		}
+		return near;
 	}
 
 	/** Blocks to the nearest of its group, infinite with none. */
