@@ -212,6 +212,18 @@ nothing else. It lies down again while it is tired, at once until
 (`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
 has none.
 
+A plan may hold a `flee` beside a `warn` or `defend`. `tools/threat_start.py`
+compiles their `starts` into the kit's `ThreatStart`. Of several responses
+whose starts hold, the one with the more specific start runs, and on a tie
+the animal flees (the owner on #385). Each condition counts one, `hurt` and
+`threat_stays` two, and of an `any` the best alternative that holds counts.
+So a horse runs from a wolf, but one that is bitten from within 3 blocks
+rears first. Of two flees the faster runs once its start holds, also in the
+middle of the slower one (cattle trot off, then gallop). `threat_heavier`
+estimates the threat's mass from its box, and `with_young` is false until a
+mob can have young. A plan's `bluff` is the share of charges that stop
+short of the threat without a strike.
+
 A response hurries out the action it interrupts. An alert gives it 0.6 s,
 so a grazer that only starts to watch does not snap its head up. This
 number is provisional: no plan sets it. `warn`, `defend` and `flee` give
@@ -225,15 +237,14 @@ is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
 the alert does. Deferred are `group_state`, a refuge or water, the `leave`
-and `arrive` actions, a second flee, and a flee beside a `warn` or
-`defend`: the format does not say which of those wins. An alert's `hold`
+and `arrive` actions, and a start by a `signal`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
 
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
-the `threat` signal and bluffing are not modelled either. A plan's `hurt`
+and the `threat` signal are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
