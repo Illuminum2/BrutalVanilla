@@ -115,6 +115,13 @@ public final class WaterHuntDriver {
 		random = new Random(seed);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, swallows() ? "" : routine.eatKill().name()),
 				behaviour -> eatLeft);
+		mob.showStalk(this::closesInOn);
+	}
+
+	/** Whether it swims at its prey and could take this animal too, which then sees it from near; lurking still it is not seen. */
+	private boolean closesInOn(LivingEntity other) {
+		Prey seen = phase == Phase.STALK || phase == Phase.CHASE ? sense(other) : null;
+		return seen != null && routine.refuses(seen) == null;
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. */
