@@ -1,16 +1,23 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.GroundRestPlace;
+import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.GroundSite;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.BadgerPlan;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A flight to a refuge (#385): a wolf that stands still 8 blocks from the animal, inside its {@code threat_within} of
@@ -27,6 +34,24 @@ public final class RefugeGameTest {
 	private static final BlockPos REFUGE = new BlockPos(17, 2, 12);
 	/** The shortest {@code stay} of the marmot's plan, less a second. */
 	private static final int STAYS = 180;
+	/** Ticks in which the badger has thought, and so looked for a den, at least twice. */
+	private static final int MISSED = 20;
+
+	/** A site with a pause between searches, and no place until its den is set. */
+	private static final class LateDen implements GroundSite {
+		private static final int PAUSE = 200;
+		private @Nullable BlockPos den;
+
+		@Override
+		public int searchPause() {
+			return PAUSE;
+		}
+
+		@Override
+		public GroundRestPlace.@Nullable Observation place(Level level, BlockPos feet) {
+			return feet.equals(den) ? new GroundRestPlace.Observation("den", "burrow") : null;
+		}
+	}
 
 	/** It takes the burrow the wolf does not reach first, stays in it for its time and then only watches. */
 	@GameTest(structure = PAD, maxTicks = 1700, padding = 64)
@@ -108,6 +133,41 @@ public final class RefugeGameTest {
 				.thenSucceed();
 	}
 
+	/** A search that found no den is over for the site's pause: one that appears meanwhile is not seen before. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 64)
+	public void aMissedDenIsNotLookedForAgainAtOnce(GameTestHelper helper) {
+		LateDen site = new LateDen();
+		GroundRoutine badger = byItsPlan(helper, spawnBadger(helper), site);
+		wolf(helper);
+		helper.startSequence()
+				.thenIdle(MISSED)
+				.thenExecute(() -> site.den = helper.absolutePos(REFUGE))
+				.thenExecuteFor(LateDen.PAUSE - 2 * MISSED, () -> helper.assertFalse(badger.behaviour().equals("flee"),
+						"looked again: " + badger.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(badger.behaviour().equals("flee"), badger.behaviour()))
+				.thenSucceed();
+	}
+
+	/** Some blocks on it looks again, whatever is left of the pause. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void aMissedDenIsLookedForAgainFromElsewhere(GameTestHelper helper) {
+		LateDen site = new LateDen();
+		Grazer badger = spawnBadger(helper);
+		GroundRoutine routine = byItsPlan(helper, badger, site);
+		wolf(helper);
+		helper.startSequence()
+				.thenIdle(MISSED)
+				.thenExecute(() -> {
+					helper.assertFalse(routine.behaviour().equals("flee"), "fled without a den");
+					site.den = helper.absolutePos(REFUGE);
+					Vec3 aside = helper.absoluteVec(ANIMAL.add(0, 0, 6));
+					badger.teleportTo(aside.x, aside.y, aside.z);
+				})
+				.thenIdle(MISSED)
+				.thenExecute(() -> helper.assertTrue(routine.behaviour().equals("flee"), routine.behaviour()))
+				.thenSucceed();
+	}
+
 	/** The armadillo runs to cover within 6 blocks of it. */
 	@GameTest(structure = PAD, maxTicks = 700, padding = 64)
 	public void theArmadilloRunsToCoverThatIsNear(GameTestHelper helper) {
@@ -137,14 +197,32 @@ public final class RefugeGameTest {
 	}
 
 	private static Grazer animal(GameTestHelper helper, EntityType<Grazer> type) {
+		floor(helper);
+		Grazer animal = helper.spawnWithNoFreeWill(type, ANIMAL);
+		animal.automatic("morning");
+		return animal;
+	}
+
+	private static Grazer spawnBadger(GameTestHelper helper) {
+		floor(helper);
+		return helper.spawnWithNoFreeWill(Species.BADGER, ANIMAL);
+	}
+
+	/** Runs the badger by its plan in this site. */
+	private static GroundRoutine byItsPlan(GameTestHelper helper, Grazer badger, GroundSite site) {
+		badger.manual();
+		GroundRoutine routine = new GroundRoutine(BadgerPlan.PLAN, badger, site, 1);
+		routine.drives(0, 0, false);
+		helper.onEachTick(() -> routine.tick(LabAnimal.DAY));
+		return routine;
+	}
+
+	private static void floor(GameTestHelper helper) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				helper.setBlock(x, 1, z, Blocks.STONE);
 			}
 		}
-		Grazer animal = helper.spawnWithNoFreeWill(type, ANIMAL);
-		animal.automatic("morning");
-		return animal;
 	}
 
 	private static Mob wolf(GameTestHelper helper) {

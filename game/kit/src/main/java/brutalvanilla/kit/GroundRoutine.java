@@ -27,6 +27,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -41,13 +42,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Server-side, one ground animal. The kit owns action timing, poses and synchronization. */
-public final class GroundRoutine {
+public final class GroundRoutine implements AnimalRoutine {
 	/**
 	 * What every ground mob takes for a threat: a player who can be hurt, or a type in this tag.
 	 * shortcut: one list for every species, until the food web says who can take whom.
@@ -65,6 +65,8 @@ public final class GroundRoutine {
 	static final double COME_TO = 3;
 	static final String RUNS_AT_ONCE = ", runs at once";
 	private static final int THINK = 10;
+	/** Blocks after which it looks for a place near it again. */
+	private static final double MOVED_ON = 4;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** The fear a neighbour's alarm gives: it wakes a sleeper whose wake_above is lower. */
@@ -101,15 +103,30 @@ public final class GroundRoutine {
 	 */
 	private static final int PLACE_SEARCH = 16;
 	private static final int PLACE_LAYERS = 2;
+	/** Every block of that reach as an offset, nearest first, so a search ends at the first that passes. */
+	private static final List<Vec3i> PLACE_REACH = placeReach();
 	/** How many places, the nearest first, it looks for a way to when none leads to the nearest. Provisional, for its cost. */
 	private static final int PLACES = 100;
 	/** Walks to its rest place or food that may end short, as with another animal in the way, before it wanders instead. */
 	private static final int PLACE_TRIES = 6;
+	/** Strolls in a row that only a drop it could not climb back leads to, before it takes one rather than stay there. */
+	private static final int DROP_TRIES = 8;
+	/**
+	 * Blocks a path brings it nearer to its group at least, else it gives up, and how long it then sees to its other
+	 * needs. Provisional.
+	 */
+	private static final double NEARER = 1;
+	private static final int REGROUP_PAUSE = 30 * SECOND;
 	private GroundPlan plan;
 	/** The plan as compiled; {@link #plan} has its nap as its rest while that holds. */
 	private final GroundPlan base;
 	private final AnimatedMob mob;
 	private final GroundSite site;
+	/** Until when a search that found nothing is not repeated, by what it looked for ({@link GroundSite#searchPause}). */
+	private final Map<Object, Integer> missedUntil = new HashMap<>();
+	/** Where it last found no place of a kind near it. */
+	private final Map<String, Miss> nearMisses = new HashMap<>();
+	private int dropsRefused;
 	/** Where it started: its home until it finds its plan's home place. */
 	private BlockPos spawn;
 	/** The wander of the walk it is on: a seasonal one while its season is open ({@link GroundPlan#wanderIn}). */
@@ -198,6 +215,9 @@ public final class GroundRoutine {
 	private HerdEscape.@Nullable Seen joining;
 	/** Walking back to its group ({@link GroundPlan.Follow}). */
 	private boolean following;
+	/** How far its group was where its last path ended, and the tick from which it may follow it again. */
+	private double pathFrom;
+	private int regroupFrom;
 	/** Its calls now and then, the one it is making until it has sounded, and the member whose call it goes to (#385). */
 	private final GroundCalls calls;
 	private GroundCalls.@Nullable Call calling;
@@ -374,7 +394,7 @@ public final class GroundRoutine {
 	 * True while it fights, which then owns the animal.
 	 */
 	private boolean fights() {
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			Season season = seasons.apply(mob.blockPosition());
 			boolean rising = calls.urges(season) || rut != null && season != null
 					&& plan.rut().fight().encounter().starts().seasons().contains(season.name().toLowerCase(Locale.ROOT));
@@ -854,7 +874,7 @@ public final class GroundRoutine {
 		if (wading) {
 			walkLeft = 0;
 		}
-		if (water != null && mob.tickCount % THINK == 0) {
+		if (water != null && mob.thinks()) {
 			ashore = wantsAshore(now);
 		}
 		// In the water it stays in, the crossing only keeps it afloat, unless it walks somewhere.
@@ -883,7 +903,7 @@ public final class GroundRoutine {
 			startsHunt();
 		}
 		// A flight by air skips the threat responses, so a patrol senses for itself.
-		if (air != null && air.patrolling() && plan.threats() != null && mob.tickCount % THINK == 0) {
+		if (air != null && air.patrolling() && plan.threats() != null && mob.thinks()) {
 			sense(plan.threats().senses());
 		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
@@ -1126,7 +1146,7 @@ public final class GroundRoutine {
 		if (water == null || !water.goes()) {
 			return false;
 		}
-		BlockPos found = nearest(water::surfaceAt, mob.blockPosition(), water.range());
+		BlockPos found = nearest(water, water::surfaceAt, mob.blockPosition(), water.range());
 		if (found == null || !water.go(found, plan.wander().speed())) {
 			return false;
 		}
@@ -1153,7 +1173,7 @@ public final class GroundRoutine {
 	/** Its own steps, which start between two actions on the ground. True on a tick that belongs to one. */
 	private boolean takesSteps() {
 		PlanSteps before = stepsNow();
-		if (steps.isEmpty() || before == null && (current != null || mob.tickCount % THINK != 0 || mob.isInWater()
+		if (steps.isEmpty() || before == null && (current != null || !mob.thinks() || mob.isInWater()
 				|| climb != null && climb.inTree())) {
 			return false;
 		}
@@ -1233,7 +1253,7 @@ public final class GroundRoutine {
 			return false;
 		}
 		boolean before = fisher.active();
-		if (!before && (current != null || mob.tickCount % THINK != 0 || !fishingSeason() || scavenging() || digging()
+		if (!before && (current != null || !mob.thinks() || !fishingSeason() || scavenging() || digging()
 				|| stepsNow() != null)) {
 			return false;
 		}
@@ -1379,7 +1399,7 @@ public final class GroundRoutine {
 		if (warned) {
 			stayed++;
 		}
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			think(threats);
 			if (response != null) {
 				gesture(threats);
@@ -1601,7 +1621,24 @@ public final class GroundRoutine {
 			return new ThreatStart.Facts(distance, sinceHurt, warned, stayed);
 		}
 		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, nearestMember(), watching, distressed(),
-				(place, blocks) -> GroundRefuge.near(mob, site, place, blocks));
+				this::nearPlace);
+	}
+
+	/** Where a search for a place near it found none, how far it looked and until when that holds. */
+	private record Miss(BlockPos at, double blocks, int until) {}
+
+	/** {@link GroundRefuge#near}; after a miss it does not look again for a while unless it has moved on. */
+	private boolean nearPlace(String place, double blocks) {
+		Miss miss = nearMisses.get(place);
+		if (miss != null && mob.tickCount < miss.until() && miss.blocks() == blocks
+				&& miss.at().closerThan(mob.blockPosition(), MOVED_ON)) {
+			return false;
+		}
+		boolean near = GroundRefuge.near(mob, site, place, blocks);
+		if (!near) {
+			nearMisses.put(place, new Miss(mob.blockPosition(), blocks, mob.tickCount + site.searchPause()));
+		}
+		return near;
 	}
 
 	/** Blocks to the nearest of its group, infinite with none. */
@@ -1686,7 +1723,7 @@ public final class GroundRoutine {
 	 */
 	private void recover(GroundPlan.Recovery recovery) {
 		sinceThreat = Math.min(sinceThreat + 1, NEVER);
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			double range = recovery.within();
 			LivingEntity hitter = attacker;
 			if (hitter != null && hitter.isAlive() && mob.distanceTo(hitter) <= range && mob.hasLineOfSight(hitter)
@@ -1871,7 +1908,7 @@ public final class GroundRoutine {
 			if (defend.running() && mob.isMoving()) {
 				if (target == null || mob.distanceTo(target) <= reach(target)) {
 					mob.stopMove();
-				} else if (mob.tickCount % THINK == 0) {
+				} else if (mob.thinks()) {
 					mob.move(target.position(), defend.speed());
 				}
 			}
@@ -1914,7 +1951,7 @@ public final class GroundRoutine {
 			}
 			mob.play(defend.strike());
 			struck = true;
-		} else if (!mob.isMoving() || mob.tickCount % THINK == 0) {
+		} else if (!mob.isMoving() || mob.thinks()) {
 			mob.move(target.position(), defend.speed());
 		}
 		return false;
@@ -1949,7 +1986,7 @@ public final class GroundRoutine {
 		if (!busy && (current == plan.rest().action() || hibernating())) {
 			return false;
 		}
-		if (mob.tickCount % THINK == 0 && (busy || plan.threats() == null)) {
+		if (mob.thinks() && (busy || plan.threats() == null)) {
 			sense(plan.threats() == null ? plan.climb().threatWithin(mob.isYoung()) : plan.threats().senses());
 		}
 		boolean calm = response == null && current == null && mob.action() == null && !scavenging() && !hunting()
@@ -2125,7 +2162,7 @@ public final class GroundRoutine {
 			quitCarrion("its action ended");
 			return;
 		}
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			boolean eats = hunger > feed.feed().hungerAbove();
 			if (mob.isInWater()) {
 				quitCarrion("water");
@@ -2224,7 +2261,7 @@ public final class GroundRoutine {
 	 */
 	private void hunt(Phase now) {
 		String did = hunter.behaviour();
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			boolean eats = hunger > plan.hunt().hunt().hungerAbove();
 			// Its feet above the water, as in a hop up the bank, is no depth.
 			if (mob.isInWater() && Set.of("water", "deep")
@@ -2271,7 +2308,7 @@ public final class GroundRoutine {
 	/** Its dig and its meal at the kill, each tick, ended by deep water or a stronger drive to rest, as {@link #hunt}. */
 	private void dig(Phase now) {
 		String did = digger.behaviour();
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			boolean eats = hunger > plan.dig().dig().hungerAbove();
 			if (mob.isInWater() && !SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site)
 					.equals("shallows")) {
@@ -2294,7 +2331,8 @@ public final class GroundRoutine {
 
 	/**
 	 * Once idle, before a new feed, rest or wander: walks back to its group when left behind, until a member is
-	 * within keep_within. True while it does, and on the think it stops, so the routine chooses nothing else.
+	 * within keep_within. True while it does, and on the think it stops, so the routine chooses nothing else. One that
+	 * gets no nearer, as across a cliff or a river, gives up and sees to its other needs for a while.
 	 */
 	private boolean regroup() {
 		mob.parent(parent());
@@ -2320,7 +2358,8 @@ public final class GroundRoutine {
 			// Stands for one think, so the decision log shows why it stopped before the routine chooses again.
 			return true;
 		}
-		if (!following && caller == null && !follow.leftBehind(nearest)) {
+		if (!following && (mob.tickCount < regroupFrom || caller == null && !follow.leftBehind(nearest))) {
+			caller = null;
 			return false;
 		}
 		if (climb != null && climb.inTree()) {
@@ -2330,11 +2369,18 @@ public final class GroundRoutine {
 		if (following && !mob.getNavigation().isDone() && mob.tickCount % (2 * SECOND) >= THINK) {
 			return true;
 		}
-		if (!mob.getNavigation().moveTo(mate, mob.speedModifier(follow.speed()))) {
+		// Its path may end short of the one it follows, as at a cliff or a river, or it may be stuck on its way.
+		boolean stopped = following && mob.getNavigation().isDone();
+		if (stopped && nearest > pathFrom - NEARER
+				|| !mob.getNavigation().moveTo(mate, mob.speedModifier(follow.speed()))) {
 			following = false;
 			caller = null;
-			reason = "no path to its " + who;
+			regroupFrom = mob.tickCount + REGROUP_PAUSE;
+			reason = "gets no nearer to its " + who;
 			return false;
+		}
+		if (stopped || !following) {
+			pathFrom = nearest;
 		}
 		if (!following) {
 			following = true;
@@ -2475,7 +2521,8 @@ public final class GroundRoutine {
 			return;
 		}
 		homePlace = null;
-		homePlace = nearest(pos -> at.passes(site.place(mob.level(), pos)), spawn, plan.wander().radius());
+		// Its own key: a rest at the same kind of place is searched round its home, not round where it started.
+		homePlace = nearest(List.of("home", at), pos -> at.passes(site.place(mob.level(), pos)), spawn, plan.wander().radius());
 	}
 
 	/**
@@ -2538,7 +2585,7 @@ public final class GroundRoutine {
 			return false;
 		}
 		Predicate<BlockPos> passes = pos -> at.passes(site.place(mob.level(), pos));
-		BlockPos place = nearest(passes, home(), plan.wander().radius());
+		BlockPos place = nearest(at, passes, home(), plan.wander().radius());
 		return place != null && walkOnto(place, passes, plan.wander().radius(), why + ", going to its " + at.place());
 	}
 
@@ -2593,9 +2640,12 @@ public final class GroundRoutine {
 	 */
 	private boolean placeWithin(String place, double blocks) {
 		BlockPos feet = mob.blockPosition();
-		return nearest(pos -> {
+		return nearest(List.of(place, blocks), pos -> {
+			if (pos.distSqr(feet) > blocks * blocks) {
+				return false;
+			}
 			var seen = site.place(mob.level(), pos);
-			return seen != null && seen.place().equals(place) && pos.distSqr(feet) <= blocks * blocks;
+			return seen != null && seen.place().equals(place);
 		}, home(), plan.wander().radius()) != null;
 	}
 
@@ -2610,7 +2660,7 @@ public final class GroundRoutine {
 		Set<GroundPlan.Feed> tried = new HashSet<>();
 		while (true) {
 			GroundPlan.Feed meal = plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), f -> !tried.contains(f)
-					&& due(f) && places.computeIfAbsent(f, k -> Optional.ofNullable(nearest(pos -> grows(k, pos), home(),
+					&& due(f) && places.computeIfAbsent(f, k -> Optional.ofNullable(nearest(k, pos -> grows(k, pos), home(),
 							range(k)))).isPresent());
 			if (meal == null) {
 				return false;
@@ -2673,45 +2723,47 @@ public final class GroundRoutine {
 		}
 	}
 
-	/** The nearest block in reach that passes, within {@code radius} of {@code centre}; null with none. */
-	private @Nullable BlockPos nearest(Predicate<BlockPos> passes, BlockPos centre, double radius) {
-		BlockPos feet = mob.blockPosition();
-		int r = (int) Math.min(Math.ceil(radius), PLACE_SEARCH);
-		BlockPos best = null;
-		double bestDistance = Double.POSITIVE_INFINITY;
-		for (int dx = -r; dx <= r; dx++) {
-			for (int dz = -r; dz <= r; dz++) {
-				for (int dy = -PLACE_LAYERS; dy <= PLACE_LAYERS; dy++) {
-					BlockPos pos = feet.offset(dx, dy, dz);
-					double d = pos.distSqr(feet);
-					if (d < bestDistance && pos.distSqr(centre) <= radius * radius
-							&& passes.test(pos)) {
-						best = pos;
-						bestDistance = d;
-					}
-				}
-			}
+	/**
+	 * The nearest block in reach that passes, within {@code radius} of {@code centre}; null with none. A search for
+	 * {@code what} that found nothing looked at the whole reach, so the next waits as long as the site says.
+	 */
+	private @Nullable BlockPos nearest(Object what, Predicate<BlockPos> passes, BlockPos centre, double radius) {
+		if (mob.tickCount < missedUntil.getOrDefault(what, 0)) {
+			return null;
 		}
-		return best;
+		BlockPos found = places(passes, centre, radius).findFirst().orElse(null);
+		if (found == null && site.searchPause() > 0) {
+			missedUntil.put(what, mob.tickCount + site.searchPause());
+		}
+		return found;
 	}
 
-	/** Every place {@link #nearest} chooses from, the nearest first. */
+	/** Every place {@link #nearest} chooses from, the nearest first; it looks no further than it is asked for. */
 	private Stream<BlockPos> places(Predicate<BlockPos> passes, BlockPos centre, double radius) {
 		BlockPos feet = mob.blockPosition();
 		int r = (int) Math.min(Math.ceil(radius), PLACE_SEARCH);
-		return BlockPos.betweenClosedStream(feet.offset(-r, -PLACE_LAYERS, -r), feet.offset(r, PLACE_LAYERS, r))
-				.filter(pos -> pos.distSqr(centre) <= radius * radius && passes.test(pos)).map(BlockPos::immutable)
-				.sorted(Comparator.comparingDouble(pos -> pos.distSqr(feet)));
+		return PLACE_REACH.stream().filter(offset -> Math.abs(offset.getX()) <= r && Math.abs(offset.getZ()) <= r)
+				.map(feet::offset).filter(pos -> pos.distSqr(centre) <= radius * radius && passes.test(pos));
 	}
 
-	private boolean grassAt(BlockPos feet) {
-		return mob.level().getBlockState(feet.below()).is(Blocks.GRASS_BLOCK);
+	private static List<Vec3i> placeReach() {
+		List<Vec3i> reach = new ArrayList<>();
+		for (int dx = -PLACE_SEARCH; dx <= PLACE_SEARCH; dx++) {
+			for (int dz = -PLACE_SEARCH; dz <= PLACE_SEARCH; dz++) {
+				for (int dy = -PLACE_LAYERS; dy <= PLACE_LAYERS; dy++) {
+					reach.add(new Vec3i(dx, dy, dz));
+				}
+			}
+		}
+		reach.sort(Comparator.comparingDouble(offset -> offset.distSqr(Vec3i.ZERO)));
+		return List.copyOf(reach);
 	}
 
 	/**
-	 * At most one path request per walk. Give up blocked walks and pause between them. It walks to any grass block near
-	 * its home, whatever it eats: it is not looking for food. Standing off the grass, as on a roost, it may also walk to
-	 * grass one block lower; on grass it keeps its height, or it would drift downhill and never come back up (#385).
+	 * At most one path request per walk. Give up blocked walks and pause between them. It walks to any ground the site
+	 * lets it stroll on near its home, whatever it eats: it is not looking for food. Where the site keeps strolls level,
+	 * it may only leave ground it would not stroll on, as a roost, for some one block lower: a way down alone would lead
+	 * it downhill for good (#385). Where the site lets them climb, they lead up as readily as down ({@link #slopeAt}).
 	 * Outside its wander's time of day it stays where it is (#447).
 	 */
 	private void wander(Phase now) {
@@ -2745,28 +2797,64 @@ public final class GroundRoutine {
 		}
 		// Driven off beyond its range, any stroll that brings it nearer its home will do.
 		double reach = Math.max(walk.radius(), away);
-		boolean mayStepDown = !grassAt(feet);
+		int height = site.strollHeight();
+		boolean mayStepDown = height == 0 && !site.walkable(mob.level(), feet);
 		for (int i = 0; i < 6; i++) {
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
 			BlockPos lower = target.below();
-			if (mayStepDown && !grassAt(target)
+			if (height > 0) {
+				target = slopeAt(target, height);
+			} else if (mayStepDown && !site.walkable(mob.level(), target)
 					&& !mob.level().getBlockState(lower).isCollisionShapeFullBlock(mob.level(), lower)) {
 				target = lower;
 			}
-			if (target.distSqr(feet) < 4 || target.distSqr(home) > reach * reach
-					|| !grassAt(target)) {
+			if (target == null || target.distSqr(feet) < 4 || target.distSqr(home) > reach * reach
+					|| !site.walkable(mob.level(), target)) {
 				continue;
 			}
-			if (mob.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5,
-					mob.speedModifier(walk.speed()))) {
+			Path path = mob.getNavigation().createPath(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1);
+			if (height > 0 && drops(path) && ++dropsRefused <= DROP_TRIES) {
+				// No walk yet, so none that brought it no nearer its home.
+				homeTries = Math.max(0, homeTries - 1);
+				reason = "only a drop leads on";
+				return;
+			}
+			dropsRefused = 0;
+			if (mob.getNavigation().moveTo(path, mob.speedModifier(walk.speed()))) {
 				walkLeft = 15 * SECOND;
-				reason = "wandering to a grass block";
+				reason = "wandering";
 			} else {
-				reason = "no path to wander to a grass block";
+				reason = "no path to wander there";
 			}
 			return;
 		}
-		reason = "no grass block near to wander to";
+		reason = "no ground near to wander to";
+	}
+
+	/**
+	 * The feet in this column that a stroll may lead to, nearest its own height; null with none. Whether it looks above
+	 * or below first is even, so an overhang or a cave draws it neither way.
+	 */
+	private @Nullable BlockPos slopeAt(BlockPos column, int height) {
+		int first = random.nextBoolean() ? 1 : -1;
+		for (int i = 0; i <= 2 * height; i++) {
+			BlockPos feet = column.above((i + 1) / 2 * (i % 2 == 0 ? -first : first));
+			if (site.walkable(mob.level(), feet)
+					&& !mob.level().getBlockState(feet).isCollisionShapeFullBlock(mob.level(), feet)) {
+				return feet;
+			}
+		}
+		return null;
+	}
+
+	/** Whether this path has a step down of more than the one block it could jump back up. */
+	private static boolean drops(@Nullable Path path) {
+		for (int i = 1; path != null && i < path.getNodeCount(); i++) {
+			if (path.getNode(i - 1).y - path.getNode(i).y > 1) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
