@@ -1,0 +1,57 @@
+"""The short flights of a ground animal (game/kit AirEscape): a flee in a flying gait, and a fly_to that starts at a
+threat or now and then. Part of tools/ground_plan.py; one it cannot run is left to the ground routine's own refusal."""
+import json
+import math
+
+FLEE_KEYS = {"template", "starts", "leave", "move", "arrive", "into", "distance", "sends"}
+FLY_TO_KEYS = FLEE_KEYS - {"into"}
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and 0 < value < math.inf
+
+
+def _triggers(template, starts):
+    """(threat_within, hurt, now_and_then, only a threat on the ground), or None for starts it cannot run."""
+    if template == "flee":
+        tests = starts["any"] if set(starts) == {"any"} else [starts]
+        allowed = {"threat_within", "hurt"}
+    elif set(starts) == {"now_and_then"}:
+        return (0, 0, starts["now_and_then"], False) if _number(starts["now_and_then"]) else None
+    else:
+        tests = starts["all"] if set(starts) == {"all"} else [starts]
+        allowed = {"threat_within"}
+    ground_only = template == "fly_to" and {"not": {"threat_aerial": True}} in tests
+    tests = [t for t in tests if not (ground_only and t == {"not": {"threat_aerial": True}})]
+    found = {k: v for t in tests for k, v in t.items()}
+    if len(found) != len(tests) or not found or not set(found) <= allowed or not all(map(_number, found.values())):
+        return None
+    # The game forgets who hit a mob after 5 s.
+    if found.get("hurt", 0) > 5:
+        return None
+    return found.get("threat_within", 0), found.get("hurt", 0), 0, ground_only
+
+
+def flights(plan, behaviours, templates, clips):
+    """{behaviour name: the AirEscape.Flight expression} for those that run by air."""
+    speeds = plan["profile"]["moves"].get("fly", {})
+    out = {}
+    for name, b in behaviours.items():
+        kind = b.get("template")
+        if kind not in ("flee", "fly_to") or b.keys() - (FLEE_KEYS if kind == "flee" else FLY_TO_KEYS):
+            continue
+        gait = b.get("move", {}).get("gait")
+        actions = [b[slot].get("action") if slot in b else None for slot in ("leave", "arrive")]
+        distance = b.get("distance", templates[kind]["numbers"]["distance"])
+        low, high = distance if isinstance(distance, list) else (distance, distance)
+        triggers = _triggers(kind, b.get("starts", {}))
+        if (not _number(speeds.get(gait)) or triggers is None or b.get("into") not in (None, "tree")
+                or b.get("sends", "") not in ("alarm", "") or not (_number(low) and _number(high) and low <= high)
+                or any(a is not None and clips.get(a, {}).get("play") != "action" for a in actions)):
+            continue
+        within, hurt, minutes, ground_only = triggers
+        leave, arrive = (json.dumps(a) if a else "null" for a in actions)
+        out[name] = (f"new AirEscape.Flight({json.dumps(name)}, {leave}, {json.dumps(gait)}, {speeds[gait]}F, {arrive}, "
+                     f"{low}, {high}, {str(b.get('into') == 'tree').lower()}, {within}, {round(hurt * 20)}, {minutes}, "
+                     f"{str(b.get('sends') == 'alarm').lower()}, {str(ground_only).lower()})")
+    return out

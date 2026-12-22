@@ -135,6 +135,12 @@ pastime there. In water with no walk (pushed in) it swims to the nearest dry
 land within 16 blocks. A gait with no swim speed (the wolf's trot) or a second
 `cross_water` is deferred by name; in a flight the animal only keeps afloat and
 its flee still steers it. The pad's `CrossWaterGameTest` covers it.
+A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
+after the threats and a rut fight): one into a zone its path goes through
+(`path_through`, the ibex and chamois onto a ledge) leaps there with its
+`act` clip, and one into the `ground` `after` its `cross_water` (the polar
+bear) shakes once it stands on dry ground. The walk goes on afterwards, and
+any other `change_mode` is deferred by name (`tools/mode_plan.py`).
 A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan.
 
@@ -232,7 +238,10 @@ up from its sleep by its `wake` (#385), but it answers the hit with
 nothing else. It lies down again while it is tired, at once until
 `tools/ground_plan.py` passes such a plan its alert's recovery
 (`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
-has none.
+has none. Its other responses still run (wolf, lion, cat): it senses
+threats as far as the furthest of them reaches and goes on with its day
+when none is due. Between a warning and the `defend` after it, it goes on
+facing the threat.
 
 A plan may hold a `flee` beside a `warn` or `defend`. `tools/threat_start.py`
 compiles their `starts` into the kit's `ThreatStart`. Of several responses
@@ -258,8 +267,8 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred are a flight into a tree, the `arrive`
-action, and a start by a `signal`. An alert's `hold`
+the alert does. Deferred on foot are a flight into a tree, the
+`arrive` action, and a start by a `signal`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
@@ -297,6 +306,20 @@ the state `hiding`, holds that action where the animal stands (the
 armadillo's `roll_up`) and comes before every other response. The
 armadillo itself still waits for its refuge and the `place_beyond` in its
 starts. Any other `steps` at a threat is deferred by its key (#385).
+
+A ground animal may also take short flights (`AirEscape`,
+`tools/air_escape_plan.py`): a `flee` whose gait is a `fly` move (parrot, gull,
+capercaillie) and a `fly_to` that starts within `threat_within` (the
+chicken's `flutter_up`, before its run) or `now_and_then` (`fly_about`).
+It plays `leave`, flies without gravity up, across and down to a point
+`distance` off and further from the threat, plays `arrive`, and watches as
+after a run. A flight `into` a tree takes a treetop or a roost in reach,
+else ground. It starts only when the whole way is clear; otherwise it
+stays and says there is no landing point. Once calm, a bird left in a tree
+(not on a roost) flies back down; no plan says so yet. A flight by air comes
+before every other response, so a plan with a `warn` or `defend` beside it,
+or a refuge on foot, is deferred. Of a flee's `distance` range on foot it
+runs to the most.
 
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
@@ -360,8 +383,11 @@ water only and at the wander's speed. Its pastimes follow the ground
 routine's rule (`GroundPastimes`) in place of an idle wander: the
 platypus chews after a meal, the orca breaches now and then, the grey seal
 basks by day. In the water it comes up first, as those clips play at the
-surface; on land it goes to its rest's own place, and a pastime at any
-other waits by name. A clip with no loop plays once, whatever its `hold`.
+surface. One with a place on land (the platypus digs at a `bank`) takes it
+there, if its rest takes it ashore too; otherwise it waits by name. One that
+is `not` in the zone `water` (the walrus's `scratch`) may start once as it
+gets up on land, before it heads back. A clip with no loop plays once,
+whatever its `hold`.
 Deferred: following a group on land, any other `change_mode` and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
 walrus, orca, great white shark and northern pike run it in the lab. Their food is marked
@@ -384,14 +410,31 @@ comes straight down, so a ledge's side never stops it. It plays
 `take_off` and `land` where its body has them. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. Deferred: saving a bird while it is
-in the air, the `food` signal, hunting (`stoop`), fleeing by air,
-pastimes and wing timing (#253). `tools/flight_plan.py` compiles a
+in the air, the `food` signal, hunting (`stoop`) and wing timing (#253). `tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
 `home()` is the place its `fly_to` goes to. The golden eagle and griffon
 vulture run it in the lab. Their home is the nearest `ledge` mark within
 16 blocks and 8 up or down when the routine starts, else where they stand.
 A `carrion` carpet is their carcass, seen at most 24 blocks across.
+
+A flier of either kind answers threats by air (`FlightThreats`), over
+whatever it was doing. With an alert, it watches a threat within its
+`threat_within` from its perch or the ground until none was sensed for its
+`threat_gone`. Within its flee's `threat_within`, or after a `hurt`, it
+takes off, flies away until the threat is as far as a draw from its
+`distance` (or its `time` is up), lands where the plan has an `arrive`, and
+goes on with its routine. In the air it only turns away. A sleeper senses
+nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
+for itself and the player's; other animals' is the ground routine's
+estimate from their box (a wolf is about 35 kg, so the raptors flee it). `tools/air_threats_plan.py` compiles it.
+
+Idle on its rest place a soaring bird now and then plays its plan's
+pastime (`PerchPastime`: the eagle's `preen`, the vulture's `bask` at dawn
+and by day), about once a minute (provisional, no plan gives it). The bat
+also follows `FlitGround`: idle on the ground it crawls within its crawl's
+`range` of where it set out, and worn out (`come_down`'s `tired_above`)
+farther than its `place_beyond` from its roost it flies down and lands.
 
 A hit wakes a resting flier of either kind by its rest's `wake`, and it
 then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
@@ -449,8 +492,11 @@ hyena runs it in the lab, with a pink `carrion` carpet as the carcass
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
 `StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,
 which finds water with that catch in its zones and runs it on a walker or
-a swimmer. No routine or species calls it yet, and live prey hunting is
-deferred.
+a swimmer. The heron runs it in its ground routine as its only feed. It
+starts between two actions, and a stronger wish to rest ends it until it
+strikes. In the shallows it fishes in, it also preens, rests and wanders
+as on land. Its flight to the water, its flee and its hunt for live prey
+are deferred, so it fishes only once it stands in the shallows.
 
 Rut fights (`RutDriver`, #384) of the bison, musk ox, moose, red deer and
 reindeer run in the routine, after threats and before everything else. The
@@ -459,6 +505,14 @@ outside it and after a fight. The lighter one gives in, by the mass of its
 form, so two of one form tie. Nobody is hurt. In the lab set two of them to
 `auto idle` near each other and the season to theirs: `auto idle` fills the
 urge.
+
+A second `interact` behaviour on the same interaction, started by `sex_is`
+and `now_and_then` alone, is its bout in play (`RutDriver.Play`): the
+ibex's `play_spar` next to its `spar`. It runs the fight's steps in any
+season and whatever the urge, on average once in its minutes while the
+animal is free, and leaves the urge alone. Only the one that starts it
+draws; the other joins when it is free and of the forms (provisional, as
+the plan does not say). `IbexSparGameTest` shows both clashes.
 
 A behaviour a plan writes as its own `steps`, outside the threat responses,
 has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either
@@ -533,8 +587,13 @@ swim to within 10 seconds. `tools/water_hunt_plan.py` compiles it and
 returns None for a hunt that does not swim. The great white shark and orca
 are refused while their `eat_kill` is a one-shot `attack` with no hold, and
 the otter and grey seal while their finish `eat_ground` has no `hit` mark:
-their fish feeds run without it. No species runs it in the lab yet:
-`WaterHuntGameTest` drives a bear in a pool with the crocodile's plan.
+their fish feeds run without it. The crocodile has no `feed`, so
+`swim_plan.py` compiles its `SwimRoutine` with none and emits its hunt as
+`WATER_HUNT`. `SwimDriver` ticks the hunt before its own choices, after a
+threat, its breath and a rest under way, which break a hunt off; while a
+hunt or meal is under way the hunt owns the animal. The lab's prey are its
+own mobs, by `PreyProfiles` (each its plan's grown main form).
+`CrocodileGameTest` shows it taking a zebra at the water's edge.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
@@ -577,11 +636,11 @@ Keep component tests separate from combined lab replays and human verdicts.
 Use the built-in `routine` scene in the review panel or its
 [setup](../../game/lab/src/main/resources/brutalvanilla/lab/scenes.json)
 as an example. A controlled scene uses a fixed seed. `auto day` starts
-hungry, `auto night` tired at night, `auto tired` tired by day,
+hungry, `auto evening` hungry at night, `auto night` tired at night, `auto tired` tired by day,
 `auto morning` rested and `auto idle` with a pastime due. `season autumn`
 sets the season; without it the season is unknown, but for `auto live`, which
 takes it from the calendar (`GroundSeason.at`, #385). These are
-inputs. Every one but `auto night` is set at noon (6000 ticks), `auto night`
+inputs. Every one is set at noon (6000 ticks), but `auto evening` and `auto night`
 at midnight (18000); `auto live` follows the level's clock. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold and any declared box height, and
 `expect awake` to check the animal has stood up. A failed expectation

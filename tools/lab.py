@@ -60,6 +60,8 @@ PIECES = {
 }
 # Seen from afar and walked to, so shown only for a plan with no other feed (the hyena).
 CARCASSES = {"carrion"}
+# Caught from the shallows by a plan with no other feed (the heron, #450).
+FISHED = {"water_catch"}
 PREY_AT = 8  # Step.DEFAULT_BLOCKS: how far ahead `prey` puts one
 KILL_TICKS = 200  # allowed from a hunter's pounce to its meal
 
@@ -88,14 +90,14 @@ def kind(scene: dict) -> str:
 def basics(mob: str) -> tuple[dict, dict]:
     """A compiled plan's feed and its one rest. Of several feeds the one it chooses on that feed's own food at the
     hunger of `auto day`: the highest threshold, first in plan order among equals (GroundPlan.feedFor). With none it is
-    its carrion feed (the hyena, #450), and with neither its meal at its own kill, `hunt` naming the behaviour that
-    makes it. One with other
-    starts than hunger and its hours (`when`, None for any) is not compiled, and one whose food has no stage piece
+    its carrion feed (the hyena, #450) or its fishing (the heron), and with none of them its meal at its own kill, `hunt`
+    naming the behaviour that makes it. One with other starts than hunger and its hours (`when`, None for any) is not
+    compiled, and one whose food has no stage piece
     cannot be shown."""
     plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
     named = bc.merged_behaviours(plan, bc.Vocab(ROOT))
     behaviours = named.values()
-    feeds, carrion = [], []
+    feeds, carrion, fishing = [], [], []
     for b in behaviours:
         if b.get("template") == "feed" and (b["source"] == "grass" or b["source"] in PIECES.keys() - CARCASSES):
             try:
@@ -106,17 +108,22 @@ def basics(mob: str) -> tuple[dict, dict]:
                 feeds.append({**b, "starts": starts, "when": when})
         elif b.get("template") == "feed" and b["source"] in CARCASSES:
             carrion.append(b)
-    if not feeds and not carrion:
+        elif b.get("template") == "wait_and_strike" and "source" in b:
+            fishing.append({**b, "feed": b["wait"]})
+    if not feeds and not carrion and not fishing:
         hunt = next(n for n, b in named.items() if b.get("template") in HUNTS)
         carrion = [{"source": "prey", "hunt": hunt, "feed": next(b["eat"] for b in behaviours
                                                                  if b.get("template") == "eat_kill")}]
-    return (max(feeds, key=lambda b: b["starts"]["hunger_above"]) if feeds else carrion[0],
+    return (max(feeds, key=lambda b: b["starts"]["hunger_above"]) if feeds else (carrion or fishing)[0],
             next(b for b in behaviours if b.get("template") == "rest"))
 
 
 def food(mob: str) -> list[dict]:
     """The stage it needs to feed: its food around it unless that is grass."""
     source = basics(mob)[0]["source"]
+    if source in FISHED:
+        # It starts only in the shallows, so it stands in them.
+        return [{"piece": "pool", "size": 5, "depth": 1}, {"piece": source, "size": 5}]
     if source in CARCASSES:
         # It walks to it, or eats where it stands (see walks_to_food), so its carcass lies under it.
         return [{"piece": source, "distance": 4 if walks_to_food(mob) else 0}]
@@ -158,6 +165,8 @@ def walks_to_food(mob: str) -> bool:
     """Whether it walks to its basic feed's food. A carrion feed without a move gait eats only a carcass where it
     stands, as the compiler makes up no walk speed for it (polar bear, herring gull)."""
     feed = basics(mob)[0]
+    if feed["source"] in FISHED:
+        return False    # flying to the water waits
     return feed["source"] not in CARCASSES or "gait" in feed.get("move", {})
 
 
@@ -233,12 +242,13 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
 
     if plan_kind == "Flit":    # its feed is a steps behaviour on the wing
         hawk = next(n for n, b in behaviours.items() if "steps" in b and b.get("state") == "feeding")
-        # no lab setting is night and hungry: tired at night it hangs on until hunger outgrows tiredness
         return [scene("routine", "Hanging and hunting", "It hangs by day, then lets go at night to feed on the wing.",
-                      [{"piece": at, "size": 1}], ["auto day", f"expect {lie}", "auto night", "wait 600", f"behaves {hawk}"],
+                      [{"piece": at, "size": 1}], ["auto day", f"expect {lie}", "auto evening", f"behaves {hawk}"],
                       "Does it let go of its roost and fly without a jump?")]
     feed = next(b for b in behaviours.values() if b.get("template") in ("feed", "wait_and_strike") and "source" in b)
-    eats = feed.get("feed", feed.get("strike"))["action"]
+    # Lying in wait outlasts a step's 30 s (the pike's 10 to 60 s), so the scene checks the wait and shows the strike.
+    waits = feed["template"] == "wait_and_strike"
+    eats = feed["wait" if waits else "feed"]["action"]
     mark = {"piece": feed["source"], "distance": 3, "size": 3}
     if plan_kind == "Swim":
         # Deeper than the walrus is tall, or it is in the shallows; without a rest ashore room for the orca's 6.5 blocks.
@@ -250,7 +260,7 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
         food_stage = [mark | {"distance": 7, "size": 1}]
         rest_stage = [{"piece": at, "size": 1, "distance": 7}]
         ashore = False
-    feeds = scene("feed", "Feeding", "A hungry animal goes to its food and eats.", food_stage,
+    feeds = scene("feed", "Feeding", "A hungry animal goes to its food and " + ("lies in wait, then strikes." if waits else "eats."), food_stage,
                   ["auto day", f"expect {eats}"], "Does it reach its food and eat without a jump?")
     if not rest:
         return [feeds]
@@ -409,7 +419,7 @@ def _step(text: str, at: str, mob_clips: dict[str, str]) -> None:
     if len(words) > 2:
         valid = False
     elif verb == "auto":
-        valid = argument in ("day", "night", "tired", "morning", "idle", "live")
+        valid = argument in ("day", "evening", "night", "tired", "morning", "idle", "live")
     elif verb == "season":
         valid = argument in ground_season.SEASONS
     elif verb == "expect":

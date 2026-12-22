@@ -310,13 +310,14 @@ class LabTest(unittest.TestCase):
             with self.subTest(mob=mob):
                 got = scenes(mob)
                 self.assertEqual(["feed"], list(got))
-                self.assertEqual(["auto day", "expect attack"], got["feed"]["setup"])
+                strikes = "lurk" if mob == "northern_pike" else "attack"    # it lies in wait longer than a step may take
+                self.assertEqual(["auto day", f"expect {strikes}"], got["feed"]["setup"])
         for mob in ("golden_eagle", "griffon_vulture"):
             with self.subTest(mob=mob):
                 got = scenes(mob)
                 self.assertEqual(["carrion"], [p["piece"] for p in got["feed"]["stage"]])
                 self.assertEqual(["ledge"], [p["piece"] for p in got["rest"]["stage"]])
-        self.assertEqual(["auto day", "expect roost", "auto night", "wait 600", "behaves hawk_insects"],
+        self.assertEqual(["auto day", "expect roost", "auto evening", "behaves hawk_insects"],
                          scenes("common_pipistrelle")["routine"]["setup"])
         chosen, left_out = lab.own_scenes("behaviour", "platypus")    # it can graze, but no ground routine runs it
         self.assertIn("neighbour: a scene of the ground routine, which does not run platypus", left_out)

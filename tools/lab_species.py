@@ -57,6 +57,7 @@ def write_fields(out, mob, imports, fields):
 package brutalvanilla.lab.gen;
 
 {lines}import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public final class {out.stem} {{
@@ -74,23 +75,28 @@ def write_routine(out, mob, kind, compiled):
         flight_plan.write_plan(out, mob, compiled)
         return f"LabRoutines.flight({holder}.PLAN)", f"{holder}.PLAN.routine().rest().action().clip()"
     if kind == "Swim":
+        # A swimmer whose only food is its kill (the crocodile) has its hunt from the water as a fifth field.
+        hunts = "WATER_HUNT" in compiled
         write_fields(out, mob, ["GroundFood", "GroundPastimes", "GroundPlan", "GroundPlan.Action", "GroundPlan.Duration",
                                 "GroundPlan.Pastime", "GroundRestPlace", "GroundTime", "GroundTime.Gate", "SwimRoutine",
-                                "SwimThreats", "ThreatStart"],
+                                "SwimThreats", "ThreatStart"]
+                     + (["FlightDriver.Gait", "HuntRoutine", "HuntRoutine.*", "WaterHuntDriver"] if hunts else []),
                      [(t, n, compiled[n]) for t, n in (("SwimRoutine", "SWIM"), ("GroundTime.Gate", "SWIM_WINDOW"),
                                                        ("float", "SWIM_SPEED"),
-                                                       ("SwimThreats.Plan", "SWIM_THREATS"))])
+                                                       ("SwimThreats.Plan", "SWIM_THREATS"),
+                                                       ("WaterHuntDriver.Plan", "WATER_HUNT")) if n in compiled])
+        hunt = f", {holder}.WATER_HUNT" if hunts else ""
         return (f"LabRoutines.swim({holder}.SWIM, {holder}.SWIM_WINDOW, {holder}.SWIM_SPEED, "
-                f"{holder}.SWIM_THREATS)",
+                f"{holder}.SWIM_THREATS{hunt})",
                 f"{holder}.SWIM.rest().action().clip()")
     if kind == "Climb":
         write_fields(out, mob, ["ClimbRoutine", "GroundFood", "GroundPlan.*", "GroundRestPlace", "GroundTime.Gate",
                                 "GroundTime.Phase"], [("ClimbRoutine", "ROUTINE", compiled["routine"])])
         return f"LabRoutines.climb({holder}.ROUTINE)", f"{holder}.ROUTINE.rest().action().clip()"
-    write_fields(out, mob, ["FlightDriver.Gait", "FlitDriver", "FlitRoutine", "FlitRoutine.*", "GroundPlan",
+    write_fields(out, mob, ["FlitGround", "FlightThreats", "FlightDriver.Gait", "FlitDriver", "FlitRoutine", "FlitRoutine.*", "GroundPlan",
                             "GroundPlan.Action", "GroundPlan.Duration", "GroundTime.Gate", "GroundTime.Phase"],
                  [("FlitDriver.Plan", "PLAN",
-                   f"new FlitDriver.Plan({compiled['routine']}, {compiled['rest']}, {compiled['fly']})")])
+                   f"new FlitDriver.Plan({compiled['routine']}, {compiled['rest']}, {compiled['fly']}, {compiled['threats']}, {compiled['ground']})")])
     return f"LabRoutines.flit({holder}.PLAN)", f"{holder}.PLAN.routine().rest().action().clip()"
 
 

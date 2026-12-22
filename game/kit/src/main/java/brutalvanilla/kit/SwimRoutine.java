@@ -25,9 +25,11 @@ import org.jspecify.annotations.Nullable;
  *                 without one, which stays at the surface
  * @param breathe  the clip of its breath up there, {@code surface}'s {@code breathe}; null without one
  * @param follow   its {@code follow_group}, swum at its wander's speed and only in the water; null without one
+ * @param feed     null for a swimmer whose only food is what it kills (the crocodile's): its {@link WaterHuntDriver}
+ *                 feeds it, and this routine never chooses to feed
  * @param pastimes in plan order ({@link GroundPastimes}): at the surface, or at its rest's place on land
  */
-public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest, double airBelow,
+public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow,
 		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes) {
 	private static final int TRIES = 16;
 	private static final double CLIMB = 4;
@@ -137,17 +139,17 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	}
 
 	/** One that never dives. */
-	public SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest) {
+	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest) {
 		this(stayIn, range, feed, rest, 0);
 	}
 
 	/** One with no clip for its breath that follows no group. */
-	public SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest, double airBelow) {
+	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow) {
 		this(stayIn, range, feed, rest, airBelow, null, null);
 	}
 
 	/** One without pastimes. */
-	public SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest, double airBelow, @Nullable String breathe,
+	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow, @Nullable String breathe,
 			GroundPlan.@Nullable Follow follow) {
 		this(stayIn, range, feed, rest, airBelow, breathe, follow, List.of());
 	}
@@ -185,12 +187,12 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	 * {@code foodInReach} matter to the choices below.
 	 */
 	public boolean seeksFood(double hunger, String zone, List<GroundFood.Observation> seen) {
-		return stayIn.contains(zone) && hunger > feed.hungerAbove && !eats(zone, seen);
+		return feed != null && stayIn.contains(zone) && hunger > feed.hungerAbove && !eats(zone, seen);
 	}
 
 	/** Whether it may eat what is seen in that zone. */
 	public boolean eats(String zone, List<GroundFood.Observation> seen) {
-		return stayIn.contains(zone) && feed.food.decide(feed.source, zone, seen).eligible();
+		return feed != null && stayIn.contains(zone) && feed.food.decide(feed.source, zone, seen).eligible();
 	}
 
 	/** The next choice with no food elsewhere in reach. */
@@ -212,8 +214,8 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	public Decision choose(double hunger, double tired, boolean window, String zone, List<GroundFood.Observation> seen,
 			boolean waterInReach, Place place, boolean foodInReach) {
 		boolean swims = stayIn.contains(zone);
-		var food = feed.food.decide(feed.source, zone, seen);
-		boolean feeds = swims && hunger > feed.hungerAbove && food.eligible();
+		var food = feed == null ? null : feed.food.decide(feed.source, zone, seen);
+		boolean feeds = food != null && swims && hunger > feed.hungerAbove && food.eligible();
 		boolean toFood = foodInReach && seeksFood(hunger, zone, seen);
 		if ((swims || rest.ashore != null) && restFirst(hunger, tired, window, true, feeds || toFood, place)) {
 			String why = window && rest.rule != RestRule.TIRED_ONLY ? "rest time" : "tired";
@@ -234,7 +236,7 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 			return new Decision(Choice.TO_FOOD, null, "hungry, going to " + feed.source.name());
 		}
 		String why = seeksPlace(tired, window) ? "tired, no " + rest.ashore.name() + " in reach"
-				: hunger > feed.hungerAbove ? "hungry, " + food.reason() : "idle";
+				: food != null && hunger > feed.hungerAbove ? "hungry, " + food.reason() : "idle";
 		return new Decision(Choice.WANDER, null, why);
 	}
 
@@ -248,7 +250,7 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 			List<GroundFood.Observation> seen, Place place) {
 		boolean swims = stayIn.contains(zone);
 		return switch (current) {
-			case FEED -> swims && feed.food.decide(feed.source, zone, seen).eligible()
+			case FEED -> feed != null && swims && feed.food.decide(feed.source, zone, seen).eligible()
 					&& !restFirst(hunger, tired, window, false, true, place);
 			case REST -> swims == (rest.ashore == null) && rest.rule.due(tired > rest.tiredAbove, window);
 			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW, PASTIME -> false;

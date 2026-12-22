@@ -11,7 +11,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Plans with a flee beside a warn or defend, with two flees, and a charge that is bluffed (#385). */
+/** Plans with a flee beside a warn or defend, with two flees, a charge that is bluffed, and plans without an alert (#385). */
 public final class ThreatChoiceGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
@@ -94,6 +94,58 @@ public final class ThreatChoiceGameTest {
 					helper.assertTrue(cattle.gait().equals("run"), "gait " + cattle.gait());
 				})
 				.thenSucceed();
+	}
+
+	/** A plan without an alert: a far wolf does not concern the lynx, a near one it runs from, and then its day goes on. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aLynxRunsWithoutWatchingFirst(GameTestHelper helper) {
+		Grazer lynx = spawn(helper, Species.EURASIAN_LYNX);
+		Mob wolf = wolf(helper, 14, 1);
+		helper.onEachTick(() -> helper.assertFalse(lynx.behaviour().equals("alert"), "watches: " + lynx.reason()));
+		helper.startSequence()
+				.thenExecuteFor(40, () -> helper.assertFalse(lynx.behaviour().equals("flee"), "fled: " + lynx.reason()))
+				.thenExecute(() -> wolf.snapTo(lynx.getX(), lynx.getY(), lynx.getZ() - 8))
+				.thenWaitUntil(() -> becomes(helper, lynx, "flee"))
+				.thenExecute(wolf::discard)
+				.thenWaitUntil(() -> helper.assertFalse(lynx.behaviour().equals("flee"), "still runs: " + lynx.reason()))
+				.thenSucceed();
+	}
+
+	/** Without an alert too it keeps facing the wolf it warned, and charges when that stays. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aLionRoarsFacesAWolfThenCharges(GameTestHelper helper) {
+		Grazer lion = spawn(helper, Species.LION);
+		wolf(helper, 8, 1);
+		helper.startSequence()
+				.thenWaitUntil(() -> becomes(helper, lion, "warn"))
+				.thenWaitUntil(() -> helper.assertTrue(lion.reason().equals("facing the wolf after its warning"),
+						"does not face it: " + lion.behaviour() + ", " + lion.reason()))
+				.thenWaitUntil(() -> {
+					helper.assertTrue(lion.behaviour().equals("warn") || lion.behaviour().equals("defend"),
+							"turned away: " + lion.behaviour() + ", " + lion.reason());
+					becomes(helper, lion, "defend");
+				})
+				.thenSucceed();
+	}
+
+	/** Alone it runs from a threat; with one of its pack near it stays, and bites back when hit. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aGreyWolfWithItsPackBitesBack(GameTestHelper helper) {
+		Grazer grey = spawn(helper, Species.GREY_WOLF);
+		helper.spawnWithNoFreeWill(Species.GREY_WOLF, EDGE.add(4, 0, 0)).manual();
+		Mob wolf = wolf(helper, 6, 1);
+		helper.startSequence()
+				.thenExecuteFor(40, () -> helper.assertFalse(grey.behaviour().equals("flee"), "fled: " + grey.reason()))
+				.thenExecute(() -> grey.hurtServer(helper.getLevel(), grey.damageSources().mobAttack(wolf), 1.0F))
+				.thenWaitUntil(() -> becomes(helper, grey, "defend"))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 32)
+	public void aLoneGreyWolfRuns(GameTestHelper helper) {
+		Grazer grey = spawn(helper, Species.GREY_WOLF);
+		wolf(helper, 8, 1);
+		helper.succeedWhen(() -> becomes(helper, grey, "flee"));
 	}
 
 	private static void becomes(GameTestHelper helper, Grazer mob, String behaviour) {

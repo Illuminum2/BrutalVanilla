@@ -51,13 +51,16 @@ class RoutineCoverageTests(unittest.TestCase):
         self.assertIn("missing feed routine, and its hunt does not run", row["rejection"])
 
     def test_swimming_and_missing_ground_are_other_locomotion(self):
-        self.assertEqual("other locomotion", cover("crocodile")["class"])          # rejected in its swim gait
+        # Its only food is its kill from the water (#450); with a finish that lands no hit, its swim plan has none.
+        refused = cover("crocodile", lambda p: p["behaviours"]["hunt"]["finish"].update(action="eat_ground"))
+        self.assertEqual("other locomotion", refused["class"])                     # rejected in its swim gait
+        self.assertEqual(("swims", "compiled"), (cover("crocodile")["class"], cover("crocodile")["routines"]["feed"]))
         row = cover("great_white_shark")                                          # no ground mode at all, never rests
         self.assertEqual(("swims", "absent", "compiled"), (row["class"], row["routines"]["rest"], row["routines"]["feed"]))
 
     def test_swimmers_and_fliers_are_counted_apart_from_the_ground(self):
-        for mob, runs, waits in (("grey_seal", "swims", "hunt"), ("golden_eagle", "soars", "flee"),
-                                 ("common_pipistrelle", "flits", "flee"), ("brown_throated_sloth", "climbs", "defend")):
+        for mob, runs, waits in (("grey_seal", "swims", "hunt"), ("golden_eagle", "soars", "hunt"),
+                                 ("common_pipistrelle", "flits", "signal"), ("brown_throated_sloth", "climbs", "defend")):
             with self.subTest(mob=mob):
                 row = cover(mob)
                 self.assertEqual((runs, None), (row["class"], row["reason"]))

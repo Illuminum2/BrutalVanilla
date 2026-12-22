@@ -568,6 +568,16 @@ class GroundPlanTests(unittest.TestCase):
             ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
             self.assertNotIn("Hunt", out.read_text())
 
+    def test_a_plan_whose_only_feed_is_fishing_takes_its_strike_feed(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "heron")
+        self.assertTrue(routines["feed"].startswith('new StrikeFeed.Plan("feed", 0.3, "shallows"'), routines["feed"])
+        self.assertNotIn("feed", deferred)
+        self.assertIn("fly_to_water", deferred)
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "HeronPlan.java"
+            ground_plan.write_plan(out, "heron", routines)
+            self.assertIn("import brutalvanilla.kit.StrikeFeed;", out.read_text())
+
     def test_a_wander_out_of_a_zone_it_never_enters_is_idle_and_its_tree_wander_waits(self):
         """Red squirrel: 'not in a tree' always holds on the ground, and scamper (stay_in tree) is deferred by name."""
         routines, deferred = ground_plan.compile_plan(ROOT, "red_squirrel")
@@ -586,6 +596,22 @@ class GroundPlanTests(unittest.TestCase):
             changed["behaviours"].setdefault(name, {}).update(keys)
         with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
             return ground_plan.compile_plan(ROOT, mob)
+
+    def test_change_mode_compiles_into_the_plan(self):
+        """The ibex and chamois leap onto rock, the polar bear shakes after the water; each is written last."""
+        for mob, modes in [("alpine_ibex", 'new ChangeMode.Hop("ledge_hop", "leap", "cliff"), null'),
+                           ("polar_bear", 'null, new ChangeMode.Shake("shake_off", "shake")')]:
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertEqual(routines["modes"], f"new ChangeMode.Plan({modes})")
+                self.assertFalse(any("change_mode" in d for d in deferred), deferred)
+                with tempfile.TemporaryDirectory() as tmp:
+                    out = Path(tmp) / "Plan.java"
+                    ground_plan.write_plan(out, mob, routines)
+                    text = out.read_text()
+                    self.assertIn("import brutalvanilla.kit.ChangeMode;\n", text)
+                    self.assertTrue(text.endswith(f"\n\t\t\t.with({routines['modes']});\n}}\n"), text[-300:])
+        self.assertNotIn("ChangeMode", ground_plan.compile_plan(ROOT, "donkey")[0].get("modes", ""))
 
     def test_a_flee_to_a_refuge_names_its_place_or_zone(self):
         for mob, refuge in [
@@ -648,6 +674,15 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("snort", deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "donkey")
         self.assertIn("bray_at_threat", deferred)
+
+    def test_a_plan_without_an_alert_still_answers_threats(self):
+        for mob in ("domestic_cat", "eurasian_lynx", "grey_wolf", "lion", "sabre_toothed_tiger", "spotted_hyena"):
+            with self.subTest(mob=mob):
+                routines, _ = ground_plan.compile_plan(ROOT, mob)
+                self.assertTrue(routines["threats"].startswith("new Threats(null, "), routines["threats"])
+        routines, deferred = ground_plan.compile_plan(ROOT, "tiger")    # its roar plays once, so it holds no warning
+        self.assertNotIn("threats", routines)
+        self.assertIn("threat responses (wait for warn.display (roar needs a hold loop))", deferred)
 
     def test_an_unsupported_threat_condition_defers_the_responses_by_its_key(self):
         for behaviour, changes, key in [

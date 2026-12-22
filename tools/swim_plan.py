@@ -9,6 +9,11 @@ writes beside or instead of PLAN, and what is still deferred:
     public static final GroundTime.Gate SWIM_WINDOW = <SWIM_WINDOW>;
     public static final float SWIM_SPEED = <SWIM_SPEED>;
     public static final SwimThreats.Plan SWIM_THREATS = <SWIM_THREATS>;
+
+A swimmer whose only food is what it kills (the crocodile) has no feed: SWIM's feed is null, and a fifth field holds
+its hunt from the water, from tools/water_hunt_plan.py:
+
+    public static final WaterHuntDriver.Plan WATER_HUNT = <WATER_HUNT>;
 """
 import json
 import math
@@ -19,6 +24,7 @@ import pastime_plan
 import threat_start
 from ground_plan import rest_tests
 from recovery_plan import compile_recovery
+from water_hunt_plan import compile_water_hunt
 
 THREAT = ("alert", "warn", "defend", "flee")
 FLEE_KEYS = {"template", "starts", "move", "then", "into", "distance", "time", "sends"}
@@ -180,7 +186,8 @@ def compile_follow(plan, vocab, behaviours, speed):
 
 
 def compile_swim(root, mob):
-    """The SWIM, SWIM_WINDOW, SWIM_SPEED and SWIM_THREATS Java expressions, and what the plan has that SwimRoutine does not play."""
+    """The SWIM, SWIM_WINDOW, SWIM_SPEED and SWIM_THREATS Java expressions, with WATER_HUNT for a swimmer whose only food is
+    its kill, and what the plan has that SwimRoutine does not play."""
     for level, file, key, text in bc.check(root, [mob]):
         if level == "error":
             raise ValueError(f"{file} {key}: {text}")
@@ -236,41 +243,49 @@ def compile_swim(root, mob):
     # A wait_and_strike on a source (the pike's) is a feed whose hold is the wait, ended by the strike.
     strikes = [n for n, b in behaviours.items() if b.get("template") == "wait_and_strike" and "source" in b]
     strikes = [] if any(b.get("template") == "feed" for b in behaviours.values()) else strikes
-    slot, way, strike = "feed", "move", ""
+    slot, way, strike, hunt = "feed", "move", "", None
     if len(strikes) == 1:
         slot, way, feed_name, feed = "wait", "approach", strikes[0], behaviours[strikes[0]]
         only(feed_name, feed, ["template", "starts", "approach", "wait", "strike", "strike_within", "source", "hold"])
         require("strike" in feed, f"{feed_name}.strike", "expected a clip of its own for the strike")
         strike = f", {quote(feed['strike']['action'])}"
     else:
-        feed_name, feed = one("feed")
-        only(feed_name, feed, ["template", "starts", "feed", "move", "source", "hold"])
-    require(feed.get(way, {"gait": gait}) == {"gait": gait}, f"{feed_name}.{way}", "expected its wander's gait")
-    tests = feed.get("starts", {})
-    tests = tests["all"] if set(tests) == {"all"} else [tests]
-    # Fishing only with no prey near: no swimmer hunts yet, so there is never any.
-    fishes = [t for t in tests if set(t) == {"not"} and set(t["not"]) == {"prey_within"}]
-    tests = [t for t in tests if t not in fishes]
-    starts = {k: v for test in tests for k, v in test.items()}
-    require("hunger_above" in starts and set(starts) <= {"hunger_above", "in_zone"}
-            and len(starts) == sum(map(len, tests)),
-            f"{feed_name}.starts", "expected hunger_above, alone or with (all) in_zone")
-    feed_gait = feed[slot].get("gait")
-    require(feed_gait is None or feed_gait in clips[feed[slot]["action"]].get("with", []),
-            f"{feed_name}.{slot}.gait", "not allowed while feeding")
-    source = feed["source"]
-    entries = [d for d in plan.get("diet", []) if d.get("source") == source]
-    require(len(entries) == 1, f"{feed_name}.source", f"{source} needs one [[diet]] entry, not {len(entries)}")
-    where, own = set(vocab.sources[source]["where"]), entries[0].get("where")
-    zones = set(own or where)
-    if "in_zone" in starts:
-        # The one zone it starts in narrows the diet's, as the runtime asks only where the food counts.
-        own = zones = zones & {starts["in_zone"]}
-        require(zones, f"{feed_name}.starts.in_zone", f"its diet takes no {source} in {starts['in_zone']}")
-    require(zones & stay_in, f"{feed_name}.source",
-            f"{source} only in {', '.join(sorted(zones))}, none of them its stay_in")
-    eaten = (f"new GroundFood(List.of(new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'}))), "
-             f"new GroundFood.Source({quote(source)}, {java_set(where)})")
+        # A swimmer whose only food is what it kills (the crocodile's): its hunt from the water is its feed.
+        has_feed = any(b.get("template") == "feed" for b in behaviours.values())
+        hunt = None if has_feed else compile_water_hunt(root, mob)
+        if hunt is None:
+            feed_name, feed = one("feed")
+            only(feed_name, feed, ["template", "starts", "feed", "move", "source", "hold"])
+        else:
+            feed_name, feed = None, {}
+    fishes, eaten, starts = [], "null", {}
+    if hunt is None:
+        require(feed.get(way, {"gait": gait}) == {"gait": gait}, f"{feed_name}.{way}", "expected its wander's gait")
+        tests = feed.get("starts", {})
+        tests = tests["all"] if set(tests) == {"all"} else [tests]
+        # Fishing only with no prey near: no swimmer hunts yet, so there is never any.
+        fishes = [t for t in tests if set(t) == {"not"} and set(t["not"]) == {"prey_within"}]
+        tests = [t for t in tests if t not in fishes]
+        starts = {k: v for test in tests for k, v in test.items()}
+        require("hunger_above" in starts and set(starts) <= {"hunger_above", "in_zone"}
+                and len(starts) == sum(map(len, tests)),
+                f"{feed_name}.starts", "expected hunger_above, alone or with (all) in_zone")
+        feed_gait = feed[slot].get("gait")
+        require(feed_gait is None or feed_gait in clips[feed[slot]["action"]].get("with", []),
+                f"{feed_name}.{slot}.gait", "not allowed while feeding")
+        source = feed["source"]
+        entries = [d for d in plan.get("diet", []) if d.get("source") == source]
+        require(len(entries) == 1, f"{feed_name}.source", f"{source} needs one [[diet]] entry, not {len(entries)}")
+        where, own = set(vocab.sources[source]["where"]), entries[0].get("where")
+        zones = set(own or where)
+        if "in_zone" in starts:
+            # The one zone it starts in narrows the diet's, as the runtime asks only where the food counts.
+            own = zones = zones & {starts["in_zone"]}
+            require(zones, f"{feed_name}.starts.in_zone", f"its diet takes no {source} in {starts['in_zone']}")
+        require(zones & stay_in, f"{feed_name}.source",
+                f"{source} only in {', '.join(sorted(zones))}, none of them its stay_in")
+        eaten = (f"new GroundFood(List.of(new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'}))), "
+                 f"new GroundFood.Source({quote(source)}, {java_set(where)})")
 
     rest_name, rest = one("rest") if any(b.get("template") == "rest" for b in behaviours.values()) else (None, {})
     only(rest_name, rest, ["template", "starts", "lie", "hold", "wake", "wake_above", "at"])
@@ -319,19 +334,22 @@ def compile_swim(root, mob):
     air = f", {dives[0][1]['starts']['air_below']}" if len(dives) == 1 else ""
     breathe = dives[0][1].get("breathe", {}).get("action") if air else None
     follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, swim[gait])
-    # In the water a pastime plays at the surface, on land at its rest's own place, which it knows the way to.
+    # In the water a pastime plays at the surface, on land at its place. Going ashore takes a rest that does.
     pastimes, idles, idle_waits = [], set(), []
     for name, b in behaviours.items():
         if b.get("template") != "pastime":
             continue
         try:
             only(name, b, ["template", "starts", "act", "hold", "at", "state"])
-            require("at" not in b or place and b["at"] == place, f"{name}.at", "goes ashore only to its rest's place")
+            at, zone = b.get("at"), vocab.places[b["at"]]["zone"] if "at" in b else None
+            require(not at or ashore != "null", f"{name}.at", "its rest does not take it ashore")
+            require(not at or at == place or zone == "ground", f"{name}.at", f"{at} is in {zone}, where it does not go")
             starts_when, minutes = pastime_plan.condition(b.get("starts", {}), {feed_name, rest_name} - {None},
-                                                          lambda ok, field, why, n=name: require(ok, f"{n}.{field}", why))
+                                                          lambda ok, field, why, n=name: require(ok, f"{n}.{field}", why),
+                                                          swims=True)
             require("GroundPastimes.Near(" not in starts_when, f"{name}.starts.place_within", "a swimmer does not look for it")
-            at = f"new GroundRestPlace({quote(place)}, {quote(place_zone)})" if "at" in b else "GroundRestPlace.ANYWHERE"
-            pastimes.append(f"new Pastime({action(name, b, 'act')}, {minutes}, {starts_when}, {at})")
+            spot = f"new GroundRestPlace({quote(at)}, {quote(zone)})" if at else "GroundRestPlace.ANYWHERE"
+            pastimes.append(f"new Pastime({action(name, b, 'act')}, {minutes}, {starts_when}, {spot})")
             idles.add(name)
         except ValueError as error:
             idle_waits.append(f"{name} ({str(error).split(f'behaviours.{name}.', 1)[1]})")
@@ -339,9 +357,13 @@ def compile_swim(root, mob):
         air = f"{air or ', 0'}, {quote(breathe) if breathe else 'null'}, {follow}"
     air += f", List.of({', '.join(pastimes)})" if pastimes else ""
     played = {wander_name, feed_name, rest_name, haul_name, follow_name, *answered, *idles} | {n for n, _ in dives if air}
+    if hunt is not None:
+        hunted = [n for n, b in behaviours.items() if b.get("template") in ("chase", "eat_kill")
+                  or "steps" in b and b.get("state") == "feeding"]
+        played |= set(hunted)
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items()
                 if n not in played and b.get("template") != "pastime"] + idle_waits
-    deferred += waiting + no_follow
+    deferred += waiting + no_follow + (hunt[1] if hunt else [])
     if len(dives) != 1:
         deferred.append("diving (no surface to say when it comes up to breathe)")
     if place and place_zone == "burrow":
@@ -361,14 +383,19 @@ def compile_swim(root, mob):
     else:
         lies = "SwimRoutine.Rest.NONE"
         deferred.append("resting (no rest in its plan)")
-    return {
+    fed = "null" if hunt else (f"new SwimRoutine.Feed({action(feed_name, feed, slot)}, {eaten}, "
+                               f"{starts['hunger_above']}{strike})")
+    fields = {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
-                 f"new SwimRoutine.Feed({action(feed_name, feed, slot)}, {eaten}, {starts['hunger_above']}{strike}), "
+                 f"{fed}, "
                  f"{lies}{air})"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
         "SWIM_THREATS": threats,
-    }, deferred
+    }
+    if hunt:
+        fields["WATER_HUNT"] = hunt[0]
+    return fields, deferred
 
 
 def main():
