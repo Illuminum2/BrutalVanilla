@@ -24,9 +24,12 @@ public final class WarnedOffGameTest {
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 40)
 	public void aMuskOxDrivesAStalkingTigerOff(GameTestHelper helper) {
 		var tiger = new Animal(helper, Species.TIGER, HUNTER);
-		var ox = new Animal(helper, Species.MUSK_OX, WARNER);
+		// Its own prey never sees it creep, another animal beside its way does.
+		var deer = new Animal(helper, Species.RED_DEER, new Vec3(20.5, 2, 12.5));
+		var ox = new Animal(helper, Species.MUSK_OX, new Vec3(13.5, 2, 16.5));
 		tiger.mob.drives(0.9, 0, false);
 		helper.onEachTick(() -> {
+			deer.mob.drives(1, 0, false);
 			// It would else graze, head down, or walk to the tiger.
 			ox.mob.drives(0, 0, false);
 			if (!ox.said("tiger at ")) {
@@ -35,7 +38,7 @@ public final class WarnedOffGameTest {
 		});
 		var from = new double[1];
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(tiger.said("musk_ox in reach"), "no hunt: " + tiger.trace))
+				.thenWaitUntil(() -> helper.assertTrue(tiger.said("red_deer in reach"), "no hunt: " + tiger.trace))
 				.thenWaitUntil(() -> helper.assertTrue(tiger.said("warned off by the musk_ox"),
 						"not warned off: " + tiger.trace + ox.trace))
 				.thenExecute(() -> from[0] = tiger.mob.distanceTo(ox.mob))

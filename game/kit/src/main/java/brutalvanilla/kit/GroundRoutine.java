@@ -1569,6 +1569,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (next == null) {
 			alarmAbout = -1;
+			// One it is only used to is still the danger it has called about.
+			if (threats.alert() == null || sinceSensed >= threats.alert().goneTicks()) {
+				calls.calm();
+			}
 		}
 		if (next == response) {
 			return;
@@ -1624,7 +1628,6 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (next == null) {
 			watched = 0;
 			alarmCalled = false;
-			calls.calm();
 			reason = threats.alert() == null ? "no threat it answers" : usedTo ? Vigil.USED_TO
 					: "no threat for " + threats.alert().goneTicks() / SECOND + " s";
 			mob.earTarget(null);
