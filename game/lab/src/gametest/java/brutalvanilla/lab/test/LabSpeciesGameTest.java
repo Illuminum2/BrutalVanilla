@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -80,21 +79,6 @@ public final class LabSpeciesGameTest {
 						&& helper.getLevel().getBlockState(seal.blockPosition()).is(Blocks.CARPET.cyan()),
 						"not on the bank: " + state(seal)))
 				.thenSucceed();
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
-	public void theOtterSwims(GameTestHelper helper) {
-		swims(helper, Species.EURASIAN_OTTER);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
-	public void thePlatypusSwims(GameTestHelper helper) {
-		swims(helper, Species.PLATYPUS);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
-	public void theWalrusSwims(GameTestHelper helper) {
-		swims(helper, Species.WALRUS);
 	}
 
 	/** It soars by day, then flies to the ledge mark and rests there. A reload aloft does not leave it hanging. */
@@ -177,15 +161,6 @@ public final class LabSpeciesGameTest {
 		donkey.automatic("day");
 		helper.succeedWhen(() -> helper.assertTrue(donkey.action() != null && donkey.action().name().equals("graze"),
 				"does not graze: " + state(donkey)));
-	}
-
-	private static void swims(GameTestHelper helper, EntityType<Grazer> species) {
-		pool(helper);
-		Grazer swimmer = helper.spawnWithNoFreeWill(species, IN_POOL);
-		swimmer.automatic("idle");
-		Vec3 start = swimmer.position();
-		helper.succeedWhen(() -> helper.assertTrue(swimmer.behaviour().equals("wander") && swimmer.isInWater()
-				&& swimmer.position().distanceTo(start) > 2, "does not swim: " + state(swimmer)));
 	}
 
 	/** Gives a running animal other drives, as loading a save does; no lab setting has a rested night. */

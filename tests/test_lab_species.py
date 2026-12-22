@@ -73,7 +73,7 @@ class LabSpeciesTests(unittest.TestCase):
             species = (out / "main/brutalvanilla/lab/Species.java").read_text(encoding="utf-8")
             renderers = (out / "client/brutalvanilla/lab/client/SpeciesRenderers.java").read_text(encoding="utf-8")
             classes = {p.name for p in (out / "main/brutalvanilla/lab/gen").glob("*.java")}
-        for call in ("LabRoutines.swim(GreySealSwim.SWIM, GreySealSwim.SWIM_WINDOW, GreySealSwim.SWIM_SPEED)",
+        for call in ("LabRoutines.swim(GreySealSwim.SWIM, GreySealSwim.SWIM_WINDOW, GreySealSwim.SWIM_SPEED, GreySealSwim.SWIM_THREATS)",
                      "LabRoutines.flight(GoldenEagleFlight.PLAN)", "LabRoutines.flit(CommonPipistrelleFlit.PLAN)"):
             self.assertIn(call, species)
         for clip in ("GreySealSwim.SWIM.rest()", "GoldenEagleFlight.PLAN.routine().rest()",

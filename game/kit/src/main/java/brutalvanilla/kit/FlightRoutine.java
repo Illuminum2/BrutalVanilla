@@ -63,8 +63,18 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 		}
 	}
 
-	/** A rest at the {@code fly_to}'s place; {@code orNight}: its starts is {@code any} of tired and night. */
-	public record Rest(Action action, double tiredAbove, boolean orNight) {}
+	/**
+	 * A rest at the {@code fly_to}'s place; {@code orNight}: its starts is {@code any} of tired and night.
+	 *
+	 * @param hurry    how a hit gets it up, its {@code wake}: hurried out of its clip, or let go of it
+	 * @param recovery how long a hit then keeps it from resting again, null where nothing does
+	 */
+	public record Rest(Action action, double tiredAbove, boolean orNight, boolean hurry,
+			GroundPlan.@Nullable Recovery recovery) {
+		public Rest(Action action, double tiredAbove, boolean orNight) {
+			this(action, tiredAbove, orNight, false, null);
+		}
+	}
 
 	public enum Where { AIR, GROUND, LEDGE }
 

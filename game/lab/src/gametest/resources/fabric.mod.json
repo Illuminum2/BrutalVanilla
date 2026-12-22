@@ -19,8 +19,9 @@
       "brutalvanilla.lab.test.HitWakesGameTest", "brutalvanilla.lab.test.AlertExitGameTest",
       "brutalvanilla.lab.test.RestWindowGameTest", "brutalvanilla.lab.test.WanderGameTest",
       "brutalvanilla.lab.test.GroundTimeGameTest", "brutalvanilla.lab.test.HitRecoveryGameTest",
-      "brutalvanilla.lab.test.SwimGameTest", "brutalvanilla.lab.test.FlightGameTest",
-      "brutalvanilla.lab.test.PredatorFeedGameTest",
+      "brutalvanilla.lab.test.SwimGameTest", "brutalvanilla.lab.test.SwimSpeciesGameTest",
+      "brutalvanilla.lab.test.SwimFoodGameTest", "brutalvanilla.lab.test.FlightGameTest",
+      "brutalvanilla.lab.test.HuntGameTest", "brutalvanilla.lab.test.PredatorFeedGameTest",
       "brutalvanilla.lab.test.LabSpeciesGameTest"],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",

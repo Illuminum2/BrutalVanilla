@@ -1,8 +1,9 @@
-"""Report which plans the solitary ground routine compiles, and why the others stop.
+"""Report which plans a routine compiles for, and why the others stop.
 
     python3 tools/routine_coverage.py
 
-For every plan: its class, its wander, feed and rest (compiled, declared or
+A plan the ground routine refuses may compile for a swimmer (swim_plan.py), a soaring bird (flight_plan.py) or a
+flitting flier (flit_plan.py); each is counted apart from the ground. For every plan: its class, its wander, feed and rest (compiled, declared or
 absent), what a compiled plan defers and a rejected plan's first rejection.
 Then the count per class and per reason. A declared routine is not a running
 one, and the first rejection can hide others behind it.
@@ -11,10 +12,16 @@ import re
 from collections import Counter
 
 import behaviour_check as bc
+import flight_plan
+from flit_plan import compile_flit
 from ground_plan import compile_plan
+from swim_plan import compile_swim
 
 BASIC = ("wander", "feed", "rest")
-CLASSES = ("compiled", "invalid", "unsupported ground", "other locomotion")
+# The other routines, tried in this order when the ground's refuses a plan, as tools/lab_species.py does.
+ROUTINES = (("swims", compile_swim), ("soars", flight_plan.compile_plan), ("flits", compile_flit))
+RUNS = ("compiled", *(name for name, _ in ROUTINES))
+CLASSES = (*RUNS, "invalid", "unsupported ground", "other locomotion")
 MESSAGE = re.compile(r"^(?P<file>\S+)(?: (?P<key>[^:]+))?: (?P<text>.*)$", re.S)
 
 
@@ -60,6 +67,13 @@ def cover(root, mob, problems):
     try:
         _, row["deferred"] = compile_plan(root, mob)
     except ValueError as error:
+        for name, compiler in ROUTINES:
+            try:
+                _, row["deferred"] = compiler(root, mob)
+            except ValueError:
+                continue
+            row.update({"class": name, "routines": dict.fromkeys(BASIC, "compiled")})
+            return row
         found = MESSAGE.match(str(error))
         key, text = found["key"] or "", found["text"]
         moves = plan["profile"]["moves"]
@@ -81,10 +95,11 @@ def report(rows):
     lines = []
     for r in rows:
         basic = " ".join(f"{k}={v}" for k, v in r["routines"].items())
-        tail = f"deferred: {', '.join(r['deferred']) or '-'}" if r["class"] == "compiled" else r["rejection"]
+        tail = f"deferred: {', '.join(r['deferred']) or '-'}" if r["class"] in RUNS else r["rejection"]
         lines.append(f"{r['mob']}: {r['class']}; {basic}; {tail}")
     classes = Counter(r["class"] for r in rows)
-    lines += ["", f"{len(rows)} plans checked: " + ", ".join(f"{classes[c]} {c}" for c in CLASSES)]
+    lines += ["", f"{len(rows)} plans checked: " + ", ".join(f"{classes[c]} {c}" for c in CLASSES)
+              + f"; {sum(classes[c] for c in RUNS)} run"]
     reasons = Counter(r["reason"] for r in rows if r["reason"])
     lines += ["", "First rejection, per reason:"]
     lines += [f"{n:3} {why}" for why, n in sorted(reasons.items(), key=lambda i: (-i[1], i[0]))]

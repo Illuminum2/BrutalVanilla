@@ -27,21 +27,36 @@ class FlitPlanTests(unittest.TestCase):
         parts, deferred = flit_plan.compile_flit(ROOT, "common_pipistrelle")
         self.assertEqual(parts, {
             "routine": 'new FlitRoutine(new Flit("wander", 32), new Hawk("hawk_insects", 0.3, new Duration(400, 1200)), '
-                       'new Rest(new Action("sleep", "roost", new Duration(1200, 6000)), 0.6, "roost"), '
+                       'new Rest(new Action("sleep", "roost", new Duration(1200, 6000)), 0.6, "roost", false, new GroundPlan.Recovery(20, 200)), '
                        'new Airborne("get_airborne", 1, 5, 20))',
             "rest": "Gate.is(Phase.DAY)",
             "fly": 'new Gait("fly", 5.2F)',
             "home": "roost",
         })
-        for name in ("alert", "flee", "crawl", "come_down", "sleep.wake "):
+        for name in ("alert", "flee", "crawl", "come_down"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
-        self.assertFalse(any(d.startswith(("wander", "hawk_insects", "get_airborne")) for d in deferred), deferred)
+        self.assertFalse(any(d.startswith(("wander", "hawk_insects", "get_airborne", "sleep.wake", "recovery"))
+                             for d in deferred), deferred)
 
     def test_a_rest_without_a_time_of_day(self):
         with changed_bat(lambda b: b["sleep"].update(starts={"tired_above": 0.5})):
             parts, _ = flit_plan.compile_flit(ROOT, "common_pipistrelle")
         self.assertEqual(parts["rest"], "Gate.ANY.not()")
-        self.assertIn('0.5, "roost")', parts["routine"])
+        self.assertIn('0.5, "roost", false,', parts["routine"])
+
+    def test_a_hit_wakes_it_as_its_plan_says(self):
+        with changed_bat(lambda b: b["sleep"].update(wake="hurry")):
+            parts, _ = flit_plan.compile_flit(ROOT, "common_pipistrelle")
+        self.assertIn('0.6, "roost", true, new GroundPlan.Recovery(20, 200)),', parts["routine"])
+
+    def test_without_an_alert_recovery_is_deferred_by_name(self):
+        merged = bc.merged_behaviours
+        # The archetype gives it the alert, so it is taken out after the merge.
+        with patch.object(bc, "merged_behaviours",
+                          lambda *a: {n: b for n, b in merged(*a).items() if b.get("template") != "alert"}):
+            parts, deferred = flit_plan.compile_flit(ROOT, "common_pipistrelle")
+        self.assertIn('0.6, "roost", false, null),', parts["routine"])
+        self.assertIn("recovery after a hit (expected one alert, found 0)", deferred)
 
     def test_what_it_does_not_play_is_named(self):
         def two_steps(b):

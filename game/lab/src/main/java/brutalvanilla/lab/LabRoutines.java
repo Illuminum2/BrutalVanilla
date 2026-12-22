@@ -9,6 +9,7 @@ import brutalvanilla.kit.GroundTime;
 import brutalvanilla.kit.Needs;
 import brutalvanilla.kit.SwimDriver;
 import brutalvanilla.kit.SwimRoutine;
+import brutalvanilla.kit.SwimThreats;
 import java.util.Comparator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -82,10 +83,16 @@ final class LabRoutines {
 		};
 	}
 
-	static LabRoutine.Factory swim(SwimRoutine swim, GroundTime.Gate window, float speed) {
+	static LabRoutine.Factory swim(SwimRoutine swim, GroundTime.Gate window, float speed,
+			SwimThreats.@Nullable Plan threats) {
 		return (animal, seed) -> {
-			SwimDriver driver = new SwimDriver(swim, window, speed, animal, Marks.SITE, seed);
+			SwimDriver driver = new SwimDriver(swim, window, speed, threats, animal, Marks.SITE, seed);
 			return new LabRoutine() {
+				@Override
+				public void hear(String signal, Entity from) {
+					driver.hear(signal, from);
+				}
+
 				@Override
 				public void tick(long dayTime) {
 					driver.tick(dayTime);
@@ -228,18 +235,12 @@ final class LabRoutines {
 
 	/** The nearest mark of its rest place, or where it stands with none round it. */
 	private static BlockPos home(LabAnimal animal, String place) {
-		BlockPos from = animal.blockPosition();
-		BlockPos nearest = from;
-		double best = Double.POSITIVE_INFINITY;
-		for (BlockPos pos : BlockPos.betweenClosed(from.offset(-HOME_ACROSS, -HOME_UP, -HOME_ACROSS),
-				from.offset(HOME_ACROSS, HOME_UP, HOME_ACROSS))) {
+		BlockPos feet = animal.blockPosition();
+		return BlockPos.betweenClosedStream(feet.offset(-HOME_ACROSS, -HOME_UP, -HOME_ACROSS),
+				feet.offset(HOME_ACROSS, HOME_UP, HOME_ACROSS)).filter(pos -> {
 			GroundRestPlace.Observation seen = Marks.SITE.place(animal.level(), pos);
-			if (seen != null && seen.place().equals(place) && pos.distSqr(from) < best) {
-				best = pos.distSqr(from);
-				nearest = pos.immutable();
-			}
-		}
-		return nearest;
+			return seen != null && seen.place().equals(place);
+		}).map(BlockPos::immutable).min(Comparator.comparingDouble(pos -> pos.distSqr(feet))).orElse(feet);
 	}
 
 	/**
