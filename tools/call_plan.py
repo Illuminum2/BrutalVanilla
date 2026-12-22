@@ -115,7 +115,6 @@ def compile_swim_call(plan, vocab, name, b):
             minutes = way["now_and_then"]
         elif way == {"signal": "threat"}:
             heard = "threat"
-            waits.append(f"{name}.starts.signal threat (nothing sends it yet)")
         else:
             keys = [k for t in way.get("all", [way]) for k in t]
             waits.append(f"{name}.starts.{' and '.join(keys)}"

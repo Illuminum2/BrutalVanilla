@@ -437,6 +437,36 @@ public final class SwimSpeciesGameTest {
 				.thenSucceed();
 	}
 
+	/** Its warning is heard: a bull that senses no wolf bellows at another's, once the wolf comes nearer than its alert. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theWalrusBellowsAtAnothersWarning(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal warner = helper.spawn(Species.WALRUS, new Vec3(12.5, TOP + 1, 22.5));
+		warner.automatic("morning");
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(1.5, TOP + 1, 13.5));
+		var stays = new Vec3[] {wolf.position()};
+		helper.onEachTick(() -> wolf.snapTo(stays[0].x, stays[0].y, stays[0].z));
+		var bull = new LabAnimal[1];
+		var roars = new TreeSet<Double>();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(warner.behaviour().equals("alert"),
+						warner.behaviour() + ", " + warner.reason()))
+				// It comes after the alarm, which sends all that hear it into the water.
+				.thenExecute(() -> {
+					bull[0] = helper.spawn(Species.WALRUS, new Vec3(21.5, TOP + 1, 22.5));
+					bull[0].automatic("morning");
+				})
+				.thenExecuteFor(40, () -> helper.assertTrue(!bull[0].behaviour().equals("bellow"),
+						"bellows before the warning: " + bull[0].reason()))
+				.thenExecute(() -> stays[0] = helper.absoluteVec(new Vec3(4, TOP + 1, 20.5)))
+				.thenWaitUntil(() -> {
+					roars(bull[0], roars);
+					helper.assertFalse(roars.isEmpty(), warner.behaviour() + ": " + warner.reason() + " / "
+							+ bull[0].behaviour() + ": " + bull[0].reason());
+				})
+				.thenSucceed();
+	}
+
 	/** Its call is the bull's. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void aCowWalrusDoesNotBellow(GameTestHelper helper) {

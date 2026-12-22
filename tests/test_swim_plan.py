@@ -310,7 +310,7 @@ class SwimPlanTests(unittest.TestCase):
         self.assertIn('new GroundCalls.Call("bellow", "roar", 0, Gate.ANY, new GroundCalls.Sends("courting", ', fields["SWIM"])
         self.assertIn(', Set.of("main"), "threat")))', fields["SWIM"])
         self.assertIn("bellow.starts.season and urge_above (nothing tracks its urge)", deferred)
-        self.assertIn("bellow.starts.signal threat (nothing sends it yet)", deferred)
+        self.assertFalse([d for d in deferred if d.startswith("bellow.starts.signal")], deferred)
 
     def test_a_call_drops_no_condition(self):
         def change(plan):
