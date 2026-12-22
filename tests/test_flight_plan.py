@@ -39,7 +39,9 @@ class FlightPlanTests(unittest.TestCase):
                        'new Duration(200, 400), true), new GroundPlan.Alert("alert", null, 10, false, false, 200))',
             "pastime": 'new PerchPastime.Plan(new Action("bask", "bask", new Duration(100, 600)), '
                        'Gate.of(List.of("dawn", "day")))',
+            "young": "0.956",
         })
+        self.assertIn("young.care (follow: following a parent in the air waits)", deferred)
         for name in ("feed.starts.signal", "feed.sends", "squabble", "guard_carcass"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
@@ -145,7 +147,7 @@ class FlightPlanTests(unittest.TestCase):
                 self.assertIn(f"from mobs/{mob}/behaviour.toml", text.splitlines()[0])
                 self.assertIn("package brutalvanilla.lab.gen;", text)
                 self.assertIn(f"public final class {name} {{", text)
-                args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats", "pastime"))
+                args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats", "pastime", "young"))
                 self.assertIn(f"public static final FlightDriver.Plan PLAN = new FlightDriver.Plan(\n\t\t\t{args});", text)
                 imported = set(re.findall(r"^import [\w.]+\.(\w+);$", text, re.M))
                 body = text.split("public final class", 1)[1]

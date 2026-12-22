@@ -3,7 +3,13 @@ package brutalvanilla.lab.test;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.BrownThroatedSlothClimb;
 import brutalvanilla.lab.gen.CattlePlan;
+import brutalvanilla.lab.gen.CommonPipistrelleFlit;
+import brutalvanilla.lab.gen.GoldenEagleFlight;
+import brutalvanilla.lab.gen.GriffonVultureFlight;
+import java.util.HashMap;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.ProblemReporter;
@@ -67,6 +73,26 @@ public final class YoungGameTest {
 		other.setPos(helper.absoluteVec(new Vec3(14.5, 2, 12.5)));
 		helper.onEachTick(() -> helper.assertFalse(one.behaviour().equals(FOLLOW), "followed: " + one.reason()));
 		helper.runAfterDelay(200, helper::succeed);
+	}
+
+	/** The young that fly or live in the crowns have the size of their plan's masses too, each by its own driver. */
+	@GameTest(structure = PAD, maxTicks = 100, padding = 40)
+	public void youngFliersAndSlothsAreSmaller(GameTestHelper helper) {
+		floor(helper);
+		var scales = Map.of(Species.GOLDEN_EAGLE, GoldenEagleFlight.PLAN.young(), Species.GRIFFON_VULTURE,
+				GriffonVultureFlight.PLAN.young(), Species.COMMON_PIPISTRELLE, CommonPipistrelleFlit.PLAN.young(),
+				Species.BROWN_THROATED_SLOTH, BrownThroatedSlothClimb.ROUTINE.young());
+		Map<Grazer, Grazer> pairs = new HashMap<>();
+		scales.keySet().forEach(type -> pairs.put(young(helper, type, 4.5), grown(helper, type, 14.5)));
+		// The game fits the box to the size a tick later.
+		helper.runAfterDelay(5, () -> {
+			pairs.forEach((young, grown) -> {
+				double scale = scales.get(young.getType());
+				helper.assertTrue(scale < 1 && Math.abs(young.getBbWidth() / grown.getBbWidth() - scale) < 0.01,
+						young.name() + ": " + young.getBbWidth() + " beside " + grown.getBbWidth() + ", not " + scale);
+			});
+			helper.succeed();
+		});
 	}
 
 	private static void floor(GameTestHelper helper) {

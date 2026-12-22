@@ -27,11 +27,18 @@ import org.jspecify.annotations.Nullable;
  * @param swim     its {@code cross_water}, null for one that has none
  * @param defend   its {@code defend} against one that hit it, which comes before any choice here; null for none
  * @param hang     its pastime under a branch while idle in its tree, null for none
+ * @param young    the size of its young, as a share of the grown one's
  */
 public record ClimbRoutine(String climb, Wander wander, double minutes, Feed feed, Rest rest,
 		@Nullable Recovery recovery, @Nullable Wander crawl, @Nullable Crossing swim,
-		@Nullable Defend defend, @Nullable Action hang) {
+		@Nullable Defend defend, @Nullable Action hang, double young) {
 	public static final String TREE = "tree";
+
+	/** One whose young are as big as the grown. */
+	public ClimbRoutine(String climb, Wander wander, double minutes, Feed feed, Rest rest, @Nullable Recovery recovery,
+			@Nullable Wander crawl, @Nullable Crossing swim, @Nullable Defend defend, @Nullable Action hang) {
+		this(climb, wander, minutes, feed, rest, recovery, crawl, swim, defend, hang, 1);
+	}
 
 	public ClimbRoutine {
 		if (!(minutes > 0 && minutes < Double.POSITIVE_INFINITY)) {

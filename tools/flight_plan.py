@@ -2,7 +2,7 @@
 
     python3 tools/flight_plan.py griffon_vulture
 
-Shows the Java expressions for new FlightDriver.Plan(routine, times, soar, fly, walk, threats, pastime) and what is still deferred. The
+Shows the Java expressions for new FlightDriver.Plan(routine, times, soar, fly, walk, threats, pastime, young) and what is still deferred. The
 shared generator (#385) writes them with write_plan; `home` names the place whose mark the bird stands in.
 """
 import json
@@ -13,6 +13,7 @@ import sys
 import behaviour_check as bc
 from air_threats_plan import compile_threats
 from recovery_plan import compile_recovery
+from young_plan import compile_young
 
 # The driver plays these by name round every flight (FlightDriver.TAKE_OFF, LAND).
 LEAVE, ARRIVE = "take_off", "land"
@@ -192,6 +193,8 @@ def compile_plan(root, mob):
 
     threats, answered, waiting = compile_threats(root, plan, behaviours)
     deferred += waiting
+    young, no_young = compile_young(plan)
+    deferred += no_young
     used = {soar_name, fly_to, rests[0], feeds[0]} | answered | played
     deferred += [n for n in behaviours if n not in used]
     return {
@@ -203,6 +206,7 @@ def compile_plan(root, mob):
         "home": home,
         "threats": threats,
         "pastime": pastime,
+        "young": young,
     }, deferred
 
 
@@ -232,7 +236,7 @@ def write_plan(out, mob, parts):
     to = re.search(r'new FlyTo\("[^"]*", "([^"]*)"', parts["routine"]).group(1)
     if parts["home"] != to:
         raise ValueError(f"mobs/{mob}/behaviour.toml: home {parts['home']}, but fly_to goes to {to}")
-    args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats", "pastime"))
+    args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats", "pastime", "young"))
     used = sorted({"FlightDriver"} | {n for n in re.findall(r"\b[A-Z]\w*\b", re.sub(r'"[^"]*"', "", args))
                                       if n in IMPORTS}, key=IMPORTS.get)
     imports = "".join(f"import {IMPORTS[n]};\n" for n in used)

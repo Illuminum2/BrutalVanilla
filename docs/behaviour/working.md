@@ -254,7 +254,8 @@ With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
 (`behaviour_check.forms_of_sex`). Deferred: `care = "carried"`, the
 `follows` form, growing up after `months`, the young's own model and
-young swimmers and fliers (#385).
+young swimmers. Young fliers and sloths have their size too, but follow nobody yet
+(#385).
 
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a

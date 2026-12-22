@@ -72,6 +72,7 @@ public final class ClimbDriver {
 		this.routine = routine;
 		this.mob = mob;
 		this.site = site;
+		mob.sizeYoung(routine.young());
 		climb = new TreeClimb(mob, routine.wander().speed());
 		recovery = new HitRecovery(mob, routine.recovery());
 		crossing = routine.swim() == null ? null : new GroundCrossing(routine.swim(), mob,
