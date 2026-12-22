@@ -11,16 +11,25 @@ import org.jspecify.annotations.Nullable;
  * Compiled once per species. Only the routine's changing drives and timers belong on each animal.
  *
  * @param feeds    in plan order; none only beside a carrion feed, as a pure scavenger's (#450)
- * @param recovery how long a hit keeps it from resting again, null where nothing does
+ * @param recovery how long a hit keeps it from resting again, null where nothing does; a running alert gives its own
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
+ * @param calls    the calls it makes now and then, in plan order ({@link GroundCalls}, #385)
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
+		calls = List.copyOf(calls);
+		recovery = recovery == null && threats != null ? Recovery.of(threats.alert()) : recovery;
 		if (feeds.isEmpty() && carrion == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
+	}
+
+	/** A plan without calls. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, List.of());
 	}
 
 	/** A plan without a carrion feed. */
@@ -32,7 +41,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** A plan whose recovery after a hit is its running alert's, or none while its threat responses are deferred. */
 	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 			@Nullable Follow follow) {
-		this(wander, feeds, rest, pastime, threats, follow, threats == null ? null : Recovery.of(threats.alert()));
+		this(wander, feeds, rest, pastime, threats, follow, null);
 	}
 
 	/** A plan with one feed. */

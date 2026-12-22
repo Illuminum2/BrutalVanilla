@@ -271,6 +271,21 @@ class GroundPlanTests(unittest.TestCase):
         self.assertNotIn("pastime", routines)
         self.assertIn("wallow (starts: expected idle and now_and_then)", deferred)
 
+    def test_a_call_now_and_then_carries_its_signal_as_far_as_its_sound(self):
+        """#385: the hyena's whoop is a far sound (64 blocks), the donkey's bray a roar, which is far by default."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "spotted_hyena")
+        contact = 'new Sends("contact", Set.of(Channel.HEARD), 64, Map.of(Relation.GROUP, "move_nearer"))'
+        self.assertEqual(f'List.of(new Call("whoop", "whoop", 8, Gate.of(List.of("night")), {contact}))', routines["calls"])
+        self.assertFalse([d for d in deferred if d.startswith("whoop")])
+        routines, _ = ground_plan.compile_plan(ROOT, "donkey")
+        self.assertEqual(f'List.of(new Call("bray", "roar", 15, Gate.ANY, {contact}))', routines["calls"])
+
+    def test_a_call_that_cannot_run_is_deferred_by_its_key(self):
+        _, deferred = ground_plan.compile_plan(ROOT, "red_deer")    # rut, sex and urge
+        self.assertIn("roar (starts: expected now_and_then, alone or with time_is)", deferred)
+        _, deferred = ground_plan.compile_plan(ROOT, "alpine_marmot")    # at a threat, and a gesture
+        self.assertIn("whistle", deferred)
+
     def test_threat_responses_and_wake_come_from_the_plan(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bison")
         self.assertIn('new Alert("alert", "alert", 16, true, true, 200)', routines["threats"])
@@ -323,9 +338,10 @@ class GroundPlanTests(unittest.TestCase):
             self.assertIn(f"\n\t\t\t{routines['recovery']});\n}}", out.read_text())
 
     def test_solitary_flee_compiles_for_the_donkey(self):
-        """#355: its alert and flee run; the calls wait for their template, and alert.hold is named as not played."""
+        """#355: its alert and flee run; alert.hold is named as not played."""
         routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
-        self.assertEqual({"bray", "bray_at_threat", "alert.hold (ends.threat_gone decides)"}, set(deferred))
+        self.assertEqual({"bray.starts.company_above (only now_and_then starts it)", "bray_at_threat",
+                          "alert.hold (ends.threat_gone decides)"}, set(deferred))
         self.assertEqual('new Threats(new Alert("alert", null, 24, true, true, 200), null, null, new Flee('
                          'new GroundFlee.Plan("flee", "run", 7.6F, 3, 100, 12, new Duration(80, 160)), true))',
                          routines["threats"])

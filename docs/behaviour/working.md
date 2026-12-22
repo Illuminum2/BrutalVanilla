@@ -124,6 +124,17 @@ equal to `group_beyond` (cattle, sheep), a wander step out again starts
 another regrouping at once, so the `herd-regroup` scene shows a second,
 short one ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)).
 
+A `call` that starts `now_and_then`, alone or at a time of day, runs on
+the ground (`GroundCalls`): the spotted hyena whoops at night and the
+donkey brays. An idle animal plays it once, and at the clip's `sound`
+mark its signal goes out through `SignalDelivery`, as far as the `loud`
+class of the sound that carries it. A member of its group that is free
+walks up to a `contact` call until within its `keep_within`, also from
+further than it can see. A sleeping or busy one lets it pass. `courting`
+is sent, but nothing answers it yet. Deferred by name: calls at a threat,
+calls as a gesture (the kit cannot play one over another action), and
+starts by season, urge, sex or `company_above`.
+
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
 player who can be hurt, or an entity type in the kit's tag
