@@ -142,8 +142,10 @@ Pastimes (`GroundPastimes`, #375): a plan may have several. A pastime's
 `starts` may combine `idle`, `now_and_then`, `time_is`, `hunger_below`,
 `tired_above`, `after` and `place_within` with `any` and `all`; `after`
 names a feed or rest that runs (or an earlier pastime) and holds at the
-first decision after it ended. `sex_is` and `form_is` wait by name, until
-the animal knows its sex and form. With `at` it walks to the nearest such
+first decision after it ended. `sex_is` holds for the forms of that sex
+(`profile.sex`, or a form's own) and `form_is` for the one named, by the
+animal's form (`FormIs`): the chicken lays only as a hen. A swimmer's
+pastime still waits for both by name. With `at` it walks to the nearest such
 place as to a rest place, then plays. A pastime with `now_and_then` or
 `after` is due on its own (one due flag each); one without, such as `idle`
 alone or only gates, shares the walk: when it would next start an idle

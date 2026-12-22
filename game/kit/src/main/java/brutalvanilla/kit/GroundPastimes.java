@@ -6,6 +6,7 @@ import brutalvanilla.kit.GroundTime.Phase;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -49,6 +50,13 @@ public final class GroundPastimes {
 	/** {@code group_state = "feeding"}: a member of its group in sight feeds. */
 	public record GroupFeeds(double sight) implements Cond {}
 
+	/** {@code sex_is} and {@code form_is}: it is one of these forms ({@link AnimatedMob#form()}). */
+	public record FormIs(Set<String> forms) implements Cond {
+		public FormIs {
+			forms = Set.copyOf(forms);
+		}
+	}
+
 	/** What a member of its group shows of its routine. */
 	public record Doing(String behaviour, boolean feeding) {}
 
@@ -64,8 +72,17 @@ public final class GroundPastimes {
 		}
 	}
 
-	/** What a decision knows; {@code ended} is the behaviour that ended since the last decision, null for none. */
-	public record Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near, Group group) {
+	/**
+	 * What a decision knows; {@code ended} is the behaviour that ended since the last decision, null for none;
+	 * {@code form} the animal's ({@link AnimatedMob#form()}).
+	 */
+	public record Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near, Group group,
+			String form) {
+		/** Of a grown animal of the main form. */
+		public Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near, Group group) {
+			this(now, hunger, tired, ended, near, group, AnimatedMob.MAIN);
+		}
+
 		/** Without a group. */
 		public Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near) {
 			this(now, hunger, tired, ended, near, sight -> List.of());
@@ -104,6 +121,7 @@ public final class GroundPastimes {
 			case Near n -> in.near.within(n.place, n.blocks);
 			case NoneRunning n -> in.group.within(n.sight).stream().noneMatch(o -> o.behaviour.equals(n.behaviour));
 			case GroupFeeds g -> in.group.within(g.sight).stream().anyMatch(Doing::feeding);
+			case FormIs f -> f.forms.contains(in.form);
 			case Any any -> any.of.stream().anyMatch(c -> holds(c, in, due));
 			case All all -> all.of.stream().allMatch(c -> holds(c, in, due));
 		};
