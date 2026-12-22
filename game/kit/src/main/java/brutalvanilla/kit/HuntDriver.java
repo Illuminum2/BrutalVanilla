@@ -145,6 +145,12 @@ public final class HuntDriver {
 		return active() && prey == other;
 	}
 
+	/** Whether the strike it plays has no crouch to leap from (the polar bear's): it runs the last blocks and hits by its mark. */
+	private boolean rushes() {
+		Clip clip = mob.action();
+		return clip != null && !clip.hasLoop() && clip.name().equals(routine.hunt().stalk().strike());
+	}
+
 	/** Whether its pounce is past the crouch (the clip's loop), which is still part of the stalk. */
 	private boolean leaps() {
 		Clip clip = mob.action();
@@ -275,7 +281,7 @@ public final class HuntDriver {
 
 	/** A mark of the animal's clip: its finish's {@code hit} lands on prey still within reach. */
 	public void mark(String mark) {
-		if (mark.equals(HIT) && phase == Phase.FINISH && prey != null) {
+		if (mark.equals(HIT) && prey != null && (phase == Phase.FINISH || phase == Phase.POUNCE && rushes())) {
 			hit(prey);
 		}
 	}
@@ -389,6 +395,10 @@ public final class HuntDriver {
 				if (!playing) {
 					strike(target, hunt.stalk().strike());
 					leapTicks = 0;
+				} else if (rushes()) {
+					if (!inReach) {
+						follow(target, hunt.chase().gait().speed());
+					}
 				} else {
 					leap(target);
 				}
@@ -437,7 +447,7 @@ public final class HuntDriver {
 
 	/**
 	 * The clip leaps on the spot after its crouch, the loop; the game carries it on to its prey meanwhile. It aims once,
-	 * as it takes off. A strike without a crouch (the polar bear's) has no leap.
+	 * as it takes off. A strike without a crouch has no leap ({@link #rushes}).
 	 */
 	private void leap(LivingEntity target) {
 		Clip clip = mob.action();
