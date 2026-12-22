@@ -1,4 +1,6 @@
-"""The lab's generated renderers name only textures that exist and sleep in the plan's own action."""
+"""The lab's generated renderers name only textures that exist and sleep in the plan's own action, and each plan
+runs on the driver that takes it."""
+import io
 import json
 import shutil
 import tempfile
@@ -57,6 +59,30 @@ class LabSpeciesTests(unittest.TestCase):
         call, plan, _ = self.generate(sleep="graze")
         self.assertIn("Set.of(DonkeyPlan.PLAN.rest().action().clip())", call)
         self.assertIn('new Rest(new Action("sleep", "graze"', plan)
+
+    def test_a_plan_the_ground_routine_refuses_runs_on_the_first_driver_that_takes_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copytree(ROOT / "style", root / "style")
+            for mob in ("bison", "grey_seal", "golden_eagle", "common_pipistrelle", "orca"):
+                shutil.copytree(ROOT / "mobs" / mob, root / "mobs" / mob,
+                                ignore=shutil.ignore_patterns("preview", "refs"))
+            out = root / "out"
+            with patch.object(bc, "ROOT", root), patch("sys.stdout", new_callable=io.StringIO) as log:
+                lab_species.generate(out)
+            species = (out / "main/brutalvanilla/lab/Species.java").read_text(encoding="utf-8")
+            renderers = (out / "client/brutalvanilla/lab/client/SpeciesRenderers.java").read_text(encoding="utf-8")
+            classes = {p.name for p in (out / "main/brutalvanilla/lab/gen").glob("*.java")}
+        for call in ("LabRoutines.swim(GreySealSwim.SWIM, GreySealSwim.SWIM_WINDOW, GreySealSwim.SWIM_SPEED)",
+                     "LabRoutines.flight(GoldenEagleFlight.PLAN)", "LabRoutines.flit(CommonPipistrelleFlit.PLAN)"):
+            self.assertIn(call, species)
+        for clip in ("GreySealSwim.SWIM.rest()", "GoldenEagleFlight.PLAN.routine().rest()",
+                     "CommonPipistrelleFlit.PLAN.routine().rest()"):
+            self.assertIn(f"Set.of({clip}.action().clip())", renderers)
+        self.assertLessEqual({"BisonPlan.java", "GreySealSwim.java", "GoldenEagleFlight.java",
+                              "CommonPipistrelleFlit.java"}, classes)
+        self.assertNotIn("ORCA", species)
+        self.assertRegex(log.getvalue(), "Skipping orca: .*stay_in")
 
     def test_mobs_the_lab_does_not_register_get_their_pair_for_the_tests(self):
         """The orca (no sleep in its plan) and the pipistrelle (asleep in its roost), as the client's eye test uses them."""
