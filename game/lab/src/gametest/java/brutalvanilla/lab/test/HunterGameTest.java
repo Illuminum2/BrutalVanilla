@@ -124,6 +124,8 @@ public final class HunterGameTest {
 				.thenExecute(() -> {
 					helper.assertFalse(lion.said("prey out of reach"), "had to run: " + lion.trace);
 					helper.assertTrue(lion.mob.position().distanceTo(crouched[0]) > 1, "did not leap: " + lion.trace);
+					// Crouch 1.8 s, leap until 0.7 s after it, then no more than 0.25 s and a tick or two for the rest.
+					helper.assertTrue(ticks[0] <= 2.95 * SECOND, "stood in its pounce for " + ticks[0] + " ticks");
 				})
 				.thenWaitUntil(() -> helper.assertTrue(!zebra.isAlive(), "not killed: " + lion.trace))
 				.thenSucceed();
