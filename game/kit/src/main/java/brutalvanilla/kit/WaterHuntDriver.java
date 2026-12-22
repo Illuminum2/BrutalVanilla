@@ -608,7 +608,7 @@ public final class WaterHuntDriver {
 	// --- Its kill --------------------------------------------------------------------------------------------
 
 	private double eat(Seen at, double hunger) {
-		if (drawn && mob.tickCount % THINK == 0) {
+		if (drawn && mob.thinks()) {
 			if (!open(at.id(), true)) {
 				leaveKill("the kill that drew it is gone or a heavier one's");
 				return hunger;
