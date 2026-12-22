@@ -240,7 +240,8 @@ nothing else. It lies down again while it is tired, at once until
 (`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
 has none. Its other responses still run (wolf, lion, cat): it senses
 threats as far as the furthest of them reaches and goes on with its day
-when none is due. Between a warning and the `defend` after it, it goes on
+when none is due. A warning whose clip has no hold loop (the tiger's
+roar) counts once it has played out. Between a warning and the `defend` after it, it goes on
 facing the threat.
 
 A plan may hold a `flee` beside a `warn` or `defend`. `tools/threat_start.py`

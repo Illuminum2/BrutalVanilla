@@ -114,8 +114,18 @@ public final class ThreatChoiceGameTest {
 	/** Without an alert too it keeps facing the wolf it warned, and charges when that stays. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void aLionRoarsFacesAWolfThenCharges(GameTestHelper helper) {
-		Grazer lion = spawn(helper, Species.LION);
-		wolf(helper, 8, 1);
+		roarsThenCharges(helper, Species.LION);
+	}
+
+	/** Its roar has no hold loop: the warning is over once it has played out. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aTigerRoarsFacesAWolfThenCharges(GameTestHelper helper) {
+		roarsThenCharges(helper, Species.TIGER);
+	}
+
+	private static void roarsThenCharges(GameTestHelper helper, EntityType<Grazer> type) {
+		Grazer lion = spawn(helper, type);
+		wolf(helper, 6, 1);
 		helper.startSequence()
 				.thenWaitUntil(() -> becomes(helper, lion, "warn"))
 				.thenWaitUntil(() -> helper.assertTrue(lion.reason().equals("facing the wolf after its warning"),

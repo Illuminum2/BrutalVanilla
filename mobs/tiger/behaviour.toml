@@ -79,6 +79,9 @@ template = "warn"
 display = { action = "roar" }   # the roar as a warning
 starts = { threat_within = 8 }
 
+[behaviours.flee]
+starts = { all = [{ threat_heavier = true }, { threat_within = 8 }] }   # gives way only to the heavier
+
 [behaviours.defend]
 template = "defend"
 move = { gait = "run" }

@@ -141,6 +141,8 @@ public final class GroundRoutine {
 	private boolean warned;
 	private int stayed;
 	private int warnLeft;
+	/** Its warning plays a clip without a hold loop, which warns once it has played out. */
+	private boolean warnsOnce;
 	private boolean struck;
 	/** The hit a strike or a flight already answered, so one hit starts one response. */
 	private int answeredHit = -1;
@@ -908,6 +910,7 @@ public final class GroundRoutine {
 		}
 		opened = false;
 		watching = false;
+		warnsOnce = false;
 		if (response == Response.DEFEND) {
 			mob.stopMove();
 			struck = false;
@@ -1079,10 +1082,19 @@ public final class GroundRoutine {
 						warned = true;
 						stayed = 0;
 					}
+				} else if (warnsOnce && action == null && !mob.hasWaiting()) {
+					warnsOnce = false;
+					warned = true;
+					stayed = 0;
 				} else if (target != null && face(target) && !mob.hasWaiting()
 						&& (action == null || !action.with().isEmpty())) {
 					warnLeft = warn.hold().sample(random);
-					mob.start(warn.clip());
+					warnsOnce = !mob.rig().clip(warn.clip()).hasLoop();
+					if (warnsOnce) {
+						mob.play(warn.clip());
+					} else {
+						mob.start(warn.clip());
+					}
 				}
 			}
 			case DEFEND -> {

@@ -164,8 +164,6 @@ def compile_plan(root, mob):
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
     waits = sorted({behaviours[n].get("template", n) for n in threats if not threat_steps(behaviours[n])} - set(THREAT)) + threat_blockers(behaviours, vocab.places)
     waits += response_blockers(behaviours)
-    waits += [f"{n}.display ({b['display']['action']} needs a hold loop)" for n, b in behaviours.items()
-              if b.get("template") == "warn" and "loop" not in clips.get(b.get("display", {}).get("action"), {"loop"})]
     run_threats = not waits
     threat = {}
 
@@ -346,7 +344,11 @@ def compile_plan(root, mob):
                 only(b, common + ["display", "hold", "sends"])
                 _, custom, _, within, _ = threat_starts(kind, *watched)
                 require("action" in b["display"], "display", "only an action display is supported")
-                threat[kind] = f"new Warn({action('display', 'hold')}, {within}{f', {custom}' if custom else ''})"
+                clip = b["display"]["action"]
+                # A display without a hold loop (the tiger's roar) warns once it has played out.
+                shown = action("display", "hold") if "loop" in clips[clip] else (
+                    f"new Action({quote(name)}, {quote(clip)}, new Duration(1, 1))")
+                threat[kind] = f"new Warn({shown}, {within}{f', {custom}' if custom else ''})"
             elif kind == "flee":
                 _, custom, shown, within, hurt = threat_starts(kind, *watched)
                 sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
