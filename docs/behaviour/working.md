@@ -215,11 +215,14 @@ from further than it can see; one that has a `courting` call of its own
 and may make it answers once. A sleeping or busy one lets a call pass.
 In an alert, a donkey brays once its freeze (the alert's `hold`) is over
 with the threat within 16, and a beaver in water slaps at a threat or an
-alarm, once for a danger, also counting the slap of its flight.
+alarm, once for a danger, also counting the slap of its flight. A call with
+a `gesture` (the marmot's and the chamois' whistle) plays over its alert or
+its flight alike: at a threat, at an alarm (marmot) or while a member of its
+group in sight flees (chamois), each animal once for a danger, so an alarm
+answered by an alarm runs through a colony once and ends.
 Provisional: a call that a drive asks for repeats after 60 s at the
 soonest, and the wish for company fills in 10 min away from the group.
-Deferred by name: calls as a gesture (the kit plays one with `gesture`,
-plans do not use it yet) and other starts.
+Deferred by name: a gesture outside an alert and other starts.
 
 A `hibernate` sleeps through its season at its place (marmot, bear). It
 comes before any other choice: the animal walks to the nearest such

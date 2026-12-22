@@ -411,6 +411,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return index == 0 ? null : rig.clips().get(index - 1);
 	}
 
+	/** The game tick the last gesture was asked for. */
+	public long gestureStarted() {
+		return entityData.get(DATA_GESTURE_START);
+	}
+
 	/** Server: tells the listener of the last gesture's marks, each on the tick its time is reached. */
 	private void gestureMarks(long now) {
 		Clip gesture = lastGesture();

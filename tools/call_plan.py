@@ -24,13 +24,16 @@ def compile_call(plan, vocab, behaviours, name, b, java_sends):
             raise ValueError(f"behaviours.{name}.{field}: {message}")
 
     for table, allowed, prefix in ((b, ["template", "starts", "call", "sends", "state"], ""),
-                                   (b["call"], ["action", "gait"], "call.")):    # a gesture: the kit cannot play one yet
+                                   (b["call"], ["action", "gait", "gesture"], "call.")):
         for field in sorted(table.keys() - set(allowed)):
             require(False, prefix + field, "not supported by the solitary ground routine")
     gate, rest = ground_season.split(b.get("starts", {}), plan.get("seasons", {}))
     when, rest = ground_time.split(rest)
     waits, drives, forms = [], {}, None
-    alert, rest = at_alert(behaviours, rest, require)
+    gesture = "gesture" in b["call"]
+    alert, rest = at_alert(behaviours, rest, require, gesture)
+    # A gesture is only played over what answers a threat.
+    require(alert or not gesture, "call.gesture", "only a call during an alert plays a gesture")
     # The alert does not ask the clock.
     require(not (alert and when), "starts", "a call during an alert cannot wait for a time of day")
     if set(rest) == {"any"}:
@@ -58,7 +61,7 @@ def compile_call(plan, vocab, behaviours, name, b, java_sends):
         # Without a group to stay with, it is never away from it.
         require(any(o.get("template") == "follow_group" for o in behaviours.values())
                 and plan["profile"]["social"]["form"] != "alone", "starts.company_above", "needs a follow_group")
-    clip, sends = b["call"]["action"], b.get("sends", "")
+    clip, sends = b["call"]["gesture" if gesture else "action"], b.get("sends", "")
     require(sends in vocab.signals, "sends", "expected a signal")
     # The sound the plan gives this clip and signal, else any it gives the signal, else the signal's own range.
     sounds = [(s.get("clip") == clip, s.get("loud", vocab.sounds[kind]["loud"])) for kind, s in plan.get("sounds", {}).items()
@@ -69,23 +72,34 @@ def compile_call(plan, vocab, behaviours, name, b, java_sends):
         java += (f".only(new Only({ground_season.java(gate)}, "
                  f"Set.of({', '.join(quote(f) for f in sorted(forms or ()))}), "
                  f"{drives.get('urge_above', -1)}, {drives.get('company_above', 1)}))")
-    return java + (f".at({alert})" if alert else ""), waits, bool(alert)
+    return java + (f".at({alert})" if alert else "") + (".asGesture()" if gesture else ""), waits, bool(alert)
 
 
-def at_alert(behaviours, rest, require):
+def at_alert(behaviours, rest, require, gesture):
     """The Java AtAlert of a call made while it answers a threat and the starts left, or None and `rest` unchanged."""
     tests = rest.get("all", [rest]) if rest else []
     merged = {k: v for test in tests for k, v in test.items()}
     if set(merged) <= {"in_zone", "any"} and "any" in merged:
         ways = {k: v for way in merged["any"] for k, v in way.items()}
-        if set(ways) != {"threat_within", "signal"}:
+        if set(ways) not in ({"threat_within", "signal"}, {"threat_within", "group_state"}):
             return None, rest
-        require(ways["signal"] == "alarm", "starts.signal", "only an alarm starts a call")
+        require(ways.get("signal", "alarm") == "alarm", "starts.signal", "only an alarm starts a call")
         require(merged.get("in_zone", "water") == "water", "starts.in_zone", "only water can be told")
+        group = ""
+        if "group_state" in ways:
+            require(ways["group_state"] == "fleeing", "starts.group_state", "only fleeing can be told")
+            # By then it runs with its group, over which only a gesture plays.
+            require(gesture, "starts.group_state", "only a gesture calls while the group flees")
+            # The routine sees its group's flights only for a flee that starts with them.
+            require(any({"group_state": "fleeing"} in o.get("starts", {}).get("any", [])
+                        for o in behaviours.values() if o.get("template") == "flee"),
+                    "starts.group_state", "needs a flee that starts with its group")
+            group = ".orWithGroup()"
         water = "true" if "in_zone" in merged else "false"
-        return f"new AtAlert({ways['threat_within']}, null, true, {water})", {}
+        return f"new AtAlert({ways['threat_within']}, null, {str('signal' in ways).lower()}, {water}){group}", {}
     if set(merged) != {"threat_within", "after"}:
         return None, rest
+    require(not gesture, "starts.after", "a gesture does not wait for the freeze")
     after = behaviours.get(merged["after"], {})
     require(after.get("template") == "alert", "starts.after", "expected the plan's alert")
     # The kit cannot play it over the alert's own action.

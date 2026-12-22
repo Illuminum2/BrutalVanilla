@@ -198,6 +198,8 @@ public final class GroundRoutine {
 	/** Of the present danger: ticks it has stood in its alert, and whether a neighbour's alarm was heard. */
 	private int watched;
 	private boolean alarmCalled;
+	/** The gesture call under way, until it has sounded. */
+	private GroundCalls.@Nullable Call gesturing;
 	/** The call it plays answers another, so nobody answers it back: a call that is answered does not relay. */
 	private boolean answering;
 	private @Nullable AnimatedMob caller;
@@ -751,6 +753,15 @@ public final class GroundRoutine {
 		}
 	}
 
+	/** A gesture's marks are only those of its gesture call, as an action may run under it with marks of its own. */
+	public void mark(Clip clip, String mark) {
+		if (clip.play() != Clip.Play.GESTURE) {
+			mark(mark);
+		} else if (mark.equals(GroundCalls.SOUND) && gesturing != null && clip.name().equals(gesturing.clip())) {
+			gestureSounds();
+		}
+	}
+
 	/** The strike's {@code hit} mark lands on the threat, or on its hunt's prey, if it is still within reach. */
 	public void mark(String mark) {
 		if (hunting()) {
@@ -780,6 +791,10 @@ public final class GroundRoutine {
 		}
 		boolean answered = answering;
 		answering = false;
+		send(call, answered);
+	}
+
+	private void send(GroundCalls.Call call, boolean answered) {
 		mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(call.sends().range()),
 				o -> o != mob && o.isAlive()).forEach(o -> {
 					var delivery = GroundCalls.reaches(call.sends(), mob, o, mob.distanceTo(o), o.hasLineOfSight(mob),
@@ -1307,12 +1322,42 @@ public final class GroundRoutine {
 		}
 		if (mob.tickCount % THINK == 0) {
 			think(threats);
+			if (response != null) {
+				gesture(threats);
+			}
 		}
 		if (response == null) {
 			return false;
 		}
 		act(threats);
 		return true;
+	}
+
+	/** Calls with a gesture over whatever answers the threat; not while it still gets up from its sleep. */
+	private void gesture(Threats threats) {
+		Clip action = mob.action();
+		if (action != null && action.name().equals(plan.rest().action().clip())) {
+			return;
+		}
+		GroundCalls.Call call = calls.gestureAt(distance, alarmCalled,
+				() -> threats.flee() != null && !fleeingMembers(threats.flee()).isEmpty(), mob.isInWater(),
+				mob.tickCount, caller(), random);
+		if (call == null) {
+			return;
+		}
+		gesturing = call;
+		mob.gesture(call.clip());
+		if (!mob.rig().clip(call.clip()).marks().containsKey(GroundCalls.SOUND)) {
+			gestureSounds();
+		}
+	}
+
+	private void gestureSounds() {
+		GroundCalls.Call call = gesturing;
+		gesturing = null;
+		if (call != null) {
+			send(call, false);
+		}
 	}
 
 	private void think(Threats threats) {
