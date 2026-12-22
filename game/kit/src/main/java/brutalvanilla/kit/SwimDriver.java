@@ -87,7 +87,7 @@ public final class SwimDriver {
 	private boolean struck;
 	private double hunger;
 	private double tired;
-	/** 0 to 1, of its {@link SwimRoutine.Urged}. shortcut: not saved, as the ground routine's. */
+	/** 0 to 1, of its {@link SwimRoutine.Urged}, saved with {@link Needs}. */
 	private double urge;
 	/** The season where it is, null while unknown: then no urge rises. */
 	private Function<BlockPos, @Nullable Season> seasons = place -> null;
@@ -172,13 +172,14 @@ public final class SwimDriver {
 	}
 
 	public Needs needs() {
-		return new Needs(hunger, tired);
+		return new Needs(hunger, tired, urge);
 	}
 
 	/** Takes up saved drives. */
 	public void restore(Needs needs) {
 		hunger = needs.hunger();
 		tired = needs.tired();
+		urge = needs.urge();
 	}
 
 	/** Set the drives for a repeatable observation. */
