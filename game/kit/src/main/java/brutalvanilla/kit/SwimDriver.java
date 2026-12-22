@@ -37,8 +37,9 @@ import org.jspecify.annotations.Nullable;
  * HitRecovery}). A plan with {@link SwimThreats} watches a threat, floating or standing still and facing it, and flees
  * it: on land to the nearest water, in the water away from the threat.
  *
- * <p>shortcut: it goes straight, in the water and on land,
- * and gives a place up for a while when something is in the way; finding a path needs the water's in the navigation.
+ * <p>On its way back to the water it walks round what stops it. shortcut: it goes straight everywhere else, in the water
+ * and on land, and gives a place up for a while when something is in the way; finding a path needs the water's in the
+ * navigation.
  * A swimmer with no water in reach stays where it is.
  */
 public final class SwimDriver {
@@ -53,6 +54,8 @@ public final class SwimDriver {
 	static final double AFLOAT = 0.5;
 	/** Blocks from a target that count as there. */
 	private static final double ARRIVED = 0.6;
+	/** Blocks from where it wants to get into the water that a path there may end. */
+	private static final double NEAR_LANDING = 1.5;
 	/** Points across a block that a swimmer heads for on its way into the water: the middle, then its sides. */
 	private static final double[] WITHIN = {0.5, 0, 1};
 	/** The same for food, so that its feet are in the food's own block. */
@@ -108,6 +111,9 @@ public final class SwimDriver {
 	private boolean breathed;
 	/** Swimming after its group, until a member is near enough again. */
 	private boolean following;
+	/** Where it gets into the water, and the tick from which it may look for another path there. */
+	private @Nullable Vec3 landing;
+	private int nextPath;
 	private @Nullable Vec3 target;
 	private int targetUntil;
 	/** The rest place on land last found in reach, and the tick it may look for one again. */
@@ -577,7 +583,7 @@ public final class SwimDriver {
 			case RETURN -> {
 				current = Choice.RETURN;
 				target = water;
-				mob.move(target, landSpeed());
+				toWater(target);
 			}
 			case ASHORE -> goAshore();
 			case TO_FOOD -> {
@@ -935,10 +941,10 @@ public final class SwimDriver {
 		Vec3 danger = threats.danger();
 		if (!mob.isInWater()) {
 			target = null;
-			if (!mob.isMoving() && mob.tickCount % THINK == 0) {
+			if (!walksToWater() && mob.tickCount % THINK == 0) {
 				Vec3 water = nearestWater();
 				if (water != null) {
-					mob.move(water, landSpeed());
+					toWater(water);
 				}
 			}
 			return;
@@ -1086,6 +1092,7 @@ public final class SwimDriver {
 			}
 			return;
 		}
+		mob.getNavigation().stop();
 		if (ashore) {
 			mob.stopMove();
 			SwimRoutine.HaulOut haulOut = routine.rest().ashore() == null ? null : routine.rest().ashore().haulOut();
@@ -1167,7 +1174,7 @@ public final class SwimDriver {
 	 * for water again.
 	 */
 	private boolean returning(String zone, Vec3 to) {
-		return !routine.stayIn().contains(zone) && mob.isMoving()
+		return !routine.stayIn().contains(zone) && walksToWater()
 				&& routine.stayIn().contains(zoneAt(mob.level(), to, mob.getBbHeight(), site));
 	}
 
@@ -1273,6 +1280,29 @@ public final class SwimDriver {
 			}
 		}
 		return level.noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(pos)));
+	}
+
+	/** On land straight to the water, until something stops it ({@link #walksToWater}). */
+	private void toWater(Vec3 water) {
+		mob.move(water, landSpeed());
+		landing = water;
+	}
+
+	/**
+	 * Whether it is on its way to the water, each time it is asked. Where something stops it, it takes a path round that
+	 * instead, if one ends near where it wants to get in; the rest it goes straight again.
+	 */
+	private boolean walksToWater() {
+		if (landing != null && mob.isMoving() && mob.horizontalCollision && mob.tickCount >= nextPath) {
+			nextPath = mob.tickCount + SECOND;
+			Path path = mob.getNavigation().createPath(BlockPos.containing(landing), 0);
+			if (path != null && path.getEndNode() != null
+					&& Vec3.atBottomCenterOf(path.getEndNode().asBlockPos()).subtract(landing).horizontalDistance() < NEAR_LANDING) {
+				mob.stopMove();
+				mob.getNavigation().moveTo(path, mob.speedModifier(landSpeed()));
+			}
+		}
+		return mob.isMoving() || !mob.getNavigation().isDone();
 	}
 
 	/**

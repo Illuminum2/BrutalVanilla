@@ -54,6 +54,38 @@ public final class SwimSpeciesGameTest {
 		goesBackIn(helper, Species.GREY_SEAL);
 	}
 
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void theSealWalksRoundAWall(GameTestHelper helper) {
+		pool(helper);
+		wall(helper);
+		goesBackIn(helper, Species.GREY_SEAL);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void theOtterFleesRoundAWall(GameTestHelper helper) {
+		pool(helper);
+		wall(helper);
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(TO + 3.5, TOP + 1, 12.5));
+		otter.automatic("morning");
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TO + 4.5, TOP + 1, 16.5));
+		var seen = new TreeSet<String>();
+		helper.succeedWhen(() -> {
+			seen.add(otter.behaviour() + ": " + otter.reason());
+			helper.assertTrue(otter.isInWater() && seen.stream().anyMatch(s -> s.startsWith("flee: ")),
+					"did not get to the water at " + helper.relativeVec(otter.position()) + ": " + seen + ", wolf at "
+							+ helper.relativeVec(wolf.position()));
+		});
+	}
+
+	/** Two high and eleven long on the shore, between the pool and what spawns {@code TO + 3.5}. */
+	private static void wall(GameTestHelper helper) {
+		for (int z = 7; z <= 17; z++) {
+			for (int y = TOP + 1; y <= TOP + 2; y++) {
+				helper.setBlock(TO + 2, y, z, Blocks.STONE);
+			}
+		}
+	}
+
 	/** On the shore, no wider than a block: it does not stop on the brink with half its body on the shore. */
 	private static void goesBackIn(GameTestHelper helper, EntityType<Grazer> species) {
 		LabAnimal swimmer = helper.spawn(species, new Vec3(TO + 3.5, TOP + 1, 12.5));
