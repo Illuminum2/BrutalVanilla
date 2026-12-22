@@ -576,9 +576,13 @@ within that wander's `range`, or to any place there when it finds none or
 no way to it. In water it swims there, or to the nearest land, as a
 ground animal with `cross_water` does. It senses no threats: a hit alone
 starts its `defend`, one strike at who hit it, on a trunk and in the crown
-only from where it is. `tools/climb_plan.py` names what is deferred:
-`hang` (it needs a branch overhead). A reloaded animal that was on a trunk
-falls. To see it, summon it on or beside a tree.
+only from where it is. Idle in its tree, it hangs (`hang`): the clip grips the
+underside of the block above the animal, so it climbs to a free block right
+under leaves or a log, in the crown or just under it one block out from the
+trunk, hangs there for the pastime's `hold` and climbs back up. Finding no
+such place, it looks again after a minute (provisional). `tools/climb_plan.py`
+names what is deferred. A reloaded animal that hung or was on a trunk
+holds on there and climbs back to its crown. To see it, summon it on or beside a tree.
 
 A ground animal climbs by `GroundClimb`, compiled by
 `tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts
