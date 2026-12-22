@@ -93,7 +93,7 @@ public record Clip(String name, Play play, float length, boolean loops, Set<Stri
 				Float.NaN, Float.NaN, Set.of(), Map.of(), null, Float.NaN, Float.NaN, null);
 	}
 
-	/** A gesture: claims what it moves, plays every {@code everyMin..everyMax} seconds. */
+	/** A gesture: claims what it moves, plays every {@code everyMin..everyMax} seconds (NaN: only when asked). */
 	public static Clip gesture(String name, float length, List<String> parts, String anchor, float everyMin,
 			float everyMax) {
 		return new Clip(name, Play.GESTURE, length, false, Set.copyOf(parts), Set.copyOf(parts), anchor, Float.NaN,

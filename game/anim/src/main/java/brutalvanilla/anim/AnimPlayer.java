@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
  * weight times a ramp over the first and last {@link #CLAIM_RAMP} seconds of the clip (while hurried, its weight,
  * which falls in real time; leaving directly, its eased weight, over {@link #HURRY_CLAIM_SHARE} of a hurry).</li>
  * <li><b>Adders:</b> ambients loop with a phase of their own per entity; gestures play every {@code everyMin..everyMax}
- * seconds unless a part they claim is taken (claimed by a carrier, an action, another gesture or a game-driven lock),
+ * seconds (one without them only when asked, see {@link #gesture}) unless a part they claim is taken (claimed by a carrier, an action, another gesture or a game-driven lock),
  * and fade over {@link #GESTURE_FADE} when a carrier claim, an action claim or a lock arrives on one of their parts.
  * Game-driven adders (head look, an ear lock) are posed by the model, scaled by {@link AnimFrame#driven}; the parts
  * they claim come in as {@code locks}.</li>
@@ -100,6 +100,9 @@ public final class AnimPlayer {
 	private final double[] gestureStart;
 	private final double[] gestureFade;
 	private final float[] gestureWeights;
+	/** When each gesture was last asked for (NaN: never), and whether no frame has seen that yet. */
+	private final double[] gestureAsked;
+	private final boolean[] gestureWaiting;
 
 	private final float[] carrierClaims = new float[AnimRig.MAX_PARTS];
 	private final float[] actionClaims = new float[AnimRig.MAX_PARTS];
@@ -126,6 +129,9 @@ public final class AnimPlayer {
 		gestureStart = new double[gestures];
 		gestureFade = new double[gestures];
 		gestureWeights = new float[gestures];
+		gestureAsked = new double[gestures];
+		gestureWaiting = new boolean[gestures];
+		Arrays.fill(gestureAsked, Double.NaN);
 		gaitShares = new float[rig.gaits().length];
 		gaitWeights = new float[rig.gaits().length];
 		Arrays.fill(gestureStart, Double.NaN);
@@ -143,6 +149,21 @@ public final class AnimPlayer {
 	 */
 	public void tick(double now, ActionState action) {
 		trackActions(now, action);
+	}
+
+	/**
+	 * Asks for a gesture of the rig, started at {@code at}: it plays from the next frame as if it had started then,
+	 * unless a part it claims is taken or it would be over. Asking again with the same {@code at} changes nothing.
+	 */
+	public void gesture(Clip clip, double at) {
+		int index = rig.indexOf(clip);
+		int[] gestures = rig.gestures();
+		for (int g = 0; g < gestures.length; g++) {
+			if (gestures[g] == index && gestureAsked[g] != at) {
+				gestureAsked[g] = at;
+				gestureWaiting[g] = true;
+			}
+		}
 	}
 
 	/**
@@ -545,6 +566,8 @@ public final class AnimPlayer {
 		for (int g = 0; g < gestures.length; g++) {
 			long claims = rig.claimMask(gestures[g]);
 			gestureWeights[g] = 0;
+			boolean asked = gestureWaiting[g] && now - gestureAsked[g] < rig.clips().get(gestures[g]).length();
+			gestureWaiting[g] = false;
 			if (!Double.isNaN(gestureStart[g])) {
 				if ((claims & taken) != 0 && Double.isNaN(gestureFade[g])) {
 					gestureFade[g] = now;
@@ -559,11 +582,11 @@ public final class AnimPlayer {
 				} else {
 					gestureWeights[g] = weight;
 				}
-			} else if (now >= gestureDue[g]) {
+			} else if (asked || now >= gestureDue[g]) {
 				if ((claims & (taken | adderClaims)) != 0) {
 					gestureDue[g] = now + roll(g);
 				} else {
-					gestureStart[g] = now;
+					gestureStart[g] = asked ? Math.min(gestureAsked[g], now) : now;
 					gestureWeights[g] = 1.0F;
 					adderClaims |= claims;
 				}
@@ -608,6 +631,9 @@ public final class AnimPlayer {
 
 	private double roll(int g) {
 		Clip clip = rig.clips().get(rig.gestures()[g]);
+		if (Float.isNaN(clip.everyMin())) {
+			return Double.POSITIVE_INFINITY;
+		}
 		return clip.everyMin() + random.nextDouble() * (clip.everyMax() - clip.everyMin());
 	}
 
