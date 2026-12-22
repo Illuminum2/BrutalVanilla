@@ -63,8 +63,8 @@ public abstract class LabAnimal extends AnimatedMob {
 	}
 
 	/**
-	 * Server: live time and drives, or a scene's inputs ({@code night}: tired at night, {@code tired}: tired by day).
-	 * Every scene's input but {@code night} sets the middle of the day.
+	 * Server: live time and drives, or a scene's inputs ({@code evening}: hungry at night, {@code night}: tired at night,
+	 * {@code tired}: tired by day). Every scene's input but the first two sets the middle of the day.
 	 */
 	public void automatic(String setting) {
 		if (routine == null) {
@@ -77,9 +77,9 @@ public abstract class LabAnimal extends AnimatedMob {
 				saved = null;
 			}
 		}
-		dayTime = setting.equals("live") ? null : setting.equals("night") ? NIGHT : DAY;
+		dayTime = setting.equals("live") ? null : setting.equals("night") || setting.equals("evening") ? NIGHT : DAY;
 		switch (setting) {
-			case "day" -> routine.drives(0.8, 0, false);
+			case "day", "evening" -> routine.drives(0.8, 0, false);
 			case "night", "tired" -> routine.drives(0, 0.9, false);
 			case "morning" -> routine.drives(0, 0, false);
 			case "idle" -> routine.drives(0, 0, true);

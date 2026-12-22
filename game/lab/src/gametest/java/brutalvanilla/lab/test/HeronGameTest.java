@@ -1,0 +1,95 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.Species;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The heron's own plan in its ground routine (#450): it fishes from the shallows as its only feed, and stands in them as
+ * on land. The pool is one block deep, with the lab's {@code water_catch} mark on its floor. {@link StrikeGameTest} has
+ * the fishing itself.
+ */
+public final class HeronGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+	private static final int FLOOR_Y = 1;
+	private static final int POOL_FROM = 10, POOL_TO = 14;
+	private static final Vec3 IN_POOL = new Vec3(12.5, FLOOR_Y, 12.5);
+	private static final Vec3 ON_LAND = new Vec3(5.5, FLOOR_Y + 1.0, 12.5);
+	private static final BlockPos ROOST = new BlockPos(18, FLOOR_Y + 2, 12);
+
+	/** Hungry in the shallows: it waits over the water, strikes, eats its catch and is no longer hungry. */
+	@GameTest(structure = PAD, maxTicks = 2000, padding = 32)
+	public void fishesInTheShallows(GameTestHelper helper) {
+		Grazer heron = heron(helper, IN_POOL, "day");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(acts(heron, "strike") && heron.behaviour().equals("feed"),
+						state(heron)))
+				.thenWaitUntil(() -> helper.assertTrue(acts(heron, "eat_ground"), state(heron)))
+				.thenWaitUntil(() -> helper.assertTrue(heron.needs() != null && heron.needs().hunger() < 0.3 && !heron.behaviour().equals("feed"),
+						state(heron)))
+				.thenSucceed();
+	}
+
+	/** Hungry on land: its plan fishes only from the shallows, and the flight there waits. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
+	public void doesNotFishFromLand(GameTestHelper helper) {
+		Grazer heron = heron(helper, ON_LAND, "day");
+		helper.onEachTick(() -> helper.assertFalse(acts(heron, "strike"), state(heron)));
+		helper.runAfterDelay(200, helper::succeed);
+	}
+
+	/** Fed, it stands in the shallows as on land: it preens there and is not broken off by the water. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void preensInTheShallows(GameTestHelper helper) {
+		Grazer heron = heron(helper, IN_POOL, "idle");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(acts(heron, "preen"), state(heron)))
+				.thenExecuteFor(60, () -> helper.assertTrue(acts(heron, "preen") && heron.isInWater(), state(heron)))
+				.thenSucceed();
+	}
+
+	/** Tired while it waits for a catch, it leaves the water for its roost and sleeps there. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 32)
+	public void leavesTheWaterForItsRoost(GameTestHelper helper) {
+		Grazer heron = heron(helper, IN_POOL, "day");
+		for (int x = -1; x <= 1; x++) {
+			for (int z = -1; z <= 1; z++) {
+				helper.setBlock(ROOST.offset(x, -1, z), Blocks.OAK_LOG);
+				helper.setBlock(ROOST.offset(x, 0, z), Blocks.CARPET.purple());
+			}
+		}
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(acts(heron, "strike"), state(heron)))
+				.thenExecute(() -> heron.automatic("night"))
+				.thenWaitUntil(() -> helper.assertTrue(acts(heron, "sleep"), state(heron)))
+				.thenExecute(() -> helper.assertTrue(heron.blockPosition().closerThan(helper.absolutePos(ROOST), 2),
+						"sleeps at " + helper.relativeVec(heron.position())))
+				.thenSucceed();
+	}
+
+	private static boolean acts(Grazer heron, String clip) {
+		return heron.action() != null && heron.action().name().equals(clip);
+	}
+
+	private static String state(Grazer heron) {
+		return heron.behaviour() + ": " + heron.reason() + ", " + heron.needs();
+	}
+
+	private static Grazer heron(GameTestHelper helper, Vec3 at, String setting) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean pool = x >= POOL_FROM && x <= POOL_TO && z >= POOL_FROM && z <= POOL_TO;
+				helper.setBlock(x, FLOOR_Y - 1, z, pool ? Blocks.WOOL.lightBlue() : Blocks.DIRT);
+				helper.setBlock(x, FLOOR_Y, z, pool ? Blocks.WATER : Blocks.GRASS_BLOCK);
+			}
+		}
+		Grazer heron = helper.spawnWithNoFreeWill(Species.HERON, at);
+		heron.automatic(setting);
+		return heron;
+	}
+}

@@ -1,0 +1,295 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.GroundSite;
+import brutalvanilla.kit.MobAnimation;
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
+import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.GreyWolfPlan;
+import brutalvanilla.lab.gen.PreyProfiles;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The lab's species that hunt for their only food (#450), each by its own generated plan: hungry, it kills another of
+ * the lab's animals and eats it. Then the ground routine around a hunt: rest, a threat, water, and no prey.
+ */
+public final class HunterGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+	private static final int SECOND = 20;
+	private static final Vec3 START = new Vec3(6.5, 2.0, 12.5);
+
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aDomesticCatFeedsByHunting(GameTestHelper helper) {
+		feeds(helper, Species.DOMESTIC_CAT, Species.RED_SQUIRREL, 8);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aEurasianLynxFeedsByHunting(GameTestHelper helper) {
+		feeds(helper, Species.EURASIAN_LYNX, Species.ALPINE_CHAMOIS, 8);
+	}
+
+	/** It hunts only with its pack within 10 blocks. */
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aGoblinFeedsByHunting(GameTestHelper helper) {
+		helper.spawnWithNoFreeWill(Species.GOBLIN, START.add(0, 0, -5)).manual();
+		feeds(helper, Species.GOBLIN, Species.CHICKEN, 8);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aGreyWolfFeedsByHunting(GameTestHelper helper) {
+		feeds(helper, Species.GREY_WOLF, Species.DOMESTIC_SHEEP, 8);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aSabreToothedTigerFeedsByHunting(GameTestHelper helper) {
+		feeds(helper, Species.SABRE_TOOTHED_TIGER, Species.RED_DEER, 8);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aLionFeedsByHunting(GameTestHelper helper) {
+		feeds(helper, Species.LION, Species.PLAINS_ZEBRA, 8);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aTigerFeedsByHunting(GameTestHelper helper) {
+		feeds(helper, Species.TIGER, Species.RED_DEER, 8);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void anOcelotFeedsByHunting(GameTestHelper helper) {
+		feeds(helper, Species.OCELOT, Species.CHICKEN, 8);
+	}
+
+	/** Its groom starts after {@code eat_kill}, which belongs to the hunt and is no feed of its plan. */
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aSandCatGroomsAfterItsKill(GameTestHelper helper) {
+		var cat = helper.spawnWithNoFreeWill(Species.SAND_CAT, START);
+		fed(helper, cat, Species.CHICKEN, 8)
+				.thenWaitUntil(() -> helper.assertTrue(cat.behaviour().equals("groom"), "no groom: " + cat.reason()))
+				.thenSucceed();
+	}
+
+	/** More tired than hungry it sleeps, with prey in front of it. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 40)
+	public void aTiredHunterRestsFirst(GameTestHelper helper) {
+		var wolf = new Wolf(helper, GreyWolfPlan.PLAN);
+		var sheep = still(helper, Species.DOMESTIC_SHEEP, 8);
+		wolf.routine.drives(0.7, 0.9, false);
+		helper.onEachTick(() -> helper.assertFalse(wolf.hunts(), "hunted: " + wolf.trace));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.routine.behaviour().equals("sleep"), "awake: " + wolf.trace))
+				.thenIdle(5 * SECOND)
+				.thenExecute(() -> helper.assertTrue(sheep.getHealth() == sheep.getMaxHealth(), "hurt"))
+				.thenSucceed();
+	}
+
+	/** Tired beyond its hunger on the hunt, it lets the prey go and sleeps. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void aStrongerDriveToRestEndsAHunt(GameTestHelper helper) {
+		var wolf = new Wolf(helper, GreyWolfPlan.PLAN);
+		still(helper, Species.DOMESTIC_SHEEP, 10);
+		wolf.routine.drives(0.8, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.hunts(), "no hunt: " + wolf.trace))
+				.thenExecute(() -> wolf.routine.drives(0.7, 0.9, false))
+				.thenWaitUntil(() -> helper.assertTrue(wolf.said("time to rest")
+						&& wolf.routine.behaviour().equals("sleep"), "did not sleep: " + wolf.trace))
+				.thenSucceed();
+	}
+
+	/** Also at its kill: it leaves the meal instead of going back to it again and again. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aStrongerDriveToRestEndsAMeal(GameTestHelper helper) {
+		var wolf = new Wolf(helper, GreyWolfPlan.PLAN);
+		still(helper, Species.CHICKEN, 6);
+		wolf.routine.drives(0.8, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.routine.behaviour().equals("eat_kill")
+						&& wolf.mob.phase() == MobAnimation.Phase.HOLD, "not eating: " + wolf.trace))
+				.thenExecute(() -> wolf.routine.drives(0, 0.9, false))
+				.thenWaitUntil(() -> helper.assertTrue(wolf.routine.behaviour().equals("sleep"),
+						"did not sleep: " + wolf.trace))
+				.thenExecute(() -> helper.assertTrue(wolf.trace.stream().filter(t -> t.endsWith("eating")).count() == 1,
+						"went back to its meal: " + wolf.trace))
+				.thenSucceed();
+	}
+
+	/** With threat responses in its plan a threat ends the hunt; once it is gone the hunt starts over. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aThreatInterruptsAHunt(GameTestHelper helper) {
+		GroundPlan plan = GreyWolfPlan.PLAN;
+		var alert = new GroundPlan.Alert("alert", null, 6, false, false, 3 * SECOND);
+		var watchful = new GroundPlan(plan.wander(), plan.feeds(), plan.rest(), null,
+				new GroundPlan.Threats(alert, null, null, null), null, GroundPlan.Recovery.of(alert), null, List.of(), plan.hunt());
+		var wolf = new Wolf(helper, watchful);
+		var sheep = still(helper, Species.DOMESTIC_SHEEP, 10);
+		wolf.routine.drives(0.8, 0, false);
+		Mob[] threat = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.hunts(), "no hunt: " + wolf.trace))
+				.thenExecute(() -> threat[0] = helper.spawnWithNoFreeWill(EntityTypes.WOLF, START.add(1, 0, 3)))
+				.thenWaitUntil(() -> helper.assertTrue(wolf.routine.behaviour().equals("alert"), "not alert: " + wolf.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(sheep.isAlive() && !wolf.hunts(), "still hunts: " + wolf.trace);
+					threat[0].discard();
+				})
+				.thenWaitUntil(() -> helper.assertTrue(!sheep.isAlive(), "not killed after the threat: " + wolf.trace))
+				.thenSucceed();
+	}
+
+	/** Hit on the hunt it strikes back at once: its threat response comes before the pause its hunt makes after a hit. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void aHitOnTheHuntIsAnswered(GameTestHelper helper) {
+		GroundPlan plan = GreyWolfPlan.PLAN;
+		var alert = new GroundPlan.Alert("alert", null, 6, false, false, 3 * SECOND);
+		var defend = new GroundPlan.Defend("defend", "attack", plan.hunt().hunt().chase().gait().speed(), 3 * SECOND,
+				5 * SECOND, 16);
+		var wolf = new Wolf(helper, new GroundPlan(plan.wander(), plan.feeds(), plan.rest(), null,
+				new GroundPlan.Threats(alert, null, defend, null), null, GroundPlan.Recovery.of(alert), null, List.of(), plan.hunt()));
+		still(helper, Species.DOMESTIC_SHEEP, 14);
+		wolf.routine.drives(0.8, 0, false);
+		Mob[] attacker = {null};
+		int[] hitAt = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.hunts(), "no hunt: " + wolf.trace))
+				.thenExecute(() -> {
+					attacker[0] = helper.spawnWithNoFreeWill(EntityTypes.PIG, START.add(1, 0, 2));
+					wolf.mob.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(attacker[0]), 1);
+					hitAt[0] = wolf.mob.tickCount;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(attacker[0].getLastHurtByMob() == wolf.mob, "no answer: " + wolf.trace))
+				.thenExecute(() -> helper.assertTrue(wolf.mob.tickCount - hitAt[0] < 3 * SECOND, "late: " + wolf.trace))
+				.thenSucceed();
+	}
+
+	/** Swept off its feet, it gives the hunt up. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 40)
+	public void deepWaterEndsAHunt(GameTestHelper helper) {
+		var wolf = new Wolf(helper, GreyWolfPlan.PLAN);
+		still(helper, Species.DOMESTIC_SHEEP, 14);
+		for (int x = 4; x <= 10; x++) {
+			for (int z = 2; z <= 8; z++) {
+				for (int y = 2; y <= 5; y++) {
+					boolean edge = x == 4 || x == 10 || z == 2 || z == 8;
+					helper.setBlock(x, y, z, edge ? Blocks.STONE : Blocks.WATER);
+				}
+			}
+		}
+		wolf.routine.drives(0.8, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.hunts(), "no hunt: " + wolf.trace))
+				.thenExecute(() -> {
+					Vec3 pool = helper.absoluteVec(new Vec3(7.5, 2.5, 5.5));
+					wolf.mob.snapTo(pool.x, pool.y, pool.z);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(wolf.said("water") && !wolf.hunts(), "hunts on: " + wolf.trace))
+				.thenSucceed();
+	}
+
+	/** Its reason says why it does not hunt while it wanders hungry. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void aHungryHunterWithoutPreySaysSo(GameTestHelper helper) {
+		var wolf = new Wolf(helper, GreyWolfPlan.PLAN);
+		wolf.routine.drives(0.8, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.said("hungry but no prey"), "no reason: " + wolf.trace))
+				.thenExecute(() -> helper.assertFalse(wolf.hunts(), "hunts nothing"))
+				.thenSucceed();
+	}
+
+	/** Hungry by its own generated routine, it kills {@code prey} that stands still, and eats until it is fed. */
+	private static void feeds(GameTestHelper helper, EntityType<Grazer> hunter, EntityType<Grazer> prey, double away) {
+		fed(helper, helper.spawnWithNoFreeWill(hunter, START), prey, away).thenSucceed();
+	}
+
+	private static GameTestSequence fed(GameTestHelper helper, Grazer mob, EntityType<Grazer> prey, double away) {
+		grass(helper);
+		mob.automatic("day");
+		var target = still(helper, prey, away);
+		List<String> trace = trace(helper, mob, () -> mob.behaviour() + ": " + mob.reason());
+		return helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!target.isAlive(), "not killed: " + trace))
+				.thenExecute(() -> {
+					helper.assertTrue(target.getLastHurtByMob() == mob, "killed by something else");
+					helper.assertTrue(mob.needs().hunger() > 0.75, "fed before it ate");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(mob.behaviour().equals("eat_kill") && mob.action() != null
+						&& mob.phase() == MobAnimation.Phase.HOLD, "not eating: " + trace))
+				.thenWaitUntil(() -> helper.assertTrue(mob.needs().hunger() < 0.05, "not fed: " + trace));
+	}
+
+	private static Grazer still(GameTestHelper helper, EntityType<Grazer> type, double away) {
+		var mob = helper.spawnWithNoFreeWill(type, START.add(away, 0, 0));
+		mob.manual();
+		return mob;
+	}
+
+	private static void grass(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
+			}
+		}
+	}
+
+	/** Each new line with the animal's age when it came. */
+	private static List<String> trace(GameTestHelper helper, Grazer mob, Supplier<String> line) {
+		List<String> trace = new ArrayList<>();
+		helper.onEachTick(() -> note(trace, mob, line.get()));
+		return trace;
+	}
+
+	private static void note(List<String> trace, Grazer mob, String now) {
+		if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
+			trace.add(mob.tickCount + " " + now);
+		}
+	}
+
+	/** A grey wolf whose routine the test ticks itself, at the middle of the day. */
+	private static final class Wolf {
+		final Grazer mob;
+		final GroundRoutine routine;
+		final List<String> trace = new ArrayList<>();
+
+		Wolf(GameTestHelper helper, GroundPlan plan) {
+			grass(helper);
+			mob = helper.spawnWithNoFreeWill(Species.GREY_WOLF, START);
+			mob.manual();
+			routine = new GroundRoutine(plan, mob, GroundSite.GRASS,
+					other -> other instanceof LabAnimal animal ? PreyProfiles.BY_MOB.get(animal.name()) : null, 1);
+			mob.listen(new MobAnimation.ActionListener() {
+				@Override
+				public void mark(Clip action, String mark) {
+					routine.mark(mark);
+				}
+			});
+			// In one callback: the game runs a tick's callbacks in no fixed order, and some states last one tick.
+			helper.onEachTick(() -> {
+				routine.tick(LabAnimal.DAY);
+				note(trace, mob, routine.behaviour() + ": " + routine.reason());
+			});
+		}
+
+		boolean hunts() {
+			return routine.behaviour().equals("hunt");
+		}
+
+		boolean said(String reason) {
+			return trace.stream().anyMatch(t -> t.contains(reason));
+		}
+	}
+}

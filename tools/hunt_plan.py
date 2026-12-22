@@ -175,7 +175,8 @@ def compile_hunt(root, mob):
             require(set(carried.get("starts", {})) == {"all"} and len(tests) == len(found) + len(unless)
                     and len(unless) == 1 and found.get("has_food") is True and set(found) <= {"has_food", "threat_within"},
                     f"{carry_key}.starts", "expected all of has_food and not at_place, with or without threat_within")
-            threat = positive(f"{carry_key}.starts.threat_within", found["threat_within"]) if "threat_within" in found else "null"
+            threat = (float(positive(f"{carry_key}.starts.threat_within", found["threat_within"]))
+                      if "threat_within" in found else "null")
 
             def place(at):
                 require(vocab.places[at]["zone"] in zones, f"{carry_key}", f"{at} is in {vocab.places[at]['zone']}, not one of its zones")
