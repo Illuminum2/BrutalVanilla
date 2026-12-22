@@ -50,6 +50,7 @@
       "brutalvanilla.lab.test.LabSpeciesGameTest",
       "brutalvanilla.lab.test.MoreCallsGameTest",
       "brutalvanilla.lab.test.MovingGaitGameTest",
+      "brutalvanilla.lab.test.OwnAlarmGameTest",
       "brutalvanilla.lab.test.MuskOxGameTest",
       "brutalvanilla.lab.test.NapGameTest",
       "brutalvanilla.lab.test.NeedsGameTest",
