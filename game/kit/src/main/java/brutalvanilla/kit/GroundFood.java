@@ -74,6 +74,12 @@ public final class GroundFood {
 		return new Decision(here, (here ? "" : "no ") + name + " here");
 	}
 
+	/** The zones it takes {@code requested} in: the source's, as the diet narrows them. */
+	Set<String> zones(Source requested) {
+		Diet entry = diet.get(requested.name());
+		return entry == null || entry.where() == null ? requested.where() : entry.where();
+	}
+
 	private static TreeSet<String> sorted(Set<String> zones) {
 		return new TreeSet<>(zones);
 	}

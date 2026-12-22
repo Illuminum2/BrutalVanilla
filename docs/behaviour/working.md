@@ -113,7 +113,9 @@ A walk keeps to grass at the animal's own height. Only one that stands off
 the grass, as on a roost, may step one block down to it.
 A source or place only in a zone the routine never goes to (`tree`,
 `water`) is refused, and so is food in a burrow or a place outside the
-mob's own zones. Of several feeds the routine takes, among those whose
+mob's own zones. Food only in the shallows runs for a mob with `shallows`
+in its zones: it wades in, eats on the bottom and does not rest there; it
+walks out from shallows only. Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
 does not feed (#375). Only the food of the feed it chose ends its bout.
@@ -122,7 +124,7 @@ by the key of one that cannot run. A feed with a `season` starts only then
 (`GroundSeason`, `tools/ground_season.py`): the routine asks for the season
 at the animal's place, and while that is unknown such a feed stays off, so
 a plan needs another feed too (#385). One whose food the routine never
-reaches, a feed that waits for `after`, or a second rest or wander that waits for
+reaches, a feed that waits for more than `after`, or a second rest or wander that waits for
 `season`, `after` or `time_is`, is
 deferred by its key while a basic one runs; with only such ones the plan
 is refused. A feed alone may also wait for `place_within`, or `in_zone`
@@ -130,7 +132,13 @@ water or shallows, and for no other zone (#385); a second rest or wander
 that does is refused. One second rest runs as a nap (`GroundPlan.Nap`, the
 addax's `shade`): `starts` all of `time_is` day or night and `hunger_below`,
 at that time and while less hungry, without being tired; the basic rest's
-starts come first. A feed whose `starts` is
+starts come first. A second wander that waits only for its season (and
+idle) runs: while the season is open it is walked instead of the basic one,
+keeping its `range` of where it set out, and where it got to is home after.
+A feed whose `starts` is `hunger_above` and `place_within` runs: it starts
+only with that place near the animal (`GroundPlan.Feed.near`). A feed whose
+`starts` is `after` a feed or rest that runs comes right after it, hungry or
+not, where its food is (`GroundPlan.Then`); after anything else it is deferred. A feed whose `starts` is
 `hunger_above` and `now_and_then` runs: it comes up on average once in
 that many minutes, then stays due until it is eaten, and competes with the
 others by its threshold. One that cannot run is deferred by its name. On

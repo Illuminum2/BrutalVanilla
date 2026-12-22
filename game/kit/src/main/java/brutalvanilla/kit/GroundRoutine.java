@@ -26,6 +26,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -98,7 +99,11 @@ public final class GroundRoutine {
 	private final AnimatedMob mob;
 	private final GroundSite site;
 	/** Where it started: its home until it finds its plan's home place. */
-	private final BlockPos spawn;
+	private BlockPos spawn;
+	/** The wander of the walk it is on: a seasonal one while its season is open ({@link GroundPlan#wanderIn}). */
+	private GroundPlan.Wander stroll;
+	/** It walks a seasonal wander, which moves its home with it. */
+	private boolean roaming;
 	/** The home place it found, kept while the place lasts; else it would drift from one to the next. */
 	private @Nullable BlockPos homePlace;
 	private final Random random;
@@ -236,6 +241,7 @@ public final class GroundRoutine {
 		profiles = prey;
 		mob.showKill(new Kill());
 		spawn = mob.blockPosition();
+		stroll = plan.wander();
 		random = new Random(seed);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
@@ -461,7 +467,7 @@ public final class GroundRoutine {
 		if (current != null) {
 			return current.name();
 		}
-		return (walking() || stepping && mob.isMoving()) ? plan.wander().name() : "idle";
+		return (walking() || stepping && mob.isMoving()) ? stroll.name() : "idle";
 	}
 
 	public String reason() {
@@ -523,7 +529,7 @@ public final class GroundRoutine {
 		if (!walking()) {
 			return "stand";
 		}
-		return following ? follow().gait() : plan.wander().gait();
+		return following ? follow().gait() : stroll.gait();
 	}
 
 	private boolean walking() {
@@ -839,7 +845,13 @@ public final class GroundRoutine {
 		if (!restsFirst && !drawn && (startsHunt() || startsDig())) {
 			return;
 		}
-		GroundPlan.Feed meal = plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
+		// A feed that follows what just ended comes before any it is hungry for.
+		GroundPlan.Feed then = plan.chained().stream()
+				.filter(t -> t.after().equals(ended) && t.feed().when().open(now) && t.feed().season().open(season)
+						&& food(t.feed(), mob.blockPosition()).eligible())
+				.map(GroundPlan.Then::feed).findFirst().orElse(null);
+		GroundPlan.Feed meal = then != null ? then
+				: plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
 		String noRest = noRestHere();
 		calls.roll(THINK, now, random);
 		boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
@@ -848,6 +860,7 @@ public final class GroundRoutine {
 				|| digger != null && hunger > plan.dig().dig().hungerAbove());
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastime);
+		ended = null;
 		if (answer != null && mob.tickCount > answerUntil) {
 			answer = null;
 		}
@@ -885,7 +898,7 @@ public final class GroundRoutine {
 				feed = meal;
 				dueFeeds.remove(meal);
 				placeTries = 0;
-				reason = "hungry on " + feed.source().name();
+				reason = (meal == then ? "goes on to " : "hungry on ") + feed.source().name();
 			} else if (choice == plan.rest().action()) {
 				restY = mob.getY();
 				restTick = mob.tickCount;
@@ -922,10 +935,11 @@ public final class GroundRoutine {
 			}
 			List<String> lacks = new ArrayList<>();
 			if (meal == null) {
-				plan.feeds().stream().filter(f -> hunger > f.hungerAbove() && due(f))
+				plan.feeds().stream().filter(f -> hunger > f.hungerAbove() && paced(f))
 						.map(f -> !f.season().open(season) ? "not its season to " + f.action().name()
-								: f.when().open(now) ? food(f, mob.blockPosition()).reason()
-								: "not its time to " + f.action().name())
+								: !f.when().open(now) ? "not its time to " + f.action().name()
+								: due(f) ? food(f, mob.blockPosition()).reason()
+								: "no " + f.near().place() + " near to " + f.action().name())
 						.forEach(lacks::add);
 			}
 			if (carcass != null && carcass.kind() == null && hunger > plan.carrion().feed().hungerAbove()) {
@@ -1022,10 +1036,17 @@ public final class GroundRoutine {
 		return fisher != null && fisher.active();
 	}
 
-	/** Whether it stands in water it fishes in: then it rests, wanders and preens from there as from the ground. */
+	/**
+	 * Whether it stands in water it goes into: water it fishes in, where it rests, wanders and preens as from the ground,
+	 * or shallows a feed of its plan lives in, which it does not rest in ({@link #noRestHere}).
+	 */
 	private boolean wades() {
-		return fisher != null && plan.strike().source().where()
-				.contains(SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site));
+		if (fisher == null && plan.feeds().stream().noneMatch(GroundPlan.Feed::wades)) {
+			return false;
+		}
+		String zone = SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
+		return fisher != null && plan.strike().source().where().contains(zone)
+				|| zone.equals("shallows") && plan.feeds().stream().anyMatch(GroundPlan.Feed::wades);
 	}
 
 	/**
@@ -2096,7 +2117,8 @@ public final class GroundRoutine {
 	private boolean feeding() {
 		return response == null && !following
 				&& (scavenging() || hunting() && hunter.phase() == null || digging() && digger.phase() == null
-				|| current != null && plan.feeds().stream().anyMatch(f -> f.action() == current));
+				|| current != null && (plan.feeds().stream().anyMatch(f -> f.action() == current)
+						|| plan.chained().stream().anyMatch(t -> t.feed().action() == current)));
 	}
 
 	/** The rule it regroups by: a young one's while it has a parent, else its group's. */
@@ -2132,15 +2154,21 @@ public final class GroundRoutine {
 		return nearest;
 	}
 
-	/** Whether it may take this feed now as far as its {@code now_and_then} goes. */
+	/** Whether it may take this feed now as far as its {@code now_and_then} and the place it needs near go. */
 	private boolean due(GroundPlan.Feed feed) {
+		return paced(feed) && (feed.near() == null || placeWithin(feed.near().place(), feed.near().blocks()));
+	}
+
+	private boolean paced(GroundPlan.Feed feed) {
 		return feed.minutes() == 0 || dueFeeds.contains(feed);
 	}
 
 	/** Whether this feed's source may be eaten at these feet. */
 	private GroundFood.Decision food(GroundPlan.Feed feed, BlockPos feet) {
 		GroundRestPlace.Observation at = site.place(mob.level(), feet);
-		String zone = at != null ? at.zone() : climb != null && climb.inTree(feet) ? ClimbRoutine.TREE : GroundSite.GROUND;
+		String zone = mob.level().getFluidState(feet).is(FluidTags.WATER)
+				? SwimDriver.zoneAt(mob.level(), Vec3.atBottomCenterOf(feet), mob.getBbHeight(), site)
+				: at != null ? at.zone() : climb != null && climb.inTree(feet) ? ClimbRoutine.TREE : GroundSite.GROUND;
 		List<GroundFood.Observation> seen = site.food(mob.level(), feet).stream()
 				.map(source -> new GroundFood.Observation(source, zone)).toList();
 		GroundFood.Decision decision = feed.diet().decide(feed.source(), zone, seen);
@@ -2151,7 +2179,7 @@ public final class GroundRoutine {
 	}
 
 	private BlockPos home() {
-		return homePlace != null ? homePlace : spawn;
+		return roaming ? mob.blockPosition() : homePlace != null ? homePlace : spawn;
 	}
 
 	/**
@@ -2192,6 +2220,9 @@ public final class GroundRoutine {
 	private @Nullable String noRestHere() {
 		if (recovering) {
 			return "a hit woke it, until no threat for " + plan.recovery().goneTicks() / SECOND + " s";
+		}
+		if (fisher == null && mob.isInWater()) {
+			return "it stands in water";
 		}
 		return plan.rest().at().refuses(site.place(mob.level(), mob.blockPosition()));
 	}
@@ -2235,7 +2266,6 @@ public final class GroundRoutine {
 		}
 		GroundPastimes.Inputs in = new GroundPastimes.Inputs(now, hunger, tired, ended, this::placeWithin, this::groupDoes,
 				mob.form());
-		ended = null;
 		GroundPastimes.roll(all, due, THINK, SECOND, random);
 		if (walking()) {
 			return null;
@@ -2305,6 +2335,7 @@ public final class GroundRoutine {
 			return false;
 		}
 		GroundPlan.Wander walk = plan.wander();
+		stroll = walk;
 		// A walk ends a little short of its last block, so from the block before it steps straight on.
 		if (path.getNodeCount() <= 2) {
 			mob.move(Vec3.atBottomCenterOf(place), walk.speed());
@@ -2361,14 +2392,21 @@ public final class GroundRoutine {
 	 */
 	private void wander(Phase now) {
 		nextWalk = random.nextInt(3, 7) * SECOND;
-		GroundPlan.Wander walk = plan.wander();
-		if (!plan.wanders(now)) {
+		GroundPlan.Wander walk = plan.wanderIn(seasons.apply(mob.blockPosition()));
+		stroll = walk;
+		if (walk == plan.wander() && roaming) {
+			// The season of its walk is over: where it got to is home now.
+			spawn = mob.blockPosition();
+		}
+		roaming = walk != plan.wander();
+		if (walk == plan.wander() && !plan.wanders(now)) {
 			reason = "not its time to " + walk.name();
 			return;
 		}
 		// The bank is a block above the bottom it wades on.
 		BlockPos feet = mob.isInWater() ? mob.blockPosition().above() : mob.blockPosition();
-		BlockPos home = home();
+		// A seasonal walk keeps its range of where it set out; its food and places are searched from where it is.
+		BlockPos home = roaming ? spawn : home();
 		if (walk.home().place() != null && feet.distSqr(home) > walk.radius() * walk.radius()) {
 			goHome(home, walk);
 			return;

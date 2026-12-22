@@ -20,6 +20,7 @@
       "brutalvanilla.lab.test.DomesticSheepGameTest",
       "brutalvanilla.lab.test.DonkeyGameTest",
       "brutalvanilla.lab.test.FeedChoiceGameTest",
+      "brutalvanilla.lab.test.FeedStartGameTest",
       "brutalvanilla.lab.test.FlierThreatGameTest",
       "brutalvanilla.lab.test.FlightGameTest",
       "brutalvanilla.lab.test.FoodSignalGameTest",

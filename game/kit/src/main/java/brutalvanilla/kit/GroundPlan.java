@@ -29,14 +29,19 @@ import org.jspecify.annotations.Nullable;
  * @param climb    its climb up a tree and what starts it, null without one
  * @param steps    the behaviours it writes as its own steps ({@link PlanSteps}), in plan order
  * @param dig      its digging prey out of a burrow and its meal at the kill, null without one (#450)
+ * @param seasonal its further wanders, each in its season ({@link #wanderIn}), in plan order
+ * @param chained  its feeds that follow right after another behaviour, in plan order
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
 		@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter, @Nullable Crossing crossing,
 		@Nullable Rut rut, ChangeMode.@Nullable Plan modes, StrikeFeed.@Nullable Plan strike,
 		@Nullable HuntRoutine hunt, List<AirEscape.Flight> flights,
-		GroundClimb.@Nullable Plan climb, List<PlanSteps.Plan> steps, @Nullable DigOut dig) {
+		GroundClimb.@Nullable Plan climb, List<PlanSteps.Plan> steps, @Nullable DigOut dig, List<Wander> seasonal,
+		List<Then> chained) {
 	public GroundPlan {
+		seasonal = List.copyOf(seasonal);
+		chained = List.copyOf(chained);
 		steps = List.copyOf(steps);
 		feeds = List.copyOf(feeds);
 		calls = List.copyOf(calls);
@@ -54,7 +59,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
 			@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter) {
 		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes, winter, null, null,
-				null, null, null, List.of(), null, List.of(), null);
+				null, null, null, List.of(), null, List.of(), null, List.of(), List.of());
 	}
 
 	/** A plan whose young do as the grown, with at most one pastime. */
@@ -68,7 +73,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
 			HuntRoutine hunt) {
 		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null, List.of(), null, null, null, null, null, hunt,
-				List.of(), null, List.of(), null);
+				List.of(), null, List.of(), null, List.of(), List.of());
 	}
 
 	/** A plan without calls. */
@@ -80,13 +85,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** This plan with its young's part. */
 	public GroundPlan with(Young young) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
 	/** This plan, whose animal also crosses water as {@code crossing} says. */
 	public GroundPlan withCrossing(Crossing crossing) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
 	/** A plan without a carrion feed. */
@@ -111,7 +116,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public GroundPlan(Wander wander, StrikeFeed.Plan strike, Rest rest, @Nullable Pastime pastime,
 			@Nullable Threats threats, @Nullable Follow follow, @Nullable Recovery recovery) {
 		this(wander, List.of(), rest, pastime, threats, follow, recovery, null, List.of(), null, List.of(), null, null,
-				null, null, strike, null, List.of(), null, List.of(), null);
+				null, null, strike, null, List.of(), null, List.of(), null, List.of(), List.of());
 	}
 
 	/** A plan that fishes and hunts (the heron, #450). */
@@ -119,55 +124,55 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			@Nullable Threats threats, @Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion,
 			List<GroundCalls.Call> calls, HuntRoutine hunt) {
 		this(wander, List.of(), rest, pastime, threats, follow, recovery, carrion, calls, null, List.of(), null, null,
-				null, null, strike, hunt, List.of(), null, List.of(), null);
+				null, null, strike, hunt, List.of(), null, List.of(), null, List.of(), List.of());
 	}
 
 	/** This plan with these pastimes, in plan order. */
 	public GroundPlan withPastimes(List<Pastime> pastimes) {
 		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes, winter,
-				crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+				crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
 	/** This plan with these short flights. */
 	public GroundPlan flying(List<AirEscape.Flight> flights) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
 	/** This plan with these behaviours of its own steps. */
 	public GroundPlan stepping(List<PlanSteps.Plan> steps) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
 	/** This plan, whose animal also digs prey out of a burrow (#450). */
 	public GroundPlan with(DigOut dig) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
 	/** This plan with a climb. */
 	public GroundPlan with(GroundClimb.Plan climb) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
 	/** This plan with a sleep through its season. */
 	public GroundPlan with(Hibernate winter) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
 	/** This plan with its leaps into a zone and shake after the water. */
 	public GroundPlan with(ChangeMode.Plan modes) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
 	/** This plan with its rut fights. */
 	public GroundPlan with(Rut rut) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
 	/**
@@ -180,7 +185,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return this;
 		}
 		return new GroundPlan(wander, feeds, nap.rest(), pastime, threats, follow, recovery, carrion, calls, young,
-				pastimes, winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+				pastimes, winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
 	/**
@@ -189,6 +194,29 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 */
 	public Feed feed() {
 		return feeds.getFirst();
+	}
+
+	/** This plan with these wanders, each walked instead of {@link #wander} while its season is open. */
+	public GroundPlan withWanders(List<Wander> seasonal) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
+	}
+
+	/** This plan with these feeds, each following right after the behaviour it names. */
+	public GroundPlan withChained(List<Then> chained) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
+	}
+
+	/**
+	 * A feed whose {@code starts} is {@code after}: it comes at the first decision after that behaviour ended, hungry or
+	 * not, before any other feed, where its food is. Its feed's threshold is below any hunger.
+	 */
+	public record Then(String after, Feed feed) {}
+
+	/** The wander it walks in this season: the first of its seasonal ones that is open, else its {@link #wander}. */
+	public Wander wanderIn(@Nullable Season season) {
+		return seasonal.stream().filter(w -> w.season().open(season)).findFirst().orElse(wander);
 	}
 
 	public record Duration(int minTicks, int maxTicks) {
@@ -202,8 +230,15 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/**
 	 * {@code when}: the times of day it may start a walk ({@link GroundTime}, #447). {@code home}: the place that is its
 	 * home once it finds one, {@link GroundRestPlace#ANYWHERE} for a plan without one, whose home is where it started.
+	 * {@code season}: the seasons it is walked in, {@link GroundSeason#ANY} for the one of any season.
 	 */
-	public record Wander(String name, String gait, float speed, double radius, Gate when, GroundRestPlace home) {
+	public record Wander(String name, String gait, float speed, double radius, Gate when, GroundRestPlace home,
+			GroundSeason season) {
+		/** A wander in any season. */
+		public Wander(String name, String gait, float speed, double radius, Gate when, GroundRestPlace home) {
+			this(name, gait, speed, radius, when, home, GroundSeason.ANY);
+		}
+
 		/** A wander without a home place. */
 		public Wander(String name, String gait, float speed, double radius, Gate when) {
 			this(name, gait, speed, radius, when, GroundRestPlace.ANYWHERE);
@@ -219,10 +254,29 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start.
 	 * {@code range}: blocks from its home it keeps within, 0 for no limit of its own. {@code minutes}: its
 	 * {@code starts.now_and_then}, 0 for one that runs whenever it is hungry; the routine draws it.
-	 * {@code season}: the seasons it may start in.
+	 * {@code season}: the seasons it may start in. {@code near}: its {@code starts.place_within}, the place it must have
+	 * near, null for none.
 	 */
 	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
-			Gate when, double range, double minutes, GroundSeason season) {
+			Gate when, double range, double minutes, GroundSeason season, GroundPastimes.@Nullable Near near) {
+		/** A feed that needs no place near. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when, double range, double minutes, GroundSeason season) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, season, null);
+		}
+
+		/** This feed, which starts only with such a place near. */
+		public Feed near(String place, double blocks) {
+			return new Feed(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, season,
+					new GroundPastimes.Near(place, blocks));
+		}
+
+		/** Its food is in the shallows and not on the ground, so the animal wades in for it. */
+		public boolean wades() {
+			var zones = diet.zones(source);
+			return zones.contains("shallows") && !zones.contains(GroundSite.GROUND);
+		}
+
 		/** A feed in any season. */
 		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
 				Gate when, double range, double minutes) {
