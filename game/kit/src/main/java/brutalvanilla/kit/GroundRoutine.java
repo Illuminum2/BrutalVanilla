@@ -115,6 +115,8 @@ public final class GroundRoutine {
 	/** The carcasses it last looked up on its way to one, and the ticks until it looks again. */
 	private List<Seen> seen = List.of();
 	private int lookLeft;
+	/** Its flight to water and its strike feed there; null without one in its plan (#450). */
+	private final @Nullable FishingTrip fishing;
 
 	public GroundRoutine(GroundPlan plan, AnimatedMob mob, GroundSite site, long seed) {
 		this.plan = plan;
@@ -131,6 +133,8 @@ public final class GroundRoutine {
 		carrion = feed == null ? null : new PredatorFeed(feed.feed(), null);
 		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
 				.sample(random));
+		fishing = plan.fishing() == null ? null
+				: new FishingTrip(plan.fishing(), mob, site, home, plan.wander().radius(), seed);
 	}
 
 	public Needs needs() {
@@ -164,6 +168,9 @@ public final class GroundRoutine {
 		if (following) {
 			return plan.follow().name();
 		}
+		if (fishing != null && fishing.active()) {
+			return fishing.behaviour();
+		}
 		if (scavenging()) {
 			return plan.carrion().action().name();
 		}
@@ -180,6 +187,9 @@ public final class GroundRoutine {
 	public String gait() {
 		if (flee != null && response == Response.FLEE) {
 			return flee.gait();
+		}
+		if (fishing != null && fishing.active()) {
+			return fishing.gait();
 		}
 		if (scavenging() && scavenger.phase() == PredatorFeedDriver.Phase.GOING) {
 			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(plan.carrion().speed()) : null;
@@ -204,6 +214,9 @@ public final class GroundRoutine {
 	}
 
 	public void stop() {
+		if (fishing != null) {
+			fishing.stop("stopped");
+		}
 		if (flee != null) {
 			flee.stop();
 		}
@@ -257,6 +270,10 @@ public final class GroundRoutine {
 			scavenge(now);
 			return;
 		}
+		if (fishing != null && fishing.active()) {
+			fish(now);
+			return;
+		}
 		if (current != null) {
 			if (mob.action() != null) {
 				continueAction(now);
@@ -276,7 +293,9 @@ public final class GroundRoutine {
 		}
 		nextChoice = THINK;
 		nextWalk -= THINK;
-		if (!mob.onGround() || mob.isInWater()) {
+		// Standing in the water it fishes in is no water to get out of.
+		boolean wading = fishing != null && mob.onGround() && fishing.wading();
+		if (!wading && (!mob.onGround() || mob.isInWater())) {
 			// A hop on its way does not end a walk, so the walk's reason stands.
 			if (mob.isInWater()) {
 				reason = "waiting to leave the water";
@@ -296,7 +315,16 @@ public final class GroundRoutine {
 			pastimeDue = true;
 		}
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
-				noRest == null, pastimeDue && !walking());
+				noRest == null, pastimeDue && !walking() && !wading);
+		if (choice == null && fishing != null && !restCalls(now)) {
+			hunger = fishing.tick(hunger);
+			if (fishing.active()) {
+				endStep();
+				walkLeft = 0;
+				reason = fishing.reason();
+				return;
+			}
+		}
 		if (choice != null) {
 			endStep();
 		}
@@ -326,11 +354,17 @@ public final class GroundRoutine {
 			}
 			mob.start(choice.clip());
 		} else if (!walking() && nextWalk <= 0) {
+			// Hungry in the water its catch is in, it stays until it fishes again.
+			if (wading && !restCalls(now) && hunger > plan.fishing().feed().hungerAbove()
+					&& fishing.catches(mob.blockPosition())) {
+				return;
+			}
 			endStep();
 			boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && (plan.rest().scheduled(now) || tired >= hunger);
-			if (restFirst && toRestPlace() || toFood(now) || restElsewhere && !restFirst && toRestPlace()) {
+			if (restFirst && toRestPlace() || toFood(now) || restElsewhere && !restFirst && toRestPlace()
+					|| wading && toShore()) {
 				return;
 			}
 			wander(now);
@@ -459,6 +493,9 @@ public final class GroundRoutine {
 			return;
 		}
 		if (response == null) {
+			if (fishing != null) {
+				fishing.stop("a threat");
+			}
 			if (current != null) {
 				leave(true, next == Response.ALERT ? ALERT_HURRY : MobAnimation.DEFAULT_HURRY);
 			}
@@ -972,6 +1009,49 @@ public final class GroundRoutine {
 		nextWalk = SECOND;
 		reason = why;
 		return true;
+	}
+
+	// --- Fishing (#450) --------------------------------------------------------------------------------------
+
+	/** Its flight or strike feed under way, each tick. A flight is finished first; a rest that calls ends the feed. */
+	private void fish(Phase now) {
+		if (!fishing.flying() && mob.tickCount % THINK == 0 && restCalls(now)) {
+			fishing.stop("time to rest");
+		} else {
+			hunger = fishing.tick(hunger);
+		}
+		reason = fishing.reason();
+		if (!fishing.active()) {
+			nextChoice = 0;
+		}
+	}
+
+	/** Rest comes before fishing, by {@link GroundPlan#choose}'s order, and it can get to a place it may rest at. */
+	private boolean restCalls(Phase now) {
+		GroundPlan.Rest rest = plan.rest();
+		if (recovering || !plan.wantsRest(tired, now) || !(rest.scheduled(now) || tired >= hunger)) {
+			return false;
+		}
+		if (noRestHere() == null) {
+			return true;
+		}
+		BlockPos place = rest.at().place() == null ? null
+				: nearest(pos -> rest.at().passes(site.place(mob.level(), pos)));
+		if (place == null) {
+			return false;
+		}
+		Path path = mob.getNavigation().getPath();
+		if (walking() && path != null && path.getTarget().equals(place)) {
+			return true;
+		}
+		path = mob.getNavigation().createPath(place, 0);
+		return path != null && path.canReach();
+	}
+
+	/** Out of the water it fished in: to the nearest dry grass. */
+	private boolean toShore() {
+		BlockPos place = nearest(pos -> grassAt(pos) && mob.level().getFluidState(pos).isEmpty());
+		return place != null && walkOnto(place, "wading ashore");
 	}
 
 	/** Breaks off the last step onto its rest place or food, if it is on it. */

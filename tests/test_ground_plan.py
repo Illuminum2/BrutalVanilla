@@ -436,6 +436,47 @@ class GroundPlanTests(unittest.TestCase):
                     self.assertRaisesRegex(ValueError, f"bison/behaviour.toml {key}"):
                 ground_plan.compile_plan(ROOT, "bison")
 
+    def test_a_water_catch_strike_is_the_feed_of_a_plan_without_another(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "heron")
+        self.assertEqual(routines["feed"], "List.of()")
+        self.assertEqual(routines["fishing"], 'new Fishing(new StrikeFeed.Plan("feed", 0.3, "shallows", '
+                         'new GroundFood.Source("water_catch", Set.of("shallows")), "walk", 0.52F, 2, '
+                         'new GroundPlan.Duration(200, 1200), "strike", null, "eat_ground"), '
+                         'new Flight("fly_to_water", 0.4, "fly", 6.9F, "take_off", "land"))')
+        self.assertEqual(routines["recovery"], "new Recovery(20, 200)")
+        self.assertFalse([d for d in deferred if d.startswith(("feed", "fly_to_water"))], deferred)
+        self.assertIn("hunt", deferred)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "HeronPlan.java"
+            ground_plan.write_plan(out, "heron", routines)
+            text = out.read_text(encoding="utf-8")
+        self.assertIn("import brutalvanilla.kit.StrikeFeed;", text)
+        self.assertIn("new Recovery(20, 200),\n\t\t\tnull,\n\t\t\tnew Fishing(", text)
+
+    def test_a_fishing_plan_with_threat_responses_keeps_their_recovery(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "heron")
+        del routines["recovery"]
+        routines["threats"] = "new Threats(alert, null, null, null)"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "HeronPlan.java"
+            ground_plan.write_plan(out, "heron", routines)
+            self.assertIn("Recovery.of(new Threats(alert, null, null, null).alert()),",
+                          out.read_text(encoding="utf-8"))
+
+    def test_a_fishing_it_could_never_get_to_names_the_key(self):
+        plan = ROOT / "mobs/heron/behaviour.toml"
+        load = bc.load_toml
+        changed = load(plan)
+        del changed["behaviours"]["fly_to_water"]
+        with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)), \
+                self.assertRaisesRegex(ValueError, "heron/behaviour.toml behaviours.feed.starts.in_zone"):
+            ground_plan.compile_plan(ROOT, "heron")
+
+    def test_a_plan_with_another_feed_does_not_fish(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "bear")
+        self.assertNotIn("fishing", routines)
+        self.assertIn("fish", deferred)
+
     def test_regrouping_comes_from_the_plan_and_its_archetype(self):
         routines, _ = ground_plan.compile_plan(ROOT, "cattle")
         self.assertEqual('new Follow("follow_herd", "walk", 0.6F, "trot", 12, 12, 24)', routines["follow_group"])

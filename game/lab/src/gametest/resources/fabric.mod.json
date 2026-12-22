@@ -22,7 +22,7 @@
       "brutalvanilla.lab.test.SwimGameTest", "brutalvanilla.lab.test.SwimSpeciesGameTest",
       "brutalvanilla.lab.test.SwimFoodGameTest", "brutalvanilla.lab.test.FlightGameTest",
       "brutalvanilla.lab.test.HuntGameTest", "brutalvanilla.lab.test.PredatorFeedGameTest",
-      "brutalvanilla.lab.test.StrikeGameTest"],
+      "brutalvanilla.lab.test.StrikeGameTest", "brutalvanilla.lab.test.HeronGameTest"],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",
       "brutalvanilla.lab.test.LabExitClientGameTest",

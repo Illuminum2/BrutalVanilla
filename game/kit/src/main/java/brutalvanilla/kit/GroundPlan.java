@@ -13,14 +13,21 @@ import org.jspecify.annotations.Nullable;
  * @param feeds    in plan order; none only beside a carrion feed, as a pure scavenger's (#450)
  * @param recovery how long a hit keeps it from resting again, null where nothing does
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
+ * @param fishing  its feed on the water's catch, null without one (#450)
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, @Nullable Fishing fishing) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
-		if (feeds.isEmpty() && carrion == null) {
-			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
+		if (feeds.isEmpty() && carrion == null && fishing == null) {
+			throw new IllegalArgumentException("a ground plan needs a feed, a carrion feed or a fishing");
 		}
+	}
+
+	/** A plan that does not fish. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, null);
 	}
 
 	/** A plan without a carrion feed. */
@@ -73,6 +80,16 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			this(action, hungerAbove, stepSpeed, source, diet, Gate.ANY);
 		}
 	}
+
+	/** A {@code wait_and_strike} feed on {@code water_catch} (#450), and the flight that takes it to the water, if any. */
+	public record Fishing(StrikeFeed.Plan feed, @Nullable Flight fly) {}
+
+	/**
+	 * A {@code fly_to} of an animal that otherwise walks: hungry above {@code hungerAbove} and out of its feed's zone, it
+	 * flies there in {@code gait} at {@code speed}, with its {@code leave} and {@code arrive} clips.
+	 */
+	public record Flight(String behaviour, double hungerAbove, String gait, float speed, @Nullable String leave,
+			@Nullable String arrive) {}
 
 	/**
 	 * A feed on carrion (#450): its action, whose name is the feed behaviour's, what {@link PredatorFeed} decides it by,

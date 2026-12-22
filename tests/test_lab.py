@@ -222,6 +222,13 @@ class LabTest(unittest.TestCase):
         self.assertEqual([("browse", 7)], [(m["piece"], m["distance"]) for m in lab.marks("reticulated_giraffe")])
         self.assertEqual(["expect awake", "auto day", "expect graze"], ibex[-3:])
 
+    def test_a_fishing_animal_gets_a_pool_with_its_catch_and_its_roost(self):
+        self.assertEqual([{"piece": "pool", "size": 9, "depth": 1}, {"piece": "water_catch", "size": 9},
+                          {"piece": "roost", "size": 3, "distance": 7}], lab.marks("heron"))
+        heron = lab.routine("heron", wake=True)
+        self.assertIn("expect strike", heron)
+        lab.check_scenes(json.dumps([dict(SCENE, mob="heron", stage=lab.marks("heron"), setup=heron)]), "heron")
+
     def test_several_feeds_show_the_one_the_routine_chooses(self):
         """The highest hunger threshold wins; a feed that also waits for a season is not one to choose."""
         feed, _ = lab.basics("moose")       # browse above 0.3, grass above 0.5, water plants in summer

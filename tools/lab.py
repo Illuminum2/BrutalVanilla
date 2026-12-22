@@ -88,7 +88,7 @@ def basics(mob: str) -> tuple[dict, dict]:
     cannot be shown."""
     plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
     behaviours = bc.merged_behaviours(plan, bc.Vocab(ROOT)).values()
-    feeds, carrion = [], []
+    feeds, carrion, strikes = [], [], []
     for b in behaviours:
         if b.get("template") == "feed" and (b["source"] == "grass" or b["source"] in PIECES.keys() - CARCASSES):
             try:
@@ -99,13 +99,18 @@ def basics(mob: str) -> tuple[dict, dict]:
                 feeds.append({**b, "starts": starts, "when": when})
         elif b.get("template") == "feed" and b["source"] in CARCASSES:
             carrion.append(b)
-    return (max(feeds, key=lambda b: b["starts"]["hunger_above"]) if feeds else carrion[0],
+        elif b.get("template") == "wait_and_strike" and b.get("source") == "water_catch":
+            strikes.append({**b, "feed": b["wait"]})    # it waits in the water it catches from (#450)
+    return (max(feeds, key=lambda b: b["starts"]["hunger_above"]) if feeds else (carrion or strikes)[0],
             next(b for b in behaviours if b.get("template") == "rest"))
 
 
 def food(mob: str) -> list[dict]:
     """The stage it needs to feed: its food around it unless that is grass."""
-    source = basics(mob)[0]["source"]
+    feed = basics(mob)[0]
+    source = feed["source"]
+    if feed.get("template") == "wait_and_strike":
+        return [{"piece": "pool", "size": 9, "depth": 1}, {"piece": source, "size": 9}]
     if source in CARCASSES:
         return [{"piece": source, "distance": 4}]    # it walks to it
     return [] if source == "grass" else [{"piece": source, "size": 9}]
