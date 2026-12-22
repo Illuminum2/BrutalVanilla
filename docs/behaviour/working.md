@@ -119,7 +119,8 @@ water for it, but swims about in water it got into. A plan without a
 In the lab a walk keeps to grass at the animal's own height. Only one that
 stands off the grass, as on a roost, may step one block down to it. A mod
 whose land has slopes says in its `GroundSite` which ground is `walkable` and
-how many blocks up or down a walk may lead (`strollHeight`). Its animals then
+how many blocks up or down a walk may lead (`strollHeight`). Food and places
+are then found twice as far up and down as that. Its animals then
 walk up as readily as down, and take a drop they could not climb back only
 once nothing else is left for a while. One driven beyond its range walks back
 towards it.
@@ -368,7 +369,8 @@ sensed itself (`HerdEscape`, the owner on #381). It runs from where the
 member last sensed the danger, however far off it is itself, unless that
 is already beyond its own `distance`. Such a flight sends no alarm and
 starts no other. A threat or hit of its own replaces it. A sleeper sees
-nothing: the alarm wakes it first.
+nothing: the alarm wakes it first. A member that runs within 8 blocks
+is heard, seen or not.
 
 With a refuge (`to` a burrow, den or cover, or `into` the cliff zone:
 marmot, fennec, ibex, chamois) it runs to the nearest such place within

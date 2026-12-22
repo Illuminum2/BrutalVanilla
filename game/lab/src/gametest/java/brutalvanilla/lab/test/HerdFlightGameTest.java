@@ -32,6 +32,8 @@ public final class HerdFlightGameTest {
 	/** A wall across the pad between the two deer. */
 	private static final int WALL_X = 14;
 	private static final int WALL_TOP = 6;
+	/** More than the 8 blocks a run is heard from the wall, wherever the deer behind it runs. */
+	private static final Vec3 OUT_OF_HEARING = new Vec3(23.5, 2.0, 19.5);
 
 	/** It joins the flight away from the wolf it never sensed, and once that is over both stay calm. */
 	@GameTest(structure = PAD, maxTicks = 1400, padding = 64)
@@ -69,16 +71,26 @@ public final class HerdFlightGameTest {
 		});
 	}
 
+	/** Behind the wall it hears the near deer run past close by, and runs too. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 64)
+	public void hearsAHiddenMemberRunCloseBy(GameTestHelper helper) {
+		Grazer near = deer(helper, new Vec3(12.5, 2.0, 7.5));
+		Grazer hidden = deer(helper, new Vec3(15.5, 2.0, 7.5));
+		wall(helper);
+		// Close enough that the near deer senses it wherever it strolls first.
+		wolf(helper, new Vec3(6.5, 2.0, 4.5));
+		helper.succeedWhen(() -> {
+			helper.assertTrue(flees(near) || flees(hidden), "nobody flees");
+			helper.assertTrue(flees(hidden) && hidden.reason().startsWith("member fleeing"), hidden.reason());
+		});
+	}
+
 	/** Behind a wall the near deer's flight is not seen: its alarm alone makes the far one watch, not run. */
 	@GameTest(structure = PAD, maxTicks = 300, padding = 64)
 	public void aHiddenMembersFlightStartsNothing(GameTestHelper helper) {
 		Grazer near = deer(helper, NEAR);
-		Grazer far = deer(helper, FAR);
-		for (int z = 0; z < PAD_SIZE; z++) {
-			for (int y = FLOOR_Y + 1; y <= WALL_TOP; y++) {
-				helper.setBlock(WALL_X, y, z, Blocks.STONE);
-			}
-		}
+		Grazer far = deer(helper, OUT_OF_HEARING);
+		wall(helper);
 		wolf(helper);
 		boolean[] fled = {false};
 		helper.onEachTick(() -> {
@@ -205,6 +217,14 @@ public final class HerdFlightGameTest {
 				.thenSucceed();
 	}
 
+	private static void wall(GameTestHelper helper) {
+		for (int z = 0; z < PAD_SIZE; z++) {
+			for (int y = FLOOR_Y + 1; y <= WALL_TOP; y++) {
+				helper.setBlock(WALL_X, y, z, Blocks.STONE);
+			}
+		}
+	}
+
 	private static boolean flees(Grazer animal) {
 		return animal.behaviour().equals("flee");
 	}
@@ -225,6 +245,10 @@ public final class HerdFlightGameTest {
 	}
 
 	private static Mob wolf(GameTestHelper helper) {
-		return helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
+		return wolf(helper, WOLF);
+	}
+
+	private static Mob wolf(GameTestHelper helper, Vec3 at) {
+		return helper.spawnWithNoFreeWill(EntityTypes.WOLF, at);
 	}
 }
