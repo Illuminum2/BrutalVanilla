@@ -324,9 +324,11 @@ class LabTest(unittest.TestCase):
         self.assertEqual(["oak"], [p["piece"] for p in sloth["routine"]["stage"]])
         self.assertEqual(["behaves climb", "wait 400", "expect browse"], sloth["routine"]["setup"][1:4])
         self.assertEqual("expect sleep", sloth["routine"]["setup"][-1])
+        self.assertEqual(["auto day", "prey chicken"], lab.routine("sand_cat", wake=True)[:2])    # hunts, then rests
         crocodile = scenes("crocodile")    # no feed but its hunt from the water
         self.assertEqual(["feed", "rest"], list(crocodile))
-        self.assertEqual(["behaves hunt", "expect attack"], crocodile["feed"]["setup"][2:])
+        self.assertEqual(["behaves hunt", "expect attack"], crocodile["feed"]["setup"][-2:])
+        self.assertEqual("auto night", crocodile["rest"]["setup"][0])    # it sleeps only then
         self.assertEqual(["pool", "bank"], [p["piece"] for p in crocodile["rest"]["stage"]])
         chosen, left_out = lab.own_scenes("behaviour", "platypus")    # it can graze, but no ground routine runs it
         self.assertIn("neighbour: a scene of the ground routine, which does not run platypus", left_out)

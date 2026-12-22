@@ -205,8 +205,9 @@ def routine(mob: str, wake: bool) -> list[str]:
         # A day sleeper that eats off the day (hippo, frog, #447): woken at night, it feeds once its hunger rises.
         return setup + ["wait 40", "auto night", "expect awake", *eats] if wake else setup
     eat = ["auto day", *(hunting(mob, feed["hunt"]) if "hunt" in feed else []), *eats]
-    # One that cannot walk back to its food eats first, where it starts, and then walks to its rest place.
-    last = eat if "at" in rest and walks_to_food(mob) else []
+    # One that cannot walk back to its food eats first, where it starts, and then walks to its rest place. So does a
+    # hunter (the sand cat): from its rest place the prey ahead of it would stand beyond the pad.
+    last = eat if "at" in rest and walks_to_food(mob) and "hunt" not in feed else []
     if not last:
         setup = [*eat, "wait 30", *setup]
     if not wake:
@@ -242,8 +243,9 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
                 "questions": [{"id": "natural", "text": question}], "mob": mob}
 
     def sleeps(stage, ashore):
+        tired = "auto night" if {"time_is": "night"} in rest["starts"].get("all", []) else "auto tired"
         return scene("rest", "Sleep and waking", "A tired animal goes to rest, then wakes.", stage,
-                     ["auto tired", *(["wait 400"] if ashore else []), f"expect {lie}", "wait 40", "auto morning",
+                     [tired, *(["wait 400"] if ashore else []), f"expect {lie}", "wait 40", "auto morning",
                       "expect awake"], "Does it get to rest and up again without a jump?")
 
     if plan_kind == "Flit":    # its feed is a steps behaviour on the wing
@@ -257,7 +259,8 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
         # shortcut: the prey has the lab's 40 health, more than the bites of one hunt take, so the meal stays unseen.
         return [scene("feed", "Hunting from the water", "A hungry animal swims at prey in its reach and bites.",
                       [{"piece": "pool", "size": 21, "depth": 2}],
-                      ["auto day", f"prey {prey(mob, 'water')}", f"behaves {name}", f"expect {hunt['finish']['action']}"],
+                      # prey stands at its own height, so it settles into the water first
+                      ["auto day", "wait 20", f"prey {prey(mob, 'water')}", f"behaves {name}", f"expect {hunt['finish']['action']}"],
                       "Does it reach its prey and bite without a jump?"),
                 sleeps([{"piece": "pool", "size": 9, "depth": 2}, {"piece": at, "size": 3, "distance": 7}], True)]
     # Lying in wait outlasts a step's 30 s (the pike's 10 to 60 s), so the scene checks the wait and shows the strike.
