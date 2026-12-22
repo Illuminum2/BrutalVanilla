@@ -418,8 +418,9 @@ noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
 A dig (`DigOutDriver`) is heard the same way while it digs, unless its plan
 `sends` `""`. Any other ground animal only looks (`look`) at the noise of a
 threat or of what it hunts: its head turns for 2 s (provisional) and it gets
-a little fear, which wakes no sleeper and breaks off nothing. The `look` of
-swimmers and fliers and the noise of splashes and wings are not built.
+a little fear, which wakes no sleeper and breaks off nothing. Swimmers and
+fliers look the same way (`Glance`, without the fear) as they swim or fly on;
+a flier only at a threat. The noise of splashes and wings is not built.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at
