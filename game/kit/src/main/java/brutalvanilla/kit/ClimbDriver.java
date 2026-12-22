@@ -8,19 +8,26 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ai.util.LandRandomPos;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, one animal that lives in the crowns of trees: tells its {@link ClimbRoutine} where it is, its drives and
  * what is in reach, and carries out the choice by {@link TreeClimb}. Real leaves in reach count as its {@code browse}.
- * It wanders from place to place of the crown it can climb to, and never comes down by itself. On the ground it climbs
- * a trunk beside it; one further off it does not get to yet. A hit wakes it ({@link HitRecovery}). A tree felled under
+ * It wanders from place to place of the crown it can climb to, and never comes down by itself. On the ground it crawls
+ * to the nearest trunk within its crawl's range and climbs it; with none there it crawls about. A hit wakes it ({@link HitRecovery}). A tree felled under
  * it lets it fall. A reload finds an animal that was on a trunk falling.
  */
 public final class ClimbDriver {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	private static final String BROWSE = "browse";
+	/** Crawls to one place that may end short before it gives it up, as {@link GroundClimb}. Provisional. */
+	private static final int TRIES = 6;
+	/** How far up or down a place to crawl to may lie, in blocks. */
+	private static final int LAYERS = 7;
 	private final ClimbRoutine routine;
 	private final AnimatedMob mob;
 	private final GroundSite site;
@@ -32,6 +39,10 @@ public final class ClimbDriver {
 	private double hunger;
 	private double tired;
 	private boolean wanderDue;
+	/** Where it crawls to, null when it does not, and whether it just gave up a trunk it could not get to. */
+	private @Nullable BlockPos crawlTo;
+	private int tries;
+	private boolean noWay;
 	private @Nullable Choice current;
 	private @Nullable String behaviour;
 	private int holdLeft;
@@ -77,7 +88,7 @@ public final class ClimbDriver {
 
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
-		return climb.moving() ? routine.wander().gait() : "stand";
+		return climb.moving() ? routine.wander().gait() : crawlTo != null && walking() ? routine.crawl().gait() : "stand";
 	}
 
 	/** Whether it is in the {@code tree} zone. */
@@ -88,6 +99,7 @@ public final class ClimbDriver {
 	/** Lets it go: on a trunk it falls. */
 	public void stop() {
 		climb.stop();
+		endCrawl();
 		choose(null, null);
 		mob.cut();
 	}
@@ -106,7 +118,7 @@ public final class ClimbDriver {
 			reason = "lost its hold";
 			choose(null, null);
 		}
-		if (climb.moving()) {
+		if (climb.moving() || crawlTo != null && crawls()) {
 			return;
 		}
 		if (mob.action() != null || mob.hasWaiting()) {
@@ -142,6 +154,7 @@ public final class ClimbDriver {
 		choose(decision.choice(), decision.behaviour());
 		switch (decision.choice()) {
 			case CLIMB -> climb.go(up);
+			case CRAWL -> startCrawl();
 			case FEED -> start(routine.feed().action());
 			case REST -> {
 				start(routine.rest().action());
@@ -158,6 +171,57 @@ public final class ClimbDriver {
 				}
 			}
 		}
+	}
+
+	/** To the nearest trunk, or anywhere on the ground with none in range or no way to it. */
+	private void startCrawl() {
+		double range = routine.crawl().radius();
+		BlockPos trunk = noWay ? null : climb.foot(range, null);
+		Vec3 about = trunk == null ? LandRandomPos.getPos(mob, (int) range, LAYERS) : null;
+		noWay = false;
+		tries = 0;
+		crawlTo = trunk != null ? trunk : about == null ? null : BlockPos.containing(about);
+		reason += trunk != null ? ", to a trunk" : crawlTo != null ? ", no trunk in reach" : ", nowhere to crawl to";
+		if (crawlTo == null) {
+			choose(null, null);
+		}
+	}
+
+	/** One tick of its crawl; false once it is there or has given it up. */
+	private boolean crawls() {
+		BlockPos to = crawlTo;
+		if (!mob.blockPosition().equals(to) && !mob.isInWater()) {
+			if (walking()) {
+				return true;
+			}
+			float speed = routine.crawl().speed();
+			Path path = mob.getNavigation().createPath(to, 0);
+			if (path != null && path.canReach() && tries++ < TRIES) {
+				// A walk ends a little short of its last block, so from the block before it steps straight on.
+				if (path.getNodeCount() <= 2) {
+					mob.move(Vec3.atBottomCenterOf(to), speed);
+				} else {
+					mob.getNavigation().moveTo(path, mob.speedModifier(speed));
+				}
+				return true;
+			}
+			noWay = true;
+			reason = "gave up its crawl";
+		}
+		endCrawl();
+		return false;
+	}
+
+	private void endCrawl() {
+		if (crawlTo != null) {
+			crawlTo = null;
+			mob.getNavigation().stop();
+			mob.stopMove();
+		}
+	}
+
+	private boolean walking() {
+		return mob.isMoving() || !mob.getNavigation().isDone();
 	}
 
 	private void choose(@Nullable Choice choice, @Nullable String name) {

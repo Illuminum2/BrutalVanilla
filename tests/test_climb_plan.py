@@ -31,10 +31,17 @@ class ClimbPlanTests(unittest.TestCase):
                        'new GroundFood.Source("browse", Set.of("ground", "tree")), '
                        'new GroundFood(List.of(new GroundFood.Diet("browse", Set.of("tree"))))), '
                        'new Rest(new Action("sleep", "sleep", new Duration(12000, 36000)), 0.6, Gate.ANY, false, false, '
-                       '1.0, GroundRestPlace.ANYWHERE), null)'})
-        for name in ("hang", "crawl", "swim", "defend", "recovery after a hit"):
+                       '1.0, GroundRestPlace.ANYWHERE), null, new Wander("crawl", "walk", 0.06F, 8))'})
+        for name in ("hang", "swim", "defend", "recovery after a hit"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
-        self.assertFalse(any(d.startswith(("wander", "feed", "sleep")) for d in deferred), deferred)
+        self.assertFalse(any(d.startswith(("wander", "feed", "sleep", "crawl", "climb")) for d in deferred), deferred)
+
+    def test_a_crawl_it_cannot_play_stays_deferred(self):
+        with changed_sloth(lambda plan: plan["behaviours"]["crawl"].update(starts={"now_and_then": 3})):
+            parts, deferred = climb_plan.compile_climb(ROOT, "brown_throated_sloth")
+        self.assertTrue(parts["routine"].endswith(", null, null)"), parts["routine"])
+        self.assertIn("crawl", deferred)
+        self.assertIn("climb to a trunk that is not beside it (it does not crawl there)", deferred)
 
     def test_what_it_does_not_play_is_named(self):
         for change, key in (
@@ -44,6 +51,7 @@ class ClimbPlanTests(unittest.TestCase):
                 (lambda b: b["climb"].update(starts={"threat_within": 12}), "climb.starts"),
                 (lambda b: b["feed"].update(starts={"now_and_then": 3}), "feed.starts"),
                 (lambda b: b["feed"].update(source="roots"), "feed.source"),
+                (lambda b: b["crawl"].update(home="den"), "crawl.home"),
                 (lambda b: b["sleep"].update(at="den"), "sleep.at"),
                 (lambda b: b["sleep"].update(lie={"action": "attack"}), "sleep.lie.action")):
             with self.subTest(key), changed_sloth(lambda plan: change(plan["behaviours"])):
