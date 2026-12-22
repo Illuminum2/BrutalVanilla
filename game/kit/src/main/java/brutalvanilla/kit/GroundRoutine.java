@@ -2048,8 +2048,7 @@ public final class GroundRoutine {
 		}
 		boolean has = found.stream().anyMatch(s -> scavenger.follows(s.id()));
 		FoodSignal.Comes comes = plan.carrion().comes();
-		// shortcut: a young one goes to no kill of others, as its mass is not known here, only its species'.
-		if (has || comes == null || mob.isYoung() || !scavenging() && hunger <= plan.carrion().feed().hungerAbove()) {
+		if (has || comes == null || !scavenging() && hunger <= plan.carrion().feed().hungerAbove()) {
 			return found;
 		}
 		// A pack shares one kill: a single heavier one at it keeps this one away.
@@ -2084,7 +2083,7 @@ public final class GroundRoutine {
 				o -> o != mob && o.isAlive() && o.kill() != null);
 	}
 
-	/** By the masses of their plans' grown animals; false when one is not known. */
+	/** By the masses their plans give their forms; false when one is not known. */
 	private boolean heavierThan(AnimatedMob other) {
 		HuntRoutine.Profile own = profiles.apply(mob);
 		HuntRoutine.Profile its = profiles.apply(other);
