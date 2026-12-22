@@ -160,12 +160,20 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred are `group_state`, a refuge or water, the `leave`
-and `arrive` actions, a second flee, and a flee beside a `warn` or
+the alert does. Deferred are a refuge or water, the `leave` and
+`arrive` actions, a second flee, and a flee beside a `warn` or
 `defend`: the format does not say which of those wins. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
+
+With `group_state = "fleeing"` in its starts (red deer, zebra) an animal
+also flees when it sees a member of its group flee a threat that member
+sensed itself (`HerdEscape`, the owner on #381). It runs from where the
+member last sensed the danger, however far off it is itself, unless that
+is already beyond its own `distance`. Such a flight sends no alarm and
+starts no other. A threat or hit of its own replaces it. A sleeper sees
+nothing: the alarm wakes it first.
 
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
