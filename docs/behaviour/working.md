@@ -289,9 +289,16 @@ seconds; a hit ends the hunt too. The 30 seconds are provisional. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
 hunt. `tools/hunt_plan.py` compiles the hunt, names what is deferred (group
 hunting, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
-what each mob is as prey. No species hunts in the lab yet: the ground
-routine does not call it, and `HuntGameTest` drives a bear with a plan
-built by hand.
+what each mob is as prey.
+
+`tools/ground_plan.py` uses the hunt only for a plan with neither a basic
+feed nor carrion; any other keeps its hunt deferred by name. `GroundPlan`
+takes it last, and `GroundRoutine` runs it after threat responses and
+after a due rest that is stronger than its hunger; deep water ends it. The
+lab writes `PreyProfiles` for its mobs, so vanilla animals are nobody's
+prey there. The scene step `prey <mob>` puts one 8 blocks ahead, and a
+hunter's `routine` scene picks the one the food web grades highest.
+`HunterGameTest` feeds each of these species.
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
 `StrikeFeed`, compiled by `tools/strike_plan.py`. No driver or species
