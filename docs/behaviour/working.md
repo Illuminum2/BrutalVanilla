@@ -452,6 +452,14 @@ which finds water with that catch in its zones and runs it on a walker or
 a swimmer. No routine or species calls it yet, and live prey hunting is
 deferred.
 
+Rut fights (`RutDriver`, #384) of the bison, musk ox, moose, red deer and
+reindeer run in the routine, after threats and before everything else. The
+urge fills over half a day in the plan's season (provisional) and is gone
+outside it and after a fight. The lighter one gives in, by the mass of its
+form, so two of one form tie. Nobody is hurt. In the lab set two of them to
+`auto idle` near each other and the season to theirs: `auto idle` fills the
+urge.
+
 A behaviour a plan writes as its own `steps`, outside the threat responses,
 has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either
 an action played to its end (the red squirrel's `cache`) or a gait towards
@@ -503,6 +511,22 @@ hunter away, and when the hunter is above the hunt's `hunger_above` again
 to it, up to n more meals. Not kept across a reload. The otter's swim carry
 stays deferred (its hunt does not compile), and the carried prey is not drawn
 on the client. `KillCarryGameTest` runs all four cases with a bear.
+
+A hunter that takes its prey from the water, the crocodile, has the same
+`HuntRoutine` run by `WaterHuntDriver` (#450, #448). Its chase moves in a
+`profile.moves.swim` gait, and it starts a hunt only from the water. It
+swims straight at prey that its diet takes in `water` or `shallows`, afloat
+at the surface. A `death_roll`-shaped behaviour (one step played to its
+end, with food, `in_zone`, `not after` itself) becomes its `Roll`: over a
+kill in those zones it plays the clip once and then eats; elsewhere it
+eats at once. It eats within `PredatorFeed.AT_FOOD`, so a kill on a shelf
+or bank where its body cannot float counts, and it leaves a kill it cannot
+swim to within 10 seconds. `tools/water_hunt_plan.py` compiles it and
+returns None for a hunt that does not swim. The great white shark and orca
+are refused while their `eat_kill` is a one-shot `attack` with no hold, and
+the otter and grey seal while their finish `eat_ground` has no `hit` mark:
+their fish feeds run without it. No species runs it in the lab yet:
+`WaterHuntGameTest` drives a bear in a pool with the crocodile's plan.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
