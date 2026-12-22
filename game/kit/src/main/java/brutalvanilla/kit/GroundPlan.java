@@ -313,9 +313,15 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * ({@link HerdEscape}, #381). {@code starts}: when its own threats and hits start it; {@code run} only has the
 	 * furthest distance and the longest time after a hit any of them reaches. {@code first}: an action it plays to its
 	 * end before it runs, as the saiga's leap; not when it joins its group's flight.
+	 * With a {@code refuge} it runs there and hides ({@link GroundRefuge}).
 	 */
 	public record Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight,
-			ThreatStart starts, @Nullable String first) {
+			ThreatStart starts, @Nullable String first, GroundRefuge.@Nullable Plan refuge) {
+		public Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight,
+				ThreatStart starts, @Nullable String first) {
+			this(run, sendsAlarm, groupState, sight, starts, first, null);
+		}
+
 		public Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight,
 				ThreatStart starts) {
 			this(run, sendsAlarm, groupState, sight, starts, null);
@@ -330,6 +336,11 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		/** A flight only its own threats and hits start. */
 		public Flee(GroundFlee.Plan run, boolean sendsAlarm) {
 			this(run, sendsAlarm, null, 0);
+		}
+
+		/** The same flight, to this refuge. */
+		public Flee to(GroundRefuge.Plan refuge) {
+			return new Flee(run, sendsAlarm, groupState, sight, starts, first, refuge);
 		}
 	}
 	/** Stays where it is in {@code clip}, as an armadillo in its ball, until no threat was sensed for {@code goneTicks}. */
