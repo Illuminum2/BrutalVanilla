@@ -110,13 +110,13 @@ def compile_stoop(root, mob):
 
     for n, b in ((name, hunt), (eat_name, eat)):
         signal = b.get("sends", vocab.templates[b["template"]].get("sends", ""))
-        if signal:
+        # Its driver shows its kill as food (FoodSignal).
+        if signal and (n, signal) != (eat_name, "food"):
             deferred.append(f"{n}.sends ({signal} is not sent)")
     if eat.get("returns", 0):
         deferred.append(f"{eat_name}.returns (it eats once and leaves its kill)")
     if profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
         deferred.append("group hunting (each hunts for itself)")
-    deferred.append("giving way at its kill")
     deferred.append("the food web's appeal (a well defended prey is hunted like any other)")
 
     hold = eat.get("hold", vocab.templates["eat_kill"]["numbers"]["hold"])
