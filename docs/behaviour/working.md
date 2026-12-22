@@ -503,9 +503,11 @@ logs. With no log or leaf left round it, it falls. On the ground it climbs
 a trunk right beside it, and crawls (its other wander) to the nearest one
 within that wander's `range`, or to any place there when it finds none or
 no way to it. In water it swims there, or to the nearest land, as a
-ground animal with `cross_water` does. `tools/climb_plan.py` names what
-is deferred: `hang` (it needs a branch overhead) and defence. A reloaded animal that was on a trunk falls. To see
-it, summon it on or beside a tree.
+ground animal with `cross_water` does. It senses no threats: a hit alone
+starts its `defend`, one strike at who hit it, on a trunk and in the crown
+only from where it is. `tools/climb_plan.py` names what is deferred:
+`hang` (it needs a branch overhead). A reloaded animal that was on a trunk
+falls. To see it, summon it on or beside a tree.
 
 A ground animal climbs by `GroundClimb`, compiled by
 `tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts
