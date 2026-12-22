@@ -50,6 +50,8 @@ PIECES = {
     **dict.fromkeys(["browse", "fruit", "roots", "insects", "seeds", "ledge", "cover", "burrow", "den",
                      "roost", "bank"],
                     {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
+    # Marks.FLOORS: wool on the floor of a pool named before it, food for swimmers (#448); insects lie there too
+    **dict.fromkeys(["seagrass", "water_catch", "shellfish"], {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
     # one carcass per carpet (#478), unowned and unattended (#450)
     "carrion": {"size": (1, 1, 9, 1), "distance": (0, 0, 8, 1)},
 }

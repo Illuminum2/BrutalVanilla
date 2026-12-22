@@ -242,18 +242,23 @@ class LabTest(unittest.TestCase):
         self.assertEqual({"browse": "green", "fruit": "red", "roots": "yellow", "insects": "black",
                           "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white",
                           "roost": "purple", "bank": "cyan", "carrion": "pink"}, blocks)
+        floors = dict(re.findall(r'"(\w+)",\s+Blocks\.WOOL\.(\w+)\(\)', source))    # under water (#448)
+        self.assertEqual({"seagrass": "lime", "water_catch": "lightBlue", "shellfish": "magenta", "insects": "black"}, floors)
         stage = re.search(r"MARKS = List\.of\((.*?)\);", (java / "Stage.java").read_text(encoding="utf-8"), re.S)
-        self.assertEqual(set(blocks), set(re.findall(r'"(\w+)"', stage[1])))
+        self.assertEqual(set(blocks) | set(floors), set(re.findall(r'"(\w+)"', stage[1])))
         pieces = {name for name, params in lab.PIECES.items() if set(params) == {"size", "distance"}}
-        self.assertEqual(set(blocks), pieces)
+        self.assertEqual(set(blocks) | set(floors), pieces)
         zones = re.search(r"PLACES = Map\.of\((.*?)\);", source, re.S)
         zones = dict(re.findall(r'"(\w+)", "(\w+)"', zones[1]))
         self.assertEqual({"ledge", "cover", "burrow", "den", "roost", "bank"}, set(zones))
         places = lab.bc.load_toml(helpers.ROOT / "style/places.toml")["place"]
         self.assertEqual({name: places[name]["zone"] for name in zones}, zones)
+        sources = lab.bc.load_toml(helpers.ROOT / "style/sources.toml")
         for food in set(blocks) - set(zones):
-            self.assertIn("ground", lab.bc.load_toml(helpers.ROOT / "style/sources.toml")[food]["where"])
-        for mark in blocks:
+            self.assertIn("ground", sources[food]["where"])
+        for food in floors:
+            self.assertIn("water", sources[food]["where"])
+        for mark in set(blocks) | set(floors):
             lab.check_scenes(json.dumps([dict(SCENE, stage=[{"piece": mark, "size": 9, "distance": 8}])]), mark)
 
     def test_carrion_is_one_carcass_and_never_a_basic_feed(self):

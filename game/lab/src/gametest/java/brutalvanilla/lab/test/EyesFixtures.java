@@ -36,7 +36,7 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Mobs for {@link LabEyesClientGameTest} that the lab does not register, without any behaviour: the pipistrelle, which
+ * Mobs for {@link LabEyesClientGameTest} without any behaviour, apart from the lab's: the pipistrelle, which
  * sleeps in its {@code roost}, and the orca, whose plan has no sleep, each with its own generated model and textures
  * (the build's {@code generateFixtures}); and a bison without a blink texture.
  */
