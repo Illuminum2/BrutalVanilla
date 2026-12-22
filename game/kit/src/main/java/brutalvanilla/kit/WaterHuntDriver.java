@@ -11,6 +11,7 @@ import brutalvanilla.kit.HuntRoutine.Progress;
 import brutalvanilla.kit.HuntRoutine.Stalk;
 import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,10 +54,20 @@ public final class WaterHuntDriver {
 	 * @param roll      its roll of the kill before it eats, null for none
 	 * @param landSpeed blocks per second it walks on land to its kill, 0 for one that never leaves the water
 	 * @param gills     it loses no breath under water while it hunts (a fish)
+	 * @param comes     how it comes to another's kill in the water, null for one that eats no carrion
 	 */
-	public record Plan(HuntRoutine routine, @Nullable Roll roll, float landSpeed, boolean gills) {
+	public record Plan(HuntRoutine routine, @Nullable Roll roll, float landSpeed, boolean gills,
+			FoodSignal.@Nullable Comes comes) {
+		public Plan(HuntRoutine routine, @Nullable Roll roll, float landSpeed, boolean gills) {
+			this(routine, roll, landSpeed, gills, null);
+		}
+
 		public Plan(HuntRoutine routine, @Nullable Roll roll, float landSpeed) {
 			this(routine, roll, landSpeed, false);
+		}
+
+		public Plan with(FoodSignal.Comes comes) {
+			return new Plan(routine, roll, landSpeed, gills, comes);
 		}
 	}
 
@@ -115,6 +126,8 @@ public final class WaterHuntDriver {
 	/** Whether it has rolled its kill, and whether its roll plays now. */
 	private boolean rolled;
 	private boolean rolling;
+	/** Whether its kill is another's that drew it ({@link FoodSignal}), and not its own until it drove that one off. */
+	private boolean drawn;
 	private final Map<Integer, Integer> avoid = new HashMap<>();
 	private int nextLook;
 	private String reason = "settling";
@@ -160,16 +173,20 @@ public final class WaterHuntDriver {
 
 	/** Its kill as others sense it, its hunter away from the one it left and may return to; null with none. */
 	public @Nullable Seen kill() {
-		if (kill == null && left != null) {
+		if (drawn && meal.phase() == PredatorFeedDriver.Phase.EATING) {
+			return kill;
+		}
+		if ((kill == null || drawn) && left != null) {
 			return new Seen(left.id(), left.x(), left.y(), left.z(), left.zone(), left.own(), false);
 		}
-		return kill;
+		return drawn ? null : kill;
 	}
 
 	/** Its kill to save with the animal, null without one. */
 	public Needs.@Nullable Kill saved() {
-		Seen at = kill == null ? left : kill;
-		return at == null ? null : new Needs.Kill(at.x(), at.y(), at.z(), at.zone(), meals, kill != null);
+		boolean atIt = kill != null && !drawn;
+		Seen at = atIt ? kill : left;
+		return at == null ? null : new Needs.Kill(at.x(), at.y(), at.z(), at.zone(), meals, atIt);
 	}
 
 	/** Takes up a saved kill as {@link HuntDriver#restore} does; it does not roll it again. */
@@ -310,6 +327,9 @@ public final class WaterHuntDriver {
 		reason = decision.reason();
 		if (decision.prey() == null) {
 			returnToKill(hunger);
+			if (kill == null) {
+				comeToKill(hunger);
+			}
 			return;
 		}
 		prey = (LivingEntity) mob.level().getEntity(decision.prey().id());
@@ -334,6 +354,89 @@ public final class WaterHuntDriver {
 			eatLeft = routine.eatKill().hold().sample(random);
 			reason = "hungry again, going back to its kill";
 		}
+	}
+
+	/** To the nearest kill of another in the water that it may eat from, when it finds no prey and has none of its own near. */
+	private void comeToKill(double hunger) {
+		if (plan.comes() == null || hunger <= routine.hunt().hungerAbove()) {
+			return;
+		}
+		double range = plan.comes().signal().range();
+		holders().stream().map(AnimatedMob::sunkKill)
+				.filter(k -> distance(k) <= range && routine.hunt().zones().contains(k.zone())
+						&& !avoid.containsKey(k.id()) && open(k.id(), false))
+				.min(Comparator.comparingDouble(this::distance)).ifPresent(k -> {
+					kill = new Seen(k.id(), k.x(), k.y(), k.z(), k.zone(), true, true);
+					drawn = true;
+					body = null;
+					killTries = 0;
+					eatLeft = routine.eatKill().hold().sample(random);
+					// It rolls and carries only what it killed itself.
+					rolled = true;
+					decided = true;
+					reason = "drawn to another's kill";
+				});
+	}
+
+	/** The animals round it that have a kill in the water, within the signal's range of it or of the kill it goes to. */
+	private List<AnimatedMob> holders() {
+		return mob.level().getEntitiesOfClass(AnimatedMob.class,
+				mob.getBoundingBox().inflate(2 * plan.comes().signal().range()),
+				o -> o != mob && o.isAlive() && o.sunkKill() != null);
+	}
+
+	/**
+	 * Whether this kill is there and nobody at it keeps this one away. One it goes for already it does not lose out of
+	 * sight, as on land.
+	 */
+	private boolean open(int id, boolean follows) {
+		boolean open = false;
+		for (AnimatedMob other : holders()) {
+			Seen its = other.sunkKill();
+			if (its.id() != id) {
+				continue;
+			}
+			if (its.hunterAtIt()) {
+				switch (FoodSignal.answer(plan.comes(), follows ? 0 : mob.distanceTo(other),
+						follows || mob.hasLineOfSight(other), heavierThan(other))) {
+					case UNAWARE -> {
+						continue;
+					}
+					case STAYS_AWAY -> {
+						return false;
+					}
+					case COMES -> { }
+				}
+			}
+			open = true;
+		}
+		return open;
+	}
+
+	/** Near the kill that drew it: whoever is at it leaves it when this one is heavier than all of them, and it is its own. */
+	private void take(Seen at) {
+		if (distance(at) > FoodSignal.GIVES_WAY) {
+			return;
+		}
+		List<AnimatedMob> there = holders().stream().filter(o -> o.sunkKill().id() == at.id()).toList();
+		if (there.isEmpty() || there.stream().anyMatch(o -> o.sunkKill().hunterAtIt() && !heavierThan(o))) {
+			return;
+		}
+		drawn = false;
+		meals = 0;
+		left = null;
+		there.forEach(o -> o.giveWay(mob));
+	}
+
+	/** By the masses their plans give their forms; false when one is not known. */
+	private boolean heavierThan(AnimatedMob other) {
+		Profile own = profiles.apply(mob);
+		Profile its = profiles.apply(other);
+		return own != null && its != null && own.mass() > its.mass();
+	}
+
+	private double distance(Seen at) {
+		return new Vec3(at.x(), at.y(), at.z()).distanceTo(mob.position());
 	}
 
 	/** Whether it is hungry enough to hunt and its diet takes this animal where it is, unless it just gave it up. */
@@ -504,6 +607,13 @@ public final class WaterHuntDriver {
 	// --- Its kill --------------------------------------------------------------------------------------------
 
 	private double eat(Seen at, double hunger) {
+		if (drawn && mob.tickCount % THINK == 0) {
+			if (!open(at.id(), true)) {
+				leaveKill("the kill that drew it is gone or a heavier one's");
+				return hunger;
+			}
+			take(at);
+		}
 		if (body != null) {
 			if (body.isRemoved()) {
 				body = null;
@@ -537,7 +647,7 @@ public final class WaterHuntDriver {
 		// At it within the feed's reach: a kill on a shelf or a bank may lie where its body cannot float.
 		// A bite's travel may carry it past its kill: it swims back between two bites, the meal under way.
 		if ((!eating || bites && free) && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
-			if (to.distanceTo(mob.position()) > routine.hunt().within()) {
+			if (to.distanceTo(mob.position()) > (drawn ? 2 * plan.comes().signal().range() : routine.hunt().within())) {
 				leaveKill("left its kill");
 				return hunger;
 			}
@@ -603,7 +713,7 @@ public final class WaterHuntDriver {
 				mob.release();
 			}
 			case IDLE -> {
-				if (step.behaviour() != null && ++meals <= routine.returns()) {
+				if (!drawn && step.behaviour() != null && ++meals <= routine.returns()) {
 					// A finished meal: the kill stays where it lies for the next.
 					left = at;
 				}
@@ -654,6 +764,10 @@ public final class WaterHuntDriver {
 	}
 
 	private void leaveKill(String why) {
+		if (drawn) {
+			drawn = false;
+			avoid.put(kill.id(), mob.tickCount + AVOID);
+		}
 		destination = null;
 		reason = why;
 		swimFrom = -1;

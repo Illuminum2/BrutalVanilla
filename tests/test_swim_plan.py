@@ -168,7 +168,7 @@ class SwimPlanTests(unittest.TestCase):
 
     def test_what_does_not_run_is_deferred_by_name(self):
         _, deferred = swim_plan.compile_swim(ROOT, "grey_seal")
-        self.assertIn("others coming to a kill in the water", deferred)
+        self.assertIn("group hunting (each hunts for itself)", deferred)
 
     def test_feed_kept_to_one_zone(self):
         # The otter swims in the shallows too, but its fishing starts only in_zone water.
