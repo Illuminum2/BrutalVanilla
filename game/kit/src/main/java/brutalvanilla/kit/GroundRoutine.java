@@ -1010,7 +1010,11 @@ public final class GroundRoutine {
 				going = null;
 				placeTries = 0;
 			}
-			mob.start(choice.clip());
+			if (mob.rig().clip(choice.clip()).hasLoop()) {
+				mob.start(choice.clip());
+			} else {
+				mob.play(choice.clip());	// a pastime with no loop to hold: once (the moose's shake)
+			}
 		} else if (!walking() && nextWalk <= 0) {
 			if (climb != null && climb.inTree() && staysInTree(now)) {
 				return;

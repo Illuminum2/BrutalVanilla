@@ -239,7 +239,8 @@ def compile_plan(root, mob):
     def action(slot, field, extra=()):
         only(b[slot], ["action", *extra], slot + ".")
         clip = b[slot]["action"]
-        require("loop" in clips[clip], slot + ".action", f"{clip} needs a hold loop")
+        # A pastime's clip with no loop plays once (the moose's shake).
+        require("loop" in clips[clip] or slot == "act", slot + ".action", f"{clip} needs a hold loop")
         return f"new Action({quote(name)}, {quote(clip)}, {duration(field)})"
 
     def any_of(condition, allowed, field):
@@ -309,14 +310,17 @@ def compile_plan(root, mob):
         act = "watch" if b["template"] == "sentry" else "act"
         only(b, ["template", "starts", act, "hold", "at", "until_prey"])
         sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+        never = []
         starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require, sight, profile=plan["profile"],
-                                                  prey="hunt" in routines)
+                                                  prey="hunt" in routines, left_out=never)
         until = ""
         if "until_prey" in b:
             require("hunt" in routines, "steps.until.prey_within", "needs a hunt that runs, which senses its prey")
             until = f", {positive(b['until_prey'], 'steps.until.prey_within')}"
         place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
-        return f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place}{until})"
+        value = f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place}{until})"
+        deferred.extend(f"{name}.starts.after ({other} does not run, so it never just ended)" for other in never)
+        return value
 
     def threat_starts(kind, reach):
         """A warn's, defend's or flee's starts: what it tests itself, the ThreatStart the kit's default does not cover
