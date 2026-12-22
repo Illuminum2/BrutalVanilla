@@ -300,8 +300,8 @@ the animal flees (the owner on #385). Each condition counts one, `hurt` and
 So a horse runs from a wolf, but one that is bitten from within 3 blocks
 rears first. Of two flees the faster runs once its start holds, also in the
 middle of the slower one (cattle trot off, then gallop). `threat_heavier`
-goes by the threat's plan (`AnimatedMob.kilograms`; the lab knows the grown
-main form's), and for a player or a vanilla animal by an estimate from its
+goes by the threat's plan (`AnimatedMob.kilograms`; in the lab each
+form's own, so a calf weighs what a calf does), and for a player or a vanilla animal by an estimate from its
 box. `with_young` holds while a
 young one follows it. A plan's `bluff` is the share of charges that stop
 short of the threat without a strike.
@@ -615,8 +615,8 @@ bear), and before any hunt of its own, which would take the one at the kill
 for prey. Within 4 blocks (provisional, no plan gives a distance) the lighter
 ones leave the kill for good and walk off, and the kill is the comer's.
 Beside a heavier one it eats too and drives nobody off. The masses are
-those of the plans' grown animals, so a young one never goes to another's
-kill. Deferred: a carcass being eaten up, the vultures' `squabble`, kills in
+those the plans give each form, so a cub leaves a kill that its mother would
+take. Deferred: a carcass being eaten up, the vultures' `squabble`, kills in
 the water, and animals that have carrion in their diet but no feed on it
 (bear, wild boar).
 

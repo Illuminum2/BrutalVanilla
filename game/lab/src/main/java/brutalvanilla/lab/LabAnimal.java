@@ -119,10 +119,10 @@ public abstract class LabAnimal extends AnimatedMob {
 		}
 	}
 
-	/** Its plan's, for the grown main form, which is all that {@link PreyProfiles} has. */
+	/** Its plan's, for the form it has. */
 	@Override
 	public @Nullable Double kilograms() {
-		HuntRoutine.Profile profile = form().equals(MAIN) ? PreyProfiles.BY_MOB.get(name()) : null;
+		HuntRoutine.Profile profile = PreyProfiles.of(name(), form());
 		return profile == null ? null : profile.mass();
 	}
 
