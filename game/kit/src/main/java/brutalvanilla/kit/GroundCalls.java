@@ -192,6 +192,21 @@ public final class GroundCalls {
 		return null;
 	}
 
+	/**
+	 * Marks its calls during an alert with this clip as had by this danger, as a flight plays the clip itself (the
+	 * beaver's slap as it gets to the water). True when one was had already, so the flight leaves it out.
+	 */
+	public boolean spend(String clip) {
+		boolean already = false;
+		for (int i = 0; i < had.length; i++) {
+			if (calls.get(i).alert() != null && calls.get(i).clip().equals(clip)) {
+				already |= had[i];
+				had[i] = true;
+			}
+		}
+		return already;
+	}
+
 	/** The danger is over, so each call during an alert is due for the next one. */
 	public void calm() {
 		Arrays.fill(had, false);

@@ -743,6 +743,15 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("threats", routines)
         self.assertTrue([d for d in deferred if d.startswith("snort (")])
 
+    def test_the_beaver_slaps_an_alarm_in_the_water(self):
+        """#385: at a threat within 20 or a neighbour's alarm, only in the water."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "eurasian_beaver")
+        self.assertIn(".at(new AtAlert(20, null, true, true))", routines["calls"])
+        self.assertFalse([d for d in deferred if d.startswith("slap_alarm")])
+        starts = {"all": [{"in_zone": "shallows"}, {"any": [{"threat_within": 20}, {"signal": "alarm"}]}]}
+        _, deferred = self.compiled_with("eurasian_beaver", "slap_alarm", {"starts": starts})
+        self.assertIn("slap_alarm (starts.in_zone: only water can be told)", deferred)
+
     def test_the_donkey_brays_at_a_threat_as_its_freeze_ends(self):
         """#385: after its alert's hold, with the threat within 16; not over an action of the alert."""
         routines, deferred = ground_plan.compile_plan(ROOT, "donkey")

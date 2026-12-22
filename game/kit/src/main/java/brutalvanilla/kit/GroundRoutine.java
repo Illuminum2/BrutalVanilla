@@ -1233,6 +1233,10 @@ public final class GroundRoutine {
 		if (next == response) {
 			return;
 		}
+		var refuge = threats.flee() == null ? null : threats.flee().refuge();
+		if (next == Response.FLEE && refuge != null && refuge.arrive() != null) {
+			flee.quiet(calls.spend(refuge.arrive()));
+		}
 		if (response == null) {
 			if (rut != null) {
 				rut.stop();

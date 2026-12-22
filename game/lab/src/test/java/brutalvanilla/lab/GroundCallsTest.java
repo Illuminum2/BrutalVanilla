@@ -3,6 +3,7 @@ package brutalvanilla.lab;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import brutalvanilla.kit.GroundCalls;
 import brutalvanilla.kit.GroundCalls.AtAlert;
@@ -120,6 +121,21 @@ class GroundCallsTest {
 		assertNull(calls.atAlert(17, false, false, 100, 6000, ME, random), "too far as the freeze ends");
 		assertNull(calls.atAlert(10, false, false, 101, 6001, ME, random), "and then not at all");
 		assertNull(calls.take(Phase.DAY, 9000, ME), "never while idle");
+	}
+
+	/** The beaver's slap: in the water, at a near threat or an alarm, once, whether it slaps first or its flight does. */
+	@Test
+	void oneSlapForADanger() {
+		Call slap = new Call("slap_alarm", "tail_slap", 0, Gate.ANY, CONTACT).at(new AtAlert(20, null, true, true));
+		var calls = new GroundCalls(List.of(slap));
+		var random = new Random(1);
+		assertNull(calls.atAlert(10, false, false, 1, 1, ME, random), "on land");
+		assertNull(calls.atAlert(21, false, true, 1, 1, ME, random), "too far");
+		assertEquals(slap, calls.atAlert(Double.POSITIVE_INFINITY, true, true, 1, 1, ME, random), "an alarm");
+		assertTrue(calls.spend("tail_slap"), "its flight does not slap again");
+		calls.calm();
+		assertFalse(calls.spend("tail_slap"), "a new danger: the flight slaps");
+		assertNull(calls.atAlert(10, false, true, 1, 5000, ME, random), "and then not the call");
 	}
 
 	@Test

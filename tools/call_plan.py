@@ -76,6 +76,14 @@ def at_alert(behaviours, rest, require):
     """The Java AtAlert of a call made while it answers a threat and the starts left, or None and `rest` unchanged."""
     tests = rest.get("all", [rest]) if rest else []
     merged = {k: v for test in tests for k, v in test.items()}
+    if set(merged) <= {"in_zone", "any"} and "any" in merged:
+        ways = {k: v for way in merged["any"] for k, v in way.items()}
+        if set(ways) != {"threat_within", "signal"}:
+            return None, rest
+        require(ways["signal"] == "alarm", "starts.signal", "only an alarm starts a call")
+        require(merged.get("in_zone", "water") == "water", "starts.in_zone", "only water can be told")
+        water = "true" if "in_zone" in merged else "false"
+        return f"new AtAlert({ways['threat_within']}, null, true, {water})", {}
     if set(merged) != {"threat_within", "after"}:
         return None, rest
     after = behaviours.get(merged["after"], {})
