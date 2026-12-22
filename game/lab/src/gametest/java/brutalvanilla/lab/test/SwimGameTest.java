@@ -72,6 +72,18 @@ public final class SwimGameTest {
 		}
 	};
 
+	/** Water plants only over moss on the pool's floor. */
+	private static final GroundSite MOSSY = new GroundSite() {
+		@Override
+		public Set<String> food(Level level, BlockPos feet) {
+			BlockPos floor = feet;
+			while (!level.getFluidState(floor).isEmpty()) {
+				floor = floor.below();
+			}
+			return !floor.equals(feet) && level.getBlockState(floor).is(Blocks.MOSS_BLOCK) ? Set.of(PLANTS.name()) : Set.of();
+		}
+	};
+
 	/** Neither hungry nor tired, by day: it swims about and never leaves the water. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void wandersInsideTheWater(GameTestHelper helper) {
@@ -99,6 +111,41 @@ public final class SwimGameTest {
 						"chose " + swimmer.trace))
 				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.needs().hunger() < 0.3,
 						"still hungry: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** Hungry with its only food in a corner of the pool: it swims straight there and feeds. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void swimsToItsFoodAndFeeds(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, MOSSY, 1, 0, LabAnimal.DAY);
+		helper.setBlock(POOL_TO - 1, FLOOR_Y - POOL_DEPTH, POOL_TO - 1, Blocks.MOSS_BLOCK);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze"),
+						"does not feed: " + swimmer.trace))
+				.thenExecute(() -> helper.assertFalse(swimmer.trace.stream().anyMatch(t -> t.contains(" wander:")),
+						"wandered first: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.needs().hunger() < 0.3,
+						"still hungry: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** Its only food lies behind a wall in the water: it gives it up for a while and swims about. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void givesUpFoodItCannotGetTo(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, MOSSY, 1, 0, LabAnimal.DAY);
+		helper.setBlock(POOL_TO, FLOOR_Y - POOL_DEPTH, 12, Blocks.MOSS_BLOCK);
+		for (int z = POOL_FROM; z <= POOL_TO; z++) {
+			for (int y = FLOOR_Y - POOL_DEPTH + 1; y <= FLOOR_Y + 2; y++) {
+				helper.setBlock(POOL_TO - 1, y, z, Blocks.STONE);
+			}
+		}
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("to water_plants"),
+						"did not try its food: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("wander"),
+						"did not give up: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(swimmer.driver.zone().equals("water"),
+						"left the water: " + swimmer.trace))
 				.thenSucceed();
 	}
 
