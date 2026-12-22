@@ -269,8 +269,6 @@ final class LabRoutines {
 
 	static LabRoutine.Factory climb(ClimbRoutine routine) {
 		return (animal, seed) -> {
-			// As with a flier: a reload lets go of the trunk.
-			animal.setNoGravity(false);
 			ClimbDriver driver = new ClimbDriver(routine, animal, Marks.SITE, seed);
 			return new LabRoutine() {
 				@Override

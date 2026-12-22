@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,13 +24,13 @@ import org.jspecify.annotations.Nullable;
  * {@link GroundClimb}) calls {@link #tick} every tick.
  *
  * <p>It has gravity again as soon as something carries it, or when no log or leaf is left round it: then it falls. The
- * way is not saved, so its owner has to give a reloaded animal its gravity back.
+ * way is not saved, only that it has no gravity: its owner calls {@link #resume} or gives it its gravity back.
  */
 final class TreeClimb {
 	/** Blocks up or down that it looks for the foot of a trunk in, as the ground routine for food. */
 	private static final int LAYERS = 2;
-	/** Highest climb in blocks, and the most crown blocks looked at for a way: they only bound the cost of looking. */
-	private static final int HIGHEST = 64, CROWN = 256;
+	/** Highest climb in blocks, and the most blocks of a crown, and in and round one, looked at for a way: they only bound the cost of looking. */
+	private static final int HIGHEST = 64, CROWN = 256, AROUND = 2048;
 	/** Blocks up or down between two neighbouring places of a crown it still climbs. Provisional: no plan gives one. */
 	private static final int STEP = 2;
 	private final AnimatedMob mob;
@@ -58,6 +59,11 @@ final class TreeClimb {
 	/** Whether these feet are on leaves or a log, or among leaves. */
 	boolean inTree(BlockPos feet) {
 		return carries(feet.below()) || leaves(feet);
+	}
+
+	/** The first tick after a reload: one saved without gravity holds on where it is, and falls if no tree is left there. */
+	void resume() {
+		holding |= mob.isNoGravity();
 	}
 
 	/** Holding on where nothing carries it. */
@@ -196,6 +202,32 @@ final class TreeClimb {
 					List<BlockPos> way = new ArrayList<>(down.subList(0, i + 1));
 					way.add(out);
 					return way;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** The shortest way through free blocks and leaves to a place of the tree that carries it, null with none. */
+	@Nullable List<BlockPos> toFloor() {
+		BlockPos start = mob.blockPosition();
+		Map<BlockPos, BlockPos> cameFrom = new HashMap<>();
+		cameFrom.put(start, start);
+		Deque<BlockPos> open = new ArrayDeque<>(List.of(start));
+		while (!open.isEmpty() && cameFrom.size() < AROUND) {
+			BlockPos at = open.remove();
+			if (inTree(at) && floor(at)) {
+				Deque<BlockPos> way = new ArrayDeque<>();
+				for (BlockPos step = at; !step.equals(start); step = cameFrom.get(step)) {
+					way.push(step);
+				}
+				return List.copyOf(way);
+			}
+			for (Direction side : Direction.values()) {
+				BlockPos next = at.relative(side);
+				if (!cameFrom.containsKey(next) && fits(next) && touchesTree(next)) {
+					cameFrom.put(next, at);
+					open.add(next);
 				}
 			}
 		}

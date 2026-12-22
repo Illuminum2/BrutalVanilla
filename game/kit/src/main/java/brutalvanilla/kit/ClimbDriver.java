@@ -6,7 +6,6 @@ import brutalvanilla.kit.ClimbRoutine.Now;
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Defend;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
@@ -26,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * crawls to the nearest trunk within its crawl's range and climbs it; with none there it crawls about. In water it swims on to
  * where it crawls, or to the nearest land ({@link GroundCrossing}). A hit wakes it ({@link HitRecovery}), and with a
  * {@code defend} it turns on who hit it for one strike: in a tree only from where it is. A tree felled under it lets it
- * fall. A reload finds an animal that was on a trunk falling.
+ * fall. After a reload one that hung or was on a trunk holds on again and climbs back up.
  */
 public final class ClimbDriver {
 	private static final int THINK = 10;
@@ -54,10 +53,10 @@ public final class ClimbDriver {
 	private @Nullable BlockPos crawlTo;
 	private int tries;
 	private boolean noWay;
-	/** Whether it is still on its way to hang, the way back up from there or null, and when it may look for a branch again. */
+	/** Whether it is still on its way to hang, and when it may look for a branch again. */
 	private boolean toHang;
-	private @Nullable List<BlockPos> back;
 	private int nextHang;
+	private boolean ticked;
 	/** Who it turns on for a hit, null when it does not, and whether it has struck. */
 	private @Nullable LivingEntity foe;
 	private boolean struck;
@@ -128,7 +127,6 @@ public final class ClimbDriver {
 		endCrawl();
 		foe = null;
 		struck = false;
-		back = null;
 		choose(null, null);
 		mob.cut();
 	}
@@ -143,6 +141,10 @@ public final class ClimbDriver {
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
 		recovery.tick();
+		if (!ticked) {
+			ticked = true;
+			climb.resume();
+		}
 		if (!climb.tick(foe == null)) {
 			reason = "lost its hold";
 			choose(null, null);
@@ -241,19 +243,17 @@ public final class ClimbDriver {
 		boolean inTree = climb.inTree();
 		if (!inTree) {
 			home = null;
-			back = null;
 		} else if (home == null) {
 			home = mob.blockPosition();
 		}
-		if (back != null && !climb.floor(mob.blockPosition())) {
-			// Under its crown it can neither sleep nor wander.
-			reason = "back up from its branch";
+		// Under its crown or on a trunk it can neither sleep nor wander.
+		List<BlockPos> top = climb.holding() ? climb.toFloor() : null;
+		if (top != null) {
+			reason = "back up to its crown";
 			choose(Choice.CLIMB, routine.climb());
-			climb.go(back);
-			back = null;
+			climb.go(top);
 			return;
 		}
-		back = null;
 		wanderDue |= inTree && random.nextDouble() < THINK / (routine.minutes() * 60 * SECOND);
 		List<BlockPos> up = inTree ? null : climb.up(mob.blockPosition());
 		String noRest = recovery.noRest();
@@ -288,7 +288,6 @@ public final class ClimbDriver {
 
 	/** To a place under a branch, where {@link #tick} starts its clip once it is there. */
 	private void goHang() {
-		BlockPos from = mob.blockPosition();
 		List<BlockPos> way = climb.toBranch(home, routine.wander().radius());
 		if (way == null) {
 			reason += ", no branch to hang under";
@@ -297,12 +296,7 @@ public final class ClimbDriver {
 			return;
 		}
 		toHang = true;
-		if (!way.isEmpty()) {
-			back = new ArrayList<>(way.subList(0, way.size() - 1));
-			Collections.reverse(back);
-			back.add(from);
-			climb.go(way);
-		}
+		climb.go(way);
 	}
 
 	/** To the nearest trunk, or anywhere on the ground with none in range or no way to it. */

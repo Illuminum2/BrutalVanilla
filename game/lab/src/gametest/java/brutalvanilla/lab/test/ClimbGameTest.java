@@ -186,6 +186,30 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** Saved while it hangs, it still holds on after the load and climbs back up instead of falling out of its tree. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void aReloadedSlothDoesNotFallFromItsBranch(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, TOP);
+		sloth.automatic("morning");
+		LabAnimal[] copy = {null};
+		double[] hung = {0};
+		helper.onEachTick(() -> {
+			if (copy[0] != null) {
+				helper.assertTrue(copy[0].getY() >= hung[0] - 1.0E-3, "fell to " + copy[0].position());
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "hang"), sloth.behaviour() + ": " + sloth.reason()))
+				.thenExecute(() -> {
+					hung[0] = sloth.getY();
+					copy[0] = NeedsGameTest.reload(helper, sloth);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(copy[0].getY() > hung[0] + 1 && onLeaves(helper, copy[0])
+						&& !copy[0].isNoGravity(), "not back up: " + copy[0].behaviour() + ", " + copy[0].reason()))
+				.thenSucceed();
+	}
+
 	/** Its branch cut while it hangs, it lets go of the clip and climbs back to its crown. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
 	public void theSlothLeavesABranchThatGoes(GameTestHelper helper) {
