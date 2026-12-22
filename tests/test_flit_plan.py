@@ -32,8 +32,10 @@ class FlitPlanTests(unittest.TestCase):
             "rest": "Gate.is(Phase.DAY)",
             "fly": 'new Gait("fly", 5.2F)',
             "home": "roost",
+            "threats": 'new FlightThreats.Plan(0.005, 70, new FlightThreats.Flee("flee", 5.2F, 12, false, 100, 20, 60, '
+                       'new Duration(200, 400), false), new FlightThreats.Alert("alert", 20, 200))',
         })
-        for name in ("alert", "flee", "crawl", "come_down"):
+        for name in ("alert.starts.signal", "crawl", "come_down"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
         self.assertFalse(any(d.startswith(("wander", "hawk_insects", "get_airborne", "sleep.wake", "recovery"))
                              for d in deferred), deferred)

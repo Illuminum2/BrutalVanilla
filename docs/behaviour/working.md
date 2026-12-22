@@ -237,7 +237,7 @@ comes straight down, so a ledge's side never stops it. It plays
 `take_off` and `land` where its body has them. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. Deferred: saving a bird while it is
-in the air, the `food` signal, hunting (`stoop`), fleeing by air,
+in the air, the `food` signal, hunting (`stoop`),
 pastimes and wing timing (#253). `tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
@@ -245,6 +245,18 @@ soaring plan (the griffon vulture and the golden eagle) to a
 vulture run it in the lab. Their home is the nearest `ledge` mark within
 16 blocks and 8 up or down when the routine starts, else where they stand.
 A `carrion` carpet is their carcass, seen at most 24 blocks across.
+
+A flier of either kind answers threats by air (`FlightThreats`), over
+whatever it was doing. With an alert, it watches a threat within its
+`threat_within` from its perch or the ground until none was sensed for its
+`threat_gone`. Within its flee's `threat_within`, or after a `hurt`, it
+takes off, flies away until the threat is as far as a draw from its
+`distance` (or its `time` is up), lands where the plan has an `arrive`, and
+goes on with its routine. In the air it only turns away. A sleeper senses
+nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
+for itself and the player's; other animals' only where the integration
+gives them (the lab gives none, so there its raptors flee players and hits,
+not wolves). `tools/air_threats_plan.py` compiles it.
 
 A hit wakes a resting flier of either kind by its rest's `wake`, and it
 then keeps to its alert's recovery as a swimmer does (`HitRecovery`),

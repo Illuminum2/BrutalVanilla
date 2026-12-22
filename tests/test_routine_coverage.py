@@ -48,12 +48,13 @@ class RoutineCoverageTests(unittest.TestCase):
         self.assertEqual("absent", row["routines"]["rest"])
 
     def test_swimmers_and_fliers_are_counted_apart_from_the_ground(self):
-        for mob, runs in (("grey_seal", "swims"), ("golden_eagle", "soars"), ("common_pipistrelle", "flits")):
+        for mob, runs, waits in (("grey_seal", "swims", "flee"), ("golden_eagle", "soars", "hunt"),
+                                 ("common_pipistrelle", "flits", "signal")):
             with self.subTest(mob=mob):
                 row = cover(mob)
                 self.assertEqual((runs, None), (row["class"], row["reason"]))
                 self.assertEqual(dict.fromkeys(rc.BASIC, "compiled"), row["routines"])
-                self.assertIn("flee", " ".join(row["deferred"]))       # what waits is still named
+                self.assertIn(waits, " ".join(row["deferred"]))        # what waits is still named
 
     def test_checker_error_is_invalid_data(self):
         row = cover("bison", lambda p: p["behaviours"]["graze"].update(template="no_such_template"))

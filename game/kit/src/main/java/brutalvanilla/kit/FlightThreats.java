@@ -1,0 +1,303 @@
+package brutalvanilla.kit;
+
+import brutalvanilla.kit.GroundPlan.Duration;
+import java.util.Locale;
+import java.util.Random;
+import java.util.function.ToDoubleFunction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * What a flier does about a threat (#449), as {@link SwimThreats} for a swimmer: watch it from its perch or the ground
+ * until no threat was sensed for its alert's {@code threat_gone}, and fly away from it within its flee's distance or
+ * after a hit, taking off first when it is not in the air. It moves the animal itself; {@link FlightDriver} or
+ * {@link FlitDriver} goes on with its routine afterwards. A sleeper senses nothing: only a hit wakes it
+ * ({@link HitRecovery}).
+ *
+ * <p>{@code threat_heavier} compares kilograms: a player's is the plan's, any other animal's is given by the
+ * integration, and one nothing gives a mass for (NaN) does not count as heavier.
+ */
+public final class FlightThreats {
+	/**
+	 * @param fly       blocks per second, its {@code move}
+	 * @param within    {@code starts.threat_within} in blocks, 0 without one
+	 * @param heavier   {@code starts.threat_heavier} holds that one back
+	 * @param hurtTicks {@code starts.hurt} in ticks, 0 without one
+	 * @param least     with {@code most}, the blocks from the threat it flies to
+	 * @param time      ends a flight that does not get that far
+	 * @param lands     it has an {@code arrive}: it comes down where the flight ends
+	 */
+	public record Flee(String name, float fly, double within, boolean heavier, int hurtTicks, double least,
+			double most, Duration time, boolean lands) {}
+
+	/** {@code within} blocks it watches a threat, until none was sensed for {@code goneTicks}. */
+	public record Alert(String name, double within, int goneTicks) {}
+
+	/**
+	 * @param mass       its own, kilograms
+	 * @param playerMass the player's, kilograms
+	 */
+	public record Plan(double mass, double playerMass, Flee flee, @Nullable Alert alert) {
+		/**
+		 * The response, null with nothing to answer.
+		 *
+		 * @param distance    to the threat, infinite with none
+		 * @param heavier     the threat outweighs it
+		 * @param sinceSensed ticks since a threat was last sensed
+		 * @param sinceHurt   ticks since a hit no flight answered yet
+		 * @param alerted     already watching, so it goes on until the threat is gone
+		 */
+		public @Nullable Response respond(double distance, boolean heavier, int sinceSensed, int sinceHurt,
+				boolean alerted) {
+			if (sinceHurt < flee.hurtTicks || distance <= flee.within && (heavier || !flee.heavier)) {
+				return Response.FLEE;
+			}
+			return alert != null && (distance <= alert.within || alerted && sinceSensed < alert.goneTicks)
+					? Response.ALERT : null;
+		}
+	}
+
+	public enum Response { ALERT, FLEE }
+
+	private static final int THINK = 10;
+	private static final int SECOND = 20;
+	private static final int NEVER = Integer.MAX_VALUE / 2;
+	/** Blocks it climbs straight up before it flies off, clear of its ledge. shortcut: provisional lab number. */
+	private static final double LIFT = 3;
+	private static final String TAKE_OFF = "take_off", LAND = "land";
+
+	private final Plan plan;
+	private final AnimatedMob mob;
+	private final HitRecovery threats;
+	private final ToDoubleFunction<LivingEntity> mass;
+	private final Random random;
+	private @Nullable Response response;
+	private @Nullable LivingEntity threat;
+	private boolean heavier;
+	private int sinceSensed = NEVER;
+	/** The hit a flight already answered: one hit starts one flight. */
+	private int answeredHit = -1;
+	/** A hit woke it: it flies off however long it took to get up. */
+	private boolean woken;
+	private boolean aloft, flying, descending;
+	private int ran, limit;
+	private double goal, climbTo;
+	private Vec3 away = new Vec3(1, 0, 0);
+	private String reason = "calm";
+
+	/**
+	 * @param threats tells what counts as a threat
+	 * @param mass    kilograms of an animal that is not a player, NaN where nothing gives one
+	 */
+	FlightThreats(Plan plan, AnimatedMob mob, HitRecovery threats, ToDoubleFunction<LivingEntity> mass,
+			Random random) {
+		this.plan = plan;
+		this.mob = mob;
+		this.threats = threats;
+		this.mass = mass;
+		this.random = random;
+	}
+
+	/** It is answering a threat: what it does and why are this class's. */
+	boolean active() {
+		return response == Response.FLEE || response == Response.ALERT && !aloft;
+	}
+
+	/** Where it left the animal after a tick that returned true. */
+	boolean aloft() {
+		return aloft;
+	}
+
+	String behaviour() {
+		return response == Response.FLEE ? plan.flee.name : plan.alert.name;
+	}
+
+	String reason() {
+		return reason;
+	}
+
+	void stop() {
+		response = null;
+		threat = null;
+		woken = flying = descending = false;
+		mob.earTarget(null);
+	}
+
+	/** Instead of {@link #tick} while it sleeps: a hit is kept until it is up. */
+	void asleep() {
+		woken |= sinceHurt() < NEVER;
+	}
+
+	/**
+	 * Every tick while awake: senses and decides on a think, and carries it out. True while it moved or held the
+	 * animal, so the routine waits. An alert leaves a flier in the air to its routine.
+	 *
+	 * @param inAir it is off the ground or hanging
+	 */
+	boolean tick(boolean inAir) {
+		aloft = inAir;
+		sinceSensed = Math.min(sinceSensed + 1, NEVER);
+		// A flight under way ends by its own distance and time.
+		if (!flying && (woken || mob.tickCount % THINK == 0)) {
+			think();
+		}
+		if (response == Response.FLEE) {
+			flee();
+			return true;
+		}
+		if (response == Response.ALERT && !aloft) {
+			watch();
+			return true;
+		}
+		return false;
+	}
+
+	private void think() {
+		sense();
+		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
+		Response next = plan.respond(distance, heavier, sinceSensed, woken ? 0 : sinceHurt(), response != null);
+		if (next == null && response != null) {
+			reason = "no threat for " + plan.alert.goneTicks / SECOND + " s";
+			mob.earTarget(null);
+		}
+		response = next;
+		if (next == null) {
+			return;
+		}
+		mob.earTarget(threat);
+		if (threat == null) {
+			reason = next == Response.FLEE ? "getting away after a hit" : "watching, no threat near";
+			return;
+		}
+		reason = String.format(Locale.ROOT, next == Response.FLEE ? "getting away from %s at %.1f"
+				: "watching %s at %.1f", EntityType.getKey(threat.getType()).getPath(), distance);
+	}
+
+	/** The nearest threat in sight it flees from, else the nearest it watches, else what hit it. */
+	private void sense() {
+		double alert = plan.alert == null ? 0 : plan.alert.within;
+		LivingEntity found = null;
+		boolean foundFlees = false;
+		double best = Double.POSITIVE_INFINITY;
+		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class,
+				mob.getBoundingBox().inflate(Math.max(plan.flee.within, alert)),
+				o -> o.isAlive() && threats.isThreat(o))) {
+			double d = mob.distanceTo(other);
+			boolean flees = d <= plan.flee.within && (!plan.flee.heavier || outweighs(other));
+			if ((flees || d <= alert) && (flees && !foundFlees || flees == foundFlees && d < best)
+					&& mob.hasLineOfSight(other)) {
+				found = other;
+				foundFlees = flees;
+				best = d;
+			}
+		}
+		LivingEntity attacker = mob.getLastHurtByMob();
+		if ((woken || sinceHurt() < plan.flee.hurtTicks) && attacker != null && attacker.isAlive()) {
+			found = attacker;
+		}
+		threat = found;
+		heavier = found != null && outweighs(found);
+		if (found != null) {
+			sinceSensed = 0;
+		}
+	}
+
+	private boolean outweighs(LivingEntity other) {
+		return (other instanceof Player ? plan.playerMass : mass.applyAsDouble(other)) > plan.mass;
+	}
+
+	/** Ticks since a hit no flight has answered yet; NEVER without one. */
+	private int sinceHurt() {
+		int at = mob.getLastHurtByMobTimestamp();
+		return mob.getLastHurtByMob() == null || at <= answeredHit ? NEVER : mob.tickCount - at;
+	}
+
+	private void watch() {
+		mob.stopMove();
+		mob.getNavigation().stop();
+		mob.release();
+		if (threat != null) {
+			face(threat.position().subtract(mob.position()));
+		}
+	}
+
+	private void flee() {
+		if (!flying) {
+			mob.stopMove();
+			mob.getNavigation().stop();
+			// It gets out of what it was doing first; in the air there is nothing to get up from.
+			if (!aloft && mob.action() != null) {
+				mob.release();
+				return;
+			}
+			flying = true;
+			woken = false;
+			answeredHit = mob.getLastHurtByMobTimestamp();
+			ran = 0;
+			limit = plan.flee.time.sample(random);
+			goal = plan.flee.least + random.nextDouble() * (plan.flee.most - plan.flee.least);
+			climbTo = aloft ? mob.getY() : mob.getY() + LIFT;
+			mob.setNoGravity(true);
+			if (!aloft) {
+				aloft = true;
+				play(TAKE_OFF);
+			}
+		}
+		mob.resetFallDistance();
+		double step = plan.flee.fly / SECOND;
+		if (!descending && (++ran >= limit || threat == null || !threat.isAlive() || mob.distanceTo(threat) >= goal)) {
+			if (!plan.flee.lands) {
+				finish();
+				return;
+			}
+			descending = true;
+		} else if (descending && (mob.onGround() || mob.isInWater())) {
+			aloft = false;
+			mob.setNoGravity(false);
+			mob.setDeltaMovement(Vec3.ZERO);
+			play(LAND);
+			finish();
+			return;
+		}
+		if (descending) {
+			mob.setDeltaMovement(0, -step, 0);
+			return;
+		}
+		if (threat.distanceToSqr(mob.getX(), threat.getY(), mob.getZ()) > 1.0E-4) {
+			away = new Vec3(mob.getX() - threat.getX(), 0, mob.getZ() - threat.getZ()).normalize();
+		}
+		// Up and over what is in the way. shortcut: no path round; under an overhang the time ends the flight.
+		if (mob.horizontalCollision) {
+			climbTo = mob.getY() + 1;
+		}
+		mob.setDeltaMovement(mob.getY() < climbTo - 0.1 ? new Vec3(0, step, 0) : away.scale(step));
+		face(away);
+	}
+
+	private void finish() {
+		response = null;
+		threat = null;
+		flying = descending = false;
+		sinceSensed = NEVER;
+		mob.earTarget(null);
+	}
+
+	private void face(Vec3 to) {
+		if (to.horizontalDistanceSqr() > 1.0E-6) {
+			float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F;
+			mob.setYRot(yaw);
+			mob.setYBodyRot(yaw);
+			mob.setYHeadRot(yaw);
+		}
+	}
+
+	private void play(String clip) {
+		if (mob.rig().clips().stream().anyMatch(c -> c.name().equals(clip))) {
+			mob.play(clip);
+		}
+	}
+}

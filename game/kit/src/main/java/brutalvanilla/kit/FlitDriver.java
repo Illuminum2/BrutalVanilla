@@ -6,8 +6,10 @@ import brutalvanilla.kit.FlitRoutine.Now;
 import brutalvanilla.kit.FlitRoutine.Where;
 import brutalvanilla.kit.GroundTime.Gate;
 import java.util.Random;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -22,7 +24,8 @@ import org.jspecify.annotations.Nullable;
  * <p>It flies straight, no pathfinder: a point it stops coming nearer to is dropped for another, and a roost it cannot
  * get to is left alone for a while. Its roost is given; finding one is deferred, as {@link FlitRoutine} says with the
  * rest. A reload finds an animal that was aloft on the ground.
- * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}).
+ * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}). A threat is answered by
+ * {@link FlightThreats}, over whatever it was doing.
  */
 public final class FlitDriver {
 	private static final int THINK = 10;
@@ -44,7 +47,12 @@ public final class FlitDriver {
 	 * @param rest the time of day at which it rests untired
 	 * @param fly  blocks per second in the air, its {@code profile.moves.fly} gait's
 	 */
-	public record Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly) {}
+	public record Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats) {
+		/** With no threat responses. */
+		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly) {
+			this(routine, rest, fly, null);
+		}
+	}
 
 	private final FlitRoutine routine;
 	private final Gate rest;
@@ -53,6 +61,7 @@ public final class FlitDriver {
 	private final BlockPos home;
 	private final Random random;
 	private final HitRecovery recovery;
+	private final @Nullable FlightThreats threats;
 	private double hunger;
 	private double tired;
 	/** Null until its first tick finds it at its roost or not. */
@@ -74,6 +83,11 @@ public final class FlitDriver {
 
 	/** @param home the block it hangs in at its plan's rest place */
 	public FlitDriver(Plan plan, AnimatedMob mob, BlockPos home, long seed) {
+		this(plan, mob, home, seed, other -> Double.NaN);
+	}
+
+	/** @param mass kilograms of an animal that is not a player, NaN where nothing gives one ({@link FlightThreats}) */
+	public FlitDriver(Plan plan, AnimatedMob mob, BlockPos home, long seed, ToDoubleFunction<LivingEntity> mass) {
 		routine = plan.routine;
 		rest = plan.rest;
 		fly = plan.fly;
@@ -81,6 +95,7 @@ public final class FlitDriver {
 		this.home = home;
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
+		threats = plan.threats == null ? null : new FlightThreats(plan.threats, mob, recovery, mass, random);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -103,11 +118,14 @@ public final class FlitDriver {
 	}
 
 	public String behaviour() {
+		if (threats != null && threats.active()) {
+			return threats.behaviour();
+		}
 		return behaviour == null ? "idle" : behaviour;
 	}
 
 	public String reason() {
-		return reason;
+		return threats != null && threats.active() ? threats.reason() : reason;
 	}
 
 	public Where where() {
@@ -125,6 +143,9 @@ public final class FlitDriver {
 		choose(null, null);
 		mob.setNoGravity(false);
 		mob.cut();
+		if (threats != null) {
+			threats.stop();
+		}
 	}
 
 	/**
@@ -150,6 +171,9 @@ public final class FlitDriver {
 		}
 		if (current == Choice.REST) {
 			if (mob.action() != null) {
+				if (threats != null) {
+					threats.asleep();
+				}
 				hang(dayTime);
 				return;
 			}
@@ -157,6 +181,11 @@ public final class FlitDriver {
 			reason = "let go of its " + routine.rest().at();
 			where = Where.AIR;
 			choose(null, null);
+		}
+		if (threats != null && threats.tick(where != Where.GROUND)) {
+			choose(null, null);
+			where = threats.aloft() ? Where.AIR : Where.GROUND;
+			return;
 		}
 		if (mob.action() != null || --nextChoice > 0 || current == Choice.TAKE_OFF) {
 			return;

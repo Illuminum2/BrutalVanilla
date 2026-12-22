@@ -2,7 +2,7 @@
 
     python3 tools/flight_plan.py griffon_vulture
 
-Shows the Java expressions for new FlightDriver.Plan(routine, times, soar, fly, walk) and what is still deferred. The
+Shows the Java expressions for new FlightDriver.Plan(routine, times, soar, fly, walk, threats) and what is still deferred. The
 shared generator (#385) writes them with write_plan; `home` names the place whose mark the bird stands in.
 """
 import json
@@ -11,6 +11,7 @@ import re
 import sys
 
 import behaviour_check as bc
+from air_threats_plan import compile_threats
 from recovery_plan import compile_recovery
 
 # The driver plays these by name round every flight (FlightDriver.TAKE_OFF, LAND).
@@ -170,7 +171,9 @@ def compile_plan(root, mob):
     feed = (f"new Feed({action(name, b, 'feed', 'hold', vocab.templates['feed']['numbers'])}, {tests['hunger_above']}, "
             f"{positive(tests['carcass_within'], 'starts.carcass_within')})")
 
-    used = {soar_name, fly_to, rests[0], feeds[0]}
+    threats, answered, waiting = compile_threats(root, plan, behaviours)
+    deferred += waiting
+    used = {soar_name, fly_to, rests[0], feeds[0]} | answered
     deferred += [n for n in behaviours if n not in used]
     return {
         "routine": f"new FlightRoutine({soar}, {feed}, {fly_to_value}, {rest})",
@@ -179,12 +182,14 @@ def compile_plan(root, mob):
         "fly": fly_speed,
         "walk": walk,
         "home": home,
+        "threats": threats,
     }, deferred
 
 
 # Where each name the expressions use comes from, imported only when used.
 IMPORTS = {
     "FlightDriver": "brutalvanilla.kit.FlightDriver",
+    "FlightThreats": "brutalvanilla.kit.FlightThreats",
     "Gait": "brutalvanilla.kit.FlightDriver.Gait",
     "Times": "brutalvanilla.kit.FlightDriver.Times",
     "FlightRoutine": "brutalvanilla.kit.FlightRoutine",
@@ -206,7 +211,7 @@ def write_plan(out, mob, parts):
     to = re.search(r'new FlyTo\("[^"]*", "([^"]*)"', parts["routine"]).group(1)
     if parts["home"] != to:
         raise ValueError(f"mobs/{mob}/behaviour.toml: home {parts['home']}, but fly_to goes to {to}")
-    args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk"))
+    args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats"))
     used = sorted({"FlightDriver"} | {n for n in re.findall(r"\b[A-Z]\w*\b", re.sub(r'"[^"]*"', "", args))
                                       if n in IMPORTS}, key=IMPORTS.get)
     imports = "".join(f"import {IMPORTS[n]};\n" for n in used)
