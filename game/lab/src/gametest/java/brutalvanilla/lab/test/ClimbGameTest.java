@@ -156,28 +156,33 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
-	/** Hit in its sleep it stays awake while what hit it is near, and for 10 seconds after. */
+	/** Hit in its sleep it stays awake while what hit it is near, and for 10 seconds after. Its own plan without the hang, which would put its sleep off. */
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
 	public void theSlothStaysAwakeAfterAHit(GameTestHelper helper) {
 		tree(helper);
 		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, TOP);
-		sloth.automatic("night");
+		sloth.manual();
+		ClimbRoutine own = BrownThroatedSlothClimb.ROUTINE;
+		ClimbDriver driver = new ClimbDriver(new ClimbRoutine(own.climb(), own.wander(), own.minutes(), own.feed(), own.rest(),
+				own.recovery(), own.crawl(), own.swim(), own.defend(), null), sloth, GroundSite.GRASS, 1);
+		driver.drives(0, 0.9, false);
+		helper.onEachTick(() -> driver.tick(LabAnimal.NIGHT));
 		sloth.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
 		var husk = helper.spawnWithNoFreeWill(EntityTypes.HUSK, TOP.add(1, 0, 0));
 		long[] left = {0};
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "sleep"), "does not sleep: " + sloth.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "sleep"), "does not sleep: " + driver.reason()))
 				.thenExecute(() -> sloth.hurtServer(helper.getLevel(), sloth.damageSources().mobAttack(husk), 1))
-				.thenWaitUntil(() -> helper.assertFalse(holds(sloth, "sleep"), "sleeps on: " + sloth.reason()))
+				.thenWaitUntil(() -> helper.assertFalse(holds(sloth, "sleep"), "sleeps on: " + driver.reason()))
 				.thenExecuteFor(300, () -> {
-					sloth.drives(0, 0.9, false);
-					helper.assertFalse(holds(sloth, "sleep"), "asleep beside what hit it: " + sloth.reason());
+					driver.drives(0, 0.9, false);
+					helper.assertFalse(holds(sloth, "sleep"), "asleep beside what hit it: " + driver.reason());
 				})
 				.thenExecute(() -> {
 					husk.discard();
 					left[0] = helper.getTick();
 				})
-				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "sleep"), "does not sleep again: " + sloth.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "sleep"), "does not sleep again since tick " + left[0] + ": " + driver.reason()))
 				.thenExecute(() -> helper.assertTrue(helper.getTick() - left[0] >= 190, "slept again too soon"))
 				.thenSucceed();
 	}
