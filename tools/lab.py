@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import behaviour_check as bc
+import ground_time
 from ground_plan import compile_plan
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,12 +48,14 @@ PIECES = {
     "slope": {"rise": (2, 1, 6, 1), "length": (6, 2, 9, 1)},
     # Marks.BLOCKS: carpets that stand for a food or a place; a roost lies one block up, on logs
     **dict.fromkeys(["browse", "fruit", "roots", "insects", "seeds", "ledge", "cover", "burrow", "den",
-                     "roost"],
+                     "roost", "bank"],
                     {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
+    # Marks.FLOORS: wool on the floor of a pool named before it, food for swimmers (#448); insects lie there too
+    **dict.fromkeys(["seagrass", "water_catch", "shellfish"], {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
     # one carcass per carpet (#478), unowned and unattended (#450)
     "carrion": {"size": (1, 1, 9, 1), "distance": (0, 0, 8, 1)},
 }
-# Seen from afar, not eaten at the feet: no basic feed. shortcut: until the compiler emits a carrion feed (#385 row B).
+# Seen from afar and walked to, so shown only for a plan with no other feed (the hyena).
 CARCASSES = {"carrion"}
 
 
@@ -79,19 +82,32 @@ def kind(scene: dict) -> str:
 
 def basics(mob: str) -> tuple[dict, dict]:
     """A compiled plan's feed and its one rest. Of several feeds the one it chooses on that feed's own food at the
-    hunger of `auto day`: the highest threshold, first in plan order among equals (GroundPlan.feedFor). One with other
-    starts than hunger is not compiled, and one whose food has no stage piece cannot be shown."""
+    hunger of `auto day`: the highest threshold, first in plan order among equals (GroundPlan.feedFor). With none it is
+    its carrion feed (the hyena, #450). One with other
+    starts than hunger and its hours (`when`, None for any) is not compiled, and one whose food has no stage piece
+    cannot be shown."""
     plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
     behaviours = bc.merged_behaviours(plan, bc.Vocab(ROOT)).values()
-    feeds = [b for b in behaviours if b.get("template") == "feed" and set(b["starts"]) == {"hunger_above"}
-             and (b["source"] == "grass" or b["source"] in PIECES.keys() - CARCASSES)]
-    return (max(feeds, key=lambda b: b["starts"]["hunger_above"]),
+    feeds, carrion = [], []
+    for b in behaviours:
+        if b.get("template") == "feed" and (b["source"] == "grass" or b["source"] in PIECES.keys() - CARCASSES):
+            try:
+                when, starts = ground_time.split(b["starts"])
+            except ValueError:
+                continue
+            if set(starts) == {"hunger_above"}:
+                feeds.append({**b, "starts": starts, "when": when})
+        elif b.get("template") == "feed" and b["source"] in CARCASSES:
+            carrion.append(b)
+    return (max(feeds, key=lambda b: b["starts"]["hunger_above"]) if feeds else carrion[0],
             next(b for b in behaviours if b.get("template") == "rest"))
 
 
 def food(mob: str) -> list[dict]:
     """The stage it needs to feed: its food around it unless that is grass."""
     source = basics(mob)[0]["source"]
+    if source in CARCASSES:
+        return [{"piece": source, "distance": 4}]    # it walks to it
     return [] if source == "grass" else [{"piece": source, "size": 9}]
 
 
@@ -99,6 +115,13 @@ def marks(mob: str) -> list[dict]:
     """The stage its routine needs: its food, and the place it rests at under it."""
     rest = basics(mob)[1]
     return food(mob) + ([{"piece": rest["at"], "size": 3}] if "at" in rest else [])
+
+
+def unfed(mob: str) -> str | None:
+    """Why `auto day` cannot show it feed: its basic feed is gated off the day (#447); None if it can."""
+    hours = basics(mob)[0].get("when")
+    # shortcut: `auto` makes it hungry by day only; a hungry-at-night setting needs Step and LabAnimal (#447).
+    return f"the lab makes {mob} hungry by day only, and it eats at {', '.join(hours)}" if hours and "day" not in hours else None
 
 
 def routine(mob: str, wake: bool) -> list[str]:
@@ -109,6 +132,12 @@ def routine(mob: str, wake: bool) -> list[str]:
     starts = rest["starts"]
     hours = next((t["time_is"] for t in starts.get("all", starts.get("any", [starts])) if "time_is" in t), None)
     tired = "auto tired" if hours == "day" else "auto night"
+    if unfed(mob):
+        if hours != "day":
+            raise SceneError(f"routine: {unfed(mob)}")
+        # A day sleeper that eats off the day (hippo, frog, #447): woken at night, it feeds once its hunger rises.
+        setup = [tired, f"expect {rest['lie']['action']}"]
+        return setup + ["wait 40", "auto night", "expect awake", f"expect {feed['feed']['action']}"] if wake else setup
     eat = ["auto day", f"expect {feed['feed']['action']}"]
     setup = [tired, f"expect {rest['lie']['action']}"]
     last = eat if "at" in rest else []
@@ -145,8 +174,15 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
         if of_kind not in (None, kind(scene)):
             continue
         scene["mob"] = mob
+        if scene["id"] != "routine" and "auto day" in scene.get("setup", []) and unfed(mob):
+            left_out.append(f"{scene['id']}: {unfed(mob)}")
+            continue
         if scene["id"] == "routine":
-            scene["setup"] = routine(mob, wake=True)
+            try:
+                scene["setup"] = routine(mob, wake=True)
+            except SceneError as e:
+                left_out.append(str(e))
+                continue
             scene["stage"] = marks(mob)
             if scene["setup"][0] != "auto day":       # it does not feed before it lies down
                 scene["questions"] = [q for q in scene["questions"] if q["id"] != "settle"]

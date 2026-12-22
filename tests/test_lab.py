@@ -97,7 +97,7 @@ class LabTest(unittest.TestCase):
             [dict(SCENE, stage=[{"piece": "pool", "depth": 3}])],
             [dict(SCENE, stage=[{"piece": "roof", "height": 1.25}])],
             [dict(SCENE, stage=[{"piece": "lava"}])],
-            [dict(SCENE, stage=[{"piece": "bank"}])],       # a place of style/places.toml without a mark
+            [dict(SCENE, stage=[{"piece": "nest"}])],       # a place of style/places.toml without a mark
             [dict(SCENE, stage=[{"piece": "den", "size": 10}])],
         ]
         for scenes in broken:
@@ -171,6 +171,23 @@ class LabTest(unittest.TestCase):
                 self.assertIsNone(stages["threat-wakes"])       # it starts asleep and never feeds
                 self.assertIn({"piece": "cover", "size": 3}, stages["routine"])
 
+    def test_a_day_sleeper_that_eats_off_the_day_feeds_after_waking_at_night(self):
+        """#447: `auto day` makes it hungry in daylight, when hippo and frog may not eat, so their routine wakes them
+        at night and waits for hunger; the other scenes that feed by day are left out by name."""
+        for mob, place, eats in (("common_hippopotamus", "bank", "graze"), ("common_frog", "insects", "eat_ground")):
+            with self.subTest(mob=mob):
+                self.assertEqual(["auto tired", "expect sleep", "wait 40", "auto night", "expect awake",
+                                  f"expect {eats}"], lab.routine(mob, wake=True))
+                self.assertEqual([place], [m["piece"] for m in lab.marks(mob)])
+                chosen, left_out = lab.own_scenes("behaviour", mob)
+                self.assertIn("routine", [scene["id"] for scene in chosen])
+                self.assertTrue(any(r.startswith(f"neighbour: the lab makes {mob} hungry by day only") for r in left_out))
+        with mock.patch.object(lab, "basics", return_value=(
+                {"source": "grass", "feed": {"action": "graze"}, "when": ["night"]},
+                {"starts": {"all": [{"tired_above": 0.6}, {"time_is": "night"}]}, "lie": {"action": "sleep"}})), \
+                self.assertRaisesRegex(lab.SceneError, "routine: the lab makes cattle hungry by day only"):
+            lab.routine("cattle", wake=True)                           # asleep at night and eating then: no setting
+
     def test_plan_hours_apply_to_full_routine(self):
         deer = lab.routine("red_deer", wake=True)
         self.assertIn("auto tired", deer)
@@ -221,19 +238,24 @@ class LabTest(unittest.TestCase):
         blocks = dict(re.findall(r'"(\w+)", Blocks\.CARPET\.(\w+)\(\)', source))
         self.assertEqual({"browse": "green", "fruit": "red", "roots": "yellow", "insects": "black",
                           "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white",
-                          "roost": "purple", "carrion": "pink"}, blocks)
+                          "roost": "purple", "bank": "cyan", "carrion": "pink"}, blocks)
+        floors = dict(re.findall(r'"(\w+)",\s+Blocks\.WOOL\.(\w+)\(\)', source))    # under water (#448)
+        self.assertEqual({"seagrass": "lime", "water_catch": "lightBlue", "shellfish": "magenta", "insects": "black"}, floors)
         stage = re.search(r"MARKS = List\.of\((.*?)\);", (java / "Stage.java").read_text(encoding="utf-8"), re.S)
-        self.assertEqual(set(blocks), set(re.findall(r'"(\w+)"', stage[1])))
+        self.assertEqual(set(blocks) | set(floors), set(re.findall(r'"(\w+)"', stage[1])))
         pieces = {name for name, params in lab.PIECES.items() if set(params) == {"size", "distance"}}
-        self.assertEqual(set(blocks), pieces)
+        self.assertEqual(set(blocks) | set(floors), pieces)
         zones = re.search(r"PLACES = Map\.of\((.*?)\);", source, re.S)
         zones = dict(re.findall(r'"(\w+)", "(\w+)"', zones[1]))
-        self.assertEqual({"ledge", "cover", "burrow", "den", "roost"}, set(zones))
+        self.assertEqual({"ledge", "cover", "burrow", "den", "roost", "bank"}, set(zones))
         places = lab.bc.load_toml(helpers.ROOT / "style/places.toml")["place"]
         self.assertEqual({name: places[name]["zone"] for name in zones}, zones)
+        sources = lab.bc.load_toml(helpers.ROOT / "style/sources.toml")
         for food in set(blocks) - set(zones):
-            self.assertIn("ground", lab.bc.load_toml(helpers.ROOT / "style/sources.toml")[food]["where"])
-        for mark in blocks:
+            self.assertIn("ground", sources[food]["where"])
+        for food in floors:
+            self.assertIn("water", sources[food]["where"])
+        for mark in set(blocks) | set(floors):
             lab.check_scenes(json.dumps([dict(SCENE, stage=[{"piece": mark, "size": 9, "distance": 8}])]), mark)
 
     def test_carrion_is_one_carcass_and_never_a_basic_feed(self):
@@ -245,6 +267,7 @@ class LabTest(unittest.TestCase):
         for mob in ("bear", "wild_boar"):           # both eat carrion; their routine eats elsewhere
             with self.subTest(mob=mob):
                 self.assertNotEqual("carrion", lab.basics(mob)[0]["source"])
+        self.assertEqual([{"piece": "carrion", "distance": 4}], lab.marks("spotted_hyena"))    # its only feed
 
     def test_shapes_report_shows_effective_heights(self):
         code, out = run("shapes")
