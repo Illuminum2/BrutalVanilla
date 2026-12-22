@@ -294,10 +294,41 @@ class SwimPlanTests(unittest.TestCase):
         self.assertIn(', SwimRoutine.Rest.NONE, 0.2, "surface", new GroundPlan.Follow("follow_pod", "swim", 7.6F, null, 24, 24, 32), ',
                       fields["SWIM"])
         self.assertFalse([d for d in deferred if d.startswith(("follow", "surface"))], deferred)
-        # It sees 16 blocks, and would only follow beyond 16.
+        # The walrus has no breath clip; it follows its colony below the 16 blocks it sees, on land too.
         fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
-        self.assertIn(", 0.2, null, null, List.of(", fields["SWIM"])    # no breath clip, no colony
-        self.assertIn("follow_colony (expected keep_within <= starts.group_beyond < its sight, 16)", deferred)
+        self.assertIn(", 0.2, null, new GroundPlan.Follow(", fields["SWIM"])
+        self.assertIn('new GroundPlan.Follow("follow_colony", "walk", 6.2F, null, 12, 12, 16)', fields["SWIM"])
+        self.assertFalse([d for d in deferred if d.startswith("follow_colony")])
+
+    def test_calls(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "orca")
+        self.assertIn('new SwimCalls.Own(new GroundCalls.Call("tail_slap", "tail_slap", 5, Gate.ANY, '
+                      'new GroundCalls.Sends("noise", Set.of(SignalDelivery.Channel.HEARD), 64, ', fields["SWIM"])
+        self.assertIn(", Set.of(), null)))", fields["SWIM"])
+        self.assertFalse([d for d in deferred if d.startswith("tail_slap")], deferred)
+        fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
+        self.assertIn('new GroundCalls.Call("bellow", "roar", 0, Gate.ANY, new GroundCalls.Sends("courting", ', fields["SWIM"])
+        self.assertIn(', Set.of("main"), "threat")))', fields["SWIM"])
+        self.assertIn("bellow.starts.season and urge_above (nothing tracks its urge)", deferred)
+        self.assertIn("bellow.starts.signal threat (nothing sends it yet)", deferred)
+
+    def test_a_call_drops_no_condition(self):
+        def change(plan):
+            plan["behaviours"]["tail_slap"]["starts"] = {"all": [{"now_and_then": 5}, {"hunger_below": 0.5}]}
+
+        with changed_plan(ROOT / "mobs/orca/behaviour.toml", change):
+            fields, deferred = swim_plan.compile_swim(ROOT, "orca")
+        self.assertNotIn("SwimCalls", fields["SWIM"])
+        self.assertIn("tail_slap (starts: expected one of now_and_then or a signal, alone or with idle and sex_is)",
+                      deferred)
+
+    def test_crossing_water_is_what_it_swims_anyway(self):
+        _, deferred = swim_plan.compile_swim(ROOT, "walrus")
+        self.assertFalse([d for d in deferred if d.startswith("swim ")], deferred)
+        with changed_plan(ROOT / "mobs/walrus/behaviour.toml",
+                          lambda plan: plan["behaviours"]["swim"].update(starts={"path_through": "water"})):
+            _, deferred = swim_plan.compile_swim(ROOT, "walrus")
+        self.assertIn("swim (cross_water)", deferred)
 
     def test_pastimes(self):
         for mob, java in (
@@ -315,7 +346,7 @@ class SwimPlanTests(unittest.TestCase):
                               'new GroundRestPlace("bank", "ground"))')):
             with self.subTest(mob):
                 fields, _ = swim_plan.compile_swim(ROOT, mob)
-                self.assertTrue(fields["SWIM"].endswith(f", List.of({java}))"), fields["SWIM"])
+                self.assertIn(f", List.of({java})", fields["SWIM"])
         # Without a rest ashore it never goes there, so a place on land waits by name.
         _, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
         self.assertIn("nest (at: its rest does not take it ashore)", deferred)

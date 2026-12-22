@@ -61,8 +61,9 @@ starts = { air_below = 0.2 }    # as the other divers' (style/archetypes.toml, w
 template = "follow_group"
 move = { gait = "walk" }
 hurry = { gait = "run" }
-keep_within = 16
-starts = { group_beyond = 16 }
+# Provisional: below the 16 blocks it sees (owner's decision on #385); no number was given.
+keep_within = 12
+starts = { group_beyond = 12 }
 
 [behaviours.alert]
 starts = { any = [{ threat_within = 16 }, { signal = "alarm" }] }
