@@ -579,7 +579,6 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "heron")
         self.assertTrue(routines["feed"].startswith('new StrikeFeed.Plan("feed", 0.3, "shallows"'), routines["feed"])
         self.assertNotIn("feed", deferred)
-        self.assertIn("fly_to_water", deferred)
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "HeronPlan.java"
             ground_plan.write_plan(out, "heron", routines)

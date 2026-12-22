@@ -313,7 +313,9 @@ starts. Any other `steps` at a threat is deferred by its key (#385).
 A ground animal may also take short flights (`AirEscape`,
 `tools/air_escape_plan.py`): a `flee` whose gait is a `fly` move (parrot, gull,
 capercaillie) and a `fly_to` that starts within `threat_within` (the
-chicken's `flutter_up`, before its run) or `now_and_then` (`fly_about`).
+chicken's `flutter_up`, before its run), `now_and_then` (`fly_about`) or
+hungry outside a zone (the heron's `fly_to_water`): that one lands in the
+zone, as near as it lies (provisional: no plan names the place).
 It plays `leave`, flies without gravity up, across and down to a point
 `distance` off and further from the threat, plays `arrive`, and watches as
 after a run. A flight `into` a tree takes a treetop or a roost in reach,
@@ -521,8 +523,8 @@ which finds water with that catch in its zones and runs it on a walker or
 a swimmer. The heron runs it in its ground routine as its only feed. It
 starts between two actions, and a stronger wish to rest ends it until it
 strikes. In the shallows it fishes in, it also preens, rests and wanders
-as on land. Its flight to the water, its flee and its hunt for live prey
-are deferred, so it fishes only once it stands in the shallows.
+as on land. Hungry elsewhere, it flies to the nearest shallows it finds
+(`fly_to_water`, on `AirEscape` below). Its hunt for live prey is deferred.
 
 Rut fights (`RutDriver`, #384) of the bison, musk ox, moose, red deer and
 reindeer run in the routine, after threats and before everything else. The

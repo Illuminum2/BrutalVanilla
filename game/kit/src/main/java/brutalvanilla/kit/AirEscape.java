@@ -17,7 +17,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Server-side, the short flights of an animal that otherwise lives on the ground: away from a threat, or now and then.
+ * Server-side, the short flights of an animal that otherwise lives on the ground: away from a threat, to where it feeds,
+ * or now and then.
  * It plays {@code leave}, flies in its gait without gravity up, across and down ({@link FlightDriver}'s way) to a
  * landing point, plays {@code arrive} and hands the animal back to {@link GroundRoutine}. It starts only when the whole
  * way there is clear. No plan says how a bird that fled into a tree gets down again, and the ground routine cannot walk
@@ -34,10 +35,19 @@ public final class AirEscape {
 	 * @param hurtTicks  {@code starts.hurt} in ticks, 0 without one
 	 * @param minutes    {@code starts.now_and_then}, 0 for a flight from a threat
 	 * @param groundOnly not from a threat in the air
+	 * @param hungerAbove the hunger that starts a flight to {@code zone}, unused without one
+	 * @param zone       the zone it lands in, and never starts from, null for a flight to plain ground or a tree
 	 */
 	public record Flight(String name, @Nullable String leave, String gait, float speed, @Nullable String arrive,
 			double min, double max, boolean intoTree, double within, int hurtTicks, double minutes, boolean sendsAlarm,
-			boolean groundOnly) {
+			boolean groundOnly, double hungerAbove, @Nullable String zone) {
+		public Flight(String name, @Nullable String leave, String gait, float speed, @Nullable String arrive, double min,
+				double max, boolean intoTree, double within, int hurtTicks, double minutes, boolean sendsAlarm,
+				boolean groundOnly) {
+			this(name, leave, gait, speed, arrive, min, max, intoTree, within, hurtTicks, minutes, sendsAlarm, groundOnly,
+					0, null);
+		}
+
 		boolean flees(double threat, boolean aerial, int sinceHurt) {
 			return !(groundOnly && aerial) && (within > 0 && threat <= within || sinceHurt < hurtTicks);
 		}
@@ -45,6 +55,8 @@ public final class AirEscape {
 
 	private static final int SECOND = 20;
 	private static final int THINK = 10;
+	/** Ticks between two looks for a zone to fly to: it looks far, so not often. Provisional. */
+	private static final int LOOK = 5 * SECOND;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** A flight that has moved less than {@code HEADWAY} in {@code STALL} ticks is blocked. Provisional lab numbers. */
 	private static final int STALL = SECOND;
@@ -69,6 +81,7 @@ public final class AirEscape {
 	private int ticks;
 	private boolean comingDown;
 	private int wait;
+	private int nextLook;
 	private int answeredHit = -1;
 	private @Nullable String reason;
 
@@ -114,9 +127,10 @@ public final class AirEscape {
 	 *
 	 * @param threat  the threat the routine last sensed, null with none
 	 * @param calm    it answers no threat: a sleeper the routine has not woken is calm
+	 * @param hunger  what it may fly to its feed for, 0 while something else comes first
 	 * @param makeWay drops what it does on the ground, before it takes off
 	 */
-	public boolean tick(@Nullable LivingEntity threat, boolean calm, Runnable makeWay) {
+	public boolean tick(@Nullable LivingEntity threat, boolean calm, double hunger, Runnable makeWay) {
 		if (!mob.isAlive()) {
 			if (flying != null) {
 				stop();
@@ -150,6 +164,8 @@ public final class AirEscape {
 					EntityType.getKey(threat.getType()).getPath(), distance);
 		} else if (mob.action() != null || mob.hasWaiting() || !mob.onGround()) {
 			return false;
+		} else if ((flight = toFeed(hunger)) != null) {
+			why = flight.name + ": hungry";
 		} else if (perched()) {
 			flight = flights.stream().filter(Flight::intoTree).findFirst().map(f -> new Flight(f.name, f.leave, f.gait,
 					f.speed, f.arrive, 1, f.max, false, 0, 0, 0, false, false)).orElse(null);
@@ -165,7 +181,7 @@ public final class AirEscape {
 			}
 			why = flight.name + ": now and then";
 		}
-		Way found = find(flight, danger);
+		Way found = flight.zone == null ? find(flight, danger) : findZone(flight);
 		if (found == null) {
 			reason = why + ", but no landing point";
 			wait = THINK;
@@ -268,15 +284,66 @@ public final class AirEscape {
 					if (off < flight.min - 0.75 || off > flight.max + 0.75) {
 						continue;
 					}
-					for (double lift : LIFTS) {
-						double cruise = Math.max(from.y, to.y) + lift;
-						Vec3 up = new Vec3(from.x, cruise, from.z), over = new Vec3(to.x, cruise, to.z);
-						if (rises.computeIfAbsent(cruise, height -> clear(from, up)) && clear(over, to)
-								&& clear(up, over)) {
-							return new Way(to, cruise);
-						}
+					Way way = way(to, rises);
+					if (way != null) {
+						return way;
 					}
 				}
+			}
+		}
+		return null;
+	}
+
+	/** The flight to its feeding zone that is due now, null with none. */
+	private @Nullable Flight toFeed(double hunger) {
+		if (mob.tickCount < nextLook) {
+			return null;
+		}
+		Flight due = flights.stream().filter(f -> f.zone != null && hunger > f.hungerAbove
+				&& !f.zone.equals(zoneAt(mob.position()))).findFirst().orElse(null);
+		if (due != null) {
+			// Counted from a look, as its free moments between two actions may last only a tick.
+			nextLook = mob.tickCount + LOOK;
+		}
+		return due;
+	}
+
+	/**
+	 * The nearest landing point in the flight's zone with a clear way to it, null with none.
+	 * shortcut: samples bearings, turned anew at each look, so it may find a small far pond only after some looks.
+	 */
+	private @Nullable Way findZone(Flight flight) {
+		Vec3 from = mob.position();
+		Level level = mob.level();
+		double turn = random.nextDouble() * Math.PI / 8;
+		Map<Double, Boolean> rises = new HashMap<>();
+		for (double d = flight.min; d <= flight.max; d++) {
+			for (int i = 0; i < 16; i++) {
+				double angle = turn + i * Math.PI / 8;
+				int x = Mth.floor(from.x + Math.cos(angle) * d), z = Mth.floor(from.z + Math.sin(angle) * d);
+				int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
+				Vec3 to = Vec3.atBottomCenterOf(new BlockPos(x, y, z));
+				Way way = y > level.getMinY() && flight.zone.equals(zoneAt(to)) ? way(to, rises) : null;
+				if (way != null) {
+					return way;
+				}
+			}
+		}
+		return null;
+	}
+
+	private String zoneAt(Vec3 at) {
+		return SwimDriver.zoneAt(mob.level(), at, mob.getBbHeight(), site);
+	}
+
+	/** The lowest clear way to a landing point, null with none. {@code rises}: the clear ways up found so far. */
+	private @Nullable Way way(Vec3 to, Map<Double, Boolean> rises) {
+		Vec3 from = mob.position();
+		for (double lift : LIFTS) {
+			double cruise = Math.max(from.y, to.y) + lift;
+			Vec3 up = new Vec3(from.x, cruise, from.z), over = new Vec3(to.x, cruise, to.z);
+			if (rises.computeIfAbsent(cruise, height -> clear(from, up)) && clear(over, to) && clear(up, over)) {
+				return new Way(to, cruise);
 			}
 		}
 		return null;

@@ -123,7 +123,7 @@ def food(mob: str) -> list[dict]:
     """The stage it needs to feed: its food around it unless that is grass."""
     source = basics(mob)[0]["source"]
     if source in FISHED:
-        # It starts only in the shallows, so it stands in them.
+        # The pad is smaller than its flight to other water, so it stands in the shallows from the start.
         return [{"piece": "pool", "size": 5, "depth": 1}, {"piece": source, "size": 5}]
     if source in CARCASSES:
         # It walks to it, or eats where it stands (see walks_to_food), so its carcass lies under it.
@@ -167,7 +167,7 @@ def walks_to_food(mob: str) -> bool:
     stands, as the compiler makes up no walk speed for it (polar bear, herring gull)."""
     feed = basics(mob)[0]
     if feed["source"] in FISHED:
-        return False    # flying to the water waits
+        return False    # the pool is already under it
     return feed["source"] not in CARCASSES or "gait" in feed.get("move", {})
 
 
