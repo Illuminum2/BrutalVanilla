@@ -443,6 +443,14 @@ form, so two of one form tie. Nobody is hurt. In the lab set two of them to
 `auto idle` near each other and the season to theirs: `auto idle` fills the
 urge.
 
+A second `interact` behaviour on the same interaction, started by `sex_is`
+and `now_and_then` alone, is its bout in play (`RutDriver.Play`): the
+ibex's `play_spar` next to its `spar`. It runs the fight's steps in any
+season and whatever the urge, on average once in its minutes while the
+animal is free, and leaves the urge alone. Only the one that starts it
+draws; the other joins when it is free and of the forms (provisional, as
+the plan does not say). `IbexSparGameTest` shows both clashes.
+
 A behaviour a plan writes as its own `steps`, outside the threat responses,
 has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either
 an action played to its end (the red squirrel's `cache`) or a gait towards
