@@ -159,8 +159,14 @@ final class LabRoutines {
 
 	static LabRoutine.Factory flight(FlightDriver.Plan plan) {
 		return (animal, seed) -> {
-			FlightDriver driver = new FlightDriver(plan, animal, home(animal, plan.home()), LabRoutines::carcass, seed);
+			FlightDriver driver = new FlightDriver(plan, animal, home(animal, plan.home()), LabRoutines::carcass,
+					LabRoutines::prey, seed);
 			return new LabRoutine() {
+				@Override
+				public void mark(String mark) {
+					driver.mark(mark);
+				}
+
 				@Override
 				public void hear(String signal, Entity from) {
 					driver.hear(signal, from);

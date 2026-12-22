@@ -110,6 +110,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	public static final String MAIN = "main", YOUNG = "young";
 	/** Blocks within which a young one that follows this mob counts for {@link #withYoung}. Provisional: no plan has one. */
 	private static final double YOUNG_NEAR = 32;
+	/** Blocks a path may be long, of the game's 16: hunts, herds and wandering look 32 far, and a way round is longer. */
+	private static final float PATH_LENGTH = 48;
 
 	private final AnimRig rig;
 	private final BodyShape shape;
@@ -153,6 +155,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		super(type, level);
 		this.rig = rig;
 		this.shape = shape;
+		getNavigation().setRequiredPathLength(PATH_LENGTH);
 	}
 
 	/** The mob's clips and their play data. */
@@ -332,10 +335,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		odometer.step(distance);
 	}
 
-	/** Client: a mob that rides or is dead does not walk. One without gravity climbs or flies, so its height counts too. */
+	/**
+	 * Client: a mob that rides or is dead does not walk. One without gravity climbs or flies, and one that swims rises and
+	 * dives, so their height counts too.
+	 */
 	@Override
 	public void calculateEntityAnimation(boolean useY) {
-		super.calculateEntityAnimation(useY || isNoGravity());
+		super.calculateEntityAnimation(useY || isNoGravity() || waterRig != null && isInWater());
 		if (isPassenger() || !isAlive()) {
 			odometer.step(0.0F);
 		}

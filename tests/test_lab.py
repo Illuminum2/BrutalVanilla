@@ -144,7 +144,8 @@ class LabTest(unittest.TestCase):
         chosen, left_out = lab.own_scenes("behaviour", "woolly_rhinoceros")
         self.assertEqual([scene["id"] for scene in chosen], [
             "routine", "neighbour", "threat-approaches", "threat-hits", "threat-retreats", "threat-vanishes",
-            "threat-wakes", "flee-near", "flee-hit", "flee-asleep"])
+            "threat-wakes", "flee-hit"])      # a wolf is too light for it to flee one that only comes near
+        self.assertIn("flee-asleep: the lab runs no flight of woolly_rhinoceros from a wolf", left_out)
         self.assertIn("herd-regroup: the lab runs no regrouping of woolly_rhinoceros", left_out)
 
     def test_the_herdmate_stands_where_the_plan_follows_it(self):
@@ -182,8 +183,33 @@ class LabTest(unittest.TestCase):
                 chosen, _ = lab.own_scenes("behaviour", "musk_ox")
                 stages = {scene["id"]: scene.get("stage") for scene in chosen}
                 self.assertEqual(stage, stages["neighbour"])
-                self.assertIsNone(stages["threat-wakes"])       # it starts asleep and never feeds
+                self.assertEqual([{"piece": "cover", "size": 3}], stages["threat-wakes"])    # asleep, it never feeds
                 self.assertIn({"piece": "cover", "size": 3, "distance": 7}, stages["routine"])
+
+    def test_a_sleeper_a_wolf_wakes_lies_at_its_place_and_hour(self):
+        for mob, tired, stage in (("donkey", "auto night", None), ("red_deer", "auto tired", None),
+                                  ("alpine_ibex", "auto night", [{"piece": "ledge", "size": 3}]),
+                                  ("sand_cat", "auto tired", [{"piece": "burrow", "size": 3}])):
+            with self.subTest(mob=mob):
+                scenes = {s["id"]: s for s in lab.own_scenes("behaviour", mob)[0]}
+                for scene in ("threat-wakes", "flee-asleep"):
+                    self.assertEqual([tired, "expect sleep"], scenes[scene]["setup"][:2])
+                    self.assertEqual(stage, scenes[scene].get("stage"))
+
+    def test_the_wolf_scenes_go_by_the_compiled_plan(self):
+        """Its own name for the flight, a wait out of a refuge's stay, and nothing for one only a hit wakes."""
+        def flee(mob):
+            return next(s["setup"] for s in lab.own_scenes("behaviour", mob)[0] if s["id"] == "flee-asleep")
+        self.assertIn("behaves back_to_water", flee("common_hippopotamus"))
+        self.assertIn("behaves panic", flee("cattle"))      # of its two, the one a wolf 2 blocks off starts
+        ibex = flee("alpine_ibex")
+        self.assertEqual(["remove", *["wait 500"] * 4, "expect calm"], ibex[ibex.index("remove"):])
+        _, left_out = lab.own_scenes("behaviour", "alpine_marmot")
+        # The ostrich warns a wolf that near instead of running: the more specific reason wins.
+        _, left_out_ostrich = lab.own_scenes("behaviour", "common_ostrich")
+        self.assertIn("flee-asleep: the lab runs no flight of common_ostrich from a wolf", left_out_ostrich)
+        self.assertIn("threat-wakes: only a hit wakes alpine_marmot", left_out)
+        self.assertIn("flee-asleep: only a hit wakes alpine_marmot", left_out)
 
     def test_a_day_sleeper_that_eats_off_the_day_feeds_after_waking_at_night(self):
         """#447: `auto day` makes it hungry in daylight, when hippo and frog may not eat, so their routine wakes them
