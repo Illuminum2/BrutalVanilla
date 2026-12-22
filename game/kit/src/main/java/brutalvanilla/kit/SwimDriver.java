@@ -708,7 +708,8 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/**
 	 * Whether it comes up for air this tick: from when its breath is low until it has all of it back. A meal it breaks
-	 * off counts ({@link #breakOffMeal}).
+	 * off counts ({@link #breakOffMeal}). With no air above it, as under a waterfall, it swims to the nearest place with
+	 * some.
 	 */
 	private boolean comesUp() {
 		if (!routine.dives()) {
@@ -737,7 +738,17 @@ public final class SwimDriver implements AnimalRoutine {
 			breathed = true;
 			mob.play(breathe);
 		}
+		if (surfacing && target == null && mob.isInWater() && afloat() && mob.thinks()
+				&& !breathesAt(mob.blockPosition())) {
+			BlockPos open = nearest(this::breathesAt);
+			target = open == null ? null : Vec3.atBottomCenterOf(open);
+		}
 		return surfacing;
+	}
+
+	/** Whether it can breathe at a block of water: air above it, no ice or waterfall. */
+	private boolean breathesAt(BlockPos pos) {
+		return water(mob.level(), pos) && mob.level().getBlockState(pos.above()).isAir();
 	}
 
 	/** Whether it is up at the surface. */
@@ -833,11 +844,11 @@ public final class SwimDriver implements AnimalRoutine {
 		double surface = surface(level, mob.position());
 		Vec3 velocity = Vec3.ZERO;
 		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW || ashore
-				|| fleeing() || charging() ? target : null;
+				|| fleeing() || charging() || surfacing ? target : null;
 		if (to != null && mob.action() == null) {
 			Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
 			double length = flat.length();
-			if (length > (current == Choice.TO_FOOD ? AT_FOOD : ARRIVED)) {
+			if (length > (current == Choice.TO_FOOD || surfacing ? AT_FOOD : ARRIVED)) {
 				velocity = flat.scale(Math.min(length, swimSpeed() / SECOND) / length);
 				float yaw = (float) (Mth.atan2(flat.z, flat.x) * Mth.RAD_TO_DEG) - 90.0F;
 				mob.setYRot(yaw);

@@ -133,6 +133,26 @@ public final class SwimGameTest {
 		});
 	}
 
+	/** Short of breath under a waterfall as wide as most of the pool: it breathes in a corner the fall leaves open. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void breathesBesideAWaterfall(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 0, LabAnimal.DAY, diver(80));
+		for (int x = POOL_FROM + 1; x < POOL_TO; x++) {
+			for (int z = POOL_FROM + 1; z < POOL_TO; z++) {
+				helper.setBlock(x, FLOOR_Y + 8, z, Blocks.WATER);
+			}
+		}
+		helper.runAfterDelay(5 * SECOND, () -> {
+			swimmer.mob.teleportTo(swimmer.mob.getX(), helper.absoluteVec(IN_POOL).y - 2, swimmer.mob.getZ());
+			swimmer.mob.setAirSupply(3 * SECOND);
+		});
+		helper.runAfterDelay(6 * SECOND, () -> helper.succeedWhen(() -> {
+			helper.assertTrue(swimmer.mob.getHealth() == swimmer.mob.getMaxHealth(), "was hurt: " + swimmer.trace);
+			helper.assertTrue(swimmer.mob.getAirSupply() == swimmer.mob.getMaxAirSupply(),
+					"air " + swimmer.mob.getAirSupply() + ": " + swimmer.trace);
+		}));
+	}
+
 	/** Farther from the only other of its kind than its follow_group allows: it swims there first, though it is hungry. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void swimsAfterItsGroup(GameTestHelper helper) {
