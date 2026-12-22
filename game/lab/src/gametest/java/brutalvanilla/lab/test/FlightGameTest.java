@@ -17,6 +17,9 @@ import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -39,7 +42,10 @@ public final class FlightGameTest {
 	private static final BlockPos LEDGE = new BlockPos(18, FLOOR_Y + 4, 12);
 	private static final Vec3 ON_LEDGE = Vec3.atBottomCenterOf(LEDGE);
 	private static final Vec3 ON_GROUND = new Vec3(6.5, FLOOR_Y + 1.0, 12.5);
+	private static final Vec3 ON_WOLF = new Vec3(12.5, FLOOR_Y + 1.0, 12.5);
 	private static final double SOAR_HEIGHT = 14;
+	/** A recovery in small: a hit wakes it, until no threat within 12 for 5 s. */
+	private static final GroundPlan.Recovery RECOVERY = new GroundPlan.Recovery(12, 5 * SECOND);
 	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
 	private static final int AROUND = 24;
 	/** In the shape {@code tools/flight_plan.py} writes a soaring plan's {@code PLAN}. */
@@ -309,6 +315,61 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** Asleep on its ledge at night and bitten: the raptors have no alert, so it wakes and may sleep again at once. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void aHitWakesAFlierWithNoAlert(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_LEDGE, 0, 0, NIGHT);
+		Mob[] wolf = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.sleeps() && flier.mob.isHeld(), "not asleep: " + flier.trace))
+				.thenExecute(() -> wolf[0] = bitten(helper, flier.mob))
+				.thenWaitUntil(() -> helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("woken: hit by wolf")),
+						"slept through the hit: " + flier.trace))
+				.thenWaitUntil(() -> helper.assertTrue(flier.sleeps() && flier.trace.getLast().contains("night, at its"),
+						"does not sleep again: " + flier.trace))
+				.thenExecute(() -> helper.assertTrue(wolf[0].isAlive(), "the wolf left"))
+				.thenSucceed();
+	}
+
+	/** With an alert to recover by, it stays awake beside its attacker, and rests only once the attacker is gone. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 48, skyAccess = true)
+	public void aHitKeepsAFlierAwakeUntilItsAttackerIsGone(GameTestHelper helper) {
+		FlightRoutine routine = PLAN.routine();
+		FlightRoutine.Rest rest = routine.rest();
+		FlightDriver.Plan plan = new FlightDriver.Plan(new FlightRoutine(routine.soar(), routine.feed(), routine.flyTo(),
+				new FlightRoutine.Rest(rest.action(), rest.tiredAbove(), rest.orNight(), true, RECOVERY)), PLAN.times(),
+				PLAN.soar(), PLAN.fly(), PLAN.walk());
+		Flier flier = new Flier(helper, plan, ON_LEDGE, 0, 0.9, NIGHT);
+		// Knocked off its ledge it would be behind the pillar, out of sight of its attacker.
+		flier.mob.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+		Mob[] wolf = {null};
+		int[] leftAt = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.sleeps() && flier.mob.isHeld(), "not asleep: " + flier.trace))
+				.thenExecute(() -> wolf[0] = bitten(helper, flier.mob))
+				.thenWaitUntil(() -> helper.assertFalse(flier.sleeps(), "slept through the hit: " + flier.trace))
+				.thenExecuteFor(3 * RECOVERY.goneTicks(), () -> helper.assertFalse(flier.sleeps(),
+						"lay down beside the wolf: " + flier.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("woken: hit by wolf")),
+							"does not say why it woke: " + flier.trace);
+					helper.assertTrue(flier.driver.reason().contains("a hit woke it"), "why awake: " + flier.trace);
+					wolf[0].discard();
+					leftAt[0] = flier.mob.tickCount;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flier.sleeps(), "does not sleep again: " + flier.trace))
+				.thenExecute(() -> helper.assertTrue(flier.mob.tickCount - leftAt[0] >= RECOVERY.goneTicks() - SECOND / 2,
+						"slept too soon after the wolf left: " + flier.trace))
+				.thenSucceed();
+	}
+
+	/** A wolf some blocks west of the ledge, in sight of it and of the roost, bites the mob and stays. */
+	private static Mob bitten(GameTestHelper helper, Grazer mob) {
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, ON_WOLF);
+		mob.hurtServer(helper.getLevel(), mob.damageSources().mobAttack(wolf), 1.0F);
+		return wolf;
+	}
+
 	/** Fails the test on the first tick its body overlaps a block. */
 	private static void neverInABlock(GameTestHelper helper, Flier flier) {
 		helper.onEachTick(() -> helper.assertTrue(helper.getLevel().noCollision(flier.mob,
@@ -331,6 +392,10 @@ public final class FlightGameTest {
 		@Nullable Vec3 carcass;
 		/** Where it last came down from the air; null until it has. */
 		@Nullable Vec3 landedAt;
+
+		boolean sleeps() {
+			return mob.action() != null && mob.action().name().equals("sleep");
+		}
 
 		Flier(GameTestHelper helper, Vec3 at, double hunger, double tired, long dayTime) {
 			this(helper, PLAN, at, hunger, tired, dayTime);
@@ -455,6 +520,47 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** On the wing straight above its roost's ceiling: it goes round the ceiling and hangs under it. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32, skyAccess = true)
+	public void aBatGetsToItsRoostFromAbove(GameTestHelper helper) {
+		hangsFrom(helper, new Vec3(12.5, ROOST.getY() + 4, 12.5));
+	}
+
+	/** On the wing beside its roost, level with the ceiling. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32, skyAccess = true)
+	public void aBatGetsToItsRoostFromTheSide(GameTestHelper helper) {
+		hangsFrom(helper, new Vec3(16.5, ROOST.getY() + 1, 12.5));
+	}
+
+	/** Under a wide roof, three blocks out each way, from above it: round the edge and under. */
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32, skyAccess = true)
+	public void aBatGetsRoundAWideRoof(GameTestHelper helper) {
+		for (int x = -2; x <= 2; x++) {
+			for (int z = -2; z <= 2; z++) {
+				helper.setBlock(ROOST.offset(x, 1, z), Blocks.STONE);
+			}
+		}
+		hangsFrom(helper, new Vec3(12.5, ROOST.getY() + 4, 12.5));
+	}
+
+	/** Takes a bat on the wing to {@code from} as its day begins: it ends hanging at its roost, never inside a block. */
+	private static void hangsFrom(GameTestHelper helper, Vec3 from) {
+		Bat bat = new Bat(helper, ON_GROUND, 0, 0, NIGHT);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("wander"), "not up: " + bat.trace))
+				.thenExecute(() -> {
+					Vec3 at = helper.absoluteVec(from);
+					bat.mob.teleportTo(at.x, at.y, at.z);
+					bat.dayTime = DAY;
+					bat.driver.drives(0, 0);
+					helper.onEachTick(() -> helper.assertTrue(helper.getLevel().noCollision(bat.mob,
+							bat.mob.getBoundingBox().deflate(1.0E-3)), "inside a block: " + bat.trace));
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bat.sleeps() && bat.driver.where() == FlitRoutine.Where.ROOST
+						&& bat.mob.blockPosition().equals(helper.absolutePos(ROOST)), "does not hang: " + bat.trace))
+				.thenSucceed();
+	}
+
 	/** Its roost walled in: it gives it up, says so and stays on the wing. */
 	@GameTest(structure = PAD, maxTicks = 1000, padding = 32, skyAccess = true)
 	public void aBatGivesUpARoostItCannotGetTo(GameTestHelper helper) {
@@ -471,6 +577,39 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** At its roost by day and bitten: it lets go, stays on the wing beside its attacker, and hangs there again once it is gone. */
+	@GameTest(structure = PAD, maxTicks = 1800, padding = 32, skyAccess = true)
+	public void aHitKeepsABatOnTheWingUntilItsAttackerIsGone(GameTestHelper helper) {
+		FlitRoutine routine = BAT.routine();
+		FlitRoutine.Rest rest = routine.rest();
+		FlitDriver.Plan plan = new FlitDriver.Plan(new FlitRoutine(routine.flit(), routine.hawk(),
+				new FlitRoutine.Rest(rest.action(), rest.tiredAbove(), rest.at(), false, RECOVERY), routine.airborne()),
+				BAT.rest(), BAT.fly());
+		Bat bat = new Bat(helper, plan, Vec3.atBottomCenterOf(ROOST), 0, 0.9, DAY);
+		Mob[] wolf = {null};
+		int[] leftAt = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.sleeps() && bat.mob.isHeld(), "does not roost: " + bat.trace))
+				.thenExecute(() -> wolf[0] = bitten(helper, bat.mob))
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.where() == FlitRoutine.Where.AIR && !bat.sleeps(),
+						"slept through the hit: " + bat.trace))
+				.thenExecuteFor(3 * RECOVERY.goneTicks(), () -> helper.assertTrue(
+						bat.driver.where() == FlitRoutine.Where.AIR && !bat.driver.behaviour().startsWith("to its")
+								&& !bat.sleeps(), "went back to rest beside the wolf: " + bat.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(bat.trace.stream().anyMatch(t -> t.contains("woken: hit by wolf")),
+							"does not say why it woke: " + bat.trace);
+					helper.assertTrue(bat.driver.reason().contains("a hit woke it"), "why awake: " + bat.trace);
+					wolf[0].discard();
+					leftAt[0] = bat.mob.tickCount;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bat.sleeps() && bat.driver.where() == FlitRoutine.Where.ROOST,
+						"does not hang again: " + bat.trace))
+				.thenExecute(() -> helper.assertTrue(bat.mob.tickCount - leftAt[0] >= RECOVERY.goneTicks() - SECOND / 2,
+						"roosted too soon after the wolf left: " + bat.trace))
+				.thenSucceed();
+	}
+
 	/** A parrot whose bat tick the test runs itself, at a time of day the test may change. */
 	private static final class Bat {
 		final Grazer mob;
@@ -479,7 +618,15 @@ public final class FlightGameTest {
 		final List<String> trace = new ArrayList<>();
 		long dayTime;
 
+		boolean sleeps() {
+			return mob.action() != null && mob.action().name().equals("sleep");
+		}
+
 		Bat(GameTestHelper helper, Vec3 at, double hunger, double tired, long dayTime) {
+			this(helper, BAT, at, hunger, tired, dayTime);
+		}
+
+		Bat(GameTestHelper helper, FlitDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime) {
 			this.dayTime = dayTime;
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
@@ -489,7 +636,7 @@ public final class FlightGameTest {
 			helper.setBlock(ROOST.above(), Blocks.STONE);
 			mob = helper.spawnWithNoFreeWill(Species.PARROT, at);
 			mob.manual();
-			driver = new FlitDriver(BAT, mob, helper.absolutePos(ROOST), 1);
+			driver = new FlitDriver(plan, mob, helper.absolutePos(ROOST), 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {
 				driver.tick(this.dayTime);

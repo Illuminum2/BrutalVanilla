@@ -41,7 +41,10 @@ The lab automatically registers plans that compile with the solitary ground
 templates. Summon one with `/summon brutalvanilla-lab:cattle` on grass.
 Additional animals start automatically and answer threats where their plan
 compiles them (the musk ox and the donkey). The review, its scenes and `/lab` work on
-every one of them. The server chooses between
+every one of them. A plan the ground templates refuse is tried as a
+swimmer (`tools/swim_plan.py`), a soaring bird (`tools/flight_plan.py`)
+and a flier (`tools/flit_plan.py`), and registered with that driver; see
+below. On the ground the server chooses between
 its feeds, wander, rest and an optional pastime. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, the times of day
 each feed, wander and rest may start, hold ranges in seconds and pastime
@@ -189,7 +192,11 @@ afloat, half its height below the surface. Out of its zones it walks
 back to the nearest water in reach, or stays and says there is none.
 Hungry with none of its food under it, it swims to the nearest within
 that range at its own level, and leaves food it cannot get to for 30
-seconds. To sleep at a bank, den or burrow it swims towards the place, climbs out
+seconds. A plan with a `surface` dives: it wanders below the surface too
+and finds food down to 8 blocks under it. Below its `air_below` it comes
+up until it has all its breath back; the breath is the game's own air
+supply, as no plan gives one. A meal it breaks off for that has fed it
+for its share. To sleep at a bank, den or burrow it swims towards the place, climbs out
 where the shore stops it, walks on at its ground `walk` and sleeps there
 (a burrow or den is only its entrance); rested, it returns. It goes
 straight, and gives a place it cannot get to up for 30 seconds. A rest
@@ -199,15 +206,26 @@ at the shore while the body goes up and over the edge, and starts at that
 behaviour's own `tired_above`; until it is tired enough to sleep it waits
 on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
 to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
-land, it goes back into the water.
+land, it goes back into the water. An alert and a flee `into` the water
+run together (`SwimThreats`), or wait together with the keys they wait
+for. Within the alert's `threat_within` the swimmer stops and faces the
+threat until it has been gone for `threat_gone`; the alert's `watch` clip
+plays on land only. Within the flee's `threat_within`, or within `hurt` of
+a hit, it goes to the nearest water at its `move` gait and then swims from
+point to point away from the threat, at its `then` gait or without one at
+its wander's, for the flee's `distance` or `time`. Cornered, it stays. A
+threat does not wake a sleeper yet (`wake_above`); a hit does.
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
-(a provisional number, as nothing dives yet), otherwise `water`.
-Deferred: diving and breathing (`surface`, `air_below`), any other
-`change_mode`, threats in water and the swim gait on an animal whose
-body plays its ground gaits. No species runs it in the lab yet:
-`tools/ground_plan.py` does not emit a `SwimRoutine`, and `SwimGameTest`
-drives a capybara with one built by hand.
+(a provisional number), otherwise `water`.
+Deferred: a `surface`'s `breathe` clip, any other `change_mode`, a `warn`
+or `defend` in water and the swim gait on an animal whose body plays its
+ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus
+and walrus run it in the lab. Their food is marked by wool on the floor of
+a pool, as water washes a carpet away: lime for seagrass, light blue for
+water catch, magenta for shellfish and black for insects. `water_catch`
+counts in all the water above it, as fish swim, the others only in the
+block above the floor, so an animal dives for them.
 
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
 `FlightRoutine` whether the bird is in the air, on the ground or at its
@@ -227,9 +245,15 @@ in the air, the `food` signal, hunting (`stoop`), fleeing by air,
 pastimes and wing timing (#253). `tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
-`home()` is the place its `fly_to` goes to. No species runs it in the lab
-yet: the lab does not register fliers, and `FlightGameTest` drives a
-parrot with a plan built by hand.
+`home()` is the place its `fly_to` goes to. The golden eagle and griffon
+vulture run it in the lab. Their home is the nearest `ledge` mark within
+16 blocks and 8 up or down when the routine starts, else where they stand.
+A `carrion` carpet is their carcass, seen at most 24 blocks across.
+
+A hit wakes a resting flier of either kind by its rest's `wake`, and it
+then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
+feeding and flying meanwhile. A plan without an alert only wakes, and its
+compiler names the recovery as deferred.
 
 An animal that lives on the wing without soaring, the common pipistrelle
 (#449), has `FlitDriver` with `FlitRoutine`. In the air it flits between
@@ -239,10 +263,12 @@ wander's `range` of its roost. Hungry, it does the same as its
 falls evenly meanwhile. Tired or at its rest's time of day it flies to
 its roost, hangs there just below the ceiling and lets go into flight. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
-point it cannot get to is dropped, a roost left alone for a minute. It is
-given its roost. `tools/flit_plan.py` compiles the plan and names what is
-deferred. No species runs it in the lab yet; `FlightGameTest` drives a
-parrot with one built by hand.
+point it cannot get to is dropped. Blocked on its way to its roost, it goes
+round by straight legs, so it can get under a ceiling from above or beside;
+a roost with no such way is left alone for a minute. It is given its
+roost. `tools/flit_plan.py` compiles the plan and names what is deferred.
+The common pipistrelle runs it in the lab, with the nearest `roost` mark as
+its roost, found as a bird's ledge is.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,
@@ -261,6 +287,30 @@ at it. Deferred: hunting, pursuit, killing, group hunts, the `food`
 signal, own kills (`eat_kill`) and a carcass being eaten up. The spotted
 hyena runs it in the lab, with a pink `carrion` carpet as the carcass
 (#478).
+
+A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
+`StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,
+which finds water with that catch in its zones and runs it on a walker or
+a swimmer. No routine or species calls it yet, and live prey hunting is
+deferred.
+
+A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
+takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
+own species, and the speed its `how` needs, by the food web's rule). An
+ambush stalks, pounces from `strike_within` and runs after what it
+missed; a pursuit runs from the start. The finish lands at its `hit` mark
+as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
+strikes until the prey is dead. The kill leaves no entity: it is a
+carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
+eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
+past `chase_max` or its time, and then leaves that animal alone for 30
+seconds; a hit ends the hunt too. The 30 seconds are provisional. A
+`group_beyond` in its `starts` stays a gate, so a goblin alone does not
+hunt. `tools/hunt_plan.py` compiles the hunt, names what is deferred (group
+hunting, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
+what each mob is as prey. No species hunts in the lab yet: the ground
+routine does not call it, and `HuntGameTest` drives a bear with a plan
+built by hand.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
