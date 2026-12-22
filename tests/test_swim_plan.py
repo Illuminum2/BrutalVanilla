@@ -61,10 +61,9 @@ class SwimPlanTests(unittest.TestCase):
         fields, deferred = swim_plan.compile_swim(ROOT, "eurasian_otter")
         # No gait for the water of its own: it swims on in its wander's. Both send their alarm.
         self.assertEqual(fields["SWIM_THREATS"], (
-            'new SwimThreats.Plan(new GroundPlan.Alert("lookout", "lookout", 24, true, true, 200), '
+            'new SwimThreats.Plan(new GroundPlan.Alert("lookout", "lookout", 24, true, true, 200, true), '
             'new SwimThreats.Flee("flee", 2.6F, 2.6F, 10, 100, 32, new Duration(200, 400), true), 0.4)'))
         self.assertFalse([d for d in deferred if d.startswith("sleep.wake")], deferred)
-        self.assertIn("lookout.starts.signal noise (nothing sends it yet)", deferred)
         fields, _ = swim_plan.compile_swim(ROOT, "platypus")
         self.assertIn('new SwimThreats.Flee("flee", 0.95F, 0.86F, 12, 100, 32, ', fields["SWIM_THREATS"])
 

@@ -44,6 +44,8 @@ import org.jspecify.annotations.Nullable;
  * A picture of the carried prey on the client is not drawn: the body stays where it fell until the game removes it.
  */
 public final class HuntDriver {
+	/** Blocks a chase is heard (style/signals.toml, noise). */
+	private static final double NOISE_RANGE = 8;
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	/**
@@ -280,7 +282,12 @@ public final class HuntDriver {
 		phase = next.phase();
 		switch (phase) {
 			case STALK -> follow(target, hunt.stalk().approach().speed());
-			case CHASE -> follow(target, hunt.chase().gait().speed());
+			case CHASE -> {
+				follow(target, hunt.chase().gait().speed());
+				if (routine.noisy() && mob.tickCount % THINK == 0) {
+					near(AnimatedMob.class, NOISE_RANGE).forEach(o -> o.hear(GroundRoutine.NOISE, mob));
+				}
+			}
 			case POUNCE -> {
 				if (!playing) {
 					strike(target, hunt.stalk().strike());

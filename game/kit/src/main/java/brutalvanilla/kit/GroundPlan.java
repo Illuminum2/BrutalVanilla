@@ -348,7 +348,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/** Watches a threat within {@code within} (or on a neighbour's alarm) until none was sensed for {@code goneTicks}. */
 	public record Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,
-			int goneTicks) {}
+			int goneTicks, boolean hearsNoise) {
+		/** Deaf to noise. */
+		public Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,
+				int goneTicks) {
+			this(name, clip, within, hearsAlarm, sendsAlarm, goneTicks, false);
+		}
+	}
 	/** {@code within}: the furthest any of its starts reaches. */
 	public record Warn(Action action, double within, ThreatStart starts) {
 		public Warn(Action action, double within) {
@@ -571,7 +577,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		if (alert == null) {
 			return facts.warned() && threats.defend != null ? Response.ALERT : null;
 		}
-		if (facts.distance() <= alert.within || alarm && alert.hearsAlarm || alerted && sinceSensed < alert.goneTicks) {
+		if (facts.distance() <= alert.within || alarm && (alert.hearsAlarm || alert.hearsNoise) || alerted && sinceSensed < alert.goneTicks) {
 			return Response.ALERT;
 		}
 		return null;
