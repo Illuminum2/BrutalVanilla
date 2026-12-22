@@ -3,11 +3,13 @@ package brutalvanilla.lab.test;
 import brutalvanilla.kit.FlightDriver;
 import brutalvanilla.kit.FlightRoutine;
 import brutalvanilla.kit.FlightThreats;
+import brutalvanilla.kit.FlitGround;
 import brutalvanilla.kit.FlitDriver;
 import brutalvanilla.kit.FlitRoutine;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.kit.PerchPastime;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
@@ -50,8 +52,8 @@ public final class FlierThreatGameTest {
 				.thenSucceed();
 	}
 
-	/** The same threat, lighter than the bird: it stays on its perch. */
-	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
+	/** The same threat, lighter than the bird: it stays on its perch, and preens there when it has nothing to do. */
+	@GameTest(structure = PAD, maxTicks = 6000, padding = 48, skyAccess = true)
 	public void aBirdIgnoresALighterAnimal(GameTestHelper helper) {
 		Grazer mob = stage(helper, true);
 		FlightDriver driver = bird(helper, mob, 50);
@@ -61,6 +63,8 @@ public final class FlierThreatGameTest {
 		helper.startSequence()
 				.thenExecuteFor(5 * SECOND, () -> helper.assertTrue(driver.where() == FlightRoutine.Where.LEDGE
 						&& !driver.behaviour().equals("flee"), "left its perch: " + trace))
+				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().equals("preen") && mob.action() != null,
+						"never preened: " + trace))
 				.thenSucceed();
 	}
 
@@ -91,6 +95,33 @@ public final class FlierThreatGameTest {
 				.thenExecute(() -> helper.assertTrue(driver.where() == FlitRoutine.Where.AIR
 						&& trace.stream().anyMatch(t -> t.contains("woken: hit by wolf"))
 						&& trace.stream().anyMatch(t -> t.contains("flee AIR")), "did not flee by air: " + trace))
+				.thenSucceed();
+	}
+
+	/** Idle on the ground it crawls; up in the air, worn out and far from its roost, it comes down again. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 48, skyAccess = true)
+	public void aBatCrawlsAndComesDownWornOut(GameTestHelper helper) {
+		stage(helper, false).discard();
+		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(4.5, FLOOR_Y + 1.0, 4.5));
+		mob.manual();
+		FlitDriver.Plan plan = new FlitDriver.Plan(
+				new FlitRoutine(new FlitRoutine.Flit("wander", 8),
+						new FlitRoutine.Hawk("hawk_insects", 0.9, new GroundPlan.Duration(160, 160)),
+						new FlitRoutine.Rest(action("sleep", 400), 0.95, "roost"),
+						new FlitRoutine.Airborne("get_airborne", 0.2, 3, 5)),
+				Gate.ANY.not(), new FlightDriver.Gait("fly", 5), null,
+				new FlitGround(new FlitGround.Crawl("crawl", 2, 0.5F),
+						new FlitGround.ComeDown("come_down", 0.85, 5, 2, 4)));
+		FlitDriver driver = new FlitDriver(plan, mob, helper.absolutePos(PERCH), 1);
+		driver.drives(0, 0.9);
+		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
+				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
+		Vec3 start = mob.position();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().equals("crawl")
+						&& mob.position().distanceTo(start) > 0.3, "did not crawl: " + trace))
+				.thenWaitUntil(() -> helper.assertTrue(trace.stream().anyMatch(t -> t.contains("come_down AIR"))
+						&& driver.where() == FlitRoutine.Where.GROUND && mob.onGround(), "did not come down: " + trace))
 				.thenSucceed();
 	}
 
@@ -130,7 +161,8 @@ public final class FlierThreatGameTest {
 				new FlightDriver.Times(Gate.is(Phase.DAY), Gate.ANY.not(), Gate.ANY.not()),
 				new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6), 1,
 				new FlightThreats.Plan(8, 70, new FlightThreats.Flee("flee", 6, 10, true, 100, 20, 22,
-						new GroundPlan.Duration(400, 400), true), null));
+						new GroundPlan.Duration(400, 400), true), null),
+				new PerchPastime.Plan(action("preen", 60), Gate.ANY));
 		FlightDriver driver = new FlightDriver(plan, mob, helper.absolutePos(PERCH), FlightDriver.Carrion.NONE, 1,
 				other -> wolfMass);
 		driver.drives(0, 0);

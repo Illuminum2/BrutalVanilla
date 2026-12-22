@@ -3,7 +3,7 @@
     python3 tools/flit_plan.py common_pipistrelle
 
 Such a plan wanders in a profile.moves.fly gait and does not soar (flight_plan.py has the soaring birds). Shows the
-Java expressions for new FlitDriver.Plan(routine, rest, fly, threats) and what is still deferred. `home` names the place whose
+Java expressions for new FlitDriver.Plan(routine, rest, fly, threats, ground) and what is still deferred. `home` names the place whose
 mark it hangs at.
 """
 import json
@@ -111,8 +111,33 @@ def compile_flit(root, mob):
     low, high = (positive(f"{up_name}.distance", d)
                  for d in pair(up.get("distance", vocab.templates["fly_to"]["numbers"]["distance"])))
 
+    # What it does on the ground is optional: one that cannot run stays deferred by its name.
+    played, crawl, come_down = set(), "null", "null"
+    walks = plan["profile"]["moves"].get("ground", {})
+    for name, b in behaviours.items():
+        gait_on = b.get("move", {}).get("gait")
+        if (b.get("template") == "wander" and walks.get(gait_on, 0) > 0
+                and tests_of(name, b) == {"idle": True, "in_zone": "ground"}):
+            only(name, b, ["template", "starts", "move", "range"])
+            reach = positive(f"{name}.range", b.get("range", vocab.templates["wander"]["numbers"]["range"]))
+            crawl = f"new FlitGround.Crawl({quote(name)}, {reach}, {walks[gait_on]}F)"
+            played.add(name)
+        found = tests_of(name, b)
+        if b.get("template") == "fly_to" and set(found) == {"tired_above", "place_beyond"}:
+            only(name, b, ["template", "starts", "move", "arrive", "distance"])
+            far = found["place_beyond"]
+            require(far.get("place") == home, f"{name}.starts.place_beyond", f"expected its {home}")
+            require(b.get("move") == {"gait": gait}, f"{name}.move", f"expected its {gait} gait")
+            require(b.get("arrive", {}).get("action") == "land", f"{name}.arrive.action", "the driver plays land")
+            least, most = (positive(f"{name}.distance", d)
+                           for d in pair(b.get("distance", vocab.templates["fly_to"]["numbers"]["distance"])))
+            come_down = (f"new FlitGround.ComeDown({quote(name)}, {found['tired_above']}, "
+                         f"{positive(name + '.starts.place_beyond.blocks', far.get('blocks'))}, {least}, {most})")
+            played.add(name)
+    on_ground = f"new FlitGround({crawl}, {come_down})" if played else "null"
+
     threats, answered, waiting = compile_threats(root, plan, behaviours)
-    used = {flit_name, hawk_name, rest_name, up_name} | answered
+    used = {flit_name, hawk_name, rest_name, up_name} | answered | played
     deferred = [n for n in behaviours if n not in used] + waiting
     recovery, no_recovery = compile_recovery(behaviours)
     if no_recovery:
@@ -130,6 +155,7 @@ def compile_flit(root, mob):
         "fly": f"new Gait({quote(gait)}, {flies[gait]}F)",
         "home": home,
         "threats": threats,
+        "ground": on_ground,
     }, deferred
 
 

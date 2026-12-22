@@ -237,8 +237,7 @@ comes straight down, so a ledge's side never stops it. It plays
 `take_off` and `land` where its body has them. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. Deferred: saving a bird while it is
-in the air, the `food` signal, hunting (`stoop`),
-pastimes and wing timing (#253). `tools/flight_plan.py` compiles a
+in the air, the `food` signal, hunting (`stoop`) and wing timing (#253). `tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
 `home()` is the place its `fly_to` goes to. The golden eagle and griffon
@@ -257,6 +256,13 @@ nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
 for itself and the player's; other animals' only where the integration
 gives them (the lab gives none, so there its raptors flee players and hits,
 not wolves). `tools/air_threats_plan.py` compiles it.
+
+Idle on its rest place a soaring bird now and then plays its plan's
+pastime (`PerchPastime`: the eagle's `preen`, the vulture's `bask` at dawn
+and by day), about once a minute (provisional, no plan gives it). The bat
+also follows `FlitGround`: idle on the ground it crawls within its crawl's
+`range` of where it set out, and worn out (`come_down`'s `tired_above`)
+farther than its `place_beyond` from its roost it flies down and lands.
 
 A hit wakes a resting flier of either kind by its rest's `wake`, and it
 then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
