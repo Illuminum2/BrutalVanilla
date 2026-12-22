@@ -33,7 +33,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		calls = List.copyOf(calls);
 		pastimes = pastimes.isEmpty() && pastime != null ? List.of(pastime) : List.copyOf(pastimes);
 		pastime = pastimes.isEmpty() ? null : pastimes.getFirst();
-		recovery = recovery == null && threats != null ? Recovery.of(threats.alert()) : recovery;
+		recovery = recovery == null && threats != null && threats.alert != null ? Recovery.of(threats.alert()) : recovery;
 		if (feeds.isEmpty() && carrion == null && hunt == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, a carrion feed or a hunt");
 		}
@@ -387,18 +387,33 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** Stays where it is in {@code clip}, as an armadillo in its ball, until no threat was sensed for {@code goneTicks}. */
 	public record Hide(String name, String clip, int goneTicks, ThreatStart starts) {}
 	/**
+	 * {@code alert} is null in a plan that watches for nothing: then only its other responses run, and between a warning
+	 * and its {@code defend} it goes on facing the threat, as a swimmer does ({@link SwimThreats}).
+	 *
 	 * {@code bolt}: a second flight, faster or with an action before it, that runs instead of {@code flee} when its own
 	 * starts hold. {@code hide} comes before every other response: its plan says itself where it would rather run.
 	 */
-	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee,
+	public record Threats(@Nullable Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee,
 			@Nullable Flee bolt, @Nullable Hide hide) {
-		public Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee,
+		public Threats(@Nullable Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee,
 				@Nullable Flee bolt) {
 			this(alert, warn, defend, flee, bolt, null);
 		}
 
-		public Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {
+		public Threats(@Nullable Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {
 			this(alert, warn, defend, flee, null);
+		}
+
+		/** Blocks within which it senses a threat: its alert's, else the furthest any of its responses reaches. */
+		public double senses() {
+			if (alert != null) {
+				return alert.within;
+			}
+			double furthest = Math.max(warn == null ? 0 : warn.within, defend == null ? 0 : defend.beyond);
+			for (Flee flight : new Flee[]{flee, bolt}) {
+				furthest = Math.max(furthest, flight == null ? 0 : flight.starts.within());
+			}
+			return Math.max(furthest, hide == null ? 0 : hide.starts.within());
 		}
 	}
 	public enum Response { ALERT, WARN, DEFEND, FLEE, HIDE }
@@ -527,6 +542,9 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return Response.WARN;
 		}
 		Alert alert = threats.alert;
+		if (alert == null) {
+			return facts.warned() && threats.defend != null ? Response.ALERT : null;
+		}
 		if (facts.distance() <= alert.within || alarm && alert.hearsAlarm || alerted && sinceSensed < alert.goneTicks) {
 			return Response.ALERT;
 		}

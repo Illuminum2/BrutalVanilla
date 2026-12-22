@@ -115,8 +115,6 @@ def threat_blockers(behaviours, places):
                                     if k == "after" and behaviours[v].get("template") != "alert"}
             unknown |= {"group_state"} if group and b.get("template") != "flee" else set()   # only a flee starts with its group
             out += [f"{name}.starts.{key}" for key in sorted(unknown)]
-    if flees and not any(b.get("template") == "alert" for b in behaviours.values()):
-        out.append("flee without an alert")
     return out
 
 
@@ -156,6 +154,8 @@ def compile_plan(root, mob):
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
     waits = sorted({behaviours[n].get("template", n) for n in threats if not threat_steps(behaviours[n])} - set(THREAT)) + threat_blockers(behaviours, vocab.places)
     waits += response_blockers(behaviours)
+    waits += [f"{n}.display ({b['display']['action']} needs a hold loop)" for n, b in behaviours.items()
+              if b.get("template") == "warn" and "loop" not in clips.get(b.get("display", {}).get("action"), {"loop"})]
     run_threats = not waits
     threat = {}
 
@@ -276,6 +276,9 @@ def compile_plan(root, mob):
 
     watched = [threat_start.largest(threat_start.split(b.get("starts", {}))[0], "threat_within")
                for b in behaviours.values() if b.get("template") == "alert"]
+    if not watched:    # without an alert it senses as far as the furthest of its other responses
+        watched = [max((threat_start.largest(threat_start.split(b.get("starts", {}))[0], "threat_within")
+                        for b in behaviours.values() if b.get("template") in threat_start.PLAIN), default=0)]
     for name, b in behaviours.items():
         key = f"behaviours.{name}"
         kind = b.get("template")
@@ -632,7 +635,6 @@ def compile_plan(root, mob):
         routines["calls"] = f"List.of({', '.join(routines['calls'])})"
     if threat:
         key = "behaviours"
-        require("alert" in threat, "alert", "warn and defend need an alert")
         # The slower flee first: the faster one runs instead of it when both hold (owner, #385).
         flees = sorted(threat.pop("flee", []), key=lambda f: f[0])
         require(len(flees) < 2 or flees[0][0] < flees[1][0] and not flees[1][1], "flee",

@@ -307,7 +307,7 @@ public final class GroundRoutine {
 		Threats threats = plan.threats();
 		if (response != null && threats != null) {
 			return switch (response) {
-				case ALERT -> threats.alert().name();
+				case ALERT -> threats.alert() == null ? threats.warn().action().name() : threats.alert().name();
 				case WARN -> threats.warn().action().name();
 				case DEFEND -> threats.defend().name();
 				case HIDE -> threats.hide().name();
@@ -402,7 +402,8 @@ public final class GroundRoutine {
 
 	/** A signal from a neighbour. A mob never answers its own signal. */
 	public void hear(String signal, Entity from) {
-		if (from != mob && signal.equals(ALARM) && plan.threats() != null && plan.threats().alert().hearsAlarm()) {
+		if (from != mob && signal.equals(ALARM) && plan.threats() != null && plan.threats().alert() != null
+				&& plan.threats().alert().hearsAlarm()) {
 			heard = true;
 			fear = Math.max(fear, ALARM_FEAR);
 		}
@@ -726,7 +727,7 @@ public final class GroundRoutine {
 	}
 
 	private void think(Threats threats) {
-		sense(threats.alert().within());
+		sense(threats.senses());
 		if (flee != null && flee.hiding()) {
 			// It stays its time, whatever goes on outside; what hits it there ends it (GroundRefuge).
 			heard = false;
@@ -834,9 +835,10 @@ public final class GroundRoutine {
 		boolean starting = response == null;
 		response = next;
 		if (next == null) {
-			reason = "no threat for " + threats.alert().goneTicks() / SECOND + " s";
+			reason = threats.alert() == null ? "no threat it answers"
+					: "no threat for " + threats.alert().goneTicks() / SECOND + " s";
 			mob.earTarget(null);
-			if (action != null && action.name().equals(threats.alert().clip())) {
+			if (action != null && threats.alert() != null && action.name().equals(threats.alert().clip())) {
 				mob.release();
 			}
 			nextChoice = 0;
@@ -845,8 +847,9 @@ public final class GroundRoutine {
 		mob.earTarget(threat);
 		String what = threat == null ? "nothing" : EntityType.getKey(threat.getType()).getPath();
 		reason = switch (next) {
-			case ALERT -> distance <= threats.alert().within()
-					? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.alert().within())
+			case ALERT -> threats.alert() == null ? "facing the " + what + " after its warning"
+					: distance <= threats.senses()
+					? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.senses())
 					: alarm ? "alarm from a neighbour"
 					: threat == null ? "watching, no threat in sight"
 					: String.format(Locale.ROOT, "watching where the %s was", what);
@@ -858,9 +861,10 @@ public final class GroundRoutine {
 		};
 		// A flight its group started is not passed on (#381).
 		if (next == Response.FLEE && joining == null && flight.sendsAlarm()
-				|| starting && !alarm && distance <= threats.alert().within() && threats.alert().sendsAlarm()) {
+				|| starting && !alarm && threats.alert() != null && distance <= threats.senses()
+				&& threats.alert().sendsAlarm()) {
 			// The alert's once, when it first senses the threat itself: a passed-on alarm is not passed on again.
-			double range = threats.alert().within();
+			double range = threats.senses();
 			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(range), o -> o != mob)
 					.forEach(o -> o.hear(ALARM, mob));
 		}
@@ -981,7 +985,7 @@ public final class GroundRoutine {
 				if (target != null) {
 					face(target);
 				}
-				String clip = threats.alert().clip();
+				String clip = threats.alert() == null ? null : threats.alert().clip();
 				if (clip != null && action == null && !mob.hasWaiting()) {
 					mob.start(clip);
 				}

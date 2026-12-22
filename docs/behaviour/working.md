@@ -232,7 +232,10 @@ up from its sleep by its `wake` (#385), but it answers the hit with
 nothing else. It lies down again while it is tired, at once until
 `tools/ground_plan.py` passes such a plan its alert's recovery
 (`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
-has none.
+has none. Its other responses still run (wolf, lion, cat): it senses
+threats as far as the furthest of them reaches and goes on with its day
+when none is due. Between a warning and the `defend` after it, it goes on
+facing the threat.
 
 A plan may hold a `flee` beside a `warn` or `defend`. `tools/threat_start.py`
 compiles their `starts` into the kit's `ThreatStart`. Of several responses

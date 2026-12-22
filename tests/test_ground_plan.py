@@ -638,6 +638,15 @@ class GroundPlanTests(unittest.TestCase):
         _, deferred = ground_plan.compile_plan(ROOT, "donkey")
         self.assertIn("bray_at_threat", deferred)
 
+    def test_a_plan_without_an_alert_still_answers_threats(self):
+        for mob in ("domestic_cat", "eurasian_lynx", "grey_wolf", "lion", "sabre_toothed_tiger", "spotted_hyena"):
+            with self.subTest(mob=mob):
+                routines, _ = ground_plan.compile_plan(ROOT, mob)
+                self.assertTrue(routines["threats"].startswith("new Threats(null, "), routines["threats"])
+        routines, deferred = ground_plan.compile_plan(ROOT, "tiger")    # its roar plays once, so it holds no warning
+        self.assertNotIn("threats", routines)
+        self.assertIn("threat responses (wait for warn.display (roar needs a hold loop))", deferred)
+
     def test_an_unsupported_threat_condition_defers_the_responses_by_its_key(self):
         for behaviour, changes, key in [
             ("defend", {"starts": {"all": [{"hurt": 5}, {"in_zone": "water"}]}}, "defend.starts.in_zone"),

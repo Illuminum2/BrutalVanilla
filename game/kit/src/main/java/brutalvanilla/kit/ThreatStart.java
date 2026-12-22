@@ -118,6 +118,12 @@ public record ThreatStart(List<List<Test>> any) {
 		return new Test(test.kind, test.value, !test.negated);
 	}
 
+	/** The furthest any alternative reaches, in blocks; 0 without a distance. */
+	public double within() {
+		return any.stream().flatMap(List::stream).filter(t -> t.kind == Kind.WITHIN && !t.negated)
+				.mapToDouble(Test::value).max().orElse(0);
+	}
+
 	/** How specific the most specific alternative that holds is, 0 when none does or there is no threat. */
 	public int strength(Facts facts) {
 		if (facts.distance == Double.POSITIVE_INFINITY) {
