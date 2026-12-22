@@ -24,7 +24,7 @@ class PlainsZebraPlanTest {
 		assertEquals(1.2F, PLAN.feed().stepSpeed(), 1e-6F);
 		assertEquals("sleep", PLAN.rest().action().clip());
 		assertEquals(GroundPlan.Time.ANY, PLAN.rest().time());
-		assertNull(PLAN.pastime());
+		assertEquals("lookout", PLAN.pastime().action().name());
 		assertNull(PLAN.threats().warn());
 		assertNull(PLAN.threats().defend());
 	}
