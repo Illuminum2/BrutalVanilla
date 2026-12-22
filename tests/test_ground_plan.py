@@ -298,6 +298,14 @@ class GroundPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.extra.starts.hunger_below"):
             self.compiled_with("cattle", "extra", nap)
 
+    def test_the_hippo_wanders_in_water_by_day(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "common_hippopotamus")
+        self.assertIn('.wandering(new brutalvanilla.kit.GroundWaterWander.Plan("day_in_water", "swim", 1.9F, 16, '
+                      'Gate.of(List.of("dawn", "day", "dusk"))))', routines["crossing"])
+        self.assertEqual(["surface"], deferred)
+        _, deferred = self.compiled_with("common_hippopotamus", "day_in_water", {"move": {"gait": "walk"}})
+        self.assertIn("day_in_water (move.gait: walk has no profile.moves.swim speed)", deferred)
+
     def test_a_gated_rest_or_wander_never_stands_in_for_the_basic_one(self):
         gated = {"starts": {"season": "summer"}}
         for kind, basic in (("rest", "sleep"), ("wander", "wander")):

@@ -197,6 +197,10 @@ public final class GroundRoutine {
 	private final @Nullable GroundClimb climb;
 	/** Its swim through water on a walk and out of it; null without a cross_water in its plan. */
 	private final @Nullable GroundCrossing crossing;
+	/** Its wander in water, null without one in its plan. */
+	private final @Nullable GroundWaterWander water;
+	/** Whether something on land comes before its water. */
+	private boolean ashore;
 	/** The carcasses it last looked up on its way to one, and the ticks until it looks again. */
 	private List<Seen> seen = List.of();
 	private int lookLeft;
@@ -252,6 +256,8 @@ public final class GroundRoutine {
 			}
 		}
 		crossing = plan.crossing() == null ? null : new GroundCrossing(plan.crossing(), mob, plan.wander().speed());
+		water = crossing == null || plan.crossing().wander() == null ? null
+				: new GroundWaterWander(plan.crossing().wander(), mob, random);
 		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed, site);
 		digger = plan.dig() == null ? null : new DigOutDriver(plan.dig(), mob, prey, site, seed);
 	}
@@ -370,6 +376,9 @@ public final class GroundRoutine {
 				case FLEE -> flee.fleeing() ? flee.plan().name() : flight.run().name();
 			};
 		}
+		if (water != null && (water.swimming() || water.going() && walking())) {
+			return water.name();
+		}
 		if (crossing != null && crossing.swimming()) {
 			return crossing.name();
 		}
@@ -407,6 +416,9 @@ public final class GroundRoutine {
 		if (air != null && air.reason() != null) {
 			return air.reason();
 		}
+		if (water != null && water.swimming()) {
+			return water.reason();
+		}
 		return flee != null && flee.fleeing() ? flee.reason() : rut != null && rut.fighting() ? rut.reason()
 				: modes != null && modes.behaviour() != null ? modes.reason() : fishing() ? fisher.reason()
 				: hunting() ? hunter.reason() : digging() ? digger.reason()
@@ -419,6 +431,9 @@ public final class GroundRoutine {
 		}
 		if (air != null && air.gait() != null) {
 			return air.gait();
+		}
+		if (water != null && water.swimming()) {
+			return water.gait();
 		}
 		if (crossing != null && crossing.swimming()) {
 			return crossing.gait();
@@ -648,7 +663,17 @@ public final class GroundRoutine {
 		if (current == null) {
 			plan = base.napping(hunger, tired, now);
 		}
-		boolean swimming = crossing != null && crossing.tick(response != Response.FLEE);
+		boolean wading = water != null && water.tick(now, ashore,
+				current == null && response == null && mob.action() == null);
+		if (wading) {
+			walkLeft = 0;
+		}
+		if (water != null && mob.tickCount % THINK == 0) {
+			ashore = wantsAshore(now);
+		}
+		// In the water it stays in, the crossing only keeps it afloat, unless it walks somewhere.
+		boolean swimming = !wading && crossing != null && crossing.tick(response != Response.FLEE
+				&& !(water != null && water.holds() && mob.getNavigation().isDone()));
 		if (swimming && walkLeft > 0) {
 			walkLeft = 15 * SECOND;    // the walk goes on past the water
 		}
@@ -705,7 +730,7 @@ public final class GroundRoutine {
 			current = null;
 			nextChoice = 0;
 		}
-		if (mob.action() != null) {
+		if (mob.action() != null || wading) {
 			return;
 		}
 		if (walkLeft > 0 && --walkLeft == 0) {
@@ -817,10 +842,13 @@ public final class GroundRoutine {
 			boolean restFirst = restElsewhere && restsFirst;
 			// With no rest place to go to, it hunts rather than starve.
 			if (restFirst && (toRestPlace() || startsHunt() || startsDig()) || toFood(now)
-					|| restElsewhere && !restFirst && toRestPlace() || toGoing()) {
+					|| restElsewhere && !restFirst && toRestPlace() || toGoing() || toWater()) {
 				return;
 			}
 			wander(now);
+			if (water != null && water.holds()) {
+				reason += ", no water near to stay in";
+			}
 			if (noRest != null && plan.wantsRest(tired, now)) {
 				reason += (tired > plan.rest().tiredAbove() ? ", tired but " : ", rest time but ") + noRest;
 			}
@@ -848,6 +876,29 @@ public final class GroundRoutine {
 				reason += ", hungry but " + String.join(" and ", lacks);
 			}
 		}
+	}
+
+	/** Its rest, with a place in reach or none needed, or a feed that is due takes it out of its water. */
+	private boolean wantsAshore(Phase now) {
+		GroundRestPlace at = plan.rest().at();
+		return !recovering && plan.restsFirst(hunger, tired, now)
+				&& (at.place() == null || placeWithin(at.place(), plan.wander().radius()))
+				// shortcut: due, not found: with none of its food ashore it goes back and forth at the bank.
+				|| plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), this::due) != null;
+	}
+
+	/** At its water's hours, on land: walks to the nearest water in reach. */
+	private boolean toWater() {
+		if (water == null || !water.holds()) {
+			return false;
+		}
+		BlockPos found = nearest(water::surfaceAt, mob.blockPosition(), water.range());
+		if (found == null || !water.go(found, plan.wander().speed())) {
+			return false;
+		}
+		nextWalk = SECOND;
+		reason = "going to its water";
+		return true;
 	}
 
 	/** Whether it wants to rest more than to feed. */

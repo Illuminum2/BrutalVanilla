@@ -131,12 +131,17 @@ public final class GroundCrossing {
 		mob.setDeltaMovement(at == null ? velocity(0, 0, rise, false, false, 0)
 				: velocity(at.x - here.x, at.z - here.z, rise, ashore, mob.horizontalCollision, plan.speed()));
 		if (at != null && Math.hypot(at.x - here.x, at.z - here.z) > 1e-6) {
-			float yaw = (float) (Math.atan2(at.z - here.z, at.x - here.x) * 180 / Math.PI) - 90.0F;
-			mob.setYRot(yaw);
-			mob.setYBodyRot(yaw);
-			mob.setYHeadRot(yaw);
+			head(mob, at.x - here.x, at.z - here.z);
 		}
 		return true;
+	}
+
+	/** Turns it to swim towards {@code (dx, dz)}. */
+	static void head(AnimatedMob mob, double dx, double dz) {
+		float yaw = (float) (Math.atan2(dz, dx) * 180 / Math.PI) - 90.0F;
+		mob.setYRot(yaw);
+		mob.setYBodyRot(yaw);
+		mob.setYHeadRot(yaw);
 	}
 
 	/** The next steps of its way to the goal if it has a whole path, else the nearest land. */

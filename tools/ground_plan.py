@@ -18,6 +18,7 @@ import mode_plan
 import rut_plan
 import steps_plan
 import threat_start
+import water_wander_plan
 from ground_climb import compile_ground_climb
 from strike_plan import compile_strike
 
@@ -515,6 +516,15 @@ def compile_plan(root, mob):
             continue
         starts = b.get("starts", {})
         second = kind in ("rest", "wander") and sum(o.get("template") == kind for o in behaviours.values()) > 1
+        if (kind == "wander" and second and set(b.get("stay_in", [])) == water_wander_plan.STAYS
+                and any(o.get("template") == "cross_water" for o in behaviours.values())):
+            require("water" not in routines, "template", "only one water wander supported")
+            try:
+                routines["water"] = water_wander_plan.java(name, b, plan, vocab.templates[kind]["numbers"]["range"])
+                ran.add(name)
+            except ValueError as error:
+                deferred.append(f"{name} ({error})")
+            continue
         when = season = None
         nap = nap_tests(starts) if kind == "rest" and second else None
         if kind == "feed" and b["source"] != "carrion" and "season" in tests_in(starts):
@@ -739,6 +749,12 @@ def compile_plan(root, mob):
     routines["feed"] = routines.pop("strike", None) or f"List.of({', '.join(routines.get('feed', []))})"
     if "nap" in routines:
         routines["rest"] += routines.pop("nap")
+    if "water" in routines:
+        if "crossing" in routines:
+            routines["crossing"] += f".wandering({routines.pop('water')})"
+        else:
+            deferred.append("water wander (its cross_water does not run)")
+            del routines["water"]
     if "winter" in routines:
         name, clip, place, when = routines["winter"]
         # As its rest, it is seen at the entrance (owner, #375), so it lies in the same action.

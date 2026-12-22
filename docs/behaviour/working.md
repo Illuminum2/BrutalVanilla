@@ -102,6 +102,10 @@ compiler writes a rest's day or night (`Time.DAY`, `Time.NIGHT`), and the
 hours of a feed or of the one wander it walks as their `Gate`
 (`tools/ground_time.py`, #474). A wander kept to zones the routine never
 walks, as the hippo's `day_in_water`, does not count as that wander.
+Beside a `cross_water`, such a second wander with `stay_in` water and shallows
+swims (`GroundWaterWander`): at its hours the animal walks to water in reach
+and swims about there, else its reason says none is near; outside them, or
+when rest with a place in reach or a due feed comes first, it swims to land.
 A walk keeps to grass at the animal's own height. Only one that stands off
 the grass, as on a roost, may step one block down to it.
 A source or place only in a zone the routine never goes to (`tree`,

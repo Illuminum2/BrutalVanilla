@@ -61,7 +61,7 @@ public final class NapGameTest {
 		final Grazer mob;
 		final GroundRoutine routine;
 
-		Addax(GameTestHelper helper, int time, double hunger, double tired) {
+		Addax(GameTestHelper helper, long time, double hunger, double tired) {
 			this.helper = helper;
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {

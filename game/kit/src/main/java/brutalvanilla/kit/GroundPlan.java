@@ -334,7 +334,16 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * {@code cross_water}: the animal may path through water, swimming in {@code gait} at {@code speed} blocks per second
 	 * ({@code profile.moves.swim}) while its body is in it ({@link GroundCrossing}).
 	 */
-	public record Crossing(String name, String gait, float speed) {}
+	public record Crossing(String name, String gait, float speed, GroundWaterWander.@Nullable Plan wander) {
+		public Crossing(String name, String gait, float speed) {
+			this(name, gait, speed, null);
+		}
+
+		/** This crossing, whose animal also wanders in water. */
+		public Crossing wandering(GroundWaterWander.Plan wander) {
+			return new Crossing(name, gait, speed, wander);
+		}
+	}
 
 	/**
 	 * {@code starts}: when it may start ({@link GroundPastimes}). {@code minutes}: its {@code now_and_then}, 0 with none.
