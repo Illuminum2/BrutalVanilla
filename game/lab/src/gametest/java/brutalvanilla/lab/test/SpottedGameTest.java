@@ -66,13 +66,16 @@ public final class SpottedGameTest {
 				.thenSucceed();
 	}
 
-	/** It freezes for its prey only: another deer with its head up sees it creep, from a third of its alert's 24 blocks. */
+	/**
+	 * It freezes for its prey only: another deer with its head up sees it creep, from a third of its alert's 24 blocks.
+	 * The deer start beyond the 8 blocks from which they mind a calm tiger.
+	 */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void anotherDeerSeesTheTigerCreep(GameTestHelper helper) {
 		grass(helper);
 		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
-		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 0));
-		var sentry = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 6));
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(9, 0, 0));
+		var sentry = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(9, 0, 6));
 		helper.onEachTick(() -> {
 			deer.routine.drives(1, 0, false);
 			if (!sentry.said("tiger at ")) {
