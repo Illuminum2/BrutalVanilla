@@ -52,6 +52,8 @@ REAL = {
                'null, new Chase(new Gait("run", 5.8F), 200), "attack", false, new Duration(600, 1800), true), '
                'new Action("eat_kill", "eat_held", new Duration(400, 1200)))'),
 }
+MASS = {"domestic_cat": 4.5, "eurasian_lynx": 22, "sabre_toothed_tiger": 280, "lion": 190, "tiger": 220, "ocelot": 11,
+        "sand_cat": 2.5, "grey_wolf": 40, "goblin": 30}
 
 
 @contextmanager
@@ -70,7 +72,7 @@ class HuntPlanTests(unittest.TestCase):
     def test_the_nine_hunters(self):
         for mob, expected in REAL.items():
             with self.subTest(mob):
-                self.assertEqual(hunt_plan.compile_hunt(ROOT, mob)[0], expected + ".heard()")
+                self.assertEqual(hunt_plan.compile_hunt(ROOT, mob)[0], f"{expected}.heard().weighs({MASS[mob]})")
 
     def test_a_wait_takes_live_prey_within_its_strike(self):
         """The heron's: no stalk, its strike is the way out of its wait, and its finish is the meal."""
@@ -78,7 +80,7 @@ class HuntPlanTests(unittest.TestCase):
         self.assertIn('new Hunt("hunt", 0.5, 2, null, "heron"', hunt)
         self.assertIn('How.STRIKE, List.of(), List.of(), false)), null, new Chase(new Gait("walk", 0.52F), 2), "strike", false',
                       hunt)
-        self.assertTrue(hunt.endswith('new Action("hunt", "eat_ground", new Duration(400, 1200)))'), hunt)
+        self.assertTrue(hunt.endswith('new Action("hunt", "eat_ground", new Duration(400, 1200))).weighs(1.5)'), hunt)
         self.assertTrue([d for d in deferred if d.startswith("hunt.wait")], deferred)
         # Beside it the fishing goes on; a wait on a source is no hunt.
         routines, _ = ground_plan.compile_plan(ROOT, "heron")
@@ -173,7 +175,7 @@ class HuntPlanTests(unittest.TestCase):
                          self.profile("european_rabbit", "main"))
         lynx = hunt_plan.prey_profiles(ROOT, "eurasian_lynx")
         self.assertEqual(lynx["main"], 'new Profile("eurasian_lynx", "stalker", 22, Set.of("carnivore", "mammal"), '
-                                       'Set.of("claws"), 8.5F, Set.of())')
+                                       'Set.of("claws"), 8.5F, Set.of(), 0.6, Set.of())')
         self.assertIn('"stalker", 2, ', lynx["young"])
 
     def profile(self, mob, form):
@@ -183,7 +185,23 @@ class HuntPlanTests(unittest.TestCase):
         self.assertIn("burrow", row.zones)
         words = lambda names: "Set.of(" + ", ".join(f'"{n}"' for n in sorted(names)) + ")"
         return (f'new Profile("{mob}", "{plan["archetype"]}", {row.mass}, {words(row.kinds)}, {words(row.defence)}, '
-                f'{row.speeds["ground"]}F, {words((row.zones & bc.REFUGE_ZONES) - row.escape)})')
+                f'{row.speeds["ground"]}F, {words((row.zones & bc.REFUGE_ZONES) - row.escape)}, 0.48, Set.of())')
+
+    def test_a_profile_has_its_appeal_and_its_short_escape(self):
+        """What the food web makes of its defences and group, whoever hunts it; nothing of the pair."""
+        chicken = hunt_plan.prey_profiles(ROOT, "chicken")["main"]
+        self.assertTrue(chicken.endswith(', Set.of("air"))'), chicken)
+        vocab = bc.Vocab(ROOT)
+        _, rows, _ = bc.web_rows(ROOT, vocab)
+        for row in rows:
+            exact = bc.own_appeal(row, vocab)
+            for pair in (1, 0.5, 1.5, 0.75):    # heavier than the hunter, preferred, both
+                with self.subTest(row.name, pair=pair):
+                    self.assertEqual(bc.grade(min(1, round(exact, 4) * pair)), bc.grade(min(1, exact * pair)))
+
+    def test_the_appeal_is_no_longer_deferred(self):
+        for mob in REAL:
+            self.assertFalse(any("appeal" in d for d in hunt_plan.compile_hunt(ROOT, mob)[1]), mob)
 
 
 if __name__ == "__main__":
