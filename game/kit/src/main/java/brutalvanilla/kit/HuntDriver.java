@@ -287,7 +287,8 @@ public final class HuntDriver {
 		boolean inReach = mob.distanceTo(target) <= reach(target) && mob.hasLineOfSight(target);
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, pathless >= NO_PATH,
 				seen == null ? null : routine.refuses(seen), mob.distanceTo(target), inReach, playing, chased,
-				mob.tickCount - began, limit));
+				mob.tickCount - began, limit,
+				target instanceof AnimatedMob other && other.hasSpotted(mob) ? name(target) : null));
 		if (next.reason() != null) {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");
 		}

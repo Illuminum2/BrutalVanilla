@@ -56,6 +56,7 @@
       "brutalvanilla.lab.test.ReviewGameTest",
       "brutalvanilla.lab.test.RutDriverGameTest",
       "brutalvanilla.lab.test.RutRoutineGameTest",
+      "brutalvanilla.lab.test.SpottedGameTest",
       "brutalvanilla.lab.test.StrikeGameTest",
       "brutalvanilla.lab.test.SwimFoodGameTest",
       "brutalvanilla.lab.test.SwimGameTest",

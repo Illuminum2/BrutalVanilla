@@ -7,6 +7,7 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.anim.Odometer;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -134,6 +135,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private Phase reportedPhase = Phase.NONE;
 	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
+	private @Nullable Predicate<Entity> wary;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	private @Nullable Vec3 moveTarget;
@@ -631,6 +633,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Read live, so of two that choose in one tick the second sees what the first took. */
 	void showDoing(Supplier<GroundPastimes.Doing> doing) {
 		this.doing = doing;
+	}
+
+	/** Server: whether {@code hunter} is spotted: its alert looks at it, or an alarm it heard is about it. */
+	public boolean hasSpotted(Entity hunter) {
+		return wary != null && wary.test(hunter);
+	}
+
+	void showWary(Predicate<Entity> wary) {
+		this.wary = wary;
+	}
+
+	/** Whether its head is turned to the other, as close as it turns before a display. */
+	boolean looksAt(Entity other) {
+		float want = (float) (Mth.atan2(other.getZ() - getZ(), other.getX() - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+		return Math.abs(Mth.wrapDegrees(want - getYHeadRot())) <= 20;
 	}
 
 	/** Server: what its group sees of its flight ({@link HerdEscape}), null while it does not flee. Not saved. */

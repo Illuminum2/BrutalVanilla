@@ -147,6 +147,8 @@ public final class GroundRoutine {
 	private @Nullable String heard;
 	/** The danger an alarm since its last think makes it run from at once, null without one. */
 	private HerdEscape.@Nullable Seen alarmed;
+	/** Whom the last alarm it heard is about, as the caller's ears show; -1 without one. */
+	private int alarmAbout = -1;
 	private boolean warned;
 	private int stayed;
 	private int warnLeft;
@@ -228,6 +230,7 @@ public final class GroundRoutine {
 		this.site = site;
 		profiles = prey;
 		mob.showKill(new Kill());
+		mob.showWary(this::spotted);
 		spawn = mob.blockPosition();
 		random = new Random(seed);
 		hunger = random.nextDouble();
@@ -609,6 +612,12 @@ public final class GroundRoutine {
 		return new HerdEscape.Seen(Flight.DIRECT, (danger == null ? from : danger).position(), mob.level().getGameTime());
 	}
 
+	/** {@code spotted} (style/conditions.toml), asked of this animal by the one that stalks it. */
+	private boolean spotted(Entity hunter) {
+		return response != null && alarmAbout == hunter.getId() || response == Response.ALERT
+				&& plan.threats().alert() != null && threat == hunter && mob.looksAt(hunter);
+	}
+
 	/** A signal from a neighbour. A mob never answers its own signal. */
 	public void hear(String signal, Entity from) {
 		GroundPlan.Alert alert = plan.threats() == null ? null : plan.threats().alert();
@@ -616,6 +625,9 @@ public final class GroundRoutine {
 		boolean defends = signal.equals(DISTRESS) && from.getType() == mob.getType() && plan.threats() != null
 				&& plan.threats().defend() != null && plan.threats().defend().starts().hearsDistress();
 		if (alert != null && !defends && hears(alert, signal, mob, from)) {
+			if (ALARM.equals(signal) && from instanceof AnimatedMob alarmer) {
+				alarmAbout = alarmer.earTargetId();
+			}
 			heard = ALARM.equals(heard) ? ALARM : signal;
 			HerdEscape.Seen danger = runsFrom(alert, signal, mob, from,
 					plan.threats().flee() != null && plan.threats().flee().groupState() != null);
@@ -1214,6 +1226,9 @@ public final class GroundRoutine {
 		}
 		if (next == Response.FLEE && !opened) {
 			flight = joining != null ? threats.flee() : plan.flight(facts);
+		}
+		if (next == null) {
+			alarmAbout = -1;
 		}
 		if (next == response) {
 			return;
