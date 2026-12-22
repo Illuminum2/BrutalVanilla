@@ -322,6 +322,14 @@ which finds water with that catch in its zones and runs it on a walker or
 a swimmer. No routine or species calls it yet, and live prey hunting is
 deferred.
 
+A behaviour a plan writes as its own `steps`, outside the threat responses,
+has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either
+an action played to its end (the red squirrel's `cache`) or a gait towards
+the threat until a time or a `threat_within` (the goblin's `skulk`). Its
+`starts` may test `season`, `hunger_below`, `now_and_then`, `threat_within`
+and `group_beyond`; anything else is deferred by its key. No routine or
+species calls it yet.
+
 A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
 takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
 own species, and the speed its `how` needs, by the food web's rule). An
