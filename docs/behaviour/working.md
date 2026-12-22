@@ -402,8 +402,9 @@ the attacker of its own kind at once.
 A ground hunter comes to the call of a hurt animal its diet takes and that
 cannot take it, when it is hungry and has nothing to do (`come`): it walks
 there in its wander's gait, stops 3 blocks short, and gives up after 15 s
-(provisional). Its hunt starts as it always does. Carrion eaters, diggers,
-swimmers and fliers do not come.
+(provisional). Its hunt starts as it always does. A water hunter does the same
+in its water, at its wander's speed: the crocodile hears 16 blocks and notices
+prey only within 8. Carrion eaters, diggers and fliers do not come.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among

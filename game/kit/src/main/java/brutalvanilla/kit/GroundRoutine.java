@@ -56,9 +56,9 @@ public final class GroundRoutine {
 	/** Provisional: how long a glance lasts, the little fear it gives, and when it gives up coming to a hurt animal. */
 	private static final int LOOK_TICKS = 2 * 20;
 	private static final double LOOK_FEAR = 0.1;
-	private static final int COME_TICKS = 15 * 20;
+	static final int COME_TICKS = 15 * 20;
 	/** Provisional: blocks from the hurt animal at which it has arrived. */
-	private static final double COME_TO = 3;
+	static final double COME_TO = 3;
 	static final String RUNS_AT_ONCE = ", runs at once";
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
