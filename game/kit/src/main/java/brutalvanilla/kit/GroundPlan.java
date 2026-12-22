@@ -171,6 +171,19 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	}
 
 	/**
+	 * This plan with the rest that holds now as its rest: the nap while its own starts hold and the basic rest's do
+	 * not, else this plan as it is. {@link GroundRoutine} asks between actions, so a sleep keeps the rest it began.
+	 */
+	GroundPlan napping(double hunger, double tired, Phase now) {
+		Nap nap = rest.nap();
+		if (nap == null || rest.wanted(tired, now) || !(hunger < nap.hungerBelow()) || !nap.rest().wanted(tired, now)) {
+			return this;
+		}
+		return new GroundPlan(wander, feeds, nap.rest(), pastime, threats, follow, recovery, carrion, calls, young,
+				pastimes, winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig);
+	}
+
+	/**
 	 * The first feed in plan order: the only one of most plans. {@link #feedFor} chooses among several. A plan whose only
 	 * feed is carrion or live prey has none: there it throws.
 	 */
@@ -271,14 +284,22 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		private Time() {}
 	}
 
+	/** A second rest beside the basic one (the addax's shade): only while hunger is below {@code hungerBelow}. */
+	public record Nap(Rest rest, double hungerBelow) {}
+
 	/**
 	 * {@code time}: the times of day it rests at, {@link Gate#ANY} for any hour. {@code either}: tired or at that time,
 	 * whichever comes first; without it both. {@code tiredInTime}: with {@code either}, it must also be tired above this
 	 * at that time, below 0 for any tiredness. {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit
-	 * is fear 1). {@code at}: only there.
+	 * is fear 1). {@code at}: only there. {@code nap}: its second rest, null without one.
 	 */
 	public record Rest(Action action, double tiredAbove, Gate time, boolean either, double tiredInTime, boolean hurry,
-			double wakeAbove, GroundRestPlace at) {
+			double wakeAbove, GroundRestPlace at, @Nullable Nap nap) {
+		public Rest(Action action, double tiredAbove, Gate time, boolean either, double tiredInTime, boolean hurry,
+				double wakeAbove, GroundRestPlace at) {
+			this(action, tiredAbove, time, either, tiredInTime, hurry, wakeAbove, at, null);
+		}
+
 		public Rest(Action action, double tiredAbove, Gate time, boolean either, boolean hurry, double wakeAbove,
 				GroundRestPlace at) {
 			this(action, tiredAbove, time, either, -1, hurry, wakeAbove, at);
@@ -286,6 +307,11 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 		public Rest(Action action, double tiredAbove, Gate time, boolean hurry, double wakeAbove, GroundRestPlace at) {
 			this(action, tiredAbove, time, false, hurry, wakeAbove, at);
+		}
+
+		/** This rest with a nap beside it. */
+		public Rest napping(Rest nap, double hungerBelow) {
+			return new Rest(action, tiredAbove, time, either, tiredInTime, hurry, wakeAbove, at, new Nap(nap, hungerBelow));
 		}
 
 		boolean wanted(double tired, Phase now) {

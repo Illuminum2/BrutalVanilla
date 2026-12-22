@@ -89,7 +89,9 @@ public final class GroundRoutine {
 	private static final int PLACE_LAYERS = 2;
 	/** Walks to its rest place or food that may end short, as with another animal in the way, before it wanders instead. */
 	private static final int PLACE_TRIES = 6;
-	private final GroundPlan plan;
+	private GroundPlan plan;
+	/** The plan as compiled; {@link #plan} has its nap as its rest while that holds. */
+	private final GroundPlan base;
 	private final AnimatedMob mob;
 	private final GroundSite site;
 	/** Where it started: its home until it finds its plan's home place. */
@@ -212,6 +214,7 @@ public final class GroundRoutine {
 	public GroundRoutine(GroundPlan plan, AnimatedMob mob, GroundSite site,
 			Function<LivingEntity, HuntRoutine.@Nullable Profile> prey, long seed) {
 		this.plan = plan;
+		base = plan;
 		feed = plan.feeds().isEmpty() ? null : plan.feed();
 		this.mob = mob;
 		due = new boolean[plan.pastimes().size()];
@@ -642,6 +645,9 @@ public final class GroundRoutine {
 		// Provisional lab rates: a minute to work up an appetite, half a day to tire.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		if (current == null) {
+			plan = base.napping(hunger, tired, now);
+		}
 		boolean swimming = crossing != null && crossing.tick(response != Response.FLEE);
 		if (swimming && walkLeft > 0) {
 			walkLeft = 15 * SECOND;    // the walk goes on past the water

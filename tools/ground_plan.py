@@ -81,6 +81,14 @@ def rest_tests(starts):
     return found if basic else None
 
 
+def nap_tests(starts):
+    """The tests of a second rest's starts, a nap: time_is day or night and hunger_below (all). None if it differs."""
+    tests = starts.get("all", [])
+    found = {k: v for t in tests for k, v in t.items()}
+    nap = set(starts) == {"all"} and len(tests) == 2 and set(found) == {"time_is", "hunger_below"}
+    return found if nap and found["time_is"] in ("day", "night") else None
+
+
 def refuge_zone(flee, places):
     """The zone a flee's refuge is in, None without a refuge or when `to` and `into` do not fit."""
     zone = places[flee["to"]]["zone"] if "to" in flee else flee.get("into")
@@ -508,6 +516,7 @@ def compile_plan(root, mob):
         starts = b.get("starts", {})
         second = kind in ("rest", "wander") and sum(o.get("template") == kind for o in behaviours.values()) > 1
         when = season = None
+        nap = nap_tests(starts) if kind == "rest" and second else None
         if kind == "feed" and b["source"] != "carrion" and "season" in tests_in(starts):
             try:
                 season, rest = ground_season.split(starts, plan.get("seasons", {}))
@@ -529,7 +538,7 @@ def compile_plan(root, mob):
         gates = GATES & set(tests_in(starts)) if kind == "feed" or second else set()
         gates = sorted(gates | feed_gates(starts, b.get("source")) if kind == "feed" else gates)
         # The day or night of a basic rest runs, so it is no gate.
-        if gates and not (kind == "rest" and rest_tests(starts)):
+        if gates and not (kind == "rest" and (rest_tests(starts) or nap)):
             gated.setdefault(kind, f"{key}.starts.{gates[0]}")
             runs = "only plain hunger feeds run" if kind == "feed" else f"only the basic {kind} runs"
             deferred.append(f"{name} (starts.{gates[0]}: {runs})")
@@ -539,7 +548,8 @@ def compile_plan(root, mob):
             # Like the capybara's water feed (owner, #375): a second wander kept to zones it never walks waits by name.
             deferred.append(f"{name} (stay_in {', '.join(sorted(stay))}: the ground routine never goes there)")
             continue
-        require(kind == "feed" or kind not in routines, "template", f"only one {kind} supported")
+        slot = "nap" if nap else kind
+        require(kind == "feed" or slot not in routines, "template", f"only one {kind} supported")
         defaults = vocab.templates[kind]["numbers"]
         common = ["template", "starts"]
         if kind == "wander":
@@ -611,7 +621,7 @@ def compile_plan(root, mob):
             place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
             if "at" in b and vocab.places[b["at"]]["zone"] == "burrow":
                 deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']}; going inside waits)")
-            conditions = rest_tests(starts)
+            conditions = nap or rest_tests(starts)
             require(conditions, "starts", "expected tired_above, alone or with (all) or instead of (any) day or night")
             time = conditions.get("time_is", "any").upper()
             # Without wake_above only a hit wakes it (fear 1).
@@ -619,8 +629,14 @@ def compile_plan(root, mob):
             either = "true, " if "any" in starts else ""
             if "tired_in_time" in conditions:
                 either += f"{conditions['tired_in_time']}, "
-            value = (f"new Rest({action('lie', 'hold')}, {conditions['tired_above']}, Time.{time}, {either}"
+            # A nap asks no tiredness: its time alone opens it, so it needs "tired above 1 or at its time".
+            tired, either = (1.0, "true, ") if nap else (conditions["tired_above"], either)
+            value = (f"new Rest({action('lie', 'hold')}, {tired}, Time.{time}, {either}"
                      f"{hurry}, {b.get('wake_above', 1.0)}, {place})")
+            if nap:
+                routines["nap"] = f".napping({value}, {positive(nap['hunger_below'], 'starts.hunger_below')})"
+                ran.add(name)
+                continue
         elif kind == "follow_group":
             only(b, common + ["move", "hurry", "keep_within"])
             only(b["move"], ["gait"], "move.")
@@ -721,6 +737,8 @@ def compile_plan(root, mob):
     follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
     routines["young"] = f"new Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})"
     routines["feed"] = routines.pop("strike", None) or f"List.of({', '.join(routines.get('feed', []))})"
+    if "nap" in routines:
+        routines["rest"] += routines.pop("nap")
     if "winter" in routines:
         name, clip, place, when = routines["winter"]
         # As its rest, it is seen at the entrance (owner, #375), so it lies in the same action.

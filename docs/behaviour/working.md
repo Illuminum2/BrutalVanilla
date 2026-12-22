@@ -120,7 +120,10 @@ reaches, a feed that waits for `after`, or a second rest or wander that waits fo
 deferred by its key while a basic one runs; with only such ones the plan
 is refused. A feed alone may also wait for `place_within`, or `in_zone`
 water or shallows, and for no other zone (#385); a second rest or wander
-that does is refused. A feed whose `starts` is
+that does is refused. One second rest runs as a nap (`GroundPlan.Nap`, the
+addax's `shade`): `starts` all of `time_is` day or night and `hunger_below`,
+at that time and while less hungry, without being tired; the basic rest's
+starts come first. A feed whose `starts` is
 `hunger_above` and `now_and_then` runs: it comes up on average once in
 that many minutes, then stays due until it is eaten, and competes with the
 others by its threshold. One that cannot run is deferred by its name. On
