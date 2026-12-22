@@ -99,6 +99,7 @@
       "brutalvanilla.lab.test.YoungGameTest"
     ],
     "fabric-client-gametest": [
+      "brutalvanilla.lab.test.CarriedKillClientGameTest",
       "brutalvanilla.lab.test.LabClientGameTest",
       "brutalvanilla.lab.test.LabExitClientGameTest",
       "brutalvanilla.lab.test.LabEyesClientGameTest",
