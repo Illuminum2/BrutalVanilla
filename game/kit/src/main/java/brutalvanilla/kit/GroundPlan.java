@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import java.util.List;
@@ -11,16 +12,38 @@ import org.jspecify.annotations.Nullable;
  * Compiled once per species. Only the routine's changing drives and timers belong on each animal.
  *
  * @param feeds    in plan order; none only beside a carrion feed, as a pure scavenger's (#450)
- * @param recovery how long a hit keeps it from resting again, null where nothing does
+ * @param recovery how long a hit keeps it from resting again, null where nothing does; a running alert gives its own
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
+ * @param calls    the calls it makes now and then, in plan order ({@link GroundCalls}, #385)
+ * @param young    what its young do otherwise, null for a plan compiled without it
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
+		@Nullable Young young) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
+		calls = List.copyOf(calls);
+		recovery = recovery == null && threats != null ? Recovery.of(threats.alert()) : recovery;
 		if (feeds.isEmpty() && carrion == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
+	}
+
+	/** A plan whose young do as the grown. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null);
+	}
+
+	/** A plan without calls. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, List.of());
+	}
+
+	/** This plan with its young's part. */
+	public GroundPlan with(Young young) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young);
 	}
 
 	/** A plan without a carrion feed. */
@@ -32,7 +55,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** A plan whose recovery after a hit is its running alert's, or none while its threat responses are deferred. */
 	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 			@Nullable Follow follow) {
-		this(wander, feeds, rest, pastime, threats, follow, threats == null ? null : Recovery.of(threats.alert()));
+		this(wander, feeds, rest, pastime, threats, follow, null);
 	}
 
 	/** A plan with one feed. */
@@ -57,17 +80,48 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	public record Action(String name, String clip, Duration hold) {}
 
-	/** {@code when}: the times of day it may start a walk ({@link GroundTime}, #447). */
-	public record Wander(String name, String gait, float speed, double radius, Gate when) {
+	/**
+	 * {@code when}: the times of day it may start a walk ({@link GroundTime}, #447). {@code home}: the place that is its
+	 * home once it finds one, {@link GroundRestPlace#ANYWHERE} for a plan without one, whose home is where it started.
+	 */
+	public record Wander(String name, String gait, float speed, double radius, Gate when, GroundRestPlace home) {
+		/** A wander without a home place. */
+		public Wander(String name, String gait, float speed, double radius, Gate when) {
+			this(name, gait, speed, radius, when, GroundRestPlace.ANYWHERE);
+		}
+
 		/** A wander at any time of day. */
 		public Wander(String name, String gait, float speed, double radius) {
 			this(name, gait, speed, radius, Gate.ANY);
 		}
 	}
 
-	/** {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start. */
+	/**
+	 * {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start.
+	 * {@code range}: blocks from its home it keeps within, 0 for no limit of its own. {@code minutes}: its
+	 * {@code starts.now_and_then}, 0 for one that runs whenever it is hungry; the routine draws it.
+	 * {@code season}: the seasons it may start in.
+	 */
 	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
-			Gate when) {
+			Gate when, double range, double minutes, GroundSeason season) {
+		/** A feed in any season. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when, double range, double minutes) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, GroundSeason.ANY);
+		}
+
+		/** A feed that runs whenever it is hungry. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when, double range) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, range, 0);
+		}
+
+		/** A feed without a range. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, 0);
+		}
+
 		/** A feed at any time of day. */
 		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet) {
 			this(action, hungerAbove, stepSpeed, source, diet, Gate.ANY);
@@ -113,17 +167,24 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/**
 	 * {@code time}: the times of day it rests at, {@link Gate#ANY} for any hour. {@code either}: tired or at that time,
-	 * whichever comes first; without it both. {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit
+	 * whichever comes first; without it both. {@code tiredInTime}: with {@code either}, it must also be tired above this
+	 * at that time, below 0 for any tiredness. {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit
 	 * is fear 1). {@code at}: only there.
 	 */
-	public record Rest(Action action, double tiredAbove, Gate time, boolean either, boolean hurry, double wakeAbove,
-			GroundRestPlace at) {
+	public record Rest(Action action, double tiredAbove, Gate time, boolean either, double tiredInTime, boolean hurry,
+			double wakeAbove, GroundRestPlace at) {
+		public Rest(Action action, double tiredAbove, Gate time, boolean either, boolean hurry, double wakeAbove,
+				GroundRestPlace at) {
+			this(action, tiredAbove, time, either, -1, hurry, wakeAbove, at);
+		}
+
 		public Rest(Action action, double tiredAbove, Gate time, boolean hurry, double wakeAbove, GroundRestPlace at) {
 			this(action, tiredAbove, time, false, hurry, wakeAbove, at);
 		}
 
 		boolean wanted(double tired, Phase now) {
-			return either ? tired > tiredAbove || time.open(now) : tired > tiredAbove && time.open(now);
+			return either ? tired > tiredAbove || time.open(now) && tired > tiredInTime
+					: tired > tiredAbove && time.open(now);
 		}
 
 		/** Whether a rest under way may go on; its time ends it, unless it is tired enough to rest at any time. */
@@ -174,6 +235,15 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		}
 	}
 
+	/**
+	 * The young ({@code profile.young}), which otherwise live by the same plan as the grown.
+	 *
+	 * @param scale  their size against the main form's, from the two masses
+	 * @param follow how one goes after its parent, in place of the group's rule while it sees one; null for young that
+	 *               live on their own ({@code care = "none"})
+	 */
+	public record Young(double scale, @Nullable Follow follow) {}
+
 	/** Watches a threat within {@code within} (or on a neighbour's alarm) until none was sensed for {@code goneTicks}. */
 	public record Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,
 			int goneTicks) {}
@@ -195,15 +265,21 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {}
 	public enum Response { ALERT, WARN, DEFEND, FLEE }
 
+	/** The feed for this hunger while the season is unknown, so none that waits for one. */
+	public @Nullable Feed feedFor(double hunger, Phase now, Predicate<Feed> here) {
+		return feedFor(hunger, now, null, here);
+	}
+
 	/**
-	 * The feed for this hunger: of those whose threshold it passes, whose time of day it is and whose source may be
-	 * eaten {@code here}, the one with the highest threshold, the first in plan order among equals (#375). Null when
+	 * The feed for this hunger: of those whose threshold it passes, whose time of day and season it is and whose source
+	 * may be eaten {@code here}, the one with the highest threshold, the first in plan order among equals (#375). Null when
 	 * none qualifies.
 	 */
-	public @Nullable Feed feedFor(double hunger, Phase now, Predicate<Feed> here) {
+	public @Nullable Feed feedFor(double hunger, Phase now, @Nullable Season season, Predicate<Feed> here) {
 		Feed best = null;
 		for (Feed feed : feeds) {
-			if (hunger > feed.hungerAbove && feed.when.open(now) && (best == null || feed.hungerAbove > best.hungerAbove)
+			if (hunger > feed.hungerAbove && feed.when.open(now) && feed.season.open(season)
+					&& (best == null || feed.hungerAbove > best.hungerAbove)
 					&& here.test(feed)) {
 				best = feed;
 			}
@@ -225,7 +301,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** The choice where every feed's source may be eaten, or none. */
 	public @Nullable Action choose(double hunger, double tired, Phase now, boolean food, boolean restPlace,
 			boolean pastimeDue) {
-		return choose(hunger, tired, now, feedFor(hunger, now, feed -> food), restPlace, pastimeDue);
+		return choose(hunger, tired, now, feedFor(hunger, now, feed -> food && feed.minutes == 0), restPlace, pastimeDue);
 	}
 
 	/**

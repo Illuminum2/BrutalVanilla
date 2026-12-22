@@ -420,6 +420,7 @@ public final class HuntDriver {
 			destination = carryTo();
 			if (destination != null) {
 				body = null;
+				pickUp();
 				mob.stopMove();
 				carryTries = 0;
 				return hunger;
@@ -517,7 +518,7 @@ public final class HuntDriver {
 	/** One tick of the walk: the carcass is where the hunter is, until it is set down at the place or on a failure. */
 	private void carryOn() {
 		Vec3 goal = Vec3.atBottomCenterOf(destination);
-		kill = new Seen(kill.id(), mob.getX(), mob.getY(), mob.getZ(), zone(mob), true, true);
+		pickUp();
 		double flat = Math.hypot(goal.x - mob.getX(), goal.z - mob.getZ());
 		if (flat <= PLACED && Math.abs(goal.y - mob.getY()) <= mob.maxUpStep() + 1) {
 			setDown("set its kill down at the " + routine.carry().to().place());
@@ -541,12 +542,17 @@ public final class HuntDriver {
 		}
 	}
 
+	/** Its kill is where it stands. */
+	private void pickUp() {
+		kill = new Seen(kill.id(), mob.getX(), mob.getY(), mob.getZ(), zone(mob), true, true);
+	}
+
 	/** Ends the carry: the kill lies where the hunter stands, and it eats there (or goes on eating after a stop). */
 	private void setDown(String why) {
 		reason = why;
 		destination = null;
 		halt();
-		kill = new Seen(kill.id(), mob.getX(), mob.getY(), mob.getZ(), zone(mob), true, true);
+		pickUp();
 	}
 
 	private void leaveKill(String why) {
