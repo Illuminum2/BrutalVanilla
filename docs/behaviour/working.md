@@ -458,8 +458,11 @@ hyena runs it in the lab, with a pink `carrion` carpet as the carcass
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
 `StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,
 which finds water with that catch in its zones and runs it on a walker or
-a swimmer. No routine or species calls it yet, and live prey hunting is
-deferred.
+a swimmer. The heron runs it in its ground routine as its only feed. It
+starts between two actions, and a stronger wish to rest ends it until it
+strikes. In the shallows it fishes in, it also preens, rests and wanders
+as on land. Its flight to the water, its flee and its hunt for live prey
+are deferred, so it fishes only once it stands in the shallows.
 
 Rut fights (`RutDriver`, #384) of the bison, musk ox, moose, red deer and
 reindeer run in the routine, after threats and before everything else. The

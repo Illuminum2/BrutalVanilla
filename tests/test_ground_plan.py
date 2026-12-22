@@ -568,6 +568,16 @@ class GroundPlanTests(unittest.TestCase):
             ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
             self.assertNotIn("Hunt", out.read_text())
 
+    def test_a_plan_whose_only_feed_is_fishing_takes_its_strike_feed(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "heron")
+        self.assertTrue(routines["feed"].startswith('new StrikeFeed.Plan("feed", 0.3, "shallows"'), routines["feed"])
+        self.assertNotIn("feed", deferred)
+        self.assertIn("fly_to_water", deferred)
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "HeronPlan.java"
+            ground_plan.write_plan(out, "heron", routines)
+            self.assertIn("import brutalvanilla.kit.StrikeFeed;", out.read_text())
+
     def test_a_wander_out_of_a_zone_it_never_enters_is_idle_and_its_tree_wander_waits(self):
         """Red squirrel: 'not in a tree' always holds on the ground, and scamper (stay_in tree) is deferred by name."""
         routines, deferred = ground_plan.compile_plan(ROOT, "red_squirrel")

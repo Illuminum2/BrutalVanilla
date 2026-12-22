@@ -169,6 +169,8 @@ public final class GroundRoutine {
 	/** Its carrion feed's choice and its walk to the carcass and meal there; null without one in its plan (#450). */
 	private final @Nullable PredatorFeed carrion;
 	private final @Nullable PredatorFeedDriver scavenger;
+	/** Its fishing; null without it in its plan (#450). */
+	private final @Nullable StrikeDriver fisher;
 	/** Its swim through water on a walk and out of it; null without a cross_water in its plan. */
 	private final @Nullable GroundCrossing crossing;
 	/** The carcasses it last looked up on its way to one, and the ticks until it looks again. */
@@ -207,6 +209,8 @@ public final class GroundRoutine {
 		}
 		GroundPlan.Carrion feed = plan.carrion();
 		carrion = feed == null ? null : new PredatorFeed(feed.feed(), null);
+		fisher = plan.strike() == null ? null
+				: new StrikeDriver(plan.strike(), mob, site, plan.wander().radius(), false, seed);
 		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
 				.sample(random));
 		crossing = plan.crossing() == null ? null : new GroundCrossing(plan.crossing(), mob, plan.wander().speed());
@@ -335,6 +339,9 @@ public final class GroundRoutine {
 		if (hunting()) {
 			return hunter.behaviour();
 		}
+		if (fishing()) {
+			return fisher.behaviour();
+		}
 		if (current != null) {
 			return current.name();
 		}
@@ -343,7 +350,8 @@ public final class GroundRoutine {
 
 	public String reason() {
 		return flee != null && flee.fleeing() ? flee.reason() : rut != null && rut.fighting() ? rut.reason()
-				: modes != null && modes.behaviour() != null ? modes.reason() : hunting() ? hunter.reason() : reason;
+				: modes != null && modes.behaviour() != null ? modes.reason() : fishing() ? fisher.reason()
+				: hunting() ? hunter.reason() : reason;
 	}
 
 	public String gait() {
@@ -358,6 +366,9 @@ public final class GroundRoutine {
 		}
 		if (hunting()) {
 			return hunter.gait();
+		}
+		if (fishing()) {
+			return fisher.gait();
 		}
 		if (scavenging() && scavenger.phase() == PredatorFeedDriver.Phase.GOING) {
 			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(plan.carrion().speed()) : null;
@@ -403,6 +414,9 @@ public final class GroundRoutine {
 		}
 		if (hunter != null) {
 			hunter.quit("stopped");
+		}
+		if (fisher != null) {
+			fisher.stop("stopped");
 		}
 	}
 
@@ -481,6 +495,9 @@ public final class GroundRoutine {
 		if (modes != null && modes.tick()) {
 			return;
 		}
+		if (fishes(now)) {
+			return;
+		}
 		if (scavenging()) {
 			scavenge(now);
 			return;
@@ -509,7 +526,7 @@ public final class GroundRoutine {
 		}
 		nextChoice = THINK;
 		nextWalk -= THINK;
-		if (!mob.onGround() || mob.isInWater()) {
+		if (!mob.onGround() || mob.isInWater() && !wades()) {
 			// A hop on its way does not end a walk, so the walk's reason stands.
 			if (mob.isInWater()) {
 				reason = crossing != null ? "crossing the water" : "waiting to leave the water";
@@ -617,10 +634,60 @@ public final class GroundRoutine {
 			if (hunter != null && hunger > plan.hunt().hunt().hungerAbove()) {
 				lacks.add(hunter.reason());
 			}
+			if (fisher != null && hunger > plan.strike().hungerAbove()) {
+				lacks.add(fisher.reason());
+			}
 			if (!lacks.isEmpty()) {
 				reason += ", hungry but " + String.join(" and ", lacks);
 			}
 		}
+	}
+
+	private boolean fishing() {
+		return fisher != null && fisher.active();
+	}
+
+	/** Whether it stands in water it fishes in: then it rests, wanders and preens from there as from the ground. */
+	private boolean wades() {
+		return fisher != null && plan.strike().source().where()
+				.contains(SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site));
+	}
+
+	/**
+	 * Its fishing (#450), which owns it from the way to its spot until it has eaten. It starts between two actions. A
+	 * stronger wish to rest keeps it from starting, and ends it until it strikes. True on a tick that belongs to it.
+	 */
+	private boolean fishes(Phase now) {
+		if (fisher == null) {
+			return false;
+		}
+		boolean before = fisher.active();
+		if (!before && (current != null || mob.tickCount % THINK != 0)) {
+			return false;
+		}
+		if ((!before || fisher.empty()) && plan.wantsRest(tired, now)
+				&& (plan.rest().scheduled(now) || tired > hunger)) {
+			fisher.stop("time to rest");
+			return false;
+		}
+		hunger = fisher.tick(hunger);
+		if (fisher.active()) {
+			if (!before) {
+				// It has ended the walk itself.
+				stepping = false;
+				walkLeft = 0;
+				placeTries = 0;
+				going = null;
+				following = false;
+				caller = null;
+			}
+			return true;
+		}
+		if (before) {
+			reason = fisher.reason();
+			nextChoice = 0;
+		}
+		return before;
 	}
 
 	private void continueAction(Phase now) {
@@ -650,8 +717,9 @@ public final class GroundRoutine {
 		// A meal under way ends early only for the stronger drive: its sleep time decides between bouts, not within one.
 		boolean eats = feeding && hunger > feed.hungerAbove();
 		boolean rest = noRest == null && plan.wantsRest(tired, now) && (!eats || tired >= hunger);
-		if (mob.isInWater() || (sleeping ? !plan.rest().lasts(tired, now) : rest)) {
-			reason = mob.isInWater() ? "water" : sleeping ? "rest time ended" : "time to rest";
+		boolean wet = mob.isInWater() && !wades();
+		if (wet || (sleeping ? !plan.rest().lasts(tired, now) : rest)) {
+			reason = wet ? "water" : sleeping ? "rest time ended" : "time to rest";
 			mob.stopMove();
 			mob.release();
 			return;
@@ -826,6 +894,9 @@ public final class GroundRoutine {
 			}
 			if (hunter != null) {
 				hunter.stop("a threat");
+			}
+			if (fisher != null) {
+				fisher.stop("a threat");
 			}
 		}
 		Clip action = mob.action();
@@ -1639,7 +1710,8 @@ public final class GroundRoutine {
 			reason = "not its time to " + walk.name();
 			return;
 		}
-		BlockPos feet = mob.blockPosition();
+		// The bank is a block above the bottom it wades on.
+		BlockPos feet = mob.isInWater() ? mob.blockPosition().above() : mob.blockPosition();
 		BlockPos home = home();
 		if (walk.home().place() != null && feet.distSqr(home) > walk.radius() * walk.radius()) {
 			goHome(home, walk);
