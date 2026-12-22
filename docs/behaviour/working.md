@@ -677,8 +677,8 @@ as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 #385): a third of the distance it senses other threats at, and not at all
 with its head down, eating or asleep. The third is provisional. A stalk
 strikes from 4 blocks, so a zebra or deer (alert at 24) has the last 4 of
-8 blocks to notice it, a rabbit (32) has 7. Once a ground hunter pounces
-or runs, it is a threat like any other to every animal its diet takes,
+8 blocks to notice it, a rabbit (32) has 7. The crouch before a
+pounce is still the stalk. Once a ground hunter leaps or runs, it is a threat like any other to every animal its diet takes,
 not only to the one it runs at (`AnimatedMob.charges`); a swimmer's lunge
 is not, so its prey reacts only to the first hit. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not

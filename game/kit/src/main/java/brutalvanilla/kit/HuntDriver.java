@@ -122,8 +122,8 @@ public final class HuntDriver {
 		random = new Random(seed);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, routine.eatKill().name()),
 				behaviour -> routine.eatKill().hold().sample(random));
-		mob.showHunt(other -> phase == Phase.STALK && takes(other),
-				other -> (phase == Phase.POUNCE || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other));
+		mob.showHunt(other -> (phase == Phase.STALK || phase == Phase.POUNCE && !leaps()) && takes(other),
+				other -> (phase == Phase.POUNCE && leaps() || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other));
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */
@@ -133,6 +133,11 @@ public final class HuntDriver {
 
 	boolean hunts(LivingEntity other) {
 		return active() && prey == other;
+	}
+
+	/** Whether its pounce is past the crouch, which is still part of the stalk. */
+	private boolean leaps() {
+		return mob.phase() == MobAnimation.Phase.OUT;
 	}
 
 	/** Whether its diet allows this animal as prey where it is ({@code i_can_take_it}, style/signals.toml). */
