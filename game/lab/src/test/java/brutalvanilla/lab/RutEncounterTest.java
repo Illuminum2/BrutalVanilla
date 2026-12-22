@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class RutEncounterTest {
@@ -178,5 +179,35 @@ class RutEncounterTest {
 		assertEquals(End.TIMED_OUT, end);
 		assertEquals(600, ticks);
 		assertTrue(engaged.isEmpty());
+	}
+
+	/** A plan may name several calendar seasons for its rut, and several forms of the card have its sex. */
+	@Test
+	void anyOfItsSeasonsAndForms() {
+		var plan = new Plan(new Starts(Set.of("summer", "autumn"), Set.of("main", "old"), 0.7),
+				new Other(true, Set.of("main", "old"), 0.3), CLASH.steps(), 600);
+		var old = new Animal("a", "bison", "old", 700, 0.8);
+		var bull = new Animal("b", "bison", "main", 600, 0.8);
+		assertNull(RutEncounter.start(plan, "winter", old, bull, engaged, new Random(7)));
+		assertNull(RutEncounter.start(plan, "summer", old, new Animal("b", "bison", "young", 600, 0.8), engaged,
+				new Random(7)));
+		for (var season : List.of("summer", "autumn")) {
+			engaged.clear();
+			assertNotNull(RutEncounter.start(plan, season, old, bull, engaged, new Random(7)), season);
+		}
+	}
+
+	/** The musk ox's rivals back off before they run at each other. */
+	@Test
+	void beyondGoesAwayUntilFurtherThanTheDistance() {
+		var plan = new Plan(CLASH.starts(), CLASH.other(), List.of(
+				new Step(Role.BOTH, new Slot(false, "walk"), new Until.Beyond(16)),
+				new Step(Role.BOTH, new Slot(false, "run"), new Until.Within(2))), 600);
+		var encounter = RutEncounter.start(plan, "rut", bull("a", 900, 0.8), bull("b", 800, 0.8), engaged, new Random(7));
+		assertEquals(new Order(new Slot(false, "walk"), false), encounter.order("a"));
+		assertNull(encounter.tick(16, IDLE, IDLE));
+		assertEquals(0, encounter.step(), "16 is not further than 16");
+		assertNull(encounter.tick(16.1, IDLE, IDLE));
+		assertEquals(new Order(new Slot(false, "run"), true), encounter.order("b"));
 	}
 }

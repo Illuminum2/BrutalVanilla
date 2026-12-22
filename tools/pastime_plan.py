@@ -5,9 +5,10 @@ import math
 import ground_time
 
 
-def condition(starts, ran, require):
+def condition(starts, ran, require, sight=None):
     """(the Java condition, its now_and_then in minutes or 0). `ran` names the behaviours that run, for `after`;
-    `require(ok, field, message)` refuses by key what the runtime cannot judge."""
+    `require(ok, field, message)` refuses by key what the runtime cannot judge. `sight`: the
+    blocks it sees its group in, None where the driver does not watch the group."""
     paced = []
 
     def positive(value, field):
@@ -37,6 +38,10 @@ def condition(starts, ran, require):
             return f"new GroundPastimes.After({json.dumps(value)})"
         if test == "place_within":
             return f"new GroundPastimes.Near({json.dumps(value['place'])}, {positive(value['blocks'], field)})"
+        if test == "none_running" and sight:
+            return f"new GroundPastimes.NoneRunning({json.dumps(value)}, {sight})"
+        if test == "group_state" and value == "feeding" and sight:
+            return f"new GroundPastimes.GroupFeeds({sight})"
         require(False, field, "not supported by the solitary ground routine")
 
     java = cond(starts)

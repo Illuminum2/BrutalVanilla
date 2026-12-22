@@ -253,12 +253,14 @@ def compile_plan(root, mob):
         return f"{value}F"
 
     def pastime(name, b, ran):
-        """A GroundPlan.Pastime: its action, pacing, conditions (GroundPastimes) and place. A condition the routine
+        """A GroundPlan.Pastime, or a sentry, which is one with a watch for its act: its action, pacing, conditions (GroundPastimes) and place. A condition the routine
         cannot judge, or an after on a behaviour that does not run, refuses it by key."""
-        only(b, ["template", "starts", "act", "hold", "at"])
-        starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require)
+        act = "watch" if b["template"] == "sentry" else "act"
+        only(b, ["template", "starts", act, "hold", "at"])
+        sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+        starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require, sight)
         place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
-        return f"new Pastime({action('act', 'hold')}, {minutes}, {starts}, {place})"
+        return f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place})"
 
     def threat_starts(kind, reach):
         """A warn's, defend's or flee's starts: what it tests itself, the ThreatStart the kit's default does not cover
@@ -403,7 +405,7 @@ def compile_plan(root, mob):
                 why = str(error)
                 deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
             continue
-        if kind not in ("wander", "feed", "rest", "pastime", "follow_group"):
+        if kind not in ("wander", "feed", "rest", "pastime", "sentry", "follow_group"):
             deferred.append(name)
             continue
         starts = b.get("starts", {})
@@ -555,7 +557,7 @@ def compile_plan(root, mob):
     compiled = []
     for name, b, starts in pastimes:
         key = f"behaviours.{name}"
-        defaults = vocab.templates["pastime"]["numbers"]
+        defaults = vocab.templates[b["template"]]["numbers"]
         try:
             compiled.append(pastime(name, b, ran))
             ran.add(name)
