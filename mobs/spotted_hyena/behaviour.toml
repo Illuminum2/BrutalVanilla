@@ -45,6 +45,7 @@ eat = { action = "eat_ground" }
 template = "feed"
 feed = { action = "eat_ground" }
 source = "carrion"
+move = { gait = "walk" }
 starts = { all = [{ hunger_above = 0.3 }, { carcass_within = 32 }] }
 
 [behaviours.defend]
