@@ -885,7 +885,7 @@ public final class GroundRoutine {
 		boolean aerial = from.isFallFlying() || !from.onGround() && (from.isNoGravity()
 				|| from instanceof Mob other && other.getNavigation() instanceof FlyingPathNavigation);
 		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, DENSITY * box, aerial, mob.withYoung(),
-				member, alerted);
+				member, alerted, GroundRefuge.deep(mob.level(), mob.blockPosition()));
 	}
 
 	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */
