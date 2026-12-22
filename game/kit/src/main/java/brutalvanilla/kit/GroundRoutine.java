@@ -22,6 +22,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -56,6 +57,14 @@ public final class GroundRoutine {
 	private static final double KEEP_TRACK = 4;
 	/** Blocks across within which it steps straight to a carcass instead of finding a path to it. */
 	private static final double STEP_TO = 3;
+	/**
+	 * Blocks across and up or down from where it stands that it looks for its rest place in. Its wander's range of its
+	 * home bounds the search too; this only caps the cost of looking (the template's range is 32 blocks).
+	 */
+	private static final int PLACE_SEARCH = 16;
+	private static final int PLACE_LAYERS = 2;
+	/** Walks to its rest place that may end short of it, as with another animal in the way, before it wanders instead. */
+	private static final int PLACE_TRIES = 6;
 	private final GroundPlan plan;
 	private final AnimatedMob mob;
 	private final GroundSite site;
@@ -74,6 +83,10 @@ public final class GroundRoutine {
 	private @Nullable Action current;
 	private int holdLeft;
 	private boolean pastimeDue;
+	/** Walks to its rest place since it last rested or gave up. */
+	private int placeTries;
+	/** Whether its move is the last step onto its rest place. */
+	private boolean stepping;
 	private String reason = "settling";
 	private @Nullable Response response;
 	private @Nullable LivingEntity threat;
@@ -156,7 +169,7 @@ public final class GroundRoutine {
 		if (current != null) {
 			return current.name();
 		}
-		return walking() ? plan.wander().name() : "idle";
+		return (walking() || stepping && mob.isMoving()) ? plan.wander().name() : "idle";
 	}
 
 	public String reason() {
@@ -170,6 +183,9 @@ public final class GroundRoutine {
 		if (scavenging() && scavenger.phase() == PredatorFeedDriver.Phase.GOING) {
 			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(plan.carrion().speed()) : null;
 			return gait == null ? "stand" : gait.name();
+		}
+		if (stepping && mob.isMoving()) {
+			return plan.wander().gait();
 		}
 		if (mob.isMoving() && (response == Response.DEFEND || feed != null)) {
 			var gait = mob.rig().gaitFor(response == Response.DEFEND ? plan.threats().defend().speed()
@@ -192,6 +208,7 @@ public final class GroundRoutine {
 		}
 		mob.getNavigation().stop();
 		mob.stopMove();
+		stepping = false;
 		mob.cut();
 		mob.earTarget(null);
 		response = null;
@@ -279,6 +296,9 @@ public final class GroundRoutine {
 		}
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastimeDue && !walking());
+		if (choice != null) {
+			endStep();
+		}
 		if (choice != null && plan.carrion() != null && choice == plan.carrion().action()) {
 			mob.getNavigation().stop();
 			walkLeft = 0;
@@ -296,6 +316,7 @@ public final class GroundRoutine {
 			} else if (choice == plan.rest().action()) {
 				restY = mob.getY();
 				restTick = mob.tickCount;
+				placeTries = 0;
 				reason = tired > plan.rest().tiredAbove() ? "tired at rest time" : "rest time";
 			} else {
 				reason = "pastime due while idle";
@@ -303,6 +324,10 @@ public final class GroundRoutine {
 			}
 			mob.start(choice.clip());
 		} else if (!walking() && nextWalk <= 0) {
+			endStep();
+			if (noRest != null && !recovering && plan.wantsRest(tired, now) && toRestPlace()) {
+				return;
+			}
 			wander(now);
 			if (noRest != null && plan.wantsRest(tired, now)) {
 				reason += (tired > plan.rest().tiredAbove() ? ", tired but " : ", rest time but ") + noRest;
@@ -432,6 +457,7 @@ public final class GroundRoutine {
 			if (current != null) {
 				leave(true, next == Response.ALERT ? ALERT_HURRY : MobAnimation.DEFAULT_HURRY);
 			}
+			endStep();
 			mob.getNavigation().stop();
 			walkLeft = 0;
 			following = false;
@@ -883,6 +909,71 @@ public final class GroundRoutine {
 			return "a hit woke it, until no threat for " + plan.recovery().goneTicks() / SECOND + " s";
 		}
 		return plan.rest().at().refuses(site.place(mob.level(), mob.blockPosition()));
+	}
+
+	/**
+	 * Rest is due but not here: it walks to the nearest of its plan's rest places, in its wander's gait, and rests on
+	 * arrival, as {@link GroundPlan#choose} then finds the place under it. False when it has none in reach, no whole path
+	 * leads there or it tried often enough, so it wanders as before.
+	 * shortcut: it tries the nearest place only, not a further one when that one is out of reach.
+	 */
+	private boolean toRestPlace() {
+		GroundRestPlace at = plan.rest().at();
+		BlockPos place = at.place() == null ? null : nearestPlace(at);
+		Path path = place == null ? null : mob.getNavigation().createPath(place, 0);
+		if (path == null || !path.canReach()) {
+			return false;
+		}
+		if (++placeTries > PLACE_TRIES) {
+			placeTries = 0;
+			return false;
+		}
+		GroundPlan.Wander walk = plan.wander();
+		// A walk ends a little short of its last block, so from the block before it steps straight on.
+		if (path.getNodeCount() <= 2) {
+			mob.move(Vec3.atBottomCenterOf(place), walk.speed());
+			stepping = true;
+		} else {
+			mob.getNavigation().moveTo(path, mob.speedModifier(walk.speed()));
+			walkLeft = Math.max(15 * SECOND, (int) (2 * path.getNodeCount() / walk.speed() * SECOND));
+		}
+		// It counts down while it walks, so the step follows the walk without a pause.
+		nextWalk = SECOND;
+		reason = (tired > plan.rest().tiredAbove() ? "tired" : "rest time") + ", going to its " + at.place();
+		return true;
+	}
+
+	/** Breaks off the last step onto its rest place, if it is on it. */
+	private void endStep() {
+		if (stepping) {
+			mob.stopMove();
+			stepping = false;
+		}
+	}
+
+	/**
+	 * The nearest block that the site reports as this rest place, within its wander's range of its home; null with none.
+	 */
+	private @Nullable BlockPos nearestPlace(GroundRestPlace at) {
+		BlockPos feet = mob.blockPosition();
+		double radius = plan.wander().radius();
+		int r = (int) Math.min(Math.ceil(radius), PLACE_SEARCH);
+		BlockPos best = null;
+		double bestDistance = Double.POSITIVE_INFINITY;
+		for (int dx = -r; dx <= r; dx++) {
+			for (int dz = -r; dz <= r; dz++) {
+				for (int dy = -PLACE_LAYERS; dy <= PLACE_LAYERS; dy++) {
+					BlockPos pos = feet.offset(dx, dy, dz);
+					double d = pos.distSqr(feet);
+					if (d < bestDistance && pos.distSqr(home) <= radius * radius
+							&& at.passes(site.place(mob.level(), pos))) {
+						best = pos;
+						bestDistance = d;
+					}
+				}
+			}
+		}
+		return best;
 	}
 
 	private boolean grassAt(BlockPos feet) {

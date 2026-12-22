@@ -127,6 +127,74 @@ public final class FoodAndPlaceGameTest {
 				.thenSucceed();
 	}
 
+	/** Tired off its ledge with one in reach, the ibex walks there in its wander gait and sleeps on it. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void ibexWalksToItsLedgeAndSleepsThere(GameTestHelper helper) {
+		walksToItsPlaceAndSleeps(helper, Species.ALPINE_IBEX, LEDGE, "night", "ledge");
+	}
+
+	/** A den is its entrance (the owner's decision on #375): the badger walks to it and sleeps there by day. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void badgerWalksToItsDenAndSleepsThere(GameTestHelper helper) {
+		walksToItsPlaceAndSleeps(helper, Species.BADGER, Blocks.CARPET.white(), "tired", "den");
+	}
+
+	/** Another place than its own is no rest place, however near: the ibex does not go to a roost. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void ibexDoesNotWalkToAnotherPlace(GameTestHelper helper) {
+		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, Blocks.AIR, "night");
+		patch(helper, ROOST);
+		helper.onEachTick(() -> {
+			helper.assertFalse(plays(ibex, "sleep"), "slept without a ledge");
+			helper.assertFalse(ibex.reason().contains("going to"), "went for a roost: " + ibex.reason());
+		});
+		helper.runAfterDelay(300, helper::succeed);
+	}
+
+	/** A ledge it cannot climb to does not hold it: tired beside a rock too high to jump, the ibex goes on wandering. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void ibexWandersOnWithALedgeOutOfReach(GameTestHelper helper) {
+		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, Blocks.AIR, "night");
+		helper.setBlock(18, FLOOR_Y + 1, 12, Blocks.STONE);
+		helper.setBlock(18, FLOOR_Y + 2, 12, Blocks.STONE);
+		helper.setBlock(18, FLOOR_Y + 3, 12, LEDGE);
+		boolean[] wandered = {false};
+		helper.onEachTick(() -> {
+			helper.assertFalse(plays(ibex, "sleep"), "slept without a ledge");
+			wandered[0] |= ibex.reason().startsWith("wandering") && ibex.reason().contains("tired but no ledge seen");
+		});
+		helper.runAfterDelay(650, () -> {
+			helper.assertTrue(wandered[0], "held by a ledge out of reach: " + ibex.reason());
+			helper.succeed();
+		});
+	}
+
+	/** A 3 by 3 patch of {@code mark} centred 6 blocks east of the spawn point, on the grass. */
+	private static void patch(GameTestHelper helper, Block mark) {
+		for (int x = 17; x <= 19; x++) {
+			for (int z = 11; z <= 13; z++) {
+				helper.setBlock(x, FLOOR_Y + 1, z, mark);
+			}
+		}
+	}
+
+	private static void walksToItsPlaceAndSleeps(GameTestHelper helper, EntityType<Grazer> type, Block mark,
+			String setting, String place) {
+		Grazer mob = spawn(helper, type, Blocks.AIR, setting);
+		patch(helper, mark);
+		boolean[] said = {false};
+		helper.onEachTick(() -> said[0] |= mob.reason().contains("going to its " + place));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(plays(mob, "sleep") && mob.phase() == Phase.HOLD,
+						"not asleep: " + mob.reason()))
+				.thenExecute(() -> {
+					helper.assertTrue(helper.getLevel().getBlockState(mob.blockPosition()).is(mark),
+							"asleep off its " + place + " at " + helper.relativePos(mob.blockPosition()));
+					helper.assertTrue(said[0], "never said it was going to its " + place);
+				})
+				.thenSucceed();
+	}
+
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void ibexSleepsOnItsLedge(GameTestHelper helper) {
 		sleepsOnTheLedge(helper, Species.ALPINE_IBEX);
