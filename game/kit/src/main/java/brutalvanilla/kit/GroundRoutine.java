@@ -533,7 +533,8 @@ public final class GroundRoutine {
 		String noRest = noRestHere();
 		calls.roll(THINK, now, random);
 		boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
-		GroundPlan.Pastime pastime = pastime(now, restElsewhere || plan.feedFor(hunger, now, season, this::due) != null);
+		GroundPlan.Pastime pastime = pastime(now, restElsewhere || plan.feedFor(hunger, now, season, this::due) != null
+				|| hunter != null && hunger > plan.hunt().hunt().hungerAbove());
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastime);
 		GroundCalls.Call call = choice == null && !walking() ? calls.take(now) : null;
