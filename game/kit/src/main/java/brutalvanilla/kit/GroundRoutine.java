@@ -187,6 +187,9 @@ public final class GroundRoutine {
 	/** A call heard that it answers with its own at its next free choice, and the tick until which it may. */
 	private GroundCalls.@Nullable Call answer;
 	private int answerFrom, answerUntil;
+	/** Of the present danger: ticks it has stood in its alert, and whether a neighbour's alarm was heard. */
+	private int watched;
+	private boolean alarmCalled;
 	/** The call it plays answers another, so nobody answers it back: a call that is answered does not relay. */
 	private boolean answering;
 	private @Nullable AnimatedMob caller;
@@ -341,17 +344,19 @@ public final class GroundRoutine {
 	}
 
 	/**
-	 * Its seasonal urge rises in the season of its fights and is gone outside it and after a fight it finished.
+	 * Its seasonal urge rises in the season of its fights or of a call that waits for it, and is gone outside it and after
+	 * a fight it finished.
 	 * True while it fights, which then owns the animal.
 	 */
 	private boolean fights() {
-		if (rut == null) {
-			return false;
-		}
 		if (mob.tickCount % THINK == 0) {
 			Season season = seasons.apply(mob.blockPosition());
-			urge = season == null || !plan.rut().fight().encounter().starts().seasons().contains(season.name().toLowerCase(Locale.ROOT)) ? 0
-					: Math.min(1, urge + (double) THINK / URGE);
+			boolean rising = calls.urges(season) || rut != null && season != null
+					&& plan.rut().fight().encounter().starts().seasons().contains(season.name().toLowerCase(Locale.ROOT));
+			urge = rising ? Math.min(1, urge + (double) THINK / URGE) : 0;
+		}
+		if (rut == null) {
+			return false;
 		}
 		if (rut.tick()) {
 			// Its rival may have started the fight before its own tick, so it keeps count itself.
@@ -660,12 +665,26 @@ public final class GroundRoutine {
 			caller = member;
 		}
 		// The answer comes after a short pause, and not at all once the moment has passed (provisional: 1 to 3 s, 10 s).
-		GroundCalls.Call own = calls.sending(signal);
-		if (from != mob && !signal.equals(GroundCalls.CONTACT) && own != null && answer == null && current == null
+		GroundCalls.Call own = calls.sending(signal, caller());
+		if (from != mob && own != null && answer == null && current == null
 				&& response == null && !scavenging() && !hunting() && !digging()) {
 			answer = own;
 			answerFrom = mob.tickCount + SECOND + random.nextInt(2 * SECOND);
 			answerUntil = answerFrom + 10 * SECOND;
+		}
+	}
+
+	/** What its calls ask about it. */
+	private GroundCalls.Me caller() {
+		return new GroundCalls.Me(seasons.apply(mob.blockPosition()), mob.form(), urge);
+	}
+
+	/** Plays a call's clip; its signal goes out at the clip's sound mark, or at once without one. */
+	private void play(GroundCalls.Call call) {
+		calling = call;
+		mob.play(call.clip());
+		if (!mob.rig().clip(call.clip()).marks().containsKey(GroundCalls.SOUND)) {
+			sound();
 		}
 	}
 
@@ -693,7 +712,7 @@ public final class GroundRoutine {
 	private void sound() {
 		GroundCalls.Call call = calling;
 		calling = null;
-		if (call == null || current == null || !current.name().equals(call.name())) {
+		if (call == null || (current == null ? response != Response.ALERT : !current.name().equals(call.name()))) {
 			return;
 		}
 		boolean answered = answering;
@@ -703,7 +722,8 @@ public final class GroundRoutine {
 					var delivery = GroundCalls.reaches(call.sends(), mob, o, mob.distanceTo(o), o.hasLineOfSight(mob),
 							o.getType() == mob.getType());
 					String reaction = delivery == null ? "" : delivery.reaction();
-					if (reaction.equals(GroundCalls.MOVE_NEARER) || reaction.equals(GroundCalls.ANSWER) && !answered) {
+					if (reaction.equals(GroundCalls.MOVE_NEARER) || reaction.equals(GroundCalls.ALERT)
+							|| reaction.equals(GroundCalls.ANSWER) && !answered) {
 						o.hear(call.sends().signal(), mob);
 					}
 				});
@@ -865,8 +885,13 @@ public final class GroundRoutine {
 			answer = null;
 		}
 		boolean answers = choice == null && answer != null && mob.tickCount >= answerFrom;
-		GroundCalls.Call call = answers ? answer : choice == null && !walking() ? calls.take(now) : null;
+		if (plan.follow() != null && nearestMember(plan.follow().beyond(), o -> true) != null) {
+			calls.together(mob.tickCount);
+		}
+		GroundCalls.Call call = answers ? answer
+				: choice == null && !walking() ? calls.take(now, mob.tickCount, caller()) : null;
 		if (answers) {
+			calls.made(call, mob.tickCount);
 			answer = null;
 			mob.getNavigation().stop();
 			walkLeft = 0;
@@ -878,11 +903,7 @@ public final class GroundRoutine {
 			reason = answers ? "answers a call" : "calls now and then";
 			answering = answers;
 			current = call.action();
-			calling = call;
-			mob.play(call.clip());
-			if (!mob.rig().clip(call.clip()).marks().containsKey(GroundCalls.SOUND)) {
-				sound();
-			}
+			play(call);
 		} else if (choice != null && plan.carrion() != null && choice == plan.carrion().action()) {
 			mob.getNavigation().stop();
 			walkLeft = 0;
@@ -1251,6 +1272,7 @@ public final class GroundRoutine {
 		heard = null;
 		if (alarm) {
 			sinceSensed = 0;
+			alarmCalled |= signal.equals(ALARM);
 		}
 		if (response == null && (current == plan.rest().action() || hibernating()) && mob.action() != null) {
 			if ((hibernating() || !(fear > plan.rest().wakeAbove())) && sinceHurt >= NEVER) {
@@ -1288,6 +1310,10 @@ public final class GroundRoutine {
 		}
 		if (next == response) {
 			return;
+		}
+		var refuge = threats.flee() == null ? null : threats.flee().refuge();
+		if (next == Response.FLEE && refuge != null && refuge.arrive() != null) {
+			flee.quiet(calls.spend(refuge.arrive()));
 		}
 		if (response == null) {
 			if (rut != null) {
@@ -1333,6 +1359,9 @@ public final class GroundRoutine {
 		boolean starting = response == null;
 		response = next;
 		if (next == null) {
+			watched = 0;
+			alarmCalled = false;
+			calls.calm();
 			reason = threats.alert() == null ? "no threat it answers"
 					: "no threat for " + threats.alert().goneTicks() / SECOND + " s";
 			mob.earTarget(null);
@@ -1531,6 +1560,17 @@ public final class GroundRoutine {
 				watching = true;
 				if (target != null) {
 					face(target);
+				}
+				watched++;
+				if (action == null && !mob.hasWaiting()) {
+					GroundCalls.Call call = calls.atAlert(distance, alarmCalled, mob.isInWater(), watched, mob.tickCount,
+							caller(), random);
+					if (call != null) {
+						reason = "calls at the threat";
+						answering = false;
+						play(call);
+						break;
+					}
 				}
 				String clip = threats.alert() == null ? null : threats.alert().clip();
 				if (clip != null && action == null && !mob.hasWaiting()) {

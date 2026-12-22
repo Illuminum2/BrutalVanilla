@@ -446,14 +446,32 @@ class GroundPlanTests(unittest.TestCase):
         contact = 'new Sends("contact", Set.of(Channel.HEARD), 64, Map.of(Relation.GROUP, "move_nearer"))'
         self.assertEqual(f'List.of(new Call("whoop", "whoop", 8, Gate.of(List.of("night")), {contact}))', routines["calls"])
         self.assertFalse([d for d in deferred if d.startswith("whoop")])
-        routines, _ = ground_plan.compile_plan(ROOT, "donkey")
-        self.assertEqual(f'List.of(new Call("bray", "roar", 15, Gate.ANY, {contact}))', routines["calls"])
+        routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
+        company = "new Only(GroundSeason.ANY, Set.of(), -1, 0.6)"
+        self.assertIn(f'List.of(new Call("bray", "roar", 15, Gate.ANY, {contact}).only({company}), ', routines["calls"])
+        self.assertFalse([d for d in deferred if d.startswith("bray.")])
+
+    def test_a_rutting_call_waits_for_its_season_sex_and_urge(self):
+        """#385: the red deer's roar at dusk in autumn and the capercaillie's display at dawn in spring, the males only."""
+        for mob, call, phase, season, forms in (("red_deer", "roar", "dusk", "autumn", '"main", "old"'),
+                                                ("western_capercaillie", "display", "dawn", "spring", '"main"')):
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn(f'new Call("{call}", "{call}", 0, Gate.of(List.of("{phase}")), new Sends("courting"',
+                              routines["calls"])
+                self.assertIn(f'new Only(GroundSeason.of(List.of("{season}")), Set.of({forms}), 0.5, 1)', routines["calls"])
+                self.assertFalse([d for d in deferred if d.startswith((f"{call} ", f"{call}."))])
+                with tempfile.TemporaryDirectory() as tmp:
+                    out = Path(tmp) / "Plan.java"
+                    ground_plan.write_plan(out, mob, routines)
+                    self.assertIn("import brutalvanilla.kit.GroundCalls.Only;", out.read_text())
 
     def test_a_call_that_cannot_run_is_deferred_by_its_key(self):
-        _, deferred = ground_plan.compile_plan(ROOT, "red_deer")    # rut, sex and urge
-        self.assertIn("roar (starts: expected now_and_then, alone or with time_is)", deferred)
+        _, deferred = self.compiled_with("donkey", "bray", {"starts": {"tired_above": 0.5}})
+        self.assertIn("bray (starts: expected now_and_then, urge_above or company_above, with season, time_is and sex_is)",
+                      deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "alpine_marmot")    # at a threat, and a gesture
-        self.assertIn("whistle", deferred)
+        self.assertTrue([d for d in deferred if d.startswith("whistle (call.gesture")])
 
     def test_it_hibernates_at_its_place_through_its_seasons(self):
         """#385: the marmot gives no action, so it lies as in its rest; the bear's den needs no zone of its profile."""
@@ -547,8 +565,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_solitary_flee_compiles_for_the_donkey(self):
         """#355: its alert and flee run; alert.hold is named as not played."""
         routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
-        self.assertEqual({"bray.starts.company_above (only now_and_then starts it)", "bray_at_threat",
-                          "alert.hold (ends.threat_gone decides)"}, set(deferred))
+        self.assertEqual({                          "alert.hold (ends.threat_gone decides)"}, set(deferred))
         self.assertEqual('new Threats(new Alert("alert", null, 24, true, true, 200), null, null, new Flee('
                          'new GroundFlee.Plan("flee", "run", 7.6F, 3, 100, 12, new Duration(80, 160)), true))',
                          routines["threats"])
@@ -799,9 +816,24 @@ class GroundPlanTests(unittest.TestCase):
         with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
             routines, deferred = ground_plan.compile_plan(ROOT, "bison")
         self.assertIn("threats", routines)
-        self.assertIn("snort", deferred)
-        _, deferred = ground_plan.compile_plan(ROOT, "donkey")
-        self.assertIn("bray_at_threat", deferred)
+        self.assertTrue([d for d in deferred if d.startswith("snort (")])
+
+    def test_the_beaver_slaps_an_alarm_in_the_water(self):
+        """#385: at a threat within 20 or a neighbour's alarm, only in the water."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "eurasian_beaver")
+        self.assertIn(".at(new AtAlert(20, null, true, true))", routines["calls"])
+        self.assertFalse([d for d in deferred if d.startswith("slap_alarm")])
+        starts = {"all": [{"in_zone": "shallows"}, {"any": [{"threat_within": 20}, {"signal": "alarm"}]}]}
+        _, deferred = self.compiled_with("eurasian_beaver", "slap_alarm", {"starts": starts})
+        self.assertIn("slap_alarm (starts.in_zone: only water can be told)", deferred)
+
+    def test_the_donkey_brays_at_a_threat_as_its_freeze_ends(self):
+        """#385: after its alert's hold, with the threat within 16; not over an action of the alert."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
+        self.assertIn(".at(new AtAlert(16, new Duration(120, 400), false, false))", routines["calls"])
+        self.assertFalse([d for d in deferred if d.startswith("bray_at_threat")])
+        _, deferred = self.compiled_with("donkey", "alert", {"watch": {"action": "graze"}})
+        self.assertIn("bray_at_threat (starts.after: alert plays an action while it watches)", deferred)
 
     def test_a_plan_without_an_alert_still_answers_threats(self):
         for mob in ("domestic_cat", "eurasian_lynx", "grey_wolf", "lion", "sabre_toothed_tiger", "spotted_hyena", "tiger"):

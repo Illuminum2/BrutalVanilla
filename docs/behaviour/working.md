@@ -198,16 +198,22 @@ equal to `group_beyond` (cattle, sheep), a wander step out again starts
 another regrouping at once, so the `herd-regroup` scene shows a second,
 short one ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)).
 
-A `call` that starts `now_and_then`, alone or at a time of day, runs on
-the ground (`GroundCalls`): the spotted hyena whoops at night and the
-donkey brays. An idle animal plays it once, and at the clip's `sound`
-mark its signal goes out through `SignalDelivery`, as far as the `loud`
-class of the sound that carries it. A member of its group that is free
-walks up to a `contact` call until within its `keep_within`, also from
-further than it can see. A sleeping or busy one lets it pass. `courting`
-is sent, but nothing answers it yet. Deferred by name: calls at a threat,
-calls as a gesture (the kit cannot play one over another action), and
-starts by season, urge, sex or `company_above`.
+A `call` runs on the ground (`GroundCalls`), started `now_and_then`, by
+`company_above` (the donkey's bray) or by `urge_above` with its season and
+sex (the red deer's roar, the capercaillie's display), each at a time of
+day if it names one. An idle animal plays it once, and at the clip's
+`sound` mark its signal goes out through `SignalDelivery`, as far as the
+`loud` class of the sound that carries it. A member of its group that is
+free walks up to a `contact` call until within its `keep_within`, also
+from further than it can see; one that has a `courting` call of its own
+and may make it answers once. A sleeping or busy one lets a call pass.
+In an alert, a donkey brays once its freeze (the alert's `hold`) is over
+with the threat within 16, and a beaver in water slaps at a threat or an
+alarm, once for a danger, also counting the slap of its flight.
+Provisional: a call that a drive asks for repeats after 60 s at the
+soonest, and the wish for company fills in 10 min away from the group.
+Deferred by name: calls as a gesture (the kit cannot play one over
+another action) and other starts.
 
 A `hibernate` sleeps through its season at its place (marmot, bear). It
 comes before any other choice: the animal walks to the nearest such

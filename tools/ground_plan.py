@@ -11,6 +11,7 @@ from pathlib import Path
 
 import air_escape_plan
 import behaviour_check as bc
+import call_plan
 import ground_season
 import ground_time
 import pastime_plan
@@ -33,7 +34,6 @@ REFUGE_KEYS = {"to", "into", "stay", "leave", "arrive"}
 # The zones of style/places.toml a ground animal walks into; the others need swimming, climbing or flight.
 WALKED_ZONES = {"ground", "burrow", "cliff"}
 # Blocks a sound of each loud class carries its signal (style/sounds.toml).
-LOUD = {"quiet": 8, "normal": 16, "loud": 32, "far": 64}
 # A feed, or a second rest or wander, that waits for one of these is deferred while a basic one runs (owner, #375).
 GATES = {"season", "time_is", "after"}
 # Blocks from its parent at which a young one goes after it, and at which it is back with it. Provisional: the plans
@@ -177,6 +177,7 @@ def compile_plan(root, mob):
     routines, gated = {}, {}
     chained = []        # feeds that follow right after another behaviour (GroundPlan.Then), resolved once all are compiled
     seasonal = []       # further wanders, each walked while its season is open (GroundPlan.withWanders)
+    at_alert = []            # the calls made during its alert, which need the threat responses
     any_season = False       # whether a feed runs in every season: a plan needs one, as the season may be unknown
     # The pastimes, compiled once every behaviour they may follow is known, and the names of those that run.
     pastimes, ran = [], set()
@@ -272,27 +273,6 @@ def compile_plan(root, mob):
         channels = signal["channel"] if isinstance(signal["channel"], list) else [signal["channel"]]
         return (f"new Sends({quote(name)}, Set.of({', '.join(f'Channel.{c.upper()}' for c in channels)}), {reach}, "
                 f"{java_reactions(signal['reactions'])})")
-
-    def call():
-        """A call now and then, at its times of day, with the reach of the sound that carries its signal (#385)."""
-        only(b, ["template", "starts", "call", "sends", "state"])
-        only(b["call"], ["action", "gait"], "call.")    # a gesture over another action: the kit cannot play one yet
-        when, tests = ground_time.split(b.get("starts", {}))
-        either = set(tests) == {"any"}
-        # Of several ways to start, those that can be told run; the others are named.
-        ways = tests["any"] if either else [tests]
-        minutes = next((t["now_and_then"] for t in ways if set(t) == {"now_and_then"}), None)
-        require(minutes, "starts", "expected now_and_then, alone or with time_is")
-        positive(minutes, "starts.now_and_then")
-        waits = [f"{name}.starts.{k} (only now_and_then starts it)" for t in ways for k in t if k != "now_and_then"]
-        clip, sends = b["call"]["action"], b.get("sends", "")
-        require(sends in vocab.signals, "sends", "expected a signal")
-        # The sound the plan gives this clip and signal, else any it gives the signal, else the signal's own range.
-        sounds = [(s.get("clip") == clip, s.get("loud", vocab.sounds[kind]["loud"])) for kind, s in plan.get("sounds", {}).items()
-                  if s.get("signal", vocab.sounds[kind].get("signal")) == sends]
-        signal = vocab.signals[sends]
-        reach = LOUD[max(sounds, key=lambda s: s[0])[1]] if sounds else signal["range"]
-        return f"new Call({quote(name)}, {quote(clip)}, {minutes}, {ground_time.java(when)}, {java_sends(sends, reach)})", waits
 
     def defer_home():
         if "home" in b:
@@ -489,14 +469,16 @@ def compile_plan(root, mob):
                 why = str(error)
                 deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
             continue
-        if kind == "call" and name not in threats and "threat_within" not in tests_in(b.get("starts", {})):
+        if kind == "call":
             try:
-                value, waits_for = call()
+                value, waits_for, during_alert = call_plan.compile_call(plan, vocab, behaviours, name, b, java_sends)
+                if during_alert:
+                    at_alert.append((name, value))
                 routines.setdefault("calls", []).append(value)
                 deferred += waits_for
             except ValueError as error:
                 why = str(error)
-                deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
+                deferred.append(f"{name} ({why.split(f'behaviours.{name}.', 1)[1] if f'behaviours.{name}.' in why else why})")
             continue
         if kind == "interact":
             interacts = [n for n, o in behaviours.items() if o.get("template") == "interact"]
@@ -813,8 +795,6 @@ def compile_plan(root, mob):
         # As its rest, it is seen at the entrance (owner, #375), so it lies in the same action.
         clip = clip or next(b["lie"]["action"] for b in behaviours.values() if b.get("template") == "rest")
         routines["winter"] = f"new Hibernate(new Action({quote(name)}, {quote(clip)}, new Duration(1, 1)), {place}, {when})"
-    if "calls" in routines:
-        routines["calls"] = f"List.of({', '.join(routines['calls'])})"
     if threat:
         key = "behaviours"
         # The slower flee first: the faster one runs instead of it when both hold (owner, #385).
@@ -843,6 +823,13 @@ def compile_plan(root, mob):
                 routines["recovery"] = f"new Recovery({within}, {round(gone * 20)})"
             except ValueError as error:
                 deferred.append(f"recovery after a hit ({str(error).split('behaviours.', 1)[1]})")
+    if at_alert and "threats" not in routines:
+        deferred += [f"{call} (waits for the threat responses)" for call, _ in at_alert]
+        routines["calls"] = [c for c in routines["calls"] if c not in {java for _, java in at_alert}]
+    if routines.get("calls"):
+        routines["calls"] = f"List.of({', '.join(routines['calls'])})"
+    else:
+        routines.pop("calls", None)
     if climb:
         routines["climb"] = climb
     return routines, deferred
@@ -890,9 +877,7 @@ def write_plan(out, mob, routines):
     scavenger = "import brutalvanilla.kit.FoodSignal;\nimport brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
     climbs = f"\n\t\t\t.with({routines['climb']})" if "climb" in routines else ""
     own = f"\n\t\t\t.stepping({routines['steps']})" if "steps" in routines else ""
-    caller = ("import brutalvanilla.kit.GroundCalls.Call;\nimport brutalvanilla.kit.GroundCalls.Sends;\n"
-              "import brutalvanilla.kit.SignalDelivery.Channel;\nimport brutalvanilla.kit.SignalDelivery.Relation;\n"
-              if "calls" in routines or scavenger else "")
+    caller = call_plan.imports(routines.get("calls", "")) if "calls" in routines or scavenger else ""
     starts = "import brutalvanilla.kit.ThreatStart;\n" if "ThreatStart" in args else ""
     starts = ("import brutalvanilla.kit.StrikeFeed;\n" if "StrikeFeed" in args else "") + starts
     hunter = "".join(f"import brutalvanilla.kit.{name};\n" for name in sorted(
