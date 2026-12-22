@@ -951,7 +951,19 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		this.parent = parent;
 	}
 
-	/** Server: whether young follow this mob now ({@code with_young}). */
+	/** No animal steers another it rides on: a carried young one leaves its parent its own will. */
+	@Override
+	public boolean canControlVehicle() {
+		return false;
+	}
+
+	@Override
+	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+		return passenger instanceof AnimatedMob young ? CarriedYoung.seat(this, dimensions.height(), young.getBbHeight())
+				: super.getPassengerAttachmentPoint(passenger, dimensions, scale);
+	}
+
+	/** Server: whether young follow this mob now or ride on it ({@code with_young}). */
 	public final boolean withYoung() {
 		return !level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(YOUNG_NEAR),
 				o -> o.isAlive() && o.isYoung() && o.parent == this).isEmpty();

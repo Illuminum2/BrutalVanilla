@@ -9,6 +9,7 @@
     "fabric-gametest": [
       "brutalvanilla.lab.test.AirEscapeGameTest",
       "brutalvanilla.lab.test.AlertExitGameTest",
+      "brutalvanilla.lab.test.CarriedYoungGameTest",
       "brutalvanilla.lab.test.CattleGameTest",
       "brutalvanilla.lab.test.CattleHerdGameTest",
       "brutalvanilla.lab.test.ChangeModeGameTest",
