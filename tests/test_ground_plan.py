@@ -571,7 +571,7 @@ class GroundPlanTests(unittest.TestCase):
             self.assertIn(f"\n\t\t\tnull,\n\t\t\tnull,\n\t\t\tList.of(),\n\t\t\t{routines['hunt']})\n", text)    # recovery, carrion, calls
             for name in ("FlightDriver.Gait", "HuntRoutine", "HuntRoutine.*"):
                 self.assertIn(f"import brutalvanilla.kit.{name};", text)
-            ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
+            ground_plan.write_plan(out, "bison", ground_plan.compile_plan(ROOT, "bison")[0])
             self.assertNotIn("Hunt", out.read_text())
 
     def test_a_plan_whose_only_feed_is_fishing_takes_its_strike_feed(self):
