@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.phys.Vec3;
@@ -92,6 +93,39 @@ public final class ClimbGameTest {
 				.thenExecute(() -> {
 					helper.assertTrue(swum[0], "never swam: " + seen);
 					helper.assertTrue(sloth.getHealth() == sloth.getMaxHealth(), "was hurt: " + seen);
+				})
+				.thenSucceed();
+	}
+
+	/** Hit in its sleep up in the crown, the sloth wakes, swipes once at who hit it and stays in its tree. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theSlothSwipesAtWhatHitIt(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, TOP);
+		sloth.automatic("night");
+		// The hit would knock it off this small crown.
+		sloth.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+		var husk = helper.spawnWithNoFreeWill(EntityTypes.HUSK, TOP.add(1, 0, 0));
+		int[] swipes = {0};
+		boolean[] swiping = {false};
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> {
+			seen.add(sloth.behaviour() + ": " + sloth.reason());
+			boolean now = sloth.action() != null && sloth.action().name().equals("attack");
+			swipes[0] += now && !swiping[0] ? 1 : 0;
+			swiping[0] = now;
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "sleep"), "does not sleep: " + seen))
+				.thenExecute(() -> {
+					helper.assertTrue(husk.getHealth() == husk.getMaxHealth(), "struck unprovoked: " + seen);
+					sloth.hurtServer(helper.getLevel(), sloth.damageSources().mobAttack(husk), 1);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "strikes nothing: " + seen))
+				.thenExecuteAfter(120, () -> {
+					helper.assertTrue(swipes[0] == 1, "swiped " + swipes[0] + " times: " + seen);
+					helper.assertFalse(sloth.behaviour().equals("defend"), "still at it: " + seen);
+					helper.assertTrue(onLeaves(helper, sloth), "left its tree: " + seen);
 				})
 				.thenSucceed();
 	}
