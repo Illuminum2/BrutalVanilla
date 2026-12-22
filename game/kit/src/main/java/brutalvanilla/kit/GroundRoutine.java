@@ -49,7 +49,7 @@ public final class GroundRoutine {
 	public static final String ALARM = "alarm";
 	public static final String DISTRESS = "distress";
 	public static final String NOISE = "noise";
-	static final String RUNS_AT_ALARM = "alarm from a neighbour, runs at once";
+	static final String RUNS_AT_ONCE = ", runs at once";
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
@@ -505,17 +505,45 @@ public final class GroundRoutine {
 					case IGNORED -> false;
 					case LOOKS, ALARMS -> true;
 					case THREAT_ALARMS -> from.typeHolder().is(THREATS);
-				});
+				} || alert.hearsAlarm() && signal.equals(DISTRESS) && mindsAttacker(mob, from));
+	}
+
+	/** Whether what hurt {@code from} alarms it too: whatever hurt one of its kind, else only what it takes for a threat. */
+	private static boolean mindsAttacker(AnimatedMob mob, Entity from) {
+		LivingEntity by = attacker(from);
+		return by != null && by.getType() != mob.getType() && (from.getType() == mob.getType() || by.typeHolder().is(THREATS));
+	}
+
+	private static @Nullable LivingEntity attacker(Entity of) {
+		return of instanceof LivingEntity living ? living.getLastHurtByMob() : null;
+	}
+
+	/** What it heard, for the decision log. */
+	static String heard(String signal) {
+		return switch (signal) {
+			case ALARM -> "alarm from a neighbour";
+			case DISTRESS -> "a neighbour was hurt";
+			default -> "a noise nearby";
+		};
 	}
 
 	/** The fear a signal that starts its alert gives; one that only makes it look gives none and wakes no sleeper. */
 	static double fearOf(GroundPlan.Alert alert, String signal, HerdEscape.@Nullable Seen danger) {
 		return danger != null ? 1
-				: signal.equals(ALARM) || alert.noise() != GroundPlan.Noise.LOOKS ? ALARM_FEAR : 0;
+				: !signal.equals(NOISE) || alert.noise() != GroundPlan.Noise.LOOKS ? ALARM_FEAR : 0;
 	}
 
-	/** What an alarm makes it run from at once: what the caller watches, else the caller's place; null if it only looks. */
-	static HerdEscape.@Nullable Seen runsFrom(GroundPlan.Alert alert, String signal, AnimatedMob mob, Entity from) {
+	/**
+	 * What a signal makes it run from at once: what the caller watches, else the caller's place; null if it only looks.
+	 * A hurt member's attacker counts only for one that flees with its group anyway ({@code herd}); the others watch, as
+	 * their plans say what they run from themselves.
+	 */
+	static HerdEscape.@Nullable Seen runsFrom(GroundPlan.Alert alert, String signal, AnimatedMob mob, Entity from,
+			boolean herd) {
+		if (signal.equals(DISTRESS)) {
+			LivingEntity by = herd && from.getType() == mob.getType() ? attacker(from) : null;
+			return by == null ? null : new HerdEscape.Seen(Flight.DIRECT, by.position(), mob.level().getGameTime());
+		}
 		if (!signal.equals(ALARM) || !switch (alert.runs()) {
 			case NOBODY -> false;
 			case GROUP -> from.getType() == mob.getType();
@@ -530,16 +558,18 @@ public final class GroundRoutine {
 	/** A signal from a neighbour. A mob never answers its own signal. */
 	public void hear(String signal, Entity from) {
 		GroundPlan.Alert alert = plan.threats() == null ? null : plan.threats().alert();
-		if (alert != null && hears(alert, signal, mob, from)) {
+		// A pack that defends its own does so instead, below.
+		boolean defends = signal.equals(DISTRESS) && from.getType() == mob.getType() && plan.threats() != null
+				&& plan.threats().defend() != null && plan.threats().defend().starts().hearsDistress();
+		if (alert != null && !defends && hears(alert, signal, mob, from)) {
 			heard = ALARM.equals(heard) ? ALARM : signal;
-			HerdEscape.Seen danger = runsFrom(alert, signal, mob, from);
+			HerdEscape.Seen danger = runsFrom(alert, signal, mob, from,
+					plan.threats().flee() != null && plan.threats().flee().groupState() != null);
 			alarmed = danger == null ? alarmed : danger;
 			fear = Math.max(fear, fearOf(alert, signal, danger));
 		}
-		if (signal.equals(DISTRESS) && from.getType() == mob.getType() && from instanceof AnimatedMob member
-				&& plan.threats() != null && plan.threats().defend() != null
-				&& plan.threats().defend().starts().hearsDistress()) {
-			LivingEntity by = member.getLastHurtByMob();
+		if (defends) {
+			LivingEntity by = attacker(from);
 			// What it hunts itself may well hit back at one of the pack.
 			if (by != null && (hunter == null || !hunter.hunts(by))) {
 				foe = by;
@@ -1166,7 +1196,7 @@ public final class GroundRoutine {
 			case ALERT -> threats.alert() == null ? "facing the " + what + " after its warning"
 					: distance <= threats.senses()
 					? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.senses())
-					: alarm ? ALARM.equals(signal) ? "alarm from a neighbour" : "a noise nearby"
+					: alarm ? heard(signal)
 					: threat == null ? "watching, no threat in sight"
 					: String.format(Locale.ROOT, "watching where the %s was", what);
 			case WARN -> String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.warn().within());
@@ -1174,7 +1204,7 @@ public final class GroundRoutine {
 					: distressed() ? "one of its group was hurt by " + what
 					: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND);
 			case HIDE -> String.format(Locale.ROOT, "%s at %.1f, hides where it is", what, distance);
-			case FLEE -> joining == null ? "getting away from " + what : joining == shown ? RUNS_AT_ALARM : escape.reason();
+			case FLEE -> joining == null ? "getting away from " + what : joining == shown ? heard(signal) + RUNS_AT_ONCE : escape.reason();
 		};
 		// A flight its group started is not passed on (#381).
 		if (next == Response.FLEE && joining == null && flight.sendsAlarm()

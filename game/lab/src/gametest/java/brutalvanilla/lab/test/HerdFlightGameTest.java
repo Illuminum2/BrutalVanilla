@@ -142,6 +142,28 @@ public final class HerdFlightGameTest {
 				.thenSucceed();
 	}
 
+	/** A hurt zebra sends its herd off at once; the deer beside them only watches. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void aHurtMemberAlarmsThoseAroundIt(GameTestHelper helper) {
+		Grazer hurt = animal(helper, Species.PLAINS_ZEBRA, new Vec3(12.5, 2.0, 12.5));
+		Grazer herd = animal(helper, Species.PLAINS_ZEBRA, FAR);
+		Grazer deer = deer(helper, new Vec3(18.5, 2.0, 12.5));
+		Mob wolf = wolf(helper);
+		helper.startSequence()
+				.thenExecute(() -> {
+					hurt.setLastHurtByMob(wolf);
+					herd.hear("distress", hurt);
+					deer.hear("distress", hurt);
+					hurt.discard();
+					wolf.discard();
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flees(herd) && herd.reason().equals("a neighbour was hurt, runs at once"),
+						herd.behaviour() + ": " + herd.reason()))
+				.thenExecute(() -> helper.assertTrue(deer.behaviour().equals("alert")
+						&& deer.reason().equals("a neighbour was hurt"), deer.behaviour() + ": " + deer.reason()))
+				.thenSucceed();
+	}
+
 	/** The deer's own reaction is to the noise of what can take it, the rhino's to any. */
 	@GameTest(structure = PAD, maxTicks = 100, padding = 64)
 	public void theDeerMindsOnlyTheNoiseOfAThreat(GameTestHelper helper) {

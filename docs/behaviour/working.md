@@ -345,8 +345,11 @@ may be at most 5 seconds, because the game forgets the attacker then.
 Every animal hit by another species sends `distress`, heard 16 blocks
 around (`AnimatedMob.hurtServer`). A member of its group whose `defend`
 starts on it (wolf, hyena, lion) takes the attacker as its own threat for
-5 seconds, unless it is hunting that one. The other reactions to
-`distress` in `style/signals.toml` (alert, come, flee) are not built.
+5 seconds, unless it is hunting that one. Any other animal that hears
+alarms is alarmed when one of its species is hurt, or anyone by something
+in `brutalvanilla-kit:threats`; one whose flee has a `group_state` runs from
+the attacker of its own kind at once. `come` (a hunter to a hurt animal) is
+not built.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
