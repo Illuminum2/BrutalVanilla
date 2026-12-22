@@ -56,6 +56,8 @@ import org.jspecify.annotations.Nullable;
  * synched in it from its first tick and does not play the way in again.
  */
 public abstract class AnimatedMob extends PathfinderMob implements MobAnimation {
+	/** Blocks per tick on an axis below which {@code LivingEntity.aiStep} drops a movement. */
+	private static final double DROPPED = 0.003;
 	private static final EntityDataAccessor<Byte> DATA_ACTION =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Long> DATA_ACTION_START =
@@ -110,6 +112,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private @Nullable ActionListener listener;
 	/** The phase last reported to the listener. */
 	private Phase reportedPhase = Phase.NONE;
+	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Vec3 moveTarget;
 	private float moveSpeed;
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
@@ -168,6 +171,31 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 			waiting = null;
 			begin(next);
 		}
+	}
+
+	/** Its movement before the game drops what is left of a slow one; null outside {@link #aiStep}. */
+	private @Nullable Vec3 carried;
+
+	@Override
+	public void aiStep() {
+		carried = getDeltaMovement();
+		super.aiStep();
+		carried = null;
+	}
+
+	/**
+	 * The game sets a movement below 0.003 blocks per tick on an axis to 0 before each step, so a gait below about 0.25
+	 * blocks per second never builds up from rest and covers less than half its speed. A mob on its way keeps it.
+	 */
+	@Override
+	public void travel(Vec3 input) {
+		Vec3 before = carried;
+		if (before != null && onGround() && !level().isClientSide() && (isMoving() || !getNavigation().isDone())) {
+			Vec3 now = getDeltaMovement();
+			setDeltaMovement(now.x == 0 && Math.abs(before.x) < DROPPED ? before.x : now.x, now.y,
+					now.z == 0 && Math.abs(before.z) < DROPPED ? before.z : now.z);
+		}
+		super.travel(input);
 	}
 
 	/** Server, before the move control: carries out the move, hurrying out an action that does not allow its gait. */
@@ -495,6 +523,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	/** Server: a signal from a neighbour, such as an alarm; a mob with a routine passes it on to it. */
 	public void hear(String signal, Entity from) {
+	}
+
+	/** Server: what its group sees of its flight ({@link HerdEscape}), null while it does not flee. Not saved. */
+	public HerdEscape.@Nullable Seen flight() {
+		return flight;
+	}
+
+	void showFlight(HerdEscape.@Nullable Seen flight) {
+		this.flight = flight;
 	}
 
 	@Override

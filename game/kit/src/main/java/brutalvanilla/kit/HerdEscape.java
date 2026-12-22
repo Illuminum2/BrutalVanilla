@@ -14,6 +14,9 @@ import org.jspecify.annotations.Nullable;
  * starts nothing. A direct flight is neither started again nor cancelled by what the group shows.
  */
 public final class HerdEscape {
+	/** The public state of a fleeing animal (style/profile.toml): the only {@code group_state} an animal shows yet. */
+	public static final String FLEEING = "fleeing";
+
 	/** What the caller does on this think. */
 	public enum Start {
 		/** Nothing to answer. */

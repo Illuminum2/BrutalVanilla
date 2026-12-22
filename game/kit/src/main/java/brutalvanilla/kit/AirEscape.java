@@ -1,8 +1,9 @@
 package brutalvanilla.kit;
 
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
@@ -256,6 +257,8 @@ public final class AirEscape {
 		double step = Math.max(1, (flight.max - flight.min) / STEPS);
 		int count = (int) ((flight.max - flight.min) / step) + 1;
 		int first = random.nextInt(count);
+		// The way up is the same for every landing point with that crossing height.
+		Map<Double, Boolean> rises = new HashMap<>();
 		for (boolean trees : flight.intoTree ? new boolean[] {true, false} : new boolean[] {false}) {
 			for (double turn : turns) {
 				double angle = Math.toRadians(away + turn);
@@ -273,7 +276,8 @@ public final class AirEscape {
 					for (double lift : LIFTS) {
 						double cruise = Math.max(from.y, to.y) + lift;
 						Vec3 up = new Vec3(from.x, cruise, from.z), over = new Vec3(to.x, cruise, to.z);
-						if (clear(from, up) && clear(up, over) && clear(over, to)) {
+						if (rises.computeIfAbsent(cruise, height -> clear(from, up)) && clear(over, to)
+								&& clear(up, over)) {
 							return new Way(to, cruise);
 						}
 					}
