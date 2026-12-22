@@ -2,7 +2,7 @@
 
     python3 tools/flight_plan.py griffon_vulture
 
-Shows the Java expressions for new FlightDriver.Plan(routine, times, soar, fly, walk, threats) and what is still deferred. The
+Shows the Java expressions for new FlightDriver.Plan(routine, times, soar, fly, walk, threats, pastime) and what is still deferred. The
 shared generator (#385) writes them with write_plan; `home` names the place whose mark the bird stands in.
 """
 import json
@@ -171,9 +171,28 @@ def compile_plan(root, mob):
     feed = (f"new Feed({action(name, b, 'feed', 'hold', vocab.templates['feed']['numbers'])}, {tests['hunger_above']}, "
             f"{positive(tests['carcass_within'], 'starts.carcass_within')})")
 
+    # A pastime on its perch is optional: one that cannot run is named.
+    pastime, played = "null", set()
+    pastimes = [n for n, b in behaviours.items() if b.get("template") == "pastime"]
+    if len(pastimes) == 1:
+        name, b = pastimes[0], behaviours[pastimes[0]]
+        key = f"behaviours.{name}"
+        only(b, ["template", "starts", "act", "hold"])
+        starts = b.get("starts", {})
+        tests = starts.get("all", [starts])
+        times = [t for t in tests if t != {"idle": True}]
+        if len(times) == 1 and set(times[0]) == {"any"}:
+            times = times[0]["any"]
+        require({"idle": True} in tests and all(set(t) == {"time_is"} for t in times), "starts",
+                "expected idle, or all of it and time_is")
+        phases = [t["time_is"] for t in times]
+        pastime = (f"new PerchPastime.Plan({action(name, b, 'act', 'hold', vocab.templates['pastime']['numbers'])}, "
+                   f"{gate(phases) if phases else 'Gate.ANY'})")
+        played = {name}
+
     threats, answered, waiting = compile_threats(root, plan, behaviours)
     deferred += waiting
-    used = {soar_name, fly_to, rests[0], feeds[0]} | answered
+    used = {soar_name, fly_to, rests[0], feeds[0]} | answered | played
     deferred += [n for n in behaviours if n not in used]
     return {
         "routine": f"new FlightRoutine({soar}, {feed}, {fly_to_value}, {rest})",
@@ -183,6 +202,7 @@ def compile_plan(root, mob):
         "walk": walk,
         "home": home,
         "threats": threats,
+        "pastime": pastime,
     }, deferred
 
 
@@ -201,6 +221,7 @@ IMPORTS = {
     "Duration": "brutalvanilla.kit.GroundPlan.Duration",
     "Gate": "brutalvanilla.kit.GroundTime.Gate",
     "GroundPlan": "brutalvanilla.kit.GroundPlan",
+    "PerchPastime": "brutalvanilla.kit.PerchPastime",
     "List": "java.util.List",
 }
 
@@ -211,7 +232,7 @@ def write_plan(out, mob, parts):
     to = re.search(r'new FlyTo\("[^"]*", "([^"]*)"', parts["routine"]).group(1)
     if parts["home"] != to:
         raise ValueError(f"mobs/{mob}/behaviour.toml: home {parts['home']}, but fly_to goes to {to}")
-    args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats"))
+    args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats", "pastime"))
     used = sorted({"FlightDriver"} | {n for n in re.findall(r"\b[A-Z]\w*\b", re.sub(r'"[^"]*"', "", args))
                                       if n in IMPORTS}, key=IMPORTS.get)
     imports = "".join(f"import {IMPORTS[n]};\n" for n in used)

@@ -34,8 +34,7 @@ import org.jspecify.annotations.Nullable;
  * has them. A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}); with no alert in
  * its plan it may at once. A threat is answered by {@link FlightThreats}, over whatever it was doing.
  *
- * <p>Deferred: being saved while aloft (a reload finds it on the ground), the {@code food} signal, hunting,
- * pastimes, and wing timing (#253).
+ * <p>Deferred: being saved while aloft (a reload finds it on the ground), the {@code food} signal, hunting, and wing timing (#253).
  */
 public final class FlightDriver {
 	private static final int THINK = 10;
@@ -87,10 +86,16 @@ public final class FlightDriver {
 	 * @param walk blocks per second on the ground, its feed's {@code move}
 	 */
 	public record Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
-			FlightThreats.@Nullable Plan threats) {
+			FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime) {
 		/** With no threat responses. */
 		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk) {
 			this(routine, times, soar, fly, walk, null);
+		}
+
+		/** With no pastime on its perch. */
+		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
+				FlightThreats.@Nullable Plan threats) {
+			this(routine, times, soar, fly, walk, threats, null);
 		}
 
 		/** The place it rests at and flies to, such as {@code ledge}: its {@code fly_to}'s {@code to}. */
@@ -110,6 +115,7 @@ public final class FlightDriver {
 	private final Random random;
 	private final HitRecovery recovery;
 	private @Nullable FlightThreats threats;
+	private @Nullable PerchPastime pastime;
 	private double hunger;
 	private double tired;
 	private boolean aloft;
@@ -147,6 +153,9 @@ public final class FlightDriver {
 		this(plan.routine(), plan.times(), plan.soar(), plan.fly(), plan.walk(), mob, home, carrion, seed);
 		if (plan.threats() != null) {
 			threats = new FlightThreats(plan.threats(), mob, recovery, mass, random);
+		}
+		if (plan.pastime() != null) {
+			pastime = new PerchPastime(plan.pastime(), mob, random);
 		}
 	}
 
@@ -275,6 +284,9 @@ public final class FlightDriver {
 			behaviour = null;
 			nextChoice = 0;
 		}
+		if (pastime != null && pastime.playing()) {
+			pastime.hold(() -> choose(dayTime).choice() != null);
+		}
 		if (mob.action() != null || --nextChoice > 0) {
 			return;
 		}
@@ -311,6 +323,10 @@ public final class FlightDriver {
 		current = choice;
 		behaviour = decision.behaviour();
 		if (choice == null) {
+			if (pastime != null && where() == Where.LEDGE && pastime.start(dayTime)) {
+				behaviour = pastime.name();
+				reason = "idle on its " + routine.flyTo().to();
+			}
 			return;
 		}
 		if (decision.takeOff()) {

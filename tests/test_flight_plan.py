@@ -36,8 +36,10 @@ class FlightPlanTests(unittest.TestCase):
             "home": "ledge",
             "threats": 'new FlightThreats.Plan(8.0, 70, new FlightThreats.Flee("flee", 7.0F, 10, true, 100, 30, 100, '
                        'new Duration(200, 400), true), null)',
+            "pastime": 'new PerchPastime.Plan(new Action("bask", "bask", new Duration(100, 600)), '
+                       'Gate.of(List.of("dawn", "day")))',
         })
-        for name in ("feed.starts.signal", "feed.sends", "squabble", "guard_carcass", "bask"):
+        for name in ("feed.starts.signal", "feed.sends", "squabble", "guard_carcass"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
     def test_golden_eagle_flies_to_its_perch_now_and_then_and_defers_hunt(self):
@@ -49,7 +51,7 @@ class FlightPlanTests(unittest.TestCase):
         self.assertTrue(parts["times"].endswith("Gate.ANY.not())"))
         self.assertIn('new Gait("glide", 8.2F)', parts["soar"])
         self.assertFalse(any(d.startswith("fly_to_perch") for d in deferred), deferred)
-        for name in ("hunt", "eat_kill", "guard_kill", "preen"):
+        for name in ("hunt", "eat_kill", "guard_kill"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
     def test_a_raptor_has_no_alert_so_recovery_is_deferred_by_name(self):
@@ -73,6 +75,11 @@ class FlightPlanTests(unittest.TestCase):
             out = Path(tmp) / "GriffonVultureFlight.java"
             flight_plan.write_plan(out, "griffon_vulture", parts)
             self.assertIn("import brutalvanilla.kit.GroundPlan;\n", out.read_text(encoding="utf-8"))
+
+    def test_the_eagle_preens_on_its_perch_at_any_idle_time(self):
+        parts, _ = flight_plan.compile_plan(ROOT, "golden_eagle")
+        self.assertEqual('new PerchPastime.Plan(new Action("preen", "preen", new Duration(100, 600)), Gate.ANY)',
+                         parts["pastime"])
 
     def test_an_alert_and_the_flee_it_cannot_run(self):
         def alerted(behaviours):
@@ -132,7 +139,7 @@ class FlightPlanTests(unittest.TestCase):
                 self.assertIn(f"from mobs/{mob}/behaviour.toml", text.splitlines()[0])
                 self.assertIn("package brutalvanilla.lab.gen;", text)
                 self.assertIn(f"public final class {name} {{", text)
-                args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats"))
+                args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats", "pastime"))
                 self.assertIn(f"public static final FlightDriver.Plan PLAN = new FlightDriver.Plan(\n\t\t\t{args});", text)
                 imported = set(re.findall(r"^import [\w.]+\.(\w+);$", text, re.M))
                 body = text.split("public final class", 1)[1]
