@@ -10,6 +10,7 @@ import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.BearPlan;
 import brutalvanilla.lab.gen.GreyWolfPlan;
+import brutalvanilla.lab.gen.LionPlan;
 import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.ArrayList;
 import java.util.List;
@@ -100,6 +101,31 @@ public final class HunterGameTest {
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
 	public void aWildBoarHuntsWhenVeryHungry(GameTestHelper helper) {
 		feeds(helper, Species.WILD_BOAR, Species.CHICKEN, 8);
+	}
+
+	/** From 4 blocks it leaps onto its prey, which it would else have to run to. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aLionLeapsOntoItsPrey(GameTestHelper helper) {
+		var lion = new Hunter(helper, Species.LION, LionPlan.PLAN);
+		var zebra = still(helper, Species.PLAINS_ZEBRA, 5);
+		lion.routine.drives(0.8, 0, false);
+		Vec3[] crouched = {null};
+		helper.onEachTick(() -> {
+			if (lion.mob.action() != null && lion.mob.action().name().equals("pounce")
+					&& lion.mob.phase() != MobAnimation.Phase.OUT) {
+				helper.assertTrue(crouched[0] == null || lion.mob.position().distanceTo(crouched[0]) < 0.1,
+						"slides in its crouch: " + lion.trace);
+				crouched[0] = lion.mob.position();
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(lion.said("prey in reach"), "no strike: " + lion.trace))
+				.thenExecute(() -> {
+					helper.assertFalse(lion.said("prey out of reach"), "had to run: " + lion.trace);
+					helper.assertTrue(lion.mob.position().distanceTo(crouched[0]) > 1, "did not leap: " + lion.trace);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(!zebra.isAlive(), "not killed: " + lion.trace))
+				.thenSucceed();
 	}
 
 	/** Only a little hungry, it leaves the deer alone. */

@@ -21,6 +21,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -46,6 +47,8 @@ import org.jspecify.annotations.Nullable;
 public final class HuntDriver {
 	/** Blocks a chase is heard (style/signals.toml, noise). */
 	private static final double NOISE_RANGE = 8;
+	/** Ticks after the crouch between which every {@code pounce} clip has the body in the air. */
+	private static final int LEAP_FROM = 4, LEAP_TO = 14;
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	/**
@@ -92,6 +95,9 @@ public final class HuntDriver {
 	private boolean decided;
 	private @Nullable BlockPos destination;
 	private int carryTries;
+	/** Ticks since its pounce left the crouch, and how far it leaps in each. */
+	private int leapTicks;
+	private Vec3 leap = Vec3.ZERO;
 	/** Meals it ate from this kill, and the kill it left and may come back to. */
 	private int meals;
 	private @Nullable Seen left;
@@ -312,6 +318,9 @@ public final class HuntDriver {
 			case POUNCE -> {
 				if (!playing) {
 					strike(target, hunt.stalk().strike());
+					leapTicks = 0;
+				} else {
+					leap(target);
 				}
 			}
 			case FINISH -> {
@@ -354,6 +363,27 @@ public final class HuntDriver {
 		face(target);
 		mob.play(clip);
 		playing = true;
+	}
+
+	/**
+	 * The clip leaps on the spot after its crouch, the loop; the game carries it on to its prey meanwhile. It aims once,
+	 * as it takes off. A strike without a crouch (the polar bear's) has no leap.
+	 */
+	private void leap(LivingEntity target) {
+		if (mob.action() == null || !mob.action().loops() || mob.phase() != MobAnimation.Phase.OUT) {
+			return;
+		}
+		if (leapTicks == LEAP_FROM) {
+			face(target);
+			Vec3 to = target.position().subtract(mob.position()).multiply(1, 0, 1);
+			// Just within its strike: the long bodies would else end up in each other.
+			double gap = to.length() - reach(target) + 0.25;
+			leap = to.normalize().scale(Mth.clamp(gap, 0, routine.hunt().stalk().strikeWithin()) / (LEAP_TO - LEAP_FROM));
+		}
+		if (leapTicks >= LEAP_FROM && leapTicks < LEAP_TO) {
+			mob.move(MoverType.SELF, leap);
+		}
+		leapTicks++;
 	}
 
 	/** After its prey: a path to it once a think, or straight on once it is near and in sight. */

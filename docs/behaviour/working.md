@@ -658,8 +658,10 @@ A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
 takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
 own species, and the speed its `how` needs, by the food web's rule). An
 ambush stalks, pounces from `strike_within` and runs after what it
-missed; a pursuit runs from the start. The finish lands at its `hit` mark
-as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
+missed. The `pounce` clips leap on the spot, so the game carries the
+animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
+the crouch (the clip's loop). A pursuit runs from the start. The finish
+lands at its `hit` mark as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
 strikes until the prey is dead. The kill leaves no entity: it is a
 carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
