@@ -95,10 +95,19 @@ public final class FlightDriver {
 	 * @param soar the gait it soars in, its soar's {@code move}
 	 * @param fly  the gait of its {@code fly_to}, also down to food
 	 * @param walk blocks per second on the ground, its feed's {@code move}
+	 * @param young the size of its young, as a share of the grown one's
 	 */
 	public record Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
 			FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
-			StoopDriver.@Nullable Plan stoop, Squabble.@Nullable Plan squabble) {
+			StoopDriver.@Nullable Plan stoop, Squabble.@Nullable Plan squabble,
+			double young) {
+		/** Whose young are as big as the grown. */
+		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
+				FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
+				StoopDriver.@Nullable Plan stoop, Squabble.@Nullable Plan squabble) {
+			this(routine, times, soar, fly, walk, threats, pastime, stoop, squabble, 1);
+		}
+
 		/** With no squabble at a carcass. */
 		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
 				FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
@@ -186,6 +195,7 @@ public final class FlightDriver {
 	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion,
 			Function<LivingEntity, HuntRoutine.@Nullable Profile> prey, long seed) {
 		this(plan.routine(), plan.times(), plan.soar(), plan.fly(), plan.walk(), mob, home, carrion, seed);
+		mob.sizeYoung(plan.young());
 		if (plan.threats() != null) {
 			threats = new FlightThreats(plan.threats(), mob, recovery, random);
 			guard = plan.threats().guard();

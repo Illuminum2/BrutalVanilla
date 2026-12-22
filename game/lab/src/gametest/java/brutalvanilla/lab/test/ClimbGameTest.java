@@ -53,6 +53,17 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** Half as big, a young one climbs to the crown and sleeps there as the grown do. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 32)
+	public void aYoungSlothSleepsInTheCrown(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, BESIDE);
+		sloth.setForm(LabAnimal.YOUNG);
+		sloth.automatic("night");
+		helper.succeedWhen(() -> helper.assertTrue(holds(sloth, "sleep") && onLeaves(helper, sloth),
+				"does not sleep in the crown: " + sloth.behaviour() + ", " + sloth.reason()));
+	}
+
 	/** On the grass a few blocks from the tree it crawls to the trunk, at its crawl, and climbs it. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
 	public void theSlothCrawlsToItsTree(GameTestHelper helper) {

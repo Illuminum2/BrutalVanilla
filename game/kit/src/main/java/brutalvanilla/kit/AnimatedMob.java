@@ -838,6 +838,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return form.equals(YOUNG);
 	}
 
+	/** Server: a young one gets this share of the grown one's size. */
+	final void sizeYoung(double scale) {
+		if (isYoung()) {
+			getAttribute(Attributes.SCALE).setBaseValue(scale);
+		}
+	}
+
 	/** Server: its mass in kilograms by its plan, null where that is not known: others then judge it by its box. */
 	public @Nullable Double kilograms() {
 		return null;
