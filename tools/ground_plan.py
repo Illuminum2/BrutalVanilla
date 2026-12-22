@@ -18,7 +18,7 @@ WALKED = {"ground", "cliff"}
 # At a roost it starts on it and sleeps off the ground, in the perch zone (owner, #375); it never flies there.
 RESTED = WALKED | {"burrow", "perch"}
 FLEE_KEYS = {"template", "starts", "move", "distance", "time", "sends"}
-FLEE_STARTS = {"threat_within", "hurt"}
+FLEE_STARTS = {"threat_within", "hurt", "group_state"}
 # A feed, or a second rest or wander, that waits for one of these is deferred while a basic one runs (owner, #375).
 GATES = {"season", "time_is", "after"}
 
@@ -177,7 +177,11 @@ def compile_plan(root, mob):
                 tests = any_of(starts, ["threat_within", "signal"], "starts")
                 require(tests.get("signal", "alarm") == "alarm", "starts.signal", "only alarm is heard")
                 within = positive(tests.get("threat_within"), "starts.threat_within")
-                gone = positive(any_of(b.get("ends", {}), ["threat_gone"], "ends").get("threat_gone"), "ends.threat_gone")
+                ends = any_of(b.get("ends", {}), ["threat_gone", "threat_within"], "ends")
+                gone = positive(ends.get("threat_gone"), "ends.threat_gone")
+                # A threat closing in hands over to the flee, which starts at its own distance (owner, #351).
+                handover = "threat_within" not in ends or any(o.get("template") == "flee" for o in behaviours.values())
+                require(handover, "ends.threat_within", "hands over to a flee, and the plan has none")
                 sends = b.get("sends", vocab.templates[kind]["sends"])
                 require(sends in ("alarm", ""), "sends", "only alarm can be sent")
                 clip = None
@@ -193,7 +197,11 @@ def compile_plan(root, mob):
                 require("action" in b["display"], "display", "only an action display is supported")
                 threat[kind] = f"new Warn({action('display', 'hold')}, {within})"
             elif kind == "flee":
-                tests = any_of(starts, ["threat_within", "hurt"], "starts")
+                tests = any_of(starts, ["threat_within", "hurt", "group_state"], "starts")
+                shown = tests.get("group_state")
+                require(shown in (None, "fleeing"), "starts.group_state", "only a fleeing group is seen")
+                sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+                group = f", {quote(shown)}, {sight}" if shown else ""
                 only(b["move"], ["gait"], "move.")
                 gait = b["move"]["gait"]
                 within = positive(tests["threat_within"], "starts.threat_within") if "threat_within" in tests else 0
@@ -206,7 +214,7 @@ def compile_plan(root, mob):
                 sends = b.get("sends", "")
                 require(sends in ("alarm", ""), "sends", "only alarm can be sent")
                 threat[kind] = (f"new Flee(new GroundFlee.Plan({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
-                                f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()})")
+                                f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()}{group})")
             else:
                 only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
                 require(b.get("bluff", 0) == 0, "bluff", "bluffing is not supported")

@@ -257,12 +257,12 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn('new Defend("defend", "attack", 8.2F, 20, 100, 16)', routines["threats"])
         self.assertIn("Time.NIGHT, true, 0.6, ", routines["rest"])
         self.assertNotIn("defend", deferred)
-        _, deferred = ground_plan.compile_plan(ROOT, "red_deer")
-        self.assertIn("threat responses (wait for flee.starts.group_state)", deferred)
+        _, deferred = ground_plan.compile_plan(ROOT, "horse")
+        self.assertIn("threat responses (wait for defend beside flee)", deferred)
 
     def test_deferred_threat_responses_still_recover_from_a_hit_by_the_alert(self):
         """#477: woken by a hit, it rests again only after its alert's threat_gone, although the responses wait."""
-        routines, deferred = ground_plan.compile_plan(ROOT, "red_deer")
+        routines, deferred = ground_plan.compile_plan(ROOT, "horse")
         self.assertNotIn("threats", routines)
         # Its alert: starts at threat_within 24, ends threat_gone 10 s (or a threat within 12, handing over to flee).
         self.assertEqual("new Recovery(24, 200)", routines["recovery"])
@@ -291,15 +291,15 @@ class GroundPlanTests(unittest.TestCase):
             return ground_plan.compile_plan(ROOT, "bear")
 
     def test_an_alert_the_recovery_cannot_read_is_named_not_fatal(self):
-        routines, deferred = self.compiled_with("red_deer", "alert", {"ends": {"threat_within": 12}})
+        routines, deferred = self.compiled_with("horse", "alert", {"ends": {"threat_within": 12}})
         self.assertNotIn("recovery", routines)
         self.assertTrue(any(d.startswith("recovery after a hit") and "alert.ends.threat_gone" in d for d in deferred), deferred)
 
     def test_the_written_plan_passes_the_recovery_last(self):
-        routines, _ = ground_plan.compile_plan(ROOT, "red_deer")
+        routines, _ = ground_plan.compile_plan(ROOT, "horse")
         with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "RedDeerPlan.java"
-            ground_plan.write_plan(out, "red_deer", routines)
+            out = Path(tmp) / "HorsePlan.java"
+            ground_plan.write_plan(out, "horse", routines)
             self.assertIn(f"\n\t\t\t{routines['recovery']});\n}}", out.read_text())
 
     def test_solitary_flee_compiles_for_the_donkey(self):
@@ -309,6 +309,17 @@ class GroundPlanTests(unittest.TestCase):
         self.assertEqual('new Threats(new Alert("alert", null, 24, true, true, 200), null, null, new Flee('
                          'new GroundFlee.Plan("flee", "run", 7.6F, 3, 100, 12, new Duration(80, 160)), true))',
                          routines["threats"])
+
+    def test_a_herds_flee_also_starts_from_its_group_and_is_seen_as_far_as_its_sight(self):
+        """#381: group_state with the sight range a member is seen in; the alert's threat_within hands over to it."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "reticulated_giraffe")
+        self.assertIn('new Flee(new GroundFlee.Plan("flee", "run", 8.8F, 14, 100, 32, new Duration(200, 400)), true, '
+                      '"fleeing", 48))', routines["threats"])
+        self.assertFalse(any(d.startswith("threat responses") for d in deferred), deferred)
+        with self.assertRaisesRegex(ValueError, "behaviours.flee.starts.group_state: only a fleeing group is seen"):
+            self.compiled_with("red_deer", "flee", {"starts": {"any": [{"hurt": 5}, {"group_state": "alert"}]}})
+        with self.assertRaisesRegex(ValueError, "behaviours.alert.ends.threat_within: hands over to a flee"):
+            self.compiled_with("bison", "alert", {"ends": {"any": [{"threat_gone": 10}, {"threat_within": 5}]}})
 
     SCAVENGE = {"template": "feed", "source": "carrion", "feed": {"action": "eat_ground"}, "move": {"gait": "walk"},
                 "starts": {"all": [{"hunger_above": 0.7}, {"carcass_within": 16}]}}
@@ -366,7 +377,7 @@ class GroundPlanTests(unittest.TestCase):
 
     def test_unsupported_flee_defers_the_threat_responses_and_names_the_key(self):
         for behaviour, changes, key in [
-            ("flee", {"starts": {"any": [{"hurt": 5}, {"group_state": "fleeing"}]}}, "flee.starts.group_state"),
+            ("flee", {"starts": {"any": [{"hurt": 5}, {"signal": "alarm"}]}}, "flee.starts.signal"),
             ("flee", {"starts": {"all": [{"hurt": 5}, {"threat_within": 3}]}}, "flee.starts.all"),
             ("flee", {"into": "water"}, "flee.into"),
             ("warn", {"template": "warn", "display": {"action": "roar"}, "starts": {"threat_within": 8}},
