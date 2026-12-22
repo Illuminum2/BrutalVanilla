@@ -81,6 +81,11 @@ public final class StrikeDriver {
 		return feed.phase() != Phase.IDLE;
 	}
 
+	/** Whether it has caught nothing yet: another drive may still take over without wasting a catch. */
+	public boolean empty() {
+		return feed.phase() == Phase.GOING || feed.phase() == Phase.WAITING;
+	}
+
 	public String behaviour() {
 		return active() ? plan.behaviour() : "idle";
 	}

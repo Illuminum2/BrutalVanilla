@@ -59,6 +59,8 @@ PIECES = {
 }
 # Seen from afar and walked to, so shown only for a plan with no other feed (the hyena).
 CARCASSES = {"carrion"}
+# Caught from the shallows by a plan with no other feed (the heron, #450).
+FISHED = {"water_catch"}
 
 
 class SceneError(ValueError):
@@ -85,12 +87,12 @@ def kind(scene: dict) -> str:
 def basics(mob: str) -> tuple[dict, dict]:
     """A compiled plan's feed and its one rest. Of several feeds the one it chooses on that feed's own food at the
     hunger of `auto day`: the highest threshold, first in plan order among equals (GroundPlan.feedFor). With none it is
-    its carrion feed (the hyena, #450). One with other
+    its carrion feed (the hyena, #450) or its fishing (the heron). One with other
     starts than hunger and its hours (`when`, None for any) is not compiled, and one whose food has no stage piece
     cannot be shown."""
     plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
     behaviours = bc.merged_behaviours(plan, bc.Vocab(ROOT)).values()
-    feeds, carrion = [], []
+    feeds, carrion, fishing = [], [], []
     for b in behaviours:
         if b.get("template") == "feed" and (b["source"] == "grass" or b["source"] in PIECES.keys() - CARCASSES):
             try:
@@ -101,13 +103,18 @@ def basics(mob: str) -> tuple[dict, dict]:
                 feeds.append({**b, "starts": starts, "when": when})
         elif b.get("template") == "feed" and b["source"] in CARCASSES:
             carrion.append(b)
-    return (max(feeds, key=lambda b: b["starts"]["hunger_above"]) if feeds else carrion[0],
+        elif b.get("template") == "wait_and_strike" and "source" in b:
+            fishing.append({**b, "feed": b["wait"]})
+    return (max(feeds, key=lambda b: b["starts"]["hunger_above"]) if feeds else (carrion or fishing)[0],
             next(b for b in behaviours if b.get("template") == "rest"))
 
 
 def food(mob: str) -> list[dict]:
     """The stage it needs to feed: its food around it unless that is grass."""
     source = basics(mob)[0]["source"]
+    if source in FISHED:
+        # It starts only in the shallows, so it stands in them.
+        return [{"piece": "pool", "size": 5, "depth": 1}, {"piece": source, "size": 5}]
     if source in CARCASSES:
         # It walks to it, or eats where it stands (see walks_to_food), so its carcass lies under it.
         return [{"piece": source, "distance": 4 if walks_to_food(mob) else 0}]
@@ -118,6 +125,8 @@ def walks_to_food(mob: str) -> bool:
     """Whether it walks to its basic feed's food. A carrion feed without a move gait eats only a carcass where it
     stands, as the compiler makes up no walk speed for it (polar bear, herring gull)."""
     feed = basics(mob)[0]
+    if feed["source"] in FISHED:
+        return False    # flying to the water waits
     return feed["source"] not in CARCASSES or "gait" in feed.get("move", {})
 
 
