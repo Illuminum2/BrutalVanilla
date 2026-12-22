@@ -375,6 +375,22 @@ what each mob is as prey. No species hunts in the lab yet: the ground
 routine does not call it, and `HuntGameTest` drives a bear with a plan
 built by hand.
 
+A hunter that takes its prey from the water, the crocodile, has the same
+`HuntRoutine` run by `WaterHuntDriver` (#450, #448). Its chase moves in a
+`profile.moves.swim` gait, and it starts a hunt only from the water. It
+swims straight at prey that its diet takes in `water` or `shallows`, afloat
+at the surface. A `death_roll`-shaped behaviour (one step played to its
+end, with food, `in_zone`, `not after` itself) becomes its `Roll`: over a
+kill in those zones it plays the clip once and then eats; elsewhere it
+eats at once. It eats within `PredatorFeed.AT_FOOD`, so a kill on a shelf
+or bank where its body cannot float counts, and it leaves a kill it cannot
+swim to within 10 seconds. `tools/water_hunt_plan.py` compiles it and
+returns None for a hunt that does not swim. The great white shark and orca
+are refused while their `eat_kill` is a one-shot `attack` with no hold, and
+the otter and grey seal while their finish `eat_ground` has no `hit` mark:
+their fish feeds run without it. No species runs it in the lab yet:
+`WaterHuntGameTest` drives a bear in a pool with the crocodile's plan.
+
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
 and plan validation and generation in `tools/ground_plan.py`. Use the
