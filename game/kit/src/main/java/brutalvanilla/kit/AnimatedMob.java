@@ -110,6 +110,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private @Nullable ActionListener listener;
 	/** The phase last reported to the listener. */
 	private Phase reportedPhase = Phase.NONE;
+	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Vec3 moveTarget;
 	private float moveSpeed;
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
@@ -495,6 +496,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	/** Server: a signal from a neighbour, such as an alarm; a mob with a routine passes it on to it. */
 	public void hear(String signal, Entity from) {
+	}
+
+	/** Server: what its group sees of its flight ({@link HerdEscape}), null while it does not flee. Not saved. */
+	public HerdEscape.@Nullable Seen flight() {
+		return flight;
+	}
+
+	void showFlight(HerdEscape.@Nullable Seen flight) {
+		this.flight = flight;
 	}
 
 	@Override
