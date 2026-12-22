@@ -15,6 +15,7 @@ import brutalvanilla.kit.FlitRoutine.Rest;
 import brutalvanilla.kit.FlitRoutine.Where;
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Duration;
+import brutalvanilla.kit.GroundPlan.Recovery;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,8 @@ class FlitRoutineTest {
 	// What tools/flit_plan.py writes for mobs/common_pipistrelle.
 	static final FlitRoutine BAT = new FlitRoutine(new Flit("wander", 32),
 			new Hawk("hawk_insects", 0.3, new Duration(400, 1200)),
-			new Rest(new Action("sleep", "roost", new Duration(1200, 6000)), 0.6, "roost"),
+			new Rest(new Action("sleep", "roost", new Duration(1200, 6000)), 0.6, "roost", false,
+					new Recovery(20, 200)),
 			new Airborne("get_airborne", 1, 5, 20));
 
 	private static FlitRoutine.Decision choose(Where where, double hunger, double tired, boolean day) {

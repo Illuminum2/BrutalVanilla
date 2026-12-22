@@ -1,0 +1,333 @@
+package brutalvanilla.kit;
+
+import brutalvanilla.kit.StrikeFeed.Phase;
+import brutalvanilla.kit.StrikeFeed.Spot;
+import brutalvanilla.kit.StrikeFeed.Step;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Server-side, one animal that fishes (#450): finds water in the zones of its {@link StrikeFeed} plan, walks or swims
+ * there and carries out the feed. A spot is the top block of water in one of those zones ({@link SwimDriver#zoneAt})
+ * where its {@link GroundSite#food} has the plan's source, as for a swimmer's food; the kit's own site has none.
+ *
+ * <p>It owns the animal only while {@link #active()}. The caller ticks it every tick in which nothing more urgent runs,
+ * moves the animal no other way while it is active (a swimmer's own keeping afloat included), and calls {@link #stop}
+ * when a threat or another drive takes over. A hit ends it by itself.
+ *
+ * <p>Ended early during the wait, the clip is cut: hurried out, a wait whose way out is the strike would strike.
+ */
+public final class StrikeDriver {
+	private static final int THINK = 10;
+	private static final int SECOND = 20;
+	/**
+	 * Ticks until it looks again after finding no spot, leaves a spot it gave up and does nothing after a hit.
+	 * shortcut: provisional, as no plan gives them; {@link SwimDriver}'s and {@link HuntDriver}'s.
+	 */
+	private static final int LOOK_AGAIN = 5 * SECOND, AVOID = 30 * SECOND, SHAKEN = 3 * SECOND;
+	/** Longest search for a spot, in blocks, as {@link SwimDriver}'s. */
+	private static final int SEARCH = 16;
+	/** Spots it tries a path to in one look, and thinks in a row without a path before it gives its spot up. */
+	private static final int TRIES = 3, NO_PATH = 2;
+	/** Blocks across within which it walks straight at its spot, as {@link GroundRoutine} does at a carcass. */
+	private static final double STEP_TO = 3;
+	/** How deep a swimmer floats, as {@link SwimDriver}: the share of its height below the surface. */
+	private static final double AFLOAT = 0.5;
+
+	/** A spot it gave up, and the age until which it leaves the water round it. */
+	private record Left(BlockPos at, int until) {}
+
+	private final StrikeFeed.Plan plan;
+	private final StrikeFeed feed;
+	private final AnimatedMob mob;
+	private final GroundSite site;
+	private final double range;
+	private final boolean swims;
+	private final List<Left> left = new ArrayList<>();
+	/** The spot it goes to or waits at. */
+	private @Nullable Spot spot;
+	private int targetUntil;
+	private int pathless;
+	private int nextLook;
+	private String reason = "settling";
+
+	/**
+	 * @param range blocks around it in which it looks for a spot, at most 16: its wander's range, as no feed gives one
+	 * @param swims whether it gets to its spot by swimming, else on foot, wading where the water is shallow
+	 */
+	public StrikeDriver(StrikeFeed.Plan plan, AnimatedMob mob, GroundSite site, double range, boolean swims, long seed) {
+		this.plan = plan;
+		this.mob = mob;
+		this.site = site;
+		this.range = Math.min(range, SEARCH);
+		this.swims = swims;
+		feed = new StrikeFeed(plan, new Random(seed));
+	}
+
+	/** Whether it goes fishing, waits, strikes or eats: then it owns the animal's moves and actions. */
+	public boolean active() {
+		return feed.phase() != Phase.IDLE;
+	}
+
+	public String behaviour() {
+		return active() ? plan.behaviour() : "idle";
+	}
+
+	public String reason() {
+		return reason;
+	}
+
+	/** The gait it moves in, {@code stand} when it does not. */
+	public String gait() {
+		boolean moving = feed.phase() == Phase.GOING && (swims || mob.isMoving() || !mob.getNavigation().isDone());
+		return moving && plan.gait() != null ? plan.gait() : "stand";
+	}
+
+	/** Breaks off its feed, leaving no clip or move of its own. The hunger it has eaten off stays with the caller. */
+	public void stop(String why) {
+		if (!active()) {
+			return;
+		}
+		reason = why;
+		boolean waiting = feed.phase() == Phase.WAITING || mob.hasWaiting();
+		feed.stop();
+		spot = null;
+		halt();
+		if (mob.action() != null && ours(mob.action().name()) || mob.hasWaiting()) {
+			if (waiting) {
+				mob.cut();
+			} else {
+				mob.hurry(MobAnimation.DEFAULT_HURRY);
+			}
+		}
+		nextLook = mob.tickCount + THINK;
+	}
+
+	/** One tick at this hunger (0 to 1); returns the hunger to keep, which falls once it has its catch. */
+	public double tick(double hunger) {
+		if (active() && mob.getLastHurtByMob() != null && mob.getLastHurtByMobTimestamp() >= mob.tickCount - 1) {
+			stop("hit by " + EntityType.getKey(mob.getLastHurtByMob().getType()).getPath());
+			nextLook = mob.tickCount + SHAKEN;
+		}
+		if (!active()) {
+			return look(hunger);
+		}
+		if (feed.phase() == Phase.WAITING && mob.action() == null && !mob.hasWaiting()) {
+			stop("its wait was cut short");
+			return hunger;
+		}
+		if (feed.phase() == Phase.GOING && (mob.tickCount >= targetUntil || pathless >= NO_PATH)) {
+			leave(BlockPos.containing(spot.x(), spot.y(), spot.z()));
+			stop("gave up the spot: did not get there");
+			return hunger;
+		}
+		return carryOut(hunger, spot);
+	}
+
+	/** Once a think while it does nothing: starts the feed at the nearest spot it can use. */
+	private double look(double hunger) {
+		if (mob.tickCount < nextLook || mob.action() != null || mob.hasWaiting()
+				|| !mob.onGround() && !mob.isInWater()) {
+			return hunger;
+		}
+		nextLook = mob.tickCount + THINK;
+		Spot found = null;
+		// Looking costs a pass over the blocks round it: not while its feed would not start.
+		if (hunger > plan.hungerAbove() && (plan.startZone() == null || plan.startZone().equals(zone(mob.position())))) {
+			left.removeIf(l -> l.until() <= mob.tickCount);
+			found = nearest();
+			if (found == null) {
+				nextLook = mob.tickCount + LOOK_AGAIN;
+				if (!left.isEmpty()) {
+					reason = "gave up the spot: no way to it";
+					return hunger;
+				}
+			}
+		}
+		return carryOut(hunger, found);
+	}
+
+	private double carryOut(double hunger, @Nullable Spot sensed) {
+		Phase before = feed.phase();
+		int actionTicks = mob.action() == null && !mob.hasWaiting() ? 0
+				: Math.max(1, Mth.ceil(mob.secondsLeftIfReleased() * SECOND));
+		Step step = feed.tick(mob.getX(), mob.getY(), mob.getZ(), zone(mob.position()), hunger, actionTicks,
+				sensed == null || !usable(sensed) ? List.of() : List.of(sensed));
+		reason = step.reason();
+		spot = step.target();
+		if (step.phase() != before || step.cue() == StrikeFeed.Cue.START) {
+			halt();
+		}
+		if (spot != null && (step.cue() == StrikeFeed.Cue.START || step.cue() == StrikeFeed.Cue.PLAY)) {
+			face(spot.x(), spot.z());
+		}
+		switch (step.cue()) {
+			case START -> mob.start(step.clip());
+			case RELEASE -> mob.release();
+			case PLAY -> mob.play(step.clip());
+			case HURRY -> mob.cut();
+			case NONE -> {}
+		}
+		if (step.phase() == Phase.GOING) {
+			if (before != Phase.GOING) {
+				double far = mob.position().distanceTo(new Vec3(spot.x(), spot.y(), spot.z()));
+				targetUntil = mob.tickCount + (int) (2 * far / plan.speed() * SECOND) + 5 * SECOND;
+				pathless = 0;
+			}
+			if (!swims) {
+				walk(spot);
+			}
+		}
+		if (swims && (active() || before != Phase.IDLE) && mob.isInWater()) {
+			swim(step.phase() == Phase.GOING ? spot : null);
+		}
+		return step.hunger();
+	}
+
+	/**
+	 * A spot it may still use: its water still there, and once within reach nothing solid between it and the spot.
+	 */
+	private boolean usable(Spot at) {
+		BlockPos pos = BlockPos.containing(at.x(), at.y(), at.z());
+		if (!fishable(pos)) {
+			return false;
+		}
+		Vec3 to = new Vec3(at.x(), at.y(), at.z());
+		return mob.position().distanceTo(to) > plan.strikeWithin() || sees(pos);
+	}
+
+	/** The nearest spot it can see from where it is in reach of it, or has a way to. Those it cannot use are left. */
+	private @Nullable Spot nearest() {
+		BlockPos feet = mob.blockPosition();
+		int r = Mth.ceil(range);
+		List<BlockPos> found = new ArrayList<>();
+		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-r, -2, -r), feet.offset(r, 1, r))) {
+			double dx = pos.getX() - feet.getX(), dz = pos.getZ() - feet.getZ();
+			if (dx * dx + dz * dz <= range * range && fishable(pos)
+					&& plan.source().where().contains(zone(Vec3.atBottomCenterOf(pos)))) {
+				found.add(pos.immutable());
+			}
+		}
+		found.sort(Comparator.comparingDouble(p -> mob.position().distanceToSqr(Vec3.atBottomCenterOf(p))));
+		int tries = 0;
+		for (BlockPos pos : found) {
+			if (left.stream().anyMatch(l -> l.at().closerThan(pos, plan.strikeWithin() + 2))) {
+				continue;
+			}
+			Vec3 at = Vec3.atBottomCenterOf(pos);
+			boolean near = mob.position().distanceTo(at) <= plan.strikeWithin();
+			if (near ? sees(pos) : plan.speed() > 0 && (swims || path(pos) != null)) {
+				return new Spot(pos.hashCode(), plan.source().name(), at.x, at.y, at.z, zone(at));
+			}
+			leave(pos);
+			if (++tries >= TRIES) {
+				break;
+			}
+		}
+		return null;
+	}
+
+	private void leave(BlockPos pos) {
+		left.add(new Left(pos, mob.tickCount + AVOID));
+	}
+
+	private boolean sees(BlockPos pos) {
+		return mob.level().clip(new ClipContext(mob.getEyePosition(), Vec3.atCenterOf(pos), ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, mob)).getType() == HitResult.Type.MISS;
+	}
+
+	private @Nullable Path path(BlockPos pos) {
+		Path path = mob.getNavigation().createPath(pos, 1);
+		return path != null && path.canReach() ? path : null;
+	}
+
+	/** On foot: a path once a think, or straight on once it is near and sees the water. */
+	private void walk(Spot to) {
+		if (mob.tickCount % THINK != 0 && (mob.isMoving() || !mob.getNavigation().isDone())) {
+			return;
+		}
+		BlockPos pos = BlockPos.containing(to.x(), to.y(), to.z());
+		if (Math.hypot(to.x() - mob.getX(), to.z() - mob.getZ()) <= STEP_TO
+				&& Math.abs(to.y() - mob.getY()) <= mob.maxUpStep() + 0.5 && sees(pos)) {
+			pathless = 0;
+			mob.move(new Vec3(to.x(), to.y(), to.z()), plan.speed());
+			return;
+		}
+		mob.stopMove();
+		Path path = path(pos);
+		if (path != null) {
+			pathless = 0;
+			mob.getNavigation().moveTo(path, mob.speedModifier(plan.speed()));
+		} else {
+			pathless++;
+		}
+	}
+
+	/** In water, each tick: afloat at the surface, and on towards {@code to} at its speed. */
+	private void swim(@Nullable Spot to) {
+		Level level = mob.level();
+		BlockPos.MutableBlockPos top = mob.blockPosition().mutable();
+		for (int i = 0; i < SEARCH && water(level, top.above()); i++) {
+			top.move(0, 1, 0);
+		}
+		Vec3 velocity = Vec3.ZERO;
+		if (to != null) {
+			Vec3 flat = new Vec3(to.x() - mob.getX(), 0, to.z() - mob.getZ());
+			double length = flat.length();
+			if (length > 0.1) {
+				velocity = flat.scale(Math.min(length, plan.speed() / SECOND) / length);
+				face(to.x(), to.z());
+			}
+		}
+		double floatY = top.getY() + 1 - AFLOAT * mob.getBbHeight();
+		mob.setDeltaMovement(velocity.x, Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1), velocity.z);
+	}
+
+	/** The top block of a water column with something to catch. */
+	private boolean fishable(BlockPos pos) {
+		return water(mob.level(), pos) && !water(mob.level(), pos.above())
+				&& site.food(mob.level(), pos).contains(plan.source().name());
+	}
+
+	private static boolean water(Level level, BlockPos pos) {
+		return level.getFluidState(pos).is(FluidTags.WATER);
+	}
+
+	private String zone(Vec3 at) {
+		return SwimDriver.zoneAt(mob.level(), at, mob.getBbHeight(), site);
+	}
+
+	private boolean ours(String clip) {
+		return clip.equals(plan.waitClip()) || clip.equals(plan.strikeClip()) || clip.equals(plan.finishClip());
+	}
+
+	private void halt() {
+		mob.getNavigation().stop();
+		mob.stopMove();
+		if (swims && mob.isInWater()) {
+			mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
+		}
+	}
+
+	private void face(double x, double z) {
+		if (Math.hypot(x - mob.getX(), z - mob.getZ()) < 0.1) {
+			return;
+		}
+		float yaw = (float) (Mth.atan2(z - mob.getZ(), x - mob.getX()) * Mth.RAD_TO_DEG) - 90.0F;
+		mob.setYRot(yaw);
+		mob.setYBodyRot(yaw);
+		mob.setYHeadRot(yaw);
+	}
+}

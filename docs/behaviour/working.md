@@ -260,6 +260,11 @@ vulture run it in the lab. Their home is the nearest `ledge` mark within
 16 blocks and 8 up or down when the routine starts, else where they stand.
 A `carrion` carpet is their carcass, seen at most 24 blocks across.
 
+A hit wakes a resting flier of either kind by its rest's `wake`, and it
+then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
+feeding and flying meanwhile. A plan without an alert only wakes, and its
+compiler names the recovery as deferred.
+
 An animal that lives on the wing without soaring, the common pipistrelle
 (#449), has `FlitDriver` with `FlitRoutine`. In the air it flits between
 points 2 to 6 blocks up (provisional, no plan gives a height) within its
@@ -268,10 +273,12 @@ wander's `range` of its roost. Hungry, it does the same as its
 falls evenly meanwhile. Tired or at its rest's time of day it flies to
 its roost, hangs there just below the ceiling and lets go into flight. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
-point it cannot get to is dropped, a roost left alone for a minute. It is
-given its roost. `tools/flit_plan.py` compiles the plan and names what is
-deferred. The common pipistrelle runs it in the lab, with the nearest
-`roost` mark as its roost, found as a bird's ledge is.
+point it cannot get to is dropped. Blocked on its way to its roost, it goes
+round by straight legs, so it can get under a ceiling from above or beside;
+a roost with no such way is left alone for a minute. It is given its
+roost. `tools/flit_plan.py` compiles the plan and names what is deferred.
+The common pipistrelle runs it in the lab, with the nearest `roost` mark as
+its roost, found as a bird's ledge is.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,
@@ -292,8 +299,28 @@ hyena runs it in the lab, with a pink `carrion` carpet as the carcass
 (#478).
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
-`StrikeFeed`, compiled by `tools/strike_plan.py`. No driver or species
-runs it yet, and live prey hunting is deferred.
+`StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,
+which finds water with that catch in its zones and runs it on a walker or
+a swimmer. No routine or species calls it yet, and live prey hunting is
+deferred.
+
+A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
+takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
+own species, and the speed its `how` needs, by the food web's rule). An
+ambush stalks, pounces from `strike_within` and runs after what it
+missed; a pursuit runs from the start. The finish lands at its `hit` mark
+as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
+strikes until the prey is dead. The kill leaves no entity: it is a
+carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
+eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
+past `chase_max` or its time, and then leaves that animal alone for 30
+seconds; a hit ends the hunt too. The 30 seconds are provisional. A
+`group_beyond` in its `starts` stays a gate, so a goblin alone does not
+hunt. `tools/hunt_plan.py` compiles the hunt, names what is deferred (group
+hunting, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
+what each mob is as prey. No species hunts in the lab yet: the ground
+routine does not call it, and `HuntGameTest` drives a bear with a plan
+built by hand.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
