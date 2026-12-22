@@ -6,6 +6,7 @@ from helpers import ROOT
 
 import behaviour_check as bc
 import routine_coverage as rc
+from ground_plan import compile_plan
 
 
 def cover(mob, change=None):
@@ -28,12 +29,17 @@ class RoutineCoverageTests(unittest.TestCase):
         self.assertIsNone(row["reason"])
 
     def test_rejected_ground_plan_keys_its_reason_by_template(self):
-        row = cover("spotted_hyena")
+        row = cover("spotted_hyena", lambda p: p["behaviours"]["scavenge"].pop("move"))
         self.assertEqual("unsupported ground", row["class"])
-        # Its scavenge reads now (#450 row B), but carcass_within needs a move gait its plan does not give.
+        # Without a move gait it could not walk to the carcass it senses (#450 row B).
         self.assertEqual("feed.move.gait: carcass_within needs a gait to walk to the carcass in", row["reason"])
         self.assertIn("behaviours.scavenge.move.gait", row["rejection"])
         self.assertEqual("declared", row["routines"]["feed"])   # declared, never running
+
+    def test_carrion_may_be_a_plans_only_feed(self):
+        """The hyena scavenges until it hunts; the kit takes an empty feed list with carrion (#487)."""
+        self.assertEqual("compiled", cover("spotted_hyena")["class"])
+        self.assertEqual("List.of()", compile_plan(ROOT, "spotted_hyena")[0]["feed"])
 
     def test_swimming_and_missing_ground_are_other_locomotion(self):
         self.assertEqual("other locomotion", cover("grey_seal")["class"])          # rejected in its swim gait

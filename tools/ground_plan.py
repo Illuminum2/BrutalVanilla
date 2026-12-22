@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import behaviour_check as bc
+import ground_time
 
 THREAT = ("alert", "warn", "defend", "flee")
 # The zones a ground gait walks in (style/places.toml); the routine waits out water and never climbs, digs or flies.
@@ -85,7 +86,7 @@ def flee_blockers(behaviours):
 
 def response_blockers(behaviours):
     """The keys of alert, warn and defend the routine cannot run: other condition tests or shapes, and bluffing."""
-    known = {"alert": {"starts": {"threat_within", "signal"}, "ends": {"threat_gone"}},
+    known = {"alert": {"starts": {"threat_within", "signal"}, "ends": {"threat_gone", "threat_within"}},
              "warn": {"starts": {"threat_within"}},
              "defend": {"starts": {"threat_stays", "hurt"}, "ends": {"beyond"}}}
     out = []
@@ -260,6 +261,18 @@ def compile_plan(root, mob):
             continue
         starts = b.get("starts", {})
         second = kind in ("rest", "wander") and sum(o.get("template") == kind for o in behaviours.values()) > 1
+        when = None
+        # The one wander it can walk: one kept to zones it never walks (the hippo's day_in_water) does not count.
+        walks = lambda o: not o.get("stay_in") or bool(set(o["stay_in"]) & WALKED)
+        basic_wander = kind == "wander" and walks(b) and sum(
+            o.get("template") == "wander" and walks(o) for o in behaviours.values()) == 1
+        if (kind == "feed" or basic_wander) and "time_is" in tests_in(starts):
+            # #447: its hours become its own gate instead of deferring it (#474). A rest keeps rest_tests.
+            try:
+                when, starts = ground_time.split(starts)
+            except ValueError as error:
+                require(False, *str(error).split(": ", 1))
+        gate = f", {ground_time.java(when)}" if when else ""
         gates = GATES & set(tests_in(starts)) if kind == "feed" or second else set()
         gates = sorted(gates | feed_gates(starts) if kind == "feed" else gates)
         # The day or night of a basic rest runs, so it is no gate.
@@ -286,7 +299,7 @@ def compile_plan(root, mob):
             gait = b["move"]["gait"]
             radius = b.get("range", defaults["range"])
             require(isinstance(radius, (int, float)) and 0 < radius < math.inf, "range", "expected a positive radius")
-            value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius})"
+            value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius}{gate})"
             defer_home()
         elif kind == "feed" and b["source"] == "carrion":
             # #450: it walks in its move gait to a carcass it senses and eats it there (GroundPlan.Carrion, #487).
@@ -317,9 +330,7 @@ def compile_plan(root, mob):
                 require(b["feed"].get("gait", gait) == gait, "move.gait", "conflicts with feed.gait")
                 require(gait in clips[b["feed"]["action"]].get("with", []), "move.gait", "not allowed while feeding")
             step = speed(gait, "move.gait") if gait else "0F"
-            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten})"
-            if b["source"] != "grass":
-                deferred.append(f"{name}.source (eats {b['source']} it stands at; going to it waits)")
+            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten}{gate})"
             defer_home()
             if "range" in b:
                 blocks = positive(b["range"], "range")
@@ -327,10 +338,8 @@ def compile_plan(root, mob):
         elif kind == "rest":
             only(b, common + ["lie", "hold", "wake", "wake_above", "at"])
             place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
-            if "at" in b:
-                deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']} it stands at; going to it and inside waits)"
-                                if vocab.places[b["at"]]["zone"] == "burrow" else
-                                f"{name}.at (rests at a {b['at']} it stands at; going to it waits)")
+            if "at" in b and vocab.places[b["at"]]["zone"] == "burrow":
+                deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']}; going inside waits)")
             conditions = rest_tests(starts)
             require(conditions, "starts", "expected tired_above, alone or with (all) or instead of (any) day or night")
             time = conditions.get("time_is", "any").upper()
@@ -380,12 +389,14 @@ def compile_plan(root, mob):
             routines[kind] = value
 
     for kind in ("wander", "feed", "rest"):
+        if kind == "feed" and "carrion" in routines:
+            continue    # carrion may be its only feed (#487), as the hyena's until it hunts
         if kind not in routines and kind in gated:
             basic = "plain hunger feed" if kind == "feed" else f"basic {kind}"
             raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
-    routines["feed"] = f"List.of({', '.join(routines['feed'])})"
+    routines["feed"] = f"List.of({', '.join(routines.get('feed', []))})"
     if threat:
         key = "behaviours"
         require("alert" in threat, "alert", "warn and defend need an alert")
@@ -438,6 +449,7 @@ import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
+import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundRestPlace;
 {scavenger}import java.util.List;
 import java.util.Set;
