@@ -553,6 +553,17 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertIn(f".to(new {refuge})", routines["threats"])
         self.assertNotIn("GroundRefuge", ground_plan.compile_plan(ROOT, "donkey")[0]["threats"])
 
+    def test_water_is_a_refuge_only_for_an_animal_that_crosses_it(self):
+        """The hippo runs for the water while on land; the chamois, which does not swim, still waits for it."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "common_hippopotamus")
+        self.assertIn('.to(new GroundRefuge.Plan(null, "water", new Duration(600, 2400), null))', routines["threats"])
+        self.assertIn("ThreatStart.not(ThreatStart.inWater())", routines["threats"])
+        self.assertFalse(any(d.startswith("threat responses") for d in deferred), deferred)
+        behaviours = {"flee": {"template": "flee", "into": "water"}, "alert": {"template": "alert"}}
+        self.assertIn("flee.into", ground_plan.threat_blockers(behaviours, {}))
+        behaviours["cross"] = {"template": "cross_water"}
+        self.assertNotIn("flee.into", ground_plan.threat_blockers(behaviours, {}))
+
     def test_a_refuge_it_cannot_walk_into_defers_the_responses(self):
         for changes, key in [({"to": "tree", "into": "tree"}, "flee.into"), ({"to": "roost"}, "flee.to"),
                              ({"into": "water", "leave": {"action": "leap"}}, "flee.leave")]:
@@ -595,7 +606,7 @@ class GroundPlanTests(unittest.TestCase):
 
     def test_an_unsupported_threat_condition_defers_the_responses_by_its_key(self):
         for behaviour, changes, key in [
-            ("defend", {"starts": {"all": [{"hurt": 5}, {"in_zone": "water"}]}}, "defend.starts.in_zone"),
+            ("defend", {"starts": {"all": [{"hurt": 5}, {"in_zone": "cliff"}]}}, "defend.starts.in_zone"),
             ("defend", {"ends": {"any": [{"beyond": 16}, {"group_beyond": 9}]}}, "defend.ends.group_beyond"),
             ("warn", {"starts": {"group_state": "fleeing"}}, "warn.starts.group_state"),
             ("alert", {"starts": {"any": [{"threat_within": 9}, {"signal": "noise"}, {"signal": "alarm"}]}},
