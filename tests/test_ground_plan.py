@@ -372,7 +372,7 @@ class GroundPlanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "HorsePlan.java"
             ground_plan.write_plan(out, "horse", routines)
-            self.assertIn(f"\n\t\t\t{routines['recovery']});\n}}", out.read_text())
+            self.assertIn(f"\n\t\t\t{routines['recovery']})\n", out.read_text())
 
     def test_solitary_flee_compiles_for_the_donkey(self):
         """#355: its alert and flee run; alert.hold is named as not played."""
@@ -424,7 +424,7 @@ class GroundPlanTests(unittest.TestCase):
             out = Path(tmp) / "BearPlan.java"
             ground_plan.write_plan(out, "bear", routines)
             text = out.read_text()
-            self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']});\n}}", text)
+            self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']})\n", text)
             self.assertIn("import brutalvanilla.kit.PredatorFeed;", text)
             ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
             self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one
@@ -556,3 +556,35 @@ class GroundPlanTests(unittest.TestCase):
                     patch.object(bc, "load_toml", lambda p, c=changed: c if p == plan else load(p)), \
                     self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml {key}"):
                 ground_plan.compile_plan(ROOT, "cattle")
+
+    def test_the_young_come_from_the_profile(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "cattle")   # 80 of 600 kg, sight fair
+        self.assertEqual('new Young(0.511, new Follow("follow_parent", "walk", 0.6F, null, 6, 3, 24))', routines["young"])
+        routines, _ = ground_plan.compile_plan(ROOT, "bear")     # lives alone, but its cubs follow it
+        self.assertNotIn("follow_group", routines)
+        self.assertIn('new Follow("follow_parent", ', routines["young"])
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "BearPlan.java"
+            ground_plan.write_plan(out, "bear", routines)
+            self.assertIn(f".with({routines['young']});", out.read_text())
+
+    def test_young_on_their_own_or_carried_follow_nobody(self):
+        plan = ROOT / "mobs/cattle/behaviour.toml"
+        load = bc.load_toml
+        for care, waits in (("none", False), ("carried", True)):
+            changed = bc.load_toml(plan)
+            changed["profile"]["young"]["care"] = care
+            if care == "none":
+                del changed["profile"]["young"]["follows"]
+            with self.subTest(care=care), \
+                    patch.object(bc, "load_toml", lambda p, c=changed: c if p == plan else load(p)):
+                routines, deferred = ground_plan.compile_plan(ROOT, "cattle")
+                self.assertRegex(routines["young"], r"^new Young\([\d.]+, null\)$")
+                self.assertEqual(waits, any(d.startswith("young.care") for d in deferred))
+
+    def test_sex_is_a_matter_of_forms(self):
+        profile = lambda mob: bc.load_toml(ROOT / f"mobs/{mob}/behaviour.toml")["profile"]
+        self.assertEqual({"main"}, bc.forms_of_sex(profile("chicken"), "female"))
+        self.assertEqual({"male"}, bc.forms_of_sex(profile("chicken"), "male"))
+        self.assertEqual({"main", "old"}, bc.forms_of_sex(profile("moose"), "male"))
+        self.assertEqual({"main"}, bc.forms_of_sex(profile("parrot"), "male"))   # any: not told apart

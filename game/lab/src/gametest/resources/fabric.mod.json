@@ -41,7 +41,8 @@
       "brutalvanilla.lab.test.SwimGameTest",
       "brutalvanilla.lab.test.SwimSpeciesGameTest",
       "brutalvanilla.lab.test.WanderGameTest",
-      "brutalvanilla.lab.test.WoollyRhinocerosGameTest"
+      "brutalvanilla.lab.test.WoollyRhinocerosGameTest",
+      "brutalvanilla.lab.test.YoungGameTest"
     ],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",
