@@ -30,6 +30,7 @@
       "brutalvanilla.lab.test.GroundFleeGameTest",
       "brutalvanilla.lab.test.GroundTimeGameTest",
       "brutalvanilla.lab.test.ListenAndDigNoiseGameTest",
+      "brutalvanilla.lab.test.GroupEscapeGameTest",
       "brutalvanilla.lab.test.GroupHuntGameTest",
       "brutalvanilla.lab.test.HerdFlightGameTest",
       "brutalvanilla.lab.test.HeronGameTest",
