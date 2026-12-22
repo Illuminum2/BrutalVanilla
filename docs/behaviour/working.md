@@ -185,7 +185,11 @@ afloat, half its height below the surface. Out of its zones it walks
 back to the nearest water in reach, or stays and says there is none.
 Hungry with none of its food under it, it swims to the nearest within
 that range at its own level, and leaves food it cannot get to for 30
-seconds. To sleep at a bank, den or burrow it swims towards the place, climbs out
+seconds. A plan with a `surface` dives: it wanders below the surface too
+and finds food down to 8 blocks under it. Below its `air_below` it comes
+up until it has all its breath back; the breath is the game's own air
+supply, as no plan gives one. A meal it breaks off for that has fed it
+for its share. To sleep at a bank, den or burrow it swims towards the place, climbs out
 where the shore stops it, walks on at its ground `walk` and sleeps there
 (a burrow or den is only its entrance); rested, it returns. It goes
 straight, and gives a place it cannot get to up for 30 seconds. A rest
@@ -206,9 +210,8 @@ its wander's, for the flee's `distance` or `time`. Cornered, it stays. A
 threat does not wake a sleeper yet (`wake_above`); a hit does.
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
-(a provisional number, as nothing dives yet), otherwise `water`.
-Deferred: diving and breathing (`surface`, `air_below`), any other
-`change_mode`, a `warn` or `defend` in water and the swim gait on an
+(a provisional number), otherwise `water`.
+Deferred: a `surface`'s `breathe` clip, any other `change_mode`, a `warn` or `defend` in water and the swim gait on an
 animal whose body plays its ground gaits. No species runs it in the lab yet:
 `tools/ground_plan.py` does not emit a `SwimRoutine`, and `SwimGameTest`
 drives a capybara with one built by hand.
