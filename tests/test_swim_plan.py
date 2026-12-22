@@ -269,7 +269,7 @@ class SwimPlanTests(unittest.TestCase):
         self.assertFalse([d for d in deferred if d.startswith(("follow", "surface"))], deferred)
         # It sees 16 blocks, and would only follow beyond 16.
         fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
-        self.assertTrue(fields["SWIM"].endswith(", 0.2)"), fields["SWIM"])
+        self.assertIn(", 0.2, null, null, List.of(", fields["SWIM"])    # no breath clip, no colony
         self.assertIn("follow_colony (expected keep_within <= starts.group_beyond < its sight, 16)", deferred)
 
     def test_pastimes(self):
@@ -277,18 +277,21 @@ class SwimPlanTests(unittest.TestCase):
                 ("orca", 'new Pastime(new Action("breach", "breach", new Duration(100, 600)), 8, new GroundPastimes.All('
                          'List.of(new GroundPastimes.Idle(), new GroundPastimes.Paced())), GroundRestPlace.ANYWHERE)'),
                 ("platypus", 'new Pastime(new Action("chew", "float", new Duration(200, 300)), 0, '
-                             'new GroundPastimes.After("feed"), GroundRestPlace.ANYWHERE)'),
+                             'new GroundPastimes.After("feed"), GroundRestPlace.ANYWHERE), '
+                             'new Pastime(new Action("dig_burrow", "dig", new Duration(200, 600)), 30, new GroundPastimes.All('
+                             'List.of(new GroundPastimes.Idle(), new GroundPastimes.Paced())), '
+                             'new GroundRestPlace("bank", "ground"))'),
+                ("walrus", 'new Pastime(new Action("scratch", "scratch", new Duration(100, 600)), 0, new GroundPastimes.All('
+                           'List.of(new GroundPastimes.Idle(), new GroundPastimes.OnLand())), GroundRestPlace.ANYWHERE)'),
                 ("grey_seal", 'new Pastime(new Action("bask", "bask", new Duration(1200, 6000)), 0, new GroundPastimes.All('
                               'List.of(new GroundPastimes.HungerBelow(0.5), new GroundPastimes.Time(Gate.of(List.of("day"))))), '
                               'new GroundRestPlace("bank", "ground"))')):
             with self.subTest(mob):
                 fields, _ = swim_plan.compile_swim(ROOT, mob)
                 self.assertTrue(fields["SWIM"].endswith(f", List.of({java}))"), fields["SWIM"])
-        # A place other than its rest's, and a test nothing here can judge, wait by name.
-        _, deferred = swim_plan.compile_swim(ROOT, "platypus")
-        self.assertIn("dig_burrow (at: goes ashore only to its rest's place)", deferred)
-        _, deferred = swim_plan.compile_swim(ROOT, "walrus")
-        self.assertTrue(any(d.startswith("scratch (starts.not: ") for d in deferred), deferred)
+        # Without a rest ashore it never goes there, so a place on land waits by name.
+        _, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
+        self.assertIn("nest (at: its rest does not take it ashore)", deferred)
 
     def test_a_feed_steps_on_in_its_wanders_gait_only(self):
         with changed_plan(ROOT / "mobs/great_white_shark/behaviour.toml",

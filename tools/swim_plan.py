@@ -334,19 +334,22 @@ def compile_swim(root, mob):
     air = f", {dives[0][1]['starts']['air_below']}" if len(dives) == 1 else ""
     breathe = dives[0][1].get("breathe", {}).get("action") if air else None
     follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, swim[gait])
-    # In the water a pastime plays at the surface, on land at its rest's own place, which it knows the way to.
+    # In the water a pastime plays at the surface, on land at its place. Going ashore takes a rest that does.
     pastimes, idles, idle_waits = [], set(), []
     for name, b in behaviours.items():
         if b.get("template") != "pastime":
             continue
         try:
             only(name, b, ["template", "starts", "act", "hold", "at", "state"])
-            require("at" not in b or place and b["at"] == place, f"{name}.at", "goes ashore only to its rest's place")
+            at, zone = b.get("at"), vocab.places[b["at"]]["zone"] if "at" in b else None
+            require(not at or ashore != "null", f"{name}.at", "its rest does not take it ashore")
+            require(not at or at == place or zone == "ground", f"{name}.at", f"{at} is in {zone}, where it does not go")
             starts_when, minutes = pastime_plan.condition(b.get("starts", {}), {feed_name, rest_name} - {None},
-                                                          lambda ok, field, why, n=name: require(ok, f"{n}.{field}", why))
+                                                          lambda ok, field, why, n=name: require(ok, f"{n}.{field}", why),
+                                                          swims=True)
             require("GroundPastimes.Near(" not in starts_when, f"{name}.starts.place_within", "a swimmer does not look for it")
-            at = f"new GroundRestPlace({quote(place)}, {quote(place_zone)})" if "at" in b else "GroundRestPlace.ANYWHERE"
-            pastimes.append(f"new Pastime({action(name, b, 'act')}, {minutes}, {starts_when}, {at})")
+            spot = f"new GroundRestPlace({quote(at)}, {quote(zone)})" if at else "GroundRestPlace.ANYWHERE"
+            pastimes.append(f"new Pastime({action(name, b, 'act')}, {minutes}, {starts_when}, {spot})")
             idles.add(name)
         except ValueError as error:
             idle_waits.append(f"{name} ({str(error).split(f'behaviours.{name}.', 1)[1]})")

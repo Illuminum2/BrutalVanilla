@@ -14,8 +14,8 @@ import org.jspecify.annotations.Nullable;
  * <p>Rest comes first while its time of day asks for it; otherwise the stronger drive wins, as in
  * {@link GroundPlan#choose}. Rested, it lets go of its roost into flight.
  *
- * <p>Not here: flying itself ({@link FlitDriver}), catching live prey, fleeing, crawling about on the ground, coming
- * down when worn out far from a roost, and wing timing (#253). A soaring bird has {@link FlightRoutine} instead.
+ * <p>Not here: flying itself ({@link FlitDriver}), catching live prey, fleeing ({@link FlightThreats}), crawling about on
+ * the ground and coming down when worn out ({@link FlitGround}), and wing timing (#253). A soaring bird has {@link FlightRoutine} instead.
  */
 public record FlitRoutine(Flit flit, Hawk hawk, Rest rest, Airborne airborne) {
 	/**
@@ -73,7 +73,8 @@ public record FlitRoutine(Flit flit, Hawk hawk, Rest rest, Airborne airborne) {
 	public record Now(Where where, double hunger, double tired, boolean restTime, boolean roostInReach,
 			boolean airborneDue) {}
 
-	public enum Choice { FLIT, HAWK, TO_ROOST, REST, TAKE_OFF }
+	/** {@code COME_DOWN} and {@code CRAWL} are {@link FlitGround}'s. */
+	public enum Choice { FLIT, HAWK, TO_ROOST, REST, TAKE_OFF, COME_DOWN, CRAWL }
 
 	/** The choice, null to stay as it is; what it does, a plan behaviour by name, and {@code reason} for the review. */
 	public record Decision(@Nullable Choice choice, @Nullable String behaviour, String reason) {}
