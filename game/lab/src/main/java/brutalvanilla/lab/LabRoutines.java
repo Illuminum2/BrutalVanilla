@@ -235,10 +235,12 @@ final class LabRoutines {
 
 	/** The nearest mark of its rest place, or where it stands with none round it. */
 	private static BlockPos home(LabAnimal animal, String place) {
-		return BlockPos.findClosestMatch(animal.blockPosition(), HOME_ACROSS, HOME_UP, pos -> {
+		BlockPos feet = animal.blockPosition();
+		return BlockPos.betweenClosedStream(feet.offset(-HOME_ACROSS, -HOME_UP, -HOME_ACROSS),
+				feet.offset(HOME_ACROSS, HOME_UP, HOME_ACROSS)).filter(pos -> {
 			GroundRestPlace.Observation seen = Marks.SITE.place(animal.level(), pos);
 			return seen != null && seen.place().equals(place);
-		}).orElse(animal.blockPosition());
+		}).map(BlockPos::immutable).min(Comparator.comparingDouble(pos -> pos.distSqr(feet))).orElse(feet);
 	}
 
 	/**
