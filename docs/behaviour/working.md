@@ -564,7 +564,7 @@ circles there while no line down is clear, and dives with its `dive` clip,
 following prey that runs, so that it is there at the clip's `hit` mark
 (2.05 s in the eagle's `stoop`, when its feet have swung forward). It
 breaks a dive off when the prey is gone, gets where its diet does not take
-it (water, a burrow), is under cover or too fast, or when something is in
+it (water, a burrow, a tree), is under cover or too fast, or when something is in
 its way, and then climbs straight out. So it does after a hit that did not
 kill, to stoop again. It gives the prey up for 30 seconds when its time is up (30 to 60
 seconds since it began or last hit) or when the prey is as far as its
