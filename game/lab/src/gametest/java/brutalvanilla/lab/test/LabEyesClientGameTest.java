@@ -31,7 +31,7 @@ import net.minecraft.world.entity.EntityType;
  * differs from its open one. The bison, the zebra (asleep on its feet) and the pipistrelle (asleep in its roost) blink
  * while awake, keep their eyes shut through the whole hold of their sleeping action, and blink again once it is
  * released, hurried or cut. The bison blinks through wallow (a low pose that is not sleep), the orca blinks, and a mob
- * without the pair keeps its one texture. {@link EyesFixtures} has the mobs the lab does not register. Shots of the
+ * without the pair keeps its one texture. {@link EyesFixtures} has the mobs without behaviour. Shots of the
  * eyes are saved as {@code eyes_<mob>_<open|blink|asleep>} under {@code build/run/clientGameTest/screenshots/}. Runs
  * with {@code ./gradlew :lab:runClientGameTest}.
  */

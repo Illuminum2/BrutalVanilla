@@ -142,8 +142,8 @@ class LabTest(unittest.TestCase):
         self.assertEqual((20, True), (herdmate("cattle")[0], "twenty blocks" in herdmate("cattle")[1]))
         for beyond, sight, blocks in ((15, 16, 15.5), (21, 32, 23), (8, 16, 12)):   # 23: from the pad's edge, 1 inside 12
             follow = f'new Follow("follow_herd", "walk", 0.5F, "trot", {beyond}, 12, {sight})'
-            plan = (lab.compile_plan(lab.ROOT, "cattle")[0] | {"follow_group": follow}, [])
-            with self.subTest(beyond=beyond, sight=sight), mock.patch.object(lab, "compile_plan", return_value=plan):
+            plan = ("Plan", lab.compile_plan(lab.ROOT, "cattle")[0] | {"follow_group": follow}, [])
+            with self.subTest(beyond=beyond, sight=sight), mock.patch.object(lab, "compile_any", return_value=plan):
                 at, what = herdmate("cattle")
                 self.assertEqual(blocks, at)
                 self.assertIn(f"{blocks:g} blocks", what)
@@ -169,15 +169,16 @@ class LabTest(unittest.TestCase):
                 stages = {scene["id"]: scene.get("stage") for scene in chosen}
                 self.assertEqual(stage, stages["neighbour"])
                 self.assertIsNone(stages["threat-wakes"])       # it starts asleep and never feeds
-                self.assertIn({"piece": "cover", "size": 3}, stages["routine"])
+                self.assertIn({"piece": "cover", "size": 3, "distance": 7}, stages["routine"])
 
     def test_a_day_sleeper_that_eats_off_the_day_feeds_after_waking_at_night(self):
         """#447: `auto day` makes it hungry in daylight, when hippo and frog may not eat, so their routine wakes them
         at night and waits for hunger; the other scenes that feed by day are left out by name."""
-        for mob, place, eats in (("common_hippopotamus", "bank", "graze"), ("common_frog", "insects", "eat_ground")):
+        for mob, place, there, eats in (("common_hippopotamus", "bank", ["wait 400"], ["expect graze"]),
+                                        ("common_frog", "insects", [], ["wait 200", "expect eat_ground"])):
             with self.subTest(mob=mob):
-                self.assertEqual(["auto tired", "expect sleep", "wait 40", "auto night", "expect awake",
-                                  f"expect {eats}"], lab.routine(mob, wake=True))
+                self.assertEqual(["auto tired", *there, "expect sleep", "wait 40", "auto night", "expect awake", *eats],
+                                 lab.routine(mob, wake=True))
                 self.assertEqual([place], [m["piece"] for m in lab.marks(mob)])
                 chosen, left_out = lab.own_scenes("behaviour", mob)
                 self.assertIn("routine", [scene["id"] for scene in chosen])
@@ -216,7 +217,9 @@ class LabTest(unittest.TestCase):
         self.assertIn("expect browse", lab.routine("reticulated_giraffe", wake=True))
         self.assertEqual(["ledge"], [m["piece"] for m in lab.marks("alpine_ibex")])
         ibex = lab.routine("alpine_ibex", wake=True)
-        self.assertEqual(["auto night", "expect sleep"], ibex[:2])            # it starts on its ledge
+        self.assertEqual(["auto night", "wait 400", "expect sleep"], ibex[:3])    # it walks to its ledge first
+        self.assertEqual([("fruit", 0), ("roost", 7)], [(m["piece"], m.get("distance", 0)) for m in lab.marks("parrot")])
+        self.assertEqual([("browse", 7)], [(m["piece"], m["distance"]) for m in lab.marks("reticulated_giraffe")])
         self.assertEqual(["expect awake", "auto day", "expect graze"], ibex[-3:])
 
     def test_several_feeds_show_the_one_the_routine_chooses(self):
@@ -225,7 +228,7 @@ class LabTest(unittest.TestCase):
         self.assertEqual(("grass", 0.5), (feed["source"], feed["starts"]["hunger_above"]))
         self.assertEqual([], lab.marks("moose"))
         self.assertEqual("insects", lab.basics("common_ostrich")[0]["source"])   # grass 0.3, seeds 0.4, insects 0.5
-        self.assertEqual([{"piece": "insects", "size": 9}], lab.marks("common_ostrich"))
+        self.assertEqual([{"piece": "insects", "size": 5, "distance": 7}], lab.marks("common_ostrich"))
         for missing, source in ((("insects",), "seeds"), (("insects", "seeds"), "grass")):
             pieces = {name: params for name, params in lab.PIECES.items() if name not in missing}
             with self.subTest(missing=missing), mock.patch.object(lab, "PIECES", pieces):
@@ -239,18 +242,23 @@ class LabTest(unittest.TestCase):
         self.assertEqual({"browse": "green", "fruit": "red", "roots": "yellow", "insects": "black",
                           "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white",
                           "roost": "purple", "bank": "cyan", "carrion": "pink"}, blocks)
+        floors = dict(re.findall(r'"(\w+)",\s+Blocks\.WOOL\.(\w+)\(\)', source))    # under water (#448)
+        self.assertEqual({"seagrass": "lime", "water_catch": "lightBlue", "shellfish": "magenta", "insects": "black"}, floors)
         stage = re.search(r"MARKS = List\.of\((.*?)\);", (java / "Stage.java").read_text(encoding="utf-8"), re.S)
-        self.assertEqual(set(blocks), set(re.findall(r'"(\w+)"', stage[1])))
+        self.assertEqual(set(blocks) | set(floors), set(re.findall(r'"(\w+)"', stage[1])))
         pieces = {name for name, params in lab.PIECES.items() if set(params) == {"size", "distance"}}
-        self.assertEqual(set(blocks), pieces)
+        self.assertEqual(set(blocks) | set(floors), pieces)
         zones = re.search(r"PLACES = Map\.of\((.*?)\);", source, re.S)
         zones = dict(re.findall(r'"(\w+)", "(\w+)"', zones[1]))
         self.assertEqual({"ledge", "cover", "burrow", "den", "roost", "bank"}, set(zones))
         places = lab.bc.load_toml(helpers.ROOT / "style/places.toml")["place"]
         self.assertEqual({name: places[name]["zone"] for name in zones}, zones)
+        sources = lab.bc.load_toml(helpers.ROOT / "style/sources.toml")
         for food in set(blocks) - set(zones):
-            self.assertIn("ground", lab.bc.load_toml(helpers.ROOT / "style/sources.toml")[food]["where"])
-        for mark in blocks:
+            self.assertIn("ground", sources[food]["where"])
+        for food in floors:
+            self.assertIn("water", sources[food]["where"])
+        for mark in set(blocks) | set(floors):
             lab.check_scenes(json.dumps([dict(SCENE, stage=[{"piece": mark, "size": 9, "distance": 8}])]), mark)
 
     def test_carrion_is_one_carcass_and_never_a_basic_feed(self):
@@ -263,6 +271,30 @@ class LabTest(unittest.TestCase):
             with self.subTest(mob=mob):
                 self.assertNotEqual("carrion", lab.basics(mob)[0]["source"])
         self.assertEqual([{"piece": "carrion", "distance": 4}], lab.marks("spotted_hyena"))    # its only feed
+
+    def test_swimmers_and_fliers_get_routine_scenes_from_their_plans(self):
+        def scenes(mob):
+            return {s["id"]: s for s in lab.own_scenes("behaviour", mob)[0]}
+        for mob, eats, place in (("green_sea_turtle", "graze", None), ("grey_seal", "eat_ground", "bank"),
+                                 ("eurasian_otter", "eat_ground", "den"), ("platypus", "graze", "burrow"),
+                                 ("walrus", "eat_ground", None)):
+            with self.subTest(mob=mob):
+                got = scenes(mob)
+                self.assertEqual(["feed", "rest"], list(got))
+                self.assertEqual(["auto day", f"expect {eats}"], got["feed"]["setup"])
+                self.assertEqual(["pool", *([place] if place else [])], [p["piece"] for p in got["rest"]["stage"]])
+                self.assertIn("expect sleep", got["rest"]["setup"])
+        self.assertNotIn("wait 400", scenes("green_sea_turtle")["rest"]["setup"])    # sleeps in the water
+        self.assertIn("wait 400", scenes("walrus")["rest"]["setup"])                 # hauls out first
+        for mob in ("golden_eagle", "griffon_vulture"):
+            with self.subTest(mob=mob):
+                got = scenes(mob)
+                self.assertEqual(["carrion"], [p["piece"] for p in got["feed"]["stage"]])
+                self.assertEqual(["ledge"], [p["piece"] for p in got["rest"]["stage"]])
+        self.assertEqual(["auto day", "expect roost", "auto night", "wait 600", "behaves hawk_insects"],
+                         scenes("common_pipistrelle")["routine"]["setup"])
+        chosen, left_out = lab.own_scenes("behaviour", "platypus")    # it can graze, but no ground routine runs it
+        self.assertIn("neighbour: a scene of the ground routine, which does not run platypus", left_out)
 
     def test_shapes_report_shows_effective_heights(self):
         code, out = run("shapes")

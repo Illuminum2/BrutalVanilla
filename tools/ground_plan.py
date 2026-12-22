@@ -19,15 +19,17 @@ WALKED = {"ground", "cliff"}
 # At a roost it starts on it and sleeps off the ground, in the perch zone (owner, #375); it never flies there.
 RESTED = WALKED | {"burrow", "perch"}
 FLEE_KEYS = {"template", "starts", "move", "distance", "time", "sends"}
-FLEE_STARTS = {"threat_within", "hurt"}
+FLEE_STARTS = {"threat_within", "hurt", "group_state"}
+# Blocks a sound of each loud class carries its signal (style/sounds.toml).
+LOUD = {"quiet": 8, "normal": 16, "loud": 32, "far": 64}
 # A feed, or a second rest or wander, that waits for one of these is deferred while a basic one runs (owner, #375).
 GATES = {"season", "time_is", "after"}
 
 
 def feed_gates(starts):
-    """What only a feed may wait for (owner, #385 and #375): now_and_then, or being in the water; no other zone."""
-    out = {"now_and_then"} & set(tests_in(starts))
-    return out | {"in_zone"} if {"in_zone": "water"} in starts.get("all", [starts]) else out
+    """What only a feed may wait for (owner, #385 and #375): now_and_then, a place nearby, or water or shallows."""
+    out = {"now_and_then", "place_within"} & set(tests_in(starts))
+    return out | {"in_zone"} if any({"in_zone": z} in starts.get("all", [starts]) for z in ("water", "shallows")) else out
 
 
 def tests_in(condition):
@@ -44,8 +46,16 @@ def tests_in(condition):
 
 def rest_tests(starts):
     """The tests of a basic rest's starts: tired_above, with a day or night it also needs (all) or that is enough by
-    itself (any); None if it needs anything else."""
+    itself (any); beside tired_above, any may also hold a second one for a day or night (tired_in_time). None if it
+    needs anything else."""
     either = set(starts) == {"any"}
+    timed = [t for t in starts["any"] if set(t) == {"all"}] if either else []
+    if timed:
+        always = [t for t in starts["any"] if t not in timed]
+        inner = rest_tests(timed[0])
+        if len(timed) == len(always) == 1 and set(always[0]) == {"tired_above"} and inner and "time_is" in inner:
+            return {**always[0], "time_is": inner["time_is"], "tired_in_time": inner["tired_above"]}
+        return None
     if "all" in starts and set(starts) != {"all"}:
         return None
     tests = starts["any"] if either else starts.get("all", [starts])
@@ -76,6 +86,25 @@ def flee_blockers(behaviours):
     return out
 
 
+def response_blockers(behaviours):
+    """The keys of alert, warn and defend the routine cannot run: other condition tests or shapes, and bluffing."""
+    known = {"alert": {"starts": {"threat_within", "signal"}, "ends": {"threat_gone", "threat_within"}},
+             "warn": {"starts": {"threat_within"}},
+             "defend": {"starts": {"threat_stays", "hurt"}, "ends": {"beyond"}}}
+    out = []
+    for name, b in behaviours.items():
+        for field, allowed in known.get(b.get("template"), {}).items():
+            condition = b.get(field, {})
+            tests = condition.get("any", [condition]) if set(condition) <= {"any"} else [condition]
+            found = {k for t in tests for k in t} - allowed
+            if any(t.get("signal", "alarm") != "alarm" for t in tests):
+                found.add("signal")
+            out += [f"{name}.{field}.{key}" for key in sorted(found)]
+        if b.get("template") == "defend" and b.get("bluff", 0):
+            out.append(f"{name}.bluff")
+    return out
+
+
 def compile_plan(root, mob):
     for level, file, key, text in bc.check(root, [mob]):
         if level == "error":
@@ -92,6 +121,7 @@ def compile_plan(root, mob):
     threats = {n for n, b in behaviours.items() if b.get("template") in THREAT or b.get("template") != "call" and any(
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
     waits = sorted({behaviours[n].get("template", n) for n in threats} - set(THREAT)) + flee_blockers(behaviours)
+    waits += response_blockers(behaviours)
     run_threats = not waits
     threat = {}
 
@@ -152,6 +182,30 @@ def compile_plan(root, mob):
         require(zone in reach, "at", f"{place} is in {zone}, not one of its zones (profile.zones)")
         return f"new GroundRestPlace({quote(place)}, {quote(zone)})"
 
+    def call():
+        """A call now and then, at its times of day, with the reach of the sound that carries its signal (#385)."""
+        only(b, ["template", "starts", "call", "sends", "state"])
+        only(b["call"], ["action", "gait"], "call.")    # a gesture over another action: the kit cannot play one yet
+        when, tests = ground_time.split(b.get("starts", {}))
+        either = set(tests) == {"any"}
+        # Of several ways to start, those that can be told run; the others are named.
+        ways = tests["any"] if either else [tests]
+        minutes = next((t["now_and_then"] for t in ways if set(t) == {"now_and_then"}), None)
+        require(minutes, "starts", "expected now_and_then, alone or with time_is")
+        positive(minutes, "starts.now_and_then")
+        waits = [f"{name}.starts.{k} (only now_and_then starts it)" for t in ways for k in t if k != "now_and_then"]
+        clip, sends = b["call"]["action"], b.get("sends", "")
+        require(sends in vocab.signals, "sends", "expected a signal")
+        # The sound the plan gives this clip and signal, else any it gives the signal, else the signal's own range.
+        sounds = [(s.get("clip") == clip, s.get("loud", vocab.sounds[kind]["loud"])) for kind, s in plan.get("sounds", {}).items()
+                  if s.get("signal", vocab.sounds[kind].get("signal")) == sends]
+        signal = vocab.signals[sends]
+        reach = LOUD[max(sounds, key=lambda s: s[0])[1]] if sounds else signal["range"]
+        channels = signal["channel"] if isinstance(signal["channel"], list) else [signal["channel"]]
+        reactions = ", ".join(f"Relation.{k.upper()}, {quote(v)}" for k, v in sorted(signal["reactions"].items()))
+        return (f"new Call({quote(name)}, {quote(clip)}, {minutes}, {ground_time.java(when)}, new Sends({quote(sends)}, "
+                f"Set.of({', '.join(f'Channel.{c.upper()}' for c in channels)}), {reach}, Map.of({reactions})))"), waits
+
     def defer_home():
         if "home" in b:
             deferred.append(f"{name}.home (going back to its {b['home']} waits; wander only keeps near its spawn point)")
@@ -178,7 +232,11 @@ def compile_plan(root, mob):
                 tests = any_of(starts, ["threat_within", "signal"], "starts")
                 require(tests.get("signal", "alarm") == "alarm", "starts.signal", "only alarm is heard")
                 within = positive(tests.get("threat_within"), "starts.threat_within")
-                gone = positive(any_of(b.get("ends", {}), ["threat_gone"], "ends").get("threat_gone"), "ends.threat_gone")
+                ends = any_of(b.get("ends", {}), ["threat_gone", "threat_within"], "ends")
+                gone = positive(ends.get("threat_gone"), "ends.threat_gone")
+                # A threat closing in hands over to the flee, which starts at its own distance (owner, #351).
+                handover = "threat_within" not in ends or any(o.get("template") == "flee" for o in behaviours.values())
+                require(handover, "ends.threat_within", "hands over to a flee, and the plan has none")
                 sends = b.get("sends", vocab.templates[kind]["sends"])
                 require(sends in ("alarm", ""), "sends", "only alarm can be sent")
                 clip = None
@@ -194,7 +252,11 @@ def compile_plan(root, mob):
                 require("action" in b["display"], "display", "only an action display is supported")
                 threat[kind] = f"new Warn({action('display', 'hold')}, {within})"
             elif kind == "flee":
-                tests = any_of(starts, ["threat_within", "hurt"], "starts")
+                tests = any_of(starts, ["threat_within", "hurt", "group_state"], "starts")
+                shown = tests.get("group_state")
+                require(shown in (None, "fleeing"), "starts.group_state", "only a fleeing group is seen")
+                sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+                group = f", {quote(shown)}, {sight}" if shown else ""
                 only(b["move"], ["gait"], "move.")
                 gait = b["move"]["gait"]
                 within = positive(tests["threat_within"], "starts.threat_within") if "threat_within" in tests else 0
@@ -207,10 +269,9 @@ def compile_plan(root, mob):
                 sends = b.get("sends", "")
                 require(sends in ("alarm", ""), "sends", "only alarm can be sent")
                 threat[kind] = (f"new Flee(new GroundFlee.Plan({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
-                                f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()})")
+                                f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()}{group})")
             else:
                 only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
-                require(b.get("bluff", 0) == 0, "bluff", "bluffing is not supported")
                 tests = any_of(starts, ["threat_stays", "hurt"], "starts")
                 ends = any_of(b.get("ends", {"beyond": b.get("give_up_beyond", defaults["give_up_beyond"])}),
                               ["beyond"], "ends")
@@ -228,6 +289,15 @@ def compile_plan(root, mob):
         if kind == "follow_group" and plan["profile"].get("social", {}).get("form") == "alone":
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).
             deferred.append(f"{name} (social.form is alone)")
+            continue
+        if kind == "call" and name not in threats and "threat_within" not in tests_in(b.get("starts", {})):
+            try:
+                value, waits_for = call()
+                routines.setdefault("calls", []).append(value)
+                deferred += waits_for
+            except ValueError as error:
+                why = str(error)
+                deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
             continue
         if kind not in ("wander", "feed", "rest", "pastime", "follow_group"):
             deferred.append(name)
@@ -319,6 +389,8 @@ def compile_plan(root, mob):
             # Without wake_above only a hit wakes it (fear 1).
             hurry = str(b.get("wake", "release") == "hurry").lower()
             either = "true, " if "any" in starts else ""
+            if "tired_in_time" in conditions:
+                either += f"{conditions['tired_in_time']}, "
             value = (f"new Rest({action('lie', 'hold')}, {conditions['tired_above']}, Time.{time}, {either}"
                      f"{hurry}, {b.get('wake_above', 1.0)}, {place})")
         elif kind == "follow_group":
@@ -368,6 +440,8 @@ def compile_plan(root, mob):
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
     routines["feed"] = f"List.of({', '.join(routines.get('feed', []))})"
+    if "calls" in routines:
+        routines["calls"] = f"List.of({', '.join(routines['calls'])})"
     if threat:
         key = "behaviours"
         require("alert" in threat, "alert", "warn and defend need an alert")
@@ -410,9 +484,13 @@ def write_plan(out, mob, routines):
     out.parent.mkdir(parents=True, exist_ok=True)
     args = ",\n\t\t\t".join(routines.get(k, "null") for k in ("wander", "feed", "rest", "pastime", "threats", "follow_group")
                                 # GroundPlan takes them last, in this order, each only when present or a later one is.
-                                + (("recovery", "carrion") if "carrion" in routines else
+                                + (("recovery", "carrion", "calls") if "calls" in routines else
+                                   ("recovery", "carrion") if "carrion" in routines else
                                    ("recovery",) if "recovery" in routines else ()))
     scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
+    caller = ("import brutalvanilla.kit.GroundCalls.Call;\nimport brutalvanilla.kit.GroundCalls.Sends;\n"
+              "import brutalvanilla.kit.SignalDelivery.Channel;\nimport brutalvanilla.kit.SignalDelivery.Relation;\n"
+              if "calls" in routines else "")
     out.write_text(f"""// Generated by tools/ground_plan.py from mobs/{mob}/behaviour.toml.
 package brutalvanilla.lab.gen;
 
@@ -422,8 +500,8 @@ import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundRestPlace;
-{scavenger}import java.util.List;
-import java.util.Set;
+{scavenger}{caller}import java.util.List;
+{"import java.util.Map;" + chr(10) if caller else ""}import java.util.Set;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(

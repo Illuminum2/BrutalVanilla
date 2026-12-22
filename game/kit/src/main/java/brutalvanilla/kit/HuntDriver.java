@@ -128,6 +128,7 @@ public final class HuntDriver {
 		boolean acted = playing || meal.phase() == PredatorFeedDriver.Phase.EATING;
 		phase = null;
 		prey = null;
+		mob.setTarget(null);
 		playing = false;
 		meal.stop();
 		halt();
@@ -189,12 +190,13 @@ public final class HuntDriver {
 				}
 			}
 		}
-		var decision = routine.choose(new Now(hunger, member(), sensed));
+		var decision = GroupHunt.choose(routine, new Now(hunger, member(), sensed), mates());
 		reason = decision.reason();
 		if (decision.prey() == null) {
 			return;
 		}
 		prey = (LivingEntity) mob.level().getEntity(decision.prey().id());
+		mob.setTarget(prey);
 		phase = routine.first();
 		killed = false;
 		playing = false;
@@ -241,6 +243,7 @@ public final class HuntDriver {
 			case KILLED -> {
 				phase = null;
 				prey = null;
+				mob.setTarget(null);
 				playing = false;
 				halt();
 				body = target;
@@ -248,10 +251,18 @@ public final class HuntDriver {
 				killTries = 0;
 			}
 			case GIVEN_UP -> {
-				avoid.put(target.getId(), mob.tickCount + AVOID);
 				phase = null;
 				prey = null;
+				mob.setTarget(null);
 				halt();
+				if (hunt.group() && !target.isAlive() && !target.isRemoved()) {
+					// A mate made the kill: one kill, and the group eats from it.
+					body = target;
+					kill = at(target);
+					killTries = 0;
+				} else {
+					avoid.put(target.getId(), mob.tickCount + AVOID);
+				}
 			}
 		}
 	}
@@ -307,6 +318,18 @@ public final class HuntDriver {
 		return within == null ? Double.POSITIVE_INFINITY : near(AnimatedMob.class, within).stream()
 				.filter(o -> o.getType() == mob.getType() && mob.hasLineOfSight(o)).mapToDouble(mob::distanceTo).min()
 				.orElse(Double.POSITIVE_INFINITY);
+	}
+
+	/** The members of its group in sight and what each hunts, as it shows by its target; asked only for a group hunt. */
+	private List<GroupHunt.Mate> mates() {
+		if (!routine.hunt().group()) {
+			return List.of();
+		}
+		return near(AnimatedMob.class, routine.hunt().within()).stream()
+				.filter(o -> o.getType() == mob.getType() && mob.hasLineOfSight(o))
+				.map(o -> new GroupHunt.Mate(o.getId(), o.getTarget() == null ? null : o.getTarget().getId(),
+						mob.distanceTo(o)))
+				.toList();
 	}
 
 	private <T extends LivingEntity> List<T> near(Class<T> type, double within) {

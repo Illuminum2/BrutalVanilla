@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.HerdEscape;
 import brutalvanilla.lab.gen.RedDeerPlan;
 import brutalvanilla.lab.gen.RedDeerPlay;
 import org.junit.jupiter.api.Test;
@@ -23,7 +25,15 @@ class RedDeerPlanTest {
 		assertEquals("sleep", PLAN.rest().action().clip());
 		assertEquals(GroundPlan.Time.DAY, PLAN.rest().time());
 		assertNull(PLAN.pastime());
-		assertNull(PLAN.threats());
+		assertNull(PLAN.threats().warn());
+		assertNull(PLAN.threats().defend());
+	}
+
+	/** It flees its own threats, and with its group when it sees a member flee (#381, #385). */
+	@Test
+	void fleesWithItsGroup() {
+		var run = new GroundFlee.Plan("flee", "run", 8.2F, 12, 100, 32, new GroundPlan.Duration(200, 400));
+		assertEquals(new GroundPlan.Flee(run, true, HerdEscape.FLEEING, 32), PLAN.threats().flee());
 	}
 
 	/** The animation player picks the walk at the plan's wander and grazing step speeds. */

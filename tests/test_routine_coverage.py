@@ -42,12 +42,18 @@ class RoutineCoverageTests(unittest.TestCase):
         self.assertEqual("List.of()", compile_plan(ROOT, "spotted_hyena")[0]["feed"])
 
     def test_swimming_and_missing_ground_are_other_locomotion(self):
-        self.assertEqual("other locomotion", cover("grey_seal")["class"])          # rejected in its swim gait
+        self.assertEqual("other locomotion", cover("crocodile")["class"])          # rejected in its swim gait
         row = cover("great_white_shark")                                          # no ground mode at all
         self.assertEqual("other locomotion", row["class"])
         self.assertEqual("absent", row["routines"]["rest"])
-        row = cover("golden_eagle")                                               # flies; no wander on the ground
-        self.assertEqual(("other locomotion", "absent"), (row["class"], row["routines"]["wander"]))
+
+    def test_swimmers_and_fliers_are_counted_apart_from_the_ground(self):
+        for mob, runs in (("grey_seal", "swims"), ("golden_eagle", "soars"), ("common_pipistrelle", "flits")):
+            with self.subTest(mob=mob):
+                row = cover(mob)
+                self.assertEqual((runs, None), (row["class"], row["reason"]))
+                self.assertEqual(dict.fromkeys(rc.BASIC, "compiled"), row["routines"])
+                self.assertIn("flee", " ".join(row["deferred"]))       # what waits is still named
 
     def test_checker_error_is_invalid_data(self):
         row = cover("bison", lambda p: p["behaviours"]["graze"].update(template="no_such_template"))
@@ -60,7 +66,8 @@ class RoutineCoverageTests(unittest.TestCase):
                  "reason": "feed.source: only grass is available"} for m, c in
                 [("a", "unsupported ground"), ("b", "other locomotion")]]
         text = rc.report(rows)
-        self.assertIn("2 plans checked: 0 compiled, 0 invalid, 1 unsupported ground, 1 other locomotion", text)
+        self.assertIn("2 plans checked: 0 compiled, 0 swims, 0 soars, 0 flits, 0 invalid, 1 unsupported ground, "
+                      "1 other locomotion; 0 run", text)
         self.assertIn("  2 feed.source: only grass is available", text)
         self.assertEqual(rc.reason("behaviours.x.starts.group_beyond", "within its sight (16)",
                                    {"x": {"template": "follow_group"}}),

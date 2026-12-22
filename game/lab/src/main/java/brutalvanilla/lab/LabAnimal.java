@@ -4,8 +4,6 @@ import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.BodyShape;
-import brutalvanilla.kit.GroundPlan;
-import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.Needs;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -21,18 +19,19 @@ import org.jspecify.annotations.Nullable;
 public abstract class LabAnimal extends AnimatedMob {
 	/** The middle of the day and of the night, as {@code /time set noon} and {@code midnight} give them. */
 	public static final long DAY = 6000, NIGHT = 18000;
-	private final GroundPlan plan;
+	private final LabRoutine.Factory factory;
 	/** The gait of the lab's last move. */
 	private String gait = "stand";
-	private @Nullable GroundRoutine routine;
+	private @Nullable LabRoutine routine;
 	/** A scene's fixed time of day in ticks; null on the level's own clock. */
 	private @Nullable Long dayTime;
 	/** Loaded drives waiting for the routine to start. */
 	private @Nullable Needs saved;
 
-	LabAnimal(EntityType<? extends LabAnimal> type, Level level, AnimRig rig, BodyShape shape, GroundPlan plan) {
+	LabAnimal(EntityType<? extends LabAnimal> type, Level level, AnimRig rig, BodyShape shape,
+			LabRoutine.Factory factory) {
 		super(type, level, rig, shape);
-		this.plan = plan;
+		this.factory = factory;
 		if (!level.isClientSide()) {
 			setExit(LabCommand.exit());
 		}
@@ -67,7 +66,7 @@ public abstract class LabAnimal extends AnimatedMob {
 			stopMove();
 			cut();
 			long seed = setting.equals("live") ? getUUID().getLeastSignificantBits() : 1;
-			routine = new GroundRoutine(plan, this, Marks.SITE, seed);
+			routine = factory.create(this, seed);
 			if (saved != null) {
 				routine.restore(saved);
 				saved = null;
