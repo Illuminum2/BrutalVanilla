@@ -30,17 +30,30 @@ public final class SwimSpeciesGameTest {
 
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void theSealDropsIntoTheWater(GameTestHelper helper) {
+		pool(helper);
 		goesBackIn(helper, Species.GREY_SEAL);
 	}
 
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void theCrocodileDropsIntoTheWater(GameTestHelper helper) {
+		pool(helper);
 		goesBackIn(helper, Species.CROCODILE);
+	}
+
+	/** Two blocks wide: no block of it has water all round. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void theSealDropsIntoAStream(GameTestHelper helper) {
+		pool(helper);
+		for (int x = FROM; x < TO - 1; x++) {
+			for (int z = FROM; z <= TO; z++) {
+				helper.setBlock(x, TOP, z, Blocks.GRASS_BLOCK);
+			}
+		}
+		goesBackIn(helper, Species.GREY_SEAL);
 	}
 
 	/** On the shore, no wider than a block: it does not stop on the brink with half its body on the shore. */
 	private static void goesBackIn(GameTestHelper helper, EntityType<Grazer> species) {
-		pool(helper);
 		LabAnimal swimmer = helper.spawn(species, new Vec3(TO + 3.5, TOP + 1, 12.5));
 		swimmer.automatic("morning");
 		var seen = new TreeSet<String>();

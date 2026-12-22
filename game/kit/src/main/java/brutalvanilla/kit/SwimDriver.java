@@ -53,6 +53,8 @@ public final class SwimDriver {
 	static final double AFLOAT = 0.5;
 	/** Blocks from a target that count as there. */
 	private static final double ARRIVED = 0.6;
+	/** Points across a block that a swimmer heads for on its way into the water: the middle, then its sides. */
+	private static final double[] WITHIN = {0.5, 0, 1};
 	/** The same for food, so that its feet are in the food's own block. */
 	private static final double AT_FOOD = 0.3;
 	/** Blocks a tick it goes up or down at most, and blocks above a dive's block its feet stay, to be inside it. */
@@ -532,7 +534,7 @@ public final class SwimDriver {
 		if (regroups(zone) || comes(zone) || noRest == null && followsUrge(dayTime)) {
 			return;
 		}
-		BlockPos water = routine.stayIn().contains(zone) ? null : nearestWater();
+		Vec3 water = routine.stayIn().contains(zone) ? null : nearestWater();
 		SwimRoutine.Feed feed = routine.feed();
 		// Its feed's not prey_within: with prey near it sees no food of its own.
 		boolean preyNear = hunt != null && feed != null && feed.preyWithin() > 0 && hunger > feed.hungerAbove()
@@ -574,7 +576,7 @@ public final class SwimDriver {
 			}
 			case RETURN -> {
 				current = Choice.RETURN;
-				target = Vec3.atBottomCenterOf(water);
+				target = water;
 				mob.move(target, landSpeed());
 			}
 			case ASHORE -> goAshore();
@@ -934,9 +936,9 @@ public final class SwimDriver {
 		if (!mob.isInWater()) {
 			target = null;
 			if (!mob.isMoving() && mob.tickCount % THINK == 0) {
-				BlockPos water = nearestWater();
+				Vec3 water = nearestWater();
 				if (water != null) {
-					mob.move(Vec3.atBottomCenterOf(water), landSpeed());
+					mob.move(water, landSpeed());
 				}
 			}
 			return;
@@ -1274,16 +1276,36 @@ public final class SwimDriver {
 	}
 
 	/**
-	 * The nearest block within its wander's range whose zone it may swim in, null with none. One with water under all of
-	 * its body comes first, wherever in the block its move ends: at the edge block a wide one stays lying on the shore.
+	 * Where to get into the nearest water within its wander's range whose zone it may swim in, null with none. Water with
+	 * {@link #room} for all of its body comes first: at the edge block a wide one stays lying on the shore.
 	 */
-	private @Nullable BlockPos nearestWater() {
+	private @Nullable Vec3 nearestWater() {
 		Predicate<BlockPos> swims = pos -> routine.stayIn().contains(
 				zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site));
-		int r = (int) Math.ceil((mob.getBbWidth() - 1) / 2 + AnimatedMob.ARRIVED);
-		BlockPos roomy = r <= 0 ? null : nearest(pos -> swims.test(pos) && BlockPos.betweenClosedStream(
-				pos.offset(-r, 0, -r), pos.offset(r, 0, r)).allMatch(p -> water(mob.level(), p)));
-		return roomy != null ? roomy : nearest(swims);
+		BlockPos roomy = nearest(pos -> swims.test(pos) && room(pos) != null);
+		if (roomy != null) {
+			return room(roomy);
+		}
+		BlockPos any = nearest(swims);
+		return any == null ? null : Vec3.atBottomCenterOf(any);
+	}
+
+	/**
+	 * The point at a block, its middle first, then its sides and corners, with only water under its body wherever near it
+	 * its move ends; null with none.
+	 */
+	private @Nullable Vec3 room(BlockPos pos) {
+		double half = mob.getBbWidth() / 2 + AnimatedMob.ARRIVED;
+		for (double dx : WITHIN) {
+			for (double dz : WITHIN) {
+				Vec3 at = Vec3.atLowerCornerWithOffset(pos, dx, 0, dz);
+				if (BlockPos.betweenClosedStream(BlockPos.containing(at.add(-half, 0, -half)),
+						BlockPos.containing(at.add(half, 0, half))).allMatch(p -> water(mob.level(), p))) {
+					return at;
+				}
+			}
+		}
+		return null;
 	}
 
 	/** The nearest such block within its wander's range, null with none. */
