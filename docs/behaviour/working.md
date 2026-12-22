@@ -728,7 +728,8 @@ eats there. `eat_kill.returns = n` keeps the kill where it lies after each
 finished meal: `active()` is false while away, `kill()` shows it with its
 hunter away, and when the hunter is above the hunt's `hunger_above` again
 (provisional: `eat_kill` names no level) within the hunt's reach it goes back
-to it, up to n more meals. Not kept across a reload. The otter's swim carry
+to it, up to n more meals. The kill and the meals eaten from
+it are saved with the animal; a carried kill then lies where it was saved. The otter's swim carry
 stays deferred (its hunt does not compile), and the carried prey is not drawn
 on the client. `KillCarryGameTest` runs all four cases with a bear.
 
