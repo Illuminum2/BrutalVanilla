@@ -145,8 +145,8 @@ A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan.
 
 Pastimes (`GroundPastimes`, #375): a plan may have several. A pastime's
-`starts` may combine `idle`, `now_and_then`, `time_is`, `hunger_below`,
-`tired_above`, `after` and `place_within` with `any` and `all`; `after`
+`starts` may combine `idle`, `now_and_then`, `time_is`, `hunger_above`,
+`hunger_below`, `tired_above`, `after` and `place_within` with `any` and `all`; `after`
 names a feed or rest that runs (or an earlier pastime) and holds at the
 first decision after it ended. `sex_is` holds for the forms of that sex
 (`profile.sex`, or a form's own) and `form_is` for the one named, by the
@@ -161,6 +161,12 @@ a rest still ends a pastime. `place_within` looks only as far as the
 routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
 for a compiled plan without one.
+A pastime may also be one `steps` entry that holds an action until a `time`
+or a `prey_within` (the sand cat's `listen`): it holds the clip for that
+time and ends early when the hunt's own senses find prey that near. Its
+`starts` may then hold `not = { prey_within }`. Both need a hunt that runs.
+Like any pastime without pacing it waits while a need does, so a cat
+hungry enough to hunt or dig walks instead.
 A `sentry` runs as a pastime with its `watch` for the action (#385):
 `none_running` holds while no member of its group in sight runs that
 behaviour, so one at a time keeps the lookout, and `group_state` takes only
@@ -356,8 +362,9 @@ A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. A
 plan's own `[reactions.noise]` alarms it as a neighbour's alarm does: any
 noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
-The `look` of all others and the noise of digging, splashes and wings are
-not built.
+A dig (`DigOutDriver`) is heard the same way while it digs, unless its plan
+`sends` `""`. The `look` of all others and the noise of splashes and wings
+are not built.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at
