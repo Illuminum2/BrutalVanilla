@@ -1,0 +1,64 @@
+"""Threat responses' starts, for the kit's ThreatStart (#385)."""
+import unittest
+
+from helpers import ROOT
+
+import behaviour_check as bc
+import threat_start as ts
+
+
+class ThreatStartTests(unittest.TestCase):
+    def test_nested_conditions_become_alternatives(self):
+        starts = {"all": [{"threat_heavier": True}, {"any": [{"threat_within": 8}, {"hurt": 5}]}]}   # the crocodile's
+        own, group, unknown, unheard = ts.split(starts)
+        self.assertEqual((group, unknown, unheard), (None, set(), []))
+        self.assertEqual(ts.java(own, 400), "ThreatStart.any(ThreatStart.all(ThreatStart.heavier(400), ThreatStart.within(8)), "
+                                            "ThreatStart.all(ThreatStart.heavier(400), ThreatStart.hurt(100)))")
+
+    def test_a_negated_group_is_every_negation(self):
+        self.assertEqual(ts.alternatives({"not": {"any": [{"threat_within": 8}, {"hurt": 5}]}}),
+                         [[("threat_within", 8, True), ("hurt", 5, True)]])
+        self.assertEqual(ts.alternatives({"not": {"all": [{"threat_within": 8}, {"hurt": 5}]}}),
+                         [[("threat_within", 8, True)], [("hurt", 5, True)]])
+        self.assertEqual(ts.alternatives({"not": {"not": {"hurt": 5}}}), [[("hurt", 5, False)]])
+
+    def test_false_is_a_negation(self):
+        self.assertIn("not(ThreatStart.withYoung())", ts.java([[("with_young", False, False)]], 1))
+        self.assertNotIn("not(", ts.java([[("with_young", False, True)]], 1))
+
+    def test_group_unsensed_and_unheard_tests_are_named_apart(self):
+        own, group, unknown, unheard = ts.split({"any": [{"hurt": 5}, {"group_state": "fleeing"}, {"signal": "distress"},
+                                                         {"all": [{"threat_within": 9}, {"in_zone": "cliff"}]}]})
+        self.assertEqual((own, group, unknown, unheard),
+                         ([[("hurt", 5, False)]], "fleeing", {"in_zone"}, ["signal distress"]))
+
+    def test_of_the_zones_only_water_is_tested(self):
+        """The game shows water; the other zones are marked places, which a start cannot test yet (the hippo's)."""
+        own, _, unknown, _ = ts.split({"all": [{"not": {"in_zone": "water"}}, {"fear_above": 0.7}]})
+        self.assertEqual(unknown, set())
+        self.assertEqual(ts.java(own, 1500), "ThreatStart.any(ThreatStart.all(ThreatStart.not(ThreatStart.inWater()), "
+                                             "ThreatStart.fearAbove(0.7)))")
+        self.assertEqual(ts.split({"all": [{"hurt": 5}, {"in_zone": "ground"}]})[2], {"in_zone"})
+
+    def test_only_starts_the_kit_has_by_default_are_plain(self):
+        self.assertTrue(ts.is_plain("flee", ts.split({"any": [{"threat_within": 12}, {"hurt": 5}]})[0]))
+        self.assertFalse(ts.is_plain("flee", ts.split({"all": [{"threat_within": 12}, {"hurt": 5}]})[0]))
+        self.assertFalse(ts.is_plain("warn", ts.split({"hurt": 5})[0]))
+        self.assertFalse(ts.is_plain("flee", ts.split({"any": [{"threat_within": 12}, {"threat_within": 5}]})[0]))
+
+    def test_a_start_without_a_distance_reaches_as_far_as_the_alert(self):
+        self.assertEqual(ts.largest(ts.split({"fear_above": 0.7})[0], "threat_within", 16), 16)
+        self.assertEqual(ts.largest(ts.split({"hurt": 5})[0], "threat_within", 16), 0)
+
+    def test_every_plan_splits(self):
+        vocab = bc.Vocab(ROOT)
+        for mob in bc.plan_ids(ROOT):
+            for name, b in bc.merged_behaviours(bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml"), vocab).items():
+                if b.get("template") in ts.PLAIN:
+                    with self.subTest(mob=mob, behaviour=name):
+                        own, _, _, _ = ts.split(b.get("starts", {}))
+                        self.assertIsNone(ts.check(own))
+
+
+if __name__ == "__main__":
+    unittest.main()

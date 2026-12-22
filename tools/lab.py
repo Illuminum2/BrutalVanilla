@@ -51,7 +51,7 @@ PIECES = {
     "slope": {"rise": (2, 1, 6, 1), "length": (6, 2, 9, 1)},
     # Marks.BLOCKS: carpets that stand for a food or a place; a roost lies one block up, on logs
     **dict.fromkeys(["browse", "fruit", "roots", "insects", "seeds", "ledge", "cover", "burrow", "den",
-                     "roost", "bank"],
+                     "roost", "bank", "tree"],
                     {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
     # Marks.FLOORS: wool on the floor of a pool named before it, food for swimmers (#448); insects lie there too
     **dict.fromkeys(["seagrass", "water_catch", "shellfish"], {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
@@ -110,8 +110,16 @@ def food(mob: str) -> list[dict]:
     """The stage it needs to feed: its food around it unless that is grass."""
     source = basics(mob)[0]["source"]
     if source in CARCASSES:
-        return [{"piece": source, "distance": 4}]    # it walks to it
+        # It walks to it, or eats where it stands (see walks_to_food), so its carcass lies under it.
+        return [{"piece": source, "distance": 4 if walks_to_food(mob) else 0}]
     return [] if source == "grass" else [{"piece": source, "size": 9}]
+
+
+def walks_to_food(mob: str) -> bool:
+    """Whether it walks to its basic feed's food. A carrion feed without a move gait eats only a carcass where it
+    stands, as the compiler makes up no walk speed for it (polar bear, herring gull)."""
+    feed = basics(mob)[0]
+    return feed["source"] not in CARCASSES or "gait" in feed.get("move", {})
 
 
 def marks(mob: str) -> list[dict]:
@@ -140,14 +148,16 @@ def routine(mob: str, wake: bool) -> list[str]:
     tired = "auto tired" if hours == "day" else "auto night"
     # A slow animal needs longer for the 7 blocks than one step's 600 ticks. A meal is short: a fast one ends it by 400.
     setup = [tired, *(["wait 400"] if "at" in rest else []), f"expect {rest['lie']['action']}"]
-    eats = [*(["wait 200"] if food(mob) else []), f"expect {feed['feed']['action']}"]
+    # Food on the stage is a walk away; a carcass under it is eaten at once, and a short meal would end in the wait.
+    eats = [*(["wait 200"] if food(mob) and walks_to_food(mob) else []), f"expect {feed['feed']['action']}"]
     if unfed(mob):
         if hours != "day":
             raise SceneError(f"routine: {unfed(mob)}")
         # A day sleeper that eats off the day (hippo, frog, #447): woken at night, it feeds once its hunger rises.
         return setup + ["wait 40", "auto night", "expect awake", *eats] if wake else setup
     eat = ["auto day", *eats]
-    last = eat if "at" in rest else []
+    # One that cannot walk back to its food eats first, where it starts, and then walks to its rest place.
+    last = eat if "at" in rest and walks_to_food(mob) else []
     if not last:
         setup = [*eat, "wait 30", *setup]
     if not wake:
@@ -184,12 +194,13 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
 
     if plan_kind == "Flit":    # its feed is a steps behaviour on the wing
         hawk = next(n for n, b in behaviours.items() if "steps" in b and b.get("state") == "feeding")
-        # no lab setting is night and hungry: tired at night it hangs on until hunger outgrows tiredness
         return [scene("routine", "Hanging and hunting", "It hangs by day, then lets go at night to feed on the wing.",
-                      [{"piece": at, "size": 1}], ["auto day", f"expect {lie}", "auto night", "wait 600", f"behaves {hawk}"],
+                      [{"piece": at, "size": 1}], ["auto day", f"expect {lie}", "auto evening", f"behaves {hawk}"],
                       "Does it let go of its roost and fly without a jump?")]
     feed = next(b for b in behaviours.values() if b.get("template") in ("feed", "wait_and_strike") and "source" in b)
-    eats = feed.get("feed", feed.get("strike"))["action"]
+    # Lying in wait outlasts a step's 30 s (the pike's 10 to 60 s), so the scene checks the wait and shows the strike.
+    waits = feed["template"] == "wait_and_strike"
+    eats = feed["wait" if waits else "feed"]["action"]
     if plan_kind == "Climb":    # it eats the crown's own leaves; up the trunk alone takes the sloth about 460 ticks
         return [scene("routine", "Life in the crown", "It climbs the trunk, feeds on the leaves, sleeps up there and wakes.",
                       [{"piece": "oak"}], ["auto day", "behaves climb", "wait 400", f"expect {eats}", "auto tired",
@@ -207,7 +218,7 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
         food_stage = [mark | {"distance": 7, "size": 1}]
         rest_stage = [{"piece": at, "size": 1, "distance": 7}]
         ashore = False
-    feeds = scene("feed", "Feeding", "A hungry animal goes to its food and eats.", food_stage,
+    feeds = scene("feed", "Feeding", "A hungry animal goes to its food and " + ("lies in wait, then strikes." if waits else "eats."), food_stage,
                   ["auto day", f"expect {eats}"], "Does it reach its food and eat without a jump?")
     if not rest:
         return [feeds]
@@ -366,7 +377,7 @@ def _step(text: str, at: str, mob_clips: dict[str, str]) -> None:
     if len(words) > 2:
         valid = False
     elif verb == "auto":
-        valid = argument in ("day", "night", "tired", "morning", "idle", "live")
+        valid = argument in ("day", "evening", "night", "tired", "morning", "idle", "live")
     elif verb == "season":
         valid = argument in ground_season.SEASONS
     elif verb == "expect":

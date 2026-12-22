@@ -1,0 +1,131 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.kit.HerdEscape.Flight;
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.Species;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A herd's flight (#381, #385) with two red deer and a wolf that stands still in a corner of the pad. The wolf is 8.5
+ * blocks from the near deer, inside the plan's {@code threat_within} of 12, and 24.8 from the far one, beyond the 24 its
+ * alert senses a threat in, so only the near deer's flight can start the far one's. The floor is stone, so nothing but a
+ * flight moves them. All of it lies within the pad, as animals beyond it may not tick. They run with
+ * {@code ./gradlew :lab:runGameTest}.
+ */
+public final class HerdFlightGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+	private static final int FLOOR_Y = 1;
+	private static final Vec3 WOLF = new Vec3(1.5, 2.0, 1.5);
+	private static final Vec3 NEAR = new Vec3(7.5, 2.0, 7.5);
+	private static final Vec3 FAR = new Vec3(18.5, 2.0, 19.5);
+	/** A wall across the pad between the two deer. */
+	private static final int WALL_X = 14;
+	private static final int WALL_TOP = 6;
+
+	/** It joins the flight away from the wolf it never sensed, and once that is over both stay calm. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 64)
+	public void joinsAMembersFlightAndCalmsDown(GameTestHelper helper) {
+		Grazer near = deer(helper, NEAR);
+		Grazer far = deer(helper, FAR);
+		Mob wolf = wolf(helper);
+		double start = far.distanceTo(wolf);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flees(far), "not fleeing: " + far.behaviour() + ", " + far.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(far.flight() != null, "not running"))
+				.thenExecute(() -> {
+					helper.assertTrue(near.flight() != null && near.flight().flight() == Flight.DIRECT, "near deer");
+					helper.assertTrue(far.flight().flight() == Flight.GROUP, "shows its flight as its own");
+					helper.assertTrue(far.reason().startsWith("member fleeing"), far.reason());
+				})
+				.thenWaitUntil(() -> helper.assertTrue(far.distanceTo(wolf) > start + 1, "at " + far.distanceTo(wolf)))
+				.thenExecute(wolf::discard)
+				.thenWaitUntil(() -> helper.assertFalse(flees(near) || flees(far), "still fleeing"))
+				.thenExecuteFor(300, () -> helper.assertFalse(flees(near) || flees(far), "they set each other off again"))
+				.thenSucceed();
+	}
+
+	/** Behind a wall the near deer's flight is not seen: its alarm alone makes the far one watch, not run. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 64)
+	public void aHiddenMembersFlightStartsNothing(GameTestHelper helper) {
+		Grazer near = deer(helper, NEAR);
+		Grazer far = deer(helper, FAR);
+		for (int z = 0; z < PAD_SIZE; z++) {
+			for (int y = FLOOR_Y + 1; y <= WALL_TOP; y++) {
+				helper.setBlock(WALL_X, y, z, Blocks.STONE);
+			}
+		}
+		wolf(helper);
+		boolean[] fled = {false};
+		helper.onEachTick(() -> {
+			fled[0] |= flees(near);
+			helper.assertFalse(flees(far), "fled: " + far.reason());
+		});
+		helper.runAfterDelay(200, () -> {
+			helper.assertTrue(fled[0], "the near deer never fled, so nothing was tested");
+			helper.succeed();
+		});
+	}
+
+	/** A fleeing zebra is no member of the deer's group. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 64)
+	public void anotherSpeciesFlightStartsNothing(GameTestHelper helper) {
+		Grazer zebra = animal(helper, Species.PLAINS_ZEBRA, NEAR);
+		Grazer far = deer(helper, FAR);
+		wolf(helper);
+		boolean[] fled = {false};
+		helper.onEachTick(() -> {
+			fled[0] |= flees(zebra);
+			// Once the zebra has led it to sense the wolf itself, its flight is its own.
+			helper.assertFalse(far.flight() != null && far.flight().flight() == Flight.GROUP, "joined: " + far.reason());
+		});
+		helper.runAfterDelay(200, () -> {
+			helper.assertTrue(fled[0], "the zebra never fled, so nothing was tested");
+			helper.succeed();
+		});
+	}
+
+	/** Hit while it runs with the group, it flees its attacker instead: its own danger comes first. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 64)
+	public void itsOwnDangerReplacesTheGroups(GameTestHelper helper) {
+		deer(helper, NEAR);
+		Grazer far = deer(helper, FAR);
+		Mob wolf = wolf(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(far.flight() != null && far.flight().flight() == Flight.GROUP,
+						"not fleeing with the group: " + far.reason()))
+				.thenExecute(() -> far.hurtServer(helper.getLevel(), far.damageSources().mobAttack(wolf), 1.0F))
+				.thenWaitUntil(() -> helper.assertTrue(far.flight() != null && far.flight().flight() == Flight.DIRECT
+						&& far.reason().startsWith("hit by wolf"), "still with the group: " + far.reason()))
+				.thenSucceed();
+	}
+
+	private static boolean flees(Grazer animal) {
+		return animal.behaviour().equals("flee");
+	}
+
+	private static Grazer deer(GameTestHelper helper, Vec3 at) {
+		return animal(helper, Species.RED_DEER, at);
+	}
+
+	private static Grazer animal(GameTestHelper helper, EntityType<Grazer> type, Vec3 at) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, FLOOR_Y, z, Blocks.STONE);
+			}
+		}
+		Grazer animal = helper.spawnWithNoFreeWill(type, at);
+		animal.automatic("morning");
+		return animal;
+	}
+
+	private static Mob wolf(GameTestHelper helper) {
+		return helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
+	}
+}

@@ -1,0 +1,102 @@
+package brutalvanilla.lab;
+
+import static brutalvanilla.kit.ThreatStart.all;
+import static brutalvanilla.kit.ThreatStart.any;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundPlan.Response;
+import brutalvanilla.kit.ThreatStart;
+import brutalvanilla.kit.ThreatStart.Facts;
+import brutalvanilla.lab.gen.AddaxPlan;
+import brutalvanilla.lab.gen.CattlePlan;
+import brutalvanilla.lab.gen.CommonOstrichPlan;
+import brutalvanilla.lab.gen.DomesticSheepPlan;
+import brutalvanilla.lab.gen.HorsePlan;
+import brutalvanilla.lab.gen.WhiteRhinocerosPlan;
+import brutalvanilla.lab.gen.WildBoarPlan;
+import org.junit.jupiter.api.Test;
+
+/** Which response a threat gets in a plan with a flee beside a warn or defend, or with two (the owner on #385). */
+class ThreatStartTest {
+	private static final int NEVER = Integer.MAX_VALUE / 2;
+	private static final double NONE = Double.POSITIVE_INFINITY;
+	private static final double WOLF = 40, MAMMOTH = 6000;
+
+	private static Facts facts(double distance, int sinceHurt, double mass, boolean young) {
+		return new Facts(distance, sinceHurt, false, 0, 0.5, mass, false, young, NONE);
+	}
+
+	private static Response respond(GroundPlan plan, Facts facts) {
+		return plan.respond(facts, 0, false, false);
+	}
+
+	@Test
+	void theMostSpecificAlternativeCounts() {
+		ThreatStart starts = any(all(ThreatStart.within(10)), all(ThreatStart.within(6), ThreatStart.withYoung()),
+				all(ThreatStart.hurt(100)));
+		assertEquals(0, starts.strength(facts(11, NEVER, WOLF, true)));
+		assertEquals(1, starts.strength(facts(9, NEVER, WOLF, true)));
+		assertEquals(2, starts.strength(facts(6, NEVER, WOLF, true)));
+		assertEquals(2, starts.strength(facts(9, 99, WOLF, false)), "a hit counts two");
+		assertEquals(0, starts.strength(facts(NONE, 0, 0, true)), "nothing there to answer");
+		assertEquals(1, any(all(ThreatStart.not(ThreatStart.heavier(100)))).strength(facts(5, NEVER, WOLF, false)));
+	}
+
+	@Test
+	void aRhinoGivesWayOnlyToSomethingHeavier() {
+		GroundPlan plan = WhiteRhinocerosPlan.PLAN;
+		assertEquals(Response.WARN, respond(plan, facts(8, NEVER, WOLF, false)));
+		assertEquals(Response.DEFEND, respond(plan, facts(8, 0, WOLF, false)));
+		assertEquals(Response.FLEE, respond(plan, facts(8, NEVER, MAMMOTH, false)));
+		assertEquals(Response.FLEE, respond(plan, facts(8, 0, MAMMOTH, false)), "both count two: it flees");
+	}
+
+	@Test
+	void anOstrichWarnsALighterThreatAndKicksOneThatStays() {
+		GroundPlan plan = CommonOstrichPlan.PLAN;
+		assertEquals(Response.FLEE, respond(plan, facts(11, NEVER, WOLF, false)));
+		assertEquals(Response.WARN, respond(plan, facts(5, NEVER, WOLF, false)));
+		assertEquals(Response.FLEE, respond(plan, facts(5, NEVER, MAMMOTH, false)));
+		assertEquals(Response.WARN, respond(plan, facts(9, NEVER, MAMMOTH, true)), "with chicks, whatever it is");
+		assertEquals(Response.ALERT, respond(plan, new Facts(5, NEVER, true, 59, 1, WOLF, false, false, NONE)),
+				"warned: it stands and waits whether the threat stays");
+		assertEquals(Response.DEFEND, respond(plan, new Facts(5, NEVER, true, 60, 1, WOLF, false, false, NONE)));
+		assertEquals(Response.DEFEND, respond(plan, facts(2.5, 0, MAMMOTH, false)), "hit from close by");
+		assertEquals(Response.FLEE, respond(plan, facts(7, 0, WOLF, false)), "hit from further off");
+	}
+
+	@Test
+	void sheepHorseAndBoarRunUnlessTheirPlanSaysMore() {
+		assertEquals(Response.FLEE, respond(DomesticSheepPlan.PLAN, facts(3, NEVER, WOLF, false)));
+		assertEquals(Response.WARN, respond(DomesticSheepPlan.PLAN, facts(3, NEVER, WOLF, true)), "a ewe with a lamb");
+		assertEquals(Response.FLEE, respond(DomesticSheepPlan.PLAN, new Facts(3, NEVER, true, 1, 1, WOLF, false, true, NONE)),
+				"stamped, it has nothing else to wait for");
+		assertEquals(Response.FLEE, respond(HorsePlan.PLAN, facts(3, NEVER, WOLF, false)));
+		assertEquals(Response.DEFEND, respond(HorsePlan.PLAN, facts(3, 0, WOLF, false)));
+		assertEquals(Response.FLEE, respond(HorsePlan.PLAN, facts(4, 0, WOLF, false)));
+		assertEquals(Response.FLEE, respond(WildBoarPlan.PLAN, facts(7, NEVER, WOLF, false)));
+		assertEquals(Response.DEFEND, respond(WildBoarPlan.PLAN, facts(7, 0, WOLF, false)));
+		assertEquals(Response.DEFEND, respond(WildBoarPlan.PLAN, facts(7, NEVER, WOLF, true)), "with piglets");
+	}
+
+	@Test
+	void ofTwoFleesTheFasterRuns() {
+		assertEquals("flee", CattlePlan.PLAN.flight(facts(11, NEVER, WOLF, false)).run().name());
+		assertEquals("panic", CattlePlan.PLAN.flight(facts(3, NEVER, WOLF, false)).run().name());
+		assertEquals("flee", CattlePlan.PLAN.flight(facts(11, 0, WOLF, false)).run().name(), "hit, but not afraid enough");
+		assertEquals("panic", CattlePlan.PLAN.flight(new Facts(11, 0, false, 0, 1, WOLF, false, false, NONE)).run().name());
+		assertEquals("bolt", AddaxPlan.PLAN.flight(facts(11, 0, WOLF, false)).run().name());
+		assertNull(CattlePlan.PLAN.flight(facts(13, NEVER, WOLF, false)));
+	}
+
+	@Test
+	void theHippoRunsForTheWaterOnlyFromLand() {
+		ThreatStart starts = any(all(ThreatStart.not(ThreatStart.inWater()), ThreatStart.fearAbove(0.7)));
+		Facts land = new Facts(3, NEVER, false, 0, 0.9, WOLF, false, false, NONE, false, false);
+		Facts water = new Facts(3, NEVER, false, 0, 0.9, WOLF, false, false, NONE, false, true);
+		assertEquals(2, starts.strength(land));
+		assertEquals(0, starts.strength(water));
+	}
+}

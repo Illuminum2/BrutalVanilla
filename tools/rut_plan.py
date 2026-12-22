@@ -1,0 +1,123 @@
+"""Compile the rut fight of a checked plan, its `interact` behaviour and [[interaction]], for RutDriver.
+
+    python3 tools/rut_plan.py bison
+
+Shows the Java RutDriver.Plan and what of the behaviour is still deferred. Its names need the kit's RutDriver,
+RutEncounter, RutEncounter.* and GroundPlan.Duration, and java.util's List and Set.
+"""
+import json
+import sys
+
+import behaviour_check as bc
+import ground_season
+
+# Ticks one step may take before the fight is given up (RutEncounter.Plan.limitTicks). Provisional: no plan has a value.
+# A minute lets the slowest walk here, 0.5 blocks a second by each, close from 32 blocks or back off to 16.
+STEP_LIMIT = 60 * 20
+# Which kind of slot each test can end; RutEncounter has no Until for the other tests of style/conditions.toml.
+UNTIL = {"action_done": {"action"}, "within": {"gait"}, "beyond": {"gait"}, "moved": {"gait"}, "time": {"action", "gait"}}
+
+
+def compile_rut(root, mob):
+    """The Java RutDriver.Plan and what is deferred, or None for a plan without an interact behaviour."""
+    for level, file, key, text in bc.check(root, [mob]):
+        if level == "error":
+            raise ValueError(f"{file} {key}: {text}")
+    plan = bc.load_toml(root / "mobs" / mob / "behaviour.toml")
+    vocab = bc.Vocab(root)
+    fights = {n: b for n, b in bc.merged_behaviours(plan, vocab).items() if b.get("template") == "interact"}
+    if not fights:
+        return None
+    quote = json.dumps
+
+    def require(ok, key, message):
+        if not ok:
+            raise ValueError(f"mobs/{mob}/behaviour.toml {key}: {message}")
+
+    def only(key, table, allowed):
+        for field in sorted(table.keys() - set(allowed)):
+            require(False, f"{key}.{field}", "not supported by the rut fight")
+
+    require(len(fights) == 1, "behaviours", f"expected one interact behaviour, found {', '.join(fights)}")
+    name, fight = next(iter(fights.items()))
+    key = f"behaviours.{name}"
+    only(key, fight, ["template", "interaction", "state", "starts"])
+    try:
+        gate, rest = ground_season.split(fight.get("starts", {}), plan.get("seasons", {}))
+    except ValueError as error:
+        raise ValueError(f"mobs/{mob}/behaviour.toml {key}.{error}") from None
+    require(gate, f"{key}.starts", "expected a season")
+    tests = rest["all"] if set(rest) == {"all"} else [rest]
+    starts = {k: v for test in tests for k, v in test.items()}
+    require(set(starts) == {"sex_is", "urge_above"} and len(starts) == sum(map(len, tests)), f"{key}.starts",
+            "expected (all) a season, sex_is and urge_above")
+
+    index, inter = next((i, x) for i, x in enumerate(plan["interaction"]) if x["name"] == fight["interaction"])
+    key = f"interaction[{index}]"
+    other = inter["other"]
+    only(f"{key}.other", other, ["same_species", "sex", "mass_within"])
+    for field in ("same_species", "sex", "mass_within"):
+        require(field in other, f"{key}.other.{field}", "missing")
+    require(other["same_species"] is True, f"{key}.other.same_species", "expected true: both play this mob's clips")
+
+    def forms(at, sex):
+        found = bc.forms_of_sex(plan["profile"], sex)
+        require(found, at, f"no form is {sex}")
+        return found
+
+    fighters = forms(f"behaviours.{name}.starts.sex_is", starts["sex_is"])
+    rivals = forms(f"{key}.other.sex", other["sex"])
+    # The other must pass the same starts to join.
+    require(fighters & rivals, f"{key}.other.sex", f"no {other['sex']} passes the starts, sex_is {starts['sex_is']}")
+
+    def java_set(names):
+        return f"Set.of({', '.join(map(quote, sorted(names)))})"
+
+    def step(at, table):
+        roles = sorted(table.keys() - {"until"})
+        require(len(roles) == 1, at, "expected one role")
+        slot, until = table[roles[0]], table.get("until", {})
+        kind = next(iter(slot))
+        require(len(slot) == 1 and kind in ("action", "gait"), f"{at}.{roles[0]}", "expected one action or gait alone")
+        require(len(until) == 1, f"{at}.until", "expected one test")
+        test, value = next(iter(until.items()))
+        require(kind in UNTIL.get(test, ()), f"{at}.until.{test}", f"cannot end this {kind}")
+        if test == "action_done":
+            ends = "ActionDone()"
+        elif test == "time":
+            low, high = value if isinstance(value, list) else (value, value)
+            require(0.05 <= low <= high < STEP_LIMIT / 20, f"{at}.until.time",
+                    f"expected one tick to less than the {STEP_LIMIT // 20} s a step may take")
+            ends = f"Time(new Duration({round(low * 20)}, {round(high * 20)}))"
+        else:
+            ends = f"{test.capitalize()}({value})"
+        return (f"new Step(Role.{roles[0].upper()}, new Slot({str(kind == 'action').lower()}, {quote(slot[kind])}), "
+                f"new Until.{ends})")
+
+    require(inter["steps"], f"{key}.steps", "expected at least one")
+    steps = ", ".join(step(f"{key}.steps[{i}]", s) for i, s in enumerate(inter["steps"]))
+    deferred = [f"{at}.state (nothing shows a public state yet)" for at, table in ((name, fight), (key, inter))
+                if "state" in table]
+    sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+    return (f"new RutDriver.Plan({quote(name)}, {sight}, new RutEncounter.Plan("
+            f"new Starts({java_set(gate)}, {java_set(fighters)}, {starts['urge_above']}), "
+            f"new Other(true, {java_set(rivals)}, {other['mass_within']}), List.of({steps}), {STEP_LIMIT}))", deferred)
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    mob = sys.argv[1]
+    if mob not in bc.plan_ids(bc.ROOT):
+        raise SystemExit(f"No plan for {mob!r}. Run from a checkout with mobs/<id>/behaviour.toml.")
+    try:
+        result = compile_rut(bc.ROOT, mob)
+    except ValueError as error:
+        raise SystemExit(str(error))
+    if result is None:
+        raise SystemExit(f"{mob} has no interact behaviour.")
+    print(f"RUT = {result[0]}\nDeferred: {', '.join(result[1]) or 'nothing'}.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,8 +1,13 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.CattlePlan;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityTypes;
@@ -12,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A hit gets a sleeper up by its plan's {@code wake} (design §7) although its threat responses are deferred (#385).
- * The cattle's are, and its {@code wake} is {@code hurry}. {@link ReviewGameTest} has the bison, whose responses run.
+ * The cattle's plan without them, whose {@code wake} is {@code hurry}. {@link ReviewGameTest} has the bison, whose responses run.
  */
 public final class HitWakesGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -21,6 +26,7 @@ public final class HitWakesGameTest {
 	private static final Vec3 CENTRE = new Vec3(12.5, 2.0, 12.5);
 	/** Ticks for the hurried way up; the sleep clip released takes far longer. */
 	private static final int QUICK = 40;
+	private static final double TIRED = 0.9;
 
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void aHitWakesTheSleeper(GameTestHelper helper) {
@@ -35,13 +41,14 @@ public final class HitWakesGameTest {
 	/** Hit while it still stood, it lies down and falls asleep undisturbed: that hit is over. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void aHitBeforeItLiesDownDoesNotWakeIt(GameTestHelper helper) {
-		Grazer cow = spawn(helper, "morning");
-		helper.onEachTick(() -> helper.assertFalse(cow.reason().startsWith("woken"), "got up: " + cow.reason()));
+		Grazer cow = spawn(helper);
+		GroundRoutine routine = routine(helper, cow, 0);
+		helper.onEachTick(() -> helper.assertFalse(routine.reason().startsWith("woken"), "got up: " + routine.reason()));
 		helper.startSequence()
 				.thenIdle(5)
 				.thenExecute(() -> {
 					hit(helper, cow);
-					cow.automatic("night");
+					routine.drives(0, TIRED, false);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(sleeps(cow), "not lying down"))
 				.thenExecute(() -> helper.assertTrue(cow.getLastHurtByMob() != null, "the game forgot the hit already"))
@@ -51,7 +58,8 @@ public final class HitWakesGameTest {
 
 	/** Still tired at night, it would sleep for minutes without the hit. */
 	private static void hitWhile(GameTestHelper helper, Phase phase) {
-		Grazer cow = spawn(helper, "night");
+		Grazer cow = spawn(helper);
+		GroundRoutine routine = routine(helper, cow, TIRED);
 		int[] at = {0};
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(sleeps(cow) && cow.phase() == phase, "not in " + phase))
@@ -59,8 +67,8 @@ public final class HitWakesGameTest {
 					hit(helper, cow);
 					at[0] = cow.tickCount;
 				})
-				.thenExecuteAfter(2, () -> helper.assertTrue(cow.reason().equals("woken: hit by wolf"),
-						"sleeps on: " + cow.reason()))
+				.thenExecuteAfter(2, () -> helper.assertTrue(routine.reason().equals("woken: hit by wolf"),
+						"sleeps on: " + routine.reason()))
 				.thenWaitUntil(() -> helper.assertFalse(sleeps(cow), "still in its sleep clip"))
 				.thenExecute(() -> helper.assertTrue(cow.tickCount - at[0] <= QUICK,
 						"up only after " + (cow.tickCount - at[0]) + " ticks"))
@@ -72,15 +80,25 @@ public final class HitWakesGameTest {
 		cow.hurtServer(helper.getLevel(), cow.damageSources().mobAttack(wolf), 1.0F);
 	}
 
-	private static Grazer spawn(GameTestHelper helper, String setting) {
+	private static Grazer spawn(GameTestHelper helper) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);
 			}
 		}
 		Grazer cow = helper.spawnWithNoFreeWill(Species.CATTLE, CENTRE);
-		cow.automatic(setting);
+		cow.manual();
 		return cow;
+	}
+
+	/** Its routine at night without threat responses, which the test runs itself. */
+	private static GroundRoutine routine(GameTestHelper helper, Grazer cow, double tired) {
+		GroundPlan plan = CattlePlan.PLAN;
+		GroundRoutine routine = new GroundRoutine(
+				new GroundPlan(plan.wander(), plan.feeds(), plan.rest(), null, null, null), cow, GroundSite.GRASS, 1);
+		routine.drives(0, tired, false);
+		helper.onEachTick(() -> routine.tick(LabAnimal.NIGHT));
+		return routine;
 	}
 
 	private static boolean sleeps(Grazer cow) {
