@@ -762,6 +762,9 @@ public final class GroundRoutine {
 			return;
 		}
 		LivingEntity target = threat;
+		if (mark.equals("hit") && response == Response.DEFEND) {
+			mob.stopMove();	// the end of a charge it struck in
+		}
 		if (mark.equals("hit") && response == Response.DEFEND && target != null && target.isAlive()
 				&& mob.distanceTo(target) <= reach(target) + 1) {
 			mob.doHurtTarget((ServerLevel) mob.level(), target);
@@ -1776,11 +1779,20 @@ public final class GroundRoutine {
 	}
 
 	/**
-	 * Out of any other action, run at the threat, then one strike; a new warning before the next. True once the
-	 * strike is over, so the next response is chosen at once (no alert in between).
+	 * Out of any other action, run at the threat, then one strike; a new warning before the next. One that strikes on
+	 * the run starts it early, so that its hit falls as it arrives, and runs on until then. True once the strike is
+	 * over, so the next response is chosen at once (no alert in between).
 	 */
 	private boolean defend(GroundPlan.Defend defend, @Nullable LivingEntity target, @Nullable Clip action) {
 		if (action != null && action.name().equals(defend.strike())) {
+			// Stopped by its hit, it does not run on.
+			if (defend.running() && mob.isMoving()) {
+				if (target == null || mob.distanceTo(target) <= reach(target)) {
+					mob.stopMove();
+				} else if (mob.tickCount % THINK == 0) {
+					mob.move(target.position(), defend.speed());
+				}
+			}
 			return false;
 		}
 		if (struck) {
@@ -1801,6 +1813,8 @@ public final class GroundRoutine {
 			return false;
 		}
 		double shortOf = reach(target) + STOP_SHORT;
+		double strikeAt = reach(target)
+				+ (defend.running() ? defend.speed() * mob.rig().clip(defend.strike()).marks().get("hit") : 0);
 		if (bluffing == null) {
 			// With no room to stop short, it strikes.
 			bluffing = defend.bluff() > 0 && mob.distanceTo(target) > shortOf && random.nextDouble() < defend.bluff();
@@ -1809,9 +1823,13 @@ public final class GroundRoutine {
 			mob.stopMove();
 			reason = "bluffed: stopped short";
 			struck = true;
-		} else if (mob.distanceTo(target) <= reach(target)) {
-			mob.stopMove();
-			face(target);
+		} else if (!bluffing && mob.distanceTo(target) <= strikeAt) {
+			if (defend.running() && mob.distanceTo(target) > reach(target)) {
+				mob.move(target.position(), defend.speed());
+			} else {
+				mob.stopMove();
+				face(target);
+			}
 			mob.play(defend.strike());
 			struck = true;
 		} else if (!mob.isMoving() || mob.tickCount % THINK == 0) {
