@@ -514,8 +514,23 @@ class GroundPlanTests(unittest.TestCase):
         _, deferred = self.compiled_with("donkey", "bray", {"starts": {"tired_above": 0.5}})
         self.assertIn("bray (starts: expected now_and_then, urge_above or company_above, with season, time_is and sex_is)",
                       deferred)
-        _, deferred = ground_plan.compile_plan(ROOT, "alpine_marmot")    # at a threat, and a gesture
-        self.assertTrue([d for d in deferred if d.startswith("whistle (call.gesture")])
+        _, deferred = self.compiled_with("alpine_marmot", "whistle", {"starts": {"now_and_then": 2}})
+        self.assertIn("whistle (call.gesture: only a call during an alert plays a gesture)", deferred)
+
+    def test_a_whistle_is_a_gesture_at_a_threat_an_alarm_or_a_fleeing_group(self):
+        """#385: the marmot's and the chamois's whistle, over the alert or the flight."""
+        for mob, at in (("alpine_marmot", "new AtAlert(32, null, true, false)).asGesture()"),
+                        ("alpine_chamois", "new AtAlert(24, null, false, false).orWithGroup()).asGesture()")):
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn(".at(" + at, routines["calls"])
+                self.assertFalse([d for d in deferred if d.startswith("whistle")])
+        for changes, why in (({"starts": {"any": [{"threat_within": 24}, {"group_state": "resting"}]}},
+                              "starts.group_state: only fleeing can be told"),
+                             ({"call": {"action": "alert"}},
+                              "starts.group_state: only a gesture calls while the group flees")):
+            _, deferred = self.compiled_with("alpine_chamois", "whistle", changes)
+            self.assertIn(f"whistle ({why})", deferred)
 
     def test_it_hibernates_at_its_place_through_its_seasons(self):
         """#385: the marmot gives no action, so it lies as in its rest; the bear's den needs no zone of its profile."""

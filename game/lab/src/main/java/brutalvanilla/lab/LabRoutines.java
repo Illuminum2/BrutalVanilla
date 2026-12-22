@@ -1,5 +1,6 @@
 package brutalvanilla.lab;
 
+import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.ClimbDriver;
 import brutalvanilla.kit.ClimbRoutine;
 import brutalvanilla.kit.FlightDriver;
@@ -78,8 +79,8 @@ final class LabRoutines {
 				}
 
 				@Override
-				public void mark(String mark) {
-					routine.mark(mark);
+				public void mark(Clip clip, String mark) {
+					routine.mark(clip, mark);
 				}
 
 				@Override

@@ -48,7 +48,7 @@ public abstract class LabAnimal extends AnimatedMob {
 			public void mark(Clip action, String mark) {
 				LabMod.LOGGER.info("{} {}: mark {} of {}", name(), getId(), mark, action.name());
 				if (routine != null) {
-					routine.mark(mark);
+					routine.mark(action, mark);
 				}
 			}
 
