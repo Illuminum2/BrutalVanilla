@@ -113,6 +113,26 @@ public final class SwimGameTest {
 				.thenSucceed();
 	}
 
+	/** Water falling into the whole pool from 8 blocks up: it stays in the pool and does not float up the fall. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void staysBelowAWaterfall(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 0, LabAnimal.DAY);
+		int top = FLOOR_Y + 8;
+		for (int x = POOL_FROM - 1; x <= POOL_TO + 1; x++) {
+			for (int z = POOL_FROM - 1; z <= POOL_TO + 1; z++) {
+				boolean rim = x < POOL_FROM || x > POOL_TO || z < POOL_FROM || z > POOL_TO;
+				helper.setBlock(x, top, z, rim ? Blocks.STONE : Blocks.WATER);
+			}
+		}
+		double surface = helper.absoluteVec(new Vec3(0, FLOOR_Y + 1, 0)).y;
+		helper.onEachTick(() -> helper.assertTrue(swimmer.mob.getY() < surface,
+				(swimmer.mob.getY() - surface) + " above the pool: " + swimmer.trace));
+		helper.runAfterDelay(600, () -> {
+			helper.assertBlockPresent(Blocks.WATER, new BlockPos(12, FLOOR_Y + 1, 12));
+			helper.succeed();
+		});
+	}
+
 	/** Farther from the only other of its kind than its follow_group allows: it swims there first, though it is hungry. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void swimsAfterItsGroup(GameTestHelper helper) {

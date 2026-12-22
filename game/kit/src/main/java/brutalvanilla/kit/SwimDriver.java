@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -1065,14 +1066,18 @@ public final class SwimDriver implements AnimalRoutine {
 		return surface - floor <= height ? "shallows" : "water";
 	}
 
-	/** The height of the water's surface above a point in water: the top of its highest water block. */
+	/** The height of the water's surface above a point in water: the top of its highest block below falling water. */
 	static double surface(Level level, Vec3 at) {
 		BlockPos pos = BlockPos.containing(at);
 		int top = pos.getY();
-		for (int i = 0; i < SEARCH && water(level, pos.atY(top + 1)); i++) {
+		for (int i = 0; i < SEARCH && water(level, pos.atY(top + 1)) && !falling(level, pos.atY(top + 1)); i++) {
 			top++;
 		}
 		return top + 1;
+	}
+
+	private static boolean falling(Level level, BlockPos pos) {
+		return level.getFluidState(pos).getValueOrElse(FlowingFluid.FALLING, false);
 	}
 
 	private static boolean water(Level level, BlockPos pos) {
