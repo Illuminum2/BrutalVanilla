@@ -2,18 +2,24 @@ package brutalvanilla.kit;
 
 import brutalvanilla.kit.GroundPlan.Alert;
 import brutalvanilla.kit.GroundPlan.Duration;
+import brutalvanilla.kit.HerdEscape.Flight;
+import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * What a swimmer does about a threat (#448): watch it within its alert's distance, get away from it within its flee's or
  * after a hit. It senses and decides by the ground routine's rules; {@link SwimDriver} moves the animal.
  *
- * <p>Not here: a sleeper's hit ({@link HitRecovery}), {@code group_state}, {@code warn}, {@code defend}.
+ * <p>With a {@code group_state} it also flees what a member of its group, any other of its species in sight for now,
+ * fled first-hand, by {@link HerdEscape}'s rule.
+ *
+ * <p>Not here: a sleeper's hit ({@link HitRecovery}), {@code warn}, {@code defend}.
  */
 public final class SwimThreats {
 	/**
@@ -49,9 +55,17 @@ public final class SwimThreats {
 	 * @param swim      blocks per second in the water, its {@code then}, or its wander's gait without one
 	 * @param within    {@code starts.threat_within} in blocks, 0 without one
 	 * @param hurtTicks {@code starts.hurt} in ticks, 0 without one
+	 * @param group     {@code starts.group_state}, null without one
+	 * @param sight     blocks it sees its group within, its {@code profile.senses.sight}
 	 */
 	public record Flee(String name, float run, float swim, double within, int hurtTicks, double distance, Duration time,
-			boolean sendsAlarm) {
+			boolean sendsAlarm, @Nullable String group, double sight) {
+		/** With no {@code group_state}. */
+		public Flee(String name, float run, float swim, double within, int hurtTicks, double distance, Duration time,
+				boolean sendsAlarm) {
+			this(name, run, swim, within, hurtTicks, distance, time, sendsAlarm, null, 0);
+		}
+
 		/** {@code ran}: ticks since the flight started; {@code limit}: its sampled time. */
 		public boolean ends(double threat, int ran, int limit) {
 			return threat >= distance || ran >= limit;
@@ -70,11 +84,16 @@ public final class SwimThreats {
 	private final HitRecovery threats;
 	private final Random random;
 	private @Nullable Response response;
-	/** The nearest threat at the last think; while it flees, what it flees from. */
+	/** The nearest threat at the last think. */
 	private @Nullable LivingEntity threat;
 	private int sinceSensed = NEVER;
 	private boolean heard;
 	private int ran, limit;
+	private Flight flight = Flight.NONE;
+	/** Where what it flees was last seen, by itself or the member it fled with, and when. */
+	private @Nullable Vec3 danger;
+	/** The game tick of that sight; once a flight is over, the newest it has answered. */
+	private long sensedAt = Long.MIN_VALUE;
 	/** The hit a flight already answered: one hit starts one flight. */
 	private int answeredHit = -1;
 	private String reason = "calm";
@@ -99,6 +118,16 @@ public final class SwimThreats {
 		return threat;
 	}
 
+	/** Where the danger it flees is, null while it does not flee. */
+	@Nullable Vec3 danger() {
+		return flight == Flight.NONE ? null : danger;
+	}
+
+	/** Its flight as its group sees it. */
+	HerdEscape.@Nullable Seen flight() {
+		return flight == Flight.NONE ? null : new HerdEscape.Seen(flight, danger, sensedAt);
+	}
+
 	String reason() {
 		return reason;
 	}
@@ -115,6 +144,7 @@ public final class SwimThreats {
 
 	void stop() {
 		response = null;
+		flight = Flight.NONE;
 		threat = null;
 		heard = false;
 		mob.earTarget(null);
@@ -148,16 +178,39 @@ public final class SwimThreats {
 	private void think() {
 		boolean alarm = heard;
 		heard = false;
-		if (response == Response.FLEE && threat != null
-				&& !plan.flee.ends(threat.isAlive() ? mob.distanceTo(threat) : Double.POSITIVE_INFINITY, ran, limit)) {
-			return;
-		}
+		LivingEntity fled = threat;
 		sense();
+		if (flight == Flight.DIRECT) {
+			if (fled != null && !fled.isAlive()) {
+				danger = null;
+			} else if (fled != null && mob.hasLineOfSight(fled)) {
+				danger = fled.position();
+				sensedAt = mob.level().getGameTime();
+			}
+		}
+		if (flight != Flight.NONE) {
+			double off = danger == null ? Double.POSITIVE_INFINITY : danger.distanceTo(mob.position());
+			// A threat of its own takes over from one its group showed it.
+			boolean own = flight == Flight.GROUP && plan.respond(distance(), sinceSensed, sinceHurt(), false, false)
+					== Response.FLEE;
+			if (!own && !plan.flee.ends(off, ran, limit)) {
+				if (flight == Flight.DIRECT) {
+					threat = fled;
+				}
+				return;
+			}
+			flight = Flight.NONE;
+		}
 		if (alarm) {
 			sinceSensed = 0;
 		}
-		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
+		double distance = distance();
 		Response next = plan.respond(distance, sinceSensed, sinceHurt(), alarm, response != null);
+		HerdEscape.Decision group = next == Response.FLEE || plan.flee.group == null ? null : HerdEscape.decide(rule(),
+				flight, distance, sinceHurt(), group(), sensedAt);
+		if (group != null && group.start() == HerdEscape.Start.GROUP) {
+			next = Response.FLEE;
+		}
 		if (next == response && next != Response.FLEE) {
 			return;
 		}
@@ -177,13 +230,41 @@ public final class SwimThreats {
 			ran = 0;
 			limit = plan.flee.time.sample(random);
 			answeredHit = mob.getLastHurtByMobTimestamp();
+			if (group != null) {
+				flight = Flight.GROUP;
+				danger = group.source().danger();
+				sensedAt = group.source().sensedAt();
+				reason = group.reason();
+			} else {
+				flight = Flight.DIRECT;
+				danger = threat.position();
+				sensedAt = mob.level().getGameTime();
+			}
 		}
 		// The alert's once, when it first senses the threat itself: a passed-on alarm is not passed on again.
-		if (next == Response.FLEE && plan.flee.sendsAlarm
+		if (flight == Flight.DIRECT && plan.flee.sendsAlarm
 				|| starting && !alarm && distance <= plan.alert.within() && plan.alert.sendsAlarm()) {
 			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(plan.alert.within()),
 					o -> o != mob).forEach(o -> o.hear(GroundRoutine.ALARM, mob));
 		}
+	}
+
+	private double distance() {
+		return threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
+	}
+
+	/** The flights it sees in its group. */
+	private List<HerdEscape.Seen> group() {
+		return mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(plan.flee.sight),
+				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && o.flight() != null
+						&& mob.distanceTo(o) <= plan.flee.sight && mob.hasLineOfSight(o)).stream()
+				.map(AnimatedMob::flight).toList();
+	}
+
+	private HerdEscape.Rule rule() {
+		Flee flee = plan.flee;
+		return new HerdEscape.Rule(new GroundFlee.Plan(flee.name, "", flee.run, flee.within, flee.hurtTicks,
+				flee.distance, flee.time), flee.group);
 	}
 
 	/** The nearest threat in sight within its alert's distance, or the mob whose hit it has not answered. */

@@ -68,6 +68,13 @@ class SwimPlanTests(unittest.TestCase):
         fields, _ = swim_plan.compile_swim(ROOT, "platypus")
         self.assertIn('new SwimThreats.Flee("flee", 0.95F, 0.86F, 12, 100, 32, ', fields["SWIM_THREATS"])
 
+    def test_the_seal_flees_with_its_group(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "grey_seal")
+        # Its senses' fair sight reaches 32 blocks (style/profile.toml).
+        self.assertTrue(fields["SWIM_THREATS"].endswith('new Duration(200, 400), true, "fleeing", 32), 0.4)'),
+                        fields["SWIM_THREATS"])
+        self.assertFalse([d for d in deferred if d.startswith(("alert", "flee", "threat", "sleep.wake"))], deferred)
+
     def test_threats_that_wait_are_named(self):
         def into_a_den(plan):
             plan["behaviours"]["flee"]["into"] = "burrow"
@@ -75,11 +82,10 @@ class SwimPlanTests(unittest.TestCase):
         def too_near(plan):
             plan["behaviours"]["flee"]["distance"] = 5
 
-        for mob, keys in (("grey_seal", "flee.starts.group_state"), ("walrus", "warn, defend")):
-            fields, deferred = swim_plan.compile_swim(ROOT, mob)
-            self.assertEqual(fields["SWIM_THREATS"], "null")
-            self.assertIn(f"threat responses (wait for {keys})", deferred)
-            self.assertTrue(any(d.startswith("flee ") for d in deferred), deferred)
+        fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
+        self.assertEqual(fields["SWIM_THREATS"], "null")
+        self.assertIn("threat responses (wait for warn, defend)", deferred)
+        self.assertTrue(any(d.startswith("flee ") for d in deferred), deferred)
         for change, key in ((into_a_den, "flee.into"), (too_near, "flee.distance")):
             with changed_turtle(change), patch.object(bc, "check", lambda *_: []):
                 fields, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
@@ -136,9 +142,9 @@ class SwimPlanTests(unittest.TestCase):
                 self.assertIn(f"0.6, {rest}{walk}), true, ", fields["SWIM"])
                 self.assertEqual(any(d.startswith("sleep.at ") for d in deferred), '"burrow"' in rest)
 
-    def test_what_wakes_the_sleeper_is_deferred_by_name(self):
+    def test_what_does_not_run_is_deferred_by_name(self):
         _, deferred = swim_plan.compile_swim(ROOT, "grey_seal")
-        for name in ("sleep.wake_above ", "bask ", "hunt ", "flee "):
+        for name in ("bask ", "hunt "):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
     def test_feed_kept_to_one_zone(self):

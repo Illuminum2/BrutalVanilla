@@ -497,6 +497,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	public void hear(String signal, Entity from) {
 	}
 
+	/** What its group sees of its flight ({@code group_state}, {@link HerdEscape}); null while it does not flee. */
+	public HerdEscape.@Nullable Seen flight() {
+		return null;
+	}
+
 	@Override
 	public void earTarget(@Nullable Entity target) {
 		int id = target == null ? NO_TARGET : target.getId();

@@ -186,6 +186,11 @@ public final class SwimDriver {
 		}
 	}
 
+	/** What its group sees of its flight, null while it does not flee. */
+	public HerdEscape.@Nullable Seen flight() {
+		return answering ? threats.flight() : null;
+	}
+
 	public void stop() {
 		if (threats != null) {
 			threats.stop();
@@ -355,7 +360,7 @@ public final class SwimDriver {
 
 	/** On land to the nearest water, in it from one point to the next, each farther from the threat. */
 	private void flee() {
-		LivingEntity threat = threats.threat();
+		Vec3 danger = threats.danger();
 		if (!mob.isInWater()) {
 			target = null;
 			if (!mob.isMoving() && mob.tickCount % THINK == 0) {
@@ -371,10 +376,10 @@ public final class SwimDriver {
 			return;
 		}
 		target = null;
-		if (threat == null || mob.tickCount % THINK != 0) {
+		if (danger == null || mob.tickCount % THINK != 0) {
 			return;
 		}
-		double[] to = routine.fleeTarget(random, mob.getX(), mob.getY(), mob.getZ(), threat.getX(), threat.getZ(),
+		double[] to = routine.fleeTarget(random, mob.getX(), mob.getY(), mob.getZ(), danger.x, danger.z,
 				(x, y, z) -> zoneAt(mob.level(), new Vec3(x, y, z), mob.getBbHeight(), site));
 		if (to != null) {
 			target = new Vec3(to[0], to[1], to[2]);

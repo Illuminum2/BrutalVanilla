@@ -57,7 +57,7 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
     for name, key, found, allowed, needed in (
             (alert_name, "starts", sees, {"threat_within", "signal"}, "threat_within"),
             (alert_name, "ends", ends, {"threat_gone", "threat_within"}, "threat_gone"),
-            (flee_name, "starts", runs, {"threat_within", "hurt"}, None)):
+            (flee_name, "starts", runs, {"threat_within", "hurt", "group_state"}, None)):
         waits += [f"{name}.{key}.{test}" for test in sorted(set(found) - allowed)]
         if needed and needed not in found:
             waits.append(f"{name}.{key}.{needed}")
@@ -73,6 +73,7 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
     sends = {alert_name: alert.get("sends", vocab.templates["alert"]["sends"]), flee_name: flee.get("sends", "")}
     for ok, key in ((sees.get("signal", "alarm") == "alarm", f"{alert_name}.starts.signal"),
                     (flee.get("into") in stay_in, f"{flee_name}.into"), (run > 0, f"{flee_name}.move.gait"),
+                    (runs.get("group_state", "fleeing") == "fleeing", f"{flee_name}.starts.group_state"),
                     (swim > 0, f"{flee_name}.then.gait"),
                     # The game forgets who hit a mob after 5 s.
                     (runs.get("hurt", 0) <= 5, f"{flee_name}.starts.hurt"),
@@ -93,11 +94,13 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
         return str(value).lower()
 
     quote = json.dumps
+    sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+    group = f", {quote(runs['group_state'])}, {sight}" if "group_state" in runs else ""
     return (f"new SwimThreats.Plan(new GroundPlan.Alert({quote(alert_name)}, {quote(clip) if clip else 'null'}, "
             f"{sees['threat_within']}, {java_bool('signal' in sees)}, {java_bool(sends[alert_name] == 'alarm')}, "
             f"{round(ends['threat_gone'] * 20)}), new SwimThreats.Flee({quote(flee_name)}, {run}F, {swim}F, "
             f"{runs.get('threat_within', 0)}, {round(runs.get('hurt', 0) * 20)}, {distance}, "
-            f"new Duration({round(low * 20)}, {round(high * 20)}), {java_bool(sends[flee_name] == 'alarm')}), {wake_above})",
+            f"new Duration({round(low * 20)}, {round(high * 20)}), {java_bool(sends[flee_name] == 'alarm')}{group}), {wake_above})",
             {alert_name, flee_name}, deferred)
 
 

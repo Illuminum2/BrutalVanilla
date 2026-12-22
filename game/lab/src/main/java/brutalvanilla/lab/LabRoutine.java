@@ -1,7 +1,9 @@
 package brutalvanilla.lab;
 
+import brutalvanilla.kit.HerdEscape;
 import brutalvanilla.kit.Needs;
 import net.minecraft.world.entity.Entity;
+import org.jspecify.annotations.Nullable;
 
 /** What a {@link LabAnimal} asks of the routine that runs it, whichever of the kit's drivers that is. */
 public interface LabRoutine {
@@ -31,5 +33,9 @@ public interface LabRoutine {
 	}
 
 	default void hear(String signal, Entity from) {
+	}
+
+	default HerdEscape.@Nullable Seen flight() {
+		return null;
 	}
 }

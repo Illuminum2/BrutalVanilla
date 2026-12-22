@@ -9,7 +9,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** The green sea turtle by its own plan (#448) in water 5 blocks deep: it dives to its food and flees a threat. */
+/** Swimmers by their own plans (#448) in water 5 blocks deep: diving to food, fleeing a threat, fleeing with a group. */
 public final class SwimSpeciesGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
@@ -49,6 +49,29 @@ public final class SwimSpeciesGameTest {
 					seen.add(turtle.behaviour() + ": " + turtle.reason());
 					helper.assertTrue(turtle.behaviour().equals("flee") && turtle.distanceTo(wolf) > from + 2,
 							"did not get away: " + seen);
+				})
+				.thenSucceed();
+	}
+
+	/** A wolf within one seal's flee distance only: the other, beyond its own, flees because it sees the first one flee. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aSealFleesWithItsGroup(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal near = helper.spawn(Species.GREY_SEAL, new Vec3(9.5, TOP, 15.5));
+		LabAnimal far = helper.spawn(Species.GREY_SEAL, new Vec3(12.5, TOP, 7.5));
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, TOP + 1, TO + 1.5));
+		var seen = new TreeSet<String>();
+		boolean[] own = {false};
+		helper.onEachTick(() -> own[0] |= far.distanceTo(wolf) <= 10 && !far.behaviour().equals("flee"));
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					seen.add("near " + near.behaviour() + ": " + near.reason());
+					seen.add("far " + far.behaviour() + ": " + far.reason());
+					helper.assertTrue(far.behaviour().equals("flee"), "does not flee: " + seen);
+				})
+				.thenExecute(() -> {
+					helper.assertFalse(own[0], "came within its own flee distance first: " + seen);
+					helper.assertTrue(far.reason().contains("member fleeing"), "fled something else: " + seen);
 				})
 				.thenSucceed();
 	}
