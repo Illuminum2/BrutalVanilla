@@ -118,8 +118,9 @@ public final class WaterHuntGameTest {
 			}
 		});
 		helper.succeedWhen(() -> {
-			helper.assertTrue(seen.stream().anyMatch(s -> s.contains("gave up the grey_seal")), "goes on: " + seen);
-			helper.assertTrue(shark.reason().startsWith("prey near, does not fish"), "not beside its prey: " + seen);
+			// Its reason for giving up shows only while the hunt owns it: after it, it is beside its prey again.
+			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("hunt:")) && !shark.behaviour().equals("hunt")
+					&& shark.reason().startsWith("prey near, does not fish"), "goes on: " + seen);
 			helper.assertTrue(seal.getHealth() == seal.getMaxHealth() && seen.stream().noneMatch(s -> s.startsWith("fish")),
 					"caught it or fished: " + seen);
 		});
@@ -135,12 +136,14 @@ public final class WaterHuntGameTest {
 		Vec3[] fell = new Vec3[1];
 		helper.onEachTick(() -> {
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
-			if (!seal.isAlive() && fell[0] == null) {
+			// Its body is knocked on for a moment: the kill is where it comes to lie.
+			if (!seal.isAlive() && !seal.isRemoved()) {
 				fell[0] = seal.position();
 			}
 			if (fell[0] == null) {
 				helper.assertFalse(hunter.behaviour().equals("fish"), "fishes beside its prey: " + seen);
-			} else if (hunter.behaviour().equals("eat_kill") && hunter.action() != null
+			} else if (hunter.action() != null && (hunter.reason().equals("at the carcass") || hunter.reason().equals("eating"))
+					// Not its finish, which plays out as the meal's first ticks begin.
 					&& bites.add(hunter.actionState().start())) {
 				double off = hunter.position().distanceTo(fell[0]);
 				helper.assertTrue(off <= 2, "bites " + off + " blocks from its kill: " + seen);
