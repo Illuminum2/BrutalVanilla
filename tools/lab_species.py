@@ -104,7 +104,8 @@ def write_routine(out, mob, kind, compiled, package):
     write_fields(out, mob, package, ["FlitGround", "FlightThreats", "FlightDriver.Gait", "FlitDriver", "FlitRoutine", "FlitRoutine.*", "GroundPlan",
                             "GroundPlan.Action", "GroundPlan.Duration", "GroundTime.Gate", "GroundTime.Phase"],
                  [("FlitDriver.Plan", "PLAN",
-                   f"new FlitDriver.Plan({compiled['routine']}, {compiled['rest']}, {compiled['fly']}, {compiled['threats']}, {compiled['ground']})")])
+                   f"new FlitDriver.Plan({compiled['routine']}, {compiled['rest']}, {compiled['fly']}, {compiled['threats']}, {compiled['ground']}, "
+                   f"{compiled['young']})")])
     return f"flit({holder}.PLAN)", f"{holder}.PLAN.routine().rest().action().clip()"
 
 

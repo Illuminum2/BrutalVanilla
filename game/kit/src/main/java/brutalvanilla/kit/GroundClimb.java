@@ -296,7 +296,7 @@ public final class GroundClimb {
 			return;
 		}
 		if (home == null) {
-			home = mob.blockPosition();
+			home = climb.feet();
 		}
 		List<List<BlockPos>> ways = List.copyOf(climb.crown(home, plan.about().range()).values());
 		if (!ways.isEmpty()) {
