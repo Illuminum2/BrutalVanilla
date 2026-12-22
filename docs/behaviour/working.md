@@ -329,6 +329,12 @@ The profile's `bold` and `defence` do not change the response yet (design
 and the `threat` signal are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 
+Every animal hit by another species sends `distress`, heard 16 blocks
+around (`AnimatedMob.hurtServer`). A member of its group whose `defend`
+starts on it (wolf, hyena, lion) takes the attacker as its own threat for
+5 seconds, unless it is hunting that one. The other reactions to
+`distress` in `style/signals.toml` (alert, come, flee) are not built.
+
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at
 its feet, whether water of its `stay_in` zones lies within its wander's

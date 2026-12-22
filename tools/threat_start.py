@@ -21,12 +21,11 @@ TESTS = {
     "fear_above": ("fearAbove", lambda v, mass: v),
     "group_beyond": ("groupBeyond", lambda v, mass: v),
     "after": ("alerted", lambda v, mass: ""),    # only after its alert; ground_plan.threat_blockers refuses any other
+    "signal": ("distress", lambda v, mass: ""),  # only distress is sent for it (split)
     "in_zone": ("inWater", lambda v, mass: ""),  # water only, which the game shows; any other zone waits (split)
 }
 # What starts such a response today without a ThreatStart: any of these alone.
 PLAIN = {"warn": {"threat_within"}, "flee": {"threat_within", "hurt"}, "defend": {"threat_stays", "hurt"}}
-# Nothing sends these yet: an alternative that needs one never holds, so it is left out by name.
-UNHEARD = {"signal"}
 
 
 def alternatives(condition):
@@ -61,8 +60,9 @@ def split(starts):
         untested = names - set(TESTS) | {k for k, v, _ in tests if k == "in_zone" and v != "water"}
         if tests == [("group_state", "fleeing", False)]:
             group = "fleeing"
-        elif names & UNHEARD:
-            unheard += [f"{k} {v}" for k, v, _ in tests if k in UNHEARD]
+        elif lost := [f"{k} {v}" for k, v, _ in tests if k == "signal" and v != "distress"]:
+            # Nothing sends any other for it to hear yet: such an alternative never holds, so it is left out by name.
+            unheard += lost
         elif untested:
             unknown |= untested
         else:
@@ -77,9 +77,9 @@ def is_plain(kind, own):
 
 
 def largest(own, test, without=0):
-    """The largest value of a test in any alternative; `without` for one that has neither a distance nor a hit."""
+    """The largest value of a test in any alternative; `without` for one that has neither a distance, a hit nor a signal."""
     found = [v for tests in own for k, v, n in tests if k == test and not n]
-    if any(not {k for k, _, n in tests if not n} & {"threat_within", "hurt"} for tests in own):
+    if any(not {k for k, _, n in tests if not n} & {"threat_within", "hurt", "signal"} for tests in own):
         found.append(without)
     return max(found, default=0)
 

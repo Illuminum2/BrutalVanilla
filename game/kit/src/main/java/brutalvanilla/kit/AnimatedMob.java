@@ -13,9 +13,11 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
@@ -59,6 +61,8 @@ import org.jspecify.annotations.Nullable;
 public abstract class AnimatedMob extends PathfinderMob implements MobAnimation {
 	/** Blocks per tick on an axis below which {@code LivingEntity.aiStep} drops a movement. */
 	private static final double DROPPED = 0.003;
+	/** Blocks a hurt animal is heard (style/signals.toml). */
+	private static final double DISTRESS_RANGE = 16;
 	private static final EntityDataAccessor<Byte> DATA_ACTION =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Long> DATA_ACTION_START =
@@ -532,6 +536,18 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	public Vec3 heading() {
 		float yaw = getYRot() * Mth.DEG_TO_RAD;
 		return new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+	}
+
+	/** Every hit by another species is heard around it, whatever its plan says (style/signals.toml, distress). */
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		boolean hurt = super.hurtServer(level, source, amount);
+		if (hurt && source.getEntity() instanceof LivingEntity by && by.getType() != getType()) {
+			level.getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(DISTRESS_RANGE),
+					o -> o != this && o.isAlive() && distanceTo(o) <= DISTRESS_RANGE)
+					.forEach(o -> o.hear(GroundRoutine.DISTRESS, this));
+		}
+		return hurt;
 	}
 
 	/** Server: a signal from a neighbour, such as an alarm; a mob with a routine passes it on to it. */

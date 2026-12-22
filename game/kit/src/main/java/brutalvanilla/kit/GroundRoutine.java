@@ -47,6 +47,7 @@ public final class GroundRoutine {
 	public static final TagKey<EntityType<?>> THREATS = TagKey.create(Registries.ENTITY_TYPE,
 			Identifier.fromNamespaceAndPath("brutalvanilla-kit", "threats"));
 	public static final String ALARM = "alarm";
+	public static final String DISTRESS = "distress";
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
@@ -144,6 +145,9 @@ public final class GroundRoutine {
 	/** Its warning plays a clip without a hold loop, which warns once it has played out. */
 	private boolean warnsOnce;
 	private boolean struck;
+	/** What hurt a member of its group it heard, and when. */
+	private @Nullable LivingEntity foe;
+	private int foeAt;
 	/** The hit a strike or a flight already answered, so one hit starts one response. */
 	private int answeredHit = -1;
 	/** Whether the charge under way will stop short, null before it is decided. */
@@ -471,6 +475,16 @@ public final class GroundRoutine {
 				&& plan.threats().alert().hearsAlarm()) {
 			heard = true;
 			fear = Math.max(fear, ALARM_FEAR);
+		}
+		if (signal.equals(DISTRESS) && from.getType() == mob.getType() && from instanceof AnimatedMob member
+				&& plan.threats() != null && plan.threats().defend() != null
+				&& plan.threats().defend().starts().hearsDistress()) {
+			LivingEntity by = member.getLastHurtByMob();
+			// What it hunts itself may well hit back at one of the pack.
+			if (by != null && (hunter == null || !hunter.hunts(by))) {
+				foe = by;
+				foeAt = mob.tickCount;
+			}
 		}
 		// Busy or asleep it lets the call pass, as a signal counts only in its moment.
 		if (from != mob && signal.equals(GroundCalls.CONTACT) && plan.follow() != null && from instanceof AnimatedMob member
@@ -1024,6 +1038,7 @@ public final class GroundRoutine {
 					: String.format(Locale.ROOT, "watching where the %s was", what);
 			case WARN -> String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.warn().within());
 			case DEFEND -> sinceHurt < threats.defend().hurtTicks() ? "hit by " + what
+					: distressed() ? "one of its group was hurt by " + what
 					: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND);
 			case HIDE -> String.format(Locale.ROOT, "%s at %.1f, hides where it is", what, distance);
 			case FLEE -> joining == null ? "getting away from " + what : escape.reason();
@@ -1047,14 +1062,14 @@ public final class GroundRoutine {
 		}
 		double member = members(GROUP_SEARCH).stream().mapToDouble(mob::distanceTo).min()
 				.orElse(Double.POSITIVE_INFINITY);
-		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, member, watching);
+		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, member, watching, distressed());
 	}
 
 	/** The same of any animal and its threat; the swimmers' too. */
 	static ThreatStart.Facts facts(AnimatedMob mob, LivingEntity from, double distance, int sinceHurt, boolean warned,
-			int stayed, double fear, double member, boolean alerted) {
+			int stayed, double fear, double member, boolean alerted, boolean distress) {
 		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, mass(from), aerial(from), mob.withYoung(),
-				member, alerted, GroundRefuge.deep(mob.level(), mob.blockPosition()));
+				member, alerted, GroundRefuge.deep(mob.level(), mob.blockPosition()), distress);
 	}
 
 	/** Whether a threat is in the air ({@code threat_aerial}). */
@@ -1083,6 +1098,9 @@ public final class GroundRoutine {
 		LivingEntity attacker = mob.getLastHurtByMob();
 		if (sinceHurt() < NEVER && attacker != null && attacker.isAlive()) {
 			nearest = attacker;
+			fear = 1;
+		} else if (distressed()) {
+			nearest = foe;
 			fear = 1;
 		}
 		threat = nearest;
@@ -1127,6 +1145,11 @@ public final class GroundRoutine {
 			recovering = false;
 			attacker = null;
 		}
+	}
+
+	/** A hurt member's attacker counts as long as one's own (the game forgets that after 5 s). */
+	private boolean distressed() {
+		return foe != null && foe.isAlive() && mob.tickCount - foeAt < 5 * SECOND;
 	}
 
 	/** Ticks since a hit no strike has answered yet; NEVER without one. */
@@ -1282,6 +1305,7 @@ public final class GroundRoutine {
 			warned = false;
 			stayed = 0;
 			answeredHit = mob.getLastHurtByMobTimestamp();
+			foe = null;
 			response = Response.ALERT;
 			return true;
 		}
