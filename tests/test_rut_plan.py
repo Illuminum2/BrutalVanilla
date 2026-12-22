@@ -63,11 +63,43 @@ class RutPlanTests(unittest.TestCase):
         self.assertIsNone(rut_plan.compile_rut(ROOT, "cattle"))
 
     def test_other_interactions_are_refused_by_key(self):
-        for mob, key in (("griffon_vulture", "behaviours.squabble.starts"), ("alpine_ibex", "behaviours"),
+        for mob, key in (("griffon_vulture", "behaviours.squabble.starts"),
                          ("western_capercaillie", "interaction[0].other.mass_within")):
             with self.subTest(mob=mob), self.assertRaises(ValueError) as error:
                 rut_plan.compile_rut(ROOT, mob)
             self.assertIn(f"behaviour.toml {key}: ", str(error.exception))
+
+    def test_the_ibex_spars_in_its_rut_and_in_play_all_year(self):
+        java, deferred = rut_plan.compile_rut(ROOT, "alpine_ibex")
+        steps = [go("BOTH", "walk", "Within(2)"), act("BOTH", "clash", "new Until.Time(new Duration(100, 300))"),
+                 go("LIGHTER", "walk", "Moved(8)")]
+        self.assertEqual(java, (
+            'new RutDriver.Plan("spar", 32, new RutEncounter.Plan(new Starts(Set.of("winter"), Set.of("main", "old"), '
+            f'0.6), new Other(true, Set.of("main", "old"), 0.3), List.of({", ".join(steps)}), {rut_plan.STEP_LIMIT}), '
+            'new RutDriver.Play("play_spar", 20))'))
+        self.assertEqual([d.split(" ")[0] for d in deferred], ["spar.state", "play_spar.state", "interaction[0].state"])
+
+    def test_a_bout_in_play_is_refused_by_key(self):
+        ibex = ROOT / "mobs/alpine_ibex/behaviour.toml"
+
+        def compile_ibex(change):
+            plan = copy.deepcopy(bc.load_toml(ibex))
+            change(plan["behaviours"])
+            load = bc.load_toml
+            with patch.object(bc, "load_toml", lambda p: plan if p == ibex else load(p)):
+                return rut_plan.compile_rut(ROOT, "alpine_ibex")
+
+        def starts(*tests):
+            return lambda b: b["play_spar"].update(starts={"all": list(tests)})
+
+        for key, change in (
+                ("behaviours.play_spar.starts", starts({"sex_is": "male"}, {"now_and_then": 20}, {"idle": True})),
+                ("behaviours.play_spar.starts.sex_is", starts({"sex_is": "female"}, {"now_and_then": 20})),
+                ("behaviours.play_spar.sends", lambda b: b["play_spar"].update(sends="alarm")),
+                ("behaviours", lambda b: b.update(spar_again=copy.deepcopy(b["spar"])))):
+            with self.subTest(key=key), self.assertRaises(ValueError) as error:
+                compile_ibex(change)
+            self.assertIn(f"mobs/alpine_ibex/behaviour.toml {key}: ", str(error.exception))
 
     def test_refused(self):
         def steps(*rows):

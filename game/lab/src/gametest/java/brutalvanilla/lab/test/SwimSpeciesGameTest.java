@@ -238,6 +238,52 @@ public final class SwimSpeciesGameTest {
 		});
 	}
 
+	/** Its burrow is elsewhere: it goes to the bank only to dig there, then back into the water. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void thePlatypusDigsAtTheBank(GameTestHelper helper) {
+		pool(helper);
+		for (int z = 10; z <= 14; z++) {
+			helper.setBlock(2, TOP + 1, z, Blocks.CARPET.cyan());
+			helper.setBlock(3, TOP + 1, z, Blocks.CARPET.cyan());
+		}
+		LabAnimal platypus = helper.spawn(Species.PLATYPUS, AFLOAT);
+		platypus.automatic("idle");
+		var seen = new TreeSet<String>();
+		helper.onEachTick(() -> seen.add(platypus.behaviour() + ": " + platypus.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(platypus.isHeld() && platypus.action().name().equals("dig"),
+						"does not dig: " + seen))
+				.thenExecute(() -> helper.assertTrue("bank".equals(Marks.SITE.place(helper.getLevel(),
+						platypus.blockPosition()).place()), "digs off the bank, at " + helper.relativePos(platypus.blockPosition())))
+				.thenWaitUntil(() -> helper.assertTrue(platypus.isInWater(), "stays on land: " + seen))
+				.thenSucceed();
+	}
+
+	/** It scratches only out of the water: as it gets up from its sleep, once, before it heads back. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theWalrusScratchesOnLand(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal walrus = helper.spawn(Species.WALRUS, AFLOAT);
+		walrus.automatic("tired");
+		var seen = new TreeSet<String>();
+		var scratches = new TreeSet<Double>();
+		helper.onEachTick(() -> {
+			seen.add(walrus.behaviour() + ": " + walrus.reason());
+			if (walrus.action() != null && walrus.action().name().equals("scratch")) {
+				scratches.add(walrus.actionState().start());
+				helper.assertFalse(walrus.isInWater(), "scratches in the water: " + seen);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(walrus.isHeld() && walrus.action().name().equals("sleep"),
+						"does not sleep: " + seen))
+				.thenExecute(() -> walrus.automatic("idle"))
+				.thenWaitUntil(() -> helper.assertTrue(!scratches.isEmpty(), "does not scratch: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(walrus.isInWater(), "stays on land: " + seen))
+				.thenExecuteFor(100, () -> helper.assertTrue(scratches.size() == 1, scratches.size() + " scratches"))
+				.thenSucceed();
+	}
+
 	/** Due once, it comes up and breaches once: the clip has no loop to hold. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void theOrcaBreachesOnce(GameTestHelper helper) {

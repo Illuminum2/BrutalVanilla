@@ -55,6 +55,13 @@ class GroundPastimesTest {
 	}
 
 	@Test
+	void onLandIsWhatTheSwimmersDriverSays() {
+		var ashore = new Inputs(Phase.DAY, 0, 0, null, (place, blocks) -> false, sight -> List.of(), true);
+		assertTrue(GroundPastimes.holds(new GroundPastimes.OnLand(), ashore, false));
+		assertFalse(GroundPastimes.holds(new GroundPastimes.OnLand(), NOON, false));
+	}
+
+	@Test
 	void anyAndAllCombineThem() {
 		Cond gates = new All(List.of(new HungerBelow(0.3), new TiredAbove(0.3)));
 		assertFalse(GroundPastimes.holds(gates, NOON, false));
@@ -160,7 +167,7 @@ class GroundPastimesTest {
 	void sexAndFormAreTheAnimalsForm() {
 		Cond hen = new All(List.of(new FormIs(Set.of("main")), new Paced()));
 		for (String form : List.of("main", "male", "young")) {
-			Inputs in = new Inputs(Phase.DAY, 0.5, 0.5, null, (place, blocks) -> false, sight -> List.of(), form);
+			Inputs in = new Inputs(Phase.DAY, 0.5, 0.5, null, (place, blocks) -> false, sight -> List.of(), false, form);
 			assertEquals(form.equals("main"), GroundPastimes.holds(hen, in, true), form);
 		}
 		assertTrue(GroundPastimes.holds(new FormIs(Set.of("main")), NOON, false), "main without a form given");
