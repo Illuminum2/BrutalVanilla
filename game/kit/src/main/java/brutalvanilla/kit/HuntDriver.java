@@ -113,7 +113,10 @@ public final class HuntDriver {
 		this(routine, mob, profiles, seed, GroundSite.GRASS);
 	}
 
-	/** @param site the marked places a kill is carried to; the default knows none, so it eats where it killed */
+	/**
+	 * @param site the marked places: prey at one is in its zone, so a burrow or a ledge is out of most hunters' reach, and
+	 *             a kill is carried to one; the default knows none
+	 */
 	public HuntDriver(HuntRoutine routine, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles,
 			long seed, GroundSite site) {
 		this.site = site;
@@ -423,10 +426,11 @@ public final class HuntDriver {
 		});
 	}
 
-	/** An animal as its routine's prey, null for one that is nobody's. */
+	/** An animal as its routine's prey, in the zone its marked place gives it; null for one that is nobody's. */
 	private @Nullable Prey sense(LivingEntity other) {
 		Profile profile = profiles.apply(other);
-		return profile == null ? null : new Prey(other.getId(), profile, zone(other), mob.distanceTo(other));
+		return profile == null ? null : new Prey(other.getId(), profile,
+				SwimDriver.zoneAt(mob.level(), other.position(), mob.getBbHeight(), site), mob.distanceTo(other));
 	}
 
 	private String zone(Entity other) {
