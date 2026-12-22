@@ -120,17 +120,21 @@ class LabTest(unittest.TestCase):
 
     def test_scenes_awaiting_a_response_the_mob_lacks_are_left_out(self):
         chosen, left_out = lab.own_scenes("behaviour", "cattle")
-        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "herd-regroup"])
-        self.assertIn("threat-wakes: the lab runs no threat response of cattle", left_out)
+        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "threat-wakes", "flee-near",
+                                                             "flee-hit", "flee-asleep", "herd-regroup"])
+        _, left_out = lab.own_scenes("behaviour", "capybara")
+        self.assertIn("threat-wakes: the lab runs no threat response of capybara", left_out)
         # the donkey watches and runs, the musk ox warns and charges
         chosen, _ = lab.own_scenes("behaviour", "donkey")
         self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "threat-wakes", "flee-near",
                                                              "flee-hit", "flee-asleep", "herd-regroup"])
         _, left_out = lab.own_scenes("behaviour", "musk_ox")
         self.assertIn("flee-near: the lab runs no flight of musk_ox", left_out)
-        # it has the clips, but not the responses, and lives alone, so it does not regroup
+        # it warns, charges and gives way (#385), and lives alone, so it does not regroup
         chosen, left_out = lab.own_scenes("behaviour", "woolly_rhinoceros")
-        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])
+        self.assertEqual([scene["id"] for scene in chosen], [
+            "routine", "neighbour", "threat-approaches", "threat-hits", "threat-retreats", "threat-vanishes",
+            "threat-wakes", "flee-near", "flee-hit", "flee-asleep"])
         self.assertIn("herd-regroup: the lab runs no regrouping of woolly_rhinoceros", left_out)
 
     def test_the_herdmate_stands_where_the_plan_follows_it(self):
@@ -241,7 +245,7 @@ class LabTest(unittest.TestCase):
         blocks = dict(re.findall(r'"(\w+)", Blocks\.CARPET\.(\w+)\(\)', source))
         self.assertEqual({"browse": "green", "fruit": "red", "roots": "yellow", "insects": "black",
                           "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white",
-                          "roost": "purple", "bank": "cyan", "carrion": "pink"}, blocks)
+                          "roost": "purple", "bank": "cyan", "tree": "lightGray", "carrion": "pink"}, blocks)
         floors = dict(re.findall(r'"(\w+)",\s+Blocks\.WOOL\.(\w+)\(\)', source))    # under water (#448)
         self.assertEqual({"seagrass": "lime", "water_catch": "lightBlue", "shellfish": "magenta", "insects": "black"}, floors)
         stage = re.search(r"MARKS = List\.of\((.*?)\);", (java / "Stage.java").read_text(encoding="utf-8"), re.S)
@@ -250,7 +254,7 @@ class LabTest(unittest.TestCase):
         self.assertEqual(set(blocks) | set(floors), pieces)
         zones = re.search(r"PLACES = Map\.of\((.*?)\);", source, re.S)
         zones = dict(re.findall(r'"(\w+)", "(\w+)"', zones[1]))
-        self.assertEqual({"ledge", "cover", "burrow", "den", "roost", "bank"}, set(zones))
+        self.assertEqual({"ledge", "cover", "burrow", "den", "roost", "bank", "tree"}, set(zones))
         places = lab.bc.load_toml(helpers.ROOT / "style/places.toml")["place"]
         self.assertEqual({name: places[name]["zone"] for name in zones}, zones)
         sources = lab.bc.load_toml(helpers.ROOT / "style/sources.toml")
@@ -271,6 +275,20 @@ class LabTest(unittest.TestCase):
             with self.subTest(mob=mob):
                 self.assertNotEqual("carrion", lab.basics(mob)[0]["source"])
         self.assertEqual([{"piece": "carrion", "distance": 4}], lab.marks("spotted_hyena"))    # its only feed
+
+    def test_carrion_without_a_gait_lies_under_it(self):
+        """A carrion feed with no move gait eats only where the animal stands (#534): the carcass lies under it, and one
+        with a rest place eats there first and then walks to its place."""
+        self.assertTrue(lab.walks_to_food("spotted_hyena"))
+        for mob in ("polar_bear", "european_herring_gull"):
+            with self.subTest(mob=mob):
+                self.assertFalse(lab.walks_to_food(mob))
+                self.assertEqual({"piece": "carrion", "distance": 0}, lab.marks(mob)[0])
+        gull = lab.routine("european_herring_gull", wake=True)
+        self.assertLess(gull.index("expect eat_ground"), gull.index("expect sleep"))
+        # Eaten at once: no wait for a walk, in which a short meal would end.
+        self.assertEqual(["auto day", "expect eat_ground"], lab.routine("polar_bear", wake=True)[:2])
+        self.assertEqual({"piece": "ledge", "size": 3, "distance": 7}, lab.marks("european_herring_gull")[1])
 
     def test_swimmers_and_fliers_get_routine_scenes_from_their_plans(self):
         def scenes(mob):
