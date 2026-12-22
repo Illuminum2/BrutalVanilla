@@ -68,10 +68,19 @@ needs is not under it, the animal walks to the nearest, within its
 `wander.range` of its spawn point and at most 16 blocks away: "hungry,
 going to its fruit". With both due, a rest in its sleep time comes first,
 otherwise the stronger drive (#385). With none in reach, or no whole path
-to the nearest, it wanders on and its `reason` says what it lacks. A
-`home` is deferred by its key.
-`wander.range` only keeps the animal near where it spawned and does not
-bring it home. A ledge lost before the sleep starts gets the animal up.
+to the nearest, it wanders on and its `reason` says what it lacks.
+A plan's `wander.home` names a home place. Its home is the nearest such
+place it has found, searched within `wander.range` of where it started
+and at most 16 blocks away, and kept while the place lasts; with none, its
+home is where it started (the spawn point, or after a reload where it
+then stands). Beyond `wander.range` of its home it walks back, and its
+searches for food and a rest place are bounded by that range round it.
+A `feed.range` keeps the feed, and the walk to its food, within that many
+blocks of home; a feed without one has no limit of its own. A `feed.home`
+other than the wander's is deferred by its key. Going inside a burrow or
+den still waits. A plan without a home place only picks wander targets
+within `wander.range` of where it started and does not walk back.
+A ledge lost before the sleep starts gets the animal up.
 Lost later it sleeps on, as no plan says otherwise. An animal that falls
 or is pushed more than a step below where it lay down gets up as its
 plan's `wake` says, so `hurry` cuts the sleep clip short (#385). A
@@ -100,12 +109,20 @@ hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
 does not feed (#375). Only the food of the feed it chose ends its bout.
 The compiler emits every basic feed in plan order and refuses the plan
-by the key of one that cannot run. A feed that waits for `season` or
-`after`, or a second rest or wander that waits for these or `time_is`, is
+by the key of one that cannot run. A feed with a `season` starts only then
+(`GroundSeason`, `tools/ground_season.py`): the routine asks for the season
+at the animal's place, and while that is unknown such a feed stays off, so
+a plan needs another feed too (#385). One whose food the routine never
+reaches, a feed that waits for `after`, or a second rest or wander that waits for
+`season`, `after` or `time_is`, is
 deferred by its key while a basic one runs; with only such ones the plan
 is refused. A feed
-alone may also wait for `now_and_then` or for `in_zone = "water"`, and
-for no other zone (#385); a second rest or wander that does is refused.
+alone may also wait for `in_zone = "water"`, and for no other zone (#385);
+a second rest or wander that does is refused. A feed whose `starts` is
+`hunger_above` and `now_and_then` runs: it comes up on average once in
+that many minutes, then stays due until it is eaten, and competes with the
+others by its threshold. One that cannot run is deferred by its name. On
+carrion `now_and_then` still waits.
 A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan. To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
@@ -366,7 +383,9 @@ Use the built-in `routine` scene in the review panel or its
 [setup](../../game/lab/src/main/resources/brutalvanilla/lab/scenes.json)
 as an example. A controlled scene uses a fixed seed. `auto day` starts
 hungry, `auto night` tired at night, `auto tired` tired by day,
-`auto morning` rested and `auto idle` with a pastime due. These are
+`auto morning` rested and `auto idle` with a pastime due. `season autumn`
+sets the season; without it the season is unknown, but for `auto live`, which
+takes it from the calendar (`GroundSeason.at`, #385). These are
 inputs. Every one but `auto night` is set at noon (6000 ticks), `auto night`
 at midnight (18000); `auto live` follows the level's clock. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold and any declared box height, and
