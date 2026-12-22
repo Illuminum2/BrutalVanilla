@@ -32,10 +32,15 @@ class FlitPlanTests(unittest.TestCase):
             "rest": "Gate.is(Phase.DAY)",
             "fly": 'new Gait("fly", 5.2F)',
             "home": "roost",
+            "threats": 'new FlightThreats.Plan(0.005, 70, new FlightThreats.Flee("flee", 5.2F, 12, false, 100, 20, 60, '
+                       'new Duration(200, 400), false), new FlightThreats.Alert("alert", 20, 200))',
+            "ground": 'new FlitGround(new FlitGround.Crawl("crawl", 2, 0.17F), '
+                      'new FlitGround.ComeDown("come_down", 0.85, 48, 3, 10))',
         })
-        for name in ("alert", "flee", "crawl", "come_down"):
+        for name in ("alert.starts.signal",):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
-        self.assertFalse(any(d.startswith(("wander", "hawk_insects", "get_airborne", "sleep.wake", "recovery"))
+        self.assertFalse(any(d.startswith(("wander", "hawk_insects", "get_airborne", "sleep.wake", "recovery", "crawl",
+                                          "come_down"))
                              for d in deferred), deferred)
 
     def test_a_rest_without_a_time_of_day(self):

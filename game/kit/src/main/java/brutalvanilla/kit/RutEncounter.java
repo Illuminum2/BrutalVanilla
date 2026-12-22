@@ -23,6 +23,15 @@ public final class RutEncounter {
 			this(Set.of(season), Set.of(form), urgeAbove);
 		}
 
+		/** Of these forms in every season, whatever the urge: a bout in play ({@link RutDriver.Play}). */
+		public static Starts anyTime(Set<String> forms) {
+			Set<String> every = new java.util.HashSet<>();
+			for (GroundSeason.Season season : GroundSeason.Season.values()) {
+				every.add(season.name().toLowerCase(java.util.Locale.ROOT));
+			}
+			return new Starts(Set.copyOf(every), forms, -1);
+		}
+
 		boolean pass(String now, Animal animal) {
 			return seasons.contains(now) && forms.contains(animal.form) && animal.urge > urgeAbove;
 		}

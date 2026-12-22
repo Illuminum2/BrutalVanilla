@@ -35,8 +35,12 @@ class FlightPlanTests(unittest.TestCase):
             "fly": 'new Gait("fly", 7.0F)',
             "walk": "0.43F",
             "home": "ledge",
+            "threats": 'new FlightThreats.Plan(8.0, 70, new FlightThreats.Flee("flee", 7.0F, 10, true, 100, 30, 100, '
+                       'new Duration(200, 400), true), new FlightThreats.Alert("alert", 10, 200))',
+            "pastime": 'new PerchPastime.Plan(new Action("bask", "bask", new Duration(100, 600)), '
+                       'Gate.of(List.of("dawn", "day")))',
         })
-        for name in ("feed.starts.signal", "feed.sends", "squabble", "guard_carcass", "bask", "flee"):
+        for name in ("feed.starts.signal", "feed.sends", "squabble", "guard_carcass"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
     def test_golden_eagle_flies_to_its_perch_now_and_then_and_defers_hunt(self):
@@ -48,7 +52,7 @@ class FlightPlanTests(unittest.TestCase):
         self.assertTrue(parts["times"].endswith("Gate.ANY.not())"))
         self.assertIn('new Gait("glide", 8.2F)', parts["soar"])
         self.assertFalse(any(d.startswith("fly_to_perch") for d in deferred), deferred)
-        for name in ("hunt", "eat_kill", "guard_kill", "preen", "flee"):
+        for name in ("hunt", "eat_kill", "guard_kill"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
     def test_a_raptor_recovers_from_a_hit_by_its_alert(self):
@@ -71,12 +75,28 @@ class FlightPlanTests(unittest.TestCase):
         with patch.object(bc, "check", lambda *_: []):
             parts, deferred = compile_changed("griffon_vulture", alerted)
         self.assertIn("0.6, true, true, new GroundPlan.Recovery(9, 80)))", parts["routine"])
-        self.assertIn("alert", deferred)
+        self.assertNotIn("alert", deferred)
         self.assertFalse(any(d.startswith("recovery") for d in deferred), deferred)
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "GriffonVultureFlight.java"
             flight_plan.write_plan(out, "griffon_vulture", parts)
             self.assertIn("import brutalvanilla.kit.GroundPlan;\n", out.read_text(encoding="utf-8"))
+
+    def test_the_eagle_preens_on_its_perch_at_any_idle_time(self):
+        parts, _ = flight_plan.compile_plan(ROOT, "golden_eagle")
+        self.assertEqual('new PerchPastime.Plan(new Action("preen", "preen", new Duration(100, 600)), Gate.ANY)',
+                         parts["pastime"])
+
+    def test_an_alert_and_the_flee_it_cannot_run(self):
+        def alerted(behaviours):
+            behaviours["alert"] = {"template": "alert", "starts": {"threat_within": 16}, "ends": {"threat_gone": 10}}
+        with patch.object(bc, "check", lambda *_: []):
+            parts, deferred = compile_changed("golden_eagle", alerted)
+            self.assertIn('new FlightThreats.Alert("alert", 16, 200))', parts["threats"])
+            self.assertFalse(any(d.startswith(("alert", "flee")) for d in deferred), deferred)
+            parts, deferred = compile_changed("golden_eagle", lambda b: b["flee"].update(to="ledge"))
+        self.assertEqual("null", parts["threats"])
+        self.assertIn("threat responses (flee.to: not supported in the air)", deferred)
 
     def test_now_and_then_needs_positive_minutes(self):
         def never(behaviours):
@@ -125,7 +145,7 @@ class FlightPlanTests(unittest.TestCase):
                 self.assertIn(f"from mobs/{mob}/behaviour.toml", text.splitlines()[0])
                 self.assertIn("package brutalvanilla.lab.gen;", text)
                 self.assertIn(f"public final class {name} {{", text)
-                args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk"))
+                args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats", "pastime"))
                 self.assertIn(f"public static final FlightDriver.Plan PLAN = new FlightDriver.Plan(\n\t\t\t{args});", text)
                 imported = set(re.findall(r"^import [\w.]+\.(\w+);$", text, re.M))
                 body = text.split("public final class", 1)[1]

@@ -1,4 +1,5 @@
-"""Compile the rut fight of a checked plan, its `interact` behaviour and [[interaction]], for RutDriver.
+"""Compile the rut fight of a checked plan, its `interact` behaviour and [[interaction]], for RutDriver; with a
+second `interact` behaviour on that interaction started now_and_then, its bout in play (the ibex's play_spar).
 
     python3 tools/rut_plan.py bison
 
@@ -38,8 +39,16 @@ def compile_rut(root, mob):
         for field in sorted(table.keys() - set(allowed)):
             require(False, f"{key}.{field}", "not supported by the rut fight")
 
-    require(len(fights) == 1, "behaviours", f"expected one interact behaviour, found {', '.join(fights)}")
-    name, fight = next(iter(fights.items()))
+    def tests_of(starts):
+        tests = starts["all"] if set(starts) == {"all"} else [starts]
+        return {k: v for test in tests for k, v in test.items()}, sum(map(len, tests))
+
+    # A bout in play (the ibex's play_spar): the same interaction all year, started now_and_then, with no urge.
+    plays = {n: b for n, b in fights.items() if "now_and_then" in tests_of(b.get("starts", {}))[0]}
+    ruts = {n: b for n, b in fights.items() if n not in plays}
+    require(len(ruts) == 1 and len(plays) <= 1, "behaviours",
+            f"expected one interact behaviour, and at most one more started now_and_then, found {', '.join(fights)}")
+    name, fight = next(iter(ruts.items()))
     key = f"behaviours.{name}"
     only(key, fight, ["template", "interaction", "state", "starts"])
     try:
@@ -94,14 +103,27 @@ def compile_rut(root, mob):
         return (f"new Step(Role.{roles[0].upper()}, new Slot({str(kind == 'action').lower()}, {quote(slot[kind])}), "
                 f"new Until.{ends})")
 
+    play = ""
+    for play_name, bout in plays.items():
+        at = f"behaviours.{play_name}"
+        only(at, bout, ["template", "interaction", "state", "starts"])
+        require(bout["interaction"] == fight["interaction"], f"{at}.interaction", f"expected {fight['interaction']}, "
+                f"as {name}'s: a bout in play runs its fight's interaction")
+        tests, count = tests_of(bout.get("starts", {}))
+        require(set(tests) == {"sex_is", "now_and_then"} and count == 2, f"{at}.starts",
+                "expected (all) sex_is and now_and_then")
+        require(tests["sex_is"] == starts["sex_is"], f"{at}.starts.sex_is", f"expected {starts['sex_is']}, as {name}'s")
+        minutes = tests["now_and_then"]
+        require(isinstance(minutes, (int, float)) and minutes > 0, f"{at}.starts.now_and_then", "expected minutes above 0")
+        play = f", new RutDriver.Play({quote(play_name)}, {minutes})"
     require(inter["steps"], f"{key}.steps", "expected at least one")
     steps = ", ".join(step(f"{key}.steps[{i}]", s) for i, s in enumerate(inter["steps"]))
-    deferred = [f"{at}.state (nothing shows a public state yet)" for at, table in ((name, fight), (key, inter))
-                if "state" in table]
+    deferred = [f"{at}.state (nothing shows a public state yet)"
+                for at, table in ((name, fight), *plays.items(), (key, inter)) if "state" in table]
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     return (f"new RutDriver.Plan({quote(name)}, {sight}, new RutEncounter.Plan("
             f"new Starts({java_set(gate)}, {java_set(fighters)}, {starts['urge_above']}), "
-            f"new Other(true, {java_set(rivals)}, {other['mass_within']}), List.of({steps}), {STEP_LIMIT}))", deferred)
+            f"new Other(true, {java_set(rivals)}, {other['mass_within']}), List.of({steps}), {STEP_LIMIT}){play})", deferred)
 
 
 def main():
