@@ -2,12 +2,13 @@
 
     python3 tools/swim_plan.py green_sea_turtle
 
-A plan is a swimmer when its wander's gait is a profile.moves.swim gait. Shows the three fields the shared generator
+A plan is a swimmer when its wander's gait is a profile.moves.swim gait. Shows the fields the shared generator
 writes beside or instead of PLAN, and what is still deferred:
 
     public static final SwimRoutine SWIM = <SWIM>;
     public static final GroundTime.Gate SWIM_WINDOW = <SWIM_WINDOW>;
     public static final float SWIM_SPEED = <SWIM_SPEED>;
+    public static final SwimThreats.Plan SWIM_THREATS = <SWIM_THREATS>;
 """
 import json
 import math
@@ -17,11 +18,91 @@ import behaviour_check as bc
 from ground_plan import rest_tests
 from recovery_plan import compile_recovery
 
+THREAT = ("alert", "warn", "defend", "flee")
+FLEE_KEYS = {"template", "starts", "move", "then", "into", "distance", "time", "sends"}
 RULES = {None: "TIRED_ONLY", "all": "TIRED_AND_WINDOW", "any": "TIRED_OR_WINDOW"}
 
 
+def compile_threats(plan, vocab, behaviours, stay_in, speed):
+    """The Java SwimThreats.Plan of the plan's alert and flee, or "null"; what of them runs, and what is deferred.
+
+    They run together or not at all, as on the ground: a plan with a response SwimThreats cannot run keeps them all.
+    """
+    names = {kind: [n for n, b in behaviours.items() if b.get("template") == kind] for kind in THREAT}
+    waits = [n for kind in ("warn", "defend") for n in names[kind]]
+    waits += [f"one {kind}, not {len(names[kind])}" for kind in ("alert", "flee") if len(names[kind]) != 1]
+    if waits:
+        return "null", set(), [f"threat responses (wait for {', '.join(waits)})"] if any(names.values()) else []
+    alert_name, flee_name = names["alert"][0], names["flee"][0]
+    alert, flee = behaviours[alert_name], behaviours[flee_name]
+    deferred = []
+
+    def tests_of(name, key):
+        """The tests of an any, or the one test; a test it cannot run is named in waits."""
+        table = behaviours[name].get(key, {})
+        tests = table["any"] if set(table) == {"any"} else [table]
+        found = {}
+        for test in tests:
+            if test == {"signal": "noise"}:
+                # Nothing sends it yet, and its other starts stand on their own (any).
+                deferred.append(f"{name}.starts.signal noise (nothing sends it yet)")
+            elif len(test) != 1 or set(test) & set(found):
+                waits.append(f"{name}.{key}")
+            else:
+                found.update(test)
+        return found
+
+    sees, ends, runs = tests_of(alert_name, "starts"), tests_of(alert_name, "ends"), tests_of(flee_name, "starts")
+    # The alert's other end, a threat closing in, hands over to the flee, which starts by its own distance.
+    for name, key, found, allowed, needed in (
+            (alert_name, "starts", sees, {"threat_within", "signal"}, "threat_within"),
+            (alert_name, "ends", ends, {"threat_gone", "threat_within"}, "threat_gone"),
+            (flee_name, "starts", runs, {"threat_within", "hurt"}, None)):
+        waits += [f"{name}.{key}.{test}" for test in sorted(set(found) - allowed)]
+        if needed and needed not in found:
+            waits.append(f"{name}.{key}.{needed}")
+    waits += [f"{alert_name}.{key}" for key in sorted(alert.keys() - {"template", "starts", "ends", "watch", "sends", "hold"})]
+    waits += [f"{flee_name}.{key}" for key in sorted(flee.keys() - FLEE_KEYS)]
+    moves, numbers = plan["profile"]["moves"], vocab.templates["flee"]["numbers"]
+    run = moves.get("ground", {}).get(flee.get("move", {}).get("gait"), 0)
+    then = flee.get("then", {}).get("gait")
+    # Without a gait for the water it goes on in its wander's.
+    swim = moves["swim"].get(then, 0) if then else speed
+    distance, time = flee.get("distance", numbers["distance"]), flee.get("time", numbers["time"])
+    low, high = time if isinstance(time, list) else (time, time)
+    sends = {alert_name: alert.get("sends", vocab.templates["alert"]["sends"]), flee_name: flee.get("sends", "")}
+    for ok, key in ((sees.get("signal", "alarm") == "alarm", f"{alert_name}.starts.signal"),
+                    (flee.get("into") in stay_in, f"{flee_name}.into"), (run > 0, f"{flee_name}.move.gait"),
+                    (swim > 0, f"{flee_name}.then.gait"),
+                    # The game forgets who hit a mob after 5 s.
+                    (runs.get("hurt", 0) <= 5, f"{flee_name}.starts.hurt"),
+                    # Else a flight would end where it starts.
+                    (distance > runs.get("threat_within", 0), f"{flee_name}.distance"),
+                    *((sent in ("alarm", ""), f"{name}.sends") for name, sent in sends.items())):
+        if not ok:
+            waits.append(key)
+    if waits:
+        return "null", set(), [f"threat responses (wait for {', '.join(waits)})"]
+    if "hold" in alert:
+        deferred.append(f"{alert_name}.hold (ends.threat_gone decides)")
+    clip = alert.get("watch", {}).get("action")
+    if clip:
+        deferred.append(f"{alert_name}.watch in the water (plays on land only)")
+
+    def java_bool(value):
+        return str(value).lower()
+
+    quote = json.dumps
+    return (f"new SwimThreats.Plan(new GroundPlan.Alert({quote(alert_name)}, {quote(clip) if clip else 'null'}, "
+            f"{sees['threat_within']}, {java_bool('signal' in sees)}, {java_bool(sends[alert_name] == 'alarm')}, "
+            f"{round(ends['threat_gone'] * 20)}), new SwimThreats.Flee({quote(flee_name)}, {run}F, {swim}F, "
+            f"{runs.get('threat_within', 0)}, {round(runs.get('hurt', 0) * 20)}, {distance}, "
+            f"new Duration({round(low * 20)}, {round(high * 20)}), {java_bool(sends[flee_name] == 'alarm')}))",
+            {alert_name, flee_name}, deferred)
+
+
 def compile_swim(root, mob):
-    """The SWIM, SWIM_WINDOW and SWIM_SPEED Java expressions, and what the plan has that SwimRoutine does not play."""
+    """The SWIM, SWIM_WINDOW, SWIM_SPEED and SWIM_THREATS Java expressions, and what the plan has that SwimRoutine does not play."""
     for level, file, key, text in bc.check(root, [mob]):
         if level == "error":
             raise ValueError(f"{file} {key}: {text}")
@@ -135,8 +216,10 @@ def compile_swim(root, mob):
     rule = RULES[next(iter(rest_starts)) if time else None]
     window = f"GroundTime.Gate.is(GroundTime.Phase.{time.upper()})" if time else "GroundTime.Gate.ANY"
 
-    played = {wander_name, feed_name, rest_name, haul_name}
+    threats, answered, waiting = compile_threats(plan, vocab, behaviours, stay_in, swim[gait])
+    played = {wander_name, feed_name, rest_name, haul_name, *answered}
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items() if n not in played]
+    deferred += waiting
     if place and place_zone == "burrow":
         deferred.append(f"{rest_name}.at (sleeps visibly at the entrance of its {place}; going inside waits)")
     if "wake_above" in rest:
@@ -152,6 +235,7 @@ def compile_swim(root, mob):
                  f"SwimRoutine.RestRule.{rule}, {ashore}, {hurry}, {recovery}))"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
+        "SWIM_THREATS": threats,
     }, deferred
 
 

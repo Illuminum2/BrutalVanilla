@@ -74,7 +74,8 @@ final class HitRecovery {
 		return other != null && other.isAlive() && mob.distanceTo(other) <= plan.within() && mob.hasLineOfSight(other);
 	}
 
-	private boolean isThreat(LivingEntity other) {
+	/** What any swimmer takes for a threat: a player who can be hurt, or a type in the ground routine's tag. */
+	boolean isThreat(LivingEntity other) {
 		return other != mob && (other instanceof Player player ? !player.isCreative() && !player.isSpectator()
 				: other.typeHolder().is(GroundRoutine.THREATS));
 	}
