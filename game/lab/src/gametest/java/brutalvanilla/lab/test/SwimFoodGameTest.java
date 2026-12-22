@@ -64,7 +64,7 @@ public final class SwimFoodGameTest {
 	private static void eats(GameTestHelper helper, EntityType<Grazer> species, Block floor, String food,
 			String clip) {
 		pool(helper, floor);
-		BlockPos over = helper.absolutePos(new BlockPos(FOOD_FROM + 1, FLOOR_Y, FOOD_FROM + 1));
+		BlockPos over = helper.absolutePos(new BlockPos(FOOD_FROM + 1, FLOOR_Y - POOL_DEPTH + 1, FOOD_FROM + 1));
 		helper.assertTrue(Marks.SITE.food(helper.getLevel(), over).equals(Set.of(food)), "marked food is "
 				+ Marks.SITE.food(helper.getLevel(), over));
 		Grazer swimmer = helper.spawnWithNoFreeWill(species, START);
