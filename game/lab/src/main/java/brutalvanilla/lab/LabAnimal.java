@@ -7,6 +7,7 @@ import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.Needs;
+import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -93,8 +94,13 @@ public abstract class LabAnimal extends AnimatedMob {
 	}
 
 	/** Server: the season its routine is told, wherever it stands. */
-	void season(Season season) {
+	public void season(Season season) {
 		this.season = season;
+	}
+
+	/** Server: sets its routine's drives, as a scene does; only once it is automatic. */
+	public void drives(double hunger, double tired, boolean pastimeDue) {
+		Objects.requireNonNull(routine).drives(hunger, tired, pastimeDue);
 	}
 
 	/** The season its routine is told at this place: the scene's, or on live time the calendar's; else unknown. */
