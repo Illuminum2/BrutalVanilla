@@ -243,6 +243,19 @@ class GroundPlanTests(unittest.TestCase):
         self.assertNotIn("threats", routines)
         self.assertIn("a refuge beside a second flight", " ".join(deferred))
 
+    def test_reactions_to_signals_compile_from_the_plan(self):
+        # The badger only looks at its group's alarm; the deer's noise reaction alarms it.
+        for mob, ends in [("badger", "GroundPlan.Noise.IGNORED, GroundPlan.AlarmFlight.GROUP_LOOKS)"),
+                          ("red_deer", "GroundPlan.Noise.THREAT_ALARMS, GroundPlan.AlarmFlight.NOBODY)")]:
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn(ends, routines["threats"])
+                self.assertFalse([d for d in deferred if d.startswith("reactions.")])
+        # Coming to a hurt animal is a default: the hunt alone carries it.
+        routines, deferred = ground_plan.compile_plan(ROOT, "grey_wolf")
+        self.assertIn("hunt", routines)
+        self.assertFalse([d for d in deferred if d.startswith("reactions.")])
+
     def test_an_occasional_feed_compiles_with_its_minutes(self):
         for mob, action, tail in [
             ("badger", "root_out", "Gate.ANY, 20, 2)"),

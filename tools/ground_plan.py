@@ -383,7 +383,7 @@ def compile_plan(root, mob):
                 # An alarm in its flee's own starts is any alarm it hears (the rabbit's).
                 flees = any({"signal": "alarm"} in b.get("starts", {}).get("any", []) for b in behaviours.values()
                             if b.get("template") == "flee")
-                own, waiting = threat_start.reactions(plan, noise, flees)
+                own, waiting = threat_start.reactions(plan, noise, flees, looks=True)
                 deferred.extend(waiting)
                 threat[kind] = (f"new Alert({quote(name)}, {quote(clip) if clip else 'null'}, {within}, "
                                 f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)}{own})")
