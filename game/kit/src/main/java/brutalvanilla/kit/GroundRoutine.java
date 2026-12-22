@@ -293,6 +293,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		profiles = prey;
 		mob.showKill(new Kill());
 		mob.showWary(this::spotted);
+		mob.showHead(this::headDown);
 		spawn = mob.blockPosition();
 		stroll = plan.wander();
 		random = new Random(seed);
@@ -1718,11 +1719,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	private void sense(double range) {
 		LivingEntity nearest = null;
 		double best = range;
-		double stalker = HuntRoutine.stalkSeen(range, feeding() || current == plan.rest().action() || hibernating());
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class,
 				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o))) {
 			double d = mob.distanceTo(other);
-			if (d <= (stalks(other, mob) ? Math.min(stalker, best) : best) && mob.hasLineOfSight(other)) {
+			if (d <= Math.min(seenFrom(other, mob, range, headDown()), best) && mob.hasLineOfSight(other)) {
 				nearest = other;
 				best = d;
 			}
@@ -1746,6 +1746,19 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Whether the other is a hunter that stalks and could take this animal: a threat it sees only from near. */
 	static boolean stalks(LivingEntity other, AnimatedMob mob) {
 		return other != mob && other.isAlive() && other instanceof AnimatedMob hunter && hunter.stalks(mob);
+	}
+
+	/** Blocks within which an animal that senses threats at {@code range} sees this one: one that stalks it only from near. */
+	static double seenFrom(LivingEntity other, AnimatedMob mob, double range, boolean headDown) {
+		if (!stalks(other, mob)) {
+			return range;
+		}
+		return other instanceof AnimatedMob hunter && hunter.unseenBy(mob) ? 0 : HuntRoutine.stalkSeen(range, headDown);
+	}
+
+	/** Eating or asleep: it sees no hunter that stalks. */
+	private boolean headDown() {
+		return feeding() || current != null && current == plan.rest().action() || hibernating();
 	}
 
 	private boolean isThreat(LivingEntity other) {

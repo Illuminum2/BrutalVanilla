@@ -812,9 +812,14 @@ swimmers; fliers and vanilla animals never spot). No hunting cat is in the
 `threats` tag, but while one stalks, every animal its diet takes counts it
 as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 #385): a third of the distance it senses other threats at, and not at all
-with its head down, eating or asleep. The third is provisional. A stalk
-strikes from 4 blocks, so a zebra or deer (alert at 24) has the last 4 of
-8 blocks to notice it, a rabbit (32) has 7. Once it pounces, prey without
+with its head down, eating or asleep. The third is provisional. While its
+own prey has its head up, the hunter holds still, and nobody sees it then
+(`HuntDriver`, the owner on #385). It creeps on once the prey eats or
+sleeps, and strikes at once if the prey comes within 4 blocks; the hunt's
+time still ends the stalk. So its prey spots it only through another animal
+that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
+(32) from 10. A swimmer lowers its head only to sleep; fliers and vanilla
+animals never spot, so nothing holds still for them. Once it pounces, prey without
 a threat tag for it reacts only to the first hit. A water hunter is seen by
 the same rule while it swims at its prey, but not while it lurks. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
