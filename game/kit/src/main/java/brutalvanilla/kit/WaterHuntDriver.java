@@ -166,6 +166,7 @@ public final class WaterHuntDriver {
 		boolean acted = playing || rolling || meal.phase() == PredatorFeedDriver.Phase.EATING;
 		phase = null;
 		prey = null;
+		mob.setTarget(null);
 		playing = false;
 		rolling = false;
 		meal.stop();
@@ -240,6 +241,7 @@ public final class WaterHuntDriver {
 			return;
 		}
 		prey = (LivingEntity) mob.level().getEntity(decision.prey().id());
+		mob.setTarget(prey);
 		phase = routine.first();
 		killed = false;
 		playing = false;
@@ -327,6 +329,7 @@ public final class WaterHuntDriver {
 			case KILLED -> {
 				phase = null;
 				prey = null;
+				mob.setTarget(null);
 				playing = false;
 				halt();
 				body = target;
@@ -347,6 +350,7 @@ public final class WaterHuntDriver {
 		avoid.put(target.getId(), mob.tickCount + AVOID);
 		phase = null;
 		prey = null;
+		mob.setTarget(null);
 		playing = false;
 		halt();
 	}
