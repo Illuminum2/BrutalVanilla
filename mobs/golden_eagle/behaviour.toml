@@ -36,6 +36,7 @@ mass = [0.3, 10]                # estimate: hares, marmots, grouse, foxes, young
 where = ["ground"]
 how = "stoop"
 prefers = [{ kind = "rodent" }]
+never = [{ archetype = "raptor" }] # other birds of prey, such as the vulture; it does take foxes
 
 [[diet]]
 source = "carrion"

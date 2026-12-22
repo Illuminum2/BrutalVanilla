@@ -31,6 +31,7 @@ mass = [5, 300]                 # estimate: gazelle to wildebeest and zebra
 where = ["ground", "shallows"]
 how = "pursuit"
 prefers = [{ kind = "hoofed" }]
+never = [{ kind = "carnivore" }]
 
 [[diet]]
 source = "carrion"              # bones and all; and other hunters' kills
