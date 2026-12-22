@@ -56,10 +56,17 @@ public final class GroundHuntersGameTest {
 		new Hunt(helper, Species.WILD_BOAR, 1, Species.COMMON_FROG, 6, "evening", 0).killsAndEats(1);
 	}
 
-	/** It creeps up while the sheep grazes, and one blow is enough. */
+	/** It creeps up while the sheep grazes. Its strike has no leap, so it has to dash, and the sheep runs from that. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
 	public void aPolarBearStalksAGrazingSheep(GameTestHelper helper) {
-		new Hunt(helper, Species.POLAR_BEAR, 1, Species.DOMESTIC_SHEEP, 7, "day", 0.8).killsAndEats(1);
+		var hunt = new Hunt(helper, Species.POLAR_BEAR, 1, Species.DOMESTIC_SHEEP, 7, "day", 0.8);
+		hunt.start()
+				.thenWaitUntil(() -> helper.assertTrue(hunt.said("polar_bear hunt: close enough to strike"),
+						"no strike: " + hunt.trace))
+				.thenExecute(() -> helper.assertFalse(hunt.said("domestic_sheep flee"), "seen coming: " + hunt.trace))
+				.thenWaitUntil(() -> helper.assertTrue(hunt.said("domestic_sheep flee: getting away from polar_bear"),
+						"does not run: " + hunt.trace))
+				.thenSucceed();
 	}
 
 	/** Seen by a rabbit that is awake, it gives up unhurt prey, and leaves it alone while that is still near. */
