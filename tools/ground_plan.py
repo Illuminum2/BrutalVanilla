@@ -427,6 +427,9 @@ def compile_plan(root, mob):
                 deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
             continue
         if kind == "interact":
+            interacts = [n for n, o in behaviours.items() if o.get("template") == "interact"]
+            if name != interacts[0]:
+                continue                # one compile covers its fight and its bout in play (the ibex's play_spar)
             try:
                 fight, waits_for = rut_plan.compile_rut(root, mob)
                 mass = {"main": plan["profile"]["mass"]} | {f: t.get("mass", plan["profile"]["mass"])
@@ -435,7 +438,7 @@ def compile_plan(root, mob):
                 routines["rut"] = f"new Rut({fight}, Map.of({masses}))"
                 deferred += waits_for
             except ValueError as error:
-                deferred.append(f"{name} ({str(error).split('behaviour.toml ', 1)[-1]})")
+                deferred += [f"{n} ({str(error).split('behaviour.toml ', 1)[-1]})" for n in interacts]
             continue
         if kind == "change_mode":
             # All of a plan's change_mode compile together, at the first: a leap into a zone and a shake after the water.

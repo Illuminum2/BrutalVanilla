@@ -269,7 +269,7 @@ public final class GroundRoutine {
 		}
 		if (fighting) {
 			fighting = false;
-			if (rut.lastEnd() == RutEncounter.End.DONE || rut.lastEnd() == RutEncounter.End.TIE) {
+			if (!rut.lastPlayed() && (rut.lastEnd() == RutEncounter.End.DONE || rut.lastEnd() == RutEncounter.End.TIE)) {
 				urge = 0;
 			}
 			reason = rut.reason();
@@ -325,7 +325,7 @@ public final class GroundRoutine {
 			return crossing.name();
 		}
 		if (rut != null && rut.fighting()) {
-			return rut.plan().name();
+			return rut.name();
 		}
 		if (modes != null && modes.behaviour() != null) {
 			return modes.behaviour();
