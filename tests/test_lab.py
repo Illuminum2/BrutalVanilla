@@ -286,6 +286,11 @@ class LabTest(unittest.TestCase):
                 self.assertIn("expect sleep", got["rest"]["setup"])
         self.assertNotIn("wait 400", scenes("green_sea_turtle")["rest"]["setup"])    # sleeps in the water
         self.assertIn("wait 400", scenes("walrus")["rest"]["setup"])                 # hauls out first
+        for mob in ("orca", "great_white_shark", "northern_pike"):    # their plans have no rest
+            with self.subTest(mob=mob):
+                got = scenes(mob)
+                self.assertEqual(["feed"], list(got))
+                self.assertEqual(["auto day", "expect attack"], got["feed"]["setup"])
         for mob in ("golden_eagle", "griffon_vulture"):
             with self.subTest(mob=mob):
                 got = scenes(mob)

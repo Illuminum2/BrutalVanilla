@@ -27,6 +27,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
@@ -146,6 +147,9 @@ public final class GroundRoutine {
 		flee = plan.threats() == null || plan.threats().flee() == null ? null
 				: new GroundFlee(plan.threats().flee().run(), mob, random);
 		calls = new GroundCalls(plan.calls());
+		if (mob.isYoung() && plan.young() != null) {
+			mob.getAttribute(Attributes.SCALE).setBaseValue(plan.young().scale());
+		}
 		GroundPlan.Carrion feed = plan.carrion();
 		carrion = feed == null ? null : new PredatorFeed(feed.feed(), null);
 		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
@@ -190,7 +194,7 @@ public final class GroundRoutine {
 			};
 		}
 		if (following) {
-			return plan.follow().name();
+			return follow().name();
 		}
 		if (scavenging()) {
 			return plan.carrion().action().name();
@@ -224,7 +228,7 @@ public final class GroundRoutine {
 		if (!walking()) {
 			return "stand";
 		}
-		return following ? plan.follow().gait() : plan.wander().gait();
+		return following ? follow().gait() : plan.wander().gait();
 	}
 
 	private boolean walking() {
@@ -929,21 +933,26 @@ public final class GroundRoutine {
 	 * within keep_within. True while it does, and on the think it stops, so the routine chooses nothing else.
 	 */
 	private boolean regroup() {
-		GroundPlan.Follow follow = plan.follow();
+		mob.parent(parent());
+		GroundPlan.Follow follow = follow();
 		if (follow == null) {
 			return false;
 		}
-		if (caller != null && (!caller.isAlive() || mob.distanceTo(caller) <= follow.keepWithin())) {
+		// A young one keeps to its parent, which answers the call itself.
+		if (caller != null && (mob.parent() != null || !caller.isAlive()
+				|| mob.distanceTo(caller) <= follow.keepWithin())) {
 			caller = null;
 		}
 		// A call reaches further than its sight, so it goes to the caller, seen or not.
-		AnimatedMob mate = caller != null ? caller : nearestMember(follow.sight());
+		AnimatedMob mate = caller != null ? caller
+				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight(), o -> true);
+		String who = mob.parent() != null ? "parent" : "group";
 		double nearest = mate == null ? Double.POSITIVE_INFINITY : mob.distanceTo(mate);
 		if (following && caller == null && follow.regrouped(nearest)) {
 			following = false;
 			mob.getNavigation().stop();
 			reason = mate == null ? "lost sight of its group"
-					: String.format(Locale.ROOT, "group at %.1f, within %s", nearest, follow.keepWithin());
+					: String.format(Locale.ROOT, "%s at %.1f, within %s", who, nearest, follow.keepWithin());
 			// Stands for one think, so the decision log shows why it stopped before the routine chooses again.
 			return true;
 		}
@@ -957,14 +966,14 @@ public final class GroundRoutine {
 		if (!mob.getNavigation().moveTo(mate, mob.speedModifier(follow.speed()))) {
 			following = false;
 			caller = null;
-			reason = "no path to its group";
+			reason = "no path to its " + who;
 			return false;
 		}
 		if (!following) {
 			following = true;
 			walkLeft = 0;
 			reason = caller != null ? String.format(Locale.ROOT, "called by its group at %.1f", nearest)
-					: String.format(Locale.ROOT, "group at %.1f, beyond %s", nearest, follow.beyond());
+					: String.format(Locale.ROOT, "%s at %.1f, beyond %s", who, nearest, follow.beyond());
 		}
 		return true;
 	}
@@ -991,13 +1000,32 @@ public final class GroundRoutine {
 				.filter(seen -> mob.position().distanceTo(seen.danger()) < rule.run().distance()).toList();
 	}
 
-	/** The nearest member of its group in sight, null with none. */
-	private @Nullable AnimatedMob nearestMember(double sight) {
+	/** The rule it regroups by: a young one's while it has a parent, else its group's. */
+	private GroundPlan.@Nullable Follow follow() {
+		return mob.parent() != null ? plan.young().follow() : plan.follow();
+	}
+
+	/**
+	 * A young one's parent: the one it has while that is alive and in range, else the nearest grown one it sees.
+	 * shortcut: any grown one of its species, not the {@code follows} form, until births give each young its own (#385).
+	 */
+	private @Nullable AnimatedMob parent() {
+		if (!mob.isYoung() || plan.young() == null || plan.young().follow() == null) {
+			return null;
+		}
+		double sight = plan.young().follow().sight();
+		AnimatedMob parent = mob.parent();
+		return parent != null && parent.isAlive() && !parent.isYoung() && parent.level() == mob.level()
+				&& mob.distanceTo(parent) <= sight ? parent : nearestMember(sight, o -> !o.isYoung());
+	}
+
+	/** The nearest such member of its group in sight, null with none. */
+	private @Nullable AnimatedMob nearestMember(double sight, Predicate<AnimatedMob> which) {
 		AnimatedMob nearest = null;
 		double best = sight;
 		for (AnimatedMob other : members(sight)) {
 			double d = mob.distanceTo(other);
-			if (d <= best && mob.hasLineOfSight(other)) {
+			if (d <= best && which.test(other) && mob.hasLineOfSight(other)) {
 				nearest = other;
 				best = d;
 			}

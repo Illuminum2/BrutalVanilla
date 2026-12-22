@@ -25,6 +25,9 @@ FLEE_STARTS = {"threat_within", "hurt", "group_state"}
 LOUD = {"quiet": 8, "normal": 16, "loud": 32, "far": 64}
 # A feed, or a second rest or wander, that waits for one of these is deferred while a basic one runs (owner, #375).
 GATES = {"season", "time_is", "after"}
+# Blocks from its parent at which a young one goes after it, and at which it is back with it. Provisional: the plans
+# say whom the young follow, not how closely.
+YOUNG_BEYOND, YOUNG_KEEP = 6, 3
 
 
 def feed_gates(starts, source):
@@ -356,6 +359,7 @@ def compile_plan(root, mob):
             gait = b["move"]["gait"]
             radius = b.get("range", defaults["range"])
             require(isinstance(radius, (int, float)) and 0 < radius < math.inf, "range", "expected a positive radius")
+            walk = f"{quote(gait)}, {speed(gait, 'move.gait')}"
             home = ""
             if "home" in b:
                 home = f"{gate or ', Gate.ANY'}, {rest_place(b['home'], 'home')}"
@@ -470,6 +474,13 @@ def compile_plan(root, mob):
             raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
+    young = plan["profile"]["young"]
+    care = young.get("care", "follow")
+    if care == "carried":
+        deferred.append("young.care (carried: riding on its parent waits)")
+    sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+    follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
+    routines["young"] = f"new Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})"
     routines["feed"] = f"List.of({', '.join(routines.get('feed', []))})"
     if "calls" in routines:
         routines["calls"] = f"List.of({', '.join(routines['calls'])})"
@@ -518,6 +529,7 @@ def write_plan(out, mob, routines):
                                 + (("recovery", "carrion", "calls") if "calls" in routines else
                                    ("recovery", "carrion") if "carrion" in routines else
                                    ("recovery",) if "recovery" in routines else ()))
+    young = f"\n\t\t\t.with({routines['young']})" if "young" in routines else ""
     scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
     caller = ("import brutalvanilla.kit.GroundCalls.Call;\nimport brutalvanilla.kit.GroundCalls.Sends;\n"
               "import brutalvanilla.kit.SignalDelivery.Channel;\nimport brutalvanilla.kit.SignalDelivery.Relation;\n"
@@ -537,7 +549,7 @@ import brutalvanilla.kit.GroundRestPlace;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args});
+\t\t\t{args}){young};
 }}
 """, encoding="utf-8")
 

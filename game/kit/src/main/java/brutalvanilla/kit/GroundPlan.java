@@ -15,9 +15,11 @@ import org.jspecify.annotations.Nullable;
  * @param recovery how long a hit keeps it from resting again, null where nothing does; a running alert gives its own
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
  * @param calls    the calls it makes now and then, in plan order ({@link GroundCalls}, #385)
+ * @param young    what its young do otherwise, null for a plan compiled without it
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
+		@Nullable Young young) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		calls = List.copyOf(calls);
@@ -27,10 +29,21 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		}
 	}
 
+	/** A plan whose young do as the grown. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null);
+	}
+
 	/** A plan without calls. */
 	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
 		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, List.of());
+	}
+
+	/** This plan with its young's part. */
+	public GroundPlan with(Young young) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young);
 	}
 
 	/** A plan without a carrion feed. */
@@ -221,6 +234,15 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return nearest <= keepWithin || nearest > sight;
 		}
 	}
+
+	/**
+	 * The young ({@code profile.young}), which otherwise live by the same plan as the grown.
+	 *
+	 * @param scale  their size against the main form's, from the two masses
+	 * @param follow how one goes after its parent, in place of the group's rule while it sees one; null for young that
+	 *               live on their own ({@code care = "none"})
+	 */
+	public record Young(double scale, @Nullable Follow follow) {}
 
 	/** Watches a threat within {@code within} (or on a neighbour's alarm) until none was sensed for {@code goneTicks}. */
 	public record Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,

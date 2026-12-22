@@ -1,0 +1,65 @@
+"""The inputs of an animal that lives in the crowns come from its real plan."""
+import copy
+import unittest
+from contextlib import contextmanager
+from unittest.mock import patch
+
+from helpers import ROOT
+
+import behaviour_check as bc
+import climb_plan
+
+SLOTH = ROOT / "mobs/brown_throated_sloth/behaviour.toml"
+
+
+@contextmanager
+def changed_sloth(change):
+    plan = copy.deepcopy(bc.load_toml(SLOTH))
+    change(plan)
+    load = bc.load_toml
+    # The checker has its own word on a broken plan; these ask the compiler alone.
+    with patch.object(bc, "load_toml", lambda p: plan if p == SLOTH else load(p)), patch.object(bc, "check", lambda *_: []):
+        yield
+
+
+class ClimbPlanTests(unittest.TestCase):
+    def test_brown_throated_sloth(self):
+        parts, deferred = climb_plan.compile_climb(ROOT, "brown_throated_sloth")
+        self.assertEqual(parts, {
+            "routine": 'new ClimbRoutine("climb", new Wander("wander", "climb", 0.26F, 12), 3, '
+                       'new Feed(new Action("feed", "browse", new Duration(400, 1200)), 0.3, 0F, '
+                       'new GroundFood.Source("browse", Set.of("ground", "tree")), '
+                       'new GroundFood(List.of(new GroundFood.Diet("browse", Set.of("tree"))))), '
+                       'new Rest(new Action("sleep", "sleep", new Duration(12000, 36000)), 0.6, Gate.ANY, false, false, '
+                       '1.0, GroundRestPlace.ANYWHERE), null)'})
+        for name in ("hang", "crawl", "swim", "defend", "recovery after a hit"):
+            self.assertTrue(any(d.startswith(name) for d in deferred), name)
+        self.assertFalse(any(d.startswith(("wander", "feed", "sleep")) for d in deferred), deferred)
+
+    def test_what_it_does_not_play_is_named(self):
+        for change, key in (
+                (lambda b: b["wander"].update(starts={"idle": True}), "wander.starts"),
+                (lambda b: b["wander"].update(home="den"), "wander.home"),
+                (lambda b: b["wander"].update(stay_in=["ground"]), "wander"),
+                (lambda b: b["climb"].update(starts={"threat_within": 12}), "climb.starts"),
+                (lambda b: b["feed"].update(starts={"now_and_then": 3}), "feed.starts"),
+                (lambda b: b["feed"].update(source="roots"), "feed.source"),
+                (lambda b: b["sleep"].update(at="den"), "sleep.at"),
+                (lambda b: b["sleep"].update(lie={"action": "attack"}), "sleep.lie.action")):
+            with self.subTest(key), changed_sloth(lambda plan: change(plan["behaviours"])):
+                with self.assertRaisesRegex(ValueError, f"brown_throated_sloth/behaviour.toml behaviours.{key}: "):
+                    climb_plan.compile_climb(ROOT, "brown_throated_sloth")
+
+    def test_food_it_takes_only_on_the_ground_is_refused(self):
+        with changed_sloth(lambda plan: plan["diet"][0].update(where=["ground"])):
+            with self.assertRaisesRegex(ValueError, "feed.source: browse is never taken in the tree"):
+                climb_plan.compile_climb(ROOT, "brown_throated_sloth")
+
+    def test_other_animals_are_not_its(self):
+        for mob in ("bison", "bear", "common_pipistrelle"):
+            with self.subTest(mob), self.assertRaisesRegex(ValueError, f"{mob}/behaviour.toml behaviours.wander: "):
+                climb_plan.compile_climb(ROOT, mob)
+
+
+if __name__ == "__main__":
+    unittest.main()
