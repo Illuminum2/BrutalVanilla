@@ -6,6 +6,15 @@
     "height": 1.0,
     "width": 0.5
   },
+  "hit": {
+    "head": {
+      "along": 0.55,
+      "bottom": 0.75,
+      "top": 1.95,
+      "width": 0.55,
+      "length": 0.7
+    }
+  },
   "clips": {
     "walk": {
       "play": "gait",
@@ -166,6 +175,15 @@
       "with": [],
       "marks": {
         "sound": 2.95
+      },
+      "hit": {
+        "head": {
+          "along": 0.6,
+          "bottom": 0,
+          "top": 1.1,
+          "width": 0.55,
+          "length": 0.9
+        }
       }
     },
     "sleep": {
@@ -208,7 +226,16 @@
         "to": 14.2,
         "least": 1.2
       },
-      "height": 0.65
+      "height": 0.65,
+      "hit": {
+        "head": {
+          "along": 0.6,
+          "bottom": 0,
+          "top": 0.65,
+          "width": 0.55,
+          "length": 0.9
+        }
+      }
     },
     "leap": {
       "play": "action",

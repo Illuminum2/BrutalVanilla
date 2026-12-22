@@ -1,7 +1,9 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.kit.ThreatStart.Facts;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Predicate;
@@ -14,19 +16,31 @@ import org.jspecify.annotations.Nullable;
  * @param recovery how long a hit keeps it from resting again, null where nothing does; a running alert gives its own
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
  * @param calls    the calls it makes now and then, in plan order ({@link GroundCalls}, #385)
+ * @param young    what its young do otherwise, null for a plan compiled without it
+ * @param pastimes in plan order ({@link GroundPastimes}); {@code pastime} is the first, or the only one given there
+ * @param winter   its sleep through a season, null without one (#385)
  * @param flights  its short flights ({@link AirEscape}), in plan order; none for an animal that never takes off
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
+		@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter,
 		List<AirEscape.Flight> flights) {
 	public GroundPlan {
-		flights = List.copyOf(flights);
 		feeds = List.copyOf(feeds);
 		calls = List.copyOf(calls);
+		flights = List.copyOf(flights);
+		pastimes = pastimes.isEmpty() && pastime != null ? List.of(pastime) : List.copyOf(pastimes);
+		pastime = pastimes.isEmpty() ? null : pastimes.getFirst();
 		recovery = recovery == null && threats != null ? Recovery.of(threats.alert()) : recovery;
 		if (feeds.isEmpty() && carrion == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
+	}
+
+	/** A plan whose young do as the grown, with at most one pastime. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null, List.of(), null, List.of());
 	}
 
 	/** A plan without calls. */
@@ -35,15 +49,10 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, List.of());
 	}
 
-	/** A plan that never flies. */
-	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
-		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, List.of());
-	}
-
-	/** This plan with these flights. */
-	public GroundPlan flying(List<AirEscape.Flight> flights) {
-		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, flights);
+	/** This plan with its young's part. */
+	public GroundPlan with(Young young) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, flights);
 	}
 
 	/** A plan without a carrion feed. */
@@ -64,6 +73,24 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		this(wander, List.of(feed), rest, pastime, threats, follow);
 	}
 
+	/** This plan with these pastimes, in plan order. */
+	public GroundPlan withPastimes(List<Pastime> pastimes) {
+		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes, winter,
+				flights);
+	}
+
+	/** This plan with these short flights. */
+	public GroundPlan flying(List<AirEscape.Flight> flights) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, flights);
+	}
+
+	/** This plan with a sleep through its season. */
+	public GroundPlan with(Hibernate winter) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, flights);
+	}
+
 	/**
 	 * The first feed in plan order: the only one of most plans. {@link #feedFor} chooses among several. A plan whose only
 	 * feed is carrion has none: there it throws.
@@ -80,17 +107,48 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	public record Action(String name, String clip, Duration hold) {}
 
-	/** {@code when}: the times of day it may start a walk ({@link GroundTime}, #447). */
-	public record Wander(String name, String gait, float speed, double radius, Gate when) {
+	/**
+	 * {@code when}: the times of day it may start a walk ({@link GroundTime}, #447). {@code home}: the place that is its
+	 * home once it finds one, {@link GroundRestPlace#ANYWHERE} for a plan without one, whose home is where it started.
+	 */
+	public record Wander(String name, String gait, float speed, double radius, Gate when, GroundRestPlace home) {
+		/** A wander without a home place. */
+		public Wander(String name, String gait, float speed, double radius, Gate when) {
+			this(name, gait, speed, radius, when, GroundRestPlace.ANYWHERE);
+		}
+
 		/** A wander at any time of day. */
 		public Wander(String name, String gait, float speed, double radius) {
 			this(name, gait, speed, radius, Gate.ANY);
 		}
 	}
 
-	/** {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start. */
+	/**
+	 * {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start.
+	 * {@code range}: blocks from its home it keeps within, 0 for no limit of its own. {@code minutes}: its
+	 * {@code starts.now_and_then}, 0 for one that runs whenever it is hungry; the routine draws it.
+	 * {@code season}: the seasons it may start in.
+	 */
 	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
-			Gate when) {
+			Gate when, double range, double minutes, GroundSeason season) {
+		/** A feed in any season. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when, double range, double minutes) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, GroundSeason.ANY);
+		}
+
+		/** A feed that runs whenever it is hungry. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when, double range) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, range, 0);
+		}
+
+		/** A feed without a range. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, 0);
+		}
+
 		/** A feed at any time of day. */
 		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet) {
 			this(action, hungerAbove, stepSpeed, source, diet, Gate.ANY);
@@ -166,7 +224,25 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return !time.equals(Gate.ANY) && time.open(now);
 		}
 	}
-	public record Pastime(Action action, double minutes) {}
+
+	/**
+	 * {@code starts}: when it may start ({@link GroundPastimes}). {@code minutes}: its {@code now_and_then}, 0 with none.
+	 * {@code at}: where it plays, which it walks to first like a rest place; anywhere without one.
+	 */
+	public record Pastime(Action action, double minutes, GroundPastimes.Cond starts, GroundRestPlace at) {
+		/** Idle, now and then, anywhere: the one form there was. */
+		public Pastime(Action action, double minutes) {
+			this(action, minutes, new GroundPastimes.All(List.of(new GroundPastimes.Idle(), new GroundPastimes.Paced())),
+					GroundRestPlace.ANYWHERE);
+		}
+	}
+
+	/**
+	 * Sleeps through the seasons of {@code when} at its place {@code at} ({@code hibernate}, #385): it goes there before
+	 * any other choice and lies until the season has passed, whatever its hunger. Only a hit wakes it, as no plan gives a
+	 * fear that does. The action's hold is not used, as the season ends it.
+	 */
+	public record Hibernate(Action action, GroundRestPlace at, GroundSeason when) {}
 
 	/**
 	 * Once a hit has woken it, it does not choose rest again until no threat was sensed within {@code within} blocks
@@ -204,36 +280,113 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		}
 	}
 
+	/**
+	 * The young ({@code profile.young}), which otherwise live by the same plan as the grown.
+	 *
+	 * @param scale  their size against the main form's, from the two masses
+	 * @param follow how one goes after its parent, in place of the group's rule while it sees one; null for young that
+	 *               live on their own ({@code care = "none"})
+	 */
+	public record Young(double scale, @Nullable Follow follow) {}
+
 	/** Watches a threat within {@code within} (or on a neighbour's alarm) until none was sensed for {@code goneTicks}. */
 	public record Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,
 			int goneTicks) {}
-	public record Warn(Action action, double within) {}
-	/** Charges after a threat stayed {@code staysTicks} past a finished warning, or after a hit; gives up beyond. */
-	public record Defend(String name, String strike, float speed, int staysTicks, int hurtTicks, double beyond) {}
+	/** {@code within}: the furthest any of its starts reaches. */
+	public record Warn(Action action, double within, ThreatStart starts) {
+		public Warn(Action action, double within) {
+			this(action, within, ThreatStart.any(ThreatStart.all(ThreatStart.within(within))));
+		}
+	}
+
+	/**
+	 * Charges when its {@code starts} hold; gives up beyond. {@code bluff}: the share of charges that stop short and
+	 * strike nothing.
+	 */
+	public record Defend(String name, String strike, float speed, int hurtTicks, double beyond, double bluff,
+			ThreatStart starts) {
+		/** Charges after a threat stayed {@code staysTicks} past a finished warning, or after a hit. */
+		public Defend(String name, String strike, float speed, int staysTicks, int hurtTicks, double beyond,
+				double bluff) {
+			this(name, strike, speed, hurtTicks, beyond, bluff, ThreatStart.any(
+					ThreatStart.all(ThreatStart.stays(staysTicks)), ThreatStart.all(ThreatStart.hurt(hurtTicks))));
+		}
+
+		public Defend(String name, String strike, float speed, int staysTicks, int hurtTicks, double beyond) {
+			this(name, strike, speed, staysTicks, hurtTicks, beyond, 0);
+		}
+	}
+
 	/**
 	 * A flight ({@link GroundFlee}); {@code sendsAlarm} as it starts one of its own. With a {@code groupState}
 	 * ({@code starts.group_state}) it also flees when a member of its group within {@code sight} blocks shows that state
-	 * ({@link HerdEscape}, #381).
+	 * ({@link HerdEscape}, #381). {@code starts}: when its own threats and hits start it; {@code run} only has the
+	 * furthest distance and the longest time after a hit any of them reaches. {@code first}: an action it plays to its
+	 * end before it runs, as the saiga's leap; not when it joins its group's flight.
+	 * With a {@code refuge} it runs there and hides ({@link GroundRefuge}).
 	 */
-	public record Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight) {
+	public record Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight,
+			ThreatStart starts, @Nullable String first, GroundRefuge.@Nullable Plan refuge) {
+		public Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight,
+				ThreatStart starts, @Nullable String first) {
+			this(run, sendsAlarm, groupState, sight, starts, first, null);
+		}
+
+		public Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight,
+				ThreatStart starts) {
+			this(run, sendsAlarm, groupState, sight, starts, null);
+		}
+
+		/** A flight from any threat within its distance, any hit, and with its group. */
+		public Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight) {
+			this(run, sendsAlarm, groupState, sight, ThreatStart.any(ThreatStart.all(ThreatStart.within(run.threatWithin())),
+					ThreatStart.all(ThreatStart.hurt(run.hurtTicks()))));
+		}
+
 		/** A flight only its own threats and hits start. */
 		public Flee(GroundFlee.Plan run, boolean sendsAlarm) {
 			this(run, sendsAlarm, null, 0);
 		}
+
+		/** The same flight, to this refuge. */
+		public Flee to(GroundRefuge.Plan refuge) {
+			return new Flee(run, sendsAlarm, groupState, sight, starts, first, refuge);
+		}
 	}
-	/** shortcut: no plan runs a flee beside a warn or defend, as the format does not say which wins (#355). */
-	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {}
-	public enum Response { ALERT, WARN, DEFEND, FLEE }
+	/** Stays where it is in {@code clip}, as an armadillo in its ball, until no threat was sensed for {@code goneTicks}. */
+	public record Hide(String name, String clip, int goneTicks, ThreatStart starts) {}
+	/**
+	 * {@code bolt}: a second flight, faster or with an action before it, that runs instead of {@code flee} when its own
+	 * starts hold. {@code hide} comes before every other response: its plan says itself where it would rather run.
+	 */
+	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee,
+			@Nullable Flee bolt, @Nullable Hide hide) {
+		public Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee,
+				@Nullable Flee bolt) {
+			this(alert, warn, defend, flee, bolt, null);
+		}
+
+		public Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {
+			this(alert, warn, defend, flee, null);
+		}
+	}
+	public enum Response { ALERT, WARN, DEFEND, FLEE, HIDE }
+
+	/** The feed for this hunger while the season is unknown, so none that waits for one. */
+	public @Nullable Feed feedFor(double hunger, Phase now, Predicate<Feed> here) {
+		return feedFor(hunger, now, null, here);
+	}
 
 	/**
-	 * The feed for this hunger: of those whose threshold it passes, whose time of day it is and whose source may be
-	 * eaten {@code here}, the one with the highest threshold, the first in plan order among equals (#375). Null when
+	 * The feed for this hunger: of those whose threshold it passes, whose time of day and season it is and whose source
+	 * may be eaten {@code here}, the one with the highest threshold, the first in plan order among equals (#375). Null when
 	 * none qualifies.
 	 */
-	public @Nullable Feed feedFor(double hunger, Phase now, Predicate<Feed> here) {
+	public @Nullable Feed feedFor(double hunger, Phase now, @Nullable Season season, Predicate<Feed> here) {
 		Feed best = null;
 		for (Feed feed : feeds) {
-			if (hunger > feed.hungerAbove && feed.when.open(now) && (best == null || feed.hungerAbove > best.hungerAbove)
+			if (hunger > feed.hungerAbove && feed.when.open(now) && feed.season.open(season)
+					&& (best == null || feed.hungerAbove > best.hungerAbove)
 					&& here.test(feed)) {
 				best = feed;
 			}
@@ -255,7 +408,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** The choice where every feed's source may be eaten, or none. */
 	public @Nullable Action choose(double hunger, double tired, Phase now, boolean food, boolean restPlace,
 			boolean pastimeDue) {
-		return choose(hunger, tired, now, feedFor(hunger, now, feed -> food), restPlace, pastimeDue);
+		return choose(hunger, tired, now, feedFor(hunger, now, feed -> food && feed.minutes == 0), restPlace, pastimeDue);
 	}
 
 	/**
@@ -278,6 +431,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 */
 	public @Nullable Action choose(double hunger, double tired, Phase now, @Nullable Feed feed, boolean carrion,
 			boolean restPlace, boolean pastimeDue) {
+		return choose(hunger, tired, now, feed, carrion, restPlace, pastimeDue ? pastime : null);
+	}
+
+	/** As above, with the pastime it would start if nothing more urgent comes first, null for none. */
+	public @Nullable Action choose(double hunger, double tired, Phase now, @Nullable Feed feed, boolean carrion,
+			boolean restPlace, @Nullable Pastime pastime) {
 		Carrion scavenge = this.carrion;
 		Action eat = scavenge != null && carrion && (feed == null || scavenge.feed().hungerAbove() > feed.hungerAbove)
 				? scavenge.action : feed == null ? null : feed.action;
@@ -287,7 +446,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		if (eat != null) {
 			return eat;
 		}
-		return pastimeDue && pastime != null ? pastime.action : null;
+		return pastime == null ? null : pastime.action;
 	}
 
 	/** It would rest now, wherever it stands. */
@@ -300,39 +459,64 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		return wander.when.open(now);
 	}
 
-	/**
-	 * The response to a threat, most urgent first; null when there is nothing to answer.
-	 *
-	 * @param distance    to the threat, infinite with none
-	 * @param sinceSensed ticks since a threat or an alarm was last sensed
-	 * @param sinceHurt   ticks since the last hit
-	 * @param alarm       a neighbour's alarm was just heard
-	 * @param warned      a warning ran its full hold at this threat, which has not left the warning distance since
-	 * @param stayed      ticks the threat has stayed since that warning
-	 * @param alerted     already responding, so the alert lasts until the threat is gone
-	 */
+	/** The response in a plan that tests only distance, hits and staying; see {@link #respond(Facts, int, boolean, boolean)}. */
 	public @Nullable Response respond(double distance, int sinceSensed, int sinceHurt, boolean alarm, boolean warned,
 			int stayed, boolean alerted) {
+		return respond(new Facts(distance, sinceHurt, warned, stayed), sinceSensed, alarm, alerted);
+	}
+
+	/**
+	 * The response to a threat; null when there is nothing to answer. Between a flee and a warn or defend whose starts
+	 * both hold, the more specific one runs, and on a tie the flee (the owner on #385).
+	 *
+	 * @param sinceSensed ticks since a threat or an alarm was last sensed
+	 * @param alarm       a neighbour's alarm was just heard
+	 * @param alerted     already responding, so the alert lasts until the threat is gone
+	 */
+	public @Nullable Response respond(Facts facts, int sinceSensed, boolean alarm, boolean alerted) {
 		if (threats == null) {
 			return null;
 		}
-		Flee flee = threats.flee;
-		if (flee != null && distance < Double.POSITIVE_INFINITY && flee.run.starts(distance, sinceHurt)) {
+		if (threats.hide != null && threats.hide.starts.strength(facts) > 0) {
+			return Response.HIDE;
+		}
+		Flee flight = flight(facts);
+		if (flight != null && flight.starts.strength(facts) >= stands(facts)) {
 			return Response.FLEE;
 		}
-		Defend defend = threats.defend;
-		if (defend != null && distance <= defend.beyond
-				&& (sinceHurt < defend.hurtTicks || warned && stayed >= defend.staysTicks)) {
+		if (defends(facts) > 0) {
 			return Response.DEFEND;
 		}
-		Warn warn = threats.warn;
-		if (warn != null && !warned && distance <= warn.within) {
+		if (!facts.warned() && threats.warn != null && threats.warn.starts.strength(facts) > 0) {
 			return Response.WARN;
 		}
 		Alert alert = threats.alert;
-		if (distance <= alert.within || alarm && alert.hearsAlarm || alerted && sinceSensed < alert.goneTicks) {
+		if (facts.distance() <= alert.within || alarm && alert.hearsAlarm || alerted && sinceSensed < alert.goneTicks) {
 			return Response.ALERT;
 		}
 		return null;
+	}
+
+	/** Its flight whose starts hold now, of two the bolt; null with none. */
+	public @Nullable Flee flight(Facts facts) {
+		if (threats.bolt != null && threats.bolt.starts.strength(facts) > 0) {
+			return threats.bolt;
+		}
+		return threats.flee != null && threats.flee.starts.strength(facts) > 0 ? threats.flee : null;
+	}
+
+	/**
+	 * How specific its reason to stand its ground is, 0 with none. A warning it has given still counts where a defend
+	 * may follow: the animal waits there to see whether the threat stays.
+	 */
+	public int stands(Facts facts) {
+		int warns = threats.warn != null && (!facts.warned() || threats.defend != null)
+				? threats.warn.starts.strength(facts) : 0;
+		return Math.max(defends(facts), warns);
+	}
+
+	private int defends(Facts facts) {
+		return threats.defend != null && facts.distance() <= threats.defend.beyond
+				? threats.defend.starts.strength(facts) : 0;
 	}
 }

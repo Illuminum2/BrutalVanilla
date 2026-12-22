@@ -11,7 +11,10 @@ from pathlib import Path
 
 import air_escape_plan
 import behaviour_check as bc
+import ground_season
 import ground_time
+import pastime_plan
+import threat_start
 
 THREAT = ("alert", "warn", "defend", "flee")
 # The zones a ground gait walks in (style/places.toml); the routine waits out water and never climbs, digs or flies.
@@ -20,16 +23,22 @@ WALKED = {"ground", "cliff"}
 # At a roost it starts on it and sleeps off the ground, in the perch zone (owner, #375); it never flies there.
 RESTED = WALKED | {"burrow", "perch"}
 FLEE_KEYS = {"template", "starts", "move", "distance", "time", "sends"}
-FLEE_STARTS = {"threat_within", "hurt", "group_state"}
+REFUGE_KEYS = {"to", "into", "stay", "leave"}
+# The zones of style/places.toml a ground animal walks into; the others need swimming, climbing or flight.
+WALKED_ZONES = {"ground", "burrow", "cliff"}
 # Blocks a sound of each loud class carries its signal (style/sounds.toml).
 LOUD = {"quiet": 8, "normal": 16, "loud": 32, "far": 64}
 # A feed, or a second rest or wander, that waits for one of these is deferred while a basic one runs (owner, #375).
 GATES = {"season", "time_is", "after"}
+# Blocks from its parent at which a young one goes after it, and at which it is back with it. Provisional: the plans
+# say whom the young follow, not how closely.
+YOUNG_BEYOND, YOUNG_KEEP = 6, 3
 
 
-def feed_gates(starts):
-    """What only a feed may wait for (owner, #385 and #375): now_and_then, a place nearby, or water or shallows."""
-    out = {"now_and_then", "place_within"} & set(tests_in(starts))
+def feed_gates(starts, source):
+    """What only a feed may wait for (owner, #385 and #375): a place nearby, or water or shallows; on carrion, also
+    now_and_then, which a feed on anything else runs."""
+    out = ({"now_and_then", "place_within"} if source == "carrion" else {"place_within"}) & set(tests_in(starts))
     return out | {"in_zone"} if any({"in_zone": z} in starts.get("all", [starts]) for z in ("water", "shallows")) else out
 
 
@@ -67,32 +76,59 @@ def rest_tests(starts):
     return found if basic else None
 
 
-def flee_blockers(behaviours, air=()):
-    """Why the solitary flight cannot run a plan's threat responses, each naming its key; none if it can.
-    air: the flees that run by air (tools/air_escape_plan.py), not on foot."""
-    flees = [n for n, b in behaviours.items() if b.get("template") == "flee"]
-    if not flees:
-        return []
-    out = [f"only one flee runs, not {' and '.join(flees)}"] if len(flees) > 1 else []
-    for name in set(flees) - set(air):
-        b = behaviours[name]
-        out += [f"{name}.{key}" for key in sorted(b.keys() - FLEE_KEYS)]
-        starts = b.get("starts", {})
-        tests = starts.get("any", [starts]) if set(starts) <= {"any"} else [starts]
-        out += [f"{name}.starts.{key}" for key in sorted({k for t in tests for k in t} - FLEE_STARTS)]
+def refuge_zone(flee, places):
+    """The zone a flee's refuge is in, None without a refuge or when `to` and `into` do not fit."""
+    zone = places[flee["to"]]["zone"] if "to" in flee else flee.get("into")
+    return zone if flee.get("into", zone) == zone else None
+
+
+def threat_steps(b):
+    """A threat response written as steps that the routine can run, as (kind, clip, rest); None for any other:
+    ("hide", clip, seconds): one action until the threat has gone (the armadillo's ball);
+    ("leap", clip, (gait, blocks)): an action to its end, then a run that far (the saiga's spring)."""
+    steps = b.get("steps", [])
+    if [set(s) for s in steps] == [{"action", "until"}] and set(steps[0]["until"]) == {"threat_gone"} \
+            and b.get("state") == "hiding":
+        return "hide", steps[0]["action"], steps[0]["until"]["threat_gone"]
+    if [set(s) for s in steps] == [{"action", "until"}, {"gait", "until"}] and b.get("state") == "fleeing" \
+            and steps[0]["until"] == {"action_done": True} and set(steps[1]["until"]) == {"moved"}:
+        return "leap", steps[0]["action"], (steps[1]["gait"], steps[1]["until"]["moved"])
+    return None
+
+
+def threat_blockers(behaviours, places, air=()):
+    """Why the routine cannot run a plan's threat responses, each naming its key; none if it can.
+    air: the behaviours that run by air (tools/air_escape_plan.py), not on foot."""
     templates = {b.get("template") for b in behaviours.values()}
-    # The format does not say whether such an animal stands its ground or runs.
-    out += [f"{kind} beside flee" for kind in ("warn", "defend") if kind in templates]
-    if "alert" not in templates:
+    escapes = {n for n in air if "now_and_then" not in tests_in(behaviours[n].get("starts", {}))}
+    flees = [n for n, b in behaviours.items() if b.get("template") == "flee" and n not in air]
+    out = [f"at most two flees run, not {' and '.join(flees)}"] if len(flees) > 2 else []
+    for name in flees:
+        b = behaviours[name]
+        keys = FLEE_KEYS | REFUGE_KEYS if refuge_zone(b, places) in WALKED_ZONES else FLEE_KEYS
+        out += [f"{name}.{key}" for key in sorted(b.keys() - keys)]
+    # shortcut: the kit has one refuge for all of an animal's flights; one each when a plan needs it.
+    second = len(flees) > 1 or escapes or any((threat_steps(b) or [""])[0] == "leap" for b in behaviours.values())
+    if second and any(REFUGE_KEYS & behaviours[n].keys() for n in flees):
+        out.append("a refuge beside a second flight")
+    # A flight by air starts before the others are weighed against each other (ThreatStart.strength).
+    out += [f"{kind} beside a flight by air" for kind in ("warn", "defend") if escapes and kind in templates]
+    for name, b in behaviours.items():
+        if name not in air and (b.get("template") in threat_start.PLAIN or threat_steps(b)):
+            own, group, unknown, _ = threat_start.split(b.get("starts", {}))
+            unknown |= {"after"} & {k for tests in own for k, v, _ in tests
+                                    if k == "after" and behaviours[v].get("template") != "alert"}
+            unknown |= {"group_state"} if group and b.get("template") != "flee" else set()   # only a flee starts with its group
+            out += [f"{name}.starts.{key}" for key in sorted(unknown)]
+    if (flees or escapes) and "alert" not in templates:
         out.append("flee without an alert")
     return out
 
 
 def response_blockers(behaviours):
-    """The keys of alert, warn and defend the routine cannot run: other condition tests or shapes, and bluffing."""
+    """The keys of an alert's starts and ends and a defend's ends the routine cannot run; threat_start.py has the rest."""
     known = {"alert": {"starts": {"threat_within", "signal"}, "ends": {"threat_gone", "threat_within"}},
-             "warn": {"starts": {"threat_within"}},
-             "defend": {"starts": {"threat_stays", "hurt"}, "ends": {"beyond"}}}
+             "defend": {"ends": {"beyond"}}}
     out = []
     for name, b in behaviours.items():
         for field, allowed in known.get(b.get("template"), {}).items():
@@ -102,8 +138,6 @@ def response_blockers(behaviours):
             if any(t.get("signal", "alarm") != "alarm" for t in tests):
                 found.add("signal")
             out += [f"{name}.{field}.{key}" for key in sorted(found)]
-        if b.get("template") == "defend" and b.get("bluff", 0):
-            out.append(f"{name}.bluff")
     return out
 
 
@@ -116,6 +150,9 @@ def compile_plan(root, mob):
     vocab = bc.Vocab(root)
     clips = bc.Card(folder).clips
     routines, deferred, gated = {}, [], {}
+    any_season = False       # whether a feed runs in every season: a plan needs one, as the season may be unknown
+    # The pastimes, compiled once every behaviour they may follow is known, and the names of those that run.
+    pastimes, ran = [], set()
     quote = json.dumps
     behaviours = bc.merged_behaviours(plan, vocab)
     # Threat responses run together or not at all: a flee the routine cannot run defers the alert that hands over to it.
@@ -124,8 +161,8 @@ def compile_plan(root, mob):
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
     flights = air_escape_plan.flights(plan, behaviours, vocab.templates, clips)
     air = []
-    waits = (sorted({behaviours[n].get("template", n) for n in threats - flights.keys()} - set(THREAT))
-             + flee_blockers(behaviours, flights))
+    waits = (sorted({behaviours[n].get("template", n) for n in threats - flights.keys() if not threat_steps(behaviours[n])}
+                    - set(THREAT)) + threat_blockers(behaviours, vocab.places, flights))
     waits += response_blockers(behaviours)
     run_threats = not waits
     threat = {}
@@ -181,10 +218,10 @@ def compile_plan(root, mob):
         return (f"new GroundFood.Source({quote(source)}, {java_set(where)}), new GroundFood(List.of("
                 f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))")
 
-    def rest_place(place):
+    def rest_place(place, field="at", own_zone=True):
         zone = vocab.places[place]["zone"]
-        require(zone in RESTED, "at", f"{place} is in {zone}, where the ground routine never goes")
-        require(zone in reach, "at", f"{place} is in {zone}, not one of its zones (profile.zones)")
+        require(zone in RESTED, field, f"{place} is in {zone}, where the ground routine never goes")
+        require(zone in reach or not own_zone, field, f"{place} is in {zone}, not one of its zones (profile.zones)")
         return f"new GroundRestPlace({quote(place)}, {quote(zone)})"
 
     def call():
@@ -215,19 +252,68 @@ def compile_plan(root, mob):
         if "home" in b:
             deferred.append(f"{name}.home (going back to its {b['home']} waits; wander only keeps near its spawn point)")
 
+    # One home per animal, its walking wander's: a feed naming another place would keep a range round the wrong one.
+    wander_homes = {b.get("home") for b in behaviours.values() if b.get("template") == "wander"
+                    and (not b.get("stay_in") or set(b["stay_in"]) & WALKED)}
+
     def speed(gait, field):
         value = plan["profile"]["moves"].get("ground", {}).get(gait, 0)
         require(math.isfinite(value) and value > 0, field, f"{gait} needs a positive profile.moves.ground speed")
         return f"{value}F"
 
+    def pastime(name, b, ran):
+        """A GroundPlan.Pastime, or a sentry, which is one with a watch for its act: its action, pacing, conditions (GroundPastimes) and place. A condition the routine
+        cannot judge, or an after on a behaviour that does not run, refuses it by key."""
+        act = "watch" if b["template"] == "sentry" else "act"
+        only(b, ["template", "starts", act, "hold", "at"])
+        sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+        starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require, sight)
+        place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
+        return f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place})"
+
+    def threat_starts(kind, reach):
+        """A warn's, defend's or flee's starts: what it tests itself, the ThreatStart the kit's default does not cover
+        (else None), and the group_state that starts it. `reach`: the blocks a start without a distance or hit has."""
+        own, group, _, unheard = threat_start.split(starts)
+        deferred.extend(f"{name}.starts.{signal} (nothing sends it yet)" for signal in unheard)
+        wrong = threat_start.check(own)
+        require(not wrong, *(f"starts.{wrong}".split(": ", 1) if wrong else ("", "")))
+        require(own, "starts", "nothing the routine senses starts it")
+        custom = None if threat_start.is_plain(kind, own) else threat_start.java(own, plan["profile"]["mass"])
+        return own, custom, group, threat_start.largest(own, "threat_within", reach), round(threat_start.largest(own, "hurt") * 20)
+
+    watched = [threat_start.largest(threat_start.split(b.get("starts", {}))[0], "threat_within")
+               for b in behaviours.values() if b.get("template") == "alert"]
     for name, b in behaviours.items():
         key = f"behaviours.{name}"
         kind = b.get("template")
         if name in flights and (run_threats or name not in threats):
             air.append(flights[name])
             continue
+        steps = threat_steps(b)
+        if steps and name in threats and run_threats:
+            kind, clip, rest = steps
+            starts = b.get("starts", {})
+            only(b, ["steps", "state", "starts", "sends"])
+            own, _, _, within, hurt = threat_starts(kind, *watched)
+            custom = threat_start.java(own, plan["profile"]["mass"])
+            require(b.get("sends", "") in ("alarm", ""), "sends", "only alarm can be sent")
+            if kind == "hide":
+                require(kind not in threat, "steps", "only one such response supported")
+                require("loop" in clips[clip], "steps.action", f"{clip} needs a hold loop")
+                require(not b.get("sends"), "sends", "a hiding animal sends nothing")
+                threat[kind] = f"new Hide({quote(name)}, {quote(clip)}, {round(positive(rest, 'steps.until') * 20)}, {custom})"
+            else:
+                gait, blocks = rest
+                # It runs its blocks as the time they take, away from a threat that cannot be that much further off sooner.
+                ticks = math.ceil(positive(blocks, "steps.until") / float(speed(gait, "steps.gait")[:-1]) * 20)
+                threat.setdefault("leap", []).append(
+                    f"new Flee(new GroundFlee.Plan({quote(name)}, {quote(gait)}, {speed(gait, 'steps.gait')}, {within}, "
+                    f"{hurt}, {within + blocks}, new Duration({ticks}, {ticks})), {str(b.get('sends') == 'alarm').lower()}, "
+                    f"null, 0, {custom}, {quote(clip)})")
+            continue
         if kind in THREAT and run_threats:
-            require(kind not in threat, "template", f"only one {kind} supported")
+            require(kind not in threat or kind == "flee", "template", f"only one {kind} supported")
             defaults = vocab.templates[kind]["numbers"]
             starts = b.get("starts", {})
             common = ["template", "starts"]
@@ -255,52 +341,74 @@ def compile_plan(root, mob):
                 threat[kind] = (f"new Alert({quote(name)}, {quote(clip) if clip else 'null'}, {within}, "
                                 f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)})")
             elif kind == "warn":
-                only(b, common + ["display", "hold"])
-                within = positive(any_of(starts, ["threat_within"], "starts").get("threat_within"), "starts.threat_within")
+                only(b, common + ["display", "hold", "sends"])
+                _, custom, _, within, _ = threat_starts(kind, *watched)
                 require("action" in b["display"], "display", "only an action display is supported")
-                threat[kind] = f"new Warn({action('display', 'hold')}, {within})"
+                threat[kind] = f"new Warn({action('display', 'hold')}, {within}{f', {custom}' if custom else ''})"
             elif kind == "flee":
-                tests = any_of(starts, ["threat_within", "hurt", "group_state"], "starts")
-                shown = tests.get("group_state")
-                require(shown in (None, "fleeing"), "starts.group_state", "only a fleeing group is seen")
+                _, custom, shown, within, hurt = threat_starts(kind, *watched)
                 sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
-                group = f", {quote(shown)}, {sight}" if shown else ""
+                group = f", {quote(shown)}, {sight}" if shown else ", null, 0" if custom else ""
                 only(b["move"], ["gait"], "move.")
                 gait = b["move"]["gait"]
-                within = positive(tests["threat_within"], "starts.threat_within") if "threat_within" in tests else 0
-                # The game forgets who hit a mob after 5 s.
-                require(tests.get("hurt", 0) <= 5, "starts.hurt", "at most 5 s: the game forgets the attacker then")
-                hurt = round(positive(tests["hurt"], "starts.hurt") * 20) if "hurt" in tests else 0
                 distance = b.get("distance", defaults["distance"])
-                ranged = isinstance(distance, list) and len(distance) == 2
                 # Of a [least, most] range it runs to the most (the chicken's [5, 12]); stopping nearer would restart it.
-                distance = positive(distance[1] if ranged else distance, "distance")
-                # Else a flight would end where it starts, and start again at once. A range may end at the threshold.
-                require(distance > within or ranged and distance == within, "distance",
-                        f"must exceed starts.threat_within ({within})")
+                distance = positive(distance[1] if isinstance(distance, list) else distance, "distance")
+                # Else a flight would end where it starts, and start again at once.
+                require(distance >= within, "distance", f"must not be less than starts.threat_within ({within})")
                 sends = b.get("sends", "")
                 require(sends in ("alarm", ""), "sends", "only alarm can be sent")
-                threat[kind] = (f"new Flee(new GroundFlee.Plan({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
-                                f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()}{group})")
+                refuge, zone = "", refuge_zone(b, vocab.places)
+                if zone:
+                    leave = "null"
+                    if "leave" in b:
+                        only(b["leave"], ["action"], "leave.")
+                        leave = quote(b["leave"]["action"])
+                    refuge = (f".to(new GroundRefuge.Plan({quote(b['to']) if 'to' in b else 'null'}, {quote(zone)}, "
+                              f"{duration('stay')}, {leave}))")
+                threat.setdefault(kind, []).append((plan["profile"]["moves"]["ground"].get(gait, 0), shown, (
+                    f"new Flee(new GroundFlee.Plan({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
+                    f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()}{group}"
+                    f"{f', {custom}' if custom else ''}){refuge}")))
             else:
                 only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
-                tests = any_of(starts, ["threat_stays", "hurt"], "starts")
+                bluff = b.get("bluff", 0)
+                own, custom, _, _, hurt = threat_starts(kind, 0)
                 ends = any_of(b.get("ends", {"beyond": b.get("give_up_beyond", defaults["give_up_beyond"])}),
                               ["beyond"], "ends")
+                beyond = positive(ends.get("beyond"), "ends.beyond")
                 only(b["move"], ["gait"], "move.")
-                only(b["strike"], ["action"], "strike.")
+                only(b["strike"], ["action", "gait"], "strike.")
                 strike = b["strike"]["action"]
                 require(clips[strike].get("play") == "action", "strike.action", f"{strike} is not an action")
-                stays = round(positive(tests["threat_stays"], "starts.threat_stays") * 20) if "threat_stays" in tests else "Integer.MAX_VALUE"
-                # The game forgets who hit a mob after 5 s.
-                require(tests.get("hurt", 0) <= 5, "starts.hurt", "at most 5 s: the game forgets the attacker then")
-                hurt = round(positive(tests["hurt"], "starts.hurt") * 20) if "hurt" in tests else 0
-                threat[kind] = (f"new Defend({quote(name)}, {quote(strike)}, {speed(b['move']['gait'], 'move.gait')}, "
-                                f"{stays}, {hurt}, {positive(ends.get('beyond'), 'ends.beyond')})")
+                if "gait" in b["strike"]:
+                    deferred.append(f"{name}.strike.gait (it stops to strike)")
+                charge = f"{quote(name)}, {quote(strike)}, {speed(b['move']['gait'], 'move.gait')}"
+                if custom:
+                    threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom})"
+                else:
+                    found = {k: v for tests in own for k, v, _ in tests}
+                    stays = round(found["threat_stays"] * 20) if "threat_stays" in found else "Integer.MAX_VALUE"
+                    threat[kind] = f"new Defend({charge}, {stays}, {hurt}, {beyond}{f', {bluff}' if bluff else ''})"
             continue
         if kind == "follow_group" and plan["profile"].get("social", {}).get("form") == "alone":
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).
             deferred.append(f"{name} (social.form is alone)")
+            continue
+        if kind == "hibernate":
+            try:
+                only(b, ["template", "starts", "hold", "at", "state"])
+                require("winter" not in routines, "template", "only one hibernate supported")
+                when, left = ground_season.split(b.get("starts", {}), plan.get("seasons", {}))
+                require(when and not left, "starts", "expected a season")
+                # Written after the loop, as without a hold it lies as in its rest.
+                # The bear dens but lists no burrow zone, as that would let it follow prey into one: its at is enough.
+                routines["winter"] = (name, b.get("hold", {}).get("action"), rest_place(b["at"], own_zone=False),
+                                      ground_season.java(when))
+                deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']}; going inside waits)")
+            except ValueError as error:
+                why = str(error)
+                deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
             continue
         if kind == "call" and name not in threats and "threat_within" not in tests_in(b.get("starts", {})):
             try:
@@ -311,12 +419,19 @@ def compile_plan(root, mob):
                 why = str(error)
                 deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
             continue
-        if kind not in ("wander", "feed", "rest", "pastime", "follow_group"):
+        if kind not in ("wander", "feed", "rest", "pastime", "sentry", "follow_group"):
             deferred.append(name)
             continue
         starts = b.get("starts", {})
         second = kind in ("rest", "wander") and sum(o.get("template") == kind for o in behaviours.values()) > 1
-        when = None
+        when = season = None
+        if kind == "feed" and b["source"] != "carrion" and "season" in tests_in(starts):
+            try:
+                season, rest = ground_season.split(starts, plan.get("seasons", {}))
+                food(b["source"])
+                starts = rest
+            except ValueError:
+                season = None       # it cannot run here, so its season stays a gate that defers it
         # The one wander it can walk: one kept to zones it never walks (the hippo's day_in_water) does not count.
         walks = lambda o: not o.get("stay_in") or bool(set(o["stay_in"]) & WALKED)
         basic_wander = kind == "wander" and walks(b) and sum(
@@ -329,7 +444,7 @@ def compile_plan(root, mob):
                 require(False, *str(error).split(": ", 1))
         gate = f", {ground_time.java(when)}" if when else ""
         gates = GATES & set(tests_in(starts)) if kind == "feed" or second else set()
-        gates = sorted(gates | feed_gates(starts) if kind == "feed" else gates)
+        gates = sorted(gates | feed_gates(starts, b.get("source")) if kind == "feed" else gates)
         # The day or night of a basic rest runs, so it is no gate.
         if gates and not (kind == "rest" and rest_tests(starts)):
             gated.setdefault(kind, f"{key}.starts.{gates[0]}")
@@ -354,8 +469,11 @@ def compile_plan(root, mob):
             gait = b["move"]["gait"]
             radius = b.get("range", defaults["range"])
             require(isinstance(radius, (int, float)) and 0 < radius < math.inf, "range", "expected a positive radius")
-            value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius}{gate})"
-            defer_home()
+            walk = f"{quote(gait)}, {speed(gait, 'move.gait')}"
+            home = ""
+            if "home" in b:
+                home = f"{gate or ', Gate.ANY'}, {rest_place(b['home'], 'home')}"
+            value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius}{home or gate})"
         elif kind == "feed" and b["source"] == "carrion":
             # #450: it walks in its move gait to a carcass it senses and eats it there (GroundPlan.Carrion, #487).
             only(b, common + ["source", "feed", "move", "hold"])
@@ -378,6 +496,16 @@ def compile_plan(root, mob):
         elif kind == "feed":
             only(b, common + ["source", "feed", "move", "hold", "home", "range"])
             eaten = food(b["source"])
+            minutes = 0
+            if "now_and_then" in tests_in(starts):
+                tests = {k: v for t in starts.get("all", []) for k, v in t.items()}
+                if (set(starts) != {"all"} or len(starts["all"]) != 2
+                        or set(tests) != {"hunger_above", "now_and_then"}):
+                    # An occasional feed is extra, like a pastime: the plain one still runs.
+                    deferred.append(f"{name} (starts: expected hunger_above and now_and_then)")
+                    continue
+                minutes = positive(tests["now_and_then"], "starts.now_and_then")
+                starts = {"hunger_above": tests["hunger_above"]}
             require(set(starts) == {"hunger_above"}, "starts", "expected hunger_above")
             only(b.get("move", {}), ["gait"], "move.")
             gait = b.get("move", {}).get("gait", b["feed"].get("gait"))
@@ -385,11 +513,16 @@ def compile_plan(root, mob):
                 require(b["feed"].get("gait", gait) == gait, "move.gait", "conflicts with feed.gait")
                 require(gait in clips[b["feed"]["action"]].get("with", []), "move.gait", "not allowed while feeding")
             step = speed(gait, "move.gait") if gait else "0F"
-            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten}{gate})"
-            defer_home()
-            if "range" in b:
-                blocks = positive(b["range"], "range")
-                deferred.append(f"{name}.range (feeds where it stands; keeping within {blocks} blocks of home waits)")
+            kept = f"{gate or ', Gate.ANY'}, {positive(b['range'], 'range')}" if "range" in b else gate
+            if minutes or season:
+                kept = f"{kept or ', Gate.ANY'}{'' if 'range' in b else ', 0'}, {minutes}"
+            if season:
+                kept += f", {ground_season.java(season)}"
+                gated.setdefault("feed", f"{key}.starts.season")
+            any_season |= not season
+            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten}{kept})"
+            if "home" in b and b["home"] not in wander_homes:
+                defer_home()
         elif kind == "rest":
             only(b, common + ["lie", "hold", "wake", "wake_above", "at"])
             place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
@@ -423,43 +556,69 @@ def compile_plan(root, mob):
             value = (f"new Follow({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
                      f"{quote(hurry) if hurry else 'null'}, {beyond}, {keep}, {sight})")
         else:
-            try:
-                only(b, common + ["act", "hold"])
-                tests = starts.get("all", [])
-                require(set(starts) == {"all"} and len(tests) == 2 and {"idle": True} in tests,
-                        "starts", "expected idle and now_and_then")
-                minutes = next((t["now_and_then"] for t in tests if set(t) == {"now_and_then"}), 0)
-                require(minutes > 0 and math.isfinite(minutes), "starts.now_and_then", "expected positive minutes")
-                value = f"new Pastime({action('act', 'hold')}, {minutes})"
-            except ValueError as error:
-                # A pastime is optional: one that cannot run is named, and does not hold back feeding and rest.
-                deferred.append(f"{name} ({str(error).split(f'{key}.', 1)[1]})")
-                continue
+            pastimes.append((name, b, starts))
+            continue
         if kind == "feed" and b["source"] == "carrion":
             routines["carrion"] = value
         elif kind == "feed":
             # In plan order, which breaks ties between equal thresholds (GroundPlan.feedFor).
             routines.setdefault(kind, []).append(value)
+            ran.add(name)
         else:
             routines[kind] = value
+            ran.add(name)
+
+    compiled = []
+    for name, b, starts in pastimes:
+        key = f"behaviours.{name}"
+        defaults = vocab.templates[b["template"]]["numbers"]
+        try:
+            compiled.append(pastime(name, b, ran))
+            ran.add(name)
+        except ValueError as error:
+            # A pastime is optional: one that cannot run is named, and does not hold back feeding and rest.
+            deferred.append(f"{name} ({str(error).split(f'{key}.', 1)[1]})")
+    if compiled:
+        routines["pastime"] = f"List.of({', '.join(compiled)})"
 
     for kind in ("wander", "feed", "rest"):
         if kind == "feed" and "carrion" in routines:
             continue    # carrion may be its only feed (#487), as the hyena's until it hunts
-        if kind not in routines and kind in gated:
+        if kind in gated and (kind not in routines or kind == "feed" and not any_season):
             basic = "plain hunger feed" if kind == "feed" else f"basic {kind}"
             raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
     if air:
         routines["air"] = f"List.of({', '.join(air)})"
+    young = plan["profile"]["young"]
+    care = young.get("care", "follow")
+    if care == "carried":
+        deferred.append("young.care (carried: riding on its parent waits)")
+    sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+    follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
+    routines["young"] = f"new Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})"
     routines["feed"] = f"List.of({', '.join(routines.get('feed', []))})"
+    if "winter" in routines:
+        name, clip, place, when = routines["winter"]
+        # As its rest, it is seen at the entrance (owner, #375), so it lies in the same action.
+        clip = clip or next(b["lie"]["action"] for b in behaviours.values() if b.get("template") == "rest")
+        routines["winter"] = f"new Hibernate(new Action({quote(name)}, {quote(clip)}, new Duration(1, 1)), {place}, {when})"
     if "calls" in routines:
         routines["calls"] = f"List.of({', '.join(routines['calls'])})"
     if threat:
         key = "behaviours"
         require("alert" in threat, "alert", "warn and defend need an alert")
-        routines["threats"] = f"new Threats({', '.join(threat.get(kind, 'null') for kind in THREAT)})"
+        # The slower flee first: the faster one runs instead of it when both hold (owner, #385).
+        flees = sorted(threat.pop("flee", []), key=lambda f: f[0])
+        require(len(flees) < 2 or flees[0][0] < flees[1][0] and not flees[1][1], "flee",
+                "of two flees one must be faster, and only the slower starts with its group")
+        leaps = threat.pop("leap", [])
+        require(len(flees) + len(leaps) < 3 and len(leaps) < 2 and (flees or not leaps), "steps",
+                "a leap runs instead of the plan's one flee")
+        threat.update(zip(("flee", "bolt"), [java for _, _, java in flees] + leaps))
+        last = ("bolt", "hide") if "hide" in threat else ("bolt",) if "bolt" in threat else ()
+        routines["threats"] = f"new Threats({', '.join(threat.get(k, 'null') for k in THREAT + last)})"
     elif threats:
         deferred.append(f"threat responses (wait for {', '.join(waits)})")
         alerts = [n for n, b in behaviours.items() if b.get("template") == "alert"]
@@ -496,32 +655,40 @@ def main():
 
 def write_plan(out, mob, routines):
     out.parent.mkdir(parents=True, exist_ok=True)
-    args = ",\n\t\t\t".join(routines.get(k, "null") for k in ("wander", "feed", "rest", "pastime", "threats", "follow_group")
+    args = ",\n\t\t\t".join(routines.get(k, "null") for k in ("wander", "feed", "rest", "-", "threats", "follow_group")
                                 # GroundPlan takes them last, in this order, each only when present or a later one is.
                                 + (("recovery", "carrion", "calls") if "calls" in routines else
                                    ("recovery", "carrion") if "carrion" in routines else
                                    ("recovery",) if "recovery" in routines else ()))
-    scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
-    flying = f".flying({routines['air']})" if "air" in routines else ""
+    young = f"\n\t\t\t.with({routines['young']})" if "young" in routines else ""
+    # The pastimes, a list, come after the plan.
+    wither = f"\n\t\t\t.withPastimes({routines['pastime']})" if "pastime" in routines else ""
+    winter = f"\n\t\t\t.with({routines['winter']})" if "winter" in routines else ""
+    flying = f"\n\t\t\t.flying({routines['air']})" if "air" in routines else ""
     escape = "import brutalvanilla.kit.AirEscape;\n" if "air" in routines else ""
+    scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
     caller = ("import brutalvanilla.kit.GroundCalls.Call;\nimport brutalvanilla.kit.GroundCalls.Sends;\n"
               "import brutalvanilla.kit.SignalDelivery.Channel;\nimport brutalvanilla.kit.SignalDelivery.Relation;\n"
               if "calls" in routines else "")
+    starts = "import brutalvanilla.kit.ThreatStart;\n" if "ThreatStart" in args else ""
     out.write_text(f"""// Generated by tools/ground_plan.py from mobs/{mob}/behaviour.toml.
 package brutalvanilla.lab.gen;
 
 {escape}import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundFood;
+import brutalvanilla.kit.GroundPastimes;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
+import brutalvanilla.kit.GroundRefuge;
+import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundRestPlace;
-{scavenger}{caller}import java.util.List;
+{scavenger}{caller}{starts}import java.util.List;
 {"import java.util.Map;" + chr(10) if caller else ""}import java.util.Set;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args}){flying};
+\t\t\t{args}){young}{wither}{winter}{flying};
 }}
 """, encoding="utf-8")
 

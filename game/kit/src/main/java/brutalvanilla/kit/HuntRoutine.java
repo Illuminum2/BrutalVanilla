@@ -17,10 +17,25 @@ import org.jspecify.annotations.Nullable;
  * <p>An ambush stalks to within its {@code strike_within}, plays its strike, runs after prey that is out of reach then
  * and finishes it. A pursuit starts with the run. A hunt ends with the kill, or is given up.
  *
- * <p>A group's choice of prey is {@link GroupHunt}'s. Not here: roles in a group, being spotted, its signals, digging prey out, carrying the kill, coming back to it
- * ({@code returns}), giving way at it, and the food web's appeal (a well defended prey is hunted like any other).
+ * <p>A group's choice of prey is {@link GroupHunt}'s. What it does with its kill is {@link KillCarry}'s: carrying it to
+ * a place, and coming back to it. Not here: roles in a group, being spotted, its signals, digging prey out, giving way
+ * at the kill, and the food web's appeal (a well defended prey is hunted like any other).
+ *
+ * @param carry   the plan's {@code carry} behaviour, null with none
+ * @param returns the plan's {@code returns} of its {@code eat_kill}: how many times it comes back to eat again
  */
-public record HuntRoutine(Hunt hunt, Action eatKill) {
+public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int returns) {
+	public HuntRoutine(Hunt hunt, Action eatKill) {
+		this(hunt, eatKill, null, 0);
+	}
+
+	/**
+	 * Its {@code carry} ({@code not at_place} its {@code to}): after the kill it walks to the nearest {@code to} in its hunt's reach in this gait and eats there.
+	 *
+	 * @param threatWithin its {@code threat_within}, null when a threat is no condition
+	 */
+	public record Carry(String behaviour, Gait gait, GroundRestPlace to, @Nullable Double threatWithin) {}
+
 	/**
 	 * A hunting behaviour.
 	 *

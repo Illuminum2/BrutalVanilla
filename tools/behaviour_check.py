@@ -668,6 +668,13 @@ class Row:
         return self.species if self.form == "main" else f"{self.species}.{self.form}"
 
 
+def forms_of_sex(profile, sex):
+    """The forms `sex_is` holds for, as names a mob knows itself by ("main" or a card form). A form without a sex
+    of its own has the main one's; "any", where the card does not tell sexes apart, matches both. Never the young."""
+    sexes = {"main": profile["sex"]} | {f: t.get("sex", profile["sex"]) for f, t in profile.get("forms", {}).items()}
+    return {form for form, own in sexes.items() if own in (sex, "any")}
+
+
 def zones_of(profile, vocab):
     return {vocab.mode_zone[m] for m in profile.get("moves", {}) if m in vocab.mode_zone} | set(profile.get("zones", []))
 

@@ -88,6 +88,19 @@ public final class AirEscapeGameTest {
 		});
 	}
 
+	/** Its flutter_up starts only at a threat on the ground ({@code not threat_aerial}): from one in the air it runs. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)
+	public void aChickenRunsFromANearThreatInTheAir(GameTestHelper helper) {
+		Grazer chicken = bird(helper, Species.CHICKEN);
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, CENTRE.add(2, 1, 0));
+		wolf.setNoGravity(true);
+		boolean[] flew = run(helper, chicken, ChickenPlan.PLAN);
+		helper.succeedWhen(() -> {
+			helper.assertFalse(flew[0], "flew from a threat in the air");
+			helper.assertTrue(chicken.distanceTo(wolf) > 11, "only " + chicken.distanceTo(wolf) + " off");
+		});
+	}
+
 	/** Under a low roof there is no way up: it stays on the ground and says why. */
 	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)
 	public void aParrotWithNoWayOutStaysDown(GameTestHelper helper) {
