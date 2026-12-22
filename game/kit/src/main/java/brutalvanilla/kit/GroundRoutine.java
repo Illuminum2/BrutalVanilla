@@ -82,8 +82,8 @@ public final class GroundRoutine {
 	/** Blocks short of its reach that a bluffed charge stops. Provisional: no plan gives one. */
 	private static final double STOP_SHORT = 1.5;
 	/**
-	 * Kilograms per cubic block of a threat's box, from a player (70 kg) and a wolf (40 kg).
-	 * shortcut: an estimate for every threat, until a mob can say its own mass.
+	 * Kilograms per cubic block of a threat's box, from a player (70 kg) and a wolf (40 kg): the estimate for all but a
+	 * mob that says its own mass ({@link AnimatedMob#kilograms}).
 	 */
 	private static final double DENSITY = 115;
 	/** Blocks within which it looks for a member of its group while threatened; past every plan's {@code group_beyond}. */
@@ -1550,8 +1550,11 @@ public final class GroundRoutine {
 				|| from instanceof Mob other && other.getNavigation() instanceof FlyingPathNavigation);
 	}
 
-	/** Kilograms, estimated from its box; the fliers' too. */
+	/** Kilograms: its plan's where it says so, else estimated from its box; the fliers' too. */
 	static double mass(LivingEntity of) {
+		if (of instanceof AnimatedMob animal && animal.kilograms() != null) {
+			return animal.kilograms();
+		}
 		return DENSITY * of.getBbWidth() * of.getBbWidth() * of.getBbHeight();
 	}
 
