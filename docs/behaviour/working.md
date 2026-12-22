@@ -45,7 +45,7 @@ every one of them. A plan the ground templates refuse is tried as a
 swimmer (`tools/swim_plan.py`), a soaring bird (`tools/flight_plan.py`)
 and a flier (`tools/flit_plan.py`), and registered with that driver; see
 below. On the ground the server chooses between
-its feeds, wander, rest and an optional pastime. It reads the ground
+its feeds, wander, rest and any number of pastimes. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, the times of day
 each feed, wander and rest may start, hold ranges in seconds and pastime
 interval in minutes.
@@ -59,7 +59,7 @@ only. The lab adds marks: a green carpet stands for browse, a red one
 for fruit, a yellow one for roots, a black one for insects, an orange
 one for seeds, a gray one for a ledge, a blue one for cover, a brown one
 for a burrow, a white one for a den and a purple one, on logs one block
-above the grass, for a roost. They are stand-ins and settle
+above the grass, for a roost, and a light gray one for the foot of a tree. They are stand-ins and settle
 nothing about the game's blocks. A marked place also gives its zone, so
 an ibex on a ledge is in the cliff zone and finds no grass there. A
 burrow or den is only its entrance: the animal sleeps visibly on the
@@ -107,7 +107,21 @@ is refused. A feed
 alone may also wait for `now_and_then` or for `in_zone = "water"`, and
 for no other zone (#385); a second rest or wander that does is refused.
 A pastime that cannot run is deferred by its key and does not hold back
-the rest of the plan. To run a new source or place in the lab, add its
+the rest of the plan.
+
+Pastimes (`GroundPastimes`, #375): a plan may have several. A pastime's
+`starts` may combine `idle`, `now_and_then`, `time_is`, `hunger_below`,
+`tired_above`, `after` and `place_within` with `any` and `all`; `after`
+names a feed or rest that runs (or an earlier pastime) and holds at the
+first decision after it ended. `sex_is` and `form_is` wait by name, until
+the animal knows its sex and form. With `at` it walks to the nearest such
+place as to a rest place, then plays. A pastime with `now_and_then` or
+`after` is due on its own (one due flag each); one without, such as `idle`
+alone or only gates, shares the walk: when it would next start an idle
+walk it picks evenly at random between the walk and the pastimes open
+then, and never while a need waits. Threats, feeding and rest come first;
+a rest still ends a pastime. `place_within` looks only as far as the
+routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
 for a compiled plan without one.
 
