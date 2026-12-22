@@ -47,6 +47,7 @@ PIECES = {
     "roof": {"height": (2, 1, 8, 0.5), "size": (5, 1, 21, 1)},
     "wall": {"distance": (4, 2, 11, 1), "length": (7, 1, 21, 1), "height": (2, 1, 6, 1)},
     "trees": {"count": (4, 1, 4, 1)},
+    "oak": {"distance": (1, 1, 8, 1)},
     "slope": {"rise": (2, 1, 6, 1), "length": (6, 2, 9, 1)},
     # Marks.BLOCKS: carpets that stand for a food or a place; a roost lies one block up, on logs
     **dict.fromkeys(["browse", "fruit", "roots", "insects", "seeds", "ledge", "cover", "burrow", "den",
@@ -172,7 +173,7 @@ def herdmate_in_sight(scene: dict, follow: str) -> None:
 
 
 def wild_routine(mob: str, plan_kind: str) -> list[dict]:
-    """The routine scenes of a swimmer (Swim), a soaring bird (Flight) or a bat (Flit)."""
+    """The routine scenes of a swimmer (Swim), a soaring bird (Flight), a bat (Flit) or a climber (Climb)."""
     behaviours = bc.merged_behaviours(bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml"), bc.Vocab(ROOT))
     rest = next((b for b in behaviours.values() if b.get("template") == "rest"), None)    # none: always on the swim
     lie, at = (rest["lie"]["action"], rest.get("at")) if rest else (None, None)
@@ -189,6 +190,12 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
                       "Does it let go of its roost and fly without a jump?")]
     feed = next(b for b in behaviours.values() if b.get("template") in ("feed", "wait_and_strike") and "source" in b)
     eats = feed.get("feed", feed.get("strike"))["action"]
+    if plan_kind == "Climb":    # it eats the crown's own leaves; up the trunk alone takes the sloth about 460 ticks
+        return [scene("routine", "Life in the crown", "It climbs the trunk, feeds on the leaves, sleeps up there and wakes.",
+                      [{"piece": "oak"}], ["auto day", "behaves climb", "wait 400", f"expect {eats}", "auto tired",
+                                            *["wait 500"] * 2,    # a meal lasts up to 60 s
+                                            f"expect {lie}", "wait 40", "auto morning", "expect awake"],
+                      "Does it climb, feed and sleep without a jump?")]
     mark = {"piece": feed["source"], "distance": 3, "size": 3}
     if plan_kind == "Swim":
         # Deeper than the walrus is tall, or it is in the shallows; without a rest ashore room for the orca's 6.5 blocks.

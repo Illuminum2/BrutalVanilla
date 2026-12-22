@@ -34,6 +34,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <li>{@code wall}: stone bricks across the bison's way, {@code distance} ahead, {@code length} long and
  *     {@code height} high;
  * <li>{@code trees}: {@code count} placeholder oaks at the pad's corners;
+ * <li>{@code oak}: one of these, its trunk {@code distance} ahead, so at 1 beside an animal that climbs;
  * <li>{@code slope}: a hill ahead of the bison, from two blocks ahead, rising {@code rise} over {@code length};
  * <li>{@code browse}, {@code fruit}, {@code roots}, {@code insects}, {@code seeds}, {@code ledge},
  *     {@code cover}, {@code burrow}, {@code den}, {@code roost}, {@code bank}: a square
@@ -85,6 +86,7 @@ final class Stage {
 		pieces.put("wall", params("distance", new Param(4, 2, HALF - 1, 1), "length", new Param(7, 1, 21, 1),
 				"height", new Param(2, 1, 6, 1)));
 		pieces.put("trees", params("count", new Param(4, 1, TREE_SPOTS.length, 1)));
+		pieces.put("oak", params("distance", new Param(1, 1, TREE_SPOT, 1)));
 		pieces.put("slope", params("rise", new Param(2, 1, 6, 1), "length", new Param(6, 2, HALF - 3, 1)));
 		for (String mark : MARKS) {
 			pieces.put(mark, params("size", new Param(mark.equals("carrion") ? 1 : 5, 1, 9, 1), "distance",
@@ -183,6 +185,7 @@ final class Stage {
 						tree(level, centre, TREE_SPOTS[i][0], TREE_SPOTS[i][1]);
 					}
 				}
+				case "oak" -> tree(level, centre, piece.get("distance"), 0);
 				case "slope" -> {
 					int length = piece.get("length");
 					for (int step = 1; step <= length; step++) {
