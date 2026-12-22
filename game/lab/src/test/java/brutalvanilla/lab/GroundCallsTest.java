@@ -6,7 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import brutalvanilla.kit.GroundCalls;
 import brutalvanilla.kit.GroundCalls.Call;
+import brutalvanilla.kit.GroundCalls.Me;
+import brutalvanilla.kit.GroundCalls.Only;
 import brutalvanilla.kit.GroundCalls.Sends;
+import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.SignalDelivery.Channel;
@@ -24,21 +27,23 @@ class GroundCallsTest {
 	private static final Call HOWL = new Call("howl", "howl", 10, Gate.is(Phase.NIGHT), CONTACT);
 	private static final Call BRAY = new Call("bray", "roar", 15, Gate.ANY, CONTACT);
 
+	private static final Me ME = new Me(null, "main", 0);
+
 	@Test
 	void aDueCallWaitsForItsTimeOfDayAndIsMadeOnce() {
 		var calls = new GroundCalls(List.of(HOWL));
 		calls.set(true);
-		assertNull(calls.take(Phase.DAY));
-		assertEquals(HOWL, calls.take(Phase.NIGHT));
-		assertNull(calls.take(Phase.NIGHT));
+		assertNull(calls.take(Phase.DAY, 0, ME));
+		assertEquals(HOWL, calls.take(Phase.NIGHT, 0, ME));
+		assertNull(calls.take(Phase.NIGHT, 0, ME));
 	}
 
 	@Test
 	void theFirstDueCallInPlanOrderComesFirst() {
 		var calls = new GroundCalls(List.of(BRAY, HOWL));
 		calls.set(true);
-		assertEquals(BRAY, calls.take(Phase.NIGHT));
-		assertEquals(HOWL, calls.take(Phase.NIGHT));
+		assertEquals(BRAY, calls.take(Phase.NIGHT, 0, ME));
+		assertEquals(HOWL, calls.take(Phase.NIGHT, 0, ME));
 	}
 
 	/** Else every wolf would howl the moment night falls. */
@@ -49,7 +54,7 @@ class GroundCallsTest {
 		for (int i = 0; i < 100_000; i++) {
 			calls.roll(10, Phase.DAY, random);
 		}
-		assertNull(calls.take(Phase.NIGHT));
+		assertNull(calls.take(Phase.NIGHT, 0, ME));
 	}
 
 	/** 10,000 minutes of nights at one in ten: about 1,000 calls. */
@@ -60,9 +65,23 @@ class GroundCallsTest {
 		int made = 0;
 		for (int i = 0; i < 10_000 * 60 * 20 / 10; i++) {
 			calls.roll(10, Phase.NIGHT, random);
-			made += calls.take(Phase.NIGHT) == null ? 0 : 1;
+			made += calls.take(Phase.NIGHT, 0, ME) == null ? 0 : 1;
 		}
 		assertEquals(1000, made, 100);
+	}
+
+	/** The donkey's bray is also for company, again after a minute while it stays alone. */
+	@Test
+	void aWishForCompanyAsksForACallAndAgainOnlyAfterAPause() {
+		Call bray = BRAY.only(new Only(GroundSeason.ANY, Set.of(), -1, 0.6));
+		var calls = new GroundCalls(List.of(bray));
+		int alone = (int) (0.6 * GroundCalls.COMPANY) + 1;
+		assertNull(calls.take(Phase.DAY, alone - 2, ME));
+		assertEquals(bray, calls.take(Phase.DAY, alone, ME));
+		assertNull(calls.take(Phase.DAY, alone + GroundCalls.AGAIN - 1, ME));
+		assertEquals(bray, calls.take(Phase.DAY, alone + GroundCalls.AGAIN, ME));
+		calls.together(alone + 2 * GroundCalls.AGAIN);
+		assertNull(calls.take(Phase.DAY, alone + 2 * GroundCalls.AGAIN, ME), "its group is back");
 	}
 
 	@Test

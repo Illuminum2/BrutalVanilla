@@ -372,12 +372,15 @@ class GroundPlanTests(unittest.TestCase):
         contact = 'new Sends("contact", Set.of(Channel.HEARD), 64, Map.of(Relation.GROUP, "move_nearer"))'
         self.assertEqual(f'List.of(new Call("whoop", "whoop", 8, Gate.of(List.of("night")), {contact}))', routines["calls"])
         self.assertFalse([d for d in deferred if d.startswith("whoop")])
-        routines, _ = ground_plan.compile_plan(ROOT, "donkey")
-        self.assertEqual(f'List.of(new Call("bray", "roar", 15, Gate.ANY, {contact}))', routines["calls"])
+        routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
+        company = "new Only(GroundSeason.ANY, Set.of(), -1, 0.6)"
+        self.assertEqual(f'List.of(new Call("bray", "roar", 15, Gate.ANY, {contact}).only({company}))', routines["calls"])
+        self.assertFalse([d for d in deferred if d.startswith("bray.")])
 
     def test_a_call_that_cannot_run_is_deferred_by_its_key(self):
-        _, deferred = ground_plan.compile_plan(ROOT, "red_deer")    # rut, sex and urge
-        self.assertIn("roar (starts: expected now_and_then, alone or with time_is)", deferred)
+        _, deferred = self.compiled_with("donkey", "bray", {"starts": {"tired_above": 0.5}})
+        self.assertIn("bray (starts: expected now_and_then, urge_above or company_above, with season, time_is and sex_is)",
+                      deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "alpine_marmot")    # at a threat, and a gesture
         self.assertIn("whistle", deferred)
 
@@ -473,7 +476,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_solitary_flee_compiles_for_the_donkey(self):
         """#355: its alert and flee run; alert.hold is named as not played."""
         routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
-        self.assertEqual({"bray.starts.company_above (only now_and_then starts it)", "bray_at_threat",
+        self.assertEqual({"bray_at_threat",
                           "alert.hold (ends.threat_gone decides)"}, set(deferred))
         self.assertEqual('new Threats(new Alert("alert", null, 24, true, true, 200), null, null, new Flee('
                          'new GroundFlee.Plan("flee", "run", 7.6F, 3, 100, 12, new Duration(80, 160)), true))',

@@ -582,13 +582,18 @@ public final class GroundRoutine {
 			caller = member;
 		}
 		// The answer comes after a short pause, and not at all once the moment has passed (provisional: 1 to 3 s, 10 s).
-		GroundCalls.Call own = calls.sending(signal);
+		GroundCalls.Call own = calls.sending(signal, caller());
 		if (from != mob && !signal.equals(GroundCalls.CONTACT) && own != null && answer == null && current == null
 				&& response == null && !scavenging() && !hunting() && !digging()) {
 			answer = own;
 			answerFrom = mob.tickCount + SECOND + random.nextInt(2 * SECOND);
 			answerUntil = answerFrom + 10 * SECOND;
 		}
+	}
+
+	/** What its calls ask about it. */
+	private GroundCalls.Me caller() {
+		return new GroundCalls.Me(seasons.apply(mob.blockPosition()), mob.form(), urge);
 	}
 
 	/** The strike's {@code hit} mark lands on the threat, or on its hunt's prey, if it is still within reach. */
@@ -753,8 +758,13 @@ public final class GroundRoutine {
 			answer = null;
 		}
 		boolean answers = choice == null && answer != null && mob.tickCount >= answerFrom;
-		GroundCalls.Call call = answers ? answer : choice == null && !walking() ? calls.take(now) : null;
+		if (plan.follow() != null && nearestMember(plan.follow().beyond(), o -> true) != null) {
+			calls.together(mob.tickCount);
+		}
+		GroundCalls.Call call = answers ? answer
+				: choice == null && !walking() ? calls.take(now, mob.tickCount, caller()) : null;
 		if (answers) {
+			calls.made(call, mob.tickCount);
 			answer = null;
 			mob.getNavigation().stop();
 			walkLeft = 0;
