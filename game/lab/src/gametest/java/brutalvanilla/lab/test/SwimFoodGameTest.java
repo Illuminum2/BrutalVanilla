@@ -1,0 +1,92 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.Marks;
+import brutalvanilla.lab.Species;
+import java.util.Set;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The registered swimmers (#448) go to their own food and eat it: wool on the pool's floor marks the water above it
+ * ({@link Marks}). The food lies in a corner, away from where they start.
+ */
+public final class SwimFoodGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+	private static final int FLOOR_Y = 1;
+	/** The pool: 13 by 13 blocks, 2 deep, as the deepest a lab scene can have. */
+	private static final int POOL_FROM = 6, POOL_TO = 18, POOL_DEPTH = 2;
+	/** The food: from here to the pool's far corner. */
+	private static final int FOOD_FROM = 15;
+	private static final Vec3 START = new Vec3(8.5, FLOOR_Y, 8.5);
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theGreenSeaTurtleGrazesSeagrass(GameTestHelper helper) {
+		eats(helper, Species.GREEN_SEA_TURTLE, Blocks.WOOL.lime(), "seagrass", "graze");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theGreySealFishes(GameTestHelper helper) {
+		eats(helper, Species.GREY_SEAL, Blocks.WOOL.lightBlue(), "water_catch", "eat_ground");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theOtterFishes(GameTestHelper helper) {
+		eats(helper, Species.EURASIAN_OTTER, Blocks.WOOL.lightBlue(), "water_catch", "eat_ground");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void thePlatypusEatsInsects(GameTestHelper helper) {
+		eats(helper, Species.PLATYPUS, Blocks.WOOL.black(), "insects", "graze");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theWalrusEatsShellfish(GameTestHelper helper) {
+		eats(helper, Species.WALRUS, Blocks.WOOL.magenta(), "shellfish", "eat_ground");
+	}
+
+	/** Food of another kind is not eaten: the turtle takes seagrass only. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void theGreenSeaTurtleLeavesShellfish(GameTestHelper helper) {
+		pool(helper, Blocks.WOOL.magenta());
+		Grazer turtle = helper.spawnWithNoFreeWill(Species.GREEN_SEA_TURTLE, START);
+		turtle.automatic("day");
+		helper.onEachTick(() -> helper.assertTrue(turtle.action() == null, "eats shellfish: " + turtle.reason()));
+		helper.runAfterDelay(600, helper::succeed);
+	}
+
+	private static void eats(GameTestHelper helper, EntityType<Grazer> species, Block floor, String food,
+			String clip) {
+		pool(helper, floor);
+		BlockPos over = helper.absolutePos(new BlockPos(FOOD_FROM + 1, FLOOR_Y, FOOD_FROM + 1));
+		helper.assertTrue(Marks.SITE.food(helper.getLevel(), over).equals(Set.of(food)), "marked food is "
+				+ Marks.SITE.food(helper.getLevel(), over));
+		Grazer swimmer = helper.spawnWithNoFreeWill(species, START);
+		swimmer.automatic("day");
+		helper.succeedWhen(() -> {
+			helper.assertTrue(swimmer.action() != null && swimmer.action().name().equals(clip),
+					"does not eat: " + swimmer.behaviour() + ", " + swimmer.reason() + " at " + swimmer.position());
+			helper.assertTrue(swimmer.isInWater() && Marks.SITE.food(helper.getLevel(), swimmer.blockPosition())
+					.contains(food), "eats away from its food at " + swimmer.position());
+		});
+	}
+
+	private static void pool(GameTestHelper helper, Block food) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean pool = x >= POOL_FROM && x <= POOL_TO && z >= POOL_FROM && z <= POOL_TO;
+				for (int y = FLOOR_Y; y > FLOOR_Y - POOL_DEPTH; y--) {
+					helper.setBlock(x, y, z, pool ? Blocks.WATER : y == FLOOR_Y ? Blocks.GRASS_BLOCK : Blocks.DIRT);
+				}
+				helper.setBlock(x, FLOOR_Y - POOL_DEPTH, z,
+						pool && x >= FOOD_FROM && z >= FOOD_FROM ? food : Blocks.DIRT);
+			}
+		}
+	}
+}
