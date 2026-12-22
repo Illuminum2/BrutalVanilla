@@ -18,11 +18,13 @@ import org.jspecify.annotations.Nullable;
  * decision on #375). While a time window asks for rest, rest comes before ordinary hunger; otherwise the stronger drive
  * wins, as in {@link GroundPlan#choose}.
  *
- * <p>Not here: movement and gait timing (the integration moves it at {@code profile.moves.swim}), breathing
- * ({@code surface}, {@code air_below}), any other {@code change_mode} than {@link HaulOut}, threats ({@link
+ * <p>Not here: movement and gait timing (the integration moves it at {@code profile.moves.swim}), any other {@code change_mode} than {@link HaulOut}, threats ({@link
  * SwimThreats}) and deep-water depth.
+ *
+ * @param airBelow the share of its breath below which it comes up ({@code surface}'s {@code air_below}); 0 for a plan
+ *                 without one, which stays at the surface
  */
-public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest) {
+public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest, double airBelow) {
 	private static final int TRIES = 16;
 	private static final double CLIMB = 4;
 
@@ -112,6 +114,11 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 		String zone(double x, double y, double z);
 	}
 
+	/** One that never dives. */
+	public SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest) {
+		this(stayIn, range, feed, rest, 0);
+	}
+
 	public SwimRoutine {
 		if (stayIn.isEmpty()) {
 			throw new IllegalArgumentException("wander.stay_in: expected at least one zone");
@@ -119,7 +126,15 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 		if (!(range > 0)) {
 			throw new IllegalArgumentException("wander.range: expected blocks > 0, got " + range);
 		}
+		if (!(airBelow >= 0 && airBelow < 1)) {
+			throw new IllegalArgumentException("surface.starts.air_below: expected a share of its breath, got " + airBelow);
+		}
 		stayIn = Set.copyOf(stayIn);
+	}
+
+	/** Whether it goes below the surface, as its plan says when it comes up to breathe. */
+	public boolean dives() {
+		return airBelow > 0;
 	}
 
 	/**

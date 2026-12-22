@@ -217,9 +217,17 @@ def compile_swim(root, mob):
     window = f"GroundTime.Gate.is(GroundTime.Phase.{time.upper()})" if time else "GroundTime.Gate.ANY"
 
     threats, answered, waiting = compile_threats(plan, vocab, behaviours, stay_in, swim[gait])
-    played = {wander_name, feed_name, rest_name, haul_name, *answered}
+    # Its breath is the game's own; a plan without a surface stays afloat.
+    dives = [(n, b) for n, b in behaviours.items() if b.get("template") == "surface"
+             and set(b.get("starts", {})) == {"air_below"}]
+    air = f", {dives[0][1]['starts']['air_below']}" if len(dives) == 1 else ""
+    played = {wander_name, feed_name, rest_name, haul_name, *answered} | {n for n, _ in dives if air}
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items() if n not in played]
     deferred += waiting
+    if not air:
+        deferred.append("diving (no surface to say when it comes up to breathe)")
+    elif "breathe" in dives[0][1]:
+        deferred.append(f"{dives[0][0]}.breathe (it comes up without its clip)")
     if place and place_zone == "burrow":
         deferred.append(f"{rest_name}.at (sleeps visibly at the entrance of its {place}; going inside waits)")
     if "wake_above" in rest:
@@ -232,7 +240,7 @@ def compile_swim(root, mob):
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
                  f"new SwimRoutine.Feed({action(feed_name, feed, 'feed')}, {eaten}, {starts['hunger_above']}), "
                  f"new SwimRoutine.Rest({action(rest_name, rest, 'lie')}, {conditions['tired_above']}, "
-                 f"SwimRoutine.RestRule.{rule}, {ashore}, {hurry}, {recovery}))"),
+                 f"SwimRoutine.RestRule.{rule}, {ashore}, {hurry}, {recovery}){air})"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
         "SWIM_THREATS": threats,

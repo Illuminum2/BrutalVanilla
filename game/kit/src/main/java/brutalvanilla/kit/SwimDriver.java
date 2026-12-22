@@ -21,14 +21,15 @@ import org.jspecify.annotations.Nullable;
  * Server-side, one swimmer (#448): tells its {@link SwimRoutine} the zone it is in, the food it sees there or at its
  * own level further off, whether water is in reach, where its rest place on land is and whether its rest window is
  * open, and carries out the choice. It swims at its {@code profile.moves.swim} speed and keeps afloat at the surface.
+ * One that {@link SwimRoutine#dives} wanders and feeds below it too, and comes up when its breath, the game's own air
+ * supply, runs low.
  * To rest at a place on land it swims towards it, climbs out where the shore stops it and walks on ({@link
  * SwimRoutine.Ashore}); rested, it heads back. A plan with a {@link SwimRoutine.HaulOut} plays its clip at the shore
  * while the body goes up and over the edge. A hit wakes it, and it does not rest again until it has recovered ({@link
  * HitRecovery}). A plan with {@link SwimThreats} watches a threat, floating or standing still and facing it, and flees
  * it: on land to the nearest water, in the water away from the threat.
  *
- * <p>Deferred, as {@link SwimRoutine} says: diving and breathing ({@code surface}, {@code air_below}), so it never goes
- * below the surface. shortcut: it goes straight, in the water and on land,
+ * <p>shortcut: it goes straight, in the water and on land,
  * and gives a place up for a while when something is in the way; finding a path needs the water's in the navigation.
  * A swimmer with no water in reach stays where it is.
  */
@@ -37,8 +38,7 @@ public final class SwimDriver {
 	private static final int SECOND = 20;
 	/**
 	 * Blocks below the surface where {@code deep} starts ("far below the surface", style/places.toml). Provisional: no
-	 * plan or vocabulary entry gives a number, and nothing dives yet, so only the zone of a point a wander asks about
-	 * uses it.
+	 * plan or vocabulary entry gives a number.
 	 */
 	private static final double DEEP = 8;
 	/** How deep it floats: the share of its height below the surface. */
@@ -47,6 +47,8 @@ public final class SwimDriver {
 	private static final double ARRIVED = 0.6;
 	/** The same for food, so that its feet are in the food's own block. */
 	private static final double AT_FOOD = 0.3;
+	/** Blocks a tick it goes up or down at most, and blocks above a dive's block its feet stay, to be inside it. */
+	private static final double CLIMB = 0.1, IN_BLOCK = 0.25;
 	/** Upward speed out of the water at a shore that stops it, blocks per tick: the game's own for a swimming mob. */
 	private static final double CLIMB_OUT = 0.3;
 	/**
@@ -77,7 +79,11 @@ public final class SwimDriver {
 	private double tired;
 	private @Nullable Choice current;
 	private GroundPlan.@Nullable Action action;
-	private int holdLeft;
+	private int holdLeft, holdTotal;
+	/** The height it feeds at below the surface. */
+	private double feedY;
+	/** Coming up for air until it has its breath back. */
+	private boolean surfacing;
 	private @Nullable Vec3 target;
 	private int targetUntil;
 	/** The rest place on land last found in reach, and the tick it may look for one again. */
@@ -140,6 +146,9 @@ public final class SwimDriver {
 		if (answering) {
 			return threats.behaviour();
 		}
+		if (surfacing) {
+			return "surface";
+		}
 		if (current == null) {
 			return "idle";
 		}
@@ -182,6 +191,7 @@ public final class SwimDriver {
 			threats.stop();
 		}
 		answering = false;
+		surfacing = false;
 		target = null;
 		current = null;
 		mob.stopMove();
@@ -206,8 +216,9 @@ public final class SwimDriver {
 		double tired = noRest == null ? this.tired : 0;
 		String zone = zone();
 		boolean answers = answersThreat();
+		boolean surfaces = !answers && comesUp();
 		swim();
-		if (answers) {
+		if (answers || surfaces) {
 			return;
 		}
 		if (current == Choice.FEED || current == Choice.REST) {
@@ -227,7 +238,7 @@ public final class SwimDriver {
 					&& horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
 				return;
 			}
-			if (current == Choice.TO_FOOD && horizontal(target) > AT_FOOD && eatsAt(meal)) {
+			if (current == Choice.TO_FOOD && !atFood(target) && eatsAt(meal)) {
 				if (mob.tickCount < targetUntil) {
 					return;
 				}
@@ -257,7 +268,8 @@ public final class SwimDriver {
 			case FEED, REST -> {
 				current = decision.choice();
 				action = decision.action();
-				holdLeft = action.hold().sample(random);
+				holdLeft = holdTotal = action.hold().sample(random);
+				feedY = mob.getY();
 				mob.start(action.clip());
 				recovery.liesDown();
 			}
@@ -275,8 +287,9 @@ public final class SwimDriver {
 			}
 			case TO_FOOD -> {
 				current = Choice.TO_FOOD;
-				target = Vec3.atBottomCenterOf(meal);
-				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + 5 * SECOND;
+				target = Vec3.atBottomCenterOf(meal).add(0, routine.dives() ? IN_BLOCK : 0, 0);
+				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND
+						+ 2 * Math.abs(target.y - mob.getY()) / CLIMB) + 5 * SECOND;
 			}
 			case WANDER -> {
 				double[] to = routine.wanderTarget(random, mob.getX(), mob.getY(), mob.getZ(),
@@ -379,6 +392,32 @@ public final class SwimDriver {
 		mob.setYBodyRot(mob.getYRot());
 	}
 
+	/**
+	 * Whether it comes up for air this tick: from when its breath is low until it has all of it back. A meal it breaks
+	 * off has fed it for its share.
+	 */
+	private boolean comesUp() {
+		if (!routine.dives()) {
+			return false;
+		}
+		double air = mob.getAirSupply() / (double) mob.getMaxAirSupply();
+		if (surfacing && air >= 1) {
+			surfacing = false;
+			nextChoice = 0;
+		} else if (!surfacing && air < routine.airBelow()) {
+			if (current == Choice.FEED) {
+				hunger *= holdLeft / (double) holdTotal;
+			}
+			surfacing = true;
+			reason = "low on breath";
+			halt();
+		}
+		if (surfacing && mob.action() != null) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		}
+		return surfacing;
+	}
+
 	/** A bout under way: ended when its routine says so, or at the end of its hold. */
 	private void hold(double tired, boolean open, String zone) {
 		SwimRoutine.Rest rest = routine.rest();
@@ -456,8 +495,15 @@ public final class SwimDriver {
 			}
 		}
 		double floatY = surface - AFLOAT * mob.getBbHeight();
+		if (routine.dives() && !surfacing && !answering) {
+			if (current == Choice.FEED) {
+				floatY = Math.min(floatY, feedY);
+			} else if (target != null && (current == Choice.WANDER || current == Choice.TO_FOOD)) {
+				floatY = Math.min(floatY, target.y);
+			}
+		}
 		double up = ashore && mob.horizontalCollision ? CLIMB_OUT
-				: Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);
+				: Mth.clamp((floatY - mob.getY()) * 0.2, -CLIMB, CLIMB);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
 	}
 
@@ -508,19 +554,23 @@ public final class SwimDriver {
 	}
 
 	/**
-	 * Whether food lies elsewhere at its own level, as it does not dive yet; looks around only while it seeks some, and
-	 * keeps the nearest in {@link #meal}.
+	 * Whether food lies elsewhere, at its own level or for one that dives also below it; looks around only while it seeks
+	 * some, and keeps the nearest in {@link #meal}.
 	 */
 	private boolean foodElsewhere(String zone) {
 		if (mob.tickCount < nextMeal || !routine.seeksFood(hunger, zone, seen(zone))) {
 			return false;
 		}
 		int y = mob.blockPosition().getY();
-		meal = nearest(pos -> pos.getY() == y && eatsAt(pos));
+		meal = routine.dives() ? nearest((int) DEEP, this::eatsAt) : nearest(pos -> pos.getY() == y && eatsAt(pos));
 		if (meal == null) {
 			nextMeal = mob.tickCount + LOOK_AGAIN;
 		}
 		return meal != null;
+	}
+
+	private boolean atFood(Vec3 to) {
+		return horizontal(to) <= AT_FOOD && (!routine.dives() || Math.abs(to.y - mob.getY()) < IN_BLOCK);
 	}
 
 	private boolean eatsAt(BlockPos pos) {
@@ -596,6 +646,11 @@ public final class SwimDriver {
 
 	/** The nearest such block within its wander's range, null with none. */
 	private @Nullable BlockPos nearest(Predicate<BlockPos> wanted) {
+		return nearest(2, wanted);
+	}
+
+	/** The same, up to {@code down} blocks below its feet. */
+	private @Nullable BlockPos nearest(int down, Predicate<BlockPos> wanted) {
 		BlockPos feet = mob.blockPosition();
 		double range = Math.min(routine.range(), SEARCH);
 		BlockPos best = null;
@@ -603,9 +658,9 @@ public final class SwimDriver {
 		int r = (int) Math.ceil(range);
 		for (int dx = -r; dx <= r; dx++) {
 			for (int dz = -r; dz <= r; dz++) {
-				for (int dy = -2; dy <= 1; dy++) {
+				for (int dy = -down; dy <= 1; dy++) {
 					BlockPos pos = feet.offset(dx, dy, dz);
-					double d = dx * dx + dz * dz;
+					double d = dx * dx + dy * dy + dz * dz;
 					if (d <= bestDistance && wanted.test(pos)) {
 						best = pos;
 						bestDistance = d;

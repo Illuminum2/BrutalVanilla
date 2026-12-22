@@ -85,6 +85,15 @@ public final class SwimGameTest {
 		}
 	};
 
+	/** Water plants only in the block above moss on the pool's floor, out of reach from the surface. */
+	private static final GroundSite FLOOR_PLANTS = new GroundSite() {
+		@Override
+		public Set<String> food(Level level, BlockPos feet) {
+			return !level.getFluidState(feet).isEmpty() && level.getBlockState(feet.below()).is(Blocks.MOSS_BLOCK)
+					? Set.of(PLANTS.name()) : Set.of();
+		}
+	};
+
 	/** Neither hungry nor tired, by day: it swims about and never leaves the water. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void wandersInsideTheWater(GameTestHelper helper) {
@@ -147,6 +156,43 @@ public final class SwimGameTest {
 						"did not give up: " + swimmer.trace))
 				.thenExecute(() -> helper.assertTrue(swimmer.driver.zone().equals("water"),
 						"left the water: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** Hungry with its only food on the pool's floor in a corner: it dives to it, eats there and has not drowned. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void divesToItsFood(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, FLOOR_PLANTS, 1, 0, LabAnimal.DAY, diver(80));
+		helper.setBlock(POOL_TO - 1, FLOOR_Y - POOL_DEPTH, POOL_TO - 1, Blocks.MOSS_BLOCK);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze") && swimmer.mob.isHeld(),
+						"does not feed: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(helper.getLevel().getBlockState(swimmer.mob.blockPosition().below())
+						.is(Blocks.MOSS_BLOCK), "feeds off its food: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.needs().hunger() < 0.3,
+						"still hungry: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(swimmer.mob.getHealth() == swimmer.mob.getMaxHealth(), "was hurt"))
+				.thenSucceed();
+	}
+
+	/** At a long meal on the floor its breath runs low: it comes up, gets all of it back and goes on eating. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void comesUpToBreatheAndGoesOnEating(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, FLOOR_PLANTS, 1, 0, LabAnimal.DAY, diver(60 * SECOND));
+		helper.setBlock(12, FLOOR_Y - POOL_DEPTH, 12, Blocks.MOSS_BLOCK);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze") && swimmer.mob.isHeld(),
+						"does not feed: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("surface"),
+						"does not come up: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze"),
+						"does not go on eating: " + swimmer.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(swimmer.mob.getAirSupply() > 0.6 * swimmer.mob.getMaxAirSupply(),
+							"went down short of breath: " + swimmer.mob.getAirSupply());
+					helper.assertTrue(swimmer.driver.needs().hunger() < 0.95, "the first part of its meal fed it nothing");
+					helper.assertTrue(swimmer.mob.getHealth() == swimmer.mob.getMaxHealth(), "was hurt");
+				})
 				.thenSucceed();
 	}
 
@@ -458,6 +504,13 @@ public final class SwimGameTest {
 						swimmer.mob.tickCount - leftAt[0] >= RECOVERY.goneTicks() - SECOND / 2,
 						"slept too soon after the wolf left: " + swimmer.trace))
 				.thenSucceed();
+	}
+
+	/** The routine of one that dives, with a meal this long. */
+	private static SwimRoutine diver(int holdTicks) {
+		SwimRoutine.Feed feed = ROUTINE.feed();
+		return new SwimRoutine(ROUTINE.stayIn(), 10, new SwimRoutine.Feed(action("graze", holdTicks), feed.food(),
+				feed.source(), feed.hungerAbove()), ROUTINE.rest(), 0.2);
 	}
 
 	/** The routine with its rest's {@code wake} and recovery. */
