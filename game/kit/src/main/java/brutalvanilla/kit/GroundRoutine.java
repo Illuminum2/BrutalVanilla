@@ -416,14 +416,17 @@ public final class GroundRoutine {
 	}
 
 	public Needs needs() {
-		return new Needs(hunger, tired, urge);
+		return new Needs(hunger, tired, urge, hunter == null ? null : hunter.saved());
 	}
 
-	/** Takes up saved drives, leaving the choice under way and its timing alone. */
+	/** Takes up saved drives and its hunter's kill, leaving the choice under way and its timing alone. */
 	public void restore(Needs needs) {
 		hunger = needs.hunger();
 		tired = needs.tired();
 		urge = needs.urge();
+		if (hunter != null && needs.kill() != null) {
+			hunter.restore(needs.kill());
+		}
 	}
 
 	/**
