@@ -112,6 +112,8 @@ public final class SwimDriver implements AnimalRoutine {
 	/** The rest place on land last found in reach, and the tick it may look for one again. */
 	private @Nullable BlockPos shore;
 	private int nextShore;
+	/** The tick it may look for a place to breathe at again. */
+	private int nextAir;
 	/** The food last found elsewhere, and the tick it may look for some again. */
 	private @Nullable BlockPos meal;
 	private int nextMeal;
@@ -223,6 +225,7 @@ public final class SwimDriver implements AnimalRoutine {
 		this.tired = tired;
 		nextChoice = 0;
 		nextShore = 0;
+		nextAir = 0;
 		nextMeal = 0;
 	}
 
@@ -1003,9 +1006,13 @@ public final class SwimDriver implements AnimalRoutine {
 			mob.play(breathe);
 		}
 		if (surfacing && target == null && mob.isInWater() && afloat() && mob.thinks()
-				&& !breathesAt(mob.blockPosition())) {
+				&& mob.tickCount >= nextAir && !breathesAt(mob.blockPosition())) {
 			BlockPos open = nearest(this::breathesAt);
-			target = open == null ? null : Vec3.atBottomCenterOf(open);
+			if (open == null) {
+				nextAir = mob.tickCount + LOOK_AGAIN;
+			} else {
+				target = Vec3.atBottomCenterOf(open);
+			}
 		}
 		return surfacing;
 	}
