@@ -6,6 +6,12 @@ import brutalvanilla.kit.FlitRoutine.Decision;
 import brutalvanilla.kit.FlitRoutine.Now;
 import brutalvanilla.kit.FlitRoutine.Where;
 import brutalvanilla.kit.GroundTime.Gate;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.core.BlockPos;
@@ -13,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -22,9 +29,10 @@ import org.jspecify.annotations.Nullable;
  * point, idle and feeding alike; its hunger falls evenly while it hawks insects. At its roost it hangs without gravity,
  * its body just below the ceiling if there is one, and lets go into flight.
  *
- * <p>It flies straight, no pathfinder: a point it stops coming nearer to is dropped for another, and a roost it cannot
- * get to is left alone for a while. Its roost is given; finding one is deferred, as {@link FlitRoutine} says with the
- * rest. A reload finds an animal that was aloft on the ground.
+ * <p>It flies straight, no pathfinder: a point it stops coming nearer to is dropped for another. Blocked on its way to
+ * its roost, by its ceiling for one, it hovers while it looks for a way round by a few straight legs between points
+ * about the roost; a roost it still cannot get to is left alone for a while. Its roost is given; finding one is
+ * deferred, as {@link FlitRoutine} says with the rest. A reload finds an animal that was aloft on the ground.
  * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}). A threat is answered by
  * {@link FlightThreats}, over whatever it was doing.
  */
@@ -40,6 +48,14 @@ public final class FlitDriver {
 	private static final int STALL = 2 * SECOND, AVOID = 60 * SECOND;
 	private static final double HEADWAY = 0.1;
 	private static final String TAKE_OFF = "take_off", LAND = "land";
+	/** Blocks beside, and above or below, its roost of the points a way round may go by. Provisional lab numbers. */
+	private static final int[] BESIDE = {-4, -2, 0, 2, 4}, UPWARD = {-2, -1, 0, 2, 4};
+	/**
+	 * The most legs of a way round, and the quarter-block steps of its straight lines after which the search for one
+	 * waits for the next tick (only the line under way goes over), so a walled-in roost costs about two milliseconds on
+	 * each of some ticks, not all in one. Provisional lab numbers.
+	 */
+	private static final int MOST_LEGS = 3, STEPS_A_TICK = 1000;
 
 	/**
 	 * What such a plan compiles to ({@code tools/flit_plan.py}): everything the driver takes but the animal, its roost's
@@ -79,6 +95,14 @@ public final class FlitDriver {
 	private @Nullable Choice current;
 	private @Nullable String behaviour;
 	private @Nullable Vec3 target;
+	/** The legs of a way round to its roost that follow {@link #target}. */
+	private final Deque<Vec3> legs = new ArrayDeque<>();
+	/** It looked for a way round on this flight to its roost, so blocked again it gives the roost up. */
+	private boolean wentRound;
+	/** The search for a way round under way, null without one. */
+	private @Nullable Search search;
+	/** The quarter-block steps {@link #clear} has tried. */
+	private int swept;
 	/** The least distance to its target so far, and the ticks since it last came nearer. */
 	private double best;
 	private int stalled;
@@ -281,6 +305,9 @@ public final class FlitDriver {
 		current = choice;
 		behaviour = name;
 		target = null;
+		legs.clear();
+		search = null;
+		wentRound = false;
 		nextChoice = choice == null ? 0 : THINK;
 	}
 
@@ -334,6 +361,10 @@ public final class FlitDriver {
 			mob.setDeltaMovement(Vec3.ZERO);
 			return;
 		}
+		if (search != null) {
+			lookRound(search);
+			return;
+		}
 		Vec3 way = target.subtract(mob.position());
 		double left = way.length();
 		if (current == Choice.COME_DOWN && (left <= AT_ROOST || mob.onGround())) {
@@ -342,6 +373,10 @@ public final class FlitDriver {
 		}
 		if (left <= (current == Choice.TO_ROOST ? AT_ROOST : NEAR)) {
 			if (current == Choice.TO_ROOST) {
+				if (!legs.isEmpty()) {
+					aim(legs.poll());
+					return;
+				}
 				where = Where.ROOST;
 				mob.setDeltaMovement(Vec3.ZERO);
 				choose(null, null);
@@ -354,12 +389,14 @@ public final class FlitDriver {
 			best = left;
 			stalled = 0;
 		} else if (++stalled >= STALL) {
-			if (current == Choice.TO_ROOST) {
-				reason = "gave up its " + routine.rest().at() + " for now";
-				avoidLeft = AVOID;
-				choose(null, null);
-			} else {
+			if (current != Choice.TO_ROOST) {
 				onward();
+			} else if (wentRound) {
+				giveUpRoost();
+			} else {
+				wentRound = true;
+				search = new Search();
+				lookRound(search);
 			}
 			return;
 		}
@@ -371,6 +408,101 @@ public final class FlitDriver {
 			mob.setYBodyRot(yaw);
 			mob.setYHeadRot(yaw);
 		}
+	}
+
+	/** Hovers while it searches: a tick's share of the lines, then sets out, or gives the roost up with no way. */
+	private void lookRound(Search under) {
+		mob.setDeltaMovement(Vec3.ZERO);
+		Boolean found = under.go(STEPS_A_TICK);
+		if (found == null) {
+			return;
+		}
+		search = null;
+		if (found) {
+			reason = "blocked: going round to its " + routine.rest().at();
+			aim(legs.poll());
+		} else {
+			giveUpRoost();
+		}
+	}
+
+	private void giveUpRoost() {
+		reason = "gave up its " + routine.rest().at() + " for now";
+		avoidLeft = AVOID;
+		choose(null, null);
+	}
+
+	/** A search for the way round to its roost with the fewest legs, each a clear straight line, a few at a time. */
+	private final class Search {
+		private final Vec3 goal = roost();
+		/** The points no way leads to yet, the roost first. */
+		private final List<Vec3> open = new ArrayList<>(List.of(goal));
+		/** Those one does lead to, nearest in legs first, after where it hovers. */
+		private final List<Vec3> reached = new ArrayList<>(List.of(mob.position()));
+		private final Map<Vec3, Vec3> via = new IdentityHashMap<>();
+		/** The point of {@link #reached} it tries lines from, and the one of {@link #open} it tries next. */
+		private int from, to;
+
+		Search() {
+			for (int x : BESIDE) {
+				for (int y : UPWARD) {
+					for (int z : BESIDE) {
+						open.add(goal.add(x, y, z));
+					}
+				}
+			}
+		}
+
+		/** Tries lines of about {@code steps} more: true with the way in {@link #legs}, false with none, null not done. */
+		@Nullable Boolean go(int steps) {
+			int until = swept + steps;
+			// Those reached after one at the most legs are no nearer in legs.
+			for (; from < reached.size() && legsTo(reached.get(from)) < MOST_LEGS; from++, to = 0) {
+				Vec3 at = reached.get(from);
+				while (to < open.size()) {
+					if (swept >= until) {
+						return null;
+					}
+					Vec3 next = open.get(to);
+					if (!clear(at, next)) {
+						to++;
+						continue;
+					}
+					via.put(next, at);
+					if (next == goal) {
+						for (Vec3 leg = goal; via.containsKey(leg); leg = via.get(leg)) {
+							legs.addFirst(leg);
+						}
+						return true;
+					}
+					open.remove(to);
+					reached.add(next);
+				}
+			}
+			return false;
+		}
+
+		private int legsTo(Vec3 point) {
+			int count = 0;
+			for (Vec3 leg = point; via.containsKey(leg); leg = via.get(leg)) {
+				count++;
+			}
+			return count;
+		}
+	}
+
+	/** Whether its body can fly straight from one point to another without meeting a block. */
+	private boolean clear(Vec3 from, Vec3 to) {
+		AABB body = mob.getBoundingBox().deflate(1.0E-3).move(from.subtract(mob.position()));
+		Vec3 line = to.subtract(from);
+		int steps = Mth.ceil(line.length() * 4);
+		for (int i = 1; i <= steps; i++) {
+			swept++;
+			if (!mob.level().noCollision(mob, body.move(line.scale((double) i / steps)))) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** Its flight up from the ground is over, or there is another point to flit to. */

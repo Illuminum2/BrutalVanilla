@@ -520,6 +520,47 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** On the wing straight above its roost's ceiling: it goes round the ceiling and hangs under it. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32, skyAccess = true)
+	public void aBatGetsToItsRoostFromAbove(GameTestHelper helper) {
+		hangsFrom(helper, new Vec3(12.5, ROOST.getY() + 4, 12.5));
+	}
+
+	/** On the wing beside its roost, level with the ceiling. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32, skyAccess = true)
+	public void aBatGetsToItsRoostFromTheSide(GameTestHelper helper) {
+		hangsFrom(helper, new Vec3(16.5, ROOST.getY() + 1, 12.5));
+	}
+
+	/** Under a wide roof, three blocks out each way, from above it: round the edge and under. */
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32, skyAccess = true)
+	public void aBatGetsRoundAWideRoof(GameTestHelper helper) {
+		for (int x = -2; x <= 2; x++) {
+			for (int z = -2; z <= 2; z++) {
+				helper.setBlock(ROOST.offset(x, 1, z), Blocks.STONE);
+			}
+		}
+		hangsFrom(helper, new Vec3(12.5, ROOST.getY() + 4, 12.5));
+	}
+
+	/** Takes a bat on the wing to {@code from} as its day begins: it ends hanging at its roost, never inside a block. */
+	private static void hangsFrom(GameTestHelper helper, Vec3 from) {
+		Bat bat = new Bat(helper, ON_GROUND, 0, 0, NIGHT);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("wander"), "not up: " + bat.trace))
+				.thenExecute(() -> {
+					Vec3 at = helper.absoluteVec(from);
+					bat.mob.teleportTo(at.x, at.y, at.z);
+					bat.dayTime = DAY;
+					bat.driver.drives(0, 0);
+					helper.onEachTick(() -> helper.assertTrue(helper.getLevel().noCollision(bat.mob,
+							bat.mob.getBoundingBox().deflate(1.0E-3)), "inside a block: " + bat.trace));
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bat.sleeps() && bat.driver.where() == FlitRoutine.Where.ROOST
+						&& bat.mob.blockPosition().equals(helper.absolutePos(ROOST)), "does not hang: " + bat.trace))
+				.thenSucceed();
+	}
+
 	/** Its roost walled in: it gives it up, says so and stays on the wing. */
 	@GameTest(structure = PAD, maxTicks = 1000, padding = 32, skyAccess = true)
 	public void aBatGivesUpARoostItCannotGetTo(GameTestHelper helper) {
@@ -536,7 +577,7 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
-	/** At its roost by day and bitten: it lets go, stays on the wing beside its attacker, and makes for its roost once it is gone. */
+	/** At its roost by day and bitten: it lets go, stays on the wing beside its attacker, and hangs there again once it is gone. */
 	@GameTest(structure = PAD, maxTicks = 1800, padding = 32, skyAccess = true)
 	public void aHitKeepsABatOnTheWingUntilItsAttackerIsGone(GameTestHelper helper) {
 		FlitRoutine routine = BAT.routine();
@@ -562,11 +603,10 @@ public final class FlightGameTest {
 					wolf[0].discard();
 					leftAt[0] = bat.mob.tickCount;
 				})
-				// Flying straight it may not get under its ceiling again, so choosing its roost is enough.
-				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("to its roost"),
-						"does not go back to its roost: " + bat.trace))
+				.thenWaitUntil(() -> helper.assertTrue(bat.sleeps() && bat.driver.where() == FlitRoutine.Where.ROOST,
+						"does not hang again: " + bat.trace))
 				.thenExecute(() -> helper.assertTrue(bat.mob.tickCount - leftAt[0] >= RECOVERY.goneTicks() - SECOND / 2,
-						"went to roost too soon after the wolf left: " + bat.trace))
+						"roosted too soon after the wolf left: " + bat.trace))
 				.thenSucceed();
 	}
 

@@ -23,6 +23,7 @@ import brutalvanilla.kit.SwimRoutine.Place;
 import brutalvanilla.kit.SwimRoutine.Rest;
 import brutalvanilla.kit.SwimRoutine.RestRule;
 import brutalvanilla.kit.SwimThreats;
+import brutalvanilla.kit.ThreatStart;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -278,8 +279,12 @@ class SwimRoutineTest {
 	void answersThreatsByItsPlan() {
 		int never = Integer.MAX_VALUE / 2;
 		double none = Double.POSITIVE_INFINITY;
+		var alone = new SwimThreats.Plan(null, new SwimThreats.Flee("flee", 0, 3.4F, 6, 100, 12,
+				new GroundPlan.Duration(200, 400), false), 1);
+		assertEquals(SwimThreats.Response.FLEE, alone.respond(5, 0, 1000, false, false));
+		assertNull(alone.respond(7, 0, 1000, true, true));
 		var plan = new SwimThreats.Plan(new GroundPlan.Alert("alert", null, 12, true, false, 200),
-				new SwimThreats.Flee("flee", 1, 2, 10, 100, 32, new GroundPlan.Duration(200, 400), false));
+				new SwimThreats.Flee("flee", 1, 2, 10, 100, 32, new GroundPlan.Duration(200, 400), false), 1);
 		assertNull(plan.respond(13, never, never, false, false), "beyond its alert's distance");
 		assertEquals(SwimThreats.Response.ALERT, plan.respond(12, 0, never, false, false));
 		assertEquals(SwimThreats.Response.FLEE, plan.respond(10, 0, never, false, false));
@@ -291,6 +296,29 @@ class SwimRoutineTest {
 		assertTrue(plan.flee().ends(32, 0, 200));
 		assertTrue(plan.flee().ends(5, 200, 200));
 		assertFalse(plan.flee().ends(5, 199, 200));
+	}
+
+	/** The great white shark's: it warns what comes near, charges what stays or hits it, and flees what is heavier. */
+	@Test
+	void standsItsGroundByItsPlan() {
+		int never = Integer.MAX_VALUE / 2;
+		var plan = new SwimThreats.Plan(null, new SwimThreats.Flee("flee", 0, 6.9F, 32, 0, 64,
+				new GroundPlan.Duration(200, 400), false, null, 0, ThreatStart.any(ThreatStart.all(
+						ThreatStart.heavier(1100), ThreatStart.within(32)))), 1, null,
+				new GroundPlan.Warn(new GroundPlan.Action("warn", "warn", new GroundPlan.Duration(40, 120)), 8),
+				new GroundPlan.Defend("defend", "attack", 0, 80, 100, 16), 6.9F);
+		assertEquals(32, plan.senses());
+		assertNull(plan.respond(facts(20, never, false, 0, 100), 0, false, false), "a light one far off");
+		assertEquals(SwimThreats.Response.WARN, plan.respond(facts(8, never, false, 0, 100), 0, false, false));
+		assertEquals(SwimThreats.Response.WARN, plan.respond(facts(8, never, true, 79, 100), 0, false, true), "waits");
+		assertEquals(SwimThreats.Response.DEFEND, plan.respond(facts(8, never, true, 80, 100), 0, false, true));
+		assertEquals(SwimThreats.Response.DEFEND, plan.respond(facts(12, 0, false, 0, 100), 0, false, false), "hit");
+		assertNull(plan.respond(facts(17, 0, false, 0, 100), 0, false, true), "hit from too far off");
+		assertEquals(SwimThreats.Response.FLEE, plan.respond(facts(8, 0, true, 80, 2000), 0, false, true), "a tie");
+	}
+
+	private static ThreatStart.Facts facts(double distance, int sinceHurt, boolean warned, int stayed, double mass) {
+		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, 0, mass, false, false, Double.POSITIVE_INFINITY);
 	}
 
 	@Test
