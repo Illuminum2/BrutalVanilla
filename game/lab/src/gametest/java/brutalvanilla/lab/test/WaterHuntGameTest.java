@@ -35,7 +35,8 @@ import org.jspecify.annotations.Nullable;
  * {@code SwimDriver} does in the game.
  *
  * <p>The orca and great white shark run their own plans, by their {@code SwimDriver}, in water 5 blocks deep with their
- * fish all over its floor and a grey seal that has sunk to it for prey.
+ * fish all over its floor and a grey seal that has sunk to it for prey. So do the pike, the otter and the grey seal, with
+ * smaller prey held afloat: the lab's animals all have 40 health, so it is weakened to one strike.
  */
 public final class WaterHuntGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -161,6 +162,92 @@ public final class WaterHuntGameTest {
 		});
 		helper.succeedWhen(() -> helper.assertTrue(seal.getLastHurtByMob() == orca && dives[0] >= 2,
 				dives[0] + " dives at its kill: " + seen));
+	}
+
+	/** Hungry, with a frog 6 blocks off: it glides up, lurks, strikes once and swallows it, with no meal at a kill. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void thePikeLurksStrikesAndSwallows(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		LabAnimal pike = helper.spawn(Species.NORTHERN_PIKE, new Vec3(8.5, OPEN_TOP, 12.5));
+		LabAnimal frog = held(helper, Species.COMMON_FROG, new Vec3(14.5, OPEN_TOP, 12.5));
+		pike.automatic("day");
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> {
+			seen.add(pike.behaviour() + ": " + pike.reason());
+			helper.assertFalse(pike.behaviour().equals("eat_kill"), "eats at a carcass: " + seen);
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(!frog.isAlive() && frog.getLastHurtByMob() == pike, "not killed: " + seen);
+			helper.assertTrue(seen.contains("hunt: lurks"), "did not lurk: " + seen);
+			helper.assertTrue(pike.needs().hunger() < 0.1, "not fed: " + pike.needs().hunger() + " " + seen);
+		});
+	}
+
+	/** A frog that is 4 blocks off once the pike lurks: it does not swim after it, and gives it up when its wait ends. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 32)
+	public void thePikeGivesUpPreyThatKeepsAway(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		LabAnimal pike = helper.spawn(Species.NORTHERN_PIKE, new Vec3(8.5, OPEN_TOP, 12.5));
+		LabAnimal frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, new Vec3(13.5, OPEN_TOP, 12.5));
+		pike.automatic("day");
+		var seen = new LinkedHashSet<String>();
+		Vec3[] at = {frog.position()};
+		boolean[] lurked = {false};
+		helper.onEachTick(() -> {
+			seen.add(pike.behaviour() + ": " + pike.reason());
+			if (!lurked[0] && pike.reason().equals("lurks")) {
+				lurked[0] = true;
+				at[0] = pike.position().add(4, 0, 0);
+			}
+			frog.snapTo(at[0].x, at[0].y, at[0].z);
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(lurked[0] && !pike.behaviour().equals("hunt"), "goes on: " + seen);
+			helper.assertTrue(frog.getHealth() == frog.getMaxHealth() && !seen.contains("hunt: strikes"),
+					"struck: " + seen);
+		});
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterCatchesAFrogAndEatsIt(GameTestHelper helper) {
+		catchesAndEats(helper, Species.EURASIAN_OTTER, Species.COMMON_FROG);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theGreySealCatchesAPlatypusAndEatsIt(GameTestHelper helper) {
+		catchesAndEats(helper, Species.GREY_SEAL, Species.PLATYPUS);
+	}
+
+	private static void catchesAndEats(GameTestHelper helper, EntityType<Grazer> species, EntityType<Grazer> small) {
+		openWater(helper, OPEN_TOP);
+		LabAnimal hunter = helper.spawn(species, new Vec3(8.5, OPEN_TOP, 12.5));
+		LabAnimal prey = held(helper, small, new Vec3(14.5, OPEN_TOP, 12.5));
+		hunter.automatic("day");
+		var seen = new LinkedHashSet<String>();
+		boolean[] ate = {false};
+		helper.onEachTick(() -> {
+			seen.add(hunter.behaviour() + ": " + hunter.reason());
+			ate[0] |= hunter.behaviour().equals("eat_kill") && hunter.action() != null
+					&& hunter.action().name().equals("eat_ground");
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(!prey.isAlive() && prey.getLastHurtByMob() == hunter, "not killed: " + seen);
+			helper.assertTrue(ate[0] && hunter.needs().hunger() < 0.1 && !hunter.behaviour().equals("eat_kill"),
+					"not fed: " + hunter.needs().hunger() + " " + seen);
+		});
+	}
+
+	/** Weakened prey that stays where it is put while it lives. */
+	private static LabAnimal held(GameTestHelper helper, EntityType<Grazer> species, Vec3 at) {
+		LabAnimal prey = helper.spawnWithNoFreeWill(species, at);
+		prey.setHealth(4);
+		Vec3 put = prey.position();
+		helper.onEachTick(() -> {
+			if (prey.isAlive()) {
+				prey.snapTo(put.x, put.y, put.z);
+			}
+		});
+		return prey;
 	}
 
 	private static void huntsAndEats(GameTestHelper helper, EntityType<Grazer> species, boolean breathes) {
