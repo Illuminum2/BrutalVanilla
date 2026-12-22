@@ -69,7 +69,10 @@ public final class GroundRoutine {
 	private final GroundPlan plan;
 	private final AnimatedMob mob;
 	private final GroundSite site;
-	private final BlockPos home;
+	/** Where it started: its home until it finds its plan's home place. */
+	private final BlockPos spawn;
+	/** The home place it found, kept while the place lasts; else it would drift from one to the next. */
+	private @Nullable BlockPos homePlace;
 	private final Random random;
 	/** The feed it chose last; null before any in a plan whose only feed is carrion. */
 	private GroundPlan.@Nullable Feed feed;
@@ -121,7 +124,7 @@ public final class GroundRoutine {
 		feed = plan.feeds().isEmpty() ? null : plan.feed();
 		this.mob = mob;
 		this.site = site;
-		home = mob.blockPosition();
+		spawn = mob.blockPosition();
 		random = new Random(seed);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
@@ -287,6 +290,10 @@ public final class GroundRoutine {
 		}
 		if (regroup()) {
 			return;
+		}
+		// Before anything its home bounds; the scan is costly, so only when it may walk again.
+		if (nextWalk <= 0 && !walking()) {
+			findHome();
 		}
 		GroundPlan.Feed meal = plan.feedFor(hunger, now, f -> food(f, mob.blockPosition()).eligible());
 		PredatorFeed.Decision carcass = carcass(now);
@@ -884,7 +891,28 @@ public final class GroundRoutine {
 		String zone = at == null ? GroundSite.GROUND : at.zone();
 		List<GroundFood.Observation> seen = site.food(mob.level(), feet).stream()
 				.map(source -> new GroundFood.Observation(source, zone)).toList();
-		return feed.diet().decide(feed.source(), zone, seen);
+		GroundFood.Decision decision = feed.diet().decide(feed.source(), zone, seen);
+		if (decision.eligible() && feed.range() > 0 && feet.distSqr(home()) > feed.range() * feed.range()) {
+			return new GroundFood.Decision(false, feed.source().name() + " too far from home");
+		}
+		return decision;
+	}
+
+	private BlockPos home() {
+		return homePlace != null ? homePlace : spawn;
+	}
+
+	/**
+	 * Its home is the nearest of its plan's home places it has found, searched within its wander's range of where it
+	 * started; with none, or once that place is gone, it is where it started.
+	 */
+	private void findHome() {
+		GroundRestPlace at = plan.wander().home();
+		if (at.place() == null || homePlace != null && at.passes(site.place(mob.level(), homePlace))) {
+			return;
+		}
+		homePlace = null;
+		homePlace = nearest(pos -> at.passes(site.place(mob.level(), pos)), spawn, plan.wander().radius());
 	}
 
 	/**
@@ -924,7 +952,8 @@ public final class GroundRoutine {
 	 */
 	private boolean toRestPlace() {
 		GroundRestPlace at = plan.rest().at();
-		BlockPos place = at.place() == null ? null : nearest(pos -> at.passes(site.place(mob.level(), pos)));
+		BlockPos place = at.place() == null ? null
+				: nearest(pos -> at.passes(site.place(mob.level(), pos)), home(), plan.wander().radius());
 		return place != null && walkOnto(place,
 				(tired > plan.rest().tiredAbove() ? "tired" : "rest time") + ", going to its " + at.place());
 	}
@@ -933,14 +962,14 @@ public final class GroundRoutine {
 	 * Hungry with none of its food under it: it walks to the nearest that a feed whose hunger and time of day passed may
 	 * eat, of several such feeds the one {@link GroundPlan#feedFor} takes, and eats on arrival. False as for its rest
 	 * place. {@link #carcass} looks for carrion (#450).
-	 * shortcut: a feed's own range of its home is not kept, only its wander's, as the compiler defers {@code feed.range}.
+	 * A feed with a range looks that far from its home, one without as far as its wander does.
 	 */
 	private boolean toFood(Phase now) {
 		BlockPos[] place = {null};
 		// feedFor asks only about a feed it prefers to those before, so the last one found is the chosen feed's.
 		GroundPlan.Feed meal = plan.feedFor(hunger, now, f -> {
 			BlockPos found = nearest(pos -> site.food(mob.level(), pos).contains(f.source().name())
-					&& food(f, pos).eligible());
+					&& food(f, pos).eligible(), home(), f.range() > 0 ? f.range() : plan.wander().radius());
 			if (found != null) {
 				place[0] = found;
 			}
@@ -982,10 +1011,9 @@ public final class GroundRoutine {
 		}
 	}
 
-	/** The nearest block in reach that passes, within its wander's range of its home; null with none. */
-	private @Nullable BlockPos nearest(Predicate<BlockPos> passes) {
+	/** The nearest block in reach that passes, within {@code radius} of {@code centre}; null with none. */
+	private @Nullable BlockPos nearest(Predicate<BlockPos> passes, BlockPos centre, double radius) {
 		BlockPos feet = mob.blockPosition();
-		double radius = plan.wander().radius();
 		int r = (int) Math.min(Math.ceil(radius), PLACE_SEARCH);
 		BlockPos best = null;
 		double bestDistance = Double.POSITIVE_INFINITY;
@@ -994,7 +1022,7 @@ public final class GroundRoutine {
 				for (int dy = -PLACE_LAYERS; dy <= PLACE_LAYERS; dy++) {
 					BlockPos pos = feet.offset(dx, dy, dz);
 					double d = pos.distSqr(feet);
-					if (d < bestDistance && pos.distSqr(home) <= radius * radius
+					if (d < bestDistance && pos.distSqr(centre) <= radius * radius
 							&& passes.test(pos)) {
 						best = pos;
 						bestDistance = d;
@@ -1023,6 +1051,11 @@ public final class GroundRoutine {
 			return;
 		}
 		BlockPos feet = mob.blockPosition();
+		BlockPos home = home();
+		if (walk.home().place() != null && feet.distSqr(home) > walk.radius() * walk.radius()) {
+			goHome(home, walk);
+			return;
+		}
 		boolean mayStepDown = !grassAt(feet);
 		for (int i = 0; i < 6; i++) {
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
@@ -1045,5 +1078,17 @@ public final class GroundRoutine {
 			return;
 		}
 		reason = "no grass block near to wander to";
+	}
+
+	/** Beyond its wander's range it heads back. A path that ends short still brings it nearer. */
+	private void goHome(BlockPos home, GroundPlan.Wander walk) {
+		String to = homePlace != null ? "its " + walk.home().place() : "where it started";
+		if (mob.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5,
+				mob.speedModifier(walk.speed()))) {
+			walkLeft = 15 * SECOND;
+			reason = "going back to " + to;
+		} else {
+			reason = "no path back to " + to;
+		}
 	}
 }

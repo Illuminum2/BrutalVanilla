@@ -106,15 +106,16 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, "behaviours.feed.source: grass only in burrow, where the ground"):
             ground_plan.compile_plan(ROOT, "alpine_marmot")
 
-    def test_home_and_the_feeding_range_are_deferred_by_their_keys(self):
-        """wander.range runs round the spawn point, which is no return to the burrow; a feed has no radius at all."""
+    def test_home_and_the_feeding_range_compile(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "european_rabbit")
-        self.assertEqual('new Wander("wander", "walk", 0.4F, 20)', routines["wander"])
-        self.assertIn("wander.home (going back to its burrow waits; wander only keeps near its spawn point)", deferred)
-        self.assertIn("feed.home (going back to its burrow waits; wander only keeps near its spawn point)", deferred)
-        self.assertIn("feed.range (feeds where it stands; keeping within 16 blocks of home waits)", deferred)
-        _, deferred = ground_plan.compile_plan(ROOT, "cattle")
+        self.assertEqual('new Wander("wander", "walk", 0.4F, 20, Gate.ANY, new GroundRestPlace("burrow", "burrow"))',
+                         routines["wander"])
+        self.assertIn('new GroundFood.Diet("grass", null))), Gate.ANY, 16)', routines["feed"])
         self.assertFalse([d for d in deferred if ".home" in d or ".range" in d])
+
+    def test_a_feed_home_that_is_not_the_wanders_is_deferred(self):
+        _, deferred = self.compiled_with("european_rabbit", "feed", {"home": "den"})
+        self.assertIn("feed.home (going back to its den waits; wander only keeps near its spawn point)", deferred)
 
     def test_broken_home_or_range_names_the_key(self):
         for behaviour, changes, key in [

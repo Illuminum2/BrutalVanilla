@@ -57,17 +57,34 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	public record Action(String name, String clip, Duration hold) {}
 
-	/** {@code when}: the times of day it may start a walk ({@link GroundTime}, #447). */
-	public record Wander(String name, String gait, float speed, double radius, Gate when) {
+	/**
+	 * {@code when}: the times of day it may start a walk ({@link GroundTime}, #447). {@code home}: the place that is its
+	 * home once it finds one, {@link GroundRestPlace#ANYWHERE} for a plan without one, whose home is where it started.
+	 */
+	public record Wander(String name, String gait, float speed, double radius, Gate when, GroundRestPlace home) {
+		/** A wander without a home place. */
+		public Wander(String name, String gait, float speed, double radius, Gate when) {
+			this(name, gait, speed, radius, when, GroundRestPlace.ANYWHERE);
+		}
+
 		/** A wander at any time of day. */
 		public Wander(String name, String gait, float speed, double radius) {
 			this(name, gait, speed, radius, Gate.ANY);
 		}
 	}
 
-	/** {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start. */
+	/**
+	 * {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start.
+	 * {@code range}: blocks from its home it keeps within, 0 for no limit of its own.
+	 */
 	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
-			Gate when) {
+			Gate when, double range) {
+		/** A feed without a range. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, 0);
+		}
+
 		/** A feed at any time of day. */
 		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet) {
 			this(action, hungerAbove, stepSpeed, source, diet, Gate.ANY);

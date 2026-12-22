@@ -21,7 +21,8 @@
       "brutalvanilla.lab.test.GroundTimeGameTest", "brutalvanilla.lab.test.HitRecoveryGameTest",
       "brutalvanilla.lab.test.SwimGameTest", "brutalvanilla.lab.test.FlightGameTest",
       "brutalvanilla.lab.test.PredatorFeedGameTest",
-      "brutalvanilla.lab.test.SwimFoodGameTest"],
+      "brutalvanilla.lab.test.SwimFoodGameTest",
+      "brutalvanilla.lab.test.HomeRangeGameTest"],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",
       "brutalvanilla.lab.test.LabExitClientGameTest",

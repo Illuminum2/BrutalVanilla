@@ -146,15 +146,19 @@ def compile_plan(root, mob):
         return (f"new GroundFood.Source({quote(source)}, {java_set(where)}), new GroundFood(List.of("
                 f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))")
 
-    def rest_place(place):
+    def rest_place(place, field="at"):
         zone = vocab.places[place]["zone"]
-        require(zone in RESTED, "at", f"{place} is in {zone}, where the ground routine never goes")
-        require(zone in reach, "at", f"{place} is in {zone}, not one of its zones (profile.zones)")
+        require(zone in RESTED, field, f"{place} is in {zone}, where the ground routine never goes")
+        require(zone in reach, field, f"{place} is in {zone}, not one of its zones (profile.zones)")
         return f"new GroundRestPlace({quote(place)}, {quote(zone)})"
 
     def defer_home():
         if "home" in b:
             deferred.append(f"{name}.home (going back to its {b['home']} waits; wander only keeps near its spawn point)")
+
+    # One home per animal, its walking wander's: a feed naming another place would keep a range round the wrong one.
+    wander_homes = {b.get("home") for b in behaviours.values() if b.get("template") == "wander"
+                    and (not b.get("stay_in") or set(b["stay_in"]) & WALKED)}
 
     def speed(gait, field):
         value = plan["profile"]["moves"].get("ground", {}).get(gait, 0)
@@ -272,8 +276,10 @@ def compile_plan(root, mob):
             gait = b["move"]["gait"]
             radius = b.get("range", defaults["range"])
             require(isinstance(radius, (int, float)) and 0 < radius < math.inf, "range", "expected a positive radius")
-            value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius}{gate})"
-            defer_home()
+            home = ""
+            if "home" in b:
+                home = f"{gate or ', Gate.ANY'}, {rest_place(b['home'], 'home')}"
+            value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius}{home or gate})"
         elif kind == "feed" and b["source"] == "carrion":
             # #450: it walks in its move gait to a carcass it senses and eats it there (GroundPlan.Carrion, #487).
             only(b, common + ["source", "feed", "move", "hold"])
@@ -303,11 +309,10 @@ def compile_plan(root, mob):
                 require(b["feed"].get("gait", gait) == gait, "move.gait", "conflicts with feed.gait")
                 require(gait in clips[b["feed"]["action"]].get("with", []), "move.gait", "not allowed while feeding")
             step = speed(gait, "move.gait") if gait else "0F"
-            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten}{gate})"
-            defer_home()
-            if "range" in b:
-                blocks = positive(b["range"], "range")
-                deferred.append(f"{name}.range (feeds where it stands; keeping within {blocks} blocks of home waits)")
+            kept = f"{gate or ', Gate.ANY'}, {positive(b['range'], 'range')}" if "range" in b else gate
+            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten}{kept})"
+            if "home" in b and b["home"] not in wander_homes:
+                defer_home()
         elif kind == "rest":
             only(b, common + ["lie", "hold", "wake", "wake_above", "at"])
             place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
