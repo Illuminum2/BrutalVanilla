@@ -59,6 +59,8 @@ public final class HuntDriver {
 	private static final double STEP_TO = 3;
 	/** Straight walks to its kill before it leaves it, such as one that fell off a cliff. */
 	private static final int KILL_TRIES = 3;
+	/** Blocks its last blow may fling the body, which it walks to even when it starts on nearer prey only. */
+	private static final double FLUNG = 8;
 	private static final String HIT = "hit";
 	/** Blocks around it a place for its kill is looked for, as {@link GroundRoutine} looks for a rest place, and layers. */
 	private static final int PLACE_SEARCH = 16, LAYERS = 2;
@@ -238,7 +240,8 @@ public final class HuntDriver {
 
 	private void look(double hunger) {
 		nextLook = mob.tickCount + THINK;
-		if (mob.action() != null || mob.hasWaiting() || !mob.onGround() || mob.isInWater()) {
+		if (mob.action() != null || mob.hasWaiting() || !mob.onGround()
+				|| mob.isInWater() && !(routine.waits() && zone(mob).equals("shallows"))) {
 			return;
 		}
 		avoid.values().removeIf(until -> until <= mob.tickCount);
@@ -432,14 +435,24 @@ public final class HuntDriver {
 			carryOn();
 			return hunger;
 		}
+		if (!eating && !mob.onGround()) {
+			// In a hop up to it: stopped now to eat, it would fall back.
+			return hunger;
+		}
 		if (!eating && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
-			if (!mob.isMoving()) {
-				if (to.distanceTo(mob.position()) > routine.hunt().within() || ++killTries > KILL_TRIES) {
+			if (!mob.isMoving() && mob.getNavigation().isDone()) {
+				if (to.distanceTo(mob.position()) > Math.max(routine.hunt().within(), FLUNG) || ++killTries > KILL_TRIES) {
 					leaveKill("left its kill");
 					return hunger;
 				}
 				reason = "going to its kill";
-				mob.move(to, routine.hunt().chase().gait().speed());
+				float speed = routine.hunt().chase().gait().speed();
+				if (Math.abs(to.y - mob.getY()) > mob.maxUpStep()) {
+					// Flung up a bank or down a step: straight on it would not get there.
+					mob.getNavigation().moveTo(to.x, to.y, to.z, mob.speedModifier(speed));
+				} else {
+					mob.move(to, speed);
+				}
 			}
 			return hunger;
 		}

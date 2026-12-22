@@ -3,7 +3,7 @@
     python3 tools/strike_plan.py heron
 
 Shows the Java expression for new StrikeFeed(plan, random) and what is still deferred. A wait_and_strike without that
-source hunts live prey and is deferred by its name.
+source hunts live prey: tools/hunt_plan.py compiles it.
 """
 import json
 import math

@@ -2,6 +2,8 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -85,12 +87,66 @@ public final class HeronGameTest {
 				.thenSucceed();
 	}
 
+	/** Very hungry with a frog beside it: it takes that before it waits for a catch, and eats it. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void takesAFrogBesideIt(GameTestHelper helper) {
+		Grazer heron = heron(helper, IN_POOL, "day");
+		Grazer frog = frog(helper, IN_POOL.add(1.2, 0, 0));
+		List<String> trace = new ArrayList<>();
+		helper.onEachTick(() -> {
+			String now = heron.behaviour() + ": " + heron.reason() + " / frog " + (frog.isAlive() ? "alive" : "dead");
+			if (trace.isEmpty() || !trace.getLast().equals(now)) {
+				trace.add(now);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "strike"), trace.toString()))
+				.thenWaitUntil(() -> helper.assertFalse(frog.isAlive(), trace.toString()))
+				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "eat_ground"), trace.toString()))
+				.thenWaitUntil(() -> helper.assertFalse(heron.behaviour().equals("hunt"), trace.toString()))
+				.thenExecute(() -> helper.assertTrue(heron.needs().hunger() < 0.5, "still hungry: " + trace.toString()))
+				.thenSucceed();
+	}
+
+	/** On land too, it takes the frog beside it before it flies to the water. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32, skyAccess = true)
+	public void takesAFrogOnLandBeforeItFlies(GameTestHelper helper) {
+		Grazer heron = heron(helper, ON_LAND, "day");
+		Grazer frog = frog(helper, ON_LAND.add(1.2, 0, 0));
+		helper.onEachTick(() -> helper.assertFalse(frog.isAlive() && heron.behaviour().equals("fly_to_water"), state(heron)));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertFalse(frog.isAlive(), state(heron)))
+				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "eat_ground"), state(heron)))
+				.thenSucceed();
+	}
+
+	/** One further off than it can strike does not draw it from its fishing. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void leavesAFrogOutOfItsStrike(GameTestHelper helper) {
+		Grazer heron = heron(helper, IN_POOL.add(-1.5, 0, 0), "day");
+		Grazer frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, IN_POOL.add(2, 0, 0));
+		frog.manual();
+		helper.onEachTick(() -> helper.assertFalse(heron.behaviour().equals("hunt"), state(heron)));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("feed") && acts(heron, "strike"), state(heron)))
+				.thenExecute(() -> helper.assertTrue(frog.isAlive(), "took the frog"))
+				.thenSucceed();
+	}
+
 	private static boolean acts(Grazer heron, String clip) {
 		return heron.action() != null && heron.action().name().equals(clip);
 	}
 
 	private static String state(Grazer heron) {
 		return heron.behaviour() + ": " + heron.reason() + ", " + heron.needs();
+	}
+
+	/** Every lab animal has the health of a bison; one stab kills a frog. */
+	private static Grazer frog(GameTestHelper helper, Vec3 at) {
+		Grazer frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, at);
+		frog.manual();
+		frog.setHealth(1);
+		return frog;
 	}
 
 	private static Grazer heron(GameTestHelper helper, Vec3 at, String setting) {

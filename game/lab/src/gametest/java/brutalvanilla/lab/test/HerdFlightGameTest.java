@@ -106,6 +106,86 @@ public final class HerdFlightGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * The sheep's own reaction (#385): the near one only watches the wolf, and its alarm sends the far one, which senses
+	 * none, off at once.
+	 */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 64)
+	public void anAlarmSetsTheFlockOffWithoutLooking(GameTestHelper helper) {
+		Grazer far = animal(helper, Species.DOMESTIC_SHEEP, FAR);
+		Grazer watcher = animal(helper, Species.DOMESTIC_SHEEP, new Vec3(11.5, 2.0, 11.5));
+		Mob wolf = wolf(helper);
+		double start = far.distanceTo(wolf);
+		helper.onEachTick(() -> {
+			helper.assertFalse(far.flight() == null && far.behaviour().equals("alert"), "looked first: " + far.reason());
+			helper.assertFalse(flees(watcher), "the watcher fled: " + watcher.reason());
+			if (far.distanceTo(wolf) > start + 1) {
+				helper.assertTrue(far.flight() != null && far.flight().flight() == Flight.GROUP, "not by the alarm");
+				helper.succeed();
+			}
+		});
+	}
+
+	/** The rabbit runs from anybody's alarm, as its flee says; the sheep only from its flock's. */
+	@GameTest(structure = PAD, maxTicks = 100, padding = 64)
+	public void onlyTheRabbitRunsFromAnotherSpeciesAlarm(GameTestHelper helper) {
+		Grazer rabbit = animal(helper, Species.EUROPEAN_RABBIT, FAR);
+		Grazer sheep = animal(helper, Species.DOMESTIC_SHEEP, NEAR);
+		Grazer deer = deer(helper, new Vec3(12.5, 2.0, 12.5));
+		helper.startSequence().thenIdle(20)
+				.thenExecute(() -> {
+					rabbit.hear("alarm", deer);
+					sheep.hear("alarm", deer);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flees(rabbit), rabbit.behaviour() + ": " + rabbit.reason()))
+				.thenExecute(() -> helper.assertTrue(sheep.behaviour().equals("alert"), sheep.behaviour()))
+				.thenSucceed();
+	}
+
+	/** A hurt zebra sends its herd off at once; the deer beside them only watches. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void aHurtMemberAlarmsThoseAroundIt(GameTestHelper helper) {
+		Grazer hurt = animal(helper, Species.PLAINS_ZEBRA, new Vec3(12.5, 2.0, 12.5));
+		Grazer herd = animal(helper, Species.PLAINS_ZEBRA, FAR);
+		Grazer deer = deer(helper, new Vec3(18.5, 2.0, 12.5));
+		Mob wolf = wolf(helper);
+		helper.startSequence()
+				.thenExecute(() -> {
+					hurt.setLastHurtByMob(wolf);
+					herd.hear("distress", hurt);
+					deer.hear("distress", hurt);
+					hurt.discard();
+					wolf.discard();
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flees(herd) && herd.reason().equals("a neighbour was hurt, runs at once"),
+						herd.behaviour() + ": " + herd.reason()))
+				.thenExecute(() -> helper.assertTrue(deer.behaviour().equals("alert")
+						&& deer.reason().equals("a neighbour was hurt"), deer.behaviour() + ": " + deer.reason()))
+				.thenSucceed();
+	}
+
+	/** The deer's own reaction is to the noise of what can take it, the rhino's to any. */
+	@GameTest(structure = PAD, maxTicks = 100, padding = 64)
+	public void theDeerMindsOnlyTheNoiseOfAThreat(GameTestHelper helper) {
+		Grazer deer = deer(helper, FAR);
+		Grazer rhino = animal(helper, Species.WHITE_RHINOCEROS, NEAR);
+		Grazer sheep = animal(helper, Species.DOMESTIC_SHEEP, new Vec3(12.5, 2.0, 12.5));
+		helper.startSequence()
+				.thenExecute(() -> {
+					deer.hear("noise", sheep);
+					rhino.hear("noise", sheep);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(rhino.behaviour().equals("alert"), rhino.behaviour()))
+				.thenExecute(() -> helper.assertFalse(deer.reason().equals("a noise nearby"), "minds a sheep"))
+				.thenExecute(() -> {
+					rhino.discard();
+					sheep.discard();
+					deer.hear("noise", wolf(helper));
+				})
+				.thenWaitUntil(() -> helper.assertTrue(deer.reason().equals("a noise nearby"), deer.reason()))
+				.thenSucceed();
+	}
+
 	private static boolean flees(Grazer animal) {
 		return animal.behaviour().equals("flee");
 	}

@@ -219,7 +219,11 @@ says who can take whom). The responses are the plan's `alert`, `warn`,
 `defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
 neighbour's alarm, until it has been gone for `threat_gone`. It sends one
 alarm when it first senses a threat itself and never answers its own. A
-heard alarm gives fear 0.75 and is not passed on. The
+heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
+in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once
+from what the caller watches, with fear 1, and the rabbit, whose flee starts
+on an `alarm`, from any animal's. Other reactions to an alarm (the badger's
+`look`) are deferred by name. The
 warning faces the threat first, then holds for `hold`. Once a warning has
 run its hold, it is not repeated while the threat stays within its
 distance. After `threat_stays` there, or within `hurt` of a hit, the mob
@@ -271,7 +275,7 @@ is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
 the alert does. Deferred on foot are a flight to a tree by an animal
-that does not climb, an `arrive` action without a refuge, and a start by a `signal`. An alert's `hold`
+that does not climb, an `arrive` action without a refuge, and a start by any `signal` but `alarm`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
@@ -341,14 +345,19 @@ may be at most 5 seconds, because the game forgets the attacker then.
 Every animal hit by another species sends `distress`, heard 16 blocks
 around (`AnimatedMob.hurtServer`). A member of its group whose `defend`
 starts on it (wolf, hyena, lion) takes the attacker as its own threat for
-5 seconds, unless it is hunting that one. The other reactions to
-`distress` in `style/signals.toml` (alert, come, flee) are not built.
+5 seconds, unless it is hunting that one. Any other animal that hears
+alarms is alarmed when one of its species is hurt, or anyone by something
+in `brutalvanilla-kit:threats`; one whose flee has a `group_state` runs from
+the attacker of its own kind at once. `come` (a hunter to a hurt animal) is
+not built.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
 its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. A
-plan's own `[reactions.noise]`, the `look` of all others, and the noise of
-digging, splashes and wings are not built.
+plan's own `[reactions.noise]` alarms it as a neighbour's alarm does: any
+noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
+The `look` of all others and the noise of digging, splashes and wings are
+not built.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at
@@ -550,7 +559,7 @@ a swimmer. The heron runs it in its ground routine as its only feed. It
 starts between two actions, and a stronger wish to rest ends it until it
 strikes. In the shallows it fishes in, it also preens, rests and wanders
 as on land. Hungry elsewhere, it flies to the nearest shallows it finds
-(`fly_to_water`, on `AirEscape` below). Its hunt for live prey is deferred.
+(`fly_to_water`, on `AirEscape` below). Its hunt for live prey is below.
 
 Rut fights (`RutDriver`, #384) of the bison, musk ox, moose, red deer and
 reindeer run in the routine, after threats and before everything else. The
@@ -601,6 +610,11 @@ the others read; the lowest id of several mates is followed, and a hunt
 already under way is not changed. The one that lands the blow makes the kill;
 the mates that were on that prey eat from the same carcass. No plan names a
 role, a side, a smallest group or prey that needs a group, so there are none.
+A `wait_and_strike` without a `source` (the heron's) is a hunt too: it takes
+prey by `how = "strike"` within its `prey_within` at once, also from the
+shallows, before it starts to fish or flies to the water, follows it no further than that, and
+its `finish` is the meal. Prey that comes near during its fishing wait is
+left alone until that wait is over.
 `tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
 what is deferred (group roles and the lion's pride, `spotted`, signals, `dig_out`) and writes
 what each mob is as prey.
@@ -643,11 +657,21 @@ kill in those zones it plays the clip once and then eats; elsewhere it
 eats at once. It eats within `PredatorFeed.AT_FOOD`, so a kill on a shelf
 or bank where its body cannot float counts, and it leaves a kill it cannot
 swim to within 10 seconds. `tools/water_hunt_plan.py` compiles it and
-returns None for a hunt that does not swim. The great white shark and orca
-are refused while their `eat_kill` is a one-shot `attack` with no hold, and
-the otter and grey seal while their finish `eat_ground` has no `hit` mark:
-their fish feeds run without it. The crocodile has no `feed`, so
-`swim_plan.py` compiles its `SwimRoutine` with none and emits its hunt as
+returns None for a hunt that does not swim. The great white shark's and orca's
+`eat_kill` is their one-shot `attack`: a clip with no loop is eaten in bites,
+each facing the kill, and it swims back between two where a bite's travel
+carried it out of reach. One whose zones take in `deep` follows prey and kill
+below the surface; a fish (`kinds`) loses no breath while it hunts, and the
+orca breaks off a hunt or meal to breathe, in time for the way up. It returns
+to its kill, but not to one too deep to reach on one breath, and leaves the
+prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
+down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's
+`sends = "noise"` is heard round its chase. The otter's and grey seal's hunts
+wait while their finish `eat_ground` has no `hit` mark: their fish feeds run
+without them. Beside a hunt, a feed's `not prey_within` runs: with prey that
+near it does not start to fish, and no hunt starts during a fishing bout. The
+crocodile has no `feed`, so `swim_plan.py` compiles its `SwimRoutine` with
+none. A plan's hunt comes out as
 `WATER_HUNT`. `SwimDriver` ticks the hunt before its own choices, after a
 threat, its breath and a rest under way, which break a hunt off; while a
 hunt or meal is under way the hunt owns the animal. The lab's prey are its

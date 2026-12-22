@@ -10,8 +10,8 @@ writes beside or instead of PLAN, and what is still deferred:
     public static final float SWIM_SPEED = <SWIM_SPEED>;
     public static final SwimThreats.Plan SWIM_THREATS = <SWIM_THREATS>;
 
-A swimmer whose only food is what it kills (the crocodile) has no feed: SWIM's feed is null, and a fifth field holds
-its hunt from the water, from tools/water_hunt_plan.py:
+A swimmer that hunts from the water has a fifth field with that hunt, from tools/water_hunt_plan.py; one whose only food
+is what it kills (the crocodile) has no feed, and SWIM's feed is null:
 
     public static final WaterHuntDriver.Plan WATER_HUNT = <WATER_HUNT>;
 """
@@ -139,10 +139,12 @@ def compile_threats(plan, vocab, clips, behaviours, stay_in, speed, wake_above):
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     custom = "" if threat_start.is_plain("flee", runs) else f", {threat_start.java(runs, mass)}"
     group = f", {quote(group_state)}, {sight}" if group_state else ", null, 0" if custom else ""
+    own, waiting = threat_start.reactions(plan, hears_noise, False)
+    deferred += waiting
     watched = "null" if not alert_name else (
         f"new GroundPlan.Alert({quote(alert_name)}, {quote(clip) if clip else 'null'}, "
         f"{sees['threat_within']}, {java_bool('signal' in sees)}, {java_bool(sends[alert_name] == 'alarm')}, "
-        f"{round(ends['threat_gone'] * 20)}{', true' if hears_noise else ''})")
+        f"{round(ends['threat_gone'] * 20)}{own})")
     bored = ""
     if "time" in ends:
         least, most = ends["time"] if isinstance(ends["time"], list) else (ends["time"], ends["time"])
@@ -243,27 +245,32 @@ def compile_swim(root, mob):
     # A wait_and_strike on a source (the pike's) is a feed whose hold is the wait, ended by the strike.
     strikes = [n for n, b in behaviours.items() if b.get("template") == "wait_and_strike" and "source" in b]
     strikes = [] if any(b.get("template") == "feed" for b in behaviours.values()) else strikes
-    slot, way, strike, hunt = "feed", "move", "", None
+    slot, way, strike = "feed", "move", ""
+    has_feed = bool(strikes) or any(b.get("template") == "feed" for b in behaviours.values())
+    # A swimmer whose only food is what it kills (the crocodile) needs its hunt; beside a feed, one that cannot run waits.
+    hunt, hunt_waits = None, []
+    try:
+        hunt = compile_water_hunt(root, mob)
+    except ValueError as error:
+        if not has_feed:
+            raise
+        hunt_waits = [f"the hunt from the water ({str(error).split(': ', 1)[1]})"]
     if len(strikes) == 1:
         slot, way, feed_name, feed = "wait", "approach", strikes[0], behaviours[strikes[0]]
         only(feed_name, feed, ["template", "starts", "approach", "wait", "strike", "strike_within", "source", "hold"])
         require("strike" in feed, f"{feed_name}.strike", "expected a clip of its own for the strike")
         strike = f", {quote(feed['strike']['action'])}"
+    elif has_feed or hunt is None:
+        feed_name, feed = one("feed")
+        only(feed_name, feed, ["template", "starts", "feed", "move", "source", "hold"])
     else:
-        # A swimmer whose only food is what it kills (the crocodile's): its hunt from the water is its feed.
-        has_feed = any(b.get("template") == "feed" for b in behaviours.values())
-        hunt = None if has_feed else compile_water_hunt(root, mob)
-        if hunt is None:
-            feed_name, feed = one("feed")
-            only(feed_name, feed, ["template", "starts", "feed", "move", "source", "hold"])
-        else:
-            feed_name, feed = None, {}
+        feed_name, feed = None, {}
     fishes, eaten, starts = [], "null", {}
-    if hunt is None:
+    if feed_name:
         require(feed.get(way, {"gait": gait}) == {"gait": gait}, f"{feed_name}.{way}", "expected its wander's gait")
         tests = feed.get("starts", {})
         tests = tests["all"] if set(tests) == {"all"} else [tests]
-        # Fishing only with no prey near: no swimmer hunts yet, so there is never any.
+        # Fishing only with no prey near: without a hunt it senses none, so there is never any.
         fishes = [t for t in tests if set(t) == {"not"} and set(t["not"]) == {"prey_within"}]
         tests = [t for t in tests if t not in fishes]
         starts = {k: v for test in tests for k, v in test.items()}
@@ -363,7 +370,7 @@ def compile_swim(root, mob):
         played |= set(hunted)
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items()
                 if n not in played and b.get("template") != "pastime"] + idle_waits
-    deferred += waiting + no_follow + (hunt[1] if hunt else [])
+    deferred += waiting + no_follow + (hunt[1] if hunt else hunt_waits)
     if len(dives) != 1:
         deferred.append("diving (no surface to say when it comes up to breathe)")
     if place and place_zone == "burrow":
@@ -375,7 +382,7 @@ def compile_swim(root, mob):
         deferred.append(f"recovery after a hit ({no_recovery})")
     if "strike_within" in feed:
         deferred.append(f"{feed_name}.strike_within (it waits and strikes among its {source}, not beside it)")
-    if fishes:
+    if fishes and not hunt:
         deferred.append(f"{feed_name}.starts.not prey_within (it senses no prey yet, so it always fishes)")
     if rest_name:
         lies = (f"new SwimRoutine.Rest({action(rest_name, rest, 'lie')}, {conditions['tired_above']}, "
@@ -383,8 +390,10 @@ def compile_swim(root, mob):
     else:
         lies = "SwimRoutine.Rest.NONE"
         deferred.append("resting (no rest in its plan)")
-    fed = "null" if hunt else (f"new SwimRoutine.Feed({action(feed_name, feed, slot)}, {eaten}, "
-                               f"{starts['hunger_above']}{strike})")
+    if fishes and hunt:
+        strike = f"{strike or ', null'}, {fishes[0]['not']['prey_within']}"
+    fed = "null" if not feed_name else (f"new SwimRoutine.Feed({action(feed_name, feed, slot)}, {eaten}, "
+                                        f"{starts['hunger_above']}{strike})")
     fields = {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
                  f"{fed}, "
