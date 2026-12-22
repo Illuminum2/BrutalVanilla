@@ -781,7 +781,7 @@ Sound playback is outside this first routine.
 - [x] [Perception, threats and defence](https://github.com/Illuminum2/BrutalVanilla/issues/263). Test interruption, alarm waking and recovery.
 - [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals. Regrouping by `follow_group` runs ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)); group membership, hurrying and signals do not.
 - [ ] Seasonal interactions and rival fights. Exercise the bison plan's two-animal clash during the rut.
-- [x] [Persistent drives](https://github.com/Illuminum2/BrutalVanilla/issues/353). Hunger and tiredness are saved with the animal.
+- [x] [Persistent drives](https://github.com/Illuminum2/BrutalVanilla/issues/353). Hunger, tiredness and the urge of the rut are saved with the animal.
 - [ ] Environmental preferences. Check choices between suitable places.
 - [x] Generate lab entities for compatible plans and test cattle on the server.
 

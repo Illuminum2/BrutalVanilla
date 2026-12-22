@@ -138,7 +138,7 @@ public final class GroundRoutine {
 	private final @Nullable ChangeMode modes;
 	/** Its side of a rut fight, null without one in the plan. */
 	private final @Nullable RutDriver rut;
-	/** 0 to 1. shortcut: not saved, so it fills again after a reload; keep it in Needs once births need it too. */
+	/** 0 to 1, saved with {@link Needs}. */
 	private double urge;
 	/** It was in a fight at its last tick. */
 	private boolean fighting;
@@ -404,13 +404,14 @@ public final class GroundRoutine {
 	}
 
 	public Needs needs() {
-		return new Needs(hunger, tired);
+		return new Needs(hunger, tired, urge);
 	}
 
 	/** Takes up saved drives, leaving the choice under way and its timing alone. */
 	public void restore(Needs needs) {
 		hunger = needs.hunger();
 		tired = needs.tired();
+		urge = needs.urge();
 	}
 
 	/**
