@@ -306,11 +306,6 @@ final class LabRoutines {
 		};
 	}
 
-	/** What a hunter's diet asks of one of the lab's own animals; null for any other, such as a stand-in wolf or sheep. */
-	private static HuntRoutine.@Nullable Profile prey(LivingEntity other) {
-		return other instanceof LabAnimal animal ? PreyProfiles.BY_MOB.get(animal.name()) : null;
-	}
-
 	/** The nearest mark of its rest place, or where it stands with none round it. */
 	private static BlockPos home(LabAnimal animal, String place) {
 		BlockPos feet = animal.blockPosition();
