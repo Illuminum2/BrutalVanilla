@@ -270,11 +270,23 @@ off, until it is within 3 (provisional), also where the grown live alone.
 With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
 (`behaviour_check.forms_of_sex`). `care = "carried"` runs for animals of the
-crowns (see the sloth below); the ground and water compilers still defer it.
-Deferred: the `follows` form of young that follow, the young's own model and
-following a parent in the air (#385). A young swimmer has its size and follows
-by the same rule, in the water only, at its wander's speed. Young fliers have
-their size too, but follow nobody yet.
+crowns (see the sloth below); the other compilers still defer it. Also
+deferred: the `follows` form of young that follow, following a parent in the
+crowns and the young's own model (#385). A young swimmer has its size and
+follows by the same rule, in the water only, at its wander's speed.
+
+A young flier follows by the same rule through the air (`AirFollow`). A
+threat, a hunt, a rest that is due and food in reach come first. A young
+soaring bird goes at its soar's gait: left behind it takes off, and it stays
+up behind its parent as long as that flies. Once its parent is down it lands
+on a free place within 3 blocks of it, never on it, and stays there. While it
+sees its parent it does not soar or fly to its ledge without need. A young bat
+flies to its parent at its flying gait, also up from the ground, and goes on
+flitting there; hungry, it feeds on the way. Both fly to 2.5 blocks from the
+parent, no nearer. One that finds no place to land by its parent, or that
+something in its way holds up (for 2 to 8 seconds), lives for 30 seconds as
+with none in sight. These numbers are provisional. The young rest at their own
+ledge or roost (`YoungFliersGameTest`).
 
 The young grow up after the plan's `months` by the game's calendar, a year of
 64 days, so 5 1/3 days a month and never more than the 64

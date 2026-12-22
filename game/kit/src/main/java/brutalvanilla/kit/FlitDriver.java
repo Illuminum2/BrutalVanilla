@@ -33,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  * about the roost; a roost it still cannot get to is left alone for a while. Its roost is given; finding one is
  * deferred, as {@link FlitRoutine} says with the rest. A reload finds an animal that was aloft on the ground.
  * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}). A threat is answered by
- * {@link FlightThreats}, over whatever it was doing.
+ * {@link FlightThreats}, over whatever it was doing. A young one flits and feeds about its parent ({@link AirFollow}).
  */
 public final class FlitDriver implements AnimalRoutine {
 	private static final int THINK = 10;
@@ -62,10 +62,10 @@ public final class FlitDriver implements AnimalRoutine {
 	 *
 	 * @param rest the time of day at which it rests untired
 	 * @param fly  blocks per second in the air, its {@code profile.moves.fly} gait's
-	 * @param young the size of its young, as a share of the grown one's
+	 * @param young its young's size and how they follow, null for young as big as the grown that follow nobody
 	 */
 	public record Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats,
-			@Nullable FlitGround ground, double young) {
+			@Nullable FlitGround ground, GroundPlan.@Nullable Young young) {
 		/** With no threat responses. */
 		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly) {
 			this(routine, rest, fly, null);
@@ -79,7 +79,7 @@ public final class FlitDriver implements AnimalRoutine {
 		/** Whose young are as big as the grown. */
 		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats,
 				@Nullable FlitGround ground) {
-			this(routine, rest, fly, threats, ground, 1);
+			this(routine, rest, fly, threats, ground, null);
 		}
 	}
 
@@ -93,6 +93,7 @@ public final class FlitDriver implements AnimalRoutine {
 	private final Glance glance;
 	private final @Nullable FlightThreats threats;
 	private final @Nullable FlitGround ground;
+	private final @Nullable AirFollow follow;
 	/** Where its crawl set out. */
 	private Vec3 crawlFrom = Vec3.ZERO;
 	private double hunger;
@@ -130,7 +131,7 @@ public final class FlitDriver implements AnimalRoutine {
 		fly = plan.fly;
 		ground = plan.ground;
 		this.mob = mob;
-		mob.sizeYoung(plan.young);
+		follow = AirFollow.of(plan.young, mob);
 		this.home = home;
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
@@ -171,6 +172,9 @@ public final class FlitDriver implements AnimalRoutine {
 	public String behaviour() {
 		if (threats != null && threats.active()) {
 			return threats.behaviour();
+		}
+		if (current == Choice.FLIT && following()) {
+			return follow.rule().name();
 		}
 		return behaviour == null ? "idle" : behaviour;
 	}
@@ -264,6 +268,9 @@ public final class FlitDriver implements AnimalRoutine {
 		nextChoice = THINK;
 		airborneDue |= where == Where.GROUND && mob.onGround()
 				&& random.nextDouble() < THINK / (routine.airborne().minutes() * 60 * SECOND);
+		boolean follows = follow != null && follow.goes();
+		// Left behind on the ground, it goes up now.
+		airborneDue |= follows && where == Where.GROUND && mob.onGround();
 		Decision decision = decide(dayTime);
 		if (current == Choice.HAWK && decision.choice() == Choice.FLIT) {
 			// Its hunger_above starts a bout of feeding; its time ends it, or its rest.
@@ -271,6 +278,9 @@ public final class FlitDriver implements AnimalRoutine {
 		}
 		String noRest = recovery.noRest();
 		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
+		if (follows && decision.choice() == Choice.FLIT) {
+			reason = follow.reason();
+		}
 		if (decision.choice() == current) {
 			if (current == Choice.CRAWL && !mob.isMoving()) {
 				crawl();
@@ -385,6 +395,14 @@ public final class FlitDriver implements AnimalRoutine {
 				choose(null, null);
 			}
 		}
+		if (following()) {
+			Vec3 after = follow.step();
+			if (after != null) {
+				head(after);
+				return;
+			}
+			reason = follow.reason();
+		}
 		if (target == null) {
 			mob.setDeltaMovement(Vec3.ZERO);
 			return;
@@ -429,7 +447,15 @@ public final class FlitDriver implements AnimalRoutine {
 			}
 			return;
 		}
-		Vec3 velocity = way.scale(Math.min(left, fly.speed() / SECOND) / left);
+		head(way.scale(Math.min(left, fly.speed() / SECOND) / left));
+	}
+
+	/** Whether it goes after its parent instead of to its next point, idle or feeding. */
+	private boolean following() {
+		return follow != null && follow.going() && (current == Choice.FLIT || current == Choice.HAWK);
+	}
+
+	private void head(Vec3 velocity) {
 		mob.setDeltaMovement(velocity);
 		if (velocity.horizontalDistanceSqr() > 1.0E-6) {
 			float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90.0F;
