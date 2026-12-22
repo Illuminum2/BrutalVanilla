@@ -41,13 +41,14 @@ public final class Marks implements GroundSite {
 			Map.entry("burrow", Blocks.CARPET.brown()),
 			Map.entry("den", Blocks.CARPET.white()),
 			Map.entry("roost", Blocks.CARPET.purple()),
+			Map.entry("bank", Blocks.CARPET.cyan()),
 			Map.entry("carrion", Blocks.CARPET.pink()));
 	private static final String CARRION = "carrion";
 	/** Blocks above and below the feet a carcass is looked for: a roost's height, the highest a mark lies. */
 	private static final int LAYERS = 2;
 	/** The zone of each marked place, as style/places.toml gives it. */
 	private static final Map<String, String> PLACES = Map.of("ledge", "cliff", "cover", "ground", "burrow", "burrow",
-			"den", "burrow", "roost", "perch");
+			"den", "burrow", "roost", "perch", "bank", "ground");
 
 	private Marks() {
 	}
