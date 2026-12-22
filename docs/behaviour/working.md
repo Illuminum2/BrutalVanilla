@@ -230,6 +230,9 @@ a `gesture` (the marmot's and the chamois' whistle) plays over its alert or
 its flight alike: at a threat, at an alarm (marmot) or while a member of its
 group in sight flees (chamois), each animal once for a danger, so an alarm
 answered by an alarm runs through a colony once and ends.
+A gull gives its long call now and then and, once for a danger, at a neighbour's
+alarm; it has no `sends`, so it is only heard and no animal reacts
+(`Sends.NOTHING`).
 Provisional: a call that a drive asks for repeats after 60 s at the
 soonest, and the wish for company fills in 10 min away from the group.
 Deferred by name: a gesture outside an alert and other starts.

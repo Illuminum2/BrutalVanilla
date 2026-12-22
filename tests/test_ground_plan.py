@@ -510,6 +510,19 @@ class GroundPlanTests(unittest.TestCase):
                     ground_plan.write_plan(out, mob, routines)
                     self.assertIn("import brutalvanilla.kit.GroundCalls.Only;", out.read_text())
 
+    def test_a_call_without_a_signal_tells_nobody_and_an_alarm_starts_it_too(self):
+        """#385: the gull's long call, now and then or at an alarm."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "european_herring_gull")
+        self.assertEqual('List.of(new Call("long_call", "call", 3, Gate.ANY, Sends.NOTHING), '
+                         'new Call("long_call", "call", 0, Gate.ANY, Sends.NOTHING).at(new AtAlert(0, null, true, false)))',
+                         routines["calls"])
+        self.assertFalse([d for d in deferred if d.startswith("long_call")])
+        # At night only, the alarm's way waits by name, as an alert does not ask the clock.
+        routines, deferred = self.compiled_with("european_herring_gull", "long_call", {
+            "starts": {"all": [{"time_is": "night"}, {"any": [{"now_and_then": 3}, {"signal": "alarm"}]}]}})
+        self.assertNotIn("AtAlert", routines["calls"])
+        self.assertTrue([d for d in deferred if d.startswith("long_call.starts.signal")])
+
     def test_a_call_that_cannot_run_is_deferred_by_its_key(self):
         _, deferred = self.compiled_with("donkey", "bray", {"starts": {"tired_above": 0.5}})
         self.assertIn("bray (starts: expected now_and_then, urge_above or company_above, with season, time_is and sex_is)",
