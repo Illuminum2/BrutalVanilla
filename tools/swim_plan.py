@@ -24,6 +24,7 @@ import pastime_plan
 import threat_start
 from call_plan import compile_swim_call
 from ground_plan import rest_tests
+from hunt_plan import hunts_in
 from recovery_plan import compile_recovery
 from water_hunt_plan import compile_water_hunt
 
@@ -382,9 +383,9 @@ def compile_swim(root, mob):
     air += f", List.of({', '.join(calls)})" if calls else ""
     played = {wander_name, feed_name, rest_name, haul_name, follow_name, *answered, *idles, *called, *crosses} | {n for n, _ in dives if air}
     if hunt is not None:
-        hunted = [n for n, b in behaviours.items() if b.get("template") in ("chase", "eat_kill")
+        hunted = [n for n, b in behaviours.items() if b.get("template") in ("eat_kill", "carry", "dig_out")
                   or "steps" in b and b.get("state") == "feeding"]
-        played |= set(hunted)
+        played |= {*hunted, *hunts_in(behaviours)}
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items()
                 if n not in played and b.get("template") not in ("pastime", "call")] + idle_waits + call_waits
     deferred += waiting + no_follow + (hunt[1] if hunt else hunt_waits)

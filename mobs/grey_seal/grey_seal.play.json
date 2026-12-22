@@ -178,7 +178,8 @@
         "swim"
       ],
       "marks": {
-        "sound": 2.55
+        "sound": 2.55,
+        "hit": 0.6
       },
       "hit": {
         "head": {

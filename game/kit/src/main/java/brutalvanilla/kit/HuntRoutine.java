@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  * a place, and coming back to it. Not here: roles in a group, its signals, digging prey out, giving way
  * at the kill, and the food web's appeal (a well defended prey is hunted like any other).
  *
+ * @param eatKill how it eats its kill, null for a hunter that swallows it ({@link WaterHuntDriver} only)
  * @param carry   the plan's {@code carry} behaviour, null with none
  * @param returns the plan's {@code returns} of its {@code eat_kill}: how many times it comes back to eat again
  * @param noisy   its chase is heard around it (its hunt {@code sends = "noise"})
@@ -77,6 +78,17 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 		public Stalk(Gait approach, String strike, double strikeWithin) {
 			this(approach, strike, strikeWithin, false);
 		}
+	}
+
+	/** Provisional: the share of its threats' range within which an animal sees one that stalks it (#385). */
+	private static final double STALK_SEEN = 1.0 / 3;
+
+	/**
+	 * Blocks within which prey that senses a threat at {@code range} sees a hunter that stalks it. With its head down,
+	 * eating or asleep, it never does: a stalk strikes from 4 blocks, so else no awake prey was ever caught unseen.
+	 */
+	public static double stalkSeen(double range, boolean headDown) {
+		return headDown ? 0 : range * STALK_SEEN;
 	}
 
 	/** Its run after prey, and the blocks it runs in one hunt before it gives up. */
