@@ -28,9 +28,17 @@ class ThreatStartTests(unittest.TestCase):
 
     def test_group_unsensed_and_unheard_tests_are_named_apart(self):
         own, group, unknown, unheard = ts.split({"any": [{"hurt": 5}, {"group_state": "fleeing"}, {"signal": "distress"},
-                                                         {"all": [{"threat_within": 9}, {"in_zone": "water"}]}]})
+                                                         {"all": [{"threat_within": 9}, {"in_zone": "cliff"}]}]})
         self.assertEqual((own, group, unknown, unheard),
                          ([[("hurt", 5, False)]], "fleeing", {"in_zone"}, ["signal distress"]))
+
+    def test_of_the_zones_only_water_is_tested(self):
+        """The game shows water; the other zones are marked places, which a start cannot test yet (the hippo's)."""
+        own, _, unknown, _ = ts.split({"all": [{"not": {"in_zone": "water"}}, {"fear_above": 0.7}]})
+        self.assertEqual(unknown, set())
+        self.assertEqual(ts.java(own, 1500), "ThreatStart.any(ThreatStart.all(ThreatStart.not(ThreatStart.inWater()), "
+                                             "ThreatStart.fearAbove(0.7)))")
+        self.assertEqual(ts.split({"all": [{"hurt": 5}, {"in_zone": "ground"}]})[2], {"in_zone"})
 
     def test_only_starts_the_kit_has_by_default_are_plain(self):
         self.assertTrue(ts.is_plain("flee", ts.split({"any": [{"threat_within": 12}, {"hurt": 5}]})[0]))
