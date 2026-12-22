@@ -86,7 +86,7 @@ public final class SwimCalls {
 
 	/** A paced call that is due and its form makes, null with none. */
 	@Nullable Call take(GroundTime.Phase now) {
-		Call call = paced.take(now);
+		Call call = paced.take(now, mob.tickCount, new GroundCalls.Me(null, mob.form(), 0));
 		if (call == null || own.stream().noneMatch(o -> o.call() == call && makes(o))) {
 			return null;
 		}
