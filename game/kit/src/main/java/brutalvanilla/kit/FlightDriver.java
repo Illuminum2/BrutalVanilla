@@ -480,6 +480,9 @@ public final class FlightDriver implements AnimalRoutine {
 			if (--soarLeft <= 0) {
 				nextChoice = 0;
 			}
+			if (mob.horizontalCollision) {
+				groundY++;    // over what stands in its way, a tree or a slope higher than its circle
+			}
 			Vec3 point = circle();
 			if (mob.getY() < point.y - ON_CIRCLE) {
 				// Straight up to its height first, clear of what stands round it.

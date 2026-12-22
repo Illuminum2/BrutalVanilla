@@ -81,6 +81,19 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** A wall higher than its soar on the way to its circle: it rises over it and circles, and is not held there. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void soarsOverAWallInItsWay(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
+		BlockPos start = BlockPos.containing(ON_GROUND);
+		for (BlockPos pos : BlockPos.betweenClosed(start.offset(10, 0, -5), start.offset(10, (int) SOAR_HEIGHT + 6, 5))) {
+			helper.setBlock(pos, Blocks.STONE);
+		}
+		Vec3 centre = flier.mob.position();
+		helper.succeedWhen(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
+				&& flier.mob.getX() - centre.x < -10, "at " + flier.mob.position().subtract(centre) + ": " + flier.trace));
+	}
+
 	/** Soaring when a carcass appears and hunger rises: it comes down to it, lands there and eats until fed. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void comesDownToACarcassAndEats(GameTestHelper helper) {
