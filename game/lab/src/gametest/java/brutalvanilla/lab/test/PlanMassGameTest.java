@@ -41,6 +41,13 @@ public final class PlanMassGameTest {
 		});
 	}
 
+	/** A cub weighs 15 kg, so it gives way to the ostrich that a grown tiger answers. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void theTigerCubFleesTheOstrich(GameTestHelper helper) {
+		Grazer cub = hitBy(helper, Species.COMMON_OSTRICH, AnimatedMob.YOUNG);
+		helper.succeedWhen(() -> helper.assertTrue(cub.behaviour().equals("flee"), cub.behaviour() + ": " + cub.reason()));
+	}
+
 	/** The bull, the cow and the calf each weigh what the bison's plan gives their form. */
 	@GameTest(structure = PAD, maxTicks = 20, padding = 64)
 	public void eachFormWeighsItsOwn(GameTestHelper helper) {
@@ -54,6 +61,10 @@ public final class PlanMassGameTest {
 
 	/** A rested, fed tiger, hit once by one of these that stands 4 blocks from it. */
 	private static Grazer hitBy(GameTestHelper helper, EntityType<Grazer> type) {
+		return hitBy(helper, type, AnimatedMob.MAIN);
+	}
+
+	private static Grazer hitBy(GameTestHelper helper, EntityType<Grazer> type, String form) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				helper.setBlock(x, 1, z, Blocks.STONE);
@@ -62,6 +73,7 @@ public final class PlanMassGameTest {
 		Grazer tiger = helper.spawn(Species.TIGER, new Vec3(12.5, 2, 12.5));
 		Grazer other = helper.spawnWithNoFreeWill(type, new Vec3(8.5, 2, 12.5));
 		other.manual();
+		tiger.setForm(form);
 		tiger.automatic("morning");
 		helper.runAfterDelay(20, () -> tiger.hurtServer(helper.getLevel(), tiger.damageSources().mobAttack(other), 1));
 		return tiger;

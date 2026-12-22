@@ -135,7 +135,7 @@ public final class StoopDriver {
 	StoopDriver(Plan plan, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles, GroundSite site,
 			Random random) {
 		this.plan = plan;
-		routine = plan.routine();
+		routine = plan.routine().of(mob);
 		this.mob = mob;
 		this.profiles = profiles;
 		this.site = site;

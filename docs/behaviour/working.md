@@ -330,7 +330,7 @@ So a horse runs from a wolf, but one that is bitten from within 3 blocks
 rears first. Of two flees the faster runs once its start holds, also in the
 middle of the slower one (cattle trot off, then gallop). `threat_heavier`
 goes by the threat's plan (`AnimatedMob.kilograms`; in the lab each
-form's own, so a calf weighs what a calf does), and for a player or a vanilla animal by an estimate from its
+form's own, so a calf weighs what a calf does, for others and for itself), and for a player or a vanilla animal by an estimate from its
 box. `with_young` holds while a
 young one follows it. A plan's `bluff` is the share of charges that stop
 short of the threat without a strike.

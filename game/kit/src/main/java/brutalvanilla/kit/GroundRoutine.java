@@ -1698,7 +1698,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			int stayed, double fear, double member, boolean alerted, boolean distress,
 			GroundPastimes.NearPlace near) {
 		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, mass(from), aerial(from), mob.withYoung(),
-				member, alerted, GroundRefuge.deep(mob, mob.blockPosition()), distress, near);
+				member, alerted, GroundRefuge.deep(mob, mob.blockPosition()), distress, near, ownMass(mob, 0));
 	}
 
 	/** Whether a threat is in the air ({@code threat_aerial}). */
@@ -1713,6 +1713,12 @@ public final class GroundRoutine implements AnimalRoutine {
 			return animal.kilograms();
 		}
 		return DENSITY * of.getBbWidth() * of.getBbWidth() * of.getBbHeight();
+	}
+
+	/** Its own kilograms in the form it has, or its plan's where it does not say. */
+	static double ownMass(AnimatedMob mob, double plan) {
+		Double own = mob.kilograms();
+		return own == null ? plan : own;
 	}
 
 	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */
