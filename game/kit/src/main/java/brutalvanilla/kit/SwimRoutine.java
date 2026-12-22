@@ -154,7 +154,7 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 	 * {@code FOLLOW} is the driver's own, before any other: only it sees the group. So is {@code PASTIME}, in place of an
 	 * idle wander ({@link GroundPastimes}).
 	 */
-	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW, PASTIME }
+	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW, COME, PASTIME }
 
 	/** The choice, null when there is nothing it can do; the action for a feed or rest; {@code reason} for the review. */
 	public record Decision(@Nullable Choice choice, @Nullable Action action, String reason) {}
@@ -291,7 +291,7 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 			case FEED -> feed != null && swims && feed.food.decide(feed.source, zone, seen).eligible()
 					&& !restFirst(hunger, tired, window, false, true, place);
 			case REST -> swims == (rest.ashore == null) && rest.rule.due(tired > rest.tiredAbove, window);
-			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW, PASTIME -> false;
+			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW, COME, PASTIME -> false;
 		};
 	}
 

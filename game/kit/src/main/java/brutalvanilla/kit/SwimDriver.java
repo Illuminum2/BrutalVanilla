@@ -121,6 +121,9 @@ public final class SwimDriver {
 	private @Nullable String ended;
 	/** The pastime it comes up or goes ashore for; null once it plays. */
 	private GroundPlan.@Nullable Pastime going;
+	/** The hurt animal it heard and swims to, and the tick it gives that up. */
+	private @Nullable LivingEntity comeTo;
+	private int comeUntil;
 	private int nextChoice;
 	private String reason = "settling";
 
@@ -215,6 +218,7 @@ public final class SwimDriver {
 			case PASTIME -> (going != null ? going.action() : action).name();
 			case WANDER -> "wander";
 			case FOLLOW -> routine.follow().name();
+			case COME -> "come";
 			case RETURN -> "back to the water";
 			case TO_FOOD -> "to " + routine.feed().source().name();
 			case ASHORE -> going != null && !hauling() ? "to " + going.action().name() : hauling() ? routine.rest().ashore().haulOut().name() : routine.rest().ashore().way();
@@ -265,6 +269,38 @@ public final class SwimDriver {
 		if (!answering && !hunting() && current != Choice.REST) {
 			glance.hear(signal, from, from instanceof LivingEntity other && hunt != null && hunt.takes(other));
 		}
+		notice(signal, from);
+	}
+
+	/** Only one with nothing to do in its water comes to a hurt animal's call, by the ground routine's rule. */
+	private void notice(String signal, Entity from) {
+		if (hunt == null || from == mob || !(from instanceof LivingEntity sender) || !mob.isInWater()
+				|| answering || surfacing || hunt.active() || recovery.noRest() != null
+				|| current != null && current != Choice.WANDER || mob.action() != null || mob.hasWaiting()) {
+			return;
+		}
+		if (SignalDelivery.unalerted(signal, false, from.getType() == mob.getType(),
+				sender.typeHolder().is(GroundRoutine.THREATS), hunt.wants(sender, hunger)).equals(SignalDelivery.COME)) {
+			comeTo = sender;
+			comeUntil = mob.tickCount + GroundRoutine.COME_TICKS;
+			nextChoice = 0;
+		}
+	}
+
+	/** Swims to the hurt animal it heard, at its wander's speed; its hunt starts on the way as it always does. */
+	private boolean comes(String zone) {
+		if (comeTo == null) {
+			return false;
+		}
+		if (comeTo.isAlive() && mob.tickCount < comeUntil && routine.stayIn().contains(zone)
+				&& mob.distanceTo(comeTo) > GroundRoutine.COME_TO && hunt.wants(comeTo, hunger)) {
+			current = Choice.COME;
+			target = comeTo.position();
+			reason = "comes to a hurt animal";
+			return true;
+		}
+		comeTo = null;
+		return false;
 	}
 
 	/**
@@ -288,6 +324,7 @@ public final class SwimDriver {
 		if (!hunt.active()) {
 			return false;
 		}
+		comeTo = null;
 		if (current != null) {
 			current = null;
 			going = null;
@@ -310,6 +347,7 @@ public final class SwimDriver {
 		}
 		answering = false;
 		surfacing = false;
+		comeTo = null;
 		target = null;
 		current = null;
 		going = null;
@@ -340,6 +378,9 @@ public final class SwimDriver {
 		String zone = zone();
 		boolean answers = answersThreat();
 		boolean surfaces = !answers && comesUp();
+		if (answers) {
+			comeTo = null;
+		}
 		if (hunts(answers, surfaces)) {
 			glance.stop();
 			return;
@@ -419,7 +460,7 @@ public final class SwimDriver {
 				return;
 			}
 		}
-		if (regroups(zone) || noRest == null && followsUrge(dayTime)) {
+		if (regroups(zone) || comes(zone) || noRest == null && followsUrge(dayTime)) {
 			return;
 		}
 		BlockPos water = routine.stayIn().contains(zone) ? null : nearestWater();
@@ -479,7 +520,7 @@ public final class SwimDriver {
 				target = new Vec3(to[0], to[1], to[2]);
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
 			}
-			case FOLLOW, PASTIME -> throw new IllegalStateException("the driver's own");
+			case FOLLOW, COME, PASTIME -> throw new IllegalStateException("the driver's own");
 		}
 	}
 
@@ -888,7 +929,8 @@ public final class SwimDriver {
 		Level level = mob.level();
 		double surface = surface(level, mob.position());
 		Vec3 velocity = Vec3.ZERO;
-		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW || ashore
+		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW
+				|| current == Choice.COME || ashore
 				|| fleeing() || charging() ? target : null;
 		if (to != null && mob.action() == null) {
 			Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
@@ -908,7 +950,7 @@ public final class SwimDriver {
 			if (current == Choice.FEED) {
 				floatY = Math.min(floatY, feedY);
 			} else if (target != null && (current == Choice.WANDER || current == Choice.TO_FOOD
-					|| current == Choice.FOLLOW)) {
+					|| current == Choice.FOLLOW || current == Choice.COME)) {
 				floatY = Math.min(floatY, target.y);
 			}
 		}
