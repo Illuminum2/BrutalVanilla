@@ -188,8 +188,8 @@ class of the sound that carries it. A member of its group that is free
 walks up to a `contact` call until within its `keep_within`, also from
 further than it can see. A sleeping or busy one lets it pass. `courting`
 is sent, but nothing answers it yet. Deferred by name: calls at a threat,
-calls as a gesture (the kit cannot play one over another action), and
-starts by season, urge, sex or `company_above`.
+calls as a gesture (the kit plays one with `gesture`, plans do not use
+it yet), and starts by season, urge, sex or `company_above`.
 
 A `hibernate` sleeps through its season at its place (marmot, bear). It
 comes before any other choice: the animal walks to the nearest such
