@@ -6,6 +6,7 @@ import brutalvanilla.lab.Species;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -13,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * An animal whose plan has {@code cross_water} swims a channel to the food on its far bank and walks out; one without
  * it stays on its side; one put in the middle of a pool swims to land (#375). The channel runs across the whole pad, so
- * there is no way round it.
+ * there is no way round it. A hippo frightened on land runs for the water and stays in it ({@code back_to_water}).
  */
 public final class CrossWaterGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -84,6 +85,30 @@ public final class CrossWaterGameTest {
 			helper.assertTrue(helper.relativeVec(giraffe.position()).x < CHANNEL_FROM, "crossed: " + giraffe.reason());
 		});
 		helper.runAfterDelay(900, helper::succeed);
+	}
+
+	/**
+	 * A wolf right beside the hippo frightens it past its {@code fear_above} of 0.7: on land it runs into the channel, not
+	 * away from the wolf, and stays in the water there for at least its shortest {@code stay}, less a little.
+	 */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void hippoFrightenedOnLandRunsIntoTheWater(GameTestHelper helper) {
+		Grazer hippo = spawn(helper, Species.COMMON_HIPPOPOTAMUS, 8.5, Blocks.AIR);
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(6.5, GRASS_Y + 1, 12.5));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hiding(hippo), "not in the water after " + hippo.tickCount + ": "
+						+ hippo.behaviour() + ", " + hippo.reason() + " at " + helper.relativeVec(hippo.position())))
+				.thenExecuteFor(200, () -> {
+					helper.assertTrue(hiding(hippo), "left the water: " + hippo.behaviour() + ", " + hippo.reason());
+					// Afloat it bobs at the surface, so the game's isInWater flickers; its refuge holds by the water under it.
+					Vec3 at = helper.relativeVec(hippo.position());
+					helper.assertTrue(at.x > CHANNEL_FROM && at.x < CHANNEL_TO + 1, "out of the channel at " + at);
+				})
+				.thenSucceed();
+	}
+
+	private static boolean hiding(Grazer animal) {
+		return animal.behaviour().equals("back_to_water") && animal.reason().contains("hiding in its water");
 	}
 
 	private static void water(GameTestHelper helper, int x, int z) {
