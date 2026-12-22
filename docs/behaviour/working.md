@@ -168,6 +168,14 @@ is sent, but nothing answers it yet. Deferred by name: calls at a threat,
 calls as a gesture (the kit cannot play one over another action), and
 starts by season, urge, sex or `company_above`.
 
+A `hibernate` sleeps through its season at its place (marmot, bear). It
+comes before any other choice: the animal walks to the nearest such
+place in its wander's range, lies down and stays until the season has
+passed, whatever its hunger. Only a hit wakes it, and once it has
+recovered it goes back. With no place in reach it lives on as in any
+season. As in its rest it is seen at the entrance, and an unknown season
+starts nothing.
+
 A mob knows which form of its card it is (`AnimatedMob.form()`: `main`,
 `young` or another), saved with it; `/summon brutalvanilla-lab:cattle ~ ~ ~
 {Form:"young"}` makes a calf. The young live by the same plan at their

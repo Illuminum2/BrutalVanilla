@@ -188,8 +188,9 @@ public final class GroundRoutine {
 		this.hunger = hunger;
 		this.tired = tired;
 		forced = pastimeDue;
-		if (pastimeDue) {
-			Arrays.fill(due, true);
+		Arrays.fill(due, pastimeDue);
+		if (!pastimeDue) {
+			going = null;
 		}
 		calls.set(pastimeDue);
 		nextChoice = 0;
@@ -357,6 +358,9 @@ public final class GroundRoutine {
 			}
 			return;
 		}
+		if (hibernate(seasons.apply(mob.blockPosition()))) {
+			return;
+		}
 		if (regroup()) {
 			return;
 		}
@@ -453,7 +457,7 @@ public final class GroundRoutine {
 	private void continueAction(Phase now) {
 		boolean feeding = feed != null && current == feed.action();
 		boolean sleeping = current == plan.rest().action();
-		String disturbed = sleeping ? disturbed() : null;
+		String disturbed = sleeping || hibernating() ? disturbed() : null;
 		if (disturbed != null && (mob.isHeld() || plan.rest().hurry())) {
 			reason = disturbed;
 			if (!fell()) {
@@ -463,6 +467,14 @@ public final class GroundRoutine {
 			return;
 		}
 		if (!mob.isHeld()) {
+			return;
+		}
+		if (hibernating()) {
+			if (mob.isInWater() || mob.phase() == MobAnimation.Phase.HOLD && !plan.winter().when().open(seasons.apply(mob.blockPosition()))) {
+				reason = mob.isInWater() ? "water" : "its season to sleep is over";
+				tired = mob.isInWater() ? tired : 0;
+				mob.release();
+			}
 			return;
 		}
 		String noRest = noRestHere();
@@ -503,6 +515,37 @@ public final class GroundRoutine {
 			mob.stopMove();
 			mob.release();
 		}
+	}
+
+	private boolean hibernating() {
+		return plan.winter() != null && current == plan.winter().action();
+	}
+
+	/**
+	 * In its season it lies down at its place, or goes there; true while that is all it does. With none in reach it lives
+	 * on as in any season. Up after a hit it first recovers, as for its rest.
+	 */
+	private boolean hibernate(@Nullable Season season) {
+		GroundPlan.Hibernate winter = plan.winter();
+		if (winter == null || recovering || !winter.when().open(season)) {
+			return false;
+		}
+		if (winter.at().passes(site.place(mob.level(), mob.blockPosition()))) {
+			endStep();
+			mob.getNavigation().stop();
+			walkLeft = 0;
+			placeTries = 0;
+			restY = mob.getY();
+			restTick = mob.tickCount;
+			current = winter.action();
+			reason = "asleep for the season";
+			mob.start(current.clip());
+			return true;
+		}
+		if (walking() || stepping && mob.isMoving()) {
+			return true;
+		}
+		return toPlace(winter.at(), "its season to sleep");
 	}
 
 	// --- Threats ---------------------------------------------------------------------------------------------
@@ -552,8 +595,8 @@ public final class GroundRoutine {
 		if (alarm) {
 			sinceSensed = 0;
 		}
-		if (response == null && current == plan.rest().action() && mob.action() != null) {
-			if (!(fear > plan.rest().wakeAbove()) && sinceHurt >= NEVER) {
+		if (response == null && (current == plan.rest().action() || hibernating()) && mob.action() != null) {
+			if ((hibernating() || !(fear > plan.rest().wakeAbove())) && sinceHurt >= NEVER) {
 				return;
 			}
 			reason = String.format(Locale.ROOT, "woken: fear %.2f above %s", fear, plan.rest().wakeAbove());
@@ -1123,7 +1166,7 @@ public final class GroundRoutine {
 		return toPlace(plan.rest().at(), tired > plan.rest().tiredAbove() ? "tired" : "rest time");
 	}
 
-	/** The walk of {@link #toRestPlace} to the nearest of any place, for a pastime too. */
+	/** The walk of {@link #toRestPlace} to the nearest of any place, for a pastime and the winter too. */
 	private boolean toPlace(GroundRestPlace at, String why) {
 		BlockPos place = at.place() == null ? null : nearest(pos -> at.passes(site.place(mob.level(), pos)), home(),
 				plan.wander().radius());

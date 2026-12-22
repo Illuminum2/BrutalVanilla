@@ -358,6 +358,27 @@ class GroundPlanTests(unittest.TestCase):
         _, deferred = ground_plan.compile_plan(ROOT, "alpine_marmot")    # at a threat, and a gesture
         self.assertIn("whistle", deferred)
 
+    def test_it_hibernates_at_its_place_through_its_seasons(self):
+        """#385: the marmot gives no action, so it lies as in its rest; the bear's den needs no zone of its profile."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "alpine_marmot")
+        self.assertEqual('new Hibernate(new Action("hibernate", "sleep", new Duration(1, 1)), '
+                         'new GroundRestPlace("burrow", "burrow"), GroundSeason.of(List.of("autumn", "winter")))',
+                         routines["winter"])
+        self.assertIn("hibernate.at (sleeps visibly at the entrance of a burrow; going inside waits)", deferred)
+        routines, _ = ground_plan.compile_plan(ROOT, "bear")
+        self.assertIn('new GroundRestPlace("den", "burrow"), GroundSeason.of(List.of("winter"))', routines["winter"])
+
+    def test_the_written_plan_hibernates(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "bear")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "BearPlan.java"
+            ground_plan.write_plan(out, "bear", routines)
+            self.assertIn(f"\n\t\t\t.with({routines['winter']});\n}}", out.read_text())
+
+    def test_a_hibernation_without_a_season_is_deferred(self):
+        _, deferred = self.compiled_with("alpine_marmot", "hibernate", {"starts": {"tired_above": 0.5}})
+        self.assertIn("hibernate (starts: expected a season)", deferred)
+
     def test_threat_responses_and_wake_come_from_the_plan(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bison")
         self.assertIn('new Alert("alert", "alert", 16, true, true, 200)', routines["threats"])
@@ -460,7 +481,7 @@ class GroundPlanTests(unittest.TestCase):
             ground_plan.write_plan(out, "bear", routines)
             text = out.read_text()
             self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']})\n\t\t\t.with({routines['young']})"
-                          f"\n\t\t\t.withPastimes({routines['pastime']});\n}}", text)
+                          f"\n\t\t\t.withPastimes({routines['pastime']})\n\t\t\t.with({routines['winter']});\n}}", text)
             self.assertIn("import brutalvanilla.kit.PredatorFeed;", text)
             ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
             self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one

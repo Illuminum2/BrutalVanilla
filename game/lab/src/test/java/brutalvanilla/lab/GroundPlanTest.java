@@ -336,8 +336,8 @@ class GroundPlanTest {
 		var first = new GroundPlan.Pastime(new GroundPlan.Action("sit", "sit", new GroundPlan.Duration(20, 20)), 0,
 				new brutalvanilla.kit.GroundPastimes.Idle(), GroundRestPlace.ANYWHERE);
 		var second = new GroundPlan.Pastime(new GroundPlan.Action("groom", "groom", new GroundPlan.Duration(20, 20)), 3);
-		var plan = new GroundPlan(PLAN.wander(), PLAN.feeds(), PLAN.rest(), null, null, null, null, null,
-				List.of(first, second));
+		var plan = new GroundPlan(PLAN.wander(), PLAN.feeds(), PLAN.rest(), null, null, null)
+				.withPastimes(List.of(first, second));
 		assertEquals(List.of(first, second), plan.pastimes());
 		assertSame(first, plan.pastime());
 		assertSame(second.action(), plan.choose(0, 0, Phase.DAY, null, false, true, second));

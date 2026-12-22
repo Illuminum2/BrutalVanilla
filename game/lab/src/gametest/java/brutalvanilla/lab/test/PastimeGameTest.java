@@ -85,6 +85,19 @@ public final class PastimeGameTest {
 				.thenSucceed();
 	}
 
+	/** Drives set without a due pastime take back one that was due, as they did with one pastime. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
+	public void drivesWithoutAPastimeClearThoseDue(GameTestHelper helper) {
+		var plan = CattlePlan.PLAN.withPastimes(List.of(pastime("rub", 5, new GroundPastimes.All(List.of(
+				new GroundPastimes.Idle(), new GroundPastimes.Paced())), GroundRestPlace.ANYWHERE)));
+		var cow = new Cow(helper, plan, Site.NONE);
+		cow.routine.drives(0, 0, true);
+		cow.routine.drives(0, 0, false);
+		helper.startSequence()
+				.thenExecuteFor(200, () -> helper.assertTrue(!cow.seen.contains("rub"), "played " + cow.seen))
+				.thenSucceed();
+	}
+
 	/** A place at one block, or none. */
 	private record Site(BlockPos tree) implements GroundSite {
 		static final Site NONE = new Site(null);
