@@ -513,7 +513,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (modes != null && modes.behaviour() != null) {
 			return modes.behaviour();
 		}
-		if (following) {
+		// One that has just lost its parent or grown up may have no rule to follow by any more.
+		if (following && follow() != null) {
 			return follow().name();
 		}
 		if (scavenging()) {
@@ -596,7 +597,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (!walking()) {
 			return "stand";
 		}
-		return following ? follow().gait() : stroll.gait();
+		return following && follow() != null ? follow().gait() : stroll.gait();
 	}
 
 	private boolean walking() {
@@ -2403,6 +2404,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		mob.parent(parent());
 		GroundPlan.Follow follow = follow();
 		if (follow == null) {
+			if (following) {
+				following = false;
+				mob.getNavigation().stop();
+			}
 			return false;
 		}
 		// A young one keeps to its parent, which answers the call itself.
