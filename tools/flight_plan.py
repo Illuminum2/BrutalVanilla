@@ -3,7 +3,7 @@
     python3 tools/flight_plan.py griffon_vulture
 
 Shows the Java expressions for new FlightDriver.Plan(routine, times, soar, fly, walk, threats, pastime,
-stoop) and what is still deferred. The
+stoop, squabble) and what is still deferred. The
 shared generator (#385) writes them with write_plan; `home` names the place whose mark the bird stands in.
 """
 import json
@@ -12,14 +12,14 @@ import re
 import sys
 
 import behaviour_check as bc
-from air_threats_plan import compile_threats
+from air_threats_plan import compile_squabble, compile_threats
 from recovery_plan import compile_recovery
 from stoop_plan import compile_stoop
 
 # The driver plays these by name round every flight (FlightDriver.TAKE_OFF, LAND).
 LEAVE, ARRIVE = "take_off", "land"
 # The compiled parts that are FlightDriver.Plan's arguments, in its order.
-PARTS = ("routine", "times", "soar", "fly", "walk", "threats", "pastime", "stoop")
+PARTS = ("routine", "times", "soar", "fly", "walk", "threats", "pastime", "stoop", "squabble")
 
 
 def compile_plan(root, mob):
@@ -203,14 +203,15 @@ def compile_plan(root, mob):
         deferred.append(f"its hunt from the air ({error})")
     threats, answered, waiting = compile_threats(root, plan, behaviours, bool(hunted))
     deferred += waiting
+    squabble, fought = "null", set()
     for n, b in behaviours.items():
         if b.get("template") == "interact":
-            # RutEncounter ends in a tie before a step of the heavier or the lighter of two that weigh the same.
-            inter = next(i for i in plan["interaction"] if i["name"] == b["interaction"])
-            weighed = inter["other"].get("same_species") and {"heavier", "lighter"} & set(inter["steps"][0])
-            deferred.append(f"{n} (" + (f"every grown one weighs its plan's {plan['profile']['mass']} kg, so none is the "
-                                        "heavier" if weighed else "a flier has no interactions yet") + ")")
-    used = {soar_name, fly_to, rests[0], feeds[0]} | answered | played | hunted
+            value = compile_squabble(plan, n, b)
+            if value and squabble == "null":
+                squabble, fought = value, {n}
+            else:
+                deferred.append(f"{n} (a flier only has a squabble at a carcass)")
+    used = {soar_name, fly_to, rests[0], feeds[0]} | answered | played | hunted | fought
     deferred += [n for n in behaviours if n not in used and not any(d.startswith(f"{n} (") for d in deferred)]
     return {
         "routine": f"new FlightRoutine({soar}, {feed}, {fly_to_value}, {rest})",
@@ -222,6 +223,7 @@ def compile_plan(root, mob):
         "threats": threats,
         "pastime": pastime,
         "stoop": stoop,
+        "squabble": squabble,
     }, deferred
 
 
@@ -244,6 +246,7 @@ IMPORTS = {
     **{n: f"brutalvanilla.kit.HuntRoutine.{n}" for n in ("Chase", "Diet", "How", "Hunt", "Selector")},
     "HuntRoutine": "brutalvanilla.kit.HuntRoutine",
     "StoopDriver": "brutalvanilla.kit.StoopDriver",
+    "Squabble": "brutalvanilla.kit.Squabble",
     "List": "java.util.List",
     "Map": "java.util.Map",
     "Set": "java.util.Set",

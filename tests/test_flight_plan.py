@@ -41,9 +41,10 @@ class FlightPlanTests(unittest.TestCase):
             "pastime": 'new PerchPastime.Plan(new Action("bask", "bask", new Duration(100, 600)), '
                        'Gate.of(List.of("dawn", "day")))',
             "stoop": "null",
+            "squabble": 'new Squabble.Plan("squabble", 4, 0.4, "warn", "walk", 3)',
         })
-        self.assertIn("squabble (every grown one weighs its plan's 8.0 kg, so none is the heavier)", deferred)
-        for name in ("feed.starts.signal", "feed.sends", "squabble", "guard_carcass.sends"):
+        self.assertFalse(any(d.startswith("squabble") for d in deferred), deferred)
+        for name in ("feed.starts.signal", "feed.sends", "guard_carcass.sends"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
     def test_golden_eagle_flies_to_its_perch_now_and_then_and_hunts(self):

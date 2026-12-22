@@ -1,4 +1,5 @@
-"""A flier's threat responses for the kit's FlightThreats (#449): its flee, its alert and its guard over food."""
+"""A flier's threat responses for the kit's FlightThreats (#449): its flee, its alert and its guard over food; and
+its squabble with its own kind at a carcass, for the kit's Squabble."""
 import json
 import math
 
@@ -37,6 +38,23 @@ def compile_guard(behaviours, vocab, kills):
              f"new Duration({round(short * 20)}, {round(long * 20)})), {found['threat_within']}, "
              f"{str(unless is not None).lower()}, {carcass})")
     return guard, {name}, [f"{name}.sends (a flier warns nobody yet)"] if b.get("sends", template.get("sends")) else []
+
+
+def compile_squabble(plan, name, b):
+    """The Java Squabble.Plan of an interact at a carcass where the heavier displays and the lighter walks off, else
+    None."""
+    inter = next((i for i in plan["interaction"] if i["name"] == b.get("interaction")), {})
+    found = {k: v for t in b.get("starts", {}).get("all", []) for k, v in t.items()}
+    steps = inter.get("steps", [])
+    if (inter.get("other") != {"same_species": True} or found.keys() != {"carcass_within", "group_state", "hunger_above"}
+            or found["group_state"] != "feeding" or len(steps) != 2):
+        return None
+    show, go = steps
+    if (show.keys() != {"heavier", "until"} or set(show["heavier"]) != {"action"} or show["until"] != {"action_done": True}
+            or go.keys() != {"lighter", "until"} or set(go["lighter"]) != {"gait"} or set(go["until"]) != {"moved"}):
+        return None
+    return (f"new Squabble.Plan({json.dumps(name)}, {found['carcass_within']}, {found['hunger_above']}, "
+            f"{json.dumps(show['heavier']['action'])}, {json.dumps(go['lighter']['gait'])}, {go['until']['moved']})")
 
 
 def compile_threats(root, plan, behaviours, kills=False):

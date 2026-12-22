@@ -537,9 +537,14 @@ plays the display for its `hold`, once while the threat stays that near,
 and then watches as its alert does. The owner's rule for several responses
 holds: the more specific start runs, and on a tie it flees. So the eagle
 mantles at a threat no heavier than itself and flies from a heavier one.
-The vultures' `squabble` waits: its first step is the heavier one's, and
-every grown vulture weighs the plan's 8 kg, so `RutEncounter` would end each
-in a tie before it began.
+The vultures' `squabble` (`Squabble`, fought by a `RutDriver`) is between two
+of a kind within `carcass_within` of a carcass, both hungry enough: the
+heavier displays (`warn`), then the lighter walks off (3 blocks), breaking off
+its meal. It happens at most once per encounter, one time the two are at the
+same carcass (provisionally: until one takes off or has no carcass within
+8 blocks). The owner's rule (#385): the heavier starts; two of the very same
+weight squabble only by a small chance, rolled once per encounter
+(`Squabble.CHANCE`, provisionally 0.2), and then one picked at random starts.
 
 Idle on its rest place a soaring bird now and then plays its plan's
 pastime (`PerchPastime`: the eagle's `preen`, the vulture's `bask` at dawn

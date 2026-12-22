@@ -38,6 +38,8 @@ import org.jspecify.annotations.Nullable;
  * <p>A raptor that hunts from the air has a {@link StoopDriver}: with prey in reach a hunt takes the place of soaring,
  * and it lands on and eats its kill by the way it has to a carcass. A flight from a threat leaves the kill.
  *
+ * <p>One with a {@link Squabble} has it out with another of its kind at a carcass, breaking off its meal.
+ *
  * <p>Deferred: being saved while aloft (a reload finds it on the ground), the {@code food} signal, and wing timing (#253).
  */
 public final class FlightDriver {
@@ -91,7 +93,14 @@ public final class FlightDriver {
 	 */
 	public record Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
 			FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
-			StoopDriver.@Nullable Plan stoop) {
+			StoopDriver.@Nullable Plan stoop, Squabble.@Nullable Plan squabble) {
+		/** With no squabble at a carcass. */
+		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
+				FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
+				StoopDriver.@Nullable Plan stoop) {
+			this(routine, times, soar, fly, walk, threats, pastime, stoop, null);
+		}
+
 		/** With no threat responses. */
 		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk) {
 			this(routine, times, soar, fly, walk, null);
@@ -129,6 +138,7 @@ public final class FlightDriver {
 	private FlightThreats.@Nullable Guard guard;
 	private @Nullable PerchPastime pastime;
 	private @Nullable StoopDriver stoop;
+	private @Nullable Squabble squabble;
 	private double hunger;
 	private double tired;
 	private boolean aloft;
@@ -179,6 +189,10 @@ public final class FlightDriver {
 		if (plan.stoop() != null) {
 			stoop = new StoopDriver(plan.stoop(), mob, prey, random);
 		}
+		if (plan.squabble() != null) {
+			double mass = plan.threats() == null ? 1 : plan.threats().mass();
+			squabble = new Squabble(plan.squabble(), mob, mass, plan.routine().feed().action().clip(), random);
+		}
 	}
 
 	/**
@@ -224,11 +238,17 @@ public final class FlightDriver {
 		if (threats != null && threats.active()) {
 			return threats.behaviour();
 		}
+		if (squabbling()) {
+			return squabble.plan().name();
+		}
 		return behaviour == null ? "idle" : behaviour;
 	}
 
 	public String reason() {
-		return threats != null && threats.active() ? threats.reason() : reason;
+		if (threats != null && threats.active()) {
+			return threats.reason();
+		}
+		return squabbling() ? squabble.driver().reason() : reason;
 	}
 
 	/** Where it is now, as its routine is told. */
@@ -248,8 +268,15 @@ public final class FlightDriver {
 		}
 	}
 
+	private boolean squabbling() {
+		return squabble != null && squabble.driver().fighting();
+	}
+
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
+		if (squabbling()) {
+			return squabble.driver().gait();
+		}
 		if (stoop != null && stoop.hunting()) {
 			return stoop.routine().hunt().chase().gait().name();
 		}
@@ -275,6 +302,9 @@ public final class FlightDriver {
 		mob.cut();
 		if (threats != null) {
 			threats.stop();
+		}
+		if (squabble != null) {
+			squabble.stop();
 		}
 		if (stoop != null) {
 			stoop.stop("stopped");
@@ -312,6 +342,9 @@ public final class FlightDriver {
 				landing = null;
 				aloft = threats.aloft();
 				nextChoice = 0;
+				if (squabble != null) {
+					squabble.stop();
+				}
 				if (aloft && stoop != null) {
 					stoop.stop(threats.reason());
 					stoop.leaveKill();
@@ -336,6 +369,9 @@ public final class FlightDriver {
 				behaviour = stoop.routine().eatKill().name();
 				aim(stoop.kill());
 			}
+			return;
+		}
+		if (squabble != null && squabbleOn()) {
 			return;
 		}
 		if (aloft) {
@@ -469,6 +505,23 @@ public final class FlightDriver {
 					"now and then: " + decision.reason());
 		}
 		return decision;
+	}
+
+	/** Its squabble's turn on the ground, awake: true while it has the bird. */
+	private boolean squabbleOn() {
+		if (mob.tickCount % THINK == 0
+				&& (aloft || carrion.nearest(mob.level(), mob.position(), Squabble.LEFT) == null)) {
+			squabble.leave();
+		}
+		if (aloft || current == Choice.REST
+				|| !squabble.tick(hunger, carrion.nearest(mob.level(), mob.position(), squabble.plan().within()) != null)) {
+			return false;
+		}
+		current = null;
+		behaviour = null;
+		landing = null;
+		nextChoice = 0;
+		return true;
 	}
 
 	/** Whether it stands at the food its guard asks for: its own kill, or a carcass this near. */

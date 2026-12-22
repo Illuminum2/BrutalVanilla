@@ -157,10 +157,10 @@ public final class StoopDriver {
 	/** Where its kill lies, null with none. One that ended up in water is lost to it. */
 	@Nullable Vec3 kill() {
 		if (body != null) {
+			// A removed one still says where it ended up: nothing may have asked since it slid there.
+			kill = body.position();
 			if (body.isRemoved()) {
 				body = null;
-			} else {
-				kill = body.position();
 			}
 		}
 		if (kill != null && mob.level().getFluidState(BlockPos.containing(kill)).is(FluidTags.WATER)) {
