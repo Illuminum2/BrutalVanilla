@@ -81,6 +81,7 @@ public final class AirEscape {
 	private int ticks;
 	private boolean comingDown;
 	private int wait;
+	private int nextLook;
 	private int answeredHit = -1;
 	private @Nullable String reason;
 
@@ -300,11 +301,16 @@ public final class AirEscape {
 
 	/** The flight to its feeding zone that is due now, null with none. */
 	private @Nullable Flight toFeed(double hunger) {
-		if (mob.tickCount % LOOK != 0) {
+		if (mob.tickCount < nextLook) {
 			return null;
 		}
-		return flights.stream().filter(f -> f.zone != null && hunger > f.hungerAbove
+		Flight due = flights.stream().filter(f -> f.zone != null && hunger > f.hungerAbove
 				&& !f.zone.equals(zoneAt(mob.position()))).findFirst().orElse(null);
+		if (due != null) {
+			// Counted from a look, as its free moments between two actions may last only a tick.
+			nextLook = mob.tickCount + LOOK;
+		}
+		return due;
 	}
 
 	/**
