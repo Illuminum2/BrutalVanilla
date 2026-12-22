@@ -9,6 +9,7 @@ import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.HuntRoutine;
 import brutalvanilla.kit.Needs;
+import brutalvanilla.lab.gen.Childhoods;
 import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
@@ -29,6 +30,7 @@ public abstract class LabAnimal extends AnimatedMob {
 	public static final long DAY = 6000, NIGHT = 18000;
 	/** Between sunset and night ({@code GroundTime}): when the lion roars. */
 	public static final long DUSK = 12500;
+	private static final String TAG_AGE = "Age";
 	private final LabRoutine.Factory factory;
 	/** The gait of the lab's last move. */
 	private String gait = "stand";
@@ -39,6 +41,8 @@ public abstract class LabAnimal extends AnimatedMob {
 	private @Nullable Season season;
 	/** Loaded drives waiting for the routine to start. */
 	private @Nullable Needs saved;
+	/** A young one's age in ticks of live time. */
+	private int age;
 
 	LabAnimal(EntityType<? extends LabAnimal> type, Level level, AnimRig rig, BodyShape shape,
 			LabRoutine.Factory factory) {
@@ -155,11 +159,15 @@ public abstract class LabAnimal extends AnimatedMob {
 		if (needs != null) {
 			needs.save(output);
 		}
+		if (isYoung()) {
+			output.putInt(TAG_AGE, age);
+		}
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
+		age = input.getIntOr(TAG_AGE, 0);
 		Needs needs = Needs.load(input);
 		if (routine == null) {
 			saved = needs;
@@ -181,7 +189,19 @@ public abstract class LabAnimal extends AnimatedMob {
 	public void tick() {
 		super.tick();
 		if (routine != null && isAlive()) {
+			if (dayTime == null && isYoung()) {
+				age();
+			}
 			routine.tick(dayTime == null ? level().getDefaultClockTime() : dayTime);
+		}
+	}
+
+	/** One tick older; once its childhood is over it looks every second whether it has room to grow up. */
+	private void age() {
+		if (age < Childhoods.TICKS.get(name())) {
+			age++;
+		} else if (tickCount % 20 == 0) {
+			growUp();
 		}
 	}
 

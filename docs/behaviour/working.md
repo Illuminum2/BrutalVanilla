@@ -270,10 +270,18 @@ off, until it is within 3 (provisional), also where the grown live alone.
 With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
 (`behaviour_check.forms_of_sex`). Deferred: `care = "carried"`, the
-`follows` form, growing up after `months`, the young's own model and
-following a parent in the air (#385). A young swimmer has its size and follows by
-the same rule, in the water only, at its wander's speed. Young fliers and sloths
-have their size too, but follow nobody yet.
+`follows` form, the young's own model and following a parent in the air
+(#385). A young swimmer has its size and follows by the same rule, in the
+water only, at its wander's speed. Young fliers and sloths have their size
+too, but follow nobody yet.
+
+The young grow up after the plan's `months` by the game's calendar, a year of
+64 days, so 5 1/3 days a month and never more than the 64
+(`AnimalSpecies.childhood`, in ticks). `AnimatedMob.growUp()` is the step: it
+gives one the main form and its full size at once, keeps its drives and ends
+its following. Without room for the grown body it returns false and is tried
+again later. The class that owns the entity counts and saves the age: the
+lab's does on live time only, not in a scene.
 
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
