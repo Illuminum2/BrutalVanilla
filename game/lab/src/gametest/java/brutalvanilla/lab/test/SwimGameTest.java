@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -109,6 +110,23 @@ public final class SwimGameTest {
 						"stayed near the start: " + swimmer.trace))
 				.thenExecute(() -> helper.assertTrue(swimmer.trace.stream().anyMatch(t -> t.contains(" wander:")),
 						"no wander: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** Farther from the only other of its kind than its follow_group allows: it swims there first, though it is hungry. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void swimsAfterItsGroup(GameTestHelper helper) {
+		var follow = new GroundPlan.Follow("follow_pod", "swim", 1.3F, null, 6, 3, 16);
+		Swimmer swimmer = new Swimmer(helper, new Vec3(POOL_FROM + 1.5, FLOOR_Y + 1.0, 12.5), PLANTED, 1, 0, LabAnimal.DAY,
+				new SwimRoutine(ROUTINE.stayIn(), 10, ROUTINE.feed(), ROUTINE.rest(), 0, null, follow));
+		Grazer mate = helper.spawnWithNoFreeWill(Species.CAPYBARA, new Vec3(POOL_TO - 0.5, FLOOR_Y, 12.5));
+		mate.manual();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("follow_pod"),
+						"does not follow: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.mob.distanceTo(mate) <= 3.5, "not there: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze"),
+						"does not go on with its own: " + swimmer.trace))
 				.thenSucceed();
 	}
 
@@ -469,10 +487,29 @@ public final class SwimGameTest {
 				.thenSucceed();
 	}
 
+	/** Asleep in the water: a wolf 7 blocks off (fear 0.4) leaves it asleep, one 5 blocks off wakes it and it flees. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aThreatNearEnoughWakesIt(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 0, LabAnimal.NIGHT, ROUTINE, threats(8));
+		Mob[] wolf = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.sleeps() && swimmer.mob.isHeld(),
+						"not asleep: " + swimmer.trace))
+				.thenExecute(() -> wolf[0] = helper.spawnWithNoFreeWill(EntityTypes.WOLF,
+						helper.relativeVec(swimmer.mob.position()).with(Direction.Axis.Y, FLOOR_Y + 1.0).add(0, 0, 7.5)))
+				.thenExecuteFor(3 * SECOND, () -> helper.assertTrue(swimmer.sleeps(), "woke too soon: " + swimmer.trace))
+				.thenExecute(() -> wolf[0].snapTo(swimmer.mob.position().add(0, 1, 5)))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("flee"),
+						"does not wake and flee: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(swimmer.trace.stream().anyMatch(t -> t.contains("woken: fear")),
+						"does not say why it woke: " + swimmer.trace))
+				.thenSucceed();
+	}
+
 	/** An alert within 12 blocks until 5 s without a threat, and a flee within {@code within} or after a hit. */
 	private static SwimThreats.Plan threats(double within) {
 		return new SwimThreats.Plan(new GroundPlan.Alert("alert", null, 12, true, false, 5 * SECOND),
-				new SwimThreats.Flee("flee", 1, 2, within, 5 * SECOND, 32, new GroundPlan.Duration(200, 400), false));
+				new SwimThreats.Flee("flee", 1, 2, within, 5 * SECOND, 32, new GroundPlan.Duration(200, 400), false), 0.4);
 	}
 
 	/** A wolf on the pool's south shore that stays there, in sight and within 12 blocks of the whole pool. */
