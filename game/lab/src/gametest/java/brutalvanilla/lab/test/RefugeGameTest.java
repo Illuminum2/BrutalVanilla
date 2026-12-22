@@ -1,0 +1,112 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.Species;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A flight to a refuge (#385): a wolf that stands still 8 blocks from the animal, inside its {@code threat_within} of
+ * 12, and marked places beyond it and near the wolf. The floor is stone, so nothing but a flight moves the animal. They
+ * run with {@code ./gradlew :lab:runGameTest}.
+ */
+public final class RefugeGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+	private static final Vec3 WOLF = new Vec3(1.5, 2.0, 12.5);
+	private static final Vec3 ANIMAL = new Vec3(9.5, 2.0, 12.5);
+	/** Nearer to the animal than {@link #REFUGE}, but nearer still to the wolf. */
+	private static final BlockPos BESIDE_THE_WOLF = new BlockPos(4, 2, 12);
+	private static final BlockPos REFUGE = new BlockPos(17, 2, 12);
+	/** The shortest {@code stay} of the marmot's plan, less a second. */
+	private static final int STAYS = 180;
+
+	/** It takes the burrow the wolf does not reach first, stays in it for its time and then only watches. */
+	@GameTest(structure = PAD, maxTicks = 1700, padding = 64)
+	public void hidesInItsBurrowForItsTime(GameTestHelper helper) {
+		Grazer marmot = animal(helper, Species.ALPINE_MARMOT);
+		mark(helper, BESIDE_THE_WOLF, Blocks.CARPET.brown());
+		mark(helper, REFUGE, Blocks.CARPET.brown());
+		wolf(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hides(marmot), "not hiding: " + marmot.reason()))
+				.thenExecuteFor(STAYS, () -> {
+					helper.assertTrue(hides(marmot), "came out: " + marmot.reason());
+					helper.assertTrue(marmot.blockPosition().equals(helper.absolutePos(REFUGE)), "at " + marmot.position());
+					helper.assertTrue(marmot.flight() == null, "its group still sees it flee");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(marmot.behaviour().equals("alert"), marmot.behaviour()))
+				.thenSucceed();
+	}
+
+	/** With no burrow in reach it runs away as before. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 64)
+	public void runsAwayWithoutARefuge(GameTestHelper helper) {
+		Grazer marmot = animal(helper, Species.ALPINE_MARMOT);
+		mark(helper, BESIDE_THE_WOLF, Blocks.CARPET.brown());
+		Mob wolf = wolf(helper);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(marmot.behaviour().equals("flee"), marmot.behaviour());
+			helper.assertTrue(marmot.distanceTo(wolf) > 12, "only " + marmot.distanceTo(wolf) + " off");
+		});
+	}
+
+	/** Hit where it hides, it does not stay there or come straight back: it runs. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 64)
+	public void aHitDrivesItOut(GameTestHelper helper) {
+		Grazer marmot = animal(helper, Species.ALPINE_MARMOT);
+		mark(helper, REFUGE, Blocks.CARPET.brown());
+		Mob wolf = wolf(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hides(marmot), "not hiding: " + marmot.reason()))
+				.thenIdle(20)
+				.thenExecute(() -> marmot.hurtServer(helper.getLevel(), marmot.damageSources().mobAttack(wolf), 1.0F))
+				.thenWaitUntil(() -> helper.assertTrue(marmot.behaviour().equals("flee") && !hides(marmot)
+						&& !marmot.blockPosition().equals(helper.absolutePos(REFUGE)), "stayed: " + marmot.reason()))
+				.thenSucceed();
+	}
+
+	/** The chamois starts with its leap, then hides on any place in the cliff zone, here a ledge. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 64)
+	public void leapsFirstThenHidesOnTheRock(GameTestHelper helper) {
+		Grazer chamois = animal(helper, Species.ALPINE_CHAMOIS);
+		mark(helper, REFUGE, Blocks.CARPET.gray());
+		wolf(helper);
+		boolean[] leapt = {false};
+		helper.onEachTick(() -> leapt[0] |= chamois.action() != null && chamois.action().name().equals("leap"));
+		helper.succeedWhen(() -> {
+			helper.assertTrue(hides(chamois), "not hiding: " + chamois.behaviour() + ", " + chamois.reason());
+			helper.assertTrue(leapt[0], "never leapt");
+		});
+	}
+
+	private static boolean hides(Grazer animal) {
+		return animal.behaviour().equals("flee") && animal.reason().contains("hiding in its");
+	}
+
+	private static void mark(GameTestHelper helper, BlockPos at, Block mark) {
+		helper.setBlock(at, mark);
+	}
+
+	private static Grazer animal(GameTestHelper helper, EntityType<Grazer> type) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, 1, z, Blocks.STONE);
+			}
+		}
+		Grazer animal = helper.spawnWithNoFreeWill(type, ANIMAL);
+		animal.automatic("morning");
+		return animal;
+	}
+
+	private static Mob wolf(GameTestHelper helper) {
+		return helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
+	}
+}

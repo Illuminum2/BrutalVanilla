@@ -45,7 +45,7 @@ every one of them. A plan the ground templates refuse is tried as a
 swimmer (`tools/swim_plan.py`), a soaring bird (`tools/flight_plan.py`),
 a flier (`tools/flit_plan.py`) and an animal of the crowns
 (`tools/climb_plan.py`), and registered with that driver; see below. On the ground the server chooses between
-its feeds, wander, rest and an optional pastime. It reads the ground
+its feeds, wander, rest and any number of pastimes. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, the times of day
 each feed, wander and rest may start, hold ranges in seconds and pastime
 interval in minutes.
@@ -59,7 +59,7 @@ only. The lab adds marks: a green carpet stands for browse, a red one
 for fruit, a yellow one for roots, a black one for insects, an orange
 one for seeds, a gray one for a ledge, a blue one for cover, a brown one
 for a burrow, a white one for a den and a purple one, on logs one block
-above the grass, for a roost. They are stand-ins and settle
+above the grass, for a roost, and a light gray one for the foot of a tree. They are stand-ins and settle
 nothing about the game's blocks. A marked place also gives its zone, so
 an ibex on a ledge is in the cliff zone and finds no grass there. A
 burrow or den is only its entrance: the animal sleeps visibly on the
@@ -126,7 +126,21 @@ that many minutes, then stays due until it is eaten, and competes with the
 others by its threshold. One that cannot run is deferred by its name. On
 carrion `now_and_then` still waits.
 A pastime that cannot run is deferred by its key and does not hold back
-the rest of the plan. To run a new source or place in the lab, add its
+the rest of the plan.
+
+Pastimes (`GroundPastimes`, #375): a plan may have several. A pastime's
+`starts` may combine `idle`, `now_and_then`, `time_is`, `hunger_below`,
+`tired_above`, `after` and `place_within` with `any` and `all`; `after`
+names a feed or rest that runs (or an earlier pastime) and holds at the
+first decision after it ended. `sex_is` and `form_is` wait by name, until
+the animal knows its sex and form. With `at` it walks to the nearest such
+place as to a rest place, then plays. A pastime with `now_and_then` or
+`after` is due on its own (one due flag each); one without, such as `idle`
+alone or only gates, shares the walk: when it would next start an idle
+walk it picks evenly at random between the walk and the pastimes open
+then, and never while a need waits. Threats, feeding and rest come first;
+a rest still ends a pastime. `place_within` looks only as far as the
+routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
 for a compiled plan without one.
 
@@ -153,6 +167,14 @@ further than it can see. A sleeping or busy one lets it pass. `courting`
 is sent, but nothing answers it yet. Deferred by name: calls at a threat,
 calls as a gesture (the kit cannot play one over another action), and
 starts by season, urge, sex or `company_above`.
+
+A `hibernate` sleeps through its season at its place (marmot, bear). It
+comes before any other choice: the animal walks to the nearest such
+place in its wander's range, lies down and stays until the season has
+passed, whatever its hunger. Only a hit wakes it, and once it has
+recovered it goes back. With no place in reach it lives on as in any
+season. As in its rest it is seen at the entrance, and an unknown season
+starts nothing.
 
 A mob knows which form of its card it is (`AnimatedMob.form()`: `main`,
 `young` or another), saved with it; `/summon brutalvanilla-lab:cattle ~ ~ ~
@@ -189,14 +211,25 @@ whatever it is. It may still feed and walk meanwhile (#385).
 `behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
-`tools/ground_plan.py` names the keys they wait for: also a condition of
-`alert`, `warn` or `defend` it cannot test, such as `with_young` or a
-`noise` signal, and `bluff`. A hit still gets it
+`tools/ground_plan.py` names the keys they wait for: also a condition it
+cannot test, such as `in_zone`, or an alert's `noise` signal. A hit still gets it
 up from its sleep by its `wake` (#385), but it answers the hit with
 nothing else. It lies down again while it is tired, at once until
 `tools/ground_plan.py` passes such a plan its alert's recovery
 (`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
 has none.
+
+A plan may hold a `flee` beside a `warn` or `defend`. `tools/threat_start.py`
+compiles their `starts` into the kit's `ThreatStart`. Of several responses
+whose starts hold, the one with the more specific start runs, and on a tie
+the animal flees (the owner on #385). Each condition counts one, `hurt` and
+`threat_stays` two, and of an `any` the best alternative that holds counts.
+So a horse runs from a wolf, but one that is bitten from within 3 blocks
+rears first. Of two flees the faster runs once its start holds, also in the
+middle of the slower one (cattle trot off, then gallop). `threat_heavier`
+estimates the threat's mass from its box, and `with_young` holds while a
+young one follows it. A plan's `bluff` is the share of charges that stop
+short of the threat without a strike.
 
 A response hurries out the action it interrupts. An alert gives it 0.6 s,
 so a grazer that only starts to watch does not snap its head up. This
@@ -210,16 +243,42 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred are `group_state`, a refuge or water, the `leave`
-and `arrive` actions, a second flee, and a flee beside a `warn` or
-`defend`: the format does not say which of those wins. An alert's `hold`
+the alert does. Deferred are a flight into water or a tree, the `arrive`
+action, and a start by a `signal`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
 
+With `group_state = "fleeing"` in its starts (red deer, zebra) an animal
+also flees when it sees a member of its group flee a threat that member
+sensed itself (`HerdEscape`, the owner on #381). It runs from where the
+member last sensed the danger, however far off it is itself, unless that
+is already beyond its own `distance`. Such a flight sends no alarm and
+starts no other. A threat or hit of its own replaces it. A sleeper sees
+nothing: the alarm wakes it first.
+
+With a refuge (`to` a burrow, den or cover, or `into` the cliff zone:
+marmot, fennec, ibex, chamois) it runs to the nearest such place within
+16 blocks that a whole path leads to and that is nearer to it than to the
+danger (`GroundRefuge`). A `leave` action comes first. It hides there for
+its `stay`, whatever goes on outside, and its group no longer sees it
+flee. If the threat is still close then, it hides again. A hit in the
+refuge drives it out, and that flight goes to no refuge. With none in
+reach it runs away as above and looks again every second. In the lab it
+stays visible on the mark.
+
+Two answers written as `steps` run beside these. An action to its end and
+then a gait for some blocks, in the state `fleeing`, is a second flight
+that opens with that action (the saiga's `spring_up`, `after` its alert):
+its blocks run as the time they take. One action until `threat_gone`, in
+the state `hiding`, holds that action where the animal stands (the
+armadillo's `roll_up`) and comes before every other response. The
+armadillo itself still waits for its refuge and the `place_beyond` in its
+starts. Any other `steps` at a threat is deferred by its key (#385).
+
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
-the `threat` signal and bluffing are not modelled either. A plan's `hurt`
+and the `threat` signal are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
@@ -253,7 +312,11 @@ on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
 to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
 land, it goes back into the water. An alert and a flee `into` the water
 run together (`SwimThreats`), or wait together with the keys they wait
-for. Within the alert's `threat_within` the swimmer stops and faces the
+for. A `warn` and a `defend` follow the ground routine's choice above. The
+display plays on land, or in the water for one that never walks (the great
+white shark); the charge goes at its `move` gait, a walrus's in the water at
+its wander's. One that never walks leaves off a threat out of the water.
+Within the alert's `threat_within` the swimmer stops and faces the
 threat until it has been gone for `threat_gone`; the alert's `watch` clip
 plays on land only, but in the water for one without a gait on land (the
 orca's `spyhop`). An alert that also ends after a `time` starts again only
@@ -271,9 +334,13 @@ than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number), otherwise `water`.
 A `surface` with a `breathe` clip (the orca's) plays it once, up there. A
 `follow_group` runs as on the ground, before any other choice, but in the
-water only and at the wander's speed.
-Deferred: following a group on land, any other `change_mode`, a `warn`
-or `defend` in water and the swim gait on an animal whose body plays its
+water only and at the wander's speed. Its pastimes follow the ground
+routine's rule (`GroundPastimes`) in place of an idle wander: the
+platypus chews after a meal, the orca breaches now and then, the grey seal
+basks by day. In the water it comes up first, as those clips play at the
+surface; on land it goes to its rest's own place, and a pastime at any
+other waits by name. A clip with no loop plays once, whatever its `hold`.
+Deferred: following a group on land, any other `change_mode` and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
 walrus, orca, great white shark and northern pike run it in the lab. Their food is marked
 by wool on the floor of a pool, as water washes a carpet away: lime for
@@ -363,6 +430,14 @@ which finds water with that catch in its zones and runs it on a walker or
 a swimmer. No routine or species calls it yet, and live prey hunting is
 deferred.
 
+A behaviour a plan writes as its own `steps`, outside the threat responses,
+has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either
+an action played to its end (the red squirrel's `cache`) or a gait towards
+the threat until a time or a `threat_within` (the goblin's `skulk`). Its
+`starts` may test `season`, `hunger_below`, `now_and_then`, `threat_within`
+and `group_beyond`; anything else is deferred by its key. No routine or
+species calls it yet.
+
 A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
 takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
 own species, and the speed its `how` needs, by the food web's rule). An
@@ -385,10 +460,27 @@ already under way is not changed. The one that lands the blow makes the kill;
 the mates that were on that prey eat from the same carcass. No plan names a
 role, a side, a smallest group or prey that needs a group, so there are none.
 `tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
-what is deferred (group roles and the lion's pride, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
+what is deferred (group roles and the lion's pride, `spotted`, signals, `dig_out`) and writes
 what each mob is as prey. No species hunts in the lab yet: the ground
 routine does not call it, and `HuntGameTest` drives a bear with a plan
 built by hand.
+
+A hunter's kill (#450) has two more plan keys, `KillCarry` and `HuntDriver`.
+A `carry` (cats, lynx, lion, tiger, sabre-toothed tiger) takes the kill, once
+the finishing clip is over, to the nearest marked `to` place within the hunt's
+reach (16 blocks at most), in the carry's gait, sets it down and eats there;
+the kill is the hunter's own position while it carries. It does not carry
+when it already stands at that place, when the plan has a `threat_within` and
+none is near (the lion eats where it kills unless pressed; the check is made
+once, at the kill), or when no place is in reach with a path: then it eats
+where it killed. A `stop` on the way drops the kill where it stands and it
+eats there. `eat_kill.returns = n` keeps the kill where it lies after each
+finished meal: `active()` is false while away, `kill()` shows it with its
+hunter away, and when the hunter is above the hunt's `hunger_above` again
+(provisional: `eat_kill` names no level) within the hunt's reach it goes back
+to it, up to n more meals. Not kept across a reload. The otter's swim carry
+stays deferred (its hunt does not compile), and the carried prey is not drawn
+on the client. `KillCarryGameTest` runs all four cases with a bear.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,

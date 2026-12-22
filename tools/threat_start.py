@@ -1,0 +1,119 @@
+"""Compile a threat response's starts into the kit's ThreatStart (#385).
+
+    python3 tools/threat_start.py common_ostrich
+
+Shows each threat response's Java expression, or the test it waits for.
+"""
+import json
+import math
+import sys
+
+import behaviour_check as bc
+
+# The tests ThreatStart has: its factory, and what the argument becomes. threat_heavier compares with the mob's own mass.
+TESTS = {
+    "threat_within": ("within", lambda v, mass: v),
+    "hurt": ("hurt", lambda v, mass: round(v * 20)),
+    "threat_stays": ("stays", lambda v, mass: round(v * 20)),
+    "threat_heavier": ("heavier", lambda v, mass: mass),
+    "threat_aerial": ("aerial", lambda v, mass: ""),
+    "with_young": ("withYoung", lambda v, mass: ""),
+    "fear_above": ("fearAbove", lambda v, mass: v),
+    "group_beyond": ("groupBeyond", lambda v, mass: v),
+    "after": ("alerted", lambda v, mass: ""),    # only after its alert; ground_plan.threat_blockers refuses any other
+}
+# What starts such a response today without a ThreatStart: any of these alone.
+PLAIN = {"warn": {"threat_within"}, "flee": {"threat_within", "hurt"}, "defend": {"threat_stays", "hurt"}}
+# Nothing sends these yet: an alternative that needs one never holds, so it is left out by name.
+UNHEARD = {"signal"}
+
+
+def alternatives(condition):
+    """The condition as any of lists of (test, value, negated), each list all of it."""
+    out = [[]]
+    for key, value in condition.items():
+        if key == "any":
+            parts = [a for c in value for a in alternatives(c)]
+        elif key == "all":
+            parts = [[]]
+            for c in value:
+                parts = [a + b for a in parts for b in alternatives(c)]
+        elif key == "not":
+            inner = alternatives(value)
+            # not (a or b) is all of the negations; not (a and b) any of them.
+            parts = [[]]
+            for tests in inner:
+                parts = [a + [(k, v, not n)] for a in parts for k, v, n in tests]
+        else:
+            parts = [[(key, value, False)]]
+        out = [a + b for a in out for b in parts]
+    return out
+
+
+def split(starts):
+    """(alternatives it can test, the group_state that starts it or None, tests it has no source for,
+    names of alternatives left out because nothing sends their signal)."""
+    own, group, unknown, unheard = [], None, set(), []
+    for tests in alternatives(starts):
+        names = {k for k, _, _ in tests}
+        if tests == [("group_state", "fleeing", False)]:
+            group = "fleeing"
+        elif names & UNHEARD:
+            unheard += [f"{k} {v}" for k, v, _ in tests if k in UNHEARD]
+        elif names - set(TESTS):
+            unknown |= names - set(TESTS)
+        else:
+            own.append(tests)
+    return own, group, unknown, unheard
+
+
+def is_plain(kind, own):
+    """Whether the kit's own default says the same, so no ThreatStart is written."""
+    found = [k for tests in own for k, _, n in tests if len(tests) == 1 and not n]
+    return len(found) == len(own) == len(set(found)) and set(found) <= PLAIN.get(kind, set())
+
+
+def largest(own, test, without=0):
+    """The largest value of a test in any alternative; `without` for one that has neither a distance nor a hit."""
+    found = [v for tests in own for k, v, n in tests if k == test and not n]
+    if any(not {k for k, _, n in tests if not n} & {"threat_within", "hurt"} for tests in own):
+        found.append(without)
+    return max(found, default=0)
+
+
+def java(own, mass):
+    def test(key, value, negated):
+        factory, argument = TESTS[key]
+        text = f"ThreatStart.{factory}({argument(value, mass)})"
+        # `threat_heavier = false` is its negation too.
+        return f"ThreatStart.not({text})" if negated != (value is False) else text
+
+    return f"ThreatStart.any({', '.join('ThreatStart.all(' + ', '.join(test(*t) for t in tests) + ')' for tests in own)})"
+
+
+def check(own):
+    """What is wrong with a number, or None."""
+    for tests in own:
+        for key, value, _ in tests:
+            if not isinstance(value, (bool, str)) and not 0 < value < math.inf:
+                return f"{key}: expected a positive number"
+            # The game forgets who hit a mob after 5 s.
+            if key == "hurt" and value > 5:
+                return "hurt: at most 5 s: the game forgets the attacker then"
+    return None
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    plan = bc.load_toml(bc.ROOT / "mobs" / sys.argv[1] / "behaviour.toml")
+    for name, b in bc.merged_behaviours(plan, bc.Vocab(bc.ROOT)).items():
+        if b.get("template") in PLAIN:
+            own, group, unknown, unheard = split(b.get("starts", {}))
+            print(f"{name}: {java(own, plan['profile']['mass'])}" + (f", group_state {group}" if group else "")
+                  + (f", waits for {', '.join(sorted(unknown))}" if unknown else "")
+                  + (f", left out: {', '.join(unheard)}" if unheard else ""))
+
+
+if __name__ == "__main__":
+    main()
