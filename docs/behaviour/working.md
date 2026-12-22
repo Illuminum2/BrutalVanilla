@@ -284,8 +284,10 @@ hyena runs it in the lab, with a pink `carrion` carpet as the carcass
 (#478).
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
-`StrikeFeed`, compiled by `tools/strike_plan.py`. No driver or species
-runs it yet, and live prey hunting is deferred.
+`StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,
+which finds water with that catch in its zones and runs it on a walker or
+a swimmer. No routine or species calls it yet, and live prey hunting is
+deferred.
 
 A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
 takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
