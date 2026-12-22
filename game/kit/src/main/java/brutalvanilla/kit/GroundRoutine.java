@@ -5,6 +5,8 @@ import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Response;
 import brutalvanilla.kit.GroundPlan.Threats;
 import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.kit.HerdEscape.Flight;
+import brutalvanilla.kit.HerdEscape.Start;
 import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import brutalvanilla.kit.PredatorFeedDriver.Step;
 import java.util.ArrayList;
@@ -103,6 +105,8 @@ public final class GroundRoutine {
 	private int answeredHit = -1;
 	/** Null without a flee in the plan. */
 	private final @Nullable GroundFlee flee;
+	/** The member whose flight it is about to join, once it is out of its action (#381). */
+	private HerdEscape.@Nullable Seen joining;
 	/** Walking back to its group ({@link GroundPlan.Follow}). */
 	private boolean following;
 	/** Up after a hit woke it ({@link GroundPlan.Recovery}): who hit it, and ticks since a threat was last sensed. */
@@ -213,6 +217,7 @@ public final class GroundRoutine {
 		mob.cut();
 		mob.earTarget(null);
 		response = null;
+		joining = null;
 		following = false;
 		if (scavenger != null) {
 			scavenger.stop();
@@ -429,12 +434,23 @@ public final class GroundRoutine {
 
 	private void think(Threats threats) {
 		sense(threats.alert().within());
-		if (flee != null && flee.fleeing()) {
-			// It runs its distance or time; an alarm meanwhile tells it nothing new.
-			heard = false;
-			return;
-		}
 		int sinceHurt = sinceHurt();
+		HerdEscape.Decision escape = flee == null ? null : HerdEscape.decide(
+				new HerdEscape.Rule(flee.plan(), threats.flee().groupState()), flee.flight(), distance,
+				threat == null ? NEVER : sinceHurt, fleeingMembers(threats.flee()), flee.answered());
+		if (flee != null && flee.fleeing()) {
+			if (escape.start() == Start.RUNNING) {
+				if (threat != null && flee.flight() == Flight.DIRECT) {
+					flee.sensed(threat);
+				}
+				// It runs its distance or time; an alarm meanwhile tells it nothing new.
+				heard = false;
+				return;
+			}
+			// What it now senses itself comes before what its group showed it.
+			flee.stop();
+			response = null;
+		}
 		if (warned && (threats.warn() == null || distance > threats.warn().within())) {
 			warned = false;
 			stayed = 0;
@@ -455,6 +471,14 @@ public final class GroundRoutine {
 			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
 		}
 		Response next = plan.respond(distance, sinceSensed, sinceHurt, alarm, warned, stayed, response != null);
+		if (escape != null && escape.start() == Start.FLEE) {
+			joining = null;
+		} else if (escape != null && escape.start() == Start.GROUP) {
+			joining = escape.source();
+		}
+		if (joining != null) {
+			next = Response.FLEE;
+		}
 		if (next == response) {
 			return;
 		}
@@ -500,9 +524,10 @@ public final class GroundRoutine {
 			case WARN -> String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.warn().within());
 			case DEFEND -> sinceHurt < threats.defend().hurtTicks() ? "hit by " + what
 					: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND);
-			case FLEE -> "getting away from " + what;
+			case FLEE -> joining == null ? "getting away from " + what : escape.reason();
 		};
-		if (next == Response.FLEE && threats.flee().sendsAlarm()
+		// A flight its group started is not passed on (#381).
+		if (next == Response.FLEE && joining == null && threats.flee().sendsAlarm()
 				|| starting && !alarm && distance <= threats.alert().within() && threats.alert().sendsAlarm()) {
 			// The alert's once, when it first senses the threat itself: a passed-on alarm is not passed on again.
 			double range = threats.alert().within();
@@ -633,7 +658,7 @@ public final class GroundRoutine {
 				if (!flee(flee, target, action)) {
 					response = Response.ALERT;
 					think(threats);
-					if (ran && response == Response.ALERT) {
+					if (ran && (response == Response.ALERT || response == null)) {
 						reason = flee.reason();
 					}
 				}
@@ -648,6 +673,11 @@ public final class GroundRoutine {
 		}
 		if (action != null) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			return true;
+		}
+		if (joining != null) {
+			flee.join(joining, reason);
+			joining = null;
 			return true;
 		}
 		// Also when it finds nothing left to run from, such as a dead attacker: else it would ask again each tick.
@@ -861,14 +891,32 @@ public final class GroundRoutine {
 	}
 
 	/**
-	 * The nearest member of its group in sight, null with none.
+	 * The members of its group within these blocks, in sight or not.
 	 * shortcut: a member is any other animal of its species, as the format does not yet say how a group forms (#327).
 	 */
+	private List<AnimatedMob> members(double sight) {
+		return mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(sight),
+				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && mob.distanceTo(o) <= sight);
+	}
+
+	/**
+	 * The flights its group shows it, for {@link HerdEscape#decide}. One from a danger it is already as far from as its
+	 * own flight would take it is left out, as that flight would end where it starts.
+	 */
+	private List<HerdEscape.Seen> fleeingMembers(GroundPlan.Flee rule) {
+		if (rule.groupState() == null) {
+			return List.of();
+		}
+		return members(rule.sight()).stream().filter(o -> o.flight() != null && mob.hasLineOfSight(o))
+				.map(AnimatedMob::flight)
+				.filter(seen -> mob.position().distanceTo(seen.danger()) < rule.run().distance()).toList();
+	}
+
+	/** The nearest member of its group in sight, null with none. */
 	private @Nullable AnimatedMob nearestMember(double sight) {
 		AnimatedMob nearest = null;
 		double best = sight;
-		for (AnimatedMob other : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(sight),
-				o -> o != mob && o.isAlive() && o.getType() == mob.getType())) {
+		for (AnimatedMob other : members(sight)) {
 			double d = mob.distanceTo(other);
 			if (d <= best && mob.hasLineOfSight(other)) {
 				nearest = other;
