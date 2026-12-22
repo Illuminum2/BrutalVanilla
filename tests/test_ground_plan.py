@@ -194,7 +194,8 @@ class GroundPlanTests(unittest.TestCase):
             ("after", {"after": "graze"}),
             ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "water"}]}),
             ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "shallows"}]}),
-            ("place_within", {"all": [{"hunger_above": 0.3}, {"place_within": {"place": "tree", "blocks": 12}}]}),
+            ("place_within", {"all": [{"hunger_above": 0.3}, {"place_within": {"place": "tree", "blocks": 12}},
+                                      {"idle": True}]}),
         ]:
             with self.subTest(gate=gate):
                 routines, deferred = self.compiled_with(
@@ -203,6 +204,15 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertIn(f"browse (starts.{gate}: only plain hunger feeds run)", deferred)
                 with self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml behaviours.graze.starts.{gate}: no plain"):
                     self.compiled_with("cattle", "graze", {"starts": starts})
+
+    def test_a_feed_waits_for_a_place_near(self):
+        """The elephant browses with a tree within 12 blocks; a plain feed must run beside it."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "african_bush_elephant")
+        self.assertIn('new GroundFood.Diet("browse", null)))).near("tree", 12)', routines["feed"])
+        self.assertFalse([d for d in deferred if d.startswith("browse")])
+        hidden = {"all": [{"hunger_above": 0.3}, {"place_within": {"place": "den", "blocks": 12}}]}
+        with self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.graze.starts.place_within: den is in"):
+            self.compiled_with("cattle", "graze", {"starts": hidden})
 
     def test_a_season_gates_a_feed_beside_one_for_any_season(self):
         """#385: the plan's own season name becomes calendar seasons. The season may be unknown, so a plan needs more."""

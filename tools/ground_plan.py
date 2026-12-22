@@ -521,6 +521,15 @@ def compile_plan(root, mob):
                 starts = rest
             except ValueError:
                 season = None       # it cannot run here, so its season stays a gate that defers it
+        near = ""
+        tests = {k: v for t in starts.get("all", []) for k, v in t.items()}
+        if (kind == "feed" and b["source"] != "carrion" and len(starts.get("all", [])) == 2
+                and set(tests) == {"hunger_above", "place_within"}):
+            # It feeds only with such a place near (GroundPlan.Feed.near).
+            place = tests["place_within"]
+            rest_place(place["place"], "starts.place_within")
+            near = f".near({quote(place['place'])}, {positive(place['blocks'], 'starts.place_within')})"
+            starts = {"hunger_above": tests["hunger_above"]}
         # The one wander it can walk: one kept to zones it never walks (the hippo's day_in_water) does not count.
         walks = lambda o: not o.get("stay_in") or bool(set(o["stay_in"]) & WALKED)
         basic_wander = kind == "wander" and walks(b) and sum(
@@ -615,8 +624,10 @@ def compile_plan(root, mob):
             if season:
                 kept += f", {ground_season.java(season)}"
                 gated.setdefault("feed", f"{key}.starts.season")
-            any_season |= not season
-            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten}{kept})"
+            if near:
+                gated.setdefault("feed", f"{key}.starts.place_within")
+            any_season |= not (season or near)
+            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten}{kept}){near}"
             if "home" in b and b["home"] not in wander_homes:
                 defer_home()
         elif kind == "rest":

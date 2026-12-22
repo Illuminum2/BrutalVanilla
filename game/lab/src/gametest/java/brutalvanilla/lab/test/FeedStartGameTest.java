@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundSite;
@@ -8,6 +9,7 @@ import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.AfricanBushElephantPlan;
 import brutalvanilla.lab.gen.MoosePlan;
 import brutalvanilla.lab.gen.ReindeerPlan;
 import java.util.Set;
@@ -17,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** Feeds and wanders with more start conditions than hunger, on real compiled plans and food the test lays out. */
 public final class FeedStartGameTest {
@@ -58,11 +61,28 @@ public final class FeedStartGameTest {
 				.thenSucceed();
 	}
 
+	/** The elephant takes its browse only with a tree near; a tree further than that does not count. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theElephantBrowsesOnlyNearATree(GameTestHelper helper) {
+		var elephant = new Animal(helper, Species.AFRICAN_BUSH_ELEPHANT, AfricanBushElephantPlan.PLAN);
+		elephant.food = Set.of("browse");
+		elephant.routine.drives(0.4, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(elephant.routine.reason().contains("no tree near to browse"),
+						elephant.routine.behaviour() + ": " + elephant.routine.reason()))
+				.thenExecute(() -> elephant.tree = helper.absolutePos(new BlockPos(14, 2, 12)))
+				.thenWaitUntil(() -> elephant.assertHolds("browse", "hungry on browse"))
+				.thenSucceed();
+	}
+
 	/** An animal of a plan on the pad's grass, its routine ticked by the test in the middle of the day. */
 	private static final class Animal implements GroundSite {
 		private final GameTestHelper helper;
 		final Grazer mob;
 		final GroundRoutine routine;
+		/** What grows at every block, besides what {@link #pool} holds. */
+		Set<String> food = Set.of();
+		@Nullable BlockPos tree;
 
 		Animal(GameTestHelper helper, Species species, GroundPlan plan) {
 			this.helper = helper;
@@ -89,7 +109,12 @@ public final class FeedStartGameTest {
 
 		@Override
 		public Set<String> food(Level level, BlockPos feet) {
-			return level.getBlockState(feet.below()).is(Blocks.SAND) ? Set.of("water_plants") : Set.of();
+			return level.getBlockState(feet.below()).is(Blocks.SAND) ? Set.of("water_plants") : food;
+		}
+
+		@Override
+		public GroundRestPlace.@Nullable Observation place(Level level, BlockPos feet) {
+			return feet.equals(tree) ? new GroundRestPlace.Observation("tree", "ground") : null;
 		}
 
 		void assertHolds(String behaviour, String reason) {

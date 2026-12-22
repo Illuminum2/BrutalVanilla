@@ -226,10 +226,23 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start.
 	 * {@code range}: blocks from its home it keeps within, 0 for no limit of its own. {@code minutes}: its
 	 * {@code starts.now_and_then}, 0 for one that runs whenever it is hungry; the routine draws it.
-	 * {@code season}: the seasons it may start in.
+	 * {@code season}: the seasons it may start in. {@code near}: its {@code starts.place_within}, the place it must have
+	 * near, null for none.
 	 */
 	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
-			Gate when, double range, double minutes, GroundSeason season) {
+			Gate when, double range, double minutes, GroundSeason season, GroundPastimes.@Nullable Near near) {
+		/** A feed that needs no place near. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when, double range, double minutes, GroundSeason season) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, season, null);
+		}
+
+		/** This feed, which starts only with such a place near. */
+		public Feed near(String place, double blocks) {
+			return new Feed(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, season,
+					new GroundPastimes.Near(place, blocks));
+		}
+
 		/** Its food is in the shallows and not on the ground, so the animal wades in for it. */
 		public boolean wades() {
 			var zones = diet.zones(source);

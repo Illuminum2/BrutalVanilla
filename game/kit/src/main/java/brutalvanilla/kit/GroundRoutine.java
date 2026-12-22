@@ -826,10 +826,11 @@ public final class GroundRoutine {
 			}
 			List<String> lacks = new ArrayList<>();
 			if (meal == null) {
-				plan.feeds().stream().filter(f -> hunger > f.hungerAbove() && due(f))
+				plan.feeds().stream().filter(f -> hunger > f.hungerAbove() && paced(f))
 						.map(f -> !f.season().open(season) ? "not its season to " + f.action().name()
-								: f.when().open(now) ? food(f, mob.blockPosition()).reason()
-								: "not its time to " + f.action().name())
+								: !f.when().open(now) ? "not its time to " + f.action().name()
+								: due(f) ? food(f, mob.blockPosition()).reason()
+								: "no " + f.near().place() + " near to " + f.action().name())
 						.forEach(lacks::add);
 			}
 			if (carcass != null && carcass.kind() == null && hunger > plan.carrion().feed().hungerAbove()) {
@@ -1938,8 +1939,12 @@ public final class GroundRoutine {
 		return nearest;
 	}
 
-	/** Whether it may take this feed now as far as its {@code now_and_then} goes. */
+	/** Whether it may take this feed now as far as its {@code now_and_then} and the place it needs near go. */
 	private boolean due(GroundPlan.Feed feed) {
+		return paced(feed) && (feed.near() == null || placeWithin(feed.near().place(), feed.near().blocks()));
+	}
+
+	private boolean paced(GroundPlan.Feed feed) {
 		return feed.minutes() == 0 || dueFeeds.contains(feed);
 	}
 
