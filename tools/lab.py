@@ -15,8 +15,10 @@ import time
 from pathlib import Path
 
 import behaviour_check as bc
+import ground_season
 import ground_time
 from ground_plan import compile_plan
+from lab_species import compile_any
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME_DIR = ROOT / "game" / "lab" / "run"
@@ -69,7 +71,7 @@ def clips(mob: str, at: str) -> dict[str, str]:
     if not play.exists() or not (play.parent / "behaviour.toml").exists():
         raise SceneError(f"{at}: no lab mob {mob}: it needs play data and a behaviour plan")
     try:
-        compile_plan(ROOT, mob)
+        compile_any(mob)
     except ValueError as e:
         raise SceneError(f"{at}: no lab mob {mob}: its plan does not compile: {e}") from e
     return {name: clip.get("play") for name, clip in json.loads(play.read_text(encoding="utf-8"))["clips"].items()}
@@ -112,9 +114,12 @@ def food(mob: str) -> list[dict]:
 
 
 def marks(mob: str) -> list[dict]:
-    """The stage its routine needs: its food, and the place it rests at under it."""
+    """The stage its routine needs, so that it has to walk (#503, #509): it starts 7 blocks from the place it rests at,
+    in its food, or without such a place 7 blocks from its food."""
     rest = basics(mob)[1]
-    return food(mob) + ([{"piece": rest["at"], "size": 3}] if "at" in rest else [])
+    if "at" in rest:
+        return food(mob) + [{"piece": rest["at"], "size": 3, "distance": 7}]
+    return [piece | {"size": 5, "distance": 7} if "size" in piece else piece for piece in food(mob)]
 
 
 def unfed(mob: str) -> str | None:
@@ -126,20 +131,21 @@ def unfed(mob: str) -> str | None:
 
 def routine(mob: str, wake: bool) -> list[str]:
     """Use the plan's rest hours. Unrestricted sleepers wake when their sampled hold ends. An animal that rests at a
-    place starts there and feeds last, as it can walk off its place but not look for it."""
+    place walks there first and feeds last, so that it walks back to its food too."""
     vocab = bc.Vocab(ROOT)
     feed, rest = basics(mob)
     starts = rest["starts"]
     hours = next((t["time_is"] for t in starts.get("all", starts.get("any", [starts])) if "time_is" in t), None)
     tired = "auto tired" if hours == "day" else "auto night"
+    # A slow animal needs longer for the 7 blocks than one step's 600 ticks. A meal is short: a fast one ends it by 400.
+    setup = [tired, *(["wait 400"] if "at" in rest else []), f"expect {rest['lie']['action']}"]
+    eats = [*(["wait 200"] if food(mob) else []), f"expect {feed['feed']['action']}"]
     if unfed(mob):
         if hours != "day":
             raise SceneError(f"routine: {unfed(mob)}")
         # A day sleeper that eats off the day (hippo, frog, #447): woken at night, it feeds once its hunger rises.
-        setup = [tired, f"expect {rest['lie']['action']}"]
-        return setup + ["wait 40", "auto night", "expect awake", f"expect {feed['feed']['action']}"] if wake else setup
-    eat = ["auto day", f"expect {feed['feed']['action']}"]
-    setup = [tired, f"expect {rest['lie']['action']}"]
+        return setup + ["wait 40", "auto night", "expect awake", *eats] if wake else setup
+    eat = ["auto day", *eats]
     last = eat if "at" in rest else []
     if not last:
         setup = [*eat, "wait 30", *setup]
@@ -165,15 +171,55 @@ def herdmate_in_sight(scene: dict, follow: str) -> None:
             scene["what"] = scene["what"].replace("twenty blocks", f"{blocks} blocks")
 
 
+def wild_routine(mob: str, plan_kind: str) -> list[dict]:
+    """The routine scenes of a swimmer (Swim), a soaring bird (Flight) or a bat (Flit)."""
+    behaviours = bc.merged_behaviours(bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml"), bc.Vocab(ROOT))
+    rest = next(b for b in behaviours.values() if b.get("template") == "rest")
+    lie, at = rest["lie"]["action"], rest.get("at")
+
+    def scene(scene_id, title, what, stage, setup, question):
+        return {"id": scene_id, "title": title, "what": what + " Replay to start again.", "stage": stage, "setup": setup,
+                "questions": [{"id": "natural", "text": question}], "mob": mob}
+
+    if plan_kind == "Flit":    # its feed is a steps behaviour on the wing
+        hawk = next(n for n, b in behaviours.items() if "steps" in b and b.get("state") == "feeding")
+        # no lab setting is night and hungry: tired at night it hangs on until hunger outgrows tiredness
+        return [scene("routine", "Hanging and hunting", "It hangs by day, then lets go at night to feed on the wing.",
+                      [{"piece": at, "size": 1}], ["auto day", f"expect {lie}", "auto night", "wait 600", f"behaves {hawk}"],
+                      "Does it let go of its roost and fly without a jump?")]
+    feed = next(b for b in behaviours.values() if b.get("template") == "feed")
+    mark = {"piece": feed["source"], "distance": 3, "size": 3}
+    if plan_kind == "Swim":
+        pool = {"piece": "pool", "size": 9, "depth": 2}    # deeper than the walrus is tall, or it is in the shallows
+        food_stage = [pool, mark]
+        rest_stage = [pool] + ([{"piece": at, "size": 3, "distance": 7}] if at else [])
+        ashore = at or {"not": {"in_zone": "water"}} in rest["starts"].get("all", [])
+    else:
+        food_stage = [mark | {"distance": 7, "size": 1}]
+        rest_stage = [{"piece": at, "size": 1, "distance": 7}]
+        ashore = False
+    return [scene("feed", "Feeding", "A hungry animal goes to its food and eats.", food_stage,
+                  ["auto day", f"expect {feed['feed']['action']}"], "Does it reach its food and eat without a jump?"),
+            scene("rest", "Sleep and waking", "A tired animal goes to rest, then wakes.", rest_stage,
+                  ["auto tired", *(["wait 400"] if ashore else []), f"expect {lie}", "wait 40", "auto morning",
+                   "expect awake"], "Does it get to rest and up again without a jump?")]
+
+
 def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
     """The lab's own scenes of a kind for a mob, and why each of the others cannot run on it."""
     chosen, left_out = [], []
     clips(mob, "--mob")
-    plan = compile_plan(ROOT, mob)[0]
+    plan_kind, plan = compile_any(mob)[:2]
     for scene in json.loads(DEFAULT_SCENES.read_text(encoding="utf-8")):
         if of_kind not in (None, kind(scene)):
             continue
         scene["mob"] = mob
+        if plan_kind != "Plan" and kind(scene) == "behaviour":
+            if scene["id"] == "routine":
+                chosen += check_scenes(json.dumps(wild_routine(mob, plan_kind)), mob)
+            else:
+                left_out.append(f"{scene['id']}: a scene of the ground routine, which does not run {mob}")
+            continue
         if scene["id"] != "routine" and "auto day" in scene.get("setup", []) and unfed(mob):
             left_out.append(f"{scene['id']}: {unfed(mob)}")
             continue
@@ -309,6 +355,8 @@ def _step(text: str, at: str, mob_clips: dict[str, str]) -> None:
         valid = False
     elif verb == "auto":
         valid = argument in ("day", "night", "tired", "morning", "idle", "live")
+    elif verb == "season":
+        valid = argument in ground_season.SEASONS
     elif verb == "expect":
         valid = argument in ("awake", "calm") or argument in known
     elif verb in ("threat", "neighbour", "herdmate", "approach", "retreat"):
