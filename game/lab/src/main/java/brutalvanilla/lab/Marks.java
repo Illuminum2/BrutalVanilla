@@ -102,7 +102,8 @@ public final class Marks implements GroundSite {
 		for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-reach, -LAYERS, -reach), centre.offset(reach, LAYERS,
 				reach))) {
 			Vec3 at = Vec3.atBottomCenterOf(pos);
-			if (CARRION.equals(mark(level, pos)) && at.distanceTo(from) <= within) {
+			// One block asked, not every mark: a search looks at thousands.
+			if (level.getBlockState(pos).is(BLOCKS.get(CARRION)) && at.distanceTo(from) <= within) {
 				seen.add(new PredatorFeedDriver.Seen(Long.hashCode(pos.asLong()), at.x, at.y, at.z, GROUND, false,
 						false));
 			}

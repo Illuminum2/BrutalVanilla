@@ -73,13 +73,12 @@ public final class WarnedOffGameTest {
 				.thenSucceed();
 	}
 
-	/** Already chasing, it does not mind the warning. */
+	/** Already chasing, it does not mind the warning. The rabbit never notices it, or the lynx would give up some hunts. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void aChasingLynxGoesOn(GameTestHelper helper) {
 		var lynx = new Animal(helper, Species.EURASIAN_LYNX, HUNTER);
-		var prey = new Animal(helper, Species.EUROPEAN_RABBIT, HUNTER.add(4, 0, 0));
+		helper.spawnWithNoFreeWill(Species.EUROPEAN_RABBIT, HUNTER.add(4, 0, 0)).manual();
 		var ox = helper.spawnWithNoFreeWill(Species.MUSK_OX, WARNER.add(0, 0, 8));
-		helper.onEachTick(() -> prey.mob.drives(1, 0, false));
 		helper.startSequence()
 				.thenIdle(20)
 				.thenExecute(() -> lynx.mob.drives(0.9, 0, false))

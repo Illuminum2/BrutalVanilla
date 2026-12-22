@@ -77,4 +77,31 @@ public final class SquabbleGameTest {
 				.thenExecute(() -> helper.assertTrue(begun[0] == 1, "squabbled " + begun[0] + " times"))
 				.thenSucceed();
 	}
+
+	/** On the ground it looks for the carcass once a think, not every tick. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 16, skyAccess = true)
+	public void aGroundedVultureLooksForItsSquabbleOnceAThink(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);
+			}
+		}
+		var plan = GriffonVultureFlight.PLAN;
+		Grazer bird = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, new Vec3(12.5, FLOOR_Y + 1.0, 12.5));
+		bird.manual();
+		int[] looks = {0};
+		double within = plan.squabble().within();
+		var driver = new FlightDriver(plan, bird, BlockPos.containing(bird.position()).above(10),
+				(level, from, reach) -> {
+					looks[0] += reach == within ? 1 : 0;
+					return null;
+				}, 1);
+		driver.drives(0, 0);
+		helper.onEachTick(() -> driver.tick(6000));
+		helper.runAfterDelay(100, () -> {
+			helper.assertTrue(bird.onGround(), "not on the ground: " + driver.reason());
+			helper.assertTrue(looks[0] > 0 && looks[0] <= 11, "looked " + looks[0] + " times in 100 ticks");
+			helper.succeed();
+		});
+	}
 }

@@ -79,6 +79,7 @@ nearer, it settles where it is. Its
 searches for food and a rest place are bounded by that range round it.
 With no way to the nearest of them it looks for one to the others, up to
 the hundred nearest, and then to the food of the next feed it would take.
+After no way was found, the same nearest block is not searched for again for 5 s.
 A `feed.range` keeps the feed, and the walk to its food, within that many
 blocks of home; a feed without one has no limit of its own. A `feed.home`
 other than the wander's is deferred by its key. Going inside a burrow or
@@ -118,7 +119,8 @@ water for it, but swims about in water it got into. A plan without a
 In the lab a walk keeps to grass at the animal's own height. Only one that
 stands off the grass, as on a roost, may step one block down to it. A mod
 whose land has slopes says in its `GroundSite` which ground is `walkable` and
-how many blocks up or down a walk may lead (`strollHeight`). Its animals then
+how many blocks up or down a walk may lead (`strollHeight`). Food and places
+are then found twice as far up and down as that. Its animals then
 walk up as readily as down, and take a drop they could not climb back only
 once nothing else is left for a while. One driven beyond its range walks back
 towards it.
@@ -269,10 +271,18 @@ off, until it is within 3 (provisional), also where the grown live alone.
 With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
 (`behaviour_check.forms_of_sex`). Deferred: `care = "carried"`, the
-`follows` form, growing up after `months`, the young's own model and
-following a parent in the air (#385). A young swimmer has its size and follows by
-the same rule, in the water only, at its wander's speed. Young fliers and sloths
-have their size too, but follow nobody yet.
+`follows` form, the young's own model and following a parent in the air
+(#385). A young swimmer has its size and follows by the same rule, in the
+water only, at its wander's speed. Young fliers and sloths have their size
+too, but follow nobody yet.
+
+The young grow up after the plan's `months` by the game's calendar, a year of
+64 days, so 5 1/3 days a month and never more than the 64
+(`AnimalSpecies.childhood`, in ticks). `AnimatedMob.growUp()` is the step: it
+gives one the main form and its full size at once, keeps its drives and ends
+its following. Without room for the grown body it returns false and is tried
+again later. The class that owns the entity counts and saves the age: the
+lab's does on live time only, not in a scene.
 
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
@@ -330,7 +340,7 @@ So a horse runs from a wolf, but one that is bitten from within 3 blocks
 rears first. Of two flees the faster runs once its start holds, also in the
 middle of the slower one (cattle trot off, then gallop). `threat_heavier`
 goes by the threat's plan (`AnimatedMob.kilograms`; in the lab each
-form's own, so a calf weighs what a calf does), and for a player or a vanilla animal by an estimate from its
+form's own, so a calf weighs what a calf does, for others and for itself), and for a player or a vanilla animal by an estimate from its
 box. `with_young` holds while a
 young one follows it. A plan's `bluff` is the share of charges that stop
 short of the threat without a strike.
@@ -600,7 +610,8 @@ seconds since it began or last hit) or when the prey is as far as its
 `prey_within` from where the hunt began. It lands on its kill as on a
 carcass, plays its `finish` (`mantle`) once and eats by its `eat_kill`. It
 leaves the kill when it flies from a threat, when its rest is due, or when
-it cannot get to it or it lies in water. The dive's speed (the plan's
+it cannot get to it or it lies in water. The kill is saved with it, and is
+shown as `food` and left to a heavier comer. The dive's speed (the plan's
 `profile.top.fly`), height and time are provisional, as no plan gives them.
 `tools/stoop_plan.py` compiles it. `StoopGameTest` shows it on a marmot.
 
@@ -672,9 +683,10 @@ logs. With no log or leaf left round it, it falls. On the ground it climbs
 a trunk right beside it, and crawls (its other wander) to the nearest one
 within that wander's `range`, or to any place there when it finds none or
 no way to it. In water it swims there, or to the nearest land, as a
-ground animal with `cross_water` does. It senses no threats: a hit alone
+ground animal with `cross_water` does. It answers no threats but a hit, which
 starts its `defend`, one strike at who hit it, on a trunk and in the crown
-only from where it is. Idle in its tree, it hangs (`hang`): the clip grips the
+only from where it is. After a hit in its sleep it stays awake until 10 seconds pass
+with no threat within 8 blocks (its `alert`, the owner on #385). Idle in its tree, it hangs (`hang`): the clip grips the
 underside of the block above the animal, so it climbs to a free block right
 under leaves or a log, in the crown or just under it one block out from the
 trunk, hangs there for the pastime's `hold` and climbs back up. Finding no
@@ -804,10 +816,12 @@ path leads to it. An
 ambush stalks, pounces from `strike_within` and runs after what it
 missed. The `pounce` clips leap on the spot, so the game carries the
 animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
-the crouch (the clip's loop). The rest of the clip is then hurried out, so
-the finish or the chase follows at once. A pursuit runs from the start. The finish
-lands at its `hit` mark as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
-strikes until the prey is dead. The kill leaves no entity: it is a
+the crouch (the clip's loop). A leap that lands within reach of prey it may
+still take hurts it once, as the finish's hit does (the owner on #385). A
+strike without a crouch has no leap and no such hit. The rest of the clip is
+then hurried out, so the finish or the chase follows at once. A pursuit runs
+from the start. The finish lands at its `hit` mark as the game's own melee
+hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. The kill leaves no entity: it is a
 carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
 past `chase_max` or its time, and then leaves that animal alone for 30
@@ -827,9 +841,15 @@ sleeps, and strikes at once if the prey comes within 4 blocks; the hunt's
 time still ends the stalk. So its prey spots it only through another animal
 that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
 (32) from 10. A swimmer lowers its head only to sleep; fliers and vanilla
-animals never spot, so nothing holds still for them. Once it pounces, prey without
-a threat tag for it reacts only to the first hit. A water hunter is seen by
-the same rule while it swims at its prey, but not while it lurks. A
+animals never spot, so nothing holds still for them. The crouch before a pounce
+is still the stalk, and unseen as it holds still. Once a ground hunter leaps
+or runs, it is a threat like any other to every animal its diet takes, not
+only to the one it runs at (`AnimatedMob.charges`). A swimmer's lunge is not:
+its prey sees it by the stalk's rule while it swims at it, but not while it lurks.
+A calm ground hunter, awake, with no hunt on and not eating, counts as a threat to what its diet takes by the stalk's
+rule, from a third of the distance and not with its head down (`GroundRoutine.wary`, the owner on #385); fliers do not mind it yet. A possible later step is the full
+distance: the owner wants to look at it again once hunts succeed more often, as prey would then keep clear of every
+hunter in sight. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
 hunt.
 A warning (`warn`, sent as `threat` within 12 blocks) drives the one it is aimed at off, by `give_way_or_answer`: the
@@ -881,8 +901,10 @@ hunter away, and when the hunter is above the hunt's `hunger_above` again
 (provisional: `eat_kill` names no level) within the hunt's reach it goes back
 to it, up to n more meals. The kill and the meals eaten from it are saved with
 the animal, a water hunter's too; a carried kill then lies where it was saved.
-The otter's swim carry is `WaterHuntDriver`'s, below, and the carried prey is
-not drawn on the client. `KillCarryGameTest` runs all four cases with a bear.
+The otter's swim carry is `WaterHuntDriver`'s, below. While a hunter carries,
+the client draws the prey in its mouth: that species' own model (a grown one of
+its usual form), on its side at the `head` part and no longer than the hunter is
+tall. `KillCarryGameTest` runs all four cases with a bear.
 
 A hunter that takes its prey from the water, the crocodile, has the same
 `HuntRoutine` run by `WaterHuntDriver` (#450, #448). Its chase moves in a

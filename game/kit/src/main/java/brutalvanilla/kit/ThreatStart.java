@@ -35,10 +35,19 @@ public record ThreatStart(List<List<Test>> any) {
 	 * @param inWater    it is in water deeper than it stands ({@code in_zone = "water"})
 	 * @param distress   the threat hurt a member of its group a moment ago
 	 * @param near       whether a place of a kind is within some blocks
+	 * @param ownMass    its own kilograms in the form it has, 0 where only its plan's grown main form is known
 	 */
 	public record Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
 			boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater, boolean distress,
-			NearPlace near) {
+			NearPlace near, double ownMass) {
+		/** For an animal that weighs what its plan's main form does. */
+		public Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
+				boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater, boolean distress,
+				NearPlace near) {
+			this(distance, sinceHurt, warned, stayed, fear, threatMass, aerial, withYoung, member, alerted, inWater,
+					distress, near, 0);
+		}
+
 		/** For an animal whose group is not hurt, with no place near. */
 		public Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
 				boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater) {
@@ -84,7 +93,7 @@ public record ThreatStart(List<List<Test>> any) {
 				case WITHIN -> f.distance <= value;
 				case HURT -> f.sinceHurt < value;
 				case STAYS -> f.warned && f.stayed >= value;
-				case HEAVIER -> f.threatMass > value;
+				case HEAVIER -> f.threatMass > (f.ownMass > 0 ? f.ownMass : value);
 				case AERIAL -> f.aerial;
 				case WITH_YOUNG -> f.withYoung;
 				case FEAR_ABOVE -> f.fear > value;
@@ -118,7 +127,7 @@ public record ThreatStart(List<List<Test>> any) {
 		return new Test(Kind.STAYS, ticks, false);
 	}
 
-	/** {@code mass}: the animal's own, in kilograms. */
+	/** {@code mass}: its plan's main form's, in kilograms, for an animal that does not say its own ({@link Facts#ownMass}). */
 	public static Test heavier(double mass) {
 		return new Test(Kind.HEAVIER, mass, false);
 	}

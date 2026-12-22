@@ -7,9 +7,12 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.anim.Odometer;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -24,11 +27,13 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -72,6 +77,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Blocks per tick up to which it goes into water without a splash to hear: provisional, above any walk or trot. */
 	private static final double QUIET_ENTRY = 0.2;
 	private static final String TAKE_OFF = "take_off";
+	private static final EntityDataAccessor<String> DATA_CARRIED =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.STRING);
 	private static final EntityDataAccessor<Byte> DATA_ACTION =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Long> DATA_ACTION_START =
@@ -149,6 +156,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private @Nullable Predicate<LivingEntity> stalking;
 	private @Nullable Predicate<LivingEntity> unseenBy;
 	private @Nullable BooleanSupplier headDown;
+	private @Nullable Predicate<LivingEntity> charging;
+	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	private @Nullable Vec3 moveTarget;
@@ -161,6 +170,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		this.rig = rig;
 		this.shape = shape;
 		getNavigation().setRequiredPathLength(PATH_LENGTH);
+	}
+
+	@Override
+	protected PathNavigation createNavigation(Level level) {
+		return new AimNavigation(this, level);
 	}
 
 	/** The mob's clips and their play data. */
@@ -202,6 +216,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		entityData.define(DATA_PARTS_ACTION, (byte) 0);
 		entityData.define(DATA_GESTURE, (byte) 0);
 		entityData.define(DATA_GESTURE_START, 0L);
+		entityData.define(DATA_CARRIED, "");
 	}
 
 	/** Whether this is one of its ticks to think in; those of a herd that came together are spread by id. */
@@ -245,6 +260,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	/** Its movement before the game drops what is left of a slow one; null outside {@link #aiStep}. */
 	private @Nullable Vec3 carried;
+	private @Nullable EntityType<?> lastKilled;
+	/** Client: the entity its carried kill is drawn as, never added to the level; kept here so it goes with the hunter. */
+	public @Nullable Entity standIn;
 
 	@Override
 	public void aiStep() {
@@ -732,8 +750,20 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return stalking != null && stalking.test(other);
 	}
 
-	void showStalk(Predicate<LivingEntity> stalking) {
+	/** Server: whether it runs or springs at prey, in the open, and could take {@code other} too. */
+	boolean charges(LivingEntity other) {
+		return charging != null && charging.test(other);
+	}
+
+	/** Server: whether it is a hunter up and about that does not hunt now, nor eat, and could take {@code other} some time. */
+	boolean mayHunt(LivingEntity other) {
+		return calm != null && headUp() && calm.test(other);
+	}
+
+	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm) {
 		this.stalking = stalking;
+		this.charging = charging;
+		this.calm = calm;
 	}
 
 	/** Server: whether {@code other} does not notice its stalk: it holds still, or {@code other} is the prey it freezes for. */
@@ -746,7 +776,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	}
 
 	/** Server: whether it has its head up and would see a hunter creep. False for one that never spots a stalk. */
-	boolean headUp() {
+	public boolean headUp() {
 		return headDown != null && !headDown.getAsBoolean();
 	}
 
@@ -889,6 +919,30 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		}
 	}
 
+	/**
+	 * Server: a young one becomes the main form at its full size. Beside a wall or under a ceiling it moves over by as
+	 * much as it gains, as the game's own growing bodies do. It keeps its drives and no longer follows its parent.
+	 * False where the grown body has no room: whoever counts its age tries again later.
+	 */
+	public final boolean growUp() {
+		EntityDimensions grown = super.getDefaultDimensions(getPose());
+		AABB box = getBoundingBox();
+		Vec3 centre = box.getCenter();
+		double wider = Math.max(0, grown.width() - box.getXsize()) + 1.0E-6;
+		double taller = Math.max(0, grown.height() - box.getYsize()) + 1.0E-6;
+		Optional<Vec3> room = level().findFreePosition(this, Shapes.create(AABB.ofSize(centre, wider, taller, wider)),
+				centre, grown.width(), grown.height(), grown.width());
+		if (room.isEmpty()) {
+			return false;
+		}
+		form = MAIN;
+		parent = null;
+		getAttribute(Attributes.SCALE).setBaseValue(1);
+		refreshDimensions();
+		setPos(room.get().add(0, -grown.height() / 2, 0));
+		return true;
+	}
+
 	/** Server: its mass in kilograms by its plan, null where that is not known: others then judge it by its box. */
 	public @Nullable Double kilograms() {
 		return null;
@@ -907,6 +961,29 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	public final boolean withYoung() {
 		return !level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(YOUNG_NEAR),
 				o -> o.isAlive() && o.isYoung() && o.parent == this).isEmpty();
+	}
+
+	// --- Its carried kill -------------------------------------------------------------------------------------
+
+	/** Server: a kill leaves no entity, so what it was is noted as it is made. */
+	@Override
+	public boolean killedEntity(ServerLevel level, LivingEntity victim, DamageSource source) {
+		lastKilled = victim.getType();
+		return super.killedEntity(level, victim, source);
+	}
+
+	/**
+	 * Server: whether it carries its last kill, for clients to draw. Not saved: after a reload a carried kill lies where
+	 * the hunter was.
+	 */
+	public void carry(boolean carrying) {
+		entityData.set(DATA_CARRIED, carrying && lastKilled != null ? EntityType.getKey(lastKilled).toString() : "");
+	}
+
+	/** What the kill it carries was, null while it carries none. */
+	public @Nullable EntityType<?> carried() {
+		String id = entityData.get(DATA_CARRIED);
+		return id.isEmpty() ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(id)).orElse(null);
 	}
 
 	// --- Save -------------------------------------------------------------------------------------------------

@@ -22,6 +22,7 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -141,12 +142,79 @@ public final class HunterGameTest {
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(lion.said("prey in reach"), "no strike: " + lion.trace))
 				.thenExecute(() -> {
-					helper.assertFalse(lion.said("prey out of reach"), "had to run: " + lion.trace);
+					// Only the pounce's hit can have hurt it by now; its knockback may cost a step before the bite.
+					helper.assertTrue(zebra.getHealth() < zebra.getMaxHealth(), "the leap did not reach it: " + lion.trace);
 					helper.assertTrue(lion.mob.position().distanceTo(crouched[0]) > 1, "did not leap: " + lion.trace);
 					// Crouch 1.8 s, leap until 0.7 s after it, then no more than 0.25 s and a tick or two for the rest.
 					helper.assertTrue(ticks[0] <= 2.95 * SECOND, "stood in its pounce for " + ticks[0] + " ticks");
 				})
 				.thenWaitUntil(() -> helper.assertTrue(!zebra.isAlive(), "not killed: " + lion.trace))
+				.thenSucceed();
+	}
+
+	/** A pounce that lands in reach costs one hit of its normal damage, then the bite costs another. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aPounceInReachHurtsOnceBeforeTheBite(GameTestHelper helper) {
+		var lion = new Hunter(helper, Species.LION, LionPlan.PLAN);
+		var zebra = still(helper, Species.PLAINS_ZEBRA, 5);
+		lion.routine.drives(0.8, 0, false);
+		float[] health = {zebra.getHealth()};
+		List<String> hits = new ArrayList<>();
+		int[] bites = {0};
+		boolean[] biting = {false};
+		// The bites begun when its prey lost health the second time.
+		int[] second = {0};
+		helper.onEachTick(() -> {
+			boolean bite = lion.mob.action() != null && lion.mob.action().name().equals("attack");
+			bites[0] += bite && !biting[0] ? 1 : 0;
+			biting[0] = bite;
+			if (zebra.getHealth() < health[0]) {
+				Clip clip = lion.mob.action();
+				hits.add((clip == null ? "none" : clip.name()) + " " + (health[0] - zebra.getHealth()));
+				health[0] = zebra.getHealth();
+				second[0] = hits.size() == 2 ? bites[0] : second[0];
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(hits.size() >= 2, "no bite after the pounce: " + hits + " " + lion.trace);
+			float damage = (float) lion.mob.getAttributeValue(Attributes.ATTACK_DAMAGE);
+			helper.assertTrue(hits.get(0).equals("pounce " + damage), "pounce hit: " + hits);
+			helper.assertFalse(hits.get(1).startsWith("pounce"), "hit twice in its pounce: " + hits);
+			// The game ignores an equal hit just after another: the first bite must not be lost to that.
+			helper.assertTrue(second[0] == 1, "a bite did nothing: " + second[0] + " " + lion.trace);
+		});
+	}
+
+	/** Its prey is gone from where it aimed: the leap costs it nothing. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aPounceThatLandsShortDoesNotHurt(GameTestHelper helper) {
+		var lion = new Hunter(helper, Species.LION, LionPlan.PLAN);
+		var zebra = still(helper, Species.PLAINS_ZEBRA, 5);
+		lion.routine.drives(0.8, 0, false);
+		Vec3 from = lion.mob.position();
+		helper.startSequence()
+				// It has aimed once it moves in its pounce.
+				.thenWaitUntil(() -> helper.assertTrue(lion.mob.action() != null && lion.mob.action().name().equals("pounce")
+						&& lion.mob.position().distanceTo(from) > 0.3, "no leap: " + lion.trace))
+				.thenExecute(() -> zebra.snapTo(zebra.getX() + 8, zebra.getY(), zebra.getZ()))
+				.thenWaitUntil(() -> helper.assertTrue(lion.said("prey out of reach"), "no chase: " + lion.trace))
+				.thenExecute(() -> helper.assertTrue(zebra.getHealth() == zebra.getMaxHealth(), "hurt: " + lion.trace))
+				.thenSucceed();
+	}
+
+	/** One whose pounce kills goes to its meal without a bite. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aPounceThatKillsLeadsToTheMeal(GameTestHelper helper) {
+		var lion = new Hunter(helper, Species.LION, LionPlan.PLAN);
+		var zebra = still(helper, Species.PLAINS_ZEBRA, 5);
+		zebra.setHealth(1);
+		lion.routine.drives(0.8, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!zebra.isAlive(), "not killed: " + lion.trace))
+				.thenExecute(() -> helper.assertTrue(lion.mob.action() != null && lion.mob.action().name().equals("pounce"),
+						"not by the pounce: " + lion.trace))
+				.thenWaitUntil(() -> helper.assertTrue(lion.routine.behaviour().equals("eat_kill"), "no meal: " + lion.trace))
+				.thenExecute(() -> helper.assertFalse(lion.said("prey in reach"), "bit it too: " + lion.trace))
 				.thenSucceed();
 	}
 

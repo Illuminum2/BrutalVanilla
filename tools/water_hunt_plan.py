@@ -200,7 +200,6 @@ def compile_water_hunt(root, mob):
             require(swim.get(swims, 0) > 0, f"behaviours.{n}.move.gait", f"{swims} has no speed in profile.moves.swim")
             require("threat_within" not in str(b["starts"]), f"behaviours.{n}.starts", "a swimmer does not look for a threat first")
             carry = f", {compile_carry(n, b, f'new Gait({quote(swims)}, {swim[swims]}F)', vocab, zones, require, positive)}"
-            deferred.append("the carried kill is not drawn on the client (no picture of prey in its mouth)")
         elif b.get("template") == "dig_out":
             deferred.append(f"{n} (dig_out)")
 

@@ -47,7 +47,7 @@ public final class FlightThreats {
 	public record Guard(Action display, double within, boolean lighter, @Nullable Double carcassWithin) {}
 
 	/**
-	 * @param mass       its own, kilograms
+	 * @param mass       its main form's, kilograms
 	 * @param playerMass the player's, kilograms
 	 */
 	public record Plan(double mass, double playerMass, Flee flee, GroundPlan.@Nullable Alert alert, @Nullable Guard guard) {
@@ -282,7 +282,7 @@ public final class FlightThreats {
 	}
 
 	private boolean outweighs(LivingEntity other) {
-		return (other instanceof Player ? plan.playerMass : GroundRoutine.mass(other)) > plan.mass;
+		return (other instanceof Player ? plan.playerMass : GroundRoutine.mass(other)) > GroundRoutine.ownMass(mob, plan.mass);
 	}
 
 	/** Ticks since a hit no flight has answered yet; NEVER without one. */
