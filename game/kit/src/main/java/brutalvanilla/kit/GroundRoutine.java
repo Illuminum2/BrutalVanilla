@@ -293,8 +293,6 @@ public final class GroundRoutine {
 		steps = plan.steps().stream().map(own -> new PlanSteps(own, mob, seed)).toList();
 		climb = plan.climb() == null ? null : new GroundClimb(plan.climb(), mob, random);
 		if (climb != null) {
-			// A climb is not saved, but the entity's gravity is: a reload has to fall.
-			mob.setNoGravity(false);
 			if (flee != null && plan.climb().stay() != null) {
 				flee.to(climb::refuge, plan.climb().stay());
 			}
