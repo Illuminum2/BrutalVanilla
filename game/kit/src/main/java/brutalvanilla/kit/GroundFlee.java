@@ -337,13 +337,17 @@ public final class GroundFlee {
 		}
 		Vec3 ahead = danger().add(way.scale(2 * plan.distance())).subtract(mob.position());
 		boolean restricted = GoalUtils.mobRestricted(mob, plan.distance());
-		Vec3 to = RandomPos.generateRandomPos(mob, () -> {
-			BlockPos step = RandomPos.generateRandomDirectionWithinRadians(mob.getRandom(), plan.distance() / 2,
-					plan.distance(), CLIMB, 0, ahead.x, ahead.z, TOGETHER);
-			BlockPos at = step == null ? null
-					: LandRandomPos.generateRandomPosTowardDirection(mob, plan.distance(), restricted, step);
-			return at == null ? null : LandRandomPos.movePosUpOutOfSolid(mob, at);
-		});
+		Vec3 to = null;
+		// Even on open ground a round of these random points can all miss.
+		for (int round = 0; to == null && round < 2; round++) {
+			to = RandomPos.generateRandomPos(mob, () -> {
+				BlockPos step = RandomPos.generateRandomDirectionWithinRadians(mob.getRandom(), plan.distance() / 2,
+						plan.distance(), CLIMB, 0, ahead.x, ahead.z, TOGETHER);
+				BlockPos at = step == null ? null
+						: LandRandomPos.generateRandomPosTowardDirection(mob, plan.distance(), restricted, step);
+				return at == null ? null : LandRandomPos.movePosUpOutOfSolid(mob, at);
+			});
+		}
 		return to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1);
 	}
 
