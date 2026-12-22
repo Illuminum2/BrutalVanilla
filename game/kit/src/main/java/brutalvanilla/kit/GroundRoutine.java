@@ -2822,7 +2822,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * At most one path request per walk. Give up blocked walks and pause between them. It walks to any ground the site
+	 * One path request per walk, a second where the first ends short within its range, as behind a wall. Give up blocked walks and pause between them. It walks to any ground the site
 	 * lets it stroll on near its home, whatever it eats: it is not looking for food. Where the site keeps strolls level,
 	 * it may only leave ground it would not stroll on, as a roost, for some one block lower: a way down alone would lead
 	 * it downhill for good (#385). Where the site lets them climb, they lead up as readily as down ({@link #slopeAt}).
@@ -2861,6 +2861,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		double reach = Math.max(walk.radius(), away);
 		int height = site.strollHeight();
 		boolean mayStepDown = height == 0 && !site.walkable(mob.level(), feet);
+		boolean endedShort = false;
 		for (int i = 0; i < 6; i++) {
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
 			BlockPos lower = target.below();
@@ -2875,6 +2876,10 @@ public final class GroundRoutine implements AnimalRoutine {
 				continue;
 			}
 			Path path = mob.getNavigation().createPath(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1);
+			if (!endedShort && away <= walk.radius() && path != null && !path.canReach()) {
+				endedShort = true;
+				continue;
+			}
 			if (height > 0 && drops(path) && ++dropsRefused <= DROP_TRIES) {
 				// No walk yet, so none that brought it no nearer its home.
 				homeTries = Math.max(0, homeTries - 1);

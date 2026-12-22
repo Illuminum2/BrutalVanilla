@@ -133,8 +133,10 @@ public final class HomeRangeGameTest {
 		cow.setPos(at.x - 45, at.y, at.z);
 		var routine = new GroundRoutine(CattlePlan.PLAN, cow, Marks.SITE, 1);
 		cow.setPos(at.x, at.y, at.z);
-		routine.drives(0, 0, false);
-		helper.onEachTick(() -> routine.tick(LabAnimal.DAY));
+		helper.onEachTick(() -> {
+			routine.drives(0, 0, false); // it only strolls: no grazing in between
+			routine.tick(LabAnimal.DAY);
+		});
 		return cow;
 	}
 
