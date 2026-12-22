@@ -2323,13 +2323,37 @@ public final class GroundRoutine {
 		return feed.minutes() == 0 || dueFeeds.contains(feed);
 	}
 
+	/**
+	 * What this feed finds at these feet. One it eats afloat is taken where it floats, in the top block of the water, from
+	 * there or the block below; plants deeper down are out of its reach. That reach is provisional.
+	 */
+	private Set<String> sources(GroundPlan.Feed feed, BlockPos feet) {
+		Set<String> here = site.food(mob.level(), feet);
+		if (!feed.afloat() || !water(feet)) {
+			return here;
+		}
+		if (water(feet.above())) {
+			return Set.of();
+		}
+		if (!water(feet.below())) {
+			return here;
+		}
+		Set<String> reached = new HashSet<>(here);
+		reached.addAll(site.food(mob.level(), feet.below()));
+		return reached;
+	}
+
+	private boolean water(BlockPos pos) {
+		return mob.level().getFluidState(pos).is(FluidTags.WATER);
+	}
+
 	/** Whether this feed's source may be eaten at these feet. */
 	private GroundFood.Decision food(GroundPlan.Feed feed, BlockPos feet) {
 		GroundRestPlace.Observation at = site.place(mob.level(), feet);
 		String zone = mob.level().getFluidState(feet).is(FluidTags.WATER)
 				? SwimDriver.zoneAt(mob.level(), Vec3.atBottomCenterOf(feet), mob.getBbHeight(), site)
 				: at != null ? at.zone() : climb != null && climb.inTree(feet) ? ClimbRoutine.TREE : GroundSite.GROUND;
-		List<GroundFood.Observation> seen = site.food(mob.level(), feet).stream()
+		List<GroundFood.Observation> seen = sources(feed, feet).stream()
 				.map(source -> new GroundFood.Observation(source, zone)).toList();
 		GroundFood.Decision decision = feed.diet().decide(feed.source(), zone, seen);
 		if (decision.eligible() && feed.range() > 0 && feet.distSqr(home()) > feed.range() * feed.range()) {
@@ -2486,7 +2510,7 @@ public final class GroundRoutine {
 			if (!due(f)) {
 				return false;
 			}
-			BlockPos found = nearest(pos -> site.food(mob.level(), pos).contains(f.source().name())
+			BlockPos found = nearest(pos -> sources(f, pos).contains(f.source().name())
 					&& food(f, pos).eligible(), home(), f.range() > 0 ? f.range() : plan.wander().radius());
 			if (found != null) {
 				place[0] = found;
