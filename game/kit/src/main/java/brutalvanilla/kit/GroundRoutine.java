@@ -118,6 +118,9 @@ public final class GroundRoutine {
 	private boolean roaming;
 	/** The home place it found, kept while the place lasts; else it would drift from one to the next. */
 	private @Nullable BlockPos homePlace;
+	/** The nearest to its home, in blocks, that its walks back have brought it, and how many since brought it no nearer. */
+	private double homeward = Double.POSITIVE_INFINITY;
+	private int homeTries;
 	private final Random random;
 	/** The feed it chose last; null before any in a plan whose only feed is carrion. */
 	private GroundPlan.@Nullable Feed feed;
@@ -204,6 +207,8 @@ public final class GroundRoutine {
 	/** Of the present danger: ticks it has stood in its alert, and whether a neighbour's alarm was heard. */
 	private int watched;
 	private boolean alarmCalled;
+	/** The gesture call under way, until it has sounded. */
+	private GroundCalls.@Nullable Call gesturing;
 	/** The call it plays answers another, so nobody answers it back: a call that is answered does not relay. */
 	private boolean answering;
 	private @Nullable AnimatedMob caller;
@@ -270,6 +275,10 @@ public final class GroundRoutine {
 				: new GroundFlee(plan.threats().flee().run(), plan.threats().flee().refuge(), mob, site, random);
 		air = plan.flights().isEmpty() ? null : new AirEscape(plan.flights(), mob, site, random,
 				plan.threats() == null ? 0 : plan.threats().senses());
+		if (air != null && air.behaviour() != null) {
+			// Loaded in the air: it lives where it lands.
+			spawn = BlockPos.containing(air.below());
+		}
 		calls = new GroundCalls(plan.calls());
 		modes = plan.modes() == null ? null : new ChangeMode(mob, plan.modes(), site);
 		rut = plan.rut() == null ? null : new RutDriver(plan.rut().fight(), mob, new Rival(plan.rut()),
@@ -287,8 +296,6 @@ public final class GroundRoutine {
 		steps = plan.steps().stream().map(own -> new PlanSteps(own, mob, seed)).toList();
 		climb = plan.climb() == null ? null : new GroundClimb(plan.climb(), mob, random);
 		if (climb != null) {
-			// A climb is not saved, but the entity's gravity is: a reload has to fall.
-			mob.setNoGravity(false);
 			if (flee != null && plan.climb().stay() != null) {
 				flee.to(climb::refuge, plan.climb().stay());
 			}
@@ -410,14 +417,17 @@ public final class GroundRoutine {
 	}
 
 	public Needs needs() {
-		return new Needs(hunger, tired, urge);
+		return new Needs(hunger, tired, urge, hunter == null ? null : hunter.saved());
 	}
 
-	/** Takes up saved drives, leaving the choice under way and its timing alone. */
+	/** Takes up saved drives and its hunter's kill, leaving the choice under way and its timing alone. */
 	public void restore(Needs needs) {
 		hunger = needs.hunger();
 		tired = needs.tired();
 		urge = needs.urge();
+		if (hunter != null && needs.kill() != null) {
+			hunter.restore(needs.kill());
+		}
 	}
 
 	/**
@@ -602,15 +612,21 @@ public final class GroundRoutine {
 		steps.forEach(own -> own.stop("stopped"));
 	}
 
-	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind. */
+	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind, or by an alarm about it. */
 	static boolean hears(GroundPlan.Alert alert, String signal, AnimatedMob mob, Entity from) {
-		return from != mob && (alert.hearsAlarm() && signal.equals(ALARM)
+		return from != mob && (alert.hearsAlarm() && signal.equals(ALARM) && !aboutItsKind(mob, from)
 				&& !(alert.runs() == GroundPlan.AlarmFlight.GROUP_LOOKS && from.getType() == mob.getType())
 				|| signal.equals(NOISE) && from.getType() != mob.getType() && switch (alert.noise()) {
 					case IGNORED -> false;
 					case LOOKS, ALARMS -> true;
 					case THREAT_ALARMS -> from.typeHolder().is(THREATS);
 				} || alert.hearsAlarm() && signal.equals(DISTRESS) && mindsAttacker(mob, from));
+	}
+
+	/** Whether the caller warns of this animal or another of its kind, as prey does of the hunter that is after it. */
+	private static boolean aboutItsKind(AnimatedMob mob, Entity from) {
+		Entity danger = from instanceof AnimatedMob caller ? mob.level().getEntity(caller.earTargetId()) : null;
+		return danger != null && danger.getType() == mob.getType();
 	}
 
 	/** Whether what hurt {@code from} alarms it too: whatever hurt one of its kind, else only what it takes for a threat. */
@@ -758,6 +774,15 @@ public final class GroundRoutine {
 		}
 	}
 
+	/** A gesture's marks are only those of its gesture call, as an action may run under it with marks of its own. */
+	public void mark(Clip clip, String mark) {
+		if (clip.play() != Clip.Play.GESTURE) {
+			mark(mark);
+		} else if (mark.equals(GroundCalls.SOUND) && gesturing != null && clip.name().equals(gesturing.clip())) {
+			gestureSounds();
+		}
+	}
+
 	/** The strike's {@code hit} mark lands on the threat, or on its hunt's prey, if it is still within reach. */
 	public void mark(String mark) {
 		if (hunting()) {
@@ -790,6 +815,10 @@ public final class GroundRoutine {
 		}
 		boolean answered = answering;
 		answering = false;
+		send(call, answered);
+	}
+
+	private void send(GroundCalls.Call call, boolean answered) {
 		mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(call.sends().range()),
 				o -> o != mob && o.isAlive()).forEach(o -> {
 					var delivery = GroundCalls.reaches(call.sends(), mob, o, mob.distanceTo(o), o.hasLineOfSight(mob),
@@ -829,7 +858,13 @@ public final class GroundRoutine {
 			ashore = wantsAshore(now);
 		}
 		// In the water it stays in, the crossing only keeps it afloat, unless it walks somewhere.
-		boolean swimming = !wading && crossing != null && crossing.tick(response != Response.FLEE && !grazesAfloat()
+		// Fishing in the shallows it stands on the bottom: its crossing would take it ashore or across.
+		boolean fishes = fishing() && wades();
+		if (fishes && crossing != null) {
+			crossing.stand();
+		}
+		boolean swimming = !wading && !fishes && crossing != null
+				&& crossing.tick(response != Response.FLEE && !grazesAfloat()
 				&& !(water != null && water.holds() && mob.getNavigation().isDone()));
 		if (swimming && walkLeft > 0) {
 			walkLeft = 15 * SECOND;    // the walk goes on past the water
@@ -841,7 +876,8 @@ public final class GroundRoutine {
 			return;
 		}
 		// Live prey beside it comes before its fishing and the flight to where it fishes.
-		if (fisher != null && !fishing() && !hunting() && (air == null || air.behaviour() == null) && response == null
+		if (fisher != null && !fishing() && fishingSeason() && !hunting()
+				&& (air == null || air.behaviour() == null) && response == null
 				&& current == null && mob.onGround() && mob.action() == null && !mob.hasWaiting() && !restsFirst(now)) {
 			// Its hunter looks once a think; on the first tick that a flight could leave, it has looked.
 			startsHunt();
@@ -1064,7 +1100,7 @@ public final class GroundRoutine {
 				lacks.add(hunter.reason());
 			}
 			if (fisher != null && hunger > plan.strike().hungerAbove()) {
-				lacks.add(fisher.reason());
+				lacks.add(fishingSeason() ? fisher.reason() : "not its season to " + plan.strike().behaviour());
 			}
 			if (digger != null && hunger > plan.dig().dig().hungerAbove()) {
 				lacks.add(digger.reason());
@@ -1152,6 +1188,11 @@ public final class GroundRoutine {
 		return fisher != null && fisher.active();
 	}
 
+	/** Whether its season to fish is open where it is; an unknown season is closed. */
+	private boolean fishingSeason() {
+		return fisher != null && plan.strike().season().open(seasons.apply(mob.blockPosition()));
+	}
+
 	/**
 	 * Whether it floats at the food of a feed it eats afloat, eating it or hungry for it: then it holds still there,
 	 * unless it is on its way to its group.
@@ -1179,7 +1220,7 @@ public final class GroundRoutine {
 			return false;
 		}
 		String zone = SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
-		return fisher != null && plan.strike().source().where().contains(zone)
+		return fishingSeason() && plan.strike().source().where().contains(zone)
 				|| zone.equals("shallows") && plan.feeds().stream().anyMatch(GroundPlan.Feed::wades);
 	}
 
@@ -1192,7 +1233,8 @@ public final class GroundRoutine {
 			return false;
 		}
 		boolean before = fisher.active();
-		if (!before && (current != null || mob.tickCount % THINK != 0)) {
+		if (!before && (current != null || mob.tickCount % THINK != 0 || !fishingSeason() || scavenging() || digging()
+				|| stepsNow() != null)) {
 			return false;
 		}
 		if ((!before || fisher.empty()) && restsFirst(now)) {
@@ -1339,12 +1381,42 @@ public final class GroundRoutine {
 		}
 		if (mob.tickCount % THINK == 0) {
 			think(threats);
+			if (response != null) {
+				gesture(threats);
+			}
 		}
 		if (response == null) {
 			return false;
 		}
 		act(threats);
 		return true;
+	}
+
+	/** Calls with a gesture over whatever answers the threat; not while it still gets up from its sleep. */
+	private void gesture(Threats threats) {
+		Clip action = mob.action();
+		if (action != null && action.name().equals(plan.rest().action().clip())) {
+			return;
+		}
+		GroundCalls.Call call = calls.gestureAt(distance, alarmCalled,
+				() -> threats.flee() != null && !fleeingMembers(threats.flee()).isEmpty(), mob.isInWater(),
+				mob.tickCount, caller(), random);
+		if (call == null) {
+			return;
+		}
+		gesturing = call;
+		mob.gesture(call.clip());
+		if (!mob.rig().clip(call.clip()).marks().containsKey(GroundCalls.SOUND)) {
+			gestureSounds();
+		}
+	}
+
+	private void gestureSounds() {
+		GroundCalls.Call call = gesturing;
+		gesturing = null;
+		if (call != null) {
+			send(call, false);
+		}
 	}
 
 	private void think(Threats threats) {
@@ -1976,8 +2048,7 @@ public final class GroundRoutine {
 		}
 		boolean has = found.stream().anyMatch(s -> scavenger.follows(s.id()));
 		FoodSignal.Comes comes = plan.carrion().comes();
-		// shortcut: a young one goes to no kill of others, as its mass is not known here, only its species'.
-		if (has || comes == null || mob.isYoung() || !scavenging() && hunger <= plan.carrion().feed().hungerAbove()) {
+		if (has || comes == null || !scavenging() && hunger <= plan.carrion().feed().hungerAbove()) {
 			return found;
 		}
 		// A pack shares one kill: a single heavier one at it keeps this one away.
@@ -2012,7 +2083,7 @@ public final class GroundRoutine {
 				o -> o != mob && o.isAlive() && o.kill() != null);
 	}
 
-	/** By the masses of their plans' grown animals; false when one is not known. */
+	/** By the masses their plans give their forms; false when one is not known. */
 	private boolean heavierThan(AnimatedMob other) {
 		HuntRoutine.Profile own = profiles.apply(mob);
 		HuntRoutine.Profile its = profiles.apply(other);
@@ -2438,7 +2509,8 @@ public final class GroundRoutine {
 		if (recovering) {
 			return "a hit woke it, until no threat for " + plan.recovery().goneTicks() / SECOND + " s";
 		}
-		if (fisher == null && mob.isInWater()) {
+		// A fisher with no other feed rests in its water; one that also feeds ashore does not (#385).
+		if ((fisher == null || !plan.feeds().isEmpty()) && mob.isInWater()) {
 			return "it stands in water";
 		}
 		if (tooAfraid()) {
@@ -2659,10 +2731,20 @@ public final class GroundRoutine {
 		BlockPos feet = mob.isInWater() ? mob.blockPosition().above() : mob.blockPosition();
 		// A seasonal walk keeps its range of where it set out; its food and places are searched from where it is.
 		BlockPos home = roaming ? spawn : home();
-		if (walk.home().place() != null && feet.distSqr(home) > walk.radius() * walk.radius()) {
+		if (walk.home().place() != null
+				&& (feet.distSqr(home) > walk.radius() * walk.radius() || hungryBeyondItsFeed(now, feet))) {
 			goHome(home, walk);
 			return;
 		}
+		double away = Math.sqrt(feet.distSqr(home));
+		if (away <= walk.radius()) {
+			homeTries = 0;
+			homeward = Double.POSITIVE_INFINITY;
+		} else if (cutOff(home, "where it started")) {
+			return;
+		}
+		// Driven off beyond its range, any stroll that brings it nearer its home will do.
+		double reach = Math.max(walk.radius(), away);
 		boolean mayStepDown = !grassAt(feet);
 		for (int i = 0; i < 6; i++) {
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
@@ -2671,7 +2753,7 @@ public final class GroundRoutine {
 					&& !mob.level().getBlockState(lower).isCollisionShapeFullBlock(mob.level(), lower)) {
 				target = lower;
 			}
-			if (target.distSqr(feet) < 4 || target.distSqr(home) > walk.radius() * walk.radius()
+			if (target.distSqr(feet) < 4 || target.distSqr(home) > reach * reach
 					|| !grassAt(target)) {
 				continue;
 			}
@@ -2687,9 +2769,40 @@ public final class GroundRoutine {
 		reason = "no grass block near to wander to";
 	}
 
-	/** Beyond its wander's range it heads back. A path that ends short still brings it nearer. */
+	/**
+	 * Asked before each walk back: once {@link #PLACE_TRIES} of them brought it no nearer, its home is where it stands.
+	 * Its food and places are searched from its home, so one cut off from it would find neither again.
+	 */
+	private boolean cutOff(BlockPos home, String to) {
+		double left = Math.sqrt(mob.blockPosition().distSqr(home));
+		if (left < homeward - 1) {
+			homeward = left;
+			homeTries = 0;
+			return false;
+		}
+		if (++homeTries <= PLACE_TRIES) {
+			return false;
+		}
+		homeTries = 0;
+		homeward = Double.POSITIVE_INFINITY;
+		homePlace = null;
+		spawn = mob.blockPosition();
+		reason = "cannot get back to " + to + ", settles here";
+		return true;
+	}
+
+	/** Whether it is hungry for a feed it may not take this far from home, though it is within its wander's range. */
+	private boolean hungryBeyondItsFeed(Phase now, BlockPos feet) {
+		return plan.feedFor(hunger, now, seasons.apply(feet), f -> due(f) && f.range() > 0
+				&& feet.distSqr(home()) > f.range() * f.range()) != null;
+	}
+
+	/** Beyond its wander's range, or its feed's when hungry, it heads back. A path that ends short still brings it nearer. */
 	private void goHome(BlockPos home, GroundPlan.Wander walk) {
 		String to = homePlace != null ? "its " + walk.home().place() : "where it started";
+		if (cutOff(home, to)) {
+			return;
+		}
 		if (mob.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5,
 				mob.speedModifier(walk.speed()))) {
 			walkLeft = 15 * SECOND;

@@ -6,6 +6,7 @@ import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.BrownThroatedSlothClimb;
 import brutalvanilla.lab.gen.CattlePlan;
 import brutalvanilla.lab.gen.CommonPipistrelleFlit;
+import brutalvanilla.lab.gen.EurasianOtterSwim;
 import brutalvanilla.lab.gen.GoldenEagleFlight;
 import brutalvanilla.lab.gen.GriffonVultureFlight;
 import java.util.HashMap;
@@ -93,6 +94,51 @@ public final class YoungGameTest {
 			});
 			helper.succeed();
 		});
+	}
+
+	/** In a pool, its mother in the other corner: the otter's cub swims to her, at its own size. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void anOtterCubSwimsToItsMother(GameTestHelper helper) {
+		pool(helper);
+		Grazer mother = grown(helper, Species.EURASIAN_OTTER, 18.5);
+		Grazer cub = young(helper, Species.EURASIAN_OTTER, 6.5);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cub.behaviour().equals(FOLLOW),
+						"not following: " + cub.behaviour() + ", " + cub.reason()))
+				.thenExecute(() -> {
+					helper.assertTrue(mother.withYoung(), "the otter has a cub after her and does not know it");
+					double scale = cub.getBbWidth() / mother.getBbWidth();
+					helper.assertTrue(Math.abs(scale - EurasianOtterSwim.SWIM.young().scale()) < 0.01, "the cub is " + scale);
+				})
+				.thenWaitUntil(() -> helper.assertFalse(cub.behaviour().equals(FOLLOW), "still following"))
+				.thenExecute(() -> helper.assertTrue(cub.isInWater() && cub.distanceTo(mother) <= 3.5,
+						"stopped at " + cub.distanceTo(mother)))
+				.thenSucceed();
+	}
+
+	/** It follows in the water only: with its mother on the bank it stays in, and nobody has it as its young. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 40)
+	public void anOtterCubDoesNotFollowOntoLand(GameTestHelper helper) {
+		pool(helper);
+		Grazer mother = grown(helper, Species.EURASIAN_OTTER, 23.5);
+		Grazer cub = young(helper, Species.EURASIAN_OTTER, 6.5);
+		helper.onEachTick(() -> {
+			helper.assertFalse(cub.behaviour().equals(FOLLOW), "followed: " + cub.reason());
+			helper.assertFalse(mother.withYoung(), "has young on land");
+		});
+		helper.runAfterDelay(200, helper::succeed);
+	}
+
+	/** Water two blocks deep between banks, from x 3 to 21; the banks are as high as the other tests' floor. */
+	private static void pool(GameTestHelper helper) {
+		for (int x = 0; x < 25; x++) {
+			for (int z = 0; z < 25; z++) {
+				boolean pool = x >= 3 && x <= 21 && z >= 3 && z <= 21;
+				helper.setBlock(x, -1, z, Blocks.STONE);
+				helper.setBlock(x, 0, z, pool ? Blocks.WATER : Blocks.STONE);
+				helper.setBlock(x, 1, z, pool ? Blocks.WATER : Blocks.STONE);
+			}
+		}
 	}
 
 	private static void floor(GameTestHelper helper) {

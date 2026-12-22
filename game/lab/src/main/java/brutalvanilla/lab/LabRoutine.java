@@ -1,5 +1,6 @@
 package brutalvanilla.lab;
 
+import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.Needs;
 import net.minecraft.world.entity.Entity;
 
@@ -28,6 +29,11 @@ public interface LabRoutine {
 	void stop();
 
 	default void mark(String mark) {
+	}
+
+	/** A mark with the clip that passed it: an action, or a gesture over it. */
+	default void mark(Clip clip, String mark) {
+		mark(mark);
 	}
 
 	default void hear(String signal, Entity from) {

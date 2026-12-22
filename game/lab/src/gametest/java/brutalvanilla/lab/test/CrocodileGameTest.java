@@ -24,10 +24,10 @@ public final class CrocodileGameTest {
 	private static final int SECOND = 20;
 	/** The pool's bottom layer of water and its surface layer; the middle 15 by 15 blocks of the pad. */
 	private static final int BOTTOM = 1, TOP = 5, FROM = 5, TO = 19;
-	private static final Vec3 IN_POOL = new Vec3(TO - 7.5, TOP, 12.5);
-	private static final Vec3 AT_THE_EDGE = new Vec3(TO + 0.5, TOP + 0.5, 12.5);
+	static final Vec3 IN_POOL = new Vec3(TO - 7.5, TOP, 12.5);
+	static final Vec3 AT_THE_EDGE = new Vec3(TO + 0.5, TOP + 0.5, 12.5);
 	/** A zebra's health that the lab's one bite of 6 ends. */
-	private static final float ONE_BITE = 6.0F;
+	static final float ONE_BITE = 6.0F;
 
 	/** Hungry: it swims at the zebra, kills it, rolls it in the water and eats until it is fed. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
@@ -87,7 +87,7 @@ public final class CrocodileGameTest {
 	}
 
 	/** The pool, with its east column a shelf: half a block of water over a slab, and a wall of stone behind it. */
-	private static void pool(GameTestHelper helper) {
+	static void pool(GameTestHelper helper) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				boolean pool = x >= FROM && x <= TO && z >= FROM && z <= TO;

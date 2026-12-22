@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -66,22 +67,36 @@ public final class GroundCalls {
 	 * @param after   the alert's freeze it waits out, then makes it or not at all ({@code after}); null at once
 	 * @param onAlarm whether a neighbour's alarm makes it too ({@code signal})
 	 * @param inWater whether only in water ({@code in_zone})
+	 * @param onGroup whether its group fleeing makes it too ({@code group_state})
 	 */
-	public record AtAlert(double within, @Nullable Duration after, boolean onAlarm, boolean inWater) {}
+	public record AtAlert(double within, @Nullable Duration after, boolean onAlarm, boolean inWater, boolean onGroup) {
+		public AtAlert(double within, @Nullable Duration after, boolean onAlarm, boolean inWater) {
+			this(within, after, onAlarm, inWater, false);
+		}
+
+		public AtAlert orWithGroup() {
+			return new AtAlert(within, after, onAlarm, inWater, true);
+		}
+	}
 
 	/** {@code minutes}: how often on average ({@code now_and_then}), counted only while {@code when} is open; 0 never. */
 	public record Call(String name, String clip, double minutes, Gate when, Sends sends, Only only,
-			@Nullable AtAlert alert) {
+			@Nullable AtAlert alert, boolean gesture) {
 		public Call(String name, String clip, double minutes, Gate when, Sends sends) {
-			this(name, clip, minutes, when, sends, Only.ANY, null);
+			this(name, clip, minutes, when, sends, Only.ANY, null, false);
 		}
 
 		public Call only(Only only) {
-			return new Call(name, clip, minutes, when, sends, only, alert);
+			return new Call(name, clip, minutes, when, sends, only, alert, gesture);
 		}
 
 		public Call at(AtAlert alert) {
-			return new Call(name, clip, minutes, when, sends, only, alert);
+			return new Call(name, clip, minutes, when, sends, only, alert, gesture);
+		}
+
+		/** Its clip is a gesture, played over whatever it does while it answers a threat. */
+		public Call asGesture() {
+			return new Call(name, clip, minutes, when, sends, only, alert, true);
 		}
 
 		Action action() {
@@ -163,7 +178,7 @@ public final class GroundCalls {
 	}
 
 	/**
-	 * The call it now makes during its alert, null with none.
+	 * The call it now makes during its alert with an action of its own, null with none.
 	 *
 	 * @param threat  blocks to the threat it senses, infinite without one
 	 * @param alarm   a neighbour's alarm was heard since this danger began
@@ -171,10 +186,26 @@ public final class GroundCalls {
 	 */
 	public @Nullable Call atAlert(double threat, boolean alarm, boolean inWater, int watched, int tick, Me me,
 			Random random) {
+		return atThreat(false, threat, alarm, () -> false, inWater, watched, tick, me, random);
+	}
+
+	/**
+	 * The gesture it now calls with over whatever answers the threat, its alert or its flight; null with none. Once for
+	 * each danger, as {@link #atAlert}.
+	 *
+	 * @param groupFlees whether a member of its group in sight flees; only asked for a call that waits for it
+	 */
+	public @Nullable Call gestureAt(double threat, boolean alarm, BooleanSupplier groupFlees, boolean inWater, int tick,
+			Me me, Random random) {
+		return atThreat(true, threat, alarm, groupFlees, inWater, 0, tick, me, random);
+	}
+
+	private @Nullable Call atThreat(boolean gesture, double threat, boolean alarm, BooleanSupplier groupFlees,
+			boolean inWater, int watched, int tick, Me me, Random random) {
 		for (int i = 0; i < had.length; i++) {
 			Call call = calls.get(i);
 			AtAlert at = call.alert();
-			if (at == null || had[i] || tick < again[i] || !call.may(me)) {
+			if (at == null || call.gesture() != gesture || had[i] || tick < again[i] || !call.may(me)) {
 				continue;
 			}
 			if (at.after() != null) {
@@ -187,7 +218,8 @@ public final class GroundCalls {
 				// The freeze is over: it calls now or not at all.
 				had[i] = true;
 			}
-			if ((!at.inWater() || inWater) && (threat <= at.within() || alarm && at.onAlarm())) {
+			if ((!at.inWater() || inWater)
+					&& (threat <= at.within() || alarm && at.onAlarm() || at.onGroup() && groupFlees.getAsBoolean())) {
 				had[i] = true;
 				made(call, tick);
 				return call;

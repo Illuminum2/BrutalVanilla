@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSite;
@@ -10,6 +11,7 @@ import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.BearPlan;
 import brutalvanilla.lab.gen.GreyWolfPlan;
+import brutalvanilla.lab.gen.LionPlan;
 import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +57,14 @@ public final class HunterGameTest {
 		feeds(helper, Species.GREY_WOLF, Species.DOMESTIC_SHEEP, 8);
 	}
 
+	/** Farther than the 16 blocks the game looks for a path by itself. */
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aGreyWolfReachesPrey22BlocksAway(GameTestHelper helper) {
+		var wolf = helper.spawnWithNoFreeWill(Species.GREY_WOLF, START.add(-5, 0, 0));
+		helper.onEachTick(() -> helper.assertFalse(wolf.reason().contains("no path"), wolf.reason()));
+		fed(helper, wolf, Species.DOMESTIC_SHEEP, 17).thenSucceed();
+	}
+
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
 	public void aSabreToothedTigerFeedsByHunting(GameTestHelper helper) {
 		feeds(helper, Species.SABRE_TOOTHED_TIGER, Species.RED_DEER, 8);
@@ -81,6 +91,16 @@ public final class HunterGameTest {
 		feeds(helper, Species.FENNEC_FOX, Species.COMMON_FROG, 8);
 	}
 
+	/** Its diet ends at 60 kg: it goes past the grown deer beside it and takes the calf, which it eats. */
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aLynxTakesADeerCalfAndLeavesTheDeer(GameTestHelper helper) {
+		var deer = still(helper, Species.RED_DEER, 5);
+		var lynx = helper.spawnWithNoFreeWill(Species.EURASIAN_LYNX, START);
+		fed(helper, lynx, Species.RED_DEER, 9, AnimatedMob.YOUNG)
+				.thenExecute(() -> helper.assertTrue(deer.getHealth() == deer.getMaxHealth(), "bit the grown deer too"))
+				.thenSucceed();
+	}
+
 	/** Beside a feed the hunt comes first, as it starts at a higher hunger. */
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
 	public void aBearHuntsWhenVeryHungry(GameTestHelper helper) {
@@ -100,6 +120,34 @@ public final class HunterGameTest {
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
 	public void aWildBoarHuntsWhenVeryHungry(GameTestHelper helper) {
 		feeds(helper, Species.WILD_BOAR, Species.CHICKEN, 8);
+	}
+
+	/** From 4 blocks it leaps onto its prey, which it would else have to run to. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aLionLeapsOntoItsPrey(GameTestHelper helper) {
+		var lion = new Hunter(helper, Species.LION, LionPlan.PLAN);
+		var zebra = still(helper, Species.PLAINS_ZEBRA, 5);
+		lion.routine.drives(0.8, 0, false);
+		Vec3[] crouched = {null};
+		int[] ticks = {0};
+		helper.onEachTick(() -> {
+			Clip clip = lion.mob.action();
+			if (clip != null && clip.name().equals("pounce") && ticks[0]++ < clip.loopEnd() * SECOND) {
+				helper.assertTrue(crouched[0] == null || lion.mob.position().distanceTo(crouched[0]) < 0.1,
+						"slides in its crouch: " + lion.trace);
+				crouched[0] = lion.mob.position();
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(lion.said("prey in reach"), "no strike: " + lion.trace))
+				.thenExecute(() -> {
+					helper.assertFalse(lion.said("prey out of reach"), "had to run: " + lion.trace);
+					helper.assertTrue(lion.mob.position().distanceTo(crouched[0]) > 1, "did not leap: " + lion.trace);
+					// Crouch 1.8 s, leap until 0.7 s after it, then no more than 0.25 s and a tick or two for the rest.
+					helper.assertTrue(ticks[0] <= 2.95 * SECOND, "stood in its pounce for " + ticks[0] + " ticks");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(!zebra.isAlive(), "not killed: " + lion.trace))
+				.thenSucceed();
 	}
 
 	/** Only a little hungry, it leaves the deer alone. */
@@ -272,9 +320,14 @@ public final class HunterGameTest {
 	}
 
 	private static GameTestSequence fed(GameTestHelper helper, Grazer mob, EntityType<Grazer> prey, double away) {
+		return fed(helper, mob, prey, away, AnimatedMob.MAIN);
+	}
+
+	private static GameTestSequence fed(GameTestHelper helper, Grazer mob, EntityType<Grazer> prey, double away, String form) {
 		grass(helper);
 		mob.automatic("day");
 		var target = still(helper, prey, away);
+		target.setForm(form);
 		List<String> trace = trace(helper, mob, () -> mob.behaviour() + ": " + mob.reason());
 		return helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(!target.isAlive(), "not killed: " + trace))
