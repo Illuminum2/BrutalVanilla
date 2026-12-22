@@ -7,6 +7,7 @@ import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.GroundTime;
 import brutalvanilla.kit.SwimDriver;
 import brutalvanilla.kit.SwimRoutine;
+import brutalvanilla.kit.SwimThreats;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
@@ -84,6 +85,15 @@ public final class SwimGameTest {
 		}
 	};
 
+	/** Water plants only in the block above moss on the pool's floor, out of reach from the surface. */
+	private static final GroundSite FLOOR_PLANTS = new GroundSite() {
+		@Override
+		public Set<String> food(Level level, BlockPos feet) {
+			return !level.getFluidState(feet).isEmpty() && level.getBlockState(feet.below()).is(Blocks.MOSS_BLOCK)
+					? Set.of(PLANTS.name()) : Set.of();
+		}
+	};
+
 	/** Neither hungry nor tired, by day: it swims about and never leaves the water. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void wandersInsideTheWater(GameTestHelper helper) {
@@ -146,6 +156,43 @@ public final class SwimGameTest {
 						"did not give up: " + swimmer.trace))
 				.thenExecute(() -> helper.assertTrue(swimmer.driver.zone().equals("water"),
 						"left the water: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** Hungry with its only food on the pool's floor in a corner: it dives to it, eats there and has not drowned. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void divesToItsFood(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, FLOOR_PLANTS, 1, 0, LabAnimal.DAY, diver(80));
+		helper.setBlock(POOL_TO - 1, FLOOR_Y - POOL_DEPTH, POOL_TO - 1, Blocks.MOSS_BLOCK);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze") && swimmer.mob.isHeld(),
+						"does not feed: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(helper.getLevel().getBlockState(swimmer.mob.blockPosition().below())
+						.is(Blocks.MOSS_BLOCK), "feeds off its food: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.needs().hunger() < 0.3,
+						"still hungry: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(swimmer.mob.getHealth() == swimmer.mob.getMaxHealth(), "was hurt"))
+				.thenSucceed();
+	}
+
+	/** At a long meal on the floor its breath runs low: it comes up, gets all of it back and goes on eating. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void comesUpToBreatheAndGoesOnEating(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, FLOOR_PLANTS, 1, 0, LabAnimal.DAY, diver(60 * SECOND));
+		helper.setBlock(12, FLOOR_Y - POOL_DEPTH, 12, Blocks.MOSS_BLOCK);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze") && swimmer.mob.isHeld(),
+						"does not feed: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("surface"),
+						"does not come up: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze"),
+						"does not go on eating: " + swimmer.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(swimmer.mob.getAirSupply() > 0.6 * swimmer.mob.getMaxAirSupply(),
+							"went down short of breath: " + swimmer.mob.getAirSupply());
+					helper.assertTrue(swimmer.driver.needs().hunger() < 0.95, "the first part of its meal fed it nothing");
+					helper.assertTrue(swimmer.mob.getHealth() == swimmer.mob.getMaxHealth(), "was hurt");
+				})
 				.thenSucceed();
 	}
 
@@ -352,6 +399,87 @@ public final class SwimGameTest {
 				.thenSucceed();
 	}
 
+	/** A wolf on the shore within its flee's distance: it swims away from it inside the water, and goes on once it left. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void fleesAThreatInTheWater(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 0, LabAnimal.DAY, ROUTINE, threats(8));
+		Mob wolf = wolf(helper);
+		double from = horizontal(swimmer.mob.position(), wolf.position());
+		helper.onEachTick(() -> {
+			if (swimmer.mob.tickCount > SECOND) {
+				helper.assertTrue(swimmer.driver.zone().equals("water"), "left the water: " + swimmer.trace);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("flee"),
+						"does not flee: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(horizontal(swimmer.mob.position(), wolf.position()) > from + 2,
+						"came no farther from the wolf: " + swimmer.trace))
+				.thenExecute(wolf::discard)
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("wander"),
+						"did not take up its routine: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** A wolf within its alert's distance but not its flee's: it stops, turns to it and watches until it is gone. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void watchesAThreatFromTheWater(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, PLANTED, 1, 0, LabAnimal.DAY, ROUTINE, threats(2));
+		Mob[] wolf = {null};
+		Vec3[] at = {null};
+		int[] leftAt = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze"), "does not feed"))
+				.thenExecute(() -> wolf[0] = wolf(helper))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("alert")
+						&& swimmer.mob.action() == null, "does not watch: " + swimmer.trace))
+				.thenIdle(2 * SECOND)
+				.thenExecute(() -> at[0] = swimmer.mob.position())
+				.thenExecuteFor(5 * SECOND, () -> {
+					Vec3 to = wolf[0].position().subtract(swimmer.mob.position());
+					helper.assertTrue(swimmer.driver.behaviour().equals("alert"), "stopped watching: " + swimmer.trace);
+					helper.assertTrue(swimmer.mob.heading().dot(new Vec3(to.x, 0, to.z).normalize()) > 0.9, "looks away");
+					helper.assertTrue(horizontal(swimmer.mob.position(), at[0]) < 0.5, "swam off: " + swimmer.trace);
+				})
+				.thenExecute(() -> {
+					wolf[0].discard();
+					leftAt[0] = swimmer.mob.tickCount;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze"),
+						"does not feed again: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(
+						swimmer.mob.tickCount - leftAt[0] >= RECOVERY.goneTicks() - SECOND / 2, "relaxed too soon"))
+				.thenSucceed();
+	}
+
+	/** Asleep on its bank and hit: it gets up and flees into the water. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void aHitSendsItFleeingIntoTheWater(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, BANKS, 0, 1, LabAnimal.DAY, woken(SHORE_SLEEPER, true, RECOVERY),
+				threats(0));
+		bank(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.sleeps() && swimmer.mob.isHeld(),
+						"not asleep: " + swimmer.trace))
+				.thenExecute(() -> swimmer.bitten(helper))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("flee"),
+						"does not flee: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("flee")
+						&& swimmer.driver.zone().equals("water"), "did not flee into the water: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** An alert within 12 blocks until 5 s without a threat, and a flee within {@code within} or after a hit. */
+	private static SwimThreats.Plan threats(double within) {
+		return new SwimThreats.Plan(new GroundPlan.Alert("alert", null, 12, true, false, 5 * SECOND),
+				new SwimThreats.Flee("flee", 1, 2, within, 5 * SECOND, 32, new GroundPlan.Duration(200, 400), false));
+	}
+
+	/** A wolf on the pool's south shore that stays there, in sight and within 12 blocks of the whole pool. */
+	private static Mob wolf(GameTestHelper helper) {
+		return helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, FLOOR_Y + 1.0, POOL_TO + 1.5));
+	}
+
 	private static void staysAwakeBesideItsAttacker(GameTestHelper helper, Swimmer swimmer) {
 		Mob[] wolf = {null};
 		int[] leftAt = {0};
@@ -376,6 +504,13 @@ public final class SwimGameTest {
 						swimmer.mob.tickCount - leftAt[0] >= RECOVERY.goneTicks() - SECOND / 2,
 						"slept too soon after the wolf left: " + swimmer.trace))
 				.thenSucceed();
+	}
+
+	/** The routine of one that dives, with a meal this long. */
+	private static SwimRoutine diver(int holdTicks) {
+		SwimRoutine.Feed feed = ROUTINE.feed();
+		return new SwimRoutine(ROUTINE.stayIn(), 10, new SwimRoutine.Feed(action("graze", holdTicks), feed.food(),
+				feed.source(), feed.hungerAbove()), ROUTINE.rest(), 0.2);
 	}
 
 	/** The routine with its rest's {@code wake} and recovery. */
@@ -408,9 +543,9 @@ public final class SwimGameTest {
 			return mob.action() != null && mob.action().name().equals("sleep");
 		}
 
-		/** A wolf on the pool's south shore bites it and stays there, in sight and within 12 blocks of the whole pool. */
+		/** The {@link #wolf} bites it. */
 		Mob bitten(GameTestHelper helper) {
-			Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, FLOOR_Y + 1.0, POOL_TO + 1.5));
+			Mob wolf = wolf(helper);
 			mob.hurtServer(helper.getLevel(), mob.damageSources().mobAttack(wolf), 1.0F);
 			return wolf;
 		}
@@ -426,6 +561,11 @@ public final class SwimGameTest {
 
 		Swimmer(GameTestHelper helper, Vec3 at, GroundSite site, double hunger, double tired, long dayTime,
 				SwimRoutine routine) {
+			this(helper, at, site, hunger, tired, dayTime, routine, null);
+		}
+
+		Swimmer(GameTestHelper helper, Vec3 at, GroundSite site, double hunger, double tired, long dayTime,
+				SwimRoutine routine, SwimThreats.@Nullable Plan threats) {
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
 					boolean pool = x >= POOL_FROM && x <= POOL_TO && z >= POOL_FROM && z <= POOL_TO;
@@ -440,7 +580,7 @@ public final class SwimGameTest {
 			}
 			mob = helper.spawnWithNoFreeWill(Species.CAPYBARA, at.add(0, at.x > POOL_FROM ? -1.0 : 0, 0));
 			mob.manual();
-			driver = new SwimDriver(routine, GroundTime.Gate.is(GroundTime.Phase.NIGHT), 1.3F, mob, site, 1);
+			driver = new SwimDriver(routine, GroundTime.Gate.is(GroundTime.Phase.NIGHT), 1.3F, threats, mob, site, 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {
 				driver.tick(dayTime);

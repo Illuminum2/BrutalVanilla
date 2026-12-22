@@ -2,10 +2,10 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPlan;
-import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.StrikeDriver;
 import brutalvanilla.kit.StrikeFeed;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The strike feed in the world (#450): {@link StrikeDriver} on a walker at a shallow pool and a swimmer in a deep one.
- * The cow stands in for the heron, with its graze for the strike and for eating the catch; the capybara for the pike,
+ * The pool's floor carries the lab's {@code water_catch} mark. The cow stands in for the heron, with its graze for the strike and for eating the catch; the capybara for the pike,
  * sitting for the lurk and alert for the attack.
  */
 public final class StrikeGameTest {
@@ -89,6 +89,22 @@ public final class StrikeGameTest {
 				.thenIdle(5 * SECOND)
 				.thenExecute(() -> helper.assertTrue(cow.mob.position().distanceTo(start) < 0.5
 						&& cow.driver.reason().equals("not hungry enough to fish"), "moved or said " + cow.trace))
+				.thenSucceed();
+	}
+
+	/** Water with nothing to catch, the pool's mark taken away: no spot. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 32)
+	public void doesNotFishUnmarkedWater(GameTestHelper helper) {
+		var cow = Fisher.walker(helper, WADER, ON_LAND, 1);
+		for (int x = POOL_FROM; x <= POOL_TO; x++) {
+			for (int z = POOL_FROM; z <= POOL_TO; z++) {
+				helper.setBlock(x, FLOOR_Y - 1, z, Blocks.DIRT);
+			}
+		}
+		helper.startSequence()
+				.thenIdle(5 * SECOND)
+				.thenExecute(() -> helper.assertTrue(!cow.driver.active() && cow.hunger == 1
+						&& cow.driver.reason().equals("no water_catch spot sensed"), "said " + cow.trace))
 				.thenSucceed();
 	}
 
@@ -271,7 +287,7 @@ public final class StrikeGameTest {
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
 					boolean pool = x >= POOL_FROM && x <= POOL_TO && z >= POOL_FROM && z <= POOL_TO;
-					helper.setBlock(x, FLOOR_Y - depth, z, Blocks.DIRT);
+					helper.setBlock(x, FLOOR_Y - depth, z, pool ? Blocks.WOOL.lightBlue() : Blocks.DIRT);
 					for (int y = FLOOR_Y; y > FLOOR_Y - depth; y--) {
 						helper.setBlock(x, y, z, pool ? Blocks.WATER : y == FLOOR_Y ? Blocks.GRASS_BLOCK : Blocks.DIRT);
 					}
@@ -280,7 +296,7 @@ public final class StrikeGameTest {
 			mob = helper.spawnWithNoFreeWill(type, swims ? at.add(0, -1, 0) : at);
 			mob.manual();
 			this.hunger = hunger;
-			driver = new StrikeDriver(plan, mob, GroundSite.GRASS, 16, swims, 1);
+			driver = new StrikeDriver(plan, mob, Marks.SITE, 16, swims, 1);
 			helper.onEachTick(() -> {
 				if (paused) {
 					return;

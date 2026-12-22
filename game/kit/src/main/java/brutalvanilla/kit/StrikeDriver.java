@@ -20,7 +20,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, one animal that fishes (#450): finds water in the zones of its {@link StrikeFeed} plan, walks or swims
- * there and carries out the feed. A spot is the top block of water in one of those zones ({@link SwimDriver#zoneAt}).
+ * there and carries out the feed. A spot is the top block of water in one of those zones ({@link SwimDriver#zoneAt})
+ * where its {@link GroundSite#food} has the plan's source, as for a swimmer's food; the kit's own site has none.
  *
  * <p>It owns the animal only while {@link #active()}. The caller ticks it every tick in which nothing more urgent runs,
  * moves the animal no other way while it is active (a swimmer's own keeping afloat included), and calls {@link #stop}
@@ -200,7 +201,7 @@ public final class StrikeDriver {
 	 */
 	private boolean usable(Spot at) {
 		BlockPos pos = BlockPos.containing(at.x(), at.y(), at.z());
-		if (!surfaceWater(pos)) {
+		if (!fishable(pos)) {
 			return false;
 		}
 		Vec3 to = new Vec3(at.x(), at.y(), at.z());
@@ -214,7 +215,7 @@ public final class StrikeDriver {
 		List<BlockPos> found = new ArrayList<>();
 		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-r, -2, -r), feet.offset(r, 1, r))) {
 			double dx = pos.getX() - feet.getX(), dz = pos.getZ() - feet.getZ();
-			if (dx * dx + dz * dz <= range * range && surfaceWater(pos)
+			if (dx * dx + dz * dz <= range * range && fishable(pos)
 					&& plan.source().where().contains(zone(Vec3.atBottomCenterOf(pos)))) {
 				found.add(pos.immutable());
 			}
@@ -294,8 +295,10 @@ public final class StrikeDriver {
 		mob.setDeltaMovement(velocity.x, Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1), velocity.z);
 	}
 
-	private boolean surfaceWater(BlockPos pos) {
-		return water(mob.level(), pos) && !water(mob.level(), pos.above());
+	/** The top block of a water column with something to catch. */
+	private boolean fishable(BlockPos pos) {
+		return water(mob.level(), pos) && !water(mob.level(), pos.above())
+				&& site.food(mob.level(), pos).contains(plan.source().name());
 	}
 
 	private static boolean water(Level level, BlockPos pos) {
