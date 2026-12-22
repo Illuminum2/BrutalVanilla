@@ -530,7 +530,7 @@ wander's `range` of its `home` as often as it goes back (even odds, provisional)
 Nothing takes it ashore for that walk alone.
 A `call` (`SwimCalls`, `tools/call_plan.py`) runs with the ground's pacing and signals: `now_and_then` in place of an
 idle wander (the orca's tail slap), or at once in answer to its own kind, to the signal that starts it (`threat`, which
-a swimmer's `warn` sends its own kind within 12 blocks as its display begins; what the warned one does is not built)
+a swimmer's `warn` sends its own kind within 12 blocks as its display begins)
 or to the signal it sends (`courting`, not answered back). `sex_is` keeps it to those forms. In the
 water it comes up first; a threat, its breath, food and rest come before it. A `noise` reaches every animal in range,
 whose own plan says what it makes of it, never its own kind. A `cross_water` with its wander's gait and no `starts` is
@@ -814,7 +814,12 @@ strikes from 4 blocks, so a zebra or deer (alert at 24) has the last 4 of
 a threat tag for it reacts only to the first hit. A water hunter is seen by
 the same rule while it swims at its prey, but not while it lurks. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
-hunt. A pack hunter (the `pack_hunter` archetype, which "runs prey down
+hunt.
+A warning (`warn`, sent as `threat` within 12 blocks) drives the one it is aimed at off, by `give_way_or_answer`: the
+lighter one walks away unless it is as bold with a defence besides its group (`HuntRoutine.Profile.givesWayTo`). It ends a
+stalk, not a chase, a meal or the hunt of one with its pack in sight, and that prey is left alone for 30 seconds. Only an
+awake ground animal with nothing else to do gives way; fliers and swimmers do not yet, and fliers send none.
+A pack hunter (the `pack_hunter` archetype, which "runs prey down
 together": grey wolf, spotted hyena, goblin) hunts as a group (#450):
 `GroupHunt` has a member join the prey that a mate in sight already hunts,
 when it may take that prey itself, else choose as a lone hunter does, so a

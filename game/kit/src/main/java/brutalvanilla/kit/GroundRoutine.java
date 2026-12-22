@@ -57,6 +57,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	public static final String ALARM = "alarm";
 	public static final String DISTRESS = "distress";
 	public static final String NOISE = "noise";
+	/** A warning display begins (style/signals.toml, threat), and the blocks it reaches. */
+	static final String WARNING = "threat";
+	static final double WARNING_RANGE = 12;
 	/** Provisional: how long a glance lasts, the little fear it gives, and when it gives up coming to a hurt animal. */
 	private static final int LOOK_TICKS = 2 * 20;
 	private static final double LOOK_FEAR = 0.1;
@@ -261,7 +264,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private final Function<LivingEntity, HuntRoutine.@Nullable Profile> profiles;
 	/** The kill it drove its hunter off, until it has eaten or left it; null without one ({@link FoodSignal}). */
 	private @Nullable Seen taken;
-	/** The heavier one it left its kill to and has yet to walk away from. */
+	/** The one it left its kill to, or that warned it off, and it has yet to walk away from. */
 	private @Nullable AnimatedMob yielded;
 	/** Its hunt and its meal at the kill; null without one in its plan (#450). */
 	private final @Nullable HuntDriver hunter;
@@ -739,8 +742,32 @@ public final class GroundRoutine implements AnimalRoutine {
 		return false;
 	}
 
+	/**
+	 * Another's warning display. Aimed at this animal, it walks off when it is the one to give way and does nothing that
+	 * matters more; standing its ground needs no answer here, as its own warning starts by its plan.
+	 */
+	private void warnedBy(Entity from) {
+		if (!(from instanceof AnimatedMob other) || other.earTargetId() != mob.getId() || response != null
+				|| current != null || hibernating() || scavenging() || digging() || fishing() || climb != null && climb.inTree()) {
+			return;
+		}
+		HuntRoutine.Profile own = profiles.apply(mob);
+		HuntRoutine.Profile its = profiles.apply(other);
+		if (own == null || its == null || !own.givesWayTo(its) || hunter != null && !hunter.warnedOff(other)) {
+			return;
+		}
+		reason = "warned off by the " + EntityType.getKey(other.getType()).getPath();
+		comeTo = null;
+		nextChoice = 0;
+		yielded = other;
+	}
+
 	/** A signal from a neighbour. A mob never answers its own signal. */
 	public void hear(String signal, Entity from) {
+		if (signal.equals(WARNING)) {
+			warnedBy(from);
+			return;
+		}
 		GroundPlan.Alert alert = plan.threats() == null ? null : plan.threats().alert();
 		// A pack that defends its own does so instead, below.
 		boolean defends = signal.equals(DISTRESS) && from.getType() == mob.getType() && plan.threats() != null
@@ -1839,6 +1866,9 @@ public final class GroundRoutine implements AnimalRoutine {
 						mob.play(warn.clip());
 					} else {
 						mob.start(warn.clip());
+					}
+					if (target instanceof AnimatedMob warnedOne && distance <= WARNING_RANGE) {
+						warnedOne.hear(WARNING, mob);
 					}
 				}
 			}

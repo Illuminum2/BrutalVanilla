@@ -175,7 +175,7 @@ class HuntPlanTests(unittest.TestCase):
                          self.profile("european_rabbit", "main"))
         lynx = hunt_plan.prey_profiles(ROOT, "eurasian_lynx")
         self.assertEqual(lynx["main"], 'new Profile("eurasian_lynx", "stalker", 22, Set.of("carnivore", "mammal"), '
-                                       'Set.of("claws"), 8.5F, Set.of(), 0.6, Set.of())')
+                                       'Set.of("claws"), 8.5F, Set.of(), 0.6, Set.of(), 0.4)')
         self.assertIn('"stalker", 2, ', lynx["young"])
 
     def profile(self, mob, form):
@@ -185,12 +185,12 @@ class HuntPlanTests(unittest.TestCase):
         self.assertIn("burrow", row.zones)
         words = lambda names: "Set.of(" + ", ".join(f'"{n}"' for n in sorted(names)) + ")"
         return (f'new Profile("{mob}", "{plan["archetype"]}", {row.mass}, {words(row.kinds)}, {words(row.defence)}, '
-                f'{row.speeds["ground"]}F, {words((row.zones & bc.REFUGE_ZONES) - row.escape)}, 0.48, Set.of())')
+                f'{row.speeds["ground"]}F, {words((row.zones & bc.REFUGE_ZONES) - row.escape)}, 0.48, Set.of(), {row.bold})')
 
     def test_a_profile_has_its_appeal_and_its_short_escape(self):
         """What the food web makes of its defences and group, whoever hunts it; nothing of the pair."""
         chicken = hunt_plan.prey_profiles(ROOT, "chicken")["main"]
-        self.assertTrue(chicken.endswith(', Set.of("air"))'), chicken)
+        self.assertTrue(', Set.of("air"), 0.' in chicken, chicken)
         vocab = bc.Vocab(ROOT)
         _, rows, _ = bc.web_rows(ROOT, vocab)
         for row in rows:
