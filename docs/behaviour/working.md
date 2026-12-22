@@ -772,10 +772,12 @@ path leads to it. An
 ambush stalks, pounces from `strike_within` and runs after what it
 missed. The `pounce` clips leap on the spot, so the game carries the
 animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
-the crouch (the clip's loop). The rest of the clip is then hurried out, so
-the finish or the chase follows at once. A pursuit runs from the start. The finish
-lands at its `hit` mark as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
-strikes until the prey is dead. The kill leaves no entity: it is a
+the crouch (the clip's loop). A leap that lands within reach of prey it may
+still take hurts it once, as the finish's hit does (the owner on #385). A
+strike without a crouch has no leap and no such hit. The rest of the clip is
+then hurried out, so the finish or the chase follows at once. A pursuit runs
+from the start. The finish lands at its `hit` mark as the game's own melee
+hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. The kill leaves no entity: it is a
 carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
 past `chase_max` or its time, and then leaves that animal alone for 30

@@ -30,7 +30,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, one ground hunter (#450): senses prey for its {@link HuntRoutine}, carries out the hunt and eats the kill
- * through {@link PredatorFeedDriver}. Its strike lands at its finish's {@code hit} mark as the game's own melee hit, so
+ * through {@link PredatorFeedDriver}. A pounce that lands in reach hits once, and its finish at its {@code hit} mark,
+ * both as the game's own melee hit, so
  * the animal needs an {@code ATTACK_DAMAGE} attribute, and its owner must pass the marks of its clips to {@link #mark}.
  *
  * <p>It owns the animal only while {@link #active()}. The caller ticks it every tick in which nothing more urgent runs,
@@ -252,9 +253,13 @@ public final class HuntDriver {
 
 	/** A mark of the animal's clip: its finish's {@code hit} lands on prey still within reach. */
 	public void mark(String mark) {
-		LivingEntity target = prey;
-		if (mark.equals(HIT) && phase == Phase.FINISH && target != null && target.isAlive()
-				&& mob.distanceTo(target) <= reach(target) + 1 && mob.hasLineOfSight(target)) {
+		if (mark.equals(HIT) && phase == Phase.FINISH && prey != null) {
+			hit(prey);
+		}
+	}
+
+	private void hit(LivingEntity target) {
+		if (target.isAlive() && mob.distanceTo(target) <= reach(target) + 1 && mob.hasLineOfSight(target)) {
 			mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
 		}
@@ -423,7 +428,10 @@ public final class HuntDriver {
 		if (leapTicks >= from && leapTicks < to) {
 			mob.move(MoverType.SELF, leap);
 		} else if (leapTicks == to) {
-			// Down: the bite or the chase follows at once, before the prey is away.
+			// Down: one hit if it landed on prey it may still take, then the bite or the chase at once.
+			if (takes(target)) {
+				hit(target);
+			}
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		}
 		leapTicks++;
