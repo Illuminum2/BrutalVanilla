@@ -54,8 +54,9 @@ PIECES = {
     **dict.fromkeys(["browse", "fruit", "roots", "insects", "seeds", "ledge", "cover", "burrow", "den",
                      "roost", "bank", "tree"],
                     {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
-    # Marks.FLOORS: wool on the floor of a pool named before it, food for swimmers (#448); insects lie there too
-    **dict.fromkeys(["seagrass", "water_catch", "shellfish"], {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
+    # Marks.FLOORS: wool on the floor of a pool named before it, food in water (#448); insects lie there too
+    **dict.fromkeys(["seagrass", "water_catch", "shellfish", "water_plants"],
+                    {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
     # one carcass per carpet (#478), unowned and unattended (#450)
     "carrion": {"size": (1, 1, 9, 1), "distance": (0, 0, 8, 1)},
 }
@@ -173,10 +174,11 @@ def walks_to_food(mob: str) -> bool:
 
 def marks(mob: str) -> list[dict]:
     """The stage its routine needs, so that it has to walk (#503, #509): it starts 7 blocks from the place it rests at,
-    in its food, or without such a place 7 blocks from its food."""
-    rest = basics(mob)[1]
+    in its food, or without such a place 7 blocks from its food. A hunter's place is 4 blocks ahead, short of the prey
+    at PREY_AT: prey on a burrow or a ledge is out of its reach."""
+    feed, rest = basics(mob)
     if "at" in rest:
-        return food(mob) + [{"piece": rest["at"], "size": 3, "distance": 7}]
+        return food(mob) + [{"piece": rest["at"], "size": 3, "distance": 4 if feed["source"] == "prey" else 7}]
     return [piece | {"size": 5, "distance": 7} if "size" in piece else piece for piece in food(mob)]
 
 
@@ -290,6 +292,26 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
     return [feeds, sleeps(rest_stage, ashore)]
 
 
+def water_feed(mob: str, plan: dict) -> list[dict]:
+    """The scene of a ground animal that also feeds in water, one block deep, where it stands from the start: the
+    capybara eats floating, the moose wading in its season. None for a feed its routine does not run."""
+    raw = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
+    scenes = []
+    for name, b in bc.merged_behaviours(raw, bc.Vocab(ROOT)).items():
+        if b.get("source") != "water_plants" or f'new Feed(new Action("{name}"' not in plan["feed"]:
+            continue
+        seasons, _ = ground_season.split(b["starts"], raw.get("seasons", {}))
+        scenes.append({
+            "id": "water-feed", "title": "Feeding in water",
+            "what": "A hungry animal in a pool with water plants on its floor eats there. Replay to start again.",
+            "stage": [{"piece": "pool", "size": 9, "depth": 1}, {"piece": "water_plants", "size": 9}],
+            "setup": [*(f"season {season}" for season in sorted(seasons or [])[:1]), "auto day", f"behaves {name}",
+                      f"expect {b['feed']['action']}"],
+            "questions": [{"id": "natural", "text": "Does it eat in the water without a jump, sinking or drifting off?"}],
+            "mob": mob})
+    return scenes
+
+
 def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
     """The lab's own scenes of a kind for a mob, and why each of the others cannot run on it."""
     chosen, left_out = [], []
@@ -337,6 +359,8 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
             chosen += check_scenes(json.dumps([scene]), scene["id"])
         except SceneError as e:
             left_out.append(str(e))
+    if plan_kind == "Plan" and of_kind in (None, "behaviour") and (in_water := water_feed(mob, plan)):
+        chosen += check_scenes(json.dumps(in_water), mob)
     return chosen, left_out
 
 

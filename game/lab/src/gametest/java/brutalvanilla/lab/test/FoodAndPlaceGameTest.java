@@ -138,6 +138,37 @@ public final class FoodAndPlaceGameTest {
 		});
 	}
 
+	/** The nearest fruit lies on a rock too high to jump: at its first look the bear goes to the fruit beyond it. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void bearGoesToFartherFruitWhenTheNearestIsOutOfReach(GameTestHelper helper) {
+		goesPastTheRock(helper, Species.BEAR, FRUIT, "day", "eat_ground", "going to its fruit");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void ibexGoesToAFartherLedgeWhenTheNearestIsOutOfReach(GameTestHelper helper) {
+		goesPastTheRock(helper, Species.ALPINE_IBEX, LEDGE, "night", "sleep", "going to its ledge");
+	}
+
+	/** A rock with the mark on top 2 blocks off and a patch of it 5 blocks off on the other side. */
+	private static void goesPastTheRock(GameTestHelper helper, EntityType<Grazer> type, Block mark, String setting,
+			String clip, String going) {
+		Grazer mob = spawn(helper, type, Blocks.AIR, setting);
+		helper.setBlock(14, FLOOR_Y + 1, 12, Blocks.STONE);
+		helper.setBlock(14, FLOOR_Y + 2, 12, Blocks.STONE);
+		helper.setBlock(14, FLOOR_Y + 3, 12, mark);
+		patch(helper, 6, mark);
+		boolean[] wandered = {false};
+		helper.onEachTick(() -> wandered[0] |= mob.reason().startsWith("wandering"));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(mob.reason().contains(going), "not on its way: " + mob.reason()))
+				.thenExecute(() -> helper.assertFalse(wandered[0], "wandered off before it looked farther"))
+				.thenWaitUntil(() -> helper.assertTrue(plays(mob, clip) && mob.phase() == Phase.HOLD,
+						"not there: " + mob.reason()))
+				.thenExecute(() -> helper.assertTrue(helper.getLevel().getBlockState(mob.blockPosition()).is(mark),
+						"off its mark at " + helper.relativePos(mob.blockPosition())))
+				.thenSucceed();
+	}
+
 	/** Its fruit goes while it walks there: it does not eat where the fruit was, and wanders on. */
 	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
 	public void bearWandersOnWhenItsFruitGoesOnTheWay(GameTestHelper helper) {

@@ -15,8 +15,9 @@ DRIVES = ("now_and_then", "urge_above", "company_above")
 
 
 def compile_call(plan, vocab, behaviours, name, b, java_sends):
-    """The Java Call, the starts it leaves waiting and whether it needs the plan's alert. Raises ValueError with the key
-    after `behaviours.<name>.` for one that cannot run."""
+    """Its Java Calls, each with whether it needs the plan's alert, and the starts it leaves waiting. One that comes both
+    on its own and at an alarm is two calls. Raises ValueError with the key after `behaviours.<name>.` for one that
+    cannot run."""
     quote = json.dumps
 
     def require(ok, field, message):
@@ -29,7 +30,7 @@ def compile_call(plan, vocab, behaviours, name, b, java_sends):
             require(False, prefix + field, "not supported by the solitary ground routine")
     gate, rest = ground_season.split(b.get("starts", {}), plan.get("seasons", {}))
     when, rest = ground_time.split(rest)
-    waits, drives, forms = [], {}, None
+    waits, drives, forms, on_alarm = [], {}, None, False
     alert, rest = at_alert(behaviours, rest, require)
     # The alert does not ask the clock.
     require(not (alert and when), "starts", "a call during an alert cannot wait for a time of day")
@@ -38,6 +39,9 @@ def compile_call(plan, vocab, behaviours, name, b, java_sends):
         for way in rest["any"]:
             if set(way) in ({"now_and_then"}, {"company_above"}):
                 drives.update(way)
+            elif way == {"signal": "alarm"} and not (when or gate) and any(
+                    o.get("template") == "alert" for o in behaviours.values()):
+                on_alarm = True
             else:
                 waits += [f"{name}.starts.{k} (only now_and_then or company_above starts it)" for k in way]
     else:
@@ -59,17 +63,25 @@ def compile_call(plan, vocab, behaviours, name, b, java_sends):
         require(any(o.get("template") == "follow_group" for o in behaviours.values())
                 and plan["profile"]["social"]["form"] != "alone", "starts.company_above", "needs a follow_group")
     clip, sends = b["call"]["action"], b.get("sends", "")
-    require(sends in vocab.signals, "sends", "expected a signal")
+    require(not sends or sends in vocab.signals, "sends", "expected a signal")
     # The sound the plan gives this clip and signal, else any it gives the signal, else the signal's own range.
     sounds = [(s.get("clip") == clip, s.get("loud", vocab.sounds[kind]["loud"])) for kind, s in plan.get("sounds", {}).items()
               if s.get("signal", vocab.sounds[kind].get("signal")) == sends]
-    reach = LOUD[max(sounds, key=lambda s: s[0])[1]] if sounds else vocab.signals[sends]["range"]
-    java = f"new Call({quote(name)}, {quote(clip)}, {minutes}, {ground_time.java(when)}, {java_sends(sends, reach)})"
+    told = "Sends.NOTHING"      # a sound for the player only
+    if sends:
+        told = java_sends(sends, LOUD[max(sounds, key=lambda s: s[0])[1]] if sounds else vocab.signals[sends]["range"])
+    java = f"new Call({quote(name)}, {quote(clip)}, {minutes}, {ground_time.java(when)}, {told})"
     if gate or forms is not None or set(drives) - {"now_and_then"}:
         java += (f".only(new Only({ground_season.java(gate)}, "
                  f"Set.of({', '.join(quote(f) for f in sorted(forms or ()))}), "
                  f"{drives.get('urge_above', -1)}, {drives.get('company_above', 1)}))")
-    return java + (f".at({alert})" if alert else ""), waits, bool(alert)
+    if alert:
+        return [(f"{java}.at({alert})", True)], waits
+    if on_alarm:
+        # Only the alarm makes this one: no threat is within 0 blocks.
+        return [(java, False), (f"new Call({quote(name)}, {quote(clip)}, 0, Gate.ANY, {told})"
+                                ".at(new AtAlert(0, null, true, false))", True)], waits
+    return [(java, False)], waits
 
 
 def at_alert(behaviours, rest, require):

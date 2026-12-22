@@ -17,15 +17,15 @@ class ClimbRoutineTest {
 
 	private static ClimbRoutine.Decision inTree(double hunger, double tired, boolean food, boolean mayRest,
 			boolean wanderDue) {
-		return SLOTH.choose(new Now(true, false, hunger, tired, Phase.DAY, food, mayRest, wanderDue));
+		return SLOTH.choose(new Now(true, false, hunger, tired, Phase.DAY, food, mayRest, wanderDue, false));
 	}
 
 	@Test
 	void onTheGroundItClimbsATrunkBesideItOrCrawls() {
-		var beside = SLOTH.choose(new Now(false, true, 0.9, 0.9, Phase.DAY, true, true, true));
+		var beside = SLOTH.choose(new Now(false, true, 0.9, 0.9, Phase.DAY, true, true, true, true));
 		assertEquals(Choice.CLIMB, beside.choice());
 		assertEquals("climb", beside.behaviour());
-		var away = SLOTH.choose(new Now(false, false, 0.9, 0.9, Phase.DAY, true, true, true));
+		var away = SLOTH.choose(new Now(false, false, 0.9, 0.9, Phase.DAY, true, true, true, true));
 		assertEquals(Choice.CRAWL, away.choice());
 		assertEquals("crawl", away.behaviour());
 	}
@@ -53,8 +53,20 @@ class ClimbRoutineTest {
 	}
 
 	@Test
+	void itHangsOnlyWhenNothingElseIsToDo() {
+		var idle = SLOTH.choose(new Now(true, false, 0.1, 0.1, Phase.DAY, true, true, false, true));
+		assertEquals(Choice.HANG, idle.choice());
+		assertEquals("hang", idle.behaviour());
+		assertEquals(Choice.WANDER, SLOTH.choose(new Now(true, false, 0.1, 0.1, Phase.DAY, true, true, true, true)).choice());
+		assertEquals(Choice.FEED, SLOTH.choose(new Now(true, false, 0.8, 0.1, Phase.DAY, true, true, false, true)).choice());
+		assertEquals(Choice.REST, SLOTH.choose(new Now(true, false, 0.1, 0.8, Phase.DAY, true, true, false, true)).choice());
+		// It has just found no branch.
+		assertNull(inTree(0.1, 0.1, true, true, false).choice());
+	}
+
+	@Test
 	void aWanderNeedsItsMinutes() {
 		assertThrows(IllegalArgumentException.class, () -> new ClimbRoutine("climb", SLOTH.wander(), 0, SLOTH.feed(),
-				SLOTH.rest(), null, null, null, null));
+				SLOTH.rest(), null, null, null, null, null));
 	}
 }

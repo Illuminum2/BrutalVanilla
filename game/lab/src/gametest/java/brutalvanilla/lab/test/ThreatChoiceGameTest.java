@@ -50,6 +50,40 @@ public final class ThreatChoiceGameTest {
 		});
 	}
 
+	/** The woolly rhinoceros hooks in its charge: still at a gallop as the strike starts, it hits as it gets there and stops. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void aWoollyRhinoStrikesOnTheRun(GameTestHelper helper) {
+		Grazer rhino = spawn(helper, Species.WOOLLY_RHINOCEROS);
+		Mob wolf = wolf(helper, 9, 1);
+		wolf.setPermanentlyInvulnerable(false);
+		Vec3 at = wolf.position();
+		float[] health = {wolf.getHealth()};
+		double[] ran = {0};
+		Vec3 start = rhino.position();
+		Vec3[] last = {start};
+		int[] strike = {0};
+		helper.onEachTick(() -> {
+			wolf.snapTo(at.x, at.y, at.z);
+			if (rhino.reason().startsWith("bluffed")) {
+				rhino.snapTo(start.x, start.y, start.z);	// back for a full run at it
+			}
+			boolean strikes = rhino.action() != null && rhino.action().name().equals("attack");
+			strike[0] = strikes ? strike[0] + 1 : 0;
+			ran[0] = strikes ? ran[0] + rhino.position().distanceTo(last[0]) : ran[0];
+			last[0] = rhino.position();
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(strike[0] > 0, "never struck: " + rhino.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(strike[0] == 0, "still strikes"))
+				.thenExecute(() -> {
+					helper.assertTrue(wolf.getHealth() < health[0], "missed, at " + rhino.distanceTo(wolf));
+					helper.assertTrue(ran[0] > 3, "ran " + ran[0] + " blocks in its strike");
+					double sides = (rhino.getBbWidth() + wolf.getBbWidth()) / 2;
+					helper.assertTrue(rhino.distanceTo(wolf) > sides, "ran into it, to " + rhino.distanceTo(wolf));
+				})
+				.thenSucceed();
+	}
+
 	/** Warned off by nothing, the ostrich waits, then kicks the wolf that stays. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void anOstrichWarnsThenKicksAWolfThatStays(GameTestHelper helper) {
