@@ -92,13 +92,16 @@ public final class LabEyesClientGameTest implements FabricClientGameTest {
 		return mobs;
 	}
 
-	/** The textures the renderer swaps between load from the resources, in one size, and differ somewhere. */
+	/** For a mob with a blink pair: the textures the renderer swaps between load from the resources, in one size, and differ somewhere. */
 	private static void pair(Minecraft mc, EntityType<? extends AnimatedMob> type) {
 		AnimatedMob mob = type.create(mc.level, EntitySpawnReason.COMMAND);
 		AnimatedRenderState state = renderer(mob).createRenderState();
 		Identifier open = renderer(mob).getTextureLocation(state);
 		state.blinking = true;
 		Identifier shut = renderer(mob).getTextureLocation(state);
+		if (shut.equals(open)) {
+			return;    // Built without a blink pair, as the shark, which has no lids.
+		}
 		try (NativeImage a = image(mc, open); NativeImage b = image(mc, shut)) {
 			if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) {
 				throw new AssertionError(shut + " has another size than " + open);
