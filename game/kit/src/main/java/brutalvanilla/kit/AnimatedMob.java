@@ -71,8 +71,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private static final int THINK = 10;
 	/** Blocks a hurt animal is heard (style/signals.toml). */
 	private static final double DISTRESS_RANGE = 16;
-	/** Blocks a splash or a take-off is heard (style/signals.toml, noise). */
-	private static final double NOISE_RANGE = 8;
+	/** Blocks a splash, a take-off or a fleeing member is heard (style/signals.toml, noise). */
+	static final double NOISE_RANGE = 8;
 	/** Blocks per tick up to which it goes into water without a splash to hear: provisional, above any walk or trot. */
 	private static final double QUIET_ENTRY = 0.2;
 	private static final String TAKE_OFF = "take_off";
