@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
@@ -288,6 +289,41 @@ public final class ClimbGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(squirrel.getY() == foot && squirrel.onGround()
 						&& !squirrel.isNoGravity(), "did not come down: " + seen))
 				.thenExecute(() -> helper.assertTrue(squirrel.getHealth() == squirrel.getMaxHealth(), "was hurt: " + seen))
+				.thenSucceed();
+	}
+
+	/** Saved halfway up the trunk, a squirrel and a bear keep their hold after the load and climb on up. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void aSquirrelReloadedOnATrunkClimbsOn(GameTestHelper helper) {
+		reloadedOnTheTrunk(helper, Species.RED_SQUIRREL, "tired");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void aBearReloadedOnATrunkClimbsOn(GameTestHelper helper) {
+		reloadedOnTheTrunk(helper, Species.BEAR, "idle");
+	}
+
+	private static void reloadedOnTheTrunk(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting) {
+		tree(helper);
+		LabAnimal animal = helper.spawn(type, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		animal.automatic(setting);
+		double foot = helper.absoluteVec(BESIDE).y;
+		LabAnimal[] copy = {null};
+		double[] held = {0};
+		helper.onEachTick(() -> {
+			if (copy[0] != null) {
+				helper.assertTrue(copy[0].getY() >= held[0] - 1.0E-3, "fell to " + (copy[0].getY() - foot));
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(animal.isNoGravity() && animal.getY() > foot + 1.5,
+						"not up the trunk: " + animal.behaviour() + ", " + animal.reason()))
+				.thenExecute(() -> {
+					held[0] = animal.getY();
+					copy[0] = NeedsGameTest.reload(helper, animal);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, copy[0]) && !copy[0].isNoGravity(),
+						"not up: " + copy[0].behaviour() + ", " + copy[0].reason()))
 				.thenSucceed();
 	}
 
