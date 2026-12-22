@@ -43,18 +43,18 @@ public final class SignalReactionGameTest {
 				.thenSucceed();
 	}
 
-	/** Hungry and without its pack it may not start a hunt, but it comes to a hurt sheep's call and stops there. */
+	/** Hungry and without its pack a goblin may not start a hunt, but it comes to a hurt chicken's call and stops there. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 64)
-	public void aHungryWolfComesToAHurtSheep(GameTestHelper helper) {
-		Grazer wolf = animal(helper, Species.GREY_WOLF, START);
-		wolf.automatic("day");
-		Grazer sheep = animal(helper, Species.DOMESTIC_SHEEP, START.add(12, 0, 8));
-		sheep.manual();
+	public void aHungryGoblinComesToAHurtChicken(GameTestHelper helper) {
+		Grazer goblin = animal(helper, Species.GOBLIN, START);
+		goblin.automatic("day");
+		Grazer chicken = animal(helper, Species.CHICKEN, START.add(7, 0, 5));
+		chicken.manual();
 		helper.startSequence()
 				.thenIdle(5)
-				.thenExecute(() -> wolf.hear("distress", sheep))
-				.thenWaitUntil(() -> helper.assertTrue(wolf.reason().equals("comes to a hurt animal"), wolf.reason()))
-				.thenWaitUntil(() -> helper.assertTrue(wolf.distanceTo(sheep) < 4, "at " + wolf.distanceTo(sheep)))
+				.thenExecute(() -> goblin.hear("distress", chicken))
+				.thenWaitUntil(() -> helper.assertTrue(goblin.reason().equals("comes to a hurt animal"), goblin.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(goblin.distanceTo(chicken) < 4, "at " + goblin.distanceTo(chicken)))
 				.thenSucceed();
 	}
 
