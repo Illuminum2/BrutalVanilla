@@ -123,6 +123,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
 	private @Nullable RutDriver rut;
+	private FoodSignal.@Nullable Holder food;
 	private @Nullable Vec3 moveTarget;
 	private float moveSpeed;
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
@@ -547,6 +548,22 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	void rut(@Nullable RutDriver rut) {
 		this.rut = rut;
+	}
+
+	/** Server: its kill as others find it ({@link FoodSignal}), null without one. */
+	PredatorFeedDriver.@Nullable Seen kill() {
+		return food == null ? null : food.kill();
+	}
+
+	/** Server: leaves its kill to a heavier one. */
+	void giveWay(AnimatedMob to) {
+		if (food != null) {
+			food.giveWay(to);
+		}
+	}
+
+	void showKill(FoodSignal.Holder food) {
+		this.food = food;
 	}
 
 	/** Read live, so of two that choose in one tick the second sees what the first took. */

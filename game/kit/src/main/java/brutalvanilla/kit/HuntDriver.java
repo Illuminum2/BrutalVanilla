@@ -185,6 +185,15 @@ public final class HuntDriver {
 		}
 	}
 
+	/** Leaves its kill, or the one it might have come back to, to a heavier animal, and does not hunt for a moment. */
+	void giveWay(String why) {
+		left = null;
+		if (kill != null) {
+			quit(why);
+			nextLook = mob.tickCount + SHAKEN;
+		}
+	}
+
 	/** A mark of the animal's clip: its finish's {@code hit} lands on prey still within reach. */
 	public void mark(String mark) {
 		LivingEntity target = prey;
@@ -484,7 +493,7 @@ public final class HuntDriver {
 
 	// --- Carrying it -----------------------------------------------------------------------------------------
 
-	private boolean carrying() {
+	boolean carrying() {
 		return destination != null;
 	}
 

@@ -73,7 +73,7 @@ class HuntPlanTests(unittest.TestCase):
 
     def test_what_waits_is_named(self):
         for mob, names in {
-            "eurasian_lynx": ("hunt.ends.spotted ", "hunt.sends ", "eat_kill.sends "),
+            "eurasian_lynx": ("hunt.ends.spotted ", "hunt.sends "),
             "sand_cat": ("diet[1] ", "dig_prey ", "listen "),
             "goblin": ("group hunting roles",),
             "grey_wolf": ("group hunting ",),

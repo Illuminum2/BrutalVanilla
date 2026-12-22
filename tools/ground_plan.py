@@ -231,6 +231,16 @@ def compile_plan(root, mob):
         require(zone in reach or not own_zone, field, f"{place} is in {zone}, not one of its zones (profile.zones)")
         return f"new GroundRestPlace({quote(place)}, {quote(zone)})"
 
+    def java_reactions(table):
+        return "Map.of(" + ", ".join(f"Relation.{k.upper()}, {quote(v)}" for k, v in sorted(table.items())) + ")"
+
+    def java_sends(name, reach):
+        """A signal of style/signals.toml, as far as the sound that carries it or its own range."""
+        signal = vocab.signals[name]
+        channels = signal["channel"] if isinstance(signal["channel"], list) else [signal["channel"]]
+        return (f"new Sends({quote(name)}, Set.of({', '.join(f'Channel.{c.upper()}' for c in channels)}), {reach}, "
+                f"{java_reactions(signal['reactions'])})")
+
     def call():
         """A call now and then, at its times of day, with the reach of the sound that carries its signal (#385)."""
         only(b, ["template", "starts", "call", "sends", "state"])
@@ -250,10 +260,7 @@ def compile_plan(root, mob):
                   if s.get("signal", vocab.sounds[kind].get("signal")) == sends]
         signal = vocab.signals[sends]
         reach = LOUD[max(sounds, key=lambda s: s[0])[1]] if sounds else signal["range"]
-        channels = signal["channel"] if isinstance(signal["channel"], list) else [signal["channel"]]
-        reactions = ", ".join(f"Relation.{k.upper()}, {quote(v)}" for k, v in sorted(signal["reactions"].items()))
-        return (f"new Call({quote(name)}, {quote(clip)}, {minutes}, {ground_time.java(when)}, new Sends({quote(sends)}, "
-                f"Set.of({', '.join(f'Channel.{c.upper()}' for c in channels)}), {reach}, Map.of({reactions})))"), waits
+        return f"new Call({quote(name)}, {quote(clip)}, {minutes}, {ground_time.java(when)}, {java_sends(sends, reach)})", waits
 
     def defer_home():
         if "home" in b:
@@ -537,7 +544,10 @@ def compile_plan(root, mob):
             zones = next(d for d in plan["diet"] if d.get("source") == "carrion").get("where") or vocab.sources["carrion"]["where"]
             value = (f"new Carrion({action('feed', 'hold')}, new PredatorFeed.CarrionFeed({quote(name)}, "
                      f"{tests['hunger_above']}, {within if within is not None else 'null'}, {java_set(zones)}), "
-                     f"{speed(gait, 'move.gait') if gait else '0F'})")
+                     f"{speed(gait, 'move.gait') if gait else '0F'})"
+                     # An animal at its kill sends food, which draws those that eat carrion (#385).
+                     f".with(new FoodSignal.Comes({java_sends('food', vocab.signals['food']['range'])}, "
+                     f"{java_reactions(plan.get('reactions', {}).get('food', {}))}))")
             defer_home()
         elif kind == "feed":
             only(b, common + ["source", "feed", "move", "hold", "home", "range"])
@@ -741,10 +751,10 @@ def write_plan(out, mob, routines):
              "import brutalvanilla.kit.RutEncounter.Step;\nimport brutalvanilla.kit.RutEncounter.Until;\n" if rut else "")
     flying = f"\n\t\t\t.flying({routines['air']})" if "air" in routines else ""
     escape = "import brutalvanilla.kit.AirEscape;\n" if "air" in routines else ""
-    scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
+    scavenger = "import brutalvanilla.kit.FoodSignal;\nimport brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
     caller = ("import brutalvanilla.kit.GroundCalls.Call;\nimport brutalvanilla.kit.GroundCalls.Sends;\n"
               "import brutalvanilla.kit.SignalDelivery.Channel;\nimport brutalvanilla.kit.SignalDelivery.Relation;\n"
-              if "calls" in routines else "")
+              if "calls" in routines or scavenger else "")
     starts = "import brutalvanilla.kit.ThreatStart;\n" if "ThreatStart" in args else ""
     starts = ("import brutalvanilla.kit.StrikeFeed;\n" if "StrikeFeed" in args else "") + starts
     hunter = "".join(f"import brutalvanilla.kit.{name};\n" for name in ("FlightDriver.Gait", "HuntRoutine", "HuntRoutine.*")
