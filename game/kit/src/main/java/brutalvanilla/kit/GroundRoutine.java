@@ -301,6 +301,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		tired = random.nextDouble();
 		flee = plan.threats() == null || plan.threats().flee() == null ? null
 				: new GroundFlee(plan.threats().flee().run(), plan.threats().flee().refuge(), mob, site, random);
+		if (flee != null && plan.threats().flee().groupState() != null) {
+			flee.with(() -> middle(plan.threats().flee().sight()));
+		}
 		air = plan.flights().isEmpty() ? null : new AirEscape(plan.flights(), mob, site, random,
 				plan.threats() == null ? 0 : plan.threats().senses());
 		if (air != null && air.behaviour() != null) {
@@ -2466,16 +2469,25 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * The flights its group shows it, for {@link HerdEscape#decide}. One from a danger it is already as far from as its
-	 * own flight would take it is left out, as that flight would end where it starts.
+	 * The flights its group shows it, for {@link HerdEscape#decide}: of those in sight, and of those it hears run close
+	 * by. One from a danger it is already as far from as its own flight would take it is left out, as that flight would
+	 * end where it starts.
 	 */
 	private List<HerdEscape.Seen> fleeingMembers(GroundPlan.Flee rule) {
 		if (rule.groupState() == null) {
 			return List.of();
 		}
-		return members(rule.sight()).stream().filter(o -> o.flight() != null && mob.hasLineOfSight(o))
+		return members(rule.sight()).stream()
+				.filter(o -> o.flight() != null && (mob.distanceTo(o) <= AnimatedMob.NOISE_RANGE || mob.hasLineOfSight(o)))
 				.map(AnimatedMob::flight)
 				.filter(seen -> mob.position().distanceTo(seen.danger()) < rule.run().distance()).toList();
+	}
+
+	/** The middle of the members within these blocks, itself with them; null without another. */
+	private @Nullable Vec3 middle(double sight) {
+		List<AnimatedMob> others = members(sight);
+		return others.isEmpty() ? null : others.stream().map(AnimatedMob::position).reduce(mob.position(), Vec3::add)
+				.scale(1.0 / (others.size() + 1));
 	}
 
 	/** What the members of its group in sight do, without those no ground routine moves. */
