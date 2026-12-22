@@ -271,9 +271,8 @@ class SwimPlanTests(unittest.TestCase):
 
     def test_the_otter_wanders_on_land_too(self):
         fields, deferred = swim_plan.compile_swim(ROOT, "eurasian_otter")
-        self.assertTrue(fields["SWIM"].endswith(
-            '.strolling(new GroundPlan.Wander("walk_bank", "walk", 0.5F, 16, GroundTime.Gate.ANY, '
-            'new GroundRestPlace("bank", "ground")))'), fields["SWIM"])
+        self.assertIn('.strolling(new GroundPlan.Wander("walk_bank", "walk", 0.5F, 16, GroundTime.Gate.ANY, '
+                      'new GroundRestPlace("bank", "ground"))).with(new GroundPlan.Young(', fields["SWIM"])
         self.assertFalse([d for d in deferred if d.startswith("walk_bank")], deferred)
 
     def test_the_pike_waits_strikes_and_only_flees(self):
