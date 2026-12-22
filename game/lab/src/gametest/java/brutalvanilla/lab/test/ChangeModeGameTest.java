@@ -76,7 +76,14 @@ public final class ChangeModeGameTest {
 		Walker animal = new Walker(helper, type, LEDGE_HOP, START, new Vec3(END + 0.5, ledgeY, 6.5));
 		Vec3[] last = {animal.animal.position()};
 		double takeOff = helper.absoluteVec(new Vec3(LEDGE, 0, 0)).x;
+		Vec3 onto = helper.absoluteVec(new Vec3(LEDGE + 0.5, ledgeY, 6.5));
+		boolean[] leaping = {false};
 		helper.onEachTick(() -> {
+			if (leaping[0] && !animal.playing) {
+				helper.assertTrue(animal.animal.position().distanceTo(onto) < 0.4,
+						"came down at " + animal.animal.position() + ", not " + onto);
+			}
+			leaping[0] = animal.playing;
 			Vec3 now = animal.animal.position();
 			helper.assertTrue(now.distanceTo(last[0]) < 0.6, "jumped " + now.distanceTo(last[0]) + " in one tick");
 			last[0] = now;
