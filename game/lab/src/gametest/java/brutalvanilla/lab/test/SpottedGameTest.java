@@ -13,6 +13,7 @@ import brutalvanilla.lab.gen.PlainsZebraPlan;
 import brutalvanilla.lab.gen.PolarBearPlan;
 import brutalvanilla.lab.gen.PreyProfiles;
 import brutalvanilla.lab.gen.RedDeerPlan;
+import brutalvanilla.lab.gen.SpottedHyenaPlan;
 import brutalvanilla.lab.gen.TigerPlan;
 import java.util.ArrayList;
 import java.util.List;
@@ -99,6 +100,25 @@ public final class SpottedGameTest {
 				})
 				.thenWaitUntil(() -> helper.assertTrue(lion.said("spotted by the plains_zebra"),
 						"not given up: " + lion.trace))
+				.thenSucceed();
+	}
+
+	/** Nothing tags a hyena as a threat, but one that runs at it is one: the deer is off before the first bite. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void aDeerRunsFromAHyenaThatChargesIt(GameTestHelper helper) {
+		grass(helper);
+		var hyena = new Animal(helper, Species.SPOTTED_HYENA, SpottedHyenaPlan.PLAN, START.add(-3, 0, 0));
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 0));
+		helper.startSequence()
+				.thenIdle(2 * SECOND)
+				.thenExecute(() -> {
+					helper.assertFalse(deer.said("hyena"), "minds a hyena that does not hunt: " + deer.trace);
+					hyena.routine.drives(0.9, 0, false);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(deer.trace.getLast().contains("flee: "), "does not run: " + deer.trace
+						+ ", hyena " + hyena.trace))
+				.thenExecute(() -> helper.assertTrue(deer.mob.getHealth() == deer.mob.getMaxHealth(),
+						"ran only once it was bitten: " + deer.trace))
 				.thenSucceed();
 	}
 

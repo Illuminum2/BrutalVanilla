@@ -1576,10 +1576,18 @@ public final class GroundRoutine {
 		return other != mob && other.isAlive() && other instanceof AnimatedMob hunter && hunter.stalks(mob);
 	}
 
+	/**
+	 * Whether the other is a hunter that charges and could take this animal: a threat like any other while it does,
+	 * whichever prey it runs at. shortcut: ground hunters only, as a swimmer's lunge would lose its surprise.
+	 */
+	static boolean charges(LivingEntity other, AnimatedMob mob) {
+		return other instanceof AnimatedMob hunter && hunter.charges(mob);
+	}
+
 	private boolean isThreat(LivingEntity other) {
-		return other != mob && other.isAlive() && (other instanceof Player player
+		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
 				? !player.isCreative() && !player.isSpectator()
-				: other.typeHolder().is(THREATS));
+				: other.typeHolder().is(THREATS)));
 	}
 
 	/** A hit got it up from its rest: it may not rest again until it has recovered, if its plan says how. */
