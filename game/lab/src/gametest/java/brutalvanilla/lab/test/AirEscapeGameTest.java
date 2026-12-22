@@ -25,7 +25,7 @@ public final class AirEscapeGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int FLOOR = 41;
 	private static final int FLOOR_Y = 1;
-	private static final Vec3 CENTRE = new Vec3(20.5, 2.0, 20.5);
+	private static final Vec3 CENTRE = new Vec3(16.5, 2.0, 12.5);
 	private static final long NOON = 6000;
 	private static final GroundPlan PARROT = ParrotPlan.PLAN.flying(List.of(new AirEscape.Flight("flee", "take_off",
 			"fly", 8.7F, "land", 8, 12, true, 6, 100, 0, false, false)));
@@ -47,10 +47,10 @@ public final class AirEscapeGameTest {
 	public void aParrotFliesIntoATreeAndComesDownWhenCalm(GameTestHelper helper) {
 		Grazer parrot = bird(helper, Species.PARROT);
 		for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 2; y++) {
-			helper.setBlock(10, y, 20, Blocks.OAK_LOG);
+			helper.setBlock(6, y, 12, Blocks.OAK_LOG);
 		}
-		for (int x = 9; x <= 11; x++) {
-			for (int z = 19; z <= 21; z++) {
+		for (int x = 5; x <= 7; x++) {
+			for (int z = 11; z <= 13; z++) {
 				helper.setBlock(x, FLOOR_Y + 3, z, Blocks.OAK_LEAVES);
 			}
 		}

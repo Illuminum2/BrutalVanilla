@@ -36,7 +36,7 @@ public final class HeronGameTest {
 	}
 
 	/** Hungry on land: it takes off, flies to the shallows, lands in them and fishes there. */
-	@GameTest(structure = PAD, maxTicks = 2200, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 2200, padding = 32, skyAccess = true)
 	public void fliesToTheShallowsToFish(GameTestHelper helper) {
 		Grazer heron = heron(helper, ON_LAND, "day");
 		helper.startSequence()
