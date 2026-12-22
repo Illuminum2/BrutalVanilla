@@ -145,16 +145,8 @@ public final class ThreatChoiceGameTest {
 	public void aWokenHyenaStaysUpBesideAWolf(GameTestHelper helper) {
 		Grazer hyena = spawn(helper, Species.SPOTTED_HYENA);
 		hyena.automatic("tired");
-		int[] lieDowns = {0};
-		boolean[] lay = {false};
+		int[] lieDowns = countLieDowns(helper, hyena);
 		Mob[] wolf = {null};
-		helper.onEachTick(() -> {
-			boolean sleeps = sleeps(hyena);
-			if (sleeps && !lay[0]) {
-				lieDowns[0]++;
-			}
-			lay[0] = sleeps;
-		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(sleeps(hyena), "not asleep: " + hyena.reason()))
 				.thenExecute(() -> wolf[0] = wolf(helper, 3, 1))
@@ -164,6 +156,38 @@ public final class ThreatChoiceGameTest {
 				.thenExecute(() -> wolf[0].discard())
 				.thenWaitUntil(() -> helper.assertTrue(sleeps(hyena), "still up: " + hyena.reason()))
 				.thenSucceed();
+	}
+
+	/** Once it charges the wolf is gone, and until its fear has faded it does not lie down to be woken again. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aLionStaysUpAfterItsDefence(GameTestHelper helper) {
+		Grazer lion = spawn(helper, Species.LION);
+		lion.automatic("tired");
+		int[] lieDowns = countLieDowns(helper, lion);
+		Mob[] wolf = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(sleeps(lion), "not asleep: " + lion.reason()))
+				.thenExecute(() -> wolf[0] = wolf(helper, 3, 1))
+				.thenWaitUntil(() -> becomes(helper, lion, "defend"))
+				.thenExecute(() -> wolf[0].discard())
+				.thenExecuteFor(400, () -> helper.assertTrue(lieDowns[0] <= 2,
+						"woken again and again: " + lieDowns[0] + " lie-downs, " + lion.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(sleeps(lion), "still up: " + lion.reason()))
+				.thenSucceed();
+	}
+
+	/** How often it has lain down so far, kept up each tick. */
+	private static int[] countLieDowns(GameTestHelper helper, Grazer mob) {
+		int[] lieDowns = {0};
+		boolean[] lay = {false};
+		helper.onEachTick(() -> {
+			boolean sleeps = sleeps(mob);
+			if (sleeps && !lay[0]) {
+				lieDowns[0]++;
+			}
+			lay[0] = sleeps;
+		});
+		return lieDowns;
 	}
 
 	private static boolean sleeps(Grazer mob) {
