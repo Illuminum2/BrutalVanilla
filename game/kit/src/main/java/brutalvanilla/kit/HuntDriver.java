@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.HuntRoutine.Carry;
 import brutalvanilla.kit.HuntRoutine.Hunt;
 import brutalvanilla.kit.HuntRoutine.Next;
@@ -375,17 +376,21 @@ public final class HuntDriver {
 	 * as it takes off. A strike without a crouch (the polar bear's) has no leap.
 	 */
 	private void leap(LivingEntity target) {
-		if (mob.action() == null || !mob.action().loops() || mob.phase() != MobAnimation.Phase.OUT) {
+		Clip clip = mob.action();
+		if (clip == null || !clip.hasLoop() || !clip.name().equals(routine.hunt().stalk().strike())) {
 			return;
 		}
-		if (leapTicks == LEAP_FROM) {
+		// Played once, a clip runs straight on through its loop.
+		int from = Math.round(clip.loopEnd() * SECOND) + LEAP_FROM;
+		int to = from + LEAP_TO - LEAP_FROM;
+		if (leapTicks == from) {
 			face(target);
-			Vec3 to = target.position().subtract(mob.position()).multiply(1, 0, 1);
+			Vec3 way = target.position().subtract(mob.position()).multiply(1, 0, 1);
 			// Just within its strike: the long bodies would else end up in each other.
-			double gap = to.length() - reach(target) + 0.25;
-			leap = to.normalize().scale(Mth.clamp(gap, 0, routine.hunt().stalk().strikeWithin()) / (LEAP_TO - LEAP_FROM));
+			double gap = way.length() - reach(target) + 0.25;
+			leap = way.normalize().scale(Mth.clamp(gap, 0, routine.hunt().stalk().strikeWithin()) / (to - from));
 		}
-		if (leapTicks >= LEAP_FROM && leapTicks < LEAP_TO) {
+		if (leapTicks >= from && leapTicks < to) {
 			mob.move(MoverType.SELF, leap);
 		}
 		leapTicks++;
