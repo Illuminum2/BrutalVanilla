@@ -410,8 +410,11 @@ The ring does not follow the shore.
 It plays `leave`, flies without gravity up, across and down to a point
 `distance` off and further from the threat, plays `arrive`, and watches as
 after a run. A flight `into` a tree takes a treetop or a roost in reach,
-else ground. It starts only when the whole way is clear; otherwise it
-stays and says there is no landing point. Once calm, a bird left in a tree
+else ground. It starts only when the whole way is clear. With no such point
+`distance` off (a small island, a clearing, below a closed canopy) it takes
+the farthest one it can reach short of that, at least 4 blocks off and also
+on the ground below the canopy (provisional); with none of those it stays
+and says there is no landing point. Once calm, a bird left in a tree
 (not on a roost) flies back down; no plan says so yet. A flight by air comes
 before every other response, so a plan with a `warn` or `defend` beside it,
 or a refuge on foot, is deferred. Of a flee's `distance` range on foot it

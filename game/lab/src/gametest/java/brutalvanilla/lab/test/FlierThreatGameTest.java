@@ -52,6 +52,26 @@ public final class FlierThreatGameTest {
 				.thenSucceed();
 	}
 
+	/** It suns itself on its ledge, wings spread, when a wolf comes: it hurries out of that instead of ending its bask. */
+	@GameTest(structure = PAD, maxTicks = 6000, padding = 48, skyAccess = true)
+	public void aBaskingVultureHurriesOffFromAWolf(GameTestHelper helper) {
+		stage(helper, true).discard();
+		Grazer vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, Vec3.atBottomCenterOf(PERCH));
+		vulture.automatic("morning");
+		int[] came = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(vulture.action() != null && vulture.action().name().equals("bask")
+						&& vulture.isHeld(), "does not bask: " + vulture.behaviour() + ": " + vulture.reason()))
+				.thenExecute(() -> {
+					helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
+					came[0] = vulture.tickCount;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(vulture.isNoGravity(), "still there: " + vulture.reason()))
+				.thenExecute(() -> helper.assertTrue(vulture.tickCount - came[0] <= 2 * SECOND,
+						"took off only after " + (vulture.tickCount - came[0]) + " ticks"))
+				.thenSucceed();
+	}
+
 	/** The same threat, lighter than the bird: it stays on its perch, and preens there when it has nothing to do. */
 	@GameTest(structure = PAD, maxTicks = 6000, padding = 48, skyAccess = true)
 	public void aBirdIgnoresALighterAnimal(GameTestHelper helper) {
