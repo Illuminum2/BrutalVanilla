@@ -763,11 +763,7 @@ def take(a, b, vocab, archetypes):
         if not reach:
             continue
         caught = sorted(z for z in reach if catches(a, b, d, z, vocab))
-        appeal = 1.0
-        for defence in b.defence:
-            appeal *= vocab.profile["defence"][defence]["appeal"]
-        if b.social in GROUPED:
-            appeal *= 0.8
+        appeal = own_appeal(b, vocab)
         if b.mass > a.mass:
             appeal *= 0.5
         if any(matches(s, b, archetypes) for s in d.get("prefers", [])):
@@ -778,6 +774,16 @@ def take(a, b, vocab, archetypes):
         if best is None or found[:2] > best[:2]:
             best = found
     return best and best[2]
+
+
+def own_appeal(b, vocab):
+    """What prey row b's defences and group leave of its appeal to any hunter (HuntRoutine.Profile's appeal)."""
+    appeal = 1.0
+    for defence in b.defence:
+        appeal *= vocab.profile["defence"][defence]["appeal"]
+    if b.social in GROUPED:
+        appeal *= 0.8
+    return appeal
 
 
 def grade(appeal, worse=False):

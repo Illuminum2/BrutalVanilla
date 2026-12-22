@@ -212,7 +212,6 @@ def compile_hunt(root, mob):
         deferred.append("group hunting roles, sides and a smallest group (no plan names one)")
     elif profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
         deferred.append("group hunting (not a pack_hunter: each hunts for itself, the lion's pride_hunt wish needs roles)")
-    deferred.append("the food web's appeal (a well defended prey is hunted like any other)")
     for n, b in behaviours.items():
         conditions = [b.get("starts", {}), *(s.get("until", {}) for s in b.get("steps", []))]
         about = any(vocab.conditions[t]["group"] == "prey" for c in conditions for t in tests_in(c))
@@ -226,16 +225,18 @@ def compile_hunt(root, mob):
             f"new Action({quote(eat_name)}, {quote(eaten)}, "
             f"{duration(eat_key + '.hold', eat.get('hold', templates['numbers']['hold']))})"
             f"{f', {carry}, {returns}' if carry_name or returns else ''})"
-            f"{'.heard()' if sends == 'noise' else ''}"), deferred
+            f"{'.heard()' if sends == 'noise' else ''}.weighs({profile['mass']})"), deferred
 
 
 def prey_profiles(root, mob):
     """What a hunter's diet asks of this mob, by form ("main", its forms, "young"): HuntRoutine.Profile expressions."""
     plan = bc.load_toml(root / "mobs" / mob / "behaviour.toml")
+    vocab = bc.Vocab(root)
     return {row.form: (f"new Profile({json.dumps(mob)}, {json.dumps(plan['archetype'])}, {row.mass}, {java_set(row.kinds)}, "
                        f"{java_set(row.defence)}, {row.speeds.get('ground', 0)}F, "
-                       f"{java_set((row.zones & bc.REFUGE_ZONES) - row.escape)})")
-            for row in bc.rows_of(mob, plan, bc.Vocab(root))}
+                       f"{java_set((row.zones & bc.REFUGE_ZONES) - row.escape)}, "
+                       f"{round(bc.own_appeal(row, vocab), 4)}, {java_set(row.escape)})")
+            for row in bc.rows_of(mob, plan, vocab)}
 
 
 def main():

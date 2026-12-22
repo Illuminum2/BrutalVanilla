@@ -15,7 +15,7 @@ CROCODILE_JAVA = (
     'Set.of("ground", "shallows", "water"), List.of(new Diet(1, 500, Map.of("shallows", 6.2F, "water", 6.2F), '
     'How.AMBUSH, List.of(), List.of(new Selector("kind", "hoofed")), false)), null, '
     'new Chase(new Gait("swim", 6.2F), 12), "attack", false, new Duration(60, 160)), '
-    'new Action("eat_kill", "eat_ground", new Duration(600, 2400))), '
+    'new Action("eat_kill", "eat_ground", new Duration(600, 2400))).weighs(400), '
     'new WaterHuntDriver.Roll("death_roll", "death_roll", Set.of("water")), 0.4F)')
 
 
@@ -48,11 +48,11 @@ class WaterHuntPlanTests(unittest.TestCase):
     def test_the_orca_and_shark_eat_in_bites(self):
         """Their attack has no loop to hold; the orca's chase is heard, the shark's gills need no breath."""
         orca, deferred = water_hunt_plan.compile_water_hunt(ROOT, "orca")
-        self.assertIn('new Action("eat_kill", "attack", new Duration(400, 1200))).heard(), null, 0F)', orca)
+        self.assertIn('new Action("eat_kill", "attack", new Duration(400, 1200))).heard().weighs(5000), null, 0F)', orca)
         self.assertFalse(any(d.startswith("hunt.sends") for d in deferred), deferred)
         shark = water_hunt_plan.compile_water_hunt(ROOT, "great_white_shark")[0]
         self.assertIn('new Chase(new Gait("charge", 6.9F), 30), "attack", true, new Duration(80, 200)), '
-                      'new Action("eat_kill", "attack", new Duration(400, 1200))), null, 0F, true)', shark)
+                      'new Action("eat_kill", "attack", new Duration(400, 1200))).weighs(1100), null, 0F, true)', shark)
 
     def test_the_other_swimming_hunters_say_what_they_lack(self):
         """Their fish feeds run without it; their hunts wait for these, named."""
@@ -68,7 +68,7 @@ class WaterHuntPlanTests(unittest.TestCase):
             p["behaviours"]["eat_kill"]["starts"] = {"has_food": True}
         with changed_crocodile(change):
             java = water_hunt_plan.compile_water_hunt(ROOT, "crocodile")[0]
-        self.assertIn("))), null, 0.4F)", java)
+        self.assertIn("))).weighs(400), null, 0.4F)", java)
 
     def test_what_it_does_not_play_is_named(self):
         def behaviour(name, **keys):
