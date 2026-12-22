@@ -48,6 +48,8 @@ import org.jspecify.annotations.Nullable;
 public final class HuntDriver {
 	/** Blocks a chase is heard (style/signals.toml, noise). */
 	private static final double NOISE_RANGE = 8;
+	/** Ticks after which a stalk ends, holding still included: prey that never feeds never lowers its head. Provisional. */
+	private static final int MAX_STALK = 180 * 20;
 	/** Ticks after the crouch between which every {@code pounce} clip has the body in the air. */
 	private static final int LEAP_FROM = 4, LEAP_TO = 14;
 	private static final int THINK = 10;
@@ -90,6 +92,8 @@ public final class HuntDriver {
 	private Vec3 last = Vec3.ZERO;
 	private int began;
 	private int limit;
+	/** Ticks of its stalk that it held still for its prey, which its hunt's time does not count. */
+	private int held;
 	private int pathless;
 	/** Its kill, and the prey's body while the game still shows it. */
 	private @Nullable Seen kill;
@@ -353,6 +357,7 @@ public final class HuntDriver {
 		chased = 0;
 		last = mob.position();
 		began = mob.tickCount;
+		held = 0;
 		limit = hunt.time().sample(random);
 		pathless = 0;
 		halt();
@@ -368,11 +373,13 @@ public final class HuntDriver {
 		playing &= mob.action() != null || mob.hasWaiting();
 		Prey seen = target.isAlive() ? sense(target) : null;
 		boolean inReach = mob.distanceTo(target) <= reach(target) && mob.hasLineOfSight(target);
+		int since = mob.tickCount - began;
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, pathless >= NO_PATH,
 				// It runs on under prey that takes off, which may land in reach; with no path it gives up.
-				seen == null || seen.zone().equals(AIR) ? null : routine.refuses(seen), mob.distanceTo(target), inReach,
+				phase == Phase.STALK && since >= MAX_STALK ? "stalked for " + MAX_STALK / 20 + " s"
+						: seen == null || seen.zone().equals(AIR) ? null : routine.refuses(seen), mob.distanceTo(target), inReach,
 				playing, chased,
-				mob.tickCount - began, limit,
+				since - held, limit,
 				target instanceof AnimatedMob other && other.hasSpotted(mob) ? name(target) : null));
 		if (next.reason() != null) {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");
@@ -382,6 +389,7 @@ public final class HuntDriver {
 		switch (phase) {
 			case STALK -> {
 				if (frozen) {
+					held++;
 					halt();
 				} else {
 					follow(target, hunt.stalk().approach().speed());
