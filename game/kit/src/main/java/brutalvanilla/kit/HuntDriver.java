@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  * the animal needs an {@code ATTACK_DAMAGE} attribute, and its owner must pass the marks of its clips to {@link #mark}.
  *
  * <p>It owns the animal only while {@link #active()}. The caller ticks it every tick in which nothing more urgent runs,
- * and calls {@link #stop} when a threat or another drive takes over. A hit ends a hunt or a meal by itself.
+ * and calls {@link #stop} when a threat takes over, or {@link #quit} when another drive does. A hit ends a hunt or a meal by itself.
  *
  * <p>A kill leaves no entity: {@link #kill()} is the carcass, where the prey fell. Its hunter at it owns the animal
  * until it has eaten or left it. A plan's {@code carry} ({@link KillCarry}) first takes the carcass to its place: the
@@ -174,6 +174,14 @@ public final class HuntDriver {
 		halt();
 		if (acted) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		}
+	}
+
+	/** Breaks off as {@link #stop} does and leaves its kill for good, so it is not {@link #active()}: for a drive to rest. */
+	public void quit(String why) {
+		stop(why);
+		if (kill != null) {
+			leaveKill(why);
 		}
 	}
 

@@ -484,9 +484,17 @@ the mates that were on that prey eat from the same carcass. No plan names a
 role, a side, a smallest group or prey that needs a group, so there are none.
 `tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
 what is deferred (group roles and the lion's pride, `spotted`, signals, `dig_out`) and writes
-what each mob is as prey. No species hunts in the lab yet: the ground
-routine does not call it, and `HuntGameTest` drives a bear with a plan
-built by hand.
+what each mob is as prey.
+
+`tools/ground_plan.py` uses the hunt only for a plan with neither a basic
+feed nor carrion; any other keeps its hunt deferred by name. `GroundPlan`
+takes it last, and `GroundRoutine` runs it after threat responses and
+after a due rest that is stronger than its hunger; deep water ends it. The
+lab writes `PreyProfiles` for its mobs, so vanilla animals are nobody's
+prey there. The scene step `prey <mob>` puts one 8 blocks ahead, and a
+hunter's `routine` scene picks the one the food web grades highest.
+`HunterGameTest` feeds each of these species. A pastime's `after` may name
+the hunt or `eat_kill`, as the cats' grooming does.
 
 A hunter's kill (#450) has two more plan keys, `KillCarry` and `HuntDriver`.
 A `carry` (cats, lynx, lion, tiger, sabre-toothed tiger) takes the kill, once

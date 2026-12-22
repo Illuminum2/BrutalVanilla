@@ -31,6 +31,7 @@
       "brutalvanilla.lab.test.HomeRangeGameTest",
       "brutalvanilla.lab.test.HorseGameTest",
       "brutalvanilla.lab.test.HuntGameTest",
+      "brutalvanilla.lab.test.HunterGameTest",
       "brutalvanilla.lab.test.KillCarryGameTest",
       "brutalvanilla.lab.test.LabGameTest",
       "brutalvanilla.lab.test.LabSpeciesGameTest",
