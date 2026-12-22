@@ -801,7 +801,7 @@ public final class GroundRoutine {
 			}
 		}
 		Season season = seasons.apply(mob.blockPosition());
-		boolean restsFirst = !recovering && plan.restsFirst(hunger, tired, now);
+		boolean restsFirst = !recovering && !tooAfraid() && plan.restsFirst(hunger, tired, now);
 		PredatorFeed.Decision carcass = carcass(now);
 		// A kill that another is at comes before its own hunt, else it would hunt the one it only has to drive off.
 		boolean drawn = carcass != null && carcass.target() != null && carcass.target().called();
@@ -1653,7 +1653,7 @@ public final class GroundRoutine {
 	 */
 	private boolean staysInTree(Phase now) {
 		nextWalk = SECOND;
-		boolean toRest = !recovering && noRestHere() != null && plan.wantsRest(tired, now);
+		boolean toRest = !recovering && !tooAfraid() && noRestHere() != null && plan.wantsRest(tired, now);
 		if (hungry(now) || toRest) {
 			return climb.down(toRest ? "down to rest" : "hungry, down its tree");
 		}
