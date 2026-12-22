@@ -12,6 +12,7 @@
       "brutalvanilla.lab.test.CattleHerdGameTest",
       "brutalvanilla.lab.test.ChangeModeGameTest",
       "brutalvanilla.lab.test.ClimbGameTest",
+      "brutalvanilla.lab.test.CrocodileGameTest",
       "brutalvanilla.lab.test.CrossWaterGameTest",
       "brutalvanilla.lab.test.DigOutGameTest",
       "brutalvanilla.lab.test.DomesticSheepGameTest",

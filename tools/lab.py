@@ -91,7 +91,8 @@ def basics(mob: str) -> tuple[dict, dict]:
     """A compiled plan's feed and its one rest. Of several feeds the one it chooses on that feed's own food at the
     hunger of `auto day`: the highest threshold, first in plan order among equals (GroundPlan.feedFor). With none it is
     its carrion feed (the hyena, #450) or its fishing (the heron), and with none of them its meal at its own kill, `hunt`
-    naming the behaviour that makes it. One with other starts than hunger and its hours (`when`, None for any) is not compiled, and one whose food has no stage piece
+    naming the behaviour that makes it. One with other starts than hunger and its hours (`when`, None for any) is not
+    compiled, and one whose food has no stage piece
     cannot be shown."""
     plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
     named = bc.merged_behaviours(plan, bc.Vocab(ROOT))

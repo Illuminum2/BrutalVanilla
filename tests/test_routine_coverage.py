@@ -51,7 +51,10 @@ class RoutineCoverageTests(unittest.TestCase):
         self.assertIn("missing feed routine, and its hunt does not run", row["rejection"])
 
     def test_swimming_and_missing_ground_are_other_locomotion(self):
-        self.assertEqual("other locomotion", cover("crocodile")["class"])          # rejected in its swim gait
+        # Its only food is its kill from the water (#450); with a finish that lands no hit, its swim plan has none.
+        refused = cover("crocodile", lambda p: p["behaviours"]["hunt"]["finish"].update(action="eat_ground"))
+        self.assertEqual("other locomotion", refused["class"])                     # rejected in its swim gait
+        self.assertEqual(("swims", "compiled"), (cover("crocodile")["class"], cover("crocodile")["routines"]["feed"]))
         row = cover("great_white_shark")                                          # no ground mode at all, never rests
         self.assertEqual(("swims", "absent", "compiled"), (row["class"], row["routines"]["rest"], row["routines"]["feed"]))
 
