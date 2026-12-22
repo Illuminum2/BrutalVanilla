@@ -605,6 +605,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return hurt;
 	}
 
+	/** It stops where it is, and its action is cut: no mark of it lands any more (design.md). */
+	@Override
+	public void die(DamageSource source) {
+		super.die(source);
+		if (!level().isClientSide()) {
+			stopMove();
+			getNavigation().stop();
+			cut();
+		}
+	}
+
 	/** Into the water at a run, or falling in, it is heard; a mob that wades in is not. */
 	@Override
 	protected void doWaterSplashEffect() {
