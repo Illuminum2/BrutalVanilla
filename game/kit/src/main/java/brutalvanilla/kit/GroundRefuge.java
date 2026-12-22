@@ -159,8 +159,7 @@ public final class GroundRefuge {
 	/** The way to the refuge it goes to, or to the nearest; false with none, or none a whole path leads to. */
 	private boolean go(Vec3 danger) {
 		if (state != State.GOING) {
-			goal = BlockPos.findClosestMatch(mob.blockPosition(), SEARCH, LAYERS, pos -> pos.distToCenterSqr(mob.position())
-					< pos.distToCenterSqr(danger) && plan.passes(site.place(mob.level(), pos))).orElse(null);
+			goal = nearest(danger);
 			nextLook = SECOND;
 		}
 		if (goal == null) {
@@ -176,5 +175,16 @@ public final class GroundRefuge {
 		}
 		Path path = mob.getNavigation().createPath(goal, 0);
 		return path != null && path.canReach() && mob.getNavigation().moveTo(path, mob.speedModifier(speed));
+	}
+
+	/** The nearest refuge it is closer to than the danger is, null with none. */
+	private @Nullable BlockPos nearest(Vec3 danger) {
+		for (BlockPos pos : BlockPos.withinBoxByManhattanDistance(mob.blockPosition(), SEARCH, LAYERS, SEARCH)) {
+			if (pos.distToCenterSqr(mob.position()) < pos.distToCenterSqr(danger)
+					&& plan.passes(site.place(mob.level(), pos))) {
+				return pos.immutable();
+			}
+		}
+		return null;
 	}
 }
