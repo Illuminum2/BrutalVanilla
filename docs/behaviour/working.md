@@ -83,8 +83,9 @@ A `feed.range` keeps the feed, and the walk to its food, within that many
 blocks of home; a feed without one has no limit of its own. A `feed.home`
 other than the wander's is deferred by its key. Going inside a burrow or
 den still waits. A plan without a home place only picks wander targets
-within `wander.range` of where it started and does not walk back, except
-where walks climb (`strollHeight`, below).
+within `wander.range` of where it started. Driven off beyond it, it
+strolls back or settles by the same rule of six walks; a walk refused for
+its drop (`strollHeight`, below) is none of them.
 A ledge lost before the sleep starts gets the animal up.
 Lost later it sleeps on, as no plan says otherwise. An animal that falls
 or is pushed more than a step below where it lay down gets up as its
@@ -322,8 +323,8 @@ the animal flees (the owner on #385). Each condition counts one, `hurt` and
 So a horse runs from a wolf, but one that is bitten from within 3 blocks
 rears first. Of two flees the faster runs once its start holds, also in the
 middle of the slower one (cattle trot off, then gallop). `threat_heavier`
-goes by the threat's plan (`AnimatedMob.kilograms`; the lab knows the grown
-main form's), and for a player or a vanilla animal by an estimate from its
+goes by the threat's plan (`AnimatedMob.kilograms`; in the lab each
+form's own, so a calf weighs what a calf does), and for a player or a vanilla animal by an estimate from its
 box. `with_young` holds while a
 young one follows it. A plan's `bluff` is the share of charges that stop
 short of the threat without a strike.
@@ -555,13 +556,32 @@ down to a kill its hunter has left (`eat_kill.returns`, #450) within its feed's
 `carcass_within`, in the zones of its carrion diet. It takes the kill from
 nobody: once the hunter is back at it, the bird leaves it
 (`LeftKillGameTest`). Deferred: coming to a kill its hunter is still at (the `food` signal reaches only a
-ground plan), hunting (`stoop`) and wing timing (#253). `tools/flight_plan.py` compiles a
+ground plan) and wing timing (#253). `tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
 `home()` is the place its `fly_to` goes to. The golden eagle and griffon
 vulture run it in the lab. Their home is the nearest `ledge` mark within
 16 blocks and 8 up or down when the routine starts, else where they stand.
 A `carrion` carpet is their carcass, seen at most 24 blocks across.
+
+A soaring bird with a `stoop` (the golden eagle) hunts from the air
+(`StoopDriver`, #385). With prey its diet takes within its `prey_within`
+and in a clear line, a hunt takes the place of soaring; a due rest and
+carrion in reach come first. It gets about 20 blocks above the prey,
+circles there while no line down is clear, and dives with its `dive` clip,
+following prey that runs, so that it is there at the clip's `hit` mark
+(2.05 s in the eagle's `stoop`, when its feet have swung forward). It
+breaks a dive off when the prey is gone, gets where its diet does not take
+it (water, a burrow), is under cover or too fast, or when something is in
+its way, and then climbs straight out. So it does after a hit that did not
+kill, to stoop again. It gives the prey up for 30 seconds when its time is up (30 to 60
+seconds since it began or last hit) or when the prey is as far as its
+`prey_within` from where the hunt began. It lands on its kill as on a
+carcass, plays its `finish` (`mantle`) once and eats by its `eat_kill`. It
+leaves the kill when it flies from a threat, when its rest is due, or when
+it cannot get to it or it lies in water. The dive's speed (the plan's
+`profile.top.fly`), height and time are provisional, as no plan gives them.
+`tools/stoop_plan.py` compiles it. `StoopGameTest` shows it on a marmot.
 
 A flier of either kind answers threats by air (`FlightThreats`), over
 whatever it was doing. With an alert, it watches a threat within its
@@ -576,6 +596,20 @@ that changes nothing. A sleeper senses and hears nothing; a hit wakes it. `threa
 for itself and the player's; other animals' is the ground routine's, their
 plan's or else an estimate from their box (a vanilla wolf is about 35 kg, so
 the raptors flee it). `tools/air_threats_plan.py` compiles it.
+A `warn` at food is its guard (`FlightThreats.Guard`): the eagle's at its
+own kill (`has_food`), the vulture's at a carcass (`carcass_within`). It
+plays the display for its `hold`, once while the threat stays that near,
+and then watches as its alert does. The owner's rule for several responses
+holds: the more specific start runs, and on a tie it flees. So the eagle
+mantles at a threat no heavier than itself and flies from a heavier one.
+The vultures' `squabble` (`Squabble`, fought by a `RutDriver`) is between two
+of a kind within `carcass_within` of a carcass, both hungry enough: the
+heavier displays (`warn`), then the lighter walks off (3 blocks), breaking off
+its meal. It happens at most once per encounter, one time the two are at the
+same carcass (provisionally: until one takes off or has no carcass within
+8 blocks). The owner's rule (#385): the heavier starts; two of the very same
+weight squabble only by a small chance, rolled once per encounter
+(`Squabble.CHANCE`, provisionally 0.2), and then one picked at random starts.
 
 Idle on its rest place a soaring bird now and then plays its plan's
 pastime (`PerchPastime`: the eagle's `preen`, the vulture's `bask` at dawn
@@ -672,8 +706,8 @@ bear), and before any hunt of its own, which would take the one at the kill
 for prey. Within 4 blocks (provisional, no plan gives a distance) the lighter
 ones leave the kill for good and walk off, and the kill is the comer's.
 Beside a heavier one it eats too and drives nobody off. The masses are
-those of the plans' grown animals, so a young one never goes to another's
-kill. Deferred: a carcass being eaten up, the vultures' `squabble`, kills in
+those the plans give each form, so a cub leaves a kill that its mother would
+take. Deferred: a carcass being eaten up, the vultures' `squabble`, kills in
 the water, and animals that have carrion in their diet but no feed on it
 (bear, wild boar).
 
@@ -746,7 +780,8 @@ path leads to it. An
 ambush stalks, pounces from `strike_within` and runs after what it
 missed. The `pounce` clips leap on the spot, so the game carries the
 animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
-the crouch (the clip's loop). A pursuit runs from the start. The finish
+the crouch (the clip's loop). The rest of the clip is then hurried out, so
+the finish or the chase follows at once. A pursuit runs from the start. The finish
 lands at its `hit` mark as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
 strikes until the prey is dead. The kill leaves no entity: it is a
 carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
@@ -793,7 +828,8 @@ after a due rest that is stronger than its hunger; deep water ends it. The
 lab writes `PreyProfiles` for its mobs, so vanilla animals are nobody's
 prey there. The scene step `prey <mob>` puts one 8 blocks ahead, and a
 hunter's `routine` scene picks the one the food web grades highest.
-`HunterGameTest` feeds each of these species. A pastime's `after` may name
+`HunterGameTest` feeds each of these species. `GroundHuntersGameTest` runs
+whole hunts on live prey with provisional health and damage. A pastime's `after` may name
 the hunt or `eat_kill`, as the cats' grooming does.
 
 A hunter's kill (#450) has two more plan keys, `KillCarry` and `HuntDriver`.
@@ -929,3 +965,11 @@ is no threat. `behaves alert`, `expect warn` and `expect attack` wait for
 each response, and `expect calm` waits until none runs. The `flee-*`
 scenes do the same for an animal that runs: `python3 tools/lab.py scenes
 --kind behaviour --mob donkey`.
+
+`threat-wakes` and `flee-asleep` lay the animal down at its plan's rest
+place and hour, then check that the wolf gets it up. The lab fits them to
+the compiled plan: `behaves flee` becomes the name of the flee a wolf that
+near starts, and a flight to a refuge gets the time of its stay. Both are
+left out for a mob only a hit wakes (no `wake_above`), and `flee-asleep`
+for one with no flee from a wolf (none, only from a heavier threat, or a warn
+or defend that is more specific there, as the ostrich's).

@@ -415,6 +415,9 @@ public final class HuntDriver {
 		}
 		if (leapTicks >= from && leapTicks < to) {
 			mob.move(MoverType.SELF, leap);
+		} else if (leapTicks == to) {
+			// Down: the bite or the chase follows at once, before the prey is away.
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		}
 		leapTicks++;
 	}

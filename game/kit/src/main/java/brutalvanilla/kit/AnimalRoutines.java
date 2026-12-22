@@ -54,7 +54,7 @@ public final class AnimalRoutines {
 
 	public static AnimalRoutine.Factory flight(World world, FlightDriver.Plan plan) {
 		return (animal, seed) -> new FlightDriver(plan, animal, home(world.site(), animal, plan.home()),
-				(level, from, within) -> carcass(world.site(), level, from, within), seed);
+				(level, from, within) -> carcass(world.site(), level, from, within), world.prey()::apply, seed);
 	}
 
 	public static AnimalRoutine.Factory flit(World world, FlitDriver.Plan plan) {

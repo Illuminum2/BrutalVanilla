@@ -77,6 +77,17 @@ public final class RutDriver {
 
 		/** The driver of another animal, null for one without. */
 		@Nullable RutDriver driver(AnimatedMob other);
+
+		/** Whether it is free to join, by its clips. */
+		default boolean idle(AnimatedMob mob) {
+			return mob.action() == null && !mob.hasWaiting();
+		}
+
+		/** {@code self} as it meets this rival, asked once both are willing; null for no fight between them now. */
+		default RutEncounter.@Nullable Animal meet(RutDriver rival, RutEncounter.Animal self,
+				RutEncounter.Animal other) {
+			return self;
+		}
 	}
 
 	/** The encounter both drivers hold, and the game tick it last advanced in: the first of them to tick advances it. */
@@ -130,6 +141,10 @@ public final class RutDriver {
 
 	public Plan plan() {
 		return plan;
+	}
+
+	Inputs inputs() {
+		return inputs;
 	}
 
 	/** The behaviour it plays now: the fight's, or its bout in play's while that is under way. */
@@ -226,7 +241,8 @@ public final class RutDriver {
 				continue;
 			}
 			// Both are free, so nobody is engaged; the map serves this fight alone.
-			var encounter = RutEncounter.start(bout, season, self, rival, new HashMap<>(), random);
+			var met = inputs.meet(other, self, rival);
+			var encounter = met == null ? null : RutEncounter.start(bout, season, met, rival, new HashMap<>(), random);
 			if (encounter != null) {
 				var started = new Fight(encounter, this, other, inPlay, now);
 				begin(started);
@@ -238,7 +254,7 @@ public final class RutDriver {
 
 	/** Whether it could join a fight now: ticked, idle or walking, unhurt, and its last fight long enough ago. */
 	private boolean free(long now) {
-		return fight == null && present(now) && mob.tickCount >= pauseUntil && mob.action() == null && !mob.hasWaiting()
+		return fight == null && present(now) && mob.tickCount >= pauseUntil && inputs.idle(mob)
 				&& mob.onGround() && !mob.isInWater() && !hit();
 	}
 

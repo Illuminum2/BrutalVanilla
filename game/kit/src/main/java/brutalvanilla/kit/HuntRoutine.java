@@ -117,7 +117,9 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 	public enum How {
 		RUSH(0.8), PURSUIT(1), AMBUSH(0.5),
 		/** From a wait, at prey within reach: how fast that is does not matter. */
-		STRIKE(0);
+		STRIKE(0),
+		/** A dive from the air ({@link StoopDriver}) at prey in the open, however fast it is. */
+		STOOP(0);
 
 		final double speed;
 
@@ -300,7 +302,7 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			return "in " + prey.zone();
 		}
 		double need = diet.how().speed;
-		if (diet.how() != How.AMBUSH && diet.how() != How.STRIKE) {
+		if (diet.how() != How.AMBUSH && diet.how() != How.STRIKE && diet.how() != How.STOOP) {
 			// A flier takes off from a hunter that runs it down; one near its burrow must be caught well before it.
 			if (profile.refuges().contains("air") && !hunt.zones().contains("air")) {
 				return "that would fly off";

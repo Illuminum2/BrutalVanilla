@@ -16,8 +16,8 @@ import org.jspecify.annotations.Nullable;
  * on its own start; soaring when hungry by day. A bird aloft with none of these goes back to its rest place.
  *
  * <p>Not here: flying itself (the integration moves it at the plan's gait speeds and plays {@code take_off} and
- * {@code land} when {@link Decision#takeOff} or a landing asks), finding the place, the {@code food} signal, hunting
- * ({@code stoop}), fleeing by air, pastimes, and wing timing (#253).
+ * {@code land} when {@link Decision#takeOff} or a landing asks), finding the place, the {@code food} signal, the hunt
+ * itself ({@link StoopDriver}), fleeing by air, pastimes, and wing timing (#253).
  */
 public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 	/**
@@ -134,6 +134,20 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 		}
 		return aloft ? new Decision(Choice.FLY_TO_LEDGE, flyTo.name, null, false, "nothing keeps it aloft")
 				: new Decision(null, null, null, false, "idle");
+	}
+
+	/**
+	 * Whether a hunt may take the place of {@link #choose}'s choice: a rest that is due and carrion in reach come first,
+	 * as they do before soaring.
+	 */
+	public boolean mayHunt(Now now) {
+		boolean feeds = now.hunger > feed.hungerAbove && now.carcass <= feed.carcassWithin;
+		return !feeds && !(rest.orNight && now.night) && !(now.tired > rest.tiredAbove && now.tired >= now.hunger);
+	}
+
+	/** The same bird at its own kill, which it eats whatever its hunger ({@code has_food}) while it is this near. */
+	public FlightRoutine atKill(Action eatKill, double within) {
+		return new FlightRoutine(soar, new Feed(eatKill, -1, within), flyTo, rest);
 	}
 
 	/** The point on its circle at {@code angle} (radians) round a centre, {@code height} above {@code groundY}. */

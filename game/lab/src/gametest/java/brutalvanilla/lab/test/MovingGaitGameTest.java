@@ -49,6 +49,36 @@ public final class MovingGaitGameTest {
 		helper.succeed();
 	}
 
+	/** Low on breath it comes straight up: its swim plays although it does not get anywhere across. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 32)
+	public void theOrcaSwimsStraightUp(GameTestHelper helper) {
+		for (int x = 5; x <= 19; x++) {
+			for (int z = 5; z <= 19; z++) {
+				for (int y = 1; y <= 5; y++) {
+					helper.setBlock(x, y, z, Blocks.WATER);
+				}
+			}
+		}
+		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(12.5, 1, 12.5));
+		orca.automatic("morning");
+		orca.setAirSupply(orca.getMaxAirSupply() / 10);
+		double[] rose = {0};
+		float[] speed = {0};
+		helper.onEachTick(() -> {
+			// The client's call, each tick: the server plays no gait.
+			orca.calculateEntityAnimation(false);
+			Vec3 step = orca.position().subtract(orca.oldPosition());
+			if (orca.reason().equals("low on breath") && step.y > 0.05 && step.horizontalDistance() < 0.01) {
+				rose[0] += step.y;
+				speed[0] = Math.max(speed[0], orca.walkSpeed(1));
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(rose[0] > 1, "did not come straight up: " + rose[0] + ", " + orca.reason());
+			helper.assertTrue(speed[0] > 1, "came up stiff, at a gait speed of " + speed[0]);
+		});
+	}
+
 	private static void changes(GameTestHelper helper, EntityType<Grazer> type, float speed, String onLand,
 			String inWater) {
 		for (int x = 11; x <= 20; x++) {
