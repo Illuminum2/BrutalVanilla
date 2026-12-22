@@ -342,7 +342,8 @@ public final class SwimThreats {
 		if (group != null && group.start() == HerdEscape.Start.GROUP) {
 			next = Response.FLEE;
 		}
-		boolean usedTo = plan.alert != null
+		// One whose plan says how long it watches keeps to that.
+		boolean usedTo = plan.alert != null && plan.watches == null
 				&& vigil.over(distance, alarm, sinceSensed, mob.tickCount, plan.alert.goneTicks());
 		if (usedTo && next == Response.ALERT) {
 			next = null;
