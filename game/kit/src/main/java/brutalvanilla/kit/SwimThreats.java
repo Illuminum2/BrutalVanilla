@@ -46,7 +46,7 @@ public final class SwimThreats {
 		}
 
 		/** Blocks it senses a threat within: its alert's, or without one the furthest its flee or warning starts at. */
-		double senses() {
+		public double senses() {
 			return alert != null ? alert.within() : Math.max(flee.within, warn == null ? 0 : warn.within());
 		}
 
@@ -80,7 +80,7 @@ public final class SwimThreats {
 		}
 
 		/** The same for all a plan can test, by the ground routine's choice ({@link GroundPlan#respond}). */
-		@Nullable Response respond(Facts facts, int sinceSensed, boolean alarm, boolean alerted) {
+		public @Nullable Response respond(Facts facts, int sinceSensed, boolean alarm, boolean alerted) {
 			double distance = facts.distance();
 			int flees = flee.starts.strength(facts);
 			if (flees > 0 && flees >= stands(facts)) {

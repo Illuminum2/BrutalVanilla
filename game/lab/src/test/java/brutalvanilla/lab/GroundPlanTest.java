@@ -17,6 +17,7 @@ import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.PredatorFeed;
 import brutalvanilla.lab.gen.CapybaraPlan;
+import brutalvanilla.lab.gen.CattlePlan;
 import brutalvanilla.lab.gen.AlpineIbexPlan;
 import brutalvanilla.lab.gen.BisonPlan;
 import brutalvanilla.lab.gen.HorsePlan;

@@ -109,7 +109,7 @@ public final class ThreatStepsGameTest {
 
 	private static Mob wolf(GameTestHelper helper, double blocks) {
 		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, EDGE.add(0, 0, -blocks));
-		wolf.setInvulnerable(true);
+		wolf.setPermanentlyInvulnerable(true);
 		return wolf;
 	}
 }
