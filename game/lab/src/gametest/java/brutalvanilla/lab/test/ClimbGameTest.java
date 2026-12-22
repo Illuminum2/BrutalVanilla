@@ -69,6 +69,33 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** Dropped into a pool it swims to land, unhurt, and crawls on from there. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 32)
+	public void theSlothSwimsOutOfAPool(GameTestHelper helper) {
+		ground(helper);
+		for (int x = 8; x <= 16; x++) {
+			for (int z = 8; z <= 16; z++) {
+				helper.setBlock(x, GRASS, z, Blocks.WATER);
+			}
+		}
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, new Vec3(12.5, GRASS + 0.3, 12.5));
+		sloth.automatic("morning");
+		boolean[] swum = {false};
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> {
+			swum[0] |= sloth.isInWater() && sloth.behaviour().equals("swim") && sloth.gait().equals("swim");
+			seen.add(sloth.behaviour() + ": " + sloth.reason());
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!sloth.isInWater() && sloth.onGround()
+						&& sloth.behaviour().equals("crawl"), "not ashore: " + seen))
+				.thenExecute(() -> {
+					helper.assertTrue(swum[0], "never swam: " + seen);
+					helper.assertTrue(sloth.getHealth() == sloth.getMaxHealth(), "was hurt: " + seen);
+				})
+				.thenSucceed();
+	}
+
 	/** Now and then it moves on to another place of the crown, at its climb, and stays up there. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
 	public void theSlothWandersAboutTheCrown(GameTestHelper helper) {
