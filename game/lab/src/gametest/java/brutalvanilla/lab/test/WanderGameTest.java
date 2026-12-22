@@ -1,15 +1,25 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.GroundSite;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.CattlePlan;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Only an animal that stands off the grass, such as a bird on its roost, walks to grass one block lower (#385); on grass
  * it keeps its height, or every slope would lead it down. {@link FoodAndPlaceGameTest} has the way down from a roost.
+ * Where the site lets strolls climb, as a mod's may, they lead up and down a hillside of any ground it calls walkable.
  */
 public final class WanderGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -37,6 +47,110 @@ public final class WanderGameTest {
 		});
 		helper.runAfterDelay(1200, () -> {
 			helper.assertTrue(walked[0], "never walked: " + cow.reason());
+			helper.succeed();
+		});
+	}
+
+	/** Sand to stroll on, up to three blocks up or down, and no food anywhere; it counts what is asked of it. */
+	private static final class Dunes implements GroundSite {
+		private int asked;
+
+		@Override
+		public boolean walkable(Level level, BlockPos feet) {
+			return level.getBlockState(feet.below()).is(Blocks.SAND);
+		}
+
+		@Override
+		public int strollHeight() {
+			return 3;
+		}
+
+		@Override
+		public int searchPause() {
+			return 1000;
+		}
+
+		@Override
+		public Set<String> food(Level level, BlockPos feet) {
+			asked++;
+			return Set.of();
+		}
+	}
+
+	/** A cow run by its plan in this site, by day. */
+	private static Grazer cow(GameTestHelper helper, GroundSite site, Vec3 at, long seed, double hunger) {
+		Grazer cow = helper.spawnWithNoFreeWill(Species.CATTLE, at);
+		cow.manual();
+		GroundRoutine routine = new GroundRoutine(CattlePlan.PLAN, cow, site, seed);
+		routine.drives(hunger, 0, false);
+		helper.onEachTick(() -> routine.tick(LabAnimal.DAY));
+		return cow;
+	}
+
+	/** On a hillside of sand, a block up every three, three cows get both above and below where they started. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void cattleWalkUpAndDownAHillside(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				for (int y = 0; y <= x / 3; y++) {
+					helper.setBlock(x, FLOOR_Y + y, z, y < x / 3 ? Blocks.SANDSTONE : Blocks.SAND);
+				}
+			}
+		}
+		double start = FLOOR_Y + 5;
+		List<Grazer> cows = Stream.of(6.5, 12.5, 18.5)
+				.map(z -> cow(helper, new Dunes(), new Vec3(13.5, start, z), z.longValue(), 0)).toList();
+		double from = helper.absoluteVec(new Vec3(0, start, 0)).y;
+		boolean[] went = {false, false};
+		helper.onEachTick(() -> {
+			for (Grazer cow : cows) {
+				went[0] |= cow.onGround() && cow.getY() > from + 0.9;
+				went[1] |= cow.onGround() && cow.getY() < from - 0.9;
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue(went[0] && went[1], "went up: " + went[0] + ", down: " + went[1]));
+	}
+
+	/** On a block two above the sand, a cow stays for its first strolls, as it could not come back, and leaves at last. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void aCowLeavesALedgeOnlyWhenNothingElseIsLeft(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean ledge = Math.abs(x - 12) <= 1 && Math.abs(z - 12) <= 1;
+				helper.setBlock(x, FLOOR_Y, z, Blocks.SAND);
+				if (ledge) {
+					helper.setBlock(x, FLOOR_Y + 1, z, Blocks.SANDSTONE);
+					helper.setBlock(x, FLOOR_Y + 2, z, Blocks.SAND);
+				}
+			}
+		}
+		Grazer cow = cow(helper, new Dunes(), new Vec3(12.5, FLOOR_Y + 3, 12.5), 1, 0);
+		double top = helper.absoluteVec(new Vec3(0, FLOOR_Y + 3, 0)).y;
+		int[] left = {0};
+		helper.onEachTick(() -> {
+			if (left[0] == 0 && cow.getY() < top - 1.5) {
+				left[0] = cow.tickCount;
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(left[0] > 0, "still on its ledge");
+			helper.assertTrue(left[0] > 400, "left its ledge after " + left[0] + " ticks");
+		});
+	}
+
+	/** A hungry cow with no food in reach looks once over the whole reach, then not again while the site has it wait. */
+	@GameTest(structure = PAD, maxTicks = 500, padding = 32)
+	public void aSearchThatFoundNothingWaits(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, FLOOR_Y, z, Blocks.SAND);
+			}
+		}
+		Dunes site = new Dunes();
+		cow(helper, site, new Vec3(12.5, FLOOR_Y + 1, 12.5), 1, 0.8);
+		int reach = 33 * 33 * 5;
+		helper.runAfterDelay(400, () -> {
+			helper.assertTrue(site.asked >= reach && site.asked < 2 * reach, "asked " + site.asked + " blocks for food");
 			helper.succeed();
 		});
 	}

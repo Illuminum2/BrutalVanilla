@@ -286,7 +286,7 @@ public final class SwimThreats {
 		sinceSensed = Math.min(sinceSensed + 1, NEVER);
 		ran++;
 		stayed++;
-		if (woken || mob.tickCount % THINK == 0) {
+		if (woken || mob.thinks()) {
 			woken = false;
 			think();
 			mob.showFlight(flight == Flight.NONE ? null : new HerdEscape.Seen(flight, danger, sensedAt));

@@ -69,6 +69,20 @@ public final class WaterHuntGameTest {
 		hunter.killsAndEats(pig, 0);
 	}
 
+	/** Broken off, it lets its target go; the other tests check that it is its prey for as long as it hunts. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void brokenOffItHasNoTarget(GameTestHelper helper) {
+		var hunter = new Hunter(helper, plan(ROLL), IN_POOL, 0.8);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, ON_SHELF);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunter.mob.getTarget() == pig, "no target: " + hunter.trace))
+				.thenExecute(() -> {
+					hunter.driver.stop("up for breath");
+					helper.assertTrue(hunter.mob.getTarget() == null, "still after it");
+				})
+				.thenSucceed();
+	}
+
 	/** Fed it leaves its kill; hungry again it comes back for the one more meal its returns allow, and then no more. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
 	public void itComesBackToItsKill(GameTestHelper helper) {
@@ -154,6 +168,7 @@ public final class WaterHuntGameTest {
 			// Its reason for giving up shows only while the hunt owns it: after it, it is beside its prey again.
 			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("hunt:")) && !shark.behaviour().equals("hunt")
 					&& shark.reason().startsWith("prey near, does not fish"), "goes on: " + seen);
+			helper.assertTrue(shark.getTarget() == null, "still after " + shark.getTarget());
 			helper.assertTrue(seal.getHealth() == seal.getMaxHealth() && seen.stream().noneMatch(s -> s.startsWith("fish")),
 					"caught it or fished: " + seen);
 		});
@@ -477,6 +492,10 @@ public final class WaterHuntGameTest {
 		/** Killed by it with a chase and a finish, rolled this many times, then eaten within reach of where it fell. */
 		void killsAndEats(LivingEntity prey, int rolls) {
 			helper.onEachTick(() -> {
+				if (prey.isAlive() || driver.phase() == null) {
+					helper.assertTrue(mob.getTarget() == (driver.phase() == null ? null : prey),
+							"its target is " + mob.getTarget() + ": " + trace);
+				}
 				if (eating() && driver.kill() != null) {
 					var at = new Vec3(driver.kill().x(), driver.kill().y(), driver.kill().z());
 					double off = mob.position().distanceTo(at);

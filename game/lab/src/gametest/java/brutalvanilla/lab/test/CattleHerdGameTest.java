@@ -2,7 +2,10 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -25,6 +28,8 @@ public final class CattleHerdGameTest {
 	private static final double FOLLOWER_X = 2.5;
 	private static final String FOLLOW = "follow_herd";
 	private static final double KEEP_WITHIN = 12;
+	/** Blocks, more than a cow drops down or climbs. */
+	private static final int ROCK = 6;
 
 	/** 20 blocks apart, beyond 12 and within sight: it walks to the herdmate, then goes back to its routine. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
@@ -40,6 +45,38 @@ public final class CattleHerdGameTest {
 						"still following at " + follower.distanceTo(mate)))
 				.thenExecute(() -> helper.assertTrue(follower.distanceTo(mate) <= KEEP_WITHIN + 0.5,
 						"stopped at " + follower.distanceTo(mate)))
+				.thenSucceed();
+	}
+
+	/**
+	 * Each on a rock of its own, 20 blocks apart and in sight: it walks to the edge, gives up for a while and gets to
+	 * the grass on the other side of its rock, and later tries again.
+	 */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void givesUpAGroupItCannotReach(GameTestHelper helper) {
+		Grazer follower = follower(helper);
+		Grazer mate = mate(helper, 20);
+		for (Grazer cow : List.of(follower, mate)) {
+			rock(helper, (int) helper.relativeVec(cow.position()).x);
+			cow.snapTo(cow.getX(), cow.getY() + ROCK, cow.getZ());
+		}
+		List<String> trace = new ArrayList<>();
+		helper.onEachTick(() -> {
+			String now = follower.behaviour() + ": " + follower.reason();
+			if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
+				trace.add(follower.tickCount + " " + now);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(follower.behaviour().equals(FOLLOW), "not following: " + trace))
+				.thenExecute(() -> {
+					for (int z = (int) Z - 2; z <= (int) Z + 2; z++) {
+						helper.setBlock((int) FOLLOWER_X - 2, FLOOR_Y + ROCK, z, Blocks.GRASS_BLOCK);
+					}
+					follower.drives(1, 0, false);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(follower.needs().hunger() < 0.5, "not fed: " + trace))
+				.thenWaitUntil(() -> helper.assertTrue(follower.behaviour().equals(FOLLOW), "does not try again: " + trace))
 				.thenSucceed();
 	}
 
@@ -83,6 +120,13 @@ public final class CattleHerdGameTest {
 		Grazer cow = helper.spawnWithNoFreeWill(Species.CATTLE, new Vec3(FOLLOWER_X, Y, Z));
 		cow.automatic("morning");
 		return cow;
+	}
+
+	/** A rock 5 by 5 round this x, {@link #ROCK} high. */
+	private static void rock(GameTestHelper helper, int x) {
+		for (BlockPos pos : BlockPos.betweenClosed(x - 2, FLOOR_Y + 1, (int) Z - 2, x + 2, FLOOR_Y + ROCK, (int) Z + 2)) {
+			helper.setBlock(pos, Blocks.STONE);
+		}
 	}
 
 	private static Grazer mate(GameTestHelper helper, double blocks) {

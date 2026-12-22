@@ -22,6 +22,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -39,10 +40,10 @@ import org.jspecify.annotations.Nullable;
  * it: on land to the nearest water, in the water away from the threat.
  *
  * <p>It goes straight. In the water it finds its way round what stops it ({@link WaterWay}), but not on its way ashore,
- * in a flight or a charge. shortcut: there and on land it gives a place up for a while when something is in the way.
+ * on its way to air, in a flight or a charge. shortcut: there and on land it gives a place up for a while when something is in the way.
  * A swimmer with no water in reach stays where it is.
  */
-public final class SwimDriver {
+public final class SwimDriver implements AnimalRoutine {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	/**
@@ -118,6 +119,8 @@ public final class SwimDriver {
 	/** The rest place on land last found in reach, and the tick it may look for one again. */
 	private @Nullable BlockPos shore;
 	private int nextShore;
+	/** The tick it may look for a place to breathe at again. */
+	private int nextAir;
 	/** The food last found elsewhere, and the tick it may look for some again. */
 	private @Nullable BlockPos meal;
 	private int nextMeal;
@@ -229,6 +232,7 @@ public final class SwimDriver {
 		this.tired = tired;
 		nextChoice = 0;
 		nextShore = 0;
+		nextAir = 0;
 		nextMeal = 0;
 	}
 
@@ -420,7 +424,7 @@ public final class SwimDriver {
 		// The ground routine's provisional lab rates.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
-		if (routine.urged() != null && mob.tickCount % THINK == 0) {
+		if (routine.urged() != null && mob.thinks()) {
 			urge = routine.urged().season().open(seasons.apply(mob.blockPosition()))
 					? Math.min(1, urge + (double) THINK / GroundRoutine.URGE) : 0;
 		}
@@ -638,7 +642,7 @@ public final class SwimDriver {
 			if (mob.tickCount < nextShore) {
 				return false;
 			}
-			shore = nearest(pos -> atPlace(pos, at));
+			shore = nearestOnLand(pos -> atPlace(pos, at));
 			if (shore == null) {
 				nextShore = mob.tickCount + LOOK_AGAIN;
 				return false;
@@ -913,7 +917,7 @@ public final class SwimDriver {
 		} else if (threat != null && mob.isInWater()) {
 			mob.stopMove();
 			target = threat.position();
-		} else if (threat != null && (!mob.isMoving() || mob.tickCount % THINK == 0)) {
+		} else if (threat != null && (!mob.isMoving() || mob.thinks())) {
 			target = null;
 			mob.move(threat.position(), landSpeed());
 		}
@@ -940,7 +944,7 @@ public final class SwimDriver {
 		Vec3 danger = threats.danger();
 		if (!mob.isInWater()) {
 			target = null;
-			if (!mob.isMoving() && mob.tickCount % THINK == 0) {
+			if (!mob.isMoving() && mob.thinks()) {
 				BlockPos water = nearestWater();
 				if (water != null) {
 					mob.move(Vec3.atBottomCenterOf(water), landSpeed());
@@ -953,7 +957,7 @@ public final class SwimDriver {
 			return;
 		}
 		target = null;
-		if (danger == null || mob.tickCount % THINK != 0) {
+		if (danger == null || !mob.thinks()) {
 			return;
 		}
 		double[] to = routine.fleeTarget(random, mob.getX(), mob.getY(), mob.getZ(), danger.x, danger.z,
@@ -978,7 +982,8 @@ public final class SwimDriver {
 
 	/**
 	 * Whether it comes up for air this tick: from when its breath is low until it has all of it back. A meal it breaks
-	 * off counts ({@link #breakOffMeal}).
+	 * off counts ({@link #breakOffMeal}). With no air above it, as under a waterfall, it swims to the nearest place with
+	 * some.
 	 */
 	private boolean comesUp() {
 		if (!routine.dives()) {
@@ -1007,7 +1012,21 @@ public final class SwimDriver {
 			breathed = true;
 			mob.play(breathe);
 		}
+		if (surfacing && target == null && mob.isInWater() && afloat() && mob.thinks()
+				&& mob.tickCount >= nextAir && !breathesAt(mob.blockPosition())) {
+			BlockPos open = nearest(this::breathesAt);
+			if (open == null) {
+				nextAir = mob.tickCount + LOOK_AGAIN;
+			} else {
+				target = Vec3.atBottomCenterOf(open);
+			}
+		}
 		return surfacing;
+	}
+
+	/** Whether it can breathe at a block of water: air above it, no ice or waterfall. */
+	private boolean breathesAt(BlockPos pos) {
+		return water(mob.level(), pos) && mob.level().getBlockState(pos.above()).isAir();
 	}
 
 	/** Whether it is up at the surface. */
@@ -1039,7 +1058,7 @@ public final class SwimDriver {
 		SwimRoutine.Rest rest = routine.rest();
 		if (current == Choice.REST && (mob.isHeld() || rest.hurry())) {
 			String woken = recovery.woken();
-			if (woken == null && threats != null && mob.tickCount % THINK == 0) {
+			if (woken == null && threats != null && mob.thinks()) {
 				woken = threats.wakes();
 			}
 			if (woken != null) {
@@ -1055,7 +1074,7 @@ public final class SwimDriver {
 		if (!mob.isHeld() && !bites()) {
 			return;
 		}
-		if (mob.isHeld() && mob.tickCount % THINK == 0 && !routine.continues(current, hunger, tired, open, zone, seen(zone),
+		if (mob.isHeld() && mob.thinks() && !routine.continues(current, hunger, tired, open, zone, seen(zone),
 				current == Choice.FEED ? place(tired, open) : SwimRoutine.Place.NONE)) {
 			reason = current == Choice.FEED ? "stopped feeding" : "rest ended";
 			mob.release();
@@ -1107,8 +1126,8 @@ public final class SwimDriver {
 		Vec3 velocity = Vec3.ZERO;
 		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW
 				|| current == Choice.COME || ashore
-				|| fleeing() || charging() ? target : null;
-		boolean straight = to == null || ashore || fleeing() || charging() || mob.action() != null;
+				|| fleeing() || charging() || surfacing ? target : null;
+		boolean straight = to == null || ashore || fleeing() || charging() || surfacing || mob.action() != null;
 		if (straight) {
 			way.clear();
 		} else {
@@ -1117,7 +1136,7 @@ public final class SwimDriver {
 		if (to != null && mob.action() == null) {
 			Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
 			double length = flat.length();
-			if (length > (!way.isEmpty() ? 0 : current == Choice.TO_FOOD ? AT_FOOD : ARRIVED)) {
+			if (length > (!way.isEmpty() ? 0 : current == Choice.TO_FOOD || surfacing ? AT_FOOD : ARRIVED)) {
 				velocity = flat.scale(Math.min(length, swimSpeed() / SECOND) / length);
 				float yaw = (float) (Mth.atan2(flat.z, flat.x) * Mth.RAD_TO_DEG) - 90.0F;
 				mob.setYRot(yaw);
@@ -1277,7 +1296,7 @@ public final class SwimDriver {
 		if (mob.tickCount < nextShore) {
 			return SwimRoutine.Place.NONE;
 		}
-		shore = nearest(this::atRestPlace);
+		shore = nearestOnLand(this::atRestPlace);
 		if (shore == null) {
 			nextShore = mob.tickCount + LOOK_AGAIN;
 			return SwimRoutine.Place.NONE;
@@ -1326,6 +1345,13 @@ public final class SwimDriver {
 		return roomy != null ? roomy : nearest(swims);
 	}
 
+	/** The nearest such place on land. In the water it looks from the surface, where it climbs out, however deep it is. */
+	private @Nullable BlockPos nearestOnLand(Predicate<BlockPos> wanted) {
+		Level level = mob.level();
+		BlockPos feet = mob.blockPosition();
+		return nearest(water(level, feet) ? feet.atY((int) surface(level, mob.position()) - 1) : feet, 2, wanted);
+	}
+
 	/** The nearest such block within its wander's range, null with none. */
 	private @Nullable BlockPos nearest(Predicate<BlockPos> wanted) {
 		return nearest(2, wanted);
@@ -1333,7 +1359,11 @@ public final class SwimDriver {
 
 	/** The same, up to {@code down} blocks below its feet. */
 	private @Nullable BlockPos nearest(int down, Predicate<BlockPos> wanted) {
-		BlockPos feet = mob.blockPosition();
+		return nearest(mob.blockPosition(), down, wanted);
+	}
+
+	/** The same, seen from {@code feet}. */
+	private @Nullable BlockPos nearest(BlockPos feet, int down, Predicate<BlockPos> wanted) {
 		double range = Math.min(routine.range(), SEARCH);
 		BlockPos best = null;
 		double bestDistance = range * range;
@@ -1379,14 +1409,18 @@ public final class SwimDriver {
 		return surface - floor <= height ? "shallows" : "water";
 	}
 
-	/** The height of the water's surface above a point in water: the top of its highest water block. */
+	/** The height of the water's surface above a point in water: the top of its highest block below falling water. */
 	static double surface(Level level, Vec3 at) {
 		BlockPos pos = BlockPos.containing(at);
 		int top = pos.getY();
-		for (int i = 0; i < SEARCH && water(level, pos.atY(top + 1)); i++) {
+		for (int i = 0; i < SEARCH && water(level, pos.atY(top + 1)) && !falling(level, pos.atY(top + 1)); i++) {
 			top++;
 		}
 		return top + 1;
+	}
+
+	private static boolean falling(Level level, BlockPos pos) {
+		return level.getFluidState(pos).getValueOrElse(FlowingFluid.FALLING, false);
 	}
 
 	private static boolean water(Level level, BlockPos pos) {
