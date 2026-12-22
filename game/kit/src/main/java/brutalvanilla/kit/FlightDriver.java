@@ -6,14 +6,22 @@ import brutalvanilla.kit.FlightRoutine.Decision;
 import brutalvanilla.kit.FlightRoutine.Now;
 import brutalvanilla.kit.FlightRoutine.Where;
 import brutalvanilla.kit.GroundTime.Gate;
+import brutalvanilla.kit.PredatorFeedDriver.Seen;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -42,9 +50,12 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>One with a {@link Squabble} has it out with another of its kind at a carcass, breaking off its meal.
  *
- * <p>Hungry, it also comes down to a kill its hunter has left ({@link AnimatedMob#kill}), as a ground animal does.
+ * <p>Hungry, it also comes down to a kill its hunter has left ({@link AnimatedMob#kill}), and to one another is still at
+ * by the rules of {@link FoodSignal}, as a ground animal does. It shows what it eats from to others in the same way, and
+ * leaves it to a heavier one. Its own kind that it has a {@link Squabble} with shares a carcass with it. On the ground
+ * another's warning drives it off.
  *
- * <p>One saved in the air flies on after the load and chooses afresh. Deferred: the {@code food} signal and wing timing (#253).
+ * <p>One saved in the air flies on after the load and chooses afresh. Deferred: wing timing (#253).
  */
 public final class FlightDriver implements AnimalRoutine {
 	private static final int THINK = 10;
@@ -147,6 +158,9 @@ public final class FlightDriver implements AnimalRoutine {
 	private final AnimatedMob mob;
 	private final BlockPos home;
 	private final Carrion carrion;
+	private final GroundSite site;
+	/** What a diet asks of an animal, for the mass of two at one carcass. */
+	private final Function<LivingEntity, HuntRoutine.@Nullable Profile> profiles;
 	private final Random random;
 	private final HitRecovery recovery;
 	private final Glance glance;
@@ -177,7 +191,11 @@ public final class FlightDriver implements AnimalRoutine {
 	private @Nullable Vec3 avoid;
 	private int avoidLeft;
 	/** The nearest carcass it may eat at its last think, null with none. */
-	private @Nullable Vec3 food;
+	private @Nullable Seen food;
+	/** The kill it drove another off or shares with its own kind, until it has eaten or is far from it; null without one. */
+	private @Nullable Seen taken;
+	/** The one it left its food to, or that warned it off, and it has yet to walk away from. */
+	private @Nullable AnimatedMob yielded;
 	/** What it was told at its last think. */
 	private @Nullable Now now;
 	private double centreX, groundY, centreZ, angle;
@@ -195,11 +213,11 @@ public final class FlightDriver implements AnimalRoutine {
 	/**
 	 * @param home the block it stands in at its plan's {@link Plan#home() home}
 	 * @param prey what a diet asks of an animal; null for one that is nobody's prey
-	 * @param site tells its stoop the marked places where prey is safe
+	 * @param site tells its stoop the marked places where prey is safe, and which carcass lies where it eats
 	 */
 	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion,
 			Function<LivingEntity, HuntRoutine.@Nullable Profile> prey, GroundSite site, long seed) {
-		this(plan.routine(), plan.times(), plan.soar(), plan.fly(), plan.walk(), mob, home, carrion, seed);
+		this(plan.routine(), plan.times(), plan.soar(), plan.fly(), plan.walk(), mob, home, carrion, prey, site, seed);
 		mob.sizeYoung(plan.young());
 		if (plan.threats() != null) {
 			threats = new FlightThreats(plan.threats(), mob, recovery, random);
@@ -210,7 +228,6 @@ public final class FlightDriver implements AnimalRoutine {
 		}
 		if (plan.stoop() != null) {
 			stoop = new StoopDriver(plan.stoop(), mob, prey, site, random);
-			mob.showKill(new Kill());
 		}
 		if (plan.squabble() != null) {
 			double mass = plan.threats() == null ? 1 : plan.threats().mass();
@@ -226,6 +243,12 @@ public final class FlightDriver implements AnimalRoutine {
 	 */
 	public FlightDriver(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk, AnimatedMob mob,
 			BlockPos home, Carrion carrion, long seed) {
+		this(routine, times, soar, fly, walk, mob, home, carrion, other -> null, GroundSite.GRASS, seed);
+	}
+
+	private FlightDriver(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk, AnimatedMob mob,
+			BlockPos home, Carrion carrion, Function<LivingEntity, HuntRoutine.@Nullable Profile> prey, GroundSite site,
+			long seed) {
 		this.routine = routine;
 		this.times = times;
 		this.soar = soar;
@@ -234,6 +257,9 @@ public final class FlightDriver implements AnimalRoutine {
 		this.mob = mob;
 		this.home = home;
 		this.carrion = carrion;
+		this.site = site;
+		profiles = prey;
+		mob.showKill(new Kill());
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		glance = new Glance(mob);
@@ -246,28 +272,37 @@ public final class FlightDriver implements AnimalRoutine {
 		clock.rates(rates);
 	}
 
-	/** Its stoop's kill as those round it find it ({@link FoodSignal}). It is at it until it leaves it for good. */
+	/**
+	 * Its stoop's kill, else the one it took or the carcass it eats from, as those round it find it ({@link FoodSignal}).
+	 * It is at its stoop's until it leaves it for good.
+	 */
 	private final class Kill implements FoodSignal.Holder {
 		@Override
-		public PredatorFeedDriver.@Nullable Seen kill() {
-			Vec3 at = stoop.kill();
-			return at == null ? null
-					: new PredatorFeedDriver.Seen(mob.getId(), at.x, at.y, at.z, stoop.killZone(), false, true);
+		public @Nullable Seen kill() {
+			if (stoop != null && stoop.kill() != null) {
+				return ownKill();
+			}
+			Seen at = current == Choice.FEED ? food : taken;
+			return at == null ? null : new Seen(at.id(), at.x(), at.y(), at.z(), at.zone(), false,
+					current == Choice.FEED || current == Choice.GO_TO_FOOD && follows(at));
 		}
 
 		@Override
 		public void giveWay(AnimatedMob to) {
-			if (stoop.kill() == null) {
+			Seen kill = kill();
+			if (kill == null) {
 				return;
 			}
-			stoop.leaveKill();
-			mob.hurry(MobAnimation.DEFAULT_HURRY);
-			mob.stopMove();
-			landing = null;
-			current = null;
-			behaviour = null;
-			nextChoice = 0;
-			reason = "gave way to the " + EntityType.getKey(to.getType()).getPath();
+			if (stoop != null) {
+				stoop.leaveKill();
+			}
+			taken = null;
+			// One that was away already has nothing to break off.
+			if (kill.hunterAtIt()) {
+				food = null;
+				mob.hurry(MobAnimation.DEFAULT_HURRY);
+				yieldTo(to, "gave way to the ");
+			}
 		}
 	}
 
@@ -346,7 +381,7 @@ public final class FlightDriver implements AnimalRoutine {
 		if (aloft) {
 			return current == Choice.SOAR ? soar.name : fly.name;
 		}
-		if (landing == null) {
+		if (landing == null && mob.getNavigation().isDone()) {
 			return "stand";
 		}
 		Clip gait = mob.rig().gaitFor(walk);
@@ -358,6 +393,8 @@ public final class FlightDriver implements AnimalRoutine {
 		landing = null;
 		current = null;
 		behaviour = null;
+		food = taken = null;
+		yielded = null;
 		aloft = false;
 		mob.setNoGravity(false);
 		mob.stopMove();
@@ -377,12 +414,62 @@ public final class FlightDriver implements AnimalRoutine {
 
 	/** A signal from a neighbour. */
 	public void hear(String signal, Entity from) {
+		if (signal.equals(GroundRoutine.WARNING)) {
+			warnedBy(from);
+			return;
+		}
 		if (threats != null) {
 			threats.hear(signal, from);
 		}
 		if ((threats == null || !threats.active()) && current != Choice.REST) {
 			glance.hear(signal, from, false);
 		}
+	}
+
+	/**
+	 * Another's warning display, answered as {@link GroundRoutine} does: aimed at this one, it drives it off when it is the
+	 * one to give way and does nothing that matters more. In the air only a hunt it has not yet dived in ends.
+	 */
+	private void warnedBy(Entity from) {
+		if (!(from instanceof AnimatedMob other) || other.earTargetId() != mob.getId() || current != null
+				|| threats != null && threats.active() || squabbling() || pastime != null && pastime.playing()
+				|| aloft && (stoop == null || !stoop.hunting())) {
+			return;
+		}
+		HuntRoutine.Profile own = profiles.apply(mob);
+		HuntRoutine.Profile its = profiles.apply(other);
+		if (own != null && its != null && own.givesWayTo(its) && (stoop == null || stoop.warnedOff(other))) {
+			yieldTo(other, "warned off by the ");
+		}
+	}
+
+	/** Breaks off what it does because of this one; on the ground it then walks away from it. */
+	private void yieldTo(AnimatedMob other, String why) {
+		mob.stopMove();
+		landing = null;
+		current = null;
+		behaviour = null;
+		nextChoice = 0;
+		yielded = aloft ? null : other;
+		reason = why + EntityType.getKey(other.getType()).getPath();
+	}
+
+	/**
+	 * Off from the one it gave way to, as a ground animal: it chooses again after a moment. False with no way, which it
+	 * looks for again at its next think while it has nothing else to do and that one is still near.
+	 */
+	private boolean walksOff() {
+		if (yielded == null || aloft || !yielded.isAlive() || mob.distanceTo(yielded) > 8) {
+			yielded = null;
+			return false;
+		}
+		Vec3 away = DefaultRandomPos.getPosAway(mob, 8, 2, yielded.position());
+		if (away == null || !mob.getNavigation().moveTo(away.x, away.y, away.z, mob.speedModifier(walk))) {
+			return false;
+		}
+		yielded = null;
+		nextChoice = 3 * SECOND;
+		return true;
 	}
 
 	/**
@@ -411,6 +498,7 @@ public final class FlightDriver implements AnimalRoutine {
 				current = null;
 				behaviour = null;
 				landing = null;
+				yielded = null;
 				aloft = threats.aloft();
 				nextChoice = 0;
 				if (squabble != null) {
@@ -467,6 +555,9 @@ public final class FlightDriver implements AnimalRoutine {
 			return;
 		}
 		nextChoice = THINK;
+		if (walksOff()) {
+			return;
+		}
 		double minutes = routine.flyTo().minutes();
 		if (where() == Where.LEDGE) {
 			flyToDue = false;
@@ -475,6 +566,9 @@ public final class FlightDriver implements AnimalRoutine {
 			flyToDue = true;
 		}
 		Decision decision = choose(dayTime);
+		if (food != null && (decision.choice() == Choice.GO_TO_FOOD || decision.choice() == Choice.FEED)) {
+			take(food);
+		}
 		if (stoop != null && stoop.kill() == null && routine.mayHunt(now) && stoop.look(hunger)) {
 			landing = null;
 			mob.stopMove();
@@ -491,7 +585,15 @@ public final class FlightDriver implements AnimalRoutine {
 			decision = new Decision(null, null, null, false, "its " + routine.flyTo().to() + " is out of reach for now");
 		}
 		String noRest = recovery.noRest();
-		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
+		if (decision.choice() != null) {
+			yielded = null;
+		}
+		if (yielded == null) {
+			reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
+		}
+		if (decision.choice() == Choice.GO_TO_FOOD && food.called()) {
+			reason += "; drawn to another's kill";
+		}
 		Choice choice = decision.choice();
 		if (choice == current && choice != null && (choice != Choice.SOAR || soarLeft > 0)) {
 			Vec3 to = target(choice);
@@ -516,6 +618,8 @@ public final class FlightDriver implements AnimalRoutine {
 			}
 			return;
 		}
+		// From here it no longer walks away from anyone.
+		mob.getNavigation().stop();
 		if (decision.takeOff()) {
 			takeOff();
 		}
@@ -561,7 +665,11 @@ public final class FlightDriver implements AnimalRoutine {
 
 	private Decision choose(long dayTime) {
 		food = carcass();
-		double carcass = food == null ? Double.POSITIVE_INFINITY : food.distanceTo(mob.position());
+		double carcass = food == null ? Double.POSITIVE_INFINITY : at(food).distanceTo(mob.position());
+		if (food != null && food.called()) {
+			// The signal brings it, however near its feed asks a carcass to be.
+			carcass = Math.min(carcass, routine.feed().carcassWithin());
+		}
 		boolean window = times.flyTo.openAt(dayTime);
 		// Recovering from a hit it is as if it were neither tired nor its time to rest.
 		boolean may = recovery.noRest() == null;
@@ -585,8 +693,8 @@ public final class FlightDriver implements AnimalRoutine {
 	private boolean squabbleOn() {
 		// The carcass is looked for once a think: a search is too dear for every tick.
 		if (mob.thinks()) {
-			atCarcass = !aloft && carrion.nearest(mob.level(), mob.position(), squabble.plan().within()) != null;
-			if (aloft || carrion.nearest(mob.level(), mob.position(), Squabble.LEFT) == null) {
+			atCarcass = !aloft && carcassNear(squabble.plan().within());
+			if (aloft || !carcassNear(Squabble.LEFT)) {
 				squabble.leave();
 			}
 		}
@@ -605,43 +713,140 @@ public final class FlightDriver implements AnimalRoutine {
 	private boolean atFood() {
 		Double within = guard.carcassWithin();
 		if (within != null) {
-			return carrion.nearest(mob.level(), mob.position(), within) != null;
+			return carcassNear(within);
 		}
 		return stoop != null && stoop.kill() != null
 				&& stoop.kill().distanceTo(mob.position()) <= FlightRoutine.AT_FOOD;
 	}
 
-	/** Its own kill, else the nearest carcass or kill its hunter has left, null with none; one it gave up does not count. */
-	private @Nullable Vec3 carcass() {
+	/** Whether a carcass, or the kill it last chose, lies this near. */
+	private boolean carcassNear(double within) {
+		return food != null && at(food).distanceTo(mob.position()) <= within
+				|| carrion.nearest(mob.level(), mob.position(), within) != null;
+	}
+
+	/** Its own kill, else the nearest carcass or kill it may go to, null with none; one it gave up does not count. */
+	private @Nullable Seen carcass() {
 		if (stoop != null && stoop.kill() != null) {
-			return avoided(stoop.kill()) ? null : stoop.kill();
+			return avoided(stoop.kill()) ? null : ownKill();
+		}
+		List<Seen> found = new ArrayList<>();
+		List<Vec3> kept = new ArrayList<>();
+		if (hunger > routine.feed().hungerAbove()) {
+			kills(found, kept);
+		} else {
+			taken = null;
 		}
 		Vec3 nearest = carrion.nearest(mob.level(), mob.position(), routine.feed().carcassWithin());
-		if (nearest != null && avoided(nearest)) {
-			nearest = null;
+		if (nearest != null && kept.stream().noneMatch(k -> k.distanceTo(nearest) <= ARRIVED)) {
+			found.add(lying(nearest));
 		}
-		Vec3 kill = leftKill();
-		return nearest == null || kill != null
-				&& kill.distanceTo(mob.position()) < nearest.distanceTo(mob.position()) ? kill : nearest;
+		return found.stream().filter(s -> !avoided(at(s)))
+				.min(Comparator.comparingDouble(s -> at(s).distanceToSqr(mob.position()))).orElse(null);
 	}
 
 	/**
-	 * The nearest kill whose hunter is away from it, in its diet's zones; only once it is hungry enough to come. It takes
-	 * the kill from nobody: with the hunter back at it, it is no carcass any more, and the bird leaves it.
+	 * The kills in its diet's zones that it may go to: the one it took, those nobody is at but its own kind, and those the
+	 * {@code food} signal brings it to. With a hunter back at it, or a heavier one, it is no carcass any more.
+	 *
+	 * @param kept gets where a heavier one is at its food, for a carcass that lies there anyway
 	 */
-	private @Nullable Vec3 leftKill() {
+	private void kills(List<Seen> found, List<Vec3> kept) {
 		FlightRoutine.Feed feed = routine.feed();
-		if (hunger <= feed.hungerAbove()) {
-			return null;
+		Vec3 here = mob.position();
+		if (taken != null && at(taken).distanceTo(here) > feed.carcassWithin()) {
+			taken = null;
 		}
-		Vec3 at = mob.position();
-		return mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(HUNTER_AWAY
-						+ feed.carcassWithin()), o -> o != mob && o.isAlive()).stream()
-				.map(AnimatedMob::kill)
-				.filter(k -> k != null && !k.hunterAtIt() && feed.zones().contains(k.zone()))
-				.map(k -> new Vec3(k.x(), k.y(), k.z()))
-				.filter(k -> k.distanceTo(at) <= feed.carcassWithin() && !avoided(k))
-				.min(Comparator.comparingDouble(at::distanceToSqr)).orElse(null);
+		Map<Integer, Seen> open = new HashMap<>();
+		if (taken != null) {
+			open.put(taken.id(), taken);
+		}
+		Set<Integer> refused = new HashSet<>();
+		for (AnimatedMob other : holders(HUNTER_AWAY + feed.carcassWithin())) {
+			Seen kill = other.kill();
+			if (!feed.zones().contains(kill.zone())) {
+				continue;
+			}
+			if (!kill.hunterAtIt() || shares(other)) {
+				if (at(kill).distanceTo(here) <= feed.carcassWithin()) {
+					open.putIfAbsent(kill.id(), new Seen(kill.id(), kill.x(), kill.y(), kill.z(), kill.zone(), false, false));
+				}
+				continue;
+			}
+			// One it goes for already it does not lose out of sight, as on the ground.
+			boolean follows = current != null && follows(kill);
+			if (feed.comes() != null && FoodSignal.answer(feed.comes(), follows ? 0 : mob.distanceTo(other),
+					follows || mob.hasLineOfSight(other), heavier(mob, other)) == FoodSignal.Answer.COMES) {
+				open.put(kill.id(), new Seen(kill.id(), kill.x(), kill.y(), kill.z(), kill.zone(), false, true, true));
+				continue;
+			}
+			refused.add(kill.id());
+			if (heavier(other, mob)) {
+				kept.add(at(kill));
+			}
+		}
+		open.keySet().removeAll(refused);
+		found.addAll(open.values());
+	}
+
+	/**
+	 * Near a kill: whoever is at it leaves it when this one is heavier than all of them, and it is this one's from then on.
+	 * Its own kind stays and shares it. One a heavier hunter has only left stays that one's.
+	 */
+	private void take(Seen kill) {
+		if (routine.feed().comes() == null || stoop != null && stoop.kill() != null
+				|| taken != null && taken.id() == kill.id() || at(kill).distanceTo(mob.position()) > FoodSignal.GIVES_WAY) {
+			return;
+		}
+		List<AnimatedMob> there = holders(HUNTER_AWAY).stream().filter(o -> o.kill().id() == kill.id()).toList();
+		List<AnimatedMob> others = there.stream().filter(o -> !shares(o)).toList();
+		if (there.isEmpty() || !others.stream().allMatch(o -> heavier(mob, o))) {
+			return;
+		}
+		// A carcass that lies there for anyone needs nobody to keep it.
+		if (carrion.nearest(mob.level(), at(kill), ARRIVED) == null) {
+			taken = new Seen(kill.id(), kill.x(), kill.y(), kill.z(), kill.zone(), false, false);
+		}
+		others.forEach(o -> o.giveWay(mob));
+	}
+
+	/** The animals within so many blocks that have a kill. */
+	private List<AnimatedMob> holders(double within) {
+		return mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(within),
+				o -> o != mob && o.isAlive() && o.kill() != null);
+	}
+
+	/** Its own kind, which it only squabbles with over the places at a carcass. */
+	private boolean shares(AnimatedMob other) {
+		return squabble != null && other.getType() == mob.getType();
+	}
+
+	/** By the masses their plans give their forms; false when one is not known. */
+	private boolean heavier(AnimatedMob one, AnimatedMob other) {
+		HuntRoutine.Profile its = profiles.apply(one);
+		HuntRoutine.Profile others = profiles.apply(other);
+		return its != null && others != null && its.mass() > others.mass();
+	}
+
+	/** Whether that is the carcass it last chose. */
+	private boolean follows(Seen kill) {
+		return food != null && food.id() == kill.id();
+	}
+
+	/** Its stoop's kill, while it has one. */
+	private Seen ownKill() {
+		Vec3 at = stoop.kill();
+		return new Seen(mob.getId(), at.x, at.y, at.z, stoop.killZone(), false, true);
+	}
+
+	/** The carcass that lies there as its site tells it, so that all that eat from it know it by one id. */
+	private Seen lying(Vec3 at) {
+		return site.carcasses(mob.level(), at, ARRIVED).stream().findFirst().orElseGet(() ->
+				new Seen(Long.hashCode(BlockPos.containing(at).asLong()), at.x, at.y, at.z, GroundSite.GROUND, false, false));
+	}
+
+	private static Vec3 at(Seen seen) {
+		return new Vec3(seen.x(), seen.y(), seen.z());
 	}
 
 	private Vec3 ledge() {
@@ -658,7 +863,7 @@ public final class FlightDriver implements AnimalRoutine {
 	 */
 	private @Nullable Vec3 target(Choice choice) {
 		if (choice == Choice.GO_TO_FOOD) {
-			return food;
+			return food == null ? null : at(food);
 		}
 		if (choice != Choice.FLY_TO_LEDGE) {
 			return null;
@@ -710,6 +915,7 @@ public final class FlightDriver implements AnimalRoutine {
 		if (--holdLeft <= 0) {
 			if (current == Choice.FEED) {
 				hunger = 0;
+				taken = null;
 				if (stoop != null) {
 					stoop.leaveKill();
 				}

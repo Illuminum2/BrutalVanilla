@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
  * on its own start; soaring when hungry by day. A bird aloft with none of these goes back to its rest place.
  *
  * <p>Not here: flying itself (the integration moves it at the plan's gait speeds and plays {@code take_off} and
- * {@code land} when {@link Decision#takeOff} or a landing asks), finding the place, the {@code food} signal, the hunt
+ * {@code land} when {@link Decision#takeOff} or a landing asks), finding the place, who is at a carcass, the hunt
  * itself ({@link StoopDriver}), fleeing by air, pastimes, and wing timing (#253).
  */
 public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
@@ -40,14 +40,22 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 	/**
 	 * A feed on carrion: its {@code hunger_above}, {@code carcass_within} in blocks, and the zones its diet takes carrion
 	 * in, which say what kills of other animals it comes to.
+	 *
+	 * @param comes what brings it to a kill another is still at ({@link FoodSignal}), null to wait until that one has left
 	 */
-	public record Feed(Action action, double hungerAbove, double carcassWithin, Set<String> zones) {
+	public record Feed(Action action, double hungerAbove, double carcassWithin, Set<String> zones,
+			FoodSignal.@Nullable Comes comes) {
 		public Feed {
 			zones = Set.copyOf(zones);
 			if (!(carcassWithin >= 0)) {
 				throw new IllegalArgumentException(action.name() + ".starts.carcass_within: expected blocks >= 0, got "
 						+ carcassWithin);
 			}
+		}
+
+		/** That comes to no kill another is at. */
+		public Feed(Action action, double hungerAbove, double carcassWithin, Set<String> zones) {
+			this(action, hungerAbove, carcassWithin, zones, null);
 		}
 
 		/** On carcasses that lie on the ground. */

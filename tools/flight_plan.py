@@ -159,8 +159,9 @@ def compile_plan(root, mob):
     only(b.get("move", {}), ["gait"], "move.")
     walk_gait = b.get("move", {}).get("gait", "walk")
     walk = speed("ground", walk_gait, "move.gait")
-    if "sends" in b:
-        deferred.append(f"{name}.sends (a flier sends no {b['sends']} signal yet)")
+    # What it eats from shows itself to those that eat carrion as every animal's kill does (FoodSignal).
+    if b.get("sends", "food") != "food":
+        deferred.append(f"{name}.sends (a flier sends no {b['sends']} signal at its food)")
     starts = b.get("starts", {})
     tests = tests_of(starts, "starts")
     signal = tests.pop("any", None)
@@ -169,7 +170,8 @@ def compile_plan(root, mob):
         alternatives = {k: v for t in signal for k, v in t.items()}
         require(len(alternatives) == len(signal) == 2 and set(alternatives) == {"carcass_within", "signal"},
                 "starts", "expected carcass_within, or any of it and a signal")
-        deferred.append(f"{name}.starts.signal (a flier hears no {alternatives.pop('signal')} signal yet; carcass_within starts it)")
+        if (heard := alternatives.pop("signal")) != "food":
+            deferred.append(f"{name}.starts.signal (a flier hears no {heard} signal; carcass_within starts it)")
         tests.update(alternatives)
     require(set(starts) <= {"all"} and set(tests) == {"hunger_above", "carcass_within"},
             "starts", "expected hunger_above and carcass_within")
@@ -177,7 +179,7 @@ def compile_plan(root, mob):
     zones = entry.get("where") or vocab.sources["carrion"]["where"]
     feed = (f"new Feed({action(name, b, 'feed', 'hold', vocab.templates['feed']['numbers'])}, {tests['hunger_above']}, "
             f"{positive(tests['carcass_within'], 'starts.carcass_within')}, "
-            f"Set.of({', '.join(map(quote, sorted(zones)))}))")
+            f"Set.of({', '.join(map(quote, sorted(zones)))}), {comes(plan, vocab)})")
 
     # A pastime on its perch is optional: one that cannot run is named.
     pastime, played = "null", set()
@@ -235,6 +237,19 @@ def compile_plan(root, mob):
 
 
 # Where each name the expressions use comes from, imported only when used.
+def comes(plan, vocab):
+    """The Java FoodSignal.Comes of an eater of carrion: another's kill draws it by the signal's rule and its own."""
+    food = vocab.signals["food"]
+    channels = food["channel"] if isinstance(food["channel"], list) else [food["channel"]]
+
+    def reactions(table):
+        return f"Map.of({', '.join(f'SignalDelivery.Relation.{k.upper()}, {json.dumps(v)}' for k, v in sorted(table.items()))})"
+
+    return (f"new FoodSignal.Comes(new GroundCalls.Sends(\"food\", "
+            f"Set.of({', '.join(f'SignalDelivery.Channel.{c.upper()}' for c in channels)}), {food['range']}, "
+            f"{reactions(food['reactions'])}), {reactions(plan.get('reactions', {}).get('food', {}))})")
+
+
 IMPORTS = {
     "FlightDriver": "brutalvanilla.kit.FlightDriver",
     "FlightThreats": "brutalvanilla.kit.FlightThreats",
@@ -245,6 +260,9 @@ IMPORTS = {
     "FlyTo": "brutalvanilla.kit.FlightRoutine.FlyTo",
     "Rest": "brutalvanilla.kit.FlightRoutine.Rest",
     "Soar": "brutalvanilla.kit.FlightRoutine.Soar",
+    "FoodSignal": "brutalvanilla.kit.FoodSignal",
+    "GroundCalls": "brutalvanilla.kit.GroundCalls",
+    "SignalDelivery": "brutalvanilla.kit.SignalDelivery",
     "Action": "brutalvanilla.kit.GroundPlan.Action",
     "Duration": "brutalvanilla.kit.GroundPlan.Duration",
     "Gate": "brutalvanilla.kit.GroundTime.Gate",
