@@ -73,7 +73,9 @@ A plan's `wander.home` names a home place. Its home is the nearest such
 place it has found, searched within `wander.range` of where it started
 and at most 16 blocks away, and kept while the place lasts; with none, its
 home is where it started (the spawn point, or after a reload where it
-then stands). Beyond `wander.range` of its home it walks back, and its
+then stands). Beyond `wander.range` of its home, or hungry beyond its
+`feed.range`, it walks back; once six walks (provisional) bring it no
+nearer, it settles where it is. Its
 searches for food and a rest place are bounded by that range round it.
 With no way to the nearest of them it looks for one to the others, up to
 the hundred nearest, and then to the food of the next feed it would take.
