@@ -38,10 +38,10 @@ REAL = {
     "grey_wolf": ('new HuntRoutine(new Hunt("hunt", 0.6, 32, null, "grey_wolf", Set.of("ground"), '
                   'List.of(new Diet(1, 500, Map.of("ground", 8.5F, "shallows", 8.5F), How.PURSUIT, '
                   f'{CARNIVORE}, {HOOFED}, false)), null, new Chase(new Gait("run", 8.5F), 200), "attack", true, '
-                  'new Duration(600, 1800)), new Action("eat_kill", "eat_ground", new Duration(600, 1800)))'),
+                  'new Duration(600, 1800), true), new Action("eat_kill", "eat_ground", new Duration(600, 1800)))'),
     "goblin": ('new HuntRoutine(new Hunt("hunt", 0.6, 32, 10.0, "goblin", Set.of("ground"), '
                'List.of(new Diet(0.5, 30, Map.of("ground", 5.8F), How.PURSUIT, List.of(), List.of(), false)), '
-               'null, new Chase(new Gait("run", 5.8F), 200), "attack", false, new Duration(600, 1800)), '
+               'null, new Chase(new Gait("run", 5.8F), 200), "attack", false, new Duration(600, 1800), true), '
                'new Action("eat_kill", "eat_held", new Duration(400, 1200)))'),
 }
 
@@ -68,9 +68,9 @@ class HuntPlanTests(unittest.TestCase):
         for mob, names in {
             "eurasian_lynx": ("hunt.ends.spotted ", "hunt.sends ", "eat_kill.sends ", "eat_kill.returns ", "carry "),
             "sand_cat": ("diet[1] ", "dig_prey ", "listen ", "carry "),
-            "goblin": ("group hunting ",),
+            "goblin": ("group hunting roles",),
             "grey_wolf": ("group hunting ", "eat_kill.returns "),
-            "lion": ("group hunting ", "carry "),
+            "lion": ("group hunting (not a pack_hunter", "carry "),
         }.items():
             deferred = hunt_plan.compile_hunt(ROOT, mob)[1]
             for name in names:

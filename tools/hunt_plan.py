@@ -2,7 +2,7 @@
 
     python3 tools/hunt_plan.py eurasian_lynx
 
-Shows the Java expression for HuntDriver, what is still deferred, and the mob's prey profiles by form. The names it
+Shows the Java expression for HuntDriver (a pack hunter's hunt is a group's, GroupHunt), what is still deferred, and the mob's prey profiles by form. The names it
 uses are those of HuntRoutine (all its records), FlightDriver.Gait and GroundPlan's Action and Duration.
 """
 import json
@@ -152,8 +152,13 @@ def compile_hunt(root, mob):
             deferred.append(f"{n}.sends ({signal} is not sent)")
     if eat.get("returns", 0):
         deferred.append(f"{eat_name}.returns (it eats once and leaves its kill)")
-    if profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
-        deferred.append("group hunting (each hunts for itself)")
+    # shortcut: no plan key says who hunts as a group; the pack_hunter archetype ("runs prey down together") does, until
+    # a plan can name roles, sides or a smallest group.
+    group = plan["archetype"] == "pack_hunter"
+    if group:
+        deferred.append("group hunting roles, sides and a smallest group (no plan names one)")
+    elif profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
+        deferred.append("group hunting (not a pack_hunter: each hunts for itself, the lion's pride_hunt wish needs roles)")
     deferred.append("giving way at its kill")
     deferred.append("the food web's appeal (a well defended prey is hunted like any other)")
     for n, b in behaviours.items():
@@ -165,7 +170,7 @@ def compile_hunt(root, mob):
     chase = f"new Chase({gait(run)}, {positive(key + '.chase_max', hunt.get('chase_max', defaults['chase_max']))})"
     return (f"new HuntRoutine(new Hunt({quote(name)}, {hungry}, {within}, {near}, {quote(mob)}, "
             f"{java_set(zones)}, List.of({', '.join(diets)}), {stalk}, {chase}, {quote(clip)}, "
-            f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}), "
+            f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}{', true' if group else ''}), "
             f"new Action({quote(eat_name)}, {quote(eaten)}, "
             f"{duration(eat_key + '.hold', eat.get('hold', templates['numbers']['hold']))}))"), deferred
 
