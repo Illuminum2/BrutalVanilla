@@ -166,8 +166,8 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred are a refuge or water, the `leave` and
-`arrive` actions, a second flee, and a flee beside a `warn` or
+the alert does. Deferred are a flight into water or a tree, the `arrive`
+action, a second flee, and a flee beside a `warn` or
 `defend`: the format does not say which of those wins. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
@@ -180,6 +180,16 @@ member last sensed the danger, however far off it is itself, unless that
 is already beyond its own `distance`. Such a flight sends no alarm and
 starts no other. A threat or hit of its own replaces it. A sleeper sees
 nothing: the alarm wakes it first.
+
+With a refuge (`to` a burrow, den or cover, or `into` the cliff zone:
+marmot, fennec, ibex, chamois) it runs to the nearest such place within
+16 blocks that a whole path leads to and that is nearer to it than to the
+danger (`GroundRefuge`). A `leave` action comes first. It hides there for
+its `stay`, whatever goes on outside, and its group no longer sees it
+flee. If the threat is still close then, it hides again. A hit in the
+refuge drives it out, and that flight goes to no refuge. With none in
+reach it runs away as above and looks again every second. In the lab it
+stays visible on the mark.
 
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
