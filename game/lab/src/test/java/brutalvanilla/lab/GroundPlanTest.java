@@ -126,7 +126,7 @@ class GroundPlanTest {
 	void aPlanNeedsAFeed() {
 		var error = assertThrows(IllegalArgumentException.class,
 				() -> new GroundPlan(PLAN.wander(), List.of(), PLAN.rest(), null, null, null));
-		assertEquals("a ground plan needs a feed, a carrion feed or a hunt", error.getMessage());
+		assertEquals("a ground plan needs a feed, a carrion feed, a strike feed or a hunt", error.getMessage());
 	}
 
 	/** A scavenger such as the spotted hyena may have carrion as its only feed (#450). */
