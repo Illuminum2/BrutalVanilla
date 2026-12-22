@@ -38,6 +38,8 @@ public final class RutDriver {
 	 * without one a pair would start again at once.
 	 */
 	public static final int PAUSE = 60 * SECOND;
+	/** The season a bout in play is started in: it passes in every one. */
+	private static final String ANY_SEASON = GroundSeason.Season.SPRING.name().toLowerCase(Locale.ROOT);
 	/** Degrees a tick it turns to its rival, and how near it must face before a clip, as the ground routine's. */
 	private static final float TURN = 15, FACING = 20;
 	/** Blocks within which it goes straight at its rival: a path ends a little short of it. */
@@ -47,8 +49,23 @@ public final class RutDriver {
 	/** Blocks a tick each gives way at most when they are nearer than they met, so a lunge still shows. Provisional. */
 	private static final double GIVE_WAY = 0.1;
 
-	/** The plan's fight as {@code tools/rut_plan.py} writes it; {@code sight}: blocks it sees a rival in. */
-	public record Plan(String name, double sight, RutEncounter.Plan encounter) {}
+	/**
+	 * The plan's fight as {@code tools/rut_plan.py} writes it; {@code sight}: blocks it sees a rival in; {@code play}
+	 * its bout in play, null without one.
+	 */
+	public record Plan(String name, double sight, RutEncounter.Plan encounter, @Nullable Play play) {
+		/** One with no bout in play. */
+		public Plan(String name, double sight, RutEncounter.Plan encounter) {
+			this(name, sight, encounter, null);
+		}
+	}
+
+	/**
+	 * A bout in play (the ibex's {@code play_spar}): the fight's own steps with a rival of its forms, in any season and
+	 * whatever its urge, on average once in {@code minutes} while it is free. Only the one that starts it draws: the
+	 * other joins when it is free and of the forms.
+	 */
+	public record Play(String name, double minutes) {}
 
 	/** An animal's form ("main" or another of its card), mass in kg and seasonal urge, 0 to 1. */
 	public record Traits(String form, double mass, double urge) {}
@@ -66,12 +83,15 @@ public final class RutDriver {
 	private static final class Fight {
 		private final RutEncounter encounter;
 		private final RutDriver self, other;
+		/** A bout in play, not the rut's fight. */
+		private final boolean play;
 		private long advanced;
 
-		private Fight(RutEncounter encounter, RutDriver self, RutDriver other, long now) {
+		private Fight(RutEncounter encounter, RutDriver self, RutDriver other, boolean play, long now) {
 			this.encounter = encounter;
 			this.self = self;
 			this.other = other;
+			this.play = play;
 			advanced = now;
 		}
 	}
@@ -81,8 +101,11 @@ public final class RutDriver {
 	private final Inputs inputs;
 	private final Function<BlockPos, @Nullable Season> seasons;
 	private final Random random;
+	/** The fight's steps in play: every season, any urge; null without a bout in play. */
+	private final RutEncounter.@Nullable Plan playing;
 	private @Nullable Fight fight;
 	private @Nullable End lastEnd;
+	private boolean lastPlayed, playDue;
 	private int pauseUntil;
 	/** The game tick it was last ticked in. */
 	private long ticked = Long.MIN_VALUE / 2;
@@ -100,10 +123,24 @@ public final class RutDriver {
 		this.inputs = inputs;
 		this.seasons = seasons;
 		this.random = random;
+		RutEncounter.Plan rut = plan.encounter();
+		playing = plan.play() == null ? null : new RutEncounter.Plan(RutEncounter.Starts.anyTime(rut.starts().forms()),
+				rut.other(), rut.steps(), rut.limitTicks());
 	}
 
 	public Plan plan() {
 		return plan;
+	}
+
+	/** The behaviour it plays now: the fight's, or its bout in play's while that is under way. */
+	public String name() {
+		Fight now = fight;
+		return now != null && now.play ? plan.play().name() : plan.name();
+	}
+
+	/** Whether its last fight was a bout in play, which leaves the rut's urge alone. */
+	public boolean lastPlayed() {
+		return lastPlayed;
 	}
 
 	public boolean fighting() {
@@ -164,25 +201,34 @@ public final class RutDriver {
 	// --- The shared fight -------------------------------------------------------------------------------------
 
 	private void seek(long now) {
-		RutEncounter.Animal self = willing(now);
-		String season = season();
+		Play play = plan.play();
+		if (play != null && !playDue && free(now) && random.nextDouble() < THINK / (play.minutes() * 60 * SECOND)) {
+			playDue = true;
+		}
+		RutEncounter.Animal self = willing(now, false);
+		boolean inPlay = self == null && playDue && playing != null;
+		if (inPlay) {
+			self = willing(now, true);
+		}
+		String season = inPlay ? ANY_SEASON : season();
 		if (self == null || season == null) {
 			return;
 		}
+		RutEncounter.Plan bout = inPlay ? playing : plan.encounter();
 		List<AnimatedMob> near = mob.level().getEntitiesOfClass(AnimatedMob.class,
 				mob.getBoundingBox().inflate(plan.sight()),
 				o -> o != mob && mob.distanceTo(o) <= plan.sight());
 		near.sort(Comparator.comparingDouble(mob::distanceToSqr));
 		for (AnimatedMob one : near) {
 			RutDriver other = inputs.driver(one);
-			RutEncounter.Animal rival = other == null ? null : other.willing(now);
+			RutEncounter.Animal rival = other == null ? null : other.willing(now, inPlay);
 			if (rival == null || !mob.hasLineOfSight(one)) {
 				continue;
 			}
 			// Both are free, so nobody is engaged; the map serves this fight alone.
-			var encounter = RutEncounter.start(plan.encounter(), season, self, rival, new HashMap<>(), random);
+			var encounter = RutEncounter.start(bout, season, self, rival, new HashMap<>(), random);
 			if (encounter != null) {
-				var started = new Fight(encounter, this, other, now);
+				var started = new Fight(encounter, this, other, inPlay, now);
 				begin(started);
 				other.begin(started);
 				return;
@@ -205,16 +251,23 @@ public final class RutDriver {
 		return mob.hurtTime > 0 || mob.getLastHurtByMob() != null;
 	}
 
-	/** This animal if it is free and passes its plan's starts where it stands, else null. */
-	private RutEncounter.@Nullable Animal willing(long now) {
-		String season = free(now) ? season() : null;
+	/**
+	 * This animal if it is free and passes the starts of its fight where it stands, or of its bout in play, else null.
+	 * Each asks its own season: the other's not known yet keeps it out of a fight, but not out of play.
+	 */
+	private RutEncounter.@Nullable Animal willing(long now, boolean inPlay) {
+		RutEncounter.Plan bout = inPlay ? playing : plan.encounter();
+		if (bout == null || !free(now)) {
+			return null;
+		}
+		String season = inPlay ? ANY_SEASON : season();
 		Traits traits = season == null ? null : inputs.traits();
-		if (traits == null) {
+		if (season == null || traits == null) {
 			return null;
 		}
 		var animal = new RutEncounter.Animal(this, EntityType.getKey(mob.getType()).toString(), traits.form(),
 				traits.mass(), traits.urge());
-		return plan.encounter().starts().pass(season, animal) ? animal : null;
+		return bout.starts().pass(season, animal) ? animal : null;
 	}
 
 	/** The calendar season where it stands, as the plan names it; null while unknown. */
@@ -229,6 +282,9 @@ public final class RutDriver {
 
 	private void begin(Fight started) {
 		fight = started;
+		if (started.play) {
+			playDue = false;
+		}
 		met = 0;
 		enter();
 	}
@@ -265,6 +321,7 @@ public final class RutDriver {
 	}
 
 	private void leave(@Nullable End end) {
+		lastPlayed = fight != null && fight.play;
 		fight = null;
 		lastEnd = end;
 		pauseUntil = mob.tickCount + PAUSE;
