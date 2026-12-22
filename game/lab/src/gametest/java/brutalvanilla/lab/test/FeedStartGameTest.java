@@ -156,6 +156,36 @@ public final class FeedStartGameTest {
 				.thenSucceed();
 	}
 
+	/** Two blocks deep, it floats a block above its plants and still reaches them. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theCapybaraReachesPlantsABlockBelowIt(GameTestHelper helper) {
+		var capybara = new Animal(helper, Species.CAPYBARA, CapybaraPlan.PLAN);
+		capybara.pool(2);
+		capybara.routine.drives(0.4, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> capybara.assertHolds("feed_in_water", "hungry on water_plants"))
+				.thenExecuteFor(40, () -> helper.assertTrue(capybara.routine.behaviour().equals("feed_in_water")
+						&& capybara.mob.isInWater(), capybara.routine.behaviour() + ": " + capybara.routine.reason()))
+				.thenSucceed();
+	}
+
+	/** Three blocks deep, its plants are out of reach: they do not draw it, and afloat above them it does not eat. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void plantsTooDeepDoNotDrawTheCapybara(GameTestHelper helper) {
+		var capybara = new Animal(helper, Species.CAPYBARA, CapybaraPlan.PLAN);
+		capybara.pool(3);
+		Vec3 afloat = helper.absoluteVec(new Vec3(14.5, 1.5, 12.5));
+		capybara.mob.snapTo(afloat.x, afloat.y, afloat.z);
+		capybara.routine.drives(0.4, 0, false);
+		helper.onEachTick(() -> helper.assertTrue(!capybara.routine.behaviour().equals("feed_in_water")
+				&& !capybara.routine.reason().contains("going to its water_plants"),
+				capybara.routine.behaviour() + ": " + capybara.routine.reason()));
+		helper.runAfterDelay(600, () -> {
+			helper.assertFalse(capybara.mob.isInWater(), "still in the water: " + capybara.routine.reason());
+			helper.succeed();
+		});
+	}
+
 	/** Hungry and afloat at its plants with its herd 14 blocks off, it swims to the herd before it eats. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void theCapybaraLeavesItsWaterPlantsForItsHerd(GameTestHelper helper) {
@@ -196,10 +226,23 @@ public final class FeedStartGameTest {
 
 		/** A pool a block deep, five blocks across, with water plants on its sand floor and no grass near. */
 		void pool() {
-			for (int x = 12; x < 17; x++) {
-				for (int z = 10; z < 15; z++) {
-					helper.setBlock(x, 0, z, Blocks.SAND);
-					helper.setBlock(x, 1, z, Blocks.WATER);
+			pool(1);
+		}
+
+		/** The same pool, this many blocks deep, walled in below the pad. */
+		void pool(int depth) {
+			for (int x = 11; x < 18; x++) {
+				for (int z = 9; z < 16; z++) {
+					boolean rim = x == 11 || x == 17 || z == 9 || z == 15;
+					// Sand falls with nothing under it.
+					helper.setBlock(x, -depth, z, Blocks.STONE);
+					for (int y = 1 - depth; y < 2; y++) {
+						if (!rim) {
+							helper.setBlock(x, y, z, y == 1 - depth ? Blocks.SAND : Blocks.WATER);
+						} else if (y < 1) {
+							helper.setBlock(x, y, z, Blocks.STONE);
+						}
+					}
 				}
 			}
 		}

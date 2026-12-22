@@ -101,6 +101,7 @@ final class LabRoutines {
 		return (animal, seed) -> {
 			SwimDriver driver = new SwimDriver(swim, window, speed, threats, hunt, LabRoutines::prey, animal, Marks.SITE,
 					seed);
+			driver.seasons(animal::season);
 			return new LabRoutine() {
 				@Override
 				public void mark(String mark) {
@@ -275,8 +276,6 @@ final class LabRoutines {
 
 	static LabRoutine.Factory climb(ClimbRoutine routine) {
 		return (animal, seed) -> {
-			// As with a flier: a reload lets go of the trunk.
-			animal.setNoGravity(false);
 			ClimbDriver driver = new ClimbDriver(routine, animal, Marks.SITE, seed);
 			return new LabRoutine() {
 				@Override

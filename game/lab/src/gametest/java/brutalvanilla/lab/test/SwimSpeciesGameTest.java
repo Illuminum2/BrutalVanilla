@@ -1,5 +1,6 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Marks;
@@ -256,6 +257,103 @@ public final class SwimSpeciesGameTest {
 				.thenExecute(() -> helper.assertTrue("bank".equals(Marks.SITE.place(helper.getLevel(),
 						platypus.blockPosition()).place()), "digs off the bank, at " + helper.relativePos(platypus.blockPosition())))
 				.thenWaitUntil(() -> helper.assertTrue(platypus.isInWater(), "stays on land: " + seen))
+				.thenSucceed();
+	}
+
+	/** In her season a female's urge takes her ashore at night, before her sleep: she digs once and goes back to it. */
+	@GameTest(structure = PAD, maxTicks = 4800, padding = 32)
+	public void theTurtleNestsAtTheBeach(GameTestHelper helper) {
+		LabAnimal turtle = nester(helper, Season.SUMMER, "night");
+		var seen = new TreeSet<String>();
+		var digs = new TreeSet<Double>();
+		double[] fastest = {0};
+		int[] ashore = {0};
+		Vec3[] last = {turtle.position()};
+		helper.onEachTick(() -> {
+			seen.add(turtle.behaviour() + ": " + turtle.reason());
+			if (turtle.action() != null && turtle.action().name().equals("dig")) {
+				digs.add(turtle.actionState().start());
+			}
+			// Once the push that took it over the edge is gone.
+			ashore[0] = turtle.onGround() && !turtle.isInWater() ? ashore[0] + 1 : 0;
+			if (ashore[0] > 10) {
+				fastest[0] = Math.max(fastest[0], turtle.position().subtract(last[0]).horizontalDistance());
+			}
+			last[0] = turtle.position();
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(turtle.isHeld() && turtle.action().name().equals("dig"),
+						"does not dig: " + seen))
+				.thenExecute(() -> helper.assertTrue("bank".equals(Marks.SITE.place(helper.getLevel(),
+						turtle.blockPosition()).place()), "digs off the beach, at " + helper.relativePos(turtle.blockPosition())))
+				.thenWaitUntil(() -> helper.assertTrue(turtle.isInWater() && turtle.isHeld()
+						&& turtle.action().name().equals("sleep"), "does not go back to sleep: " + seen))
+				.thenExecute(() -> {
+					helper.assertTrue(digs.size() == 1, digs.size() + " digs");
+					// Its plan walks at 0.17 blocks a second; it swims ten times as fast.
+					helper.assertTrue(fastest[0] < 0.05, "goes over land at " + fastest[0] * 20 + " blocks a second");
+				})
+				.thenSucceed();
+	}
+
+	/** Hit while she digs, she flees into the water and comes back for it: her urge is not gone. */
+	@GameTest(structure = PAD, maxTicks = 4800, padding = 32)
+	public void theTurtleComesBackToNest(GameTestHelper helper) {
+		Mob[] wolf = {null};
+		LabAnimal turtle = nester(helper, Season.SUMMER, "night");
+		var seen = new TreeSet<String>();
+		helper.onEachTick(() -> seen.add(turtle.behaviour() + ": " + turtle.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(turtle.isHeld() && turtle.action().name().equals("dig"),
+						"does not dig: " + seen))
+				.thenExecute(() -> {
+					wolf[0] = wolf(helper, new Vec3(1.5, TOP + 1, 8.5), 1);
+					turtle.hurtServer(helper.getLevel(), turtle.damageSources().mobAttack(wolf[0]), 1);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(turtle.isInWater() && turtle.behaviour().equals("flee"),
+						"does not flee: " + seen))
+				.thenExecute(() -> wolf[0].discard())
+				.thenWaitUntil(() -> helper.assertTrue(turtle.isHeld() && turtle.action().name().equals("dig"),
+						"does not come back: " + seen))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void theTurtleDoesNotNestInWinter(GameTestHelper helper) {
+		staysInTheWater(helper, nester(helper, Season.WINTER, "night"));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void theTurtleDoesNotNestByDay(GameTestHelper helper) {
+		staysInTheWater(helper, nester(helper, Season.SUMMER, "tired"));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void theMaleTurtleDoesNotNest(GameTestHelper helper) {
+		LabAnimal male = nester(helper, Season.SUMMER, "night");
+		male.setForm("male");
+		staysInTheWater(helper, male);
+	}
+
+	/** A turtle beside a beach with a full urge. */
+	private static LabAnimal nester(GameTestHelper helper, Season season, String setting) {
+		pool(helper);
+		for (int z = 10; z <= 14; z++) {
+			helper.setBlock(2, TOP + 1, z, Blocks.CARPET.cyan());
+			helper.setBlock(3, TOP + 1, z, Blocks.CARPET.cyan());
+		}
+		LabAnimal turtle = helper.spawn(Species.GREEN_SEA_TURTLE, AFLOAT);
+		turtle.season(season);
+		turtle.automatic(setting);
+		turtle.drives(0, 0.9, true);
+		return turtle;
+	}
+
+	private static void staysInTheWater(GameTestHelper helper, LabAnimal turtle) {
+		helper.startSequence()
+				.thenIdle(5)
+				.thenExecuteFor(600, () -> helper.assertTrue(turtle.isInWater() && !turtle.behaviour().contains("nest"),
+						turtle.behaviour() + ": " + turtle.reason()))
 				.thenSucceed();
 	}
 

@@ -455,15 +455,21 @@ def compile_plan(root, mob):
                 only(b["strike"], ["action", "gait"], "strike.")
                 strike = b["strike"]["action"]
                 require(clips[strike].get("play") == "action", "strike.action", f"{strike} is not an action")
-                if "gait" in b["strike"]:
-                    deferred.append(f"{name}.strike.gait (it stops to strike)")
+                running = ""
+                if gait := b["strike"].get("gait"):
+                    # It strikes in its charge if the clip plays over that gait and says when it hits.
+                    if (gait == b["move"]["gait"] and gait in clips[strike].get("with", [])
+                            and "hit" in clips[strike].get("marks", {})):
+                        running = ".onTheRun()"
+                    else:
+                        deferred.append(f"{name}.strike.gait (it stops to strike)")
                 charge = f"{quote(name)}, {quote(strike)}, {speed(b['move']['gait'], 'move.gait')}"
                 if custom:
-                    threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom}{f', {alone}' if alone else ''})"
+                    threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom}{f', {alone}' if alone else ''}){running}"
                 else:
                     found = {k: v for tests in own for k, v, _ in tests}
                     stays = round(found["threat_stays"] * 20) if "threat_stays" in found else "Integer.MAX_VALUE"
-                    threat[kind] = f"new Defend({charge}, {stays}, {hurt}, {beyond}{f', {bluff}' if bluff else ''})"
+                    threat[kind] = f"new Defend({charge}, {stays}, {hurt}, {beyond}{f', {bluff}' if bluff else ''}){running}"
             continue
         if kind == "follow_group" and plan["profile"].get("social", {}).get("form") == "alone":
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).
@@ -499,10 +505,9 @@ def compile_plan(root, mob):
             continue
         if kind == "call":
             try:
-                value, waits_for, during_alert = call_plan.compile_call(plan, vocab, behaviours, name, b, java_sends)
-                if during_alert:
-                    at_alert.append((name, value))
-                routines.setdefault("calls", []).append(value)
+                made, waits_for = call_plan.compile_call(plan, vocab, behaviours, name, b, java_sends)
+                at_alert += [(name, value) for value, during_alert in made if during_alert]
+                routines.setdefault("calls", []).extend(value for value, _ in made)
                 deferred += waits_for
             except ValueError as error:
                 why = str(error)

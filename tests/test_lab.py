@@ -248,6 +248,16 @@ class LabTest(unittest.TestCase):
             with self.subTest(missing=missing), mock.patch.object(lab, "PIECES", pieces):
                 self.assertEqual(source, lab.basics("common_ostrich")[0]["source"])    # a food with no piece is left out
 
+    def test_a_feed_in_water_has_its_own_scene(self):
+        """Besides its routine on land; the beaver only eats water plants by its diet, in no feed of its plan."""
+        for mob, setup in (("capybara", ["auto day", "behaves feed_in_water", "expect graze"]),
+                           ("moose", ["season summer", "auto day", "behaves wade_feed", "expect browse"])):
+            with self.subTest(mob=mob):
+                scene, = [s for s in lab.own_scenes("behaviour", mob)[0] if s["id"] == "water-feed"]
+                self.assertEqual(setup, scene["setup"])
+                self.assertEqual(["pool", "water_plants"], [p["piece"] for p in scene["stage"]])
+        self.assertNotIn("water-feed", [s["id"] for s in lab.own_scenes("behaviour", "eurasian_beaver")[0]])
+
     def test_marks_agree_with_the_lab_and_the_vocabulary(self):
         """tools/lab.py, Stage and Marks know the same marks, each a carpet of its own, in the zone of its place."""
         java = helpers.ROOT / "game/lab/src/main/java/brutalvanilla/lab"
@@ -257,7 +267,8 @@ class LabTest(unittest.TestCase):
                           "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white",
                           "roost": "purple", "bank": "cyan", "tree": "lightGray", "carrion": "pink"}, blocks)
         floors = dict(re.findall(r'"(\w+)",\s+Blocks\.WOOL\.(\w+)\(\)', source))    # under water (#448)
-        self.assertEqual({"seagrass": "lime", "water_catch": "lightBlue", "shellfish": "magenta", "insects": "black"}, floors)
+        self.assertEqual({"seagrass": "lime", "water_catch": "lightBlue", "shellfish": "magenta", "insects": "black",
+                          "water_plants": "green"}, floors)
         stage = re.search(r"MARKS = List\.of\((.*?)\);", (java / "Stage.java").read_text(encoding="utf-8"), re.S)
         self.assertEqual(set(blocks) | set(floors), set(re.findall(r'"(\w+)"', stage[1])))
         pieces = {name for name, params in lab.PIECES.items() if set(params) == {"size", "distance"}}
@@ -340,6 +351,12 @@ class LabTest(unittest.TestCase):
         self.assertEqual(["pool", "bank"], [p["piece"] for p in crocodile["rest"]["stage"]])
         chosen, left_out = lab.own_scenes("behaviour", "platypus")    # it can graze, but no ground routine runs it
         self.assertIn("neighbour: a scene of the ground routine, which does not run platypus", left_out)
+
+    def test_a_hunters_rest_place_does_not_shelter_its_prey(self):
+        """#385: prey on a burrow is out of a hunter's reach, so the sand cat's burrow ends short of its prey."""
+        burrow = lab.marks("sand_cat")[0]
+        self.assertEqual("burrow", burrow["piece"])
+        self.assertLess(burrow["distance"] + burrow["size"] / 2, lab.PREY_AT)
 
     def test_a_hunter_is_shown_prey_its_diet_takes(self):
         """#450: its routine puts a lab mob of the food web ahead of it, and waits out a stalk at the plan's own speed."""
