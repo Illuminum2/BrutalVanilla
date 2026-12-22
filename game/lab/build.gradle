@@ -46,6 +46,13 @@ fabricApi {
 	}
 }
 
+// With scenes given (tools/lab.py run) the server runs only their test, not the whole suite.
+tasks.matching { it.name == 'runGameTest' }.configureEach {
+	if (System.getenv('LAB_SCENES')) {
+		jvmArgs '-Dfabric-api.gametest.filter=*:review_game_test_given_scenes'
+	}
+}
+
 sourceSets {
 	gametest {
 		java.srcDir(files(fixtures.map { it.dir('java') }).builtBy('generateFixtures'))
