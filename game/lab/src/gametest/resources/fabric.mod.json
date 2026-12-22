@@ -75,11 +75,7 @@
       "brutalvanilla.lab.test.YoungGameTest"
     ],
     "fabric-client-gametest": [
-      "brutalvanilla.lab.test.LabClientGameTest",
-      "brutalvanilla.lab.test.LabExitClientGameTest",
-      "brutalvanilla.lab.test.LabEyesClientGameTest",
-      "brutalvanilla.lab.test.LabWorldClientGameTest",
-      "brutalvanilla.lab.test.NeedsReloadClientGameTest"
+      "brutalvanilla.lab.test.HuntViewClientGameTest"
     ]
   }
 }
