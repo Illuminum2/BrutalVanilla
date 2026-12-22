@@ -15,6 +15,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Function;
@@ -167,6 +168,7 @@ public final class GroundRoutine {
 		feed = plan.feeds().isEmpty() ? null : plan.feed();
 		this.mob = mob;
 		due = new boolean[plan.pastimes().size()];
+		mob.showDoing(() -> new GroundPastimes.Doing(behaviour(), feeding()));
 		this.site = site;
 		spawn = mob.blockPosition();
 		random = new Random(seed);
@@ -1153,6 +1155,17 @@ public final class GroundRoutine {
 				.filter(seen -> mob.position().distanceTo(seen.danger()) < rule.run().distance()).toList();
 	}
 
+	/** What the members of its group in sight do, without those no ground routine moves. */
+	private List<GroundPastimes.Doing> groupDoes(double sight) {
+		return members(sight).stream().filter(mob::hasLineOfSight).map(AnimatedMob::doing).filter(Objects::nonNull)
+				.toList();
+	}
+
+	private boolean feeding() {
+		return response == null && !following
+				&& (scavenging() || current != null && plan.feeds().stream().anyMatch(f -> f.action() == current));
+	}
+
 	/** The rule it regroups by: a young one's while it has a parent, else its group's. */
 	private GroundPlan.@Nullable Follow follow() {
 		return mob.parent() != null ? plan.young().follow() : plan.follow();
@@ -1287,7 +1300,7 @@ public final class GroundRoutine {
 		if (all.isEmpty()) {
 			return null;
 		}
-		GroundPastimes.Inputs in = new GroundPastimes.Inputs(now, hunger, tired, ended, this::placeWithin);
+		GroundPastimes.Inputs in = new GroundPastimes.Inputs(now, hunger, tired, ended, this::placeWithin, this::groupDoes);
 		ended = null;
 		GroundPastimes.roll(all, due, THINK, SECOND, random);
 		if (walking()) {
