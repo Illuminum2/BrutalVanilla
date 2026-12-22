@@ -423,7 +423,9 @@ A dig (`DigOutDriver`) is heard the same way while it digs, unless its plan
 threat or of what it hunts: its head turns for 2 s (provisional) and it gets
 a little fear, which wakes no sleeper and breaks off nothing. Swimmers and
 fliers look the same way (`Glance`, without the fear) as they swim or fly on;
-a flier only at a threat. The noise of splashes and wings is not built.
+a flier only at a threat. Any animal that goes into water at more than 4
+blocks a second (provisional: at a run, or falling in) or takes off (its
+`take_off`) is heard the same way, whatever its plan says.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at
