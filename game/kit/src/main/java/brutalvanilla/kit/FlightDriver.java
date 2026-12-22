@@ -29,7 +29,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Its rest place is given ({@code home}): finding one is deferred, as {@link FlightRoutine} says. A bird that
  * starts there rests there; one elsewhere flies there first. It plays {@code take_off} and {@code land} where its rig
- * has them.
+ * has them. A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}); with no alert in
+ * its plan it may at once.
  *
  * <p>Deferred: being saved while aloft (a reload finds it on the ground), the {@code food} signal, hunting, fleeing by
  * air, pastimes, and wing timing (#253).
@@ -99,6 +100,7 @@ public final class FlightDriver {
 	private final BlockPos home;
 	private final Carrion carrion;
 	private final Random random;
+	private final HitRecovery recovery;
 	private double hunger;
 	private double tired;
 	private boolean aloft;
@@ -147,6 +149,7 @@ public final class FlightDriver {
 		this.home = home;
 		this.carrion = carrion;
 		random = new Random(seed);
+		recovery = new HitRecovery(mob, routine.rest().recovery());
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -223,6 +226,7 @@ public final class FlightDriver {
 		if (avoidLeft > 0 && --avoidLeft == 0) {
 			avoid = null;
 		}
+		recovery.tick();
 		if (aloft) {
 			flyOn();
 		}
@@ -251,7 +255,8 @@ public final class FlightDriver {
 			// It gave its ledge up and came down: it stays down until it tries again.
 			decision = new Decision(null, null, null, false, "its " + routine.flyTo().to() + " is out of reach for now");
 		}
-		reason = decision.reason();
+		String noRest = recovery.noRest();
+		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
 		Choice choice = decision.choice();
 		if (choice == current && choice != null && (choice != Choice.SOAR || soarLeft > 0)) {
 			Vec3 to = target(choice);
@@ -280,6 +285,9 @@ public final class FlightDriver {
 				action = decision.action();
 				holdLeft = action.hold().sample(random);
 				mob.start(action.clip());
+				if (choice == Choice.REST) {
+					recovery.liesDown();
+				}
 			}
 			case SOAR -> {
 				centreX = mob.getX();
@@ -308,8 +316,10 @@ public final class FlightDriver {
 		food = carcass();
 		double carcass = food == null ? Double.POSITIVE_INFINITY : food.distanceTo(mob.position());
 		boolean window = times.flyTo.openAt(dayTime);
-		Decision decision = routine.choose(new Now(where(), hunger, tired, times.soar.openAt(dayTime),
-				times.rest.openAt(dayTime), window || flyToDue, carcass));
+		// Recovering from a hit it is as if it were neither tired nor its time to rest.
+		boolean may = recovery.noRest() == null;
+		Decision decision = routine.choose(new Now(where(), hunger, may ? tired : 0, times.soar.openAt(dayTime),
+				may && times.rest.openAt(dayTime), window || flyToDue, carcass));
 		if (flyToDue && !window && decision.choice() == Choice.FLY_TO_LEDGE
 				&& decision.reason().startsWith("time for")) {
 			return new Decision(decision.choice(), decision.behaviour(), decision.action(), decision.takeOff(),
@@ -363,6 +373,19 @@ public final class FlightDriver {
 
 	/** A bout under way: ended when its routine chooses otherwise, or at the end of its hold. */
 	private void hold(long dayTime) {
+		boolean hurry = routine.rest().hurry();
+		if (current == Choice.REST && (mob.isHeld() || hurry)) {
+			String woken = recovery.woken();
+			if (woken != null) {
+				reason = woken;
+				if (hurry) {
+					mob.hurry(MobAnimation.DEFAULT_HURRY);
+				} else {
+					mob.release();
+				}
+				return;
+			}
+		}
 		if (!mob.isHeld()) {
 			return;
 		}

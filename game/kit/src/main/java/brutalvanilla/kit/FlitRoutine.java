@@ -36,8 +36,18 @@ public record FlitRoutine(Flit flit, Hawk hawk, Rest rest, Airborne airborne) {
 	/** Feeding on the wing: its {@code hunger_above} and how long one bout lasts, in ticks. */
 	public record Hawk(String name, double hungerAbove, Duration time) {}
 
-	/** A rest at its place {@code at}, tired enough or at its time of day ({@code any}). */
-	public record Rest(Action action, double tiredAbove, String at) {}
+	/**
+	 * A rest at its place {@code at}, tired enough or at its time of day ({@code any}).
+	 *
+	 * @param hurry    how a hit gets it up, its {@code wake}: hurried out of its clip, or let go of it
+	 * @param recovery how long a hit then keeps it from resting again, null where nothing does
+	 */
+	public record Rest(Action action, double tiredAbove, String at, boolean hurry,
+			GroundPlan.@Nullable Recovery recovery) {
+		public Rest(Action action, double tiredAbove, String at) {
+			this(action, tiredAbove, at, false, null);
+		}
+	}
 
 	/** Leaving the ground now and then, on average once in {@code minutes}, for a point {@code low} to {@code high} away. */
 	public record Airborne(String name, double minutes, double low, double high) {

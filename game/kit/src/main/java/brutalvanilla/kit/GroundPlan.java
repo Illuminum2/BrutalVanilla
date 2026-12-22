@@ -11,16 +11,25 @@ import org.jspecify.annotations.Nullable;
  * Compiled once per species. Only the routine's changing drives and timers belong on each animal.
  *
  * @param feeds    in plan order; none only beside a carrion feed, as a pure scavenger's (#450)
- * @param recovery how long a hit keeps it from resting again, null where nothing does
+ * @param recovery how long a hit keeps it from resting again, null where nothing does; a running alert gives its own
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
+ * @param calls    the calls it makes now and then, in plan order ({@link GroundCalls}, #385)
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
+		calls = List.copyOf(calls);
+		recovery = recovery == null && threats != null ? Recovery.of(threats.alert()) : recovery;
 		if (feeds.isEmpty() && carrion == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
+	}
+
+	/** A plan without calls. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, List.of());
 	}
 
 	/** A plan without a carrion feed. */
@@ -32,7 +41,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** A plan whose recovery after a hit is its running alert's, or none while its threat responses are deferred. */
 	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 			@Nullable Follow follow) {
-		this(wander, feeds, rest, pastime, threats, follow, threats == null ? null : Recovery.of(threats.alert()));
+		this(wander, feeds, rest, pastime, threats, follow, null);
 	}
 
 	/** A plan with one feed. */
@@ -113,17 +122,24 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/**
 	 * {@code time}: the times of day it rests at, {@link Gate#ANY} for any hour. {@code either}: tired or at that time,
-	 * whichever comes first; without it both. {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit
+	 * whichever comes first; without it both. {@code tiredInTime}: with {@code either}, it must also be tired above this
+	 * at that time, below 0 for any tiredness. {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit
 	 * is fear 1). {@code at}: only there.
 	 */
-	public record Rest(Action action, double tiredAbove, Gate time, boolean either, boolean hurry, double wakeAbove,
-			GroundRestPlace at) {
+	public record Rest(Action action, double tiredAbove, Gate time, boolean either, double tiredInTime, boolean hurry,
+			double wakeAbove, GroundRestPlace at) {
+		public Rest(Action action, double tiredAbove, Gate time, boolean either, boolean hurry, double wakeAbove,
+				GroundRestPlace at) {
+			this(action, tiredAbove, time, either, -1, hurry, wakeAbove, at);
+		}
+
 		public Rest(Action action, double tiredAbove, Gate time, boolean hurry, double wakeAbove, GroundRestPlace at) {
 			this(action, tiredAbove, time, false, hurry, wakeAbove, at);
 		}
 
 		boolean wanted(double tired, Phase now) {
-			return either ? tired > tiredAbove || time.open(now) : tired > tiredAbove && time.open(now);
+			return either ? tired > tiredAbove || time.open(now) && tired > tiredInTime
+					: tired > tiredAbove && time.open(now);
 		}
 
 		/** Whether a rest under way may go on; its time ends it, unless it is tired enough to rest at any time. */
@@ -180,8 +196,17 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public record Warn(Action action, double within) {}
 	/** Charges after a threat stayed {@code staysTicks} past a finished warning, or after a hit; gives up beyond. */
 	public record Defend(String name, String strike, float speed, int staysTicks, int hurtTicks, double beyond) {}
-	/** A solitary flight ({@link GroundFlee}); {@code sendsAlarm} as it starts. */
-	public record Flee(GroundFlee.Plan run, boolean sendsAlarm) {}
+	/**
+	 * A flight ({@link GroundFlee}); {@code sendsAlarm} as it starts one of its own. With a {@code groupState}
+	 * ({@code starts.group_state}) it also flees when a member of its group within {@code sight} blocks shows that state
+	 * ({@link HerdEscape}, #381).
+	 */
+	public record Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight) {
+		/** A flight only its own threats and hits start. */
+		public Flee(GroundFlee.Plan run, boolean sendsAlarm) {
+			this(run, sendsAlarm, null, 0);
+		}
+	}
 	/** shortcut: no plan runs a flee beside a warn or defend, as the format does not say which wins (#355). */
 	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {}
 	public enum Response { ALERT, WARN, DEFEND, FLEE }
