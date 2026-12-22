@@ -160,7 +160,7 @@ class GroundPlanTests(unittest.TestCase):
         self.assertLess(routines["feed"].index('"graze", "browse"'), routines["feed"].index('"graze_low", "graze"'))
 
     def test_a_feed_in_the_shallows_runs_for_an_animal_that_wades(self):
-        """The moose wades in for water plants in summer. Its shake now waits only for its clip. One that never goes into the shallows cannot."""
+        """The moose wades in for water plants in summer, and shakes after it. One that never goes into the shallows cannot."""
         routines, _ = ground_plan.compile_plan(ROOT, "moose")
         self.assertIn('new GroundFood.Source("water_plants", Set.of("shallows", "water")), '
                       'new GroundFood(List.of(new GroundFood.Diet("water_plants", Set.of("shallows")))), '
@@ -405,12 +405,29 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"idle": True}, {"in_zone": "water"}]}})
         self.assertNotIn("pastime", routines)
         self.assertIn("wallow (starts.in_zone: not supported by the solitary ground routine)", deferred)
-        _, deferred = ground_plan.compile_plan(ROOT, "moose")
-        self.assertIn("shake (act.action: shake needs a hold loop)", deferred)     # its wade_feed runs, the clip cannot
         _, deferred = self.compiled_with("bison", "wallow", {"starts": {"not": {"idle": True}}})
         self.assertIn("wallow (starts.not: not supported by the solitary ground routine)", deferred)
         _, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"now_and_then": 3}, {"now_and_then": 4}]}})
         self.assertIn("wallow (starts.now_and_then: only one now_and_then runs in a pastime)", deferred)
+
+    def test_a_pastime_with_no_hold_loop_plays_once(self):
+        """The moose shakes after wading. A rest cannot do without a loop."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "moose")
+        self.assertIn('new Pastime(new Action("shake", "shake", new Duration(20, 40)), 0, '
+                      'new GroundPastimes.After("wade_feed"), GroundRestPlace.ANYWHERE)', routines["pastime"])
+        self.assertFalse([d for d in deferred if d.startswith("shake")], deferred)
+        with self.assertRaisesRegex(ValueError, "lie.action: shake needs a hold loop"):
+            self.compiled_with("moose", "sleep", {"lie": {"action": "shake"}})
+
+    def test_a_pastime_leaves_out_what_never_ends_beside_what_does(self):
+        """The wolf shakes after its sleep; after its swim, which does not run, it waits by name."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "grey_wolf")
+        self.assertIn('new Pastime(new Action("shake", "shake", new Duration(20, 40)), 0, '
+                      'new GroundPastimes.Any(List.of(new GroundPastimes.After("sleep"))), ', routines["pastime"])
+        self.assertIn("shake.starts.after (swim does not run, so it never just ended)", deferred)
+        # With none that runs it is refused as before.
+        _, deferred = self.compiled_with("grey_wolf", "shake", {"starts": {"any": [{"after": "swim"}]}})
+        self.assertIn("shake (starts.after: swim does not run, so it never just ended)", deferred)
 
     def test_listen_is_a_pastime_that_prey_ends(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "sand_cat")

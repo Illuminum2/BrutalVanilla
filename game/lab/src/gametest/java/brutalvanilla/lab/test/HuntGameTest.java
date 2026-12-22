@@ -70,6 +70,24 @@ public final class HuntGameTest {
 		hunter.leaves("leaves the cow", cow, wolf);
 	}
 
+	/** Prey of low appeal is left until it is hungrier than its hunt asks (0.6, so 0.73), then hunted to the kill. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void wellDefendedPreyWaitsForMoreHunger(GameTestHelper helper) {
+		var hunter = new Hunter(helper, pursuer(null), 0.7);
+		var sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, NEAR);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunter.said("not hungry enough for the sheep (appeal low)"),
+						"no reason: " + hunter.trace))
+				.thenIdle(5 * SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(sheep.getHealth() == sheep.getMaxHealth() && !hunter.driver.active(),
+							"hunted: " + hunter.trace);
+					hunter.hunger = 0.8;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(!sheep.isAlive(), "not killed: " + hunter.trace))
+				.thenSucceed();
+	}
+
 	/** On a pillar in plain sight: it gives up once, and leaves that prey alone for a while. */
 	@GameTest(structure = PAD, maxTicks = 500, padding = 32)
 	public void preyItCannotReachIsGivenUp(GameTestHelper helper) {
@@ -183,6 +201,8 @@ public final class HuntGameTest {
 			String name = EntityType.getKey(other.getType()).getPath();
 			return switch (name) {
 				case "pig" -> new HuntRoutine.Profile(name, null, 80, Set.of("mammal"), Set.of(), 4, Set.of());
+				case "sheep" -> new HuntRoutine.Profile(name, null, 45, Set.of("mammal"), Set.of("horns"), 4, Set.of(), 0.3,
+						Set.of());
 				case "cow" -> new HuntRoutine.Profile(name, null, 600, Set.of("mammal"), Set.of(), 4, Set.of());
 				case "wolf" -> new HuntRoutine.Profile(name, null, 40, Set.of("carnivore"), Set.of(), 4, Set.of());
 				default -> null;
