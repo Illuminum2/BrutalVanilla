@@ -164,8 +164,7 @@ class SwimPlanTests(unittest.TestCase):
 
     def test_what_does_not_run_is_deferred_by_name(self):
         _, deferred = swim_plan.compile_swim(ROOT, "grey_seal")
-        for name in ("eat_kill.sends ", "giving way at its kill"):
-            self.assertTrue(any(d.startswith(name) for d in deferred), name)
+        self.assertIn("others coming to a kill in the water", deferred)
 
     def test_feed_kept_to_one_zone(self):
         # The otter swims in the shallows too, but its fishing starts only in_zone water.
@@ -266,6 +265,13 @@ class SwimPlanTests(unittest.TestCase):
                 self.assertFalse([d for d in deferred if d.startswith(("hunt (", "eat_kill (", "carry (carry)"))],
                                  deferred)
 
+    def test_the_otter_wanders_on_land_too(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "eurasian_otter")
+        self.assertTrue(fields["SWIM"].endswith(
+            '.strolling(new GroundPlan.Wander("walk_bank", "walk", 0.5F, 16, GroundTime.Gate.ANY, '
+            'new GroundRestPlace("bank", "ground")))'), fields["SWIM"])
+        self.assertFalse([d for d in deferred if d.startswith("walk_bank")], deferred)
+
     def test_the_pike_waits_strikes_and_only_flees(self):
         fields, deferred = swim_plan.compile_swim(ROOT, "northern_pike")
         self.assertIn('new SwimRoutine.Feed(new Action("fish", "lurk", new Duration(200, 1200)), ', fields["SWIM"])
@@ -328,7 +334,7 @@ class SwimPlanTests(unittest.TestCase):
         self.assertIn('new SwimRoutine.Ashore(new GroundRestPlace("bank", "ground"), 0.4F)', fields["SWIM"])
         for played in ("hunt", "death_roll", "eat_kill"):
             self.assertFalse(any(d.startswith(f"{played} (") for d in deferred), deferred)
-        self.assertIn("eat_kill.returns (it eats once and leaves its kill)", deferred)
+        self.assertFalse([d for d in deferred if d.startswith("eat_kill")], deferred)
 
     def test_a_swimmer_with_a_feed_has_no_water_hunt(self):
         for mob in ("green_sea_turtle", "platypus"):

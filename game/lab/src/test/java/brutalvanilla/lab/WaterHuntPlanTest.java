@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 /** The crocodile's hunt from the water (#450, #448), as tools/water_hunt_plan.py writes it, compiles and decides. */
 class WaterHuntPlanTest {
 	// What tools/water_hunt_plan.py writes for mobs/crocodile, unchanged.
-	static final WaterHuntDriver.Plan CROCODILE = new WaterHuntDriver.Plan(new HuntRoutine(new Hunt("hunt", 0.6, 8, null, "crocodile", Set.of("ground", "shallows", "water"), List.of(new Diet(1, 500, Map.of("shallows", 6.2F, "water", 6.2F), How.AMBUSH, List.of(), List.of(new Selector("kind", "hoofed")), false)), null, new Chase(new Gait("swim", 6.2F), 12), "attack", false, new Duration(60, 160)), new Action("eat_kill", "eat_ground", new Duration(600, 2400))), new WaterHuntDriver.Roll("death_roll", "death_roll", Set.of("water")), 0.4F);
+	static final WaterHuntDriver.Plan CROCODILE = new WaterHuntDriver.Plan(new HuntRoutine(new Hunt("hunt", 0.6, 8, null, "crocodile", Set.of("ground", "shallows", "water"), List.of(new Diet(1, 500, Map.of("shallows", 6.2F, "water", 6.2F), How.AMBUSH, List.of(), List.of(new Selector("kind", "hoofed")), false)), null, new Chase(new Gait("swim", 6.2F), 12), "attack", false, new Duration(60, 160)), new Action("eat_kill", "eat_ground", new Duration(600, 2400)), null, 2), new WaterHuntDriver.Roll("death_roll", "death_roll", Set.of("water")), 0.4F);
 
 	// What hunt_plan.prey_profiles writes for mobs/plains_zebra and mobs/african_bush_elephant.
 	private static final Profile ZEBRA = new Profile("plains_zebra", "herd_grazer", 300, Set.of("hoofed", "mammal"), Set.of("group", "size"), 9.0F, Set.of());

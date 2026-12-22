@@ -7,6 +7,7 @@ import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -94,6 +95,32 @@ public final class SwimSpeciesGameTest {
 			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("flee: ")) && pike.distanceTo(wolf) > 8,
 					"did not get away: " + seen);
 			helper.assertTrue(pike.isInWater(), "left the water: " + seen);
+		});
+	}
+
+	/** Idle on land it walks about its bank and later goes back to the water by itself. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theOtterWalksItsBank(GameTestHelper helper) {
+		pool(helper);
+		helper.setBlock(new BlockPos(12, TOP + 1, TO + 2), Blocks.CARPET.cyan());
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(12.5, TOP + 1, TO + 3.5));
+		otter.automatic("morning");
+		Vec3 start = otter.position();
+		var seen = new TreeSet<String>();
+		double[] walked = {0};
+		helper.onEachTick(() -> {
+			seen.add(otter.behaviour() + ": " + otter.reason());
+			if (otter.behaviour().equals("walk_bank")) {
+				helper.assertTrue(!otter.isInWater(), "walks its bank in the water: " + seen);
+				walked[0] = Math.max(walked[0], otter.position().distanceTo(start));
+			} else if (walked[0] <= 1.5 && otter.isInWater()) {
+				// It goes back as often as it walks: ashore again, for its next choice.
+				otter.snapTo(start.x, start.y, start.z);
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(walked[0] > 1.5, "did not walk about: " + walked[0] + " " + seen);
+			helper.assertTrue(otter.isInWater() && otter.behaviour().equals("wander"), "not back in the water: " + seen);
 		});
 	}
 
