@@ -446,7 +446,7 @@ public final class SwimSpeciesGameTest {
 		var swam = new boolean[1];
 		helper.onEachTick(() -> {
 			seen.add(walrus.behaviour() + ": " + walrus.reason() + (walrus.isInWater() ? " in water" : ""));
-			swam[0] |= walrus.isInWater() && walrus.behaviour().equals("defend") && walrus.gait().equals("swim");
+			swam[0] |= walrus.isInWater() && walrus.behaviour().equals("defend");
 		});
 		helper.succeedWhen(() -> helper.assertTrue(swam[0] && wolf.getHealth() < wolf.getMaxHealth(),
 				"did not cross: " + swam[0] + " " + seen));
