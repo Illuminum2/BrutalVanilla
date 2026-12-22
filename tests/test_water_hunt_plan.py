@@ -41,7 +41,7 @@ class WaterHuntPlanTests(unittest.TestCase):
                 self.assertTrue(any(d.startswith(name) for d in deferred), deferred)
 
     def test_ground_hunters_and_plans_without_a_hunt_are_not_its(self):
-        for mob in ("eurasian_lynx", "grey_wolf", "bear", "bison", "golden_eagle", "northern_pike"):
+        for mob in ("eurasian_lynx", "grey_wolf", "bear", "bison", "golden_eagle", "heron"):
             with self.subTest(mob):
                 self.assertIsNone(water_hunt_plan.compile_water_hunt(ROOT, mob))
 
@@ -54,13 +54,22 @@ class WaterHuntPlanTests(unittest.TestCase):
         self.assertIn('new Chase(new Gait("charge", 6.9F), 30), "attack", true, new Duration(80, 200)), '
                       'new Action("eat_kill", "attack", new Duration(400, 1200))).weighs(1100), null, 0F, true)', shark)
 
-    def test_the_other_swimming_hunters_say_what_they_lack(self):
-        """Their fish feeds run without it; their hunts wait for these, named."""
-        for mob, key in (("eurasian_otter", "behaviours.hunt.finish.action"),
-                         ("grey_seal", "behaviours.hunt.finish.action")):
-            with self.subTest(mob), self.assertRaises(ValueError) as caught:
-                water_hunt_plan.compile_water_hunt(ROOT, mob)
-            self.assertTrue(str(caught.exception).startswith(f"mobs/{mob}/behaviour.toml {key}: "), str(caught.exception))
+    def test_the_pike_lurks_and_swallows(self):
+        """Its stalk is its wait; no eat_kill, so none is compiled."""
+        java, deferred = water_hunt_plan.compile_water_hunt(ROOT, "northern_pike")
+        self.assertIn('How.STRIKE, ', java)
+        self.assertIn('new Stalk(new Gait("swim", 3.4F), "lurk", 2), new Chase(new Gait("swim", 3.4F), 8), '
+                      '"attack", true, new Duration(200, 1200)), null), null, 0F, true)', java)
+        self.assertFalse(any(d.startswith(("eat_kill", "hunt")) for d in deferred), deferred)
+
+    def test_the_otter_and_seal_eat_with_the_clip_that_kills(self):
+        otter, deferred = water_hunt_plan.compile_water_hunt(ROOT, "eurasian_otter")
+        self.assertIn('"eat_ground", false, new Duration(200, 400)), new Action("eat_kill", "eat_ground", '
+                      'new Duration(300, 800))), null, 0.5F)', otter)
+        self.assertTrue(any(d.startswith("carry (carry: it cannot take its kill out of the water") for d in deferred),
+                        deferred)
+        seal = water_hunt_plan.compile_water_hunt(ROOT, "grey_seal")[0]
+        self.assertIn('"eat_ground", true, new Duration(200, 400)), new Action("eat_kill", "eat_ground", ', seal)
 
     def test_without_a_roll_it_eats_on_has_food(self):
         def change(p):
