@@ -272,6 +272,10 @@ public final class GroundRoutine {
 				: new GroundFlee(plan.threats().flee().run(), plan.threats().flee().refuge(), mob, site, random);
 		air = plan.flights().isEmpty() ? null : new AirEscape(plan.flights(), mob, site, random,
 				plan.threats() == null ? 0 : plan.threats().senses());
+		if (air != null && air.behaviour() != null) {
+			// Loaded in the air: it lives where it lands.
+			spawn = BlockPos.containing(air.below());
+		}
 		calls = new GroundCalls(plan.calls());
 		modes = plan.modes() == null ? null : new ChangeMode(mob, plan.modes(), site);
 		rut = plan.rut() == null ? null : new RutDriver(plan.rut().fight(), mob, new Rival(plan.rut()),

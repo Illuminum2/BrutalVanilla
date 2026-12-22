@@ -36,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Hungry, it also comes down to a kill its hunter has left ({@link AnimatedMob#kill}), as a ground animal does.
  *
- * <p>Deferred: being saved while aloft (a reload finds it on the ground), the {@code food} signal, hunting, and wing timing (#253).
+ * <p>One saved in the air flies on after the load and chooses afresh. Deferred: the {@code food} signal, hunting, and wing timing (#253).
  */
 public final class FlightDriver {
 	private static final int THINK = 10;
@@ -124,6 +124,7 @@ public final class FlightDriver {
 	private double hunger;
 	private double tired;
 	private boolean aloft;
+	private boolean ticked;
 	private @Nullable Choice current;
 	private @Nullable String behaviour;
 	private GroundPlan.@Nullable Action action;
@@ -270,6 +271,11 @@ public final class FlightDriver {
 			avoid = null;
 		}
 		recovery.tick();
+		if (!ticked) {
+			// The flight is not saved, but that it had no gravity is: it flies on and chooses afresh.
+			ticked = true;
+			aloft |= mob.isNoGravity();
+		}
 		if (threats != null) {
 			if (current == Choice.REST && mob.action() != null) {
 				threats.asleep();

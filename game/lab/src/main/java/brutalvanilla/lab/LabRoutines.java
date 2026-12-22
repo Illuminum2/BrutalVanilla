@@ -159,8 +159,6 @@ final class LabRoutines {
 
 	static LabRoutine.Factory flight(FlightDriver.Plan plan) {
 		return (animal, seed) -> {
-			// The drivers are not saved aloft, but the entity's gravity is: a reload has to fall.
-			animal.setNoGravity(false);
 			FlightDriver driver = new FlightDriver(plan, animal, home(animal, plan.home()), LabRoutines::carcass, seed);
 			return new LabRoutine() {
 				@Override
@@ -213,7 +211,6 @@ final class LabRoutines {
 
 	static LabRoutine.Factory flit(FlitDriver.Plan plan) {
 		return (animal, seed) -> {
-			animal.setNoGravity(false);
 			FlitDriver driver = new FlitDriver(plan, animal, home(animal, plan.routine().rest().at()), seed);
 			return new LabRoutine() {
 				@Override
@@ -323,7 +320,9 @@ final class LabRoutines {
 
 	/** The nearest mark of its rest place, or where it stands with none round it. */
 	private static BlockPos home(LabAnimal animal, String place) {
-		BlockPos feet = animal.blockPosition();
+		// Loaded in the air, it looks from the ground under it.
+		BlockPos feet = animal.isNoGravity() && !place.equals("roost") ? animal.level().getHeightmapPos(
+				Heightmap.Types.MOTION_BLOCKING, animal.blockPosition()) : animal.blockPosition();
 		return BlockPos.betweenClosedStream(feet.offset(-HOME_ACROSS, -HOME_UP, -HOME_ACROSS),
 				feet.offset(HOME_ACROSS, HOME_UP, HOME_ACROSS)).filter(pos -> {
 			GroundRestPlace.Observation seen = Marks.SITE.place(animal.level(), pos);
