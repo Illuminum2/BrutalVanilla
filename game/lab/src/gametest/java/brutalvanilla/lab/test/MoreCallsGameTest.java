@@ -92,6 +92,30 @@ public final class MoreCallsGameTest {
 				.thenSucceed();
 	}
 
+	/** A gull gives its long call when it is due, and once at a neighbour's alarm; the gull beside it stays calm at it. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 40)
+	public void aGullCallsWhenDueAndOnceAtAnAlarm(GameTestHelper helper) {
+		floor(helper);
+		Grazer gull = spawn(helper, Species.EUROPEAN_HERRING_GULL, new Vec3(6.5, 2, 6.5), "morning");
+		Grazer other = spawn(helper, Species.EUROPEAN_HERRING_GULL, new Vec3(9.5, 2, 6.5), "morning");
+		gull.drives(0, 0, true);
+		Starts calls = new Starts();
+		helper.onEachTick(() -> calls.see(gull.action() != null && gull.action().name().equals("call")));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(calls.count == 1 && gull.behaviour().equals("long_call"),
+						"no call: " + gull.behaviour() + ", " + gull.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(gull.action() == null, "still calls"))
+				.thenExecute(() -> {
+					helper.assertFalse(other.behaviour().equals("alert"), "alarmed by it: " + other.reason());
+					gull.hear("alarm", other);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(calls.count == 2 && gull.behaviour().equals("alert"),
+						"no call at the alarm: " + gull.behaviour() + ", " + gull.reason()))
+				.thenIdle(100)
+				.thenExecute(() -> helper.assertTrue(calls.count == 2, "called " + calls.count + " times"))
+				.thenSucceed();
+	}
+
 	/** How often something began. */
 	private static final class Starts {
 		int count;

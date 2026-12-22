@@ -40,7 +40,10 @@ public final class GroundCalls {
 	private static final Duration ONCE = new Duration(1, 1);
 
 	/** What a call sends: a signal of style/signals.toml, as far as the sound that carries it. */
-	public record Sends(String signal, Set<Channel> channels, double range, Map<Relation, String> reactions) {}
+	public record Sends(String signal, Set<Channel> channels, double range, Map<Relation, String> reactions) {
+		/** A call without {@code sends}: a sound that tells no animal anything, such as the gull's long call. */
+		public static final Sends NOTHING = new Sends("", Set.of(), 0, Map.of());
+	}
 
 	/**
 	 * Who may make a call and what else makes it due than chance.

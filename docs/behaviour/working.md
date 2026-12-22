@@ -227,7 +227,10 @@ from further than it can see; one that has a `courting` call of its own
 and may make it answers once. A sleeping or busy one lets a call pass.
 In an alert, a donkey brays once its freeze (the alert's `hold`) is over
 with the threat within 16, and a beaver in water slaps at a threat or an
-alarm, once for a danger, also counting the slap of its flight.
+alarm, once for a danger, also counting the slap of its flight. A gull
+gives its long call now and then and, once for a danger, at a neighbour's
+alarm; it has no `sends`, so it is only heard and no animal reacts
+(`Sends.NOTHING`).
 Provisional: a call that a drive asks for repeats after 60 s at the
 soonest, and the wish for company fills in 10 min away from the group.
 Deferred by name: calls as a gesture (the kit plays one with `gesture`,
