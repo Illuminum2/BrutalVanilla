@@ -120,6 +120,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	private static final double NEARER = 1;
 	private static final int REGROUP_PAUSE = 30 * SECOND;
+	/** Ticks before it searches again for a path to a block it found no way to. */
+	private static final int PATH_PAUSE = 5 * SECOND;
 	private GroundPlan plan;
 	/** The plan as compiled; {@link #plan} has its nap as its rest while that holds. */
 	private final GroundPlan base;
@@ -129,6 +131,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private final Map<Object, Integer> missedUntil = new HashMap<>();
 	/** Where it last found no place of a kind near it. */
 	private final Map<String, Miss> nearMisses = new HashMap<>();
+	/** By the nearest block it looked for: until when a walk onto it that found no way is not searched again. */
+	private final Map<BlockPos, Integer> noWayUntil = new HashMap<>();
 	private int dropsRefused;
 	/** Where it started: its home until it finds its plan's home place. */
 	private BlockPos spawn;
@@ -2754,12 +2758,19 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * others in {@code radius} of its home that it gets to; false when it gets to none or tried often enough.
 	 */
 	private boolean walkOnto(BlockPos nearest, Predicate<BlockPos> passes, double radius, String why) {
+		if (mob.tickCount < noWayUntil.getOrDefault(nearest, 0)) {
+			return false;
+		}
 		Path path = mob.getNavigation().createPath(nearest, 0);
 		if (path == null || !path.canReach()) {
 			// One search for all of them, not one each.
 			path = mob.getNavigation().createPath(places(passes, home(), radius).limit(PLACES).collect(Collectors.toSet()), 0);
 		}
 		if (path == null || !path.canReach()) {
+			// With no path at all it could not search, in the air say: that is no answer.
+			if (path != null) {
+				noWayUntil.put(nearest, mob.tickCount + PATH_PAUSE);
+			}
 			return false;
 		}
 		BlockPos place = path.getTarget();
