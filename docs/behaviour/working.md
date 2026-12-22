@@ -726,9 +726,9 @@ Beside a heavier one it eats too and drives nobody off. The masses are
 those the plans give each form, so a cub leaves a kill that its mother would
 take. A kill in the water draws only swimmers: a hungry crocodile
 with no prey near comes to another's by the same rules. The other water
-hunters have no carrion in their diet. Deferred: a carcass being eaten up,
-the vultures' `squabble`, and animals that have carrion in their diet but no feed on it
-(bear, wild boar).
+hunters have no carrion in their diet. Deferred: a carcass being eaten up
+and the vultures' `squabble`. Carrion in a diet with no feed on it (striped skunk)
+draws nobody.
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
 `StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,
