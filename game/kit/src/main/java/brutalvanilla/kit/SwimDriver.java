@@ -904,7 +904,8 @@ public final class SwimDriver {
 		if (charging() && target != null) {
 			floatY = Math.min(floatY, target.y);
 		}
-		double up = ashore && mob.horizontalCollision ? CLIMB_OUT
+		// A charge leads it up the far bank too (its cross_water).
+		double up = (ashore || charging()) && mob.horizontalCollision ? CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -CLIMB, CLIMB);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
 	}
