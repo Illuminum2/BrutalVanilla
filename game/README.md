@@ -184,6 +184,7 @@ flat grass, each with its parameters (blocks; left out, the default):
 | `roof` | `height` 2 (1 to 8, in half blocks): the slabs' underside above the grass; `size` 5 (1 to 21) |
 | `wall` | `distance` 4 (2 to 11) ahead, `length` 7 (1 to 21), `height` 2 (1 to 6) |
 | `trees` | `count` 4 (1 to 4) placeholder oaks at the pad's corners |
+| `oak` | One of these oaks, its trunk `distance` 1 (1 to 8) ahead: at 1 beside an animal that climbs |
 | `slope` | `rise` 2 (1 to 6) over `length` 6 (2 to 9), from two blocks ahead |
 | `browse`, `fruit`, `roots`, `insects`, `seeds`, `ledge`, `cover`, `burrow`, `den`, `roost` | `size` 5 (1 to 9), `distance` 0 (0 to 8) ahead: carpets on the grass that [stand for](../docs/behaviour/working.md#what-runs-today) this food or place; a `roost` lies on logs, one block up |
 
