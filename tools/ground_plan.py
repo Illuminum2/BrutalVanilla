@@ -580,8 +580,9 @@ def compile_plan(root, mob):
             near = f".near({quote(place['place'])}, {positive(place['blocks'], 'starts.place_within')})"
             starts = {"hunger_above": tests["hunger_above"]}
         if (kind == "feed" and b["source"] != "carrion" and len(starts.get("all", [])) == 2
-                and set(tests) == {"hunger_above", "in_zone"} and tests["in_zone"] == "water"
-                and any(o.get("template") == "cross_water" for o in behaviours.values())):
+                and set(tests) == {"hunger_above", "in_zone"} and tests["in_zone"] in ("water", "shallows")
+                and any(o.get("template") == "cross_water" or water_wander_plan.floats(n, o, plan)
+                        for n, o in behaviours.items())):
             # It eats it floating, where its crossing keeps it afloat (GroundPlan.Feed.afloat).
             afloat, starts = True, {"hunger_above": tests["hunger_above"]}
         # The one wander it can walk: one kept to zones it never walks (the hippo's day_in_water) does not count.
@@ -677,7 +678,7 @@ def compile_plan(root, mob):
             if gait:
                 require(b["feed"].get("gait", gait) == gait, "move.gait", "conflicts with feed.gait")
                 require(gait in clips[b["feed"]["action"]].get("with", []), "move.gait", "not allowed while feeding")
-            if afloat:
+            if afloat and gait:
                 # Held still in the water, so its gait needs a swim speed and it steps nowhere.
                 require(plan["profile"]["moves"].get("swim", {}).get(gait, 0) > 0, "feed.gait",
                         "expected a gait of profile.moves.swim")

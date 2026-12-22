@@ -130,9 +130,11 @@ in its zones: it wades in, eats on the bottom and does not rest there; it
 walks out from shallows only. For a mob with `cross_water`, a feed that
 starts `in_zone` water (the capybara's `feed_in_water`) runs: it goes to the
 food in the water and eats it floating (`GroundPlan.Feed.afloat`), from the
-top block of the water or the one below; deeper plants do not draw it. The
-gull's `forage_shore` stays deferred: a block of water is deeper than the gull
-is tall, so it is never in the shallows. Of several feeds the routine takes, among those whose
+top block of the water or the one below; deeper plants do not draw it. So
+does one that starts `in_zone` shallows (the gull's `forage_shore`), also with
+a wander that floats instead of `cross_water`: a block of water is deeper than
+the gull is tall, so for a feed eaten afloat water one block deep is shallows.
+Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
 does not feed (#375). Only the food of the feed it chose ends its bout.
@@ -736,7 +738,7 @@ those the plans give each form, so a cub leaves a kill that its mother would
 take. A kill in the water draws only swimmers: a hungry crocodile
 with no prey near comes to another's by the same rules. The other water
 hunters have no carrion in their diet. Deferred: a carcass being eaten up
-and the vultures' `squabble`. Carrion in a diet with no feed on it (striped skunk)
+and the vultures' `squabble`. Carrion in a diet with no feed on it
 draws nobody.
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
