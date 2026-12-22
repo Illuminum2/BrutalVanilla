@@ -454,7 +454,7 @@ public final class GroundRoutine {
 		if (water != null && (water.swimming() || water.going() && walking())) {
 			return water.name();
 		}
-		if (crossing != null && crossing.swimming()) {
+		if (crossing != null && crossing.swimming() && !(current != null && grazesAfloat())) {
 			return crossing.name();
 		}
 		if (rut != null && rut.fighting()) {
@@ -655,8 +655,8 @@ public final class GroundRoutine {
 
 	/** {@code spotted} (style/conditions.toml), asked of this animal by the one that stalks it. */
 	private boolean spotted(Entity hunter) {
-		return response != null && alarmAbout == hunter.getId() || response == Response.ALERT
-				&& plan.threats().alert() != null && threat == hunter && mob.looksAt(hunter);
+		return response != null && (alarmAbout == hunter.getId() || threat == hunter
+				&& (response != Response.ALERT || plan.threats().alert() != null && mob.looksAt(hunter)));
 	}
 
 	/** A glance wakes no sleeper and breaks off nothing; only an animal with nothing to do comes to a call. */
@@ -824,7 +824,8 @@ public final class GroundRoutine {
 		if (fishes && crossing != null) {
 			crossing.stand();
 		}
-		boolean swimming = !wading && !fishes && crossing != null && crossing.tick(response != Response.FLEE
+		boolean swimming = !wading && !fishes && crossing != null
+				&& crossing.tick(response != Response.FLEE && !grazesAfloat()
 				&& !(water != null && water.holds() && mob.getNavigation().isDone()));
 		if (swimming && walkLeft > 0) {
 			walkLeft = 15 * SECOND;    // the walk goes on past the water
@@ -898,7 +899,7 @@ public final class GroundRoutine {
 		}
 		nextChoice = THINK;
 		nextWalk -= THINK;
-		if (!mob.onGround() || mob.isInWater() && !wades()) {
+		if (!grazesAfloat() && (!mob.onGround() || mob.isInWater() && !wades())) {
 			// A hop on its way does not end a walk, so the walk's reason stands.
 			if (mob.isInWater()) {
 				reason = crossing != null ? "crossing the water" : "waiting to leave the water";
@@ -1150,10 +1151,28 @@ public final class GroundRoutine {
 	}
 
 	/**
+	 * Whether it floats at the food of a feed it eats afloat, eating it or hungry for it: then it holds still there,
+	 * unless it is on its way to its group.
+	 */
+	private boolean grazesAfloat() {
+		if (!mob.isInWater() || following) {
+			return false;
+		}
+		if (current != null) {
+			return feed != null && feed.afloat() && current == feed.action();
+		}
+		return plan.feeds().stream().anyMatch(f -> f.afloat() && hunger > f.hungerAbove() && due(f)
+				&& food(f, mob.blockPosition()).eligible());
+	}
+
+	/**
 	 * Whether it stands in water it goes into: water it fishes in, where it rests, wanders and preens as from the ground,
 	 * or shallows a feed of its plan lives in, which it does not rest in ({@link #noRestHere}).
 	 */
 	private boolean wades() {
+		if (grazesAfloat()) {
+			return true;
+		}
 		if (fisher == null && plan.feeds().stream().noneMatch(GroundPlan.Feed::wades)) {
 			return false;
 		}
@@ -1540,10 +1559,11 @@ public final class GroundRoutine {
 	private void sense(double range) {
 		LivingEntity nearest = null;
 		double best = range;
+		double stalker = HuntRoutine.stalkSeen(range, feeding() || current == plan.rest().action() || hibernating());
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class,
-				mob.getBoundingBox().inflate(range), this::isThreat)) {
+				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o))) {
 			double d = mob.distanceTo(other);
-			if (d <= best && mob.hasLineOfSight(other)) {
+			if (d <= (stalks(other, mob) ? Math.min(stalker, best) : best) && mob.hasLineOfSight(other)) {
 				nearest = other;
 				best = d;
 			}
@@ -1562,6 +1582,11 @@ public final class GroundRoutine {
 			sinceSensed = 0;
 			fear = Math.max(fear, 1 - distance / range);
 		}
+	}
+
+	/** Whether the other is a hunter that stalks and could take this animal: a threat it sees only from near. */
+	static boolean stalks(LivingEntity other, AnimatedMob mob) {
+		return other != mob && other.isAlive() && other instanceof AnimatedMob hunter && hunter.stalks(mob);
 	}
 
 	private boolean isThreat(LivingEntity other) {
