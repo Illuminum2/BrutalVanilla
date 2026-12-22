@@ -515,9 +515,22 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = self.compiled_with("bear", "scavenge", self.SCAVENGE)
         walk = bc.load_toml(ROOT / "mobs/bear/behaviour.toml")["profile"]["moves"]["ground"]["walk"]
         self.assertRegex(routines["carrion"], r'^new Carrion\(new Action\("scavenge", "eat_ground", .*\), new PredatorFeed\.'
-                         r'CarrionFeed\("scavenge", 0\.7, 16\.0, Set\.of\("ground", "shallows"\)\), ' + f"{walk}F\\)$")
+                         r'CarrionFeed\("scavenge", 0\.7, 16\.0, Set\.of\("ground", "shallows"\)\), ' + f"{walk}F\\)\\.with\\(new FoodSignal\\.Comes")
         self.assertNotIn("scavenge", routines["feed"])
         self.assertFalse(any(d.startswith("scavenge") for d in deferred), deferred)
+
+    def test_a_carrion_feed_answers_food_by_the_signal_and_the_plans_own_reaction(self):
+        """#385: an animal at its kill sends food; the hyena comes to any, the others only to a lighter one's."""
+        signal = ('.with(new FoodSignal.Comes(new Sends("food", Set.of(Channel.SEEN), 16, '
+                  'Map.of(Relation.EATS_IT, "come_if_heavier")), Map.of(%s)))')
+        for mob, own in (("spotted_hyena", 'Relation.EATS_IT, "come"'), ("polar_bear", "")):
+            routines, _ = ground_plan.compile_plan(ROOT, mob)
+            self.assertTrue(routines["carrion"].endswith(signal % own), routines["carrion"])
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "Plan.java"
+                ground_plan.write_plan(out, mob, routines)
+                for name in ("FoodSignal", "GroundCalls.Sends", "SignalDelivery.Channel", "SignalDelivery.Relation"):
+                    self.assertEqual(1, out.read_text().count(f"import brutalvanilla.kit.{name};"), name)
 
     def test_a_carrion_feed_without_reach_eats_only_where_it_stands_and_one_with_reach_needs_a_gait(self):
         still = {k: v for k, v in self.SCAVENGE.items() if k != "move"}
@@ -557,7 +570,7 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertEqual(hunt, routines["hunt"])
                 self.assertEqual("List.of()", routines["feed"])
                 self.assertFalse({"hunt", "eat_kill"} & set(deferred), deferred)
-                self.assertIn("giving way at its kill", deferred)
+                self.assertFalse([d for d in deferred if "food is not sent" in d or "giving way" in d], deferred)
                 self.assertEqual(any(d.startswith("carry") for d in waits), deferred.count("carry") == 1)
                 self.assertNotIn("carry (carry)", deferred)     # named once
 

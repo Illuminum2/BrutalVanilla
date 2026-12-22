@@ -450,7 +450,8 @@ comes straight down, so a ledge's side never stops it. It plays
 `take_off` and `land` where its body has them. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. Deferred: saving a bird while it is
-in the air, the `food` signal, hunting (`stoop`) and wing timing (#253). `tools/flight_plan.py` compiles a
+in the air, coming to another animal's kill (the `food` signal reaches only a
+ground plan), hunting (`stoop`) and wing timing (#253). `tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
 `home()` is the place its `fly_to` goes to. The golden eagle and griffon
@@ -540,11 +541,23 @@ asks its site once a think, as the lookup scans the world. Hunger falls
 evenly while it eats (`hungerWhileEating`), so a meal cut short, by the
 carcass going, water or a stronger drive to rest, keeps the rest. A plan
 with no carrion feed, such as one that takes only live prey, is never fed
-carrion. Until hunting exists a carcass is nobody's kill and no hunter is
-at it. Deferred: hunting, pursuit, killing, group hunts, the `food`
-signal, own kills (`eat_kill`) and a carcass being eaten up. The spotted
-hyena runs it in the lab, with a pink `carrion` carpet as the carcass
-(#478).
+carrion. The spotted hyena runs it in the lab, with a pink `carrion`
+carpet as the carcass (#478).
+
+An animal at its kill sends `food` (`FoodSignal`, #385) for as long as it
+is there. A hungry animal with a carrion feed that sees it within the
+signal's range answers by its plan's `[reactions.food]`, else by the
+signal: `come_if_heavier` goes only to a kill where it is heavier than all
+that are at it, `come` (the spotted hyena) to any. It walks there past its
+own `carcass_within`, in the wander's gait when its feed names none (polar
+bear), and before any hunt of its own, which would take the one at the kill
+for prey. Within 4 blocks (provisional, no plan gives a distance) the lighter
+ones leave the kill for good and walk off, and the kill is the comer's.
+Beside a heavier one it eats too and drives nobody off. The masses are
+those of the plans' grown animals, so a young one never goes to another's
+kill. Deferred: a carcass being eaten up, the vultures' `squabble`, kills in
+the water, and animals that have carrion in their diet but no feed on it
+(bear, wild boar).
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
 `StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,

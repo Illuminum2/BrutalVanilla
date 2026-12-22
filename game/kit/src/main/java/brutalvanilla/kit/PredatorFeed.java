@@ -16,10 +16,10 @@ import org.jspecify.annotations.Nullable;
  * its own kills, and {@code carrion} in a diet without a feed behaviour naming it (the bear) is not a feed either. An own
  * kill starts {@code eat_kill} ({@code has_food}) whatever the hunger, as the hunt that made it already was hungry.
  *
- * <p>Not here: getting a kill (hunting, pursuit, the strike), coming to a kill on the {@code food} signal, a hyena's
- * {@code eats_it = "come"} at a kill its hunter still holds, giving way to a heavier eater, carrying, coming back to a
- * kill ({@code returns}), and a carcass being eaten up. Which entities count as a carcass and whose kill it is are
- * inputs the integration must supply.
+ * <p>Not here: getting a kill (hunting, pursuit, the strike), whether the {@code food} signal brings it to a kill its
+ * hunter still holds ({@link FoodSignal}), giving way to a heavier eater, carrying, coming back to a kill
+ * ({@code returns}), and a carcass being eaten up. Which entities count as a carcass and whose kill it is are inputs the
+ * integration must supply.
  */
 public final class PredatorFeed {
 	/** Blocks within which it stands at the food: a feed with no distance of its own eats only here. */
@@ -49,9 +49,14 @@ public final class PredatorFeed {
 
 	/**
 	 * A carcass it senses: how far off in blocks, the zone it lies in, whether it is this animal's own kill, and whether
-	 * the hunter that killed it is still at it.
+	 * the hunter that killed it is still at it. {@code called}: the {@code food} signal brings it there, so neither that
+	 * hunter nor the feed's own {@code carcass_within} keeps it away.
 	 */
-	public record Carcass(double distance, String zone, boolean own, boolean hunterAtIt) {}
+	public record Carcass(double distance, String zone, boolean own, boolean hunterAtIt, boolean called) {
+		public Carcass(double distance, String zone, boolean own, boolean hunterAtIt) {
+			this(distance, zone, own, hunterAtIt, false);
+		}
+	}
 
 	public enum Kind { CARRION, OWN_KILL }
 
@@ -89,7 +94,7 @@ public final class PredatorFeed {
 			return Decision.none("not hungry enough for carrion");
 		}
 		var others = sensed.stream().filter(c -> !c.own()).toList();
-		var left = others.stream().filter(c -> !c.hunterAtIt()).toList();
+		var left = others.stream().filter(c -> !c.hunterAtIt() || c.called()).toList();
 		if (left.isEmpty()) {
 			return Decision.none(others.isEmpty() ? "no carrion sensed" : "its hunter is still at the kill");
 		}
@@ -98,11 +103,12 @@ public final class PredatorFeed {
 			return Decision.none("eats carrion only in " + String.join(", ", new TreeSet<>(carrion.zones()))
 					+ ", not in " + String.join(", ", new TreeSet<>(left.stream().map(Carcass::zone).toList())));
 		}
-		var target = inZone.stream().filter(c -> c.distance() <= carrion.reach()).min(nearest);
+		var target = inZone.stream().filter(c -> c.called() || c.distance() <= carrion.reach()).min(nearest);
 		if (target.isEmpty()) {
 			return Decision.none("no carrion within " + carrion.reach() + " blocks");
 		}
-		return new Decision(Kind.CARRION, carrion.behaviour(), target.get(), "hungry, carrion in reach");
+		return new Decision(Kind.CARRION, carrion.behaviour(), target.get(),
+				target.get().called() ? "hungry, drawn to another's kill" : "hungry, carrion in reach");
 	}
 
 	/**
