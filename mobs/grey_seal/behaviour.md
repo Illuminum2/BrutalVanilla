@@ -63,6 +63,10 @@ What the idea leaves open, or the real animal does differently:
   built: walk 6.5 texels a cycle of 0.8 s (0.51 blocks per second, 1.25
   heaves a second), run 11 texels in 0.53 s (1.3, 1.9 heaves), the
   plan's run speed (#253).
+- Swimming: the sweep makes thrust like a fin, so no flipper pushes back
+  past the body. As a first estimate (#253), one full sweep carries the
+  seal 0.7 of its 2.91-block length: 0.47 s a sweep at the plan's 4.3
+  blocks per second, 2.1 sweeps a second.
 - The gait tool assumes legs standing on the ground, so the walk is
   keyed from poses, solved so the planted parts move back exactly with
   the ground; `measure` reads it back.

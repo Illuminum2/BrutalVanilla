@@ -1,0 +1,75 @@
+package brutalvanilla.lab;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import brutalvanilla.kit.GroundCalls;
+import brutalvanilla.kit.GroundCalls.Call;
+import brutalvanilla.kit.GroundCalls.Sends;
+import brutalvanilla.kit.GroundTime.Gate;
+import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.kit.SignalDelivery.Channel;
+import brutalvanilla.kit.SignalDelivery.Relation;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** Calls now and then (#385), with the wolf's howl: at night, every ten minutes, heard 64 blocks away. */
+class GroundCallsTest {
+	private static final Sends CONTACT = new Sends("contact", Set.of(Channel.HEARD), 64,
+			Map.of(Relation.GROUP, GroundCalls.MOVE_NEARER));
+	private static final Call HOWL = new Call("howl", "howl", 10, Gate.is(Phase.NIGHT), CONTACT);
+	private static final Call BRAY = new Call("bray", "roar", 15, Gate.ANY, CONTACT);
+
+	@Test
+	void aDueCallWaitsForItsTimeOfDayAndIsMadeOnce() {
+		var calls = new GroundCalls(List.of(HOWL));
+		calls.set(true);
+		assertNull(calls.take(Phase.DAY));
+		assertEquals(HOWL, calls.take(Phase.NIGHT));
+		assertNull(calls.take(Phase.NIGHT));
+	}
+
+	@Test
+	void theFirstDueCallInPlanOrderComesFirst() {
+		var calls = new GroundCalls(List.of(BRAY, HOWL));
+		calls.set(true);
+		assertEquals(BRAY, calls.take(Phase.NIGHT));
+		assertEquals(HOWL, calls.take(Phase.NIGHT));
+	}
+
+	/** Else every wolf would howl the moment night falls. */
+	@Test
+	void timeOutsideItsHoursDoesNotMakeACallDue() {
+		var calls = new GroundCalls(List.of(HOWL));
+		var random = new Random(1);
+		for (int i = 0; i < 100_000; i++) {
+			calls.roll(10, Phase.DAY, random);
+		}
+		assertNull(calls.take(Phase.NIGHT));
+	}
+
+	/** 10,000 minutes of nights at one in ten: about 1,000 calls. */
+	@Test
+	void itCallsAsOftenAsItsPlanSays() {
+		var calls = new GroundCalls(List.of(HOWL));
+		var random = new Random(1);
+		int made = 0;
+		for (int i = 0; i < 10_000 * 60 * 20 / 10; i++) {
+			calls.roll(10, Phase.NIGHT, random);
+			made += calls.take(Phase.NIGHT) == null ? 0 : 1;
+		}
+		assertEquals(1000, made, 100);
+	}
+
+	@Test
+	void onlyItsGroupWithinReachMovesNearer() {
+		assertEquals(GroundCalls.MOVE_NEARER, GroundCalls.reaches(CONTACT, "a", "b", 64, false, true).reaction());
+		assertFalse(GroundCalls.reaches(CONTACT, "a", "b", 10, true, false).triggers(), "a stranger ignores it");
+		assertNull(GroundCalls.reaches(CONTACT, "a", "b", 64.1, true, true), "out of reach");
+		assertNull(GroundCalls.reaches(CONTACT, "a", "a", 0, true, true), "its own call");
+	}
+}

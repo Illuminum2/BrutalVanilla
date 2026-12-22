@@ -23,7 +23,7 @@ class WoollyRhinocerosPlanTest {
 		assertEquals("sleep", PLAN.rest().action().clip());
 		assertEquals(GroundPlan.Time.ANY, PLAN.rest().time());
 		assertNull(PLAN.pastime());
-		assertNull(PLAN.threats());
+		assertEquals("warn", PLAN.threats().warn().action().name(), "beside its defend and flee (#385)");
 	}
 
 	/** The animation player picks the walk at the plan's wander and grazing step speeds. */

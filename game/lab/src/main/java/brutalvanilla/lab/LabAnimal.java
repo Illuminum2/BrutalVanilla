@@ -4,8 +4,10 @@ import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.BodyShape;
+import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.Needs;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -26,7 +28,7 @@ public abstract class LabAnimal extends AnimatedMob {
 	private @Nullable LabRoutine routine;
 	/** A scene's fixed time of day in ticks; null on the level's own clock. */
 	private @Nullable Long dayTime;
-	/** The season a scene set; null, unknown, without one: nothing gives the game a calendar yet. */
+	/** The season a scene set, null without one. */
 	private @Nullable Season season;
 	/** Loaded drives waiting for the routine to start. */
 	private @Nullable Needs saved;
@@ -91,8 +93,9 @@ public abstract class LabAnimal extends AnimatedMob {
 		this.season = season;
 	}
 
-	@Nullable Season season() {
-		return season;
+	/** The season its routine is told at this place: the scene's, or on live time the calendar's; else unknown. */
+	@Nullable Season season(BlockPos place) {
+		return season == null && dayTime == null ? GroundSeason.at(level().getDefaultClockTime(), place.getZ()) : season;
 	}
 
 	/** Manual control forgets the drives, so the next routine starts afresh. */

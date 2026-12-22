@@ -1,5 +1,7 @@
 package brutalvanilla.lab;
 
+import brutalvanilla.kit.ClimbDriver;
+import brutalvanilla.kit.ClimbRoutine;
 import brutalvanilla.kit.FlightDriver;
 import brutalvanilla.kit.FlitDriver;
 import brutalvanilla.kit.GroundPlan;
@@ -9,6 +11,7 @@ import brutalvanilla.kit.GroundTime;
 import brutalvanilla.kit.Needs;
 import brutalvanilla.kit.SwimDriver;
 import brutalvanilla.kit.SwimRoutine;
+import brutalvanilla.kit.SwimThreats;
 import java.util.Comparator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -28,7 +31,7 @@ final class LabRoutines {
 	static LabRoutine.Factory ground(GroundPlan plan) {
 		return (animal, seed) -> {
 			GroundRoutine routine = new GroundRoutine(plan, animal, Marks.SITE, seed);
-			routine.seasons(place -> animal.season());
+			routine.seasons(animal::season);
 			return new LabRoutine() {
 				@Override
 				public void tick(long dayTime) {
@@ -83,10 +86,21 @@ final class LabRoutines {
 		};
 	}
 
-	static LabRoutine.Factory swim(SwimRoutine swim, GroundTime.Gate window, float speed) {
+	static LabRoutine.Factory swim(SwimRoutine swim, GroundTime.Gate window, float speed,
+			SwimThreats.@Nullable Plan threats) {
 		return (animal, seed) -> {
-			SwimDriver driver = new SwimDriver(swim, window, speed, animal, Marks.SITE, seed);
+			SwimDriver driver = new SwimDriver(swim, window, speed, threats, animal, Marks.SITE, seed);
 			return new LabRoutine() {
+				@Override
+				public void mark(String mark) {
+					driver.mark(mark);
+				}
+
+				@Override
+				public void hear(String signal, Entity from) {
+					driver.hear(signal, from);
+				}
+
 				@Override
 				public void tick(long dayTime) {
 					driver.tick(dayTime);
@@ -94,7 +108,7 @@ final class LabRoutines {
 
 				@Override
 				public void drives(double hunger, double tired, boolean pastimeDue) {
-					driver.drives(hunger, tired);
+					driver.drives(hunger, tired, pastimeDue);
 				}
 
 				@Override
@@ -192,6 +206,55 @@ final class LabRoutines {
 				@Override
 				public void drives(double hunger, double tired, boolean pastimeDue) {
 					driver.drives(hunger, tired);
+				}
+
+				@Override
+				public void restore(Needs needs) {
+					driver.restore(needs);
+				}
+
+				@Override
+				public Needs needs() {
+					return driver.needs();
+				}
+
+				@Override
+				public String behaviour() {
+					return driver.behaviour();
+				}
+
+				@Override
+				public String reason() {
+					return driver.reason();
+				}
+
+				@Override
+				public String gait() {
+					return driver.gait();
+				}
+
+				@Override
+				public void stop() {
+					driver.stop();
+				}
+			};
+		};
+	}
+
+	static LabRoutine.Factory climb(ClimbRoutine routine) {
+		return (animal, seed) -> {
+			// As with a flier: a reload lets go of the trunk.
+			animal.setNoGravity(false);
+			ClimbDriver driver = new ClimbDriver(routine, animal, Marks.SITE, seed);
+			return new LabRoutine() {
+				@Override
+				public void tick(long dayTime) {
+					driver.tick(dayTime);
+				}
+
+				@Override
+				public void drives(double hunger, double tired, boolean pastimeDue) {
+					driver.drives(hunger, tired, pastimeDue);
 				}
 
 				@Override

@@ -1,0 +1,357 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
+import brutalvanilla.lab.Marks;
+import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.TreeSet;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Swimmers by their own plans (#448) in water 5 blocks deep: diving to food, fishing in bites or by a strike,
+ * watching, warning, charging and fleeing a threat, fleeing with a group, pastimes.
+ */
+public final class SwimSpeciesGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+	/** The pool's bottom layer of water and its surface layer; the middle 15 by 15 blocks of the pad. */
+	private static final int BOTTOM = 1, TOP = 5, FROM = 5, TO = 19;
+	private static final Vec3 AFLOAT = new Vec3(12.5, TOP, 12.5);
+
+	/** 5 blocks down, where only the block above the wool counts as its food. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theTurtleDivesToSeagrass(GameTestHelper helper) {
+		pool(helper);
+		helper.setBlock(15, BOTTOM - 1, 15, Blocks.WOOL.lime());
+		LabAnimal turtle = helper.spawn(Species.GREEN_SEA_TURTLE, AFLOAT);
+		turtle.automatic("day");
+		var seen = new TreeSet<String>();
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					seen.add(turtle.behaviour() + ": " + turtle.reason());
+					helper.assertTrue(turtle.isHeld() && turtle.behaviour().equals("feed")
+							&& helper.getLevel().getBlockState(turtle.blockPosition().below()).is(Blocks.WOOL.lime()),
+							"does not feed on the floor: " + seen);
+				})
+				.thenExecute(() -> helper.assertTrue(turtle.getHealth() == turtle.getMaxHealth(), "was hurt: " + seen))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theOrcaFishesInBites(GameTestHelper helper) {
+		fishesInBites(helper, Species.ORCA);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theGreatWhiteSharkFishesInBites(GameTestHelper helper) {
+		fishesInBites(helper, Species.GREAT_WHITE_SHARK);
+	}
+
+	/** Among its fish it hangs still and waits, then strikes once and is fed. */
+	@GameTest(structure = PAD, maxTicks = 2000, padding = 32)
+	public void thePikeWaitsAndStrikes(GameTestHelper helper) {
+		pool(helper);
+		fish(helper);
+		LabAnimal pike = helper.spawn(Species.NORTHERN_PIKE, new Vec3(9.5, TOP, 9.5));
+		pike.automatic("day");
+		var clips = new ArrayList<String>();
+		helper.onEachTick(() -> {
+			String clip = pike.action() == null ? "none" : pike.action().name();
+			if (clips.isEmpty() || !clips.getLast().equals(clip)) {
+				clips.add(clip);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(pike.isHeld() && pike.action().name().equals("lurk")
+						&& Marks.SITE.food(helper.getLevel(), pike.blockPosition()).contains("water_catch"),
+						"does not wait among its fish: " + pike.behaviour() + ", " + pike.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(clips.getLast().equals("attack"), "does not strike: " + clips))
+				.thenExecute(() -> {
+					helper.assertTrue(clips.stream().filter("lurk"::equals).count() == 1, "waited again first: " + clips);
+					helper.assertTrue(pike.needs().hunger() < 0.3, "still hungry: " + pike.needs());
+				})
+				.thenSucceed();
+	}
+
+	/** Its plan has no alert: nothing until the wolf is within its flee's 6 blocks, then off through the water. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void thePikeFlees(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal pike = helper.spawn(Species.NORTHERN_PIKE, new Vec3(12.5, TOP, 17.5));
+		pike.automatic("morning");
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, TOP + 1, TO + 1.5));
+		var seen = new TreeSet<String>();
+		helper.succeedWhen(() -> {
+			seen.add(pike.behaviour() + ": " + pike.reason());
+			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("flee: ")) && pike.distanceTo(wolf) > 8,
+					"did not get away: " + seen);
+			helper.assertTrue(pike.isInWater(), "left the water: " + seen);
+		});
+	}
+
+	/** Low on breath it comes up, blows once and has all its breath back. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theOrcaBreathes(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(12.5, BOTTOM, 12.5));
+		orca.automatic("morning");
+		orca.setAirSupply(orca.getMaxAirSupply() / 10);
+		var breaths = new TreeSet<Double>();
+		helper.onEachTick(() -> {
+			if (orca.action() != null && orca.action().name().equals("surface")) {
+				breaths.add(orca.actionState().start());
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(orca.getAirSupply() == orca.getMaxAirSupply() && orca.action() == null && !breaths.isEmpty(),
+					"no breath: " + orca.getAirSupply() + ", " + orca.behaviour() + ", " + orca.reason());
+			helper.assertTrue(breaths.size() == 1, breaths.size() + " breaths");
+			helper.assertTrue(orca.getHealth() == orca.getMaxHealth(), "was hurt");
+		});
+	}
+
+	/** It looks at a wolf on the shore with its head out of the water, then loses interest though the wolf stays. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theOrcaSpyhops(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal orca = helper.spawn(Species.ORCA, AFLOAT);
+		orca.automatic("morning");
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, TOP + 1, TO + 1.5));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(orca.isHeld() && orca.action().name().equals("spyhop"),
+						"does not spyhop: " + orca.behaviour() + ", " + orca.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(orca.action() == null && !orca.behaviour().equals("spyhop"),
+						"does not stop: " + orca.behaviour() + ", " + orca.reason()))
+				.thenExecuteFor(100, () -> helper.assertFalse(orca.behaviour().equals("spyhop"), "looks again at once"))
+				.thenSucceed();
+	}
+
+	/** Its bite has no loop to hold: it plays it again and again among its fish until it is no longer hungry. */
+	private static void fishesInBites(GameTestHelper helper, EntityType<Grazer> species) {
+		pool(helper);
+		fish(helper);
+		LabAnimal hunter = helper.spawn(species, new Vec3(9.5, TOP, 9.5));
+		hunter.automatic("day");
+		var seen = new TreeSet<String>();
+		var bites = new TreeSet<Double>();
+		helper.onEachTick(() -> {
+			if (hunter.action() != null && bites.add(hunter.actionState().start())) {
+				helper.assertTrue(hunter.action().name().equals("attack") && Marks.SITE.food(helper.getLevel(),
+						hunter.blockPosition()).contains("water_catch"), "bites away from its fish: " + seen);
+			}
+			seen.add(hunter.behaviour() + ": " + hunter.reason());
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(bites.size() >= 3, bites.size() + " bites: " + seen);
+			helper.assertTrue(hunter.action() == null && hunter.needs().hunger() < 0.3, "still hungry: " + hunter.needs() + seen);
+			helper.assertTrue(hunter.getHealth() == hunter.getMaxHealth(), "was hurt: " + seen);
+		});
+	}
+
+	/** Its own plan's alert at 12 blocks and flee at 10. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theTurtleFleesAWolfOnTheShore(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal turtle = helper.spawn(Species.GREEN_SEA_TURTLE, AFLOAT);
+		turtle.automatic("morning");
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, TOP + 1, TO + 1.5));
+		double from = turtle.distanceTo(wolf);
+		var seen = new TreeSet<String>();
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					seen.add(turtle.behaviour() + ": " + turtle.reason());
+					helper.assertTrue(turtle.behaviour().equals("flee") && turtle.distanceTo(wolf) > from + 2,
+							"did not get away: " + seen);
+				})
+				.thenSucceed();
+	}
+
+	/** A wolf within one seal's flee distance only: the other, beyond its own, flees because it sees the first one flee. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aSealFleesWithItsGroup(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal near = helper.spawn(Species.GREY_SEAL, new Vec3(9.5, TOP, 15.5));
+		LabAnimal far = helper.spawn(Species.GREY_SEAL, new Vec3(12.5, TOP, 7.5));
+		near.automatic("morning");
+		far.automatic("morning");
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, TOP + 1, TO + 1.5));
+		var seen = new TreeSet<String>();
+		boolean[] own = {false};
+		helper.onEachTick(() -> own[0] |= far.distanceTo(wolf) <= 10 && !far.behaviour().equals("flee"));
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					seen.add("near " + near.behaviour() + ": " + near.reason());
+					seen.add("far " + far.behaviour() + ": " + far.reason());
+					helper.assertTrue(far.behaviour().equals("flee"), "does not flee: " + seen);
+				})
+				.thenExecute(() -> {
+					helper.assertFalse(own[0], "came within its own flee distance first: " + seen);
+					helper.assertTrue(far.reason().contains("member fleeing"), "fled something else: " + seen);
+				})
+				.thenSucceed();
+	}
+
+	/** By day and not hungry it hauls out onto its bank and lies there. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theSealBasksOnItsBank(GameTestHelper helper) {
+		pool(helper);
+		for (int x = 11; x <= 14; x++) {
+			for (int z = TO + 1; z <= TO + 3; z++) {
+				helper.setBlock(x, TOP + 1, z, Blocks.CARPET.cyan());
+			}
+		}
+		LabAnimal seal = helper.spawn(Species.GREY_SEAL, AFLOAT);
+		seal.automatic("idle");
+		var seen = new TreeSet<String>();
+		helper.succeedWhen(() -> {
+			seen.add(seal.behaviour() + ": " + seal.reason());
+			helper.assertTrue(seal.isHeld() && seal.action().name().equals("bask"), "does not bask: " + seen);
+			helper.assertTrue(!seal.isInWater() && Marks.SITE.place(helper.getLevel(), seal.blockPosition()) != null,
+					"basks off its bank, at " + helper.relativePos(seal.blockPosition()));
+		});
+	}
+
+	/** Its meal over, it comes up from the floor and chews afloat. */
+	@GameTest(structure = PAD, maxTicks = 2000, padding = 32)
+	public void thePlatypusChewsAtTheSurface(GameTestHelper helper) {
+		pool(helper);
+		helper.setBlock(13, BOTTOM - 1, 13, Blocks.WOOL.black());
+		LabAnimal platypus = helper.spawn(Species.PLATYPUS, AFLOAT);
+		platypus.automatic("day");
+		var seen = new TreeSet<String>();
+		boolean[] fed = {false};
+		helper.succeedWhen(() -> {
+			seen.add(platypus.behaviour() + ": " + platypus.reason());
+			fed[0] |= platypus.isHeld() && platypus.action().name().equals("graze");
+			helper.assertTrue(platypus.isHeld() && platypus.action().name().equals("float"), "does not chew: " + seen);
+			helper.assertTrue(fed[0], "chews before any meal: " + seen);
+			helper.assertTrue(helper.getLevel().getFluidState(platypus.blockPosition().above()).isEmpty(),
+					"chews under water, at " + helper.relativePos(platypus.blockPosition()));
+		});
+	}
+
+	/** Due once, it comes up and breaches once: the clip has no loop to hold. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theOrcaBreachesOnce(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(12.5, BOTTOM, 12.5));
+		orca.automatic("idle");
+		var breaches = new TreeSet<Double>();
+		helper.onEachTick(() -> {
+			if (orca.action() != null && orca.action().name().equals("breach") && breaches.add(orca.actionState().start())) {
+				helper.assertTrue(helper.relativePos(orca.blockPosition()).getY() >= BOTTOM + 2, "breaches from the floor");
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!breaches.isEmpty() && orca.action() == null,
+						"no breach: " + orca.behaviour() + ", " + orca.reason()))
+				.thenExecuteFor(100, () -> helper.assertTrue(breaches.size() == 1, breaches.size() + " breaches"))
+				.thenSucceed();
+	}
+
+	/** It shows its warning, waits while the wolf stays, then rushes it and bites. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void theSharkWarnsThenBitesAWolfThatStays(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal shark = helper.spawn(Species.GREAT_WHITE_SHARK, new Vec3(12.5, TOP, 8.5));
+		shark.automatic("morning");
+		Mob wolf = wolf(helper, new Vec3(12.5, TOP, 14.5), 1);
+		warnsThenStrikes(helper, shark, wolf);
+	}
+
+	/** At five times its size the wolf outweighs the shark's 1100 kg. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
+	public void theSharkLeavesSomethingHeavier(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal shark = helper.spawn(Species.GREAT_WHITE_SHARK, new Vec3(12.5, TOP, 9.5));
+		shark.automatic("morning");
+		wolf(helper, new Vec3(12.5, TOP, 17.5), 5);
+		helper.succeedWhen(() -> helper.assertTrue(shark.behaviour().equals("flee"),
+				shark.behaviour() + ", " + shark.reason()));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void theWalrusWarnsThenStabsAWolfThatStays(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal walrus = helper.spawn(Species.WALRUS, new Vec3(8.5, TOP + 1, 22.5));
+		walrus.automatic("morning");
+		Mob wolf = wolf(helper, new Vec3(13.5, TOP + 1, 22.5), 1);
+		warnsThenStrikes(helper, walrus, wolf);
+	}
+
+	/** Hit, and with no young to stand by, it makes for the water instead. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aHitWalrusWithoutYoungFlees(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal walrus = helper.spawn(Species.WALRUS, new Vec3(8.5, TOP + 1, 22.5));
+		walrus.automatic("morning");
+		Mob wolf = wolf(helper, new Vec3(13.5, TOP + 1, 22.5), 1);
+		helper.startSequence()
+				.thenIdle(20)
+				.thenExecute(() -> walrus.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(wolf), 1))
+				.thenWaitUntil(() -> helper.assertTrue(walrus.behaviour().equals("flee"),
+						walrus.behaviour() + ", " + walrus.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(walrus.isInWater(), "is not in the water: " + walrus.reason()))
+				.thenSucceed();
+	}
+
+	private static void warnsThenStrikes(GameTestHelper helper, LabAnimal animal, Mob wolf) {
+		var seen = new TreeSet<String>();
+		helper.onEachTick(() -> seen.add(animal.behaviour() + ": " + animal.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(animal.isHeld() && animal.action().name().equals("warn"),
+						"does not warn: " + seen))
+				.thenExecute(() -> helper.assertTrue(wolf.getHealth() == wolf.getMaxHealth(), "struck first: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(animal.action() != null && animal.action().name().equals("attack"),
+						"does not strike: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(wolf.getHealth() < wolf.getMaxHealth(), "did not hit: " + seen))
+				.thenSucceed();
+	}
+
+	/** Wider than a block, it needs more than the water at the very edge to get back in. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theTurtleGetsBackIntoTheWater(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal turtle = helper.spawn(Species.GREEN_SEA_TURTLE, new Vec3(12.5, TOP + 1, 21.5));
+		turtle.automatic("morning");
+		helper.succeedWhen(() -> helper.assertTrue(turtle.isInWater() && turtle.behaviour().equals("wander"),
+				"at " + helper.relativePos(turtle.blockPosition()) + ": " + turtle.behaviour() + ", " + turtle.reason()));
+	}
+
+	/** One that stays where it is, whatever the water or a blow does. */
+	private static Mob wolf(GameTestHelper helper, Vec3 at, double scale) {
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, at);
+		wolf.getAttribute(Attributes.SCALE).setBaseValue(scale);
+		Vec3 stays = wolf.position();
+		helper.onEachTick(() -> wolf.snapTo(stays.x, stays.y, stays.z));
+		return wolf;
+	}
+
+	/** Its fish: all the water in the pool's far corner. */
+	private static void fish(GameTestHelper helper) {
+		for (int x = 13; x <= TO; x++) {
+			for (int z = 13; z <= TO; z++) {
+				helper.setBlock(x, BOTTOM - 1, z, Blocks.WOOL.lightBlue());
+			}
+		}
+	}
+
+	private static void pool(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean pool = x >= FROM && x <= TO && z >= FROM && z <= TO;
+				for (int y = BOTTOM - 1; y <= TOP; y++) {
+					helper.setBlock(x, y, z, pool && y >= BOTTOM ? Blocks.WATER : Blocks.DIRT);
+				}
+			}
+		}
+	}
+}
