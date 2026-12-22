@@ -188,8 +188,9 @@ public final class GroundRoutine {
 		this.hunger = hunger;
 		this.tired = tired;
 		forced = pastimeDue;
-		if (pastimeDue) {
-			Arrays.fill(due, true);
+		Arrays.fill(due, pastimeDue);
+		if (!pastimeDue) {
+			going = null;
 		}
 		calls.set(pastimeDue);
 		nextChoice = 0;
