@@ -6,7 +6,9 @@ import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundSeason.Season;
+import brutalvanilla.kit.HuntRoutine;
 import brutalvanilla.kit.Needs;
+import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -115,6 +117,13 @@ public abstract class LabAnimal extends AnimatedMob {
 			routine.stop();
 			routine = null;
 		}
+	}
+
+	/** Its plan's, for the grown main form, which is all that {@link PreyProfiles} has. */
+	@Override
+	public @Nullable Double kilograms() {
+		HuntRoutine.Profile profile = form().equals(MAIN) ? PreyProfiles.BY_MOB.get(name()) : null;
+		return profile == null ? null : profile.mass();
 	}
 
 	@Override

@@ -300,7 +300,9 @@ the animal flees (the owner on #385). Each condition counts one, `hurt` and
 So a horse runs from a wolf, but one that is bitten from within 3 blocks
 rears first. Of two flees the faster runs once its start holds, also in the
 middle of the slower one (cattle trot off, then gallop). `threat_heavier`
-estimates the threat's mass from its box, and `with_young` holds while a
+goes by the threat's plan (`AnimatedMob.kilograms`; the lab knows the grown
+main form's), and for a player or a vanilla animal by an estimate from its
+box. `with_young` holds while a
 young one follows it. A plan's `bluff` is the share of charges that stop
 short of the threat without a strike.
 
@@ -519,8 +521,9 @@ goes on with its routine. In the air it only turns away. An alert that
 starts on an `alarm` (the bat's) watches at a neighbour's too, or when one
 that `GroundRoutine.hears` minds is hurt, for its `threat_gone`; in the air
 that changes nothing. A sleeper senses and hears nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
-for itself and the player's; other animals' is the ground routine's
-estimate from their box (a wolf is about 35 kg, so the raptors flee it). `tools/air_threats_plan.py` compiles it.
+for itself and the player's; other animals' is the ground routine's, their
+plan's or else an estimate from their box (a vanilla wolf is about 35 kg, so
+the raptors flee it). `tools/air_threats_plan.py` compiles it.
 
 Idle on its rest place a soaring bird now and then plays its plan's
 pastime (`PerchPastime`: the eagle's `preen`, the vulture's `bask` at dawn
