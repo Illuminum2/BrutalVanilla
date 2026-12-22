@@ -124,7 +124,15 @@ class LabTest(unittest.TestCase):
         chosen, left_out = lab.own_scenes("behaviour", "cattle")
         self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "threat-wakes", "flee-near",
                                                              "flee-hit", "flee-asleep", "herd-regroup"])
-        _, left_out = lab.own_scenes("behaviour", "ocelot")
+        # Every plan runs its threat responses now, so the case is made up.
+        real = lab.compile_any
+
+        def calm(mob):
+            kind, routines, deferred = real(mob)
+            return kind, {k: v for k, v in routines.items() if k != "threats"}, deferred
+
+        with mock.patch.object(lab, "compile_any", calm):
+            _, left_out = lab.own_scenes("behaviour", "ocelot")
         self.assertIn("threat-wakes: the lab runs no threat response of ocelot", left_out)
         # the donkey watches and runs, the musk ox warns and charges
         chosen, _ = lab.own_scenes("behaviour", "donkey")
