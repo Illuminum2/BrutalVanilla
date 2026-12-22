@@ -42,6 +42,7 @@ class FlightPlanTests(unittest.TestCase):
                        'Gate.of(List.of("dawn", "day")))',
             "stoop": "null",
         })
+        self.assertIn("squabble (every grown one weighs its plan's 8.0 kg, so none is the heavier)", deferred)
         for name in ("feed.starts.signal", "feed.sends", "squabble", "guard_carcass.sends"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 

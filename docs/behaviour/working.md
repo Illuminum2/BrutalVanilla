@@ -487,6 +487,9 @@ plays the display for its `hold`, once while the threat stays that near,
 and then watches as its alert does. The owner's rule for several responses
 holds: the more specific start runs, and on a tie it flees. So the eagle
 mantles at a threat no heavier than itself and flies from a heavier one.
+The vultures' `squabble` waits: its first step is the heavier one's, and
+every grown vulture weighs the plan's 8 kg, so `RutEncounter` would end each
+in a tie before it began.
 
 Idle on its rest place a soaring bird now and then plays its plan's
 pastime (`PerchPastime`: the eagle's `preen`, the vulture's `bask` at dawn

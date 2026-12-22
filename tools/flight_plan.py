@@ -159,7 +159,7 @@ def compile_plan(root, mob):
     walk_gait = b.get("move", {}).get("gait", "walk")
     walk = speed("ground", walk_gait, "move.gait")
     if "sends" in b:
-        deferred.append(f"{name}.sends (the {b['sends']} signal waits)")
+        deferred.append(f"{name}.sends (a flier sends no {b['sends']} signal yet)")
     starts = b.get("starts", {})
     tests = tests_of(starts, "starts")
     signal = tests.pop("any", None)
@@ -168,7 +168,7 @@ def compile_plan(root, mob):
         alternatives = {k: v for t in signal for k, v in t.items()}
         require(len(alternatives) == len(signal) == 2 and set(alternatives) == {"carcass_within", "signal"},
                 "starts", "expected carcass_within, or any of it and a signal")
-        deferred.append(f"{name}.starts.signal (the {alternatives.pop('signal')} signal waits; carcass_within starts it)")
+        deferred.append(f"{name}.starts.signal (a flier hears no {alternatives.pop('signal')} signal yet; carcass_within starts it)")
         tests.update(alternatives)
     require(set(starts) <= {"all"} and set(tests) == {"hunger_above", "carcass_within"},
             "starts", "expected hunger_above and carcass_within")
@@ -203,6 +203,13 @@ def compile_plan(root, mob):
         deferred.append(f"its hunt from the air ({error})")
     threats, answered, waiting = compile_threats(root, plan, behaviours, bool(hunted))
     deferred += waiting
+    for n, b in behaviours.items():
+        if b.get("template") == "interact":
+            # RutEncounter ends in a tie before a step of the heavier or the lighter of two that weigh the same.
+            inter = next(i for i in plan["interaction"] if i["name"] == b["interaction"])
+            weighed = inter["other"].get("same_species") and {"heavier", "lighter"} & set(inter["steps"][0])
+            deferred.append(f"{n} (" + (f"every grown one weighs its plan's {plan['profile']['mass']} kg, so none is the "
+                                        "heavier" if weighed else "a flier has no interactions yet") + ")")
     used = {soar_name, fly_to, rests[0], feeds[0]} | answered | played | hunted
     deferred += [n for n in behaviours if n not in used and not any(d.startswith(f"{n} (") for d in deferred)]
     return {
