@@ -35,7 +35,8 @@ class ClassifyTests(unittest.TestCase):
     def test_behaviour_plan_only(self):
         self.assert_route(["mobs/reindeer/behaviour.toml"], {"behaviour", "game", "scenarios"}, previews={"reindeer"})
         self.assert_route(["mobs/bison/behaviour.toml"], {"behaviour", "game", "scenarios"}, previews={"bison"})
-        self.assert_route(["tools/ground_plan.py"], {"behaviour", "game", "scenarios", "tests"})
+        for compiler in ("ground_plan", "air_escape_plan", "strike_plan", "ground_climb"):
+            self.assert_route([f"tools/{compiler}.py"], {"behaviour", "game", "scenarios", "tests"})
 
     def test_behaviour_vocabulary(self):
         for name in ("archetypes", "conditions", "places", "profile", "signals", "sounds", "sources", "templates"):
