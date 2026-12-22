@@ -417,6 +417,14 @@ class SwimPlanTests(unittest.TestCase):
             self.assertFalse(any(d.startswith(f"{played} (") for d in deferred), deferred)
         self.assertFalse([d for d in deferred if d.startswith("eat_kill")], deferred)
 
+    def test_the_crocodile_recovers_from_a_hit_by_its_alert(self):
+        """Its alert (#385): within its flee's 8 blocks, 10 threat-free seconds, silent; a hit keeps it up meanwhile."""
+        fields, deferred = swim_plan.compile_swim(ROOT, "crocodile")
+        self.assertIn("SwimRoutine.RestRule.TIRED_AND_WINDOW, new SwimRoutine.Ashore(new GroundRestPlace(\"bank\", "
+                      "\"ground\"), 0.4F), true, new GroundPlan.Recovery(8, 200))", fields["SWIM"])
+        self.assertIn('new GroundPlan.Alert("alert", null, 8, false, false, 200)', fields["SWIM_THREATS"])
+        self.assertFalse(any(d.startswith("recovery") for d in deferred), deferred)
+
     def test_a_swimmer_with_a_feed_has_no_water_hunt(self):
         for mob in ("green_sea_turtle", "platypus"):
             with self.subTest(mob):

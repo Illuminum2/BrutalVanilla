@@ -902,7 +902,9 @@ threat, its breath and a rest under way, which break a hunt off; while a
 hunt or meal is under way the hunt owns the animal. The lab's prey are its
 own mobs, by `PreyProfiles`: each in the form it has, so a calf is prey with
 its own mass, speed and defence.
-`CrocodileGameTest` shows it taking a zebra at the water's edge.
+`CrocodileGameTest` shows it taking a zebra at the water's edge. Its silent
+`alert` (within its flee's 8 blocks, 10 threat-free seconds) gives it the
+swimmers' recovery after a hit.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,

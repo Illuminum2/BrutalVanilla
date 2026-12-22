@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.phys.Vec3;
@@ -28,6 +30,8 @@ public final class CrocodileGameTest {
 	static final Vec3 AT_THE_EDGE = new Vec3(TO + 0.5, TOP + 0.5, 12.5);
 	/** A zebra's health that the lab's one bite of 6 ends. */
 	static final float ONE_BITE = 6.0F;
+	/** Its alert's {@code threat_within} in blocks and {@code threat_gone} in ticks. */
+	private static final int ALERT = 8, GONE = 10 * SECOND;
 
 	/** Hungry: it swims at the zebra, kills it, rolls it in the water and eats until it is fed. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
@@ -69,6 +73,58 @@ public final class CrocodileGameTest {
 				.thenIdle(10 * SECOND)
 				.thenExecute(() -> helper.assertTrue(zebra.getHealth() == zebra.getMaxHealth(), "hurt: " + trace))
 				.thenSucceed();
+	}
+
+	/**
+	 * Asleep on its bank at night and hit: it stays up until the wolf was out of its alert's 8 blocks for the 10 s of
+	 * its {@code threat_gone} (#385), and sleeps again after.
+	 */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void aHitKeepsItUpUntilTheThreatIsGone(GameTestHelper helper) {
+		pool(helper);
+		for (int x = 1; x < FROM - 1; x++) {
+			for (int z = 11; z <= 13; z++) {
+				helper.setBlock(x, TOP + 1, z, Blocks.CARPET.cyan());
+			}
+		}
+		LabAnimal crocodile = helper.spawn(Species.CROCODILE, new Vec3(FROM + 3.5, TOP, 12.5));
+		crocodile.automatic("night");
+		List<String> trace = trace(helper, crocodile);
+		Mob[] wolf = {null};
+		int[] near = {0};
+		helper.onEachTick(() -> {
+			if (wolf[0] == null) {
+				return;
+			}
+			crocodile.drives(0, 1, false);
+			if (wolf[0].isAlive()) {
+				// It outlives what the crocodile answers the hit with.
+				wolf[0].setHealth(wolf[0].getMaxHealth());
+			}
+			if (wolf[0].isAlive() && crocodile.distanceTo(wolf[0]) <= ALERT) {
+				near[0] = crocodile.tickCount;
+			}
+			boolean lies = crocodile.reason().equals("rest time");
+			helper.assertFalse(lies && crocodile.tickCount - near[0] < GONE,
+					"lay down " + (crocodile.tickCount - near[0]) + " ticks after the wolf was near: " + trace);
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(asleep(crocodile), "not asleep: " + trace))
+				.thenExecute(() -> {
+					Mob biter = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(2.5, TOP + 1, 15.5));
+					crocodile.hurtServer(helper.getLevel(), crocodile.damageSources().mobAttack(biter), 1.0F);
+					near[0] = crocodile.tickCount;
+					wolf[0] = biter;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(said(trace, "hit by wolf"), "slept through the hit: " + trace))
+				.thenIdle(15 * SECOND)
+				.thenExecute(() -> wolf[0].discard())
+				.thenWaitUntil(() -> helper.assertTrue(asleep(crocodile), "does not sleep again: " + trace))
+				.thenSucceed();
+	}
+
+	private static boolean asleep(LabAnimal mob) {
+		return mob.isHeld() && mob.action() != null && mob.action().name().equals("sleep");
 	}
 
 	private static List<String> trace(GameTestHelper helper, LabAnimal mob) {
