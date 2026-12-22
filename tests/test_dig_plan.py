@@ -16,11 +16,11 @@ EAT = 'new Action("eat_kill", "eat_ground", new Duration(400, 1200))'
 REAL = {
     "badger": ('new DigOut(new DigOut.Dig("dig_out", 0.5, 16, "badger", new Gait("walk", 0.5F), '
                'List.of(new DigOut.Diet(0.05, 2, List.of(), List.of(new HuntRoutine.Selector("kind", "rodent")), false)), '
-               f'new Action("dig_out", "dig", new Duration(200, 800)), "attack"), {EAT})'),
+               f'new Action("dig_out", "dig", new Duration(200, 800)), "attack"), {EAT}).heard()'),
     # No prey_within of its own: the reach of its hunt.
     "sand_cat": ('new DigOut(new DigOut.Dig("dig_prey", 0.5, 16, "sand_cat", new Gait("walk", 0.4F), '
                  'List.of(new DigOut.Diet(0.01, 0.5, List.of(), List.of(), false)), '
-                 f'new Action("dig_prey", "dig", new Duration(200, 800)), "attack"), {EAT})'),
+                 f'new Action("dig_prey", "dig", new Duration(200, 800)), "attack"), {EAT}).heard()'),
 }
 
 
@@ -51,6 +51,16 @@ class DigPlanTests(unittest.TestCase):
                 deferred = dig_plan.compile_dig(ROOT, mob)[1]
                 for name in names:
                     self.assertTrue(any(d.startswith(name) for d in deferred), (name, deferred))
+
+    def test_a_dig_that_sends_nothing_is_silent(self):
+        with changed(BADGER, lambda p: p["behaviours"]["dig_out"].update(sends="")):
+            self.assertNotIn(".heard()", dig_plan.compile_dig(ROOT, "badger")[0])
+
+    def test_another_signal_of_a_dig_waits(self):
+        with changed(BADGER, lambda p: p["behaviours"]["dig_out"].update(sends="alarm")):
+            expression, deferred = dig_plan.compile_dig(ROOT, "badger")
+        self.assertNotIn(".heard()", expression)
+        self.assertIn("dig_out.sends (alarm is not sent)", deferred)
 
     def test_a_plan_without_dig_out_has_none(self):
         for mob in ("bison", "eurasian_lynx", "bear"):
