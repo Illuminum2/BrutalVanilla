@@ -254,7 +254,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** The choice where every feed's source may be eaten, or none. */
 	public @Nullable Action choose(double hunger, double tired, Phase now, boolean food, boolean restPlace,
 			boolean pastimeDue) {
-		return choose(hunger, tired, now, feedFor(hunger, now, feed -> food), restPlace, pastimeDue);
+		return choose(hunger, tired, now, feedFor(hunger, now, feed -> food && feed.minutes == 0), restPlace, pastimeDue);
 	}
 
 	/**
