@@ -1138,9 +1138,12 @@ public final class GroundRoutine {
 		return fisher != null && fisher.active();
 	}
 
-	/** Whether it floats at the food of a feed it eats afloat, eating it or hungry for it: then it holds still there. */
+	/**
+	 * Whether it floats at the food of a feed it eats afloat, eating it or hungry for it: then it holds still there,
+	 * unless it is on its way to its group.
+	 */
 	private boolean grazesAfloat() {
-		if (!mob.isInWater()) {
+		if (!mob.isInWater() || following) {
 			return false;
 		}
 		if (current != null) {

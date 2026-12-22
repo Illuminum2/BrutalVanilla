@@ -108,6 +108,21 @@ public final class FeedStartGameTest {
 				.thenSucceed();
 	}
 
+	/** Hungry and afloat at its plants with its herd 14 blocks off, it swims out to the herd before it eats. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theCapybaraLeavesItsWaterPlantsForItsHerd(GameTestHelper helper) {
+		var capybara = new Animal(helper, Species.CAPYBARA, CapybaraPlan.PLAN);
+		capybara.pool();
+		var mate = helper.spawnWithNoFreeWill(Species.CAPYBARA, new Vec3(1.5, 2.0, 12.5));
+		mate.manual();
+		Vec3 afloat = helper.absoluteVec(new Vec3(15.5, 1.2, 12.5));
+		capybara.mob.snapTo(afloat.x, afloat.y, afloat.z);
+		capybara.routine.drives(0.4, 0, false);
+		helper.succeedWhen(() -> helper.assertTrue(!capybara.mob.isInWater() && capybara.mob.distanceTo(mate) < 9,
+				capybara.mob.distanceTo(mate) + " blocks off, " + capybara.routine.behaviour() + ": "
+						+ capybara.routine.reason()));
+	}
+
 	/** An animal of a plan on the pad's grass, its routine ticked by the test in the middle of the day. */
 	private static final class Animal implements GroundSite {
 		private final GameTestHelper helper;
