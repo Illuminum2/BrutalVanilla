@@ -362,7 +362,7 @@ class GroundPlanTests(unittest.TestCase):
             out = Path(tmp) / "BisonPlan.java"
             ground_plan.write_plan(out, "bison", routines)
             text = out.read_text()
-        self.assertIn(f".withPastimes({routines['pastime']});\n}}", text)
+        self.assertIn(f".withPastimes({routines['pastime']})\n\t\t\t.with({routines['rut']});\n}}", text)
         self.assertIn("import brutalvanilla.kit.GroundPastimes;", text)
 
     def test_a_call_now_and_then_carries_its_signal_as_far_as_its_sound(self):
