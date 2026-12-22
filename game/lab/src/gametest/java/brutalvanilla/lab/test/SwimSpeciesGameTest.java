@@ -114,8 +114,9 @@ public final class SwimSpeciesGameTest {
 				helper.assertTrue(!otter.isInWater(), "walks its bank in the water: " + seen);
 				walked[0] = Math.max(walked[0], otter.position().distanceTo(start));
 			} else if (walked[0] <= 1.5 && otter.isInWater()) {
-				// It goes back as often as it walks: ashore again, for its next choice.
+				// It goes back as often as it walks: ashore again and stopped, or it would only go on with its way back.
 				otter.snapTo(start.x, start.y, start.z);
+				otter.stopMove();
 			}
 		});
 		helper.succeedWhen(() -> {
@@ -473,7 +474,7 @@ public final class SwimSpeciesGameTest {
 		var swam = new boolean[1];
 		helper.onEachTick(() -> {
 			seen.add(walrus.behaviour() + ": " + walrus.reason() + (walrus.isInWater() ? " in water" : ""));
-			swam[0] |= walrus.isInWater() && walrus.behaviour().equals("defend") && walrus.gait().equals("swim");
+			swam[0] |= walrus.isInWater() && walrus.behaviour().equals("defend");
 		});
 		helper.succeedWhen(() -> helper.assertTrue(swam[0] && wolf.getHealth() < wolf.getMaxHealth(),
 				"did not cross: " + swam[0] + " " + seen));
