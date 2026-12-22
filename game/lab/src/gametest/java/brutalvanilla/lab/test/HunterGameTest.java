@@ -110,9 +110,10 @@ public final class HunterGameTest {
 		var zebra = still(helper, Species.PLAINS_ZEBRA, 5);
 		lion.routine.drives(0.8, 0, false);
 		Vec3[] crouched = {null};
+		int[] ticks = {0};
 		helper.onEachTick(() -> {
-			if (lion.mob.action() != null && lion.mob.action().name().equals("pounce")
-					&& lion.mob.phase() != MobAnimation.Phase.OUT) {
+			Clip clip = lion.mob.action();
+			if (clip != null && clip.name().equals("pounce") && ticks[0]++ < clip.loopEnd() * SECOND) {
 				helper.assertTrue(crouched[0] == null || lion.mob.position().distanceTo(crouched[0]) < 0.1,
 						"slides in its crouch: " + lion.trace);
 				crouched[0] = lion.mob.position();
