@@ -339,6 +339,18 @@ public final class SwimGameTest {
 				.thenSucceed();
 	}
 
+	/** Tired at the bottom of the pool: it sees its bank from there too, comes up and sleeps on it. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void findsItsBankFromTheBottom(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL.subtract(0, POOL_DEPTH - 1, 0), BANKS, 0, 1, LabAnimal.DAY,
+				SHORE_SLEEPER);
+		bank(helper);
+		helper.onEachTick(() -> helper.assertFalse(swimmer.driver.reason().contains("no bank in reach"),
+				"does not see its bank: " + swimmer.trace));
+		helper.succeedWhen(() -> helper.assertTrue(swimmer.sleeps() && !swimmer.mob.isInWater(),
+				"not asleep on its bank: " + swimmer.trace));
+	}
+
 	/** Tired with no bank in reach: it swims on, says why and never sleeps in the water. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void swimsOnWithNoBankInReach(GameTestHelper helper) {

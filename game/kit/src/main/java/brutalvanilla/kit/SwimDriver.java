@@ -491,7 +491,7 @@ public final class SwimDriver implements AnimalRoutine {
 			if (mob.tickCount < nextShore) {
 				return false;
 			}
-			shore = nearest(pos -> atPlace(pos, at));
+			shore = nearestOnLand(pos -> atPlace(pos, at));
 			if (shore == null) {
 				nextShore = mob.tickCount + LOOK_AGAIN;
 				return false;
@@ -964,7 +964,7 @@ public final class SwimDriver implements AnimalRoutine {
 		if (mob.tickCount < nextShore) {
 			return SwimRoutine.Place.NONE;
 		}
-		shore = nearest(this::atRestPlace);
+		shore = nearestOnLand(this::atRestPlace);
 		if (shore == null) {
 			nextShore = mob.tickCount + LOOK_AGAIN;
 			return SwimRoutine.Place.NONE;
@@ -1013,6 +1013,13 @@ public final class SwimDriver implements AnimalRoutine {
 		return roomy != null ? roomy : nearest(swims);
 	}
 
+	/** The nearest such place on land. In the water it looks from the surface, where it climbs out, however deep it is. */
+	private @Nullable BlockPos nearestOnLand(Predicate<BlockPos> wanted) {
+		Level level = mob.level();
+		BlockPos feet = mob.blockPosition();
+		return nearest(water(level, feet) ? feet.atY((int) surface(level, mob.position()) - 1) : feet, 2, wanted);
+	}
+
 	/** The nearest such block within its wander's range, null with none. */
 	private @Nullable BlockPos nearest(Predicate<BlockPos> wanted) {
 		return nearest(2, wanted);
@@ -1020,7 +1027,11 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** The same, up to {@code down} blocks below its feet. */
 	private @Nullable BlockPos nearest(int down, Predicate<BlockPos> wanted) {
-		BlockPos feet = mob.blockPosition();
+		return nearest(mob.blockPosition(), down, wanted);
+	}
+
+	/** The same, seen from {@code feet}. */
+	private @Nullable BlockPos nearest(BlockPos feet, int down, Predicate<BlockPos> wanted) {
 		double range = Math.min(routine.range(), SEARCH);
 		BlockPos best = null;
 		double bestDistance = range * range;
