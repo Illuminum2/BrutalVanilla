@@ -164,7 +164,7 @@ class SwimPlanTests(unittest.TestCase):
 
     def test_what_does_not_run_is_deferred_by_name(self):
         _, deferred = swim_plan.compile_swim(ROOT, "grey_seal")
-        for name in ("eat_kill ", "hunt "):
+        for name in ("eat_kill.sends ", "giving way at its kill"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
     def test_feed_kept_to_one_zone(self):
@@ -248,13 +248,23 @@ class SwimPlanTests(unittest.TestCase):
             self.assertFalse([d for d in deferred if d.startswith(("hunt", "eat_kill (", "fish."))], deferred)
 
     def test_a_hunt_that_cannot_run_waits_beside_the_feed(self):
-        for mob in ("grey_seal", "eurasian_otter"):
+        def change(plan):
+            plan["behaviours"]["hunt"]["finish"] = {"action": "bask"}
+
+        with changed_plan(ROOT / "mobs/grey_seal/behaviour.toml", change), patch.object(bc, "check", lambda *_: []):
+            fields, deferred = swim_plan.compile_swim(ROOT, "grey_seal")
+        self.assertNotIn("WATER_HUNT", fields)
+        for waits in ("hunt (chase)", "eat_kill (eat_kill)",
+                      "the hunt from the water (bask has no hit mark for its strike to land at)"):
+            self.assertIn(waits, deferred)
+
+    def test_the_swimming_hunters_hunt_beside_their_feed(self):
+        for mob in ("grey_seal", "eurasian_otter", "northern_pike"):
             with self.subTest(mob):
                 fields, deferred = swim_plan.compile_swim(ROOT, mob)
-                self.assertNotIn("WATER_HUNT", fields)
-                for waits in ("hunt (chase)", "eat_kill (eat_kill)",
-                              "the hunt from the water (eat_ground has no hit mark for its strike to land at)"):
-                    self.assertIn(waits, deferred)
+                self.assertEqual(fields["WATER_HUNT"], water_hunt_plan.compile_water_hunt(ROOT, mob)[0])
+                self.assertFalse([d for d in deferred if d.startswith(("hunt (", "eat_kill (", "carry (carry)"))],
+                                 deferred)
 
     def test_the_pike_waits_strikes_and_only_flees(self):
         fields, deferred = swim_plan.compile_swim(ROOT, "northern_pike")
@@ -264,7 +274,6 @@ class SwimPlanTests(unittest.TestCase):
         self.assertEqual(fields["SWIM_THREATS"], (
             'new SwimThreats.Plan(null, new SwimThreats.Flee("flee", 0F, 3.4F, 6, 100, 12, new Duration(200, 400), false), '
             '1.0)'))
-        self.assertIn("hunt (wait_and_strike)", deferred)
         self.assertFalse([d for d in deferred if d.startswith(("flee", "threat"))], deferred)
 
     def test_the_orca_loses_interest_after_a_time(self):
@@ -322,7 +331,7 @@ class SwimPlanTests(unittest.TestCase):
         self.assertIn("eat_kill.returns (it eats once and leaves its kill)", deferred)
 
     def test_a_swimmer_with_a_feed_has_no_water_hunt(self):
-        for mob in ("green_sea_turtle", "northern_pike", "platypus"):
+        for mob in ("green_sea_turtle", "platypus"):
             with self.subTest(mob):
                 self.assertNotIn("WATER_HUNT", swim_plan.compile_swim(ROOT, mob)[0])
 

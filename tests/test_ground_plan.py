@@ -259,16 +259,15 @@ class GroundPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.graze.starts: time_is is combined"):
             self.compiled_with("cattle", "graze", {"starts": mixed})
 
-    def test_the_ordinary_feed_runs_beside_a_water_feed(self):
-        """Owner, #385 and #375: in_zone = "water" for the capybara."""
-        for mob, source, waits in [
-            ("capybara", "grass", "feed_in_water (starts.in_zone"),
-        ]:
-            with self.subTest(mob=mob):
-                routines, deferred = ground_plan.compile_plan(ROOT, mob)
-                self.assertEqual(1, routines["feed"].count("new Feed("))
-                self.assertIn(f'new GroundFood.Source("{source}"', routines["feed"])
-                self.assertIn(f"{waits}: only plain hunger feeds run)", deferred)
+    def test_the_capybara_eats_water_plants_afloat_beside_its_ordinary_feed(self):
+        """Owner, #385 and #375: in_zone = "water". The gull's in_zone shallows waits: a block of water is above it."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "capybara")
+        self.assertEqual(2, routines["feed"].count("new Feed("))
+        self.assertIn('new GroundFood.Source("water_plants", ', routines["feed"])
+        self.assertTrue(routines["feed"].endswith(".floating())"), routines["feed"])
+        self.assertFalse([d for d in deferred if d.startswith("feed_in_water")])
+        _, deferred = ground_plan.compile_plan(ROOT, "european_herring_gull")
+        self.assertIn("forage_shore (starts.in_zone: only plain hunger feeds run)", deferred)
 
     def test_threat_choice_and_refuges_run_together(self):
         """#533 and #544 both changed how a flee compiles, so each species is named here."""

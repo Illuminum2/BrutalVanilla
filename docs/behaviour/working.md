@@ -115,7 +115,11 @@ A source or place only in a zone the routine never goes to (`tree`,
 `water`) is refused, and so is food in a burrow or a place outside the
 mob's own zones. Food only in the shallows runs for a mob with `shallows`
 in its zones: it wades in, eats on the bottom and does not rest there; it
-walks out from shallows only. Of several feeds the routine takes, among those whose
+walks out from shallows only. For a mob with `cross_water`, a feed that
+starts `in_zone` water (the capybara's `feed_in_water`) runs: it goes to the
+food in the water and eats it floating (`GroundPlan.Feed.afloat`). The
+gull's `forage_shore` stays deferred: a block of water is deeper than the gull
+is tall, so it is never in the shallows. Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
 does not feed (#375). Only the food of the feed it chose ends its bout.
@@ -662,15 +666,17 @@ eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
 past `chase_max` or its time, and then leaves that animal alone for 30
 seconds; a hit ends the hunt too. The 30 seconds are provisional. A plan
 that `ends` by `spotted` also gives up its stalk (not its chase) once the
-prey has spotted it, also from strike range: the prey's plan's alert runs
-and its head is turned to the hunter, or it still answers an alarm whose
-caller's ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals
-and swimmers; fliers and vanilla animals never spot). By sight this needs
-a hunter the prey takes for a threat, and no hunting cat is one yet: until
-the food web says so, only an alarm or a hit can make it so. Sneaking
-hides nothing from the sensing pass, so once cats are threats, prey whose
-alert reaches as far as a stalk starts (rabbit 32, zebra and red deer 24,
-seal 20 blocks, against 16 to 24) ends nearly every stalk. A
+prey has spotted it, also from strike range: the prey looks at the hunter
+in its alert or runs from it, or it still answers an alarm whose caller's
+ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and
+swimmers; fliers and vanilla animals never spot). No hunting cat is in the
+`threats` tag, but while one stalks, every animal its diet takes counts it
+as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
+#385): a third of the distance it senses other threats at, and not at all
+with its head down, eating or asleep. The third is provisional. A stalk
+strikes from 4 blocks, so a zebra or deer (alert at 24) has the last 4 of
+8 blocks to notice it, a rabbit (32) has 7. Once it pounces, prey without
+a threat tag for it reacts only to the first hit. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
 hunt. A pack hunter (the `pack_hunter` archetype, which "runs prey down
 together": grey wolf, spotted hyena, goblin) hunts as a group (#450):
@@ -737,9 +743,15 @@ orca breaks off a hunt or meal to breathe, in time for the way up. It returns
 to its kill, but not to one too deep to reach on one breath, and leaves the
 prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
 down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's
-`sends = "noise"` is heard round its chase. The otter's and grey seal's hunts
-wait while their finish `eat_ground` has no `hit` mark: their fish feeds run
-without them. Beside a hunt, a feed's `not prey_within` runs: with prey that
+`sends = "noise"` is heard round its chase. The otter's and grey seal's finish
+and meal are `eat_ground`, whose `hit` is where the muzzle first reaches the
+food. The otter eats where it killed: its `carry` to the bank waits, as
+`KillCarry` only says whether and where, and `HuntDriver`'s walk neither swims
+nor climbs out. The pike's `wait_and_strike` without a `source` lurks: it glides
+to within its `strike_within` of prey, holds its `wait` clip still and, once
+that clip is in its loop and the prey is that near, strikes, following no
+further. It swallows what it kills (no `eat_kill`), which ends all its hunger
+(provisional). A miss gives the hunt up, as does the end of its `hold`. Beside a hunt, a feed's `not prey_within` runs: with prey that
 near it does not start to fish, and no hunt starts during a fishing bout. The
 crocodile has no `feed`, so `swim_plan.py` compiles its `SwimRoutine` with
 none. A plan's hunt comes out as

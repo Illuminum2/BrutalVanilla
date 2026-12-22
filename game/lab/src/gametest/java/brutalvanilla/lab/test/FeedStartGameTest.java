@@ -10,6 +10,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.AfricanBushElephantPlan;
+import brutalvanilla.lab.gen.CapybaraPlan;
 import brutalvanilla.lab.gen.GreyWolfPlan;
 import brutalvanilla.lab.gen.MoosePlan;
 import brutalvanilla.lab.gen.ReindeerPlan;
@@ -135,6 +136,40 @@ public final class FeedStartGameTest {
 				.thenWaitUntil(() -> reindeer.assertHolds("crater", "hungry on lichen"))
 				.thenWaitUntil(() -> reindeer.assertHolds("graze_crater", "goes on to lichen"))
 				.thenSucceed();
+	}
+
+	/** Hungry on the bank with its plants in the pool, the capybara goes in and eats them floating. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theCapybaraEatsWaterPlantsAfloat(GameTestHelper helper) {
+		var capybara = new Animal(helper, Species.CAPYBARA, CapybaraPlan.PLAN);
+		capybara.pool();
+		capybara.routine.drives(0.4, 0, false);
+		boolean[] wet = {false};
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					capybara.assertHolds("feed_in_water", "hungry on water_plants");
+					wet[0] = capybara.mob.isInWater();
+				})
+				.thenExecute(() -> helper.assertTrue(wet[0], "ate the water plants out of the water"))
+				.thenExecuteFor(40, () -> helper.assertTrue(capybara.routine.behaviour().equals("feed_in_water")
+						&& capybara.mob.isInWater(), capybara.routine.behaviour() + ": " + capybara.routine.reason()))
+				.thenSucceed();
+	}
+
+	/** Hungry and afloat at its plants with its herd 14 blocks off, it swims to the herd before it eats. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theCapybaraLeavesItsWaterPlantsForItsHerd(GameTestHelper helper) {
+		var capybara = new Animal(helper, Species.CAPYBARA, CapybaraPlan.PLAN);
+		capybara.pool();
+		var mate = helper.spawnWithNoFreeWill(Species.CAPYBARA, new Vec3(1.5, 2.0, 12.5));
+		mate.manual();
+		Vec3 afloat = helper.absoluteVec(new Vec3(15.5, 1.2, 12.5));
+		capybara.mob.snapTo(afloat.x, afloat.y, afloat.z);
+		capybara.routine.drives(0.4, 0, false);
+		double keep = CapybaraPlan.PLAN.follow().keepWithin();
+		helper.succeedWhen(() -> helper.assertTrue(capybara.mob.distanceTo(mate) <= keep,
+				capybara.mob.distanceTo(mate) + " blocks off, " + capybara.routine.behaviour() + ": "
+						+ capybara.routine.reason()));
 	}
 
 	/** An animal of a plan on the pad's grass, its routine ticked by the test in the middle of the day. */
