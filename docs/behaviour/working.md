@@ -173,6 +173,15 @@ is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
 
+Two answers written as `steps` run beside these. An action to its end and
+then a gait for some blocks, in the state `fleeing`, is a second flight
+that opens with that action (the saiga's `spring_up`, `after` its alert):
+its blocks run as the time they take. One action until `threat_gone`, in
+the state `hiding`, holds that action where the animal stands (the
+armadillo's `roll_up`) and comes before every other response. The
+armadillo itself still waits for its refuge and the `place_beyond` in its
+starts. Any other `steps` at a threat is deferred by its key (#385).
+
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
 the `threat` signal and bluffing are not modelled either. A plan's `hurt`
