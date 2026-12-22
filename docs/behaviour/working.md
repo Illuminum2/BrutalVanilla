@@ -676,9 +676,10 @@ logs. With no log or leaf left round it, it falls. On the ground it climbs
 a trunk right beside it, and crawls (its other wander) to the nearest one
 within that wander's `range`, or to any place there when it finds none or
 no way to it. In water it swims there, or to the nearest land, as a
-ground animal with `cross_water` does. It senses no threats: a hit alone
+ground animal with `cross_water` does. It answers no threats but a hit, which
 starts its `defend`, one strike at who hit it, on a trunk and in the crown
-only from where it is. Idle in its tree, it hangs (`hang`): the clip grips the
+only from where it is. After a hit in its sleep it stays awake until 10 seconds pass
+with no threat within 8 blocks (its `alert`, the owner on #385). Idle in its tree, it hangs (`hang`): the clip grips the
 underside of the block above the animal, so it climbs to a free block right
 under leaves or a log, in the crown or just under it one block out from the
 trunk, hangs there for the pastime's `hold` and climbs back up. Finding no

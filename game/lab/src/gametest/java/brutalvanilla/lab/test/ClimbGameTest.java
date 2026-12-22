@@ -156,6 +156,32 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** Hit in its sleep it stays awake while what hit it is near, and for 10 seconds after. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSlothStaysAwakeAfterAHit(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, TOP);
+		sloth.automatic("night");
+		sloth.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+		var husk = helper.spawnWithNoFreeWill(EntityTypes.HUSK, TOP.add(1, 0, 0));
+		long[] left = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "sleep"), "does not sleep: " + sloth.reason()))
+				.thenExecute(() -> sloth.hurtServer(helper.getLevel(), sloth.damageSources().mobAttack(husk), 1))
+				.thenWaitUntil(() -> helper.assertFalse(holds(sloth, "sleep"), "sleeps on: " + sloth.reason()))
+				.thenExecuteFor(300, () -> {
+					sloth.drives(0, 0.9, false);
+					helper.assertFalse(holds(sloth, "sleep"), "asleep beside what hit it: " + sloth.reason());
+				})
+				.thenExecute(() -> {
+					husk.discard();
+					left[0] = helper.getTick();
+				})
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "sleep"), "does not sleep again: " + sloth.reason()))
+				.thenExecute(() -> helper.assertTrue(helper.getTick() - left[0] >= 190, "slept again too soon"))
+				.thenSucceed();
+	}
+
 	/** The sloth's plan with a short sleep. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
 	public void aClimbersBrokenSleepTakesOffItsShare(GameTestHelper helper) {
