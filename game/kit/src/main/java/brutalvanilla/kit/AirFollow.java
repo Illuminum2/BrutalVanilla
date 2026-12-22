@@ -155,6 +155,9 @@ final class AirFollow {
 	 * one it sees. shortcut: any grown one of its species, not the {@code follows} form (#385).
 	 */
 	private @Nullable AnimatedMob parent() {
+		if (!mob.isYoung()) {
+			return null;    // it has grown up
+		}
 		AnimatedMob parent = mob.parent();
 		if (parent == null || !parent.isAlive() || parent.isYoung() || parent.level() != mob.level()
 				|| mob.distanceTo(parent) > rule.sight()) {

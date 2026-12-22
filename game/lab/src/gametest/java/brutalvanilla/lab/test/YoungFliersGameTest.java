@@ -47,6 +47,8 @@ public final class YoungFliersGameTest {
 				.thenExecute(() -> parent.automatic("morning"))
 				.thenWaitUntil(() -> helper.assertTrue(parent.onGround() && young.onGround() && !young.isNoGravity(),
 						"does not land: " + state(young, parent)))
+				// Held there, or it soars again once hungry.
+				.thenExecute(parent::manual)
 				.thenExecuteFor(200, () -> besides(helper, young, parent))
 				.thenSucceed();
 	}
