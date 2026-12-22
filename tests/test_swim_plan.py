@@ -74,6 +74,22 @@ class SwimPlanTests(unittest.TestCase):
                         fields["SWIM_THREATS"])
         self.assertFalse([d for d in deferred if d.startswith(("alert", "flee", "threat", "sleep.wake"))], deferred)
 
+    def test_it_warns_and_charges(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "great_white_shark")
+        self.assertEqual(fields["SWIM_THREATS"], (
+            'new SwimThreats.Plan(null, new SwimThreats.Flee("flee", 0F, 6.9F, 32, 0, 64, new Duration(200, 400), false, null, 0, '
+            'ThreatStart.any(ThreatStart.all(ThreatStart.heavier(1100), ThreatStart.within(32)))), 1.0, null, '
+            'new GroundPlan.Warn(new Action("warn", "warn", new Duration(40, 120)), 8, '
+            'ThreatStart.any(ThreatStart.all(ThreatStart.within(8)))), new GroundPlan.Defend("defend", "attack", 0F, 100, 16, 0, '
+            'ThreatStart.any(ThreatStart.all(ThreatStart.stays(80)), ThreatStart.all(ThreatStart.hurt(100)))), 6.9F)'))
+        self.assertFalse([d for d in deferred if d.startswith(("warn", "defend", "flee", "threat"))], deferred)
+        # On land at its run, in the water at its wander's gait; its display is one for land.
+        fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
+        self.assertIn('new GroundPlan.Defend("defend", "attack", 1.3F, 100, 12, 0, ThreatStart.any(ThreatStart.all('
+                      'ThreatStart.stays(80)), ThreatStart.all(ThreatStart.hurt(100), ThreatStart.withYoung()))), 6.2F)',
+                      fields["SWIM_THREATS"])
+        self.assertIn("warn.display in the water (plays on land only)", deferred)
+
     def test_threats_that_wait_are_named(self):
         def into_a_den(plan):
             plan["behaviours"]["flee"]["into"] = "burrow"
@@ -81,11 +97,11 @@ class SwimPlanTests(unittest.TestCase):
         def too_near(plan):
             plan["behaviours"]["flee"]["distance"] = 5
 
-        fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
-        self.assertEqual(fields["SWIM_THREATS"], "null")
-        self.assertIn("threat responses (wait for warn, defend)", deferred)
-        self.assertTrue(any(d.startswith("flee ") for d in deferred), deferred)
-        for change, key in ((into_a_den, "flee.into"), (too_near, "flee.distance")):
+        def by_its_group(plan):
+            plan["behaviours"]["flee"]["starts"] = {"group_beyond": 9}
+
+        for change, key in ((into_a_den, "flee.into"), (too_near, "flee.distance"),
+                            (by_its_group, "flee.starts.group_beyond")):
             with changed_turtle(change), patch.object(bc, "check", lambda *_: []):
                 fields, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
             self.assertEqual(fields["SWIM_THREATS"], "null")

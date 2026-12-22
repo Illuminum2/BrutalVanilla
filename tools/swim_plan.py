@@ -16,6 +16,7 @@ import sys
 
 import behaviour_check as bc
 import pastime_plan
+import threat_start
 from ground_plan import rest_tests
 from recovery_plan import compile_recovery
 
@@ -24,24 +25,23 @@ FLEE_KEYS = {"template", "starts", "move", "then", "into", "distance", "time", "
 RULES = {None: "TIRED_ONLY", "all": "TIRED_AND_WINDOW", "any": "TIRED_OR_WINDOW"}
 
 
-def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
-    """The Java SwimThreats.Plan of the plan's alert and flee, or "null"; what of them runs, and what is deferred.
+def compile_threats(plan, vocab, clips, behaviours, stay_in, speed, wake_above):
+    """The Java SwimThreats.Plan of the plan's threat responses, or "null"; what of them runs, and what is deferred.
 
     They run together or not at all, as on the ground: a plan with a response SwimThreats cannot run keeps them all.
     """
     names = {kind: [n for n, b in behaviours.items() if b.get("template") == kind] for kind in THREAT}
-    waits = [n for kind in ("warn", "defend") for n in names[kind]]
     # Without an alert it only flees (the pike).
-    waits += [f"one {kind}, not {len(names[kind])}" for kind, counts in (("alert", (0, 1)), ("flee", (1,)))
-              if len(names[kind]) not in counts]
+    waits = [f"one {kind}, not {len(names[kind])}" for kind in THREAT
+             if len(names[kind]) not in ((1,) if kind == "flee" else (0, 1))]
     if waits:
         return "null", set(), [f"threat responses (wait for {', '.join(waits)})"] if any(names.values()) else []
-    flee_name, alert_name = names["flee"][0], names["alert"][0] if names["alert"] else None
-    flee, alert = behaviours[flee_name], behaviours.get(alert_name, {})
+    alert_name, warn_name, defend_name, flee_name = (names[kind][0] if names[kind] else None for kind in THREAT)
+    alert, warn, defend, flee = (behaviours.get(n, {}) for n in (alert_name, warn_name, defend_name, flee_name))
     deferred = []
 
     def tests_of(name, key):
-        """The tests of an any, or the one test; a test it cannot run is named in waits."""
+        """The tests of an alert's any, or the one test; a test it cannot run is named in waits."""
         table = behaviours.get(name, {}).get(key, {})
         tests = table["any"] if set(table) == {"any"} else [table]
         found = {}
@@ -55,38 +55,65 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
                 found.update(test)
         return found
 
-    sees, ends, runs = tests_of(alert_name, "starts"), tests_of(alert_name, "ends"), tests_of(flee_name, "starts")
+    sees, ends = tests_of(alert_name, "starts"), tests_of(alert_name, "ends")
     # The alert's other end, a threat closing in, hands over to the flee, which starts by its own distance.
     for name, key, found, allowed, needed in (
             (alert_name, "starts", sees, {"threat_within", "signal"}, alert_name and "threat_within"),
-            (alert_name, "ends", ends, {"threat_gone", "threat_within", "time"}, alert_name and "threat_gone"),
-            (flee_name, "starts", runs, {"threat_within", "hurt", "group_state"}, None)):
+            (alert_name, "ends", ends, {"threat_gone", "threat_within", "time"}, alert_name and "threat_gone")):
         waits += [f"{name}.{key}.{test}" for test in sorted(set(found) - allowed)]
         if needed and needed not in found:
             waits.append(f"{name}.{key}.{needed}")
-    waits += [f"{alert_name}.{key}" for key in sorted(alert.keys() - {"template", "starts", "ends", "watch", "sends", "hold"})]
-    waits += [f"{flee_name}.{key}" for key in sorted(flee.keys() - FLEE_KEYS)]
-    moves, numbers = plan["profile"]["moves"], vocab.templates["flee"]["numbers"]
-    gait, then = flee.get("move", {}).get("gait"), flee.get("then", {}).get("gait")
+
+    def starts_of(name):
+        """A warn's, defend's or flee's starts for a ThreatStart, and the group_state beside them."""
+        own, group, unknown, unheard = threat_start.split(behaviours.get(name, {}).get("starts", {}))
+        # It does not look how far its group is, nor for what ran before.
+        unknown |= {k for tests in own for k, _, _ in tests} & {"group_beyond", "after"}
+        waits.extend(f"{name}.starts.{test}" for test in sorted(unknown))
+        if wrong := threat_start.check(own):
+            waits.append(f"{name}.starts.{wrong}")
+        deferred.extend(f"{name}.starts.{signal} (nothing sends it yet)" for signal in unheard)
+        if name and not (own or group):
+            waits.append(f"{name}.starts")
+        return own, group
+
+    runs, group_state = starts_of(flee_name)
+    warns, warn_group = starts_of(warn_name)
+    stays, defend_group = starts_of(defend_name)
+    moves, templates = plan["profile"]["moves"], vocab.templates
     walks = "ground" in moves
+    within = threat_start.largest(runs, "threat_within", sees.get("threat_within", 0))
+    for name, b, allowed in ((alert_name, alert, {"template", "starts", "ends", "watch", "sends", "hold"}),
+                             (warn_name, warn, {"template", "starts", "display", "hold"}),
+                             (defend_name, defend, {"template", "starts", "move", "strike", "ends", "give_up_beyond"}),
+                             (flee_name, flee, FLEE_KEYS)):
+        waits += [f"{name}.{key}" for key in sorted(b.keys() - allowed)]
+    gait, then = flee.get("move", {}).get("gait"), flee.get("then", {}).get("gait")
     # One that never walks moves off in the water at once.
     run = moves["ground"].get(gait, 0) if walks else 0
     then = then or (None if walks else gait)
     # Without a gait for the water it goes on in its wander's.
     swim = moves["swim"].get(then, 0) if then else speed
+    numbers = templates["flee"]["numbers"]
     distance, time = flee.get("distance", numbers["distance"]), flee.get("time", numbers["time"])
     low, high = time if isinstance(time, list) else (time, time)
     sends = {flee_name: flee.get("sends", "")}
     if alert_name:
-        sends[alert_name] = alert.get("sends", vocab.templates["alert"]["sends"])
+        sends[alert_name] = alert.get("sends", templates["alert"]["sends"])
+    charge = defend.get("move", {}).get("gait")
+    lunge = (speed if walks else moves["swim"].get(charge, 0)) if defend_name else 0
+    beyond = defend.get("ends", {"beyond": defend.get("give_up_beyond", templates["defend"]["numbers"]["give_up_beyond"])})
     for ok, key in ((sees.get("signal", "alarm") == "alarm", f"{alert_name}.starts.signal"),
                     (flee.get("into") in stay_in, f"{flee_name}.into"), (run > 0 or not walks, f"{flee_name}.move.gait"),
-                    (runs.get("group_state", "fleeing") == "fleeing", f"{flee_name}.starts.group_state"),
                     (swim > 0, f"{flee_name}.then.gait"),
-                    # The game forgets who hit a mob after 5 s.
-                    (runs.get("hurt", 0) <= 5, f"{flee_name}.starts.hurt"),
                     # Else a flight would end where it starts.
-                    (distance > runs.get("threat_within", 0), f"{flee_name}.distance"),
+                    (distance > within, f"{flee_name}.distance"),
+                    (not warn_group, f"{warn_name}.starts.group_state"),
+                    (not defend_group, f"{defend_name}.starts.group_state"),
+                    (not warn_name or "loop" in clips.get(warn["display"].get("action"), {}), f"{warn_name}.display"),
+                    (not defend_name or set(defend["strike"]) == {"action"}, f"{defend_name}.strike"),
+                    (not defend_name or (moves["ground"].get(charge, 0) if walks else lunge) > 0, f"{defend_name}.move.gait"),
+                    (not defend_name or set(beyond) == {"beyond"}, f"{defend_name}.ends"),
                     *((sent in ("alarm", ""), f"{name}.sends") for name, sent in sends.items())):
         if not ok:
             waits.append(key)
@@ -95,15 +122,17 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
     if "hold" in alert:
         deferred.append(f"{alert_name}.hold (ends.threat_gone decides)")
     clip = alert.get("watch", {}).get("action")
-    if clip and walks:
-        deferred.append(f"{alert_name}.watch in the water (plays on land only)")
+    for name, slot, played in ((alert_name, "watch", clip), (warn_name, "display", warn_name)):
+        if played and walks:
+            deferred.append(f"{name}.{slot} in the water (plays on land only)")
 
     def java_bool(value):
         return str(value).lower()
 
-    quote = json.dumps
+    quote, mass = json.dumps, plan["profile"]["mass"]
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
-    group = f", {quote(runs['group_state'])}, {sight}" if "group_state" in runs else ""
+    custom = "" if threat_start.is_plain("flee", runs) else f", {threat_start.java(runs, mass)}"
+    group = f", {quote(group_state)}, {sight}" if group_state else ", null, 0" if custom else ""
     watched = "null" if not alert_name else (
         f"new GroundPlan.Alert({quote(alert_name)}, {quote(clip) if clip else 'null'}, "
         f"{sees['threat_within']}, {java_bool('signal' in sees)}, {java_bool(sends[alert_name] == 'alarm')}, "
@@ -112,10 +141,24 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
     if "time" in ends:
         least, most = ends["time"] if isinstance(ends["time"], list) else (ends["time"], ends["time"])
         bored = f", new Duration({round(least * 20)}, {round(most * 20)})"
+    stand = ""
+    if warn_name or defend_name:
+        hold = warn.get("hold", templates["warn"]["numbers"]["hold"])
+        least, most = hold if isinstance(hold, list) else (hold, hold)
+        shows = "null" if not warn_name else (
+            f"new GroundPlan.Warn(new Action({quote(warn_name)}, {quote(warn['display']['action'])}, "
+            f"new Duration({round(least * 20)}, {round(most * 20)})), "
+            f"{threat_start.largest(warns, 'threat_within', sees.get('threat_within', 0))}, {threat_start.java(warns, mass)})")
+        strikes = "null" if not defend_name else (
+            f"new GroundPlan.Defend({quote(defend_name)}, {quote(defend['strike']['action'])}, "
+            f"{moves['ground'][charge] if walks else 0}F, {round(threat_start.largest(stays, 'hurt') * 20)}, "
+            f"{beyond['beyond']}, 0, {threat_start.java(stays, mass)})")
+        stand = f"{bored or ', null'}, {shows}, {strikes}, {lunge}F"
     return (f"new SwimThreats.Plan({watched}, new SwimThreats.Flee({quote(flee_name)}, {run}F, {swim}F, "
-            f"{runs.get('threat_within', 0)}, {round(runs.get('hurt', 0) * 20)}, {distance}, "
-            f"new Duration({round(low * 20)}, {round(high * 20)}), {java_bool(sends[flee_name] == 'alarm')}{group}), {wake_above}{bored})",
-            {alert_name, flee_name} - {None}, deferred)
+            f"{within}, {round(threat_start.largest(runs, 'hurt') * 20)}, {distance}, "
+            f"new Duration({round(low * 20)}, {round(high * 20)}), {java_bool(sends[flee_name] == 'alarm')}{group}{custom}), "
+            f"{wake_above}{stand or bored})",
+            {alert_name, warn_name, defend_name, flee_name} - {None}, deferred)
 
 
 def compile_follow(plan, vocab, behaviours, speed):
@@ -267,7 +310,7 @@ def compile_swim(root, mob):
     rule = RULES[next(iter(rest_starts)) if time else None]
     window = f"GroundTime.Gate.is(GroundTime.Phase.{time.upper()})" if time else "GroundTime.Gate.ANY"
 
-    threats, answered, waiting = compile_threats(plan, vocab, behaviours, stay_in, swim[gait],
+    threats, answered, waiting = compile_threats(plan, vocab, clips, behaviours, stay_in, swim[gait],
                                                  # Without one only a hit wakes it (fear 1).
                                                  rest.get("wake_above", 1.0))
     # Its breath is the game's own; a plan without a surface stays afloat.

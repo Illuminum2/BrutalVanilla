@@ -10,12 +10,14 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Swimmers by their own plans (#448) in water 5 blocks deep: diving to food, fishing in bites or by a strike,
- * watching and fleeing a threat, fleeing with a group, pastimes.
+ * watching, warning, charging and fleeing a threat, fleeing with a group, pastimes.
  */
 public final class SwimSpeciesGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -253,6 +255,74 @@ public final class SwimSpeciesGameTest {
 						"no breach: " + orca.behaviour() + ", " + orca.reason()))
 				.thenExecuteFor(100, () -> helper.assertTrue(breaches.size() == 1, breaches.size() + " breaches"))
 				.thenSucceed();
+	}
+
+	/** It shows its warning, waits while the wolf stays, then rushes it and bites. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void theSharkWarnsThenBitesAWolfThatStays(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal shark = helper.spawn(Species.GREAT_WHITE_SHARK, new Vec3(12.5, TOP, 8.5));
+		shark.automatic("morning");
+		Mob wolf = wolf(helper, new Vec3(12.5, TOP, 14.5), 1);
+		warnsThenStrikes(helper, shark, wolf);
+	}
+
+	/** At five times its size the wolf outweighs the shark's 1100 kg. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
+	public void theSharkLeavesSomethingHeavier(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal shark = helper.spawn(Species.GREAT_WHITE_SHARK, new Vec3(12.5, TOP, 9.5));
+		shark.automatic("morning");
+		wolf(helper, new Vec3(12.5, TOP, 17.5), 5);
+		helper.succeedWhen(() -> helper.assertTrue(shark.behaviour().equals("flee"),
+				shark.behaviour() + ", " + shark.reason()));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void theWalrusWarnsThenStabsAWolfThatStays(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal walrus = helper.spawn(Species.WALRUS, new Vec3(8.5, TOP + 1, 22.5));
+		walrus.automatic("morning");
+		Mob wolf = wolf(helper, new Vec3(13.5, TOP + 1, 22.5), 1);
+		warnsThenStrikes(helper, walrus, wolf);
+	}
+
+	/** Hit, and with no young to stand by, it makes for the water instead. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aHitWalrusWithoutYoungFlees(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal walrus = helper.spawn(Species.WALRUS, new Vec3(8.5, TOP + 1, 22.5));
+		walrus.automatic("morning");
+		Mob wolf = wolf(helper, new Vec3(13.5, TOP + 1, 22.5), 1);
+		helper.startSequence()
+				.thenIdle(20)
+				.thenExecute(() -> walrus.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(wolf), 1))
+				.thenWaitUntil(() -> helper.assertTrue(walrus.behaviour().equals("flee"),
+						walrus.behaviour() + ", " + walrus.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(walrus.isInWater(), "is not in the water: " + walrus.reason()))
+				.thenSucceed();
+	}
+
+	private static void warnsThenStrikes(GameTestHelper helper, LabAnimal animal, Mob wolf) {
+		var seen = new TreeSet<String>();
+		helper.onEachTick(() -> seen.add(animal.behaviour() + ": " + animal.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(animal.isHeld() && animal.action().name().equals("warn"),
+						"does not warn: " + seen))
+				.thenExecute(() -> helper.assertTrue(wolf.getHealth() == wolf.getMaxHealth(), "struck first: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(animal.action() != null && animal.action().name().equals("attack"),
+						"does not strike: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(wolf.getHealth() < wolf.getMaxHealth(), "did not hit: " + seen))
+				.thenSucceed();
+	}
+
+	/** One that stays where it is, whatever the water or a blow does. */
+	private static Mob wolf(GameTestHelper helper, Vec3 at, double scale) {
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, at);
+		wolf.getAttribute(Attributes.SCALE).setBaseValue(scale);
+		Vec3 stays = wolf.position();
+		helper.onEachTick(() -> wolf.snapTo(stays.x, stays.y, stays.z));
+		return wolf;
 	}
 
 	/** Its fish: all the water in the pool's far corner. */

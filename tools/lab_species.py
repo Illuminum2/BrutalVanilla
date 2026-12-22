@@ -74,7 +74,7 @@ def write_routine(out, mob, kind, compiled):
     if kind == "Swim":
         write_fields(out, mob, ["GroundFood", "GroundPastimes", "GroundPlan", "GroundPlan.Action", "GroundPlan.Duration",
                                 "GroundPlan.Pastime", "GroundRestPlace", "GroundTime", "GroundTime.Gate", "SwimRoutine",
-                                "SwimThreats"],
+                                "SwimThreats", "ThreatStart"],
                      [(t, n, compiled[n]) for t, n in (("SwimRoutine", "SWIM"), ("GroundTime.Gate", "SWIM_WINDOW"),
                                                        ("float", "SWIM_SPEED"),
                                                        ("SwimThreats.Plan", "SWIM_THREATS"))])

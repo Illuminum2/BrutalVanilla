@@ -11,6 +11,7 @@ import java.util.Random;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -77,6 +78,8 @@ public final class SwimDriver {
 	private final @Nullable SwimThreats threats;
 	/** Whether it answered a threat at its last tick. */
 	private boolean answering;
+	/** Its charge has struck, and the strike may still play. */
+	private boolean struck;
 	private double hunger;
 	private double tired;
 	private @Nullable Choice current;
@@ -203,6 +206,15 @@ public final class SwimDriver {
 	/** The zone it is in now. */
 	public String zone() {
 		return zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
+	}
+
+	/** The strike's {@code hit} mark lands on the threat if it is still within reach, as the ground routine's. */
+	public void mark(String mark) {
+		LivingEntity threat = charging() ? threats.threat() : null;
+		if (mark.equals("hit") && struck && threat != null && threat.isAlive()
+				&& mob.distanceTo(threat) <= reach(threat) + 1) {
+			mob.doHurtTarget((ServerLevel) mob.level(), threat);
+		}
 	}
 
 	/** A signal from a neighbour. */
@@ -458,25 +470,30 @@ public final class SwimDriver {
 			return false;
 		}
 		boolean was = answering;
-		boolean fled = fleeing();
+		SwimThreats.Response before = threats.response();
 		answering = threats.tick();
 		SwimThreats.Plan plan = threats.plan();
 		String watch = plan.alert() == null ? null : plan.alert().clip();
+		boolean warns = plan.warn() != null && mob.action() != null && mob.action().name().equals(plan.warn().action().clip());
 		boolean watches = mob.action() != null && mob.action().name().equals(watch);
 		if (!answering) {
 			if (was) {
 				halt();
 				nextChoice = 0;
-				if (watches) {
+				if (watches || warns) {
 					mob.release();
 				}
 			}
 			return false;
 		}
-		if (!was || fled != fleeing()) {
+		if (!was || before != threats.response()) {
 			halt();
 		}
-		if (mob.action() != null && (fleeing() || !watches)) {
+		if (threats.response() == SwimThreats.Response.WARN) {
+			warn(plan.warn().action(), warns, plan.flee().run() == 0);
+		} else if (charging()) {
+			charge(plan.defend());
+		} else if (mob.action() != null && (fleeing() || !watches)) {
 			mob.hurry(fleeing() ? MobAnimation.DEFAULT_HURRY : ALERT_HURRY);
 		} else if (fleeing()) {
 			flee();
@@ -495,8 +512,63 @@ public final class SwimDriver {
 		return answering && threats.response() == SwimThreats.Response.FLEE;
 	}
 
+	private boolean charging() {
+		return answering && threats.response() == SwimThreats.Response.DEFEND;
+	}
+
+	/** Faces the threat and shows its display once, for its hold: on land, or in the water if it never walks. */
+	private void warn(GroundPlan.Action warn, boolean warns, boolean inWater) {
+		face(threats.threat());
+		if (warns) {
+			if (mob.phase() == MobAnimation.Phase.HOLD && --holdLeft <= 0) {
+				mob.release();
+				threats.warning();
+			}
+		} else if (mob.action() != null) {
+			mob.hurry(ALERT_HURRY);
+		} else if (!threats.warned() && !mob.hasWaiting() && mob.isInWater() == inWater) {
+			holdLeft = warn.hold().sample(random);
+			mob.start(warn.clip());
+		}
+	}
+
+	/**
+	 * At the threat and one strike, as the ground routine's; {@link #swim} takes it there in the water. One that never
+	 * walks leaves off a threat out of the water.
+	 */
+	private void charge(GroundPlan.Defend defend) {
+		LivingEntity threat = threats.threat();
+		if (mob.action() != null) {
+			if (!mob.action().name().equals(defend.strike())) {
+				mob.hurry(MobAnimation.DEFAULT_HURRY);
+			}
+		} else if (struck || threat != null && defend.speed() == 0 && !threat.isInWater()) {
+			halt();
+			threats.charged();
+		} else if (threat != null && mob.distanceTo(threat) <= reach(threat)) {
+			target = null;
+			mob.stopMove();
+			if (face(threat)) {
+				mob.play(defend.strike());
+				struck = true;
+			}
+		} else if (threat != null && mob.isInWater()) {
+			mob.stopMove();
+			target = threat.position();
+		} else if (threat != null && (!mob.isMoving() || mob.tickCount % THINK == 0)) {
+			target = null;
+			mob.move(threat.position(), landSpeed());
+		}
+	}
+
+	/** Centre to centre, where the strike's travel meets the other's side: the ground routine's. */
+	private double reach(LivingEntity threat) {
+		return (mob.getBbWidth() + threat.getBbWidth()) / 2 + 1;
+	}
+
 	/** Drops what it was doing and where it was going. */
 	private void halt() {
+		struck = false;
 		current = null;
 		going = null;
 		target = null;
@@ -532,14 +604,16 @@ public final class SwimDriver {
 		}
 	}
 
-	private void face(@Nullable LivingEntity threat) {
+	/** Turns to the threat; true once it faces it. */
+	private boolean face(@Nullable LivingEntity threat) {
 		if (threat == null) {
-			return;
+			return false;
 		}
 		mob.getLookControl().setLookAt(threat);
 		float want = (float) (Mth.atan2(threat.getZ() - mob.getZ(), threat.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90.0F;
 		mob.setYRot(mob.getYRot() + Mth.clamp(Mth.wrapDegrees(want - mob.getYRot()), -TURN, TURN));
 		mob.setYBodyRot(mob.getYRot());
+		return Math.abs(Mth.wrapDegrees(want - mob.getYRot())) <= TURN;
 	}
 
 	/**
@@ -667,7 +741,7 @@ public final class SwimDriver {
 		double surface = surface(level, mob.position());
 		Vec3 velocity = Vec3.ZERO;
 		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW || ashore
-				|| fleeing() ? target : null;
+				|| fleeing() || charging() ? target : null;
 		if (to != null && mob.action() == null) {
 			Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
 			double length = flat.length();
@@ -687,6 +761,9 @@ public final class SwimDriver {
 					|| current == Choice.FOLLOW)) {
 				floatY = Math.min(floatY, target.y);
 			}
+		}
+		if (charging() && target != null) {
+			floatY = Math.min(floatY, target.y);
 		}
 		double up = ashore && mob.horizontalCollision ? CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -CLIMB, CLIMB);
@@ -769,13 +846,16 @@ public final class SwimDriver {
 
 	/** Its speed in the water now. */
 	private float swimSpeed() {
-		return fleeing() ? threats.plan().flee().swim() : speed;
+		return fleeing() ? threats.plan().flee().swim() : charging() ? threats.plan().charge() : speed;
 	}
 
-	/** Its speed on land: its flee's from a threat, else its walk with a rest place there, else its swim speed. */
+	/** Its speed on land: its flee's from a threat, its charge's at one, else its walk with a rest place there, else its swim speed. */
 	private float landSpeed() {
 		if (fleeing() && threats.plan().flee().run() > 0) {
 			return threats.plan().flee().run();
+		}
+		if (charging() && threats.plan().defend().speed() > 0) {
+			return threats.plan().defend().speed();
 		}
 		SwimRoutine.Ashore ashore = routine.rest().ashore();
 		return ashore == null ? speed : ashore.walk();

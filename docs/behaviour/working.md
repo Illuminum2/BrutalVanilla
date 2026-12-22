@@ -287,7 +287,11 @@ on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
 to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
 land, it goes back into the water. An alert and a flee `into` the water
 run together (`SwimThreats`), or wait together with the keys they wait
-for. Within the alert's `threat_within` the swimmer stops and faces the
+for. A `warn` and a `defend` follow the ground routine's choice above. The
+display plays on land, or in the water for one that never walks (the great
+white shark); the charge goes at its `move` gait, a walrus's in the water at
+its wander's. One that never walks leaves off a threat out of the water.
+Within the alert's `threat_within` the swimmer stops and faces the
 threat until it has been gone for `threat_gone`; the alert's `watch` clip
 plays on land only, but in the water for one without a gait on land (the
 orca's `spyhop`). An alert that also ends after a `time` starts again only
@@ -311,8 +315,7 @@ platypus chews after a meal, the orca breaches now and then, the grey seal
 basks by day. In the water it comes up first, as those clips play at the
 surface; on land it goes to its rest's own place, and a pastime at any
 other waits by name. A clip with no loop plays once, whatever its `hold`.
-Deferred: following a group on land, any other `change_mode`, a `warn`
-or `defend` in water and the swim gait on an animal whose body plays its
+Deferred: following a group on land, any other `change_mode` and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
 walrus, orca, great white shark and northern pike run it in the lab. Their food is marked
 by wool on the floor of a pool, as water washes a carpet away: lime for
