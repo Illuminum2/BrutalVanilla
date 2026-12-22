@@ -410,6 +410,9 @@ The profile's `bold` and `defence` do not change the response yet (design
 and the `threat` signal are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 
+An animal that dies stops where it is: its action is cut and its routine ends
+(`DeathGameTest`).
+
 Every animal hit by another species sends `distress`, heard 16 blocks
 around (`AnimatedMob.hurtServer`). A member of its group whose `defend`
 starts on it (wolf, hyena, lion) takes the attacker as its own threat for
