@@ -68,6 +68,12 @@ hold = [30, 120]
 returns = 2                     # comes back to a carcass held under water
 starts = { any = [{ after = "death_roll" }, { all = [{ has_food = true }, { not = { in_zone = "water" } }] }] }
 
+[behaviours.alert]
+template = "alert"
+starts = { threat_within = 8 }  # as its flee, as the owner decided for the golden eagle and vulture on #385; awaiting the owner's OK
+ends = { threat_gone = 10 }     # as for the bear (owner on #385): 10 threat-free seconds before it rests again after a hit
+sends = ""                      # it watches in silence; its only threat sound is the warn's hiss
+
 [behaviours.flee]
 move = { gait = "run" }
 starts = { all = [{ threat_heavier = true }, { any = [{ threat_within = 8 }, { hurt = 5 }] }] }

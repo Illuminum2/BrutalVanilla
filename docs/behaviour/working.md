@@ -742,7 +742,9 @@ none. A plan's hunt comes out as
 threat, its breath and a rest under way, which break a hunt off; while a
 hunt or meal is under way the hunt owns the animal. The lab's prey are its
 own mobs, by `PreyProfiles` (each its plan's grown main form).
-`CrocodileGameTest` shows it taking a zebra at the water's edge.
+`CrocodileGameTest` shows it taking a zebra at the water's edge. Its silent
+`alert` (within its flee's 8 blocks, 10 threat-free seconds) gives it the
+swimmers' recovery after a hit.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
