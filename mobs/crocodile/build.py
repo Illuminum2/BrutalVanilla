@@ -161,9 +161,9 @@ def breathe(mob):
 
 
 def swim(mob):
-    """The tail sweeps as a wave that grows to its tip; the legs lie back against the body. One sweep covers
-    0.7 of the 3.62-block body: 0.7 x 3.62 / 6.2 blocks/s (the plan) = 0.41 s (#253)."""
-    length = 0.41
+    """The tail sweeps as a wave that grows to its tip; the legs lie back against the body. One sweep
+    takes 0.8 s, chosen by eye at the plan's 6.2 blocks/s: 0.41 s looked frantic (#253)."""
+    length = 0.8
     anim = mob.animation("swim", length, "loop")
     curve(anim, "body", "rotation", y=wave(3, length, 0.5))
     curve(anim, "head", "rotation", x=2, y=wave(3, length, 0))      # steady: against the body's sway

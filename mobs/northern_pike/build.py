@@ -56,9 +56,9 @@ LOOP = {"rotation": 0.1, "position": 0.01}   # tolerance for loop sections, tigh
 
 
 def swim(mob):
-    """A wave from the middle of the body to the tail. One beat covers 0.7 of the 1.75-block body:
-    0.7 x 1.75 / 3.4 blocks/s (the plan) = 0.36 s (#253)."""
-    length = 0.36
+    """A wave from the middle of the body to the tail. One beat takes 0.65 s, chosen by eye
+    at the plan's 3.4 blocks/s: 0.36 s looked frantic (#253)."""
+    length = 0.65
     anim = mob.animation("swim", length, "loop")
     for part, (amount, lag) in WAVE.items():
         curve(anim, part, "rotation", y=wave(amount, length, -lag))
