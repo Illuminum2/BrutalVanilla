@@ -27,6 +27,9 @@ public final class ClimbGameTest {
 	private static final Vec3 BESIDE = new Vec3(TRUNK + 1.5, FOOT, TRUNK + 0.5);
 	private static final Vec3 TOP = new Vec3(TRUNK + 0.5, FOOT + LOGS + 2, TRUNK + 0.5);
 
+	/** On the wide layers of the crown, just over their edge: the leaves carry it, but not under its middle. */
+	private static final Vec3 RIM = new Vec3(TRUNK + 0.5, FOOT + LOGS, TRUNK - 2.1);
+
 	/** Hungry on the ground, the sloth climbs up through the leaves, eats them and sleeps on them. */
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void theSlothFeedsAndSleepsInTheCrown(GameTestHelper helper) {
@@ -401,6 +404,35 @@ public final class ClimbGameTest {
 		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(bear.getY() == foot && bear.onGround(), "did not come down: " + seen))
+				.thenSucceed();
+	}
+
+	/** Pushed half over the edge of its crown, its middle over air, the sloth steps back and sleeps there. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void aSlothOnTheRimStaysInItsTree(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, RIM);
+		sloth.automatic("night");
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> seen.add(sloth.behaviour() + ": " + sloth.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "sleep") && onLeaves(helper, sloth),
+						"does not sleep in its crown: " + seen))
+				.thenExecute(() -> helper.assertFalse(seen.stream().anyMatch(s -> s.startsWith("crawl")),
+						"took the rim for the ground: " + seen))
+				.thenSucceed();
+	}
+
+	/** Nudged there in its sleep, it sleeps on. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aSleepingSlothNudgedToTheRimSleepsOn(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, RIM.add(0, 0, 0.6));
+		sloth.automatic("night");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "sleep"), "does not sleep: " + sloth.reason()))
+				.thenExecute(() -> sloth.setPos(helper.absoluteVec(RIM)))
+				.thenExecuteFor(200, () -> helper.assertTrue(holds(sloth, "sleep"), "woke: " + sloth.reason()))
 				.thenSucceed();
 	}
 
