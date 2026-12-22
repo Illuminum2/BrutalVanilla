@@ -25,7 +25,7 @@ class RoutineCoverageTests(unittest.TestCase):
         row = cover("red_deer")
         self.assertEqual("compiled", row["class"])
         self.assertEqual(dict.fromkeys(rc.BASIC, "compiled"), row["routines"])
-        self.assertIn("fight_rival", row["deferred"])          # its rut fight has no template yet
+        self.assertIn("fight_rival.state (nothing shows a public state yet)", row["deferred"])
         self.assertIsNone(row["reason"])
 
     def test_rejected_ground_plan_keys_its_reason_by_template(self):
