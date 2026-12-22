@@ -275,7 +275,8 @@ class LabTest(unittest.TestCase):
         """#450: its routine puts a lab mob of the food web ahead of it, and waits out a stalk at the plan's own speed."""
         rows = {m: lab.bc.rows_of(m, lab.bc.load_toml(lab.ROOT / "mobs" / m / "behaviour.toml"), lab.bc.Vocab(lab.ROOT))[0]
                 for m in lab.bc.plan_ids(lab.ROOT)}
-        for mob in ("domestic_cat", "eurasian_lynx", "goblin", "grey_wolf", "sabre_toothed_tiger"):
+        for mob in ("domestic_cat", "eurasian_lynx", "goblin", "grey_wolf", "lion", "ocelot",
+                    "sabre_toothed_tiger", "tiger"):
             with self.subTest(mob=mob):
                 self.assertEqual([], lab.food(mob))
                 setup = lab.routine(mob, wake=True)

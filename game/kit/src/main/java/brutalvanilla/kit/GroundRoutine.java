@@ -235,7 +235,7 @@ public final class GroundRoutine {
 			scavenger.stop();
 		}
 		if (hunter != null) {
-			hunter.stop("stopped");
+			hunter.quit("stopped");
 		}
 	}
 
@@ -890,9 +890,9 @@ public final class GroundRoutine {
 			boolean eats = hunger > plan.hunt().hunt().hungerAbove();
 			if (mob.isInWater() && !SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site)
 					.equals("shallows")) {
-				hunter.stop("water");
+				hunter.quit("water");
 			} else if (noRestHere() == null && plan.wantsRest(tired, now) && (!eats || tired >= hunger)) {
-				hunter.stop("time to rest");
+				hunter.quit("time to rest");
 			}
 		}
 		if (hunter.active()) {

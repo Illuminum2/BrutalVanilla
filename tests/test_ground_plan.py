@@ -377,7 +377,8 @@ class GroundPlanTests(unittest.TestCase):
             self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one
 
     # They hunt for their only food.
-    HUNTERS = ("domestic_cat", "eurasian_lynx", "goblin", "grey_wolf", "sabre_toothed_tiger")
+    HUNTERS = ("domestic_cat", "eurasian_lynx", "goblin", "grey_wolf", "lion", "ocelot",
+               "sabre_toothed_tiger", "tiger")
 
     def test_a_hunt_stands_in_for_a_missing_feed(self):
         """#450: their hunt is HuntRoutine's, with no feed at the feet; the hunt and its meal are not deferred."""

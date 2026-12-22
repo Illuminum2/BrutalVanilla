@@ -58,6 +58,21 @@ public final class HunterGameTest {
 		feeds(helper, Species.SABRE_TOOTHED_TIGER, Species.RED_DEER, 8);
 	}
 
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aLionFeedsByHunting(GameTestHelper helper) {
+		feeds(helper, Species.LION, Species.PLAINS_ZEBRA, 8);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aTigerFeedsByHunting(GameTestHelper helper) {
+		feeds(helper, Species.TIGER, Species.RED_DEER, 8);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void anOcelotFeedsByHunting(GameTestHelper helper) {
+		feeds(helper, Species.OCELOT, Species.CHICKEN, 8);
+	}
+
 	/** More tired than hungry it sleeps, with prey in front of it. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 40)
 	public void aTiredHunterRestsFirst(GameTestHelper helper) {
@@ -83,6 +98,23 @@ public final class HunterGameTest {
 				.thenExecute(() -> wolf.routine.drives(0.7, 0.9, false))
 				.thenWaitUntil(() -> helper.assertTrue(wolf.said("time to rest")
 						&& wolf.routine.behaviour().equals("sleep"), "did not sleep: " + wolf.trace))
+				.thenSucceed();
+	}
+
+	/** Also at its kill: it leaves the meal instead of going back to it again and again. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aStrongerDriveToRestEndsAMeal(GameTestHelper helper) {
+		var wolf = new Wolf(helper, GreyWolfPlan.PLAN);
+		still(helper, Species.CHICKEN, 6);
+		wolf.routine.drives(0.8, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.routine.behaviour().equals("eat_kill")
+						&& wolf.mob.phase() == MobAnimation.Phase.HOLD, "not eating: " + wolf.trace))
+				.thenExecute(() -> wolf.routine.drives(0, 0.9, false))
+				.thenWaitUntil(() -> helper.assertTrue(wolf.routine.behaviour().equals("sleep"),
+						"did not sleep: " + wolf.trace))
+				.thenExecute(() -> helper.assertTrue(wolf.trace.stream().filter(t -> t.endsWith("eating")).count() == 1,
+						"went back to its meal: " + wolf.trace))
 				.thenSucceed();
 	}
 

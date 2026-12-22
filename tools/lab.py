@@ -59,6 +59,7 @@ PIECES = {
 # Seen from afar and walked to, so shown only for a plan with no other feed (the hyena).
 CARCASSES = {"carrion"}
 PREY_AT = 8  # Step.DEFAULT_BLOCKS: how far ahead `prey` puts one
+KILL_TICKS = 200  # allowed from a hunter's pounce to its meal
 
 
 class SceneError(ValueError):
@@ -147,7 +148,7 @@ def hunting(mob: str, name: str) -> list[str]:
         near = hunt.get("strike_within", vocab.templates[hunt["template"]]["numbers"]["strike_within"])
         ticks = round(20 * (PREY_AT - near) / plan["profile"]["moves"]["ground"][hunt["approach"]["gait"]])
     return [*(f"herdmate {blocks - 1:g}" for blocks in pack), f"prey {prey(mob)}", f"behaves {name}",
-            *["wait 500"] * (ticks // 500)]
+            *["wait 500"] * ((ticks + KILL_TICKS) // 500)]
 
 
 def marks(mob: str) -> list[dict]:
