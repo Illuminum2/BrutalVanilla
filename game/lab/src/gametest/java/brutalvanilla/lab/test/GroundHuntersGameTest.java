@@ -16,8 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Whole hunts of ground hunters on live prey (#385, #450), from hunger through the kill to the meal, and one that gives
- * up. Hunter and prey each live by their own compiled plan; nobody is held still or weakened. The barriers round the
+ * Whole hunts of ground hunters on live prey (#385, #450), from hunger through the kill to the meal. Hunter and prey each live by their own compiled plan; nobody is held still or weakened. The barriers round the
  * pad keep them on ticking ground.
  */
 public final class GroundHuntersGameTest {
@@ -62,16 +61,18 @@ public final class GroundHuntersGameTest {
 		new Hunt(helper, Species.POLAR_BEAR, 1, Species.DOMESTIC_SHEEP, 7, "day", 0.8).killsAndEats(1);
 	}
 
-	/** Seen by a rabbit that is awake, it gives up unhurt prey, and leaves it alone while that is still near. */
+	/** It holds still, unseen, until the rabbit eats, which may be a while: only then it gets its strike. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
-	public void anOcelotGivesUpARabbitThatSeesIt(GameTestHelper helper) {
+	public void anOcelotWaitsUntilTheRabbitFeeds(GameTestHelper helper) {
 		var hunt = new Hunt(helper, Species.OCELOT, 1, Species.EUROPEAN_RABBIT, 9, "evening", 0);
-		hunt.start()
-				.thenWaitUntil(() -> helper.assertTrue(hunt.said("spotted by the european_rabbit: gave up"),
-						"did not give up: " + hunt.trace))
-				.thenExecuteFor(20 * SECOND, () -> helper.assertTrue(hunt.prey.isAlive() && hunt.hits == 0
-						&& hunt.hunters.stream().noneMatch(h -> h.behaviour().equals("hunt")), "hunts on: " + hunt.trace))
-				.thenSucceed();
+		helper.onEachTick(() -> {
+			helper.assertFalse(hunt.prey.isAlive() && hunt.hits == 0 && hunt.said("rabbit alert"), "seen: " + hunt.trace);
+			// Hungry again after each meal, so that it eats before the hunt's time is over.
+			if (helper.getTick() > 8 * SECOND) {
+				hunt.prey.drives(0.8, 0, false);
+			}
+		});
+		hunt.killsAndEats(1);
 	}
 
 	private static final class Hunt {

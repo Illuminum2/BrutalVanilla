@@ -131,6 +131,8 @@ Then the template's own keys, listed in `style/templates.toml`:
   default (distances in blocks, times in seconds).
 - **names**: a source, place, zone or interaction, as the template says.
   `needs` lists those that must be given.
+- **flags**: `true` or `false`, false unless given (a `chase` with
+  `together = true` is hunted by its group as one).
 
 Clip names come from the play data: `play` says whether a clip is a gait,
 an action, a gesture or an ambient. Ambients (breathe, sway) and random

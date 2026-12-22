@@ -37,6 +37,7 @@ mass = [20, 900]                # estimate: deer and boar to gaur and young buff
 where = ["ground", "shallows"]
 how = "ambush"
 prefers = [{ kind = "hoofed" }]
+never = [{ kind = "carnivore" }]
 
 [behaviours.hunt]
 approach = { gait = "stalk" }

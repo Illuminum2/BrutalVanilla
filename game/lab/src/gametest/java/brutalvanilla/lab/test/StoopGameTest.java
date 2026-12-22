@@ -192,6 +192,7 @@ public final class StoopGameTest {
 	private static Mob wolf(GameTestHelper helper, Hunt hunt, double scale) {
 		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, FLOOR_Y + 1.0, 12.5));
 		wolf.getAttribute(Attributes.SCALE).setBaseValue(scale);
+		wolf.refreshDimensions(); // else its box, which its weight goes by, follows only at its next tick
 		Vec3 at = hunt.eagle.position().add(hunt.eagle.getX() > helper.absoluteVec(new Vec3(12.5, 0, 12.5)).x ? -6 : 6, 0, 0);
 		wolf.teleportTo(at.x, at.y, at.z);
 		return wolf;

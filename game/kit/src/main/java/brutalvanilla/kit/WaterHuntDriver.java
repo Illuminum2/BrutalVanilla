@@ -41,8 +41,9 @@ import org.jspecify.annotations.Nullable;
  * and calls {@link #stop} when a threat or another drive takes over. A hit ends a hunt or a meal by itself. The animal
  * needs an {@code ATTACK_DAMAGE} attribute, and its owner must pass the marks of its clips to {@link #mark}.
  *
- * <p>A kill it does not swallow leaves no entity: {@link #kill()} is the carcass, where the prey fell. It is saved with the animal ({@link #saved}). Deferred, as {@link HuntDriver}:
- * group hunting and signals but its chase's noise. shortcut: it swims
+ * <p>A kill it does not swallow leaves no entity: {@link #kill()} is the carcass, where the prey fell. It is saved with the animal ({@link #saved}). A
+ * hunt its plan hunts together (the orca's) is a {@link GroupHunt}: a member joins the prey a mate in sight hunts, and
+ * eats from the kill that mate makes. Deferred, as {@link HuntDriver}: signals but its chase's noise. shortcut: it swims
  * straight at its prey without a path, and up or down at {@link SwimDriver}'s 2 blocks per second whatever its gait, so
  * a hunt that does not close in, as on prey far below, ends by its time or its {@code chase_max}.
  */
@@ -321,7 +322,7 @@ public final class WaterHuntDriver {
 		Hunt hunt = routine.hunt();
 		List<Prey> sensed = hunger > hunt.hungerAbove()
 				? sensed(hunt.within()).stream().filter(p -> !avoid.containsKey(p.id())).toList() : List.of();
-		var decision = routine.choose(new Now(hunger, Double.POSITIVE_INFINITY, sensed));
+		var decision = GroupHunt.choose(routine, new Now(hunger, Double.POSITIVE_INFINITY, sensed), mates());
 		reason = decision.reason();
 		if (decision.prey() == null) {
 			returnToKill(hunger);
@@ -525,30 +526,43 @@ public final class WaterHuntDriver {
 				}
 			}
 			case KILLED -> {
-				phase = null;
-				prey = null;
-				mob.setTarget(null);
-				playing = false;
-				halt();
+				endHunt();
 				body = target;
-				if (swallows()) {
-					return;
+				if (!swallows()) {
+					newKill(target, false);
 				}
-				kill = at(target);
-				killTries = 0;
-				eatLeft = routine.eatKill().hold().sample(random);
-				rolled = false;
-				rolling = false;
-				decided = false;
-				meals = 0;
-				left = null;
 			}
-			case GIVEN_UP -> giveUp(target);
+			case GIVEN_UP -> {
+				if (hunt.group() && !target.isAlive() && !target.isRemoved()) {
+					// A mate made the kill: one kill, and the group eats from it. Only that mate rolls or carries it.
+					endHunt();
+					body = target;
+					newKill(target, true);
+				} else {
+					giveUp(target);
+				}
+			}
 		}
+	}
+
+	/** A kill just made; one of a mate's it eats where it lies. */
+	private void newKill(LivingEntity dead, boolean mates) {
+		kill = at(dead);
+		killTries = 0;
+		eatLeft = routine.eatKill().hold().sample(random);
+		rolled = mates;
+		rolling = false;
+		decided = mates;
+		meals = 0;
+		left = null;
 	}
 
 	private void giveUp(LivingEntity target) {
 		avoid.put(target.getId(), mob.tickCount + AVOID);
+		endHunt();
+	}
+
+	private void endHunt() {
 		phase = null;
 		prey = null;
 		mob.setTarget(null);
@@ -598,6 +612,19 @@ public final class WaterHuntDriver {
 
 	private String zoneOf(Entity other) {
 		return SwimDriver.zoneAt(mob.level(), other.position(), mob.getBbHeight(), GroundSite.GRASS);
+	}
+
+	/** The members of its group in sight and what each hunts, as {@link HuntDriver}'s; asked only for a group hunt. */
+	private List<GroupHunt.Mate> mates() {
+		if (!routine.hunt().group()) {
+			return List.of();
+		}
+		return near(routine.hunt().within()).stream()
+				.filter(o -> o.getType() == mob.getType() && o instanceof AnimatedMob && mob.hasLineOfSight(o))
+				.map(o -> (AnimatedMob) o)
+				.map(o -> new GroupHunt.Mate(o.getId(), o.getTarget() == null ? null : o.getTarget().getId(),
+						mob.distanceTo(o)))
+				.toList();
 	}
 
 	private List<LivingEntity> near(double within) {

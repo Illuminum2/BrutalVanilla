@@ -96,6 +96,10 @@ public final class AirEscape {
 	private static final double[] AWAY = {0, 22.5, -22.5, 45, -45, 67.5, -67.5, 90, -90};
 	/** Distances tried along a bearing. */
 	private static final int STEPS = 12;
+	/** The least blocks across of a flight cut short, for want of a landing point as far off as planned. Provisional. */
+	private static final double LEAST = 4;
+	/** How far above and below its feet a landing point under a canopy may lie. */
+	private static final int UNDER_UP = 2, UNDER_DOWN = 4;
 
 	private record Way(Vec3 to, double cruise) {}
 
@@ -384,9 +388,48 @@ public final class AirEscape {
 	/**
 	 * A landing point {@code min} to {@code max} blocks across with a clear way to it: a tree or roost first for a flight
 	 * into one, else ground. From a threat it lies further from it than the animal does now. Null with none.
+	 * From a threat, one nearer than {@code min} is better than none ({@link #findNearer}).
 	 * shortcut: samples bearings and distances rather than every block, so a lone small tree may be missed.
 	 */
 	private @Nullable Way find(Flight flight, @Nullable Vec3 danger) {
+		Way planned = findPlanned(flight, danger);
+		return planned == null && danger != null ? findNearer(flight, danger) : planned;
+	}
+
+	/**
+	 * On a small island, in a clearing or below a closed canopy: the farthest landing point short of {@code min}, further
+	 * from the threat than the animal is now. Under a canopy that is the ground below it.
+	 */
+	private @Nullable Way findNearer(Flight flight, Vec3 danger) {
+		Vec3 from = mob.position();
+		double away = Math.atan2(from.z - danger.z, from.x - danger.x);
+		Map<Double, Boolean> rises = new HashMap<>();
+		for (double d = flight.min - 1; d >= LEAST; d--) {
+			for (double turn : AWAY) {
+				double angle = away + Math.toRadians(turn);
+				double x = from.x + Math.cos(angle) * d, z = from.z + Math.sin(angle) * d;
+				Vec3 to = flight.intoTree ? landingAt(x, z, true) : null;
+				if (to == null) {
+					to = landingAt(x, z, false);
+				}
+				Way way = to == null ? null : away(to, danger, rises);
+				if (way == null && (to = under(x, z)) != null) {
+					way = away(to, danger, rises);
+				}
+				if (way != null) {
+					return way;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** The way there if it leads further from the threat, else null. */
+	private @Nullable Way away(Vec3 to, Vec3 danger, Map<Double, Boolean> rises) {
+		return across(to, danger) <= across(mob.position(), danger) ? null : way(to, rises);
+	}
+
+	private @Nullable Way findPlanned(Flight flight, @Nullable Vec3 danger) {
 		Vec3 from = mob.position();
 		double away = danger == null ? random.nextDouble() * 360
 				: Math.toDegrees(Math.atan2(from.z - danger.z, from.x - danger.x));
@@ -495,6 +538,21 @@ public final class AirEscape {
 		boolean fits = tree ? wood || roost(feet)
 				: !wood && below.isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP);
 		return fits ? Vec3.atBottomCenterOf(feet) : null;
+	}
+
+	/** Ground in this column at about its own height, with something above it that hides it from the sky; null if none. */
+	private @Nullable Vec3 under(double x, double z) {
+		Level level = mob.level();
+		BlockPos.MutableBlockPos feet = new BlockPos.MutableBlockPos(Mth.floor(x), 0, Mth.floor(z));
+		for (int y = mob.getBlockY() + UNDER_UP; y >= mob.getBlockY() - UNDER_DOWN; y--) {
+			feet.setY(y);
+			if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() && level.getFluidState(feet).isEmpty()
+					&& level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(),
+							net.minecraft.core.Direction.UP)) {
+				return Vec3.atBottomCenterOf(feet);
+			}
+		}
+		return null;
 	}
 
 	private boolean roost(BlockPos feet) {

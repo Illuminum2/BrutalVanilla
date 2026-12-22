@@ -148,6 +148,7 @@ public final class SwimThreats {
 	/** The nearest threat at the last think. */
 	private @Nullable LivingEntity threat;
 	private int sinceSensed = NEVER;
+	private final Vigil vigil = new Vigil();
 	/** The signal it heard since its last think that starts its alert, null without one. */
 	private @Nullable String heard;
 	/** The danger an alarm since its last think makes it run from at once, null without one. */
@@ -172,6 +173,8 @@ public final class SwimThreats {
 	private int stayed;
 	/** The hit a flight or charge already answered: one hit starts one. */
 	private int answeredHit = -1;
+	/** Whether it last sensed in its sleep. */
+	private boolean asleep;
 	private String reason = "calm";
 
 	/** @param threats tells what counts as a threat */
@@ -181,6 +184,7 @@ public final class SwimThreats {
 		this.threats = threats;
 		this.random = random;
 		mob.showWary(this::spotted);
+		mob.showHead(() -> asleep);
 	}
 
 	/** {@code spotted}, as {@link GroundRoutine}'s. */
@@ -341,6 +345,12 @@ public final class SwimThreats {
 		if (group != null && group.start() == HerdEscape.Start.GROUP) {
 			next = Response.FLEE;
 		}
+		// One whose plan says how long it watches keeps to that.
+		boolean usedTo = plan.alert != null && plan.watches == null
+				&& vigil.over(distance, alarm, sinceSensed, mob.tickCount, plan.alert.goneTicks());
+		if (usedTo && next == Response.ALERT) {
+			next = null;
+		}
 		if (next == Response.ALERT && plan.watches != null) {
 			if (response != Response.ALERT && !bored) {
 				watchLeft = plan.watches.sample(random);
@@ -363,7 +373,7 @@ public final class SwimThreats {
 		response = next;
 		mob.earTarget(threat);
 		if (next == null) {
-			reason = bored ? "watched it long enough" : plan.alert == null ? "out of its reach"
+			reason = bored || usedTo ? Vigil.USED_TO : plan.alert == null ? "out of its reach"
 					: "no threat for " + plan.alert.goneTicks() / SECOND + " s";
 			return;
 		}
@@ -430,14 +440,14 @@ public final class SwimThreats {
 	 * ({@link HuntRoutine#stalkSeen}), or the mob whose hit it has not answered.
 	 */
 	private void sense(boolean asleep) {
+		this.asleep = asleep;
 		LivingEntity attacker = mob.getLastHurtByMob();
 		threat = null;
 		double best = plan.senses();
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(best),
 				o -> GroundRoutine.stalks(o, mob) || o.isAlive() && threats.isThreat(o))) {
 			double d = mob.distanceTo(other);
-			double seen = GroundRoutine.stalks(other, mob) ? HuntRoutine.stalkSeen(plan.senses(), asleep) : best;
-			if (d <= Math.min(seen, best) && mob.hasLineOfSight(other)) {
+			if (d <= Math.min(GroundRoutine.seenFrom(other, mob, plan.senses(), asleep), best) && mob.hasLineOfSight(other)) {
 				threat = other;
 				best = d;
 			}

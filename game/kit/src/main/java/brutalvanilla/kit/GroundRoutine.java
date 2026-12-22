@@ -149,6 +149,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private int restTick;
 	private double hunger;
 	private double tired;
+	private final NeedClock clock = new NeedClock();
 	private Function<BlockPos, @Nullable Season> seasons = place -> null;
 	private int nextChoice;
 	private int nextWalk;
@@ -184,6 +185,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private @Nullable LivingEntity threat;
 	private double distance = Double.POSITIVE_INFINITY;
 	private int sinceSensed = NEVER;
+	private final Vigil vigil = new Vigil();
 	private double fear;
 	/** The signal it heard since its last think that starts its alert, null without one. */
 	private @Nullable String heard;
@@ -291,6 +293,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		profiles = prey;
 		mob.showKill(new Kill());
 		mob.showWary(this::spotted);
+		mob.showHead(this::headDown);
 		spawn = mob.blockPosition();
 		stroll = plan.wander();
 		random = new Random(seed);
@@ -439,6 +442,11 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** What tells it the season at a place; without this no season-gated feed starts ({@link GroundSeason}). */
 	public void seasons(Function<BlockPos, @Nullable Season> seasons) {
 		this.seasons = seasons;
+	}
+
+	@Override
+	public void rates(NeedRates rates) {
+		clock.rates(rates);
 	}
 
 	public Needs needs() {
@@ -892,9 +900,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (lookTicks > 0 && lookTicks-- > 0 && response == null && !hunting() && lookAt.isAlive()) {
 			mob.getLookControl().setLookAt(lookAt);
 		}
-		// Provisional lab rates: a minute to work up an appetite, half a day to tire.
-		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
-		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		hunger = clock.hunger(hunger);
+		tired = clock.tired(tired, current == plan.rest().action() && mob.isHeld()
+				&& mob.phase() == MobAnimation.Phase.HOLD, holdLeft);
 		if (current == null) {
 			plan = base.napping(hunger, tired, now);
 		}
@@ -1532,6 +1540,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		ThreatStart.Facts facts = facts(sinceHurt);
 		Response next = plan.respond(facts, sinceSensed, alarm, response != null);
+		boolean usedTo = threats.alert() != null
+				&& vigil.over(distance, alarm, sinceSensed, mob.tickCount, threats.alert().goneTicks());
+		if (usedTo && next == Response.ALERT) {
+			next = null;
+		}
 		if (escape != null && escape.start() == Start.FLEE) {
 			joining = null;
 		} else if (escape != null && escape.start() == Start.GROUP) {
@@ -1556,6 +1569,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (next == null) {
 			alarmAbout = -1;
+			// One it is only used to is still the danger it has called about.
+			if (threats.alert() == null || sinceSensed >= threats.alert().goneTicks()) {
+				calls.calm();
+			}
 		}
 		if (next == response) {
 			return;
@@ -1611,8 +1628,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (next == null) {
 			watched = 0;
 			alarmCalled = false;
-			calls.calm();
-			reason = threats.alert() == null ? "no threat it answers"
+			reason = threats.alert() == null ? "no threat it answers" : usedTo ? Vigil.USED_TO
 					: "no threat for " + threats.alert().goneTicks() / SECOND + " s";
 			mob.earTarget(null);
 			if (action != null && threats.alert() != null && action.name().equals(threats.alert().clip())) {
@@ -1706,11 +1722,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	private void sense(double range) {
 		LivingEntity nearest = null;
 		double best = range;
-		double stalker = HuntRoutine.stalkSeen(range, feeding() || current == plan.rest().action() || hibernating());
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class,
 				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o))) {
 			double d = mob.distanceTo(other);
-			if (d <= (stalks(other, mob) ? Math.min(stalker, best) : best) && mob.hasLineOfSight(other)) {
+			if (d <= Math.min(seenFrom(other, mob, range, headDown()), best) && mob.hasLineOfSight(other)) {
 				nearest = other;
 				best = d;
 			}
@@ -1734,6 +1749,19 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Whether the other is a hunter that stalks and could take this animal: a threat it sees only from near. */
 	static boolean stalks(LivingEntity other, AnimatedMob mob) {
 		return other != mob && other.isAlive() && other instanceof AnimatedMob hunter && hunter.stalks(mob);
+	}
+
+	/** Blocks within which an animal that senses threats at {@code range} sees this one: one that stalks it only from near. */
+	static double seenFrom(LivingEntity other, AnimatedMob mob, double range, boolean headDown) {
+		if (!stalks(other, mob)) {
+			return range;
+		}
+		return other instanceof AnimatedMob hunter && hunter.unseenBy(mob) ? 0 : HuntRoutine.stalkSeen(range, headDown);
+	}
+
+	/** Eating or asleep: it sees no hunter that stalks. */
+	private boolean headDown() {
+		return feeding() || current != null && current == plan.rest().action() || hibernating();
 	}
 
 	private boolean isThreat(LivingEntity other) {
@@ -2797,7 +2825,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * At most one path request per walk. Give up blocked walks and pause between them. It walks to any ground the site
+	 * One path request per walk, a second where the first ends short within its range, as behind a wall. Give up blocked walks and pause between them. It walks to any ground the site
 	 * lets it stroll on near its home, whatever it eats: it is not looking for food. Where the site keeps strolls level,
 	 * it may only leave ground it would not stroll on, as a roost, for some one block lower: a way down alone would lead
 	 * it downhill for good (#385). Where the site lets them climb, they lead up as readily as down ({@link #slopeAt}).
@@ -2836,6 +2864,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		double reach = Math.max(walk.radius(), away);
 		int height = site.strollHeight();
 		boolean mayStepDown = height == 0 && !site.walkable(mob.level(), feet);
+		boolean endedShort = false;
 		for (int i = 0; i < 6; i++) {
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
 			BlockPos lower = target.below();
@@ -2850,6 +2879,10 @@ public final class GroundRoutine implements AnimalRoutine {
 				continue;
 			}
 			Path path = mob.getNavigation().createPath(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1);
+			if (!endedShort && away <= walk.radius() && path != null && !path.canReach()) {
+				endedShort = true;
+				continue;
+			}
 			if (height > 0 && drops(path) && ++dropsRefused <= DROP_TRIES) {
 				// No walk yet, so none that brought it no nearer its home.
 				homeTries = Math.max(0, homeTries - 1);

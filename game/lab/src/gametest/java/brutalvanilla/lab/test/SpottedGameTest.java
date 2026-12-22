@@ -23,8 +23,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A stalk ends once its prey has spotted the hunter ({@code spotted}). Prey takes no cat for a threat otherwise, but sees
- * one that stalks it from a third of its threats' range, unless its head is down. Prey without a routine never notices:
+ * A hunter that stalks holds still, unseen, while its prey has its head up. The stalk ends once the prey has spotted it
+ * ({@code spotted}), as when another animal saw it creep, from a third of its threats' range, and called. Prey without a routine never notices:
  * {@link HunterGameTest}.
  */
 public final class SpottedGameTest {
@@ -33,26 +33,61 @@ public final class SpottedGameTest {
 	private static final int SECOND = 20;
 	private static final Vec3 START = new Vec3(6.5, 2.0, 12.5);
 
-	/** Its alert reaches 24 blocks, so it sees the tiger from 8: no sooner, then it runs. */
+	/** With its head up it does not notice the tiger, which stands still; once it grazes, the tiger creeps on. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
-	public void aTigerGivesUpOnADeerThatSeesItFromNear(GameTestHelper helper) {
+	public void aTigerFreezesWhileADeerHasItsHeadUp(GameTestHelper helper) {
 		grass(helper);
 		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
-		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(9.5, 0, 0));
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(7, 0, 0));
+		var grazes = new boolean[1];
 		tiger.routine.drives(0.8, 0, false);
 		helper.onEachTick(() -> {
-			boolean aware = deer.said("tiger at ");
-			if (!aware) {
-				// It would else walk about and meet the tiger, or graze and miss it.
-				deer.routine.drives(0, 0, false);
+			deer.routine.drives(grazes[0] ? 1 : 0, 0, false);
+			if (!grazes[0]) {
+				// It would else walk about.
 				deer.mob.getNavigation().stop();
-				helper.assertTrue(tiger.mob.distanceTo(deer.mob) > 7.5, "not seen: " + deer.trace);
-			} else if (deer.seenAt == 0) {
-				deer.seenAt = tiger.mob.distanceTo(deer.mob);
 			}
 		});
-		givesUp(helper, tiger, deer, "spotted by the red_deer", () -> helper.assertTrue(deer.seenAt <= 8.2,
-				"seen from " + deer.seenAt + ": " + deer.trace));
+		var from = new Vec3[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(tiger.routine.behaviour().equals("hunt"), "no hunt: " + tiger.trace))
+				.thenIdle(SECOND)
+				.thenExecute(() -> from[0] = tiger.mob.position())
+				.thenIdle(10 * SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(tiger.routine.behaviour().equals("hunt"), "gave up: " + tiger.trace);
+					helper.assertTrue(tiger.mob.position().distanceTo(from[0]) < 0.1, "crept: " + tiger.trace);
+					helper.assertFalse(deer.said("tiger at "), "seen: " + deer.trace);
+					grazes[0] = true;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(tiger.said("close enough to strike"), "no strike: " + tiger.trace))
+				.thenSucceed();
+	}
+
+	/** It freezes for its prey only: another deer with its head up sees it creep, from a third of its alert's 24 blocks. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void anotherDeerSeesTheTigerCreep(GameTestHelper helper) {
+		grass(helper);
+		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 0));
+		var sentry = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 6));
+		helper.onEachTick(() -> {
+			deer.routine.drives(1, 0, false);
+			if (!sentry.said("tiger at ")) {
+				sentry.routine.drives(0, 0, false);
+				sentry.mob.getNavigation().stop();
+				helper.assertTrue(tiger.mob.distanceTo(sentry.mob) > 7.5, "not seen: " + sentry.trace);
+			} else if (sentry.seenAt == 0) {
+				sentry.seenAt = tiger.mob.distanceTo(sentry.mob);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(deer.routine.behaviour().equals("graze"), "no meal: " + deer.trace))
+				.thenExecute(() -> tiger.routine.drives(0.8, 0, false))
+				.thenWaitUntil(() -> helper.assertTrue(sentry.seenAt > 0,
+						"not seen: " + sentry.trace + ", tiger " + tiger.trace))
+				.thenExecute(() -> helper.assertTrue(sentry.seenAt <= 8.2, "seen from " + sentry.seenAt))
+				.thenSucceed();
 	}
 
 	/** Its head is down, so the tiger gets to its strike. */
@@ -70,15 +105,19 @@ public final class SpottedGameTest {
 				.thenSucceed();
 	}
 
-	/** A swimmer ashore sees its hunter by the same rule. */
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
-	public void aPolarBearGivesUpOnASealThatSeesIt(GameTestHelper helper) {
+	/** A swimmer ashore is stalked by the same rule. It never lowers its head here, so the hunt's time ends the stalk. */
+	@GameTest(structure = PAD, maxTicks = 2600, padding = 40)
+	public void aPolarBearRunsOutOfTimeOnAWakefulSeal(GameTestHelper helper) {
 		grass(helper);
 		var bear = new Animal(helper, Species.POLAR_BEAR, PolarBearPlan.PLAN, START);
 		var seal = helper.spawnWithNoFreeWill(Species.GREY_SEAL, START.add(8, 0, 0));
 		seal.automatic("morning");
+		helper.onEachTick(() -> {
+			seal.drives(0, 0, false);
+			helper.assertFalse(seal.reason().contains("polar_bear at "), "seen: " + bear.trace + ", seal " + seal.reason());
+		});
 		bear.routine.drives(0.8, 0, false);
-		helper.succeedWhen(() -> helper.assertTrue(bear.said("spotted by the grey_seal"),
+		helper.succeedWhen(() -> helper.assertTrue(bear.said("gave up the grey_seal"),
 				"not given up: " + bear.trace + ", seal " + seal.behaviour() + ": " + seal.reason()));
 	}
 
@@ -99,21 +138,6 @@ public final class SpottedGameTest {
 				})
 				.thenWaitUntil(() -> helper.assertTrue(lion.said("spotted by the plains_zebra"),
 						"not given up: " + lion.trace))
-				.thenSucceed();
-	}
-
-	/** It gives up once, unhurt prey, and does not start the same stalk again. */
-	private static void givesUp(GameTestHelper helper, Animal hunter, Animal prey, String why, Runnable then) {
-		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(hunter.said(why), "not given up: " + hunter.trace))
-				.thenIdle(5 * SECOND)
-				.thenExecute(() -> {
-					then.run();
-					helper.assertTrue(prey.mob.getHealth() == prey.mob.getMaxHealth(), "hurt: " + hunter.trace);
-					helper.assertFalse(hunter.routine.behaviour().equals("hunt"), "stalks on: " + hunter.trace);
-					helper.assertTrue(hunter.trace.stream().filter(t -> t.contains(" hunt: hungry")).count() == 1,
-							"tried again: " + hunter.trace);
-				})
 				.thenSucceed();
 	}
 

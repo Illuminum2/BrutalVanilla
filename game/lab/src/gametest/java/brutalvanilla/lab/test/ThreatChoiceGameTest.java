@@ -329,6 +329,7 @@ public final class ThreatChoiceGameTest {
 		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, EDGE.add(0, 0, -blocks));
 		wolf.setPermanentlyInvulnerable(true);
 		wolf.getAttribute(Attributes.SCALE).setBaseValue(scale);
+		wolf.refreshDimensions(); // else its box, which its weight goes by, follows only at its next tick
 		return wolf;
 	}
 }

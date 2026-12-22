@@ -344,6 +344,14 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	public void aFliersBrokenSleepTakesOffItsShare(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_LEDGE, 0, 0.9, NIGHT);
+		BrokenSleep.takesOffItsShare(helper, () -> flier.sleeps() && flier.mob.isHeld(),
+				PLAN.routine().rest().action().hold().maxTicks(), () -> bitten(helper, flier.mob),
+				() -> flier.driver.needs().tired());
+	}
+
 	/** With an alert to recover by, it stays awake beside its attacker, and rests only once the attacker is gone. */
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 48, skyAccess = true)
 	public void aHitKeepsAFlierAwakeUntilItsAttackerIsGone(GameTestHelper helper) {
@@ -588,6 +596,13 @@ public final class FlightGameTest {
 						&& bat.driver.reason().contains("out of reach"), "did not give up: " + bat.trace))
 				.thenExecute(() -> helper.assertTrue(bat.driver.where() == FlitRoutine.Where.AIR, "not in the air"))
 				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32, skyAccess = true)
+	public void aBatsBrokenSleepTakesOffItsShare(GameTestHelper helper) {
+		Bat bat = new Bat(helper, Vec3.atBottomCenterOf(ROOST), 0, 0.9, DAY);
+		BrokenSleep.takesOffItsShare(helper, () -> bat.sleeps() && bat.mob.isHeld(),
+				BAT.routine().rest().action().hold().maxTicks(), () -> bitten(helper, bat.mob), () -> bat.driver.needs().tired());
 	}
 
 	/** At its roost by day and bitten: it lets go, stays on the wing beside its attacker, and hangs there again once it is gone. */

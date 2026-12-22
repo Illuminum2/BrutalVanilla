@@ -1,8 +1,13 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.ClimbDriver;
+import brutalvanilla.kit.ClimbRoutine;
+import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.BrownThroatedSlothClimb;
 import java.util.LinkedHashSet;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -144,6 +149,28 @@ public final class ClimbGameTest {
 					helper.assertTrue(onLeaves(helper, sloth), "left its tree: " + seen);
 				})
 				.thenSucceed();
+	}
+
+	/** The sloth's plan with a short sleep. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aClimbersBrokenSleepTakesOffItsShare(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, TOP);
+		sloth.manual();
+		sloth.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+		ClimbRoutine own = BrownThroatedSlothClimb.ROUTINE;
+		var rest = own.rest();
+		int hold = 200;
+		ClimbDriver driver = new ClimbDriver(new ClimbRoutine(own.climb(), own.wander(), own.minutes(), own.feed(),
+				new GroundPlan.Rest(new GroundPlan.Action(rest.action().name(), rest.action().clip(),
+						new GroundPlan.Duration(hold, hold)), rest.tiredAbove(), rest.time(), rest.either(), rest.hurry(),
+						rest.wakeAbove(), rest.at()),
+				own.recovery(), own.crawl(), own.swim(), own.defend(), own.hang()), sloth, GroundSite.GRASS, 1);
+		driver.drives(0, 0.9, false);
+		helper.onEachTick(() -> driver.tick(LabAnimal.NIGHT));
+		BrokenSleep.takesOffItsShare(helper, () -> holds(sloth, "sleep"), hold, () -> sloth.hurtServer(helper.getLevel(),
+				sloth.damageSources().mobAttack(helper.spawnWithNoFreeWill(EntityTypes.HUSK, TOP.add(1, 0, 0))), 1),
+				() -> driver.needs().tired());
 	}
 
 	/** Now and then it moves on to another place of the crown, at its climb, and stays up there. */

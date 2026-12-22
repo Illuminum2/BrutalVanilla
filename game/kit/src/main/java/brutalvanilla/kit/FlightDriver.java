@@ -156,6 +156,7 @@ public final class FlightDriver implements AnimalRoutine {
 	private @Nullable Squabble squabble;
 	private double hunger;
 	private double tired;
+	private final NeedClock clock = new NeedClock();
 	private boolean aloft;
 	private boolean ticked;
 	private @Nullable Choice current;
@@ -234,6 +235,11 @@ public final class FlightDriver implements AnimalRoutine {
 		glance = new Glance(mob);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
+	}
+
+	@Override
+	public void rates(NeedRates rates) {
+		clock.rates(rates);
 	}
 
 	public Needs needs() {
@@ -354,9 +360,8 @@ public final class FlightDriver implements AnimalRoutine {
 	 *                closes the soar, rest and {@code fly_to} windows
 	 */
 	public void tick(long dayTime) {
-		// The ground routine's provisional lab rates.
-		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
-		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		hunger = clock.hunger(hunger);
+		tired = clock.tired(tired, current == Choice.REST && mob.isHeld(), holdLeft);
 		if (avoidLeft > 0 && --avoidLeft == 0) {
 			avoid = null;
 		}

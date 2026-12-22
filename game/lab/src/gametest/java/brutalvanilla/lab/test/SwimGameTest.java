@@ -452,6 +452,13 @@ public final class SwimGameTest {
 		staysAwakeBesideItsAttacker(helper, swimmer);
 	}
 
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void itsBrokenSleepTakesOffItsShare(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 0.9, LabAnimal.NIGHT, woken(ROUTINE, false, null));
+		BrokenSleep.takesOffItsShare(helper, () -> swimmer.sleeps() && swimmer.mob.isHeld(),
+				ROUTINE.rest().action().hold().maxTicks(), () -> swimmer.bitten(helper), () -> swimmer.driver.needs().tired());
+	}
+
 	/** With no alert to recover by, a hit wakes it all the same, and it sleeps again beside its attacker. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aHitWakesItWithNoRecoveryToo(GameTestHelper helper) {
@@ -505,7 +512,8 @@ public final class SwimGameTest {
 						&& swimmer.mob.action() == null, "does not watch: " + swimmer.trace))
 				.thenIdle(2 * SECOND)
 				.thenExecute(() -> at[0] = swimmer.mob.position())
-				.thenExecuteFor(5 * SECOND, () -> {
+				// Less than its threat_gone in all: a threat that comes no nearer does not hold it longer.
+				.thenExecuteFor(2 * SECOND, () -> {
 					Vec3 to = wolf[0].position().subtract(swimmer.mob.position());
 					helper.assertTrue(swimmer.driver.behaviour().equals("alert"), "stopped watching: " + swimmer.trace);
 					helper.assertTrue(swimmer.mob.heading().dot(new Vec3(to.x, 0, to.z).normalize()) > 0.9, "looks away");

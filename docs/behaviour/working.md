@@ -280,7 +280,10 @@ player who can be hurt, or an entity type in the kit's tag
 `brutalvanilla-kit:threats` (the wolf, as a stand-in until the food web
 says who can take whom). The responses are the plan's `alert`, `warn`,
 `defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
-neighbour's alarm, until it has been gone for `threat_gone`. It sends one
+neighbour's alarm, until it has been gone for `threat_gone`. A threat that has
+come no nearer for that long ends it too (`Vigil`, #385): the animal goes about
+its day, and watches again once the threat is 2 blocks nearer (provisional) or
+an alarm is heard. It sends one
 alarm when it first senses a threat itself and never answers its own. A
 heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
 in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once
@@ -407,8 +410,11 @@ The ring does not follow the shore.
 It plays `leave`, flies without gravity up, across and down to a point
 `distance` off and further from the threat, plays `arrive`, and watches as
 after a run. A flight `into` a tree takes a treetop or a roost in reach,
-else ground. It starts only when the whole way is clear; otherwise it
-stays and says there is no landing point. Once calm, a bird left in a tree
+else ground. It starts only when the whole way is clear. With no such point
+`distance` off (a small island, a clearing, below a closed canopy) it takes
+the farthest one it can reach short of that, at least 4 blocks off and also
+on the ground below the canopy (provisional); with none of those it stays
+and says there is no landing point. Once calm, a bird left in a tree
 (not on a roost) flies back down; no plan says so yet. A flight by air comes
 before every other response, so a plan with a `warn` or `defend` beside it,
 or a refuge on foot, is deferred. Of a flee's `distance` range on foot it
@@ -809,9 +815,14 @@ swimmers; fliers and vanilla animals never spot). No hunting cat is in the
 `threats` tag, but while one stalks, every animal its diet takes counts it
 as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 #385): a third of the distance it senses other threats at, and not at all
-with its head down, eating or asleep. The third is provisional. A stalk
-strikes from 4 blocks, so a zebra or deer (alert at 24) has the last 4 of
-8 blocks to notice it, a rabbit (32) has 7. Once it pounces, prey without
+with its head down, eating or asleep. The third is provisional. While its
+own prey has its head up, the hunter holds still, and nobody sees it then
+(`HuntDriver`, the owner on #385). It creeps on once the prey eats or
+sleeps, and strikes at once if the prey comes within 4 blocks; the hunt's
+time still ends the stalk. So its prey spots it only through another animal
+that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
+(32) from 10. A swimmer lowers its head only to sleep; fliers and vanilla
+animals never spot, so nothing holds still for them. Once it pounces, prey without
 a threat tag for it reacts only to the first hit. A water hunter is seen by
 the same rule while it swims at its prey, but not while it lurks. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
@@ -820,8 +831,8 @@ A warning (`warn`, sent as `threat` within 12 blocks) drives the one it is aimed
 lighter one walks away unless it is as bold with a defence besides its group (`HuntRoutine.Profile.givesWayTo`). It ends a
 stalk, not a chase, a meal or the hunt of one with its pack in sight, and that prey is left alone for 30 seconds. Only an
 awake ground animal with nothing else to do gives way; fliers and swimmers do not yet, and fliers send none.
-A pack hunter (the `pack_hunter` archetype, which "runs prey down
-together": grey wolf, spotted hyena, goblin) hunts as a group (#450):
+A `chase` with `together = true` (the `pack_hunter` archetype's: grey
+wolf, spotted hyena, goblin; and the orca's) is hunted as a group (#450):
 `GroupHunt` has a member join the prey that a mate in sight already hunts,
 when it may take that prey itself, else choose as a lone hunter does, so a
 lone member simply hunts alone. A member shows its prey as its target, which
@@ -883,7 +894,10 @@ returns None for a hunt that does not swim. The great white shark's and orca's
 each facing the kill, and it swims back between two where a bite's travel
 carried it out of reach. One whose zones take in `deep` follows prey and kill
 below the surface; a fish (`kinds`) loses no breath while it hunts, and the
-orca breaks off a hunt or meal to breathe, in time for the way up. It returns
+orca breaks off a hunt or meal to breathe, in time for the way up. A pod of
+orcas hunts by the wolves' `GroupHunt`: one joins the prey that a mate in sight
+hunts, and all that were on it eat from the one kill (#385). One that was up
+for air when the prey died gets no share. An orca returns
 to its kill, but not to one too deep to reach on one breath, and leaves the
 prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
 down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's

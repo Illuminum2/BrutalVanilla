@@ -48,6 +48,7 @@ public final class ClimbDriver implements AnimalRoutine {
 	private @Nullable BlockPos home;
 	private double hunger;
 	private double tired;
+	private final NeedClock clock = new NeedClock();
 	private boolean wanderDue;
 	/** Where it crawls to, null when it does not, and whether it just gave up a trunk it could not get to. */
 	private @Nullable BlockPos crawlTo;
@@ -80,6 +81,11 @@ public final class ClimbDriver implements AnimalRoutine {
 		random = new Random(seed);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
+	}
+
+	@Override
+	public void rates(NeedRates rates) {
+		clock.rates(rates);
 	}
 
 	public Needs needs() {
@@ -138,9 +144,9 @@ public final class ClimbDriver implements AnimalRoutine {
 	 * @param dayTime the time of day in ticks, as the dimension's clock gives it
 	 */
 	public void tick(long dayTime) {
-		// The ground routine's provisional lab rates.
-		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
-		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		hunger = clock.hunger(hunger);
+		tired = clock.tired(tired, current == Choice.REST && mob.isHeld()
+				&& mob.phase() == MobAnimation.Phase.HOLD, holdLeft);
 		recovery.tick();
 		if (!ticked) {
 			ticked = true;

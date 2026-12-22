@@ -16,6 +16,9 @@ public interface AnimalRoutine {
 	/** {@code pastimeDue}: also what it does for its own sake; a driver without such a clock ignores it. */
 	void drives(double hunger, double tired, boolean pastimeDue);
 
+	/** How fast it gets hungry and tired; {@link NeedRates#LAB} until told. */
+	void rates(NeedRates rates);
+
 	void restore(Needs needs);
 
 	Needs needs();

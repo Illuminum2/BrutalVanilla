@@ -765,6 +765,7 @@ public final class SwimSpeciesGameTest {
 	private static Mob wolf(GameTestHelper helper, Vec3 at, double scale) {
 		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, at);
 		wolf.getAttribute(Attributes.SCALE).setBaseValue(scale);
+		wolf.refreshDimensions(); // else its box, which its weight goes by, follows only at its next tick
 		Vec3 stays = wolf.position();
 		helper.onEachTick(() -> wolf.snapTo(stays.x, stays.y, stays.z));
 		return wolf;

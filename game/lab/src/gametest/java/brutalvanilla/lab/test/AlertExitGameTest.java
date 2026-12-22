@@ -57,6 +57,27 @@ public final class AlertExitGameTest {
 				.thenSucceed();
 	}
 
+	/** A wolf that stays where it is in sight holds nobody for good; one that then comes nearer is watched again. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void endsWhenTheThreatComesNoNearer(GameTestHelper helper) {
+		floor(helper);
+		Grazer donkey = donkey(helper, SPOT);
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, SPOT.add(0, 0, -9));
+		helper.startSequence()
+				.thenWaitUntil(() -> assertChose(helper, donkey, "alert"))
+				.thenExecuteFor(GONE - NOTICE, () -> assertChose(helper, donkey, "alert"))
+				.thenExecuteAfter(2 * NOTICE, () -> helper.assertFalse(donkey.behaviour().equals("alert"),
+						"still watching: " + donkey.reason()))
+				.thenExecuteFor(GONE, () -> helper.assertFalse(donkey.behaviour().equals("alert"),
+						"watches it again: " + donkey.reason()))
+				.thenExecute(() -> {
+					Vec3 nearer = donkey.position().add(0, 0, -5.5);
+					wolf.snapTo(nearer.x, nearer.y, nearer.z);
+				})
+				.thenExecuteAfter(NOTICE, () -> assertChose(helper, donkey, "alert"))
+				.thenSucceed();
+	}
+
 	private static void assertChose(GameTestHelper helper, Grazer donkey, String behaviour) {
 		helper.assertTrue(donkey.behaviour().equals(behaviour),
 				"chose " + donkey.behaviour() + " (" + donkey.reason() + "), not " + behaviour);

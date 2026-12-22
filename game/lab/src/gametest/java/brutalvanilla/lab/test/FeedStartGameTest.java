@@ -100,6 +100,7 @@ public final class FeedStartGameTest {
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
 	public void theBearFishesInAutumn(GameTestHelper helper) {
 		var bear = bear(helper, GroundSeason.Season.AUTUMN);
+		bear.food = Set.of(); // with fruit it may forage first and be fed
 		helper.startSequence()
 				.thenWaitUntil(() -> {
 					bear.assertActs("fish", "pounce");
