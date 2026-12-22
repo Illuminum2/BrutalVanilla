@@ -260,7 +260,7 @@ public final class StrikeDriver {
 
 	/** On foot: a path once a think, or straight on once it is near and sees the water. */
 	private void walk(Spot to) {
-		if (mob.tickCount % THINK != 0 && (mob.isMoving() || !mob.getNavigation().isDone())) {
+		if (!mob.thinks() && (mob.isMoving() || !mob.getNavigation().isDone())) {
 			return;
 		}
 		BlockPos pos = BlockPos.containing(to.x(), to.y(), to.z());

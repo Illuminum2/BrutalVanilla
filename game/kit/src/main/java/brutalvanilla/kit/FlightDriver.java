@@ -45,7 +45,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>One saved in the air flies on after the load and chooses afresh. Deferred: the {@code food} signal and wing timing (#253).
  */
-public final class FlightDriver {
+public final class FlightDriver implements AnimalRoutine {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	/** Blocks from a landing point that count as there across, and up and down. */
@@ -240,6 +240,12 @@ public final class FlightDriver {
 		this.hunger = hunger;
 		this.tired = tired;
 		nextChoice = 0;
+	}
+
+	/** As above: it has no pastime. */
+	@Override
+	public void drives(double hunger, double tired, boolean pastimeDue) {
+		drives(hunger, tired);
 	}
 
 	public String behaviour() {
@@ -529,7 +535,7 @@ public final class FlightDriver {
 
 	/** Its squabble's turn on the ground, awake: true while it has the bird. */
 	private boolean squabbleOn() {
-		if (mob.tickCount % THINK == 0
+		if (mob.thinks()
 				&& (aloft || carrion.nearest(mob.level(), mob.position(), Squabble.LEFT) == null)) {
 			squabble.leave();
 		}
@@ -642,7 +648,7 @@ public final class FlightDriver {
 		if (!mob.isHeld()) {
 			return;
 		}
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			Decision decision = choose(dayTime);
 			if (decision.choice() != current) {
 				reason = (current == Choice.FEED ? "stopped feeding: " : "rest ended: ") + decision.reason();
@@ -677,6 +683,9 @@ public final class FlightDriver {
 		if (current == Choice.SOAR) {
 			if (--soarLeft <= 0) {
 				nextChoice = 0;
+			}
+			if (mob.horizontalCollision) {
+				groundY++;    // over what stands in its way, a tree or a slope higher than its circle
 			}
 			Vec3 point = circle();
 			if (mob.getY() < point.y - ON_CIRCLE) {
