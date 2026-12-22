@@ -114,8 +114,8 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertIn('Map.entry("plains_zebra", ' + hunt_plan.prey_profiles(ROOT, "plains_zebra")["main"] + ")", prey)
 
     def test_a_mod_gets_every_species_in_its_own_package(self):
-        """One of each driver, the lynx with its climbing rig, and the bison, which the lab registers by hand."""
-        mobs = ["bison", "common_pipistrelle", "eurasian_lynx", "golden_eagle", "grey_seal"]
+        """One of each driver, the squirrel with its climbing rig, and the bison, which the lab registers by hand."""
+        mobs = ["bison", "brown_throated_sloth", "common_pipistrelle", "golden_eagle", "grey_seal", "red_squirrel"]
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             shutil.copytree(ROOT / "style", root / "style")
@@ -130,13 +130,14 @@ class LabSpeciesTests(unittest.TestCase):
         animals = java["main/com/example/animals/Animals.java"]
         models = java["client/com/example/animals/client/AnimalModels.java"]
         for mob, kind, factory in (("bison", "GROUND", "ground(world, BisonPlan.PLAN)"),
+                                   ("brown_throated_sloth", "CLIMB", "climb(world, BrownThroatedSlothClimb.ROUTINE)"),
                                    ("common_pipistrelle", "FLIT", "flit(world, CommonPipistrelleFlit.PLAN)"),
                                    ("golden_eagle", "FLIGHT", "flight(world, GoldenEagleFlight.PLAN)"),
                                    ("grey_seal", "SWIM", "swim(world, GreySealSwim.SWIM, ")):
             self.assertIn(f'new AnimalSpecies("{mob}", Kind.{kind}, ', animals)
             self.assertIn(f"AnimalRoutines.{factory}", animals)
             self.assertIn(f'new AnimalModel("{mob}", ', models)
-        self.assertIn('"eurasian_lynx", Kind.GROUND, EurasianLynxPlay.RIG, EurasianLynxPlay.CLIMB_RIG,', animals)
+        self.assertIn('"red_squirrel", Kind.GROUND, RedSquirrelPlay.RIG, RedSquirrelPlay.CLIMB_RIG,', animals)
         self.assertIn('"bison", Kind.GROUND, BisonPlay.RIG, null,', animals)
         self.assertIn(hunt_plan.prey_profiles(ROOT, "bison")["main"], animals)
         self.assertIn("BisonAnimations.BY_NAME, true, Set.of(BisonPlan.PLAN.rest().action().clip())", models)
