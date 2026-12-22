@@ -457,8 +457,10 @@ whatever it was doing. With an alert, it watches a threat within its
 `threat_gone`. Within its flee's `threat_within`, or after a `hurt`, it
 takes off, flies away until the threat is as far as a draw from its
 `distance` (or its `time` is up), lands where the plan has an `arrive`, and
-goes on with its routine. In the air it only turns away. A sleeper senses
-nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
+goes on with its routine. In the air it only turns away. An alert that
+starts on an `alarm` (the bat's) watches at a neighbour's too, or when one
+that `GroundRoutine.hears` minds is hurt, for its `threat_gone`; in the air
+that changes nothing. A sleeper senses and hears nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
 for itself and the player's; other animals' is the ground routine's
 estimate from their box (a wolf is about 35 kg, so the raptors flee it). `tools/air_threats_plan.py` compiles it.
 

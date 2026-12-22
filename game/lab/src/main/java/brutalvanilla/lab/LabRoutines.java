@@ -162,6 +162,11 @@ final class LabRoutines {
 			FlightDriver driver = new FlightDriver(plan, animal, home(animal, plan.home()), LabRoutines::carcass, seed);
 			return new LabRoutine() {
 				@Override
+				public void hear(String signal, Entity from) {
+					driver.hear(signal, from);
+				}
+
+				@Override
 				public void tick(long dayTime) {
 					driver.tick(dayTime);
 				}
@@ -209,6 +214,11 @@ final class LabRoutines {
 			animal.setNoGravity(false);
 			FlitDriver driver = new FlitDriver(plan, animal, home(animal, plan.routine().rest().at()), seed);
 			return new LabRoutine() {
+				@Override
+				public void hear(String signal, Entity from) {
+					driver.hear(signal, from);
+				}
+
 				@Override
 				public void tick(long dayTime) {
 					driver.tick(dayTime);
