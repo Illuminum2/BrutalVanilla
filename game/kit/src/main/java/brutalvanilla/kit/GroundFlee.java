@@ -45,7 +45,8 @@ public final class GroundFlee {
 		}
 	}
 
-	private final Plan plan;
+	/** The flight it runs, or ran last. */
+	private Plan plan;
 	private final AnimatedMob mob;
 	private final Random random;
 	/** What a flight of its own runs from; null in one its group started, which runs from the danger it was shown. */
@@ -90,9 +91,15 @@ public final class GroundFlee {
 	 * @param threat the nearest threat the caller sensed, null with none
 	 */
 	public boolean consider(@Nullable LivingEntity threat) {
+		return consider(threat, plan);
+	}
+
+	/** As above, in this flight of its plan's two. */
+	public boolean consider(@Nullable LivingEntity threat, Plan run) {
 		if (fleeing) {
 			return false;
 		}
+		plan = run;
 		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
 		LivingEntity attacker = mob.getLastHurtByMob();
 		boolean hit = attacker != null && attacker.isAlive() && plan.starts(Double.POSITIVE_INFINITY, sinceHurt());
@@ -113,8 +120,17 @@ public final class GroundFlee {
 		return true;
 	}
 
+	/** Goes on in a faster flight of its plan, as a threat it already runs from presses it harder. */
+	public void hasten(Plan run) {
+		plan = run;
+		answeredHit = Math.max(answeredHit, mob.getLastHurtByMobTimestamp());
+		reason = "pressed harder by " + name(from);
+		start();
+	}
+
 	/** Starts a flight its group shows ({@link HerdEscape.Start#GROUP}): away from the danger {@code source} fled. */
-	public void join(Seen source, String why) {
+	public void join(Seen source, String why, Plan run) {
+		plan = run;
 		show(new Seen(Flight.GROUP, source.danger(), source.sensedAt()));
 		reason = why;
 		start();

@@ -488,6 +488,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return moveTarget != null;
 	}
 
+	/** Whether young follow it or ride on it now ({@code with_young}). shortcut: false until a mob has young. */
+	public boolean withYoung() {
+		return false;
+	}
+
 	/** Unit vector the mob faces, horizontal. */
 	public Vec3 heading() {
 		float yaw = getYRot() * Mth.DEG_TO_RAD;

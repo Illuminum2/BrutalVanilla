@@ -277,15 +277,29 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn('new Defend("defend", "attack", 8.2F, 20, 100, 16)', routines["threats"])
         self.assertIn("Time.NIGHT, true, 0.6, ", routines["rest"])
         self.assertNotIn("defend", deferred)
-        _, deferred = ground_plan.compile_plan(ROOT, "horse")
-        self.assertIn("threat responses (wait for defend beside flee)", deferred)
+        routines, deferred = ground_plan.compile_plan(ROOT, "horse")   # beside its flee, by its own starts (#385)
+        self.assertIn('new Defend("buck", "rear", 1.0F, 60, 6, 0.5, ThreatStart.any(ThreatStart.all('
+                      'ThreatStart.hurt(60), ThreatStart.within(3))))', routines["threats"])
+        self.assertEqual([], deferred)
+
+    def test_of_two_flees_the_slower_comes_first_and_only_it_follows_the_group(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "cattle")
+        trot, gallop = (routines["threats"].index(f'GroundFlee.Plan("{name}"') for name in ("flee", "panic"))
+        self.assertLess(trot, gallop)
+        with self.assertRaisesRegex(ValueError, "behaviours.flee: of two flees one must be faster"):
+            self.compiled_with("cattle", "panic", {"move": {"gait": "trot"}})
+
+    def test_a_flee_without_a_distance_reaches_as_far_as_the_alert(self):
+        routines, _ = self.compiled_with("donkey", "flee", {"starts": {"fear_above": 0.7}, "distance": 30})
+        self.assertIn('new GroundFlee.Plan("flee", "run", 7.6F, 24, 0, 30, ', routines["threats"])
+        self.assertIn("null, 0, ThreatStart.any(ThreatStart.all(ThreatStart.fearAbove(0.7)))", routines["threats"])
 
     def test_deferred_threat_responses_still_recover_from_a_hit_by_the_alert(self):
         """#477: woken by a hit, it rests again only after its alert's threat_gone, although the responses wait."""
-        routines, deferred = ground_plan.compile_plan(ROOT, "horse")
+        routines, deferred = ground_plan.compile_plan(ROOT, "capybara")
         self.assertNotIn("threats", routines)
-        # Its alert: starts at threat_within 24, ends threat_gone 10 s (or a threat within 12, handing over to flee).
-        self.assertEqual("new Recovery(24, 200)", routines["recovery"])
+        # Its alert: starts at threat_within 20, ends threat_gone 10 s (or a threat within 10, handing over to flee).
+        self.assertEqual("new Recovery(20, 200)", routines["recovery"])
 
     def test_a_running_alert_keeps_its_own_recovery_and_no_alert_gives_none(self):
         routines, _ = ground_plan.compile_plan(ROOT, "bison")
@@ -311,15 +325,15 @@ class GroundPlanTests(unittest.TestCase):
             return ground_plan.compile_plan(ROOT, "bear")
 
     def test_an_alert_the_recovery_cannot_read_is_named_not_fatal(self):
-        routines, deferred = self.compiled_with("horse", "alert", {"ends": {"threat_within": 12}})
+        routines, deferred = self.compiled_with("capybara", "alert", {"ends": {"threat_within": 10}})
         self.assertNotIn("recovery", routines)
         self.assertTrue(any(d.startswith("recovery after a hit") and "alert.ends.threat_gone" in d for d in deferred), deferred)
 
     def test_the_written_plan_passes_the_recovery_last(self):
-        routines, _ = ground_plan.compile_plan(ROOT, "horse")
+        routines, _ = ground_plan.compile_plan(ROOT, "capybara")
         with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "HorsePlan.java"
-            ground_plan.write_plan(out, "horse", routines)
+            out = Path(tmp) / "CapybaraPlan.java"
+            ground_plan.write_plan(out, "capybara", routines)
             self.assertIn(f"\n\t\t\t{routines['recovery']});\n}}", out.read_text())
 
     def test_solitary_flee_compiles_for_the_donkey(self):
@@ -336,8 +350,8 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn('new Flee(new GroundFlee.Plan("flee", "run", 8.8F, 14, 100, 32, new Duration(200, 400)), true, '
                       '"fleeing", 48))', routines["threats"])
         self.assertFalse(any(d.startswith("threat responses") for d in deferred), deferred)
-        with self.assertRaisesRegex(ValueError, "behaviours.flee.starts.group_state: only a fleeing group is seen"):
-            self.compiled_with("red_deer", "flee", {"starts": {"any": [{"hurt": 5}, {"group_state": "alert"}]}})
+        _, deferred = self.compiled_with("red_deer", "flee", {"starts": {"any": [{"hurt": 5}, {"group_state": "alert"}]}})
+        self.assertIn("threat responses (wait for flee.starts.group_state)", deferred)   # only a fleeing group is seen
         with self.assertRaisesRegex(ValueError, "behaviours.alert.ends.threat_within: hands over to a flee"):
             self.compiled_with("bison", "alert", {"ends": {"any": [{"threat_gone": 10}, {"threat_within": 5}]}})
 
@@ -397,12 +411,8 @@ class GroundPlanTests(unittest.TestCase):
 
     def test_unsupported_flee_defers_the_threat_responses_and_names_the_key(self):
         for behaviour, changes, key in [
-            ("flee", {"starts": {"any": [{"hurt": 5}, {"signal": "alarm"}]}}, "flee.starts.signal"),
-            ("flee", {"starts": {"all": [{"hurt": 5}, {"threat_within": 3}]}}, "flee.starts.all"),
+            ("flee", {"starts": {"all": [{"hurt": 5}, {"in_zone": "ground"}]}}, "flee.starts.in_zone"),
             ("flee", {"into": "water"}, "flee.into"),
-            ("warn", {"template": "warn", "display": {"action": "roar"}, "starts": {"threat_within": 8}},
-             "warn beside flee"),
-            ("panic", {"template": "flee", "move": {"gait": "run"}, "starts": {"hurt": 5}}, "only one flee runs"),
         ]:
             with self.subTest(key=key):
                 routines, deferred = self.compiled_with("donkey", behaviour, changes)
@@ -435,8 +445,7 @@ class GroundPlanTests(unittest.TestCase):
         plan = ROOT / "mobs/bison/behaviour.toml"
         load = bc.load_toml
         for behaviour, field, value, key in [
-            ("defend", "bluff", 0.5, "behaviours.defend.bluff"),
-            ("warn", "starts", {"hurt": 3}, "behaviours.warn.starts"),
+            ("warn", "starts", {"group_state": "fleeing"}, "behaviours.warn.starts"),
             ("alert", "ends", {"beyond": 3}, "behaviours.alert.ends"),
             ("defend", "starts", {"hurt": 8}, "behaviours.defend.starts.hurt"),
         ]:

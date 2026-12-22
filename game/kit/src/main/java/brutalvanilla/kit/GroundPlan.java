@@ -2,6 +2,7 @@ package brutalvanilla.kit;
 
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.kit.ThreatStart.Facts;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Predicate;
@@ -177,22 +178,57 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** Watches a threat within {@code within} (or on a neighbour's alarm) until none was sensed for {@code goneTicks}. */
 	public record Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,
 			int goneTicks) {}
-	public record Warn(Action action, double within) {}
-	/** Charges after a threat stayed {@code staysTicks} past a finished warning, or after a hit; gives up beyond. */
-	public record Defend(String name, String strike, float speed, int staysTicks, int hurtTicks, double beyond) {}
+	/** {@code within}: the furthest any of its starts reaches. */
+	public record Warn(Action action, double within, ThreatStart starts) {
+		public Warn(Action action, double within) {
+			this(action, within, ThreatStart.any(ThreatStart.all(ThreatStart.within(within))));
+		}
+	}
+
+	/**
+	 * Charges when its {@code starts} hold; gives up beyond. {@code bluff}: the share of charges that stop short and
+	 * strike nothing.
+	 */
+	public record Defend(String name, String strike, float speed, int hurtTicks, double beyond, double bluff,
+			ThreatStart starts) {
+		/** Charges after a threat stayed {@code staysTicks} past a finished warning, or after a hit. */
+		public Defend(String name, String strike, float speed, int staysTicks, int hurtTicks, double beyond,
+				double bluff) {
+			this(name, strike, speed, hurtTicks, beyond, bluff, ThreatStart.any(
+					ThreatStart.all(ThreatStart.stays(staysTicks)), ThreatStart.all(ThreatStart.hurt(hurtTicks))));
+		}
+
+		public Defend(String name, String strike, float speed, int staysTicks, int hurtTicks, double beyond) {
+			this(name, strike, speed, staysTicks, hurtTicks, beyond, 0);
+		}
+	}
+
 	/**
 	 * A flight ({@link GroundFlee}); {@code sendsAlarm} as it starts one of its own. With a {@code groupState}
 	 * ({@code starts.group_state}) it also flees when a member of its group within {@code sight} blocks shows that state
-	 * ({@link HerdEscape}, #381).
+	 * ({@link HerdEscape}, #381). {@code starts}: when its own threats and hits start it; {@code run} only has the
+	 * furthest distance and the longest time after a hit any of them reaches.
 	 */
-	public record Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight) {
+	public record Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight,
+			ThreatStart starts) {
+		/** A flight from any threat within its distance, any hit, and with its group. */
+		public Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight) {
+			this(run, sendsAlarm, groupState, sight, ThreatStart.any(ThreatStart.all(ThreatStart.within(run.threatWithin())),
+					ThreatStart.all(ThreatStart.hurt(run.hurtTicks()))));
+		}
+
 		/** A flight only its own threats and hits start. */
 		public Flee(GroundFlee.Plan run, boolean sendsAlarm) {
 			this(run, sendsAlarm, null, 0);
 		}
 	}
-	/** shortcut: no plan runs a flee beside a warn or defend, as the format does not say which wins (#355). */
-	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {}
+	/** {@code bolt}: a second, faster flight that runs instead of {@code flee} when its own starts hold. */
+	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee,
+			@Nullable Flee bolt) {
+		public Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {
+			this(alert, warn, defend, flee, null);
+		}
+	}
 	public enum Response { ALERT, WARN, DEFEND, FLEE }
 
 	/**
@@ -270,39 +306,61 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		return wander.when.open(now);
 	}
 
-	/**
-	 * The response to a threat, most urgent first; null when there is nothing to answer.
-	 *
-	 * @param distance    to the threat, infinite with none
-	 * @param sinceSensed ticks since a threat or an alarm was last sensed
-	 * @param sinceHurt   ticks since the last hit
-	 * @param alarm       a neighbour's alarm was just heard
-	 * @param warned      a warning ran its full hold at this threat, which has not left the warning distance since
-	 * @param stayed      ticks the threat has stayed since that warning
-	 * @param alerted     already responding, so the alert lasts until the threat is gone
-	 */
+	/** The response in a plan that tests only distance, hits and staying; see {@link #respond(Facts, int, boolean, boolean)}. */
 	public @Nullable Response respond(double distance, int sinceSensed, int sinceHurt, boolean alarm, boolean warned,
 			int stayed, boolean alerted) {
+		return respond(new Facts(distance, sinceHurt, warned, stayed), sinceSensed, alarm, alerted);
+	}
+
+	/**
+	 * The response to a threat; null when there is nothing to answer. Between a flee and a warn or defend whose starts
+	 * both hold, the more specific one runs, and on a tie the flee (the owner on #385).
+	 *
+	 * @param sinceSensed ticks since a threat or an alarm was last sensed
+	 * @param alarm       a neighbour's alarm was just heard
+	 * @param alerted     already responding, so the alert lasts until the threat is gone
+	 */
+	public @Nullable Response respond(Facts facts, int sinceSensed, boolean alarm, boolean alerted) {
 		if (threats == null) {
 			return null;
 		}
-		Flee flee = threats.flee;
-		if (flee != null && distance < Double.POSITIVE_INFINITY && flee.run.starts(distance, sinceHurt)) {
+		Flee flight = flight(facts);
+		if (flight != null && flight.starts.strength(facts) >= stands(facts)) {
 			return Response.FLEE;
 		}
-		Defend defend = threats.defend;
-		if (defend != null && distance <= defend.beyond
-				&& (sinceHurt < defend.hurtTicks || warned && stayed >= defend.staysTicks)) {
+		if (defends(facts) > 0) {
 			return Response.DEFEND;
 		}
-		Warn warn = threats.warn;
-		if (warn != null && !warned && distance <= warn.within) {
+		if (!facts.warned() && threats.warn != null && threats.warn.starts.strength(facts) > 0) {
 			return Response.WARN;
 		}
 		Alert alert = threats.alert;
-		if (distance <= alert.within || alarm && alert.hearsAlarm || alerted && sinceSensed < alert.goneTicks) {
+		if (facts.distance() <= alert.within || alarm && alert.hearsAlarm || alerted && sinceSensed < alert.goneTicks) {
 			return Response.ALERT;
 		}
 		return null;
+	}
+
+	/** Its flight whose starts hold now, of two the faster one; null with none. */
+	public @Nullable Flee flight(Facts facts) {
+		if (threats.bolt != null && threats.bolt.starts.strength(facts) > 0) {
+			return threats.bolt;
+		}
+		return threats.flee != null && threats.flee.starts.strength(facts) > 0 ? threats.flee : null;
+	}
+
+	/**
+	 * How specific its reason to stand its ground is, 0 with none. A warning it has given still counts where a defend
+	 * may follow: the animal waits there to see whether the threat stays.
+	 */
+	public int stands(Facts facts) {
+		int warns = threats.warn != null && (!facts.warned() || threats.defend != null)
+				? threats.warn.starts.strength(facts) : 0;
+		return Math.max(defends(facts), warns);
+	}
+
+	private int defends(Facts facts) {
+		return threats.defend != null && facts.distance() <= threats.defend.beyond
+				? threats.defend.starts.strength(facts) : 0;
 	}
 }

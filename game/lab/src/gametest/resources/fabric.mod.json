@@ -9,7 +9,7 @@
     "fabric-gametest": ["brutalvanilla.lab.test.LabGameTest", "brutalvanilla.lab.test.HitShapeGameTest",
       "brutalvanilla.lab.test.ReviewGameTest", "brutalvanilla.lab.test.DonkeyGameTest",
       "brutalvanilla.lab.test.CattleHerdGameTest",
-      "brutalvanilla.lab.test.GroundFleeGameTest",
+      "brutalvanilla.lab.test.GroundFleeGameTest", "brutalvanilla.lab.test.ThreatChoiceGameTest",
       "brutalvanilla.lab.test.DomesticSheepGameTest", "brutalvanilla.lab.test.PlainsZebraGameTest",
       "brutalvanilla.lab.test.RedDeerGameTest", "brutalvanilla.lab.test.CattleGameTest",
       "brutalvanilla.lab.test.HorseGameTest",

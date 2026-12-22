@@ -23,6 +23,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
@@ -53,6 +55,15 @@ public final class GroundRoutine {
 	/** Degrees a tick the body turns to face a threat, and how near it must face before a display. */
 	private static final float TURN = 15.0F;
 	private static final float FACING = 20.0F;
+	/** Blocks short of its reach that a bluffed charge stops. Provisional: no plan gives one. */
+	private static final double STOP_SHORT = 1.5;
+	/**
+	 * Kilograms per cubic block of a threat's box, from a player (70 kg) and a wolf (40 kg).
+	 * shortcut: an estimate for every threat, until a mob can say its own mass.
+	 */
+	private static final double DENSITY = 115;
+	/** Blocks within which it looks for a member of its group while threatened; past every plan's {@code group_beyond}. */
+	private static final double GROUP_SEARCH = 32;
 	/**
 	 * Blocks past its carrion feed's reach it still keeps track of the carcass it goes to, so a detour on the way does not
 	 * lose it. shortcut: no plan gives one.
@@ -103,6 +114,10 @@ public final class GroundRoutine {
 	private boolean struck;
 	/** The hit a strike or a flight already answered, so one hit starts one response. */
 	private int answeredHit = -1;
+	/** Whether the charge under way will stop short, null before it is decided. */
+	private @Nullable Boolean bluffing;
+	/** The flight of its plan it is about to run, or runs. */
+	private GroundPlan.@Nullable Flee flight;
 	/** Null without a flee in the plan. */
 	private final @Nullable GroundFlee flee;
 	/** The member whose flight it is about to join, once it is out of its action (#381). */
@@ -162,7 +177,7 @@ public final class GroundRoutine {
 				case ALERT -> threats.alert().name();
 				case WARN -> threats.warn().action().name();
 				case DEFEND -> threats.defend().name();
-				case FLEE -> threats.flee().run().name();
+				case FLEE -> flee.fleeing() ? flee.plan().name() : flight.run().name();
 			};
 		}
 		if (following) {
@@ -436,12 +451,18 @@ public final class GroundRoutine {
 		sense(threats.alert().within());
 		int sinceHurt = sinceHurt();
 		HerdEscape.Decision escape = flee == null ? null : HerdEscape.decide(
-				new HerdEscape.Rule(flee.plan(), threats.flee().groupState()), flee.flight(), distance,
+				new HerdEscape.Rule(threats.flee().run(), threats.flee().groupState()), flee.flight(), distance,
 				threat == null ? NEVER : sinceHurt, fleeingMembers(threats.flee()), flee.answered());
 		if (flee != null && flee.fleeing()) {
 			if (escape.start() == Start.RUNNING) {
 				if (threat != null && flee.flight() == Flight.DIRECT) {
 					flee.sensed(threat);
+					GroundPlan.Flee pressed = plan.flight(facts(sinceHurt));
+					if (pressed != null && pressed.run().speed() > flee.plan().speed()) {
+						flight = pressed;
+						answeredHit = mob.getLastHurtByMobTimestamp();
+						flee.hasten(pressed.run());
+					}
 				}
 				// It runs its distance or time; an alarm meanwhile tells it nothing new.
 				heard = false;
@@ -470,14 +491,22 @@ public final class GroundRoutine {
 			}
 			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
 		}
-		Response next = plan.respond(distance, sinceSensed, sinceHurt, alarm, warned, stayed, response != null);
+		ThreatStart.Facts facts = facts(sinceHurt);
+		Response next = plan.respond(facts, sinceSensed, alarm, response != null);
 		if (escape != null && escape.start() == Start.FLEE) {
 			joining = null;
 		} else if (escape != null && escape.start() == Start.GROUP) {
 			joining = escape.source();
 		}
+		if (plan.stands(facts) > ThreatStart.GROUP_STATE) {
+			// A more specific reason to stand its ground than that its group runs (the owner on #385).
+			joining = null;
+		}
 		if (joining != null) {
 			next = Response.FLEE;
+		}
+		if (next == Response.FLEE) {
+			flight = joining != null ? threats.flee() : plan.flight(facts);
 		}
 		if (next == response) {
 			return;
@@ -501,6 +530,7 @@ public final class GroundRoutine {
 		if (response == Response.DEFEND) {
 			mob.stopMove();
 			struck = false;
+			bluffing = null;
 		}
 		boolean starting = response == null;
 		response = next;
@@ -527,13 +557,28 @@ public final class GroundRoutine {
 			case FLEE -> joining == null ? "getting away from " + what : escape.reason();
 		};
 		// A flight its group started is not passed on (#381).
-		if (next == Response.FLEE && joining == null && threats.flee().sendsAlarm()
+		if (next == Response.FLEE && joining == null && flight.sendsAlarm()
 				|| starting && !alarm && distance <= threats.alert().within() && threats.alert().sendsAlarm()) {
 			// The alert's once, when it first senses the threat itself: a passed-on alarm is not passed on again.
 			double range = threats.alert().within();
 			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(range), o -> o != mob)
 					.forEach(o -> o.hear(ALARM, mob));
 		}
+	}
+
+	/** What its plan's threat responses decide by, of the threat it sensed last. */
+	private ThreatStart.Facts facts(int sinceHurt) {
+		LivingEntity from = threat;
+		if (from == null) {
+			return new ThreatStart.Facts(distance, sinceHurt, warned, stayed);
+		}
+		double box = from.getBbWidth() * from.getBbWidth() * from.getBbHeight();
+		boolean aerial = from.isFallFlying() || !from.onGround() && (from.isNoGravity()
+				|| from instanceof Mob other && other.getNavigation() instanceof FlyingPathNavigation);
+		double member = members(GROUP_SEARCH).stream().mapToDouble(mob::distanceTo).min()
+				.orElse(Double.POSITIVE_INFINITY);
+		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, DENSITY * box, aerial, mob.withYoung(),
+				member);
 	}
 
 	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */
@@ -676,13 +721,13 @@ public final class GroundRoutine {
 			return true;
 		}
 		if (joining != null) {
-			flee.join(joining, reason);
+			flee.join(joining, reason, flight.run());
 			joining = null;
 			return true;
 		}
 		// Also when it finds nothing left to run from, such as a dead attacker: else it would ask again each tick.
 		answeredHit = mob.getLastHurtByMobTimestamp();
-		return flee.consider(target);
+		return flee.consider(target, flight.run());
 	}
 
 	/**
@@ -695,6 +740,7 @@ public final class GroundRoutine {
 		}
 		if (struck) {
 			struck = false;
+			bluffing = null;
 			warned = false;
 			stayed = 0;
 			answeredHit = mob.getLastHurtByMobTimestamp();
@@ -708,7 +754,16 @@ public final class GroundRoutine {
 		if (target == null) {
 			return false;
 		}
-		if (mob.distanceTo(target) <= reach(target)) {
+		double shortOf = reach(target) + STOP_SHORT;
+		if (bluffing == null) {
+			// With no room to stop short, it strikes.
+			bluffing = defend.bluff() > 0 && mob.distanceTo(target) > shortOf && random.nextDouble() < defend.bluff();
+		}
+		if (bluffing && mob.distanceTo(target) <= shortOf) {
+			mob.stopMove();
+			reason = "bluffed: stopped short";
+			struck = true;
+		} else if (mob.distanceTo(target) <= reach(target)) {
 			mob.stopMove();
 			face(target);
 			mob.play(defend.strike());
