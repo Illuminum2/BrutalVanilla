@@ -317,8 +317,17 @@ eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
 past `chase_max` or its time, and then leaves that animal alone for 30
 seconds; a hit ends the hunt too. The 30 seconds are provisional. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
-hunt. `tools/hunt_plan.py` compiles the hunt, names what is deferred (group
-hunting, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
+hunt. A pack hunter (the `pack_hunter` archetype, which "runs prey down
+together": grey wolf, spotted hyena, goblin) hunts as a group (#450):
+`GroupHunt` has a member join the prey that a mate in sight already hunts,
+when it may take that prey itself, else choose as a lone hunter does, so a
+lone member simply hunts alone. A member shows its prey as its target, which
+the others read; the lowest id of several mates is followed, and a hunt
+already under way is not changed. The one that lands the blow makes the kill;
+the mates that were on that prey eat from the same carcass. No plan names a
+role, a side, a smallest group or prey that needs a group, so there are none.
+`tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
+what is deferred (group roles and the lion's pride, `spotted`, signals, `returns`, `carry`, `dig_out`) and writes
 what each mob is as prey. No species hunts in the lab yet: the ground
 routine does not call it, and `HuntGameTest` drives a bear with a plan
 built by hand.
