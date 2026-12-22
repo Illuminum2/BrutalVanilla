@@ -395,7 +395,8 @@ Every animal hit by another species sends `distress`, heard 16 blocks
 around (`AnimatedMob.hurtServer`). A member of its group whose `defend`
 starts on it (wolf, hyena, lion) takes the attacker as its own threat for
 5 seconds, unless it is hunting that one. Any other animal that hears
-alarms is alarmed when one of its species is hurt, or anyone by something
+alarms (but not one about itself or its own kind, so a hunter goes on when its
+prey warns of it) is alarmed when one of its species is hurt, or anyone by something
 in `brutalvanilla-kit:threats`; one whose flee has a `group_state` runs from
 the attacker of its own kind at once.
 
