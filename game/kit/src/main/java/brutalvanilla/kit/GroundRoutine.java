@@ -9,9 +9,11 @@ import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import brutalvanilla.kit.PredatorFeedDriver.Step;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -90,6 +92,8 @@ public final class GroundRoutine {
 	private @Nullable Action current;
 	private int holdLeft;
 	private boolean pastimeDue;
+	/** Its occasional feeds whose {@code now_and_then} came up, until it eats them. */
+	private final Set<GroundPlan.Feed> due = new HashSet<>();
 	/** Walks to its rest place or food since it last rested, fed or gave up. */
 	private int placeTries;
 	/** Whether its move is the last step onto its rest place or food. */
@@ -303,8 +307,13 @@ public final class GroundRoutine {
 		if (nextWalk <= 0 && !walking()) {
 			findHome();
 		}
-		GroundPlan.Feed meal = plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()),
-				f -> food(f, mob.blockPosition()).eligible());
+		for (GroundPlan.Feed f : plan.feeds()) {
+			if (f.minutes() > 0 && random.nextDouble() < THINK / (f.minutes() * 60 * SECOND)) {
+				due.add(f);
+			}
+		}
+		Season season = seasons.apply(mob.blockPosition());
+		GroundPlan.Feed meal = plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
 		PredatorFeed.Decision carcass = carcass(now);
 		String noRest = noRestHere();
 		GroundPlan.Pastime pastime = plan.pastime();
@@ -329,6 +338,7 @@ public final class GroundRoutine {
 			holdLeft = choice.hold().sample(random);
 			if (meal != null && choice == meal.action()) {
 				feed = meal;
+				due.remove(meal);
 				placeTries = 0;
 				reason = "hungry on " + feed.source().name();
 			} else if (choice == plan.rest().action()) {
@@ -355,8 +365,9 @@ public final class GroundRoutine {
 			}
 			List<String> lacks = new ArrayList<>();
 			if (meal == null) {
-				plan.feeds().stream().filter(f -> hunger > f.hungerAbove())
-						.map(f -> f.when().open(now) ? food(f, mob.blockPosition()).reason()
+				plan.feeds().stream().filter(f -> hunger > f.hungerAbove() && due(f))
+						.map(f -> !f.season().open(season) ? "not its season to " + f.action().name()
+								: f.when().open(now) ? food(f, mob.blockPosition()).reason()
 								: "not its time to " + f.action().name())
 						.forEach(lacks::add);
 			}
@@ -894,6 +905,11 @@ public final class GroundRoutine {
 		return nearest;
 	}
 
+	/** Whether it may take this feed now as far as its {@code now_and_then} goes. */
+	private boolean due(GroundPlan.Feed feed) {
+		return feed.minutes() == 0 || due.contains(feed);
+	}
+
 	/** Whether this feed's source may be eaten at these feet. */
 	private GroundFood.Decision food(GroundPlan.Feed feed, BlockPos feet) {
 		GroundRestPlace.Observation at = site.place(mob.level(), feet);
@@ -977,6 +993,9 @@ public final class GroundRoutine {
 		BlockPos[] place = {null};
 		// feedFor asks only about a feed it prefers to those before, so the last one found is the chosen feed's.
 		GroundPlan.Feed meal = plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), f -> {
+			if (!due(f)) {
+				return false;
+			}
 			BlockPos found = nearest(pos -> site.food(mob.level(), pos).contains(f.source().name())
 					&& food(f, pos).eligible(), home(), f.range() > 0 ? f.range() : plan.wander().radius());
 			if (found != null) {

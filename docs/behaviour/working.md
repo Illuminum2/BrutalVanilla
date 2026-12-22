@@ -109,12 +109,20 @@ hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
 does not feed (#375). Only the food of the feed it chose ends its bout.
 The compiler emits every basic feed in plan order and refuses the plan
-by the key of one that cannot run. A feed that waits for `season` or
-`after`, or a second rest or wander that waits for these or `time_is`, is
+by the key of one that cannot run. A feed with a `season` starts only then
+(`GroundSeason`, `tools/ground_season.py`): the routine asks for the season
+at the animal's place, and while that is unknown such a feed stays off, so
+a plan needs another feed too (#385). One whose food the routine never
+reaches, a feed that waits for `after`, or a second rest or wander that waits for
+`season`, `after` or `time_is`, is
 deferred by its key while a basic one runs; with only such ones the plan
 is refused. A feed
-alone may also wait for `now_and_then` or for `in_zone = "water"`, and
-for no other zone (#385); a second rest or wander that does is refused.
+alone may also wait for `in_zone = "water"`, and for no other zone (#385);
+a second rest or wander that does is refused. A feed whose `starts` is
+`hunger_above` and `now_and_then` runs: it comes up on average once in
+that many minutes, then stays due until it is eaten, and competes with the
+others by its threshold. One that cannot run is deferred by its name. On
+carrion `now_and_then` still waits.
 A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan. To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails

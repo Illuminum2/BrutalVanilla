@@ -76,10 +76,24 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/**
 	 * {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start.
-	 * {@code range}: blocks from its home it keeps within, 0 for no limit of its own.
+	 * {@code range}: blocks from its home it keeps within, 0 for no limit of its own. {@code minutes}: its
+	 * {@code starts.now_and_then}, 0 for one that runs whenever it is hungry; the routine draws it.
+	 * {@code season}: the seasons it may start in.
 	 */
 	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
-			Gate when, double range) {
+			Gate when, double range, double minutes, GroundSeason season) {
+		/** A feed in any season. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when, double range, double minutes) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, GroundSeason.ANY);
+		}
+
+		/** A feed that runs whenever it is hungry. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when, double range) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, range, 0);
+		}
+
 		/** A feed without a range. */
 		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
 				Gate when) {

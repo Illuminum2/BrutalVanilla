@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import behaviour_check as bc
+import ground_season
 import ground_time
 
 THREAT = ("alert", "warn", "defend", "flee")
@@ -24,9 +25,10 @@ FLEE_STARTS = {"threat_within", "hurt"}
 GATES = {"season", "time_is", "after"}
 
 
-def feed_gates(starts):
-    """What only a feed may wait for (owner, #385 and #375): now_and_then, or being in the water; no other zone."""
-    out = {"now_and_then"} & set(tests_in(starts))
+def feed_gates(starts, source):
+    """What only a feed may wait for (owner, #385 and #375): being in the water, and no other zone; on carrion, also
+    now_and_then, which a feed on anything else runs."""
+    out = {"now_and_then"} & set(tests_in(starts)) if source == "carrion" else set()
     return out | {"in_zone"} if {"in_zone": "water"} in starts.get("all", [starts]) else out
 
 
@@ -85,6 +87,7 @@ def compile_plan(root, mob):
     vocab = bc.Vocab(root)
     clips = bc.Card(folder).clips
     routines, deferred, gated = {}, [], {}
+    any_season = False       # whether a feed runs in every season: a plan needs one, as the season may be unknown
     quote = json.dumps
     behaviours = bc.merged_behaviours(plan, vocab)
     # Threat responses run together or not at all: a flee the routine cannot run defers the alert that hands over to it.
@@ -238,7 +241,14 @@ def compile_plan(root, mob):
             continue
         starts = b.get("starts", {})
         second = kind in ("rest", "wander") and sum(o.get("template") == kind for o in behaviours.values()) > 1
-        when = None
+        when = season = None
+        if kind == "feed" and b["source"] != "carrion" and "season" in tests_in(starts):
+            try:
+                season, rest = ground_season.split(starts, plan.get("seasons", {}))
+                food(b["source"])
+                starts = rest
+            except ValueError:
+                season = None       # it cannot run here, so its season stays a gate that defers it
         # The one wander it can walk: one kept to zones it never walks (the hippo's day_in_water) does not count.
         walks = lambda o: not o.get("stay_in") or bool(set(o["stay_in"]) & WALKED)
         basic_wander = kind == "wander" and walks(b) and sum(
@@ -251,7 +261,7 @@ def compile_plan(root, mob):
                 require(False, *str(error).split(": ", 1))
         gate = f", {ground_time.java(when)}" if when else ""
         gates = GATES & set(tests_in(starts)) if kind == "feed" or second else set()
-        gates = sorted(gates | feed_gates(starts) if kind == "feed" else gates)
+        gates = sorted(gates | feed_gates(starts, b.get("source")) if kind == "feed" else gates)
         # The day or night of a basic rest runs, so it is no gate.
         if gates and not (kind == "rest" and rest_tests(starts)):
             gated.setdefault(kind, f"{key}.starts.{gates[0]}")
@@ -302,6 +312,16 @@ def compile_plan(root, mob):
         elif kind == "feed":
             only(b, common + ["source", "feed", "move", "hold", "home", "range"])
             eaten = food(b["source"])
+            minutes = 0
+            if "now_and_then" in tests_in(starts):
+                tests = {k: v for t in starts.get("all", []) for k, v in t.items()}
+                if (set(starts) != {"all"} or len(starts["all"]) != 2
+                        or set(tests) != {"hunger_above", "now_and_then"}):
+                    # An occasional feed is extra, like a pastime: the plain one still runs.
+                    deferred.append(f"{name} (starts: expected hunger_above and now_and_then)")
+                    continue
+                minutes = positive(tests["now_and_then"], "starts.now_and_then")
+                starts = {"hunger_above": tests["hunger_above"]}
             require(set(starts) == {"hunger_above"}, "starts", "expected hunger_above")
             only(b.get("move", {}), ["gait"], "move.")
             gait = b.get("move", {}).get("gait", b["feed"].get("gait"))
@@ -310,6 +330,12 @@ def compile_plan(root, mob):
                 require(gait in clips[b["feed"]["action"]].get("with", []), "move.gait", "not allowed while feeding")
             step = speed(gait, "move.gait") if gait else "0F"
             kept = f"{gate or ', Gate.ANY'}, {positive(b['range'], 'range')}" if "range" in b else gate
+            if minutes or season:
+                kept = f"{kept or ', Gate.ANY'}{'' if 'range' in b else ', 0'}, {minutes}"
+            if season:
+                kept += f", {ground_season.java(season)}"
+                gated.setdefault("feed", f"{key}.starts.season")
+            any_season |= not season
             value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten}{kept})"
             if "home" in b and b["home"] not in wander_homes:
                 defer_home()
@@ -367,7 +393,7 @@ def compile_plan(root, mob):
     for kind in ("wander", "feed", "rest"):
         if kind == "feed" and "carrion" in routines:
             continue    # carrion may be its only feed (#487), as the hyena's until it hunts
-        if kind not in routines and kind in gated:
+        if kind in gated and (kind not in routines or kind == "feed" and not any_season):
             basic = "plain hunger feed" if kind == "feed" else f"basic {kind}"
             raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")
         if kind not in routines:
@@ -425,6 +451,7 @@ import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
+import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundRestPlace;
 {scavenger}import java.util.List;
