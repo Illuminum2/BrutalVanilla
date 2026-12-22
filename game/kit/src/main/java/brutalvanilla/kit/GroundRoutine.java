@@ -863,7 +863,7 @@ public final class GroundRoutine {
 			int stayed, double fear, double member, boolean alerted) {
 		double box = from.getBbWidth() * from.getBbWidth() * from.getBbHeight();
 		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, DENSITY * box, aerial(from),
-				mob.withYoung(), member, alerted);
+				mob.withYoung(), member, alerted, GroundRefuge.deep(mob.level(), mob.blockPosition()));
 	}
 
 	/** Whether a threat is in the air ({@code threat_aerial}). */
