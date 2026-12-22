@@ -140,13 +140,23 @@ class LabTest(unittest.TestCase):
             step = next(s for s in scene["setup"] if s.startswith("herdmate "))
             return float(step.split()[1]), scene["what"]
         self.assertEqual((20, True), (herdmate("cattle")[0], "twenty blocks" in herdmate("cattle")[1]))
-        for beyond, sight, blocks in ((15, 16, 15.5), (21, 32, 24), (8, 16, 12)):   # 24: as far as a stand-in goes
+        for beyond, sight, blocks in ((15, 16, 15.5), (21, 32, 23), (8, 16, 12)):   # 23: from the pad's edge, 1 inside 12
             follow = f'new Follow("follow_herd", "walk", 0.5F, "trot", {beyond}, 12, {sight})'
             plan = (lab.compile_plan(lab.ROOT, "cattle")[0] | {"follow_group": follow}, [])
             with self.subTest(beyond=beyond, sight=sight), mock.patch.object(lab, "compile_plan", return_value=plan):
                 at, what = herdmate("cattle")
                 self.assertEqual(blocks, at)
                 self.assertIn(f"{blocks:g} blocks", what)
+
+    def test_the_scene_waits_for_the_plans_own_follow(self):
+        """The chicken's follow_group is named follow_flock, so waiting for follow_herd would never end (#469)."""
+        def waits(mob):
+            scene = next(s for s in lab.own_scenes("behaviour", mob)[0] if s["id"] == "herd-regroup")
+            return [s for s in scene["setup"] if s.startswith("behaves ")]
+        self.assertEqual(["behaves follow_flock"], waits("chicken"))
+        scene = next(s for s in lab.own_scenes("behaviour", "chicken")[0] if s["id"] == "herd-regroup")
+        self.assertIn("herdmate 16", scene["setup"])   # at 20 the pad's edge stops it 8.5 away, outside its 8
+        self.assertEqual(["behaves follow_herd"], waits("cattle"))
 
     def test_a_hungry_animal_has_its_food_on_every_stage(self):
         """Without its rest place, which would lie under its feet and may be in a zone without the food."""

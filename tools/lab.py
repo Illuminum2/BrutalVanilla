@@ -37,6 +37,7 @@ CAMERAS = ["side", "front", "back", "above"]
 PHASES = ["none", "in", "hold", "out", "hurried"]
 GAITS = ["walk", "trot", "run"]
 STAND_IN_RANGE = 24  # Step.STAND_IN_RANGE: the farthest a stand-in is placed or walked
+PAD_HALF = 12  # Stage.HALF: the farthest the animal can walk from the pad's centre
 # piece: parameter: (default, least, most, step)
 PIECES = {
     "pool": {"size": (5, 1, 21, 1), "depth": (1, 1, 2, 1)},
@@ -124,12 +125,13 @@ def routine(mob: str, wake: bool) -> list[str]:
 
 
 def herdmate_in_sight(scene: dict, follow: str) -> None:
-    """Move the scene's herdmate to where this compiled Follow starts: beyond its group_beyond, within its sight."""
-    beyond, _, sight = (float(n) for n in re.search(r"([\d.]+), ([\d.]+), ([\d.]+)\)$", follow).groups())
+    """Move the scene's herdmate to where this compiled Follow starts: beyond its group_beyond, within its sight, and
+    near enough that the animal gets within keep_within before the pad's edge (chicken: 8 blocks)."""
+    beyond, keep, sight = (float(n) for n in re.search(r"([\d.]+), ([\d.]+), ([\d.]+)\)$", follow).groups())
     for n, step in enumerate(scene["setup"]):
         words = step.split()
-        if words[0] == "herdmate" and not beyond < float(words[1]) <= sight:
-            blocks = f"{min((beyond + sight) / 2, STAND_IN_RANGE):g}"
+        if words[0] == "herdmate" and not beyond < float(words[1]) <= min(sight, PAD_HALF + keep - 1):
+            blocks = f"{min((beyond + sight) / 2, STAND_IN_RANGE, PAD_HALF + keep - 1):g}"
             scene["setup"][n] = f"herdmate {blocks}"
             scene["what"] = scene["what"].replace("twenty blocks", f"{blocks} blocks")
 
@@ -162,6 +164,8 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
             continue
         if "follow_group" in plan:
             herdmate_in_sight(scene, plan["follow_group"])
+            name = re.match(r'new Follow\("(\w+)"', plan["follow_group"])[1]   # the chicken's is follow_flock
+            scene["setup"] = [f"behaves {name}" if step == "behaves follow_herd" else step for step in scene["setup"]]
         try:
             chosen += check_scenes(json.dumps([scene]), scene["id"])
         except SceneError as e:
