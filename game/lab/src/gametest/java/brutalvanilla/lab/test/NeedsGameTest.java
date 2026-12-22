@@ -222,7 +222,7 @@ public final class NeedsGameTest {
 	}
 
 	/** Saves, removes and loads an animal into the world, with its drives compared before its first tick. */
-	private static LabAnimal reload(GameTestHelper helper, LabAnimal animal) {
+	static LabAnimal reload(GameTestHelper helper, LabAnimal animal) {
 		Needs before = animal.needs();
 		CompoundTag tag = save(helper, animal);
 		animal.discard();

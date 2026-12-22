@@ -210,8 +210,9 @@ public final class FlitDriver implements AnimalRoutine {
 		recovery.tick();
 		if (where == null) {
 			boolean atRoost = roost().distanceTo(mob.position()) <= NEAR;
-			where = atRoost ? Where.ROOST : Where.GROUND;
-			mob.setNoGravity(atRoost);
+			// One saved in the air, without gravity, flies on.
+			where = atRoost ? Where.ROOST : mob.isNoGravity() ? Where.AIR : Where.GROUND;
+			mob.setNoGravity(where != Where.GROUND);
 		}
 		switch (where) {
 			case AIR -> flyOn();

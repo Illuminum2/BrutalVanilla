@@ -128,8 +128,12 @@ public final class AirEscape {
 		this.random = random;
 		this.alarmRange = alarmRange;
 		home = mob.position();
-		// A flight is not saved, but the entity's gravity is: a reload aloft has to fall.
-		mob.setNoGravity(false);
+		// The flight is not saved, but that it had no gravity is: one loaded aloft comes down where it is.
+		if (mob.isNoGravity() && !flights.isEmpty()) {
+			flying = flights.getFirst();
+			reason = flying.name + ": coming down after a reload";
+			comeDown();
+		}
 	}
 
 	/** The first flight in plan order that this threat or hit starts, null with none. */
@@ -321,6 +325,19 @@ public final class AirEscape {
 		}
 	}
 
+	/** From here on straight down. */
+	private void comeDown() {
+		comingDown = true;
+		way = new Way(below(), mob.getY());
+		mark = Vec3.ZERO;
+	}
+
+	/** Where it lands coming straight down. */
+	Vec3 below() {
+		int ground = mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, mob.getBlockX(), mob.getBlockZ());
+		return new Vec3(mob.getX(), Math.min(ground, mob.getY()), mob.getZ());
+	}
+
 	private void flyOn() {
 		mob.resetFallDistance();
 		patrolLeft--;
@@ -330,11 +347,7 @@ public final class AirEscape {
 				mark = mob.position();
 			} else if (!comingDown) {
 				// Something came in its way: it comes down where it is.
-				comingDown = true;
-				Level level = mob.level();
-				int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, mob.getBlockX(), mob.getBlockZ());
-				way = new Way(new Vec3(mob.getX(), Math.min(ground, mob.getY()), mob.getZ()), mob.getY());
-				mark = Vec3.ZERO;
+				comeDown();
 				return;
 			} else {
 				velocity = null;

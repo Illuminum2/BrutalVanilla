@@ -58,6 +58,7 @@
       "brutalvanilla.lab.test.RefugeGameTest",
       "brutalvanilla.lab.test.RestWindowGameTest",
       "brutalvanilla.lab.test.ReviewGameTest",
+      "brutalvanilla.lab.test.ReloadAloftGameTest",
       "brutalvanilla.lab.test.RutDriverGameTest",
       "brutalvanilla.lab.test.RutRoutineGameTest",
       "brutalvanilla.lab.test.SignalReactionGameTest",
