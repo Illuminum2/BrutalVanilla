@@ -320,8 +320,9 @@ public final class SwimDriver {
 		}
 		if (going != null) {
 			GroundPlan.Pastime pastime = going;
+			boolean there = atRestPlace(mob.blockPosition());
 			going = null;
-			if (atRestPlace(mob.blockPosition())) {
+			if (there) {
 				begin(pastime);
 				return;
 			}
@@ -335,7 +336,9 @@ public final class SwimDriver {
 		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
 		// Between two dives of one meal it is still hungry, but it has its time at the surface (the platypus chews there).
 		boolean idle = !routine.seeksPlace(tired, open) && (routine.feed().action().name().equals(ended)
-				|| decision.choice() == Choice.WANDER && hunger <= routine.feed().hungerAbove());
+				|| decision.choice() == Choice.WANDER && hunger <= routine.feed().hungerAbove()
+				// Out of the water it is idle only as it gets up, before it heads back.
+				|| decision.choice() == Choice.RETURN && routine.rest().action().name().equals(ended));
 		boolean plays = idle && startsPastime(dayTime);
 		ended = null;
 		if (decision.choice() == null || plays) {
@@ -383,10 +386,12 @@ public final class SwimDriver {
 
 	/**
 	 * Idle, instead of a wander: whether it starts a pastime or sets out for it, by the ground routine's rule
-	 * ({@link GroundPastimes}). In the water it comes up first, as every such clip plays at the surface.
+	 * ({@link GroundPastimes}). In the water it comes up first, as every such clip plays at the surface; on land it starts
+	 * only one that needs no place, where it is.
 	 */
 	private boolean startsPastime(long dayTime) {
-		var in = new GroundPastimes.Inputs(GroundTime.phase(dayTime), hunger, tired, ended, (place, blocks) -> false);
+		var in = new GroundPastimes.Inputs(GroundTime.phase(dayTime), hunger, tired, ended, (place, blocks) -> false,
+				sight -> List.of(), !mob.isInWater());
 		GroundPlan.Pastime pick = GroundPastimes.pickDue(routine.pastimes(), due, in, random);
 		if (pick == null) {
 			pick = GroundPastimes.pickIdle(routine.pastimes(), in, forced, random);
@@ -394,7 +399,16 @@ public final class SwimDriver {
 		if (pick == null) {
 			return false;
 		}
-		if (pick.at().place() == null) {
+		GroundRestPlace at = pick.at();
+		if (!mob.isInWater()) {
+			if (at.place() != null) {
+				return false;
+			}
+			reason = "idle on land";
+			begin(pick);
+			return true;
+		}
+		if (at.place() == null) {
 			current = Choice.PASTIME;
 			targetUntil = mob.tickCount + (int) (2 * Math.max(0, surface(mob.level(), mob.position()) - mob.getY()) / CLIMB)
 					+ 5 * SECOND;
@@ -402,7 +416,7 @@ public final class SwimDriver {
 			if (mob.tickCount < nextShore) {
 				return false;
 			}
-			shore = nearest(this::atRestPlace);
+			shore = nearest(pos -> atPlace(pos, at));
 			if (shore == null) {
 				nextShore = mob.tickCount + LOOK_AGAIN;
 				return false;
@@ -881,12 +895,16 @@ public final class SwimDriver {
 		return SwimRoutine.Place.IN_REACH;
 	}
 
-	/** Whether a dry block is its plan's rest place on land: the marked place, or any ground its body has room on. */
+	/** Whether a dry block is its rest's place on land, or the place of the pastime it is on its way to. */
 	private boolean atRestPlace(BlockPos pos) {
+		return atPlace(pos, going != null ? going.at() : routine.rest().ashore().at());
+	}
+
+	/** Whether a dry block is this place on land: the marked place, or any ground its body has room on. */
+	private boolean atPlace(BlockPos pos, GroundRestPlace at) {
 		if (water(mob.level(), pos)) {
 			return false;
 		}
-		GroundRestPlace at = routine.rest().ashore().at();
 		return at.place() == null ? roomOnLand(pos) : at.passes(site.place(mob.level(), pos));
 	}
 
