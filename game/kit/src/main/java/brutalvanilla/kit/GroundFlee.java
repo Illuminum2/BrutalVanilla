@@ -21,6 +21,8 @@ import org.jspecify.annotations.Nullable;
 public final class GroundFlee {
 	/** How far up or down a point to run to may lie, in blocks. */
 	private static final int CLIMB = 7;
+	/** The nearest blocks away it looks for a way to run in. */
+	private static final int NEAREST = 4;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	private static final String NO_WAY = "; no way away yet";
@@ -238,10 +240,13 @@ public final class GroundFlee {
 		}
 	}
 
-	/** A reachable point away from the threat, up to the plan's distance; with none it tries again next tick. */
+	/** A reachable point away from the threat, up to the plan's distance or nearer; with none it tries again next tick. */
 	private void runAway() {
-		int range = (int) Math.ceil(plan.distance());
-		Vec3 to = LandRandomPos.getPosAway(mob, range, CLIMB, danger());
+		Vec3 to = null;
+		// The points are random: in a pen or on an island the far ones nearly all miss, so then nearer ones.
+		for (int range = (int) Math.ceil(plan.distance()); to == null && range >= NEAREST; range /= 2) {
+			to = LandRandomPos.getPosAway(mob, range, CLIMB, danger());
+		}
 		boolean blocked = to == null || !mob.getNavigation().moveTo(to.x, to.y, to.z, mob.speedModifier(plan.speed()));
 		// Keeps why it flees in front, for the decision log.
 		if (blocked && !reason.endsWith(NO_WAY)) {
