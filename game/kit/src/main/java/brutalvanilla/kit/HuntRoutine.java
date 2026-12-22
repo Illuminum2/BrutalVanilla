@@ -79,7 +79,9 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 
 	/** How it takes prey, with the share of the prey's speed it needs ({@code style/profile.toml}, {@code [how.*]}). */
 	public enum How {
-		RUSH(0.8), PURSUIT(1), AMBUSH(0.5);
+		RUSH(0.8), PURSUIT(1), AMBUSH(0.5),
+		/** From a wait, at prey within reach: how fast that is does not matter. */
+		STRIKE(0);
 
 		final double speed;
 
@@ -192,7 +194,7 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			return "in " + prey.zone();
 		}
 		double need = diet.how().speed;
-		if (diet.how() != How.AMBUSH) {
+		if (diet.how() != How.AMBUSH && diet.how() != How.STRIKE) {
 			// A flier takes off from a hunter that runs it down; one near its burrow must be caught well before it.
 			if (profile.refuges().contains("air") && !hunt.zones().contains("air")) {
 				return "that would fly off";
@@ -207,6 +209,11 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 	private boolean prefers(Prey prey) {
 		return hunt.diet().stream().anyMatch(d -> refuses(d, prey) == null
 				&& d.prefers().stream().anyMatch(s -> s.matches(prey.profile())));
+	}
+
+	/** Whether it strikes from where it stands, as a heron in the shallows. */
+	boolean waits() {
+		return hunt.diet().stream().anyMatch(d -> d.how() == How.STRIKE);
 	}
 
 	/** The phase a hunt begins in. */

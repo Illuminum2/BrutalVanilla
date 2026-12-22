@@ -7,6 +7,7 @@ from unittest.mock import patch
 from helpers import ROOT
 
 import behaviour_check as bc
+import ground_plan
 import hunt_plan
 
 LYNX = ROOT / "mobs/eurasian_lynx/behaviour.toml"
@@ -70,6 +71,24 @@ class HuntPlanTests(unittest.TestCase):
         for mob, expected in REAL.items():
             with self.subTest(mob):
                 self.assertEqual(hunt_plan.compile_hunt(ROOT, mob)[0], expected + ".heard()")
+
+    def test_a_wait_takes_live_prey_within_its_strike(self):
+        """The heron's: no stalk, its strike is the way out of its wait, and its finish is the meal."""
+        hunt, deferred = hunt_plan.compile_hunt(ROOT, "heron")
+        self.assertIn('new Hunt("hunt", 0.5, 2, null, "heron"', hunt)
+        self.assertIn('How.STRIKE, List.of(), List.of(), false)), null, new Chase(new Gait("walk", 0.52F), 2), "strike", false',
+                      hunt)
+        self.assertTrue(hunt.endswith('new Action("hunt", "eat_ground", new Duration(400, 1200)))'), hunt)
+        self.assertTrue([d for d in deferred if d.startswith("hunt.wait")], deferred)
+        # Beside it the fishing goes on; a wait on a source is no hunt.
+        routines, _ = ground_plan.compile_plan(ROOT, "heron")
+        self.assertIn("StrikeFeed", routines["feed"])
+        self.assertEqual(hunt, routines["hunt"])
+        self.assertEqual(hunt_plan.hunts_in({"fish": {"template": "wait_and_strike", "source": "water_catch"}}), [])
+
+    def test_the_fennec_fox_digs_out_what_it_pounced_on(self):
+        hunt, _ = hunt_plan.compile_hunt(ROOT, "fennec_fox")
+        self.assertIn('new Stalk(new Gait("walk", 0.3F), "pounce", 2), new Chase(new Gait("run", 6.3F), 8), "dig"', hunt)
 
     def test_what_waits_is_named(self):
         for mob, names in {

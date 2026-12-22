@@ -85,6 +85,34 @@ public final class HeronGameTest {
 				.thenSucceed();
 	}
 
+	/** Very hungry with a frog beside it: it takes that before it waits for a catch, and eats it. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void takesAFrogBesideIt(GameTestHelper helper) {
+		Grazer heron = heron(helper, IN_POOL, "day");
+		Grazer frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, IN_POOL.add(1.2, 0, 0));
+		frog.manual();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "strike"), state(heron)))
+				.thenWaitUntil(() -> helper.assertFalse(frog.isAlive(), state(heron)))
+				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "eat_ground"), state(heron)))
+				.thenWaitUntil(() -> helper.assertFalse(heron.behaviour().equals("hunt"), state(heron)))
+				.thenExecute(() -> helper.assertTrue(heron.needs().hunger() < 0.5, "still hungry: " + state(heron)))
+				.thenSucceed();
+	}
+
+	/** One further off than it can strike does not draw it from its fishing. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void leavesAFrogOutOfItsStrike(GameTestHelper helper) {
+		Grazer heron = heron(helper, IN_POOL.add(-1.5, 0, 0), "day");
+		Grazer frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, IN_POOL.add(2, 0, 0));
+		frog.manual();
+		helper.onEachTick(() -> helper.assertFalse(heron.behaviour().equals("hunt"), state(heron)));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("feed") && acts(heron, "strike"), state(heron)))
+				.thenExecute(() -> helper.assertTrue(frog.isAlive(), "took the frog"))
+				.thenSucceed();
+	}
+
 	private static boolean acts(Grazer heron, String clip) {
 		return heron.action() != null && heron.action().name().equals(clip);
 	}

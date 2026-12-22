@@ -75,6 +75,12 @@ public final class HunterGameTest {
 		feeds(helper, Species.OCELOT, Species.CHICKEN, 8);
 	}
 
+	/** It pounces on the frog, then digs it out: the first scrape lands the hit. */
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aFennecFoxFeedsByHunting(GameTestHelper helper) {
+		feeds(helper, Species.FENNEC_FOX, Species.COMMON_FROG, 8);
+	}
+
 	/** Beside a feed the hunt comes first, as it starts at a higher hunger. */
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
 	public void aBearHuntsWhenVeryHungry(GameTestHelper helper) {

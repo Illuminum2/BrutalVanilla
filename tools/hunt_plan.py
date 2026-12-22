@@ -14,6 +14,13 @@ from ground_plan import tests_in
 
 HUNTS = {"stalk_and_pounce", "chase"}
 HOWS = {"rush", "pursuit", "ambush"}
+WAITS = "wait_and_strike"
+
+
+def hunts_in(behaviours):
+    """The names of its hunts on the ground: a wait_and_strike that names no source takes live prey (the heron's)."""
+    return [n for n, b in behaviours.items()
+            if b.get("template") in HUNTS or b.get("template") == WAITS and "source" not in b]
 
 
 def java_set(names):
@@ -51,7 +58,7 @@ def compile_hunt(root, mob):
         require(0.05 <= low <= high <= 86400, key, "expected one tick to one day in seconds")
         return f"new Duration({round(low * 20)}, {round(high * 20)})"
 
-    hunts = [n for n, b in behaviours.items() if b.get("template") in HUNTS]
+    hunts = hunts_in(behaviours)
     if not hunts:
         return None
     require(len(hunts) == 1, "behaviours", f"expected one hunt, found {' and '.join(hunts)}")
@@ -59,8 +66,11 @@ def compile_hunt(root, mob):
     key = f"behaviours.{name}"
     stalks = hunt["template"] == "stalk_and_pounce"
     defaults = vocab.templates[hunt["template"]]["numbers"]
-    run = "chase" if stalks else "move"
-    only(key, hunt, {"template", "starts", "sends", "finish", "start_within", "chase_max", "time", run}
+    # From a wait: prey this near is struck at once, and followed no further than it starts on it. Its finish is the meal.
+    waits = hunt["template"] == WAITS
+    run = "chase" if stalks else "approach" if waits else "move"
+    only(key, hunt, {"template", "starts", "sends", "finish", run} | ({"wait", "strike", "hold", "strike_within"} if waits
+                     else {"start_within", "chase_max", "time"})
          | ({"ends", "approach", "strike", "strike_within"} if stalks else set()))
     require(run in hunt, f"{key}.{run}", "needs the gait it runs in")
 
@@ -88,7 +98,9 @@ def compile_hunt(root, mob):
     near = float(positive(f"{key}.starts.not.group_beyond", pack[0])) if pack else "null"
 
     deferred = []
-    time = hunt.get("time", defaults["time"])
+    time = hunt.get("hold", defaults["hold"]) if waits else hunt.get("time", defaults["time"])
+    if waits:
+        deferred.append(f"{name}.wait (its prey is within its strike already, so it strikes without waiting)")
     if "ends" in hunt:
         ends = hunt["ends"]
         tests = ends["any"] if set(ends) == {"any"} else [ends]
@@ -99,7 +111,8 @@ def compile_hunt(root, mob):
         if "spotted" in found:
             deferred.append(f"{name}.ends.spotted (no animal shows another that it is alert yet)")
 
-    finish = hunt["finish"]
+    # The way out of a wait is its strike when the plan names no other clip for it (strike_plan.py).
+    finish = hunt.get("strike", hunt["wait"]) if waits else hunt["finish"]
     only(f"{key}.finish", finish, ["action", "gait"])
     clip = finish["action"]
     require("hit" in clips[clip].get("marks", {}), f"{key}.finish.action", f"{clip} has no hit mark for its strike to land at")
@@ -122,7 +135,7 @@ def compile_hunt(root, mob):
     for i, entry in enumerate(plan["diet"]):
         if entry.get("takes") != "animal":
             continue
-        if entry["how"] not in HOWS:
+        if entry["how"] not in ({"strike"} if waits else HOWS):
             deferred.append(f"diet[{i}] (how = {entry['how']} waits)")
             continue
         where = {}
@@ -136,11 +149,13 @@ def compile_hunt(root, mob):
         diets.append(f"new Diet({low}, {high}, Map.of({', '.join(f'{quote(z)}, {s}F' for z, s in where.items())}), "
                      f"How.{entry['how'].upper()}, {selectors(entry.get('never', []))}, {selectors(entry.get('prefers', []))}, "
                      f"{str(entry.get('own_species', False)).lower()})")
-    require(diets, "diet", f"no animals taken by {', '.join(sorted(HOWS))}")
+    require(diets, "diet", f"no animals taken by {'strike' if waits else ', '.join(sorted(HOWS))}")
 
-    meals = [n for n, b in behaviours.items() if b.get("template") == "eat_kill"]
+    meals = {n: b for n, b in behaviours.items() if b.get("template") == "eat_kill"}
+    if waits:
+        meals = {name: {"starts": {"has_food": True}, "sends": "", "eat": hunt["finish"]}}
     require(len(meals) == 1, "behaviours.eat_kill", f"expected one eat_kill, found {len(meals)}")
-    eat_name, eat = meals[0], behaviours[meals[0]]
+    (eat_name, eat), = meals.items()
     eat_key = f"behaviours.{eat_name}"
     only(eat_key, eat, ["template", "starts", "sends", "eat", "hold", "returns"])
     require(eat.get("starts") == {"has_food": True}, f"{eat_key}.starts", "expected has_food")
@@ -203,7 +218,7 @@ def compile_hunt(root, mob):
         if n not in (name, eat_name, carry_name) and b.get("template") != "feed" and (about or b.get("template") in ("carry", "dig_out")):
             deferred.append(f"{n} ({b.get('template', 'steps')})")
 
-    chase = f"new Chase({gait(run)}, {positive(key + '.chase_max', hunt.get('chase_max', defaults['chase_max']))})"
+    chase = f"new Chase({gait(run)}, {within if waits else positive(key + '.chase_max', hunt.get('chase_max', defaults['chase_max']))})"
     return (f"new HuntRoutine(new Hunt({quote(name)}, {hungry}, {within}, {near}, {quote(mob)}, "
             f"{java_set(zones)}, List.of({', '.join(diets)}), {stalk}, {chase}, {quote(clip)}, "
             f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}{', true' if group else ''}), "

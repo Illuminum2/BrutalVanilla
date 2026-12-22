@@ -229,7 +229,8 @@ public final class HuntDriver {
 
 	private void look(double hunger) {
 		nextLook = mob.tickCount + THINK;
-		if (mob.action() != null || mob.hasWaiting() || !mob.onGround() || mob.isInWater()) {
+		if (mob.action() != null || mob.hasWaiting() || !mob.onGround()
+				|| mob.isInWater() && !(routine.waits() && zone(mob).equals("shallows"))) {
 			return;
 		}
 		avoid.values().removeIf(until -> until <= mob.tickCount);

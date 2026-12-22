@@ -597,7 +597,7 @@ public final class GroundRoutine {
 		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
 		if (air != null && air.tick(threat, response == null && (rut == null || !rut.fighting()),
-				restsFirst(now) ? 0 : hunger, this::makeWay)) {
+				restsFirst(now) || hunting() ? 0 : hunger, this::makeWay)) {
 			return;
 		}
 		if (plan.threats() != null && threats(plan.threats())) {
@@ -845,10 +845,14 @@ public final class GroundRoutine {
 	 * stronger wish to rest keeps it from starting, and ends it until it strikes. True on a tick that belongs to it.
 	 */
 	private boolean fishes(Phase now) {
-		if (fisher == null) {
+		if (fisher == null || hunting()) {
 			return false;
 		}
 		boolean before = fisher.active();
+		// Live prey beside it comes before the wait for a catch.
+		if (!before && current == null && !restsFirst(now) && startsHunt()) {
+			return true;
+		}
 		if (!before && (current != null || mob.tickCount % THINK != 0)) {
 			return false;
 		}
