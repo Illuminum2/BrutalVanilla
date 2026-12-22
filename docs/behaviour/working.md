@@ -522,7 +522,9 @@ defends, and rests where it stands. The format has no word for coming
 down. Provisionally it climbs down the nearest trunk when it is hungry,
 its rest place is on the ground, its season to sleep has come or its
 parent is far off, and up again from a threat below. The red squirrel
-flees up a tree this way and climbs one when tired. The bear climbs one
+flees up a tree this way and climbs one when tired. With nothing to do up
+there it goes about the crown (`scamper`, a wander in the climb's gait that
+stays in the tree) within its `range`. The bear climbs one
 now and then; its young do so from a threat. The climb clip plays while
 the animal has no gravity, and starts without a fade.
 

@@ -404,7 +404,7 @@ public final class GroundRoutine {
 
 	public String behaviour() {
 		if (climb != null && climb.busy()) {
-			return plan.climb().name();
+			return climb.name();
 		}
 		if (air != null && air.behaviour() != null) {
 			return air.behaviour();
@@ -1648,16 +1648,19 @@ public final class GroundRoutine {
 	}
 
 	/**
-	 * Up in its tree with nothing to do there: it comes down for food or a rest place on the ground, and else stays.
+	 * Up in its tree with nothing to do there: it comes down for food or a rest place on the ground, and else stays or
+	 * wanders about the crown.
 	 * Provisional, as the plan format has no word for coming down. False where it finds no trunk to come down by.
 	 */
 	private boolean staysInTree(Phase now) {
-		nextWalk = SECOND;
+		// As between two walks on the ground.
+		nextWalk = random.nextInt(3, 7) * SECOND;
 		boolean toRest = !recovering && noRestHere() != null && plan.wantsRest(tired, now);
 		if (hungry(now) || toRest) {
 			return climb.down(toRest ? "down to rest" : "hungry, down its tree");
 		}
 		reason = "idle in its tree";
+		climb.about();
 		return true;
 	}
 

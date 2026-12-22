@@ -611,10 +611,11 @@ class GroundPlanTests(unittest.TestCase):
             ground_plan.write_plan(out, "heron", routines)
             self.assertIn("import brutalvanilla.kit.StrikeFeed;", out.read_text())
 
-    def test_a_wander_out_of_a_zone_it_never_enters_is_idle_and_its_tree_wander_waits(self):
-        """Red squirrel: 'not in a tree' always holds on the ground, and scamper (stay_in tree) is deferred by name."""
-        routines, deferred = ground_plan.compile_plan(ROOT, "red_squirrel")
+    def test_a_wander_out_of_a_zone_it_never_enters_is_idle_and_a_tree_wander_it_cannot_run_waits(self):
+        """Red squirrel: 'not in a tree' always holds on the ground, and a scamper with other starts is named."""
+        routines, deferred = self.compiled_with("red_squirrel", "scamper", {"starts": {"now_and_then": 3}})
         self.assertIn('new Wander("wander", "walk"', routines["wander"])
+        self.assertNotIn("GroundClimb.About", routines["climb"])
         self.assertIn("scamper (stay_in tree: the ground routine never goes there)", deferred)
         with self.assertRaisesRegex(ValueError, "behaviours.wander.starts: expected idle"):   # it does walk the ground
             self.compiled_with("red_squirrel", "wander", {"starts": {"all": [{"idle": True}, {"not": {"in_zone": "ground"}}]}})
@@ -742,11 +743,12 @@ class GroundPlanTests(unittest.TestCase):
         self.assertEqual('new GroundClimb.Plan("climb", "climb", 1.7F, 4.3F, 0.5F, List.of('
                          f"new GroundClimb.Start(true, {inf}, -1, 0, {inf}, false), "
                          "new GroundClimb.Start(false, 12, -1, 0, 2, false), "
-                         f"new GroundClimb.Start(false, {inf}, 0.5, 0, {inf}, false)), new Duration(20, 40))",
+                         f"new GroundClimb.Start(false, {inf}, 0.5, 0, {inf}, false)), new Duration(20, 40), "
+                         'new GroundClimb.About("scamper", 12))',
                          routines["climb"])
         self.assertIn('new Alert("alert", "alert", 24, true, true, 200)', routines["threats"])
         self.assertIn('new GroundFlee.Plan("flee", "run", 4.3F, 12, 0, 32, new Duration(200, 400))', routines["threats"])
-        self.assertFalse(any(d.startswith(("climb", "flee", "alert", "threat")) for d in deferred), deferred)
+        self.assertEqual([], deferred)
 
     def test_a_bear_climbs_beside_its_threat_responses(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bear")

@@ -6,6 +6,7 @@ import brutalvanilla.lab.Species;
 import java.util.LinkedHashSet;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityTypes;
@@ -200,6 +201,28 @@ public final class ClimbGameTest {
 				})
 				.thenWaitUntil(() -> helper.assertTrue(squirrel.getY() == foot && squirrel.onGround()
 						&& !squirrel.isNoGravity(), "did not come down: " + seen))
+				.thenExecute(() -> helper.assertTrue(squirrel.getHealth() == squirrel.getMaxHealth(), "was hurt: " + seen))
+				.thenSucceed();
+	}
+
+	/** Idle up in its tree, the squirrel goes about the crown and stays up there. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theSquirrelScampersAboutTheCrown(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, TOP);
+		squirrel.automatic("morning");
+		double foot = helper.absoluteVec(BESIDE).y;
+		var places = new LinkedHashSet<BlockPos>();
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> {
+			seen.add(squirrel.behaviour() + ": " + squirrel.reason());
+			if (squirrel.behaviour().equals("scamper")) {
+				places.add(squirrel.blockPosition());
+				helper.assertTrue(squirrel.gait().equals("climb") && squirrel.getY() > foot + 2, "scampers down: " + seen);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(places.size() > 4, "was at " + places.size() + " places: " + seen))
 				.thenExecute(() -> helper.assertTrue(squirrel.getHealth() == squirrel.getMaxHealth(), "was hurt: " + seen))
 				.thenSucceed();
 	}
