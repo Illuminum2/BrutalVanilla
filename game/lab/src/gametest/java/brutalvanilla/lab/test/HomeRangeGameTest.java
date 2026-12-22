@@ -65,6 +65,47 @@ public final class HomeRangeGameTest {
 				.thenSucceed();
 	}
 
+	/** Cut off from its burrow by a wall across the pad, it settles on its side and eats there. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void rabbitCutOffFromItsBurrowSettlesWhereItIs(GameTestHelper helper) {
+		var rabbit = new Rabbit(helper, 1);
+		helper.setBlock(1, 2, 12, Blocks.CARPET.brown());
+		wall(helper, 0);
+		rabbit.routine.drives(0, 0, false);
+		helper.startSequence()
+				.thenExecuteAfter(20, () -> rabbit.moveTo(23))
+				.thenWaitUntil(() -> helper.assertTrue(rabbit.routine.reason().equals("going back to its burrow"),
+						rabbit.routine.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(rabbit.mob.action() != null
+						&& rabbit.routine.reason().startsWith("hungry on"), rabbit.routine.reason()))
+				.thenExecute(() -> helper.assertTrue(rabbit.from(new BlockPos(1, 2, 12)) > 16, "through the wall"))
+				.thenSucceed();
+	}
+
+	/** A way round through a gap at the pad's edge is no reason to settle: it goes home. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void rabbitGoesHomeThroughAGap(GameTestHelper helper) {
+		var rabbit = new Rabbit(helper, 1);
+		BlockPos burrow = new BlockPos(1, 2, 12);
+		helper.setBlock(burrow, Blocks.CARPET.brown());
+		wall(helper, 6);
+		rabbit.routine.drives(0, 0, false);
+		helper.onEachTick(() -> helper.assertFalse(rabbit.routine.reason().contains("settles"), rabbit.routine.reason()));
+		helper.startSequence()
+				.thenExecuteAfter(20, () -> rabbit.moveTo(23))
+				.thenWaitUntil(() -> helper.assertTrue(rabbit.from(burrow) <= 16, "still " + rabbit.from(burrow) + " off"))
+				.thenSucceed();
+	}
+
+	/** Three blocks high across the pad at x 20, but for its first {@code gap} blocks. */
+	private static void wall(GameTestHelper helper, int gap) {
+		for (int z = gap; z < PAD_SIZE; z++) {
+			for (int y = 2; y < 5; y++) {
+				helper.setBlock(20, y, z, Blocks.STONE);
+			}
+		}
+	}
+
 	/** A rabbit whose routine the test ticks, on a floor of grass. */
 	private static final class Rabbit {
 		private final GameTestHelper helper;

@@ -112,6 +112,9 @@ public final class GroundRoutine {
 	private boolean roaming;
 	/** The home place it found, kept while the place lasts; else it would drift from one to the next. */
 	private @Nullable BlockPos homePlace;
+	/** The nearest to its home, in blocks, that its walks back have brought it, and how many since brought it no nearer. */
+	private double homeward = Double.POSITIVE_INFINITY;
+	private int homeTries;
 	private final Random random;
 	/** The feed it chose last; null before any in a plan whose only feed is carrion. */
 	private GroundPlan.@Nullable Feed feed;
@@ -2579,10 +2582,13 @@ public final class GroundRoutine {
 		BlockPos feet = mob.isInWater() ? mob.blockPosition().above() : mob.blockPosition();
 		// A seasonal walk keeps its range of where it set out; its food and places are searched from where it is.
 		BlockPos home = roaming ? spawn : home();
-		if (walk.home().place() != null && feet.distSqr(home) > walk.radius() * walk.radius()) {
+		if (walk.home().place() != null
+				&& (feet.distSqr(home) > walk.radius() * walk.radius() || hungryBeyondItsFeed(now, feet))) {
 			goHome(home, walk);
 			return;
 		}
+		homeTries = 0;
+		homeward = Double.POSITIVE_INFINITY;
 		boolean mayStepDown = !grassAt(feet);
 		for (int i = 0; i < 6; i++) {
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
@@ -2607,9 +2613,28 @@ public final class GroundRoutine {
 		reason = "no grass block near to wander to";
 	}
 
-	/** Beyond its wander's range it heads back. A path that ends short still brings it nearer. */
+	/** Whether it is hungry for a feed it may not take this far from home, though it is within its wander's range. */
+	private boolean hungryBeyondItsFeed(Phase now, BlockPos feet) {
+		return plan.feedFor(hunger, now, seasons.apply(feet), f -> due(f) && f.range() > 0
+				&& feet.distSqr(home()) > f.range() * f.range()) != null;
+	}
+
+	/** Beyond its wander's range, or its feed's when hungry, it heads back. A path that ends short still brings it nearer. */
 	private void goHome(BlockPos home, GroundPlan.Wander walk) {
 		String to = homePlace != null ? "its " + walk.home().place() : "where it started";
+		double left = Math.sqrt(mob.blockPosition().distSqr(home));
+		if (left < homeward - 1) {
+			homeward = left;
+			homeTries = 0;
+		} else if (++homeTries > PLACE_TRIES) {
+			// Out there it may not eat, so one cut off from its home would never eat again.
+			homeTries = 0;
+			homeward = Double.POSITIVE_INFINITY;
+			homePlace = null;
+			spawn = mob.blockPosition();
+			reason = "cannot get back to " + to + ", settles here";
+			return;
+		}
 		if (mob.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5,
 				mob.speedModifier(walk.speed()))) {
 			walkLeft = 15 * SECOND;
