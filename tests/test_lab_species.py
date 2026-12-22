@@ -58,6 +58,31 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertIn("Set.of(DonkeyPlan.PLAN.rest().action().clip())", call)
         self.assertIn('new Rest(new Action("sleep", "graze"', plan)
 
+    def test_a_swimmer_is_registered_with_its_own_routine(self):
+        """A plan no ground routine takes, but the swimmer compiler does (#448); one neither takes is left out."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copytree(ROOT / "style", root / "style")
+            for mob in ("bison", "green_sea_turtle", "orca"):
+                shutil.copytree(ROOT / "mobs" / mob, root / "mobs" / mob,
+                                ignore=shutil.ignore_patterns("preview", "refs"))
+            with patch.object(bc, "ROOT", root):
+                lab_species.generate(root / "out")
+                swim = lab_species.compile_swim(root, "green_sea_turtle")[0]
+            main = root / "out/main/brutalvanilla/lab"
+            species = (main / "Species.java").read_text(encoding="utf-8")
+            written = (main / "gen/GreenSeaTurtleSwim.java").read_text(encoding="utf-8")
+            renderers = (root / "out/client/brutalvanilla/lab/client/SpeciesRenderers.java").read_text(encoding="utf-8")
+            rigs = (main / "gen/Rigs.java").read_text(encoding="utf-8")
+            self.assertFalse((main / "gen/GreenSeaTurtlePlan.java").exists())
+        self.assertIn("LabRoutine.swimmer(GreenSeaTurtleSwim.SWIM, GreenSeaTurtleSwim.SWIM_WINDOW, "
+                      "GreenSeaTurtleSwim.SWIM_SPEED)", species)
+        for field, value in swim.items():
+            self.assertIn(f" {field} = {value};", written)
+        self.assertIn("Set.of(GreenSeaTurtleSwim.SWIM.rest().action().clip())", renderers)
+        self.assertIn('"green_sea_turtle"', rigs)
+        self.assertNotIn("ORCA", species)
+
     def test_mobs_the_lab_does_not_register_get_their_pair_for_the_tests(self):
         """The orca (no sleep in its plan) and the pipistrelle (asleep in its roost), as the client's eye test uses them."""
         with tempfile.TemporaryDirectory() as folder:

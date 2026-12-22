@@ -2,7 +2,6 @@ package brutalvanilla.lab;
 
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.kit.BodyShape;
-import brutalvanilla.kit.GroundPlan;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,11 +15,11 @@ import net.minecraft.world.level.Level;
 public final class Grazer extends LabAnimal {
 	private boolean started;
 
-	private Grazer(EntityType<Grazer> type, Level level, AnimRig rig, BodyShape shape, GroundPlan plan) {
+	private Grazer(EntityType<Grazer> type, Level level, AnimRig rig, BodyShape shape, LabRoutine.Factory plan) {
 		super(type, level, rig, shape, plan);
 	}
 
-	static EntityType<Grazer> register(String id, AnimRig rig, BodyShape shape, GroundPlan plan) {
+	static EntityType<Grazer> register(String id, AnimRig rig, BodyShape shape, LabRoutine.Factory plan) {
 		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, LabMod.id(id));
 		var type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<Grazer>of(
 				(t, level) -> new Grazer(t, level, rig, shape, plan), MobCategory.CREATURE)

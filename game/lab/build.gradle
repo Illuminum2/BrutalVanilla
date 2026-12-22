@@ -5,7 +5,7 @@ def repo = rootDir.parentFile
 def generated = layout.buildDirectory.dir('generated/species')
 
 tasks.register('generateSpecies', Exec) {
-	inputs.files(fileTree(new File(repo, 'tools')) { include 'lab_species.py', 'ground_plan.py', 'behaviour_check.py', 'bb2java.py' },
+	inputs.files(fileTree(new File(repo, 'tools')) { include 'lab_species.py', 'ground_plan.py', 'swim_plan.py', 'behaviour_check.py', 'bb2java.py' },
 			fileTree(new File(repo, 'style')) { include '*.toml' },
 			fileTree(new File(repo, 'mobs')) { include '*/behaviour.toml', '*/mob.toml', '*/*.play.json', '*/*.bbmodel' })
 	outputs.dir(generated)
@@ -18,7 +18,7 @@ def fixtureMobs = ['orca', 'common_pipistrelle']
 def fixtures = layout.buildDirectory.dir('generated/fixtures')
 
 tasks.register('generateFixtures', Exec) {
-	inputs.files(fileTree(new File(repo, 'tools')) { include 'lab_species.py', 'ground_plan.py', 'behaviour_check.py', 'bb2java.py' },
+	inputs.files(fileTree(new File(repo, 'tools')) { include 'lab_species.py', 'ground_plan.py', 'swim_plan.py', 'behaviour_check.py', 'bb2java.py' },
 			fixtureMobs.collect { fileTree(new File(repo, "mobs/$it")) { include '*.play.json', '*.bbmodel' } })
 	outputs.dir(fixtures)
 	doFirst { project.delete(fixtures) }
