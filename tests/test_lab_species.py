@@ -43,6 +43,7 @@ class LabSpeciesTests(unittest.TestCase):
         renderers = (out / "client/brutalvanilla/lab/client/SpeciesRenderers.java").read_text(encoding="utf-8")
         call = renderers[renderers.index("Species.DONKEY"):].split(";")[0]
         plan = (out / "main/brutalvanilla/lab/gen/DonkeyPlan.java").read_text(encoding="utf-8")
+        self.prey = (out / "main/brutalvanilla/lab/gen/PreyProfiles.java").read_text(encoding="utf-8")
         return call, plan, {p.name for p in out.rglob("*.png")}
 
     def test_a_pair_is_extracted_and_named(self):
@@ -56,6 +57,14 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertIn("null, Set.of(", call)
         self.assertIn("donkey.png", textures)
         self.assertNotIn("donkey_blink.png", textures)
+
+    def test_prey_is_judged_by_its_form(self):
+        self.generate()
+        prey = self.prey
+        self.assertIn('Map.entry("bison", new Profile("bison", "bold_grazer", 600, ', prey)
+        for form, mass in (("female", 400), ("old", 700), ("young", 90)):
+            self.assertIn(f'Map.entry("bison/{form}", new Profile("bison", "bold_grazer", {mass}, ', prey)
+        self.assertNotIn("bison/main", prey)
 
     def test_the_sleeping_action_is_the_plans(self):
         """As the pipistrelle's roost: any action the rest lies in, not one named sleep."""

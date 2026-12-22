@@ -67,6 +67,13 @@ public final class GroundCrossing {
 		return swimming;
 	}
 
+	/** Its animal stands in this water for another drive: it does not swim, and forgets the walk it kept. */
+	public void stand() {
+		swimming = false;
+		leaving = 0;
+		goal = null;
+	}
+
 	/**
 	 * Velocity in blocks per tick: straight at {@code (dx, dz)} at {@code speed} blocks per second, without overshooting;
 	 * up the shore at the game's own speed for a swimmer when it is stopped there on its way to land ({@code ashore} and

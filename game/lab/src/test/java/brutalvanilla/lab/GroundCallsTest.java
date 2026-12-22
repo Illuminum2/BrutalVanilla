@@ -139,6 +139,21 @@ class GroundCallsTest {
 		assertNull(calls.atAlert(10, false, true, 1, 5000, ME, random), "and then not the call");
 	}
 
+	/** The chamois's whistle: at a near threat or as its group flees, once, apart from the calls with an action. */
+	@Test
+	void aGestureCallIsMadeOnceForADanger() {
+		Call whistle = new Call("whistle", "whistle", 0, Gate.ANY, CONTACT)
+				.at(new AtAlert(24, null, false, false).orWithGroup()).asGesture();
+		var calls = new GroundCalls(List.of(whistle));
+		var random = new Random(1);
+		assertNull(calls.atAlert(10, false, false, 1, 1, ME, random), "not an action");
+		assertNull(calls.gestureAt(25, true, () -> false, false, 1, ME, random), "too far, and no alarm makes it");
+		assertEquals(whistle, calls.gestureAt(Double.POSITIVE_INFINITY, false, () -> true, false, 1, ME, random));
+		assertNull(calls.gestureAt(10, false, () -> true, false, 5000, ME, random), "the same danger");
+		calls.calm();
+		assertEquals(whistle, calls.gestureAt(10, false, () -> false, false, 5000, ME, random));
+	}
+
 	@Test
 	void onlyItsGroupWithinReachMovesNearer() {
 		assertEquals(GroundCalls.MOVE_NEARER, GroundCalls.reaches(CONTACT, "a", "b", 64, false, true).reaction());

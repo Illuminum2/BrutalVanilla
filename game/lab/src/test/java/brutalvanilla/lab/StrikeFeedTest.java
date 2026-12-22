@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.StrikeFeed;
 import brutalvanilla.kit.StrikeFeed.Cue;
 import brutalvanilla.kit.StrikeFeed.Phase;
@@ -24,6 +25,22 @@ class StrikeFeedTest {
 	static final StrikeFeed.Plan PIKE = new StrikeFeed.Plan("fish", 0.3, null,
 			new GroundFood.Source("water_catch", Set.of("water")), "swim", 3.4F, 2,
 			new GroundPlan.Duration(3, 3), "lurk", "attack", null);
+
+	@Test
+	void aSeasonIsKeptWithEveryOtherNumber() {
+		var autumn = GroundSeason.of(List.of("autumn"));
+		var gated = HERON.during(autumn);
+		assertSame(autumn, gated.season());
+		assertSame(GroundSeason.ANY, HERON.season());
+		assertEquals(HERON, gated.during(GroundSeason.ANY));
+	}
+
+	@Test
+	void itWaitsOnlyStandingInItsWaitZone() {
+		var walking = new StrikeFeed(PIKE.in("water"), new Random(1));
+		assertSame(Phase.GOING, walking.tick(0, 64, 0, "ground", 1, 0, List.of(spot(2, 1, "water"))).phase());
+		assertSame(Phase.WAITING, walking.tick(1, 64, 0, "water", 1, 0, List.of(spot(2, 1, "water"))).phase());
+	}
 
 	static Spot spot(int id, double x, String zone) {
 		return new Spot(id, "water_catch", x, 64, 0, zone);
