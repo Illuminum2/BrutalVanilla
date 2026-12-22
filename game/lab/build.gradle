@@ -1,11 +1,14 @@
-// Generate the playable ground plans, models and textures together.
+// Generate the playable plans, models and textures together.
 evaluationDependsOn(':kit')
 def kit = project(':kit')
 def repo = rootDir.parentFile
 def generated = layout.buildDirectory.dir('generated/species')
+// lab_species.py and what it imports.
+def generators = ['lab_species.py', 'ground_plan.py', 'swim_plan.py', 'flight_plan.py', 'flit_plan.py', 'recovery_plan.py',
+		'behaviour_check.py', 'bb2java.py']
 
 tasks.register('generateSpecies', Exec) {
-	inputs.files(fileTree(new File(repo, 'tools')) { include 'lab_species.py', 'ground_plan.py', 'behaviour_check.py', 'bb2java.py' },
+	inputs.files(fileTree(new File(repo, 'tools')) { include generators },
 			fileTree(new File(repo, 'style')) { include '*.toml' },
 			fileTree(new File(repo, 'mobs')) { include '*/behaviour.toml', '*/mob.toml', '*/*.play.json', '*/*.bbmodel' })
 	outputs.dir(generated)
@@ -13,12 +16,12 @@ tasks.register('generateSpecies', Exec) {
 	commandLine 'python3', new File(repo, 'tools/lab_species.py'), generated.get().asFile
 }
 
-// Mobs whose plans the lab cannot run yet, for the client's eye test only: they are never registered in the lab.
+// Models without any behaviour, for the client's eye test only, under its own namespace.
 def fixtureMobs = ['orca', 'common_pipistrelle']
 def fixtures = layout.buildDirectory.dir('generated/fixtures')
 
 tasks.register('generateFixtures', Exec) {
-	inputs.files(fileTree(new File(repo, 'tools')) { include 'lab_species.py', 'ground_plan.py', 'behaviour_check.py', 'bb2java.py' },
+	inputs.files(fileTree(new File(repo, 'tools')) { include generators },
 			fixtureMobs.collect { fileTree(new File(repo, "mobs/$it")) { include '*.play.json', '*.bbmodel' } })
 	outputs.dir(fixtures)
 	doFirst { project.delete(fixtures) }

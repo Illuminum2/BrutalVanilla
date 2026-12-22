@@ -1,0 +1,248 @@
+package brutalvanilla.lab;
+
+import brutalvanilla.kit.FlightDriver;
+import brutalvanilla.kit.FlitDriver;
+import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundRestPlace;
+import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.GroundTime;
+import brutalvanilla.kit.Needs;
+import brutalvanilla.kit.SwimDriver;
+import brutalvanilla.kit.SwimRoutine;
+import java.util.Comparator;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/** The kit's drivers as {@link LabRoutine}s, one factory for each kind of plan the generator writes. */
+final class LabRoutines {
+	/** Blocks across and up or down that a flier's marked rest place is looked for when it starts. */
+	private static final int HOME_ACROSS = 16, HOME_UP = 8;
+
+	private LabRoutines() {
+	}
+
+	static LabRoutine.Factory ground(GroundPlan plan) {
+		return (animal, seed) -> {
+			GroundRoutine routine = new GroundRoutine(plan, animal, Marks.SITE, seed);
+			return new LabRoutine() {
+				@Override
+				public void tick(long dayTime) {
+					routine.tick(dayTime);
+				}
+
+				@Override
+				public void drives(double hunger, double tired, boolean pastimeDue) {
+					routine.drives(hunger, tired, pastimeDue);
+				}
+
+				@Override
+				public void restore(Needs needs) {
+					routine.restore(needs);
+				}
+
+				@Override
+				public Needs needs() {
+					return routine.needs();
+				}
+
+				@Override
+				public String behaviour() {
+					return routine.behaviour();
+				}
+
+				@Override
+				public String reason() {
+					return routine.reason();
+				}
+
+				@Override
+				public String gait() {
+					return routine.gait();
+				}
+
+				@Override
+				public void stop() {
+					routine.stop();
+				}
+
+				@Override
+				public void mark(String mark) {
+					routine.mark(mark);
+				}
+
+				@Override
+				public void hear(String signal, Entity from) {
+					routine.hear(signal, from);
+				}
+			};
+		};
+	}
+
+	static LabRoutine.Factory swim(SwimRoutine swim, GroundTime.Gate window, float speed) {
+		return (animal, seed) -> {
+			SwimDriver driver = new SwimDriver(swim, window, speed, animal, Marks.SITE, seed);
+			return new LabRoutine() {
+				@Override
+				public void tick(long dayTime) {
+					driver.tick(dayTime);
+				}
+
+				@Override
+				public void drives(double hunger, double tired, boolean pastimeDue) {
+					driver.drives(hunger, tired);
+				}
+
+				@Override
+				public void restore(Needs needs) {
+					driver.restore(needs);
+				}
+
+				@Override
+				public Needs needs() {
+					return driver.needs();
+				}
+
+				@Override
+				public String behaviour() {
+					return driver.behaviour();
+				}
+
+				@Override
+				public String reason() {
+					return driver.reason();
+				}
+
+				@Override
+				public String gait() {
+					return driver.gait();
+				}
+
+				@Override
+				public void stop() {
+					driver.stop();
+				}
+			};
+		};
+	}
+
+	static LabRoutine.Factory flight(FlightDriver.Plan plan) {
+		return (animal, seed) -> {
+			// The drivers are not saved aloft, but the entity's gravity is: a reload has to fall.
+			animal.setNoGravity(false);
+			FlightDriver driver = new FlightDriver(plan, animal, home(animal, plan.home()), LabRoutines::carcass, seed);
+			return new LabRoutine() {
+				@Override
+				public void tick(long dayTime) {
+					driver.tick(dayTime);
+				}
+
+				@Override
+				public void drives(double hunger, double tired, boolean pastimeDue) {
+					driver.drives(hunger, tired);
+				}
+
+				@Override
+				public void restore(Needs needs) {
+					driver.restore(needs);
+				}
+
+				@Override
+				public Needs needs() {
+					return driver.needs();
+				}
+
+				@Override
+				public String behaviour() {
+					return driver.behaviour();
+				}
+
+				@Override
+				public String reason() {
+					return driver.reason();
+				}
+
+				@Override
+				public String gait() {
+					return driver.gait();
+				}
+
+				@Override
+				public void stop() {
+					driver.stop();
+				}
+			};
+		};
+	}
+
+	static LabRoutine.Factory flit(FlitDriver.Plan plan) {
+		return (animal, seed) -> {
+			animal.setNoGravity(false);
+			FlitDriver driver = new FlitDriver(plan, animal, home(animal, plan.routine().rest().at()), seed);
+			return new LabRoutine() {
+				@Override
+				public void tick(long dayTime) {
+					driver.tick(dayTime);
+				}
+
+				@Override
+				public void drives(double hunger, double tired, boolean pastimeDue) {
+					driver.drives(hunger, tired);
+				}
+
+				@Override
+				public void restore(Needs needs) {
+					driver.restore(needs);
+				}
+
+				@Override
+				public Needs needs() {
+					return driver.needs();
+				}
+
+				@Override
+				public String behaviour() {
+					return driver.behaviour();
+				}
+
+				@Override
+				public String reason() {
+					return driver.reason();
+				}
+
+				@Override
+				public String gait() {
+					return driver.gait();
+				}
+
+				@Override
+				public void stop() {
+					driver.stop();
+				}
+			};
+		};
+	}
+
+	/** The nearest mark of its rest place, or where it stands with none round it. */
+	private static BlockPos home(LabAnimal animal, String place) {
+		return BlockPos.findClosestMatch(animal.blockPosition(), HOME_ACROSS, HOME_UP, pos -> {
+			GroundRestPlace.Observation seen = Marks.SITE.place(animal.level(), pos);
+			return seen != null && seen.place().equals(place);
+		}).orElse(animal.blockPosition());
+	}
+
+	/**
+	 * The nearest of the lab's carcasses, seen from the ground under {@code from} so a soaring bird finds it. shortcut:
+	 * one far below the ground under it, as beside a cliff, is not seen.
+	 */
+	private static @Nullable Vec3 carcass(Level level, Vec3 from, double within) {
+		BlockPos under = BlockPos.containing(from);
+		Vec3 ground = new Vec3(from.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, under.getX(), under.getZ()),
+				from.z);
+		return Marks.SITE.carcasses(level, ground, within).stream().map(seen -> new Vec3(seen.x(), seen.y(), seen.z()))
+				.min(Comparator.comparingDouble(from::distanceToSqr)).orElse(null);
+	}
+}

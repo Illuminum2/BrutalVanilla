@@ -56,7 +56,8 @@ def classify(paths, full=False, root=Path(".")):
             continue
         if path in {"tools/bb2java.py", "tools/brutalvanilla/bbmodel.py", "requirements.txt"}:
             scopes.update(tests=True, game=True)
-        if path in {".github/workflows/check.yml", "tools/ground_plan.py", "tools/lab_species.py", "tools/behaviour_check.py"}:
+        if path in {".github/workflows/check.yml", "tools/ground_plan.py", "tools/lab_species.py", "tools/behaviour_check.py",
+                    "tools/swim_plan.py", "tools/flight_plan.py", "tools/flit_plan.py", "tools/recovery_plan.py"}:
             scopes.update(tests=True, behaviour=True, game=True, scenarios=True)
             continue
         if path in {"tools/ci_behaviour.py", "tools/ci_paths.py"}:
