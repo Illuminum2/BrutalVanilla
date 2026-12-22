@@ -818,3 +818,11 @@ is no threat. `behaves alert`, `expect warn` and `expect attack` wait for
 each response, and `expect calm` waits until none runs. The `flee-*`
 scenes do the same for an animal that runs: `python3 tools/lab.py scenes
 --kind behaviour --mob donkey`.
+
+`threat-wakes` and `flee-asleep` lay the animal down at its plan's rest
+place and hour, then check that the wolf gets it up. The lab fits them to
+the compiled plan: `behaves flee` becomes the name of the flee a wolf that
+near starts, and a flight to a refuge gets the time of its stay. Both are
+left out for a mob only a hit wakes (no `wake_above`), and `flee-asleep`
+for one with no flee from a wolf (none, only from a heavier threat, or a warn
+or defend that is more specific there, as the ostrich's).
