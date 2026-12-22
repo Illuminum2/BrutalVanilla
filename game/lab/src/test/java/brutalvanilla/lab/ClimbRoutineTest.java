@@ -1,0 +1,58 @@
+package brutalvanilla.lab;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import brutalvanilla.kit.ClimbRoutine;
+import brutalvanilla.kit.ClimbRoutine.Choice;
+import brutalvanilla.kit.ClimbRoutine.Now;
+import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.lab.gen.BrownThroatedSlothClimb;
+import org.junit.jupiter.api.Test;
+
+/** The choices of an animal that lives in the crowns, with the brown-throated sloth's generated plan. No world. */
+class ClimbRoutineTest {
+	private static final ClimbRoutine SLOTH = BrownThroatedSlothClimb.ROUTINE;
+
+	private static ClimbRoutine.Decision inTree(double hunger, double tired, boolean food, boolean mayRest,
+			boolean wanderDue) {
+		return SLOTH.choose(new Now(true, false, hunger, tired, Phase.DAY, food, mayRest, wanderDue));
+	}
+
+	@Test
+	void onTheGroundItOnlyClimbsATrunkBesideIt() {
+		var beside = SLOTH.choose(new Now(false, true, 0.9, 0.9, Phase.DAY, true, true, true));
+		assertEquals(Choice.CLIMB, beside.choice());
+		assertEquals("climb", beside.behaviour());
+		assertNull(SLOTH.choose(new Now(false, false, 0.9, 0.9, Phase.DAY, true, true, true)).choice());
+	}
+
+	@Test
+	void theStrongerDriveWins() {
+		assertEquals(Choice.FEED, inTree(0.8, 0.7, true, true, false).choice());
+		assertEquals(Choice.REST, inTree(0.7, 0.8, true, true, false).choice());
+		assertEquals(Choice.REST, inTree(0.3, 0.61, true, true, true).choice());
+		assertNull(inTree(0.3, 0.6, true, true, false).choice());
+	}
+
+	@Test
+	void itSleepsOnlyWhereItMayRest() {
+		assertNull(inTree(0.1, 0.9, true, false, false).choice());
+		assertEquals(Choice.FEED, inTree(0.5, 0.9, true, false, false).choice());
+	}
+
+	@Test
+	void itWandersNowAndThenAndToFindFood() {
+		assertEquals(Choice.WANDER, inTree(0.1, 0.1, true, true, true).choice());
+		var hungry = inTree(0.8, 0.1, false, true, false);
+		assertEquals(Choice.WANDER, hungry.choice());
+		assertEquals("hungry, no browse in reach", hungry.reason());
+	}
+
+	@Test
+	void aWanderNeedsItsMinutes() {
+		assertThrows(IllegalArgumentException.class, () -> new ClimbRoutine("climb", SLOTH.wander(), 0, SLOTH.feed(),
+				SLOTH.rest(), null));
+	}
+}
