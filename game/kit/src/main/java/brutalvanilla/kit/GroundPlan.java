@@ -292,9 +292,11 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * A feed on carrion (#450): its action, whose name is the feed behaviour's, what {@link PredatorFeed} decides it by,
 	 * its {@code move} in blocks per second on the way to the carcass, and the times of day it may start. It eats a
 	 * carcass only standing at it ({@link PredatorFeed#AT_FOOD}) and walks there first. A plan that takes live prey and
-	 * has no carrion feed has none of this, so it is never fed carrion instead.
+	 * has no carrion feed has none of this, so it is never fed carrion instead. {@code comes}: how it answers another's
+	 * kill, null when it never goes to one.
 	 */
-	public record Carrion(Action action, PredatorFeed.CarrionFeed feed, float speed, Gate when) {
+	public record Carrion(Action action, PredatorFeed.CarrionFeed feed, float speed, Gate when,
+			FoodSignal.@Nullable Comes comes) {
 		public Carrion {
 			if (!action.name().equals(feed.behaviour())) {
 				throw new IllegalArgumentException("carrion action " + action.name() + " is not its feed "
@@ -304,7 +306,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 		/** A carrion feed at any time of day. */
 		public Carrion(Action action, PredatorFeed.CarrionFeed feed, float speed) {
-			this(action, feed, speed, Gate.ANY);
+			this(action, feed, speed, Gate.ANY, null);
+		}
+
+		/** The same, drawn to the kills of others by the {@code food} signal. */
+		public Carrion with(FoodSignal.Comes comes) {
+			return new Carrion(action, feed, speed, when, comes);
 		}
 
 		/** Blocks within which a carcass may start it: its {@code carcass_within}, or where it stands. */

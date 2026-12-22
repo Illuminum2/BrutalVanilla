@@ -12,9 +12,11 @@ import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import brutalvanilla.kit.PredatorFeedDriver.Step;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
@@ -33,6 +35,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
@@ -203,6 +206,12 @@ public final class GroundRoutine {
 	/** The carcasses it last looked up on its way to one, and the ticks until it looks again. */
 	private List<Seen> seen = List.of();
 	private int lookLeft;
+	/** What a diet asks of an animal, for the mass of two at one kill. */
+	private final Function<LivingEntity, HuntRoutine.@Nullable Profile> profiles;
+	/** The kill it drove its hunter off, until it has eaten or left it; null without one ({@link FoodSignal}). */
+	private @Nullable Seen taken;
+	/** The heavier one it left its kill to and has yet to walk away from. */
+	private @Nullable AnimatedMob yielded;
 	/** Its hunt and its meal at the kill; null without one in its plan (#450). */
 	private final @Nullable HuntDriver hunter;
 	/** Its digging prey out of a burrow and its meal at the kill; null without one in its plan (#450). */
@@ -222,6 +231,8 @@ public final class GroundRoutine {
 		due = new boolean[plan.pastimes().size()];
 		mob.showDoing(() -> new GroundPastimes.Doing(behaviour(), feeding()));
 		this.site = site;
+		profiles = prey;
+		mob.showKill(new Kill());
 		spawn = mob.blockPosition();
 		stroll = plan.wander();
 		random = new Random(seed);
@@ -257,6 +268,47 @@ public final class GroundRoutine {
 		crossing = plan.crossing() == null ? null : new GroundCrossing(plan.crossing(), mob, plan.wander().speed());
 		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed, site);
 		digger = plan.dig() == null ? null : new DigOutDriver(plan.dig(), mob, prey, site, seed);
+	}
+
+	/** Its kill, or the one it took from another, as those round it find it. */
+	private final class Kill implements FoodSignal.Holder {
+		@Override
+		public @Nullable Seen kill() {
+			if (taken != null) {
+				return new Seen(taken.id(), taken.x(), taken.y(), taken.z(), taken.zone(), false, scavenging());
+			}
+			Seen kill = hunter == null || hunter.carrying() ? null : hunter.kill();
+			kill = kill == null && digger != null ? digger.kill() : kill;
+			return kill == null ? null
+					: new Seen(kill.id(), kill.x(), kill.y(), kill.z(), kill.zone(), false, kill.hunterAtIt());
+		}
+
+		@Override
+		public void giveWay(AnimatedMob to) {
+			String why = "gave way to the " + EntityType.getKey(to.getType()).getPath();
+			Seen kill = kill();
+			// One that was away already has nothing to walk off from.
+			boolean at = kill != null && kill.hunterAtIt();
+			if (taken != null) {
+				taken = null;
+				if (at) {
+					quitCarrion(why);
+				}
+			} else {
+				ended = at ? behaviour() : ended;
+				if (hunter != null) {
+					hunter.giveWay(why);
+				}
+				if (digger != null && digger.kill() != null) {
+					digger.quit(why);
+				}
+			}
+			if (at) {
+				reason = why;
+				nextChoice = 0;
+				yielded = to;
+			}
+		}
 	}
 
 	/** What a rut fight asks of its two animals. */
@@ -445,7 +497,7 @@ public final class GroundRoutine {
 			return stepsNow().gait();
 		}
 		if (scavenging() && scavenger.phase() == PredatorFeedDriver.Phase.GOING) {
-			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(plan.carrion().speed()) : null;
+			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(carrionSpeed()) : null;
 			return gait == null ? "stand" : gait.name();
 		}
 		if (stepping && mob.isMoving()) {
@@ -495,6 +547,8 @@ public final class GroundRoutine {
 		if (hunter != null) {
 			hunter.quit("stopped");
 		}
+		taken = null;
+		yielded = null;
 		if (fisher != null) {
 			fisher.stop("stopped");
 		}
@@ -728,6 +782,18 @@ public final class GroundRoutine {
 		if (hibernate(seasons.apply(mob.blockPosition()))) {
 			return;
 		}
+		if (yielded != null) {
+			AnimatedMob heavier = yielded;
+			yielded = null;
+			// It walks off as it wanders, and only then chooses again.
+			Vec3 away = DefaultRandomPos.getPosAway(mob, 8, 2, heavier.position());
+			if (away != null && mob.getNavigation().moveTo(away.x, away.y, away.z,
+					mob.speedModifier(plan.wander().speed()))) {
+				walkLeft = 15 * SECOND;
+				nextChoice = 3 * SECOND;
+				return;
+			}
+		}
 		if (regroup()) {
 			return;
 		}
@@ -742,7 +808,10 @@ public final class GroundRoutine {
 		}
 		Season season = seasons.apply(mob.blockPosition());
 		boolean restsFirst = !recovering && plan.restsFirst(hunger, tired, now);
-		if (!restsFirst && (startsHunt() || startsDig())) {
+		PredatorFeed.Decision carcass = carcass(now);
+		// A kill that another is at comes before its own hunt, else it would hunt the one it only has to drive off.
+		boolean drawn = carcass != null && carcass.target() != null && carcass.target().called();
+		if (!restsFirst && !drawn && (startsHunt() || startsDig())) {
 			return;
 		}
 		// A feed that follows what just ended comes before any it is hungry for.
@@ -752,7 +821,6 @@ public final class GroundRoutine {
 				.map(GroundPlan.Then::feed).findFirst().orElse(null);
 		GroundPlan.Feed meal = then != null ? then
 				: plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
-		PredatorFeed.Decision carcass = carcass(now);
 		String noRest = noRestHere();
 		calls.roll(THINK, now, random);
 		boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
@@ -1638,16 +1706,92 @@ public final class GroundRoutine {
 		if (!feed.when().open(now)) {
 			return new PredatorFeed.Decision(null, null, null, "not its time to " + feed.action().name());
 		}
+		// What it took and left, for a threat, is no longer its own once it is fed or far off.
+		if (taken != null && (hunger <= feed.feed().hungerAbove()
+				|| mob.position().distanceTo(new Vec3(taken.x(), taken.y(), taken.z())) > feed.reach() + KEEP_TRACK)) {
+			taken = null;
+		}
 		var sensed = carcasses(feed.reach()).stream().map(c -> new PredatorFeed.Carcass(
-				mob.position().distanceTo(new Vec3(c.x(), c.y(), c.z())), c.zone(), c.own(), c.hunterAtIt())).toList();
+				mob.position().distanceTo(new Vec3(c.x(), c.y(), c.z())), c.zone(), c.own(), c.hunterAtIt(),
+				c.called())).toList();
 		if (sensed.isEmpty()) {
 			return new PredatorFeed.Decision(null, null, null, "no carcass within " + feed.reach() + " blocks");
 		}
 		return carrion.decide(hunger, sensed);
 	}
 
+	/** Those its site reports, the kill it took, and, once hungry, the kills of others that it may go to. */
 	private List<Seen> carcasses(double within) {
-		return site.carcasses(mob.level(), mob.position(), within);
+		List<Seen> found = new ArrayList<>(site.carcasses(mob.level(), mob.position(), within));
+		if (taken != null) {
+			found.add(taken);
+		}
+		boolean has = found.stream().anyMatch(s -> scavenger.follows(s.id()));
+		FoodSignal.Comes comes = plan.carrion().comes();
+		// shortcut: a young one goes to no kill of others, as its mass is not known here, only its species'.
+		if (has || comes == null || mob.isYoung() || !scavenging() && hunger <= plan.carrion().feed().hungerAbove()) {
+			return found;
+		}
+		// A pack shares one kill: a single heavier one at it keeps this one away.
+		Map<Integer, Seen> kills = new HashMap<>();
+		Map<Integer, Seen> refused = new HashMap<>();
+		for (AnimatedMob other : holders(Math.max(within, comes.signal().range()))) {
+			Seen kill = other.kill();
+			boolean follows = scavenger.follows(kill.id());
+			if (!kill.hunterAtIt()) {
+				kills.putIfAbsent(kill.id(), kill);
+				continue;
+			}
+			// One it goes for already it does not lose out of sight; a heavier one that joins there still keeps it away.
+			var answer = FoodSignal.answer(comes, follows ? 0 : mob.distanceTo(other),
+					follows || mob.hasLineOfSight(other), heavierThan(other));
+			switch (answer) {
+				case UNAWARE -> { }
+				case STAYS_AWAY -> refused.put(kill.id(), kill);
+				case COMES -> kills.put(kill.id(), new Seen(kill.id(), kill.x(), kill.y(), kill.z(), kill.zone(), false,
+						true, true));
+			}
+		}
+		kills.putAll(refused);
+		kills.keySet().removeIf(id -> refused.containsKey(id) && scavenger.follows(id));
+		found.addAll(kills.values());
+		return found;
+	}
+
+	/** The animals within so many blocks that have a kill. */
+	private List<AnimatedMob> holders(double within) {
+		return mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(within),
+				o -> o != mob && o.isAlive() && o.kill() != null);
+	}
+
+	/** By the masses of their plans' grown animals; false when one is not known. */
+	private boolean heavierThan(AnimatedMob other) {
+		HuntRoutine.Profile own = profiles.apply(mob);
+		HuntRoutine.Profile its = profiles.apply(other);
+		return own != null && its != null && own.mass() > its.mass();
+	}
+
+	/**
+	 * Near another's kill: whoever is at it leaves it when this one is heavier than all of them, and it is this one's
+	 * from then on. Beside a heavier one it eats from the kill as long as that one is at it.
+	 */
+	private void take(Seen target) {
+		if (plan.carrion().comes() == null || taken != null
+				|| mob.position().distanceTo(new Vec3(target.x(), target.y(), target.z())) > FoodSignal.GIVES_WAY) {
+			return;
+		}
+		List<AnimatedMob> at = holders(plan.carrion().comes().signal().range()).stream()
+				.filter(o -> o.kill().id() == target.id()).toList();
+		if (at.isEmpty() || at.stream().anyMatch(o -> o.kill().hunterAtIt() && !heavierThan(o))) {
+			return;
+		}
+		taken = new Seen(target.id(), target.x(), target.y(), target.z(), target.zone(), false, false);
+		at.forEach(o -> o.giveWay(mob));
+	}
+
+	/** Its feed's own gait to a carcass, or its wander's when the plan gives that feed none and a kill draws it. */
+	private float carrionSpeed() {
+		return plan.carrion().speed() > 0 ? plan.carrion().speed() : plan.wander().speed();
 	}
 
 	/**
@@ -1684,11 +1828,13 @@ public final class GroundRoutine {
 		switch (step.phase()) {
 			case GOING -> {
 				reason = step.reason();
-				goTo(step.target(), feed.speed());
+				goTo(step.target(), carrionSpeed());
+				take(step.target());
 			}
 			case EATING -> {
 				if (current == null) {
 					reason = step.reason();
+					take(step.target());
 					mob.getNavigation().stop();
 					mob.stopMove();
 					current = feed.action();
@@ -1717,6 +1863,7 @@ public final class GroundRoutine {
 	/** Ends its carrion feed, on the way or eating, and keeps the hunger it has: the driver has lowered it already. */
 	private void quitCarrion(String why) {
 		reason = why;
+		taken = null;
 		scavenger.stop();
 		mob.getNavigation().stop();
 		mob.stopMove();

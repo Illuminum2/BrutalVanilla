@@ -23,6 +23,7 @@
       "brutalvanilla.lab.test.FeedStartGameTest",
       "brutalvanilla.lab.test.FlierThreatGameTest",
       "brutalvanilla.lab.test.FlightGameTest",
+      "brutalvanilla.lab.test.FoodSignalGameTest",
       "brutalvanilla.lab.test.FoodAndPlaceGameTest",
       "brutalvanilla.lab.test.GroundCallsGameTest",
       "brutalvanilla.lab.test.GroundFleeGameTest",
