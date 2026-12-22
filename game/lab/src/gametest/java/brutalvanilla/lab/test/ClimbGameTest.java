@@ -47,6 +47,55 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** On the grass a few blocks from the tree it crawls to the trunk, at its crawl, and climbs it. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theSlothCrawlsToItsTree(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		sloth.automatic("morning");
+		Vec3[] from = {null};
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> seen.add(sloth.behaviour() + ": " + sloth.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(sloth.behaviour().equals("crawl") && sloth.gait().equals("walk"),
+						"does not crawl: " + seen))
+				.thenExecute(() -> from[0] = sloth.position())
+				.thenExecuteAfter(200, () -> {
+					double went = sloth.position().distanceTo(from[0]);
+					helper.assertTrue(went > 0.3 && went < 0.9, "crawled " + went + " blocks in 10 s");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(sloth.behaviour().equals("climb") && sloth.isNoGravity(),
+						"does not climb: " + seen))
+				.thenSucceed();
+	}
+
+	/** Dropped into a pool it swims to land, unhurt, and crawls on from there. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 32)
+	public void theSlothSwimsOutOfAPool(GameTestHelper helper) {
+		ground(helper);
+		for (int x = 8; x <= 16; x++) {
+			for (int z = 8; z <= 16; z++) {
+				helper.setBlock(x, GRASS, z, Blocks.WATER);
+			}
+		}
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, new Vec3(12.5, GRASS + 0.3, 12.5));
+		sloth.automatic("morning");
+		boolean[] swum = {false};
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> {
+			swum[0] |= sloth.isInWater() && sloth.behaviour().equals("swim") && sloth.gait().equals("swim");
+			seen.add(sloth.behaviour() + ": " + sloth.reason());
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!sloth.isInWater() && sloth.onGround()
+						&& sloth.behaviour().equals("crawl"), "not ashore: " + seen))
+				.thenExecute(() -> {
+					helper.assertTrue(swum[0], "never swam: " + seen);
+					helper.assertTrue(sloth.getHealth() == sloth.getMaxHealth(), "was hurt: " + seen);
+				})
+				.thenSucceed();
+	}
+
 	/** Now and then it moves on to another place of the crown, at its climb, and stays up there. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
 	public void theSlothWandersAboutTheCrown(GameTestHelper helper) {

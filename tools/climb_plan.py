@@ -94,8 +94,30 @@ def compile_climb(root, mob):
     conditions = rest_tests(rest.get("starts", {}))
     require(conditions, f"{rest_name}.starts", "expected tired_above, alone or with (all) or instead of (any) day or night")
 
-    deferred = [n for n in behaviours if n not in {wander_name, climb_name, feed_name, rest_name}]
-    deferred.append(f"{climb_name} to a trunk that is not beside it (it does not crawl there)")
+    # Its way back to a trunk from the ground: the other wander, on its feet.
+    walks = plan["profile"]["moves"].get("ground", {})
+    crawl_name, crawl = next(((n, b) for n, b in behaviours.items() if b.get("template") == "wander"
+                              and tests_of(n) == {"idle": True, "in_zone": "ground"}
+                              and walks.get(b["move"]["gait"], 0) > 0), (None, None))
+    crawls = "null"
+    if crawl:
+        only(crawl_name, ["move", "range"])
+        blocks = crawl.get("range", vocab.templates["wander"]["numbers"]["range"])
+        require(isinstance(blocks, (int, float)) and 0 < blocks < math.inf, f"{crawl_name}.range", "expected blocks > 0")
+        crawls = (f"new Wander({quote(crawl_name)}, {quote(crawl['move']['gait'])}, {walks[crawl['move']['gait']]}F, "
+                  f"{blocks})")
+
+    # In water it swims as a ground animal that crosses it.
+    swim_name, swim = next(((n, b) for n, b in behaviours.items() if b.get("template") == "cross_water"
+                            and b.keys() <= {"template", "starts", "move"}
+                            and b.get("starts", {}) in ({}, {"path_through": "water"})), (None, None))
+    speed = swim and plan["profile"]["moves"].get("swim", {}).get(swim["move"].get("gait"), 0)
+    swims = f"new Crossing({quote(swim_name)}, {quote(swim['move']['gait'])}, {speed}F)" if speed else "null"
+
+    played = {wander_name, climb_name, feed_name, rest_name, crawl_name, swim_name if speed else None}
+    deferred = [n for n in behaviours if n not in played]
+    if not crawl:
+        deferred.append(f"{climb_name} to a trunk that is not beside it (it does not crawl there)")
     if "wake_above" in rest:
         deferred.append(f"{rest_name}.wake_above (only a hit wakes a climber; it senses no threats)")
     recovery, no_recovery = compile_recovery(behaviours)
@@ -112,7 +134,7 @@ def compile_climb(root, mob):
                     f"new GroundFood.Source({quote(source)}, {java_set(where)}), new GroundFood(List.of("
                     f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))), "
                     f"new Rest({action(rest_name, 'lie')}, {conditions['tired_above']}, {window}, {either}, {hurry}, "
-                    f"{rest.get('wake_above', 1.0)}, GroundRestPlace.ANYWHERE), {recovery})"),
+                    f"{rest.get('wake_above', 1.0)}, GroundRestPlace.ANYWHERE), {recovery}, {crawls}, {swims})"),
     }, deferred
 
 
