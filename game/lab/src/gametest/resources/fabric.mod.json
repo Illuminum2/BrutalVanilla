@@ -41,6 +41,8 @@
       "brutalvanilla.lab.test.SwimFoodGameTest",
       "brutalvanilla.lab.test.SwimGameTest",
       "brutalvanilla.lab.test.SwimSpeciesGameTest",
+      "brutalvanilla.lab.test.ThreatChoiceGameTest",
+      "brutalvanilla.lab.test.ThreatStepsGameTest",
       "brutalvanilla.lab.test.WanderGameTest",
       "brutalvanilla.lab.test.WoollyRhinocerosGameTest",
       "brutalvanilla.lab.test.YoungGameTest"

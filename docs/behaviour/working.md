@@ -44,8 +44,7 @@ compiles them (the musk ox and the donkey). The review, its scenes and `/lab` wo
 every one of them. A plan the ground templates refuse is tried as a
 swimmer (`tools/swim_plan.py`), a soaring bird (`tools/flight_plan.py`),
 a flier (`tools/flit_plan.py`) and an animal of the crowns
-(`tools/climb_plan.py`), and registered with that driver; see below. On the
-ground the server chooses between
+(`tools/climb_plan.py`), and registered with that driver; see below. On the ground the server chooses between
 its feeds, wander, rest and any number of pastimes. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, the times of day
 each feed, wander and rest may start, hold ranges in seconds and pastime
@@ -212,14 +211,25 @@ whatever it is. It may still feed and walk meanwhile (#385).
 `behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
-`tools/ground_plan.py` names the keys they wait for: also a condition of
-`alert`, `warn` or `defend` it cannot test, such as `with_young` or a
-`noise` signal, and `bluff`. A hit still gets it
+`tools/ground_plan.py` names the keys they wait for: also a condition it
+cannot test, such as `in_zone`, or an alert's `noise` signal. A hit still gets it
 up from its sleep by its `wake` (#385), but it answers the hit with
 nothing else. It lies down again while it is tired, at once until
 `tools/ground_plan.py` passes such a plan its alert's recovery
 (`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
 has none.
+
+A plan may hold a `flee` beside a `warn` or `defend`. `tools/threat_start.py`
+compiles their `starts` into the kit's `ThreatStart`. Of several responses
+whose starts hold, the one with the more specific start runs, and on a tie
+the animal flees (the owner on #385). Each condition counts one, `hurt` and
+`threat_stays` two, and of an `any` the best alternative that holds counts.
+So a horse runs from a wolf, but one that is bitten from within 3 blocks
+rears first. Of two flees the faster runs once its start holds, also in the
+middle of the slower one (cattle trot off, then gallop). `threat_heavier`
+estimates the threat's mass from its box, and `with_young` holds while a
+young one follows it. A plan's `bluff` is the share of charges that stop
+short of the threat without a strike.
 
 A response hurries out the action it interrupts. An alert gives it 0.6 s,
 so a grazer that only starts to watch does not snap its head up. This
@@ -234,15 +244,23 @@ is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
 the alert does. Deferred are `group_state`, a refuge or water, the `leave`
-and `arrive` actions, a second flee, and a flee beside a `warn` or
-`defend`: the format does not say which of those wins. An alert's `hold`
+and `arrive` actions, and a start by a `signal`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
 
+Two answers written as `steps` run beside these. An action to its end and
+then a gait for some blocks, in the state `fleeing`, is a second flight
+that opens with that action (the saiga's `spring_up`, `after` its alert):
+its blocks run as the time they take. One action until `threat_gone`, in
+the state `hiding`, holds that action where the animal stands (the
+armadillo's `roll_up`) and comes before every other response. The
+armadillo itself still waits for its refuge and the `place_beyond` in its
+starts. Any other `steps` at a threat is deferred by its key (#385).
+
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
-the `threat` signal and bluffing are not modelled either. A plan's `hurt`
+and the `threat` signal are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
@@ -276,7 +294,11 @@ on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
 to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
 land, it goes back into the water. An alert and a flee `into` the water
 run together (`SwimThreats`), or wait together with the keys they wait
-for. Within the alert's `threat_within` the swimmer stops and faces the
+for. A `warn` and a `defend` follow the ground routine's choice above. The
+display plays on land, or in the water for one that never walks (the great
+white shark); the charge goes at its `move` gait, a walrus's in the water at
+its wander's. One that never walks leaves off a threat out of the water.
+Within the alert's `threat_within` the swimmer stops and faces the
 threat until it has been gone for `threat_gone`; the alert's `watch` clip
 plays on land only, but in the water for one without a gait on land (the
 orca's `spyhop`). An alert that also ends after a `time` starts again only
@@ -294,9 +316,13 @@ than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number), otherwise `water`.
 A `surface` with a `breathe` clip (the orca's) plays it once, up there. A
 `follow_group` runs as on the ground, before any other choice, but in the
-water only and at the wander's speed.
-Deferred: following a group on land, any other `change_mode`, a `warn`
-or `defend` in water and the swim gait on an animal whose body plays its
+water only and at the wander's speed. Its pastimes follow the ground
+routine's rule (`GroundPastimes`) in place of an idle wander: the
+platypus chews after a meal, the orca breaches now and then, the grey seal
+basks by day. In the water it comes up first, as those clips play at the
+surface; on land it goes to its rest's own place, and a pastime at any
+other waits by name. A clip with no loop plays once, whatever its `hold`.
+Deferred: following a group on land, any other `change_mode` and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
 walrus, orca, great white shark and northern pike run it in the lab. Their food is marked
 by wool on the floor of a pool, as water washes a carpet away: lime for
