@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -115,6 +116,8 @@ public final class SwimDriver {
 	private @Nullable String ended;
 	/** The pastime it comes up or goes ashore for; null once it plays. */
 	private GroundPlan.@Nullable Pastime going;
+	/** The home of its wander on land while it is there; null in the water. */
+	private @Nullable BlockPos bank;
 	private int nextChoice;
 	private String reason = "settling";
 
@@ -151,7 +154,7 @@ public final class SwimDriver {
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		this.threats = threats == null ? null : new SwimThreats(threats, mob, recovery, random);
-		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed);
+		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed, site);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -202,6 +205,7 @@ public final class SwimDriver {
 			case PASTIME -> (going != null ? going.action() : action).name();
 			case WANDER -> "wander";
 			case FOLLOW -> routine.follow().name();
+			case STROLL -> routine.stroll().name();
 			case RETURN -> "back to the water";
 			case TO_FOOD -> "to " + routine.feed().source().name();
 			case ASHORE -> going != null && !hauling() ? "to " + going.action().name() : hauling() ? routine.rest().ashore().haulOut().name() : routine.rest().ashore().way();
@@ -216,6 +220,9 @@ public final class SwimDriver {
 	public String gait() {
 		if (hunting()) {
 			return hunt.gait();
+		}
+		if (current == Choice.STROLL && !answering) {
+			return routine.stroll().gait();
 		}
 		if (target == null && !mob.isMoving()) {
 			return "stand";
@@ -297,6 +304,7 @@ public final class SwimDriver {
 		target = null;
 		current = null;
 		going = null;
+		bank = null;
 		mob.stopMove();
 		mob.getNavigation().stop();
 		mob.cut();
@@ -361,6 +369,15 @@ public final class SwimDriver {
 		}
 		nextChoice = THINK;
 		GroundPastimes.roll(routine.pastimes(), due, THINK, SECOND, random);
+		if (current == Choice.STROLL) {
+			if (!mob.isInWater() && !mob.getNavigation().isDone() && mob.tickCount < targetUntil) {
+				return;
+			}
+			halt();
+			// It stands a while between two walks, as the ground routine's wander.
+			nextChoice = random.nextInt(3, 7) * SECOND;
+			return;
+		}
 		if (target != null) {
 			if (current == Choice.RETURN && returning(zone, target) || current == Choice.WANDER
 					&& horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
@@ -418,6 +435,12 @@ public final class SwimDriver {
 		if (decision.choice() == null || plays) {
 			return;
 		}
+		if (mob.isInWater()) {
+			bank = null;
+		}
+		if (decision.choice() == Choice.RETURN && strolls()) {
+			return;
+		}
 		switch (decision.choice()) {
 			case FEED, REST -> {
 				current = decision.choice();
@@ -454,7 +477,7 @@ public final class SwimDriver {
 				target = new Vec3(to[0], to[1], to[2]);
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
 			}
-			case FOLLOW, PASTIME -> throw new IllegalStateException("the driver's own");
+			case FOLLOW, PASTIME, STROLL -> throw new IllegalStateException("the driver's own");
 		}
 	}
 
@@ -500,6 +523,38 @@ public final class SwimDriver {
 		going = pick;
 		reason = "idle, wants to " + pick.action().name();
 		return true;
+	}
+
+	/**
+	 * Idle on land, whether it wanders there instead of going back to the water: its plan starts both when idle and names
+	 * no order, so it takes either as often as the other. Hungry it goes back, as its food is in the water.
+	 * shortcut: even odds, until a plan can weigh its wanders.
+	 */
+	private boolean strolls() {
+		GroundPlan.Wander stroll = routine.stroll();
+		if (stroll == null || routine.feed() != null && hunger > routine.feed().hungerAbove() || random.nextBoolean()) {
+			return false;
+		}
+		if (bank == null) {
+			BlockPos place = stroll.home().place() == null ? null : nearest(pos -> atPlace(pos, stroll.home()));
+			bank = place != null ? place : mob.blockPosition();
+		}
+		BlockPos feet = mob.blockPosition();
+		for (int i = 0; i < 6; i++) {
+			BlockPos to = feet.offset(random.nextInt(-5, 6), random.nextInt(-1, 2), random.nextInt(-5, 6));
+			if (to.distSqr(feet) < 4 || to.distSqr(bank) > stroll.radius() * stroll.radius() || water(mob.level(), to)
+					|| !roomOnLand(to)) {
+				continue;
+			}
+			Path path = mob.getNavigation().createPath(to, 0);
+			if (path != null && path.canReach() && mob.getNavigation().moveTo(path, mob.speedModifier(stroll.speed()))) {
+				current = Choice.STROLL;
+				targetUntil = mob.tickCount + (int) (2 * path.getNodeCount() / stroll.speed() * SECOND) + SECOND;
+				reason = "idle on land";
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Plays its pastime for its hold, or once for a clip with no loop to hold (the orca's breach). */
@@ -662,6 +717,7 @@ public final class SwimDriver {
 		going = null;
 		target = null;
 		mob.stopMove();
+		mob.getNavigation().stop();
 	}
 
 	/** On land to the nearest water, in it from one point to the next, each farther from the threat. */

@@ -295,6 +295,25 @@ def compile_swim(root, mob):
         eaten = (f"new GroundFood(List.of(new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'}))), "
                  f"new GroundFood.Source({quote(source)}, {java_set(where)})")
 
+    # On land it is idle too, and wanders there before it goes back (the otter's walk_bank).
+    strolls = {n: b for n, b in behaviours.items() if b.get("template") == "wander" and n != wander_name}
+    stroll, stroll_waits = "", []
+    for name, b in strolls.items():
+        try:
+            only(name, b, ["template", "starts", "move", "home", "range"])
+            require(not stroll, name, "expected one wander on land")
+            tests, walk = b.get("starts", {}).get("all", []), b["move"]["gait"]
+            require(len(tests) == 2 and {"idle": True} in tests and {"not": {"in_zone": "water"}} in tests, f"{name}.starts",
+                    "expected all of idle and not in_zone water")
+            pace = plan["profile"]["moves"].get("ground", {}).get(walk, 0)
+            require(pace > 0, f"{name}.move.gait", f"{walk} has no speed in profile.moves.ground")
+            blocks = b.get("range", vocab.templates["wander"]["numbers"]["range"])
+            require(isinstance(blocks, (int, float)) and 0 < blocks < math.inf, f"{name}.range", "expected blocks > 0")
+            home = b.get("home")
+            at_home = f"new GroundRestPlace({quote(home)}, {quote(vocab.places[home]['zone'])})" if home else "GroundRestPlace.ANYWHERE"
+            stroll = f".strolling(new GroundPlan.Wander({quote(name)}, {quote(walk)}, {pace}F, {blocks}, GroundTime.Gate.ANY, {at_home}))"
+        except ValueError as error:
+            stroll_waits.append(f"{name} ({str(error).split(f'behaviours.{name}.', 1)[-1]})")
     rest_name, rest = one("rest") if any(b.get("template") == "rest" for b in behaviours.values()) else (None, {})
     only(rest_name, rest, ["template", "starts", "lie", "hold", "wake", "wake_above", "at"])
     ashore, place = "null", rest.get("at")
@@ -370,7 +389,7 @@ def compile_swim(root, mob):
                   or "steps" in b and b.get("state") == "feeding"]
         played |= {*hunted, *hunts_in(behaviours)}
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items()
-                if n not in played and b.get("template") != "pastime"] + idle_waits
+                if n not in played and n not in strolls and b.get("template") != "pastime"] + idle_waits + stroll_waits
     deferred += waiting + no_follow + (hunt[1] if hunt else hunt_waits)
     if len(dives) != 1:
         deferred.append("diving (no surface to say when it comes up to breathe)")
@@ -398,7 +417,7 @@ def compile_swim(root, mob):
     fields = {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
                  f"{fed}, "
-                 f"{lies}{air})"),
+                 f"{lies}{air}){stroll}"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
         "SWIM_THREATS": threats,

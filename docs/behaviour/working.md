@@ -469,6 +469,11 @@ there, if its rest takes it ashore too; otherwise it waits by name. One that
 is `not` in the zone `water` (the walrus's `scratch`) may start once as it
 gets up on land, before it heads back. A clip with no loop plays once,
 whatever its `hold`.
+A second wander that starts `idle` and `not in_zone water` (the otter's
+`walk_bank`) runs on land, such as after a rest or a meal at the bank: each time
+it would head back to the water with no hunger, it walks to a spot within the
+wander's `range` of its `home` as often as it goes back (even odds, provisional).
+Nothing takes it ashore for that walk alone.
 Deferred: following a group on land, any other `change_mode` and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
 walrus, orca, great white shark and northern pike run it in the lab. Their food is marked
@@ -710,8 +715,7 @@ finished meal: `active()` is false while away, `kill()` shows it with its
 hunter away, and when the hunter is above the hunt's `hunger_above` again
 (provisional: `eat_kill` names no level) within the hunt's reach it goes back
 to it, up to n more meals. Not kept across a reload. The otter's swim carry
-stays deferred (its hunt does not compile), and the carried prey is not drawn
-on the client. `KillCarryGameTest` runs all four cases with a bear.
+is `WaterHuntDriver`'s, below, and the carried prey is not drawn on the client. `KillCarryGameTest` runs all four cases with a bear.
 
 A hunter that takes its prey from the water, the crocodile, has the same
 `HuntRoutine` run by `WaterHuntDriver` (#450, #448). Its chase moves in a
@@ -734,9 +738,10 @@ prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
 down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's
 `sends = "noise"` is heard round its chase. The otter's and grey seal's finish
 and meal are `eat_ground`, whose `hit` is where the muzzle first reaches the
-food. The otter eats where it killed: its `carry` to the bank waits, as
-`KillCarry` only says whether and where, and `HuntDriver`'s walk neither swims
-nor climbs out. The pike's `wait_and_strike` without a `source` lurks: it glides
+food. A `carry` in a swim gait (the otter's) takes the kill straight through
+the water to the nearest marked `to` place within the hunt's reach, up the shore
+and on at its walk, and it eats there. With no such place, or after 30 seconds
+(provisional) without getting there, it eats where it is. The pike's `wait_and_strike` without a `source` lurks: it glides
 to within its `strike_within` of prey, holds its `wait` clip still and, once
 that clip is in its loop and the prey is that near, strikes, following no
 further. It swallows what it kills (no `eat_kill`), which ends all its hunger

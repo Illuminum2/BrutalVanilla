@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -211,6 +212,32 @@ public final class WaterHuntGameTest {
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void theOtterCatchesAFrogAndEatsIt(GameTestHelper helper) {
 		catchesAndEats(helper, Species.EURASIAN_OTTER, Species.COMMON_FROG);
+	}
+
+	/** With a bank near, it swims there with its kill, climbs out and eats there. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		BlockPos bank = new BlockPos(POOL_TO + 2, OPEN_TOP + 1, 12);
+		helper.setBlock(bank, Blocks.CARPET.cyan());
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
+		LabAnimal frog = held(helper, Species.COMMON_FROG, new Vec3(14.5, OPEN_TOP, 12.5));
+		otter.automatic("day");
+		var seen = new LinkedHashSet<String>();
+		boolean[] ate = {false};
+		helper.onEachTick(() -> {
+			seen.add(otter.behaviour() + ": " + otter.reason());
+			if (otter.behaviour().equals("eat_kill") && otter.action() != null && otter.reason().equals("eating")) {
+				ate[0] = true;
+				double off = otter.position().distanceTo(helper.absoluteVec(Vec3.atBottomCenterOf(bank)));
+				helper.assertTrue(!otter.isInWater() && off <= 1.6, "eats " + off + " blocks from the bank: " + seen);
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(!frog.isAlive() && seen.contains("carry: carrying its kill to the bank"), "not carried: " + seen);
+			helper.assertTrue(ate[0] && otter.needs().hunger() < 0.1 && !otter.behaviour().equals("eat_kill"),
+					"not fed: " + otter.needs().hunger() + " " + seen);
+		});
 	}
 
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)

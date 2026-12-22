@@ -266,6 +266,13 @@ class SwimPlanTests(unittest.TestCase):
                 self.assertFalse([d for d in deferred if d.startswith(("hunt (", "eat_kill (", "carry (carry)"))],
                                  deferred)
 
+    def test_the_otter_wanders_on_land_too(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "eurasian_otter")
+        self.assertTrue(fields["SWIM"].endswith(
+            '.strolling(new GroundPlan.Wander("walk_bank", "walk", 0.5F, 16, GroundTime.Gate.ANY, '
+            'new GroundRestPlace("bank", "ground")))'), fields["SWIM"])
+        self.assertFalse([d for d in deferred if d.startswith("walk_bank")], deferred)
+
     def test_the_pike_waits_strikes_and_only_flees(self):
         fields, deferred = swim_plan.compile_swim(ROOT, "northern_pike")
         self.assertIn('new SwimRoutine.Feed(new Action("fish", "lurk", new Duration(200, 1200)), ', fields["SWIM"])

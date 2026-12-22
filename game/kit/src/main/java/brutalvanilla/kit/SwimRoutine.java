@@ -28,9 +28,12 @@ import org.jspecify.annotations.Nullable;
  * @param feed     null for a swimmer whose only food is what it kills (the crocodile's): its {@link WaterHuntDriver}
  *                 feeds it, and this routine never chooses to feed
  * @param pastimes in plan order ({@link GroundPastimes}): at the surface, or at its rest's place on land
+ * @param stroll   its wander on land, for one that is idle there (the otter's {@code walk_bank}); null without one, which
+ *                 heads back to the water
  */
 public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow,
-		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes) {
+		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes,
+		GroundPlan.@Nullable Wander stroll) {
 	private static final int TRIES = 16;
 	private static final double CLIMB = 4;
 
@@ -129,10 +132,10 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 	public enum Place { HERE, IN_REACH, NONE }
 
 	/**
-	 * {@code FOLLOW} is the driver's own, before any other: only it sees the group. So is {@code PASTIME}, in place of an
-	 * idle wander ({@link GroundPastimes}).
+	 * {@code FOLLOW} is the driver's own, before any other: only it sees the group. So are {@code PASTIME}, in place of an
+	 * idle wander ({@link GroundPastimes}), and {@code STROLL}, on land in place of an idle way back to the water.
 	 */
-	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW, PASTIME }
+	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW, PASTIME, STROLL }
 
 	/** The choice, null when there is nothing it can do; the action for a feed or rest; {@code reason} for the review. */
 	public record Decision(@Nullable Choice choice, @Nullable Action action, String reason) {}
@@ -157,6 +160,17 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow, @Nullable String breathe,
 			GroundPlan.@Nullable Follow follow) {
 		this(stayIn, range, feed, rest, airBelow, breathe, follow, List.of());
+	}
+
+	/** One that does not wander on land. */
+	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow, @Nullable String breathe,
+			GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes) {
+		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, null);
+	}
+
+	/** The same with a wander on land. */
+	public SwimRoutine strolling(GroundPlan.Wander stroll) {
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, stroll);
 	}
 
 	public SwimRoutine {
@@ -258,7 +272,7 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 			case FEED -> feed != null && swims && feed.food.decide(feed.source, zone, seen).eligible()
 					&& !restFirst(hunger, tired, window, false, true, place);
 			case REST -> swims == (rest.ashore == null) && rest.rule.due(tired > rest.tiredAbove, window);
-			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW, PASTIME -> false;
+			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW, PASTIME, STROLL -> false;
 		};
 	}
 
