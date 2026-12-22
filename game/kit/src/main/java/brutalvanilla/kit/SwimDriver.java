@@ -230,7 +230,7 @@ public final class SwimDriver {
 		if (current == Choice.FEED || current == Choice.REST) {
 			if (mob.action() == null && bites()) {
 				if (holdLeft > 0 && routine.continues(current, hunger, tired, open, zone, seen(zone), place(tired, open))) {
-					mob.start(action.clip());
+					mob.play(action.clip());
 				} else {
 					breakOffMeal();
 				}
@@ -287,7 +287,11 @@ public final class SwimDriver {
 				action = decision.action();
 				holdLeft = holdTotal = action.hold().sample(random);
 				feedY = mob.getY();
-				mob.start(action.clip());
+				if (bites()) {
+					mob.play(action.clip());
+				} else {
+					mob.start(action.clip());
+				}
 				recovery.liesDown();
 			}
 			case RETURN -> {
