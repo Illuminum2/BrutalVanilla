@@ -119,7 +119,7 @@ final class LabRoutines {
 
 				@Override
 				public void drives(double hunger, double tired, boolean pastimeDue) {
-					driver.drives(hunger, tired);
+					driver.drives(hunger, tired, pastimeDue);
 				}
 
 				@Override

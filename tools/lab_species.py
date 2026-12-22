@@ -77,8 +77,9 @@ def write_routine(out, mob, kind, compiled):
     if kind == "Swim":
         # A swimmer whose only food is its kill (the crocodile) has its hunt from the water as a fifth field.
         hunts = "WATER_HUNT" in compiled
-        write_fields(out, mob, ["GroundFood", "GroundPlan", "GroundPlan.Action", "GroundPlan.Duration",
-                                "GroundRestPlace", "GroundTime", "SwimRoutine", "SwimThreats"]
+        write_fields(out, mob, ["GroundFood", "GroundPastimes", "GroundPlan", "GroundPlan.Action", "GroundPlan.Duration",
+                                "GroundPlan.Pastime", "GroundRestPlace", "GroundTime", "GroundTime.Gate", "SwimRoutine",
+                                "SwimThreats", "ThreatStart"]
                      + (["FlightDriver.Gait", "HuntRoutine", "HuntRoutine.*", "WaterHuntDriver"] if hunts else []),
                      [(t, n, compiled[n]) for t, n in (("SwimRoutine", "SWIM"), ("GroundTime.Gate", "SWIM_WINDOW"),
                                                        ("float", "SWIM_SPEED"),

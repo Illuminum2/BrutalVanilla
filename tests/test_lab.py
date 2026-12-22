@@ -120,17 +120,21 @@ class LabTest(unittest.TestCase):
 
     def test_scenes_awaiting_a_response_the_mob_lacks_are_left_out(self):
         chosen, left_out = lab.own_scenes("behaviour", "cattle")
-        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "herd-regroup"])
-        self.assertIn("threat-wakes: the lab runs no threat response of cattle", left_out)
+        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "threat-wakes", "flee-near",
+                                                             "flee-hit", "flee-asleep", "herd-regroup"])
+        _, left_out = lab.own_scenes("behaviour", "capybara")
+        self.assertIn("threat-wakes: the lab runs no threat response of capybara", left_out)
         # the donkey watches and runs, the musk ox warns and charges
         chosen, _ = lab.own_scenes("behaviour", "donkey")
         self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "threat-wakes", "flee-near",
                                                              "flee-hit", "flee-asleep", "herd-regroup"])
         _, left_out = lab.own_scenes("behaviour", "musk_ox")
         self.assertIn("flee-near: the lab runs no flight of musk_ox", left_out)
-        # it has the clips, but not the responses, and lives alone, so it does not regroup
+        # it warns, charges and gives way (#385), and lives alone, so it does not regroup
         chosen, left_out = lab.own_scenes("behaviour", "woolly_rhinoceros")
-        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])
+        self.assertEqual([scene["id"] for scene in chosen], [
+            "routine", "neighbour", "threat-approaches", "threat-hits", "threat-retreats", "threat-vanishes",
+            "threat-wakes", "flee-near", "flee-hit", "flee-asleep"])
         self.assertIn("herd-regroup: the lab runs no regrouping of woolly_rhinoceros", left_out)
 
     def test_the_herdmate_stands_where_the_plan_follows_it(self):
@@ -241,7 +245,7 @@ class LabTest(unittest.TestCase):
         blocks = dict(re.findall(r'"(\w+)", Blocks\.CARPET\.(\w+)\(\)', source))
         self.assertEqual({"browse": "green", "fruit": "red", "roots": "yellow", "insects": "black",
                           "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white",
-                          "roost": "purple", "bank": "cyan", "carrion": "pink"}, blocks)
+                          "roost": "purple", "bank": "cyan", "tree": "lightGray", "carrion": "pink"}, blocks)
         floors = dict(re.findall(r'"(\w+)",\s+Blocks\.WOOL\.(\w+)\(\)', source))    # under water (#448)
         self.assertEqual({"seagrass": "lime", "water_catch": "lightBlue", "shellfish": "magenta", "insects": "black"}, floors)
         stage = re.search(r"MARKS = List\.of\((.*?)\);", (java / "Stage.java").read_text(encoding="utf-8"), re.S)
@@ -250,7 +254,7 @@ class LabTest(unittest.TestCase):
         self.assertEqual(set(blocks) | set(floors), pieces)
         zones = re.search(r"PLACES = Map\.of\((.*?)\);", source, re.S)
         zones = dict(re.findall(r'"(\w+)", "(\w+)"', zones[1]))
-        self.assertEqual({"ledge", "cover", "burrow", "den", "roost", "bank"}, set(zones))
+        self.assertEqual({"ledge", "cover", "burrow", "den", "roost", "bank", "tree"}, set(zones))
         places = lab.bc.load_toml(helpers.ROOT / "style/places.toml")["place"]
         self.assertEqual({name: places[name]["zone"] for name in zones}, zones)
         sources = lab.bc.load_toml(helpers.ROOT / "style/sources.toml")

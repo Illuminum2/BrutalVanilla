@@ -48,8 +48,7 @@ class SwimPlanTests(unittest.TestCase):
         for mob, hurry, within in (("grey_seal", "true", 20), ("eurasian_otter", "true", 24), ("platypus", "true", 20),
                                    ("green_sea_turtle", "false", 12), ("walrus", "true", 16)):
             fields, deferred = swim_plan.compile_swim(ROOT, mob)
-            self.assertTrue(fields["SWIM"].endswith(f", {hurry}, new GroundPlan.Recovery({within}, 200)), 0.2)"),
-                            f"{mob}: {fields['SWIM']}")
+            self.assertIn(f", {hurry}, new GroundPlan.Recovery({within}, 200)), 0.2", fields["SWIM"], mob)
             self.assertFalse([d for d in deferred if d.startswith(("sleep.wake ", "recovery"))], mob)
 
     def test_a_plan_without_a_surface_does_not_dive(self):
@@ -76,6 +75,22 @@ class SwimPlanTests(unittest.TestCase):
                         fields["SWIM_THREATS"])
         self.assertFalse([d for d in deferred if d.startswith(("alert", "flee", "threat", "sleep.wake"))], deferred)
 
+    def test_it_warns_and_charges(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "great_white_shark")
+        self.assertEqual(fields["SWIM_THREATS"], (
+            'new SwimThreats.Plan(null, new SwimThreats.Flee("flee", 0F, 6.9F, 32, 0, 64, new Duration(200, 400), false, null, 0, '
+            'ThreatStart.any(ThreatStart.all(ThreatStart.heavier(1100), ThreatStart.within(32)))), 1.0, null, '
+            'new GroundPlan.Warn(new Action("warn", "warn", new Duration(40, 120)), 8, '
+            'ThreatStart.any(ThreatStart.all(ThreatStart.within(8)))), new GroundPlan.Defend("defend", "attack", 0F, 100, 16, 0, '
+            'ThreatStart.any(ThreatStart.all(ThreatStart.stays(80)), ThreatStart.all(ThreatStart.hurt(100)))), 6.9F)'))
+        self.assertFalse([d for d in deferred if d.startswith(("warn", "defend", "flee", "threat"))], deferred)
+        # On land at its run, in the water at its wander's gait; its display is one for land.
+        fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
+        self.assertIn('new GroundPlan.Defend("defend", "attack", 1.3F, 100, 12, 0, ThreatStart.any(ThreatStart.all('
+                      'ThreatStart.stays(80)), ThreatStart.all(ThreatStart.hurt(100), ThreatStart.withYoung()))), 6.2F)',
+                      fields["SWIM_THREATS"])
+        self.assertIn("warn.display in the water (plays on land only)", deferred)
+
     def test_threats_that_wait_are_named(self):
         def into_a_den(plan):
             plan["behaviours"]["flee"]["into"] = "burrow"
@@ -83,11 +98,11 @@ class SwimPlanTests(unittest.TestCase):
         def too_near(plan):
             plan["behaviours"]["flee"]["distance"] = 5
 
-        fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
-        self.assertEqual(fields["SWIM_THREATS"], "null")
-        self.assertIn("threat responses (wait for warn, defend)", deferred)
-        self.assertTrue(any(d.startswith("flee ") for d in deferred), deferred)
-        for change, key in ((into_a_den, "flee.into"), (too_near, "flee.distance")):
+        def by_its_group(plan):
+            plan["behaviours"]["flee"]["starts"] = {"group_beyond": 9}
+
+        for change, key in ((into_a_den, "flee.into"), (too_near, "flee.distance"),
+                            (by_its_group, "flee.starts.group_beyond")):
             with changed_turtle(change), patch.object(bc, "check", lambda *_: []):
                 fields, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
             self.assertEqual(fields["SWIM_THREATS"], "null")
@@ -145,7 +160,7 @@ class SwimPlanTests(unittest.TestCase):
 
     def test_what_does_not_run_is_deferred_by_name(self):
         _, deferred = swim_plan.compile_swim(ROOT, "grey_seal")
-        for name in ("bask ", "hunt "):
+        for name in ("eat_kill ", "hunt "):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
     def test_feed_kept_to_one_zone(self):
@@ -245,14 +260,31 @@ class SwimPlanTests(unittest.TestCase):
 
     def test_groups_and_breath(self):
         fields, deferred = swim_plan.compile_swim(ROOT, "orca")
-        self.assertTrue(fields["SWIM"].endswith(
-            ', SwimRoutine.Rest.NONE, 0.2, "surface", new GroundPlan.Follow("follow_pod", "swim", 7.6F, null, 24, 24, 32))'),
-            fields["SWIM"])
+        self.assertIn(', SwimRoutine.Rest.NONE, 0.2, "surface", new GroundPlan.Follow("follow_pod", "swim", 7.6F, null, 24, 24, 32), ',
+                      fields["SWIM"])
         self.assertFalse([d for d in deferred if d.startswith(("follow", "surface"))], deferred)
         # It sees 16 blocks, and would only follow beyond 16.
         fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
         self.assertTrue(fields["SWIM"].endswith(", 0.2)"), fields["SWIM"])
         self.assertIn("follow_colony (expected keep_within <= starts.group_beyond < its sight, 16)", deferred)
+
+    def test_pastimes(self):
+        for mob, java in (
+                ("orca", 'new Pastime(new Action("breach", "breach", new Duration(100, 600)), 8, new GroundPastimes.All('
+                         'List.of(new GroundPastimes.Idle(), new GroundPastimes.Paced())), GroundRestPlace.ANYWHERE)'),
+                ("platypus", 'new Pastime(new Action("chew", "float", new Duration(200, 300)), 0, '
+                             'new GroundPastimes.After("feed"), GroundRestPlace.ANYWHERE)'),
+                ("grey_seal", 'new Pastime(new Action("bask", "bask", new Duration(1200, 6000)), 0, new GroundPastimes.All('
+                              'List.of(new GroundPastimes.HungerBelow(0.5), new GroundPastimes.Time(Gate.of(List.of("day"))))), '
+                              'new GroundRestPlace("bank", "ground"))')):
+            with self.subTest(mob):
+                fields, _ = swim_plan.compile_swim(ROOT, mob)
+                self.assertTrue(fields["SWIM"].endswith(f", List.of({java}))"), fields["SWIM"])
+        # A place other than its rest's, and a test nothing here can judge, wait by name.
+        _, deferred = swim_plan.compile_swim(ROOT, "platypus")
+        self.assertIn("dig_burrow (at: goes ashore only to its rest's place)", deferred)
+        _, deferred = swim_plan.compile_swim(ROOT, "walrus")
+        self.assertTrue(any(d.startswith("scratch (starts.not: ") for d in deferred), deferred)
 
     def test_a_feed_steps_on_in_its_wanders_gait_only(self):
         with changed_plan(ROOT / "mobs/great_white_shark/behaviour.toml",
