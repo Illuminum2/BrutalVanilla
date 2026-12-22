@@ -69,6 +69,26 @@ class ThreatStartTests(unittest.TestCase):
         self.assertEqual(ts.largest(ts.split({"fear_above": 0.7})[0], "threat_within", 16), 16)
         self.assertEqual(ts.largest(ts.split({"hurt": 5})[0], "threat_within", 16), 0)
 
+    def test_a_plan_s_own_reactions(self):
+        def reactions(own, form="herd", hears_noise=False, starts_flee=False):
+            return ts.reactions({"profile": {"social": {"form": form}}, "reactions": own}, hears_noise, starts_flee)
+
+        def text(noise, runs):
+            return f", GroundPlan.Noise.{noise}, GroundPlan.AlarmFlight.{runs}"
+
+        self.assertEqual(reactions({}), ("", []))
+        self.assertEqual(reactions({}, hears_noise=True), (text("LOOKS", "NOBODY"), []))
+        self.assertEqual(reactions({"alarm": {"group": "flee"}}), (text("IGNORED", "GROUP"), []))
+        self.assertEqual(reactions({"alarm": {"group": "flee", "kin": "flee"}}, starts_flee=True),
+                         (text("IGNORED", "ANYBODY"), []))
+        self.assertEqual(reactions({"noise": {"it_can_take_me": "alert"}}), (text("THREAT_ALARMS", "NOBODY"), []))
+        for noise in ({"other": "alert", "it_can_take_me": "alert"}, {"it_can_take_me": "alert", "other": "alert"}):
+            self.assertEqual(reactions({"noise": noise}), (text("ALARMS", "NOBODY"), []))
+        # What does not run is named: one that lives alone has no group to run with.
+        self.assertEqual(reactions({"alarm": {"group": "flee"}}, form="alone"), ("", ["reactions.alarm.group flee"]))
+        self.assertEqual(reactions({"alarm": {"group": "look"}, "noise": {"kin": "alert"}}),
+                         ("", ["reactions.alarm.group look", "reactions.noise.kin alert"]))
+
     def test_every_plan_splits(self):
         vocab = bc.Vocab(ROOT)
         for mob in bc.plan_ids(ROOT):
