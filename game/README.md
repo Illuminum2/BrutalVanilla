@@ -41,6 +41,18 @@ registration and extracts base and blink textures. Generated files stay
 under `lab/build/generated/species`. What the generated classes need at run time: `anim`
 (`AnimRig`, `PlayData`) and Minecraft's own animation and model classes.
 
+A mod of its own gets the same species with
+`python3 tools/lab_species.py --mod <java package> <namespace> <out dir>`:
+`main/` with the plans, play data and `Animals.all(world)`, a list of
+`AnimalSpecies` to register; `client/` with the models and
+`AnimalModels.all()` for an `AnimatedMobRenderer` each; and `resources/` with
+the textures. `world` (`AnimalRoutines.World`) says what the mod's blocks and
+entities are to the animals: its `GroundSite`, what each entity is as prey, and
+the season at a place. The mod's entity extends `AnimatedMob`, makes its
+`AnimalRoutine` on its first server tick and passes ticks, marks and signals to
+it, as the lab's `LabAnimal` does. With many animals loaded, a `searchPause` in
+the site keeps those that found no food or place from looking again each walk.
+
 ## Gait previews and selection
 
 From the repository root, run `python tools/gait_preview.py heron .scratch/heron`.

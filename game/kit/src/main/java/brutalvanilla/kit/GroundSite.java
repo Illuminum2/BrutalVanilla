@@ -24,7 +24,7 @@ public interface GroundSite {
 		return level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK) ? Set.of("grass") : Set.of();
 	}
 
-	/** Whether a stroll may lead to these feet. That there is room to stand is the navigation's to say. */
+	/** Whether a stroll may lead to these feet. Whether it fits there and gets there is the navigation's to say. */
 	default boolean walkable(Level level, BlockPos feet) {
 		return level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK);
 	}
@@ -34,6 +34,14 @@ public interface GroundSite {
 	 * slopes needs more, or one that stands on a hillside has nowhere to go (#385).
 	 */
 	default int strollHeight() {
+		return 0;
+	}
+
+	/**
+	 * Ticks before an animal looks again for a food or place that a whole search did not find, as each looks at some 5000
+	 * blocks. 0 looks again before every walk, so one set down beside it is found at once.
+	 */
+	default int searchPause() {
 		return 0;
 	}
 

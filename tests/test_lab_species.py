@@ -113,6 +113,39 @@ class LabSpeciesTests(unittest.TestCase):
             self.assertIn(name, crocodile)
         self.assertIn('Map.entry("plains_zebra", ' + hunt_plan.prey_profiles(ROOT, "plains_zebra")["main"] + ")", prey)
 
+    def test_a_mod_gets_every_species_in_its_own_package(self):
+        """One of each driver, the lynx with its climbing rig, and the bison, which the lab registers by hand."""
+        mobs = ["bison", "common_pipistrelle", "eurasian_lynx", "golden_eagle", "grey_seal"]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copytree(ROOT / "style", root / "style")
+            for mob in mobs:
+                shutil.copytree(ROOT / "mobs" / mob, root / "mobs" / mob,
+                                ignore=shutil.ignore_patterns("preview", "refs"))
+            out = root / "out"
+            with patch.object(bc, "ROOT", root), patch("sys.stdout", new_callable=io.StringIO):
+                lab_species.generate_mod("com.example.animals", "example", out)
+            java = {p.relative_to(out).as_posix(): p.read_text(encoding="utf-8") for p in out.rglob("*.java")}
+            textures = {p.name for p in (out / "resources/assets/example/textures/entity").iterdir()}
+        animals = java["main/com/example/animals/Animals.java"]
+        models = java["client/com/example/animals/client/AnimalModels.java"]
+        for mob, kind, factory in (("bison", "GROUND", "ground(world, BisonPlan.PLAN)"),
+                                   ("common_pipistrelle", "FLIT", "flit(world, CommonPipistrelleFlit.PLAN)"),
+                                   ("golden_eagle", "FLIGHT", "flight(world, GoldenEagleFlight.PLAN)"),
+                                   ("grey_seal", "SWIM", "swim(world, GreySealSwim.SWIM, ")):
+            self.assertIn(f'new AnimalSpecies("{mob}", Kind.{kind}, ', animals)
+            self.assertIn(f"AnimalRoutines.{factory}", animals)
+            self.assertIn(f'new AnimalModel("{mob}", ', models)
+        self.assertIn('"eurasian_lynx", Kind.GROUND, EurasianLynxPlay.RIG, EurasianLynxPlay.CLIMB_RIG,', animals)
+        self.assertIn('"bison", Kind.GROUND, BisonPlay.RIG, null,', animals)
+        self.assertIn(hunt_plan.prey_profiles(ROOT, "bison")["main"], animals)
+        self.assertIn("BisonAnimations.BY_NAME, true, Set.of(BisonPlan.PLAN.rest().action().clip())", models)
+        self.assertLessEqual({mob + suffix for mob in mobs for suffix in (".png", "_blink.png")}, textures)
+        for path, text in java.items():
+            package = "com.example.animals" + (".client" if path.startswith("client") else "")
+            self.assertIn(f"\npackage {package};\n", "\n" + text, path)
+            self.assertNotIn("brutalvanilla.lab", text, path)
+
     def test_mobs_the_lab_does_not_register_get_their_pair_for_the_tests(self):
         """The orca (no sleep in its plan) and the pipistrelle (asleep in its roost), as the client's eye test uses them."""
         with tempfile.TemporaryDirectory() as folder:

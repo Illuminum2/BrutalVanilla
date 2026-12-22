@@ -12,6 +12,7 @@ import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import brutalvanilla.kit.PredatorFeedDriver.Step;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -23,6 +24,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -37,7 +39,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -97,13 +98,20 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	private static final int PLACE_SEARCH = 16;
 	private static final int PLACE_LAYERS = 2;
+	/** Every block of that reach as an offset, nearest first, so a search ends at the first that passes. */
+	private static final List<Vec3i> PLACE_REACH = placeReach();
 	/** Walks to its rest place or food that may end short, as with another animal in the way, before it wanders instead. */
 	private static final int PLACE_TRIES = 6;
+	/** Strolls in a row that only a drop it could not climb back leads to, before it takes one rather than stay there. */
+	private static final int DROP_TRIES = 8;
 	private GroundPlan plan;
 	/** The plan as compiled; {@link #plan} has its nap as its rest while that holds. */
 	private final GroundPlan base;
 	private final AnimatedMob mob;
 	private final GroundSite site;
+	/** Until when a search that found nothing is not repeated, by what it looked for ({@link GroundSite#searchPause}). */
+	private final Map<Object, Integer> missedUntil = new HashMap<>();
+	private int dropsRefused;
 	/** Where it started: its home until it finds its plan's home place. */
 	private BlockPos spawn;
 	/** The wander of the walk it is on: a seasonal one while its season is open ({@link GroundPlan#wanderIn}). */
@@ -1080,7 +1088,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (water == null || !water.goes()) {
 			return false;
 		}
-		BlockPos found = nearest(water::surfaceAt, mob.blockPosition(), water.range());
+		BlockPos found = nearest(water, water::surfaceAt, mob.blockPosition(), water.range());
 		if (found == null || !water.go(found, plan.wander().speed())) {
 			return false;
 		}
@@ -2352,7 +2360,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		homePlace = null;
-		homePlace = nearest(pos -> at.passes(site.place(mob.level(), pos)), spawn, plan.wander().radius());
+		homePlace = nearest(at, pos -> at.passes(site.place(mob.level(), pos)), spawn, plan.wander().radius());
 	}
 
 	/**
@@ -2411,7 +2419,7 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** The walk of {@link #toRestPlace} to the nearest of any place, for a pastime and the winter too. */
 	private boolean toPlace(GroundRestPlace at, String why) {
-		BlockPos place = at.place() == null ? null : nearest(pos -> at.passes(site.place(mob.level(), pos)), home(),
+		BlockPos place = at.place() == null ? null : nearest(at, pos -> at.passes(site.place(mob.level(), pos)), home(),
 				plan.wander().radius());
 		return place != null && walkOnto(place, why + ", going to its " + at.place());
 	}
@@ -2467,9 +2475,12 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	private boolean placeWithin(String place, double blocks) {
 		BlockPos feet = mob.blockPosition();
-		return nearest(pos -> {
+		return nearest(List.of(place, blocks), pos -> {
+			if (pos.distSqr(feet) > blocks * blocks) {
+				return false;
+			}
 			var seen = site.place(mob.level(), pos);
-			return seen != null && seen.place().equals(place) && pos.distSqr(feet) <= blocks * blocks;
+			return seen != null && seen.place().equals(place);
 		}, home(), plan.wander().radius()) != null;
 	}
 
@@ -2486,7 +2497,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			if (!due(f)) {
 				return false;
 			}
-			BlockPos found = nearest(pos -> site.food(mob.level(), pos).contains(f.source().name())
+			BlockPos found = nearest(f, pos -> site.food(mob.level(), pos).contains(f.source().name())
 					&& food(f, pos).eligible(), home(), f.range() > 0 ? f.range() : plan.wander().radius());
 			if (found != null) {
 				place[0] = found;
@@ -2530,36 +2541,49 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 	}
 
-	/** The nearest block in reach that passes, within {@code radius} of {@code centre}; null with none. */
-	private @Nullable BlockPos nearest(Predicate<BlockPos> passes, BlockPos centre, double radius) {
+	/**
+	 * The nearest block in reach that passes, within {@code radius} of {@code centre}; null with none. A search for
+	 * {@code what} that found nothing looked at the whole reach, so the next waits as long as the site says.
+	 */
+	private @Nullable BlockPos nearest(Object what, Predicate<BlockPos> passes, BlockPos centre, double radius) {
+		if (mob.tickCount < missedUntil.getOrDefault(what, 0)) {
+			return null;
+		}
 		BlockPos feet = mob.blockPosition();
 		int r = (int) Math.min(Math.ceil(radius), PLACE_SEARCH);
-		BlockPos best = null;
-		double bestDistance = Double.POSITIVE_INFINITY;
-		for (int dx = -r; dx <= r; dx++) {
-			for (int dz = -r; dz <= r; dz++) {
+		for (Vec3i offset : PLACE_REACH) {
+			if (Math.abs(offset.getX()) > r || Math.abs(offset.getZ()) > r) {
+				continue;
+			}
+			BlockPos pos = feet.offset(offset);
+			if (pos.distSqr(centre) <= radius * radius && passes.test(pos)) {
+				return pos;
+			}
+		}
+		if (site.searchPause() > 0) {
+			missedUntil.put(what, mob.tickCount + site.searchPause());
+		}
+		return null;
+	}
+
+	private static List<Vec3i> placeReach() {
+		List<Vec3i> reach = new ArrayList<>();
+		for (int dx = -PLACE_SEARCH; dx <= PLACE_SEARCH; dx++) {
+			for (int dz = -PLACE_SEARCH; dz <= PLACE_SEARCH; dz++) {
 				for (int dy = -PLACE_LAYERS; dy <= PLACE_LAYERS; dy++) {
-					BlockPos pos = feet.offset(dx, dy, dz);
-					double d = pos.distSqr(feet);
-					if (d < bestDistance && pos.distSqr(centre) <= radius * radius
-							&& passes.test(pos)) {
-						best = pos;
-						bestDistance = d;
-					}
+					reach.add(new Vec3i(dx, dy, dz));
 				}
 			}
 		}
-		return best;
-	}
-
-	private boolean grassAt(BlockPos feet) {
-		return mob.level().getBlockState(feet.below()).is(Blocks.GRASS_BLOCK);
+		reach.sort(Comparator.comparingDouble(offset -> offset.distSqr(Vec3i.ZERO)));
+		return List.copyOf(reach);
 	}
 
 	/**
-	 * At most one path request per walk. Give up blocked walks and pause between them. It walks to any grass block near
-	 * its home, whatever it eats: it is not looking for food. Standing off the grass, as on a roost, it may also walk to
-	 * grass one block lower; on grass it keeps its height, or it would drift downhill and never come back up (#385).
+	 * At most one path request per walk. Give up blocked walks and pause between them. It walks to any ground the site
+	 * lets it stroll on near its home, whatever it eats: it is not looking for food. Where the site keeps strolls level,
+	 * it may only leave ground it would not stroll on, as a roost, for some one block lower: a way down alone would lead
+	 * it downhill for good (#385). Where the site lets them climb, they lead up as readily as down ({@link #slopeAt}).
 	 * Outside its wander's time of day it stays where it is (#447).
 	 */
 	private void wander(Phase now) {
@@ -2583,20 +2607,30 @@ public final class GroundRoutine implements AnimalRoutine {
 			goHome(home, walk);
 			return;
 		}
-		boolean mayStepDown = !grassAt(feet);
+		int height = site.strollHeight();
+		boolean mayStepDown = height == 0 && !site.walkable(mob.level(), feet);
+		// A flight can end beyond its range. Where strolls climb, any that brings it nearer its home will do then.
+		double reach = Math.max(walk.radius() * walk.radius(), height > 0 ? feet.distSqr(home) : 0);
 		for (int i = 0; i < 6; i++) {
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
 			BlockPos lower = target.below();
-			if (mayStepDown && !grassAt(target)
+			if (height > 0) {
+				target = slopeAt(target, height);
+			} else if (mayStepDown && !site.walkable(mob.level(), target)
 					&& !mob.level().getBlockState(lower).isCollisionShapeFullBlock(mob.level(), lower)) {
 				target = lower;
 			}
-			if (target.distSqr(feet) < 4 || target.distSqr(home) > walk.radius() * walk.radius()
-					|| !grassAt(target)) {
+			if (target == null || target.distSqr(feet) < 4 || target.distSqr(home) > reach
+					|| !site.walkable(mob.level(), target)) {
 				continue;
 			}
-			if (mob.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5,
-					mob.speedModifier(walk.speed()))) {
+			Path path = mob.getNavigation().createPath(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1);
+			if (height > 0 && drops(path) && ++dropsRefused <= DROP_TRIES) {
+				reason = "only a drop leads on";
+				return;
+			}
+			dropsRefused = 0;
+			if (mob.getNavigation().moveTo(path, mob.speedModifier(walk.speed()))) {
 				walkLeft = 15 * SECOND;
 				reason = "wandering to a grass block";
 			} else {
@@ -2605,6 +2639,32 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		reason = "no grass block near to wander to";
+	}
+
+	/**
+	 * The feet in this column that a stroll may lead to, nearest its own height; null with none. Whether it looks above
+	 * or below first is even, so an overhang or a cave draws it neither way.
+	 */
+	private @Nullable BlockPos slopeAt(BlockPos column, int height) {
+		int first = random.nextBoolean() ? 1 : -1;
+		for (int i = 0; i <= 2 * height; i++) {
+			BlockPos feet = column.above((i + 1) / 2 * (i % 2 == 0 ? -first : first));
+			if (site.walkable(mob.level(), feet)
+					&& !mob.level().getBlockState(feet).isCollisionShapeFullBlock(mob.level(), feet)) {
+				return feet;
+			}
+		}
+		return null;
+	}
+
+	/** Whether this path has a step down of more than the one block it could jump back up. */
+	private static boolean drops(@Nullable Path path) {
+		for (int i = 1; path != null && i < path.getNodeCount(); i++) {
+			if (path.getNode(i - 1).y - path.getNode(i).y > 1) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Beyond its wander's range it heads back. A path that ends short still brings it nearer. */
