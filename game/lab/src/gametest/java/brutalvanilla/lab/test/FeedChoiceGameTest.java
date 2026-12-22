@@ -89,7 +89,7 @@ public final class FeedChoiceGameTest {
 		helper.onEachTick(() -> helper.assertTrue(cow.mob.action() == null, "fed: " + cow.routine.reason()));
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(cow.routine.reason().equals(
-						"wandering to a grass block, hungry but no browse here and no grass here"), cow.routine.reason()))
+						"wandering, hungry but no browse here and no grass here"), cow.routine.reason()))
 				.thenSucceed();
 	}
 
@@ -100,12 +100,12 @@ public final class FeedChoiceGameTest {
 		cow.routine.drives(0, 0, false);
 		boolean[] hopped = {false};
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(cow.routine.reason().equals("wandering to a grass block"),
+				.thenWaitUntil(() -> helper.assertTrue(cow.routine.reason().equals("wandering"),
 						cow.routine.reason()))
 				.thenExecute(() -> cow.mob.setDeltaMovement(cow.mob.getDeltaMovement().add(0, 0.6, 0)))
 				.thenExecuteFor(12, () -> {
 					hopped[0] |= !cow.mob.onGround();
-					helper.assertTrue(cow.routine.reason().equals("wandering to a grass block"), cow.routine.reason());
+					helper.assertTrue(cow.routine.reason().equals("wandering"), cow.routine.reason());
 				})
 				.thenExecute(() -> helper.assertTrue(hopped[0], "never left the ground"))
 				.thenSucceed();
