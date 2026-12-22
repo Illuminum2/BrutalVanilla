@@ -730,6 +730,20 @@ class GroundPlanTests(unittest.TestCase):
             ground_plan.write_plan(out, "heron", routines)
             self.assertIn("import brutalvanilla.kit.StrikeFeed;", out.read_text())
 
+    def test_a_fishing_feed_runs_beside_the_other_feeds_at_a_higher_hunger(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "bear")
+        self.assertIn('new Feed(new Action("forage"', routines["feed"])
+        self.assertIn('"walk", 0.5F', routines["strike"])
+        self.assertNotIn("fish", deferred)
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "BearPlan.java"
+            ground_plan.write_plan(out, "bear", routines)
+            self.assertIn(f".with({routines['strike']});", out.read_text())
+        routines, deferred = self.compiled_with("bear", "fish", {"starts": {"all": [
+            {"hunger_above": 0.3}, {"in_zone": "shallows"}, {"season": "autumn"}]}})
+        self.assertNotIn("strike", routines)
+        self.assertIn("fish (starts.hunger_above: must be above its other feeds')", deferred)
+
     def test_a_wander_out_of_a_zone_it_never_enters_is_idle_and_a_tree_wander_it_cannot_run_waits(self):
         """Red squirrel: 'not in a tree' always holds on the ground, and a scamper with other starts is named."""
         routines, deferred = self.compiled_with("red_squirrel", "scamper", {"starts": {"now_and_then": 3}})

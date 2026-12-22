@@ -145,6 +145,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
+	/** This plan, whose animal also fishes, beside its feeds (#385). */
+	public GroundPlan with(StrikeFeed.Plan strike) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
+	}
+
 	/** This plan, whose animal also digs prey out of a burrow (#450). */
 	public GroundPlan with(DigOut dig) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,

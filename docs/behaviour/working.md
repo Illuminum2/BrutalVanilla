@@ -617,6 +617,18 @@ strikes. In the shallows it fishes in, it also preens, rests and wanders
 as on land. Hungry elsewhere, it flies to the nearest shallows it finds
 (`fly_to_water`, on `AirEscape` below). Its hunt for live prey is below.
 
+The bear's `fish` runs beside its `forage` (`GroundPlan.strike` with its
+feeds). Feeds are ordered by their hunger threshold, so the compiler takes a
+strike feed beside others only with a higher `hunger_above` than all of
+theirs, else it is deferred by its key; a hunt, asked first, still needs a
+higher one than the feeds. It starts only in its `season` (an unknown season
+closes it). Without an `approach`, `in_zone` holds where it eats, not where it
+sets out, as for a feed: it walks in its wander's gait into that zone and waits
+and strikes standing in it.
+With nothing to catch in reach, too little hunger or out of its season, it
+forages. In its season it stands in the water it fishes in and walks out from
+it; it never rests there.
+
 Rut fights (`RutDriver`, #384) of the bison, musk ox, moose, red deer and
 reindeer run in the routine, after threats and before everything else. The
 urge fills over half a day in the plan's season (provisional) and is gone

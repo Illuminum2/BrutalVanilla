@@ -819,7 +819,12 @@ public final class GroundRoutine {
 			ashore = wantsAshore(now);
 		}
 		// In the water it stays in, the crossing only keeps it afloat, unless it walks somewhere.
-		boolean swimming = !wading && crossing != null && crossing.tick(response != Response.FLEE
+		// Fishing in the shallows it stands on the bottom: its crossing would take it ashore or across.
+		boolean fishes = fishing() && wades();
+		if (fishes && crossing != null) {
+			crossing.stand();
+		}
+		boolean swimming = !wading && !fishes && crossing != null && crossing.tick(response != Response.FLEE
 				&& !(water != null && water.holds() && mob.getNavigation().isDone()));
 		if (swimming && walkLeft > 0) {
 			walkLeft = 15 * SECOND;    // the walk goes on past the water
@@ -831,7 +836,8 @@ public final class GroundRoutine {
 			return;
 		}
 		// Live prey beside it comes before its fishing and the flight to where it fishes.
-		if (fisher != null && !fishing() && !hunting() && (air == null || air.behaviour() == null) && response == null
+		if (fisher != null && !fishing() && fishingSeason() && !hunting()
+				&& (air == null || air.behaviour() == null) && response == null
 				&& current == null && mob.onGround() && mob.action() == null && !mob.hasWaiting() && !restsFirst(now)) {
 			// Its hunter looks once a think; on the first tick that a flight could leave, it has looked.
 			startsHunt();
@@ -1050,7 +1056,7 @@ public final class GroundRoutine {
 				lacks.add(hunter.reason());
 			}
 			if (fisher != null && hunger > plan.strike().hungerAbove()) {
-				lacks.add(fisher.reason());
+				lacks.add(fishingSeason() ? fisher.reason() : "not its season to " + plan.strike().behaviour());
 			}
 			if (digger != null && hunger > plan.dig().dig().hungerAbove()) {
 				lacks.add(digger.reason());
@@ -1138,6 +1144,11 @@ public final class GroundRoutine {
 		return fisher != null && fisher.active();
 	}
 
+	/** Whether its season to fish is open where it is; an unknown season is closed. */
+	private boolean fishingSeason() {
+		return fisher != null && plan.strike().season().open(seasons.apply(mob.blockPosition()));
+	}
+
 	/**
 	 * Whether it stands in water it goes into: water it fishes in, where it rests, wanders and preens as from the ground,
 	 * or shallows a feed of its plan lives in, which it does not rest in ({@link #noRestHere}).
@@ -1147,7 +1158,7 @@ public final class GroundRoutine {
 			return false;
 		}
 		String zone = SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
-		return fisher != null && plan.strike().source().where().contains(zone)
+		return fishingSeason() && plan.strike().source().where().contains(zone)
 				|| zone.equals("shallows") && plan.feeds().stream().anyMatch(GroundPlan.Feed::wades);
 	}
 
@@ -1160,7 +1171,8 @@ public final class GroundRoutine {
 			return false;
 		}
 		boolean before = fisher.active();
-		if (!before && (current != null || mob.tickCount % THINK != 0)) {
+		if (!before && (current != null || mob.tickCount % THINK != 0 || !fishingSeason() || scavenging() || digging()
+				|| stepsNow() != null)) {
 			return false;
 		}
 		if ((!before || fisher.empty()) && restsFirst(now)) {
@@ -2358,7 +2370,8 @@ public final class GroundRoutine {
 		if (recovering) {
 			return "a hit woke it, until no threat for " + plan.recovery().goneTicks() / SECOND + " s";
 		}
-		if (fisher == null && mob.isInWater()) {
+		// A fisher with no other feed rests in its water; one that also feeds ashore does not (#385).
+		if ((fisher == null || !plan.feeds().isEmpty()) && mob.isInWater()) {
 			return "it stands in water";
 		}
 		if (tooAfraid()) {
