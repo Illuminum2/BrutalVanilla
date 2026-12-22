@@ -3,7 +3,7 @@
     python3 tools/flit_plan.py common_pipistrelle
 
 Such a plan wanders in a profile.moves.fly gait and does not soar (flight_plan.py has the soaring birds). Shows the
-Java expressions for new FlitDriver.Plan(routine, rest, fly, threats, ground) and what is still deferred. `home` names the place whose
+Java expressions for new FlitDriver.Plan(routine, rest, fly, threats, ground, young) and what is still deferred. `home` names the place whose
 mark it hangs at.
 """
 import json
@@ -14,6 +14,7 @@ import behaviour_check as bc
 from air_threats_plan import compile_threats
 from ground_plan import rest_tests
 from recovery_plan import compile_recovery
+from young_plan import compile_young
 
 # The driver plays this by name when it leaves the ground (FlitDriver.TAKE_OFF).
 LEAVE = "take_off"
@@ -139,6 +140,8 @@ def compile_flit(root, mob):
     threats, answered, waiting = compile_threats(root, plan, behaviours)
     used = {flit_name, hawk_name, rest_name, up_name} | answered | played
     deferred = [n for n in behaviours if n not in used] + waiting
+    young, no_young = compile_young(plan)
+    deferred += no_young
     recovery, no_recovery = compile_recovery(behaviours)
     if no_recovery:
         deferred.append(f"recovery after a hit ({no_recovery})")
@@ -156,6 +159,7 @@ def compile_flit(root, mob):
         "home": home,
         "threats": threats,
         "ground": on_ground,
+        "young": young,
     }, deferred
 
 

@@ -76,6 +76,57 @@ public final class CrossWaterGameTest {
 				.thenSucceed();
 	}
 
+	/** 18 blocks from the only shore, farther than it looks all round, it swims there. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 32)
+	public void bearFarOutSwimsToTheShore(GameTestHelper helper) {
+		Grazer bear = farOut(helper);
+		for (int x = 19; x <= 23; x++) {
+			for (int z = 4; z <= 20; z++) {
+				helper.setBlock(x, GRASS_Y, z, Blocks.GRASS_BLOCK);
+			}
+		}
+		landsBeyond(helper, bear, 18.5);
+	}
+
+	/** A small island between the bearings it looks along: it swims straight on until it is near enough to see it. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 32)
+	public void bearFarOutSwimsOnUntilItFindsAnIsland(GameTestHelper helper) {
+		Grazer bear = farOut(helper);
+		for (int x = 20; x <= 22; x++) {
+			for (int z = 16; z <= 18; z++) {
+				helper.setBlock(x, GRASS_Y, z, Blocks.GRASS_BLOCK);
+			}
+		}
+		landsBeyond(helper, bear, 18.5);
+	}
+
+	/** Afloat at the west end of a pool 23 long and 17 wide, its rim too high to climb, looking east. */
+	private static Grazer farOut(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				water(helper, x, z);
+				if (x == 0 || x == 24 || z <= 3 || z >= 21) {
+					// Over the whole pad, or it would take the pad's floor beyond the rim for land.
+					for (int y = GRASS_Y - 1; y <= GRASS_Y + 4; y++) {
+						helper.setBlock(x, y, z, Blocks.STONE);
+					}
+				}
+			}
+		}
+		Grazer bear = helper.spawnWithNoFreeWill(Species.BEAR, new Vec3(1.8, GRASS_Y + 0.5, 12.5));
+		Vec3 east = helper.absoluteVec(new Vec3(1, 0, 0)).subtract(helper.absoluteVec(Vec3.ZERO));
+		bear.setYRot((float) Math.toDegrees(Math.atan2(east.z, east.x)) - 90);
+		bear.automatic("day");
+		return bear;
+	}
+
+	private static void landsBeyond(GameTestHelper helper, Grazer bear, double x) {
+		helper.succeedWhen(() -> {
+			Vec3 at = helper.relativeVec(bear.position());
+			helper.assertTrue(!bear.isInWater() && bear.onGround() && at.x > x, "at " + at + ": " + bear.reason());
+		});
+	}
+
 	/** Without cross_water the giraffe stays on its side of the channel, hungry for browse across it. */
 	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
 	public void giraffeDoesNotEnterTheChannel(GameTestHelper helper) {
