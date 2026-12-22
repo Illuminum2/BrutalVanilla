@@ -349,6 +349,22 @@ public final class SwimSpeciesGameTest {
 				.thenSucceed();
 	}
 
+	/** The haul-out stampedes: one alarmed walrus sends another, which senses no threat, into the water. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void anAlarmSendsTheWalrusIntoTheWater(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal walrus = helper.spawn(Species.WALRUS, new Vec3(8.5, TOP + 1, 22.5));
+		LabAnimal other = helper.spawn(Species.WALRUS, new Vec3(13.5, TOP + 1, 22.5));
+		walrus.automatic("morning");
+		helper.startSequence()
+				.thenIdle(20)
+				.thenExecute(() -> walrus.hear("alarm", other))
+				.thenWaitUntil(() -> helper.assertTrue(walrus.behaviour().equals("flee"),
+						walrus.behaviour() + ", " + walrus.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(walrus.isInWater(), "is not in the water: " + walrus.reason()))
+				.thenSucceed();
+	}
+
 	private static void warnsThenStrikes(GameTestHelper helper, LabAnimal animal, Mob wolf) {
 		var seen = new TreeSet<String>();
 		helper.onEachTick(() -> seen.add(animal.behaviour() + ": " + animal.reason()));

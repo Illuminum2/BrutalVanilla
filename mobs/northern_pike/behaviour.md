@@ -43,6 +43,9 @@ What the idea leaves open, or the real pike does differently:
 - Cruising: a sub-carangiform swim, the wave growing from the middle of
   the body to the tail; about one tail beat per second (estimate, real
   pike cruise around 0.3 m/s). The game sets its own speed.
+- Clip timing: one full beat takes 0.65 s, chosen by eye at the plan's 3.4
+  blocks per second (#253): it carries the pike 1.3 of its 1.75-block
+  length. The 0.36 s that 0.7 lengths would take looked frantic.
 - Attack: a fast start, one S-bend and a single beat; real pike reach
   several metres per second in a fraction of a second (general
   knowledge, not measured).

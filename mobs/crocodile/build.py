@@ -161,15 +161,17 @@ def breathe(mob):
 
 
 def swim(mob):
-    """The tail sweeps as a wave that grows to its tip; the legs lie back against the body."""
-    anim = mob.animation("swim", 1.6, "loop")
-    curve(anim, "body", "rotation", y=wave(3, 1.6, 0.5))
-    curve(anim, "head", "rotation", x=2, y=wave(3, 1.6, 0))      # steady: against the body's sway
-    curve(anim, "tail", "rotation", y=wave(9, 1.6, 0))
-    curve(anim, "tail_mid", "rotation", y=wave(16, 1.6, -0.15))
-    curve(anim, "tail_tip", "rotation", y=wave(20, 1.6, -0.3))
+    """The tail sweeps as a wave that grows to its tip; the legs lie back against the body. One sweep
+    takes 0.8 s, chosen by eye at the plan's 6.2 blocks/s: 0.41 s looked frantic (#253)."""
+    length = 0.8
+    anim = mob.animation("swim", length, "loop")
+    curve(anim, "body", "rotation", y=wave(3, length, 0.5))
+    curve(anim, "head", "rotation", x=2, y=wave(3, length, 0))      # steady: against the body's sway
+    curve(anim, "tail", "rotation", y=wave(9, length, 0))
+    curve(anim, "tail_mid", "rotation", y=wave(16, length, -0.15))
+    curve(anim, "tail_tip", "rotation", y=wave(20, length, -0.3))
     for i, leg in enumerate(LEGS):
-        curve(anim, leg, "rotation", x=-78 + wave(3, 1.6, 0.25 * i), y=SPLAY.get(leg, 0))
+        curve(anim, leg, "rotation", x=-78 + wave(3, length, 0.25 * i), y=SPLAY.get(leg, 0))
 
 
 def attack(mob):

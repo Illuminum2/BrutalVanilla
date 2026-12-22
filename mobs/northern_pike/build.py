@@ -56,16 +56,18 @@ LOOP = {"rotation": 0.1, "position": 0.01}   # tolerance for loop sections, tigh
 
 
 def swim(mob):
-    """One tail beat per second: a wave from the middle of the body to the tail."""
-    anim = mob.animation("swim", 1.0, "loop")
+    """A wave from the middle of the body to the tail. One beat takes 0.65 s, chosen by eye
+    at the plan's 3.4 blocks/s: 0.36 s looked frantic (#253)."""
+    length = 0.65
+    anim = mob.animation("swim", length, "loop")
     for part, (amount, lag) in WAVE.items():
-        curve(anim, part, "rotation", y=wave(amount, 1.0, -lag))
-    curve(anim, "fin_right", "rotation", y=-25 + wave(4, 1.0, -0.2), z=8)
-    curve(anim, "fin_left", "rotation", y=25 - wave(4, 1.0, -0.2), z=-8)
+        curve(anim, part, "rotation", y=wave(amount, length, -lag))
+    curve(anim, "fin_right", "rotation", y=-25 + wave(4, length, -0.2), z=8)
+    curve(anim, "fin_left", "rotation", y=25 - wave(4, length, -0.2), z=-8)
     curve(anim, "pelvic_fin_right", "rotation", y=-15)
     curve(anim, "pelvic_fin_left", "rotation", y=15)
-    curve(anim, "fin_top", "rotation", y=wave(6, 1.0, -0.35))
-    curve(anim, "fin_bottom", "rotation", y=wave(6, 1.0, -0.35))
+    curve(anim, "fin_top", "rotation", y=wave(6, length, -0.35))
+    curve(anim, "fin_bottom", "rotation", y=wave(6, length, -0.35))
 
 
 def breathe(mob):

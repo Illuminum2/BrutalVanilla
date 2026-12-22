@@ -96,7 +96,7 @@ public final class SwimThreats {
 			if (alert == null) {
 				return null;
 			}
-			return distance <= alert.within() || alarm && (alert.hearsAlarm() || alert.hearsNoise()) || alerted && sinceSensed < alert.goneTicks()
+			return distance <= alert.within() || alarm && (alert.hearsAlarm() || alert.noise() != GroundPlan.Noise.IGNORED) || alerted && sinceSensed < alert.goneTicks()
 					? Response.ALERT : null;
 		}
 	}
@@ -137,8 +137,6 @@ public final class SwimThreats {
 
 	public enum Response { ALERT, WARN, DEFEND, FLEE }
 
-	/** The fear a neighbour's alarm gives, as the ground routine's. */
-	private static final double ALARM_FEAR = 0.75;
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
@@ -152,6 +150,10 @@ public final class SwimThreats {
 	private int sinceSensed = NEVER;
 	/** The signal it heard since its last think that starts its alert, null without one. */
 	private @Nullable String heard;
+	/** The danger an alarm since its last think makes it run from at once, null without one. */
+	private HerdEscape.@Nullable Seen alarmed;
+	/** The fear what it heard since its last think gives. */
+	private double heardFear;
 	/** Just woken or done with a charge, so it decides at once; a sleeper would else lie down again before its think. */
 	private boolean woken;
 	private int ran, limit;
@@ -228,8 +230,12 @@ public final class SwimThreats {
 	}
 
 	void hear(String signal, Entity from) {
-		if (plan.alert != null && GroundRoutine.hears(plan.alert, signal, mob, from) && !GroundRoutine.ALARM.equals(heard)) {
-			heard = signal;
+		if (plan.alert != null && GroundRoutine.hears(plan.alert, signal, mob, from)) {
+			heard = GroundRoutine.ALARM.equals(heard) ? heard : signal;
+			HerdEscape.Seen shown = GroundRoutine.runsFrom(plan.alert, signal, mob, from,
+					plan.flee.group != null);
+			alarmed = shown == null ? alarmed : shown;
+			heardFear = Math.max(heardFear, GroundRoutine.fearOf(plan.alert, signal, shown));
 		}
 	}
 
@@ -239,6 +245,8 @@ public final class SwimThreats {
 		threat = null;
 		warned = false;
 		heard = null;
+		alarmed = null;
+		heardFear = 0;
 		mob.earTarget(null);
 		mob.showFlight(null);
 	}
@@ -249,13 +257,15 @@ public final class SwimThreats {
 	 */
 	@Nullable String wakes() {
 		sense();
-		double fear = Math.max(GroundRoutine.ALARM.equals(heard) ? ALARM_FEAR : 0,
+		double fear = Math.max(heardFear,
 				threat == null ? 0 : 1 - mob.distanceTo(threat) / Math.max(1, plan.senses()));
 		if (fear > plan.wakeAbove) {
 			woken = true;
 			return String.format(Locale.ROOT, "woken: fear %.2f above %s", fear, plan.wakeAbove);
 		}
 		heard = null;
+		alarmed = null;
+		heardFear = 0;
 		return null;
 	}
 
@@ -276,6 +286,9 @@ public final class SwimThreats {
 		String signal = heard;
 		boolean alarm = signal != null;
 		heard = null;
+		HerdEscape.Seen shown = alarmed;
+		alarmed = null;
+		heardFear = 0;
 		LivingEntity fled = threat;
 		sense();
 		if (flight == Flight.DIRECT) {
@@ -306,9 +319,13 @@ public final class SwimThreats {
 		Facts facts = facts();
 		Response next = plan.respond(facts, sinceSensed, alarm, response != null);
 		// A more specific reason to stand its ground than that its group runs keeps it there (the owner on #385).
-		HerdEscape.Decision group = next == Response.FLEE || plan.flee.group == null
-				|| plan.stands(facts) > ThreatStart.GROUP_STATE ? null : HerdEscape.decide(rule(),
-				flight, distance, sinceHurt(), group(), sensedAt);
+		boolean stays = next == Response.FLEE || plan.stands(facts) > ThreatStart.GROUP_STATE;
+		HerdEscape.Decision group = stays || plan.flee.group == null ? null
+				: HerdEscape.decide(rule(), flight, distance, sinceHurt(), group(), sensedAt);
+		if (!stays && shown != null && (group == null || group.start() != HerdEscape.Start.GROUP)) {
+			group = new HerdEscape.Decision(HerdEscape.Start.GROUP,
+					GroundRoutine.heard(signal) + GroundRoutine.RUNS_AT_ONCE, shown);
+		}
 		if (group != null && group.start() == HerdEscape.Start.GROUP) {
 			next = Response.FLEE;
 		}
@@ -341,7 +358,7 @@ public final class SwimThreats {
 						: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND)
 				: distance <= plan.senses()
 						? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, plan.senses())
-						: alarm ? GroundRoutine.ALARM.equals(signal) ? "alarm from a neighbour" : "a noise nearby" : "watching, no threat near";
+						: alarm ? GroundRoutine.heard(signal) : "watching, no threat near";
 		if (next == Response.FLEE) {
 			ran = 0;
 			limit = plan.flee.time.sample(random);

@@ -139,10 +139,12 @@ def compile_threats(plan, vocab, clips, behaviours, stay_in, speed, wake_above):
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     custom = "" if threat_start.is_plain("flee", runs) else f", {threat_start.java(runs, mass)}"
     group = f", {quote(group_state)}, {sight}" if group_state else ", null, 0" if custom else ""
+    own, waiting = threat_start.reactions(plan, hears_noise, False)
+    deferred += waiting
     watched = "null" if not alert_name else (
         f"new GroundPlan.Alert({quote(alert_name)}, {quote(clip) if clip else 'null'}, "
         f"{sees['threat_within']}, {java_bool('signal' in sees)}, {java_bool(sends[alert_name] == 'alarm')}, "
-        f"{round(ends['threat_gone'] * 20)}{', true' if hears_noise else ''})")
+        f"{round(ends['threat_gone'] * 20)}{own})")
     bored = ""
     if "time" in ends:
         least, most = ends["time"] if isinstance(ends["time"], list) else (ends["time"], ends["time"])
