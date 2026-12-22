@@ -202,10 +202,10 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
     waits = feed["template"] == "wait_and_strike"
     eats = feed["wait" if waits else "feed"]["action"]
     if plan_kind == "Climb":    # it eats the crown's own leaves; up the trunk alone takes the sloth about 460 ticks
-        return [scene("routine", "Life in the crown", "It climbs the trunk, feeds on the leaves, sleeps up there and wakes.",
+        return [scene("routine", "Life in the crown", "It climbs the trunk, feeds on the leaves and sleeps up there.",
                       [{"piece": "oak"}], ["auto day", "behaves climb", "wait 400", f"expect {eats}", "auto tired",
                                             *["wait 500"] * 2,    # a meal lasts up to 60 s
-                                            f"expect {lie}", "wait 40", "auto morning", "expect awake"],
+                                            f"expect {lie}"],    # for 10 to 30 minutes at any hour
                       "Does it climb, feed and sleep without a jump?")]
     mark = {"piece": feed["source"], "distance": 3, "size": 3}
     if plan_kind == "Swim":
