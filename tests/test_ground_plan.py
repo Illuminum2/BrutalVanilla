@@ -89,10 +89,18 @@ class GroundPlanTests(unittest.TestCase):
     def test_only_tired_or_one_time_of_day_is_either(self):
         tired, night = {"tired_above": 0.6}, {"time_is": "night"}
         for starts in ([tired], [night], [tired, night, {"idle": True}], [tired, {"time_is": "dusk"}], [tired, tired],
-                       [tired, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}], [{**tired, **night}]):
+                       [night, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}], [{**tired, **night}],
+                       [tired, {"all": [{"tired_above": 0.3}]}], [tired, {"all": [{"time_is": "day"}]}]):
             with self.subTest(starts=starts):
                 self.assertIsNone(ground_plan.rest_tests({"any": starts}))
         self.assertEqual({**tired, **night}, ground_plan.rest_tests({"any": [night, tired]}))
+
+    def test_tired_at_any_time_or_less_so_by_day(self):
+        lion = [{"tired_above": 0.6}, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}]
+        self.assertEqual({"tired_above": 0.6, "time_is": "day", "tired_in_time": 0.3},
+                         ground_plan.rest_tests({"any": lion}))
+        routines, _ = self.compiled_with("cattle", "sleep", {"starts": {"any": lion}})
+        self.assertIn("0.6, Time.DAY, true, 0.3, ", routines["rest"])
 
     def test_food_in_a_burrow_stays_refused(self):
         plan = ROOT / "mobs/alpine_marmot/behaviour.toml"

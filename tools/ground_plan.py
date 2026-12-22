@@ -43,8 +43,16 @@ def tests_in(condition):
 
 def rest_tests(starts):
     """The tests of a basic rest's starts: tired_above, with a day or night it also needs (all) or that is enough by
-    itself (any); None if it needs anything else."""
+    itself (any); beside tired_above, any may also hold a second one for a day or night (tired_in_time). None if it
+    needs anything else."""
     either = set(starts) == {"any"}
+    timed = [t for t in starts["any"] if set(t) == {"all"}] if either else []
+    if timed:
+        always = [t for t in starts["any"] if t not in timed]
+        inner = rest_tests(timed[0])
+        if len(timed) == len(always) == 1 and set(always[0]) == {"tired_above"} and inner and "time_is" in inner:
+            return {**always[0], "time_is": inner["time_is"], "tired_in_time": inner["tired_above"]}
+        return None
     if "all" in starts and set(starts) != {"all"}:
         return None
     tests = starts["any"] if either else starts.get("all", [starts])
@@ -329,6 +337,8 @@ def compile_plan(root, mob):
             # Without wake_above only a hit wakes it (fear 1).
             hurry = str(b.get("wake", "release") == "hurry").lower()
             either = "true, " if "any" in starts else ""
+            if "tired_in_time" in conditions:
+                either += f"{conditions['tired_in_time']}, "
             value = (f"new Rest({action('lie', 'hold')}, {conditions['tired_above']}, Time.{time}, {either}"
                      f"{hurry}, {b.get('wake_above', 1.0)}, {place})")
         elif kind == "follow_group":

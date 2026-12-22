@@ -113,17 +113,24 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/**
 	 * {@code time}: the times of day it rests at, {@link Gate#ANY} for any hour. {@code either}: tired or at that time,
-	 * whichever comes first; without it both. {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit
+	 * whichever comes first; without it both. {@code tiredInTime}: with {@code either}, it must also be tired above this
+	 * at that time, below 0 for any tiredness. {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit
 	 * is fear 1). {@code at}: only there.
 	 */
-	public record Rest(Action action, double tiredAbove, Gate time, boolean either, boolean hurry, double wakeAbove,
-			GroundRestPlace at) {
+	public record Rest(Action action, double tiredAbove, Gate time, boolean either, double tiredInTime, boolean hurry,
+			double wakeAbove, GroundRestPlace at) {
+		public Rest(Action action, double tiredAbove, Gate time, boolean either, boolean hurry, double wakeAbove,
+				GroundRestPlace at) {
+			this(action, tiredAbove, time, either, -1, hurry, wakeAbove, at);
+		}
+
 		public Rest(Action action, double tiredAbove, Gate time, boolean hurry, double wakeAbove, GroundRestPlace at) {
 			this(action, tiredAbove, time, false, hurry, wakeAbove, at);
 		}
 
 		boolean wanted(double tired, Phase now) {
-			return either ? tired > tiredAbove || time.open(now) : tired > tiredAbove && time.open(now);
+			return either ? tired > tiredAbove || time.open(now) && tired > tiredInTime
+					: tired > tiredAbove && time.open(now);
 		}
 
 		/** Whether a rest under way may go on; its time ends it, unless it is tired enough to rest at any time. */

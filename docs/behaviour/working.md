@@ -75,6 +75,8 @@ plan's `wake` says, so `hurry` cuts the sleep clip short (#385). A
 bird starts on its roost and sleeps there off the ground; it never flies
 to one. A rest starts tired at the plan's time of day or, when the plan
 says `any`, tired or at that time; it then ends when neither holds (#385).
+Such a plan may ask for less tiredness at that time than at others (the
+lion and tiger: above 0.6 at any time, above 0.3 by day).
 While that time lasts, a rest it wants comes before hunger, even on its food.
 A meal under way is not cut short for it; that takes being as tired as
 hungry. A rest with no time of day always goes by the stronger drive.
