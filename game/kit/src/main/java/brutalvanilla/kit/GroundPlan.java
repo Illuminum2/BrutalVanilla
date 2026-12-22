@@ -20,7 +20,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		if (feeds.isEmpty() && carrion == null && fishing == null) {
-			throw new IllegalArgumentException("a ground plan needs a feed, a carrion feed or a fishing");
+			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
 	}
 

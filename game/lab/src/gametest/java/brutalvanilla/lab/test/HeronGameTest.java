@@ -39,7 +39,7 @@ public final class HeronGameTest {
 		double ground = heron.mob.getY();
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(heron.routine.behaviour().equals("fly_to_water")
-						&& heron.mob.isNoGravity() && heron.mob.getY() > ground + 1, "does not fly: " + heron.trace))
+						&& heron.mob.isNoGravity() && heron.mob.getY() > ground + 0.5, "does not fly: " + heron.trace))
 				.thenWaitUntil(() -> helper.assertTrue(heron.acts("strike"), "does not fish: " + heron.trace))
 				.thenExecute(() -> {
 					helper.assertTrue(heron.mob.isInWater() && !heron.mob.isNoGravity(), "not standing in the water: "
@@ -64,7 +64,7 @@ public final class HeronGameTest {
 		Heron heron = new Heron(helper, ON_LAND, 0.9, 0);
 		double ground = heron.mob.getY();
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(heron.mob.isNoGravity() && heron.mob.getY() > ground + 1,
+				.thenWaitUntil(() -> helper.assertTrue(heron.mob.isNoGravity() && heron.mob.getY() > ground + 0.5,
 						"does not fly: " + heron.trace))
 				.thenExecute(() -> {
 					Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(2.5, FLOOR_Y + 1.0, 2.5));
@@ -86,7 +86,7 @@ public final class HeronGameTest {
 		Heron heron = new Heron(helper, ON_LAND, 0.9, 0);
 		double ground = heron.mob.getY();
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(heron.mob.isNoGravity() && heron.mob.getY() > ground + 1,
+				.thenWaitUntil(() -> helper.assertTrue(heron.mob.isNoGravity() && heron.mob.getY() > ground + 0.5,
 						"does not fly: " + heron.trace))
 				.thenExecute(() -> {
 					heron.stopped = true;

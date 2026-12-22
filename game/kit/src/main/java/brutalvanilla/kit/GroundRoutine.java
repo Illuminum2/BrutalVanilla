@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Random;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -1048,10 +1049,22 @@ public final class GroundRoutine {
 		return path != null && path.canReach();
 	}
 
-	/** Out of the water it fished in: to the nearest dry grass. */
+	/**
+	 * Out of the water it fished in: along a path to the nearest grass with no water beside it, as a walk may end short
+	 * and the straight last step of {@link #walkOnto} climbs no block.
+	 */
 	private boolean toShore() {
-		BlockPos place = nearest(pos -> grassAt(pos) && mob.level().getFluidState(pos).isEmpty());
-		return place != null && walkOnto(place, "wading ashore");
+		BlockPos place = nearest(pos -> grassAt(pos) && Direction.Plane.HORIZONTAL.stream()
+				.allMatch(side -> grassAt(pos.relative(side))));
+		Path path = place == null ? null : mob.getNavigation().createPath(place, 0);
+		if (path == null || !path.canReach()
+				|| !mob.getNavigation().moveTo(path, mob.speedModifier(plan.wander().speed()))) {
+			return false;
+		}
+		walkLeft = 15 * SECOND;
+		nextWalk = SECOND;
+		reason = "wading ashore";
+		return true;
 	}
 
 	/** Breaks off the last step onto its rest place or food, if it is on it. */
