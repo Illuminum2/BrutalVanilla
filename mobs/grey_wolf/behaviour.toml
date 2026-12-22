@@ -16,9 +16,11 @@ senses = { sight = "good", eyes = "front", hearing = "good" }
 
 [profile.moves]
 ground = { walk = 0.6, trot = 1.7, run = 8.5 }   # run from profile.top
+swim = { trot = 1 }             # provisional (owner on #385), until it has a swim clip
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 15                     # behaviour.md: a gallop up to about 15 m/s in bursts
+swim = 1.15                     # estimate: a dog paddle
 
 [profile.forms.old]
 mass = 38                       # estimate
@@ -81,7 +83,7 @@ starts = { any = [{ after = "sleep" }, { after = "swim" }] }   # after getting u
 
 [behaviours.swim]
 template = "cross_water"
-move = { gait = "trot" }        # no swim clip: crosses shallow water trotting (a wish)
+move = { gait = "trot" }        # paddles in its trot until it has a swim clip (a wish)
 
 [sounds]
 contact = { how = "A long rising howl, taken up by the pack", clip = "howl", loud = "far" }
