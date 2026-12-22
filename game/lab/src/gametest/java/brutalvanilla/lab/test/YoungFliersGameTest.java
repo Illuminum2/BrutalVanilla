@@ -83,7 +83,9 @@ public final class YoungFliersGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(young.behaviour().equals(FOLLOW)
 						&& parent.getY() > helper.absoluteVec(PARENT).y + 20, "does not follow: " + state(young, parent)))
 				.thenExecute(() -> helper.assertTrue(young.growUp(), "has no room to grow up"))
-				.thenIdle(20)
+				// It chooses again once its take_off has played out.
+				.thenWaitUntil(() -> helper.assertTrue(young.behaviour().equals("soar"), "does not soar: "
+						+ state(young, parent)))
 				.thenExecuteFor(100, () -> helper.assertTrue(young.behaviour().equals("soar") && !parent.withYoung(),
 						"does not soar: " + state(young, parent)))
 				.thenSucceed();
