@@ -10,6 +10,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.AfricanBushElephantPlan;
+import brutalvanilla.lab.gen.BearPlan;
 import brutalvanilla.lab.gen.CapybaraPlan;
 import brutalvanilla.lab.gen.GreyWolfPlan;
 import brutalvanilla.lab.gen.MoosePlan;
@@ -19,7 +20,9 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -91,6 +94,59 @@ public final class FeedStartGameTest {
 						"shook for " + ticks[0] + " ticks, its clip has " + clip))
 				.thenExecuteFor(40, () -> helper.assertTrue(shakes[0] == 1, "shakes again"))
 				.thenSucceed();
+	}
+
+	/** A hungry bear in autumn walks into the shallows, pounces, eats its catch, and can walk out again. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theBearFishesInAutumn(GameTestHelper helper) {
+		var bear = bear(helper, GroundSeason.Season.AUTUMN);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					bear.assertActs("fish", "pounce");
+					helper.assertTrue(bear.mob.isInWater(), "pounces on land");
+				})
+				.thenWaitUntil(() -> bear.assertActs("fish", "eat_ground"))
+				.thenWaitUntil(() -> helper.assertTrue(bear.routine.needs().hunger() < 0.1
+						&& !bear.routine.behaviour().equals("fish"), bear.state()))
+				.thenWaitUntil(() -> helper.assertTrue(!bear.mob.isInWater(), bear.state()))
+				.thenSucceed();
+	}
+
+	/** In summer the same bear forages beside the same water. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theBearForagesOutOfItsFishingSeason(GameTestHelper helper) {
+		var bear = bear(helper, GroundSeason.Season.SUMMER);
+		helper.onEachTick(() -> helper.assertFalse(bear.routine.behaviour().equals("fish") || bear.mob.isInWater(),
+				bear.state()));
+		helper.startSequence()
+				.thenWaitUntil(() -> bear.assertHolds("forage", "hungry on fruit"))
+				.thenSucceed();
+	}
+
+	/** Hit while it waits for a fish, it breaks off without its strike and catches nothing. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aThreatBreaksOffTheBearsFishing(GameTestHelper helper) {
+		var bear = bear(helper, GroundSeason.Season.AUTUMN);
+		helper.startSequence()
+				.thenWaitUntil(() -> bear.assertActs("fish", "pounce"))
+				.thenExecute(() -> {
+					var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(18.5, 2.0, 12.5));
+					bear.mob.hurtServer(helper.getLevel(), bear.mob.damageSources().mobAttack(wolf), 1.0F);
+				})
+				.thenWaitUntil(() -> helper.assertFalse(bear.routine.behaviour().equals("fish"), bear.state()))
+				.thenExecuteFor(40, () -> helper.assertTrue(!bear.routine.behaviour().equals("fish")
+						&& bear.routine.needs().hunger() > 0.4, bear.state()))
+				.thenSucceed();
+	}
+
+	/** A hungry bear with fruit all round and a pool with fish in it. */
+	private static Animal bear(GameTestHelper helper, GroundSeason.Season season) {
+		var bear = new Animal(helper, Species.BEAR, BearPlan.PLAN);
+		bear.pool(Blocks.WOOL.lime());
+		bear.food = Set.of("fruit");
+		bear.routine.seasons(at -> season);
+		bear.routine.drives(0.5, 0, false);
+		return bear;
 	}
 
 	/** In its migration season the reindeer trots its second wander; after it, it walks its basic one from there. */
@@ -196,9 +252,13 @@ public final class FeedStartGameTest {
 
 		/** A pool a block deep, five blocks across, with water plants on its sand floor and no grass near. */
 		void pool() {
+			pool(Blocks.SAND);
+		}
+
+		void pool(Block floor) {
 			for (int x = 12; x < 17; x++) {
 				for (int z = 10; z < 15; z++) {
-					helper.setBlock(x, 0, z, Blocks.SAND);
+					helper.setBlock(x, 0, z, floor);
 					helper.setBlock(x, 1, z, Blocks.WATER);
 				}
 			}
@@ -206,12 +266,24 @@ public final class FeedStartGameTest {
 
 		@Override
 		public Set<String> food(Level level, BlockPos feet) {
-			return level.getBlockState(feet.below()).is(Blocks.SAND) ? Set.of("water_plants") : food;
+			var floor = level.getBlockState(feet.below());
+			return floor.is(Blocks.WOOL.lime()) ? Set.of("water_catch")
+					: floor.is(Blocks.SAND) ? Set.of("water_plants") : food;
 		}
 
 		@Override
 		public GroundRestPlace.@Nullable Observation place(Level level, BlockPos feet) {
 			return feet.equals(tree) ? new GroundRestPlace.Observation("tree", "ground") : null;
+		}
+
+		String state() {
+			return routine.behaviour() + ": " + routine.reason() + ", " + routine.needs() + " at "
+					+ helper.relativeVec(mob.position());
+		}
+
+		void assertActs(String behaviour, String clip) {
+			helper.assertTrue(routine.behaviour().equals(behaviour) && mob.action() != null
+					&& mob.action().name().equals(clip), state());
 		}
 
 		void assertHolds(String behaviour, String reason) {
