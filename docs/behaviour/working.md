@@ -241,8 +241,9 @@ wander's `range` of its roost. Hungry, it does the same as its
 falls evenly meanwhile. Tired or at its rest's time of day it flies to
 its roost, hangs there just below the ceiling and lets go into flight. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
-point it cannot get to is dropped, a roost left alone for a minute. It is
-given its roost. `tools/flit_plan.py` compiles the plan and names what is
+point it cannot get to is dropped. Blocked on its way to its roost, it goes
+round by straight legs, so it can get under a ceiling from above or beside;
+a roost with no such way is left alone for a minute. It is given its roost. `tools/flit_plan.py` compiles the plan and names what is
 deferred. No species runs it in the lab yet; `FlightGameTest` drives a
 parrot with one built by hand.
 
