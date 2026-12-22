@@ -261,7 +261,7 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred are a flight into water or a tree, the `arrive`
+the alert does. Deferred are a flight into a tree, the `arrive`
 action, and a start by a `signal`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
@@ -284,6 +284,13 @@ flee. If the threat is still close then, it hides again. A hit in the
 refuge drives it out, and that flight goes to no refuge. With none in
 reach it runs away as above and looks again every second. In the lab it
 stays visible on the mark.
+
+An animal that also crosses water (`cross_water`, the hippo) may flee
+`into = "water"`: its refuge is then any water deeper than it stands,
+which the game shows without a mark. It swims there and stays afloat for
+its `stay`. Of the zones a threat response's `starts` tests only
+`in_zone = "water"`, so the hippo runs for the water only while on land.
+A flight into water by an animal that does not swim stays deferred.
 
 Two answers written as `steps` run beside these. An action to its end and
 then a gait for some blocks, in the state `fleeing`, is a second flight

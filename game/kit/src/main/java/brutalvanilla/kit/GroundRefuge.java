@@ -4,6 +4,8 @@ import brutalvanilla.kit.GroundPlan.Duration;
 import java.util.Locale;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -12,6 +14,9 @@ import org.jspecify.annotations.Nullable;
  * The refuge a ground animal flees to and hides in ({@code flee.to}, {@code into}, {@code stay} and {@code leave},
  * #385): a burrow, a den, cover or steep rock. {@link GroundFlee} owns it and asks it first; while it has none in reach
  * the animal runs away as without one. It takes the nearest it can reach that is nearer to it than to the danger.
+ *
+ * <p>Water ({@code into = "water"}, the hippo) the game shows itself, so no {@link GroundSite} marks it: the refuge is
+ * any water deeper than the animal stands, and only a plan with {@code cross_water} has it, which swims there.
  */
 public final class GroundRefuge {
 	/** Blocks across and up or down from where it stands that it looks for a refuge in, as for a rest place. */
@@ -33,6 +38,9 @@ public final class GroundRefuge {
 	 * @param leave the action that starts the escape, null without one
 	 */
 	public record Plan(@Nullable String place, String zone, Duration stay, @Nullable String leave) {
+		/** The zone a plan names that is water, not a marked place. */
+		public static final String WATER = "water";
+
 		public boolean passes(GroundRestPlace.@Nullable Observation seen) {
 			return seen != null && seen.zone().equals(zone) && (place == null || seen.place().equals(place));
 		}
@@ -144,7 +152,17 @@ public final class GroundRefuge {
 	}
 
 	private boolean here() {
-		return plan.passes(site.place(mob.level(), mob.blockPosition()));
+		return refuge(mob.blockPosition());
+	}
+
+	private boolean refuge(BlockPos pos) {
+		return plan.place() == null && plan.zone().equals(Plan.WATER) ? deep(mob.level(), pos)
+				: plan.passes(site.place(mob.level(), pos));
+	}
+
+	/** Water at these feet with more water under them: deeper than an animal stands, so it swims. */
+	static boolean deep(Level level, BlockPos feet) {
+		return level.getFluidState(feet).is(FluidTags.WATER) && level.getFluidState(feet.below()).is(FluidTags.WATER);
 	}
 
 	private void hide() {
@@ -181,7 +199,7 @@ public final class GroundRefuge {
 	private @Nullable BlockPos nearest(Vec3 danger) {
 		for (BlockPos pos : BlockPos.withinBoxByManhattanDistance(mob.blockPosition(), SEARCH, LAYERS, SEARCH)) {
 			if (pos.distToCenterSqr(mob.position()) < pos.distToCenterSqr(danger)
-					&& plan.passes(site.place(mob.level(), pos))) {
+					&& refuge(pos)) {
 				return pos.immutable();
 			}
 		}

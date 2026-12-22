@@ -99,10 +99,12 @@ def threat_steps(b):
 def threat_blockers(behaviours, places):
     """Why the routine cannot run a plan's threat responses, each naming its key; none if it can."""
     flees = [n for n, b in behaviours.items() if b.get("template") == "flee"]
+    # Water is a refuge only for an animal that swims across it: into a pool, never at its marked places.
+    swum = {"water"} if any(b.get("template") == "cross_water" for b in behaviours.values()) else set()
     out = [f"at most two flees run, not {' and '.join(flees)}"] if len(flees) > 2 else []
     for name in flees:
         b = behaviours[name]
-        keys = FLEE_KEYS | REFUGE_KEYS if refuge_zone(b, places) in WALKED_ZONES else FLEE_KEYS
+        keys = FLEE_KEYS | REFUGE_KEYS if refuge_zone(b, places) in WALKED_ZONES | swum else FLEE_KEYS
         out += [f"{name}.{key}" for key in sorted(b.keys() - keys)]
     # shortcut: the kit has one refuge for all of an animal's flights; one each when a plan needs it.
     second = len(flees) > 1 or any((threat_steps(b) or [""])[0] == "leap" for b in behaviours.values())
