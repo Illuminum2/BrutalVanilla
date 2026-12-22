@@ -74,8 +74,8 @@ public final class HerdFlightGameTest {
 	/** Behind the wall it hears the near deer run past close by, and runs too. */
 	@GameTest(structure = PAD, maxTicks = 300, padding = 64)
 	public void hearsAHiddenMemberRunCloseBy(GameTestHelper helper) {
-		Grazer near = deer(helper, new Vec3(10.5, 2.0, 7.5));
-		Grazer hidden = deer(helper, new Vec3(16.5, 2.0, 7.5));
+		Grazer near = deer(helper, new Vec3(12.5, 2.0, 7.5));
+		Grazer hidden = deer(helper, new Vec3(15.5, 2.0, 7.5));
 		wall(helper);
 		wolf(helper);
 		helper.succeedWhen(() -> {
