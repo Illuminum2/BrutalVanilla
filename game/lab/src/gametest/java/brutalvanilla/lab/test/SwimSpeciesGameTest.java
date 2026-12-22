@@ -87,6 +87,7 @@ public final class SwimSpeciesGameTest {
 	public void theTurtleFleesAWolfOnTheShore(GameTestHelper helper) {
 		pool(helper);
 		LabAnimal turtle = helper.spawn(Species.GREEN_SEA_TURTLE, AFLOAT);
+		turtle.automatic("morning");
 		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, TOP + 1, TO + 1.5));
 		double from = turtle.distanceTo(wolf);
 		var seen = new TreeSet<String>();
@@ -105,6 +106,8 @@ public final class SwimSpeciesGameTest {
 		pool(helper);
 		LabAnimal near = helper.spawn(Species.GREY_SEAL, new Vec3(9.5, TOP, 15.5));
 		LabAnimal far = helper.spawn(Species.GREY_SEAL, new Vec3(12.5, TOP, 7.5));
+		near.automatic("morning");
+		far.automatic("morning");
 		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, TOP + 1, TO + 1.5));
 		var seen = new TreeSet<String>();
 		boolean[] own = {false};

@@ -223,9 +223,11 @@ than the animal is tall, `deep` more than 8 blocks below the surface
 Deferred: a `surface`'s `breathe` clip, any other `change_mode`, a `warn`
 or `defend` in water and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
-walrus, orca and great white shark run it in the lab. Their food is wool on a pool's floor:
-`water_catch` counts in all the water above it, as fish swim, the others
-only in the block above the floor, so an animal dives for them.
+walrus, orca and great white shark run it in the lab. Their food is marked
+by wool on the floor of a pool, as water washes a carpet away: lime for
+seagrass, light blue for water catch, magenta for shellfish and black for
+insects. `water_catch` counts in all the water above it, as fish swim, the
+others only in the block above the floor, so an animal dives for them.
 
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
 `FlightRoutine` whether the bird is in the air, on the ground or at its
@@ -280,6 +282,10 @@ at it. Deferred: hunting, pursuit, killing, group hunts, the `food`
 signal, own kills (`eat_kill`) and a carcass being eaten up. The spotted
 hyena runs it in the lab, with a pink `carrion` carpet as the carcass
 (#478).
+
+A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
+`StrikeFeed`, compiled by `tools/strike_plan.py`. No driver or species
+runs it yet, and live prey hunting is deferred.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
