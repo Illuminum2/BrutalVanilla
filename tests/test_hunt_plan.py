@@ -43,7 +43,7 @@ REAL = {
     "tiger": stalker("tiger", 24, "20, 900", '"ground", 8.5F, "shallows", 8.5F', NONE, HOOFED, 0.2, 8.5, 30, "600, 1800", carry(0.5, returns=2)),
     "ocelot": stalker("ocelot", 24, "0.05, 10", '"ground", 7.3F', NONE, 'List.of(new Selector("kind", "bird"))', 0.12, 7.3, 30, "400, 1200", carry(0.4)),
     "sand_cat": stalker("sand_cat", 16, "0.01, 2", '"ground", 7.3F', NONE, RODENT, 0.1, 7.3, 30, "400, 1200", carry(0.4, to="burrow", zone="burrow")),
-    "grey_wolf": ('new HuntRoutine(new Hunt("hunt", 0.6, 32, null, "grey_wolf", Set.of("ground"), '
+    "grey_wolf": ('new HuntRoutine(new Hunt("hunt", 0.6, 32, null, "grey_wolf", Set.of("ground", "water"), '
                   'List.of(new Diet(1, 500, Map.of("ground", 8.5F, "shallows", 8.5F), How.PURSUIT, '
                   f'{CARNIVORE}, {HOOFED}, false)), null, new Chase(new Gait("run", 8.5F), 200), "attack", true, '
                   'new Duration(600, 1800), true), new Action("eat_kill", "eat_ground", new Duration(600, 1800)), null, 1)'),
