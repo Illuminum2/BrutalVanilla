@@ -13,14 +13,26 @@ import org.jspecify.annotations.Nullable;
  * @param feeds    in plan order; none only beside a carrion feed, as a pure scavenger's (#450)
  * @param recovery how long a hit keeps it from resting again, null where nothing does
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
+ * @param young    what its young do otherwise, null for a plan compiled without it
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, @Nullable Young young) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		if (feeds.isEmpty() && carrion == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
+	}
+
+	/** A plan whose young do as the grown. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, null);
+	}
+
+	/** This plan with its young's part. */
+	public GroundPlan with(Young young) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, young);
 	}
 
 	/** A plan without a carrion feed. */
@@ -173,6 +185,15 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return nearest <= keepWithin || nearest > sight;
 		}
 	}
+
+	/**
+	 * The young ({@code profile.young}), which otherwise live by the same plan as the grown.
+	 *
+	 * @param scale  their size against the main form's, from the two masses
+	 * @param follow how one goes after its parent, in place of the group's rule while it sees one; null for young that
+	 *               live on their own ({@code care = "none"})
+	 */
+	public record Young(double scale, @Nullable Follow follow) {}
 
 	/** Watches a threat within {@code within} (or on a neighbour's alarm) until none was sensed for {@code goneTicks}. */
 	public record Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,

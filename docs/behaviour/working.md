@@ -124,6 +124,18 @@ equal to `group_beyond` (cattle, sheep), a wander step out again starts
 another regrouping at once, so the `herd-regroup` scene shows a second,
 short one ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)).
 
+A mob knows which form of its card it is (`AnimatedMob.form()`: `main`,
+`young` or another), saved with it; `/summon brutalvanilla-lab:cattle ~ ~ ~
+{Form:"young"}` makes a calf. The young live by the same plan at their
+own size, from the plan's two masses. With `care = "follow"` one walks
+after the nearest grown one of its species it sees once that is 6 blocks
+off, until it is within 3 (provisional), also where the grown live alone.
+With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
+the source of `with_young`, and `sex_is` is a matter of forms
+(`behaviour_check.forms_of_sex`). Deferred: `care = "carried"`, the
+`follows` form, growing up after `months`, the young's own model and
+young swimmers and fliers (#385).
+
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
 player who can be hurt, or an entity type in the kit's tag
