@@ -219,7 +219,11 @@ says who can take whom). The responses are the plan's `alert`, `warn`,
 `defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
 neighbour's alarm, until it has been gone for `threat_gone`. It sends one
 alarm when it first senses a threat itself and never answers its own. A
-heard alarm gives fear 0.75 and is not passed on. The
+heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
+in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once
+from what the caller watches, with fear 1, and the rabbit, whose flee starts
+on an `alarm`, from any animal's. Other reactions to an alarm (the badger's
+`look`) are deferred by name. The
 warning faces the threat first, then holds for `hold`. Once a warning has
 run its hold, it is not repeated while the threat stays within its
 distance. After `threat_stays` there, or within `hurt` of a hit, the mob
@@ -271,7 +275,7 @@ is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
 the alert does. Deferred on foot are a flight to a tree by an animal
-that does not climb, an `arrive` action without a refuge, and a start by a `signal`. An alert's `hold`
+that does not climb, an `arrive` action without a refuge, and a start by any `signal` but `alarm`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
@@ -341,14 +345,19 @@ may be at most 5 seconds, because the game forgets the attacker then.
 Every animal hit by another species sends `distress`, heard 16 blocks
 around (`AnimatedMob.hurtServer`). A member of its group whose `defend`
 starts on it (wolf, hyena, lion) takes the attacker as its own threat for
-5 seconds, unless it is hunting that one. The other reactions to
-`distress` in `style/signals.toml` (alert, come, flee) are not built.
+5 seconds, unless it is hunting that one. Any other animal that hears
+alarms is alarmed when one of its species is hurt, or anyone by something
+in `brutalvanilla-kit:threats`; one whose flee has a `group_state` runs from
+the attacker of its own kind at once. `come` (a hunter to a hurt animal) is
+not built.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
 its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. A
-plan's own `[reactions.noise]`, the `look` of all others, and the noise of
-digging, splashes and wings are not built.
+plan's own `[reactions.noise]` alarms it as a neighbour's alarm does: any
+noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
+The `look` of all others and the noise of digging, splashes and wings are
+not built.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at
