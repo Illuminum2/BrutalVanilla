@@ -163,8 +163,8 @@ A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan.
 
 Pastimes (`GroundPastimes`, #375): a plan may have several. A pastime's
-`starts` may combine `idle`, `now_and_then`, `time_is`, `hunger_below`,
-`tired_above`, `after` and `place_within` with `any` and `all`; `after`
+`starts` may combine `idle`, `now_and_then`, `time_is`, `hunger_above`,
+`hunger_below`, `tired_above`, `after` and `place_within` with `any` and `all`; `after`
 names a feed or rest that runs (or an earlier pastime) and holds at the
 first decision after it ended. `sex_is` holds for the forms of that sex
 (`profile.sex`, or a form's own) and `form_is` for the one named, by the
@@ -179,6 +179,12 @@ a rest still ends a pastime. `place_within` looks only as far as the
 routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
 for a compiled plan without one.
+A pastime may also be one `steps` entry that holds an action until a `time`
+or a `prey_within` (the sand cat's `listen`): it holds the clip for that
+time and ends early when the hunt's own senses find prey that near. Its
+`starts` may then hold `not = { prey_within }`. Both need a hunt that runs.
+Like any pastime without pacing it waits while a need does, so a cat
+hungry enough to hunt or dig walks instead.
 A `sentry` runs as a pastime with its `watch` for the action (#385):
 `none_running` holds while no member of its group in sight runs that
 behaviour, so one at a time keeps the lookout, and `group_state` takes only
@@ -212,8 +218,8 @@ with the threat within 16, and a beaver in water slaps at a threat or an
 alarm, once for a danger, also counting the slap of its flight.
 Provisional: a call that a drive asks for repeats after 60 s at the
 soonest, and the wish for company fills in 10 min away from the group.
-Deferred by name: calls as a gesture (the kit cannot play one over
-another action) and other starts.
+Deferred by name: calls as a gesture (the kit plays one with `gesture`,
+plans do not use it yet) and other starts.
 
 A `hibernate` sleeps through its season at its place (marmot, bear). It
 comes before any other choice: the animal walks to the nearest such
@@ -246,8 +252,9 @@ alarm when it first senses a threat itself and never answers its own. A
 heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
 in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once
 from what the caller watches, with fear 1, and the rabbit, whose flee starts
-on an `alarm`, from any animal's. Other reactions to an alarm (the badger's
-`look`) are deferred by name. The
+on an `alarm`, from any animal's. With `alarm.group = "look"` (the badger) a
+ground animal only glances at a caller of its kind. Other reactions to an
+alarm are deferred by name. The
 warning faces the threat first, then holds for `hold`. Once a warning has
 run its hold, it is not repeated while the threat stays within its
 distance. After `threat_stays` there, or within `hurt` of a hit, the mob
@@ -255,7 +262,9 @@ charges at the `defend` gait and strikes once. The hit lands at the
 strike's `hit` mark, and another warning comes before the next charge. It
 gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
-`wake_above`, or when it is hit. Woken by a hit, it does not choose rest
+`wake_above`, or when it is hit, and it does not lie down again while its
+fear would wake it, even if it answers with nothing; without a
+`wake_above` it sleeps on and only a hit counts. Woken by a hit, it does not choose rest
 again until no threat was sensed for its alert's own `threat_gone`
 within the alert's `threat_within`. Its attacker counts as a threat,
 whatever it is. It may still feed and walk meanwhile (#385).
@@ -351,6 +360,13 @@ capercaillie) and a `fly_to` that starts within `threat_within` (the
 chicken's `flutter_up`, before its run), `now_and_then` (`fly_about`) or
 hungry outside a zone (the heron's `fly_to_water`): that one lands in the
 zone, as near as it lies (provisional: no plan names the place).
+A `soar` that starts `hunger_above` with a `time_is` is a patrol (the gull's
+`patrol_shore`): where it would only walk about, it takes off, glides a ring
+of 16 blocks round its spawn point, `height` over the ground or water, for
+its `time`, then lands on ground within 16 blocks. A flight a threat starts
+takes over from it. It is not for a young one, and no patrol starts within
+2 minutes of a flight (the ring, landing distance and pause are provisional).
+The ring does not follow the shore.
 It plays `leave`, flies without gravity up, across and down to a point
 `distance` off and further from the threat, plays `arrive`, and watches as
 after a run. A flight `into` a tree takes a treetop or a roost in reach,
@@ -372,16 +388,24 @@ starts on it (wolf, hyena, lion) takes the attacker as its own threat for
 5 seconds, unless it is hunting that one. Any other animal that hears
 alarms is alarmed when one of its species is hurt, or anyone by something
 in `brutalvanilla-kit:threats`; one whose flee has a `group_state` runs from
-the attacker of its own kind at once. `come` (a hunter to a hurt animal) is
-not built.
+the attacker of its own kind at once.
+
+A ground hunter comes to the call of a hurt animal its diet takes and that
+cannot take it, when it is hungry and has nothing to do (`come`): it walks
+there in its wander's gait, stops 3 blocks short, and gives up after 15 s
+(provisional). Its hunt starts as it always does. Carrion eaters, diggers,
+swimmers and fliers do not come.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
 its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. A
 plan's own `[reactions.noise]` alarms it as a neighbour's alarm does: any
 noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
-The `look` of all others and the noise of digging, splashes and wings are
-not built.
+A dig (`DigOutDriver`) is heard the same way while it digs, unless its plan
+`sends` `""`. Any other ground animal only looks (`look`) at the noise of a
+threat or of what it hunts: its head turns for 2 s (provisional) and it gets
+a little fear, which wakes no sleeper and breaks off nothing. The `look` of
+swimmers and fliers and the noise of splashes and wings are not built.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at
@@ -489,8 +513,10 @@ whatever it was doing. With an alert, it watches a threat within its
 `threat_gone`. Within its flee's `threat_within`, or after a `hurt`, it
 takes off, flies away until the threat is as far as a draw from its
 `distance` (or its `time` is up), lands where the plan has an `arrive`, and
-goes on with its routine. In the air it only turns away. A sleeper senses
-nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
+goes on with its routine. In the air it only turns away. An alert that
+starts on an `alarm` (the bat's) watches at a neighbour's too, or when one
+that `GroundRoutine.hears` minds is hurt, for its `threat_gone`; in the air
+that changes nothing. A sleeper senses and hears nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
 for itself and the player's; other animals' is the ground routine's
 estimate from their box (a wolf is about 35 kg, so the raptors flee it). `tools/air_threats_plan.py` compiles it.
 
@@ -636,7 +662,17 @@ strikes until the prey is dead. The kill leaves no entity: it is a
 carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
 past `chase_max` or its time, and then leaves that animal alone for 30
-seconds; a hit ends the hunt too. The 30 seconds are provisional. A
+seconds; a hit ends the hunt too. The 30 seconds are provisional. A plan
+that `ends` by `spotted` also gives up its stalk (not its chase) once the
+prey has spotted it, also from strike range: the prey's plan's alert runs
+and its head is turned to the hunter, or it still answers an alarm whose
+caller's ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals
+and swimmers; fliers and vanilla animals never spot). By sight this needs
+a hunter the prey takes for a threat, and no hunting cat is one yet: until
+the food web says so, only an alarm or a hit can make it so. Sneaking
+hides nothing from the sensing pass, so once cats are threats, prey whose
+alert reaches as far as a stalk starts (rabbit 32, zebra and red deer 24,
+seal 20 blocks, against 16 to 24) ends nearly every stalk. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
 hunt. A pack hunter (the `pack_hunter` archetype, which "runs prey down
 together": grey wolf, spotted hyena, goblin) hunts as a group (#450):
@@ -653,7 +689,7 @@ shallows, before it starts to fish or flies to the water, follows it no further 
 its `finish` is the meal. Prey that comes near during its fishing wait is
 left alone until that wait is over.
 `tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
-what is deferred (group roles and the lion's pride, `spotted`, signals, `dig_out`) and writes
+what is deferred (group roles and the lion's pride, signals, `dig_out`) and writes
 what each mob is as prey.
 
 `tools/ground_plan.py` adds the hunt to a plan that compiles one. Beside a

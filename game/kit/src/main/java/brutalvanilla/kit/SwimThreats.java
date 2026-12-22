@@ -152,6 +152,8 @@ public final class SwimThreats {
 	private @Nullable String heard;
 	/** The danger an alarm since its last think makes it run from at once, null without one. */
 	private HerdEscape.@Nullable Seen alarmed;
+	/** Whom the last alarm it heard is about, as the caller's ears show; -1 without one. */
+	private int alarmAbout = -1;
 	/** The fear what it heard since its last think gives. */
 	private double heardFear;
 	/** Just woken or done with a charge, so it decides at once; a sleeper would else lie down again before its think. */
@@ -178,6 +180,13 @@ public final class SwimThreats {
 		this.mob = mob;
 		this.threats = threats;
 		this.random = random;
+		mob.showWary(this::spotted);
+	}
+
+	/** {@code spotted}, as {@link GroundRoutine}'s. */
+	private boolean spotted(Entity hunter) {
+		return response != null && alarmAbout == hunter.getId()
+				|| response == Response.ALERT && threat == hunter && mob.looksAt(hunter);
 	}
 
 	Plan plan() {
@@ -231,6 +240,9 @@ public final class SwimThreats {
 
 	void hear(String signal, Entity from) {
 		if (plan.alert != null && GroundRoutine.hears(plan.alert, signal, mob, from)) {
+			if (GroundRoutine.ALARM.equals(signal) && from instanceof AnimatedMob caller) {
+				alarmAbout = caller.earTargetId();
+			}
 			heard = GroundRoutine.ALARM.equals(heard) ? heard : signal;
 			HerdEscape.Seen shown = GroundRoutine.runsFrom(plan.alert, signal, mob, from,
 					plan.flee.group != null);
@@ -340,6 +352,9 @@ public final class SwimThreats {
 			}
 		} else if (next == null && (plan.alert == null || sinceSensed >= plan.alert.goneTicks())) {
 			bored = false;
+		}
+		if (next == null) {
+			alarmAbout = -1;
 		}
 		if (next == response && next != Response.FLEE) {
 			return;

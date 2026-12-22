@@ -36,7 +36,7 @@ class FlightPlanTests(unittest.TestCase):
             "walk": "0.43F",
             "home": "ledge",
             "threats": 'new FlightThreats.Plan(8.0, 70, new FlightThreats.Flee("flee", 7.0F, 10, true, 100, 30, 100, '
-                       'new Duration(200, 400), true), new FlightThreats.Alert("alert", 10, 200))',
+                       'new Duration(200, 400), true), new GroundPlan.Alert("alert", null, 10, false, false, 200))',
             "pastime": 'new PerchPastime.Plan(new Action("bask", "bask", new Duration(100, 600)), '
                        'Gate.of(List.of("dawn", "day")))',
         })
@@ -92,7 +92,7 @@ class FlightPlanTests(unittest.TestCase):
             behaviours["alert"] = {"template": "alert", "starts": {"threat_within": 16}, "ends": {"threat_gone": 10}}
         with patch.object(bc, "check", lambda *_: []):
             parts, deferred = compile_changed("golden_eagle", alerted)
-            self.assertIn('new FlightThreats.Alert("alert", 16, 200))', parts["threats"])
+            self.assertIn('new GroundPlan.Alert("alert", null, 16, false, false, 200))', parts["threats"])
             self.assertFalse(any(d.startswith(("alert", "flee")) for d in deferred), deferred)
             parts, deferred = compile_changed("golden_eagle", lambda b: b["flee"].update(to="ledge"))
         self.assertEqual("null", parts["threats"])

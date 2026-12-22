@@ -34,7 +34,12 @@ public final class GroundPastimes {
 
 	public record Time(Gate when) implements Cond {}
 
+	public record HungerAbove(double value) implements Cond {}
+
 	public record HungerBelow(double value) implements Cond {}
+
+	/** {@code not = { prey_within }}: no prey of its hunt is within {@code blocks}. */
+	public record NoPrey(double blocks) implements Cond {}
 
 	public record TiredAbove(double value) implements Cond {}
 
@@ -80,7 +85,12 @@ public final class GroundPastimes {
 	 * {@code onLand} is a swimmer's: only its plans test it. {@code form} is the animal's ({@link AnimatedMob#form()}).
 	 */
 	public record Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near, Group group,
-			boolean onLand, String form) {
+			boolean onLand, String form, NearPrey prey) {
+		public Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near, Group group,
+				boolean onLand, String form) {
+			this(now, hunger, tired, ended, near, group, onLand, form, blocks -> false);
+		}
+
 		public Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near, Group group,
 				boolean onLand) {
 			this(now, hunger, tired, ended, near, group, onLand, AnimatedMob.MAIN);
@@ -107,6 +117,11 @@ public final class GroundPastimes {
 		List<Doing> within(double sight);
 	}
 
+	/** Whether prey of its hunt is within this many blocks. */
+	public interface NearPrey {
+		boolean within(double blocks);
+	}
+
 	/** Whether a place of this kind is within this many blocks. */
 	public interface NearPlace {
 		boolean within(String place, double blocks);
@@ -128,7 +143,9 @@ public final class GroundPastimes {
 			case Idle i -> true;
 			case Paced p -> due;
 			case Time t -> t.when.open(in.now);
+			case HungerAbove h -> in.hunger > h.value;
 			case HungerBelow h -> in.hunger < h.value;
+			case NoPrey n -> !in.prey.within(n.blocks);
 			case TiredAbove t -> in.tired > t.value;
 			case After a -> a.behaviour.equals(in.ended);
 			case Near n -> in.near.within(n.place, n.blocks);

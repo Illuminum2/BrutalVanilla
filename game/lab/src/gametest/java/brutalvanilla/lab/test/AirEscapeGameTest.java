@@ -3,10 +3,12 @@ package brutalvanilla.lab.test;
 import brutalvanilla.kit.AirEscape;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.ChickenPlan;
+import brutalvanilla.lab.gen.EuropeanHerringGullPlan;
 import brutalvanilla.lab.gen.ParrotPlan;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +32,11 @@ public final class AirEscapeGameTest {
 	private static final long NOON = 6000;
 	private static final GroundPlan PARROT = ParrotPlan.PLAN.flying(List.of(new AirEscape.Flight("flee", "take_off",
 			"fly", 8.7F, "land", 8, 12, true, 6, 100, 0, false, false)));
+	/** The gull's patrol, lower and shorter, and its flee, shortened to fit the pad. */
+	private static final GroundPlan GULL = EuropeanHerringGullPlan.PLAN.flying(List.of(
+			new AirEscape.Flight("patrol_shore", "take_off", "glide", 6.5F, "land", 1, 16, false, 0, 0, 0, false, false)
+					.patrolling(8, 100, 100, 0.3, Gate.of(List.of("day"))),
+			new AirEscape.Flight("flee", "take_off", "fly", 7.6F, "land", 8, 12, false, 6, 100, 0, false, false)));
 
 	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
 	public void aParrotFliesFromAWolfAndLandsFurtherOff(GameTestHelper helper) {
@@ -130,6 +137,49 @@ public final class AirEscapeGameTest {
 			helper.assertTrue(said[0], "never said why: " + routine.reason());
 			helper.succeed();
 		});
+	}
+
+	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	public void aHungryGullPatrolsAndLandsAndStaysDown(GameTestHelper helper) {
+		Grazer gull = bird(helper, Species.EUROPEAN_HERRING_GULL);
+		double grass = gull.getY();
+		GroundRoutine routine = new GroundRoutine(GULL, gull, Marks.SITE, 1);
+		routine.drives(0.5, 0, false);
+		double[] top = {grass};
+		int[] takeOffs = {0};
+		boolean[] up = {false};
+		helper.onEachTick(() -> {
+			routine.tick(NOON);
+			if (gull.isNoGravity() && !up[0]) {
+				takeOffs[0]++;
+			}
+			up[0] = gull.isNoGravity();
+			top[0] = Math.max(top[0], gull.getY());
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(takeOffs[0] > 0 && !up[0] && gull.onGround(),
+						"not down again: " + routine.reason()))
+				.thenExecute(() -> {
+					helper.assertTrue(top[0] > grass + 7, "only " + (top[0] - grass) + " up");
+					routine.drives(0.5, 0, false);
+				})
+				.thenIdle(200)
+				.thenExecute(() -> helper.assertTrue(takeOffs[0] == 1, "took off again: " + routine.reason()))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 500, padding = 48, skyAccess = true)
+	public void aHitGullBreaksOffItsPatrolAndFlees(GameTestHelper helper) {
+		Grazer gull = bird(helper, Species.EUROPEAN_HERRING_GULL);
+		GroundRoutine routine = new GroundRoutine(GULL, gull, Marks.SITE, 1);
+		routine.drives(0.5, 0, false);
+		helper.onEachTick(() -> routine.tick(NOON));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue("patrol_shore".equals(routine.behaviour()), "no patrol"))
+				.thenExecute(() -> gull.hurtServer(helper.getLevel(),
+						helper.getLevel().damageSources().mobAttack(wolf(helper, 4)), 1))
+				.thenWaitUntil(() -> helper.assertTrue("flee".equals(routine.behaviour()), routine.reason()))
+				.thenSucceed();
 	}
 
 	/** Runs the bird's routine each tick; whether it has been in the air. */

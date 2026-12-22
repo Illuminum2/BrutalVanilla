@@ -16,7 +16,7 @@ class FlightThreatsTest {
 			new GroundPlan.Duration(200, 400), true);
 	private static final FlightThreats.Plan RAPTOR = new FlightThreats.Plan(8, 70, HEAVIER, null);
 	private static final FlightThreats.Plan WATCHFUL = new FlightThreats.Plan(8, 70, HEAVIER,
-			new FlightThreats.Alert("alert", 10, 200));
+			new GroundPlan.Alert("alert", null, 10, false, false, 200));
 
 	@Test
 	void fliesFromAHeavierThreatOrAfterAHit() {
