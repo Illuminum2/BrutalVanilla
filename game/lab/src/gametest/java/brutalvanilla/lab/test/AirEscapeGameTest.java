@@ -8,6 +8,7 @@ import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.ChickenPlan;
 import brutalvanilla.lab.gen.ParrotPlan;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -80,11 +81,15 @@ public final class AirEscapeGameTest {
 	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)
 	public void aChickenRunsFromAFartherWolf(GameTestHelper helper) {
 		Grazer chicken = bird(helper, Species.CHICKEN);
-		Mob wolf = wolf(helper, 8);
-		boolean[] flew = run(helper, chicken, ChickenPlan.PLAN);
+		// The wolf stands inside the pad's 25 blocks: the walls round them block its sight.
+		chicken.snapTo(helper.absoluteVec(CENTRE.add(-8, 0, 0)));
+		Mob wolf = wolf(helper, 0);
+		var seen = new ArrayList<String>();
+		boolean[] flew = run(helper, chicken, ChickenPlan.PLAN, seen);
 		helper.succeedWhen(() -> {
 			helper.assertFalse(flew[0], "flew from 8 blocks");
-			helper.assertTrue(chicken.distanceTo(wolf) > 11, "only " + chicken.distanceTo(wolf) + " off");
+			helper.assertTrue(chicken.distanceTo(wolf) > 11, "only " + chicken.distanceTo(wolf) + " off: " + seen);
+			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("flee: ")), "never fled: " + seen);
 		});
 	}
 
@@ -94,10 +99,12 @@ public final class AirEscapeGameTest {
 		Grazer chicken = bird(helper, Species.CHICKEN);
 		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, CENTRE.add(2, 1, 0));
 		wolf.setNoGravity(true);
-		boolean[] flew = run(helper, chicken, ChickenPlan.PLAN);
+		var seen = new ArrayList<String>();
+		boolean[] flew = run(helper, chicken, ChickenPlan.PLAN, seen);
 		helper.succeedWhen(() -> {
 			helper.assertFalse(flew[0], "flew from a threat in the air");
-			helper.assertTrue(chicken.distanceTo(wolf) > 11, "only " + chicken.distanceTo(wolf) + " off");
+			helper.assertTrue(chicken.distanceTo(wolf) > 11, "only " + chicken.distanceTo(wolf) + " off: " + seen);
+			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("flee: ")), "never fled: " + seen);
 		});
 	}
 
@@ -127,12 +134,21 @@ public final class AirEscapeGameTest {
 
 	/** Runs the bird's routine each tick; whether it has been in the air. */
 	private static boolean[] run(GameTestHelper helper, Grazer bird, GroundPlan plan) {
+		return run(helper, bird, plan, new ArrayList<>());
+	}
+
+	/** {@code seen} gets each new behaviour and reason with the bird's place, for a failure's message. */
+	private static boolean[] run(GameTestHelper helper, Grazer bird, GroundPlan plan, List<String> seen) {
 		GroundRoutine routine = new GroundRoutine(plan, bird, Marks.SITE, 1);
 		routine.drives(0, 0, false);
 		boolean[] flew = {false};
 		helper.onEachTick(() -> {
 			routine.tick(NOON);
 			flew[0] |= bird.isNoGravity() && routine.gait().equals("fly");
+			String does = routine.behaviour() + ": " + routine.reason();
+			if (seen.isEmpty() || !seen.getLast().startsWith(does)) {
+				seen.add(does + " at " + helper.relativeVec(bird.position()));
+			}
 		});
 		return flew;
 	}

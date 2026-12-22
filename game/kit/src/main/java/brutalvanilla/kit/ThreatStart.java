@@ -29,9 +29,16 @@ public record ThreatStart(List<List<Test>> any) {
 	 * @param withYoung  young follow the animal or ride on it
 	 * @param member     blocks to the nearest member of its group, infinite with none
 	 * @param alerted    its alert ran until now
+	 * @param inWater    it is in water deeper than it stands ({@code in_zone = "water"})
 	 */
 	public record Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
-			boolean aerial, boolean withYoung, double member, boolean alerted) {
+			boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater) {
+		/** For an animal on land. */
+		public Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
+				boolean aerial, boolean withYoung, double member, boolean alerted) {
+			this(distance, sinceHurt, warned, stayed, fear, threatMass, aerial, withYoung, member, alerted, false);
+		}
+
 		/** For an animal that was not watching. */
 		public Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
 				boolean aerial, boolean withYoung, double member) {
@@ -44,7 +51,7 @@ public record ThreatStart(List<List<Test>> any) {
 		}
 	}
 
-	public enum Kind { WITHIN, HURT, STAYS, HEAVIER, AERIAL, WITH_YOUNG, FEAR_ABOVE, GROUP_BEYOND, ALERTED }
+	public enum Kind { WITHIN, HURT, STAYS, HEAVIER, AERIAL, WITH_YOUNG, FEAR_ABOVE, GROUP_BEYOND, ALERTED, IN_WATER }
 
 	/** One test of a plan's vocabulary (style/conditions.toml); {@code value} in blocks, ticks, kilograms or fear. */
 	public record Test(Kind kind, double value, boolean negated) {
@@ -63,6 +70,7 @@ public record ThreatStart(List<List<Test>> any) {
 				case FEAR_ABOVE -> f.fear > value;
 				case GROUP_BEYOND -> f.member > value;
 				case ALERTED -> f.alerted;
+				case IN_WATER -> f.inWater;
 			};
 		}
 	}
@@ -112,6 +120,11 @@ public record ThreatStart(List<List<Test>> any) {
 	/** {@code after} its alert. */
 	public static Test alerted() {
 		return new Test(Kind.ALERTED, 0, false);
+	}
+
+	/** {@code in_zone = "water"}: the one zone a plan tests that the game itself shows. */
+	public static Test inWater() {
+		return new Test(Kind.IN_WATER, 0, false);
 	}
 
 	public static Test not(Test test) {

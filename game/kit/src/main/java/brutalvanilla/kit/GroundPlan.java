@@ -5,6 +5,7 @@ import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.ThreatStart.Facts;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
@@ -19,13 +20,16 @@ import org.jspecify.annotations.Nullable;
  * @param young    what its young do otherwise, null for a plan compiled without it
  * @param pastimes in plan order ({@link GroundPastimes}); {@code pastime} is the first, or the only one given there
  * @param winter   its sleep through a season, null without one (#385)
+ * @param crossing its {@code cross_water}, null without one: then it never paths through water
+ * @param rut      its fights with a rival in their season, null without them (#384)
  * @param flights  its short flights ({@link AirEscape}), in plan order; none for an animal that never takes off
  * @param climb    its climb up a tree and what starts it, null without one
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
-		@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter,
-		List<AirEscape.Flight> flights, GroundClimb.@Nullable Plan climb) {
+		@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter, @Nullable Crossing crossing,
+		@Nullable Rut rut, List<AirEscape.Flight> flights,
+		GroundClimb.@Nullable Plan climb) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		calls = List.copyOf(calls);
@@ -38,11 +42,18 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		}
 	}
 
+	/** A plan that never crosses water, without rut fights. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
+			@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes, winter, null, null,
+				List.of(), null);
+	}
+
 	/** A plan whose young do as the grown, with at most one pastime. */
 	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
-		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null, List.of(), null, List.of(),
-				null);
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null, List.of(), null);
 	}
 
 	/** A plan without calls. */
@@ -54,7 +65,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** This plan with its young's part. */
 	public GroundPlan with(Young young) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, flights, climb);
+				winter, crossing, rut, flights, climb);
+	}
+
+	/** This plan, whose animal also crosses water as {@code crossing} says. */
+	public GroundPlan withCrossing(Crossing crossing) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, crossing, rut, flights, climb);
 	}
 
 	/** A plan without a carrion feed. */
@@ -78,25 +95,31 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** This plan with these pastimes, in plan order. */
 	public GroundPlan withPastimes(List<Pastime> pastimes) {
 		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes, winter,
-				flights, climb);
+				crossing, rut, flights, climb);
 	}
 
 	/** This plan with these short flights. */
 	public GroundPlan flying(List<AirEscape.Flight> flights) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, flights, climb);
+				winter, crossing, rut, flights, climb);
 	}
 
 	/** This plan with a climb. */
 	public GroundPlan with(GroundClimb.Plan climb) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, flights, climb);
+				winter, crossing, rut, flights, climb);
 	}
 
 	/** This plan with a sleep through its season. */
 	public GroundPlan with(Hibernate winter) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter, flights, climb);
+				winter, crossing, rut, flights, climb);
+	}
+
+	/** This plan with its rut fights. */
+	public GroundPlan with(Rut rut) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, crossing, rut, flights, climb);
 	}
 
 	/**
@@ -234,6 +257,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	}
 
 	/**
+	 * {@code cross_water}: the animal may path through water, swimming in {@code gait} at {@code speed} blocks per second
+	 * ({@code profile.moves.swim}) while its body is in it ({@link GroundCrossing}).
+	 */
+	public record Crossing(String name, String gait, float speed) {}
+
+	/**
 	 * {@code starts}: when it may start ({@link GroundPastimes}). {@code minutes}: its {@code now_and_then}, 0 with none.
 	 * {@code at}: where it plays, which it walks to first like a rest place; anywhere without one.
 	 */
@@ -244,6 +273,9 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 					GroundRestPlace.ANYWHERE);
 		}
 	}
+
+	/** The fight, and the kilograms of each form of its species: the lighter of two gives in. */
+	public record Rut(RutDriver.Plan fight, Map<String, Double> mass) {}
 
 	/**
 	 * Sleeps through the seasons of {@code when} at its place {@code at} ({@code hibernate}, #385): it goes there before

@@ -125,6 +125,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private Phase reportedPhase = Phase.NONE;
 	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
+	private @Nullable RutDriver rut;
 	private @Nullable Vec3 moveTarget;
 	private float moveSpeed;
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
@@ -540,6 +541,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Server: what its group sees it do now, null for one without a ground routine. */
 	GroundPastimes.@Nullable Doing doing() {
 		return doing == null ? null : doing.get();
+	}
+
+	/** Server: its side of a rut fight, null for one whose routine has none. */
+	@Nullable RutDriver rut() {
+		return rut;
+	}
+
+	void rut(@Nullable RutDriver rut) {
+		this.rut = rut;
 	}
 
 	/** Read live, so of two that choose in one tick the second sees what the first took. */

@@ -90,4 +90,13 @@ class ThreatStartTest {
 		assertEquals("bolt", AddaxPlan.PLAN.flight(facts(11, 0, WOLF, false)).run().name());
 		assertNull(CattlePlan.PLAN.flight(facts(13, NEVER, WOLF, false)));
 	}
+
+	@Test
+	void theHippoRunsForTheWaterOnlyFromLand() {
+		ThreatStart starts = any(all(ThreatStart.not(ThreatStart.inWater()), ThreatStart.fearAbove(0.7)));
+		Facts land = new Facts(3, NEVER, false, 0, 0.9, WOLF, false, false, NONE, false, false);
+		Facts water = new Facts(3, NEVER, false, 0, 0.9, WOLF, false, false, NONE, false, true);
+		assertEquals(2, starts.strength(land));
+		assertEquals(0, starts.strength(water));
+	}
 }
