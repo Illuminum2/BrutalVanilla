@@ -258,7 +258,7 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("Time.NIGHT, true, 0.6, ", routines["rest"])
         self.assertNotIn("defend", deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "red_deer")
-        self.assertIn("threat responses (wait for flee.starts.group_state)", deferred)
+        self.assertIn("threat responses (wait for flee.starts.group_state, alert.ends.threat_within)", deferred)
 
     def test_deferred_threat_responses_still_recover_from_a_hit_by_the_alert(self):
         """#477: woken by a hit, it rests again only after its alert's threat_gone, although the responses wait."""
@@ -400,13 +400,28 @@ class GroundPlanTests(unittest.TestCase):
         _, deferred = ground_plan.compile_plan(ROOT, "donkey")
         self.assertIn("bray_at_threat", deferred)
 
+    def test_an_unsupported_threat_condition_defers_the_responses_by_its_key(self):
+        for behaviour, changes, key in [
+            ("defend", {"bluff": 0.5}, "defend.bluff"),
+            ("defend", {"starts": {"all": [{"hurt": 5}]}}, "defend.starts.all"),
+            ("defend", {"ends": {"any": [{"beyond": 16}, {"group_beyond": 9}]}}, "defend.ends.group_beyond"),
+            ("warn", {"starts": {"hurt": 3}}, "warn.starts.hurt"),
+            ("alert", {"starts": {"any": [{"threat_within": 9}, {"signal": "noise"}, {"signal": "alarm"}]}},
+             "alert.starts.signal"),
+            ("alert", {"ends": {"beyond": 3}}, "alert.ends.beyond"),
+            ("alert", {"ends": {"any": [{"threat_gone": 6}, {"threat_within": 10}]}}, "alert.ends.threat_within"),
+        ]:
+            with self.subTest(key=key):
+                routines, deferred = self.compiled_with("bison", behaviour, changes)
+                self.assertNotIn("threats", routines)
+                self.assertTrue(any(d.startswith("threat responses (wait for ") and key in d for d in deferred), deferred)
+
     def test_unsupported_threat_key_names_the_mob_and_key(self):
         plan = ROOT / "mobs/bison/behaviour.toml"
         load = bc.load_toml
         for behaviour, field, value, key in [
-            ("defend", "bluff", 0.5, "behaviours.defend.bluff"),
-            ("warn", "starts", {"hurt": 3}, "behaviours.warn.starts"),
-            ("alert", "ends", {"beyond": 3}, "behaviours.alert.ends"),
+            ("warn", "starts", {"threat_within": -1}, "behaviours.warn.starts.threat_within"),
+            ("alert", "ends", {"threat_gone": -1}, "behaviours.alert.ends.threat_gone"),
             ("defend", "starts", {"hurt": 8}, "behaviours.defend.starts.hurt"),
         ]:
             changed = bc.load_toml(plan)

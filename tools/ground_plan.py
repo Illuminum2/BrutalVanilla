@@ -75,6 +75,25 @@ def flee_blockers(behaviours):
     return out
 
 
+def response_blockers(behaviours):
+    """The keys of alert, warn and defend the routine cannot run: other condition tests or shapes, and bluffing."""
+    known = {"alert": {"starts": {"threat_within", "signal"}, "ends": {"threat_gone"}},
+             "warn": {"starts": {"threat_within"}},
+             "defend": {"starts": {"threat_stays", "hurt"}, "ends": {"beyond"}}}
+    out = []
+    for name, b in behaviours.items():
+        for field, allowed in known.get(b.get("template"), {}).items():
+            condition = b.get(field, {})
+            tests = condition.get("any", [condition]) if set(condition) <= {"any"} else [condition]
+            found = {k for t in tests for k in t} - allowed
+            if any(t.get("signal", "alarm") != "alarm" for t in tests):
+                found.add("signal")
+            out += [f"{name}.{field}.{key}" for key in sorted(found)]
+        if b.get("template") == "defend" and b.get("bluff", 0):
+            out.append(f"{name}.bluff")
+    return out
+
+
 def compile_plan(root, mob):
     for level, file, key, text in bc.check(root, [mob]):
         if level == "error":
@@ -91,6 +110,7 @@ def compile_plan(root, mob):
     threats = {n for n, b in behaviours.items() if b.get("template") in THREAT or b.get("template") != "call" and any(
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
     waits = sorted({behaviours[n].get("template", n) for n in threats} - set(THREAT)) + flee_blockers(behaviours)
+    waits += response_blockers(behaviours)
     run_threats = not waits
     threat = {}
 
@@ -209,7 +229,6 @@ def compile_plan(root, mob):
                                 f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()})")
             else:
                 only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
-                require(b.get("bluff", 0) == 0, "bluff", "bluffing is not supported")
                 tests = any_of(starts, ["threat_stays", "hurt"], "starts")
                 ends = any_of(b.get("ends", {"beyond": b.get("give_up_beyond", defaults["give_up_beyond"])}),
                               ["beyond"], "ends")

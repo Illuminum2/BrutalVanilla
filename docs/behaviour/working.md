@@ -141,7 +141,9 @@ whatever it is. It may still feed and walk meanwhile (#385).
 `behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
-`tools/ground_plan.py` names the keys they wait for. A hit still gets it
+`tools/ground_plan.py` names the keys they wait for: also a condition of
+`alert`, `warn` or `defend` it cannot test, such as `with_young` or a
+`noise` signal, an alert that ends `threat_within`, and `bluff`. A hit still gets it
 up from its sleep by its `wake` (#385), but it answers the hit with
 nothing else. It lies down again while it is tired, at once until
 `tools/ground_plan.py` passes such a plan its alert's recovery
