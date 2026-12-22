@@ -62,10 +62,57 @@ class SwimPlanTests(unittest.TestCase):
         with changed_turtle(lambda plan: plan["behaviours"]["wander"].update(starts={"idle": True})):
             swim_plan.compile_swim(ROOT, "green_sea_turtle")
 
-    def test_bank_rest_is_unsupported(self):
-        with changed_turtle(lambda plan: plan["behaviours"]["sleep"].update(at="bank")):
-            with self.assertRaisesRegex(ValueError, "behaviours.sleep.at: .*needs leaving the water"):
-                swim_plan.compile_swim(ROOT, "green_sea_turtle")
+    def test_rests_at_a_place_on_land(self):
+        # Fields as written in each plan: the rest, its place and zone, and profile.moves.ground.walk.
+        for mob, rest, walk in (
+                ("grey_seal", 'SwimRoutine.RestRule.TIRED_ONLY, new SwimRoutine.Ashore('
+                              'new GroundRestPlace("bank", "ground"), ', "0.5F"),
+                ("eurasian_otter", 'SwimRoutine.RestRule.TIRED_AND_WINDOW, new SwimRoutine.Ashore('
+                                   'new GroundRestPlace("den", "burrow"), ', "0.5F"),
+                ("platypus", 'SwimRoutine.RestRule.TIRED_AND_WINDOW, new SwimRoutine.Ashore('
+                             'new GroundRestPlace("burrow", "burrow"), ', "0.3F")):
+            with self.subTest(mob):
+                fields, deferred = swim_plan.compile_swim(ROOT, mob)
+                self.assertIn(f"0.6, {rest}{walk})))", fields["SWIM"])
+                self.assertEqual(any(d.startswith("sleep.at ") for d in deferred), '"burrow"' in rest)
+
+    def test_what_wakes_the_sleeper_is_deferred_by_name(self):
+        _, deferred = swim_plan.compile_swim(ROOT, "grey_seal")
+        for name in ("sleep.wake ", "sleep.wake_above ", "bask ", "hunt ", "flee "):
+            self.assertTrue(any(d.startswith(name) for d in deferred), name)
+
+    def test_feed_kept_to_one_zone(self):
+        # The otter swims in the shallows too, but its fishing starts only in_zone water.
+        fields, _ = swim_plan.compile_swim(ROOT, "eurasian_otter")
+        self.assertIn('new SwimRoutine(Set.of("shallows", "water"), 32, ', fields["SWIM"])
+        self.assertIn('new GroundFood.Diet("water_catch", Set.of("water"))', fields["SWIM"])
+
+    def test_feed_with_other_conditions(self):
+        for starts in ({"all": [{"hunger_above": 0.3}, {"in_zone": "shallows"}]},
+                       {"all": [{"hunger_above": 0.3}, {"time_is": "night"}]},
+                       {"any": [{"hunger_above": 0.3}, {"in_zone": "water"}]}):
+            with self.subTest(starts), changed_turtle(lambda plan: plan["behaviours"]["feed"].update(starts=starts)):
+                with self.assertRaisesRegex(ValueError, r"behaviours\.feed\.starts(\.in_zone)?: "):
+                    swim_plan.compile_swim(ROOT, "green_sea_turtle")
+
+    def test_rest_place_it_cannot_reach(self):
+        def in_a_burrow(plan):
+            plan["behaviours"]["sleep"]["at"] = "burrow"
+
+        def on_a_bank_without_a_walk(plan):
+            plan["behaviours"]["sleep"]["at"] = "bank"
+            del plan["profile"]["moves"]["ground"]
+
+        for change, message in ((in_a_burrow, "behaviours.sleep.at: burrow is in burrow, not one of its zones"),
+                                (on_a_bank_without_a_walk, "behaviours.sleep.at: .*profile.moves.ground.walk")):
+            # The checker has its own word on such plans; this asks the compiler alone.
+            with changed_turtle(change), patch.object(bc, "check", lambda *_: []):
+                with self.assertRaisesRegex(ValueError, message):
+                    swim_plan.compile_swim(ROOT, "green_sea_turtle")
+
+    def test_walrus_waits_for_hauling_out(self):
+        with self.assertRaisesRegex(ValueError, "walrus/behaviour.toml behaviours.sleep.starts: "):
+            swim_plan.compile_swim(ROOT, "walrus")
 
     def test_food_outside_its_zones(self):
         with changed_turtle(lambda plan: plan["behaviours"]["wander"].update(stay_in=["shallows"])):

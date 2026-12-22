@@ -73,8 +73,12 @@ def compile_swim(root, mob):
 
     feed_name, feed = one("feed")
     only(feed_name, feed, ["template", "starts", "feed", "source", "hold"])
-    starts = feed.get("starts", {})
-    require(set(starts) == {"hunger_above"}, f"{feed_name}.starts", "expected hunger_above")
+    tests = feed.get("starts", {})
+    tests = tests["all"] if set(tests) == {"all"} else [tests]
+    starts = {k: v for test in tests for k, v in test.items()}
+    require("hunger_above" in starts and set(starts) <= {"hunger_above", "in_zone"}
+            and len(starts) == sum(map(len, tests)),
+            f"{feed_name}.starts", "expected hunger_above, alone or with (all) in_zone")
     feed_gait = feed["feed"].get("gait")
     require(feed_gait is None or feed_gait in clips[feed["feed"]["action"]].get("with", []),
             f"{feed_name}.feed.gait", "not allowed while feeding")
@@ -83,14 +87,27 @@ def compile_swim(root, mob):
     require(len(entries) == 1, f"{feed_name}.source", f"{source} needs one [[diet]] entry, not {len(entries)}")
     where, own = set(vocab.sources[source]["where"]), entries[0].get("where")
     zones = set(own or where)
+    if "in_zone" in starts:
+        # The one zone it starts in narrows the diet's, as the runtime asks only where the food counts.
+        own = zones = zones & {starts["in_zone"]}
+        require(zones, f"{feed_name}.starts.in_zone", f"its diet takes no {source} in {starts['in_zone']}")
     require(zones & stay_in, f"{feed_name}.source",
             f"{source} only in {', '.join(sorted(zones))}, none of them its stay_in")
     eaten = (f"new GroundFood(List.of(new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'}))), "
              f"new GroundFood.Source({quote(source)}, {java_set(where)})")
 
     rest_name, rest = one("rest")
-    only(rest_name, rest, ["template", "starts", "lie", "hold", "wake", "at"])
-    require("at" not in rest, f"{rest_name}.at", f"rest at a {rest.get('at')} needs leaving the water")
+    only(rest_name, rest, ["template", "starts", "lie", "hold", "wake", "wake_above", "at"])
+    ashore, place = "null", rest.get("at")
+    if place:
+        place_zone = vocab.places[place]["zone"]
+        require(place_zone in {"ground", "burrow"}, f"{rest_name}.at",
+                f"{place} is in {place_zone}, where a swimmer never walks")
+        require(place_zone in {"ground", *plan["profile"].get("zones", [])}, f"{rest_name}.at",
+                f"{place} is in {place_zone}, not one of its zones (profile.zones)")
+        walk = plan["profile"].get("moves", {}).get("ground", {}).get("walk", 0)
+        require(walk > 0, f"{rest_name}.at", f"going to its {place} needs a profile.moves.ground.walk")
+        ashore = f"new SwimRoutine.Ashore(new GroundRestPlace({quote(place)}, {quote(place_zone)}), {walk}F)"
     rest_starts = rest.get("starts", {})
     conditions = rest_tests(rest_starts)
     require(conditions, f"{rest_name}.starts", "expected tired_above, alone or with (all) or instead of (any) day or night")
@@ -100,13 +117,17 @@ def compile_swim(root, mob):
 
     played = {wander_name, feed_name, rest_name}
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items() if n not in played]
+    if place and place_zone == "burrow":
+        deferred.append(f"{rest_name}.at (sleeps visibly at the entrance of its {place}; going inside waits)")
     if "wake" in rest:
         deferred.append(f"{rest_name}.wake (it wakes when no longer due)")
+    if "wake_above" in rest:
+        deferred.append(f"{rest_name}.wake_above (a swimmer senses no threats yet)")
     return {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
                  f"new SwimRoutine.Feed({action(feed_name, feed, 'feed')}, {eaten}, {starts['hunger_above']}), "
                  f"new SwimRoutine.Rest({action(rest_name, rest, 'lie')}, {conditions['tired_above']}, "
-                 f"SwimRoutine.RestRule.{rule}, null))"),
+                 f"SwimRoutine.RestRule.{rule}, {ashore}))"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
     }, deferred
