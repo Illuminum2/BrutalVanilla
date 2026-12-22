@@ -39,14 +39,14 @@ public final class FlierThreatGameTest {
 	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
 	public void aBirdFliesOffFromAHeavierThreat(GameTestHelper helper) {
 		Grazer mob = stage(helper, true);
-		FlightDriver driver = bird(helper, mob, 8);
+		FlightDriver driver = bird(helper, mob, 40);
 		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
 				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
 		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(mob.distanceTo(wolf) >= 19
 						&& driver.where() == FlightRoutine.Where.GROUND && mob.onGround(),
-						"not far off and down: " + trace))
+						"not far off and down: " + mob.distanceTo(wolf) + " off, on ground " + mob.onGround() + ": " + trace))
 				.thenExecute(() -> helper.assertTrue(trace.stream().anyMatch(t -> t.contains("getting away from wolf")),
 						"does not say why: " + trace))
 				.thenSucceed();
@@ -56,7 +56,7 @@ public final class FlierThreatGameTest {
 	@GameTest(structure = PAD, maxTicks = 6000, padding = 48, skyAccess = true)
 	public void aBirdIgnoresALighterAnimal(GameTestHelper helper) {
 		Grazer mob = stage(helper, true);
-		FlightDriver driver = bird(helper, mob, 50);
+		FlightDriver driver = bird(helper, mob, 2);
 		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
 				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
 		helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);

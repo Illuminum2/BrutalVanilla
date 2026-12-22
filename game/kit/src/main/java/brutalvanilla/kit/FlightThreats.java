@@ -81,8 +81,8 @@ public final class FlightThreats {
 	private int sinceSensed = NEVER;
 	/** The hit a flight already answered: one hit starts one flight. */
 	private int answeredHit = -1;
-	/** A hit woke it: it flies off however long it took to get up. */
-	private boolean woken;
+	/** What hit it in its sleep: it flies off however long it took to get up, and the game forgets sooner. */
+	private @Nullable LivingEntity wokenBy;
 	private boolean aloft, flying, descending;
 	private int ran, limit;
 	private double goal, climbTo;
@@ -123,13 +123,16 @@ public final class FlightThreats {
 	void stop() {
 		response = null;
 		threat = null;
-		woken = flying = descending = false;
+		wokenBy = null;
+		flying = descending = false;
 		mob.earTarget(null);
 	}
 
 	/** Instead of {@link #tick} while it sleeps: a hit is kept until it is up. */
 	void asleep() {
-		woken |= sinceHurt() < NEVER;
+		if (sinceHurt() < NEVER) {
+			wokenBy = mob.getLastHurtByMob();
+		}
 	}
 
 	/**
@@ -142,7 +145,7 @@ public final class FlightThreats {
 		aloft = inAir;
 		sinceSensed = Math.min(sinceSensed + 1, NEVER);
 		// A flight under way ends by its own distance and time.
-		if (!flying && (woken || mob.tickCount % THINK == 0)) {
+		if (!flying && (wokenBy != null || mob.tickCount % THINK == 0)) {
 			think();
 		}
 		if (response == Response.FLEE) {
@@ -159,7 +162,7 @@ public final class FlightThreats {
 	private void think() {
 		sense();
 		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
-		Response next = plan.respond(distance, heavier, sinceSensed, woken ? 0 : sinceHurt(), response != null);
+		Response next = plan.respond(distance, heavier, sinceSensed, wokenBy != null ? 0 : sinceHurt(), response != null);
 		if (next == null && response != null) {
 			reason = "no threat for " + plan.alert.goneTicks / SECOND + " s";
 			mob.earTarget(null);
@@ -195,8 +198,8 @@ public final class FlightThreats {
 				best = d;
 			}
 		}
-		LivingEntity attacker = mob.getLastHurtByMob();
-		if ((woken || sinceHurt() < plan.flee.hurtTicks) && attacker != null && attacker.isAlive()) {
+		LivingEntity attacker = wokenBy != null ? wokenBy : mob.getLastHurtByMob();
+		if ((wokenBy != null || sinceHurt() < plan.flee.hurtTicks) && attacker != null && attacker.isAlive()) {
 			found = attacker;
 		}
 		threat = found;
@@ -235,7 +238,7 @@ public final class FlightThreats {
 				return;
 			}
 			flying = true;
-			woken = false;
+			wokenBy = null;
 			answeredHit = mob.getLastHurtByMobTimestamp();
 			ran = 0;
 			limit = plan.flee.time.sample(random);
@@ -249,7 +252,9 @@ public final class FlightThreats {
 		}
 		mob.resetFallDistance();
 		double step = plan.flee.fly / SECOND;
-		if (!descending && (++ran >= limit || threat == null || !threat.isAlive() || mob.distanceTo(threat) >= goal)) {
+		if (!descending && (++ran >= limit || threat == null || !threat.isAlive()
+				// Across the ground: it comes down again, so height gets it nowhere.
+				|| Math.hypot(mob.getX() - threat.getX(), mob.getZ() - threat.getZ()) >= goal)) {
 			if (!plan.flee.lands) {
 				finish();
 				return;
