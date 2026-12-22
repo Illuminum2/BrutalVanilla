@@ -11,6 +11,8 @@ import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.Response;
 import brutalvanilla.kit.GroundRestPlace;
+import brutalvanilla.kit.GroundSeason;
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.PredatorFeed;
@@ -69,6 +71,18 @@ class GroundPlanTest {
 		assertEquals("browse", eats(0.31, "browse", "grass", "fruit"));
 		assertEquals("browse", eats(0.5, "browse", "grass", "fruit"), "at the higher threshold, not above it");
 		assertEquals("grass", eats(0.51, "browse", "grass", "fruit"));
+	}
+
+	/** The reindeer's crater: winter only, and never while the season is unknown (#385). */
+	@Test
+	void aSeasonGatesAFeed() {
+		var any = SEVERAL.feeds().getFirst();
+		var winter = new GroundPlan.Feed(any.action(), 0.9, 0, any.source(), any.diet(), Gate.ANY, 0, 0,
+				GroundSeason.of(List.of("winter")));
+		var plan = new GroundPlan(SEVERAL.wander(), List.of(any, winter), SEVERAL.rest(), null, null, null);
+		assertEquals(winter, plan.feedFor(1, Phase.DAY, Season.WINTER, f -> true));
+		assertEquals(any, plan.feedFor(1, Phase.DAY, Season.SUMMER, f -> true));
+		assertEquals(any, plan.feedFor(1, Phase.DAY, f -> true), "unknown");
 	}
 
 	@Test

@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import java.util.List;
@@ -79,17 +80,48 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	public record Action(String name, String clip, Duration hold) {}
 
-	/** {@code when}: the times of day it may start a walk ({@link GroundTime}, #447). */
-	public record Wander(String name, String gait, float speed, double radius, Gate when) {
+	/**
+	 * {@code when}: the times of day it may start a walk ({@link GroundTime}, #447). {@code home}: the place that is its
+	 * home once it finds one, {@link GroundRestPlace#ANYWHERE} for a plan without one, whose home is where it started.
+	 */
+	public record Wander(String name, String gait, float speed, double radius, Gate when, GroundRestPlace home) {
+		/** A wander without a home place. */
+		public Wander(String name, String gait, float speed, double radius, Gate when) {
+			this(name, gait, speed, radius, when, GroundRestPlace.ANYWHERE);
+		}
+
 		/** A wander at any time of day. */
 		public Wander(String name, String gait, float speed, double radius) {
 			this(name, gait, speed, radius, Gate.ANY);
 		}
 	}
 
-	/** {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start. */
+	/**
+	 * {@code source}: what it eats, where {@code diet} allows it. {@code when}: the times of day it may start.
+	 * {@code range}: blocks from its home it keeps within, 0 for no limit of its own. {@code minutes}: its
+	 * {@code starts.now_and_then}, 0 for one that runs whenever it is hungry; the routine draws it.
+	 * {@code season}: the seasons it may start in.
+	 */
 	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
-			Gate when) {
+			Gate when, double range, double minutes, GroundSeason season) {
+		/** A feed in any season. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when, double range, double minutes) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, GroundSeason.ANY);
+		}
+
+		/** A feed that runs whenever it is hungry. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when, double range) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, range, 0);
+		}
+
+		/** A feed without a range. */
+		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
+				Gate when) {
+			this(action, hungerAbove, stepSpeed, source, diet, when, 0);
+		}
+
 		/** A feed at any time of day. */
 		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet) {
 			this(action, hungerAbove, stepSpeed, source, diet, Gate.ANY);
@@ -233,15 +265,21 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {}
 	public enum Response { ALERT, WARN, DEFEND, FLEE }
 
+	/** The feed for this hunger while the season is unknown, so none that waits for one. */
+	public @Nullable Feed feedFor(double hunger, Phase now, Predicate<Feed> here) {
+		return feedFor(hunger, now, null, here);
+	}
+
 	/**
-	 * The feed for this hunger: of those whose threshold it passes, whose time of day it is and whose source may be
-	 * eaten {@code here}, the one with the highest threshold, the first in plan order among equals (#375). Null when
+	 * The feed for this hunger: of those whose threshold it passes, whose time of day and season it is and whose source
+	 * may be eaten {@code here}, the one with the highest threshold, the first in plan order among equals (#375). Null when
 	 * none qualifies.
 	 */
-	public @Nullable Feed feedFor(double hunger, Phase now, Predicate<Feed> here) {
+	public @Nullable Feed feedFor(double hunger, Phase now, @Nullable Season season, Predicate<Feed> here) {
 		Feed best = null;
 		for (Feed feed : feeds) {
-			if (hunger > feed.hungerAbove && feed.when.open(now) && (best == null || feed.hungerAbove > best.hungerAbove)
+			if (hunger > feed.hungerAbove && feed.when.open(now) && feed.season.open(season)
+					&& (best == null || feed.hungerAbove > best.hungerAbove)
 					&& here.test(feed)) {
 				best = feed;
 			}
@@ -263,7 +301,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** The choice where every feed's source may be eaten, or none. */
 	public @Nullable Action choose(double hunger, double tired, Phase now, boolean food, boolean restPlace,
 			boolean pastimeDue) {
-		return choose(hunger, tired, now, feedFor(hunger, now, feed -> food), restPlace, pastimeDue);
+		return choose(hunger, tired, now, feedFor(hunger, now, feed -> food && feed.minutes == 0), restPlace, pastimeDue);
 	}
 
 	/**
