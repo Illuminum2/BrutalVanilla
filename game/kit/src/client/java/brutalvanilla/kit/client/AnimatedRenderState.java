@@ -1,7 +1,10 @@
 package brutalvanilla.kit.client;
 
 import brutalvanilla.anim.AnimFrame;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import org.jspecify.annotations.Nullable;
 
 /** What {@link AnimatedModel} needs from an animated mob for one frame, written by {@link AnimatedMobRenderer}. */
 public class AnimatedRenderState extends LivingEntityRenderState {
@@ -15,4 +18,7 @@ public class AnimatedRenderState extends LivingEntityRenderState {
 	public float earLock;
 	/** Degrees from the body's heading to the ear lock's target, eased; kept while the lock fades out. */
 	public float earYaw;
+	/** The prey it carries in its mouth, null while it carries none. */
+	public @Nullable EntityRenderState prey;
+	public @Nullable CameraRenderState camera;
 }

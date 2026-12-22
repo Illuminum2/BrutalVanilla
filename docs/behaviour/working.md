@@ -877,8 +877,10 @@ hunter away, and when the hunter is above the hunt's `hunger_above` again
 (provisional: `eat_kill` names no level) within the hunt's reach it goes back
 to it, up to n more meals. The kill and the meals eaten from it are saved with
 the animal, a water hunter's too; a carried kill then lies where it was saved.
-The otter's swim carry is `WaterHuntDriver`'s, below, and the carried prey is
-not drawn on the client. `KillCarryGameTest` runs all four cases with a bear.
+The otter's swim carry is `WaterHuntDriver`'s, below. While a hunter carries,
+the client draws the prey in its mouth: that species' own model (a grown one of
+its usual form), on its side at the `head` part and no longer than the hunter is
+tall. `KillCarryGameTest` runs all four cases with a bear.
 
 A hunter that takes its prey from the water, the crocodile, has the same
 `HuntRoutine` run by `WaterHuntDriver` (#450, #448). Its chase moves in a

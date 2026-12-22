@@ -2769,6 +2769,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (path == null || !path.canReach()) {
 			// With no path at all it could not search, in the air say: that is no answer.
 			if (path != null) {
+				noWayUntil.values().removeIf(until -> until <= mob.tickCount);
 				noWayUntil.put(nearest, mob.tickCount + PATH_PAUSE);
 			}
 			return false;

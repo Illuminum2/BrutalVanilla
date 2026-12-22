@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -72,6 +74,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Blocks per tick up to which it goes into water without a splash to hear: provisional, above any walk or trot. */
 	private static final double QUIET_ENTRY = 0.2;
 	private static final String TAKE_OFF = "take_off";
+	private static final EntityDataAccessor<String> DATA_CARRIED =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.STRING);
 	private static final EntityDataAccessor<Byte> DATA_ACTION =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Long> DATA_ACTION_START =
@@ -202,6 +206,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		entityData.define(DATA_PARTS_ACTION, (byte) 0);
 		entityData.define(DATA_GESTURE, (byte) 0);
 		entityData.define(DATA_GESTURE_START, 0L);
+		entityData.define(DATA_CARRIED, "");
 	}
 
 	/** Whether this is one of its ticks to think in; those of a herd that came together are spread by id. */
@@ -245,6 +250,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	/** Its movement before the game drops what is left of a slow one; null outside {@link #aiStep}. */
 	private @Nullable Vec3 carried;
+	private @Nullable EntityType<?> lastKilled;
+	/** Client: the entity its carried kill is drawn as, never added to the level; kept here so it goes with the hunter. */
+	public @Nullable Entity standIn;
 
 	@Override
 	public void aiStep() {
@@ -907,6 +915,29 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	public final boolean withYoung() {
 		return !level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(YOUNG_NEAR),
 				o -> o.isAlive() && o.isYoung() && o.parent == this).isEmpty();
+	}
+
+	// --- Its carried kill -------------------------------------------------------------------------------------
+
+	/** Server: a kill leaves no entity, so what it was is noted as it is made. */
+	@Override
+	public boolean killedEntity(ServerLevel level, LivingEntity victim, DamageSource source) {
+		lastKilled = victim.getType();
+		return super.killedEntity(level, victim, source);
+	}
+
+	/**
+	 * Server: whether it carries its last kill, for clients to draw. Not saved: after a reload a carried kill lies where
+	 * the hunter was.
+	 */
+	public void carry(boolean carrying) {
+		entityData.set(DATA_CARRIED, carrying && lastKilled != null ? EntityType.getKey(lastKilled).toString() : "");
+	}
+
+	/** What the kill it carries was, null while it carries none. */
+	public @Nullable EntityType<?> carried() {
+		String id = entityData.get(DATA_CARRIED);
+		return id.isEmpty() ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(id)).orElse(null);
 	}
 
 	// --- Save -------------------------------------------------------------------------------------------------

@@ -42,7 +42,7 @@ import org.jspecify.annotations.Nullable;
  * carcass as {@link #kill()} while the hunter is away and not {@link #active()}, and it comes back to it, within its
  * hunt's reach, when hungry again, until it has eaten that many more times.
  * The kill and the count outlast a reload as {@link #saved()}; a hunt under way does not.
- * A picture of the carried prey on the client is not drawn: the body stays where it fell until the game removes it.
+ * While it carries, clients draw the prey in its mouth ({@link AnimatedMob#carry}).
  */
 public final class HuntDriver {
 	/** Blocks a chase is heard (style/signals.toml, noise). */
@@ -705,6 +705,7 @@ public final class HuntDriver {
 	/** Its kill is where it stands. */
 	private void pickUp() {
 		kill = new Seen(kill.id(), mob.getX(), mob.getY(), mob.getZ(), zone(mob), true, true);
+		mob.carry(carrying());
 	}
 
 	/** Ends the carry: the kill lies where the hunter stands, and it eats there (or goes on eating after a stop). */
@@ -717,6 +718,7 @@ public final class HuntDriver {
 
 	private void leaveKill(String why) {
 		destination = null;
+		mob.carry(false);
 		reason = why;
 		kill = null;
 		body = null;
