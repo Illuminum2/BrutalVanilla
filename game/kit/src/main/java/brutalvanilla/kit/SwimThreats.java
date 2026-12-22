@@ -148,6 +148,7 @@ public final class SwimThreats {
 	/** The nearest threat at the last think. */
 	private @Nullable LivingEntity threat;
 	private int sinceSensed = NEVER;
+	private final Vigil vigil = new Vigil();
 	/** The signal it heard since its last think that starts its alert, null without one. */
 	private @Nullable String heard;
 	/** The danger an alarm since its last think makes it run from at once, null without one. */
@@ -341,6 +342,12 @@ public final class SwimThreats {
 		if (group != null && group.start() == HerdEscape.Start.GROUP) {
 			next = Response.FLEE;
 		}
+		// One whose plan says how long it watches keeps to that.
+		boolean usedTo = plan.alert != null && plan.watches == null
+				&& vigil.over(distance, alarm, sinceSensed, mob.tickCount, plan.alert.goneTicks());
+		if (usedTo && next == Response.ALERT) {
+			next = null;
+		}
 		if (next == Response.ALERT && plan.watches != null) {
 			if (response != Response.ALERT && !bored) {
 				watchLeft = plan.watches.sample(random);
@@ -363,7 +370,7 @@ public final class SwimThreats {
 		response = next;
 		mob.earTarget(threat);
 		if (next == null) {
-			reason = bored ? "watched it long enough" : plan.alert == null ? "out of its reach"
+			reason = bored || usedTo ? Vigil.USED_TO : plan.alert == null ? "out of its reach"
 					: "no threat for " + plan.alert.goneTicks() / SECOND + " s";
 			return;
 		}

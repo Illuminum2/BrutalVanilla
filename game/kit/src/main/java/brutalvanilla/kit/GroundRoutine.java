@@ -185,6 +185,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private @Nullable LivingEntity threat;
 	private double distance = Double.POSITIVE_INFINITY;
 	private int sinceSensed = NEVER;
+	private final Vigil vigil = new Vigil();
 	private double fear;
 	/** The signal it heard since its last think that starts its alert, null without one. */
 	private @Nullable String heard;
@@ -1538,6 +1539,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		ThreatStart.Facts facts = facts(sinceHurt);
 		Response next = plan.respond(facts, sinceSensed, alarm, response != null);
+		boolean usedTo = threats.alert() != null
+				&& vigil.over(distance, alarm, sinceSensed, mob.tickCount, threats.alert().goneTicks());
+		if (usedTo && next == Response.ALERT) {
+			next = null;
+		}
 		if (escape != null && escape.start() == Start.FLEE) {
 			joining = null;
 		} else if (escape != null && escape.start() == Start.GROUP) {
@@ -1618,7 +1624,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			watched = 0;
 			alarmCalled = false;
 			calls.calm();
-			reason = threats.alert() == null ? "no threat it answers"
+			reason = threats.alert() == null ? "no threat it answers" : usedTo ? Vigil.USED_TO
 					: "no threat for " + threats.alert().goneTicks() / SECOND + " s";
 			mob.earTarget(null);
 			if (action != null && threats.alert() != null && action.name().equals(threats.alert().clip())) {

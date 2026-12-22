@@ -105,6 +105,7 @@ public final class FlightThreats {
 	private @Nullable LivingEntity threat;
 	private boolean heavier;
 	private int sinceSensed = NEVER;
+	private final Vigil vigil = new Vigil();
 	/** The hit a flight already answered: one hit starts one flight. */
 	private int answeredHit = -1;
 	/** What hit it in its sleep: it flies off however long it took to get up, and the game forgets sooner. */
@@ -222,8 +223,13 @@ public final class FlightThreats {
 		Response next = near && !aloft && !guarded && atFood.getAsBoolean()
 				? plan.respondAtFood(distance, heavier, sinceSensed, hurt, alerted)
 				: plan.respond(distance, heavier, sinceSensed, hurt, alerted);
+		boolean usedTo = plan.alert != null
+				&& vigil.over(distance, signal != null, sinceSensed, mob.tickCount, plan.alert.goneTicks());
+		if (usedTo && next == Response.ALERT) {
+			next = null;
+		}
 		if (next == null && response != null) {
-			reason = plan.alert == null ? "the threat is gone" : "no threat for " + plan.alert.goneTicks() / SECOND + " s";
+			reason = usedTo ? Vigil.USED_TO : plan.alert == null ? "the threat is gone" : "no threat for " + plan.alert.goneTicks() / SECOND + " s";
 			mob.earTarget(null);
 		}
 		if (response == Response.GUARD && next != Response.GUARD) {

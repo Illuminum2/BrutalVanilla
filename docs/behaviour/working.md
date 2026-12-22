@@ -280,7 +280,10 @@ player who can be hurt, or an entity type in the kit's tag
 `brutalvanilla-kit:threats` (the wolf, as a stand-in until the food web
 says who can take whom). The responses are the plan's `alert`, `warn`,
 `defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
-neighbour's alarm, until it has been gone for `threat_gone`. It sends one
+neighbour's alarm, until it has been gone for `threat_gone`. A threat that has
+come no nearer for that long ends it too (`Vigil`, #385): the animal goes about
+its day, and watches again once the threat is 2 blocks nearer (provisional) or
+an alarm is heard. It sends one
 alarm when it first senses a threat itself and never answers its own. A
 heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
 in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once
