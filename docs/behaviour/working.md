@@ -160,7 +160,8 @@ water `GroundCrossing` carries it at that speed, afloat at the surface and up
 the far bank, then it walks on to the goal it kept; `behaviour()` is the
 crossing and `gait()` the swim gait meanwhile, and it starts no feed, rest or
 pastime there. In water with no walk (pushed in) it swims to the nearest dry
-land within 16 blocks. A gait with no swim speed (the wolf's trot) or a second
+land within 16 blocks; with none, to land it sees along 16 bearings up to 64
+blocks off (provisional), else straight on. A gait with no swim speed (the wolf's trot) or a second
 `cross_water` is deferred by name; in a flight the animal only keeps afloat and
 its flee still steers it. The pad's `CrossWaterGameTest` covers it.
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
