@@ -8,6 +8,7 @@ from helpers import ROOT
 
 import behaviour_check as bc
 import flit_plan
+import young_plan
 
 BAT = ROOT / "mobs/common_pipistrelle/behaviour.toml"
 
@@ -36,12 +37,21 @@ class FlitPlanTests(unittest.TestCase):
                        'new Duration(200, 400), false), new GroundPlan.Alert("alert", null, 20, true, false, 200))',
             "ground": 'new FlitGround(new FlitGround.Crawl("crawl", 2, 0.17F), '
                       'new FlitGround.ComeDown("come_down", 0.85, 48, 3, 10))',
-            "young": "0.843",
+            "young": 'new GroundPlan.Young(0.843, new GroundPlan.Follow("follow_parent", "fly", 5.2F, null, 6, 3, 16))',
         })
-        self.assertIn("young.care (follow: following a parent in the air waits)", deferred)
+        self.assertFalse(any(d.startswith("young.care") for d in deferred), deferred)
         self.assertFalse(any(d.startswith(("alert", "wander", "hawk_insects", "get_airborne", "sleep.wake", "recovery", "crawl",
                                           "come_down"))
                              for d in deferred), deferred)
+
+    def test_young_that_do_not_follow(self):
+        """Young on their own follow nobody, and riding on a parent waits by its name."""
+        plan = bc.load_toml(BAT)
+        for care, waits in (("none", []), ("carried", ["young.care (carried: riding on its parent waits)"])):
+            with self.subTest(care=care):
+                plan["profile"]["young"]["care"] = care
+                self.assertEqual(("new GroundPlan.Young(0.843, null)", waits),
+                                 young_plan.compile_flying_young(plan, bc.Vocab(ROOT), "fly", 5.2))
 
     def test_a_rest_without_a_time_of_day(self):
         with changed_bat(lambda b: b["sleep"].update(starts={"tired_above": 0.5})):

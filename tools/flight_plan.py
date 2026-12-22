@@ -15,7 +15,7 @@ import behaviour_check as bc
 from air_threats_plan import compile_squabble, compile_threats
 from recovery_plan import compile_recovery
 from stoop_plan import compile_stoop
-from young_plan import compile_young
+from young_plan import compile_flying_young
 
 # The driver plays these by name round every flight (FlightDriver.TAKE_OFF, LAND).
 LEAVE, ARRIVE = "take_off", "land"
@@ -215,7 +215,7 @@ def compile_plan(root, mob):
                 squabble, fought = value, {n}
             else:
                 deferred.append(f"{n} (a flier only has a squabble at a carcass)")
-    young, no_young = compile_young(plan)
+    young, no_young = compile_flying_young(plan, vocab, soar_gait, moves["fly"][soar_gait])
     deferred += no_young
     used = {soar_name, fly_to, rests[0], feeds[0]} | answered | played | hunted | fought
     deferred += [n for n in behaviours if n not in used and not any(d.startswith(f"{n} (") for d in deferred)]

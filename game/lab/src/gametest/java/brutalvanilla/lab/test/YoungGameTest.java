@@ -125,8 +125,8 @@ public final class YoungGameTest {
 	@GameTest(structure = PAD, maxTicks = 100, padding = 40)
 	public void youngFliersAndSlothsAreSmaller(GameTestHelper helper) {
 		floor(helper);
-		var scales = Map.of(Species.GOLDEN_EAGLE, GoldenEagleFlight.PLAN.young(), Species.GRIFFON_VULTURE,
-				GriffonVultureFlight.PLAN.young(), Species.COMMON_PIPISTRELLE, CommonPipistrelleFlit.PLAN.young(),
+		var scales = Map.of(Species.GOLDEN_EAGLE, GoldenEagleFlight.PLAN.young().scale(), Species.GRIFFON_VULTURE,
+				GriffonVultureFlight.PLAN.young().scale(), Species.COMMON_PIPISTRELLE, CommonPipistrelleFlit.PLAN.young().scale(),
 				Species.BROWN_THROATED_SLOTH, BrownThroatedSlothClimb.ROUTINE.young());
 		Map<Grazer, Grazer> pairs = new HashMap<>();
 		scales.keySet().forEach(type -> pairs.put(young(helper, type, 4.5), grown(helper, type, 14.5)));

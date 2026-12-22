@@ -95,6 +95,7 @@
       "brutalvanilla.lab.test.WaterWayGameTest",
       "brutalvanilla.lab.test.WaterWanderGameTest",
       "brutalvanilla.lab.test.WoollyRhinocerosGameTest",
+      "brutalvanilla.lab.test.YoungFliersGameTest",
       "brutalvanilla.lab.test.YoungGameTest"
     ],
     "fabric-client-gametest": [

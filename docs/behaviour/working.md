@@ -270,10 +270,23 @@ off, until it is within 3 (provisional), also where the grown live alone.
 With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
 (`behaviour_check.forms_of_sex`). Deferred: `care = "carried"`, the
-`follows` form, growing up after `months`, the young's own model and
-following a parent in the air (#385). A young swimmer has its size and follows by
-the same rule, in the water only, at its wander's speed. Young fliers and sloths
-have their size too, but follow nobody yet.
+`follows` form, growing up after `months` and the young's own model (#385).
+A young swimmer has its size and follows by
+the same rule, in the water only, at its wander's speed. A young sloth
+has its size too, but follows nobody yet.
+
+A young flier follows by the same rule through the air (`AirFollow`), after a
+threat, a hunt, a rest that is due and food in reach. A young soaring bird
+does so at its soar's gait. Left behind it takes off, and it stays up behind its
+parent as long as that flies. When its parent is down, it lands on a free place
+within 3 blocks of it, on nobody, and stays there. While it sees its parent it
+does not soar or fly to its ledge for its own sake. A young bat flies to its
+parent at its flying gait, also up from the ground, and goes on flitting there;
+hungry it feeds on the way. Neither gets nearer than 2.5 blocks on the
+wing. One that finds no place to land by its parent, or that something in its
+way holds up (2 to 8 seconds), lives for 30 seconds as with none in sight. These
+numbers are provisional. It rests at its own ledge or roost
+(`YoungFliersGameTest`).
 
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a

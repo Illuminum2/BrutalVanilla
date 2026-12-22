@@ -14,7 +14,7 @@ import behaviour_check as bc
 from air_threats_plan import compile_threats
 from ground_plan import rest_tests
 from recovery_plan import compile_recovery
-from young_plan import compile_young
+from young_plan import compile_flying_young
 
 # The driver plays this by name when it leaves the ground (FlitDriver.TAKE_OFF).
 LEAVE = "take_off"
@@ -140,7 +140,7 @@ def compile_flit(root, mob):
     threats, answered, waiting = compile_threats(root, plan, behaviours)
     used = {flit_name, hawk_name, rest_name, up_name} | answered | played
     deferred = [n for n in behaviours if n not in used] + waiting
-    young, no_young = compile_young(plan)
+    young, no_young = compile_flying_young(plan, vocab, gait, flies[gait])
     deferred += no_young
     recovery, no_recovery = compile_recovery(behaviours)
     if no_recovery:
