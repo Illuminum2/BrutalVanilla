@@ -4,17 +4,26 @@ import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.MobAnimation.Phase;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -42,6 +51,9 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	private final @Nullable Identifier blinkTexture;
 	private final Set<String> sleepActions;
 	private final long earLocks;
+	private final EntityRenderDispatcher dispatcher;
+	/** A stand-in entity per carrying hunter, only to be drawn; never added to the level. */
+	private final Map<AnimatedMob, Entity> carried = new WeakHashMap<>();
 
 	/**
 	 * @param layer the generated geometry's layer
@@ -58,6 +70,8 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 		this.texture = texture;
 		this.blinkTexture = blinkTexture;
 		this.sleepActions = Set.copyOf(sleepActions);
+		addLayer(new CarriedPreyLayer(this));
+		dispatcher = context.getEntityRenderDispatcher();
 		earLocks = rig.mask(Set.of(AnimatedModel.EAR_RIGHT, AnimatedModel.EAR_LEFT));
 	}
 
@@ -90,9 +104,40 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 				state.frame);
 		state.blinking = blinkTexture != null
 				&& eyesShut(sleepActions, entity.action(), entity.phase(), entity.getId(), entity.tickCount);
+		state.prey = prey(entity, partialTicks);
 		if (hitShapesShown) {
 			outlineHitShapes(entity, partialTicks);
 		}
+	}
+
+	@Override
+	public void submit(AnimatedRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
+			CameraRenderState camera) {
+		state.camera = camera;
+		super.submit(state, poseStack, collector, camera);
+	}
+
+	/** The render state of the prey it carries, null for none or one that cannot be made or drawn here. */
+	private @Nullable EntityRenderState prey(T hunter, float partialTicks) {
+		EntityType<?> type = hunter.carried();
+		if (type == null) {
+			carried.remove(hunter);
+			return null;
+		}
+		Entity prey = carried.get(hunter);
+		if (prey == null || prey.getType() != type || prey.level() != hunter.level()) {
+			prey = type.create(hunter.level(), EntitySpawnReason.LOAD);
+			if (prey == null) {
+				return null;
+			}
+			carried.put(hunter, prey);
+		}
+		return renderState(dispatcher.getRenderer(prey), prey, partialTicks);
+	}
+
+	private static <E extends Entity> @Nullable EntityRenderState renderState(
+			@Nullable EntityRenderer<? super E, ?> renderer, E prey, float partialTicks) {
+		return renderer == null ? null : renderer.createRenderState(prey, partialTicks);
 	}
 
 	/** Whether every animated mob's hit shapes are outlined. */

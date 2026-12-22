@@ -188,7 +188,6 @@ def compile_hunt(root, mob):
         else:
             carry = compile_carry(carry_name, carried, gait_of(carried["move"], carry_key + ".move"), vocab, zones,
                                   require, positive)
-            deferred.append("the carried kill is not drawn on the client (no picture of prey in its mouth)")
     # shortcut: no plan key says who hunts as a group; the pack_hunter archetype ("runs prey down together") does, until
     # a plan can name roles, sides or a smallest group.
     group = plan["archetype"] == "pack_hunter"

@@ -644,6 +644,7 @@ public final class WaterHuntDriver {
 	/** Its kill is where it is. */
 	private void pickUp() {
 		kill = new Seen(kill.id(), mob.getX(), mob.getY(), mob.getZ(), zone(), true, true);
+		mob.carry(carrying());
 	}
 
 	private void setDown(String why) {
@@ -655,6 +656,7 @@ public final class WaterHuntDriver {
 
 	private void leaveKill(String why) {
 		destination = null;
+		mob.carry(false);
 		reason = why;
 		swimFrom = -1;
 		kill = null;
