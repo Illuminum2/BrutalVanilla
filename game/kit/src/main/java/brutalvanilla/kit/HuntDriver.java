@@ -283,7 +283,9 @@ public final class HuntDriver {
 			stop("hit by " + name(mob.getLastHurtByMob()));
 			nextLook = mob.tickCount + SHAKEN;
 		}
-		if (mob.tickCount < nextLook && phase == null && meal.phase() == PredatorFeedDriver.Phase.IDLE) {
+		// It looks on the animal's think, so before anything else that starts on one, such as fishing.
+		boolean due = mob.tickCount >= nextLook - (mob.thinks() ? THINK - 1 : 0);
+		if (!due && phase == null && meal.phase() == PredatorFeedDriver.Phase.IDLE) {
 			return hunger;
 		}
 		if (kill != null) {
