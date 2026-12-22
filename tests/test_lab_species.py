@@ -64,7 +64,7 @@ class LabSpeciesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             shutil.copytree(ROOT / "style", root / "style")
-            for mob in ("bison", "grey_seal", "golden_eagle", "common_pipistrelle", "orca"):
+            for mob in ("bison", "grey_seal", "golden_eagle", "common_pipistrelle", "crocodile"):
                 shutil.copytree(ROOT / "mobs" / mob, root / "mobs" / mob,
                                 ignore=shutil.ignore_patterns("preview", "refs"))
             out = root / "out"
@@ -81,8 +81,8 @@ class LabSpeciesTests(unittest.TestCase):
             self.assertIn(f"Set.of({clip}.action().clip())", renderers)
         self.assertLessEqual({"BisonPlan.java", "GreySealSwim.java", "GoldenEagleFlight.java",
                               "CommonPipistrelleFlit.java"}, classes)
-        self.assertNotIn("ORCA", species)
-        self.assertRegex(log.getvalue(), "Skipping orca: .*stay_in")
+        self.assertNotIn("CROCODILE", species)
+        self.assertRegex(log.getvalue(), "Skipping crocodile: .*stay_in")
 
     def test_mobs_the_lab_does_not_register_get_their_pair_for_the_tests(self):
         """The orca (no sleep in its plan) and the pipistrelle (asleep in its roost), as the client's eye test uses them."""

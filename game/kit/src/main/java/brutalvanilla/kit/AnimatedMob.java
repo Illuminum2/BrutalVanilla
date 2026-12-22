@@ -89,6 +89,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Closer than this, a move has arrived. */
 	private static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
+	private static final String TAG_FORM = "Form";
+	/** The names of the forms every mob has ({@code form_is}); a card may have others. */
+	public static final String MAIN = "main", YOUNG = "young";
+	/** Blocks within which a young one that follows this mob counts for {@link #withYoung}. Provisional: no plan has one. */
+	private static final double YOUNG_NEAR = 32;
 
 	private final AnimRig rig;
 	private final BodyShape shape;
@@ -102,6 +107,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private float earLockWeight;
 	private float earYaw;
 	private double lastFrame = Double.NaN;
+	private String form = MAIN;
+	private @Nullable AnimatedMob parent;
 
 	/** The action asked for while another plays; it starts once that one has played out. */
 	private @Nullable Request waiting;
@@ -275,10 +282,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		odometer.step(distance);
 	}
 
-	/** Client: a mob that rides or is dead does not walk. */
+	/** Client: a mob that rides or is dead does not walk. One without gravity climbs or flies, so its height counts too. */
 	@Override
 	public void calculateEntityAnimation(boolean useY) {
-		super.calculateEntityAnimation(useY);
+		super.calculateEntityAnimation(useY || isNoGravity());
 		if (isPassenger() || !isAlive()) {
 			odometer.step(0.0F);
 		}
@@ -627,6 +634,37 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return earYaw;
 	}
 
+	// --- Form -------------------------------------------------------------------------------------------------
+
+	/** Server: which form of its card it is: {@link #MAIN}, {@link #YOUNG} or another of the card's. */
+	public final String form() {
+		return form;
+	}
+
+	/** Server: set before its routine starts, which gives the young their size. */
+	public final void setForm(String form) {
+		this.form = form;
+	}
+
+	public final boolean isYoung() {
+		return form.equals(YOUNG);
+	}
+
+	/** Server: the grown one this young one follows, null with none. */
+	public final @Nullable AnimatedMob parent() {
+		return parent;
+	}
+
+	final void parent(@Nullable AnimatedMob parent) {
+		this.parent = parent;
+	}
+
+	/** Server: whether young follow this mob now ({@code with_young}). */
+	public final boolean withYoung() {
+		return !level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(YOUNG_NEAR),
+				o -> o.isAlive() && o.isYoung() && o.parent == this).isEmpty();
+	}
+
 	// --- Save -------------------------------------------------------------------------------------------------
 
 	@Override
@@ -636,11 +674,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		if (action != null && action.hasLoop() && isHeld()) {
 			output.putString(TAG_HELD_ACTION, action.name());
 		}
+		if (!form.equals(MAIN)) {
+			output.putString(TAG_FORM, form);
+		}
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
+		form = input.getString(TAG_FORM).orElse(MAIN);
 		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {

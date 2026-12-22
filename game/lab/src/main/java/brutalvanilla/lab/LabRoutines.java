@@ -1,5 +1,7 @@
 package brutalvanilla.lab;
 
+import brutalvanilla.kit.ClimbDriver;
+import brutalvanilla.kit.ClimbRoutine;
 import brutalvanilla.kit.FlightDriver;
 import brutalvanilla.kit.FlitDriver;
 import brutalvanilla.kit.GroundPlan;
@@ -29,6 +31,7 @@ final class LabRoutines {
 	static LabRoutine.Factory ground(GroundPlan plan) {
 		return (animal, seed) -> {
 			GroundRoutine routine = new GroundRoutine(plan, animal, Marks.SITE, seed);
+			routine.seasons(animal::season);
 			return new LabRoutine() {
 				@Override
 				public void tick(long dayTime) {
@@ -198,6 +201,55 @@ final class LabRoutines {
 				@Override
 				public void drives(double hunger, double tired, boolean pastimeDue) {
 					driver.drives(hunger, tired);
+				}
+
+				@Override
+				public void restore(Needs needs) {
+					driver.restore(needs);
+				}
+
+				@Override
+				public Needs needs() {
+					return driver.needs();
+				}
+
+				@Override
+				public String behaviour() {
+					return driver.behaviour();
+				}
+
+				@Override
+				public String reason() {
+					return driver.reason();
+				}
+
+				@Override
+				public String gait() {
+					return driver.gait();
+				}
+
+				@Override
+				public void stop() {
+					driver.stop();
+				}
+			};
+		};
+	}
+
+	static LabRoutine.Factory climb(ClimbRoutine routine) {
+		return (animal, seed) -> {
+			// As with a flier: a reload lets go of the trunk.
+			animal.setNoGravity(false);
+			ClimbDriver driver = new ClimbDriver(routine, animal, Marks.SITE, seed);
+			return new LabRoutine() {
+				@Override
+				public void tick(long dayTime) {
+					driver.tick(dayTime);
+				}
+
+				@Override
+				public void drives(double hunger, double tired, boolean pastimeDue) {
+					driver.drives(hunger, tired, pastimeDue);
 				}
 
 				@Override
