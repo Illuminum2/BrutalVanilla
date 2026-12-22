@@ -145,7 +145,8 @@ def routine(mob: str, wake: bool) -> list[str]:
     tired = "auto tired" if hours == "day" else "auto night"
     # A slow animal needs longer for the 7 blocks than one step's 600 ticks. A meal is short: a fast one ends it by 400.
     setup = [tired, *(["wait 400"] if "at" in rest else []), f"expect {rest['lie']['action']}"]
-    eats = [*(["wait 200"] if food(mob) else []), f"expect {feed['feed']['action']}"]
+    # Food on the stage is a walk away; a carcass under it is eaten at once, and a short meal would end in the wait.
+    eats = [*(["wait 200"] if food(mob) and walks_to_food(mob) else []), f"expect {feed['feed']['action']}"]
     if unfed(mob):
         if hours != "day":
             raise SceneError(f"routine: {unfed(mob)}")

@@ -282,6 +282,8 @@ class LabTest(unittest.TestCase):
                 self.assertEqual({"piece": "carrion", "distance": 0}, lab.marks(mob)[0])
         gull = lab.routine("european_herring_gull", wake=True)
         self.assertLess(gull.index("expect eat_ground"), gull.index("expect sleep"))
+        # Eaten at once: no wait for a walk, in which a short meal would end.
+        self.assertEqual(["auto day", "expect eat_ground"], lab.routine("polar_bear", wake=True)[:2])
         self.assertEqual({"piece": "ledge", "size": 3, "distance": 7}, lab.marks("european_herring_gull")[1])
 
     def test_shapes_report_shows_effective_heights(self):
