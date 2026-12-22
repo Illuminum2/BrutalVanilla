@@ -96,6 +96,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private float partsYaw;
 	private byte partsAction;
 	private @Nullable AnimPlayer animPlayer;
+	/** The rig {@link #animPlayer} plays, and the one with its climbing gaits; null for a mob with one way of moving. */
+	private @Nullable AnimRig played;
+	private @Nullable AnimRig climbRig;
 	private final Odometer odometer = new Odometer();
 	private float earLockWeight;
 	private float earYaw;
@@ -546,10 +549,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	// --- Client bookkeeping -----------------------------------------------------------------------------------
 
-	/** Client: this mob's animation player, made on first use. */
+	/** Gives a mob that also climbs the rig of its climbing gaits; without gravity it is on a trunk and plays by it. */
+	public void climbsBy(@Nullable AnimRig climbRig) {
+		this.climbRig = climbRig;
+	}
+
+	/**
+	 * Client: this mob's animation player, made on first use.
+	 * shortcut: onto and off a trunk it starts afresh, so the pose changes at once; fading needs gaits of two modes in
+	 * one player.
+	 */
 	public AnimPlayer animPlayer() {
-		if (animPlayer == null) {
-			animPlayer = new AnimPlayer(rig, getUUID().getLeastSignificantBits());
+		AnimRig now = climbRig != null && isNoGravity() ? climbRig : rig;
+		if (animPlayer == null || played != now) {
+			played = now;
+			animPlayer = new AnimPlayer(now, getUUID().getLeastSignificantBits());
 		}
 		return animPlayer;
 	}

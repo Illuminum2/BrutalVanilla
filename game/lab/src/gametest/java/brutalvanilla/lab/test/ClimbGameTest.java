@@ -3,10 +3,12 @@ package brutalvanilla.lab.test;
 import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import java.util.LinkedHashSet;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.phys.Vec3;
@@ -88,6 +90,52 @@ public final class ClimbGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(!sloth.isNoGravity() && sloth.onGround() && sloth.getY() == foot,
 						"did not fall, at " + (sloth.getY() - foot)))
 				.thenExecute(() -> helper.assertTrue(sloth.behaviour().equals("idle"), "still " + sloth.behaviour()))
+				.thenSucceed();
+	}
+
+	/** A wolf near, the squirrel runs to the trunk and up it, watches from there, and comes down hungry once it is gone. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSquirrelFleesUpATreeAndComesDown(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, new Vec3(TRUNK + 5.5, FOOT, TRUNK + 0.5));
+		squirrel.automatic("morning");
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TRUNK + 10.5, FOOT, TRUNK + 0.5));
+		double foot = helper.absoluteVec(BESIDE).y;
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> seen.add(squirrel.behaviour() + ": " + squirrel.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(squirrel.behaviour().equals("flee"), "does not flee: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(squirrel.behaviour().equals("climb")
+						&& squirrel.gait().equals("climb") && squirrel.isNoGravity(), "does not climb: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(squirrel.behaviour().equals("alert") && onLeaves(helper, squirrel),
+						"does not watch from the crown: " + seen))
+				.thenExecuteFor(300, () -> helper.assertTrue(squirrel.getY() > foot + 3 && onLeaves(helper, squirrel),
+						"left the crown: " + seen))
+				.thenExecute(() -> {
+					wolf.discard();
+					squirrel.automatic("day");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(squirrel.getY() == foot && squirrel.onGround()
+						&& !squirrel.isNoGravity(), "did not come down: " + seen))
+				.thenExecute(() -> helper.assertTrue(squirrel.getHealth() == squirrel.getMaxHealth(), "was hurt: " + seen))
+				.thenSucceed();
+	}
+
+	/** With nothing else to do, the bear now and then walks to a tree and climbs it, and comes down hungry. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theBearClimbsNowAndThen(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal bear = helper.spawn(Species.BEAR, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		bear.automatic("idle");
+		double foot = helper.absoluteVec(BESIDE).y;
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> seen.add(bear.behaviour() + ": " + bear.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bear.getY() > foot + 3 && onLeaves(helper, bear)
+						&& !bear.isNoGravity(), "not up the tree: " + seen))
+				.thenExecute(() -> bear.automatic("day"))
+				.thenWaitUntil(() -> helper.assertTrue(bear.getY() == foot && bear.onGround() && !bear.isNoGravity(),
+						"did not come down: " + seen))
 				.thenSucceed();
 	}
 

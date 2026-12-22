@@ -360,7 +360,7 @@ class GroundPlanTests(unittest.TestCase):
             out = Path(tmp) / "BearPlan.java"
             ground_plan.write_plan(out, "bear", routines)
             text = out.read_text()
-            self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']});\n}}", text)
+            self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']})\n\t\t\t.with({routines['climb']});\n}}", text)
             self.assertIn("import brutalvanilla.kit.PredatorFeed;", text)
             ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
             self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one
@@ -420,11 +420,49 @@ class GroundPlanTests(unittest.TestCase):
         _, deferred = ground_plan.compile_plan(ROOT, "donkey")
         self.assertIn("bray_at_threat", deferred)
 
+    def test_bluffing_defers_the_responses_by_its_key(self):
+        routines, deferred = self.compiled_with("bison", "defend", {"bluff": 0.5})
+        self.assertNotIn("threats", routines)
+        self.assertIn("threat responses (wait for defend.bluff)", deferred)
+
+    def test_a_squirrel_flees_to_a_tree_and_climbs_it(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "red_squirrel")
+        inf = "Double.POSITIVE_INFINITY"
+        self.assertEqual('new GroundClimb.Plan("climb", "climb", 1.7F, 4.3F, 0.5F, List.of('
+                         f"new GroundClimb.Start(true, {inf}, -1, 0, {inf}, false), "
+                         "new GroundClimb.Start(false, 12, -1, 0, 2, false), "
+                         f"new GroundClimb.Start(false, {inf}, 0.5, 0, {inf}, false)), new Duration(20, 40))",
+                         routines["climb"])
+        self.assertIn('new Alert("alert", "alert", 24, true, true, 200)', routines["threats"])
+        self.assertIn('new GroundFlee.Plan("flee", "run", 4.3F, 12, 0, 32, new Duration(200, 400))', routines["threats"])
+        self.assertFalse(any(d.startswith(("climb", "flee", "alert", "threat")) for d in deferred), deferred)
+
+    def test_a_bear_climbs_while_its_threat_responses_wait(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "bear")
+        inf = "Double.POSITIVE_INFINITY"
+        self.assertEqual('new GroundClimb.Plan("climb", "climb", 0.43F, 7.9F, 0.5F, List.of('
+                         f"new GroundClimb.Start(false, 16, -1, 0, {inf}, true), "
+                         f"new GroundClimb.Start(false, {inf}, -1, 30, {inf}, false)), null)", routines["climb"])
+        self.assertIn("threat responses (wait for defend.bluff)", deferred)
+
+    def test_a_climb_start_it_cannot_run_waits_by_its_key(self):
+        tired = {"tired_above": 0.5}
+        for start, key in (({"season": "winter"}, "season"), ({"form_is": "old", "tired_above": 0.5}, "form_is"),
+                           ({"after": "wander"}, "after"), ({"not": {"in_zone": "tree"}}, "not"),
+                           ({"tired_above": 0.5, "place_within": {"place": "den", "blocks": 2}}, "place_within")):
+            start = {"all": [{k: v} for k, v in start.items()]} if len(start) > 1 else start
+            with self.subTest(key=key):
+                routines, deferred = self.compiled_with("bear", "climb", {"starts": {"any": [tired, start]}})
+                self.assertEqual(1, routines["climb"].count("GroundClimb.Start("))
+                self.assertIn(f"climb.starts.{key}", deferred)
+                routines, deferred = self.compiled_with("bear", "climb", {"starts": start})
+                self.assertNotIn("climb", routines)
+                self.assertIn("climb", deferred)
+
     def test_unsupported_threat_key_names_the_mob_and_key(self):
         plan = ROOT / "mobs/bison/behaviour.toml"
         load = bc.load_toml
         for behaviour, field, value, key in [
-            ("defend", "bluff", 0.5, "behaviours.defend.bluff"),
             ("warn", "starts", {"hurt": 3}, "behaviours.warn.starts"),
             ("alert", "ends", {"beyond": 3}, "behaviours.alert.ends"),
             ("defend", "starts", {"hurt": 8}, "behaviours.defend.starts.hurt"),

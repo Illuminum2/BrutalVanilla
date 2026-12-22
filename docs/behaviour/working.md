@@ -166,7 +166,7 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred are `group_state`, a refuge or water, the `leave`
+the alert does. Deferred are `group_state`, a refuge that is not a tree, water, the `leave`
 and `arrive` actions, a second flee, and a flee beside a `warn` or
 `defend`: the format does not say which of those wins. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
@@ -279,6 +279,22 @@ a trunk right beside it. `tools/climb_plan.py` names what is deferred:
 crawling to a trunk further off, `hang` (it needs a branch overhead),
 swimming and defence. A reloaded animal that was on a trunk falls. To see
 it, summon it on or beside a tree.
+
+A ground animal climbs by `GroundClimb`, compiled by
+`tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts
+`after` its flee, from a threat within `threat_within`, `tired_above` or
+`now_and_then`, each alone or with `place_within` a tree, `form_is` young,
+idle and not `in_zone` tree. Any other start waits by its key. It goes to
+the foot of the nearest trunk within 16 blocks, from danger at its fastest
+ground gait. A flee `to` a tree runs to the nearest trunk that is nearer to
+it than to the threat, and away as any other flee without one. Up there it
+watches as its alert does, but does not flee, and rests where it stands.
+The format has no word for coming down. Provisionally it climbs down the
+nearest trunk when it is hungry or its rest place is on the ground, and up
+again from a threat below. The red squirrel flees up a tree this way and
+climbs one when tired. The bear climbs one now and then; its young, which
+the lab does not have yet, would do so from a threat. The climb clip plays
+while the animal has no gravity, and starts without a fade.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,

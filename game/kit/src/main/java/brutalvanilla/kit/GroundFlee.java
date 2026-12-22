@@ -3,9 +3,12 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.GroundPlan.Duration;
 import java.util.Locale;
 import java.util.Random;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -13,13 +16,15 @@ import org.jspecify.annotations.Nullable;
  * Server-side solitary escape of one ground animal from a threat (#352): when a flight starts, where it runs and when
  * it ends. It owns the mob's navigation while {@link #fleeing()}. It is not wired into {@link GroundRoutine}; the
  * integration (#355) calls {@link #consider} on a think tick and {@link #tick} every tick while it flees.
- * Group panic, refuges and water are not handled.
+ * Its one refuge is a tree ({@link #to}); group panic and water are not handled.
  */
 public final class GroundFlee {
 	/** How far up or down a point to run to may lie, in blocks. */
 	private static final int CLIMB = 7;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
+	/** Blocks from its refuge that count as there, as a walk ends a little short of its last block. */
+	private static final double AT_REFUGE = 1.5;
 	private static final String NO_WAY = "; no way away yet";
 
 	/**
@@ -53,11 +58,23 @@ public final class GroundFlee {
 	/** The hit a flight already answered: one hit starts one flight. */
 	private int answeredHit = -1;
 	private String reason = "calm";
+	/** Where to, given what it flees from, and how long it stays there; null for a flee that only runs away. */
+	private @Nullable Function<LivingEntity, @Nullable BlockPos> refuge;
+	private @Nullable Duration stay;
+	/** The refuge it runs to in this flight, null with none in reach, and the ticks it still stays there. */
+	private @Nullable BlockPos goal;
+	private int stayLeft;
 
 	public GroundFlee(Plan plan, AnimatedMob mob, Random random) {
 		this.plan = plan;
 		this.mob = mob;
 		this.random = random;
+	}
+
+	/** It flees to this refuge while it finds one, else away as before, and stays there for {@code stay}. */
+	void to(Function<LivingEntity, @Nullable BlockPos> refuge, Duration stay) {
+		this.refuge = refuge;
+		this.stay = stay;
 	}
 
 	public Plan plan() {
@@ -131,7 +148,15 @@ public final class GroundFlee {
 			return false;
 		}
 		if (mob.getNavigation().isDone()) {
-			runAway();
+			if (goal != null && Vec3.atBottomCenterOf(goal).distanceTo(mob.position()) <= AT_REFUGE) {
+				if (--stayLeft <= 0) {
+					reason = "at its refuge";
+					stop();
+					return false;
+				}
+			} else {
+				runAway();
+			}
 		}
 		return true;
 	}
@@ -140,6 +165,7 @@ public final class GroundFlee {
 	public void stop() {
 		fleeing = false;
 		from = null;
+		goal = null;
 		mob.getNavigation().stop();
 	}
 
@@ -149,6 +175,14 @@ public final class GroundFlee {
 		if (threat == null) {
 			return;
 		}
+		goal = refuge == null ? null : refuge.apply(threat);
+		Path path = goal == null ? null : mob.getNavigation().createPath(goal, 0);
+		if (path != null && path.canReach()) {
+			stayLeft = stay.sample(random);
+			mob.getNavigation().moveTo(path, mob.speedModifier(plan.speed()));
+			return;
+		}
+		goal = null;
 		int range = (int) Math.ceil(plan.distance());
 		Vec3 to = LandRandomPos.getPosAway(mob, range, CLIMB, threat.position());
 		boolean blocked = to == null || !mob.getNavigation().moveTo(to.x, to.y, to.z, mob.speedModifier(plan.speed()));

@@ -13,14 +13,27 @@ import org.jspecify.annotations.Nullable;
  * @param feeds    in plan order; none only beside a carrion feed, as a pure scavenger's (#450)
  * @param recovery how long a hit keeps it from resting again, null where nothing does
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
+ * @param climb    its climb up a tree and what starts it, null without one
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
-		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion,
+		GroundClimb.@Nullable Plan climb) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		if (feeds.isEmpty() && carrion == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
+	}
+
+	/** A plan that never climbs. */
+	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion) {
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, null);
+	}
+
+	/** The same plan with a climb. */
+	public GroundPlan with(GroundClimb.Plan climb) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, climb);
 	}
 
 	/** A plan without a carrion feed. */

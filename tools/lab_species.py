@@ -130,7 +130,8 @@ def generate(out):
         play = name + "Play"
         # One that lives in the crowns moves in its climbing gaits, not its ground ones.
         rig = "CLIMB_RIG" if kind == "Climb" else "RIG"
-        types.append(f'''    public static final EntityType<Grazer> {mob.upper()} = Grazer.register("{mob}", {play}.{rig},
+        climbs = f" {play}.CLIMB_RIG," if kind == "Plan" and "climb" in compiled else ""
+        types.append(f'''    public static final EntityType<Grazer> {mob.upper()} = Grazer.register("{mob}", {play}.{rig},{climbs}
             BodyShape.of({play}.SIZE, {play}.HIT, {play}.CLIPS), {routine});''')
         renderers.append(f'''        var {mob} = new ModelLayerLocation(LabMod.id("{mob}"), "main");
         ModelLayerRegistry.registerModelLayer({mob}, {name}Model::createBodyLayer);
