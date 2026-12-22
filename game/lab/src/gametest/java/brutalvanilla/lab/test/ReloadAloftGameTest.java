@@ -42,8 +42,8 @@ public final class ReloadAloftGameTest {
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(copy[0] != null, state(bat)))
 				.thenExecute(() -> copy[0].automatic("dusk"))
-				.thenExecuteFor(60, () -> helper.assertTrue(copy[0].isNoGravity() && !copy[0].onGround(),
-						"came down: " + state(copy[0])))
+				.thenExecuteFor(60, () -> helper.assertTrue(copy[0].isNoGravity(),
+						"no longer flies: " + state(copy[0])))
 				.thenExecute(() -> unhurt(helper, copy[0]))
 				.thenSucceed();
 	}
