@@ -4,10 +4,14 @@ import brutalvanilla.kit.ClimbRoutine.Choice;
 import brutalvanilla.kit.ClimbRoutine.Decision;
 import brutalvanilla.kit.ClimbRoutine.Now;
 import brutalvanilla.kit.GroundPlan.Action;
+import brutalvanilla.kit.GroundPlan.Defend;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -18,8 +22,9 @@ import org.jspecify.annotations.Nullable;
  * what is in reach, and carries out the choice by {@link TreeClimb}. Real leaves in reach count as its {@code browse}.
  * It wanders from place to place of the crown it can climb to, and never comes down by itself. On the ground it crawls
  * to the nearest trunk within its crawl's range and climbs it; with none there it crawls about. In water it swims on to
- * where it crawls, or to the nearest land ({@link GroundCrossing}). A hit wakes it ({@link HitRecovery}). A tree felled under
- * it lets it fall. A reload finds an animal that was on a trunk falling.
+ * where it crawls, or to the nearest land ({@link GroundCrossing}). A hit wakes it ({@link HitRecovery}), and with a
+ * {@code defend} it turns on who hit it for one strike: in a tree only from where it is. A tree felled under it lets it
+ * fall. A reload finds an animal that was on a trunk falling.
  */
 public final class ClimbDriver {
 	private static final int THINK = 10;
@@ -45,6 +50,11 @@ public final class ClimbDriver {
 	private @Nullable BlockPos crawlTo;
 	private int tries;
 	private boolean noWay;
+	/** Who it turns on for a hit, null when it does not, and whether it has struck. */
+	private @Nullable LivingEntity foe;
+	private boolean struck;
+	/** The time of the last hit it struck for. */
+	private int answered = -1;
 	private @Nullable Choice current;
 	private @Nullable String behaviour;
 	private int holdLeft;
@@ -83,7 +93,7 @@ public final class ClimbDriver {
 	}
 
 	public String behaviour() {
-		return swimming() ? crossing.name() : behaviour == null ? "idle" : behaviour;
+		return swimming() ? crossing.name() : foe != null ? routine.defend().name() : behaviour == null ? "idle" : behaviour;
 	}
 
 	public String reason() {
@@ -92,6 +102,10 @@ public final class ClimbDriver {
 
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
+		if (foe != null && !swimming()) {
+			var gait = mob.isMoving() ? mob.rig().gaitFor(routine.defend().speed()) : null;
+			return gait == null ? "stand" : gait.name();
+		}
 		return swimming() ? crossing.gait() : climb.moving() ? routine.wander().gait() : crawlTo != null && walking() ? routine.crawl().gait() : "stand";
 	}
 
@@ -104,6 +118,8 @@ public final class ClimbDriver {
 	public void stop() {
 		climb.stop();
 		endCrawl();
+		foe = null;
+		struck = false;
 		choose(null, null);
 		mob.cut();
 	}
@@ -118,7 +134,7 @@ public final class ClimbDriver {
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
 		recovery.tick();
-		if (!climb.tick()) {
+		if (!climb.tick(foe == null)) {
 			reason = "lost its hold";
 			choose(null, null);
 		}
@@ -127,6 +143,9 @@ public final class ClimbDriver {
 			if (mob.action() != null) {
 				mob.hurry(MobAnimation.DEFAULT_HURRY);
 			}
+			return;
+		}
+		if (defends()) {
 			return;
 		}
 		if (climb.moving() || crawlTo != null && crawls()) {
@@ -144,6 +163,64 @@ public final class ClimbDriver {
 		}
 		nextChoice = THINK;
 		decide(dayTime);
+	}
+
+	/** A mark of its clip: the strike's {@code hit} lands on who it turned on if that one is still in reach. */
+	public void mark(String mark) {
+		if (mark.equals("hit") && struck && foe != null && foe.isAlive() && mob.distanceTo(foe) <= reach(foe) + 1) {
+			mob.doHurtTarget((ServerLevel) mob.level(), foe);
+		}
+	}
+
+	/**
+	 * One tick of its answer to a hit: out of any other action, at who hit it and one strike, as the ground routine's.
+	 * False with nothing to answer, once it has struck, and while that one is too far off or the hit too long ago.
+	 */
+	private boolean defends() {
+		Defend defend = routine.defend();
+		LivingEntity by = mob.getLastHurtByMob();
+		int at = mob.getLastHurtByMobTimestamp();
+		if (defend == null || foe == null && (by == null || at <= answered)) {
+			return false;
+		}
+		boolean busy = mob.action() != null || mob.hasWaiting();
+		if (struck ? !busy : by == null || !by.isAlive() || mob.distanceTo(by) > defend.beyond()
+				|| defend.starts().strength(new ThreatStart.Facts(mob.distanceTo(by), mob.tickCount - at, false, 0)) == 0) {
+			if (foe != null) {
+				answered = struck ? at : answered;
+				foe = null;
+				struck = false;
+				mob.stopMove();
+			}
+			return false;
+		}
+		if (struck) {
+			return true;
+		}
+		if (foe == null) {
+			endCrawl();
+			if (current == Choice.REST) {
+				recovery.woken();
+			}
+			reason = "hit by " + EntityType.getKey(by.getType()).getPath();
+		}
+		foe = by;
+		if (busy) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		} else if (mob.distanceTo(foe) <= reach(foe)) {
+			mob.stopMove();
+			climb.face(foe.position().subtract(mob.position()));
+			mob.play(defend.strike());
+			struck = true;
+		} else if (!climb.inTree() && (!mob.isMoving() || mob.tickCount % THINK == 0)) {
+			mob.move(foe.position(), defend.speed());
+		}
+		return true;
+	}
+
+	/** Centre to centre, where the strike's travel meets the other's side: the ground routine's. */
+	private double reach(LivingEntity other) {
+		return (mob.getBbWidth() + other.getBbWidth()) / 2 + 1;
 	}
 
 	private void decide(long dayTime) {

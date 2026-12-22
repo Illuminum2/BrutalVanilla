@@ -10,6 +10,7 @@ import math
 import sys
 
 import behaviour_check as bc
+import threat_start
 from ground_plan import rest_tests
 from recovery_plan import compile_recovery
 
@@ -114,7 +115,27 @@ def compile_climb(root, mob):
     speed = swim and plan["profile"]["moves"].get("swim", {}).get(swim["move"].get("gait"), 0)
     swims = f"new Crossing({quote(swim_name)}, {quote(swim['move']['gait'])}, {speed}F)" if speed else "null"
 
-    played = {wander_name, climb_name, feed_name, rest_name, crawl_name, swim_name if speed else None}
+    # It turns on what hit it, for one strike. It senses no other threat, so each of its starts needs a hit.
+    def turns(b):
+        ends = b.get("ends", {"beyond": b.get("give_up_beyond", 0)})
+        starts = threat_start.alternatives(b.get("starts", {}))
+        return (b.get("template") == "defend"
+                and b.keys() <= {"template", "starts", "move", "strike", "ends", "give_up_beyond"}
+                and set(b["strike"]) == {"action"} and set(ends) == {"beyond"} and ends["beyond"] > 0
+                and walks.get(b["move"].get("gait"), 0) > 0 and not threat_start.check(starts)
+                and all("hurt" in {k for k, _, _ in tests} <= {"hurt", "threat_within"}
+                        and not any(negated for _, _, negated in tests) for tests in starts))
+
+    defend_name, defend = next(((n, b) for n, b in behaviours.items() if turns(b)), (None, None))
+    defends = "null"
+    if defend:
+        starts = threat_start.alternatives(defend["starts"])
+        beyond = defend["ends"]["beyond"] if "ends" in defend else defend["give_up_beyond"]
+        defends = (f"new Defend({quote(defend_name)}, {quote(defend['strike']['action'])}, "
+                   f"{walks[defend['move']['gait']]}F, {round(threat_start.largest(starts, 'hurt') * 20)}, {beyond}, 0, "
+                   f"{threat_start.java(starts, plan['profile']['mass'])})")
+
+    played = {wander_name, climb_name, feed_name, rest_name, crawl_name, swim_name if speed else None, defend_name}
     deferred = [n for n in behaviours if n not in played]
     if not crawl:
         deferred.append(f"{climb_name} to a trunk that is not beside it (it does not crawl there)")
@@ -134,7 +155,7 @@ def compile_climb(root, mob):
                     f"new GroundFood.Source({quote(source)}, {java_set(where)}), new GroundFood(List.of("
                     f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))), "
                     f"new Rest({action(rest_name, 'lie')}, {conditions['tired_above']}, {window}, {either}, {hurry}, "
-                    f"{rest.get('wake_above', 1.0)}, GroundRestPlace.ANYWHERE), {recovery}, {crawls}, {swims})"),
+                    f"{rest.get('wake_above', 1.0)}, GroundRestPlace.ANYWHERE), {recovery}, {crawls}, {swims}, {defends})"),
     }, deferred
 
 

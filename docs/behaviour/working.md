@@ -102,11 +102,20 @@ compiler writes a rest's day or night (`Time.DAY`, `Time.NIGHT`), and the
 hours of a feed or of the one wander it walks as their `Gate`
 (`tools/ground_time.py`, #474). A wander kept to zones the routine never
 walks, as the hippo's `day_in_water`, does not count as that wander.
+Beside a `cross_water`, such a second wander with `stay_in` water and shallows
+swims (`GroundWaterWander`): at its hours the animal walks to water in reach
+and swims about there, else its reason says none is near; outside them, or
+when rest with a place in reach or a due feed comes first, it swims to land.
+One that also starts `in_zone` water, as the gull's `float`, never goes to
+water for it, but swims about in water it got into. A plan without a
+`cross_water` swims to land in that wander's gait.
 A walk keeps to grass at the animal's own height. Only one that stands off
 the grass, as on a roost, may step one block down to it.
 A source or place only in a zone the routine never goes to (`tree`,
 `water`) is refused, and so is food in a burrow or a place outside the
-mob's own zones. Of several feeds the routine takes, among those whose
+mob's own zones. Food only in the shallows runs for a mob with `shallows`
+in its zones: it wades in, eats on the bottom and does not rest there; it
+walks out from shallows only. Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
 does not feed (#375). Only the food of the feed it chose ends its bout.
@@ -115,12 +124,21 @@ by the key of one that cannot run. A feed with a `season` starts only then
 (`GroundSeason`, `tools/ground_season.py`): the routine asks for the season
 at the animal's place, and while that is unknown such a feed stays off, so
 a plan needs another feed too (#385). One whose food the routine never
-reaches, a feed that waits for `after`, or a second rest or wander that waits for
+reaches, a feed that waits for more than `after`, or a second rest or wander that waits for
 `season`, `after` or `time_is`, is
 deferred by its key while a basic one runs; with only such ones the plan
 is refused. A feed alone may also wait for `place_within`, or `in_zone`
 water or shallows, and for no other zone (#385); a second rest or wander
-that does is refused. A feed whose `starts` is
+that does is refused. One second rest runs as a nap (`GroundPlan.Nap`, the
+addax's `shade`): `starts` all of `time_is` day or night and `hunger_below`,
+at that time and while less hungry, without being tired; the basic rest's
+starts come first. A second wander that waits only for its season (and
+idle) runs: while the season is open it is walked instead of the basic one,
+keeping its `range` of where it set out, and where it got to is home after.
+A feed whose `starts` is `hunger_above` and `place_within` runs: it starts
+only with that place near the animal (`GroundPlan.Feed.near`). A feed whose
+`starts` is `after` a feed or rest that runs comes right after it, hungry or
+not, where its food is (`GroundPlan.Then`); after anything else it is deferred. A feed whose `starts` is
 `hunger_above` and `now_and_then` runs: it comes up on average once in
 that many minutes, then stays due until it is eaten, and competes with the
 others by its threshold. One that cannot run is deferred by its name. On
@@ -180,16 +198,22 @@ equal to `group_beyond` (cattle, sheep), a wander step out again starts
 another regrouping at once, so the `herd-regroup` scene shows a second,
 short one ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)).
 
-A `call` that starts `now_and_then`, alone or at a time of day, runs on
-the ground (`GroundCalls`): the spotted hyena whoops at night and the
-donkey brays. An idle animal plays it once, and at the clip's `sound`
-mark its signal goes out through `SignalDelivery`, as far as the `loud`
-class of the sound that carries it. A member of its group that is free
-walks up to a `contact` call until within its `keep_within`, also from
-further than it can see. A sleeping or busy one lets it pass. `courting`
-is sent, but nothing answers it yet. Deferred by name: calls at a threat,
-calls as a gesture (the kit cannot play one over another action), and
-starts by season, urge, sex or `company_above`.
+A `call` runs on the ground (`GroundCalls`), started `now_and_then`, by
+`company_above` (the donkey's bray) or by `urge_above` with its season and
+sex (the red deer's roar, the capercaillie's display), each at a time of
+day if it names one. An idle animal plays it once, and at the clip's
+`sound` mark its signal goes out through `SignalDelivery`, as far as the
+`loud` class of the sound that carries it. A member of its group that is
+free walks up to a `contact` call until within its `keep_within`, also
+from further than it can see; one that has a `courting` call of its own
+and may make it answers once. A sleeping or busy one lets a call pass.
+In an alert, a donkey brays once its freeze (the alert's `hold`) is over
+with the threat within 16, and a beaver in water slaps at a threat or an
+alarm, once for a danger, also counting the slap of its flight.
+Provisional: a call that a drive asks for repeats after 60 s at the
+soonest, and the wish for company fills in 10 min away from the group.
+Deferred by name: calls as a gesture (the kit cannot play one over
+another action) and other starts.
 
 A `hibernate` sleeps through its season at its place (marmot, bear). It
 comes before any other choice: the animal walks to the nearest such
@@ -503,9 +527,11 @@ logs. With no log or leaf left round it, it falls. On the ground it climbs
 a trunk right beside it, and crawls (its other wander) to the nearest one
 within that wander's `range`, or to any place there when it finds none or
 no way to it. In water it swims there, or to the nearest land, as a
-ground animal with `cross_water` does. `tools/climb_plan.py` names what
-is deferred: `hang` (it needs a branch overhead) and defence. A reloaded animal that was on a trunk falls. To see
-it, summon it on or beside a tree.
+ground animal with `cross_water` does. It senses no threats: a hit alone
+starts its `defend`, one strike at who hit it, on a trunk and in the crown
+only from where it is. `tools/climb_plan.py` names what is deferred:
+`hang` (it needs a branch overhead). A reloaded animal that was on a trunk
+falls. To see it, summon it on or beside a tree.
 
 A ground animal climbs by `GroundClimb`, compiled by
 `tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts
@@ -520,7 +546,9 @@ defends, and rests where it stands. The format has no word for coming
 down. Provisionally it climbs down the nearest trunk when it is hungry,
 its rest place is on the ground, its season to sleep has come or its
 parent is far off, and up again from a threat below. The red squirrel
-flees up a tree this way and climbs one when tired. The bear climbs one
+flees up a tree this way and climbs one when tired. With nothing to do up
+there it goes about the crown (`scamper`, a wander in the climb's gait that
+stays in the tree) within its `range`. The bear climbs one
 now and then; its young do so from a threat. The climb clip plays while
 the animal has no gravity, and starts without a fade.
 
