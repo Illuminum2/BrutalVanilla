@@ -33,19 +33,57 @@ class SwimPlanTests(unittest.TestCase):
             'new SwimRoutine.Feed(new Action("feed", "graze", new Duration(80, 400)), new GroundFood(List.of('
             'new GroundFood.Diet("seagrass", null))), new GroundFood.Source("seagrass", Set.of("deep", "water")), 0.3), '
             'new SwimRoutine.Rest(new Action("sleep", "sleep", new Duration(1200, 6000)), 0.6, '
-            'SwimRoutine.RestRule.TIRED_OR_WINDOW, null, false, new GroundPlan.Recovery(12, 200)))'))
+            'SwimRoutine.RestRule.TIRED_OR_WINDOW, null, false, new GroundPlan.Recovery(12, 200)), 0.2)'))
         self.assertEqual(fields["SWIM_WINDOW"], "GroundTime.Gate.is(GroundTime.Phase.NIGHT)")
         self.assertEqual(fields["SWIM_SPEED"], "1.7F")
-        for name in ("surface", "nest", "alert", "flee"):
-            self.assertTrue(any(d.startswith(name) for d in deferred), name)
+        self.assertEqual(fields["SWIM_THREATS"], (
+            'new SwimThreats.Plan(new GroundPlan.Alert("alert", null, 12, true, false, 200), '
+            'new SwimThreats.Flee("flee", 0.17F, 1.7F, 10, 100, 32, new Duration(200, 400), false))'))
+        self.assertFalse([d for d in deferred if d.startswith(("alert", "flee", "threat"))], deferred)
+        self.assertTrue(any(d.startswith("nest") for d in deferred), deferred)
+        self.assertFalse([d for d in deferred if d.startswith(("surface", "diving"))], deferred)
 
     def test_a_hit_wakes_and_keeps_awake_by_the_alert(self):
         for mob, hurry, within in (("grey_seal", "true", 20), ("eurasian_otter", "true", 24), ("platypus", "true", 20),
                                    ("green_sea_turtle", "false", 12), ("walrus", "true", 16)):
             fields, deferred = swim_plan.compile_swim(ROOT, mob)
-            self.assertTrue(fields["SWIM"].endswith(f", {hurry}, new GroundPlan.Recovery({within}, 200)))"),
+            self.assertTrue(fields["SWIM"].endswith(f", {hurry}, new GroundPlan.Recovery({within}, 200)), 0.2)"),
                             f"{mob}: {fields['SWIM']}")
             self.assertFalse([d for d in deferred if d.startswith(("sleep.wake ", "recovery"))], mob)
+
+    def test_a_plan_without_a_surface_does_not_dive(self):
+        with changed_turtle(lambda plan: plan["behaviours"].pop("surface")):
+            fields, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
+        self.assertTrue(fields["SWIM"].endswith("new GroundPlan.Recovery(12, 200)))"), fields["SWIM"])
+        self.assertIn("diving (no surface to say when it comes up to breathe)", deferred)
+
+    def test_threats_in_water(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "eurasian_otter")
+        # No gait for the water of its own: it swims on in its wander's. Both send their alarm.
+        self.assertEqual(fields["SWIM_THREATS"], (
+            'new SwimThreats.Plan(new GroundPlan.Alert("lookout", "lookout", 24, true, true, 200), '
+            'new SwimThreats.Flee("flee", 2.6F, 2.6F, 10, 100, 32, new Duration(200, 400), true))'))
+        self.assertIn("lookout.starts.signal noise (nothing sends it yet)", deferred)
+        fields, _ = swim_plan.compile_swim(ROOT, "platypus")
+        self.assertIn('new SwimThreats.Flee("flee", 0.95F, 0.86F, 12, 100, 32, ', fields["SWIM_THREATS"])
+
+    def test_threats_that_wait_are_named(self):
+        def into_a_den(plan):
+            plan["behaviours"]["flee"]["into"] = "burrow"
+
+        def too_near(plan):
+            plan["behaviours"]["flee"]["distance"] = 5
+
+        for mob, keys in (("grey_seal", "flee.starts.group_state"), ("walrus", "warn, defend")):
+            fields, deferred = swim_plan.compile_swim(ROOT, mob)
+            self.assertEqual(fields["SWIM_THREATS"], "null")
+            self.assertIn(f"threat responses (wait for {keys})", deferred)
+            self.assertTrue(any(d.startswith("flee ") for d in deferred), deferred)
+        for change, key in ((into_a_den, "flee.into"), (too_near, "flee.distance")):
+            with changed_turtle(change), patch.object(bc, "check", lambda *_: []):
+                fields, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
+            self.assertEqual(fields["SWIM_THREATS"], "null")
+            self.assertIn(f"threat responses (wait for {key})", deferred)
 
     def test_an_alert_without_an_end_gives_no_recovery(self):
         def change(plan):
@@ -53,7 +91,7 @@ class SwimPlanTests(unittest.TestCase):
 
         with changed_turtle(change):
             fields, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
-        self.assertTrue(fields["SWIM"].endswith(", false, null))"), fields["SWIM"])
+        self.assertTrue(fields["SWIM"].endswith(", false, null), 0.2)"), fields["SWIM"])
         self.assertIn("recovery after a hit (alert: expected any of threat_within and threat_gone)", deferred)
 
     def test_rest_rules_and_windows(self):

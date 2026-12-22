@@ -221,8 +221,9 @@ def run(mob, length=0.44):
 
 def swim(mob):
     """The hind flippers turned back and the rear body sweep side to side; the fore flippers lie
-    back against the sides; the head steady."""
-    length = 2.0
+    back against the sides; the head steady. One sweep covers 0.7 of the 2.94-block body:
+    0.7 x 2.94 / 6.2 blocks/s (the plan) = 0.33 s (#253)."""
+    length = 0.33
     anim = mob.animation("swim", length, "loop")
     curve(anim, "body", "rotation", y=wave(2, length, 0.5))
     curve(anim, "head", "rotation", y=wave(2, length, 0))                    # against the body's sway

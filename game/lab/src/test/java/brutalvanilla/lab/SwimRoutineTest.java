@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundFood.Observation;
 import brutalvanilla.kit.GroundFood.Source;
+import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Duration;
 import brutalvanilla.kit.GroundRestPlace;
@@ -21,6 +22,7 @@ import brutalvanilla.kit.SwimRoutine.HaulOut;
 import brutalvanilla.kit.SwimRoutine.Place;
 import brutalvanilla.kit.SwimRoutine.Rest;
 import brutalvanilla.kit.SwimRoutine.RestRule;
+import brutalvanilla.kit.SwimThreats;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -256,6 +258,39 @@ class SwimRoutineTest {
 			assertTrue(Math.hypot(target[0], target[2]) <= 32, "within range");
 		}
 		assertNull(TURTLE.wanderTarget(random, 0, 60, 0, (x, y, z) -> "ground"), "no water within range");
+	}
+
+	@Test
+	void fleeTargetsLeadAwayFromTheThreat() {
+		var random = new Random(7);
+		// Water where x < 10, the threat on the shore side.
+		SwimRoutine.ZoneAt pool = (x, y, z) -> x < 10 ? "water" : "ground";
+		for (int i = 0; i < 200; i++) {
+			double[] target = TURTLE.fleeTarget(random, 0, 60, 0, 5, 0, pool);
+			assertNotNull(target);
+			assertTrue(target[0] <= 0, "not past the threat");
+			assertTrue(Math.hypot(target[0] - 5, target[2]) > 5, "farther than now");
+		}
+		assertNull(TURTLE.fleeTarget(random, 0, 60, 0, -5, 0, (x, y, z) -> x < 0 ? "water" : "ground"), "cornered");
+	}
+
+	@Test
+	void answersThreatsByItsPlan() {
+		int never = Integer.MAX_VALUE / 2;
+		double none = Double.POSITIVE_INFINITY;
+		var plan = new SwimThreats.Plan(new GroundPlan.Alert("alert", null, 12, true, false, 200),
+				new SwimThreats.Flee("flee", 1, 2, 10, 100, 32, new GroundPlan.Duration(200, 400), false));
+		assertNull(plan.respond(13, never, never, false, false), "beyond its alert's distance");
+		assertEquals(SwimThreats.Response.ALERT, plan.respond(12, 0, never, false, false));
+		assertEquals(SwimThreats.Response.FLEE, plan.respond(10, 0, never, false, false));
+		assertEquals(SwimThreats.Response.FLEE, plan.respond(30, 0, 99, false, true), "after a hit from afar");
+		assertEquals(SwimThreats.Response.ALERT, plan.respond(30, 0, 100, false, true));
+		assertEquals(SwimThreats.Response.ALERT, plan.respond(none, never, never, true, false), "a neighbour's alarm");
+		assertEquals(SwimThreats.Response.ALERT, plan.respond(none, 199, never, false, true));
+		assertNull(plan.respond(none, 200, never, false, true), "gone for its threat_gone");
+		assertTrue(plan.flee().ends(32, 0, 200));
+		assertTrue(plan.flee().ends(5, 200, 200));
+		assertFalse(plan.flee().ends(5, 199, 200));
 	}
 
 	@Test
