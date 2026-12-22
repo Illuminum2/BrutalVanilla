@@ -40,6 +40,7 @@
       "brutalvanilla.lab.test.HitWakesGameTest",
       "brutalvanilla.lab.test.HomeRangeGameTest",
       "brutalvanilla.lab.test.HorseGameTest",
+      "brutalvanilla.lab.test.GroundHuntersGameTest",
       "brutalvanilla.lab.test.HuntGameTest",
       "brutalvanilla.lab.test.HunterGameTest",
       "brutalvanilla.lab.test.IbexSparGameTest",

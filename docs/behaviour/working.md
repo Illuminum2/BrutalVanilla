@@ -819,7 +819,8 @@ after a due rest that is stronger than its hunger; deep water ends it. The
 lab writes `PreyProfiles` for its mobs, so vanilla animals are nobody's
 prey there. The scene step `prey <mob>` puts one 8 blocks ahead, and a
 hunter's `routine` scene picks the one the food web grades highest.
-`HunterGameTest` feeds each of these species. A pastime's `after` may name
+`HunterGameTest` feeds each of these species. `GroundHuntersGameTest` runs
+whole hunts on live prey with provisional health and damage. A pastime's `after` may name
 the hunt or `eat_kill`, as the cats' grooming does.
 
 A hunter's kill (#450) has two more plan keys, `KillCarry` and `HuntDriver`.
