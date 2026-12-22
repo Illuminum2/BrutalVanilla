@@ -102,6 +102,13 @@ compiler writes a rest's day or night (`Time.DAY`, `Time.NIGHT`), and the
 hours of a feed or of the one wander it walks as their `Gate`
 (`tools/ground_time.py`, #474). A wander kept to zones the routine never
 walks, as the hippo's `day_in_water`, does not count as that wander.
+Beside a `cross_water`, such a second wander with `stay_in` water and shallows
+swims (`GroundWaterWander`): at its hours the animal walks to water in reach
+and swims about there, else its reason says none is near; outside them, or
+when rest with a place in reach or a due feed comes first, it swims to land.
+One that also starts `in_zone` water, as the gull's `float`, never goes to
+water for it, but swims about in water it got into. A plan without a
+`cross_water` swims to land in that wander's gait.
 A walk keeps to grass at the animal's own height. Only one that stands off
 the grass, as on a roost, may step one block down to it.
 A source or place only in a zone the routine never goes to (`tree`,
@@ -120,7 +127,10 @@ reaches, a feed that waits for `after`, or a second rest or wander that waits fo
 deferred by its key while a basic one runs; with only such ones the plan
 is refused. A feed alone may also wait for `place_within`, or `in_zone`
 water or shallows, and for no other zone (#385); a second rest or wander
-that does is refused. A feed whose `starts` is
+that does is refused. One second rest runs as a nap (`GroundPlan.Nap`, the
+addax's `shade`): `starts` all of `time_is` day or night and `hunger_below`,
+at that time and while less hungry, without being tired; the basic rest's
+starts come first. A feed whose `starts` is
 `hunger_above` and `now_and_then` runs: it comes up on average once in
 that many minutes, then stays due until it is eaten, and competes with the
 others by its threshold. One that cannot run is deferred by its name. On

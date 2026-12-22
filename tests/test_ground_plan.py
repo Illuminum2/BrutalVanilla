@@ -278,7 +278,7 @@ class GroundPlanTests(unittest.TestCase):
         """Owner, #375: the rule for gated feeds holds for a second rest or wander too."""
         routines, deferred = ground_plan.compile_plan(ROOT, "addax")
         self.assertIn("0.6, Time.NIGHT", routines["rest"])                  # sleep, not shade
-        self.assertIn("shade (starts.time_is: only the basic rest runs)", deferred)
+        self.assertNotIn("shade", " ".join(deferred))                       # it runs as a nap (below)
         routines, deferred = ground_plan.compile_plan(ROOT, "saiga_antelope")
         self.assertIn('new Wander("wander", ', routines["wander"])
         self.assertIn("migrate (starts.season: only the basic wander runs)", deferred)
@@ -288,6 +288,31 @@ class GroundPlanTests(unittest.TestCase):
                 with self.subTest(kind=kind, gate=gate):
                     _, deferred = self.compiled_with("cattle", "extra", {**extra, "starts": {"all": [{"idle": True}, test]}})
                     self.assertIn(f"extra (starts.{gate}: only the basic {kind} runs)", deferred)
+
+    def test_a_second_rest_by_day_and_not_hungry_is_a_nap_beside_the_basic_one(self):
+        """The addax's shade (#385): its night sleep stays the rest, the nap asks no tiredness."""
+        routines, _ = ground_plan.compile_plan(ROOT, "addax")
+        self.assertIn('.napping(new Rest(new Action("shade", "sleep", new Duration(2400, 12000)), 1.0, Time.DAY, '
+                      'true, true, 0.4, new GroundRestPlace("cover", "ground")), 0.5)', routines["rest"])
+        nap = {**self.SECOND["rest"], "starts": {"all": [{"time_is": "day"}, {"hunger_below": 0}]}}
+        with self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.extra.starts.hunger_below"):
+            self.compiled_with("cattle", "extra", nap)
+
+    def test_the_hippo_wanders_in_water_by_day_and_never_needs_to_surface(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "common_hippopotamus")
+        self.assertIn('.wandering(new brutalvanilla.kit.GroundWaterWander.Plan("day_in_water", "swim", 1.9F, 16, '
+                      'Gate.of(List.of("dawn", "day", "dusk"))))', routines["crossing"])
+        self.assertEqual(["surface (it swims afloat with its head out, so it never runs low on air)"], deferred)
+        _, deferred = self.compiled_with("common_hippopotamus", "day_in_water", {"move": {"gait": "walk"}})
+        self.assertIn("day_in_water (move.gait: walk has no profile.moves.swim speed)", deferred)
+
+    def test_the_gull_floats_on_water_it_got_into_and_swims_ashore_in_the_same_gait(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "european_herring_gull")
+        self.assertEqual('new Crossing("float", "swim", 0.86F).wandering(new brutalvanilla.kit.GroundWaterWander.Plan('
+                         '"float", "swim", 0.86F, 16, Gate.ANY, false))', routines["crossing"])
+        self.assertFalse(any(d.startswith("float") for d in deferred), deferred)
+        _, deferred = self.compiled_with("european_herring_gull", "float", {"starts": {"in_zone": "water"}})
+        self.assertIn("float (starts: expected idle, alone or with in_zone water or a time of day)", deferred)
 
     def test_a_gated_rest_or_wander_never_stands_in_for_the_basic_one(self):
         gated = {"starts": {"season": "summer"}}
