@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  * a place, and coming back to it. Not here: roles in a group, its signals, digging prey out, giving way
  * at the kill, and the food web's appeal (a well defended prey is hunted like any other).
  *
+ * @param eatKill how it eats its kill, null for a hunter that swallows it ({@link WaterHuntDriver} only)
  * @param carry   the plan's {@code carry} behaviour, null with none
  * @param returns the plan's {@code returns} of its {@code eat_kill}: how many times it comes back to eat again
  * @param noisy   its chase is heard around it (its hunt {@code sends = "noise"})
