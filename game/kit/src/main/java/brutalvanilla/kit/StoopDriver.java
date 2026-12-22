@@ -175,6 +175,26 @@ public final class StoopDriver {
 		return kill;
 	}
 
+	/** The zone its kill lies in. */
+	String killZone() {
+		return SwimDriver.zoneAt(mob.level(), kill, mob.getBbHeight(), GroundSite.GRASS);
+	}
+
+	/** Its kill to save with the animal, null without one. */
+	Needs.@Nullable Kill saved() {
+		Vec3 at = kill();
+		return at == null ? null : new Needs.Kill(at.x, at.y, at.z, killZone(), 0, true);
+	}
+
+	/** Takes up a saved kill, unless it hunts: it eats on where that lies, without its {@link #finish} again. */
+	void restore(Needs.Kill saved) {
+		if (!hunting()) {
+			kill = new Vec3(saved.x(), saved.y(), saved.z());
+			body = null;
+			finished = true;
+		}
+	}
+
 	void leaveKill() {
 		kill = null;
 		body = null;

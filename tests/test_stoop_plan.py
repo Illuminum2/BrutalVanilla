@@ -36,8 +36,7 @@ class StoopPlanTests(unittest.TestCase):
         java, runs, deferred = stoop_plan.compile_stoop(ROOT, "golden_eagle")
         self.assertEqual(java, EAGLE_JAVA)
         self.assertEqual(runs, {"hunt", "eat_kill"})
-        for name in ("eat_kill.sends ", "giving way at its kill"):
-            self.assertTrue(any(d.startswith(name) for d in deferred), deferred)
+        self.assertFalse([d for d in deferred if d.startswith(("eat_kill.sends", "giving way"))], deferred)
 
     def test_plans_without_a_stoop_are_not_its(self):
         for mob in ("griffon_vulture", "eurasian_lynx", "crocodile", "bison"):

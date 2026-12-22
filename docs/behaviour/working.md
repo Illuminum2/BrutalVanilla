@@ -571,7 +571,8 @@ seconds since it began or last hit) or when the prey is as far as its
 `prey_within` from where the hunt began. It lands on its kill as on a
 carcass, plays its `finish` (`mantle`) once and eats by its `eat_kill`. It
 leaves the kill when it flies from a threat, when its rest is due, or when
-it cannot get to it or it lies in water. The dive's speed (the plan's
+it cannot get to it or it lies in water. The kill is saved with it, and is
+shown as `food` and left to a heavier comer. The dive's speed (the plan's
 `profile.top.fly`), height and time are provisional, as no plan gives them.
 `tools/stoop_plan.py` compiles it. `StoopGameTest` shows it on a marmot.
 
