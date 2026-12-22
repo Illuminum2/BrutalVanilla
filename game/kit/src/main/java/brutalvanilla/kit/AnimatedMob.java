@@ -136,6 +136,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
 	private @Nullable Predicate<Entity> wary;
+	private @Nullable Predicate<LivingEntity> stalking;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	private @Nullable Vec3 moveTarget;
@@ -635,13 +636,22 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		this.doing = doing;
 	}
 
-	/** Server: whether {@code hunter} is spotted: its alert looks at it, or an alarm it heard is about it. */
+	/** Server: whether {@code hunter} is spotted: it looks at it or runs from it, or an alarm it heard is about it. */
 	public boolean hasSpotted(Entity hunter) {
 		return wary != null && wary.test(hunter);
 	}
 
 	void showWary(Predicate<Entity> wary) {
 		this.wary = wary;
+	}
+
+	/** Server: whether it stalks, unseen so far, and could take {@code other}. */
+	boolean stalks(LivingEntity other) {
+		return stalking != null && stalking.test(other);
+	}
+
+	void showStalk(Predicate<LivingEntity> stalking) {
+		this.stalking = stalking;
 	}
 
 	/** Whether its head is turned to the other, as close as it turns before a display. */

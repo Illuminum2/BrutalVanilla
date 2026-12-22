@@ -186,7 +186,7 @@ public final class SwimThreats {
 	/** {@code spotted}, as {@link GroundRoutine}'s. */
 	private boolean spotted(Entity hunter) {
 		return response != null && alarmAbout == hunter.getId()
-				|| response == Response.ALERT && threat == hunter && mob.looksAt(hunter);
+				|| response != null && threat == hunter && (response != Response.ALERT || mob.looksAt(hunter));
 	}
 
 	Plan plan() {
@@ -268,7 +268,7 @@ public final class SwimThreats {
 	 * threat. An alarm that wakes it is still answered once it is up.
 	 */
 	@Nullable String wakes() {
-		sense();
+		sense(true);
 		double fear = Math.max(heardFear,
 				threat == null ? 0 : 1 - mob.distanceTo(threat) / Math.max(1, plan.senses()));
 		if (fear > plan.wakeAbove) {
@@ -302,7 +302,7 @@ public final class SwimThreats {
 		alarmed = null;
 		heardFear = 0;
 		LivingEntity fled = threat;
-		sense();
+		sense(false);
 		if (flight == Flight.DIRECT) {
 			if (fled != null && !fled.isAlive()) {
 				danger = null;
@@ -425,15 +425,19 @@ public final class SwimThreats {
 				flee.distance, flee.time), flee.group);
 	}
 
-	/** The nearest threat in sight within its alert's distance, or the mob whose hit it has not answered. */
-	private void sense() {
+	/**
+	 * The nearest threat in sight within its alert's distance, a hunter that stalks it only from near
+	 * ({@link HuntRoutine#stalkSeen}), or the mob whose hit it has not answered.
+	 */
+	private void sense(boolean asleep) {
 		LivingEntity attacker = mob.getLastHurtByMob();
 		threat = null;
 		double best = plan.senses();
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(best),
-				o -> o.isAlive() && threats.isThreat(o))) {
+				o -> GroundRoutine.stalks(o, mob) || o.isAlive() && threats.isThreat(o))) {
 			double d = mob.distanceTo(other);
-			if (d <= best && mob.hasLineOfSight(other)) {
+			double seen = GroundRoutine.stalks(other, mob) ? HuntRoutine.stalkSeen(plan.senses(), asleep) : best;
+			if (d <= Math.min(seen, best) && mob.hasLineOfSight(other)) {
 				threat = other;
 				best = d;
 			}

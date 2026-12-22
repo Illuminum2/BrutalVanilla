@@ -10,6 +10,8 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.AfricanBushElephantPlan;
+import brutalvanilla.lab.gen.CapybaraPlan;
+import brutalvanilla.lab.gen.GreyWolfPlan;
 import brutalvanilla.lab.gen.MoosePlan;
 import brutalvanilla.lab.gen.ReindeerPlan;
 import java.util.Set;
@@ -41,6 +43,53 @@ public final class FeedStartGameTest {
 					wet[0] = moose.mob.isInWater();
 				})
 				.thenExecute(() -> helper.assertTrue(wet[0], "ate the water plants out of the water"))
+				.thenSucceed();
+	}
+
+	/** Its meal in the water over, the moose shakes once, though its clip has no loop to hold, and goes on. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theMooseShakesOnceAfterWading(GameTestHelper helper) {
+		var moose = new Animal(helper, Species.MOOSE, MoosePlan.PLAN);
+		moose.pool();
+		moose.routine.seasons(at -> GroundSeason.Season.SUMMER);
+		moose.routine.drives(0.4, 0, false);
+		shakesOnceAfter(helper, moose, "wade_feed");
+	}
+
+	/** Up from its sleep the wolf shakes once. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theWolfShakesOnceAfterItsSleep(GameTestHelper helper) {
+		var wolf = new Animal(helper, Species.GREY_WOLF, GreyWolfPlan.PLAN);
+		wolf.routine.drives(0, 1, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.routine.behaviour().equals("sleep") && wolf.mob.phase() == Phase.HOLD,
+						wolf.routine.behaviour() + ": " + wolf.routine.reason()))
+				.thenExecute(() -> wolf.routine.drives(0, 0, false));
+		shakesOnceAfter(helper, wolf, "sleep");
+	}
+
+	/** The shake comes right after that behaviour, lasts its clip and no longer, and something else follows it. */
+	private static void shakesOnceAfter(GameTestHelper helper, Animal animal, String after) {
+		String[] last = {animal.routine.behaviour()};
+		int[] shakes = {0}, ticks = {0};
+		helper.onEachTick(() -> {
+			String now = animal.routine.behaviour();
+			if (now.equals("shake")) {
+				ticks[0]++;
+				if (!last[0].equals(now)) {
+					shakes[0]++;
+					helper.assertTrue(last[0].equals(after), "shakes after " + last[0]);
+				}
+			}
+			last[0] = now;
+		});
+		int clip = Math.round(animal.mob.rig().clip("shake").length() * 20);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(shakes[0] == 1 && !animal.routine.behaviour().equals("shake"),
+						shakes[0] + " shakes, now " + animal.routine.behaviour() + ": " + animal.routine.reason()))
+				.thenExecute(() -> helper.assertTrue(Math.abs(ticks[0] - clip) <= 5,
+						"shook for " + ticks[0] + " ticks, its clip has " + clip))
+				.thenExecuteFor(40, () -> helper.assertTrue(shakes[0] == 1, "shakes again"))
 				.thenSucceed();
 	}
 
@@ -87,6 +136,40 @@ public final class FeedStartGameTest {
 				.thenWaitUntil(() -> reindeer.assertHolds("crater", "hungry on lichen"))
 				.thenWaitUntil(() -> reindeer.assertHolds("graze_crater", "goes on to lichen"))
 				.thenSucceed();
+	}
+
+	/** Hungry on the bank with its plants in the pool, the capybara goes in and eats them floating. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theCapybaraEatsWaterPlantsAfloat(GameTestHelper helper) {
+		var capybara = new Animal(helper, Species.CAPYBARA, CapybaraPlan.PLAN);
+		capybara.pool();
+		capybara.routine.drives(0.4, 0, false);
+		boolean[] wet = {false};
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					capybara.assertHolds("feed_in_water", "hungry on water_plants");
+					wet[0] = capybara.mob.isInWater();
+				})
+				.thenExecute(() -> helper.assertTrue(wet[0], "ate the water plants out of the water"))
+				.thenExecuteFor(40, () -> helper.assertTrue(capybara.routine.behaviour().equals("feed_in_water")
+						&& capybara.mob.isInWater(), capybara.routine.behaviour() + ": " + capybara.routine.reason()))
+				.thenSucceed();
+	}
+
+	/** Hungry and afloat at its plants with its herd 14 blocks off, it swims to the herd before it eats. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theCapybaraLeavesItsWaterPlantsForItsHerd(GameTestHelper helper) {
+		var capybara = new Animal(helper, Species.CAPYBARA, CapybaraPlan.PLAN);
+		capybara.pool();
+		var mate = helper.spawnWithNoFreeWill(Species.CAPYBARA, new Vec3(1.5, 2.0, 12.5));
+		mate.manual();
+		Vec3 afloat = helper.absoluteVec(new Vec3(15.5, 1.2, 12.5));
+		capybara.mob.snapTo(afloat.x, afloat.y, afloat.z);
+		capybara.routine.drives(0.4, 0, false);
+		double keep = CapybaraPlan.PLAN.follow().keepWithin();
+		helper.succeedWhen(() -> helper.assertTrue(capybara.mob.distanceTo(mate) <= keep,
+				capybara.mob.distanceTo(mate) + " blocks off, " + capybara.routine.behaviour() + ": "
+						+ capybara.routine.reason()));
 	}
 
 	/** An animal of a plan on the pad's grass, its routine ticked by the test in the middle of the day. */
