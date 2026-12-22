@@ -119,6 +119,19 @@ class ThreatStartTest {
 		assertEquals(Response.WARN, respond(BadgerPlan.PLAN, near(5, 5, 16)), "lighter than the badger");
 	}
 
+	/** {@code threat_heavier} goes by its own form's mass where it is known: to a cub a wolf is heavy, to a tiger it is not. */
+	@Test
+	void aCubJudgesByItsOwnWeight() {
+		var gives = any(all(ThreatStart.heavier(220)));
+		assertEquals(0, gives.strength(wolfTo(0)));
+		assertEquals(0, gives.strength(wolfTo(190)));
+		assertEquals(1, gives.strength(wolfTo(15)));
+	}
+
+	private static Facts wolfTo(double own) {
+		return new Facts(5, NEVER, false, 0, 0, WOLF, false, false, NONE, false, false, false, (kind, blocks) -> false, own);
+	}
+
 	/** A threat with the nearest place of any kind {@code place} blocks off. */
 	private static Facts near(double distance, double mass, double place) {
 		return new Facts(distance, NEVER, false, 0, 0.5, mass, false, false, NONE, false, false, false,

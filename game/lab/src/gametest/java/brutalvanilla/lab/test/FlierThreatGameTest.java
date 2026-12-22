@@ -79,7 +79,10 @@ public final class FlierThreatGameTest {
 		FlightDriver driver = bird(helper, mob, 80);
 		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
 				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
-		helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
+		// The bird goes by its own weight, not the plan's: a wolf of about half a kilogram.
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
+		wolf.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(0.25);
+		wolf.refreshDimensions();
 		helper.startSequence()
 				.thenExecuteFor(5 * SECOND, () -> helper.assertTrue(driver.where() == FlightRoutine.Where.LEDGE
 						&& !driver.behaviour().equals("flee"), "left its perch: " + trace))

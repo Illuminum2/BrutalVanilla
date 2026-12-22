@@ -344,5 +344,7 @@ if __name__ == "__main__":
         fixtures(Path(sys.argv[2]), sys.argv[3:])
     elif sys.argv[1] == "--mod":
         generate_mod(sys.argv[2], sys.argv[3], Path(sys.argv[4]))
+    elif sys.argv[1].startswith("-"):
+        sys.exit(__doc__)    # --help once became a folder of that name
     else:
         generate(Path(sys.argv[1]))

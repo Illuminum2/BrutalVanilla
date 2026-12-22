@@ -55,16 +55,16 @@ public final class GroundHuntersGameTest {
 		new Hunt(helper, Species.WILD_BOAR, 1, Species.COMMON_FROG, 6, "evening", 0).killsAndEats(1);
 	}
 
-	/** It creeps up while the sheep grazes, and one blow is enough. */
+	/** It creeps up while the sheep grazes, runs the last blocks, and one blow is enough. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
 	public void aPolarBearStalksAGrazingSheep(GameTestHelper helper) {
 		new Hunt(helper, Species.POLAR_BEAR, 1, Species.DOMESTIC_SHEEP, 7, "day", 0.8).killsAndEats(1);
 	}
 
-	/** It holds still, unseen, until the rabbit eats, which may be a while: only then it gets its strike. */
+	/** From beyond the 10.7 blocks a rabbit minds a calm hunter from, it holds still, unseen, until the rabbit eats, which may be a while: only then it gets its strike. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
 	public void anOcelotWaitsUntilTheRabbitFeeds(GameTestHelper helper) {
-		var hunt = new Hunt(helper, Species.OCELOT, 1, Species.EUROPEAN_RABBIT, 9, "evening", 0);
+		var hunt = new Hunt(helper, Species.OCELOT, 1, Species.EUROPEAN_RABBIT, 12, "evening", 0);
 		helper.onEachTick(() -> {
 			helper.assertFalse(hunt.prey.isAlive() && hunt.hits == 0 && hunt.said("rabbit alert"), "seen: " + hunt.trace);
 			// Hungry again after each meal, so that it eats before the hunt's time is over.

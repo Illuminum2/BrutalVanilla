@@ -305,14 +305,20 @@ public final class WaterHuntGameTest {
 		boolean[] ate = {false};
 		helper.onEachTick(() -> {
 			seen.add(otter.behaviour() + ": " + otter.reason());
+			// The tick the carry starts or ends, the name and the value may differ by one.
+			if (otter.reason().equals("carrying its kill to the bank") && otter.carried() == Species.COMMON_FROG) {
+				seen.add("drawn");
+			}
 			if (otter.behaviour().equals("eat_kill") && otter.action() != null && otter.reason().equals("eating")) {
 				ate[0] = true;
+				helper.assertTrue(otter.carried() == null, "eats it and still draws it in its mouth");
 				double off = otter.position().distanceTo(helper.absoluteVec(Vec3.atBottomCenterOf(bank)));
 				helper.assertTrue(!otter.isInWater() && off <= 1.6, "eats " + off + " blocks from the bank: " + seen);
 			}
 		});
 		helper.succeedWhen(() -> {
-			helper.assertTrue(!frog.isAlive() && seen.contains("carry: carrying its kill to the bank"), "not carried: " + seen);
+			helper.assertTrue(!frog.isAlive() && seen.contains("carry: carrying its kill to the bank")
+					&& seen.contains("drawn"), "not carried: " + seen);
 			helper.assertTrue(ate[0] && otter.needs().hunger() < 0.1 && !otter.behaviour().equals("eat_kill"),
 					"not fed: " + otter.needs().hunger() + " " + seen);
 		});

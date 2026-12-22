@@ -21,7 +21,7 @@ public final class OwnAlarmGameTest {
 	/** Blows of the lab's bear that its sheep takes: it dies of the second one after the first made it call. */
 	private static final float HEALTH = 10;
 
-	/** It hunts on after the first blow, kills and eats. */
+	/** It hunts on after the first blow, although the sheep's alarm is about it. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
 	public void aBearHuntsOnWhenItsPreyWarnsOfIt(GameTestHelper helper) {
 		List<String> trace = new ArrayList<>();
@@ -35,6 +35,9 @@ public final class OwnAlarmGameTest {
 			helper.assertFalse(bear.reason().contains("alarm from a neighbour"), "alarmed by itself: " + trace);
 		});
 		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bear.behaviour().equals("hunt"), "no hunt: " + trace))
+				// The sheep minds even a calm bear, so whether its first blow lands is chance: here it does.
+				.thenExecute(() -> sheep.hurtServer(helper.getLevel(), sheep.damageSources().mobAttack(bear), 1))
 				.thenWaitUntil(() -> helper.assertTrue(sheep.getHealth() < HEALTH && sheep.behaviour().equals("flee"),
 						"does not flee: " + trace))
 				.thenWaitUntil(() -> helper.assertTrue(bear.behaviour().equals("hunt"), "broke off: " + trace))

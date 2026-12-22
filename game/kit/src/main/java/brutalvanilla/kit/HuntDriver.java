@@ -30,7 +30,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, one ground hunter (#450): senses prey for its {@link HuntRoutine}, carries out the hunt and eats the kill
- * through {@link PredatorFeedDriver}. Its strike lands at its finish's {@code hit} mark as the game's own melee hit, so
+ * through {@link PredatorFeedDriver}. A pounce that lands in reach hits once, and its finish at its {@code hit} mark,
+ * both as the game's own melee hit, so
  * the animal needs an {@code ATTACK_DAMAGE} attribute, and its owner must pass the marks of its clips to {@link #mark}.
  *
  * <p>It owns the animal only while {@link #active()}. The caller ticks it every tick in which nothing more urgent runs,
@@ -42,7 +43,7 @@ import org.jspecify.annotations.Nullable;
  * carcass as {@link #kill()} while the hunter is away and not {@link #active()}, and it comes back to it, within its
  * hunt's reach, when hungry again, until it has eaten that many more times.
  * The kill and the count outlast a reload as {@link #saved()}; a hunt under way does not.
- * A picture of the carried prey on the client is not drawn: the body stays where it fell until the game removes it.
+ * While it carries, clients draw the prey in its mouth ({@link AnimatedMob#carry}).
  */
 public final class HuntDriver {
 	/** Blocks a chase is heard (style/signals.toml, noise). */
@@ -122,14 +123,17 @@ public final class HuntDriver {
 	public HuntDriver(HuntRoutine routine, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles,
 			long seed, GroundSite site) {
 		this.site = site;
-		this.routine = routine;
+		this.routine = routine.of(mob);
 		this.mob = mob;
 		this.profiles = profiles;
 		random = new Random(seed);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, routine.eatKill().name()),
 				behaviour -> routine.eatKill().hold().sample(random));
-		mob.showStalk(other -> phase == Phase.STALK && takes(other));
-		mob.showFreeze(other -> phase == Phase.STALK && (frozen || other == prey));
+		mob.showHunt(other -> (phase == Phase.STALK || phase == Phase.POUNCE && !leaps()) && takes(other),
+				other -> (phase == Phase.POUNCE && leaps() || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
+				other -> !active() && takes(other));
+		// The crouch before its leap holds still too.
+		mob.showFreeze(other -> phase == Phase.STALK && (frozen || other == prey) || phase == Phase.POUNCE && !leaps() && !rushes());
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */
@@ -139,6 +143,18 @@ public final class HuntDriver {
 
 	boolean hunts(LivingEntity other) {
 		return active() && prey == other;
+	}
+
+	/** Whether the strike it plays has no crouch to leap from (the polar bear's): it runs the last blocks and hits by its mark. */
+	private boolean rushes() {
+		Clip clip = mob.action();
+		return clip != null && !clip.hasLoop() && clip.name().equals(routine.hunt().stalk().strike());
+	}
+
+	/** Whether its pounce is past the crouch (the clip's loop), which is still part of the stalk, as is a rush: it is that short. */
+	private boolean leaps() {
+		Clip clip = mob.action();
+		return clip != null && !rushes() && (!clip.hasLoop() || leapTicks >= Math.round(clip.loopEnd() * SECOND));
 	}
 
 	/** Whether its diet allows this animal as prey where it is ({@code i_can_take_it}, style/signals.toml). */
@@ -265,9 +281,13 @@ public final class HuntDriver {
 
 	/** A mark of the animal's clip: its finish's {@code hit} lands on prey still within reach. */
 	public void mark(String mark) {
-		LivingEntity target = prey;
-		if (mark.equals(HIT) && phase == Phase.FINISH && target != null && target.isAlive()
-				&& mob.distanceTo(target) <= reach(target) + 1 && mob.hasLineOfSight(target)) {
+		if (mark.equals(HIT) && prey != null && (phase == Phase.FINISH || phase == Phase.POUNCE && rushes())) {
+			hit(prey);
+		}
+	}
+
+	private void hit(LivingEntity target) {
+		if (target.isAlive() && mob.distanceTo(target) <= reach(target) + 1 && mob.hasLineOfSight(target)) {
 			mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
 		}
@@ -377,6 +397,10 @@ public final class HuntDriver {
 				if (!playing) {
 					strike(target, hunt.stalk().strike());
 					leapTicks = 0;
+				} else if (rushes()) {
+					if (!inReach) {
+						follow(target, hunt.chase().gait().speed());
+					}
 				} else {
 					leap(target);
 				}
@@ -425,7 +449,7 @@ public final class HuntDriver {
 
 	/**
 	 * The clip leaps on the spot after its crouch, the loop; the game carries it on to its prey meanwhile. It aims once,
-	 * as it takes off. A strike without a crouch (the polar bear's) has no leap.
+	 * as it takes off. A strike without a crouch has no leap ({@link #rushes}).
 	 */
 	private void leap(LivingEntity target) {
 		Clip clip = mob.action();
@@ -445,7 +469,10 @@ public final class HuntDriver {
 		if (leapTicks >= from && leapTicks < to) {
 			mob.move(MoverType.SELF, leap);
 		} else if (leapTicks == to) {
-			// Down: the bite or the chase follows at once, before the prey is away.
+			// Down: one hit if it landed on prey it may still take, then the bite or the chase at once.
+			if (takes(target)) {
+				hit(target);
+			}
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		}
 		leapTicks++;
@@ -707,6 +734,7 @@ public final class HuntDriver {
 	/** Its kill is where it stands. */
 	private void pickUp() {
 		kill = new Seen(kill.id(), mob.getX(), mob.getY(), mob.getZ(), zone(mob), true, true);
+		mob.carry(carrying());
 	}
 
 	/** Ends the carry: the kill lies where the hunter stands, and it eats there (or goes on eating after a stop). */
@@ -719,6 +747,7 @@ public final class HuntDriver {
 
 	private void leaveKill(String why) {
 		destination = null;
+		mob.carry(false);
 		reason = why;
 		kill = null;
 		body = null;
