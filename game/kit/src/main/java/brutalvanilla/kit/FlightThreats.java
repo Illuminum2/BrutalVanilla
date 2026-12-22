@@ -1,8 +1,11 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Duration;
 import java.util.Locale;
 import java.util.Random;
+import java.util.function.BooleanSupplier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,7 +16,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * What a flier does about a threat (#449), as {@link SwimThreats} for a swimmer: watch it from its perch or the ground
  * until no threat was sensed for its alert's {@code threat_gone}, and fly away from it within its flee's distance or
- * after a hit, taking off first when it is not in the air. It moves the animal itself; {@link FlightDriver} or
+ * after a hit, taking off first when it is not in the air. At its food it may display over it instead ({@link Guard}).
+ * It moves the animal itself; {@link FlightDriver} or
  * {@link FlitDriver} goes on with its routine afterwards. A sleeper senses nothing: only a hit wakes it
  * ({@link HitRecovery}).
  *
@@ -37,10 +41,37 @@ public final class FlightThreats {
 	public record Alert(String name, double within, int goneTicks) {}
 
 	/**
+	 * Its {@code warn} at food: its display at a threat that comes this near.
+	 *
+	 * @param lighter       only at one no heavier than itself ({@code not threat_heavier})
+	 * @param carcassWithin blocks to a carcass it guards, null for its own kill where it stands ({@code has_food})
+	 */
+	public record Guard(Action display, double within, boolean lighter, @Nullable Double carcassWithin) {}
+
+	/**
 	 * @param mass       its own, kilograms
 	 * @param playerMass the player's, kilograms
 	 */
-	public record Plan(double mass, double playerMass, Flee flee, @Nullable Alert alert) {
+	public record Plan(double mass, double playerMass, Flee flee, @Nullable Alert alert, @Nullable Guard guard) {
+		/** With nothing to guard. */
+		public Plan(double mass, double playerMass, Flee flee, @Nullable Alert alert) {
+			this(mass, playerMass, flee, alert, null);
+		}
+
+		/**
+		 * As below at food its guard may display over now. The owner's rule for several responses (#385): the one with
+		 * the more conditions runs, a hit counting two, and on a tie it flees.
+		 */
+		public @Nullable Response respondAtFood(double distance, boolean heavier, int sinceSensed, int sinceHurt,
+				boolean alerted) {
+			Response other = respond(distance, heavier, sinceSensed, sinceHurt, alerted);
+			if (guard == null || distance > guard.within || guard.lighter && heavier) {
+				return other;
+			}
+			int fleeing = sinceHurt < flee.hurtTicks || flee.heavier ? 2 : 1;
+			return other != Response.FLEE || (guard.lighter ? 3 : 2) > fleeing ? Response.GUARD : other;
+		}
+
 		/**
 		 * The response, null with nothing to answer.
 		 *
@@ -60,7 +91,7 @@ public final class FlightThreats {
 		}
 	}
 
-	public enum Response { ALERT, FLEE }
+	public enum Response { ALERT, GUARD, FLEE }
 
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
@@ -82,6 +113,9 @@ public final class FlightThreats {
 	/** What hit it in its sleep: it flies off however long it took to get up, and the game forgets sooner. */
 	private @Nullable LivingEntity wokenBy;
 	private boolean aloft, flying, descending;
+	/** Its display ran its hold: not again while the threat stays that near, as on the ground. */
+	private boolean guarded;
+	private int guardLeft;
 	private int ran, limit;
 	private double goal, climbTo;
 	private Vec3 away = new Vec3(1, 0, 0);
@@ -97,7 +131,7 @@ public final class FlightThreats {
 
 	/** It is answering a threat: what it does and why are this class's. */
 	boolean active() {
-		return response == Response.FLEE || response == Response.ALERT && !aloft;
+		return response == Response.FLEE || response != null && !aloft;
 	}
 
 	/** Where it left the animal after a tick that returned true. */
@@ -106,7 +140,11 @@ public final class FlightThreats {
 	}
 
 	String behaviour() {
-		return response == Response.FLEE ? plan.flee.name : plan.alert.name;
+		return switch (response) {
+			case FLEE -> plan.flee.name;
+			case GUARD -> plan.guard.display.name();
+			case ALERT -> plan.alert.name;
+		};
 	}
 
 	String reason() {
@@ -117,7 +155,7 @@ public final class FlightThreats {
 		response = null;
 		threat = null;
 		wokenBy = null;
-		flying = descending = false;
+		flying = descending = guarded = false;
 		mob.earTarget(null);
 	}
 
@@ -135,11 +173,16 @@ public final class FlightThreats {
 	 * @param inAir it is off the ground or hanging
 	 */
 	boolean tick(boolean inAir) {
+		return tick(inAir, () -> false);
+	}
+
+	/** @param atFood whether it stands at the food its guard asks for; asked only with a threat near enough */
+	boolean tick(boolean inAir, BooleanSupplier atFood) {
 		aloft = inAir;
 		sinceSensed = Math.min(sinceSensed + 1, NEVER);
 		// A flight under way ends by its own distance and time.
 		if (!flying && (wokenBy != null || mob.tickCount % THINK == 0)) {
-			think();
+			think(atFood);
 		}
 		if (response == Response.FLEE) {
 			flee();
@@ -149,16 +192,28 @@ public final class FlightThreats {
 			watch();
 			return true;
 		}
+		if (response == Response.GUARD) {
+			guard();
+			return true;
+		}
 		return false;
 	}
 
-	private void think() {
+	private void think(BooleanSupplier atFood) {
 		sense();
 		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
-		Response next = plan.respond(distance, heavier, sinceSensed, wokenBy != null ? 0 : sinceHurt(), response != null);
+		int hurt = wokenBy != null ? 0 : sinceHurt();
+		boolean near = plan.guard != null && distance <= plan.guard.within;
+		guarded &= near;
+		Response next = near && !aloft && !guarded && atFood.getAsBoolean()
+				? plan.respondAtFood(distance, heavier, sinceSensed, hurt, response != null)
+				: plan.respond(distance, heavier, sinceSensed, hurt, response != null);
 		if (next == null && response != null) {
-			reason = "no threat for " + plan.alert.goneTicks / SECOND + " s";
+			reason = plan.alert == null ? "the threat is gone" : "no threat for " + plan.alert.goneTicks / SECOND + " s";
 			mob.earTarget(null);
+		}
+		if (response == Response.GUARD && next != Response.GUARD) {
+			mob.release();
 		}
 		response = next;
 		if (next == null) {
@@ -169,13 +224,16 @@ public final class FlightThreats {
 			reason = next == Response.FLEE ? "getting away after a hit" : "watching, no threat near";
 			return;
 		}
-		reason = String.format(Locale.ROOT, next == Response.FLEE ? "getting away from %s at %.1f"
-				: "watching %s at %.1f", EntityType.getKey(threat.getType()).getPath(), distance);
+		reason = String.format(Locale.ROOT, switch (next) {
+			case FLEE -> "getting away from %s at %.1f";
+			case GUARD -> "over its food, %s at %.1f";
+			case ALERT -> "watching %s at %.1f";
+		}, EntityType.getKey(threat.getType()).getPath(), distance);
 	}
 
 	/** The nearest threat in sight it flees from, else the nearest it watches, else what hit it. */
 	private void sense() {
-		double alert = plan.alert == null ? 0 : plan.alert.within;
+		double alert = Math.max(plan.alert == null ? 0 : plan.alert.within, plan.guard == null ? 0 : plan.guard.within);
 		LivingEntity found = null;
 		boolean foundFlees = false;
 		double best = Double.POSITIVE_INFINITY;
@@ -221,13 +279,30 @@ public final class FlightThreats {
 		}
 	}
 
+	/** Out of what it was doing, then its display for its hold. */
+	private void guard() {
+		mob.stopMove();
+		mob.getNavigation().stop();
+		Clip action = mob.action();
+		if (action == null && !guarded) {
+			face(threat.position().subtract(mob.position()));
+			guardLeft = plan.guard.display.hold().sample(random);
+			mob.start(plan.guard.display.clip());
+		} else if (action != null && !action.name().equals(plan.guard.display.clip())) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		} else if (mob.isHeld() && --guardLeft <= 0) {
+			guarded = true;
+			mob.release();
+		}
+	}
+
 	private void flee() {
 		if (!flying) {
 			mob.stopMove();
 			mob.getNavigation().stop();
 			// It gets out of what it was doing first; in the air there is nothing to get up from.
 			if (!aloft && mob.action() != null) {
-				mob.release();
+				mob.hurry(MobAnimation.DEFAULT_HURRY);
 				return;
 			}
 			flying = true;

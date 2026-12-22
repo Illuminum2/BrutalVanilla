@@ -159,8 +159,14 @@ final class LabRoutines {
 		return (animal, seed) -> {
 			// The drivers are not saved aloft, but the entity's gravity is: a reload has to fall.
 			animal.setNoGravity(false);
-			FlightDriver driver = new FlightDriver(plan, animal, home(animal, plan.home()), LabRoutines::carcass, seed);
+			FlightDriver driver = new FlightDriver(plan, animal, home(animal, plan.home()), LabRoutines::carcass,
+					LabRoutines::prey, seed);
 			return new LabRoutine() {
+				@Override
+				public void mark(String mark) {
+					driver.mark(mark);
+				}
+
 				@Override
 				public void tick(long dayTime) {
 					driver.tick(dayTime);
