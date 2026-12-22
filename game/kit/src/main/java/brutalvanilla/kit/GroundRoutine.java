@@ -24,6 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -897,10 +898,17 @@ public final class GroundRoutine {
 		return fisher != null && fisher.active();
 	}
 
-	/** Whether it stands in water it fishes in: then it rests, wanders and preens from there as from the ground. */
+	/**
+	 * Whether it stands in water it goes into: water it fishes in, where it rests, wanders and preens as from the ground,
+	 * or shallows a feed of its plan lives in, which it does not rest in ({@link #noRestHere}).
+	 */
 	private boolean wades() {
-		return fisher != null && plan.strike().source().where()
-				.contains(SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site));
+		if (fisher == null && plan.feeds().stream().noneMatch(GroundPlan.Feed::wades)) {
+			return false;
+		}
+		String zone = SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
+		return fisher != null && plan.strike().source().where().contains(zone)
+				|| zone.equals("shallows") && plan.feeds().stream().anyMatch(GroundPlan.Feed::wades);
 	}
 
 	/**
@@ -1933,7 +1941,9 @@ public final class GroundRoutine {
 	/** Whether this feed's source may be eaten at these feet. */
 	private GroundFood.Decision food(GroundPlan.Feed feed, BlockPos feet) {
 		GroundRestPlace.Observation at = site.place(mob.level(), feet);
-		String zone = at != null ? at.zone() : climb != null && climb.inTree(feet) ? ClimbRoutine.TREE : GroundSite.GROUND;
+		String zone = mob.level().getFluidState(feet).is(FluidTags.WATER)
+				? SwimDriver.zoneAt(mob.level(), Vec3.atBottomCenterOf(feet), mob.getBbHeight(), site)
+				: at != null ? at.zone() : climb != null && climb.inTree(feet) ? ClimbRoutine.TREE : GroundSite.GROUND;
 		List<GroundFood.Observation> seen = site.food(mob.level(), feet).stream()
 				.map(source -> new GroundFood.Observation(source, zone)).toList();
 		GroundFood.Decision decision = feed.diet().decide(feed.source(), zone, seen);
@@ -1985,6 +1995,9 @@ public final class GroundRoutine {
 	private @Nullable String noRestHere() {
 		if (recovering) {
 			return "a hit woke it, until no threat for " + plan.recovery().goneTicks() / SECOND + " s";
+		}
+		if (fisher == null && mob.isInWater()) {
+			return "it stands in water";
 		}
 		return plan.rest().at().refuses(site.place(mob.level(), mob.blockPosition()));
 	}

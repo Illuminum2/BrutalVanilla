@@ -106,7 +106,9 @@ A walk keeps to grass at the animal's own height. Only one that stands off
 the grass, as on a roost, may step one block down to it.
 A source or place only in a zone the routine never goes to (`tree`,
 `water`) is refused, and so is food in a burrow or a place outside the
-mob's own zones. Of several feeds the routine takes, among those whose
+mob's own zones. Food only in the shallows runs for a mob with `shallows`
+in its zones: it wades in, eats on the bottom and does not rest there; it
+walks out from shallows only. Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
 does not feed (#375). Only the food of the feed it chose ends its bout.

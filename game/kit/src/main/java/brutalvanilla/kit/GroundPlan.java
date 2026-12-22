@@ -210,6 +210,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 */
 	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
 			Gate when, double range, double minutes, GroundSeason season) {
+		/** Its food is in the shallows and not on the ground, so the animal wades in for it. */
+		public boolean wades() {
+			var zones = diet.zones(source);
+			return zones.contains("shallows") && !zones.contains(GroundSite.GROUND);
+		}
+
 		/** A feed in any season. */
 		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
 				Gate when, double range, double minutes) {

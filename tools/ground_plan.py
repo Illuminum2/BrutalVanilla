@@ -240,8 +240,9 @@ def compile_plan(root, mob):
         where, own = set(vocab.sources[source]["where"]), entries[0].get("where")
         require(own is None or set(own) <= where, "source", f"its diet takes {source} where the source never is")
         zones = set(own or where)
-        require(zones & WALKED, "source", f"{source} only in {', '.join(sorted(zones))}, where the ground routine never goes")
-        require(zones & WALKED & reach, "source", f"{source} only in {', '.join(sorted(zones))}, none of them its zones")
+        if not (not zones & WALKED and "shallows" in zones & reach):    # it wades in for it, standing on the bottom
+            require(zones & WALKED, "source", f"{source} only in {', '.join(sorted(zones))}, where the ground routine never goes")
+            require(zones & WALKED & reach, "source", f"{source} only in {', '.join(sorted(zones))}, none of them its zones")
         return (f"new GroundFood.Source({quote(source)}, {java_set(where)}), new GroundFood(List.of("
                 f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))")
 

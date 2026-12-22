@@ -1,0 +1,81 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.GroundSeason;
+import brutalvanilla.kit.GroundSite;
+import brutalvanilla.kit.MobAnimation.Phase;
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
+import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.MoosePlan;
+import java.util.Set;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** Feeds and wanders with more start conditions than hunger, on real compiled plans and food the test lays out. */
+public final class FeedStartGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+
+	/** In summer the moose wades into a pool for its water plants, and eats them standing there. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theMooseWadesInForWaterPlants(GameTestHelper helper) {
+		var moose = new Animal(helper, Species.MOOSE, MoosePlan.PLAN);
+		moose.pool();
+		moose.routine.seasons(at -> GroundSeason.Season.SUMMER);
+		moose.routine.drives(0.4, 0, false);
+		boolean[] wet = {false};
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					moose.assertHolds("wade_feed", "hungry on water_plants");
+					wet[0] = moose.mob.isInWater();
+				})
+				.thenExecute(() -> helper.assertTrue(wet[0], "ate the water plants out of the water"))
+				.thenSucceed();
+	}
+
+	/** An animal of a plan on the pad's grass, its routine ticked by the test in the middle of the day. */
+	private static final class Animal implements GroundSite {
+		private final GameTestHelper helper;
+		final Grazer mob;
+		final GroundRoutine routine;
+
+		Animal(GameTestHelper helper, Species species, GroundPlan plan) {
+			this.helper = helper;
+			for (int x = 0; x < PAD_SIZE; x++) {
+				for (int z = 0; z < PAD_SIZE; z++) {
+					helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
+				}
+			}
+			mob = helper.spawnWithNoFreeWill(species, new Vec3(8.5, 2.0, 12.5));
+			mob.manual();
+			routine = new GroundRoutine(plan, mob, this, 1);
+			helper.onEachTick(() -> routine.tick(LabAnimal.DAY));
+		}
+
+		/** A pool a block deep, five blocks across, with water plants on its sand floor and no grass near. */
+		void pool() {
+			for (int x = 12; x < 17; x++) {
+				for (int z = 10; z < 15; z++) {
+					helper.setBlock(x, 0, z, Blocks.SAND);
+					helper.setBlock(x, 1, z, Blocks.WATER);
+				}
+			}
+		}
+
+		@Override
+		public Set<String> food(Level level, BlockPos feet) {
+			return level.getBlockState(feet.below()).is(Blocks.SAND) ? Set.of("water_plants") : Set.of();
+		}
+
+		void assertHolds(String behaviour, String reason) {
+			helper.assertTrue(routine.behaviour().equals(behaviour) && mob.phase() == Phase.HOLD
+					&& routine.reason().equals(reason), routine.behaviour() + ": " + routine.reason());
+		}
+	}
+}

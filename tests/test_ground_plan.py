@@ -51,7 +51,6 @@ class GroundPlanTests(unittest.TestCase):
     def test_food_and_places_the_ground_routine_never_reaches_name_the_key(self):
         for mob, behaviour, changes, text in [
             ("cattle", "graze", {"source": "browse"}, "graze.source: browse needs one"),                # not in its diet
-            ("moose", "graze", {"source": "water_plants"}, "graze.source: water_plants only in shallows"),
             ("cattle", "sleep", {"at": "den"}, "sleep.at: den is in burrow, not one of its zones"),
             ("cattle", "sleep", {"at": "burrow"}, "sleep.at: burrow is in burrow, not one of its zones"),
             ("cattle", "sleep", {"at": "roost"}, "sleep.at: roost is in perch, not one of its zones"),
@@ -149,11 +148,30 @@ class GroundPlanTests(unittest.TestCase):
             'new GroundFood(List.of(new GroundFood.Diet("browse", null)))), '
             'new Feed(new Action("graze_low", "graze", new Duration(80, 400)), 0.5, 0F, '
             'new GroundFood.Source("grass", Set.of("ground")), '
-            'new GroundFood(List.of(new GroundFood.Diet("grass", null)))))', routines["feed"])
-        self.assertIn("wade_feed (starts.season: only plain hunger feeds run)", deferred)
+            'new GroundFood(List.of(new GroundFood.Diet("grass", null)))), '
+            'new Feed(new Action("wade_feed", "browse", new Duration(80, 400)), 0.3, 0F, '
+            'new GroundFood.Source("water_plants", Set.of("shallows", "water")), '
+            'new GroundFood(List.of(new GroundFood.Diet("water_plants", Set.of("shallows")))), '
+            'Gate.ANY, 0, 0, GroundSeason.of(List.of("summer"))))', routines["feed"])
+        self.assertFalse([d for d in deferred if d.startswith("wade_feed")])
         # Equal thresholds keep the plan's order, which then decides.
         routines, _ = self.compiled_with("moose", "graze_low", {"starts": {"hunger_above": 0.3}})
         self.assertLess(routines["feed"].index('"graze", "browse"'), routines["feed"].index('"graze_low", "graze"'))
+
+    def test_a_feed_in_the_shallows_runs_for_an_animal_that_wades(self):
+        """The moose wades in for water plants in summer. Its shake now waits only for its clip. One that never goes into the shallows cannot."""
+        routines, _ = ground_plan.compile_plan(ROOT, "moose")
+        self.assertIn('new GroundFood.Source("water_plants", Set.of("shallows", "water")), '
+                      'new GroundFood(List.of(new GroundFood.Diet("water_plants", Set.of("shallows")))), '
+                      'Gate.ANY, 0, 0, GroundSeason.of(List.of("summer")))', routines["feed"])
+        plan = ROOT / "mobs/moose/behaviour.toml"
+        load = bc.load_toml
+        dry = load(plan)
+        dry["profile"]["zones"] = ["ground"]
+        with patch.object(bc, "load_toml", lambda p: dry if p == plan else load(p)):
+            _, deferred = ground_plan.compile_plan(ROOT, "moose")
+        self.assertIn("wade_feed (starts.season: only plain hunger feeds run)", deferred)
+        self.assertIn("shake (starts.after: wade_feed does not run, so it never just ended)", deferred)
 
     def test_one_feed_is_a_list_of_one(self):
         routines, _ = ground_plan.compile_plan(ROOT, "cattle")
@@ -165,7 +183,6 @@ class GroundPlanTests(unittest.TestCase):
         for mob, behaviour, changes, text in [
             ("moose", "graze_low", {"starts": {"all": [{"hunger_above": 0.5}, {"idle": True}]}},
              "graze_low.starts: expected hunger_above"),
-            ("moose", "graze_low", {"source": "water_plants"}, "graze_low.source: water_plants only in shallows"),
             ("moose", "graze_low", {"range": -1}, "graze_low.range: expected a positive number"),
         ]:
             with self.subTest(text=text), self.assertRaisesRegex(ValueError, f"{mob}/behaviour.toml behaviours.{text}"):
@@ -317,9 +334,8 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"idle": True}, {"in_zone": "water"}]}})
         self.assertNotIn("pastime", routines)
         self.assertIn("wallow (starts.in_zone: not supported by the solitary ground routine)", deferred)
-        routines, deferred = ground_plan.compile_plan(ROOT, "moose")    # its wade_feed does not run on the ground
-        self.assertNotIn("pastime", routines)
-        self.assertIn("shake (starts.after: wade_feed does not run, so it never just ended)", deferred)
+        _, deferred = ground_plan.compile_plan(ROOT, "moose")
+        self.assertIn("shake (act.action: shake needs a hold loop)", deferred)     # its wade_feed runs, the clip cannot
         _, deferred = self.compiled_with("bison", "wallow", {"starts": {"not": {"idle": True}}})
         self.assertIn("wallow (starts.not: not supported by the solitary ground routine)", deferred)
         _, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"now_and_then": 3}, {"now_and_then": 4}]}})
