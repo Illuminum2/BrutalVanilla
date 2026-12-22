@@ -100,6 +100,19 @@ public final class HeronGameTest {
 				.thenSucceed();
 	}
 
+	/** On land too, it takes the frog beside it before it flies to the water. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32, skyAccess = true)
+	public void takesAFrogOnLandBeforeItFlies(GameTestHelper helper) {
+		Grazer heron = heron(helper, ON_LAND, "day");
+		Grazer frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, ON_LAND.add(1.2, 0, 0));
+		frog.manual();
+		helper.onEachTick(() -> helper.assertFalse(frog.isAlive() && heron.behaviour().equals("fly_to_water"), state(heron)));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertFalse(frog.isAlive(), state(heron)))
+				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "eat_ground"), state(heron)))
+				.thenSucceed();
+	}
+
 	/** One further off than it can strike does not draw it from its fishing. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void leavesAFrogOutOfItsStrike(GameTestHelper helper) {

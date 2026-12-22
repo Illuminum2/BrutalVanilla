@@ -652,6 +652,11 @@ public final class GroundRoutine {
 		if (climb != null && climbs(now)) {
 			return;
 		}
+		// Live prey beside it comes before its fishing and the flight to where it fishes.
+		if (fisher != null && !fishing() && !hunting() && (air == null || air.behaviour() == null) && response == null
+				&& current == null && mob.tickCount % THINK == 0 && !restsFirst(now)) {
+			startsHunt();
+		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
 		if (air != null && air.tick(threat, response == null && (rut == null || !rut.fighting()),
 				restsFirst(now) || hunting() ? 0 : hunger, this::makeWay)) {
@@ -912,10 +917,6 @@ public final class GroundRoutine {
 		if ((!before || fisher.empty()) && restsFirst(now)) {
 			fisher.stop("time to rest");
 			return false;
-		}
-		// Live prey beside it comes before the wait for a catch.
-		if (!before && startsHunt()) {
-			return true;
 		}
 		hunger = fisher.tick(hunger);
 		if (fisher.active()) {

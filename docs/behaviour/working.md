@@ -546,7 +546,7 @@ a swimmer. The heron runs it in its ground routine as its only feed. It
 starts between two actions, and a stronger wish to rest ends it until it
 strikes. In the shallows it fishes in, it also preens, rests and wanders
 as on land. Hungry elsewhere, it flies to the nearest shallows it finds
-(`fly_to_water`, on `AirEscape` below). Its hunt for live prey is deferred.
+(`fly_to_water`, on `AirEscape` below). Its hunt for live prey is below.
 
 Rut fights (`RutDriver`, #384) of the bison, musk ox, moose, red deer and
 reindeer run in the routine, after threats and before everything else. The
@@ -599,7 +599,7 @@ the mates that were on that prey eat from the same carcass. No plan names a
 role, a side, a smallest group or prey that needs a group, so there are none.
 A `wait_and_strike` without a `source` (the heron's) is a hunt too: it takes
 prey by `how = "strike"` within its `prey_within` at once, also from the
-shallows, before it starts to fish, follows it no further than that, and
+shallows, before it starts to fish or flies to the water, follows it no further than that, and
 its `finish` is the meal. Prey that comes near during its fishing wait is
 left alone until that wait is over.
 `tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names

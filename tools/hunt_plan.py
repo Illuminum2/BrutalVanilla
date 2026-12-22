@@ -69,7 +69,7 @@ def compile_hunt(root, mob):
     # From a wait: prey this near is struck at once, and followed no further than it starts on it. Its finish is the meal.
     waits = hunt["template"] == WAITS
     run = "chase" if stalks else "approach" if waits else "move"
-    only(key, hunt, {"template", "starts", "sends", "finish", run} | ({"wait", "strike", "hold", "strike_within"} if waits
+    only(key, hunt, {"template", "starts", "sends", "finish", run} | ({"wait", "strike", "hold"} if waits
                      else {"start_within", "chase_max", "time"})
          | ({"ends", "approach", "strike", "strike_within"} if stalks else set()))
     require(run in hunt, f"{key}.{run}", "needs the gait it runs in")
