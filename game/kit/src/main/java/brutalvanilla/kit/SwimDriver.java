@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
@@ -18,10 +19,11 @@ import org.jspecify.annotations.Nullable;
  * Server-side, one swimmer (#448): tells its {@link SwimRoutine} the zone it is in, the food it sees there, whether
  * water is in reach, where its rest place on land is and whether its rest window is open, and carries out the choice. It
  * swims at its {@code profile.moves.swim} speed and keeps afloat at the surface. To rest at a place on land it swims
- * towards it, climbs out where the shore stops it and walks on ({@link SwimRoutine.Ashore}); rested, it heads back.
+ * towards it, climbs out where the shore stops it and walks on ({@link SwimRoutine.Ashore}); rested, it heads back. A
+ * plan with a {@link SwimRoutine.HaulOut} plays its clip at the shore while the body goes up and over the edge.
  *
  * <p>Deferred, as {@link SwimRoutine} says: diving and breathing ({@code surface}, {@code air_below}), so it never goes
- * below the surface; the clip of hauling out; threats in water. shortcut: it goes straight, in the water and on land,
+ * below the surface; threats in water. shortcut: it goes straight, in the water and on land,
  * and gives a place up for a while when something is in the way; finding a path needs the water's in the navigation.
  * A swimmer with no water in reach stays where it is.
  */
@@ -40,6 +42,11 @@ public final class SwimDriver {
 	private static final double ARRIVED = 0.6;
 	/** Upward speed out of the water at a shore that stops it, blocks per tick: the game's own for a swimming mob. */
 	private static final double CLIMB_OUT = 0.3;
+	/**
+	 * Shares of a haul-out clip at which the body rises, goes forward and settles; before that it reaches for the edge.
+	 * Provisional: the card does not say when the body leaves the water.
+	 */
+	private static final double RISE_FROM = 0.3, OVER_FROM = 0.6, OVER_TO = 0.95;
 	/** Ticks until it looks again for a rest place it found none of, and for one it did not get to. */
 	private static final int LOOK_AGAIN = 5 * SECOND, TRY_AGAIN = 30 * SECOND;
 	/** Longest search for water, a rest place and a column's surface and floor, in blocks. */
@@ -60,6 +67,9 @@ public final class SwimDriver {
 	/** The rest place on land last found in reach, and the tick it may look for one again. */
 	private @Nullable BlockPos shore;
 	private int nextShore;
+	/** Whether this way ashore has played its haul-out, and when that clip began and ends. */
+	private boolean hauled;
+	private int haulFrom, haulTo;
 	private int nextChoice;
 	private String reason = "settling";
 
@@ -106,7 +116,7 @@ public final class SwimDriver {
 			case FEED, REST -> action.name();
 			case WANDER -> "wander";
 			case RETURN -> "back to the water";
-			case ASHORE -> "to its " + routine.rest().ashore().at().place();
+			case ASHORE -> hauling() ? routine.rest().ashore().haulOut().name() : routine.rest().ashore().way();
 		};
 	}
 
@@ -199,6 +209,7 @@ public final class SwimDriver {
 			}
 			case ASHORE -> {
 				current = Choice.ASHORE;
+				hauled = false;
 				target = Vec3.atBottomCenterOf(shore);
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / Math.min(speed, landSpeed()) * SECOND)
 						+ 5 * SECOND;
@@ -243,15 +254,27 @@ public final class SwimDriver {
 	 * up a shore in its way to that place. Out of it the ground move control walks it there or back.
 	 */
 	private void swim() {
+		if (hauling()) {
+			haul();
+			return;
+		}
 		boolean ashore = current == Choice.ASHORE && target != null;
 		if (!mob.isInWater()) {
-			if (ashore && !mob.isMoving() && horizontal(target) > ARRIVED) {
+			if (ashore && mob.action() == null && !mob.isMoving() && horizontal(target) > ARRIVED) {
 				mob.move(target, landSpeed());
 			}
 			return;
 		}
 		if (ashore) {
 			mob.stopMove();
+			SwimRoutine.HaulOut haulOut = routine.rest().ashore().haulOut();
+			if (haulOut != null && !hauled && mob.action() == null && mob.horizontalCollision) {
+				hauled = true;
+				mob.play(haulOut.clip());
+				haulFrom = mob.tickCount;
+				haulTo = haulFrom + (int) (mob.secondsLeftIfReleased() * SECOND);
+				return;
+			}
 		}
 		Level level = mob.level();
 		double surface = surface(level, mob.position());
@@ -272,6 +295,33 @@ public final class SwimDriver {
 		double up = ashore && mob.horizontalCollision ? CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
+	}
+
+	/** Whether its haul-out clip plays: from the shore until its body is over the edge. */
+	private boolean hauling() {
+		return current == Choice.ASHORE && target != null && hauled && mob.tickCount < haulTo && mob.action() != null
+				&& mob.action().name().equals(routine.rest().ashore().haulOut().clip());
+	}
+
+	/**
+	 * One tick of hauling out: at the edge while it reaches for it, then up to the height of its place, then forward by
+	 * its own width but not past its place, so it stands on the shore when the clip ends.
+	 */
+	private void haul() {
+		double length = haulTo - haulFrom;
+		double at = (mob.tickCount - haulFrom) / length;
+		Vec3 flat = new Vec3(target.x - mob.getX(), 0, target.z - mob.getZ());
+		Vec3 velocity = Vec3.ZERO;
+		if (at >= RISE_FROM && at < OVER_FROM) {
+			double left = Math.max(1, haulFrom + OVER_FROM * length - mob.tickCount);
+			velocity = new Vec3(0, Math.max(0, (target.y + 0.1 - mob.getY()) / left), 0);
+		} else if (at >= OVER_TO) {
+			velocity = new Vec3(0, -0.1, 0);
+		} else if (at >= OVER_FROM) {
+			double step = (mob.getBbWidth() + 0.5) / ((OVER_TO - OVER_FROM) * length);
+			velocity = flat.normalize().scale(Math.min(step, flat.length()));
+		}
+		mob.setDeltaMovement(velocity);
 	}
 
 	/**
@@ -315,9 +365,28 @@ public final class SwimDriver {
 		return SwimRoutine.Place.IN_REACH;
 	}
 
-	/** Whether a dry block is its plan's rest place on land. */
+	/** Whether a dry block is its plan's rest place on land: the marked place, or any ground its body has room on. */
 	private boolean atRestPlace(BlockPos pos) {
-		return !water(mob.level(), pos) && routine.rest().ashore().at().passes(site.place(mob.level(), pos));
+		if (water(mob.level(), pos)) {
+			return false;
+		}
+		GroundRestPlace at = routine.rest().ashore().at();
+		return at.place() == null ? roomOnLand(pos) : at.passes(site.place(mob.level(), pos));
+	}
+
+	/** Whether its body can lie at a block: solid ground under all of it and nothing in its way. */
+	private boolean roomOnLand(BlockPos pos) {
+		Level level = mob.level();
+		int r = (int) Math.ceil((mob.getBbWidth() - 1) / 2);
+		for (int dx = -r; dx <= r; dx++) {
+			for (int dz = -r; dz <= r; dz++) {
+				BlockPos floor = pos.offset(dx, -1, dz);
+				if (!level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP) || water(level, floor.above())) {
+					return false;
+				}
+			}
+		}
+		return level.noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(pos)));
 	}
 
 	/** The nearest block within its wander's range whose zone it may swim in, null with none. */

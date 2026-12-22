@@ -109,13 +109,32 @@ def compile_swim(root, mob):
         require(walk > 0, f"{rest_name}.at", f"going to its {place} needs a profile.moves.ground.walk")
         ashore = f"new SwimRoutine.Ashore(new GroundRestPlace({quote(place)}, {quote(place_zone)}), {walk}F)"
     rest_starts = rest.get("starts", {})
+    haul_name = None
+    if not place and {"not": {"in_zone": "water"}} in rest_starts.get("all", []):
+        # Anywhere out of the water: the change_mode onto the ground is its way there.
+        hauls = [n for n, b in behaviours.items() if b.get("template") == "change_mode" and b.get("into") == "ground"]
+        require(len(hauls) == 1, f"{rest_name}.starts",
+                f"resting out of the water needs one change_mode into the ground, not {len(hauls)}")
+        haul_name, haul = hauls[0], behaviours[hauls[0]]
+        only(haul_name, haul, ["template", "starts", "act", "into"])
+        tests = haul.get("starts", {}).get("all", [])
+        found = {k: v for test in tests for k, v in test.items()}
+        rest_starts = {"all": [t for t in rest_starts["all"] if t != {"not": {"in_zone": "water"}}]}
+        tired = (rest_tests(rest_starts) or {}).get("tired_above", 0)
+        require(set(haul["starts"]) == {"all"} and len(tests) == 2 and set(found) == {"in_zone", "tired_above"}
+                and found["in_zone"] == "water" and found["tired_above"] <= tired, f"{haul_name}.starts",
+                "expected in_zone water and a tired_above no higher than its rest's")
+        walk = plan["profile"].get("moves", {}).get("ground", {}).get("walk", 0)
+        require(walk > 0, haul_name, "going on from the shore needs a profile.moves.ground.walk")
+        ashore = (f"new SwimRoutine.Ashore(GroundRestPlace.ANYWHERE, {walk}F, new SwimRoutine.HaulOut("
+                  f"{quote(haul_name)}, {quote(haul['act']['action'])}, {found['tired_above']}))")
     conditions = rest_tests(rest_starts)
     require(conditions, f"{rest_name}.starts", "expected tired_above, alone or with (all) or instead of (any) day or night")
     time = conditions.get("time_is")
     rule = RULES[next(iter(rest_starts)) if time else None]
     window = f"GroundTime.Gate.is(GroundTime.Phase.{time.upper()})" if time else "GroundTime.Gate.ANY"
 
-    played = {wander_name, feed_name, rest_name}
+    played = {wander_name, feed_name, rest_name, haul_name}
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items() if n not in played]
     if place and place_zone == "burrow":
         deferred.append(f"{rest_name}.at (sleeps visibly at the entrance of its {place}; going inside waits)")

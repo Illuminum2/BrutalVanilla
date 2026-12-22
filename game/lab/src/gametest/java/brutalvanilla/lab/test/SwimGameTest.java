@@ -27,7 +27,8 @@ import org.jspecify.annotations.Nullable;
  * rests at night, swims back from the bank and leaves the water to sleep at a place on land. The capybara's body and
  * clips, with a routine built here in the shape the compiler is to emit for a swimmer such as the green sea turtle:
  * wander in {@code water}, a feed on {@code water_plants}, a rest tired or at night ({@code any}).
- * {@link #SHORE_SLEEPER} has the grey seal's rest instead: tired, at a {@code bank}.
+ * {@link #SHORE_SLEEPER} has the grey seal's rest instead: tired, at a {@code bank}; {@link #HAUL_SLEEPER} the walrus's:
+ * tired, anywhere on land it hauled out to.
  */
 public final class SwimGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -47,6 +48,10 @@ public final class SwimGameTest {
 	private static final SwimRoutine SHORE_SLEEPER = new SwimRoutine(ROUTINE.stayIn(), 10, ROUTINE.feed(),
 			new SwimRoutine.Rest(action("sleep", 200), 0.6, SwimRoutine.RestRule.TIRED_ONLY,
 					new SwimRoutine.Ashore(new GroundRestPlace("bank", "ground"), 0.5F)));
+	/** The walrus's rest: tired, out of the water, hauling out from 0.5. The capybara's sit stands in for the clip. */
+	private static final SwimRoutine HAUL_SLEEPER = new SwimRoutine(ROUTINE.stayIn(), 10, ROUTINE.feed(),
+			new SwimRoutine.Rest(action("sleep", 200), 0.6, SwimRoutine.RestRule.TIRED_ONLY, new SwimRoutine.Ashore(
+					GroundRestPlace.ANYWHERE, 0.5F, new SwimRoutine.HaulOut("haul_out", "sit", 0.5))));
 	/** A stand-in for a bank: the lab has no mark for one yet. */
 	private static final Block BANK = Blocks.CARPET.gray();
 	private static final GroundSite BANKS = new GroundSite() {
@@ -211,6 +216,35 @@ public final class SwimGameTest {
 							"said " + swimmer.trace);
 					helper.assertTrue(swimmer.driver.zone().equals("water"), "left the water: " + swimmer.trace);
 				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Tired enough to haul out but not to sleep: it plays its haul-out once at the shore, is on land when the clip ends,
+	 * waits there, sleeps and, rested, swims again.
+	 */
+	@GameTest(structure = PAD, maxTicks = 2000, padding = 32)
+	public void haulsOutWaitsAndSleepsOnLand(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 0.55, LabAnimal.DAY, HAUL_SLEEPER);
+		helper.onEachTick(() -> helper.assertFalse(swimmer.driver.behaviour().equals("sleep")
+				&& !swimmer.driver.zone().equals("ground"), "asleep off the ground: " + swimmer.trace));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("haul_out"),
+						"did not haul out: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertFalse(swimmer.driver.behaviour().equals("haul_out"), "still hauling out"))
+				.thenExecute(() -> helper.assertTrue(!swimmer.mob.isInWater() && swimmer.mob.onGround(),
+						"not on land when the clip ended, at " + helper.relativeVec(swimmer.mob.position())))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.reason().contains("not tired enough"),
+						"did not wait: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("sleep") && swimmer.mob.isHeld(),
+						"not asleep: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.needs().tired() < 0.1,
+						"not rested: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.zone().equals("water")
+						&& swimmer.driver.behaviour().equals("wander"), "not swimming again: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(
+						swimmer.trace.stream().filter(t -> t.contains(" haul_out:")).count() == 1,
+						"hauled out more than once: " + swimmer.trace))
 				.thenSucceed();
 	}
 
