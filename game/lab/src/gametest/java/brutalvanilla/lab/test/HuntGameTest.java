@@ -121,6 +121,52 @@ public final class HuntGameTest {
 				.thenSucceed();
 	}
 
+	/** Prey in a low crown or in the air is not hunted, and nothing keeps it from being hunted once it is down. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void preyInATreeIsLeftUntilItComesDown(GameTestHelper helper) {
+		var hunter = new Hunter(helper, pursuer(null), 0.8);
+		helper.setBlock(14, 2, 12, Blocks.OAK_LOG);
+		helper.setBlock(14, 3, 12, Blocks.OAK_LOG);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR.add(0, 2, 0));
+		hunter.leavesUntilDown(pig, "leaves the pig in tree");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void preyInTheAirIsLeftUntilItComesDown(GameTestHelper helper) {
+		var hunter = new Hunter(helper, pursuer(null), 0.8);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR.add(0, 3, 0));
+		pig.setNoGravity(true);
+		hunter.leavesUntilDown(pig, "leaves the pig in air");
+	}
+
+	/** A fallen log is no tree: prey that stands on one is hunted. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void preyOnAFallenLogIsHunted(GameTestHelper helper) {
+		var hunter = new Hunter(helper, pursuer(null), 0.8);
+		helper.setBlock(14, 2, 12, Blocks.OAK_LOG);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR.add(0, 1, 0));
+		helper.succeedWhen(() -> helper.assertTrue(!pig.isAlive(), "not killed: " + hunter.trace));
+	}
+
+	/** Prey that takes off for a moment in a chase is followed and caught where it lands. */
+	@GameTest(structure = PAD, maxTicks = 500, padding = 32)
+	public void aChaseGoesOnUnderPreyThatFlutters(GameTestHelper helper) {
+		var hunter = new Hunter(helper, pursuer(null), 0.8);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunter.driver.phase() == HuntRoutine.Phase.CHASE, "no chase"))
+				.thenExecute(() -> {
+					pig.setNoGravity(true);
+					pig.snapTo(pig.getX() + 5, pig.getY() + 1.5, pig.getZ());
+				})
+				.thenExecuteAfter(8, () -> {
+					helper.assertTrue(hunter.driver.phase() == HuntRoutine.Phase.CHASE, "gave up: " + hunter.trace);
+					pig.setNoGravity(false);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(!pig.isAlive(), "not killed: " + hunter.trace))
+				.thenSucceed();
+	}
+
 	/** On a pillar in plain sight: it gives up once, and leaves that prey alone for a while. */
 	@GameTest(structure = PAD, maxTicks = 500, padding = 32)
 	public void preyItCannotReachIsGivenUp(GameTestHelper helper) {
@@ -270,6 +316,23 @@ public final class HuntGameTest {
 					.thenWaitUntil(() -> helper.assertTrue(hunger < 0.01 && !driver.active() && mob.action() == null,
 							"not fed: " + trace))
 					.thenExecute(() -> helper.assertTrue(fell[0] != null, "no carcass"))
+					.thenSucceed();
+		}
+
+		/** Left where it is for 5 seconds, then hunted at once when it stands on the ground: it was never given up. */
+		void leavesUntilDown(LivingEntity prey, String why) {
+			helper.startSequence()
+					.thenWaitUntil(() -> helper.assertTrue(said(why), "no reason: " + trace))
+					.thenExecuteFor(5 * SECOND, () -> helper.assertTrue(!driver.active()
+							&& prey.getHealth() == prey.getMaxHealth(), "hunted: " + trace))
+					.thenExecute(() -> {
+						Vec3 down = helper.absoluteVec(NEAR.add(0, 0, 3));
+						prey.setNoGravity(false);
+						prey.snapTo(down.x, down.y, down.z);
+					})
+					.thenExecuteAfter(2 * SECOND, () -> helper.assertTrue(driver.active() || !prey.isAlive(),
+							"still left alone: " + trace))
+					.thenWaitUntil(() -> helper.assertTrue(!prey.isAlive(), "not killed: " + trace))
 					.thenSucceed();
 		}
 

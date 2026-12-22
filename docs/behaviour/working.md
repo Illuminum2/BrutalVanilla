@@ -667,7 +667,10 @@ then the nearest. This gates only the start: a hunt under way goes on, and
 a mate joins one whatever the grade. Prey at a marked place is in that
 place's zone: one in its burrow, on a ledge or on its roost is left by a
 hunter whose `where` does not name the zone, and a chase that ends there is
-given up. An
+given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
+two high, is in the `tree` zone (`TreeClimb.up`). No hunt starts on prey in
+the air, but a chase runs on under prey that takes off, until it lands or no
+path leads to it. An
 ambush stalks, pounces from `strike_within` and runs after what it
 missed; a pursuit runs from the start. The finish lands at its `hit` mark
 as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
