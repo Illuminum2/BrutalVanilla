@@ -133,7 +133,7 @@ public final class HuntDriver {
 				other -> (phase == Phase.POUNCE && leaps() || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
 				other -> !active() && takes(other));
 		// The crouch before its leap holds still too.
-		mob.showFreeze(other -> phase == Phase.STALK && (frozen || other == prey) || phase == Phase.POUNCE && !leaps());
+		mob.showFreeze(other -> phase == Phase.STALK && (frozen || other == prey) || phase == Phase.POUNCE && !leaps() && !rushes());
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */
@@ -151,10 +151,10 @@ public final class HuntDriver {
 		return clip != null && !clip.hasLoop() && clip.name().equals(routine.hunt().stalk().strike());
 	}
 
-	/** Whether its pounce is past the crouch (the clip's loop), which is still part of the stalk. */
+	/** Whether its pounce is past the crouch (the clip's loop), which is still part of the stalk, as is a rush: it is that short. */
 	private boolean leaps() {
 		Clip clip = mob.action();
-		return clip != null && (!clip.hasLoop() || leapTicks >= Math.round(clip.loopEnd() * SECOND));
+		return clip != null && !rushes() && (!clip.hasLoop() || leapTicks >= Math.round(clip.loopEnd() * SECOND));
 	}
 
 	/** Whether its diet allows this animal as prey where it is ({@code i_can_take_it}, style/signals.toml). */
@@ -303,7 +303,9 @@ public final class HuntDriver {
 			stop("hit by " + name(mob.getLastHurtByMob()));
 			nextLook = mob.tickCount + SHAKEN;
 		}
-		if (mob.tickCount < nextLook && phase == null && meal.phase() == PredatorFeedDriver.Phase.IDLE) {
+		// It looks on the animal's think, so before anything else that starts on one, such as fishing.
+		boolean due = mob.tickCount >= nextLook - (mob.thinks() ? THINK - 1 : 0);
+		if (!due && phase == null && meal.phase() == PredatorFeedDriver.Phase.IDLE) {
 			return hunger;
 		}
 		if (kill != null) {

@@ -90,20 +90,18 @@ public final class HeronGameTest {
 	/** Very hungry with a frog beside it: it takes that before it waits for a catch, and eats it. */
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void takesAFrogBesideIt(GameTestHelper helper) {
-		Grazer heron = heron(helper, IN_POOL, "day");
+		Grazer heron = heron(helper, IN_POOL, "morning");
 		Grazer frog = frog(helper, IN_POOL.add(1.2, 0, 0));
 		List<String> trace = new ArrayList<>();
-		Vec3 beside = frog.position();
 		helper.onEachTick(() -> {
-			if (frog.isAlive()) {
-				frog.setPos(beside); // the heron would else push it out of its reach
-			}
 			String now = heron.behaviour() + ": " + heron.reason() + " / frog " + (frog.isAlive() ? "alive" : "dead");
 			if (trace.isEmpty() || !trace.getLast().equals(now)) {
 				trace.add(now);
 			}
 		});
 		helper.startSequence()
+				.thenIdle(5) // both have landed
+				.thenExecute(() -> heron.automatic("day"))
 				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "strike"), trace.toString()))
 				.thenWaitUntil(() -> helper.assertFalse(frog.isAlive(), trace.toString()))
 				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "eat_ground"), trace.toString()))

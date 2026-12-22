@@ -1,10 +1,12 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.Needs;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.BrownThroatedSlothClimb;
 import brutalvanilla.lab.gen.CattlePlan;
+import brutalvanilla.lab.gen.Childhoods;
 import brutalvanilla.lab.gen.EurasianOtterSwim;
 import brutalvanilla.lab.gen.CommonPipistrelleFlit;
 import brutalvanilla.lab.gen.GoldenEagleFlight;
@@ -13,6 +15,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
@@ -22,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The young of a plan (#385): they stand at their own size and follow a grown one of their species. The floor is stone,
- * so the young one, rested and fed, has nowhere to wander to and only following moves it.
+ * so the young one, rested and fed, has nowhere to wander to and only following moves it. On live time they grow up.
  */
 public final class YoungGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -65,11 +68,9 @@ public final class YoungGameTest {
 		floor(helper);
 		Grazer one = young(helper, Species.CATTLE, 4.5);
 		Grazer other = young(helper, Species.CATTLE, 14.5);
-		var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
-		one.saveWithoutId(saved);
 		other.setForm(AnimatedMob.MAIN);
 		other.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(),
-				saved.buildResult()));
+				saved(helper, one)));
 		helper.assertTrue(other.isYoung(), "loaded as " + other.form());
 		other.setPos(helper.absoluteVec(new Vec3(14.5, 2, 12.5)));
 		helper.onEachTick(() -> helper.assertFalse(one.behaviour().equals(FOLLOW), "followed: " + one.reason()));
@@ -141,6 +142,115 @@ public final class YoungGameTest {
 		});
 	}
 
+	/** On land, in the water and in the air: the young of an old enough age stand at their full size, with their drives. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 40)
+	public void theYoungGrowUp(GameTestHelper helper) {
+		pool(helper);
+		var young = Map.of(growing(helper, Species.CATTLE, 23.5, 1), grown(helper, Species.CATTLE, 1.5),
+				growing(helper, Species.EURASIAN_OTTER, 8.5, 1), grown(helper, Species.EURASIAN_OTTER, 14.5),
+				growing(helper, Species.GOLDEN_EAGLE, 21.5, 1), grown(helper, Species.GOLDEN_EAGLE, 2.5));
+		Map<Grazer, Needs> before = new HashMap<>();
+		young.keySet().forEach(mob -> before.put(mob, mob.needs()));
+		helper.succeedWhen(() -> young.forEach((mob, like) -> {
+			helper.assertFalse(mob.isYoung(), mob.name() + " is still young");
+			helper.assertTrue(mob.getBbWidth() == like.getBbWidth() && helper.getLevel().noBlockCollision(mob, mob.getBoundingBox()),
+					mob.name() + " is " + mob.getBbWidth() + " wide at " + mob.position());
+			Needs now = mob.needs(), was = before.get(mob);
+			helper.assertTrue(Math.abs(now.hunger() - was.hunger()) < 0.1 && Math.abs(now.tired() - was.tired()) < 0.1,
+					mob.name() + " had " + was + ", has " + now);
+		}));
+	}
+
+	/** In a pen one block high the calf stays a calf however old; with the roof off it grows up. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 40)
+	public void aCalfUnderALowRoofGrowsUpOnceItHasRoom(GameTestHelper helper) {
+		floor(helper);
+		for (int x = 9; x <= 15; x++) {
+			for (int z = 9; z <= 15; z++) {
+				boolean wall = x == 9 || x == 15 || z == 9 || z == 15;
+				helper.setBlock(x, 2, z, wall ? Blocks.STONE : Blocks.AIR);
+				helper.setBlock(x, 3, z, Blocks.STONE);
+			}
+		}
+		Grazer calf = growing(helper, Species.CATTLE, 12.5, 0);
+		helper.startSequence()
+				.thenExecuteFor(60, () -> helper.assertTrue(calf.isYoung(), "grew up under the roof"))
+				.thenExecute(() -> {
+					for (int x = 9; x <= 15; x++) {
+						for (int z = 9; z <= 15; z++) {
+							helper.setBlock(x, 3, z, Blocks.AIR);
+						}
+					}
+				})
+				.thenWaitUntil(() -> helper.assertFalse(calf.isYoung(), "still a calf in the open"))
+				.thenExecute(() -> helper.assertTrue(calf.getBbHeight() > 1, "is " + calf.getBbHeight() + " high"))
+				.thenSucceed();
+	}
+
+	/** Hanging from a ceiling a young bat makes room downwards and stays at the ceiling. */
+	@GameTest(structure = PAD, maxTicks = 100, padding = 40)
+	public void aYoungBatGrowsUpAtItsCeiling(GameTestHelper helper) {
+		floor(helper);
+		helper.setBlock(4, 6, 12, Blocks.STONE);
+		Grazer bat = young(helper, Species.COMMON_PIPISTRELLE, 4.5);
+		bat.manual();
+		bat.setNoGravity(true);
+		helper.runAfterDelay(5, () -> {
+			double ceiling = helper.absoluteVec(new Vec3(0, 6, 0)).y;
+			bat.setPos(helper.absoluteVec(new Vec3(4.5, 6 - bat.getBbHeight(), 12.5)));
+			helper.assertTrue(bat.growUp(), "has no room");
+			helper.assertTrue(Math.abs(bat.getBoundingBox().maxY - ceiling) < 0.001,
+					"hangs " + (ceiling - bat.getBoundingBox().maxY) + " below the ceiling");
+			helper.succeed();
+		});
+	}
+
+	/** A cub that grows up on its way to its mother, on land and in the water, stops following her at once. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aGrownCubFollowsItsMotherNoMore(GameTestHelper helper) {
+		pool(helper);
+		for (int x = 0; x < 25; x++) {
+			helper.setBlock(x, 1, 12, Blocks.STONE);
+		}
+		growsUpOnItsWay(helper, grown(helper, Species.BEAR, 23.5), young(helper, Species.BEAR, 1.5));
+		Grazer otter = grown(helper, Species.EURASIAN_OTTER, 18.5), cub = young(helper, Species.EURASIAN_OTTER, 6.5);
+		otter.setPos(helper.absoluteVec(new Vec3(18.5, 1, 6.5)));
+		cub.setPos(helper.absoluteVec(new Vec3(6.5, 1, 6.5)));
+		growsUpOnItsWay(helper, otter, cub);
+		helper.runAfterDelay(400, helper::succeed);
+	}
+
+	private static void growsUpOnItsWay(GameTestHelper helper, Grazer mother, Grazer cub) {
+		helper.onEachTick(() -> {
+			if (cub.isYoung() && cub.behaviour().equals(FOLLOW)) {
+				helper.assertTrue(mother.withYoung(), mother.name() + " has no young");
+				helper.assertTrue(cub.growUp(), cub.name() + " has no room");
+			}
+			if (!cub.isYoung()) {
+				helper.assertFalse(cub.behaviour().equals(FOLLOW), cub.name() + " still follows: " + cub.reason());
+				helper.assertFalse(mother.withYoung(), mother.name() + " still has young");
+			}
+		});
+		helper.runAfterDelay(390, () -> helper.assertFalse(cub.isYoung(), cub.name() + " never followed"));
+	}
+
+	/** Its age is saved with it and goes on from there on live time; a scene's time does not make it older. */
+	@GameTest(structure = PAD, maxTicks = 100, padding = 40)
+	public void aCalfKeepsItsAgeAndGrowsOlderOnLiveTimeOnly(GameTestHelper helper) {
+		floor(helper);
+		Grazer live = growing(helper, Species.CATTLE, 4.5, 1000);
+		Grazer scene = growing(helper, Species.CATTLE, 14.5, 1000);
+		scene.automatic("morning");
+		int age = Childhoods.TICKS.get("cattle") - 1000;
+		helper.assertTrue(age(helper, live) == age, "loaded at " + age(helper, live) + ", not " + age);
+		helper.runAfterDelay(20, () -> {
+			int older = age(helper, live) - age;
+			helper.assertTrue(older >= 19 && older <= 21, "grew " + older + " ticks older in 20");
+			helper.assertTrue(age(helper, scene) == age, "grew older in a scene");
+			helper.succeed();
+		});
+	}
+
 	private static void floor(GameTestHelper helper) {
 		for (int x = 0; x < 25; x++) {
 			for (int z = 0; z < 25; z++) {
@@ -160,5 +270,25 @@ public final class YoungGameTest {
 		mob.setForm(AnimatedMob.YOUNG);
 		mob.automatic("morning");
 		return mob;
+	}
+
+	/** A young one on live time with these ticks to go until it is due to grow up. */
+	private static Grazer growing(GameTestHelper helper, EntityType<Grazer> type, double x, int left) {
+		Grazer mob = young(helper, type, x);
+		mob.automatic("live");
+		CompoundTag saved = saved(helper, mob);
+		saved.putInt("Age", Childhoods.TICKS.get(mob.name()) - left);
+		mob.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+		return mob;
+	}
+
+	private static int age(GameTestHelper helper, Grazer mob) {
+		return saved(helper, mob).getIntOr("Age", -1);
+	}
+
+	private static CompoundTag saved(GameTestHelper helper, Grazer mob) {
+		var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		mob.saveWithoutId(saved);
+		return saved.buildResult();
 	}
 }

@@ -51,7 +51,8 @@ entities are to the animals: its `GroundSite`, what each entity is as prey, the
 season at a place, and how fast they get hungry and tired (`NeedRates`, the
 lab's by default). The mod's entity extends `AnimatedMob`, makes its
 `AnimalRoutine` on its first server tick and passes ticks, marks and signals to
-it, as the lab's `LabAnimal` does. With many animals loaded, a `searchPause` in
+it, as the lab's `LabAnimal` does. It also counts and saves the age of its
+young and calls `growUp()` once that reaches the species' `childhood`. With many animals loaded, a `searchPause` in
 the site keeps those that found no food or place from looking again each walk.
 
 ## Gait previews and selection

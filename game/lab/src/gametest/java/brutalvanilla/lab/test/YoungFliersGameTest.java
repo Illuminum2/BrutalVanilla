@@ -72,6 +72,23 @@ public final class YoungFliersGameTest {
 				.thenSucceed();
 	}
 
+	/** Grown up in the air behind its parent, it follows it no longer and soars on its own. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void onceGrownItSoarsOnItsOwn(GameTestHelper helper) {
+		pad(helper);
+		Grazer parent = grown(helper, Species.GRIFFON_VULTURE, PARENT);
+		Grazer young = young(helper, Species.GRIFFON_VULTURE, YOUNG, "day");
+		parent.automatic("day");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(young.behaviour().equals(FOLLOW)
+						&& parent.getY() > helper.absoluteVec(PARENT).y + 20, "does not follow: " + state(young, parent)))
+				.thenExecute(() -> helper.assertTrue(young.growUp(), "has no room to grow up"))
+				.thenIdle(20)
+				.thenExecuteFor(100, () -> helper.assertTrue(young.behaviour().equals("soar") && !parent.withYoung(),
+						"does not soar: " + state(young, parent)))
+				.thenSucceed();
+	}
+
 	/** With room for its parent only up there, it stays where it is instead of landing on it or circling. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
 	public void withNoRoomByItsParentItStaysDown(GameTestHelper helper) {

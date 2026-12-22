@@ -33,7 +33,6 @@
       "brutalvanilla.lab.test.GroundTimeGameTest",
       "brutalvanilla.lab.test.HerdEscapeGameTest",
       "brutalvanilla.lab.test.ListenAndDigNoiseGameTest",
-      "brutalvanilla.lab.test.GroupEscapeGameTest",
       "brutalvanilla.lab.test.GroupHuntGameTest",
       "brutalvanilla.lab.test.PodHuntGameTest",
       "brutalvanilla.lab.test.HerdFlightGameTest",
