@@ -446,7 +446,7 @@ public final class SwimThreats {
 		double best = plan.senses();
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(best),
 				o -> GroundRoutine.stalks(o, mob) || o.isAlive() && threats.isThreat(o)
-						|| GroundRoutine.wary(o, mob, plan.senses()))) {
+						|| GroundRoutine.wary(o, mob, plan.senses(), asleep))) {
 			double d = mob.distanceTo(other);
 			if (d <= Math.min(GroundRoutine.seenFrom(other, mob, plan.senses(), asleep), best) && mob.hasLineOfSight(other)) {
 				threat = other;

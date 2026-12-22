@@ -830,8 +830,8 @@ is still the stalk, and unseen as it holds still. Once a ground hunter leaps
 or runs, it is a threat like any other to every animal its diet takes, not
 only to the one it runs at (`AnimatedMob.charges`). A swimmer's lunge is not:
 its prey sees it by the stalk's rule while it swims at it, but not while it lurks.
-A calm ground hunter, awake, with no hunt on and not eating, counts as a threat to what its diet takes from a third of
-the distance (`GroundRoutine.wary`, the owner on #385); fliers do not mind it yet. A possible later step is the full
+A calm ground hunter, awake, with no hunt on and not eating, counts as a threat to what its diet takes by the stalk's
+rule, from a third of the distance and not with its head down (`GroundRoutine.wary`, the owner on #385); fliers do not mind it yet. A possible later step is the full
 distance: the owner wants to look at it again once hunts succeed more often, as prey would then keep clear of every
 hunter in sight. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not

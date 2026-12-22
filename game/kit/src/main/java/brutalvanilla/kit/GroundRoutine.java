@@ -1733,7 +1733,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		LivingEntity nearest = null;
 		double best = range;
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class,
-				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o) || wary(o, mob, range))) {
+				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o) || wary(o, mob, range, headDown()))) {
 			double d = mob.distanceTo(other);
 			if (d <= Math.min(seenFrom(other, mob, range, headDown()), best) && mob.hasLineOfSight(other)) {
 				nearest = other;
@@ -1770,12 +1770,12 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * Whether the other is a hunter with no hunt on, near enough to be wary of: at a third of the distance of a threat
-	 * (the owner on #385). shortcut: ground hunters only, as one that lurks in the water is not to be noticed.
+	 * Whether the other is a hunter with no hunt on, near enough to be wary of: as one that stalks, at a third of the
+	 * distance of a threat and not with its head down (the owner on #385). shortcut: ground hunters only, as one that lurks in the water is not to be noticed.
 	 */
-	static boolean wary(LivingEntity other, AnimatedMob mob, double range) {
+	static boolean wary(LivingEntity other, AnimatedMob mob, double range, boolean headDown) {
 		return other != mob && other.isAlive() && other instanceof AnimatedMob hunter
-				&& mob.distanceTo(other) <= HuntRoutine.stalkSeen(range, false) && hunter.mayHunt(mob);
+				&& mob.distanceTo(other) <= HuntRoutine.stalkSeen(range, headDown) && hunter.mayHunt(mob);
 	}
 
 	/** Eating or asleep: it sees no hunter that stalks. */

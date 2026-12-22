@@ -35,12 +35,12 @@ public final class SpottedGameTest {
 	private static final int SECOND = 20;
 	private static final Vec3 START = new Vec3(6.5, 2.0, 12.5);
 
-	/** With its head up it does not notice the tiger, which stands still; once it grazes, the tiger creeps on. */
+	/** With its head up it does not notice the tiger, which stands still (beyond the 8 blocks from which it minds a calm one); once it grazes, the tiger creeps on. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void aTigerFreezesWhileADeerHasItsHeadUp(GameTestHelper helper) {
 		grass(helper);
 		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
-		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(7, 0, 0));
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(10, 0, 0));
 		var grazes = new boolean[1];
 		tiger.routine.drives(0.8, 0, false);
 		helper.onEachTick(() -> {
