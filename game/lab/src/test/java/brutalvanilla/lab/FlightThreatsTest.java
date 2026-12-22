@@ -17,7 +17,7 @@ class FlightThreatsTest {
 			new GroundPlan.Duration(200, 400), true);
 	private static final FlightThreats.Plan RAPTOR = new FlightThreats.Plan(8, 70, HEAVIER, null);
 	private static final FlightThreats.Plan WATCHFUL = new FlightThreats.Plan(8, 70, HEAVIER,
-			new FlightThreats.Alert("alert", 10, 200));
+			new GroundPlan.Alert("alert", null, 10, false, false, 200));
 
 	@Test
 	void fliesFromAHeavierThreatOrAfterAHit() {
@@ -40,7 +40,7 @@ class FlightThreatsTest {
 	@Test
 	void atItsFoodItGuardsUnlessItsFleeIsAsSpecific() {
 		var display = new GroundPlan.Action("guard", "mantle", new GroundPlan.Duration(40, 120));
-		var alert = new FlightThreats.Alert("alert", 10, 200);
+		var alert = new GroundPlan.Alert("alert", null, 10, false, false, 200);
 		var eagle = new FlightThreats.Plan(4.5, 70, HEAVIER, alert, new FlightThreats.Guard(display, 8, false, null));
 		assertEquals(GUARD, eagle.respondAtFood(7, false, 0, NEVER, false));
 		assertEquals(FLEE, eagle.respondAtFood(7, true, 0, NEVER, false));

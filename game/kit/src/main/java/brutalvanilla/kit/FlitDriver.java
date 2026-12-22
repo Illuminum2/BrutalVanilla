@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -180,6 +181,13 @@ public final class FlitDriver {
 		mob.cut();
 		if (threats != null) {
 			threats.stop();
+		}
+	}
+
+	/** A signal from a neighbour. */
+	public void hear(String signal, Entity from) {
+		if (threats != null) {
+			threats.hear(signal, from);
 		}
 	}
 

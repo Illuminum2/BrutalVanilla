@@ -46,8 +46,11 @@ final class AnimPlayerTest {
 	private static final Clip EAR_FLICK = Clip.gesture("ear_flick", 0.4F, List.of("ear"), "ear", 0.5F, 1.0F);
 	private static final Clip TAIL_SWISH = Clip.gesture("tail_swish", 1.4F, List.of("tail"), "tail", 0.5F, 1.0F);
 	private static final Clip TAIL_FLICK = Clip.gesture("tail_flick", 0.5F, List.of("tail"), "tail", 0.5F, 1.0F);
+	/** No {@code every}: it plays only when asked. */
+	private static final Clip CALL = Clip.gesture("call", 0.5F, List.of("head"), "head", Float.NaN, Float.NaN);
 	private static final AnimRig RIG = AnimRig.of(List.of(WALK, TROT, RUN, GRAZE, WARN, ATTACK, LIE, NOD, STAMP,
-			BREATHE, SWAY, EAR_FLICK, TAIL_SWISH, TAIL_FLICK));
+			BREATHE, SWAY, EAR_FLICK, TAIL_SWISH, TAIL_FLICK,
+			CALL));
 	private static final int LEG = RIG.part("leg");
 	private static final int HEAD = RIG.part("head");
 	private static final int TAIL = RIG.part("tail");
@@ -223,6 +226,41 @@ final class AnimPlayerTest {
 			swishing = swish > 0;
 		}
 		assertTrue(swishes >= 3, "only " + swishes + " tail swishes in 30 s");
+	}
+
+	@Test
+	void gestureWithoutEveryPlaysOnlyWhenAskedAndEndsAfterItsLength() {
+		Driver driver = new Driver(1);
+		for (double now = 0; now < 30.0; now += FRAME) {
+			driver.update(now, ActionState.NONE);
+			assertTrue(driver.frame.weightOf(index(CALL)) == 0.0F, "it started on its own at " + now + " s");
+		}
+		ActionState warn = held(WARN, 0);
+		driver.speed = WALK.naturalSpeed();
+		driver.player.gesture(CALL, 30.0);
+		driver.update(30.1, warn);
+		assertTrue(driver.weight(CALL, HEAD) > 0.0F, "not played over an action and a gait that leave the head free");
+		assertTrue(Math.abs(driver.millis(CALL) - 100) <= MS_TOLERANCE, "not timed from when it was asked for");
+		driver.update(30.501, warn);
+		assertTrue(driver.frame.weightOf(index(CALL)) == 0.0F, "still there after its length");
+		driver.player.gesture(CALL, 30.0);
+		driver.update(30.6, warn);
+		assertTrue(driver.frame.weightOf(index(CALL)) == 0.0F, "the same request played twice");
+		driver.player.gesture(CALL, 30.0 - CALL.length());
+		driver.update(30.7, warn);
+		assertTrue(driver.frame.weightOf(index(CALL)) == 0.0F, "a request seen after its end played");
+	}
+
+	@Test
+	void askedGestureDoesNotStartOnClaimedParts() {
+		Driver driver = new Driver(1);
+		driver.update(10.0, held(GRAZE, 0));
+		driver.player.gesture(CALL, 10.0);
+		driver.update(10.1, held(GRAZE, 0));
+		assertTrue(driver.frame.weightOf(index(CALL)) == 0.0F, "played on graze's head");
+		driver.update(10.2, ActionState.NONE);
+		driver.update(10.2 + AnimPlayer.CUT_FADE + 0.001, ActionState.NONE);
+		assertTrue(driver.frame.weightOf(index(CALL)) == 0.0F, "a dropped request played later");
 	}
 
 	@Test

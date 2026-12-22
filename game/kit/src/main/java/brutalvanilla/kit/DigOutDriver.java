@@ -30,6 +30,8 @@ import org.jspecify.annotations.Nullable;
  * leaves no entity: {@link #kill()} is where the prey fell, as {@link HuntDriver}'s.
  */
 public final class DigOutDriver {
+	/** Blocks its digging is heard, as {@link HuntDriver}'s chase. */
+	private static final double NOISE_RANGE = 8;
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	/**
@@ -237,6 +239,11 @@ public final class DigOutDriver {
 					face(target);
 					mob.start(plan.dig().dig().clip());
 					digging = true;
+				}
+				if (plan.noisy() && mob.tickCount % THINK == 0) {
+					mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(NOISE_RANGE),
+							o -> o != mob && o.isAlive() && mob.distanceTo(o) <= NOISE_RANGE)
+							.forEach(o -> o.hear(GroundRoutine.NOISE, mob));
 				}
 			}
 			case FINISH -> {

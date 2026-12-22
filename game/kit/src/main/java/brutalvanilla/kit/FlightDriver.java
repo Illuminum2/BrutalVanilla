@@ -11,6 +11,7 @@ import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -278,6 +279,13 @@ public final class FlightDriver {
 		if (stoop != null) {
 			stoop.stop("stopped");
 			stoop.leaveKill();
+		}
+	}
+
+	/** A signal from a neighbour. */
+	public void hear(String signal, Entity from) {
+		if (threats != null) {
+			threats.hear(signal, from);
 		}
 	}
 

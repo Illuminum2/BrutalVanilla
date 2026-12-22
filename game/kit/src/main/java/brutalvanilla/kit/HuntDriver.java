@@ -127,6 +127,12 @@ public final class HuntDriver {
 		return active() && prey == other;
 	}
 
+	/** Whether its diet allows this animal as prey where it is ({@code i_can_take_it}, style/signals.toml). */
+	boolean takes(LivingEntity other) {
+		Prey seen = sense(other);
+		return seen != null && routine.refuses(seen) == null;
+	}
+
 	/** Its hunt's phase, null without a hunt under way. */
 	public @Nullable Phase phase() {
 		return phase;
@@ -287,7 +293,8 @@ public final class HuntDriver {
 		boolean inReach = mob.distanceTo(target) <= reach(target) && mob.hasLineOfSight(target);
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, pathless >= NO_PATH,
 				seen == null ? null : routine.refuses(seen), mob.distanceTo(target), inReach, playing, chased,
-				mob.tickCount - began, limit));
+				mob.tickCount - began, limit,
+				target instanceof AnimatedMob other && other.hasSpotted(mob) ? name(target) : null));
 		if (next.reason() != null) {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");
 		}
@@ -370,6 +377,14 @@ public final class HuntDriver {
 		} else {
 			pathless++;
 		}
+	}
+
+	/** Whether it sees prey its hunt takes within these blocks, hungry or not. */
+	boolean preyWithin(double blocks) {
+		return near(LivingEntity.class, blocks).stream().anyMatch(other -> {
+			Prey seen = mob.canAttack(other) ? sense(other) : null;
+			return seen != null && routine.refuses(seen) == null && mob.hasLineOfSight(other);
+		});
 	}
 
 	/** An animal as its routine's prey, null for one that is nobody's. */

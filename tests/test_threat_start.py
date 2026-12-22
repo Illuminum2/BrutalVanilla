@@ -70,8 +70,8 @@ class ThreatStartTests(unittest.TestCase):
         self.assertEqual(ts.largest(ts.split({"hurt": 5})[0], "threat_within", 16), 0)
 
     def test_a_plan_s_own_reactions(self):
-        def reactions(own, form="herd", hears_noise=False, starts_flee=False):
-            return ts.reactions({"profile": {"social": {"form": form}}, "reactions": own}, hears_noise, starts_flee)
+        def reactions(own, form="herd", hears_noise=False, starts_flee=False, looks=False):
+            return ts.reactions({"profile": {"social": {"form": form}}, "reactions": own}, hears_noise, starts_flee, looks)
 
         def text(noise, runs):
             return f", GroundPlan.Noise.{noise}, GroundPlan.AlarmFlight.{runs}"
@@ -88,6 +88,10 @@ class ThreatStartTests(unittest.TestCase):
         self.assertEqual(reactions({"alarm": {"group": "flee"}}, form="alone"), ("", ["reactions.alarm.group flee"]))
         self.assertEqual(reactions({"alarm": {"group": "look"}, "noise": {"kin": "alert"}}),
                          ("", ["reactions.alarm.group look", "reactions.noise.kin alert"]))
+        # The ground routine can look instead of watching; one that lives alone still has no group.
+        self.assertEqual(reactions({"alarm": {"group": "look"}}, looks=True), (text("IGNORED", "GROUP_LOOKS"), []))
+        self.assertEqual(reactions({"alarm": {"group": "look"}}, form="alone", looks=True),
+                         ("", ["reactions.alarm.group look"]))
 
     def test_every_plan_splits(self):
         vocab = bc.Vocab(ROOT)

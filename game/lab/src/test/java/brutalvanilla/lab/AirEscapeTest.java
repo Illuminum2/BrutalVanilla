@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import brutalvanilla.kit.AirEscape;
+import brutalvanilla.kit.GroundTime.Gate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +24,11 @@ class AirEscapeTest {
 		assertEquals(FLUTTER, AirEscape.due(List.of(FLUTTER), 3, false, NEVER));
 		assertNull(AirEscape.due(List.of(FLUTTER), 3.1, false, NEVER), "farther: it runs");
 		assertNull(AirEscape.due(List.of(FLUTTER), 2, true, NEVER), "from the air: not upwards");
+	}
+
+	@Test
+	void noThreatOrHitStartsAPatrol() {
+		assertNull(AirEscape.due(List.of(ABOUT.patrolling(12, 600, 2400, 0.3, Gate.ANY)), 0, false, 0));
 	}
 
 	@Test

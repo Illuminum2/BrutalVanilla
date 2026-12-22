@@ -375,6 +375,14 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return new Rest(action, tiredAbove, time, either, tiredInTime, hurry, wakeAbove, at, new Nap(nap, hungerBelow));
 		}
 
+		/**
+		 * Whether {@code fear} keeps it from lying down, as that would wake it at once (#385). {@code fade}: how much
+		 * fear may have faded since it last sensed. Without a {@code wake_above}, 1, only a hit wakes it.
+		 */
+		public boolean tooAfraid(double fear, double fade) {
+			return wakeAbove < 1 && fear > wakeAbove - fade;
+		}
+
 		boolean wanted(double tired, Phase now) {
 			return either ? tired > tiredAbove || time.open(now) && tired > tiredInTime
 					: tired > tiredAbove && time.open(now);
@@ -410,7 +418,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * {@code starts}: when it may start ({@link GroundPastimes}). {@code minutes}: its {@code now_and_then}, 0 with none.
 	 * {@code at}: where it plays, which it walks to first like a rest place; anywhere without one.
 	 */
-	public record Pastime(Action action, double minutes, GroundPastimes.Cond starts, GroundRestPlace at) {
+	public record Pastime(Action action, double minutes, GroundPastimes.Cond starts, GroundRestPlace at,
+			double untilPrey) {
+		/** One that plays its hold out. {@code untilPrey}: it ends early when prey of its hunt is this near, 0 for never. */
+		public Pastime(Action action, double minutes, GroundPastimes.Cond starts, GroundRestPlace at) {
+			this(action, minutes, starts, at, 0);
+		}
+
 		/** Idle, now and then, anywhere: the one form there was. */
 		public Pastime(Action action, double minutes) {
 			this(action, minutes, new GroundPastimes.All(List.of(new GroundPastimes.Idle(), new GroundPastimes.Paced())),
@@ -473,9 +487,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 */
 	public record Young(double scale, @Nullable Follow follow) {}
 
-	/** Whose alarm it runs from at once, without looking first ({@code [reactions.alarm]}); it only watches at others'. */
+	/**
+	 * Whose alarm it runs from at once, without looking first ({@code [reactions.alarm]}); it only watches at others'.
+	 * {@code GROUP_LOOKS} runs from none and does not even watch at its group's: it glances at the caller (the badger).
+	 */
 	public enum AlarmFlight {
-		NOBODY, GROUP, ANYBODY
+		NOBODY, GROUP, ANYBODY, GROUP_LOOKS
 	}
 
 	/** What a noise does to it: it only looks, or it is alarmed too, by any or only by that of a threat. */

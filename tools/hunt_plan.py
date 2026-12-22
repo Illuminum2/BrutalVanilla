@@ -98,6 +98,7 @@ def compile_hunt(root, mob):
     near = float(positive(f"{key}.starts.not.group_beyond", pack[0])) if pack else "null"
 
     deferred = []
+    spotted = False
     time = hunt.get("hold", defaults["hold"]) if waits else hunt.get("time", defaults["time"])
     if waits:
         deferred.append(f"{name}.wait (its prey is within its strike already, so it strikes without waiting)")
@@ -108,8 +109,7 @@ def compile_hunt(root, mob):
         require(set(found) <= {"spotted", "time"} and len(found) == sum(map(len, tests)) == len(tests), f"{key}.ends",
                 "expected any of spotted and time")
         time = found.get("time", time)
-        if "spotted" in found:
-            deferred.append(f"{name}.ends.spotted (no animal shows another that it is alert yet)")
+        spotted = found.get("spotted") is True
 
     # The way out of a wait is its strike when the plan names no other clip for it (strike_plan.py).
     finish = hunt.get("strike", hunt["wait"]) if waits else hunt["finish"]
@@ -124,7 +124,8 @@ def compile_hunt(root, mob):
         require("action" in hunt["strike"], f"{key}.strike", "expected an action")
         only(f"{key}.strike", hunt["strike"], ["action"])
         stalk = (f"new Stalk({gait('approach')}, {quote(hunt['strike']['action'])}, "
-                 f"{positive(key + '.strike_within', hunt.get('strike_within', defaults['strike_within']))})")
+                 f"{positive(key + '.strike_within', hunt.get('strike_within', defaults['strike_within']))}"
+                 f"{', true' if spotted else ''})")
 
     zones = bc.zones_of(profile, vocab)
 

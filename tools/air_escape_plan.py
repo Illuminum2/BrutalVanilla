@@ -1,11 +1,16 @@
-"""The short flights of a ground animal (game/kit AirEscape): a flee in a flying gait, and a fly_to that starts at a
-threat, now and then, or hungry away from the zone it feeds in. Part of tools/ground_plan.py; one it
-cannot run is left to the ground routine's own refusal."""
+"""The short flights of a ground animal (game/kit AirEscape): a flee in a flying gait, a fly_to that starts at a
+threat, now and then, or hungry away from the zone it feeds in, and a soar that patrols when hungry. Part of
+tools/ground_plan.py; one it cannot run is left to the ground routine's own refusal."""
 import json
 import math
 
+import ground_time
+
 FLEE_KEYS = {"template", "starts", "leave", "move", "arrive", "into", "distance", "sends"}
 FLY_TO_KEYS = FLEE_KEYS - {"into"}
+SOAR_KEYS = {"template", "starts", "move", "height", "time"}
+# Blocks a patrol lands within; with its ring of 16 it stays within a wander's 32. Provisional: soar gives no range.
+LANDING = (1, 16)
 
 
 def _number(value):
@@ -43,12 +48,34 @@ def _to_zone(starts):
     return (hunger, zone) if fits and isinstance(zone, str) and _number(hunger) else None
 
 
+def _patrol(name, b, speeds, numbers, clips):
+    """The Flight of a soar that starts hungry, at its times of day if it has any, else None."""
+    gait = b.get("move", {}).get("gait")
+    height = b.get("height", numbers["height"])
+    time = b.get("time", numbers["time"])
+    low, high = time if isinstance(time, list) else (time, time)
+    try:
+        when, starts = ground_time.split(b.get("starts", {}))
+    except ValueError:
+        return None
+    if (b.keys() - SOAR_KEYS or set(starts) != {"hunger_above"} or not _number(starts["hunger_above"])
+            or not all(map(_number, (speeds.get(gait), height, low, high))) or low > high):
+        return None
+    leave, arrive = (json.dumps(a) if clips.get(a, {}).get("play") == "action" else "null"
+                     for a in ("take_off", "land"))
+    return (f"new AirEscape.Flight({json.dumps(name)}, {leave}, {json.dumps(gait)}, {speeds[gait]}F, {arrive}, "
+            f"{LANDING[0]}, {LANDING[1]}, false, 0, 0, 0, false, false).patrolling({height}, {round(low * 20)}, "
+            f"{round(high * 20)}, {starts['hunger_above']}, {ground_time.java(when)})")
+
+
 def flights(plan, behaviours, templates, clips):
     """{behaviour name: the AirEscape.Flight expression} for those that run by air."""
     speeds = plan["profile"]["moves"].get("fly", {})
     out = {}
     for name, b in behaviours.items():
         kind = b.get("template")
+        if kind == "soar" and (patrol := _patrol(name, b, speeds, templates[kind]["numbers"], clips)):
+            out[name] = patrol
         if kind not in ("flee", "fly_to") or b.keys() - (FLEE_KEYS if kind == "flee" else FLY_TO_KEYS):
             continue
         gait = b.get("move", {}).get("gait")

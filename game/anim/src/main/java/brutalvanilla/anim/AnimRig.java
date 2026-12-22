@@ -56,11 +56,7 @@ public final class AnimRig {
 						gaitList.add(c);
 					}
 				}
-				case GESTURE -> {
-					if (!Float.isNaN(clip.everyMin())) {
-						gestureList.add(c);
-					}
-				}
+				case GESTURE -> gestureList.add(c);
 				case AMBIENT -> ambientList.add(c);
 				case ACTION -> {
 				}
