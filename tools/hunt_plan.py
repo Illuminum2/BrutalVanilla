@@ -237,7 +237,7 @@ def prey_profiles(root, mob):
     return {row.form: (f"new Profile({json.dumps(mob)}, {json.dumps(plan['archetype'])}, {row.mass}, {java_set(row.kinds)}, "
                        f"{java_set(row.defence)}, {row.speeds.get('ground', 0)}F, "
                        f"{java_set((row.zones & bc.REFUGE_ZONES) - row.escape)}, "
-                       f"{round(bc.own_appeal(row, vocab), 4)}, {java_set(row.escape)})")
+                       f"{round(bc.own_appeal(row, vocab), 4)}, {java_set(row.escape)}, {row.bold})")
             for row in bc.rows_of(mob, plan, vocab)}
 
 

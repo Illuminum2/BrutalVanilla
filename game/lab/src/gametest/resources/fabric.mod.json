@@ -72,6 +72,7 @@
       "brutalvanilla.lab.test.GlanceGameTest",
       "brutalvanilla.lab.test.SplashNoiseGameTest",
       "brutalvanilla.lab.test.SpottedGameTest",
+      "brutalvanilla.lab.test.WarnedOffGameTest",
       "brutalvanilla.lab.test.StoopGameTest",
       "brutalvanilla.lab.test.SquabbleGameTest",
       "brutalvanilla.lab.test.StrikeGameTest",

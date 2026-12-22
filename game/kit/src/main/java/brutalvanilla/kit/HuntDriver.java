@@ -243,6 +243,23 @@ public final class HuntDriver {
 		}
 	}
 
+	/**
+	 * Another warns it, and it would give way: it gives up a stalk and leaves that animal alone for a while. False when it
+	 * goes on: it is past its stalk, at its kill, or in sight of the group it hunts with (the owner on #385).
+	 */
+	boolean warnedOff(AnimatedMob by) {
+		if (kill != null || phase != null && phase != Phase.STALK || !mates().isEmpty()) {
+			return false;
+		}
+		if (prey != null) {
+			avoid.put(prey.getId(), mob.tickCount + AVOID);
+		}
+		stop("warned off");
+		avoid.put(by.getId(), mob.tickCount + AVOID);
+		nextLook = mob.tickCount + SHAKEN;
+		return true;
+	}
+
 	/** A mark of the animal's clip: its finish's {@code hit} lands on prey still within reach. */
 	public void mark(String mark) {
 		LivingEntity target = prey;
