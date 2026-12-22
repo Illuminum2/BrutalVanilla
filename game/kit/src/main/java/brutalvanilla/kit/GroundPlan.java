@@ -5,6 +5,7 @@ import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.ThreatStart.Facts;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
@@ -19,10 +20,11 @@ import org.jspecify.annotations.Nullable;
  * @param young    what its young do otherwise, null for a plan compiled without it
  * @param pastimes in plan order ({@link GroundPastimes}); {@code pastime} is the first, or the only one given there
  * @param winter   its sleep through a season, null without one (#385)
+ * @param rut      its fights with a rival in their season, null without them (#384)
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
-		@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter) {
+		@Nullable Young young, List<Pastime> pastimes, @Nullable Hibernate winter, @Nullable Rut rut) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		calls = List.copyOf(calls);
@@ -37,7 +39,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** A plan whose young do as the grown, with at most one pastime. */
 	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
-		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null, List.of(), null);
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null, List.of(), null, null);
 	}
 
 	/** A plan without calls. */
@@ -49,7 +51,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/** This plan with its young's part. */
 	public GroundPlan with(Young young) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter);
+				winter, rut);
 	}
 
 	/** A plan without a carrion feed. */
@@ -72,13 +74,19 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/** This plan with these pastimes, in plan order. */
 	public GroundPlan withPastimes(List<Pastime> pastimes) {
-		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes, winter);
+		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes, winter, rut);
 	}
 
 	/** This plan with a sleep through its season. */
 	public GroundPlan with(Hibernate winter) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
-				winter);
+				winter, rut);
+	}
+
+	/** This plan with its rut fights. */
+	public GroundPlan with(Rut rut) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, rut);
 	}
 
 	/**
@@ -226,6 +234,9 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 					GroundRestPlace.ANYWHERE);
 		}
 	}
+
+	/** The fight, and the kilograms of each form of its species: the lighter of two gives in. */
+	public record Rut(RutDriver.Plan fight, Map<String, Double> mass) {}
 
 	/**
 	 * Sleeps through the seasons of {@code when} at its place {@code at} ({@code hibernate}, #385): it goes there before
