@@ -75,6 +75,8 @@ and at most 16 blocks away, and kept while the place lasts; with none, its
 home is where it started (the spawn point, or after a reload where it
 then stands). Beyond `wander.range` of its home it walks back, and its
 searches for food and a rest place are bounded by that range round it.
+With no way to the nearest of them it looks for one to the others, up to
+the hundred nearest, and then to the food of the next feed it would take.
 A `feed.range` keeps the feed, and the walk to its food, within that many
 blocks of home; a feed without one has no limit of its own. A `feed.home`
 other than the wander's is deferred by its key. Going inside a burrow or
@@ -413,8 +415,9 @@ the attacker of its own kind at once.
 A ground hunter comes to the call of a hurt animal its diet takes and that
 cannot take it, when it is hungry and has nothing to do (`come`): it walks
 there in its wander's gait, stops 3 blocks short, and gives up after 15 s
-(provisional). Its hunt starts as it always does. Carrion eaters, diggers,
-swimmers and fliers do not come.
+(provisional). Its hunt starts as it always does. A water hunter does the same
+in its water, at its wander's speed: the crocodile hears 16 blocks and notices
+prey only within 8. Carrion eaters, diggers and fliers do not come.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
@@ -490,7 +493,12 @@ routine's rule (`GroundPastimes`) in place of an idle wander: the
 platypus chews after a meal, the orca breaches now and then, the grey seal
 basks by day. In the water it comes up first, as those clips play at the
 surface. One with a place on land (the platypus digs at a `bank`) takes it
-there, if its rest takes it ashore too; otherwise it waits by name. One that
+there, if its rest takes it ashore too; otherwise it waits by name. One with
+an `urge_above` (the green sea turtle's `nest`) needs no such rest: its urge
+fills over half a day in its season, as the rut's, and then comes before rest
+and food. The female swims to a `bank` in reach at night, walks up at her
+ground `walk`, digs for the hold and goes back; only then is the urge gone.
+She lays no eggs. Her urge is saved with her. One that
 is `not` in the zone `water` (the walrus's `scratch`) may start once as it
 gets up on land, before it heads back. A clip with no loop plays once,
 whatever its `hold`.
@@ -594,9 +602,13 @@ within that wander's `range`, or to any place there when it finds none or
 no way to it. In water it swims there, or to the nearest land, as a
 ground animal with `cross_water` does. It senses no threats: a hit alone
 starts its `defend`, one strike at who hit it, on a trunk and in the crown
-only from where it is. `tools/climb_plan.py` names what is deferred:
-`hang` (it needs a branch overhead). A reloaded animal that was on a trunk
-falls. To see it, summon it on or beside a tree.
+only from where it is. Idle in its tree, it hangs (`hang`): the clip grips the
+underside of the block above the animal, so it climbs to a free block right
+under leaves or a log, in the crown or just under it one block out from the
+trunk, hangs there for the pastime's `hold` and climbs back up. Finding no
+such place, it looks again after a minute (provisional). `tools/climb_plan.py`
+names what is deferred. A reloaded animal that hung or was on a trunk
+holds on there and climbs back to its crown. To see it, summon it on or beside a tree.
 
 A ground animal climbs by `GroundClimb`, compiled by
 `tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts
@@ -830,7 +842,7 @@ Sound playback is outside this first routine.
 - [x] [Perception, threats and defence](https://github.com/Illuminum2/BrutalVanilla/issues/263). Test interruption, alarm waking and recovery.
 - [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals. Regrouping by `follow_group` runs ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)); group membership, hurrying and signals do not.
 - [ ] Seasonal interactions and rival fights. Exercise the bison plan's two-animal clash during the rut.
-- [x] [Persistent drives](https://github.com/Illuminum2/BrutalVanilla/issues/353). Hunger, tiredness and the urge of the rut are saved with the animal.
+- [x] [Persistent drives](https://github.com/Illuminum2/BrutalVanilla/issues/353). Hunger, tiredness and the urge of the rut or to nest are saved with the animal.
 - [ ] Environmental preferences. Check choices between suitable places.
 - [x] Generate lab entities for compatible plans and test cattle on the server.
 

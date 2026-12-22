@@ -308,6 +308,12 @@ public final class WaterHuntDriver {
 		}
 	}
 
+	/** Whether it is hungry enough to hunt and its diet takes this animal where it is, unless it just gave it up. */
+	boolean wants(LivingEntity other, double hunger) {
+		Prey seen = hunger > routine.hunt().hungerAbove() && mob.canAttack(other) ? sense(other) : null;
+		return seen != null && routine.refuses(seen) == null && avoid.getOrDefault(other.getId(), 0) <= mob.tickCount;
+	}
+
 	/** Whether prey its diet takes is this near, as a feed's {@code not prey_within} asks. */
 	public boolean preyWithin(double blocks) {
 		return sensed(blocks).stream().anyMatch(p -> routine.refuses(p) == null);

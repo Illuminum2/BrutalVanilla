@@ -20,6 +20,7 @@ import math
 import sys
 
 import behaviour_check as bc
+import ground_season
 import pastime_plan
 import threat_start
 from call_plan import compile_swim_call
@@ -188,6 +189,30 @@ def compile_follow(plan, vocab, behaviours, speed, ashore):
     gait = json.dumps(follow["move"]["gait"])
     return (name, f"new GroundPlan.Follow({json.dumps(name)}, {gait}, {speed}F, null, {beyond}, {keep}, {sight})",
             [f"{name} on land (it follows in the water only)"] if walks else [])
+
+
+def compile_urged(plan, name, b, action, at, zone, require):
+    """The Java `.with(Urged)` of a pastime on land that a seasonal urge drives (the green sea turtle's nest): before its
+    rest and food, so it needs no rest ashore."""
+    require(at and zone == "ground", "at", "an urge takes it to a place on the ground only")
+    walk = plan["profile"].get("moves", {}).get("ground", {}).get("walk", 0)
+    require(walk > 0, "at", "going there needs a profile.moves.ground.walk")
+    try:
+        season, starts = ground_season.split(b["starts"], plan.get("seasons", {}))
+    except ValueError as error:
+        require(False, "starts", str(error).removeprefix("starts: "))
+    require(season, "starts", "an urge needs its season")
+    tests = starts["all"] if set(starts) == {"all"} else [starts]
+    urges = [t for t in tests if set(t) == {"urge_above"}]
+    require(len(urges) == 1, "starts.urge_above", "expected one, alone or in all")
+    rest = [t for t in tests if t not in urges]
+    # Its own tests only: the driver starts it by its urge, not by what ran before or a rate of its own.
+    when, minutes = pastime_plan.condition({"all": rest} if rest else {"idle": True}, set(), require, swims=True,
+                                           profile=plan["profile"])
+    require(not minutes, "starts.now_and_then", "an urge has its own pace")
+    require("GroundPastimes.Near(" not in when, "starts.place_within", "a swimmer does not look for it")
+    return (f".with(new SwimRoutine.Urged(new Pastime({action}, 0, {when}, new GroundRestPlace({json.dumps(at)}, "
+            f"{json.dumps(zone)})), {ground_season.java(season)}, {urges[0]['urge_above']}, {walk}F))")
 
 
 def compile_swim(root, mob):
@@ -364,13 +389,20 @@ def compile_swim(root, mob):
     breathe = dives[0][1].get("breathe", {}).get("action") if air else None
     follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, swim[gait], ashore != "null")
     # In the water a pastime plays at the surface, on land at its place. Going ashore takes a rest that does.
-    pastimes, idles, idle_waits = [], set(), []
+    pastimes, idles, idle_waits, urged = [], set(), [], ""
     for name, b in behaviours.items():
         if b.get("template") != "pastime":
             continue
         try:
             only(name, b, ["template", "starts", "act", "hold", "at", "state"])
             at, zone = b.get("at"), vocab.places[b["at"]]["zone"] if "at" in b else None
+            if "urge_above" in json.dumps(b.get("starts", {})):
+                java = compile_urged(plan, name, b, action(name, b, "act"), at, zone,
+                                     lambda ok, field, why, n=name: require(ok, f"{n}.{field}", why))
+                require(not urged, f"{name}.starts.urge_above", "only one pastime runs by an urge")
+                urged = java
+                idles.add(name)
+                continue
             require(not at or ashore != "null", f"{name}.at", "its rest does not take it ashore")
             require(not at or at == place or zone == "ground", f"{name}.at", f"{at} is in {zone}, where it does not go")
             starts_when, minutes = pastime_plan.condition(b.get("starts", {}), {feed_name, rest_name} - {None},
@@ -435,7 +467,7 @@ def compile_swim(root, mob):
     fields = {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
                  f"{fed}, "
-                 f"{lies}{air}){stroll}"),
+                 f"{lies}{air}){stroll}{urged}"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
         "SWIM_THREATS": threats,
