@@ -345,6 +345,16 @@ class GroundPlanTests(unittest.TestCase):
             ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
             self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one
 
+    def test_a_wander_out_of_a_zone_it_never_enters_is_idle_and_its_tree_wander_waits(self):
+        """Red squirrel: 'not in a tree' always holds on the ground, and scamper (stay_in tree) is deferred by name."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "red_squirrel")
+        self.assertIn('new Wander("wander", "walk"', routines["wander"])
+        self.assertIn("scamper (stay_in tree: the ground routine never goes there)", deferred)
+        with self.assertRaisesRegex(ValueError, "behaviours.wander.starts: expected idle"):   # it does walk the ground
+            self.compiled_with("red_squirrel", "wander", {"starts": {"all": [{"idle": True}, {"not": {"in_zone": "ground"}}]}})
+        with self.assertRaisesRegex(ValueError, "behaviours.wander.stay_in: not supported"):   # its only wander swims
+            ground_plan.compile_plan(ROOT, "crocodile")
+
     def compiled_with(self, mob, behaviour, changes, **more):
         plan = ROOT / "mobs" / mob / "behaviour.toml"
         load = bc.load_toml
