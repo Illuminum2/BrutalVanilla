@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * A second wander kept to water and shallows (the hippo's {@code day_in_water}, #385): at its hours an idle animal
  * walks to water in reach and swims about there, afloat, within its range of where it went in. Outside its hours, or
- * while {@link GroundRoutine} wants it ashore, {@link GroundCrossing} swims it to land as any animal in water.
+ * while {@link GroundRoutine} wants it ashore, {@link GroundCrossing} swims it to land as any animal in water. One that
+ * does not {@link Plan#goes} there by itself (the gull's {@code float}) only stays in water it got into.
  * shortcut: it swims in straight lines through open water, so it does not find its way round an island or a bend.
  */
 public final class GroundWaterWander {
@@ -23,8 +24,15 @@ public final class GroundWaterWander {
 	/** Blocks its range is kept short by, so that the bank it came from stays within the crossing's look for land. */
 	private static final int MARGIN = 2;
 
-	/** {@code speed} in blocks per second ({@code profile.moves.swim}); {@code when}: the times of day it is there. */
-	public record Plan(String name, String gait, float speed, double range, Gate when) {}
+	/**
+	 * {@code speed} in blocks per second ({@code profile.moves.swim}); {@code when}: the times of day it is there.
+	 * {@code goes}: whether it walks to water for it.
+	 */
+	public record Plan(String name, String gait, float speed, double range, Gate when, boolean goes) {
+		public Plan(String name, String gait, float speed, double range, Gate when) {
+			this(name, gait, speed, range, when, true);
+		}
+	}
 
 	private final Plan plan;
 	private final AnimatedMob mob;
@@ -58,6 +66,11 @@ public final class GroundWaterWander {
 	/** Whether it is to be in water now: {@link GroundCrossing} then does not swim it to land. */
 	boolean holds() {
 		return holds;
+	}
+
+	/** Whether it is to walk to water now. */
+	boolean goes() {
+		return holds && plan.goes();
 	}
 
 	/** Whether it swims about now. */

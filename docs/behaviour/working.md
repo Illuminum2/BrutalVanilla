@@ -106,6 +106,9 @@ Beside a `cross_water`, such a second wander with `stay_in` water and shallows
 swims (`GroundWaterWander`): at its hours the animal walks to water in reach
 and swims about there, else its reason says none is near; outside them, or
 when rest with a place in reach or a due feed comes first, it swims to land.
+One that also starts `in_zone` water, as the gull's `float`, never goes to
+water for it, but swims about in water it got into. A plan without a
+`cross_water` swims to land in that wander's gait.
 A walk keeps to grass at the animal's own height. Only one that stands off
 the grass, as on a roost, may step one block down to it.
 A source or place only in a zone the routine never goes to (`tree`,

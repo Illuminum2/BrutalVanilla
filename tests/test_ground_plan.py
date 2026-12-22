@@ -306,6 +306,14 @@ class GroundPlanTests(unittest.TestCase):
         _, deferred = self.compiled_with("common_hippopotamus", "day_in_water", {"move": {"gait": "walk"}})
         self.assertIn("day_in_water (move.gait: walk has no profile.moves.swim speed)", deferred)
 
+    def test_the_gull_floats_on_water_it_got_into_and_swims_ashore_in_the_same_gait(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "european_herring_gull")
+        self.assertEqual('new Crossing("float", "swim", 0.86F).wandering(new brutalvanilla.kit.GroundWaterWander.Plan('
+                         '"float", "swim", 0.86F, 16, Gate.ANY, false))', routines["crossing"])
+        self.assertFalse(any(d.startswith("float") for d in deferred), deferred)
+        _, deferred = self.compiled_with("european_herring_gull", "float", {"starts": {"in_zone": "water"}})
+        self.assertIn("float (starts: expected idle, alone or with in_zone water or a time of day)", deferred)
+
     def test_a_gated_rest_or_wander_never_stands_in_for_the_basic_one(self):
         gated = {"starts": {"season": "summer"}}
         for kind, basic in (("rest", "sleep"), ("wander", "wander")):

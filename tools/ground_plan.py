@@ -526,8 +526,7 @@ def compile_plan(root, mob):
             continue
         starts = b.get("starts", {})
         second = kind in ("rest", "wander") and sum(o.get("template") == kind for o in behaviours.values()) > 1
-        if (kind == "wander" and second and set(b.get("stay_in", [])) == water_wander_plan.STAYS
-                and any(o.get("template") == "cross_water" for o in behaviours.values())):
+        if kind == "wander" and second and water_wander_plan.stays(b):
             require("water" not in routines, "template", "only one water wander supported")
             try:
                 routines["water"] = water_wander_plan.java(name, b, plan, vocab.templates[kind]["numbers"]["range"])
@@ -763,11 +762,8 @@ def compile_plan(root, mob):
     if "nap" in routines:
         routines["rest"] += routines.pop("nap")
     if "water" in routines:
-        if "crossing" in routines:
-            routines["crossing"] += f".wandering({routines.pop('water')})"
-        else:
-            deferred.append("water wander (its cross_water does not run)")
-            del routines["water"]
+        swim, wander = routines.pop("water")
+        routines["crossing"] = f"{routines.get('crossing', swim)}.wandering({wander})"
     if "winter" in routines:
         name, clip, place, when = routines["winter"]
         # As its rest, it is seen at the entrance (owner, #375), so it lies in the same action.

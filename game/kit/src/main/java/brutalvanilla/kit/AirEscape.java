@@ -162,7 +162,7 @@ public final class AirEscape {
 			danger = threat.position();
 			why = String.format(Locale.ROOT, "%s: %s at %.1f", flight.name,
 					EntityType.getKey(threat.getType()).getPath(), distance);
-		} else if (mob.action() != null || mob.hasWaiting() || !mob.onGround()) {
+		} else if (mob.action() != null || mob.hasWaiting() || !mob.onGround() && !mob.isInWater()) {
 			return false;
 		} else if ((flight = toFeed(hunger)) != null) {
 			why = flight.name + ": hungry";

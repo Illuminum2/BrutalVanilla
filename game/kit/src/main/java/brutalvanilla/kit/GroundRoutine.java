@@ -914,7 +914,7 @@ public final class GroundRoutine {
 				return;
 			}
 			wander(now);
-			if (water != null && water.holds()) {
+			if (water != null && water.goes()) {
 				reason += ", no water near to stay in";
 			}
 			if (noRest != null && plan.wantsRest(tired, now)) {
@@ -957,7 +957,7 @@ public final class GroundRoutine {
 
 	/** At its water's hours, on land: walks to the nearest water in reach. */
 	private boolean toWater() {
-		if (water == null || !water.holds()) {
+		if (water == null || !water.goes()) {
 			return false;
 		}
 		BlockPos found = nearest(water::surfaceAt, mob.blockPosition(), water.range());
