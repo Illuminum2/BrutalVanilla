@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "BrutalVanilla game kit",
   "description": "The generic game side of BrutalVanilla's animated mobs: the layered animation player, action sync, moves, and a model and renderer over generated classes.",
-  "license": "MIT-0",
+  "license": "MIT",
   "environment": "*",
   "mixins": ["brutalvanilla-kit.mixins.json"],
   "depends": {

@@ -58,7 +58,7 @@ public final class GroundTimeGameTest {
 		var cow = new Cow(helper, HIPPO, MIDNIGHT);
 		cow.routine.drives(0, 0, false);
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(cow.routine.reason().equals("wandering to a grass block")
+				.thenWaitUntil(() -> helper.assertTrue(cow.routine.reason().equals("wandering")
 						&& !cow.mob.getNavigation().isDone(), cow.routine.reason()))
 				.thenSucceed();
 	}

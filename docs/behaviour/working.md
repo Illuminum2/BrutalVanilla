@@ -84,7 +84,8 @@ blocks of home; a feed without one has no limit of its own. A `feed.home`
 other than the wander's is deferred by its key. Going inside a burrow or
 den still waits. A plan without a home place only picks wander targets
 within `wander.range` of where it started. Driven off beyond it, it
-strolls back or settles by the same rule of six walks.
+strolls back or settles by the same rule of six walks; a walk refused for
+its drop (`strollHeight`, below) is none of them.
 A ledge lost before the sleep starts gets the animal up.
 Lost later it sleeps on, as no plan says otherwise. An animal that falls
 or is pushed more than a step below where it lay down gets up as its
@@ -114,8 +115,13 @@ when rest with a place in reach or a due feed comes first, it swims to land.
 One that also starts `in_zone` water, as the gull's `float`, never goes to
 water for it, but swims about in water it got into. A plan without a
 `cross_water` swims to land in that wander's gait.
-A walk keeps to grass at the animal's own height. Only one that stands off
-the grass, as on a roost, may step one block down to it.
+In the lab a walk keeps to grass at the animal's own height. Only one that
+stands off the grass, as on a roost, may step one block down to it. A mod
+whose land has slopes says in its `GroundSite` which ground is `walkable` and
+how many blocks up or down a walk may lead (`strollHeight`). Its animals then
+walk up as readily as down, and take a drop they could not climb back only
+once nothing else is left for a while. One driven beyond its range walks back
+towards it.
 A source or place only in a zone the routine never goes to (`tree`,
 `water`) is refused, and so is food in a burrow or a place outside the
 mob's own zones. Food only in the shallows runs for a mob with `shallows`
@@ -160,7 +166,8 @@ water `GroundCrossing` carries it at that speed, afloat at the surface and up
 the far bank, then it walks on to the goal it kept; `behaviour()` is the
 crossing and `gait()` the swim gait meanwhile, and it starts no feed, rest or
 pastime there. In water with no walk (pushed in) it swims to the nearest dry
-land within 16 blocks. A gait with no swim speed (the wolf's trot) or a second
+land within 16 blocks; with none, to land it sees along 16 bearings up to 64
+blocks off (provisional), else straight on. A gait with no swim speed (the wolf's trot) or a second
 `cross_water` is deferred by name; in a flight the animal only keeps afloat and
 its flee still steers it. The pad's `CrossWaterGameTest` covers it.
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
@@ -211,7 +218,9 @@ feed, rest or wander, it walks in the `move` gait towards the nearest
 member it can see when that one is further than `group_beyond`, until a
 member is within `keep_within`. It sees as far as its
 `profile.senses.sight` range; with no member in sight it counts as alone
-and stays. A member is, for now, any other animal of its species: the
+and stays. When a path brings it no nearer, as across a cliff or a river,
+it gives up and sees to its other needs for 30 seconds before it tries
+again. A member is, for now, any other animal of its species: the
 format does not say how a group forms, so kin from another herd count
 too. `hurry` is compiled but not played. A plan whose `social.form` is
 `alone` keeps an inherited `follow_group` deferred. With `keep_within`
@@ -260,8 +269,9 @@ With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
 (`behaviour_check.forms_of_sex`). Deferred: `care = "carried"`, the
 `follows` form, growing up after `months`, the young's own model and
-young fliers (#385). A young swimmer has its size and follows by the same
-rule, in the water only, at its wander's speed.
+following a parent in the air (#385). A young swimmer has its size and follows by
+the same rule, in the water only, at its wander's speed. Young fliers and sloths
+have their size too, but follow nobody yet.
 
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
@@ -408,6 +418,9 @@ The profile's `bold` and `defence` do not change the response yet (design
 and the `threat` signal are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 
+An animal that dies stops where it is: its action is cut and its routine ends
+(`DeathGameTest`).
+
 Every animal hit by another species sends `distress`, heard 16 blocks
 around (`AnimatedMob.hurtServer`). A member of its group whose `defend`
 starts on it (wolf, hyena, lion) takes the attacker as its own threat for
@@ -514,12 +527,13 @@ wander's `range` of its `home` as often as it goes back (even odds, provisional)
 Nothing takes it ashore for that walk alone.
 A `call` (`SwimCalls`, `tools/call_plan.py`) runs with the ground's pacing and signals: `now_and_then` in place of an
 idle wander (the orca's tail slap), or at once in answer to its own kind, to the signal that starts it (`threat`, which
-nothing sends yet) or to the signal it sends (`courting`, not answered back). `sex_is` keeps it to those forms. In the
+a swimmer's `warn` sends its own kind within 12 blocks as its display begins; what the warned one does is not built)
+or to the signal it sends (`courting`, not answered back). `sex_is` keeps it to those forms. In the
 water it comes up first; a threat, its breath, food and rest come before it. A `noise` reaches every animal in range,
 whose own plan says what it makes of it, never its own kind. A `cross_water` with its wander's gait and no `starts` is
 covered by the driver itself: in the water it swims, and a way ashore or a charge at a threat climbs out.
-Deferred: any other `change_mode` and a call that waits for a season or an urge (the walrus's
-`bellow` in the rut). The green sea
+One that waits for a season and an `urge_above` (the bull walrus's `bellow` in the rut) is due while its urge is above that,
+at most once a minute as on the ground; an answer needs neither. Deferred: any other `change_mode`. The green sea
 turtle, grey seal, Eurasian otter, platypus, walrus, orca, great white shark and northern pike run it in the lab.
 Their food is marked
 by wool on the floor of a pool, as water washes a carpet away: lime for
@@ -564,7 +578,7 @@ circles there while no line down is clear, and dives with its `dive` clip,
 following prey that runs, so that it is there at the clip's `hit` mark
 (2.05 s in the eagle's `stoop`, when its feet have swung forward). It
 breaks a dive off when the prey is gone, gets where its diet does not take
-it (water, a burrow), is under cover or too fast, or when something is in
+it (water, a burrow, a tree), is under cover or too fast, or when something is in
 its way, and then climbs straight out. So it does after a hit that did not
 kill, to stoop again. It gives the prey up for 30 seconds when its time is up (30 to 60
 seconds since it began or last hit) or when the prey is as far as its
@@ -651,7 +665,8 @@ under leaves or a log, in the crown or just under it one block out from the
 trunk, hangs there for the pastime's `hold` and climbs back up. Finding no
 such place, it looks again after a minute (provisional). `tools/climb_plan.py`
 names what is deferred. A reloaded animal that hung or was on a trunk
-holds on there and climbs back to its crown. To see it, summon it on or beside a tree.
+holds on there and climbs back to its crown. One pushed half over the edge of
+its crown is still in the tree and steps back. To see it, summon it on or beside a tree.
 
 A ground animal climbs by `GroundClimb`, compiled by
 `tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts

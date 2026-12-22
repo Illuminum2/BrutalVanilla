@@ -45,7 +45,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>One saved in the air flies on after the load and chooses afresh. Deferred: the {@code food} signal and wing timing (#253).
  */
-public final class FlightDriver {
+public final class FlightDriver implements AnimalRoutine {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	/** Blocks from a landing point that count as there across, and up and down. */
@@ -95,10 +95,19 @@ public final class FlightDriver {
 	 * @param soar the gait it soars in, its soar's {@code move}
 	 * @param fly  the gait of its {@code fly_to}, also down to food
 	 * @param walk blocks per second on the ground, its feed's {@code move}
+	 * @param young the size of its young, as a share of the grown one's
 	 */
 	public record Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
 			FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
-			StoopDriver.@Nullable Plan stoop, Squabble.@Nullable Plan squabble) {
+			StoopDriver.@Nullable Plan stoop, Squabble.@Nullable Plan squabble,
+			double young) {
+		/** Whose young are as big as the grown. */
+		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
+				FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
+				StoopDriver.@Nullable Plan stoop, Squabble.@Nullable Plan squabble) {
+			this(routine, times, soar, fly, walk, threats, pastime, stoop, squabble, 1);
+		}
+
 		/** With no squabble at a carcass. */
 		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
 				FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
@@ -176,16 +185,18 @@ public final class FlightDriver {
 
 	/** With nobody for prey. */
 	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion, long seed) {
-		this(plan, mob, home, carrion, other -> null, seed);
+		this(plan, mob, home, carrion, other -> null, GroundSite.GRASS, seed);
 	}
 
 	/**
 	 * @param home the block it stands in at its plan's {@link Plan#home() home}
 	 * @param prey what a diet asks of an animal; null for one that is nobody's prey
+	 * @param site tells its stoop the marked places where prey is safe
 	 */
 	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion,
-			Function<LivingEntity, HuntRoutine.@Nullable Profile> prey, long seed) {
+			Function<LivingEntity, HuntRoutine.@Nullable Profile> prey, GroundSite site, long seed) {
 		this(plan.routine(), plan.times(), plan.soar(), plan.fly(), plan.walk(), mob, home, carrion, seed);
+		mob.sizeYoung(plan.young());
 		if (plan.threats() != null) {
 			threats = new FlightThreats(plan.threats(), mob, recovery, random);
 			guard = plan.threats().guard();
@@ -194,7 +205,7 @@ public final class FlightDriver {
 			pastime = new PerchPastime(plan.pastime(), mob, random);
 		}
 		if (plan.stoop() != null) {
-			stoop = new StoopDriver(plan.stoop(), mob, prey, random);
+			stoop = new StoopDriver(plan.stoop(), mob, prey, site, random);
 		}
 		if (plan.squabble() != null) {
 			double mass = plan.threats() == null ? 1 : plan.threats().mass();
@@ -240,6 +251,12 @@ public final class FlightDriver {
 		this.hunger = hunger;
 		this.tired = tired;
 		nextChoice = 0;
+	}
+
+	/** As above: it has no pastime. */
+	@Override
+	public void drives(double hunger, double tired, boolean pastimeDue) {
+		drives(hunger, tired);
 	}
 
 	public String behaviour() {
@@ -529,7 +546,7 @@ public final class FlightDriver {
 
 	/** Its squabble's turn on the ground, awake: true while it has the bird. */
 	private boolean squabbleOn() {
-		if (mob.tickCount % THINK == 0
+		if (mob.thinks()
 				&& (aloft || carrion.nearest(mob.level(), mob.position(), Squabble.LEFT) == null)) {
 			squabble.leave();
 		}
@@ -642,7 +659,7 @@ public final class FlightDriver {
 		if (!mob.isHeld()) {
 			return;
 		}
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			Decision decision = choose(dayTime);
 			if (decision.choice() != current) {
 				reason = (current == Choice.FEED ? "stopped feeding: " : "rest ended: ") + decision.reason();
@@ -677,6 +694,9 @@ public final class FlightDriver {
 		if (current == Choice.SOAR) {
 			if (--soarLeft <= 0) {
 				nextChoice = 0;
+			}
+			if (mob.horizontalCollision) {
+				groundY++;    // over what stands in its way, a tree or a slope higher than its circle
 			}
 			Vec3 point = circle();
 			if (mob.getY() < point.y - ON_CIRCLE) {

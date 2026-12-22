@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}). A threat is answered by
  * {@link FlightThreats}, over whatever it was doing.
  */
-public final class FlitDriver {
+public final class FlitDriver implements AnimalRoutine {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	/** Blocks from a point in the air, and from its roost, that count as there. */
@@ -62,9 +62,10 @@ public final class FlitDriver {
 	 *
 	 * @param rest the time of day at which it rests untired
 	 * @param fly  blocks per second in the air, its {@code profile.moves.fly} gait's
+	 * @param young the size of its young, as a share of the grown one's
 	 */
 	public record Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats,
-			@Nullable FlitGround ground) {
+			@Nullable FlitGround ground, double young) {
 		/** With no threat responses. */
 		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly) {
 			this(routine, rest, fly, null);
@@ -73,6 +74,12 @@ public final class FlitDriver {
 		/** With nothing of its own on the ground. */
 		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats) {
 			this(routine, rest, fly, threats, null);
+		}
+
+		/** Whose young are as big as the grown. */
+		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats,
+				@Nullable FlitGround ground) {
+			this(routine, rest, fly, threats, ground, 1);
 		}
 	}
 
@@ -122,6 +129,7 @@ public final class FlitDriver {
 		fly = plan.fly;
 		ground = plan.ground;
 		this.mob = mob;
+		mob.sizeYoung(plan.young);
 		this.home = home;
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
@@ -146,6 +154,12 @@ public final class FlitDriver {
 		this.hunger = hunger;
 		this.tired = tired;
 		nextChoice = 0;
+	}
+
+	/** As above: it has no pastime. */
+	@Override
+	public void drives(double hunger, double tired, boolean pastimeDue) {
+		drives(hunger, tired);
 	}
 
 	public String behaviour() {
@@ -338,7 +352,7 @@ public final class FlitDriver {
 		if (!mob.isHeld()) {
 			return;
 		}
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			Decision decision = decide(dayTime);
 			if (decision.choice() != Choice.REST) {
 				reason = "rest ended: " + decision.reason();

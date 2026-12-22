@@ -124,7 +124,7 @@ public final class PlanSteps {
 	 * @param member as in {@link Plan#ready}
 	 */
 	public void tick(GroundSeason.@Nullable Season season, double hunger, @Nullable Entity threat, double member) {
-		if (mob.tickCount % THINK == 0 && plan.minutes > 0 && plan.season.open(season)
+		if (mob.thinks() && plan.minutes > 0 && plan.season.open(season)
 				&& random.nextDouble() < THINK / (plan.minutes * 60 * SECOND)) {
 			due = true;
 		}
@@ -149,7 +149,7 @@ public final class PlanSteps {
 			stop("near enough");
 		} else if (plan.step.time != null && mob.tickCount >= until) {
 			stop("its time is up");
-		} else if (mob.tickCount % THINK == 0) {
+		} else if (mob.thinks()) {
 			walk(threat);
 		}
 	}
