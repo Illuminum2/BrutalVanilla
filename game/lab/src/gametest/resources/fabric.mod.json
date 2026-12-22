@@ -49,6 +49,7 @@
       "brutalvanilla.lab.test.KillCarryGameTest",
       "brutalvanilla.lab.test.LeftKillGameTest",
       "brutalvanilla.lab.test.KillReloadGameTest",
+      "brutalvanilla.lab.test.SunkKillGameTest",
       "brutalvanilla.lab.test.LabGameTest",
       "brutalvanilla.lab.test.LabSpeciesGameTest",
       "brutalvanilla.lab.test.MoreCallsGameTest",
@@ -73,6 +74,7 @@
       "brutalvanilla.lab.test.GlanceGameTest",
       "brutalvanilla.lab.test.SplashNoiseGameTest",
       "brutalvanilla.lab.test.SpottedGameTest",
+      "brutalvanilla.lab.test.WarnedOffGameTest",
       "brutalvanilla.lab.test.StoopGameTest",
       "brutalvanilla.lab.test.SquabbleGameTest",
       "brutalvanilla.lab.test.StrikeGameTest",
@@ -86,6 +88,7 @@
       "brutalvanilla.lab.test.WaterHuntGameTest",
       "brutalvanilla.lab.test.WaterHunterSeenGameTest",
       "brutalvanilla.lab.test.RealisticWaterHuntGameTest",
+      "brutalvanilla.lab.test.WaterWayGameTest",
       "brutalvanilla.lab.test.WaterWanderGameTest",
       "brutalvanilla.lab.test.WoollyRhinocerosGameTest",
       "brutalvanilla.lab.test.YoungGameTest"

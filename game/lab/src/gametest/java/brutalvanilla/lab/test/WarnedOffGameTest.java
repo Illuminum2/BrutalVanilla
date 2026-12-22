@@ -1,0 +1,119 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
+import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A warning drives off the one it is aimed at (#385, {@code give_way_or_answer}): the lighter one walks away unless it is
+ * as bold and armed, and a hunter past its stalk goes on. Each animal lives by its own plan in the lab's routine.
+ */
+public final class WarnedOffGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+	private static final Vec3 HUNTER = new Vec3(6.5, 2, 12.5), WARNER = new Vec3(15.5, 2, 12.5);
+
+	/** From the stalk to the way off: 220 kg and bold 0.7 against the 350 kg and 0.8 of the musk ox. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 40)
+	public void aMuskOxDrivesAStalkingTigerOff(GameTestHelper helper) {
+		var tiger = new Animal(helper, Species.TIGER, HUNTER);
+		var ox = new Animal(helper, Species.MUSK_OX, WARNER);
+		tiger.mob.drives(0.9, 0, false);
+		helper.onEachTick(() -> {
+			// It would else graze, head down, or walk to the tiger.
+			ox.mob.drives(0, 0, false);
+			if (!ox.said("tiger at ")) {
+				ox.mob.getNavigation().stop();
+			}
+		});
+		var from = new double[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(tiger.said("musk_ox in reach"), "no hunt: " + tiger.trace))
+				.thenWaitUntil(() -> helper.assertTrue(tiger.said("warned off by the musk_ox"),
+						"not warned off: " + tiger.trace + ox.trace))
+				.thenExecute(() -> from[0] = tiger.mob.distanceTo(ox.mob))
+				.thenWaitUntil(() -> helper.assertTrue(tiger.mob.distanceTo(ox.mob) > from[0] + 3,
+						"stays at " + tiger.mob.distanceTo(ox.mob) + ": " + tiger.trace))
+				.thenSucceed();
+	}
+
+	/** As bold as the ox, with claws, the lion stands its ground. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 40)
+	public void aLionIsNotDrivenOff(GameTestHelper helper) {
+		staysWhenWarned(helper, Species.LION, Species.MUSK_OX, true);
+	}
+
+	/** A warning at another is none of its business. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 40)
+	public void aWarningAtAnotherDrivesNobodyOff(GameTestHelper helper) {
+		staysWhenWarned(helper, Species.TIGER, Species.MUSK_OX, false);
+	}
+
+	private static void staysWhenWarned(GameTestHelper helper, EntityType<Grazer> warned, EntityType<Grazer> warner,
+			boolean atIt) {
+		var animal = new Animal(helper, warned, HUNTER);
+		var other = helper.spawnWithNoFreeWill(warner, WARNER);
+		helper.startSequence()
+				.thenIdle(20)
+				.thenExecute(() -> {
+					other.earTarget(atIt ? animal.mob : null);
+					animal.mob.hear("threat", other);
+				})
+				.thenExecuteFor(100, () -> helper.assertFalse(animal.said("warned off"), "gave way: " + animal.trace))
+				.thenSucceed();
+	}
+
+	/** Already chasing, it does not mind the warning. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aChasingLynxGoesOn(GameTestHelper helper) {
+		var lynx = new Animal(helper, Species.EURASIAN_LYNX, HUNTER);
+		var prey = new Animal(helper, Species.EUROPEAN_RABBIT, HUNTER.add(4, 0, 0));
+		var ox = helper.spawnWithNoFreeWill(Species.MUSK_OX, WARNER.add(0, 0, 8));
+		helper.onEachTick(() -> prey.mob.drives(1, 0, false));
+		helper.startSequence()
+				.thenIdle(20)
+				.thenExecute(() -> lynx.mob.drives(0.9, 0, false))
+				.thenWaitUntil(() -> helper.assertTrue(lynx.said("close enough to strike"), "no strike: " + lynx.trace))
+				.thenExecute(() -> {
+					ox.earTarget(lynx.mob);
+					lynx.mob.hear("threat", ox);
+					helper.assertTrue(lynx.mob.behaviour().equals("hunt"), "gave its hunt up: " + lynx.trace);
+				})
+				.thenSucceed();
+	}
+
+	/** One of the lab's animals and what it did, each new reason once. */
+	private static final class Animal {
+		final LabAnimal mob;
+		final List<String> trace = new ArrayList<>();
+
+		Animal(GameTestHelper helper, EntityType<Grazer> type, Vec3 at) {
+			if (helper.getTick() == 0) {
+				for (int x = 0; x < PAD_SIZE; x++) {
+					for (int z = 0; z < PAD_SIZE; z++) {
+						helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
+					}
+				}
+			}
+			mob = helper.spawn(type, at);
+			mob.automatic("morning");
+			helper.onEachTick(() -> {
+				String now = mob.behaviour() + ": " + mob.reason();
+				if (trace.isEmpty() || !trace.getLast().equals(now)) {
+					trace.add(now);
+				}
+			});
+		}
+
+		boolean said(String part) {
+			return trace.stream().anyMatch(t -> t.contains(part));
+		}
+	}
+}

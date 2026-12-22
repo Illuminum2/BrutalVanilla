@@ -1,6 +1,7 @@
 package brutalvanilla.lab;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -234,5 +235,20 @@ class HuntRoutineTest {
 			assertEquals(Phase.GIVEN_UP, decision.phase(), c.reason());
 			assertEquals(c.reason(), decision.reason());
 		}
+	}
+
+	/** {@code give_way_or_answer}: by mass, bold and defence. */
+	@Test
+	void theLighterGivesWayUnlessItIsAsBoldAndArmed() {
+		Profile ox = warned(300, 0.8, "horns", "group");
+		assertTrue(warned(200, 0.7, "claws").givesWayTo(ox));
+		assertFalse(warned(200, 0.8, "claws").givesWayTo(ox));
+		assertTrue(warned(200, 0.9, "group").givesWayTo(ox), "a group alone is no weapon");
+		assertTrue(warned(200, 0.9).givesWayTo(ox));
+		assertFalse(warned(301, 0).givesWayTo(ox));
+	}
+
+	private static Profile warned(double mass, double bold, String... defences) {
+		return new Profile("x", "stalker", mass, Set.of(), Set.of(defences), 5, Set.of(), 1, Set.of(), bold);
 	}
 }

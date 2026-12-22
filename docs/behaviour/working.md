@@ -167,7 +167,8 @@ the far bank, then it walks on to the goal it kept; `behaviour()` is the
 crossing and `gait()` the swim gait meanwhile, and it starts no feed, rest or
 pastime there. In water with no walk (pushed in) it swims to the nearest dry
 land within 16 blocks; with none, to land it sees along 16 bearings up to 64
-blocks off (provisional), else straight on. A gait with no swim speed (the wolf's trot) or a second
+blocks off (provisional), else straight on. The wolf paddles in its trot,
+provisional until it has a swim clip. A gait with no swim speed or a second
 `cross_water` is deferred by name; in a flight the animal only keeps afloat and
 its flee still steers it. The pad's `CrossWaterGameTest` covers it.
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
@@ -199,8 +200,8 @@ for a compiled plan without one.
 A pastime whose clip has no hold loop plays it once, as a swimmer's does,
 whatever its `hold` (the moose shakes after its `wade_feed`). In an `any`,
 an `after` whose behaviour does not run is left out and deferred by name
-while another test can still hold: the wolf shakes after its sleep, not yet
-after its `swim`.
+while another test can still hold. A `cross_water` has ended at the first
+decision on land: the wolf shakes after its sleep and after its `swim`.
 A pastime may also be one `steps` entry that holds an action until a `time`
 or a `prey_within` (the sand cat's `listen`): it holds the clip for that
 time and ends early when the hunt's own senses find prey that near. Its
@@ -473,7 +474,10 @@ a feed too: its `wait` is held for the `hold` among the fish and ended by
 its `strike`, whatever `strike_within` says. To sleep at a bank, den or burrow it swims towards the place, climbs out
 where the shore stops it, walks on at its ground `walk` and sleeps there
 (a burrow or den is only its entrance); rested, it returns. It goes
-straight, and gives a place it cannot get to up for 30 seconds. A rest
+straight, and gives a place it cannot get to up for 30 seconds. When something
+in the water stops it as it wanders, follows, or swims to its food or to a hurt
+animal, it first looks for a way round (`WaterWay`, up to 24 blocks off), a
+diver also over or under; not on its way ashore, in a flight or in a chase. A rest
 that only asks to be out of the water (the walrus) takes the nearest
 ground with room for its body. Its `change_mode` into the `ground` plays
 at the shore while the body goes up and over the edge, and starts at that
@@ -527,7 +531,7 @@ wander's `range` of its `home` as often as it goes back (even odds, provisional)
 Nothing takes it ashore for that walk alone.
 A `call` (`SwimCalls`, `tools/call_plan.py`) runs with the ground's pacing and signals: `now_and_then` in place of an
 idle wander (the orca's tail slap), or at once in answer to its own kind, to the signal that starts it (`threat`, which
-a swimmer's `warn` sends its own kind within 12 blocks as its display begins; what the warned one does is not built)
+a swimmer's `warn` sends its own kind within 12 blocks as its display begins)
 or to the signal it sends (`courting`, not answered back). `sex_is` keeps it to those forms. In the
 water it comes up first; a threat, its breath, food and rest come before it. A `noise` reaches every animal in range,
 whose own plan says what it makes of it, never its own kind. A `cross_water` with its wander's gait and no `starts` is
@@ -714,8 +718,10 @@ for prey. Within 4 blocks (provisional, no plan gives a distance) the lighter
 ones leave the kill for good and walk off, and the kill is the comer's.
 Beside a heavier one it eats too and drives nobody off. The masses are
 those the plans give each form, so a cub leaves a kill that its mother would
-take. Deferred: a carcass being eaten up, the vultures' `squabble`, kills in
-the water, and animals that have carrion in their diet but no feed on it
+take. A kill in the water draws only swimmers: a hungry crocodile
+with no prey near comes to another's by the same rules. The other water
+hunters have no carrion in their diet. Deferred: a carcass being eaten up,
+the vultures' `squabble`, and animals that have carrion in their diet but no feed on it
 (bear, wild boar).
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
@@ -809,7 +815,12 @@ strikes from 4 blocks, so a zebra or deer (alert at 24) has the last 4 of
 a threat tag for it reacts only to the first hit. A water hunter is seen by
 the same rule while it swims at its prey, but not while it lurks. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
-hunt. A pack hunter (the `pack_hunter` archetype, which "runs prey down
+hunt.
+A warning (`warn`, sent as `threat` within 12 blocks) drives the one it is aimed at off, by `give_way_or_answer`: the
+lighter one walks away unless it is as bold with a defence besides its group (`HuntRoutine.Profile.givesWayTo`). It ends a
+stalk, not a chase, a meal or the hunt of one with its pack in sight, and that prey is left alone for 30 seconds. Only an
+awake ground animal with nothing else to do gives way; fliers and swimmers do not yet, and fliers send none.
+A pack hunter (the `pack_hunter` archetype, which "runs prey down
 together": grey wolf, spotted hyena, goblin) hunts as a group (#450):
 `GroupHunt` has a member join the prey that a mate in sight already hunts,
 when it may take that prey itself, else choose as a lone hunter does, so a
@@ -883,7 +894,8 @@ the water to the nearest marked `to` place within the hunt's reach, up the shore
 and on at its walk, and it eats there. With no such place, or after 30 seconds
 (provisional) without getting there, it eats where it is. `returns` (crocodile,
 great white shark) works as for a ground hunter, from the water. A kill on land is
-shown as `food` and left to a heavier comer, a kill in the water to nobody. The pike's `wait_and_strike` without a `source` lurks: it glides
+shown as `food` and left to a heavier comer, a kill in the water only to
+swimmers whose diet has carrion (the crocodile). The pike's `wait_and_strike` without a `source` lurks: it glides
 to within its `strike_within` of prey, holds its `wait` clip still and, once
 that clip is in its loop and the prey is that near, strikes, following no
 further. It swallows what it kills (no `eat_kill`), which ends all its hunger
@@ -896,7 +908,9 @@ threat, its breath and a rest under way, which break a hunt off; while a
 hunt or meal is under way the hunt owns the animal. The lab's prey are its
 own mobs, by `PreyProfiles`: each in the form it has, so a calf is prey with
 its own mass, speed and defence.
-`CrocodileGameTest` shows it taking a zebra at the water's edge.
+`CrocodileGameTest` shows it taking a zebra at the water's edge. Its silent
+`alert` (within its flee's 8 blocks, 10 threat-free seconds) gives it the
+swimmers' recovery after a hit.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,

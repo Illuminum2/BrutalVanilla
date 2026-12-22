@@ -43,7 +43,7 @@ REAL = {
     "tiger": stalker("tiger", 24, "20, 900", '"ground", 8.5F, "shallows", 8.5F', NONE, HOOFED, 0.2, 8.5, 30, "600, 1800", carry(0.5, returns=2)),
     "ocelot": stalker("ocelot", 24, "0.05, 10", '"ground", 7.3F', NONE, 'List.of(new Selector("kind", "bird"))', 0.12, 7.3, 30, "400, 1200", carry(0.4)),
     "sand_cat": stalker("sand_cat", 16, "0.01, 2", '"ground", 7.3F', NONE, RODENT, 0.1, 7.3, 30, "400, 1200", carry(0.4, to="burrow", zone="burrow")),
-    "grey_wolf": ('new HuntRoutine(new Hunt("hunt", 0.6, 32, null, "grey_wolf", Set.of("ground"), '
+    "grey_wolf": ('new HuntRoutine(new Hunt("hunt", 0.6, 32, null, "grey_wolf", Set.of("ground", "water"), '
                   'List.of(new Diet(1, 500, Map.of("ground", 8.5F, "shallows", 8.5F), How.PURSUIT, '
                   f'{CARNIVORE}, {HOOFED}, false)), null, new Chase(new Gait("run", 8.5F), 200), "attack", true, '
                   'new Duration(600, 1800), true), new Action("eat_kill", "eat_ground", new Duration(600, 1800)), null, 1)'),
@@ -175,7 +175,7 @@ class HuntPlanTests(unittest.TestCase):
                          self.profile("european_rabbit", "main"))
         lynx = hunt_plan.prey_profiles(ROOT, "eurasian_lynx")
         self.assertEqual(lynx["main"], 'new Profile("eurasian_lynx", "stalker", 22, Set.of("carnivore", "mammal"), '
-                                       'Set.of("claws"), 8.5F, Set.of(), 0.6, Set.of())')
+                                       'Set.of("claws"), 8.5F, Set.of(), 0.6, Set.of(), 0.4)')
         self.assertIn('"stalker", 2, ', lynx["young"])
 
     def profile(self, mob, form):
@@ -185,12 +185,12 @@ class HuntPlanTests(unittest.TestCase):
         self.assertIn("burrow", row.zones)
         words = lambda names: "Set.of(" + ", ".join(f'"{n}"' for n in sorted(names)) + ")"
         return (f'new Profile("{mob}", "{plan["archetype"]}", {row.mass}, {words(row.kinds)}, {words(row.defence)}, '
-                f'{row.speeds["ground"]}F, {words((row.zones & bc.REFUGE_ZONES) - row.escape)}, 0.48, Set.of())')
+                f'{row.speeds["ground"]}F, {words((row.zones & bc.REFUGE_ZONES) - row.escape)}, 0.48, Set.of(), {row.bold})')
 
     def test_a_profile_has_its_appeal_and_its_short_escape(self):
         """What the food web makes of its defences and group, whoever hunts it; nothing of the pair."""
         chicken = hunt_plan.prey_profiles(ROOT, "chicken")["main"]
-        self.assertTrue(chicken.endswith(', Set.of("air"))'), chicken)
+        self.assertTrue(', Set.of("air"), 0.' in chicken, chicken)
         vocab = bc.Vocab(ROOT)
         _, rows, _ = bc.web_rows(ROOT, vocab)
         for row in rows:
