@@ -4,6 +4,7 @@ import brutalvanilla.kit.GroundPlan.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -12,17 +13,30 @@ import org.jspecify.annotations.Nullable;
  * reports what it saw and asks each animal's {@link #order}.
  */
 public final class RutEncounter {
-	/** The starting behaviour's tests, {@code season}, {@code sex_is} and {@code urge_above}, passed by each animal. */
-	public record Starts(String season, String sex, double urgeAbove) {
+	/**
+	 * The starting behaviour's tests, {@code season}, {@code sex_is} and {@code urge_above}, passed by each animal: any
+	 * of {@code seasons} and any of {@code forms}, the card's forms that have that sex.
+	 */
+	public record Starts(Set<String> seasons, Set<String> forms, double urgeAbove) {
+		/** With one season and one form. */
+		public Starts(String season, String form, double urgeAbove) {
+			this(Set.of(season), Set.of(form), urgeAbove);
+		}
+
 		boolean pass(String now, Animal animal) {
-			return season.equals(now) && sex.equals(animal.sex) && animal.urge > urgeAbove;
+			return seasons.contains(now) && forms.contains(animal.form) && animal.urge > urgeAbove;
 		}
 	}
 
-	/** Who the other may be; {@code massWithin} is a fraction of the heavier mass. */
-	public record Other(boolean sameSpecies, String sex, double massWithin) {
+	/** Who the other may be; {@code forms} as in {@link Starts}, {@code massWithin} a fraction of the heavier mass. */
+	public record Other(boolean sameSpecies, Set<String> forms, double massWithin) {
+		/** With one form. */
+		public Other(boolean sameSpecies, String form, double massWithin) {
+			this(sameSpecies, Set.of(form), massWithin);
+		}
+
 		boolean fits(Animal self, Animal other) {
-			return (!sameSpecies || self.species.equals(other.species)) && sex.equals(other.sex)
+			return (!sameSpecies || self.species.equals(other.species)) && forms.contains(other.form)
 					&& Math.abs(self.mass - other.mass) <= massWithin * Math.max(self.mass, other.mass);
 		}
 	}
@@ -33,6 +47,7 @@ public final class RutEncounter {
 	public sealed interface Until {
 		record ActionDone() implements Until {}
 		record Within(double blocks) implements Until {}
+		record Beyond(double blocks) implements Until {}
 		record Time(Duration ticks) implements Until {}
 		record Moved(double blocks) implements Until {}
 	}
@@ -41,7 +56,7 @@ public final class RutEncounter {
 	/** {@code limitTicks} is the longest one step may take; the plan has no value for it yet. */
 	public record Plan(Starts starts, Other other, List<Step> steps, int limitTicks) {}
 
-	public record Animal(Object id, String species, String sex, double mass, double urge) {}
+	public record Animal(Object id, String species, String form, double mass, double urge) {}
 	/** One animal this tick: still there, its action finished, blocks moved since the step began. */
 	public record Seen(boolean present, boolean actionDone, double moved) {}
 	/** {@code toward}: face or approach the other; otherwise go away from it. */
@@ -108,8 +123,8 @@ public final class RutEncounter {
 			return null;
 		}
 		Step current = plan.steps.get(step);
-		return acts(self.id.equals(id) ? self : other)
-				? new Order(current.slot, !(current.until instanceof Until.Moved)) : null;
+		boolean away = current.until instanceof Until.Moved || current.until instanceof Until.Beyond;
+		return acts(self.id.equals(id) ? self : other) ? new Order(current.slot, !away) : null;
 	}
 
 	public int step() {
@@ -124,6 +139,7 @@ public final class RutEncounter {
 		return switch (plan.steps.get(step).until) {
 			case Until.ActionDone u -> (!acts(self) || selfSeen.actionDone) && (!acts(other) || otherSeen.actionDone);
 			case Until.Within u -> distance <= u.blocks;
+			case Until.Beyond u -> distance > u.blocks;
 			case Until.Time u -> ticks >= timeTicks;
 			case Until.Moved u -> (!acts(self) || selfSeen.moved >= u.blocks) && (!acts(other) || otherSeen.moved >= u.blocks);
 		};

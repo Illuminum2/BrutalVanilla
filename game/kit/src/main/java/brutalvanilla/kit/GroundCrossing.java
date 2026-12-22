@@ -1,0 +1,176 @@
+package brutalvanilla.kit;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A ground animal whose plan has {@code cross_water} (#375): while its body is in water it swims at the surface in
+ * its swim gait to the goal of the walk it was on, up the far bank, then goes on walking. One that is in water without
+ * a walk (pushed in, or its path lost) swims to the nearest land instead of standing still.
+ *
+ * <p>The navigation plans the way (its {@code canFloat} lets a path lead through water) and walks the animal to the
+ * water; here it is stopped while the animal is in water, since the ground move control cannot swim, and the goal is kept
+ * to walk on to once it is out. {@link GroundRoutine} calls {@link #tick} first each tick.
+ * shortcut: a goal with no path from the water is dropped for the nearest land; no goal beyond its look, as a walk's.
+ */
+public final class GroundCrossing {
+	/** Ticks between looks for the way: its next steps, or land. */
+	private static final int THINK = 10;
+	private static final int SECOND = 20;
+	/** Blocks across, down and up from where it floats that it looks for land in; shortcut: farther is out of reach. */
+	private static final int REACH = 16, DOWN = 1, UP = 2;
+	/** Longest it keeps going over the edge of a bank once it is above the water: shortcut, a guess of about a second. */
+	private static final int LEAVING = 20;
+	/** Steps ahead on its path that it swims towards. */
+	private static final int AHEAD = 1;
+
+	private final GroundPlan.Crossing plan;
+	private final AnimatedMob mob;
+	private final float landSpeed;
+	/** The goal of the walk it was on when it went in; null with none. */
+	private @Nullable BlockPos goal;
+	/** Where it swims to now, and the tick it looks again. */
+	private @Nullable Vec3 to;
+	private int nextLook;
+	private boolean swimming;
+	/** Ticks it goes on over the edge after it was stopped at the bank on its way to land. */
+	private int leaving;
+
+	/** {@code landSpeed}: blocks per second it walks on at after the water. */
+	public GroundCrossing(GroundPlan.Crossing plan, AnimatedMob mob, float landSpeed) {
+		this.plan = plan;
+		this.mob = mob;
+		this.landSpeed = landSpeed;
+		mob.getNavigation().setCanFloat(true);
+		// At the game's 8 a search through water fills its node budget with the land first and ends at the bank.
+		// shortcut: water costs a block like land; no plan says how it weighs a swim against a walk, until one does.
+		mob.setPathfindingMalus(PathType.WATER, 0);
+		mob.setPathfindingMalus(PathType.WATER_BORDER, 0);
+	}
+
+	public String name() {
+		return plan.name();
+	}
+
+	public String gait() {
+		return plan.gait();
+	}
+
+	/** Whether its body is in water now, and so it swims. */
+	public boolean swimming() {
+		return swimming;
+	}
+
+	/**
+	 * Velocity in blocks per tick: straight at {@code (dx, dz)} at {@code speed} blocks per second, without overshooting;
+	 * up the shore at the game's own speed for a swimmer when it is stopped there on its way to land ({@code ashore} and
+	 * {@code blocked}), else towards {@code rise} above it, the height it floats at.
+	 */
+	public static Vec3 velocity(double dx, double dz, double rise, boolean ashore, boolean blocked, float speed) {
+		double length = Math.hypot(dx, dz);
+		double step = length < 1e-6 ? 0 : Math.min(length, speed / SECOND) / length;
+		double up = ashore && blocked ? SwimDriver.CLIMB_OUT
+				: Math.max(-SwimDriver.CLIMB, Math.min(SwimDriver.CLIMB, rise * 0.2));
+		return new Vec3(dx * step, up, dz * step);
+	}
+
+	/**
+	 * One tick: true while its body is in water and it is swimming; false on land, where it walks on to the goal it kept.
+	 *
+	 * @param drive whether it steers itself: false while another routine owns its way (a flight), when it only keeps afloat
+	 */
+	public boolean tick(boolean drive) {
+		Level level = mob.level();
+		PathNavigation navigation = mob.getNavigation();
+		if (!mob.isInWater() && leaving > 0 && !mob.onGround() && to != null) {
+			// Up over the edge of the bank it keeps going on, or it would drop back as it leaves the water.
+			leaving--;
+			Vec3 push = velocity(to.x - mob.getX(), to.z - mob.getZ(), 0, false, false, plan.speed());
+			mob.setDeltaMovement(push.x, mob.getDeltaMovement().y, push.z);
+			return true;
+		}
+		if (!mob.isInWater()) {
+			swimming = false;
+			leaving = 0;
+			BlockPos last = goal;
+			goal = null;
+			if (last != null && navigation.isDone() && !navigation.moveTo(last.getX() + 0.5, last.getY(),
+					last.getZ() + 0.5, mob.speedModifier(landSpeed))) {
+				mob.stopMove();
+			}
+			return false;
+		}
+		swimming = true;
+		Vec3 here = mob.position();
+		Vec3 now = mob.getDeltaMovement();
+		double rise = SwimDriver.surface(level, here) - SwimDriver.AFLOAT * mob.getBbHeight() - mob.getY();
+		if (!drive) {
+			mob.setDeltaMovement(now.x, velocity(0, 0, rise, false, false, 0).y, now.z);
+			return true;
+		}
+		if (!navigation.isDone()) {
+			goal = navigation.getTargetPos();
+			navigation.stop();
+			nextLook = 0;
+		}
+		if (mob.tickCount >= nextLook) {
+			nextLook = mob.tickCount + THINK;
+			to = look(level);
+		}
+		Vec3 at = to;
+		boolean ashore = at != null && level.getFluidState(BlockPos.containing(at)).isEmpty();
+		if (ashore && mob.horizontalCollision) {
+			leaving = LEAVING;
+		}
+		mob.setDeltaMovement(at == null ? velocity(0, 0, rise, false, false, 0)
+				: velocity(at.x - here.x, at.z - here.z, rise, ashore, mob.horizontalCollision, plan.speed()));
+		if (at != null && Math.hypot(at.x - here.x, at.z - here.z) > 1e-6) {
+			float yaw = (float) (Math.atan2(at.z - here.z, at.x - here.x) * 180 / Math.PI) - 90.0F;
+			mob.setYRot(yaw);
+			mob.setYBodyRot(yaw);
+			mob.setYHeadRot(yaw);
+		}
+		return true;
+	}
+
+	/** The next steps of its way to the goal if it has a whole path, else the nearest land. */
+	private @Nullable Vec3 look(Level level) {
+		BlockPos goal = this.goal;
+		if (goal != null) {
+			Path path = mob.getNavigation().createPath(goal, 0);
+			if (path != null && path.canReach() && path.getNodeCount() > AHEAD) {
+				return Vec3.atBottomCenterOf(path.getNodePos(AHEAD));
+			}
+			this.goal = null;
+		}
+		BlockPos feet = mob.blockPosition();
+		BlockPos best = null;
+		double bestDistance = Double.POSITIVE_INFINITY;
+		for (int dx = -REACH; dx <= REACH; dx++) {
+			for (int dz = -REACH; dz <= REACH; dz++) {
+				double flat = dx * dx + dz * dz;
+				for (int dy = -DOWN; dy <= UP && flat < bestDistance; dy++) {
+					BlockPos pos = feet.offset(dx, dy, dz);
+					if (standable(level, pos)) {
+						best = pos;
+						bestDistance = flat;
+					}
+				}
+			}
+		}
+		return best == null ? null : Vec3.atBottomCenterOf(best);
+	}
+
+	/** Dry, with room for its feet and a floor of land under them. */
+	private static boolean standable(Level level, BlockPos pos) {
+		BlockPos floor = pos.below();
+		return level.getFluidState(pos).isEmpty() && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+				&& level.getFluidState(floor).isEmpty() && level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP);
+	}
+}

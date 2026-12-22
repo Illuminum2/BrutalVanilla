@@ -12,6 +12,9 @@ palettes = ["bear_fur", "panda_brown", "bear_muzzle", "ibex_grey"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 0.55, bottom = 0.75, top = 1.95, width = 0.55, length = 0.7 }   # neck to horn tips, to the muzzle
+
 [animations]
 walk = "Calm four-beat walk; played faster when hurrying"
 run = "Fleeing uphill at a gallop, head level, ears back, tail up"
@@ -25,8 +28,8 @@ ear_flick = "An ear flicks back"
 tail_swish = "The short tail flicks to the side"
 
 [play]
-graze = { loop = [1.2, 5.2], claims = ["head"], marks = { sound = 2.95 } }
-sleep = { loop = [3.6, 9.6], height = 0.65, hurry = { from = 12.4, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+graze = { loop = [1.2, 5.2], hit = { head = { along = 0.6, bottom = 0, top = 1.1, length = 0.9 } }, claims = ["head"], marks = { sound = 2.95 } }
+sleep = { loop = [3.6, 9.6], height = 0.65, hit = { head = { along = 0.6, bottom = 0, top = 0.65, length = 0.9 } }, hurry = { from = 12.4, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

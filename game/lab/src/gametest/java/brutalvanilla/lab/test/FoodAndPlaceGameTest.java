@@ -387,7 +387,8 @@ public final class FoodAndPlaceGameTest {
 	}
 
 	/** The parrot sleeps at its roost off the ground, at night and by day when tired, then comes down and wanders. */
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	// Up to half a minute of preening at a time may come before the walk down.
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 32)
 	public void parrotSleepsAtItsRoostThenComesDown(GameTestHelper helper) {
 		Grazer parrot = spawn(helper, Species.PARROT, Blocks.AIR, "tired");
 		for (int x = 11; x <= 13; x++) {

@@ -7,6 +7,7 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.anim.Odometer;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -120,6 +121,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** The phase last reported to the listener. */
 	private Phase reportedPhase = Phase.NONE;
 	private HerdEscape.@Nullable Seen flight;
+	private @Nullable Supplier<GroundPastimes.Doing> doing;
+	private @Nullable RutDriver rut;
 	private @Nullable Vec3 moveTarget;
 	private float moveSpeed;
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
@@ -282,10 +285,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		odometer.step(distance);
 	}
 
-	/** Client: a mob that rides or is dead does not walk. */
+	/** Client: a mob that rides or is dead does not walk. One without gravity climbs or flies, so its height counts too. */
 	@Override
 	public void calculateEntityAnimation(boolean useY) {
-		super.calculateEntityAnimation(useY);
+		super.calculateEntityAnimation(useY || isNoGravity());
 		if (isPassenger() || !isAlive()) {
 			odometer.step(0.0F);
 		}
@@ -530,6 +533,25 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	/** Server: a signal from a neighbour, such as an alarm; a mob with a routine passes it on to it. */
 	public void hear(String signal, Entity from) {
+	}
+
+	/** Server: what its group sees it do now, null for one without a ground routine. */
+	GroundPastimes.@Nullable Doing doing() {
+		return doing == null ? null : doing.get();
+	}
+
+	/** Server: its side of a rut fight, null for one whose routine has none. */
+	@Nullable RutDriver rut() {
+		return rut;
+	}
+
+	void rut(@Nullable RutDriver rut) {
+		this.rut = rut;
+	}
+
+	/** Read live, so of two that choose in one tick the second sees what the first took. */
+	void showDoing(Supplier<GroundPastimes.Doing> doing) {
+		this.doing = doing;
 	}
 
 	/** Server: what its group sees of its flight ({@link HerdEscape}), null while it does not flee. Not saved. */

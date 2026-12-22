@@ -18,27 +18,34 @@ NONE = "List.of()"
 ZONES = {"tiger": 'Set.of("ground", "water")', "sand_cat": 'Set.of("burrow", "ground")'}
 
 
-def stalker(mob, within, mass, where, never, prefers, stalk, run, chase, hold):
+def carry(speed, to="cover", zone="ground", threat="null", returns=0):
+    """What follows its eat_kill action: its carry and returns."""
+    place = lambda p, z: f'new GroundRestPlace("{p}", "{z}")'
+    return (f', new Carry("carry", new Gait("walk", {speed}F), {place(to, zone)}, {threat}), '
+            f'{returns}')
+
+
+def stalker(mob, within, mass, where, never, prefers, stalk, run, chase, hold, tail=""):
     zones = ZONES.get(mob, 'Set.of("ground")')
     return (f'new HuntRoutine(new Hunt("hunt", 0.6, {within}, null, "{mob}", '
             f'{zones}, '
             f'List.of(new Diet({mass}, Map.of({where}), How.AMBUSH, {never}, {prefers}, false)), '
             f'new Stalk(new Gait("stalk", {stalk}F), "pounce", 4), new Chase(new Gait("run", {run}F), {chase}), '
-            f'"attack", false, new Duration(1200, 1800)), new Action("eat_kill", "eat_ground", new Duration({hold})))')
+            f'"attack", false, new Duration(1200, 1800)), new Action("eat_kill", "eat_ground", new Duration({hold})){tail})')
 
 
 REAL = {
-    "domestic_cat": stalker("domestic_cat", 16, "0.01, 1", '"ground", 7.9F', NONE, RODENT, 0.12, 7.9, 30, "400, 1200"),
-    "eurasian_lynx": stalker("eurasian_lynx", 24, "1, 60", '"ground", 8.5F', CARNIVORE, HOOFED, 0.3, 8.5, 30, "600, 1800"),
-    "sabre_toothed_tiger": stalker("sabre_toothed_tiger", 20, "100, 1500", '"ground", 7.6F', CARNIVORE, HOOFED, 0.15, 7.6, 12, "600, 1800"),
-    "lion": stalker("lion", 24, "30, 600", '"ground", 8.5F', CARNIVORE, HOOFED, 0.2, 8.5, 30, "600, 1800"),
-    "tiger": stalker("tiger", 24, "20, 900", '"ground", 8.5F, "shallows", 8.5F', NONE, HOOFED, 0.2, 8.5, 30, "600, 1800"),
-    "ocelot": stalker("ocelot", 24, "0.05, 10", '"ground", 7.3F', NONE, 'List.of(new Selector("kind", "bird"))', 0.12, 7.3, 30, "400, 1200"),
-    "sand_cat": stalker("sand_cat", 16, "0.01, 2", '"ground", 7.3F', NONE, RODENT, 0.1, 7.3, 30, "400, 1200"),
+    "domestic_cat": stalker("domestic_cat", 16, "0.01, 1", '"ground", 7.9F', NONE, RODENT, 0.12, 7.9, 30, "400, 1200", carry(0.4)),
+    "eurasian_lynx": stalker("eurasian_lynx", 24, "1, 60", '"ground", 8.5F', CARNIVORE, HOOFED, 0.3, 8.5, 30, "600, 1800", carry(0.5, returns=2)),
+    "sabre_toothed_tiger": stalker("sabre_toothed_tiger", 20, "100, 1500", '"ground", 7.6F', CARNIVORE, HOOFED, 0.15, 7.6, 12, "600, 1800", carry(0.4)),
+    "lion": stalker("lion", 24, "30, 600", '"ground", 8.5F', CARNIVORE, HOOFED, 0.2, 8.5, 30, "600, 1800", carry(0.6, threat=16)),
+    "tiger": stalker("tiger", 24, "20, 900", '"ground", 8.5F, "shallows", 8.5F', NONE, HOOFED, 0.2, 8.5, 30, "600, 1800", carry(0.5, returns=2)),
+    "ocelot": stalker("ocelot", 24, "0.05, 10", '"ground", 7.3F', NONE, 'List.of(new Selector("kind", "bird"))', 0.12, 7.3, 30, "400, 1200", carry(0.4)),
+    "sand_cat": stalker("sand_cat", 16, "0.01, 2", '"ground", 7.3F', NONE, RODENT, 0.1, 7.3, 30, "400, 1200", carry(0.4, to="burrow", zone="burrow")),
     "grey_wolf": ('new HuntRoutine(new Hunt("hunt", 0.6, 32, null, "grey_wolf", Set.of("ground"), '
                   'List.of(new Diet(1, 500, Map.of("ground", 8.5F, "shallows", 8.5F), How.PURSUIT, '
                   f'{CARNIVORE}, {HOOFED}, false)), null, new Chase(new Gait("run", 8.5F), 200), "attack", true, '
-                  'new Duration(600, 1800), true), new Action("eat_kill", "eat_ground", new Duration(600, 1800)))'),
+                  'new Duration(600, 1800), true), new Action("eat_kill", "eat_ground", new Duration(600, 1800)), null, 1)'),
     "goblin": ('new HuntRoutine(new Hunt("hunt", 0.6, 32, 10.0, "goblin", Set.of("ground"), '
                'List.of(new Diet(0.5, 30, Map.of("ground", 5.8F), How.PURSUIT, List.of(), List.of(), false)), '
                'null, new Chase(new Gait("run", 5.8F), 200), "attack", false, new Duration(600, 1800), true), '
@@ -66,17 +73,30 @@ class HuntPlanTests(unittest.TestCase):
 
     def test_what_waits_is_named(self):
         for mob, names in {
-            "eurasian_lynx": ("hunt.ends.spotted ", "hunt.sends ", "eat_kill.sends ", "eat_kill.returns ", "carry "),
-            "sand_cat": ("diet[1] ", "dig_prey ", "listen ", "carry "),
+            "eurasian_lynx": ("hunt.ends.spotted ", "hunt.sends ", "eat_kill.sends "),
+            "sand_cat": ("diet[1] ", "dig_prey ", "listen "),
             "goblin": ("group hunting roles",),
-            "grey_wolf": ("group hunting ", "eat_kill.returns "),
-            "lion": ("group hunting (not a pack_hunter", "carry "),
+            "grey_wolf": ("group hunting ",),
+            "lion": ("group hunting (not a pack_hunter",),
         }.items():
             deferred = hunt_plan.compile_hunt(ROOT, mob)[1]
             for name in names:
                 with self.subTest(mob, name=name):
                     self.assertTrue(any(d.startswith(name) for d in deferred), deferred)
         self.assertFalse(any(d.startswith("group hunting") for d in hunt_plan.compile_hunt(ROOT, "tiger")[1]))
+
+    def test_carry_and_returns_are_compiled_not_deferred(self):
+        for mob in ("eurasian_lynx", "tiger", "lion", "sand_cat", "grey_wolf"):
+            deferred = hunt_plan.compile_hunt(ROOT, mob)[1]
+            self.assertFalse(any(d.startswith(("carry ", "eat_kill.returns")) for d in deferred), deferred)
+
+    def test_a_carry_it_cannot_walk_stays_deferred(self):
+        def change(p):
+            p["behaviours"].setdefault("carry", {})["move"] = {"gait": "swim"}
+        with changed_lynx(change):
+            java, deferred = hunt_plan.compile_hunt(ROOT, "eurasian_lynx")
+        self.assertNotIn("new Carry", java)
+        self.assertTrue(any(d.startswith("carry (carry in the swim gait") for d in deferred), deferred)
 
     def test_a_plan_without_a_ground_hunt(self):
         for mob in ("bison", "golden_eagle"):
@@ -100,6 +120,10 @@ class HuntPlanTests(unittest.TestCase):
                 (lambda p: p["behaviours"].update(eat_kill=False), "behaviours.eat_kill"),
                 (lambda p: p["behaviours"]["eat_kill"].update(eat={"action": "attack"}), "behaviours.eat_kill.eat.action"),
                 (lambda p: p["behaviours"]["eat_kill"].update(starts={"hunger_above": 0.2}), "behaviours.eat_kill.starts"),
+                (lambda p: p["behaviours"].setdefault("carry", {}).update(starts={"has_food": True}), "behaviours.carry.starts"),
+                (lambda p: p["behaviours"].setdefault("carry", {}).update(starts={"all": [{"has_food": True}, {"not": {"at_place": "cover"}}, {"hurt": 5}]}),
+                 "behaviours.carry.starts"),
+                (lambda p: p["behaviours"]["eat_kill"].update(returns=-1), "behaviours.eat_kill.returns"),
                 (lambda p: p["diet"][0].update(how="stoop"), "diet"),
                 (lambda p: p["diet"][0].update(where=["water"]), "diet[0].where")):
             with self.subTest(key), changed_lynx(change):

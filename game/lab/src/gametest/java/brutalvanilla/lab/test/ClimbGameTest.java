@@ -1,0 +1,132 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.kit.MobAnimation.Phase;
+import brutalvanilla.lab.LabAnimal;
+import brutalvanilla.lab.Species;
+import java.util.TreeSet;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.phys.Vec3;
+
+/** Climbing up a trunk and living in the crown, by the species' own plans. */
+public final class ClimbGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+	/** The grass, the lowest log over it and the trunk's column. */
+	private static final int GRASS = 1, FOOT = 2, TRUNK = 12;
+	private static final int LOGS = 4;
+	/** On the grass beside the trunk, and on top of the crown. */
+	private static final Vec3 BESIDE = new Vec3(TRUNK + 1.5, FOOT, TRUNK + 0.5);
+	private static final Vec3 TOP = new Vec3(TRUNK + 0.5, FOOT + LOGS + 2, TRUNK + 0.5);
+
+	/** Hungry on the ground, the sloth climbs up through the leaves, eats them and sleeps on them. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theSlothFeedsAndSleepsInTheCrown(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, BESIDE);
+		sloth.automatic("day");
+		var seen = new TreeSet<String>();
+		helper.onEachTick(() -> seen.add(sloth.behaviour() + ": " + sloth.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(sloth.behaviour().equals("climb") && sloth.gait().equals("climb")
+						&& sloth.isNoGravity(), "does not climb: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "browse") && onLeaves(helper, sloth),
+						"does not feed in the crown: " + seen))
+				.thenExecute(() -> {
+					helper.assertFalse(sloth.isNoGravity(), "has no gravity on the leaves");
+					sloth.automatic("night");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "sleep") && onLeaves(helper, sloth),
+						"does not sleep in the crown: " + seen))
+				.thenExecute(() -> helper.assertTrue(sloth.getHealth() == sloth.getMaxHealth(), "was hurt: " + seen))
+				.thenSucceed();
+	}
+
+	/** Now and then it moves on to another place of the crown, at its climb, and stays up there. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theSlothWandersAboutTheCrown(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, TOP);
+		sloth.automatic("idle");
+		Vec3[] from = {null};
+		int[] moved = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					helper.assertTrue(sloth.behaviour().equals("wander"), sloth.behaviour() + ": " + sloth.reason());
+					from[0] = sloth.position();
+				})
+				.thenExecuteFor(20, () -> {
+					double step = sloth.position().distanceTo(from[0]);
+					from[0] = sloth.position();
+					helper.assertTrue(step <= 0.26 / 20 + 1.0E-3, "went " + step + " blocks in a tick");
+					moved[0] += step > 0 ? 1 : 0;
+				})
+				.thenExecute(() -> helper.assertTrue(moved[0] > 10, "moved in " + moved[0] + " ticks of 20"))
+				.thenWaitUntil(() -> helper.assertTrue(!sloth.behaviour().equals("wander") && onLeaves(helper, sloth)
+						&& !sloth.isNoGravity(), "not at another place: " + sloth.reason()))
+				.thenSucceed();
+	}
+
+	/** Its trunk felled under it, a climber falls and has its gravity back. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aClimberFallsWhenItsTrunkGoes(GameTestHelper helper) {
+		ground(helper);
+		trunk(helper, 6);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, BESIDE);
+		sloth.automatic("morning");
+		double foot = helper.absoluteVec(BESIDE).y;
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(sloth.getY() > foot + 2 && sloth.isNoGravity(), "not up the trunk"))
+				.thenExecute(() -> {
+					for (int y = 0; y < 6; y++) {
+						helper.setBlock(TRUNK, FOOT + y, TRUNK, Blocks.AIR);
+					}
+				})
+				.thenWaitUntil(() -> helper.assertTrue(!sloth.isNoGravity() && sloth.onGround() && sloth.getY() == foot,
+						"did not fall, at " + (sloth.getY() - foot)))
+				.thenExecute(() -> helper.assertTrue(sloth.behaviour().equals("idle"), "still " + sloth.behaviour()))
+				.thenSucceed();
+	}
+
+	private static boolean holds(LabAnimal animal, String clip) {
+		return animal.action() != null && animal.action().name().equals(clip) && animal.phase() == Phase.HOLD;
+	}
+
+	private static boolean onLeaves(GameTestHelper helper, LabAnimal animal) {
+		return helper.getLevel().getBlockState(animal.blockPosition().below()).is(BlockTags.LEAVES);
+	}
+
+	private static void ground(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, GRASS, z, Blocks.GRASS_BLOCK);
+			}
+		}
+	}
+
+	private static void trunk(GameTestHelper helper, int height) {
+		for (int y = 0; y < height; y++) {
+			helper.setBlock(TRUNK, FOOT + y, TRUNK, Blocks.OAK_LOG);
+		}
+	}
+
+	/** A small oak, its leaves closed round the trunk: two wide layers, two narrow ones over them. */
+	private static void tree(GameTestHelper helper) {
+		ground(helper);
+		for (int y = FOOT + LOGS - 2; y < FOOT + LOGS + 2; y++) {
+			int radius = y < FOOT + LOGS ? 2 : 1;
+			for (int dx = -radius; dx <= radius; dx++) {
+				for (int dz = -radius; dz <= radius; dz++) {
+					if (Math.abs(dx) + Math.abs(dz) < 2 * radius) {
+						helper.setBlock(TRUNK + dx, y, TRUNK + dz,
+								Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+					}
+				}
+			}
+		}
+		trunk(helper, LOGS);
+	}
+}
