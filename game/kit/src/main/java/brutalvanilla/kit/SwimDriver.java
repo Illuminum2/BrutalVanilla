@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.SwimRoutine.Choice;
 import brutalvanilla.kit.SwimRoutine.Decision;
@@ -16,8 +17,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -75,7 +79,9 @@ public final class SwimDriver {
 	private final AnimatedMob mob;
 	private final GroundSite site;
 	private final Random random;
+	private final SwimCalls calls;
 	private final HitRecovery recovery;
+	private final Glance glance;
 	private final @Nullable SwimThreats threats;
 	/** Its hunt from the water, null for one that does not hunt (#450). */
 	private final @Nullable WaterHuntDriver hunt;
@@ -85,6 +91,10 @@ public final class SwimDriver {
 	private boolean struck;
 	private double hunger;
 	private double tired;
+	/** 0 to 1, of its {@link SwimRoutine.Urged}, saved with {@link Needs}. */
+	private double urge;
+	/** The season where it is, null while unknown: then no urge rises. */
+	private Function<BlockPos, @Nullable Season> seasons = place -> null;
 	private @Nullable Choice current;
 	private GroundPlan.@Nullable Action action;
 	private int holdLeft, holdTotal;
@@ -115,6 +125,11 @@ public final class SwimDriver {
 	private @Nullable String ended;
 	/** The pastime it comes up or goes ashore for; null once it plays. */
 	private GroundPlan.@Nullable Pastime going;
+	/** The home of its wander on land while it is there; null in the water. */
+	private @Nullable BlockPos bank;
+	/** The hurt animal it heard and swims to, and the tick it gives that up. */
+	private @Nullable LivingEntity comeTo;
+	private int comeUntil;
 	private int nextChoice;
 	private String reason = "settling";
 
@@ -149,21 +164,56 @@ public final class SwimDriver {
 		this.site = site;
 		due = new boolean[routine.pastimes().size()];
 		random = new Random(seed);
+		calls = new SwimCalls(routine.calls(), mob, random);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
+		glance = new Glance(mob);
 		this.threats = threats == null ? null : new SwimThreats(threats, mob, recovery, random);
-		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed);
+		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed, site);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
+		if (mob.isYoung() && routine.young() != null) {
+			mob.getAttribute(Attributes.SCALE).setBaseValue(routine.young().scale());
+		}
+		if (this.hunt != null) {
+			mob.showKill(new Kill());
+		}
+	}
+
+	/** Its kill on land, as those round it find it: nobody comes to one in the water ({@link FoodSignal}). */
+	private final class Kill implements FoodSignal.Holder {
+		@Override
+		public PredatorFeedDriver.@Nullable Seen kill() {
+			PredatorFeedDriver.Seen kill = hunt.carrying() ? null : hunt.kill();
+			return kill == null || water(mob.level(), BlockPos.containing(kill.x(), kill.y(), kill.z())) ? null
+					: new PredatorFeedDriver.Seen(kill.id(), kill.x(), kill.y(), kill.z(), kill.zone(), false,
+							kill.hunterAtIt());
+		}
+
+		@Override
+		public void giveWay(AnimatedMob to) {
+			hunt.giveWay("gave way to the " + EntityType.getKey(to.getType()).getPath());
+			reason = hunt.reason();
+			nextChoice = 0;
+		}
+	}
+
+	/** Where it gets the season from; without it none is known. */
+	public void seasons(Function<BlockPos, @Nullable Season> seasons) {
+		this.seasons = seasons;
 	}
 
 	public Needs needs() {
-		return new Needs(hunger, tired);
+		return new Needs(hunger, tired, urge, hunt == null ? null : hunt.saved());
 	}
 
-	/** Takes up saved drives. */
+	/** Takes up saved drives and its hunt's kill. */
 	public void restore(Needs needs) {
 		hunger = needs.hunger();
 		tired = needs.tired();
+		urge = needs.urge();
+		if (hunt != null && needs.kill() != null) {
+			hunt.restore(needs.kill());
+		}
 	}
 
 	/** Set the drives for a repeatable observation. */
@@ -175,10 +225,12 @@ public final class SwimDriver {
 		nextMeal = 0;
 	}
 
-	/** As above; {@code pastimeDue} makes its pastimes due. */
+	/** As above; {@code pastimeDue} makes its pastimes due and its urge full. */
 	public void drives(double hunger, double tired, boolean pastimeDue) {
 		drives(hunger, tired);
+		urge = pastimeDue ? 1 : 0;
 		forced = pastimeDue;
+		calls.set(pastimeDue);
 		if (pastimeDue) {
 			Arrays.fill(due, true);
 		}
@@ -198,10 +250,12 @@ public final class SwimDriver {
 			return "idle";
 		}
 		return switch (current) {
-			case FEED, REST -> action.name();
+			case FEED, REST, CALL -> action.name();
 			case PASTIME -> (going != null ? going.action() : action).name();
 			case WANDER -> "wander";
-			case FOLLOW -> routine.follow().name();
+			case FOLLOW -> follow().name();
+			case STROLL -> routine.stroll().name();
+			case COME -> "come";
 			case RETURN -> "back to the water";
 			case TO_FOOD -> "to " + routine.feed().source().name();
 			case ASHORE -> going != null && !hauling() ? "to " + going.action().name() : hauling() ? routine.rest().ashore().haulOut().name() : routine.rest().ashore().way();
@@ -217,10 +271,13 @@ public final class SwimDriver {
 		if (hunting()) {
 			return hunt.gait();
 		}
+		if (current == Choice.STROLL && !answering) {
+			return routine.stroll().gait();
+		}
 		if (target == null && !mob.isMoving()) {
 			return "stand";
 		}
-		Clip gait = mob.rig().gaitFor(mob.isInWater() ? swimSpeed() : landSpeed());
+		Clip gait = mob.movingRig().gaitFor(mob.isInWater() ? swimSpeed() : landSpeed());
 		return gait == null ? "stand" : gait.name();
 	}
 
@@ -237,6 +294,7 @@ public final class SwimDriver {
 		if (hunt != null) {
 			hunt.mark(mark);
 		}
+		calls.mark(mark);
 		LivingEntity threat = charging() ? threats.threat() : null;
 		if (mark.equals("hit") && struck && threat != null && threat.isAlive()
 				&& mob.distanceTo(threat) <= reach(threat) + 1) {
@@ -249,6 +307,45 @@ public final class SwimDriver {
 		if (threats != null) {
 			threats.hear(signal, from);
 		}
+		// Busy or asleep it lets the call pass, as a signal counts only in its moment.
+		if (free() && !answering && !hunting()) {
+			calls.hear(signal, from);
+		}
+		if (!answering && !hunting() && current != Choice.REST) {
+			glance.hear(signal, from, from instanceof LivingEntity other && hunt != null && hunt.takes(other));
+		}
+		notice(signal, from);
+	}
+
+	/** Only one with nothing to do in its water comes to a hurt animal's call, by the ground routine's rule. */
+	private void notice(String signal, Entity from) {
+		if (hunt == null || from == mob || !(from instanceof LivingEntity sender) || !mob.isInWater()
+				|| answering || surfacing || hunt.active() || recovery.noRest() != null
+				|| current != null && current != Choice.WANDER || mob.action() != null || mob.hasWaiting()) {
+			return;
+		}
+		if (SignalDelivery.unalerted(signal, false, from.getType() == mob.getType(),
+				sender.typeHolder().is(GroundRoutine.THREATS), hunt.wants(sender, hunger)).equals(SignalDelivery.COME)) {
+			comeTo = sender;
+			comeUntil = mob.tickCount + GroundRoutine.COME_TICKS;
+			nextChoice = 0;
+		}
+	}
+
+	/** Swims to the hurt animal it heard, at its wander's speed; its hunt starts on the way as it always does. */
+	private boolean comes(String zone) {
+		if (comeTo == null) {
+			return false;
+		}
+		if (comeTo.isAlive() && mob.tickCount < comeUntil && routine.stayIn().contains(zone)
+				&& mob.distanceTo(comeTo) > GroundRoutine.COME_TO && hunt.wants(comeTo, hunger)) {
+			current = Choice.COME;
+			target = comeTo.position();
+			reason = "comes to a hurt animal";
+			return true;
+		}
+		comeTo = null;
+		return false;
 	}
 
 	/**
@@ -272,6 +369,7 @@ public final class SwimDriver {
 		if (!hunt.active()) {
 			return false;
 		}
+		comeTo = null;
 		if (current != null) {
 			current = null;
 			going = null;
@@ -294,9 +392,12 @@ public final class SwimDriver {
 		}
 		answering = false;
 		surfacing = false;
+		calls.stop();
+		comeTo = null;
 		target = null;
 		current = null;
 		going = null;
+		bank = null;
 		mob.stopMove();
 		mob.getNavigation().stop();
 		mob.cut();
@@ -312,6 +413,10 @@ public final class SwimDriver {
 		// The ground routine's provisional lab rates.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		if (routine.urged() != null && mob.tickCount % THINK == 0) {
+			urge = routine.urged().season().open(seasons.apply(mob.blockPosition()))
+					? Math.min(1, urge + (double) THINK / GroundRoutine.URGE) : 0;
+		}
 		recovery.tick();
 		// Recovering from a hit it is as if it were neither tired nor its time to rest.
 		String noRest = recovery.noRest();
@@ -320,12 +425,27 @@ public final class SwimDriver {
 		String zone = zone();
 		boolean answers = answersThreat();
 		boolean surfaces = !answers && comesUp();
+		if (answers) {
+			comeTo = null;
+		}
 		if (hunts(answers, surfaces)) {
+			glance.stop();
 			return;
 		}
+		if (answers) {
+			glance.stop();
+		}
+		glance.tick();
 		swim();
 		if (answers || surfaces) {
 			return;
+		}
+		if (current == Choice.CALL) {
+			if (calls.play(!mob.isInWater() || afloat())) {
+				return;
+			}
+			current = null;
+			nextChoice = 0;
 		}
 		if (current == Choice.PASTIME && going != null) {
 			if (!mob.isInWater() || mob.tickCount >= targetUntil) {
@@ -361,6 +481,21 @@ public final class SwimDriver {
 		}
 		nextChoice = THINK;
 		GroundPastimes.roll(routine.pastimes(), due, THINK, SECOND, random);
+		calls.roll(THINK, GroundTime.phase(dayTime));
+		GroundCalls.Call answer = free() ? calls.takeAnswer() : null;
+		if (answer != null) {
+			begin(answer, "answers a call");
+			return;
+		}
+		if (current == Choice.STROLL) {
+			if (!mob.isInWater() && !mob.getNavigation().isDone() && mob.tickCount < targetUntil) {
+				return;
+			}
+			halt();
+			// It stands a while between two walks, as the ground routine's wander.
+			nextChoice = random.nextInt(3, 7) * SECOND;
+			return;
+		}
 		if (target != null) {
 			if (current == Choice.RETURN && returning(zone, target) || current == Choice.WANDER
 					&& horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
@@ -394,7 +529,7 @@ public final class SwimDriver {
 				return;
 			}
 		}
-		if (regroups(zone)) {
+		if (regroups(zone) || comes(zone) || noRest == null && followsUrge(dayTime)) {
 			return;
 		}
 		BlockPos water = routine.stayIn().contains(zone) ? null : nearestWater();
@@ -413,9 +548,15 @@ public final class SwimDriver {
 						|| decision.choice() == Choice.WANDER && hunger <= feed.hungerAbove())
 				// Out of the water it is idle only as it gets up, before it heads back.
 				|| decision.choice() == Choice.RETURN && routine.rest().action().name().equals(ended));
-		boolean plays = idle && startsPastime(dayTime);
+		boolean plays = idle && (startsPastime(dayTime) || startsCall(dayTime));
 		ended = null;
 		if (decision.choice() == null || plays) {
+			return;
+		}
+		if (mob.isInWater()) {
+			bank = null;
+		}
+		if (decision.choice() == Choice.RETURN && strolls()) {
 			return;
 		}
 		switch (decision.choice()) {
@@ -454,7 +595,7 @@ public final class SwimDriver {
 				target = new Vec3(to[0], to[1], to[2]);
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
 			}
-			case FOLLOW, PASTIME -> throw new IllegalStateException("the driver's own");
+			case FOLLOW, COME, PASTIME, CALL, STROLL -> throw new IllegalStateException("the driver's own");
 		}
 	}
 
@@ -502,11 +643,72 @@ public final class SwimDriver {
 		return true;
 	}
 
+	/**
+	 * Idle on land, whether it wanders there instead of going back to the water: its plan starts both when idle and names
+	 * no order, so it takes either as often as the other. Hungry it goes back, as its food is in the water.
+	 * shortcut: even odds, until a plan can weigh its wanders.
+	 */
+	private boolean strolls() {
+		GroundPlan.Wander stroll = routine.stroll();
+		if (stroll == null || routine.feed() != null && hunger > routine.feed().hungerAbove() || random.nextBoolean()) {
+			return false;
+		}
+		if (bank == null) {
+			BlockPos place = stroll.home().place() == null ? null : nearest(pos -> atPlace(pos, stroll.home()));
+			bank = place != null ? place : mob.blockPosition();
+		}
+		BlockPos feet = mob.blockPosition();
+		for (int i = 0; i < 6; i++) {
+			BlockPos to = feet.offset(random.nextInt(-5, 6), random.nextInt(-1, 2), random.nextInt(-5, 6));
+			if (to.distSqr(feet) < 4 || to.distSqr(bank) > stroll.radius() * stroll.radius() || water(mob.level(), to)
+					|| !roomOnLand(to)) {
+				continue;
+			}
+			Path path = mob.getNavigation().createPath(to, 0);
+			if (path != null && path.canReach() && mob.getNavigation().moveTo(path, mob.speedModifier(stroll.speed()))) {
+				current = Choice.STROLL;
+				targetUntil = mob.tickCount + (int) (2 * path.getNodeCount() / stroll.speed() * SECOND) + SECOND;
+				reason = "idle on land";
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Before its rest and food: whether it sets out for the place its urge asks for. The urge is gone once it has played
+	 * its hold there, so one driven off comes back, after a hit once it has recovered.
+	 */
+	private boolean followsUrge(long dayTime) {
+		SwimRoutine.Urged urged = routine.urged();
+		if (urged == null || urge <= urged.above() || !mob.isInWater() || mob.tickCount < nextShore
+				|| !urged.season().open(seasons.apply(mob.blockPosition()))) {
+			return false;
+		}
+		GroundPlan.Pastime pastime = urged.pastime();
+		if (!GroundPastimes.holds(pastime.starts(), new GroundPastimes.Inputs(GroundTime.phase(dayTime), hunger, tired, ended,
+				(place, blocks) -> false, sight -> List.of(), false, mob.form()), false)) {
+			return false;
+		}
+		shore = nearest(pos -> atPlace(pos, pastime.at()));
+		if (shore == null) {
+			nextShore = mob.tickCount + LOOK_AGAIN;
+			return false;
+		}
+		goAshore();
+		going = pastime;
+		ended = null;
+		reason = String.format(Locale.ROOT, "urge %.2f to %s", urge, pastime.action().name());
+		return true;
+	}
+
 	/** Plays its pastime for its hold, or once for a clip with no loop to hold (the orca's breach). */
 	private void begin(GroundPlan.Pastime pastime) {
 		going = null;
-		forced = false;
-		due[routine.pastimes().indexOf(pastime)] = false;
+		if (routine.pastimes().contains(pastime)) {
+			forced = false;
+			due[routine.pastimes().indexOf(pastime)] = false;
+		}
 		current = Choice.PASTIME;
 		action = pastime.action();
 		holdLeft = holdTotal = action.hold().sample(random);
@@ -515,6 +717,31 @@ public final class SwimDriver {
 		} else {
 			mob.play(action.clip());
 		}
+	}
+
+	/** Whether it has nothing under way but moving about, which a call may break off. */
+	private boolean free() {
+		return current == null || current == Choice.WANDER || current == Choice.RETURN || current == Choice.STROLL;
+	}
+
+	/** Idle, whether a call now and then is due, which it then makes. */
+	private boolean startsCall(long dayTime) {
+		GroundCalls.Call call = calls.take(GroundTime.phase(dayTime));
+		if (call == null) {
+			return false;
+		}
+		begin(call, "calls now and then");
+		return true;
+	}
+
+	/** Stops where it is and takes up a call; in the water it comes up first. */
+	private void begin(GroundCalls.Call call, String why) {
+		halt();
+		mob.getNavigation().stop();
+		current = Choice.CALL;
+		action = call.action();
+		reason = why;
+		calls.start(call);
 	}
 
 	/** Sets out for {@link #shore}. */
@@ -527,30 +754,65 @@ public final class SwimDriver {
 
 	/**
 	 * Left behind by its group it swims after the nearest member in sight, before any other choice, by the ground
-	 * routine's rule ({@link GroundPlan.Follow}); one on land it leaves there.
+	 * routine's rule ({@link GroundPlan.Follow}); one on land it leaves there. A young one goes after its parent instead
+	 * while it sees one there. Out of the water, one that goes ashore (the walrus) walks to the nearest member in sight, in
+	 * the water or not.
 	 */
 	private boolean regroups(String zone) {
-		GroundPlan.Follow follow = routine.follow();
-		if (follow == null || !routine.stayIn().contains(zone)) {
+		boolean land = !mob.isInWater() && routine.rest().ashore() != null;
+		mob.parent(land ? null : parent());
+		GroundPlan.Follow follow = follow();
+		if (follow == null || !land && !routine.stayIn().contains(zone)) {
+			following = false;
 			return false;
 		}
-		AnimatedMob mate = null;
-		double nearest = Double.POSITIVE_INFINITY;
-		for (AnimatedMob other : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(follow.sight()),
-				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && o.isInWater())) {
-			double d = mob.distanceTo(other);
-			if (d < nearest && mob.hasLineOfSight(other)) {
-				mate = other;
-				nearest = d;
-			}
-		}
+		AnimatedMob mate = mob.parent() != null ? mob.parent() : nearestMember(follow.sight(), land, o -> true);
+		double nearest = mate == null ? Double.POSITIVE_INFINITY : mob.distanceTo(mate);
 		following = following ? !follow.regrouped(nearest) : follow.leftBehind(nearest);
 		if (following) {
 			current = Choice.FOLLOW;
 			target = mate.position();
-			reason = String.format(Locale.ROOT, "group at %.1f, beyond %s", nearest, follow.keepWithin());
+			reason = String.format(Locale.ROOT, "%s at %.1f, beyond %s", mob.parent() != null ? "parent" : "group", nearest,
+					follow.keepWithin());
+			if (land) {
+				mob.move(target, landSpeed());
+			}
 		}
 		return following;
+	}
+
+	/** The rule it regroups by: a young one's while it has a parent, else its group's. */
+	private GroundPlan.@Nullable Follow follow() {
+		return mob.parent() != null ? routine.young().follow() : routine.follow();
+	}
+
+	/**
+	 * A young one's parent, as the ground routine picks it: the one it has while that is alive, in the water and in range,
+	 * else the nearest grown one it sees there.
+	 */
+	private @Nullable AnimatedMob parent() {
+		if (!mob.isYoung() || routine.young() == null || routine.young().follow() == null) {
+			return null;
+		}
+		double sight = routine.young().follow().sight();
+		AnimatedMob parent = mob.parent();
+		return parent != null && parent.isAlive() && !parent.isYoung() && parent.isInWater() && parent.level() == mob.level()
+				&& mob.distanceTo(parent) <= sight ? parent : nearestMember(sight, false, o -> !o.isYoung());
+	}
+
+	/** The nearest such member of its species it sees in the water, or {@code anywhere}; null with none. */
+	private @Nullable AnimatedMob nearestMember(double sight, boolean anywhere, Predicate<AnimatedMob> which) {
+		AnimatedMob mate = null;
+		double nearest = Double.POSITIVE_INFINITY;
+		for (AnimatedMob other : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(sight),
+				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && (anywhere || o.isInWater()))) {
+			double d = mob.distanceTo(other);
+			if (d < nearest && which.test(other) && mob.hasLineOfSight(other)) {
+				mate = other;
+				nearest = d;
+			}
+		}
+		return mate;
 	}
 
 	/** Whether it answers a threat this tick, which then owns it; a sleeper and a body half out of the water do not. */
@@ -658,10 +920,12 @@ public final class SwimDriver {
 	/** Drops what it was doing and where it was going. */
 	private void halt() {
 		struck = false;
+		calls.stop();
 		current = null;
 		going = null;
 		target = null;
 		mob.stopMove();
+		mob.getNavigation().stop();
 	}
 
 	/** On land to the nearest water, in it from one point to the next, each farther from the threat. */
@@ -759,6 +1023,9 @@ public final class SwimDriver {
 		if (current == Choice.PASTIME) {
 			if (mob.isHeld() && --holdLeft <= 0) {
 				mob.release();
+				if (routine.urged() != null && routine.urged().pastime().action() == action) {
+					urge = 0;
+				}
 			}
 			return;
 		}
@@ -819,7 +1086,7 @@ public final class SwimDriver {
 		}
 		if (ashore) {
 			mob.stopMove();
-			SwimRoutine.HaulOut haulOut = routine.rest().ashore().haulOut();
+			SwimRoutine.HaulOut haulOut = routine.rest().ashore() == null ? null : routine.rest().ashore().haulOut();
 			if (haulOut != null && !hauled && mob.action() == null && mob.horizontalCollision) {
 				hauled = true;
 				mob.play(haulOut.clip());
@@ -831,7 +1098,8 @@ public final class SwimDriver {
 		Level level = mob.level();
 		double surface = surface(level, mob.position());
 		Vec3 velocity = Vec3.ZERO;
-		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW || ashore
+		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW
+				|| current == Choice.COME || ashore
 				|| fleeing() || charging() ? target : null;
 		if (to != null && mob.action() == null) {
 			Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
@@ -841,7 +1109,9 @@ public final class SwimDriver {
 				float yaw = (float) (Mth.atan2(flat.z, flat.x) * Mth.RAD_TO_DEG) - 90.0F;
 				mob.setYRot(yaw);
 				mob.setYBodyRot(yaw);
-				mob.setYHeadRot(yaw);
+				if (!glance.on()) {
+					mob.setYHeadRot(yaw);
+				}
 			}
 		}
 		double floatY = surface - AFLOAT * mob.getBbHeight();
@@ -849,14 +1119,15 @@ public final class SwimDriver {
 			if (current == Choice.FEED) {
 				floatY = Math.min(floatY, feedY);
 			} else if (target != null && (current == Choice.WANDER || current == Choice.TO_FOOD
-					|| current == Choice.FOLLOW)) {
+					|| current == Choice.FOLLOW || current == Choice.COME)) {
 				floatY = Math.min(floatY, target.y);
 			}
 		}
 		if (charging() && target != null) {
 			floatY = Math.min(floatY, target.y);
 		}
-		double up = ashore && mob.horizontalCollision ? CLIMB_OUT
+		// A charge leads it up the far bank too (its cross_water).
+		double up = (ashore || charging()) && mob.horizontalCollision ? CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -CLIMB, CLIMB);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
 	}
@@ -940,7 +1211,10 @@ public final class SwimDriver {
 		return fleeing() ? threats.plan().flee().swim() : charging() ? threats.plan().charge() : speed;
 	}
 
-	/** Its speed on land: its flee's from a threat, its charge's at one, else its walk with a rest place there, else its swim speed. */
+	/**
+	 * Its speed on land: its flee's from a threat, its charge's at one, else its walk with a rest place or a seasonal
+	 * urge there, else its swim speed.
+	 */
 	private float landSpeed() {
 		if (fleeing() && threats.plan().flee().run() > 0) {
 			return threats.plan().flee().run();
@@ -949,7 +1223,7 @@ public final class SwimDriver {
 			return threats.plan().defend().speed();
 		}
 		SwimRoutine.Ashore ashore = routine.rest().ashore();
-		return ashore == null ? speed : ashore.walk();
+		return ashore != null ? ashore.walk() : routine.urged() != null ? routine.urged().walk() : speed;
 	}
 
 	/** Where its rest place on land is; looks around only while rest is due, and keeps the one found in {@link #shore}. */
@@ -1001,12 +1275,12 @@ public final class SwimDriver {
 
 	/**
 	 * The nearest block within its wander's range whose zone it may swim in, null with none. One with water under all of
-	 * its body comes first: at the edge block an animal wider than a block stays lying on the shore.
+	 * its body comes first, wherever in the block its move ends: at the edge block a wide one stays lying on the shore.
 	 */
 	private @Nullable BlockPos nearestWater() {
 		Predicate<BlockPos> swims = pos -> routine.stayIn().contains(
 				zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site));
-		int r = (int) Math.ceil((mob.getBbWidth() - 1) / 2);
+		int r = (int) Math.ceil((mob.getBbWidth() - 1) / 2 + AnimatedMob.ARRIVED);
 		BlockPos roomy = r <= 0 ? null : nearest(pos -> swims.test(pos) && BlockPos.betweenClosedStream(
 				pos.offset(-r, 0, -r), pos.offset(r, 0, r)).allMatch(p -> water(mob.level(), p)));
 		return roomy != null ? roomy : nearest(swims);

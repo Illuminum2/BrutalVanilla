@@ -26,7 +26,7 @@ class FlightPlanTests(unittest.TestCase):
         parts, deferred = flight_plan.compile_plan(ROOT, "griffon_vulture")
         self.assertEqual(parts, {
             "routine": 'new FlightRoutine(new Soar("soar", 40, new Duration(1200, 6000), 0.3), '
-                       'new Feed(new Action("feed", "eat_ground", new Duration(80, 400)), 0.3, 96), '
+                       'new Feed(new Action("feed", "eat_ground", new Duration(80, 400)), 0.3, 96, Set.of("ground")), '
                        'new FlyTo("fly_to_ledge", "ledge", 0.5), '
                        'new Rest(new Action("sleep", "sleep", new Duration(1200, 6000)), 0.6, true, false, '
                        'new GroundPlan.Recovery(10, 200)))',
@@ -36,14 +36,18 @@ class FlightPlanTests(unittest.TestCase):
             "walk": "0.43F",
             "home": "ledge",
             "threats": 'new FlightThreats.Plan(8.0, 70, new FlightThreats.Flee("flee", 7.0F, 10, true, 100, 30, 100, '
-                       'new Duration(200, 400), true), new GroundPlan.Alert("alert", null, 10, false, false, 200))',
+                       'new Duration(200, 400), true), new GroundPlan.Alert("alert", null, 10, false, false, 200), '
+                       'new FlightThreats.Guard(new Action("guard_carcass", "warn", new Duration(40, 120)), 8, true, 4.0))',
             "pastime": 'new PerchPastime.Plan(new Action("bask", "bask", new Duration(100, 600)), '
                        'Gate.of(List.of("dawn", "day")))',
+            "stoop": "null",
+            "squabble": 'new Squabble.Plan("squabble", 4, 0.4, "warn", "walk", 3)',
         })
-        for name in ("feed.starts.signal", "feed.sends", "squabble", "guard_carcass"):
+        self.assertFalse(any(d.startswith("squabble") for d in deferred), deferred)
+        for name in ("feed.starts.signal", "feed.sends", "guard_carcass.sends"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
-    def test_golden_eagle_flies_to_its_perch_now_and_then_and_defers_hunt(self):
+    def test_golden_eagle_flies_to_its_perch_now_and_then_and_hunts(self):
         parts, deferred = flight_plan.compile_plan(ROOT, "golden_eagle")
         # No soar time in the plan: the template's 30 to 120 s.
         self.assertIn('new Soar("soar", 32, new Duration(600, 2400), 0.3)', parts["routine"])
@@ -52,8 +56,19 @@ class FlightPlanTests(unittest.TestCase):
         self.assertTrue(parts["times"].endswith("Gate.ANY.not())"))
         self.assertIn('new Gait("glide", 8.2F)', parts["soar"])
         self.assertFalse(any(d.startswith("fly_to_perch") for d in deferred), deferred)
+        self.assertTrue(parts["stoop"].startswith('new StoopDriver.Plan(new HuntRoutine(new Hunt("hunt", '))
+        self.assertIn('new FlightThreats.Guard(new Action("guard_kill", "mantle", new Duration(40, 120)), 10, false, null)',
+                      parts["threats"])
         for name in ("hunt", "eat_kill", "guard_kill"):
-            self.assertTrue(any(d.startswith(name) for d in deferred), name)
+            self.assertNotIn(name, deferred)
+
+    def test_a_guard_it_cannot_run_is_deferred_by_name(self):
+        def warned(behaviours):
+            behaviours["guard_kill"]["starts"] = {"threat_within": 10}
+        parts, deferred = compile_changed("golden_eagle", warned)
+        self.assertNotIn("Guard", parts["threats"])
+        self.assertTrue(any(d.startswith("guard_kill (starts: ") for d in deferred), deferred)
+        self.assertNotIn("guard_kill", deferred)
 
     def test_a_raptor_recovers_from_a_hit_by_its_alert(self):
         for mob, within in (("griffon_vulture", 10), ("golden_eagle", 16)):
@@ -92,7 +107,7 @@ class FlightPlanTests(unittest.TestCase):
             behaviours["alert"] = {"template": "alert", "starts": {"threat_within": 16}, "ends": {"threat_gone": 10}}
         with patch.object(bc, "check", lambda *_: []):
             parts, deferred = compile_changed("golden_eagle", alerted)
-            self.assertIn('new GroundPlan.Alert("alert", null, 16, false, false, 200))', parts["threats"])
+            self.assertIn('new GroundPlan.Alert("alert", null, 16, false, false, 200), ', parts["threats"])
             self.assertFalse(any(d.startswith(("alert", "flee")) for d in deferred), deferred)
             parts, deferred = compile_changed("golden_eagle", lambda b: b["flee"].update(to="ledge"))
         self.assertEqual("null", parts["threats"])
@@ -145,7 +160,7 @@ class FlightPlanTests(unittest.TestCase):
                 self.assertIn(f"from mobs/{mob}/behaviour.toml", text.splitlines()[0])
                 self.assertIn("package brutalvanilla.lab.gen;", text)
                 self.assertIn(f"public final class {name} {{", text)
-                args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats", "pastime"))
+                args = ",\n\t\t\t".join(parts[k] for k in flight_plan.PARTS)
                 self.assertIn(f"public static final FlightDriver.Plan PLAN = new FlightDriver.Plan(\n\t\t\t{args});", text)
                 imported = set(re.findall(r"^import [\w.]+\.(\w+);$", text, re.M))
                 body = text.split("public final class", 1)[1]

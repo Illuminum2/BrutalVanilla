@@ -10,12 +10,16 @@ import math
 import sys
 
 import behaviour_check as bc
+import ground_season
 
 SOURCE = "water_catch"
 
 
-def compile_strike(root, mob):
-    """The StrikeFeed.Plan Java expression and what the plan has that it does not play; None without such a feed."""
+def compile_strike(root, mob, walk=None):
+    """The StrikeFeed.Plan Java expression and what the plan has that it does not play; None without such a feed.
+
+    `walk`: the (gait, speed) of its wander. Without an approach, `in_zone` then holds where it eats, not where it sets
+    out, as for a feed (#385): it walks to a spot in that zone."""
     for level, file, key, text in bc.check(root, [mob]):
         if level == "error":
             raise ValueError(f"{file} {key}: {text}")
@@ -49,6 +53,10 @@ def compile_strike(root, mob):
         return feed[slot]["action"]
 
     starts = feed.get("starts", {})
+    try:
+        season, starts = ground_season.split(starts, plan.get("seasons", {}))
+    except ValueError as error:
+        require(False, f"{name}.starts", str(error).removeprefix("starts: "))
     tests = starts["all"] if set(starts) == {"all"} else [starts]
     found = {k: v for test in tests for k, v in test.items()}
     require("hunger_above" in found and set(found) <= {"hunger_above", "in_zone"}
@@ -62,13 +70,15 @@ def compile_strike(root, mob):
     require(start_zone is None or start_zone in zones, f"{name}.starts.in_zone",
             f"its diet takes no {SOURCE} in {start_zone}")
 
-    gait, speed = None, 0
+    gait, speed, wait_zone = None, 0, None
     if "approach" in feed:
         require(set(feed["approach"]) == {"gait"}, f"{name}.approach", "expected a gait alone")
         gait = feed["approach"]["gait"]
         speeds = {g: s for mode in plan["profile"].get("moves", {}).values() for g, s in mode.items()}
         speed = speeds.get(gait, 0)
         require(speed > 0, f"{name}.approach.gait", f"{gait} has no speed in profile.moves")
+    elif walk and start_zone is not None:
+        (gait, speed), wait_zone, start_zone = walk, start_zone, None
 
     wait = action("wait")
     require("loop" in clips[wait], f"{name}.wait.action", f"{wait} needs a hold loop")
@@ -88,7 +98,8 @@ def compile_strike(root, mob):
     return (f"new StrikeFeed.Plan({quote(name)}, {found['hunger_above']}, {optional(start_zone)}, "
             f"new GroundFood.Source({quote(SOURCE)}, {where}), {optional(gait)}, {speed}F, {within}, "
             f"new GroundPlan.Duration({round(low * 20)}, {round(high * 20)}), {quote(wait)}, {optional(strike)}, "
-            f"{optional(finish)})"), deferred
+            f"{optional(finish)})" + (f".during({ground_season.java(season)})" if season else "")
+            + (f".in({quote(wait_zone)})" if wait_zone else "")), deferred
 
 
 def main():

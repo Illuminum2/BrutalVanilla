@@ -145,6 +145,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
 	}
 
+	/** This plan, whose animal also fishes, beside its feeds (#385). */
+	public GroundPlan with(StrikeFeed.Plan strike) {
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
+				winter, crossing, rut, modes, strike, hunt, flights, climb, steps, dig, seasonal, chained);
+	}
+
 	/** This plan, whose animal also digs prey out of a burrow (#450). */
 	public GroundPlan with(DigOut dig) {
 		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes,
@@ -255,20 +261,26 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * {@code range}: blocks from its home it keeps within, 0 for no limit of its own. {@code minutes}: its
 	 * {@code starts.now_and_then}, 0 for one that runs whenever it is hungry; the routine draws it.
 	 * {@code season}: the seasons it may start in. {@code near}: its {@code starts.place_within}, the place it must have
-	 * near, null for none.
+	 * near, null for none. {@code afloat}: its {@code starts.in_zone = "water"}: it eats it floating, held where its
+	 * crossing keeps it afloat.
 	 */
 	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
-			Gate when, double range, double minutes, GroundSeason season, GroundPastimes.@Nullable Near near) {
+			Gate when, double range, double minutes, GroundSeason season, GroundPastimes.@Nullable Near near, boolean afloat) {
 		/** A feed that needs no place near. */
 		public Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
 				Gate when, double range, double minutes, GroundSeason season) {
-			this(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, season, null);
+			this(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, season, null, false);
 		}
 
 		/** This feed, which starts only with such a place near. */
 		public Feed near(String place, double blocks) {
 			return new Feed(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, season,
-					new GroundPastimes.Near(place, blocks));
+					new GroundPastimes.Near(place, blocks), afloat);
+		}
+
+		/** This feed, eaten afloat. */
+		public Feed floating() {
+			return new Feed(action, hungerAbove, stepSpeed, source, diet, when, range, minutes, season, near, true);
 		}
 
 		/** Its food is in the shallows and not on the ground, so the animal wades in for it. */
@@ -518,10 +530,22 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/**
 	 * Charges when its {@code starts} hold; gives up beyond. {@code bluff}: the share of charges that stop short and
-	 * strike nothing.
+	 * strike nothing. {@code running}: it strikes in its charge, whose end the strike's {@code hit} mark is; else it
+	 * stops to strike.
 	 */
 	public record Defend(String name, String strike, float speed, int hurtTicks, double beyond, double bluff,
-			ThreatStart starts, double groupBeyond) {
+			ThreatStart starts, double groupBeyond, boolean running) {
+		/** One that stops to strike. */
+		public Defend(String name, String strike, float speed, int hurtTicks, double beyond, double bluff,
+				ThreatStart starts, double groupBeyond) {
+			this(name, strike, speed, hurtTicks, beyond, bluff, starts, groupBeyond, false);
+		}
+
+		/** This one, striking as it runs. */
+		public Defend onTheRun() {
+			return new Defend(name, strike, speed, hurtTicks, beyond, bluff, starts, groupBeyond, true);
+		}
+
 		/** Whether its group is near or not. */
 		public Defend(String name, String strike, float speed, int hurtTicks, double beyond, double bluff,
 				ThreatStart starts) {

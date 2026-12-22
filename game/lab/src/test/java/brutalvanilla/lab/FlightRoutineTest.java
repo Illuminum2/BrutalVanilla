@@ -179,4 +179,21 @@ class FlightRoutineTest {
 		assertTrue(minutes.getMessage().contains("fly_to_perch.starts.now_and_then"), minutes.getMessage());
 		assertEquals(0, new FlyTo("fly_to_ledge", "ledge", 0.5).minutes(), "no now_and_then");
 	}
+
+	@Test
+	void aHuntComesAfterADueRestAndCarrionInReach() {
+		assertTrue(EAGLE.mayHunt(day(Where.AIR, 0.7, 0.1, NONE)));
+		assertTrue(EAGLE.mayHunt(day(Where.AIR, 0.7, 0.65, NONE)), "hungrier than tired");
+		assertFalse(EAGLE.mayHunt(day(Where.AIR, 0.6, 0.7, NONE)), "tired");
+		assertFalse(EAGLE.mayHunt(night(Where.LEDGE, 0.9, 0)), "night");
+		assertFalse(EAGLE.mayHunt(day(Where.AIR, 0.7, 0.1, 50)), "carrion in reach");
+	}
+
+	@Test
+	void atItsOwnKillItEatsWhateverItsHunger() {
+		var kill = EAGLE.atKill(new Action("eat_kill", "eat_ground", new Duration(400, 1200)), 48);
+		assertEquals("eat_kill", kill.choose(day(Where.GROUND, 0, 0.1, 1)).behaviour());
+		assertEquals(Choice.GO_TO_FOOD, kill.choose(day(Where.AIR, 0, 0.1, 5)).choice());
+		assertEquals(Choice.FLY_TO_LEDGE, kill.choose(night(Where.GROUND, 0.9, 0)).choice(), "leaves it at night");
+	}
 }

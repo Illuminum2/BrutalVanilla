@@ -52,8 +52,10 @@ against the base revision. It does not simulate hysteresis or pathfinding.
 A generated class exposes a rig per planned mode, e.g. `HeronPlay.FLY_RIG`.
 `RIG` defaults to ground or the first available mode. Mode rigs keep the
 same clip indices. Strided gaits advance by distance. Other gaits use
-elapsed seconds and their plan speeds for selection. Mode changes and
-navigation in air and water remain the controller's responsibility.
+elapsed seconds and their plan speeds for selection. Given the other rigs
+(`AnimatedMob.movesBy`), a mob moves in its swim gaits in water and in its
+fly or climb gaits without gravity. They fade in like any other gait.
+Navigation in air and water remains the controller's responsibility.
 
 ## Body shape
 
@@ -200,7 +202,7 @@ directory than `game/lab/run`):
 |---|---|
 | `python3 tools/lab.py scenes <file>` | Checks a scene file with the lab's rules and installs it; the running lab picks it up within a second and starts a new round (the tester is told). A refused file is not installed |
 | `python3 tools/lab.py scenes --kind art\|behaviour --mob <id>` | Installs the lab's own scenes of that kind on that mob, saying which it leaves out. A swimmer or a flier gets routine scenes built from its plan instead of the ground routine's. A scene is about behaviour if its setup has an `auto` step |
-| `python3 tools/lab.py run [<file>] [--kind ...] [--mob <id>] [--verbose]` | Runs scenes in the test server without the game's window (about 15 s; the whole GameTest suite runs along). Prints each scene's outcome and the decisions behind a failure; exit code 1 if one failed. Needs Java 25 |
+| `python3 tools/lab.py run [<file>] [--kind ...] [--mob <id>] [--verbose]` | Runs scenes in the test server without the game's window (only the scenes, not the GameTest suite). Prints each scene's outcome and the decisions behind a failure; exit code 1 if one failed. Needs Java 25 |
 | `python3 tools/lab.py scenes --default` | Removes it: the lab's own scenes again |
 | `python3 tools/lab.py state` | What the review shows now, and a broken scene file's error |
 | `python3 tools/lab.py notes` | The answers, notes and ships not seen yet (remembered in `lab-review/notes.seen`) |

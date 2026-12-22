@@ -83,6 +83,7 @@ public final class FlitDriver {
 	private final BlockPos home;
 	private final Random random;
 	private final HitRecovery recovery;
+	private final Glance glance;
 	private final @Nullable FlightThreats threats;
 	private final @Nullable FlitGround ground;
 	/** Where its crawl set out. */
@@ -124,6 +125,7 @@ public final class FlitDriver {
 		this.home = home;
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
+		glance = new Glance(mob);
 		threats = plan.threats == null ? null : new FlightThreats(plan.threats, mob, recovery, random);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
@@ -189,6 +191,9 @@ public final class FlitDriver {
 		if (threats != null) {
 			threats.hear(signal, from);
 		}
+		if ((threats == null || !threats.active()) && current != Choice.REST) {
+			glance.hear(signal, from, false);
+		}
 	}
 
 	/**
@@ -204,9 +209,11 @@ public final class FlitDriver {
 		recovery.tick();
 		if (where == null) {
 			boolean atRoost = roost().distanceTo(mob.position()) <= NEAR;
-			where = atRoost ? Where.ROOST : Where.GROUND;
-			mob.setNoGravity(atRoost);
+			// One saved in the air, without gravity, flies on.
+			where = atRoost ? Where.ROOST : mob.isNoGravity() ? Where.AIR : Where.GROUND;
+			mob.setNoGravity(where != Where.GROUND);
 		}
+		glance.tick();
 		switch (where) {
 			case AIR -> flyOn();
 			case ROOST -> mob.setDeltaMovement(Vec3.ZERO);
@@ -226,6 +233,7 @@ public final class FlitDriver {
 			choose(null, null);
 		}
 		if (threats != null && threats.tick(where != Where.GROUND)) {
+			glance.stop();
 			choose(null, null);
 			where = threats.aloft() ? Where.AIR : Where.GROUND;
 			return;
@@ -408,7 +416,9 @@ public final class FlitDriver {
 			float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90.0F;
 			mob.setYRot(yaw);
 			mob.setYBodyRot(yaw);
-			mob.setYHeadRot(yaw);
+			if (!glance.on()) {
+				mob.setYHeadRot(yaw);
+			}
 		}
 	}
 

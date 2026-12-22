@@ -24,13 +24,20 @@ import org.jspecify.annotations.Nullable;
  * @param airBelow the share of its breath below which it comes up ({@code surface}'s {@code air_below}); 0 for a plan
  *                 without one, which stays at the surface
  * @param breathe  the clip of its breath up there, {@code surface}'s {@code breathe}; null without one
- * @param follow   its {@code follow_group}, swum at its wander's speed and only in the water; null without one
+ * @param follow   its {@code follow_group}, swum at its wander's speed, and walked on land by one that goes ashore; null without one
  * @param feed     null for a swimmer whose only food is what it kills (the crocodile's): its {@link WaterHuntDriver}
  *                 feeds it, and this routine never chooses to feed
  * @param pastimes in plan order ({@link GroundPastimes}): at the surface, or at its rest's place on land
+ * @param calls    its {@code call}s ({@link SwimCalls})
+ * @param stroll   its wander on land, for one that is idle there (the otter's {@code walk_bank}); null without one, which
+ *                 heads back to the water
+ * @param urged    what a seasonal urge takes it ashore for (the green sea turtle's nest); null without one
+ * @param young    its young's size and whom they swim after; null for young that do as the grown
  */
 public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow,
-		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes) {
+		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes,
+		List<SwimCalls.Own> calls, GroundPlan.@Nullable Wander stroll, @Nullable Urged urged,
+		GroundPlan.@Nullable Young young) {
 	private static final int TRIES = 16;
 	private static final double CLIMB = 4;
 
@@ -125,14 +132,36 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 		}
 	}
 
+	/**
+	 * A pastime at a place on land that waits for an urge ({@code urge_above}), which rises in its seasons only. The urge
+	 * is a need: unlike other pastimes it comes before rest and food.
+	 *
+	 * @param pastime its place and its other {@code starts}
+	 * @param walk    blocks per second over land, its {@code profile.moves.ground} walk
+	 */
+	public record Urged(GroundPlan.Pastime pastime, GroundSeason season, double above, float walk) {
+		public Urged {
+			if (pastime.at().place() == null) {
+				throw new IllegalArgumentException("pastime.at: expected a place on land");
+			}
+			if (!(above >= 0 && above < 1)) {
+				throw new IllegalArgumentException("starts.urge_above: expected 0 to below 1, got " + above);
+			}
+			if (!(walk > 0)) {
+				throw new IllegalArgumentException("profile.moves.ground.walk: expected blocks per second > 0, got " + walk);
+			}
+		}
+	}
+
 	/** Where its rest place on land is, as the caller sees it. */
 	public enum Place { HERE, IN_REACH, NONE }
 
 	/**
-	 * {@code FOLLOW} is the driver's own, before any other: only it sees the group. So is {@code PASTIME}, in place of an
-	 * idle wander ({@link GroundPastimes}).
+	 * {@code FOLLOW} is the driver's own, before any other: only it sees the group. So are {@code PASTIME}, in place of an
+	 * idle wander ({@link GroundPastimes}), {@code CALL} ({@link SwimCalls}), and {@code STROLL}, on land in place of an
+	 * idle way back to the water.
 	 */
-	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW, PASTIME }
+	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW, COME, PASTIME, CALL, STROLL }
 
 	/** The choice, null when there is nothing it can do; the action for a feed or rest; {@code reason} for the review. */
 	public record Decision(@Nullable Choice choice, @Nullable Action action, String reason) {}
@@ -141,6 +170,12 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 	@FunctionalInterface
 	public interface ZoneAt {
 		String zone(double x, double y, double z);
+	}
+
+	/** One without calls. */
+	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow, @Nullable String breathe,
+			GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes) {
+		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, List.of());
 	}
 
 	/** One that never dives. */
@@ -159,6 +194,27 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 		this(stayIn, range, feed, rest, airBelow, breathe, follow, List.of());
 	}
 
+	/** One that does not wander on land and has no seasonal urge. */
+	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow, @Nullable String breathe,
+			GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes, List<SwimCalls.Own> calls) {
+		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, null, null, null);
+	}
+
+	/** The same with a wander on land. */
+	public SwimRoutine strolling(GroundPlan.Wander stroll) {
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young);
+	}
+
+	/** This routine, whose animal also goes ashore when its urge asks for it. */
+	public SwimRoutine with(Urged urged) {
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young);
+	}
+
+	/** This routine with its young's part. */
+	public SwimRoutine with(GroundPlan.Young young) {
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young);
+	}
+
 	public SwimRoutine {
 		if (stayIn.isEmpty()) {
 			throw new IllegalArgumentException("wander.stay_in: expected at least one zone");
@@ -171,6 +227,7 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 		}
 		stayIn = Set.copyOf(stayIn);
 		pastimes = List.copyOf(pastimes);
+		calls = List.copyOf(calls);
 	}
 
 	/** Whether it goes below the surface, as its plan says when it comes up to breathe. */
@@ -258,7 +315,7 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 			case FEED -> feed != null && swims && feed.food.decide(feed.source, zone, seen).eligible()
 					&& !restFirst(hunger, tired, window, false, true, place);
 			case REST -> swims == (rest.ashore == null) && rest.rule.due(tired > rest.tiredAbove, window);
-			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW, PASTIME -> false;
+			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW, COME, PASTIME, CALL, STROLL -> false;
 		};
 	}
 

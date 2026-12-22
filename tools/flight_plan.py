@@ -2,7 +2,8 @@
 
     python3 tools/flight_plan.py griffon_vulture
 
-Shows the Java expressions for new FlightDriver.Plan(routine, times, soar, fly, walk, threats, pastime) and what is still deferred. The
+Shows the Java expressions for new FlightDriver.Plan(routine, times, soar, fly, walk, threats, pastime,
+stoop, squabble) and what is still deferred. The
 shared generator (#385) writes them with write_plan; `home` names the place whose mark the bird stands in.
 """
 import json
@@ -11,11 +12,14 @@ import re
 import sys
 
 import behaviour_check as bc
-from air_threats_plan import compile_threats
+from air_threats_plan import compile_squabble, compile_threats
 from recovery_plan import compile_recovery
+from stoop_plan import compile_stoop
 
 # The driver plays these by name round every flight (FlightDriver.TAKE_OFF, LAND).
 LEAVE, ARRIVE = "take_off", "land"
+# The compiled parts that are FlightDriver.Plan's arguments, in its order.
+PARTS = ("routine", "times", "soar", "fly", "walk", "threats", "pastime", "stoop", "squabble")
 
 
 def compile_plan(root, mob):
@@ -155,7 +159,7 @@ def compile_plan(root, mob):
     walk_gait = b.get("move", {}).get("gait", "walk")
     walk = speed("ground", walk_gait, "move.gait")
     if "sends" in b:
-        deferred.append(f"{name}.sends (the {b['sends']} signal waits)")
+        deferred.append(f"{name}.sends (a flier sends no {b['sends']} signal yet)")
     starts = b.get("starts", {})
     tests = tests_of(starts, "starts")
     signal = tests.pop("any", None)
@@ -164,12 +168,15 @@ def compile_plan(root, mob):
         alternatives = {k: v for t in signal for k, v in t.items()}
         require(len(alternatives) == len(signal) == 2 and set(alternatives) == {"carcass_within", "signal"},
                 "starts", "expected carcass_within, or any of it and a signal")
-        deferred.append(f"{name}.starts.signal (the {alternatives.pop('signal')} signal waits; carcass_within starts it)")
+        deferred.append(f"{name}.starts.signal (a flier hears no {alternatives.pop('signal')} signal yet; carcass_within starts it)")
         tests.update(alternatives)
     require(set(starts) <= {"all"} and set(tests) == {"hunger_above", "carcass_within"},
             "starts", "expected hunger_above and carcass_within")
+    entry = next((d for d in plan.get("diet", []) if d.get("source") == "carrion"), {})
+    zones = entry.get("where") or vocab.sources["carrion"]["where"]
     feed = (f"new Feed({action(name, b, 'feed', 'hold', vocab.templates['feed']['numbers'])}, {tests['hunger_above']}, "
-            f"{positive(tests['carcass_within'], 'starts.carcass_within')})")
+            f"{positive(tests['carcass_within'], 'starts.carcass_within')}, "
+            f"Set.of({', '.join(map(quote, sorted(zones)))}))")
 
     # A pastime on its perch is optional: one that cannot run is named.
     pastime, played = "null", set()
@@ -190,10 +197,25 @@ def compile_plan(root, mob):
                    f"{gate(phases) if phases else 'Gate.ANY'})")
         played = {name}
 
-    threats, answered, waiting = compile_threats(root, plan, behaviours)
+    stoop, hunted = "null", set()
+    try:
+        if hunt := compile_stoop(root, mob):
+            stoop, hunted, unplayed = hunt
+            deferred += unplayed
+    except ValueError as error:
+        deferred.append(f"its hunt from the air ({error})")
+    threats, answered, waiting = compile_threats(root, plan, behaviours, bool(hunted))
     deferred += waiting
-    used = {soar_name, fly_to, rests[0], feeds[0]} | answered | played
-    deferred += [n for n in behaviours if n not in used]
+    squabble, fought = "null", set()
+    for n, b in behaviours.items():
+        if b.get("template") == "interact":
+            value = compile_squabble(plan, n, b)
+            if value and squabble == "null":
+                squabble, fought = value, {n}
+            else:
+                deferred.append(f"{n} (a flier only has a squabble at a carcass)")
+    used = {soar_name, fly_to, rests[0], feeds[0]} | answered | played | hunted | fought
+    deferred += [n for n in behaviours if n not in used and not any(d.startswith(f"{n} (") for d in deferred)]
     return {
         "routine": f"new FlightRoutine({soar}, {feed}, {fly_to_value}, {rest})",
         "times": f"new Times({soar_time}, {rest_time}, {fly_to_time})",
@@ -203,6 +225,8 @@ def compile_plan(root, mob):
         "home": home,
         "threats": threats,
         "pastime": pastime,
+        "stoop": stoop,
+        "squabble": squabble,
     }, deferred
 
 
@@ -222,17 +246,23 @@ IMPORTS = {
     "Gate": "brutalvanilla.kit.GroundTime.Gate",
     "GroundPlan": "brutalvanilla.kit.GroundPlan",
     "PerchPastime": "brutalvanilla.kit.PerchPastime",
+    **{n: f"brutalvanilla.kit.HuntRoutine.{n}" for n in ("Chase", "Diet", "How", "Hunt", "Selector")},
+    "HuntRoutine": "brutalvanilla.kit.HuntRoutine",
+    "StoopDriver": "brutalvanilla.kit.StoopDriver",
+    "Squabble": "brutalvanilla.kit.Squabble",
     "List": "java.util.List",
+    "Map": "java.util.Map",
+    "Set": "java.util.Set",
 }
 
 
 def write_plan(out, mob, parts):
-    """Writes the class whose PLAN the lab passes to new FlightDriver(plan, mob, home, carrion, seed).
+    """Writes the class whose PLAN the lab passes to new FlightDriver(plan, mob, home, carrion, prey, seed).
     The plan's home is its fly_to's place, so parts' home has to be that place."""
     to = re.search(r'new FlyTo\("[^"]*", "([^"]*)"', parts["routine"]).group(1)
     if parts["home"] != to:
         raise ValueError(f"mobs/{mob}/behaviour.toml: home {parts['home']}, but fly_to goes to {to}")
-    args = ",\n\t\t\t".join(parts[k] for k in ("routine", "times", "soar", "fly", "walk", "threats", "pastime"))
+    args = ",\n\t\t\t".join(parts[k] for k in PARTS)
     used = sorted({"FlightDriver"} | {n for n in re.findall(r"\b[A-Z]\w*\b", re.sub(r'"[^"]*"', "", args))
                                       if n in IMPORTS}, key=IMPORTS.get)
     imports = "".join(f"import {IMPORTS[n]};\n" for n in used)

@@ -160,7 +160,7 @@ class GroundPlanTests(unittest.TestCase):
         self.assertLess(routines["feed"].index('"graze", "browse"'), routines["feed"].index('"graze_low", "graze"'))
 
     def test_a_feed_in_the_shallows_runs_for_an_animal_that_wades(self):
-        """The moose wades in for water plants in summer. Its shake now waits only for its clip. One that never goes into the shallows cannot."""
+        """The moose wades in for water plants in summer, and shakes after it. One that never goes into the shallows cannot."""
         routines, _ = ground_plan.compile_plan(ROOT, "moose")
         self.assertIn('new GroundFood.Source("water_plants", Set.of("shallows", "water")), '
                       'new GroundFood(List.of(new GroundFood.Diet("water_plants", Set.of("shallows")))), '
@@ -259,16 +259,15 @@ class GroundPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.graze.starts: time_is is combined"):
             self.compiled_with("cattle", "graze", {"starts": mixed})
 
-    def test_the_ordinary_feed_runs_beside_a_water_feed(self):
-        """Owner, #385 and #375: in_zone = "water" for the capybara."""
-        for mob, source, waits in [
-            ("capybara", "grass", "feed_in_water (starts.in_zone"),
-        ]:
-            with self.subTest(mob=mob):
-                routines, deferred = ground_plan.compile_plan(ROOT, mob)
-                self.assertEqual(1, routines["feed"].count("new Feed("))
-                self.assertIn(f'new GroundFood.Source("{source}"', routines["feed"])
-                self.assertIn(f"{waits}: only plain hunger feeds run)", deferred)
+    def test_the_capybara_eats_water_plants_afloat_beside_its_ordinary_feed(self):
+        """Owner, #385 and #375: in_zone = "water". The gull's in_zone shallows waits: a block of water is above it."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "capybara")
+        self.assertEqual(2, routines["feed"].count("new Feed("))
+        self.assertIn('new GroundFood.Source("water_plants", ', routines["feed"])
+        self.assertTrue(routines["feed"].endswith(".floating())"), routines["feed"])
+        self.assertFalse([d for d in deferred if d.startswith("feed_in_water")])
+        _, deferred = ground_plan.compile_plan(ROOT, "european_herring_gull")
+        self.assertIn("forage_shore (starts.in_zone: only plain hunger feeds run)", deferred)
 
     def test_threat_choice_and_refuges_run_together(self):
         """#533 and #544 both changed how a flee compiles, so each species is named here."""
@@ -406,12 +405,29 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"idle": True}, {"in_zone": "water"}]}})
         self.assertNotIn("pastime", routines)
         self.assertIn("wallow (starts.in_zone: not supported by the solitary ground routine)", deferred)
-        _, deferred = ground_plan.compile_plan(ROOT, "moose")
-        self.assertIn("shake (act.action: shake needs a hold loop)", deferred)     # its wade_feed runs, the clip cannot
         _, deferred = self.compiled_with("bison", "wallow", {"starts": {"not": {"idle": True}}})
         self.assertIn("wallow (starts.not: not supported by the solitary ground routine)", deferred)
         _, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"now_and_then": 3}, {"now_and_then": 4}]}})
         self.assertIn("wallow (starts.now_and_then: only one now_and_then runs in a pastime)", deferred)
+
+    def test_a_pastime_with_no_hold_loop_plays_once(self):
+        """The moose shakes after wading. A rest cannot do without a loop."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "moose")
+        self.assertIn('new Pastime(new Action("shake", "shake", new Duration(20, 40)), 0, '
+                      'new GroundPastimes.After("wade_feed"), GroundRestPlace.ANYWHERE)', routines["pastime"])
+        self.assertFalse([d for d in deferred if d.startswith("shake")], deferred)
+        with self.assertRaisesRegex(ValueError, "lie.action: shake needs a hold loop"):
+            self.compiled_with("moose", "sleep", {"lie": {"action": "shake"}})
+
+    def test_a_pastime_leaves_out_what_never_ends_beside_what_does(self):
+        """The wolf shakes after its sleep; after its swim, which does not run, it waits by name."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "grey_wolf")
+        self.assertIn('new Pastime(new Action("shake", "shake", new Duration(20, 40)), 0, '
+                      'new GroundPastimes.Any(List.of(new GroundPastimes.After("sleep"))), ', routines["pastime"])
+        self.assertIn("shake.starts.after (swim does not run, so it never just ended)", deferred)
+        # With none that runs it is refused as before.
+        _, deferred = self.compiled_with("grey_wolf", "shake", {"starts": {"any": [{"after": "swim"}]}})
+        self.assertIn("shake (starts.after: swim does not run, so it never just ended)", deferred)
 
     def test_listen_is_a_pastime_that_prey_ends(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "sand_cat")
@@ -494,12 +510,40 @@ class GroundPlanTests(unittest.TestCase):
                     ground_plan.write_plan(out, mob, routines)
                     self.assertIn("import brutalvanilla.kit.GroundCalls.Only;", out.read_text())
 
+    def test_a_call_without_a_signal_tells_nobody_and_an_alarm_starts_it_too(self):
+        """#385: the gull's long call, now and then or at an alarm."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "european_herring_gull")
+        self.assertEqual('List.of(new Call("long_call", "call", 3, Gate.ANY, Sends.NOTHING), '
+                         'new Call("long_call", "call", 0, Gate.ANY, Sends.NOTHING).at(new AtAlert(0, null, true, false)))',
+                         routines["calls"])
+        self.assertFalse([d for d in deferred if d.startswith("long_call")])
+        # At night only, the alarm's way waits by name, as an alert does not ask the clock.
+        routines, deferred = self.compiled_with("european_herring_gull", "long_call", {
+            "starts": {"all": [{"time_is": "night"}, {"any": [{"now_and_then": 3}, {"signal": "alarm"}]}]}})
+        self.assertNotIn("AtAlert", routines["calls"])
+        self.assertTrue([d for d in deferred if d.startswith("long_call.starts.signal")])
+
     def test_a_call_that_cannot_run_is_deferred_by_its_key(self):
         _, deferred = self.compiled_with("donkey", "bray", {"starts": {"tired_above": 0.5}})
         self.assertIn("bray (starts: expected now_and_then, urge_above or company_above, with season, time_is and sex_is)",
                       deferred)
-        _, deferred = ground_plan.compile_plan(ROOT, "alpine_marmot")    # at a threat, and a gesture
-        self.assertTrue([d for d in deferred if d.startswith("whistle (call.gesture")])
+        _, deferred = self.compiled_with("alpine_marmot", "whistle", {"starts": {"now_and_then": 2}})
+        self.assertIn("whistle (call.gesture: only a call during an alert plays a gesture)", deferred)
+
+    def test_a_whistle_is_a_gesture_at_a_threat_an_alarm_or_a_fleeing_group(self):
+        """#385: the marmot's and the chamois's whistle, over the alert or the flight."""
+        for mob, at in (("alpine_marmot", "new AtAlert(32, null, true, false)).asGesture()"),
+                        ("alpine_chamois", "new AtAlert(24, null, false, false).orWithGroup()).asGesture()")):
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn(".at(" + at, routines["calls"])
+                self.assertFalse([d for d in deferred if d.startswith("whistle")])
+        for changes, why in (({"starts": {"any": [{"threat_within": 24}, {"group_state": "resting"}]}},
+                              "starts.group_state: only fleeing can be told"),
+                             ({"call": {"action": "alert"}},
+                              "starts.group_state: only a gesture calls while the group flees")):
+            _, deferred = self.compiled_with("alpine_chamois", "whistle", changes)
+            self.assertIn(f"whistle ({why})", deferred)
 
     def test_it_hibernates_at_its_place_through_its_seasons(self):
         """#385: the marmot gives no action, so it lies as in its rest; the bear's den needs no zone of its profile."""
@@ -521,6 +565,15 @@ class GroundPlanTests(unittest.TestCase):
     def test_a_hibernation_without_a_season_is_deferred(self):
         _, deferred = self.compiled_with("alpine_marmot", "hibernate", {"starts": {"tired_above": 0.5}})
         self.assertIn("hibernate (starts: expected a season)", deferred)
+
+    def test_a_strike_that_names_its_charges_gait_is_made_on_the_run(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "woolly_rhinoceros")
+        self.assertRegex(routines["threats"], r'new Defend\("defend", "attack", 7\.3F, [^\n]*?\)\.onTheRun\(\)')
+        self.assertFalse([d for d in deferred if d.startswith("defend")], deferred)
+        # Any other gait than its charge's waits by name.
+        routines, deferred = self.compiled_with("woolly_rhinoceros", "defend", {"strike": {"action": "attack", "gait": "walk"}})
+        self.assertNotIn("onTheRun", routines["threats"])
+        self.assertIn("defend.strike.gait (it stops to strike)", deferred)
 
     def test_threat_responses_and_wake_come_from_the_plan(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bison")
@@ -729,6 +782,20 @@ class GroundPlanTests(unittest.TestCase):
             out = Path(folder) / "HeronPlan.java"
             ground_plan.write_plan(out, "heron", routines)
             self.assertIn("import brutalvanilla.kit.StrikeFeed;", out.read_text())
+
+    def test_a_fishing_feed_runs_beside_the_other_feeds_at_a_higher_hunger(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "bear")
+        self.assertIn('new Feed(new Action("forage"', routines["feed"])
+        self.assertIn('"walk", 0.5F', routines["strike"])
+        self.assertNotIn("fish", deferred)
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "BearPlan.java"
+            ground_plan.write_plan(out, "bear", routines)
+            self.assertIn(f".with({routines['strike']});", out.read_text())
+        routines, deferred = self.compiled_with("bear", "fish", {"starts": {"all": [
+            {"hunger_above": 0.3}, {"in_zone": "shallows"}, {"season": "autumn"}]}})
+        self.assertNotIn("strike", routines)
+        self.assertIn("fish (starts.hunger_above: must be above its other feeds')", deferred)
 
     def test_a_wander_out_of_a_zone_it_never_enters_is_idle_and_a_tree_wander_it_cannot_run_waits(self):
         """Red squirrel: 'not in a tree' always holds on the ground, and a scamper with other starts is named."""

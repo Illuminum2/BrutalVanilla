@@ -64,6 +64,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private static final double DROPPED = 0.003;
 	/** Blocks a hurt animal is heard (style/signals.toml). */
 	private static final double DISTRESS_RANGE = 16;
+	/** Blocks a splash or a take-off is heard (style/signals.toml, noise). */
+	private static final double NOISE_RANGE = 8;
+	/** Blocks per tick up to which it goes into water without a splash to hear: provisional, above any walk or trot. */
+	private static final double QUIET_ENTRY = 0.2;
+	private static final String TAKE_OFF = "take_off";
 	private static final EntityDataAccessor<Byte> DATA_ACTION =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Long> DATA_ACTION_START =
@@ -98,13 +103,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Blocks per second per squared speed on flat ground: 20 * 0.98 / (1 - 0.6 * 0.91). */
 	public static final double GROUND_SPEED = 20.0 * 0.98 / (1.0 - 0.6 * 0.91);
 	/** Closer than this, a move has arrived. */
-	private static final double ARRIVED = 0.2;
+	static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
 	private static final String TAG_FORM = "Form";
 	/** The names of the forms every mob has ({@code form_is}); a card may have others. */
 	public static final String MAIN = "main", YOUNG = "young";
 	/** Blocks within which a young one that follows this mob counts for {@link #withYoung}. Provisional: no plan has one. */
 	private static final double YOUNG_NEAR = 32;
+	/** Blocks a path may be long, of the game's 16: hunts, herds and wandering look 32 far, and a way round is longer. */
+	private static final float PATH_LENGTH = 48;
 
 	private final AnimRig rig;
 	private final BodyShape shape;
@@ -114,9 +121,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private float partsYaw;
 	private byte partsAction;
 	private @Nullable AnimPlayer animPlayer;
-	/** The rig {@link #animPlayer} plays, and the one with its climbing gaits; null for a mob with one way of moving. */
-	private @Nullable AnimRig played;
-	private @Nullable AnimRig climbRig;
+	/** The rigs with its gaits in the water and off the ground ({@link #movesBy}); null where it has none of its own. */
+	private @Nullable AnimRig waterRig;
+	private @Nullable AnimRig airRig;
 	private final Odometer odometer = new Odometer();
 	private float earLockWeight;
 	private float earYaw;
@@ -136,6 +143,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
 	private @Nullable Predicate<Entity> wary;
+	private @Nullable Predicate<LivingEntity> stalking;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	private @Nullable Vec3 moveTarget;
@@ -147,11 +155,31 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		super(type, level);
 		this.rig = rig;
 		this.shape = shape;
+		getNavigation().setRequiredPathLength(PATH_LENGTH);
 	}
 
 	/** The mob's clips and their play data. */
 	public final AnimRig rig() {
 		return rig;
+	}
+
+	/**
+	 * Gives a mob with more than one way of moving the rigs of the others' gaits, null for one it does not have.
+	 *
+	 * @param waterRig its swimming gaits
+	 * @param airRig   its gaits without gravity: flying ones, or climbing ones on a trunk
+	 */
+	public void movesBy(@Nullable AnimRig waterRig, @Nullable AnimRig airRig) {
+		this.waterRig = waterRig;
+		this.airRig = airRig;
+	}
+
+	/** Both sides: the rig with the gaits it moves in where it is now, off the ground, in the water or on land. */
+	public AnimRig movingRig() {
+		if (airRig != null && isNoGravity()) {
+			return airRig;
+		}
+		return waterRig != null && isInWater() ? waterRig : rig;
 	}
 
 	@Override
@@ -307,10 +335,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		odometer.step(distance);
 	}
 
-	/** Client: a mob that rides or is dead does not walk. One without gravity climbs or flies, so its height counts too. */
+	/**
+	 * Client: a mob that rides or is dead does not walk. One without gravity climbs or flies, and one that swims rises and
+	 * dives, so their height counts too.
+	 */
 	@Override
 	public void calculateEntityAnimation(boolean useY) {
-		super.calculateEntityAnimation(useY || isNoGravity());
+		super.calculateEntityAnimation(useY || isNoGravity() || waterRig != null && isInWater());
 		if (isPassenger() || !isAlive()) {
 			odometer.step(0.0F);
 		}
@@ -376,6 +407,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	 */
 	private void begin(Request request) {
 		startAt(request.action(), level().getGameTime());
+		if (request.action().name().equals(TAKE_OFF)) {
+			noise();	// the clatter of its wings
+		}
 		if (request.release()) {
 			entityData.set(DATA_ACTION_RELEASE, level().getGameTime());
 		}
@@ -409,6 +443,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	public @Nullable Clip lastGesture() {
 		int index = Byte.toUnsignedInt(entityData.get(DATA_GESTURE));
 		return index == 0 ? null : rig.clips().get(index - 1);
+	}
+
+	/** The game tick the last gesture was asked for. */
+	public long gestureStarted() {
+		return entityData.get(DATA_GESTURE_START);
 	}
 
 	/** Server: tells the listener of the last gesture's marks, each on the tick its time is reached. */
@@ -596,6 +635,24 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return hurt;
 	}
 
+	/** Into the water at a run, or falling in, it is heard; a mob that wades in is not. */
+	@Override
+	protected void doWaterSplashEffect() {
+		super.doWaterSplashEffect();
+		if (getKnownSpeed().length() > QUIET_ENTRY) {
+			noise();
+		}
+	}
+
+	/** Server: sends {@code noise} to every animal around it, whatever its plan says (style/signals.toml). */
+	private void noise() {
+		if (!level().isClientSide()) {
+			level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(NOISE_RANGE),
+					o -> o != this && o.isAlive() && distanceTo(o) <= NOISE_RANGE)
+					.forEach(o -> o.hear(GroundRoutine.NOISE, this));
+		}
+	}
+
 	/** Server: a signal from a neighbour, such as an alarm; a mob with a routine passes it on to it. */
 	public void hear(String signal, Entity from) {
 	}
@@ -635,13 +692,22 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		this.doing = doing;
 	}
 
-	/** Server: whether {@code hunter} is spotted: its alert looks at it, or an alarm it heard is about it. */
+	/** Server: whether {@code hunter} is spotted: it looks at it or runs from it, or an alarm it heard is about it. */
 	public boolean hasSpotted(Entity hunter) {
 		return wary != null && wary.test(hunter);
 	}
 
 	void showWary(Predicate<Entity> wary) {
 		this.wary = wary;
+	}
+
+	/** Server: whether it stalks, unseen so far, and could take {@code other}. */
+	boolean stalks(LivingEntity other) {
+		return stalking != null && stalking.test(other);
+	}
+
+	void showStalk(Predicate<LivingEntity> stalking) {
+		this.stalking = stalking;
 	}
 
 	/** Whether its head is turned to the other, as close as it turns before a display. */
@@ -708,22 +774,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	// --- Client bookkeeping -----------------------------------------------------------------------------------
 
-	/** Gives a mob that also climbs the rig of its climbing gaits; without gravity it is on a trunk and plays by it. */
-	public void climbsBy(@Nullable AnimRig climbRig) {
-		this.climbRig = climbRig;
-	}
-
 	/**
-	 * Client: this mob's animation player, made on first use.
-	 * shortcut: onto and off a trunk it starts afresh, so the pose changes at once; fading needs gaits of two modes in
-	 * one player.
+	 * Client: this mob's animation player, made on first use, moving in the gaits of where the mob is
+	 * ({@link #movingRig}).
 	 */
 	public AnimPlayer animPlayer() {
-		AnimRig now = climbRig != null && isNoGravity() ? climbRig : rig;
-		if (animPlayer == null || played != now) {
-			played = now;
-			animPlayer = new AnimPlayer(now, getUUID().getLeastSignificantBits());
+		if (animPlayer == null) {
+			animPlayer = new AnimPlayer(rig, getUUID().getLeastSignificantBits());
 		}
+		animPlayer.moveBy(movingRig());
 		return animPlayer;
 	}
 
@@ -777,6 +836,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	public final boolean isYoung() {
 		return form.equals(YOUNG);
+	}
+
+	/** Server: its mass in kilograms by its plan, null where that is not known: others then judge it by its box. */
+	public @Nullable Double kilograms() {
+		return null;
 	}
 
 	/** Server: the grown one this young one follows, null with none. */

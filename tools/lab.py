@@ -54,8 +54,9 @@ PIECES = {
     **dict.fromkeys(["browse", "fruit", "roots", "insects", "seeds", "ledge", "cover", "burrow", "den",
                      "roost", "bank", "tree"],
                     {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
-    # Marks.FLOORS: wool on the floor of a pool named before it, food for swimmers (#448); insects lie there too
-    **dict.fromkeys(["seagrass", "water_catch", "shellfish"], {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
+    # Marks.FLOORS: wool on the floor of a pool named before it, food in water (#448); insects lie there too
+    **dict.fromkeys(["seagrass", "water_catch", "shellfish", "water_plants"],
+                    {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
     # one carcass per carpet (#478), unowned and unattended (#450)
     "carrion": {"size": (1, 1, 9, 1), "distance": (0, 0, 8, 1)},
 }
@@ -173,10 +174,11 @@ def walks_to_food(mob: str) -> bool:
 
 def marks(mob: str) -> list[dict]:
     """The stage its routine needs, so that it has to walk (#503, #509): it starts 7 blocks from the place it rests at,
-    in its food, or without such a place 7 blocks from its food."""
-    rest = basics(mob)[1]
+    in its food, or without such a place 7 blocks from its food. A hunter's place is 4 blocks ahead, short of the prey
+    at PREY_AT: prey on a burrow or a ledge is out of its reach."""
+    feed, rest = basics(mob)
     if "at" in rest:
-        return food(mob) + [{"piece": rest["at"], "size": 3, "distance": 7}]
+        return food(mob) + [{"piece": rest["at"], "size": 3, "distance": 4 if feed["source"] == "prey" else 7}]
     return [piece | {"size": 5, "distance": 7} if "size" in piece else piece for piece in food(mob)]
 
 
@@ -187,16 +189,60 @@ def unfed(mob: str) -> str | None:
     return f"the lab makes {mob} hungry by day only, and it eats at {', '.join(hours)}" if hours and "day" not in hours else None
 
 
+def rest_hours(rest: dict) -> str | None:
+    """The time of day its rest asks for, None for any."""
+    starts = rest["starts"]
+    return next((t["time_is"] for t in starts.get("all", starts.get("any", [starts])) if "time_is" in t), None)
+
+
+def tires(rest: dict) -> str:
+    """The setting that sends it to its rest: only an animal that rests by day alone gets tired by day."""
+    return "auto tired" if rest_hours(rest) == "day" else "auto night"
+
+
+# The lab's wolf as the kit weighs it (GroundRoutine.mass: 115 kg a cubic block of its 0.6 x 0.85 box).
+WOLF_KG = 115 * 0.6 ** 2 * 0.85
+
+
+def lone_wolf_strength(starts: str, blocks: float) -> int:
+    """How specific the reason a compiled ThreatStart gives against a lone wolf `blocks` off is (the tests of its
+    longest alternative that holds), 0 if none does. Nothing has hit, warned or alerted the animal."""
+    best = 0
+    for way in starts.split("ThreatStart.all(")[1:]:
+        tests = re.findall(r'ThreatStart\.(not\(ThreatStart\.)?(\w+)\("?([\w.]*)', way)
+        holds = {"within": lambda v: float(v) >= blocks, "heavier": lambda v: WOLF_KG > float(v),
+                 "groupBeyond": lambda v: True, "fearAbove": lambda v: True, "near": lambda v: True}
+        if all(holds.get(test, lambda v: False)(value) != bool(negated) for negated, test, value in tests):
+            best = max(best, len(tests))
+    return best
+
+
+def wolf_flight(threats: str, blocks: float) -> str | None:
+    """The compiled flee a lone wolf `blocks` off starts, None if it has none or stands its ground instead: of a flee
+    and a warn or defend the more specific runs, on a tie the flee (GroundPlan.respond). Of two flees that reach that
+    far it is the second, the faster one or the leap."""
+    name, flees, stands = None, 0, 0
+    for kind, response in re.findall(r"new (Warn|Defend|Flee)\((.*?)(?=new (?:Warn|Defend|Flee|Hide)\(|$)", threats):
+        strength = lone_wolf_strength(response, blocks)
+        if "ThreatStart" not in response:
+            # Plain starts: a warn's or flee's distance; a plain defend answers only a hit.
+            within = {"Flee": r'Plan\("\w+", "\w+", [\d.]+F, (\d+)', "Warn": r"Duration\(\d+, \d+\)\), (\d+)"}.get(kind)
+            strength = int(bool(within) and float(re.search(within, response)[1]) >= blocks)
+        if kind != "Flee":
+            stands = max(stands, strength)
+        elif strength:
+            name, flees = re.search(r'Plan\("(\w+)"', response)[1], max(flees, strength)
+    return name if flees >= stands else None
+
+
 def routine(mob: str, wake: bool) -> list[str]:
     """Use the plan's rest hours. Unrestricted sleepers wake when their sampled hold ends. An animal that rests at a
     place walks there first and feeds last, so that it walks back to its food too."""
     vocab = bc.Vocab(ROOT)
     feed, rest = basics(mob)
-    starts = rest["starts"]
-    hours = next((t["time_is"] for t in starts.get("all", starts.get("any", [starts])) if "time_is" in t), None)
-    tired = "auto tired" if hours == "day" else "auto night"
+    hours = rest_hours(rest)
     # A slow animal needs longer for the 7 blocks than one step's 600 ticks. A meal is short: a fast one ends it by 400.
-    setup = [tired, *(["wait 400"] if "at" in rest else []), f"expect {rest['lie']['action']}"]
+    setup = [tires(rest), *(["wait 400"] if "at" in rest else []), f"expect {rest['lie']['action']}"]
     # Food on the stage is a walk away; a carcass under it is eaten at once, and a short meal would end in the wait.
     eats = [*(["wait 200"] if food(mob) and walks_to_food(mob) else []), f"expect {feed['feed']['action']}"]
     if unfed(mob):
@@ -290,6 +336,26 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
     return [feeds, sleeps(rest_stage, ashore)]
 
 
+def water_feed(mob: str, plan: dict) -> list[dict]:
+    """The scene of a ground animal that also feeds in water, one block deep, where it stands from the start: the
+    capybara eats floating, the moose wading in its season. None for a feed its routine does not run."""
+    raw = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
+    scenes = []
+    for name, b in bc.merged_behaviours(raw, bc.Vocab(ROOT)).items():
+        if b.get("source") != "water_plants" or f'new Feed(new Action("{name}"' not in plan["feed"]:
+            continue
+        seasons, _ = ground_season.split(b["starts"], raw.get("seasons", {}))
+        scenes.append({
+            "id": "water-feed", "title": "Feeding in water",
+            "what": "A hungry animal in a pool with water plants on its floor eats there. Replay to start again.",
+            "stage": [{"piece": "pool", "size": 9, "depth": 1}, {"piece": "water_plants", "size": 9}],
+            "setup": [*(f"season {season}" for season in sorted(seasons or [])[:1]), "auto day", f"behaves {name}",
+                      f"expect {b['feed']['action']}"],
+            "questions": [{"id": "natural", "text": "Does it eat in the water without a jump, sinking or drifting off?"}],
+            "mob": mob})
+    return scenes
+
+
 def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
     """The lab's own scenes of a kind for a mob, and why each of the others cannot run on it."""
     chosen, left_out = [], []
@@ -318,14 +384,36 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
             if scene["setup"][0] != "auto day":       # it does not feed before it lies down
                 scene["questions"] = [q for q in scene["questions"] if q["id"] != "settle"]
             scene["what"] = "Watch it feed, sleep at its rest time and wake. Replay to start again."
+        elif scene.get("setup", [])[:2] == ["auto night", "expect sleep"]:
+            # The compiled Rest's wake_above, the argument before its place; 1 is what only a hit reaches.
+            if float(re.search(r"(?:true|false), ([\d.]+), (?:new )?GroundRestPlace", plan["rest"])[1]) >= 1:
+                left_out.append(f"{scene['id']}: only a hit wakes {mob}")
+                continue
+            rest = basics(mob)[1]
+            scene["setup"][:2] = [tires(rest), f"expect {rest['lie']['action']}"]
+            if "at" in rest:
+                # It has to lie down at once, so its place is under it and not a walk away as in the routine.
+                scene["stage"] = scene.get("stage", []) + [{"piece": rest["at"], "size": 3}]
         elif "auto day" in scene.get("setup", []) and food(mob):
             scene["stage"] = scene.get("stage", []) + food(mob)
         if "threats" not in plan and any(step.split()[0] == "threat" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no threat response of {mob}")
             continue
-        if "behaves flee" in scene.get("setup", []) and "new Flee(" not in plan["threats"]:
+        setup = scene.get("setup", [])
+        if "behaves flee" in setup and "new Flee(" not in plan["threats"]:
             left_out.append(f"{scene['id']}: the lab runs no flight of {mob}")
             continue
+        if "behaves flee" in setup and "hit" not in setup[:setup.index("behaves flee")]:
+            threat = [float(step.split()[1]) for step in setup[:setup.index("behaves flee")] if step.startswith("threat ")]
+            flight = wolf_flight(plan["threats"], threat[-1])
+            if flight is None:
+                left_out.append(f"{scene['id']}: the lab runs no flight of {mob} from a wolf")
+                continue
+            # A flight to a refuge ends in its stay there, up to 2 minutes; one step waits only 600 ticks.
+            stay = max(map(int, re.findall(r'GroundRefuge\.Plan\([^)]*?new Duration\(\d+, (\d+)', plan["threats"])), default=0)
+            gone = setup.index("remove")
+            setup = [*setup[:gone + 1], *["wait 500"] * (stay // 500), *setup[gone + 1:]]
+            scene["setup"] = [f"behaves {flight}" if step == "behaves flee" else step for step in setup]
         if "follow_group" not in plan and any(step.split()[0] == "herdmate" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no regrouping of {mob}")
             continue
@@ -337,6 +425,8 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
             chosen += check_scenes(json.dumps([scene]), scene["id"])
         except SceneError as e:
             left_out.append(str(e))
+    if plan_kind == "Plan" and of_kind in (None, "behaviour") and (in_water := water_feed(mob, plan)):
+        chosen += check_scenes(json.dumps(in_water), mob)
     return chosen, left_out
 
 

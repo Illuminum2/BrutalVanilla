@@ -2,6 +2,7 @@ package brutalvanilla.kit;
 
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Duration;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -15,8 +16,8 @@ import org.jspecify.annotations.Nullable;
  * on its own start; soaring when hungry by day. A bird aloft with none of these goes back to its rest place.
  *
  * <p>Not here: flying itself (the integration moves it at the plan's gait speeds and plays {@code take_off} and
- * {@code land} when {@link Decision#takeOff} or a landing asks), finding the place, the {@code food} signal, hunting
- * ({@code stoop}), fleeing by air, pastimes, and wing timing (#253).
+ * {@code land} when {@link Decision#takeOff} or a landing asks), finding the place, the {@code food} signal, the hunt
+ * itself ({@link StoopDriver}), fleeing by air, pastimes, and wing timing (#253).
  */
 public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 	/**
@@ -36,13 +37,22 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 		}
 	}
 
-	/** A feed on carrion: its {@code hunger_above} and {@code carcass_within} in blocks. */
-	public record Feed(Action action, double hungerAbove, double carcassWithin) {
+	/**
+	 * A feed on carrion: its {@code hunger_above}, {@code carcass_within} in blocks, and the zones its diet takes carrion
+	 * in, which say what kills of other animals it comes to.
+	 */
+	public record Feed(Action action, double hungerAbove, double carcassWithin, Set<String> zones) {
 		public Feed {
+			zones = Set.copyOf(zones);
 			if (!(carcassWithin >= 0)) {
 				throw new IllegalArgumentException(action.name() + ".starts.carcass_within: expected blocks >= 0, got "
 						+ carcassWithin);
 			}
+		}
+
+		/** On carcasses that lie on the ground. */
+		public Feed(Action action, double hungerAbove, double carcassWithin) {
+			this(action, hungerAbove, carcassWithin, Set.of("ground"));
 		}
 	}
 
@@ -124,6 +134,20 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 		}
 		return aloft ? new Decision(Choice.FLY_TO_LEDGE, flyTo.name, null, false, "nothing keeps it aloft")
 				: new Decision(null, null, null, false, "idle");
+	}
+
+	/**
+	 * Whether a hunt may take the place of {@link #choose}'s choice: a rest that is due and carrion in reach come first,
+	 * as they do before soaring.
+	 */
+	public boolean mayHunt(Now now) {
+		boolean feeds = now.hunger > feed.hungerAbove && now.carcass <= feed.carcassWithin;
+		return !feeds && !(rest.orNight && now.night) && !(now.tired > rest.tiredAbove && now.tired >= now.hunger);
+	}
+
+	/** The same bird at its own kill, which it eats whatever its hunger ({@code has_food}) while it is this near. */
+	public FlightRoutine atKill(Action eatKill, double within) {
+		return new FlightRoutine(soar, new Feed(eatKill, -1, within), flyTo, rest);
 	}
 
 	/** The point on its circle at {@code angle} (radians) round a centre, {@code height} above {@code groundY}. */
