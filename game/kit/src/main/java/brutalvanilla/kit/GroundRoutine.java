@@ -454,7 +454,7 @@ public final class GroundRoutine {
 		if (water != null && (water.swimming() || water.going() && walking())) {
 			return water.name();
 		}
-		if (crossing != null && crossing.swimming()) {
+		if (crossing != null && crossing.swimming() && !(current != null && grazesAfloat())) {
 			return crossing.name();
 		}
 		if (rut != null && rut.fighting()) {
@@ -819,7 +819,7 @@ public final class GroundRoutine {
 			ashore = wantsAshore(now);
 		}
 		// In the water it stays in, the crossing only keeps it afloat, unless it walks somewhere.
-		boolean swimming = !wading && crossing != null && crossing.tick(response != Response.FLEE
+		boolean swimming = !wading && crossing != null && crossing.tick(response != Response.FLEE && !grazesAfloat()
 				&& !(water != null && water.holds() && mob.getNavigation().isDone()));
 		if (swimming && walkLeft > 0) {
 			walkLeft = 15 * SECOND;    // the walk goes on past the water
@@ -892,7 +892,7 @@ public final class GroundRoutine {
 		}
 		nextChoice = THINK;
 		nextWalk -= THINK;
-		if (!mob.onGround() || mob.isInWater() && !wades()) {
+		if (!grazesAfloat() && (!mob.onGround() || mob.isInWater() && !wades())) {
 			// A hop on its way does not end a walk, so the walk's reason stands.
 			if (mob.isInWater()) {
 				reason = crossing != null ? "crossing the water" : "waiting to leave the water";
@@ -1010,7 +1010,11 @@ public final class GroundRoutine {
 				going = null;
 				placeTries = 0;
 			}
-			mob.start(choice.clip());
+			if (mob.rig().clip(choice.clip()).hasLoop()) {
+				mob.start(choice.clip());
+			} else {
+				mob.play(choice.clip());	// a pastime with no loop to hold: once (the moose's shake)
+			}
 		} else if (!walking() && nextWalk <= 0) {
 			if (climb != null && climb.inTree() && staysInTree(now)) {
 				return;
@@ -1139,10 +1143,28 @@ public final class GroundRoutine {
 	}
 
 	/**
+	 * Whether it floats at the food of a feed it eats afloat, eating it or hungry for it: then it holds still there,
+	 * unless it is on its way to its group.
+	 */
+	private boolean grazesAfloat() {
+		if (!mob.isInWater() || following) {
+			return false;
+		}
+		if (current != null) {
+			return feed != null && feed.afloat() && current == feed.action();
+		}
+		return plan.feeds().stream().anyMatch(f -> f.afloat() && hunger > f.hungerAbove() && due(f)
+				&& food(f, mob.blockPosition()).eligible());
+	}
+
+	/**
 	 * Whether it stands in water it goes into: water it fishes in, where it rests, wanders and preens as from the ground,
 	 * or shallows a feed of its plan lives in, which it does not rest in ({@link #noRestHere}).
 	 */
 	private boolean wades() {
+		if (grazesAfloat()) {
+			return true;
+		}
 		if (fisher == null && plan.feeds().stream().noneMatch(GroundPlan.Feed::wades)) {
 			return false;
 		}

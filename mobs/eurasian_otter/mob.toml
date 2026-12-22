@@ -29,7 +29,7 @@ sleep = "Lies down on the belly and curls head and tail round to the left; slow 
 [play]
 swim = { claims = ["tail"] }
 lookout = { loop = [0.8, 4.3], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
-eat_ground = { loop = [0.7, 2.9], claims = ["head"], marks = { sound = 1.75 } }
+eat_ground = { loop = [0.7, 2.9], claims = ["head"], marks = { sound = 1.75, hit = 0.5 } }
 sleep = { loop = [2.2, 6.2], hurry = { from = 7.6, to = 8.5, least = 0.5 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
 sniff = { every = [6, 20] }
 

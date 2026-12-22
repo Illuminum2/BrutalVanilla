@@ -115,7 +115,11 @@ A source or place only in a zone the routine never goes to (`tree`,
 `water`) is refused, and so is food in a burrow or a place outside the
 mob's own zones. Food only in the shallows runs for a mob with `shallows`
 in its zones: it wades in, eats on the bottom and does not rest there; it
-walks out from shallows only. Of several feeds the routine takes, among those whose
+walks out from shallows only. For a mob with `cross_water`, a feed that
+starts `in_zone` water (the capybara's `feed_in_water`) runs: it goes to the
+food in the water and eats it floating (`GroundPlan.Feed.afloat`). The
+gull's `forage_shore` stays deferred: a block of water is deeper than the gull
+is tall, so it is never in the shallows. Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
 does not feed (#375). Only the food of the feed it chose ends its bout.
@@ -179,6 +183,11 @@ a rest still ends a pastime. `place_within` looks only as far as the
 routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
 for a compiled plan without one.
+A pastime whose clip has no hold loop plays it once, as a swimmer's does,
+whatever its `hold` (the moose shakes after its `wade_feed`). In an `any`,
+an `after` whose behaviour does not run is left out and deferred by name
+while another test can still hold: the wolf shakes after its sleep, not yet
+after its `swim`.
 A pastime may also be one `steps` entry that holds an action until a `time`
 or a `prey_within` (the sand cat's `listen`): it holds the clip for that
 time and ends early when the hunt's own senses find prey that near. Its
@@ -647,10 +656,20 @@ its group further off than that.
 
 A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
 takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
-own species, and the speed its `how` needs, by the food web's rule). An
+own species, and the speed its `how` needs, by the food web's rule). How
+hungry it must be depends on the pair's appeal (`HuntRoutine.grade`, the
+rule of `behaviour_check.take`: defences, group, heavier than the hunter,
+`prefers`, a short escape from a chase). Grade `yes` starts at the hunt's
+`hunger_above`, `low` a third of the way from there to 1 and `hungry only`
+two thirds (0.6, 0.73, 0.87; the thirds are provisional). Of what it is
+hungry enough for it takes preferred prey first, then the better grade,
+then the nearest. This gates only the start: a hunt under way goes on, and
+a mate joins one whatever the grade. An
 ambush stalks, pounces from `strike_within` and runs after what it
-missed; a pursuit runs from the start. The finish lands at its `hit` mark
-as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
+missed. The `pounce` clips leap on the spot, so the game carries the
+animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
+the crouch (the clip's loop). A pursuit runs from the start. The finish
+lands at its `hit` mark as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
 strikes until the prey is dead. The kill leaves no entity: it is a
 carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
@@ -734,9 +753,15 @@ orca breaks off a hunt or meal to breathe, in time for the way up. It returns
 to its kill, but not to one too deep to reach on one breath, and leaves the
 prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
 down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's
-`sends = "noise"` is heard round its chase. The otter's and grey seal's hunts
-wait while their finish `eat_ground` has no `hit` mark: their fish feeds run
-without them. Beside a hunt, a feed's `not prey_within` runs: with prey that
+`sends = "noise"` is heard round its chase. The otter's and grey seal's finish
+and meal are `eat_ground`, whose `hit` is where the muzzle first reaches the
+food. The otter eats where it killed: its `carry` to the bank waits, as
+`KillCarry` only says whether and where, and `HuntDriver`'s walk neither swims
+nor climbs out. The pike's `wait_and_strike` without a `source` lurks: it glides
+to within its `strike_within` of prey, holds its `wait` clip still and, once
+that clip is in its loop and the prey is that near, strikes, following no
+further. It swallows what it kills (no `eat_kill`), which ends all its hunger
+(provisional). A miss gives the hunt up, as does the end of its `hold`. Beside a hunt, a feed's `not prey_within` runs: with prey that
 near it does not start to fish, and no hunt starts during a fishing bout. The
 crocodile has no `feed`, so `swim_plan.py` compiles its `SwimRoutine` with
 none. A plan's hunt comes out as
