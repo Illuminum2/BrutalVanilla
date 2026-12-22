@@ -84,3 +84,4 @@
   said "10 boxes" from the model stage to Ship, while `measure` and
   `build --compare` said 12 (the jaw and tail were missed). Fixed before
   Ship.
+- #253 swim (fin method trial): the clip length comes from 0.7 body lengths a beat, an estimate, not a measured stride; only in-game playback at plan speed can tell whether the beat matches the distance covered. Nobody has seen it in the game.

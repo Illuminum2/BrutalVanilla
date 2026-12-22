@@ -53,6 +53,10 @@ starts = { all = [{ hunger_above = 0.3 }, { in_zone = "water" }] }
 move = { gait = "swim" }
 stay_in = ["water"]
 
+[behaviours.surface]
+template = "surface"            # behaviour.md: feeds on clams from the seabed, so it dives
+starts = { air_below = 0.2 }    # as the other divers' (style/archetypes.toml, water_hunter)
+
 [behaviours.follow_colony]
 template = "follow_group"
 move = { gait = "walk" }

@@ -11,6 +11,7 @@ import re
 import sys
 
 import behaviour_check as bc
+from recovery_plan import compile_recovery
 
 # The driver plays these by name round every flight (FlightDriver.TAKE_OFF, LAND).
 LEAVE, ARRIVE = "take_off", "land"
@@ -127,7 +128,7 @@ def compile_plan(root, mob):
     require(len(rests) == 1, rests[-1] if rests else "rest", f"expected one rest, not {len(rests)}")
     name, b = rests[0], behaviours[rests[0]]
     key = f"behaviours.{name}"
-    only(b, ["template", "starts", "lie", "hold", "at"])
+    only(b, ["template", "starts", "lie", "hold", "wake", "at"])
     require(b.get("at") == home, "at", f"expected {home}, where its {fly_to} flies")
     starts = b.get("starts", {})
     tests = tests_of(starts, "starts")
@@ -135,8 +136,12 @@ def compile_plan(root, mob):
             and tests.get("time_is", "night") == "night" and set(tests) <= {"tired_above", "time_is"},
             "starts", "expected tired_above, or any of it and night")
     or_night = "time_is" in tests
+    recovery, no_recovery = compile_recovery(behaviours)
+    if no_recovery:
+        deferred.append(f"recovery after a hit ({no_recovery})")
+    hurry = str(b.get("wake", "release") == "hurry").lower()
     rest = (f"new Rest({action(name, b, 'lie', 'hold', vocab.templates['rest']['numbers'])}, "
-            f"{tests['tired_above']}, {str(or_night).lower()})")
+            f"{tests['tired_above']}, {str(or_night).lower()}, {hurry}, {recovery})")
     rest_time = gate(["night"] if or_night else [])
 
     feeds = [n for n, b in behaviours.items() if b.get("template") == "feed" and b.get("source") == "carrion"]
@@ -190,6 +195,7 @@ IMPORTS = {
     "Action": "brutalvanilla.kit.GroundPlan.Action",
     "Duration": "brutalvanilla.kit.GroundPlan.Duration",
     "Gate": "brutalvanilla.kit.GroundTime.Gate",
+    "GroundPlan": "brutalvanilla.kit.GroundPlan",
     "List": "java.util.List",
 }
 
