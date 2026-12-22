@@ -248,6 +248,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Its movement before the game drops what is left of a slow one; null outside {@link #aiStep}. */
 	private @Nullable Vec3 carried;
 	private @Nullable EntityType<?> lastKilled;
+	/** Client: the entity its carried kill is drawn as, never added to the level; kept here so it goes with the hunter. */
+	public @Nullable Entity standIn;
 
 	@Override
 	public void aiStep() {

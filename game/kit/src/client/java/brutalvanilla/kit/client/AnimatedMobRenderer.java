@@ -7,7 +7,6 @@ import brutalvanilla.kit.MobAnimation.Phase;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -24,6 +23,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -52,8 +52,6 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	private final Set<String> sleepActions;
 	private final long earLocks;
 	private final EntityRenderDispatcher dispatcher;
-	/** A stand-in entity per carrying hunter, only to be drawn; never added to the level. */
-	private final Map<AnimatedMob, Entity> carried = new WeakHashMap<>();
 
 	/**
 	 * @param layer the generated geometry's layer
@@ -121,16 +119,20 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	private @Nullable EntityRenderState prey(T hunter, float partialTicks) {
 		EntityType<?> type = hunter.carried();
 		if (type == null) {
-			carried.remove(hunter);
+			hunter.standIn = null;
 			return null;
 		}
-		Entity prey = carried.get(hunter);
+		Entity prey = hunter.standIn;
 		if (prey == null || prey.getType() != type || prey.level() != hunter.level()) {
 			prey = type.create(hunter.level(), EntitySpawnReason.LOAD);
 			if (prey == null) {
 				return null;
 			}
-			carried.put(hunter, prey);
+			// Dead to its renderer, so it plays no idle; never ticked, so it does not tip over or turn red.
+			if (prey instanceof LivingEntity living) {
+				living.setHealth(0);
+			}
+			hunter.standIn = prey;
 		}
 		return renderState(dispatcher.getRenderer(prey), prey, partialTicks);
 	}
