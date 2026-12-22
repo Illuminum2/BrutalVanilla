@@ -270,7 +270,7 @@ public final class WaterHuntGameTest {
 		helper.succeedWhen(() -> {
 			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("otter") && s.contains("gave way to the spotted_hyena")),
 					"did not give way: " + seen);
-			helper.assertTrue(seen.contains("hyena scavenge: eating"), "the hyena does not eat: " + seen);
+			helper.assertTrue(seen.contains("hyena idle: finished eating"), "the hyena does not eat: " + seen);
 			helper.assertTrue(otter.isAlive() && otter.isInWater(), "not back in the water: " + seen);
 		});
 	}
