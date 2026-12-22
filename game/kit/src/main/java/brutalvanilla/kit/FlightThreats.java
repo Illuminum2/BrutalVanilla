@@ -243,7 +243,7 @@ public final class FlightThreats {
 			mob.getNavigation().stop();
 			// It gets out of what it was doing first; in the air there is nothing to get up from.
 			if (!aloft && mob.action() != null) {
-				mob.release();
+				mob.hurry(MobAnimation.DEFAULT_HURRY);
 				return;
 			}
 			flying = true;

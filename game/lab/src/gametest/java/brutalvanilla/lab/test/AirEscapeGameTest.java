@@ -18,6 +18,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -112,6 +113,39 @@ public final class AirEscapeGameTest {
 			helper.assertFalse(flew[0], "flew from a threat in the air");
 			helper.assertTrue(chicken.distanceTo(wolf) > 11, "only " + chicken.distanceTo(wolf) + " off: " + seen);
 			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("flee: ")), "never fled: " + seen);
+		});
+	}
+
+	/** Below a closed canopy, with its plan's own flight of 30 blocks and more: it flies as far as it can under the leaves. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
+	public void aParrotFleesBelowAClosedCanopy(GameTestHelper helper) {
+		Grazer parrot = bird(helper, Species.PARROT);
+		for (int x = 0; x < FLOOR; x++) {
+			for (int z = 0; z < FLOOR; z++) {
+				helper.setBlock(x, FLOOR_Y + 7, z, Blocks.OAK_LEAVES.defaultBlockState()
+						.setValue(LeavesBlock.PERSISTENT, true));
+			}
+		}
+		getsAway(helper, parrot, ParrotPlan.PLAN, 4, true);
+	}
+
+	/** On a small island its plan's 30 blocks end past the shore: it flies as far as there is ground, or the pad's wall. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
+	public void aGullOnASmallIslandFleesToItsFarEnd(GameTestHelper helper) {
+		getsAway(helper, bird(helper, Species.EUROPEAN_HERRING_GULL), EuropeanHerringGullPlan.PLAN, -4, false);
+	}
+
+	private static void getsAway(GameTestHelper helper, Grazer bird, GroundPlan plan, double wolfAt,
+			boolean below) {
+		Mob wolf = wolf(helper, wolfAt);
+		var seen = new ArrayList<String>();
+		boolean[] flew = run(helper, bird, plan, seen);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(flew[0], "never flew: " + seen);
+			helper.assertTrue(!bird.isNoGravity() && bird.onGround(), "not down: " + seen);
+			helper.assertTrue(bird.distanceTo(wolf) > 14, "only " + bird.distanceTo(wolf) + " off: " + seen);
+			double y = helper.relativeVec(bird.position()).y;
+			helper.assertTrue(y < FLOOR_Y + 1.5 || !below, "not on the grass, at " + y);
 		});
 	}
 
