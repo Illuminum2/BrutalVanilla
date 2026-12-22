@@ -43,6 +43,15 @@ public final class GroundPastimes {
 	/** {@code place_within}: a place of this kind within {@code blocks} (as far as {@link Inputs#near} looks). */
 	public record Near(String place, double blocks) implements Cond {}
 
+	/** {@code none_running}: no member of its group in sight runs this behaviour, so one at a time keeps watch. */
+	public record NoneRunning(String behaviour, double sight) implements Cond {}
+
+	/** {@code group_state = "feeding"}: a member of its group in sight feeds. */
+	public record GroupFeeds(double sight) implements Cond {}
+
+	/** What a member of its group shows of its routine. */
+	public record Doing(String behaviour, boolean feeding) {}
+
 	public record Any(List<Cond> of) implements Cond {
 		public Any {
 			of = List.copyOf(of);
@@ -56,7 +65,17 @@ public final class GroundPastimes {
 	}
 
 	/** What a decision knows; {@code ended} is the behaviour that ended since the last decision, null for none. */
-	public record Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near) {}
+	public record Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near, Group group) {
+		/** Without a group. */
+		public Inputs(Phase now, double hunger, double tired, @Nullable String ended, NearPlace near) {
+			this(now, hunger, tired, ended, near, sight -> List.of());
+		}
+	}
+
+	/** The members of its group it sees within these blocks. */
+	public interface Group {
+		List<Doing> within(double sight);
+	}
 
 	/** Whether a place of this kind is within this many blocks. */
 	public interface NearPlace {
@@ -83,6 +102,8 @@ public final class GroundPastimes {
 			case TiredAbove t -> in.tired > t.value;
 			case After a -> a.behaviour.equals(in.ended);
 			case Near n -> in.near.within(n.place, n.blocks);
+			case NoneRunning n -> in.group.within(n.sight).stream().noneMatch(o -> o.behaviour.equals(n.behaviour));
+			case GroupFeeds g -> in.group.within(g.sight).stream().anyMatch(Doing::feeding);
 			case Any any -> any.of.stream().anyMatch(c -> holds(c, in, due));
 			case All all -> all.of.stream().allMatch(c -> holds(c, in, due));
 		};
