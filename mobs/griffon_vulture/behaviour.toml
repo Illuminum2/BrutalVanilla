@@ -88,6 +88,12 @@ arrive = { action = "land" }
 to = "ledge"
 starts = { any = [{ tired_above = 0.5 }, { time_is = "dusk" }] }
 
+[behaviours.alert]
+template = "alert"
+starts = { threat_within = 10 }   # owner decision on #385: as its flee
+ends = { threat_gone = 10 }     # owner decision on #385: 10 threat-free seconds before it rests again after a hit
+sends = ""                      # as its flee
+
 [behaviours.flee]
 template = "flee"
 leave = { action = "take_off" }

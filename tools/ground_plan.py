@@ -25,13 +25,16 @@ FLEE_STARTS = {"threat_within", "hurt", "group_state"}
 LOUD = {"quiet": 8, "normal": 16, "loud": 32, "far": 64}
 # A feed, or a second rest or wander, that waits for one of these is deferred while a basic one runs (owner, #375).
 GATES = {"season", "time_is", "after"}
+# Blocks from its parent at which a young one goes after it, and at which it is back with it. Provisional: the plans
+# say whom the young follow, not how closely.
+YOUNG_BEYOND, YOUNG_KEEP = 6, 3
 
 
 def feed_gates(starts, source):
-    """What only a feed may wait for (owner, #385 and #375): being in the water, and no other zone; on carrion, also
+    """What only a feed may wait for (owner, #385 and #375): a place nearby, or water or shallows; on carrion, also
     now_and_then, which a feed on anything else runs."""
-    out = {"now_and_then"} & set(tests_in(starts)) if source == "carrion" else set()
-    return out | {"in_zone"} if {"in_zone": "water"} in starts.get("all", [starts]) else out
+    out = ({"now_and_then", "place_within"} if source == "carrion" else {"place_within"}) & set(tests_in(starts))
+    return out | {"in_zone"} if any({"in_zone": z} in starts.get("all", [starts]) for z in ("water", "shallows")) else out
 
 
 def tests_in(condition):
@@ -48,8 +51,16 @@ def tests_in(condition):
 
 def rest_tests(starts):
     """The tests of a basic rest's starts: tired_above, with a day or night it also needs (all) or that is enough by
-    itself (any); None if it needs anything else."""
+    itself (any); beside tired_above, any may also hold a second one for a day or night (tired_in_time). None if it
+    needs anything else."""
     either = set(starts) == {"any"}
+    timed = [t for t in starts["any"] if set(t) == {"all"}] if either else []
+    if timed:
+        always = [t for t in starts["any"] if t not in timed]
+        inner = rest_tests(timed[0])
+        if len(timed) == len(always) == 1 and set(always[0]) == {"tired_above"} and inner and "time_is" in inner:
+            return {**always[0], "time_is": inner["time_is"], "tired_in_time": inner["tired_above"]}
+        return None
     if "all" in starts and set(starts) != {"all"}:
         return None
     tests = starts["any"] if either else starts.get("all", [starts])
@@ -80,6 +91,25 @@ def flee_blockers(behaviours):
     return out
 
 
+def response_blockers(behaviours):
+    """The keys of alert, warn and defend the routine cannot run: other condition tests or shapes, and bluffing."""
+    known = {"alert": {"starts": {"threat_within", "signal"}, "ends": {"threat_gone", "threat_within"}},
+             "warn": {"starts": {"threat_within"}},
+             "defend": {"starts": {"threat_stays", "hurt"}, "ends": {"beyond"}}}
+    out = []
+    for name, b in behaviours.items():
+        for field, allowed in known.get(b.get("template"), {}).items():
+            condition = b.get(field, {})
+            tests = condition.get("any", [condition]) if set(condition) <= {"any"} else [condition]
+            found = {k for t in tests for k in t} - allowed
+            if any(t.get("signal", "alarm") != "alarm" for t in tests):
+                found.add("signal")
+            out += [f"{name}.{field}.{key}" for key in sorted(found)]
+        if b.get("template") == "defend" and b.get("bluff", 0):
+            out.append(f"{name}.bluff")
+    return out
+
+
 def compile_plan(root, mob):
     for level, file, key, text in bc.check(root, [mob]):
         if level == "error":
@@ -90,6 +120,8 @@ def compile_plan(root, mob):
     clips = bc.Card(folder).clips
     routines, deferred, gated = {}, [], {}
     any_season = False       # whether a feed runs in every season: a plan needs one, as the season may be unknown
+    # The pastimes, compiled once every behaviour they may follow is known, and the names of those that run.
+    pastimes, ran = [], set()
     quote = json.dumps
     behaviours = bc.merged_behaviours(plan, vocab)
     # Threat responses run together or not at all: a flee the routine cannot run defers the alert that hands over to it.
@@ -97,6 +129,7 @@ def compile_plan(root, mob):
     threats = {n for n, b in behaviours.items() if b.get("template") in THREAT or b.get("template") != "call" and any(
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
     waits = sorted({behaviours[n].get("template", n) for n in threats} - set(THREAT)) + flee_blockers(behaviours)
+    waits += response_blockers(behaviours)
     run_threats = not waits
     threat = {}
 
@@ -194,6 +227,41 @@ def compile_plan(root, mob):
         require(math.isfinite(value) and value > 0, field, f"{gait} needs a positive profile.moves.ground speed")
         return f"{value}F"
 
+    def pastime(name, b, ran):
+        """A GroundPlan.Pastime: its action, pacing, conditions (GroundPastimes) and place. A condition the routine
+        cannot judge, or an after on a behaviour that does not run, refuses it by key."""
+        only(b, ["template", "starts", "act", "hold", "at"])
+        paced = []
+
+        def cond(c, field="starts"):
+            if set(c) in ({"any"}, {"all"}):
+                kind = next(iter(c))
+                require(c[kind], field, f"{kind} needs a test")
+                return f"new GroundPastimes.{kind.title()}(List.of({', '.join(cond(t, field) for t in c[kind])}))"
+            require(len(c) == 1, field, "expected one test, or any or all")
+            test, value = next(iter(c.items()))
+            field = f"{field}.{test}"
+            if test == "idle":
+                return "new GroundPastimes.Idle()"
+            if test == "now_and_then":
+                require(not paced, field, "only one now_and_then runs in a pastime")
+                paced.append(positive(value, field))
+                return "new GroundPastimes.Paced()"
+            if test == "time_is":
+                return f"new GroundPastimes.Time({ground_time.java(ground_time.gate_of({value}))})"
+            if test in ("hunger_below", "tired_above"):
+                return f"new GroundPastimes.{test.title().replace('_', '')}({value})"
+            if test == "after":
+                require(value in ran, field, f"{value} does not run, so it never just ended")
+                return f"new GroundPastimes.After({quote(value)})"
+            if test == "place_within":
+                return f"new GroundPastimes.Near({quote(value['place'])}, {positive(value['blocks'], field)})"
+            require(False, field, "not supported by the solitary ground routine")
+
+        starts = cond(b.get("starts", {}))
+        place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
+        return f"new Pastime({action('act', 'hold')}, {paced[0] if paced else 0}, {starts}, {place})"
+
     for name, b in behaviours.items():
         key = f"behaviours.{name}"
         kind = b.get("template")
@@ -251,7 +319,6 @@ def compile_plan(root, mob):
                                 f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()}{group})")
             else:
                 only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
-                require(b.get("bluff", 0) == 0, "bluff", "bluffing is not supported")
                 tests = any_of(starts, ["threat_stays", "hurt"], "starts")
                 ends = any_of(b.get("ends", {"beyond": b.get("give_up_beyond", defaults["give_up_beyond"])}),
                               ["beyond"], "ends")
@@ -344,6 +411,7 @@ def compile_plan(root, mob):
             gait = b["move"]["gait"]
             radius = b.get("range", defaults["range"])
             require(isinstance(radius, (int, float)) and 0 < radius < math.inf, "range", "expected a positive radius")
+            walk = f"{quote(gait)}, {speed(gait, 'move.gait')}"
             home = ""
             if "home" in b:
                 home = f"{gate or ', Gate.ANY'}, {rest_place(b['home'], 'home')}"
@@ -408,6 +476,8 @@ def compile_plan(root, mob):
             # Without wake_above only a hit wakes it (fear 1).
             hurry = str(b.get("wake", "release") == "hurry").lower()
             either = "true, " if "any" in starts else ""
+            if "tired_in_time" in conditions:
+                either += f"{conditions['tired_in_time']}, "
             value = (f"new Rest({action('lie', 'hold')}, {conditions['tired_above']}, Time.{time}, {either}"
                      f"{hurry}, {b.get('wake_above', 1.0)}, {place})")
         elif kind == "follow_group":
@@ -428,25 +498,30 @@ def compile_plan(root, mob):
             value = (f"new Follow({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
                      f"{quote(hurry) if hurry else 'null'}, {beyond}, {keep}, {sight})")
         else:
-            try:
-                only(b, common + ["act", "hold"])
-                tests = starts.get("all", [])
-                require(set(starts) == {"all"} and len(tests) == 2 and {"idle": True} in tests,
-                        "starts", "expected idle and now_and_then")
-                minutes = next((t["now_and_then"] for t in tests if set(t) == {"now_and_then"}), 0)
-                require(minutes > 0 and math.isfinite(minutes), "starts.now_and_then", "expected positive minutes")
-                value = f"new Pastime({action('act', 'hold')}, {minutes})"
-            except ValueError as error:
-                # A pastime is optional: one that cannot run is named, and does not hold back feeding and rest.
-                deferred.append(f"{name} ({str(error).split(f'{key}.', 1)[1]})")
-                continue
+            pastimes.append((name, b, starts))
+            continue
         if kind == "feed" and b["source"] == "carrion":
             routines["carrion"] = value
         elif kind == "feed":
             # In plan order, which breaks ties between equal thresholds (GroundPlan.feedFor).
             routines.setdefault(kind, []).append(value)
+            ran.add(name)
         else:
             routines[kind] = value
+            ran.add(name)
+
+    compiled = []
+    for name, b, starts in pastimes:
+        key = f"behaviours.{name}"
+        defaults = vocab.templates["pastime"]["numbers"]
+        try:
+            compiled.append(pastime(name, b, ran))
+            ran.add(name)
+        except ValueError as error:
+            # A pastime is optional: one that cannot run is named, and does not hold back feeding and rest.
+            deferred.append(f"{name} ({str(error).split(f'{key}.', 1)[1]})")
+    if compiled:
+        routines["pastime"] = f"List.of({', '.join(compiled)})"
 
     for kind in ("wander", "feed", "rest"):
         if kind == "feed" and "carrion" in routines:
@@ -456,6 +531,13 @@ def compile_plan(root, mob):
             raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
+    young = plan["profile"]["young"]
+    care = young.get("care", "follow")
+    if care == "carried":
+        deferred.append("young.care (carried: riding on its parent waits)")
+    sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+    follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
+    routines["young"] = f"new Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})"
     routines["feed"] = f"List.of({', '.join(routines.get('feed', []))})"
     if "winter" in routines:
         name, clip, place, when = routines["winter"]
@@ -504,12 +586,15 @@ def main():
 
 def write_plan(out, mob, routines):
     out.parent.mkdir(parents=True, exist_ok=True)
-    args = ",\n\t\t\t".join(routines.get(k, "List.of()" if k == "calls" else "null") for k in ("wander", "feed", "rest", "pastime", "threats", "follow_group")
+    args = ",\n\t\t\t".join(routines.get(k, "null") for k in ("wander", "feed", "rest", "-", "threats", "follow_group")
                                 # GroundPlan takes them last, in this order, each only when present or a later one is.
-                                + (("recovery", "carrion", "calls", "winter") if "winter" in routines else
-                                   ("recovery", "carrion", "calls") if "calls" in routines else
+                                + (("recovery", "carrion", "calls") if "calls" in routines else
                                    ("recovery", "carrion") if "carrion" in routines else
                                    ("recovery",) if "recovery" in routines else ()))
+    young = f"\n\t\t\t.with({routines['young']})" if "young" in routines else ""
+    # The pastimes, a list, come after the plan.
+    wither = f"\n\t\t\t.withPastimes({routines['pastime']})" if "pastime" in routines else ""
+    winter = f"\n\t\t\t.with({routines['winter']})" if "winter" in routines else ""
     scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
     caller = ("import brutalvanilla.kit.GroundCalls.Call;\nimport brutalvanilla.kit.GroundCalls.Sends;\n"
               "import brutalvanilla.kit.SignalDelivery.Channel;\nimport brutalvanilla.kit.SignalDelivery.Relation;\n"
@@ -519,6 +604,7 @@ package brutalvanilla.lab.gen;
 
 import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundFood;
+import brutalvanilla.kit.GroundPastimes;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
 import brutalvanilla.kit.GroundSeason;
@@ -529,7 +615,7 @@ import brutalvanilla.kit.GroundRestPlace;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args});
+\t\t\t{args}){young}{wither}{winter};
 }}
 """, encoding="utf-8")
 

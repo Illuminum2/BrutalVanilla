@@ -89,10 +89,18 @@ class GroundPlanTests(unittest.TestCase):
     def test_only_tired_or_one_time_of_day_is_either(self):
         tired, night = {"tired_above": 0.6}, {"time_is": "night"}
         for starts in ([tired], [night], [tired, night, {"idle": True}], [tired, {"time_is": "dusk"}], [tired, tired],
-                       [tired, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}], [{**tired, **night}]):
+                       [night, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}], [{**tired, **night}],
+                       [tired, {"all": [{"tired_above": 0.3}]}], [tired, {"all": [{"time_is": "day"}]}]):
             with self.subTest(starts=starts):
                 self.assertIsNone(ground_plan.rest_tests({"any": starts}))
         self.assertEqual({**tired, **night}, ground_plan.rest_tests({"any": [night, tired]}))
+
+    def test_tired_at_any_time_or_less_so_by_day(self):
+        lion = [{"tired_above": 0.6}, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}]
+        self.assertEqual({"tired_above": 0.6, "time_is": "day", "tired_in_time": 0.3},
+                         ground_plan.rest_tests({"any": lion}))
+        routines, _ = self.compiled_with("cattle", "sleep", {"starts": {"any": lion}})
+        self.assertIn("0.6, Time.DAY, true, 0.3, ", routines["rest"])
 
     def test_food_in_a_burrow_stays_refused(self):
         plan = ROOT / "mobs/alpine_marmot/behaviour.toml"
@@ -166,6 +174,8 @@ class GroundPlanTests(unittest.TestCase):
         for gate, starts in [
             ("after", {"after": "graze"}),
             ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "water"}]}),
+            ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "shallows"}]}),
+            ("place_within", {"all": [{"hunger_above": 0.3}, {"place_within": {"place": "tree", "blocks": 12}}]}),
         ]:
             with self.subTest(gate=gate):
                 routines, deferred = self.compiled_with(
@@ -242,9 +252,9 @@ class GroundPlanTests(unittest.TestCase):
         self.assertEqual(1, routines["feed"].count("new Feed("))
         self.assertIn("root_out (starts: expected hunger_above and now_and_then)", deferred)
 
-    def test_only_being_in_the_water_gates_a_feed_by_zone(self):
+    def test_only_water_and_shallows_gate_a_feed_by_zone(self):
         hungry, water = {"hunger_above": 0.3}, {"in_zone": "water"}
-        for starts in [{"all": [hungry, {"in_zone": "shallows"}]}, {"all": [hungry, {"in_zone": "ground"}]},
+        for starts in [{"all": [hungry, {"in_zone": "ground"}]},
                        {"all": [hungry, {"not": water}]}, {"any": [hungry, water]}]:
             with self.subTest(starts=starts), \
                     self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.extra.starts: expected hunger_above"):
@@ -291,12 +301,47 @@ class GroundPlanTests(unittest.TestCase):
                 self.compiled_with("cattle", "extra", {**self.SECOND[kind], "starts": starts})
 
     def test_a_pastime_that_cannot_run_is_deferred_by_its_key(self):
-        routines, deferred = ground_plan.compile_plan(ROOT, "bear")
+        routines, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"idle": True}, {"sex_is": "female"}]}})
         self.assertNotIn("pastime", routines)
-        self.assertIn("rub (at: not supported by the solitary ground routine)", deferred)
-        routines, deferred = self.compiled_with("bison", "wallow", {"starts": {"idle": True}})
+        self.assertIn("wallow (starts.sex_is: not supported by the solitary ground routine)", deferred)
+        routines, deferred = ground_plan.compile_plan(ROOT, "moose")    # its wade_feed does not run on the ground
         self.assertNotIn("pastime", routines)
-        self.assertIn("wallow (starts: expected idle and now_and_then)", deferred)
+        self.assertIn("shake (starts.after: wade_feed does not run, so it never just ended)", deferred)
+        _, deferred = self.compiled_with("bison", "wallow", {"starts": {"not": {"idle": True}}})
+        self.assertIn("wallow (starts.not: not supported by the solitary ground routine)", deferred)
+        _, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"now_and_then": 3}, {"now_and_then": 4}]}})
+        self.assertIn("wallow (starts.now_and_then: only one now_and_then runs in a pastime)", deferred)
+
+    def test_a_bisons_pastime_is_what_it_was(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "bison")
+        self.assertIn('new Pastime(new Action("wallow", "wallow", new Duration(100, 300)), 10, '
+                      'new GroundPastimes.All(List.of(new GroundPastimes.Idle(), new GroundPastimes.Paced())), '
+                      'GroundRestPlace.ANYWHERE)', routines["pastime"])
+
+    def test_pastimes_run_with_their_own_pacing_conditions_and_place(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "capybara")    # idle alone: no pacing of its own
+        self.assertIn('new Pastime(new Action("sit", "sit", new Duration(400, 1800)), 0, new GroundPastimes.Idle(), '
+                      'GroundRestPlace.ANYWHERE)', routines["pastime"])
+        routines, _ = ground_plan.compile_plan(ROOT, "dromedary")    # only gates
+        self.assertIn("new GroundPastimes.HungerBelow(0.3), new GroundPastimes.TiredAbove(0.3)", routines["pastime"])
+        routines, _ = ground_plan.compile_plan(ROOT, "reticulated_giraffe")    # a place and place_within
+        self.assertIn('new GroundPastimes.Near("bank", 48)', routines["pastime"])
+        self.assertIn('new GroundRestPlace("bank", "ground"))', routines["pastime"])
+        routines, _ = ground_plan.compile_plan(ROOT, "white_rhinoceros")    # now_and_then and the day, at the bank
+        self.assertIn('new GroundPastimes.Time(Gate.of(List.of("day")))', routines["pastime"])
+
+    def test_several_pastimes_and_after_a_behaviour_that_runs(self):
+        routines, deferred = self.compiled_with("bison", "shake", {"template": "pastime", "act": {"action": "wallow"},
+                                                                   "starts": {"any": [{"after": "sleep"}, {"now_and_then": 3}]}})
+        self.assertEqual(2, routines["pastime"].count("new Pastime("))
+        self.assertIn('new GroundPastimes.After("sleep")', routines["pastime"])
+        self.assertFalse([d for d in deferred if d.startswith("shake")])
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "BisonPlan.java"
+            ground_plan.write_plan(out, "bison", routines)
+            text = out.read_text()
+        self.assertIn(f".withPastimes({routines['pastime']});\n}}", text)
+        self.assertIn("import brutalvanilla.kit.GroundPastimes;", text)
 
     def test_a_call_now_and_then_carries_its_signal_as_far_as_its_sound(self):
         """#385: the hyena's whoop is a far sound (64 blocks), the donkey's bray a roar, which is far by default."""
@@ -323,13 +368,12 @@ class GroundPlanTests(unittest.TestCase):
         routines, _ = ground_plan.compile_plan(ROOT, "bear")
         self.assertIn('new GroundRestPlace("den", "burrow"), GroundSeason.of(List.of("winter"))', routines["winter"])
 
-    def test_the_written_plan_fills_the_places_before_the_winter(self):
+    def test_the_written_plan_hibernates(self):
         routines, _ = ground_plan.compile_plan(ROOT, "bear")
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "BearPlan.java"
             ground_plan.write_plan(out, "bear", routines)
-            self.assertIn(f"{routines['recovery']},\n\t\t\tnull,\n\t\t\tList.of(),\n\t\t\t{routines['winter']});",
-                          out.read_text())
+            self.assertIn(f"\n\t\t\t.with({routines['winter']});\n}}", out.read_text())
 
     def test_a_hibernation_without_a_season_is_deferred(self):
         _, deferred = self.compiled_with("alpine_marmot", "hibernate", {"starts": {"tired_above": 0.5}})
@@ -342,7 +386,7 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("Time.NIGHT, true, 0.6, ", routines["rest"])
         self.assertNotIn("defend", deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "horse")
-        self.assertIn("threat responses (wait for defend beside flee)", deferred)
+        self.assertIn("threat responses (wait for defend beside flee, buck.starts.all, buck.bluff)", deferred)
 
     def test_deferred_threat_responses_still_recover_from_a_hit_by_the_alert(self):
         """#477: woken by a hit, it rests again only after its alert's threat_gone, although the responses wait."""
@@ -384,7 +428,7 @@ class GroundPlanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "HorsePlan.java"
             ground_plan.write_plan(out, "horse", routines)
-            self.assertIn(f"\n\t\t\t{routines['recovery']});\n}}", out.read_text())
+            self.assertIn(f"\n\t\t\t{routines['recovery']})\n", out.read_text())
 
     def test_solitary_flee_compiles_for_the_donkey(self):
         """#355: its alert and flee run; alert.hold is named as not played."""
@@ -436,7 +480,8 @@ class GroundPlanTests(unittest.TestCase):
             out = Path(tmp) / "BearPlan.java"
             ground_plan.write_plan(out, "bear", routines)
             text = out.read_text()
-            self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']},\n\t\t\tList.of(),\n", text)
+            self.assertIn(f"\n\t\t\tnull,\n\t\t\t{routines['carrion']})\n\t\t\t.with({routines['young']})"
+                          f"\n\t\t\t.withPastimes({routines['pastime']})\n\t\t\t.with({routines['winter']});\n}}", text)
             self.assertIn("import brutalvanilla.kit.PredatorFeed;", text)
             ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
             self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one
@@ -496,13 +541,27 @@ class GroundPlanTests(unittest.TestCase):
         _, deferred = ground_plan.compile_plan(ROOT, "donkey")
         self.assertIn("bray_at_threat", deferred)
 
+    def test_an_unsupported_threat_condition_defers_the_responses_by_its_key(self):
+        for behaviour, changes, key in [
+            ("defend", {"bluff": 0.5}, "defend.bluff"),
+            ("defend", {"starts": {"all": [{"hurt": 5}]}}, "defend.starts.all"),
+            ("defend", {"ends": {"any": [{"beyond": 16}, {"group_beyond": 9}]}}, "defend.ends.group_beyond"),
+            ("warn", {"starts": {"hurt": 3}}, "warn.starts.hurt"),
+            ("alert", {"starts": {"any": [{"threat_within": 9}, {"signal": "noise"}, {"signal": "alarm"}]}},
+             "alert.starts.signal"),
+            ("alert", {"ends": {"beyond": 3}}, "alert.ends.beyond"),
+        ]:
+            with self.subTest(key=key):
+                routines, deferred = self.compiled_with("bison", behaviour, changes)
+                self.assertNotIn("threats", routines)
+                self.assertTrue(any(d.startswith("threat responses (wait for ") and key in d for d in deferred), deferred)
+
     def test_unsupported_threat_key_names_the_mob_and_key(self):
         plan = ROOT / "mobs/bison/behaviour.toml"
         load = bc.load_toml
         for behaviour, field, value, key in [
-            ("defend", "bluff", 0.5, "behaviours.defend.bluff"),
-            ("warn", "starts", {"hurt": 3}, "behaviours.warn.starts"),
-            ("alert", "ends", {"beyond": 3}, "behaviours.alert.ends"),
+            ("warn", "starts", {"threat_within": -1}, "behaviours.warn.starts.threat_within"),
+            ("alert", "ends", {"threat_gone": -1}, "behaviours.alert.ends.threat_gone"),
             ("defend", "starts", {"hurt": 8}, "behaviours.defend.starts.hurt"),
         ]:
             changed = bc.load_toml(plan)
@@ -535,3 +594,35 @@ class GroundPlanTests(unittest.TestCase):
                     patch.object(bc, "load_toml", lambda p, c=changed: c if p == plan else load(p)), \
                     self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml {key}"):
                 ground_plan.compile_plan(ROOT, "cattle")
+
+    def test_the_young_come_from_the_profile(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "cattle")   # 80 of 600 kg, sight fair
+        self.assertEqual('new Young(0.511, new Follow("follow_parent", "walk", 0.6F, null, 6, 3, 24))', routines["young"])
+        routines, _ = ground_plan.compile_plan(ROOT, "bear")     # lives alone, but its cubs follow it
+        self.assertNotIn("follow_group", routines)
+        self.assertIn('new Follow("follow_parent", ', routines["young"])
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "BearPlan.java"
+            ground_plan.write_plan(out, "bear", routines)
+            self.assertIn(f"\n\t\t\t.with({routines['young']})\n", out.read_text())
+
+    def test_young_on_their_own_or_carried_follow_nobody(self):
+        plan = ROOT / "mobs/cattle/behaviour.toml"
+        load = bc.load_toml
+        for care, waits in (("none", False), ("carried", True)):
+            changed = bc.load_toml(plan)
+            changed["profile"]["young"]["care"] = care
+            if care == "none":
+                del changed["profile"]["young"]["follows"]
+            with self.subTest(care=care), \
+                    patch.object(bc, "load_toml", lambda p, c=changed: c if p == plan else load(p)):
+                routines, deferred = ground_plan.compile_plan(ROOT, "cattle")
+                self.assertRegex(routines["young"], r"^new Young\([\d.]+, null\)$")
+                self.assertEqual(waits, any(d.startswith("young.care") for d in deferred))
+
+    def test_sex_is_a_matter_of_forms(self):
+        profile = lambda mob: bc.load_toml(ROOT / f"mobs/{mob}/behaviour.toml")["profile"]
+        self.assertEqual({"main"}, bc.forms_of_sex(profile("chicken"), "female"))
+        self.assertEqual({"male"}, bc.forms_of_sex(profile("chicken"), "male"))
+        self.assertEqual({"main", "old"}, bc.forms_of_sex(profile("moose"), "male"))
+        self.assertEqual({"main"}, bc.forms_of_sex(profile("parrot"), "male"))   # any: not told apart
