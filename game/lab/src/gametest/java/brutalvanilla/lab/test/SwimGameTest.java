@@ -113,6 +113,46 @@ public final class SwimGameTest {
 				.thenSucceed();
 	}
 
+	/** Water falling into the whole pool from 8 blocks up: it stays in the pool and does not float up the fall. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void staysBelowAWaterfall(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 0, LabAnimal.DAY);
+		int top = FLOOR_Y + 8;
+		for (int x = POOL_FROM - 1; x <= POOL_TO + 1; x++) {
+			for (int z = POOL_FROM - 1; z <= POOL_TO + 1; z++) {
+				boolean rim = x < POOL_FROM || x > POOL_TO || z < POOL_FROM || z > POOL_TO;
+				helper.setBlock(x, top, z, rim ? Blocks.STONE : Blocks.WATER);
+			}
+		}
+		double surface = helper.absoluteVec(new Vec3(0, FLOOR_Y + 1, 0)).y;
+		helper.onEachTick(() -> helper.assertTrue(swimmer.mob.getY() < surface,
+				(swimmer.mob.getY() - surface) + " above the pool: " + swimmer.trace));
+		helper.runAfterDelay(600, () -> {
+			helper.assertBlockPresent(Blocks.WATER, new BlockPos(12, FLOOR_Y + 1, 12));
+			helper.succeed();
+		});
+	}
+
+	/** Short of breath under a waterfall as wide as most of the pool: it breathes in a corner the fall leaves open. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void breathesBesideAWaterfall(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 0, LabAnimal.DAY, diver(80));
+		for (int x = POOL_FROM + 1; x < POOL_TO; x++) {
+			for (int z = POOL_FROM + 1; z < POOL_TO; z++) {
+				helper.setBlock(x, FLOOR_Y + 8, z, Blocks.WATER);
+			}
+		}
+		helper.runAfterDelay(5 * SECOND, () -> {
+			swimmer.mob.teleportTo(swimmer.mob.getX(), helper.absoluteVec(IN_POOL).y - 2, swimmer.mob.getZ());
+			swimmer.mob.setAirSupply(3 * SECOND);
+		});
+		helper.runAfterDelay(6 * SECOND, () -> helper.succeedWhen(() -> {
+			helper.assertTrue(swimmer.mob.getHealth() == swimmer.mob.getMaxHealth(), "was hurt: " + swimmer.trace);
+			helper.assertTrue(swimmer.mob.getAirSupply() == swimmer.mob.getMaxAirSupply(),
+					"air " + swimmer.mob.getAirSupply() + ": " + swimmer.trace);
+		}));
+	}
+
 	/** Farther from the only other of its kind than its follow_group allows: it swims there first, though it is hungry. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void swimsAfterItsGroup(GameTestHelper helper) {
@@ -317,6 +357,18 @@ public final class SwimGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.zone().equals("water")
 						&& swimmer.driver.behaviour().equals("wander"), "not swimming again: " + swimmer.trace))
 				.thenSucceed();
+	}
+
+	/** Tired at the bottom of the pool: it sees its bank from there too, comes up and sleeps on it. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void findsItsBankFromTheBottom(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL.subtract(0, POOL_DEPTH - 1, 0), BANKS, 0, 1, LabAnimal.DAY,
+				SHORE_SLEEPER);
+		bank(helper);
+		helper.onEachTick(() -> helper.assertFalse(swimmer.driver.reason().contains("no bank in reach"),
+				"does not see its bank: " + swimmer.trace));
+		helper.succeedWhen(() -> helper.assertTrue(swimmer.sleeps() && !swimmer.mob.isInWater(),
+				"not asleep on its bank: " + swimmer.trace));
 	}
 
 	/** Tired with no bank in reach: it swims on, says why and never sleeps in the water. */

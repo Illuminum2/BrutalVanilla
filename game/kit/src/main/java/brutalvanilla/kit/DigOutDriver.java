@@ -240,7 +240,7 @@ public final class DigOutDriver {
 					mob.start(plan.dig().dig().clip());
 					digging = true;
 				}
-				if (plan.noisy() && mob.tickCount % THINK == 0) {
+				if (plan.noisy() && mob.thinks()) {
 					mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(NOISE_RANGE),
 							o -> o != mob && o.isAlive() && mob.distanceTo(o) <= NOISE_RANGE)
 							.forEach(o -> o.hear(GroundRoutine.NOISE, mob));
@@ -279,7 +279,7 @@ public final class DigOutDriver {
 
 	/** To the burrow its prey is at: a path to it once a think, or straight on once it is near. */
 	private void follow(LivingEntity target) {
-		if (mob.tickCount % THINK != 0 || mob.isMoving() || !mob.getNavigation().isDone() || !mob.onGround()) {
+		if (!mob.thinks() || mob.isMoving() || !mob.getNavigation().isDone() || !mob.onGround()) {
 			return;
 		}
 		float speed = plan.dig().go().speed();

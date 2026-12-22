@@ -19,7 +19,6 @@ import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -77,8 +76,6 @@ public final class WaterHuntDriver {
 	private static final double AFLOAT = 0.5, AT_KILL = 0.6;
 	/** Blocks a chase is heard (style/signals.toml, noise). */
 	private static final double NOISE_RANGE = 8;
-	/** Longest search for a column's surface, in blocks. */
-	private static final int SEARCH = 16;
 	private static final String HIT = "hit";
 
 	private final Plan plan;
@@ -228,6 +225,7 @@ public final class WaterHuntDriver {
 		boolean acted = playing || rolling || meal.phase() == PredatorFeedDriver.Phase.EATING;
 		phase = null;
 		prey = null;
+		mob.setTarget(null);
 		playing = false;
 		rolling = false;
 		meal.stop();
@@ -313,6 +311,7 @@ public final class WaterHuntDriver {
 			return;
 		}
 		prey = (LivingEntity) mob.level().getEntity(decision.prey().id());
+		mob.setTarget(prey);
 		phase = routine.first();
 		killed = false;
 		playing = false;
@@ -392,7 +391,7 @@ public final class WaterHuntDriver {
 		switch (phase) {
 			case STALK, CHASE -> {
 				go(target.position(), hunt.chase().gait().speed(), reach(target) - 0.5);
-				if (routine.noisy() && mob.tickCount % THINK == 0) {
+				if (routine.noisy() && mob.thinks()) {
 					near(NOISE_RANGE).forEach(o -> {
 						if (o instanceof AnimatedMob other) {
 							other.hear(GroundRoutine.NOISE, mob);
@@ -425,6 +424,7 @@ public final class WaterHuntDriver {
 			case KILLED -> {
 				phase = null;
 				prey = null;
+				mob.setTarget(null);
 				playing = false;
 				halt();
 				body = target;
@@ -448,6 +448,7 @@ public final class WaterHuntDriver {
 		avoid.put(target.getId(), mob.tickCount + AVOID);
 		phase = null;
 		prey = null;
+		mob.setTarget(null);
 		playing = false;
 		halt();
 	}
@@ -517,7 +518,8 @@ public final class WaterHuntDriver {
 		rolling &= !free;
 		Vec3 to = new Vec3(at.x(), at.y(), at.z());
 		// Down and up again at SwimDriver's speed would take all its breath: it would swim for this kill forever.
-		if (!plan.gills() && 2 * (surface(to) - to.y) / SwimDriver.CLIMB + SECOND >= mob.getMaxAirSupply()) {
+		double depth = SwimDriver.surface(mob.level(), to) - to.y;
+		if (!plan.gills() && 2 * depth / SwimDriver.CLIMB + SECOND >= mob.getMaxAirSupply()) {
 			leaveKill("its kill lies too deep");
 			return hunger;
 		}
@@ -683,7 +685,7 @@ public final class WaterHuntDriver {
 	 */
 	private void go(@Nullable Vec3 to, float blocksPerSecond, double stopAt) {
 		if (!mob.isInWater()) {
-			if (to != null && blocksPerSecond > 0 && mob.tickCount % THINK == 0) {
+			if (to != null && blocksPerSecond > 0 && mob.thinks()) {
 				mob.move(to, plan.landSpeed() > 0 ? plan.landSpeed() : blocksPerSecond);
 			}
 			return;
@@ -700,7 +702,7 @@ public final class WaterHuntDriver {
 				face(to);
 			}
 		}
-		double floatY = surface(mob.position()) - AFLOAT * mob.getBbHeight();
+		double floatY = SwimDriver.surface(mob.level(), mob.position()) - AFLOAT * mob.getBbHeight();
 		if (to != null && routine.hunt().zones().contains("deep")) {
 			floatY = Math.min(floatY, to.y);
 		}
@@ -728,16 +730,6 @@ public final class WaterHuntDriver {
 		mob.setYRot(yaw);
 		mob.setYBodyRot(yaw);
 		mob.setYHeadRot(yaw);
-	}
-
-	/** The top of the highest water block above a point in water. */
-	private double surface(Vec3 at) {
-		BlockPos pos = BlockPos.containing(at);
-		int top = pos.getY();
-		for (int i = 0; i < SEARCH && mob.level().getFluidState(pos.atY(top + 1)).is(FluidTags.WATER); i++) {
-			top++;
-		}
-		return top + 1;
 	}
 
 	private static String name(Entity entity) {

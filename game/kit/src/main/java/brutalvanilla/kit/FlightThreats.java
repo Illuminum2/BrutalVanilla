@@ -91,7 +91,6 @@ public final class FlightThreats {
 
 	public enum Response { ALERT, GUARD, FLEE }
 
-	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** Blocks it climbs straight up before it flies off, clear of its ledge. shortcut: provisional lab number. */
@@ -190,7 +189,7 @@ public final class FlightThreats {
 		aloft = inAir;
 		sinceSensed = Math.min(sinceSensed + 1, NEVER);
 		// A flight under way ends by its own distance and time.
-		if (!flying && (wokenBy != null || mob.tickCount % THINK == 0)) {
+		if (!flying && (wokenBy != null || mob.thinks())) {
 			think(atFood);
 		}
 		if (response == Response.FLEE) {

@@ -3,6 +3,10 @@ package brutalvanilla.lab.test;
 import brutalvanilla.kit.HerdEscape.Flight;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -49,6 +53,20 @@ public final class HerdFlightGameTest {
 				.thenWaitUntil(() -> helper.assertFalse(flees(near) || flees(far), "still fleeing"))
 				.thenExecuteFor(300, () -> helper.assertFalse(flees(near) || flees(far), "they set each other off again"))
 				.thenSucceed();
+	}
+
+	/** Two that came in the same tick and see the same wolf do not think, and so do not flee, in the same tick. */
+	@GameTest(structure = PAD, maxTicks = 100, padding = 64)
+	public void aHerdDoesNotThinkInOneTick(GameTestHelper helper) {
+		List<Grazer> herd = List.of(deer(helper, NEAR), deer(helper, NEAR.add(2, 0, 0)));
+		wolf(helper);
+		Map<Grazer, Long> fled = new HashMap<>();
+		helper.onEachTick(() -> herd.stream().filter(HerdFlightGameTest::flees)
+				.forEach(deer -> fled.putIfAbsent(deer, helper.getTick())));
+		helper.succeedWhen(() -> {
+			helper.assertTrue(fled.size() == herd.size(), fled.size() + " fled");
+			helper.assertTrue(Set.copyOf(fled.values()).size() == herd.size(), "all fled in one tick");
+		});
 	}
 
 	/** Behind a wall the near deer's flight is not seen: its alarm alone makes the far one watch, not run. */
@@ -138,7 +156,8 @@ public final class HerdFlightGameTest {
 					sheep.hear("alarm", deer);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(flees(rabbit), rabbit.behaviour() + ": " + rabbit.reason()))
-				.thenExecute(() -> helper.assertTrue(sheep.behaviour().equals("alert"), sheep.behaviour()))
+				.thenExecuteFor(10, () -> helper.assertFalse(flees(sheep), sheep.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(sheep.behaviour().equals("alert"), sheep.behaviour()))
 				.thenSucceed();
 	}
 
@@ -159,7 +178,7 @@ public final class HerdFlightGameTest {
 				})
 				.thenWaitUntil(() -> helper.assertTrue(flees(herd) && herd.reason().equals("a neighbour was hurt, runs at once"),
 						herd.behaviour() + ": " + herd.reason()))
-				.thenExecute(() -> helper.assertTrue(deer.behaviour().equals("alert")
+				.thenWaitUntil(() -> helper.assertTrue(deer.behaviour().equals("alert")
 						&& deer.reason().equals("a neighbour was hurt"), deer.behaviour() + ": " + deer.reason()))
 				.thenSucceed();
 	}
@@ -176,7 +195,7 @@ public final class HerdFlightGameTest {
 					rhino.hear("noise", sheep);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(rhino.behaviour().equals("alert"), rhino.behaviour()))
-				.thenExecute(() -> helper.assertFalse(deer.reason().equals("a noise nearby"), "minds a sheep"))
+				.thenExecuteFor(10, () -> helper.assertFalse(deer.reason().equals("a noise nearby"), "minds a sheep"))
 				.thenExecute(() -> {
 					rhino.discard();
 					sheep.discard();

@@ -84,7 +84,8 @@ blocks of home; a feed without one has no limit of its own. A `feed.home`
 other than the wander's is deferred by its key. Going inside a burrow or
 den still waits. A plan without a home place only picks wander targets
 within `wander.range` of where it started. Driven off beyond it, it
-strolls back or settles by the same rule of six walks.
+strolls back or settles by the same rule of six walks; a walk refused for
+its drop (`strollHeight`, below) is none of them.
 A ledge lost before the sleep starts gets the animal up.
 Lost later it sleeps on, as no plan says otherwise. An animal that falls
 or is pushed more than a step below where it lay down gets up as its
@@ -114,8 +115,13 @@ when rest with a place in reach or a due feed comes first, it swims to land.
 One that also starts `in_zone` water, as the gull's `float`, never goes to
 water for it, but swims about in water it got into. A plan without a
 `cross_water` swims to land in that wander's gait.
-A walk keeps to grass at the animal's own height. Only one that stands off
-the grass, as on a roost, may step one block down to it.
+In the lab a walk keeps to grass at the animal's own height. Only one that
+stands off the grass, as on a roost, may step one block down to it. A mod
+whose land has slopes says in its `GroundSite` which ground is `walkable` and
+how many blocks up or down a walk may lead (`strollHeight`). Its animals then
+walk up as readily as down, and take a drop they could not climb back only
+once nothing else is left for a while. One driven beyond its range walks back
+towards it.
 A source or place only in a zone the routine never goes to (`tree`,
 `water`) is refused, and so is food in a burrow or a place outside the
 mob's own zones. Food only in the shallows runs for a mob with `shallows`
@@ -211,7 +217,9 @@ feed, rest or wander, it walks in the `move` gait towards the nearest
 member it can see when that one is further than `group_beyond`, until a
 member is within `keep_within`. It sees as far as its
 `profile.senses.sight` range; with no member in sight it counts as alone
-and stays. A member is, for now, any other animal of its species: the
+and stays. When a path brings it no nearer, as across a cliff or a river,
+it gives up and sees to its other needs for 30 seconds before it tries
+again. A member is, for now, any other animal of its species: the
 format does not say how a group forms, so kin from another herd count
 too. `hurry` is compiled but not played. A plan whose `social.form` is
 `alone` keeps an inherited `follow_group` deferred. With `keep_within`

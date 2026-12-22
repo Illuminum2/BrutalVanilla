@@ -24,6 +24,27 @@ public interface GroundSite {
 		return level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK) ? Set.of("grass") : Set.of();
 	}
 
+	/** Whether a stroll may lead to these feet. Whether it fits there and gets there is the navigation's to say. */
+	default boolean walkable(Level level, BlockPos feet) {
+		return level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK);
+	}
+
+	/**
+	 * Blocks up or down from its own height that a stroll may lead. 0 keeps an animal on its plateau; a world with
+	 * slopes needs more, or one that stands on a hillside has nowhere to go (#385).
+	 */
+	default int strollHeight() {
+		return 0;
+	}
+
+	/**
+	 * Ticks before an animal looks again for a food or place that a whole search did not find, as each looks at some 5000
+	 * blocks. 0 looks again before every walk, so one set down beside it is found at once.
+	 */
+	default int searchPause() {
+		return 0;
+	}
+
 	/** The marked place (style/places.toml) at these feet with the zone an animal at it is in, null with none. */
 	default GroundRestPlace.@Nullable Observation place(Level level, BlockPos feet) {
 		return null;
