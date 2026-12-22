@@ -25,9 +25,9 @@ GATES = {"season", "time_is", "after"}
 
 
 def feed_gates(starts):
-    """What only a feed may wait for (owner, #385 and #375): now_and_then, or being in the water; no other zone."""
-    out = {"now_and_then"} & set(tests_in(starts))
-    return out | {"in_zone"} if {"in_zone": "water"} in starts.get("all", [starts]) else out
+    """What only a feed may wait for (owner, #385 and #375): now_and_then, a place nearby, or water or shallows."""
+    out = {"now_and_then", "place_within"} & set(tests_in(starts))
+    return out | {"in_zone"} if any({"in_zone": z} in starts.get("all", [starts]) for z in ("water", "shallows")) else out
 
 
 def tests_in(condition):
@@ -44,8 +44,16 @@ def tests_in(condition):
 
 def rest_tests(starts):
     """The tests of a basic rest's starts: tired_above, with a day or night it also needs (all) or that is enough by
-    itself (any); None if it needs anything else."""
+    itself (any); beside tired_above, any may also hold a second one for a day or night (tired_in_time). None if it
+    needs anything else."""
     either = set(starts) == {"any"}
+    timed = [t for t in starts["any"] if set(t) == {"all"}] if either else []
+    if timed:
+        always = [t for t in starts["any"] if t not in timed]
+        inner = rest_tests(timed[0])
+        if len(timed) == len(always) == 1 and set(always[0]) == {"tired_above"} and inner and "time_is" in inner:
+            return {**always[0], "time_is": inner["time_is"], "tired_in_time": inner["tired_above"]}
+        return None
     if "all" in starts and set(starts) != {"all"}:
         return None
     tests = starts["any"] if either else starts.get("all", [starts])
@@ -76,6 +84,25 @@ def flee_blockers(behaviours):
     return out
 
 
+def response_blockers(behaviours):
+    """The keys of alert, warn and defend the routine cannot run: other condition tests or shapes, and bluffing."""
+    known = {"alert": {"starts": {"threat_within", "signal"}, "ends": {"threat_gone", "threat_within"}},
+             "warn": {"starts": {"threat_within"}},
+             "defend": {"starts": {"threat_stays", "hurt"}, "ends": {"beyond"}}}
+    out = []
+    for name, b in behaviours.items():
+        for field, allowed in known.get(b.get("template"), {}).items():
+            condition = b.get(field, {})
+            tests = condition.get("any", [condition]) if set(condition) <= {"any"} else [condition]
+            found = {k for t in tests for k in t} - allowed
+            if any(t.get("signal", "alarm") != "alarm" for t in tests):
+                found.add("signal")
+            out += [f"{name}.{field}.{key}" for key in sorted(found)]
+        if b.get("template") == "defend" and b.get("bluff", 0):
+            out.append(f"{name}.bluff")
+    return out
+
+
 def compile_plan(root, mob):
     for level, file, key, text in bc.check(root, [mob]):
         if level == "error":
@@ -92,6 +119,7 @@ def compile_plan(root, mob):
     threats = {n for n, b in behaviours.items() if b.get("template") in THREAT or b.get("template") != "call" and any(
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
     waits = sorted({behaviours[n].get("template", n) for n in threats} - set(THREAT)) + flee_blockers(behaviours)
+    waits += response_blockers(behaviours)
     run_threats = not waits
     threat = {}
 
@@ -210,7 +238,6 @@ def compile_plan(root, mob):
                                 f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()})")
             else:
                 only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
-                require(b.get("bluff", 0) == 0, "bluff", "bluffing is not supported")
                 tests = any_of(starts, ["threat_stays", "hurt"], "starts")
                 ends = any_of(b.get("ends", {"beyond": b.get("give_up_beyond", defaults["give_up_beyond"])}),
                               ["beyond"], "ends")
@@ -319,6 +346,8 @@ def compile_plan(root, mob):
             # Without wake_above only a hit wakes it (fear 1).
             hurry = str(b.get("wake", "release") == "hurry").lower()
             either = "true, " if "any" in starts else ""
+            if "tired_in_time" in conditions:
+                either += f"{conditions['tired_in_time']}, "
             value = (f"new Rest({action('lie', 'hold')}, {conditions['tired_above']}, Time.{time}, {either}"
                      f"{hurry}, {b.get('wake_above', 1.0)}, {place})")
         elif kind == "follow_group":

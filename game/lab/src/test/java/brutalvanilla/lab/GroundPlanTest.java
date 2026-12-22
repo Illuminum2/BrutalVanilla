@@ -94,6 +94,19 @@ class GroundPlanTest {
 		assertSame(SEVERAL.rest().action(), SEVERAL.choose(0.9, 0.8, Phase.NIGHT, null, true, false));
 	}
 
+	/** The lion's: tired above 0.6 at any time, or above 0.3 by day. */
+	@Test
+	void aLowerThresholdAppliesAtItsTime() {
+		var rest = PLAN.rest();
+		var plan = new GroundPlan(PLAN.wander(), PLAN.feeds(), new GroundPlan.Rest(rest.action(), 0.6,
+				GroundPlan.Time.DAY, true, 0.3, rest.hurry(), rest.wakeAbove(), rest.at()), null, null, null, null);
+		var sleep = rest.action();
+		assertSame(sleep, plan.choose(0, 0.4, Phase.DAY, null, true, false));
+		assertNull(plan.choose(0, 0.3, Phase.DAY, null, true, false), "at the threshold, not above it");
+		assertNull(plan.choose(0, 0.4, Phase.NIGHT, null, true, false), "not tired enough for any time");
+		assertSame(sleep, plan.choose(0, 0.7, Phase.NIGHT, null, true, false));
+	}
+
 	@Test
 	void aPlanNeedsAFeed() {
 		var error = assertThrows(IllegalArgumentException.class,

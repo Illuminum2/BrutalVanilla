@@ -90,10 +90,18 @@ class GroundPlanTests(unittest.TestCase):
     def test_only_tired_or_one_time_of_day_is_either(self):
         tired, night = {"tired_above": 0.6}, {"time_is": "night"}
         for starts in ([tired], [night], [tired, night, {"idle": True}], [tired, {"time_is": "dusk"}], [tired, tired],
-                       [tired, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}], [{**tired, **night}]):
+                       [night, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}], [{**tired, **night}],
+                       [tired, {"all": [{"tired_above": 0.3}]}], [tired, {"all": [{"time_is": "day"}]}]):
             with self.subTest(starts=starts):
                 self.assertIsNone(ground_plan.rest_tests({"any": starts}))
         self.assertEqual({**tired, **night}, ground_plan.rest_tests({"any": [night, tired]}))
+
+    def test_tired_at_any_time_or_less_so_by_day(self):
+        lion = [{"tired_above": 0.6}, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}]
+        self.assertEqual({"tired_above": 0.6, "time_is": "day", "tired_in_time": 0.3},
+                         ground_plan.rest_tests({"any": lion}))
+        routines, _ = self.compiled_with("cattle", "sleep", {"starts": {"any": lion}})
+        self.assertIn("0.6, Time.DAY, true, 0.3, ", routines["rest"])
 
     def test_food_in_a_burrow_stays_refused(self):
         plan = ROOT / "mobs/alpine_marmot/behaviour.toml"
@@ -171,6 +179,8 @@ class GroundPlanTests(unittest.TestCase):
             ("after", {"after": "graze"}),
             ("now_and_then", {"all": [{"hunger_above": 0.3}, {"now_and_then": 2}]}),
             ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "water"}]}),
+            ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "shallows"}]}),
+            ("place_within", {"all": [{"hunger_above": 0.3}, {"place_within": {"place": "tree", "blocks": 12}}]}),
         ]:
             with self.subTest(gate=gate):
                 routines, deferred = self.compiled_with(
@@ -216,9 +226,9 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertIn(f'new GroundFood.Source("{source}"', routines["feed"])
                 self.assertIn(f"{waits}: only plain hunger feeds run)", deferred)
 
-    def test_only_being_in_the_water_gates_a_feed_by_zone(self):
+    def test_only_water_and_shallows_gate_a_feed_by_zone(self):
         hungry, water = {"hunger_above": 0.3}, {"in_zone": "water"}
-        for starts in [{"all": [hungry, {"in_zone": "shallows"}]}, {"all": [hungry, {"in_zone": "ground"}]},
+        for starts in [{"all": [hungry, {"in_zone": "ground"}]},
                        {"all": [hungry, {"not": water}]}, {"any": [hungry, water]}]:
             with self.subTest(starts=starts), \
                     self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.extra.starts: expected hunger_above"):
@@ -472,13 +482,27 @@ class GroundPlanTests(unittest.TestCase):
         _, deferred = ground_plan.compile_plan(ROOT, "donkey")
         self.assertIn("bray_at_threat", deferred)
 
+    def test_an_unsupported_threat_condition_defers_the_responses_by_its_key(self):
+        for behaviour, changes, key in [
+            ("defend", {"bluff": 0.5}, "defend.bluff"),
+            ("defend", {"starts": {"all": [{"hurt": 5}]}}, "defend.starts.all"),
+            ("defend", {"ends": {"any": [{"beyond": 16}, {"group_beyond": 9}]}}, "defend.ends.group_beyond"),
+            ("warn", {"starts": {"hurt": 3}}, "warn.starts.hurt"),
+            ("alert", {"starts": {"any": [{"threat_within": 9}, {"signal": "noise"}, {"signal": "alarm"}]}},
+             "alert.starts.signal"),
+            ("alert", {"ends": {"beyond": 3}}, "alert.ends.beyond"),
+        ]:
+            with self.subTest(key=key):
+                routines, deferred = self.compiled_with("bison", behaviour, changes)
+                self.assertNotIn("threats", routines)
+                self.assertTrue(any(d.startswith("threat responses (wait for ") and key in d for d in deferred), deferred)
+
     def test_unsupported_threat_key_names_the_mob_and_key(self):
         plan = ROOT / "mobs/bison/behaviour.toml"
         load = bc.load_toml
         for behaviour, field, value, key in [
-            ("defend", "bluff", 0.5, "behaviours.defend.bluff"),
-            ("warn", "starts", {"hurt": 3}, "behaviours.warn.starts"),
-            ("alert", "ends", {"beyond": 3}, "behaviours.alert.ends"),
+            ("warn", "starts", {"threat_within": -1}, "behaviours.warn.starts.threat_within"),
+            ("alert", "ends", {"threat_gone": -1}, "behaviours.alert.ends.threat_gone"),
             ("defend", "starts", {"hurt": 8}, "behaviours.defend.starts.hurt"),
         ]:
             changed = bc.load_toml(plan)
