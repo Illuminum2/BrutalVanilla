@@ -139,7 +139,7 @@ public final class GroundRoutine {
 	/** The lab asked for a pastime: an idle one is then taken instead of the walk. */
 	private boolean forced;
 	/** Ticks of its season in which the urge to fight fills. Provisional: half a day, as the plans give no rate (#384). */
-	private static final int URGE = 600 * SECOND;
+	static final int URGE = 600 * SECOND;
 	/** Its leap into a zone and shake after the water, null without either in the plan. */
 	private final @Nullable ChangeMode modes;
 	/** Its side of a rut fight, null without one in the plan. */

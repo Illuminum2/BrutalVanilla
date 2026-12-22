@@ -487,7 +487,12 @@ routine's rule (`GroundPastimes`) in place of an idle wander: the
 platypus chews after a meal, the orca breaches now and then, the grey seal
 basks by day. In the water it comes up first, as those clips play at the
 surface. One with a place on land (the platypus digs at a `bank`) takes it
-there, if its rest takes it ashore too; otherwise it waits by name. One that
+there, if its rest takes it ashore too; otherwise it waits by name. One with
+an `urge_above` (the green sea turtle's `nest`) needs no such rest: its urge
+fills over half a day in its season, as the rut's, and then comes before rest
+and food. The female swims to a `bank` in reach at night, walks up at her
+ground `walk`, digs for the hold and goes back; only then is the urge gone.
+She lays no eggs, and her urge is not saved. One that
 is `not` in the zone `water` (the walrus's `scratch`) may start once as it
 gets up on land, before it heads back. A clip with no loop plays once,
 whatever its `hold`.
