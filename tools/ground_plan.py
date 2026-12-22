@@ -24,9 +24,9 @@ GATES = {"season", "time_is", "after"}
 
 
 def feed_gates(starts):
-    """What only a feed may wait for (owner, #385 and #375): now_and_then, or being in the water; no other zone."""
-    out = {"now_and_then"} & set(tests_in(starts))
-    return out | {"in_zone"} if {"in_zone": "water"} in starts.get("all", [starts]) else out
+    """What only a feed may wait for (owner, #385 and #375): now_and_then, a place nearby, or water or shallows."""
+    out = {"now_and_then", "place_within"} & set(tests_in(starts))
+    return out | {"in_zone"} if any({"in_zone": z} in starts.get("all", [starts]) for z in ("water", "shallows")) else out
 
 
 def tests_in(condition):

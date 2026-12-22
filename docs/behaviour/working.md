@@ -100,8 +100,9 @@ The compiler emits every basic feed in plan order and refuses the plan
 by the key of one that cannot run. A feed, or a second rest or wander,
 that waits for `season`, `time_is` or `after` is deferred by its key
 while a basic one runs; with only such ones the plan is refused. A feed
-alone may also wait for `now_and_then` or for `in_zone = "water"`, and
-for no other zone (#385); a second rest or wander that does is refused.
+alone may also wait for `now_and_then`, `place_within`, or `in_zone`
+water or shallows, and for no other zone (#385); a second rest or wander
+that does is refused.
 A pastime that cannot run is deferred by its key and does not hold back
 the rest of the plan. To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails

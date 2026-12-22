@@ -179,6 +179,8 @@ class GroundPlanTests(unittest.TestCase):
             ("after", {"after": "graze"}),
             ("now_and_then", {"all": [{"hunger_above": 0.3}, {"now_and_then": 2}]}),
             ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "water"}]}),
+            ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "shallows"}]}),
+            ("place_within", {"all": [{"hunger_above": 0.3}, {"place_within": {"place": "tree", "blocks": 12}}]}),
         ]:
             with self.subTest(gate=gate):
                 routines, deferred = self.compiled_with(
@@ -203,9 +205,9 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertIn(f'new GroundFood.Source("{source}"', routines["feed"])
                 self.assertIn(f"{waits}: only plain hunger feeds run)", deferred)
 
-    def test_only_being_in_the_water_gates_a_feed_by_zone(self):
+    def test_only_water_and_shallows_gate_a_feed_by_zone(self):
         hungry, water = {"hunger_above": 0.3}, {"in_zone": "water"}
-        for starts in [{"all": [hungry, {"in_zone": "shallows"}]}, {"all": [hungry, {"in_zone": "ground"}]},
+        for starts in [{"all": [hungry, {"in_zone": "ground"}]},
                        {"all": [hungry, {"not": water}]}, {"any": [hungry, water]}]:
             with self.subTest(starts=starts), \
                     self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.extra.starts: expected hunger_above"):
