@@ -241,13 +241,21 @@ def compile_plan(root, mob):
             runs = "only plain hunger feeds run" if kind == "feed" else f"only the basic {kind} runs"
             deferred.append(f"{name} (starts.{gates[0]}: {runs})")
             continue
+        stay = set(b.get("stay_in", []))
+        if second and kind == "wander" and stay and not stay & WALKED:
+            # Like the capybara's water feed (owner, #375): a second wander kept to zones it never walks waits by name.
+            deferred.append(f"{name} (stay_in {', '.join(sorted(stay))}: the ground routine never goes there)")
+            continue
         require(kind == "feed" or kind not in routines, "template", f"only one {kind} supported")
         defaults = vocab.templates[kind]["numbers"]
         common = ["template", "starts"]
         if kind == "wander":
             only(b, common + ["move", "home", "range"])
             only(b["move"], ["gait"], "move.")
-            require(starts == {"idle": True}, "starts", "expected idle")
+            # Out of a zone it never goes into, it always is: "not in a tree" is idle on the ground.
+            never = [t for t in starts.get("all", []) if set(t) == {"not"} and set(t["not"]) == {"in_zone"}
+                     and t["not"]["in_zone"] not in RESTED]
+            require({"all": [{"idle": True}, *never]} == starts or starts == {"idle": True}, "starts", "expected idle")
             gait = b["move"]["gait"]
             radius = b.get("range", defaults["range"])
             require(isinstance(radius, (int, float)) and 0 < radius < math.inf, "range", "expected a positive radius")

@@ -60,11 +60,13 @@ above the grass, for a roost. They are stand-ins and settle
 nothing about the game's blocks. A marked place also gives its zone, so
 an ibex on a ledge is in the cliff zone and finds no grass there. A
 burrow or den is only its entrance: the animal sleeps visibly on the
-mark, which reports the burrow zone (#375). When the food or place is
-missing the animal wanders on and its `reason` says what it lacks. It
-never looks for either, only comes by them: "wandering to a grass block"
-is a walk, not a search for food. The compiler names this under deferred
-(`sleep.at`, `graze.source`). A `home` is deferred by its key too.
+mark, which reports the burrow zone (#375). When the food or place it
+needs is not under it, the animal walks to the nearest, within its
+`wander.range` of its spawn point and at most 16 blocks away: "hungry,
+going to its fruit". With both due, a rest in its sleep time comes first,
+otherwise the stronger drive (#385). With none in reach, or no whole path
+to the nearest, it wanders on and its `reason` says what it lacks. A
+`home` is deferred by its key.
 `wander.range` only keeps the animal near where it spawned and does not
 bring it home. A ledge lost before the sleep starts gets the animal up.
 Lost later it sleeps on, as no plan says otherwise. An animal that falls
@@ -173,23 +175,40 @@ may be at most 5 seconds, because the game forgets the attacker then.
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at
 its feet, whether water of its `stay_in` zones lies within its wander's
-`range`, and whether its rest's time of day holds (#447's `Gate`). It
+`range`, whether its rest's time of day holds (#447's `Gate`) and, when
+rest is due, where its rest place on land (`at`) lies in that range. It
 swims to its wander targets at its `profile.moves.swim` speed and keeps
 afloat, half its height below the surface. Out of its zones it walks
 back to the nearest water in reach, or stays and says there is none.
+Hungry with none of its food under it, it swims to the nearest within
+that range at its own level, and leaves food it cannot get to for 30
+seconds. To sleep at a bank, den or burrow it swims towards the place, climbs out
+where the shore stops it, walks on at its ground `walk` and sleeps there
+(a burrow or den is only its entrance); rested, it returns. It goes
+straight, and gives a place it cannot get to up for 30 seconds. A rest
+that only asks to be out of the water (the walrus) takes the nearest
+ground with room for its body. Its `change_mode` into the `ground` plays
+at the shore while the body goes up and over the edge, and starts at that
+behaviour's own `tired_above`; until it is tired enough to sleep it waits
+on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
+to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
+land, it goes back into the water.
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number, as nothing dives yet), otherwise `water`.
-Deferred: diving and breathing (`surface`, `air_below`), rest at a place
-on land, hauling out (`change_mode`), threats in water and the swim gait
-on an animal whose body plays its ground gaits. No species runs it in the
-lab yet: `tools/ground_plan.py` does not emit a `SwimRoutine`, and
-`SwimGameTest` drives a capybara with one built by hand.
+Deferred: diving and breathing (`surface`, `air_below`), any other
+`change_mode`, threats in water and the swim gait on an animal whose
+body plays its ground gaits. No species runs it in the lab yet:
+`tools/ground_plan.py` does not emit a `SwimRoutine`, and `SwimGameTest`
+drives a capybara with one built by hand.
 
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
 `FlightRoutine` whether the bird is in the air, on the ground or at its
 rest place, its drives, whether its soar, rest and `fly_to` times of day
-hold (#447's `Gate`), and the distance to the nearest carcass. In the air
+hold (#447's `Gate`), and the distance to the nearest carcass. A
+`fly_to` that also starts `now_and_then` (the golden eagle's) counts as
+due once in that many minutes on average while the bird is away from its
+rest place, and stays due until it stands there. In the air
 it has no gravity. To soar it climbs straight up to its soar's `height`
 and circles there at its soar gait's speed. To land at its rest place or
 a carcass it climbs to just above the place, crosses at that height and
@@ -198,10 +217,25 @@ comes straight down, so a ledge's side never stops it. It plays
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. Deferred: saving a bird while it is
 in the air, the `food` signal, hunting (`stoop`), fleeing by air,
-pastimes and wing timing (#253). No species runs it in the lab yet: the
-compiler does not emit a `FlightRoutine`, carcasses need row E's
-`carrion` mark, and `FlightGameTest` drives a parrot with a routine
-built by hand.
+pastimes and wing timing (#253). `tools/flight_plan.py` compiles a
+soaring plan (the griffon vulture and the golden eagle) to a
+`FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
+`home()` is the place its `fly_to` goes to. No species runs it in the lab
+yet: the lab does not register fliers, and `FlightGameTest` drives a
+parrot with a plan built by hand.
+
+An animal that lives on the wing without soaring, the common pipistrelle
+(#449), has `FlitDriver` with `FlitRoutine`. In the air it flits between
+points 2 to 6 blocks up (provisional, no plan gives a height) within its
+wander's `range` of its roost. Hungry, it does the same as its
+`hawk_insects`, plain `steps` with the state `feeding`, and its hunger
+falls evenly meanwhile. Tired or at its rest's time of day it flies to
+its roost, hangs there just below the ceiling and lets go into flight. On
+the ground only its `fly_to` that starts there runs. It flies straight: a
+point it cannot get to is dropped, a roost left alone for a minute. It is
+given its roost. `tools/flit_plan.py` compiles the plan and names what is
+deferred. No species runs it in the lab yet; `FlightGameTest` drives a
+parrot with one built by hand.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,

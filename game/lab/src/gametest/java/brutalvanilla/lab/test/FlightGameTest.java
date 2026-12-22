@@ -3,6 +3,8 @@ package brutalvanilla.lab.test;
 import brutalvanilla.kit.FlightDriver;
 import brutalvanilla.kit.FlightRoutine;
 import brutalvanilla.kit.FlightRoutine.Where;
+import brutalvanilla.kit.FlitDriver;
+import brutalvanilla.kit.FlitRoutine;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
@@ -40,13 +42,15 @@ public final class FlightGameTest {
 	private static final double SOAR_HEIGHT = 14;
 	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
 	private static final int AROUND = 24;
-	private static final FlightRoutine ROUTINE = new FlightRoutine(
-			new FlightRoutine.Soar("soar", SOAR_HEIGHT, new GroundPlan.Duration(30 * SECOND, 30 * SECOND), 0.2),
-			new FlightRoutine.Feed(action("eat_held", 60), 0.3, 48),
-			new FlightRoutine.FlyTo("fly_to_ledge", "ledge", 0.5),
-			new FlightRoutine.Rest(action("sleep", 200), 0.6, true));
-	private static final FlightDriver.Times TIMES = new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT),
-			Gate.is(Phase.DUSK));
+	/** In the shape {@code tools/flight_plan.py} writes a soaring plan's {@code PLAN}. */
+	private static final FlightDriver.Plan PLAN = new FlightDriver.Plan(
+			new FlightRoutine(
+					new FlightRoutine.Soar("soar", SOAR_HEIGHT, new GroundPlan.Duration(30 * SECOND, 30 * SECOND), 0.2),
+					new FlightRoutine.Feed(action("eat_held", 60), 0.3, 48),
+					new FlightRoutine.FlyTo("fly_to_ledge", "ledge", 0.5),
+					new FlightRoutine.Rest(action("sleep", 200), 0.6, true)),
+			new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT), Gate.is(Phase.DUSK)),
+			new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6), 1);
 
 	/** Hungry by day with no carcass: it takes off and circles its soar's height up, round where it started. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
@@ -232,6 +236,32 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * Soaring by day, rested, with a {@code fly_to} that also starts {@code now_and_then} (the golden eagle's, here
+	 * every 6 s on average instead of every 5 minutes): it flies to its ledge between soars, untired and before dusk,
+	 * and soars again from there while hungry.
+	 */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void fliesToItsLedgeNowAndThen(GameTestHelper helper) {
+		FlightDriver.Plan plan = new FlightDriver.Plan(new FlightRoutine(PLAN.routine().soar(), PLAN.routine().feed(),
+				new FlightRoutine.FlyTo("fly_to_perch", "ledge", 0.5, 0.1), PLAN.routine().rest()),
+				new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT), Gate.ANY.not()), PLAN.soar(),
+				PLAN.fly(), PLAN.walk());
+		Flier flier = new Flier(helper, plan, ON_GROUND, 0.5, 0, DAY);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE,
+						"not at its ledge: " + flier.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("fly_to_perch")
+							&& t.contains("now and then: time for its ledge")),
+							"did not fly there now and then: " + flier.trace);
+					helper.assertTrue(flier.driver.needs().tired() < 0.5, "tired: " + flier.trace);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
+						&& flier.driver.where() == Where.AIR, "did not soar again: " + flier.trace))
+				.thenSucceed();
+	}
+
 	/** On the ground at night: it flies to its ledge first and rests only there. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
 	public void fliesToItsLedgeBeforeItRests(GameTestHelper helper) {
@@ -303,6 +333,10 @@ public final class FlightGameTest {
 		@Nullable Vec3 landedAt;
 
 		Flier(GameTestHelper helper, Vec3 at, double hunger, double tired, long dayTime) {
+			this(helper, PLAN, at, hunger, tired, dayTime);
+		}
+
+		Flier(GameTestHelper helper, FlightDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime) {
 			this.dayTime = dayTime;
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
@@ -326,8 +360,7 @@ public final class FlightGameTest {
 			mob.manual();
 			FlightDriver.Carrion carrion = (level, from, within) ->
 					carcass != null && carcass.distanceTo(from) <= within ? carcass : null;
-			driver = new FlightDriver(ROUTINE, TIMES, new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6),
-					1, mob, helper.absolutePos(LEDGE), carrion, 1);
+			driver = new FlightDriver(plan, mob, helper.absolutePos(LEDGE), carrion, 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {
 				boolean wasAloft = driver.where() == Where.AIR;
@@ -335,6 +368,131 @@ public final class FlightGameTest {
 				if (wasAloft && driver.where() != Where.AIR) {
 					landedAt = mob.position();
 				}
+				String now = driver.behaviour() + " " + driver.where() + ": " + driver.reason();
+				if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
+					trace.add(mob.tickCount + " " + now);
+				}
+			});
+		}
+	}
+
+	/** The bat's roost: the block it hangs in, open to all sides under a lone stone ceiling. */
+	private static final BlockPos ROOST = new BlockPos(12, FLOOR_Y + 4, 12);
+	/**
+	 * In the shape {@code tools/flit_plan.py} writes the common pipistrelle's: idle flits, {@code hawk_insects} for
+	 * hunger, a roost tired or by day, and up again from the ground. The parrot's sleep stands in for the roost clip;
+	 * the range and times are shorter, to keep the tests short and over the pad.
+	 */
+	private static final FlitDriver.Plan BAT = new FlitDriver.Plan(
+			new FlitRoutine(new FlitRoutine.Flit("wander", 8),
+					new FlitRoutine.Hawk("hawk_insects", 0.3, new GroundPlan.Duration(8 * SECOND, 8 * SECOND)),
+					new FlitRoutine.Rest(action("sleep", 100), 0.6, "roost"),
+					new FlitRoutine.Airborne("get_airborne", 0.02, 3, 5)),
+			Gate.is(Phase.DAY), new FlightDriver.Gait("fly", 5.2F));
+
+	/** By night, neither hungry nor tired, from the ground: it gets airborne and flits about without landing. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32, skyAccess = true)
+	public void aBatGetsUpAndFlitsAbout(GameTestHelper helper) {
+		Bat bat = new Bat(helper, ON_GROUND, 0, 0, NIGHT);
+		Set<Long> places = new HashSet<>();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("get_airborne"),
+						"did not get up: " + bat.trace))
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("wander"),
+						"does not flit: " + bat.trace))
+				.thenExecuteFor(10 * SECOND, () -> {
+					helper.assertTrue(bat.driver.where() == FlitRoutine.Where.AIR && !bat.mob.onGround(),
+							"came down: " + bat.trace);
+					places.add(bat.mob.blockPosition().asLong());
+				})
+				.thenExecute(() -> helper.assertTrue(places.size() > 15, "hardly moved: " + places.size() + " blocks"))
+				.thenSucceed();
+	}
+
+	/** Hungry in the air: it hawks insects, its hunger falls while it flies, and it flits again when fed. */
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32, skyAccess = true)
+	public void aBatHawksInsectsUntilFed(GameTestHelper helper) {
+		Bat bat = new Bat(helper, ON_GROUND, 0.9, 0, NIGHT);
+		double[] start = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("hawk_insects"),
+						"does not hawk: " + bat.trace))
+				.thenExecute(() -> start[0] = bat.driver.needs().hunger())
+				.thenIdle(4 * SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(bat.driver.where() == FlitRoutine.Where.AIR, "not in the air: " + bat.trace);
+					double now = bat.driver.needs().hunger();
+					helper.assertTrue(now < 0.7 * start[0] && now > 0.3 * start[0],
+							"hunger does not fall as it feeds: " + start[0] + " to " + now);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("wander"),
+						"goes on hawking: " + bat.trace))
+				.thenExecute(() -> helper.assertTrue(bat.driver.needs().hunger() < 0.1, "still hungry: "
+						+ bat.driver.needs()))
+				.thenSucceed();
+	}
+
+	/** By day it hangs under the ceiling at its roost, longer than one hold; hungry at night it lets go and hawks. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32, skyAccess = true)
+	public void aBatHangsAtItsRoostByDay(GameTestHelper helper) {
+		Bat bat = new Bat(helper, ON_GROUND, 0.9, 0, DAY);
+		double top = helper.absolutePos(ROOST).getY() + 1;
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("sleep") && bat.mob.isHeld(),
+						"does not roost: " + bat.trace))
+				.thenExecuteFor(15 * SECOND, () -> {
+					helper.assertTrue(bat.driver.where() == FlitRoutine.Where.ROOST
+							&& bat.mob.blockPosition().equals(helper.absolutePos(ROOST)), "left its roost: " + bat.trace);
+					helper.assertTrue(Math.abs(bat.mob.getY() + bat.mob.getBbHeight() - top) < 0.15,
+							"does not hang at the ceiling: " + bat.mob.position());
+				})
+				.thenExecute(() -> {
+					bat.dayTime = NIGHT;
+					bat.driver.drives(0.9, 0);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("hawk_insects")
+						&& bat.driver.where() == FlitRoutine.Where.AIR, "did not let go: " + bat.trace))
+				.thenSucceed();
+	}
+
+	/** Its roost walled in: it gives it up, says so and stays on the wing. */
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32, skyAccess = true)
+	public void aBatGivesUpARoostItCannotGetTo(GameTestHelper helper) {
+		Bat bat = new Bat(helper, ON_GROUND, 0, 0, DAY);
+		for (BlockPos side : List.of(ROOST.north(), ROOST.south(), ROOST.east(), ROOST.west(), ROOST.below())) {
+			helper.setBlock(side, Blocks.STONE);
+		}
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.trace.stream().anyMatch(t -> t.contains("to its roost")),
+						"did not try its roost: " + bat.trace))
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("wander")
+						&& bat.driver.reason().contains("out of reach"), "did not give up: " + bat.trace))
+				.thenExecute(() -> helper.assertTrue(bat.driver.where() == FlitRoutine.Where.AIR, "not in the air"))
+				.thenSucceed();
+	}
+
+	/** A parrot whose bat tick the test runs itself, at a time of day the test may change. */
+	private static final class Bat {
+		final Grazer mob;
+		final FlitDriver driver;
+		/** Each change of what it does and why, with its tick, for the failure messages. */
+		final List<String> trace = new ArrayList<>();
+		long dayTime;
+
+		Bat(GameTestHelper helper, Vec3 at, double hunger, double tired, long dayTime) {
+			this.dayTime = dayTime;
+			for (int x = 0; x < PAD_SIZE; x++) {
+				for (int z = 0; z < PAD_SIZE; z++) {
+					helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);
+				}
+			}
+			helper.setBlock(ROOST.above(), Blocks.STONE);
+			mob = helper.spawnWithNoFreeWill(Species.PARROT, at);
+			mob.manual();
+			driver = new FlitDriver(BAT, mob, helper.absolutePos(ROOST), 1);
+			driver.drives(hunger, tired);
+			helper.onEachTick(() -> {
+				driver.tick(this.dayTime);
 				String now = driver.behaviour() + " " + driver.where() + ": " + driver.reason();
 				if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
 					trace.add(mob.tickCount + " " + now);

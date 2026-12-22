@@ -1,0 +1,321 @@
+package brutalvanilla.kit;
+
+import brutalvanilla.kit.FlitRoutine.Choice;
+import brutalvanilla.kit.FlitRoutine.Decision;
+import brutalvanilla.kit.FlitRoutine.Now;
+import brutalvanilla.kit.FlitRoutine.Where;
+import brutalvanilla.kit.GroundTime.Gate;
+import java.util.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Server-side, one animal that lives on the wing (#449): tells its {@link FlitRoutine} where it is, its drives and
+ * whether its rest's time of day holds, and carries out the choice. In the air it has no gravity and flies from point to
+ * point, idle and feeding alike; its hunger falls evenly while it hawks insects. At its roost it hangs without gravity,
+ * its body just below the ceiling if there is one, and lets go into flight.
+ *
+ * <p>It flies straight, no pathfinder: a point it stops coming nearer to is dropped for another, and a roost it cannot
+ * get to is left alone for a while. Its roost is given; finding one is deferred, as {@link FlitRoutine} says with the
+ * rest. A reload finds an animal that was aloft on the ground.
+ */
+public final class FlitDriver {
+	private static final int THINK = 10;
+	private static final int SECOND = 20;
+	/** Blocks from a point in the air, and from its roost, that count as there. */
+	private static final double NEAR = 1, AT_ROOST = 0.1;
+	/**
+	 * A flight that has not come {@code HEADWAY} blocks nearer in {@code STALL} ticks is blocked; a roost it could not
+	 * get to is left alone for {@code AVOID} ticks. shortcut: provisional lab numbers, as {@link FlightDriver}'s.
+	 */
+	private static final int STALL = 2 * SECOND, AVOID = 60 * SECOND;
+	private static final double HEADWAY = 0.1;
+	private static final String TAKE_OFF = "take_off";
+
+	/**
+	 * What such a plan compiles to ({@code tools/flit_plan.py}): everything the driver takes but the animal, its roost's
+	 * block and the seed.
+	 *
+	 * @param rest the time of day at which it rests untired
+	 * @param fly  blocks per second in the air, its {@code profile.moves.fly} gait's
+	 */
+	public record Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly) {}
+
+	private final FlitRoutine routine;
+	private final Gate rest;
+	private final FlightDriver.Gait fly;
+	private final AnimatedMob mob;
+	private final BlockPos home;
+	private final Random random;
+	private double hunger;
+	private double tired;
+	/** Null until its first tick finds it at its roost or not. */
+	private @Nullable Where where;
+	private @Nullable Choice current;
+	private @Nullable String behaviour;
+	private @Nullable Vec3 target;
+	/** The least distance to its target so far, and the ticks since it last came nearer. */
+	private double best;
+	private int stalled;
+	private int avoidLeft;
+	private int hawkLeft;
+	/** How much its hunger falls each tick of this bout. */
+	private double hawkFeeds;
+	private int holdLeft;
+	private boolean airborneDue;
+	private int nextChoice;
+	private String reason = "settling";
+
+	/** @param home the block it hangs in at its plan's rest place */
+	public FlitDriver(Plan plan, AnimatedMob mob, BlockPos home, long seed) {
+		routine = plan.routine;
+		rest = plan.rest;
+		fly = plan.fly;
+		this.mob = mob;
+		this.home = home;
+		random = new Random(seed);
+		hunger = random.nextDouble();
+		tired = random.nextDouble();
+	}
+
+	public Needs needs() {
+		return new Needs(hunger, tired);
+	}
+
+	/** Takes up saved drives. */
+	public void restore(Needs needs) {
+		hunger = needs.hunger();
+		tired = needs.tired();
+	}
+
+	/** Set the drives for a repeatable observation. */
+	public void drives(double hunger, double tired) {
+		this.hunger = hunger;
+		this.tired = tired;
+		nextChoice = 0;
+	}
+
+	public String behaviour() {
+		return behaviour == null ? "idle" : behaviour;
+	}
+
+	public String reason() {
+		return reason;
+	}
+
+	public Where where() {
+		return where == null ? Where.GROUND : where;
+	}
+
+	/** The gait it moves in, {@code stand} when it does not. */
+	public String gait() {
+		return where == Where.AIR ? fly.name() : "stand";
+	}
+
+	/** Lets it go: in the air or at its roost it falls. */
+	public void stop() {
+		where = Where.GROUND;
+		choose(null, null);
+		mob.setNoGravity(false);
+		mob.cut();
+	}
+
+	/**
+	 * One tick of the routine.
+	 *
+	 * @param dayTime the time of day in ticks, as the dimension's clock gives it
+	 */
+	public void tick(long dayTime) {
+		// The ground routine's provisional lab rates; a bout of feeding outweighs its hunger's.
+		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
+		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		avoidLeft = Math.max(0, avoidLeft - 1);
+		if (where == null) {
+			boolean atRoost = roost().distanceTo(mob.position()) <= NEAR;
+			where = atRoost ? Where.ROOST : Where.GROUND;
+			mob.setNoGravity(atRoost);
+		}
+		switch (where) {
+			case AIR -> flyOn();
+			case ROOST -> mob.setDeltaMovement(Vec3.ZERO);
+			case GROUND -> {}
+		}
+		if (current == Choice.REST) {
+			if (mob.action() != null) {
+				hang(dayTime);
+				return;
+			}
+			// The clip ends as it began, in flight.
+			reason = "let go of its " + routine.rest().at();
+			where = Where.AIR;
+			choose(null, null);
+		}
+		if (mob.action() != null || --nextChoice > 0 || current == Choice.TAKE_OFF) {
+			return;
+		}
+		nextChoice = THINK;
+		airborneDue |= where == Where.GROUND && mob.onGround()
+				&& random.nextDouble() < THINK / (routine.airborne().minutes() * 60 * SECOND);
+		Decision decision = decide(dayTime);
+		if (current == Choice.HAWK && decision.choice() == Choice.FLIT) {
+			// Its hunger_above starts a bout of feeding; its time ends it, or its rest.
+			return;
+		}
+		reason = decision.reason();
+		if (decision.choice() == current) {
+			return;
+		}
+		choose(decision.choice(), decision.behaviour());
+		if (where == Where.ROOST && current != Choice.REST) {
+			// It lets go into flight.
+			where = Where.AIR;
+		}
+		if (current == null) {
+			return;
+		}
+		switch (current) {
+			case FLIT -> nextPoint();
+			case HAWK -> {
+				hawkLeft = routine.hawk().time().sample(random);
+				hawkFeeds = hunger / hawkLeft + 1.0 / (60 * SECOND);
+				nextPoint();
+			}
+			case TO_ROOST -> aim(roost());
+			case REST -> {
+				holdLeft = routine.rest().action().hold().sample(random);
+				mob.start(routine.rest().action().clip());
+			}
+			case TAKE_OFF -> {
+				airborneDue = false;
+				where = Where.AIR;
+				mob.setNoGravity(true);
+				mob.getNavigation().stop();
+				if (mob.rig().clips().stream().anyMatch(clip -> clip.name().equals(TAKE_OFF))) {
+					mob.play(TAKE_OFF);
+				}
+				aim(aboveGround(routine.airborneTarget(random, mob.getX(), mob.getZ())));
+			}
+		}
+	}
+
+	private Decision decide(long dayTime) {
+		return routine.choose(new Now(where, hunger, tired, rest.openAt(dayTime), avoidLeft == 0, airborneDue));
+	}
+
+	private void choose(@Nullable Choice choice, @Nullable String name) {
+		current = choice;
+		behaviour = name;
+		target = null;
+		nextChoice = choice == null ? 0 : THINK;
+	}
+
+	/** Hanging: ended when its routine chooses otherwise, or at the end of its hold. */
+	private void hang(long dayTime) {
+		if (!mob.isHeld()) {
+			return;
+		}
+		if (mob.tickCount % THINK == 0) {
+			Decision decision = decide(dayTime);
+			if (decision.choice() != Choice.REST) {
+				reason = "rest ended: " + decision.reason();
+				mob.release();
+				return;
+			}
+		}
+		if (--holdLeft <= 0) {
+			tired = 0;
+			// Its time of day keeps it hanging: it sleeps on.
+			holdLeft = routine.rest().action().hold().sample(random);
+			if (decide(dayTime).choice() != Choice.REST) {
+				reason = "rested";
+				mob.release();
+			}
+		}
+	}
+
+	/** In the air, each tick: on to its point, and to the next one on arrival or when blocked. */
+	private void flyOn() {
+		mob.resetFallDistance();
+		if (current == Choice.HAWK) {
+			hunger = Math.max(0, hunger - hawkFeeds);
+			if (--hawkLeft <= 0) {
+				choose(null, null);
+			}
+		}
+		if (target == null) {
+			mob.setDeltaMovement(Vec3.ZERO);
+			return;
+		}
+		Vec3 way = target.subtract(mob.position());
+		double left = way.length();
+		if (left <= (current == Choice.TO_ROOST ? AT_ROOST : NEAR)) {
+			if (current == Choice.TO_ROOST) {
+				where = Where.ROOST;
+				mob.setDeltaMovement(Vec3.ZERO);
+				choose(null, null);
+				return;
+			}
+			onward();
+			return;
+		}
+		if (left < best - HEADWAY) {
+			best = left;
+			stalled = 0;
+		} else if (++stalled >= STALL) {
+			if (current == Choice.TO_ROOST) {
+				reason = "gave up its " + routine.rest().at() + " for now";
+				avoidLeft = AVOID;
+				choose(null, null);
+			} else {
+				onward();
+			}
+			return;
+		}
+		Vec3 velocity = way.scale(Math.min(left, fly.speed() / SECOND) / left);
+		mob.setDeltaMovement(velocity);
+		if (velocity.horizontalDistanceSqr() > 1.0E-6) {
+			float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90.0F;
+			mob.setYRot(yaw);
+			mob.setYBodyRot(yaw);
+			mob.setYHeadRot(yaw);
+		}
+	}
+
+	/** Its flight up from the ground is over, or there is another point to flit to. */
+	private void onward() {
+		if (current == Choice.TAKE_OFF) {
+			choose(null, null);
+		} else {
+			nextPoint();
+		}
+	}
+
+	private void nextPoint() {
+		aim(aboveGround(routine.flitTarget(random, home.getX() + 0.5, home.getZ() + 0.5)));
+	}
+
+	/** A point of its routine's: x, blocks above the ground there, z. */
+	private Vec3 aboveGround(double[] to) {
+		int ground = mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(to[0]), Mth.floor(to[2]));
+		return new Vec3(to[0], ground + to[1], to[2]);
+	}
+
+	private void aim(Vec3 to) {
+		target = to;
+		best = Double.POSITIVE_INFINITY;
+		stalled = 0;
+	}
+
+	/** Where it hangs: its body just below a ceiling over its roost's block, else at the bottom of that block. */
+	private Vec3 roost() {
+		Level level = mob.level();
+		BlockPos above = home.above();
+		Vec3 at = Vec3.atBottomCenterOf(home);
+		return level.getBlockState(above).getCollisionShape(level, above).isEmpty() ? at
+				: at.add(0, 1 - mob.getBbHeight(), 0);
+	}
+}

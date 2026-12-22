@@ -2,6 +2,7 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.GroundTime;
 import brutalvanilla.kit.SwimDriver;
@@ -15,15 +16,21 @@ import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A swimmer's tick (#448) drives {@link SwimRoutine} in a pool: it wanders inside the water, feeds on water plants,
- * rests at night and swims back from the bank. The capybara's body and clips, with a routine built here in the shape
- * the compiler is to emit for a swimmer such as the green sea turtle: wander in {@code water}, a feed on
- * {@code water_plants}, a rest tired or at night ({@code any}).
+ * rests at night, swims back from the bank and leaves the water to sleep at a place on land. The capybara's body and
+ * clips, with a routine built here in the shape the compiler is to emit for a swimmer such as the green sea turtle:
+ * wander in {@code water}, a feed on {@code water_plants}, a rest tired or at night ({@code any}).
+ * {@link #SHORE_SLEEPER} has the grey seal's rest instead: tired, at a {@code bank}; {@link #HAUL_SLEEPER} the walrus's:
+ * tired, anywhere on land it hauled out to.
  */
 public final class SwimGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -40,11 +47,40 @@ public final class SwimGameTest {
 			new SwimRoutine.Feed(action("graze", 80), new GroundFood(List.of(new GroundFood.Diet("water_plants", null))),
 					PLANTS, 0.3),
 			new SwimRoutine.Rest(action("sleep", 200), 0.6, SwimRoutine.RestRule.TIRED_OR_WINDOW, null));
+	private static final SwimRoutine SHORE_SLEEPER = new SwimRoutine(ROUTINE.stayIn(), 10, ROUTINE.feed(),
+			new SwimRoutine.Rest(action("sleep", 200), 0.6, SwimRoutine.RestRule.TIRED_ONLY,
+					new SwimRoutine.Ashore(new GroundRestPlace("bank", "ground"), 0.5F)));
+	/** The walrus's rest: tired, out of the water, hauling out from 0.5. The capybara's sit stands in for the clip. */
+	private static final SwimRoutine HAUL_SLEEPER = new SwimRoutine(ROUTINE.stayIn(), 10, ROUTINE.feed(),
+			new SwimRoutine.Rest(action("sleep", 200), 0.6, SwimRoutine.RestRule.TIRED_ONLY, new SwimRoutine.Ashore(
+					GroundRestPlace.ANYWHERE, 0.5F, new SwimRoutine.HaulOut("haul_out", "sit", 0.5))));
+	/** The green sea turtle's recovery in small: a hit wakes it, by a release, until no threat within 12 for 5 s. */
+	private static final GroundPlan.Recovery RECOVERY = new GroundPlan.Recovery(12, 5 * SECOND);
+	/** A stand-in for a bank: the lab has no mark for one yet. */
+	private static final Block BANK = Blocks.CARPET.gray();
+	private static final GroundSite BANKS = new GroundSite() {
+		@Override
+		public GroundRestPlace.@Nullable Observation place(Level level, BlockPos feet) {
+			return level.getBlockState(feet).is(BANK) ? new GroundRestPlace.Observation("bank", "ground") : null;
+		}
+	};
 	/** Water plants wherever there is water. */
 	private static final GroundSite PLANTED = new GroundSite() {
 		@Override
 		public Set<String> food(Level level, BlockPos feet) {
 			return level.getFluidState(feet).isEmpty() ? Set.of() : Set.of(PLANTS.name());
+		}
+	};
+
+	/** Water plants only over moss on the pool's floor. */
+	private static final GroundSite MOSSY = new GroundSite() {
+		@Override
+		public Set<String> food(Level level, BlockPos feet) {
+			BlockPos floor = feet;
+			while (!level.getFluidState(floor).isEmpty()) {
+				floor = floor.below();
+			}
+			return !floor.equals(feet) && level.getBlockState(floor).is(Blocks.MOSS_BLOCK) ? Set.of(PLANTS.name()) : Set.of();
 		}
 	};
 
@@ -75,6 +111,41 @@ public final class SwimGameTest {
 						"chose " + swimmer.trace))
 				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.needs().hunger() < 0.3,
 						"still hungry: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** Hungry with its only food in a corner of the pool: it swims straight there and feeds. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void swimsToItsFoodAndFeeds(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, MOSSY, 1, 0, LabAnimal.DAY);
+		helper.setBlock(POOL_TO - 1, FLOOR_Y - POOL_DEPTH, POOL_TO - 1, Blocks.MOSS_BLOCK);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze"),
+						"does not feed: " + swimmer.trace))
+				.thenExecute(() -> helper.assertFalse(swimmer.trace.stream().anyMatch(t -> t.contains(" wander:")),
+						"wandered first: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.needs().hunger() < 0.3,
+						"still hungry: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** Its only food lies behind a wall in the water: it gives it up for a while and swims about. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void givesUpFoodItCannotGetTo(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, MOSSY, 1, 0, LabAnimal.DAY);
+		helper.setBlock(POOL_TO, FLOOR_Y - POOL_DEPTH, 12, Blocks.MOSS_BLOCK);
+		for (int z = POOL_FROM; z <= POOL_TO; z++) {
+			for (int y = FLOOR_Y - POOL_DEPTH + 1; y <= FLOOR_Y + 2; y++) {
+				helper.setBlock(POOL_TO - 1, y, z, Blocks.STONE);
+			}
+		}
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("to water_plants"),
+						"did not try its food: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("wander"),
+						"did not give up: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(swimmer.driver.zone().equals("water"),
+						"left the water: " + swimmer.trace))
 				.thenSucceed();
 	}
 
@@ -160,6 +231,169 @@ public final class SwimGameTest {
 				.thenSucceed();
 	}
 
+	/** Tired in the pool with its bank in reach: it climbs out, sleeps on the bank and, rested, swims again. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void sleepsOnItsBankAndSwimsAgain(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, BANKS, 0, 1, LabAnimal.DAY, SHORE_SLEEPER);
+		bank(helper);
+		helper.onEachTick(() -> {
+			if (swimmer.driver.behaviour().equals("sleep")) {
+				helper.assertTrue(helper.getLevel().getBlockState(swimmer.mob.blockPosition()).is(BANK),
+						"asleep off its bank: " + swimmer.trace);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("to its bank"),
+						"did not head for its bank: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("sleep") && swimmer.mob.isHeld(),
+						"not asleep: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.needs().tired() < 0.1,
+						"not rested: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.zone().equals("water")
+						&& swimmer.driver.behaviour().equals("wander"), "not swimming again: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** Tired with no bank in reach: it swims on, says why and never sleeps in the water. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void swimsOnWithNoBankInReach(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, BANKS, 0, 1, LabAnimal.DAY, SHORE_SLEEPER);
+		helper.onEachTick(() -> helper.assertFalse(swimmer.driver.behaviour().equals("sleep"),
+				"slept in the water: " + swimmer.trace));
+		helper.startSequence()
+				.thenIdle(15 * SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(swimmer.trace.stream().anyMatch(t -> t.contains("wander: tired, no bank in reach")),
+							"said " + swimmer.trace);
+					helper.assertTrue(swimmer.driver.zone().equals("water"), "left the water: " + swimmer.trace);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Tired enough to haul out but not to sleep: it plays its haul-out once at the shore, is on land when the clip ends,
+	 * waits there, sleeps and, rested, swims again.
+	 */
+	@GameTest(structure = PAD, maxTicks = 2000, padding = 32)
+	public void haulsOutWaitsAndSleepsOnLand(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 0.55, LabAnimal.DAY, HAUL_SLEEPER);
+		helper.onEachTick(() -> helper.assertFalse(swimmer.driver.behaviour().equals("sleep")
+				&& !swimmer.driver.zone().equals("ground"), "asleep off the ground: " + swimmer.trace));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("haul_out"),
+						"did not haul out: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertFalse(swimmer.driver.behaviour().equals("haul_out"), "still hauling out"))
+				.thenExecute(() -> helper.assertTrue(!swimmer.mob.isInWater() && swimmer.mob.onGround(),
+						"not on land when the clip ended, at " + helper.relativeVec(swimmer.mob.position())))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.reason().contains("not tired enough"),
+						"did not wait: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("sleep") && swimmer.mob.isHeld(),
+						"not asleep: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.needs().tired() < 0.1,
+						"not rested: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.zone().equals("water")
+						&& swimmer.driver.behaviour().equals("wander"), "not swimming again: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(
+						swimmer.trace.stream().filter(t -> t.contains(" haul_out:")).count() == 1,
+						"hauled out more than once: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** Its bank lies behind a wall at the shore: it gives up after a while and swims about again. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void givesUpABankItCannotGetTo(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, BANKS, 0, 1, LabAnimal.DAY, SHORE_SLEEPER);
+		bank(helper);
+		for (int z = 0; z < PAD_SIZE; z++) {
+			for (int y = 1; y <= 3; y++) {
+				helper.setBlock(POOL_FROM - 1, FLOOR_Y + y, z, Blocks.STONE);
+			}
+		}
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("to its bank"),
+						"did not head for its bank: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("wander"),
+						"did not give up: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(swimmer.driver.zone().equals("water"),
+						"left the water: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** Asleep in the water, tired and at night, and hit: it wakes, swims while its attacker stays, and sleeps after. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void aHitKeepsItAwakeUntilItsAttackerIsGone(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 1, LabAnimal.NIGHT,
+				woken(ROUTINE, false, RECOVERY));
+		staysAwakeBesideItsAttacker(helper, swimmer);
+	}
+
+	/** Asleep on its bank and hit: it hurries up, goes back into the water and sleeps on the bank again afterwards. */
+	@GameTest(structure = PAD, maxTicks = 2500, padding = 32)
+	public void aHitSendsItFromItsBankIntoTheWater(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, BANKS, 0, 1, LabAnimal.DAY, woken(SHORE_SLEEPER, true, RECOVERY));
+		bank(helper);
+		staysAwakeBesideItsAttacker(helper, swimmer);
+	}
+
+	/** With no alert to recover by, a hit wakes it all the same, and it sleeps again beside its attacker. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aHitWakesItWithNoRecoveryToo(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, GroundSite.GRASS, 0, 1, LabAnimal.NIGHT, woken(ROUTINE, false, null));
+		Mob[] wolf = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.sleeps() && swimmer.mob.isHeld(), "not asleep"))
+				.thenExecute(() -> wolf[0] = swimmer.bitten(helper))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.trace.getLast().endsWith("sleep: woken: hit by wolf"),
+						"slept through the hit: " + swimmer.trace))
+				// It gets up to the end of its clip and may lie down again in that same tick.
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.trace.getLast().endsWith("sleep: rest time"),
+						"awake: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(wolf[0].isAlive(), "the wolf left"))
+				.thenSucceed();
+	}
+
+	private static void staysAwakeBesideItsAttacker(GameTestHelper helper, Swimmer swimmer) {
+		Mob[] wolf = {null};
+		int[] leftAt = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.sleeps() && swimmer.mob.isHeld(),
+						"not asleep: " + swimmer.trace))
+				.thenExecute(() -> wolf[0] = swimmer.bitten(helper))
+				.thenWaitUntil(() -> helper.assertFalse(swimmer.sleeps(), "slept through the hit: " + swimmer.trace))
+				// Three times its recovery: it is still up and swims, although it is tired out.
+				.thenExecuteFor(3 * RECOVERY.goneTicks(), () -> helper.assertFalse(swimmer.sleeps(),
+						"lay down beside the wolf: " + swimmer.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(swimmer.trace.stream().anyMatch(t -> t.contains("woken: hit by wolf")),
+							"does not say why it woke: " + swimmer.trace);
+					helper.assertTrue(swimmer.driver.behaviour().equals("wander") && swimmer.driver.zone().equals("water"),
+							"does not swim: " + swimmer.trace);
+					wolf[0].discard();
+					leftAt[0] = swimmer.mob.tickCount;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.sleeps(), "does not sleep again: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(
+						swimmer.mob.tickCount - leftAt[0] >= RECOVERY.goneTicks() - SECOND / 2,
+						"slept too soon after the wolf left: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** The routine with its rest's {@code wake} and recovery. */
+	private static SwimRoutine woken(SwimRoutine routine, boolean hurry, GroundPlan.@Nullable Recovery recovery) {
+		SwimRoutine.Rest rest = routine.rest();
+		return new SwimRoutine(routine.stayIn(), routine.range(), routine.feed(), new SwimRoutine.Rest(rest.action(),
+				rest.tiredAbove(), rest.rule(), rest.ashore(), hurry, recovery));
+	}
+
+	/** A 3 by 3 patch of bank three blocks west of the pool. */
+	private static void bank(GameTestHelper helper) {
+		for (int x = POOL_FROM - 4; x <= POOL_FROM - 2; x++) {
+			for (int z = 11; z <= 13; z++) {
+				helper.setBlock(x, FLOOR_Y + 1, z, BANK);
+			}
+		}
+	}
+
 	private static GroundPlan.Action action(String clip, int holdTicks) {
 		return new GroundPlan.Action(clip, clip, new GroundPlan.Duration(holdTicks, holdTicks));
 	}
@@ -170,12 +404,28 @@ public final class SwimGameTest {
 
 	/** A capybara whose swimmer tick the test runs itself, at a fixed time of day. */
 	private static final class Swimmer {
+		boolean sleeps() {
+			return mob.action() != null && mob.action().name().equals("sleep");
+		}
+
+		/** A wolf on the pool's south shore bites it and stays there, in sight and within 12 blocks of the whole pool. */
+		Mob bitten(GameTestHelper helper) {
+			Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, FLOOR_Y + 1.0, POOL_TO + 1.5));
+			mob.hurtServer(helper.getLevel(), mob.damageSources().mobAttack(wolf), 1.0F);
+			return wolf;
+		}
+
 		final Grazer mob;
 		final SwimDriver driver;
 		/** Each change of what it does and why, with its tick, for the failure messages. */
 		final List<String> trace = new ArrayList<>();
 
 		Swimmer(GameTestHelper helper, Vec3 at, GroundSite site, double hunger, double tired, long dayTime) {
+			this(helper, at, site, hunger, tired, dayTime, ROUTINE);
+		}
+
+		Swimmer(GameTestHelper helper, Vec3 at, GroundSite site, double hunger, double tired, long dayTime,
+				SwimRoutine routine) {
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
 					boolean pool = x >= POOL_FROM && x <= POOL_TO && z >= POOL_FROM && z <= POOL_TO;
@@ -190,7 +440,7 @@ public final class SwimGameTest {
 			}
 			mob = helper.spawnWithNoFreeWill(Species.CAPYBARA, at.add(0, at.x > POOL_FROM ? -1.0 : 0, 0));
 			mob.manual();
-			driver = new SwimDriver(ROUTINE, GroundTime.Gate.is(GroundTime.Phase.NIGHT), 1.3F, mob, site, 1);
+			driver = new SwimDriver(routine, GroundTime.Gate.is(GroundTime.Phase.NIGHT), 1.3F, mob, site, 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {
 				driver.tick(dayTime);

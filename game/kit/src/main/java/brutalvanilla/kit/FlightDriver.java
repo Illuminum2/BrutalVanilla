@@ -67,12 +67,28 @@ public final class FlightDriver {
 	 *
 	 * @param soar  when it soars: the routine's {@code day}
 	 * @param rest  when its rest may start untired: the routine's {@code night}
-	 * @param flyTo when its {@code fly_to} starts untired, {@code Gate.ANY.not()} with no such start
+	 * @param flyTo when its {@code fly_to} starts untired, {@code Gate.ANY.not()} with no such start; a
+	 *              {@code now_and_then} is {@link FlightRoutine.FlyTo#minutes()} instead
 	 */
 	public record Times(Gate soar, Gate rest, Gate flyTo) {}
 
 	/** A gait of its plan's {@code profile.moves.fly} and its speed in blocks per second. */
 	public record Gait(String name, float speed) {}
+
+	/**
+	 * What a soaring plan compiles to ({@code tools/flight_plan.py}): everything the driver takes but the bird, its rest
+	 * place's block, carcasses and the seed.
+	 *
+	 * @param soar the gait it soars in, its soar's {@code move}
+	 * @param fly  the gait of its {@code fly_to}, also down to food
+	 * @param walk blocks per second on the ground, its feed's {@code move}
+	 */
+	public record Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk) {
+		/** The place it rests at and flies to, such as {@code ledge}: its {@code fly_to}'s {@code to}. */
+		public String home() {
+			return routine.flyTo().to();
+		}
+	}
 
 	private final FlightRoutine routine;
 	private final Times times;
@@ -104,8 +120,15 @@ public final class FlightDriver {
 	private @Nullable Vec3 food;
 	private double centreX, groundY, centreZ, angle;
 	private int soarLeft;
+	/** Its {@code fly_to}'s {@code now_and_then} came up since it last stood at its rest place. */
+	private boolean flyToDue;
 	private int nextChoice;
 	private String reason = "settling";
+
+	/** @param home the block it stands in at its plan's {@link Plan#home() home} */
+	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion, long seed) {
+		this(plan.routine(), plan.times(), plan.soar(), plan.fly(), plan.walk(), mob, home, carrion, seed);
+	}
 
 	/**
 	 * @param soar the gait it soars in, its soar's {@code move}
@@ -216,6 +239,13 @@ public final class FlightDriver {
 			return;
 		}
 		nextChoice = THINK;
+		double minutes = routine.flyTo().minutes();
+		if (where() == Where.LEDGE) {
+			flyToDue = false;
+		} else if (!flyToDue && minutes > 0 && random.nextDouble() < THINK / (minutes * 60 * SECOND)) {
+			// now_and_then: on average once in that many minutes away from its rest place, like a pastime.
+			flyToDue = true;
+		}
 		Decision decision = choose(dayTime);
 		if (decision.choice() == Choice.FLY_TO_LEDGE && !aloft && avoided(ledge())) {
 			// It gave its ledge up and came down: it stays down until it tries again.
@@ -277,8 +307,15 @@ public final class FlightDriver {
 	private Decision choose(long dayTime) {
 		food = carcass();
 		double carcass = food == null ? Double.POSITIVE_INFINITY : food.distanceTo(mob.position());
-		return routine.choose(new Now(where(), hunger, tired, times.soar.openAt(dayTime), times.rest.openAt(dayTime),
-				times.flyTo.openAt(dayTime), carcass));
+		boolean window = times.flyTo.openAt(dayTime);
+		Decision decision = routine.choose(new Now(where(), hunger, tired, times.soar.openAt(dayTime),
+				times.rest.openAt(dayTime), window || flyToDue, carcass));
+		if (flyToDue && !window && decision.choice() == Choice.FLY_TO_LEDGE
+				&& decision.reason().startsWith("time for")) {
+			return new Decision(decision.choice(), decision.behaviour(), decision.action(), decision.takeOff(),
+					"now and then: " + decision.reason());
+		}
+		return decision;
 	}
 
 	/** The nearest carcass, null with none or when that is one it gave up. */
