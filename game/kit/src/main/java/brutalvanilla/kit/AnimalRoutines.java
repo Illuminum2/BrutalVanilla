@@ -49,32 +49,24 @@ public final class AnimalRoutines {
 	}
 
 	public static AnimalRoutine.Factory flight(World world, FlightDriver.Plan plan) {
-		return (animal, seed) -> {
-			// The drivers are not saved aloft, but the entity's gravity is: a reload has to fall.
-			animal.setNoGravity(false);
-			return new FlightDriver(plan, animal, home(world.site(), animal, plan.home()),
-					(level, from, within) -> carcass(world.site(), level, from, within), seed);
-		};
+		return (animal, seed) -> new FlightDriver(plan, animal, home(world.site(), animal, plan.home()),
+				(level, from, within) -> carcass(world.site(), level, from, within), seed);
 	}
 
 	public static AnimalRoutine.Factory flit(World world, FlitDriver.Plan plan) {
-		return (animal, seed) -> {
-			animal.setNoGravity(false);
-			return new FlitDriver(plan, animal, home(world.site(), animal, plan.routine().rest().at()), seed);
-		};
+		return (animal, seed) -> new FlitDriver(plan, animal, home(world.site(), animal, plan.routine().rest().at()),
+				seed);
 	}
 
 	public static AnimalRoutine.Factory climb(World world, ClimbRoutine routine) {
-		return (animal, seed) -> {
-			// As with a flier: a reload lets go of the trunk.
-			animal.setNoGravity(false);
-			return new ClimbDriver(routine, animal, world.site(), seed);
-		};
+		return (animal, seed) -> new ClimbDriver(routine, animal, world.site(), seed);
 	}
 
 	/** The nearest mark of its rest place, or where it stands with none round it. */
 	private static BlockPos home(GroundSite site, AnimatedMob animal, String place) {
-		BlockPos feet = animal.blockPosition();
+		// Loaded in the air, it looks from the ground under it.
+		BlockPos feet = animal.isNoGravity() && !place.equals("roost") ? animal.level().getHeightmapPos(
+				Heightmap.Types.MOTION_BLOCKING, animal.blockPosition()) : animal.blockPosition();
 		return BlockPos.betweenClosedStream(feet.offset(-HOME_ACROSS, -HOME_UP, -HOME_ACROSS),
 				feet.offset(HOME_ACROSS, HOME_UP, HOME_ACROSS)).filter(pos -> {
 			GroundRestPlace.Observation seen = site.place(animal.level(), pos);
