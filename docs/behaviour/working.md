@@ -644,7 +644,10 @@ returns None for a hunt that does not swim. The great white shark's and orca's
 each facing the kill, and it swims back between two where a bite's travel
 carried it out of reach. One whose zones take in `deep` follows prey and kill
 below the surface; a fish (`kinds`) loses no breath while it hunts, and the
-orca breaks off a hunt or meal to breathe and returns to its kill. The orca's
+orca breaks off a hunt or meal to breathe, in time for the way up. It returns
+to its kill, but not to one too deep to reach on one breath, and leaves the
+prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
+down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's
 `sends = "noise"` is heard round its chase. The otter's and grey seal's hunts
 wait while their finish `eat_ground` has no `hit` mark: their fish feeds run
 without them. Beside a hunt, a feed's `not prey_within` runs: with prey that

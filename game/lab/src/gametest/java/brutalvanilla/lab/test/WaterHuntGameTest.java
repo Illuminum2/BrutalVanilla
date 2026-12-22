@@ -46,7 +46,7 @@ public final class WaterHuntGameTest {
 	private static final int HOLD = 100;
 	private static final Vec3 IN_POOL = new Vec3(POOL_TO - 7.5, FLOOR_Y - 1.0, 12.5);
 	private static final Vec3 ON_SHELF = new Vec3(POOL_TO + 0.5, FLOOR_Y + 0.5, 12.5);
-	private static final int OPEN_BOTTOM = 1, OPEN_TOP = 5;
+	private static final int OPEN_BOTTOM = 1, OPEN_TOP = 5, DEEP_TOP = 11;
 	private static final Vec3 ON_BANK = new Vec3(2.5, FLOOR_Y + 1.0, 12.5);
 	private static final WaterHuntDriver.Roll ROLL = new WaterHuntDriver.Roll("death_roll", "attack", Set.of("water"));
 
@@ -104,7 +104,7 @@ public final class WaterHuntGameTest {
 	/** A seal that is off to the far side as soon as it gets near: its chase ends, and with prey near it does not fish. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void theSharkGivesAHuntUpAtItsLimits(GameTestHelper helper) {
-		openWater(helper);
+		openWater(helper, OPEN_TOP);
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(6.5, OPEN_BOTTOM, 12.5));
 		LabAnimal shark = helper.spawn(Species.GREAT_WHITE_SHARK, new Vec3(17.5, OPEN_TOP, 12.5));
 		shark.automatic("day");
@@ -126,8 +126,45 @@ public final class WaterHuntGameTest {
 		});
 	}
 
+	/**
+	 * 11 blocks down, more than its {@code air_below} leaves it to come up from. It starts down there with a full breath,
+	 * as the way down takes too much of one to kill a seal too.
+	 * The seal is a weakened one: a whole one takes 7 strikes, one more than a breath down there leaves.
+	 */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOrcaEatsDeepDownOverSeveralBreaths(GameTestHelper helper) {
+		openWater(helper, DEEP_TOP);
+		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(16.5, OPEN_BOTTOM, 12.5));
+		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(8.5, OPEN_BOTTOM, 12.5));
+		orca.automatic("day");
+		var seen = new LinkedHashSet<String>();
+		seal.setHealth(12);
+		// Held on the floor: left to itself its body may come up, and the meal with it.
+		Vec3 floor = seal.position();
+		helper.onEachTick(() -> {
+			if (!seal.isRemoved()) {
+				seal.snapTo(floor.x, floor.y, floor.z);
+			}
+		});
+		// Dives with a bite in them: a breath ends one.
+		int[] dives = new int[1];
+		boolean[] breathed = {true};
+		helper.onEachTick(() -> {
+			seen.add(orca.behaviour() + ": " + orca.reason());
+			if (orca.behaviour().equals("surface")) {
+				breathed[0] = true;
+			} else if (breathed[0] && (orca.reason().equals("at the carcass") || orca.reason().equals("eating"))) {
+				breathed[0] = false;
+				dives[0]++;
+			}
+			helper.assertTrue(orca.getHealth() == orca.getMaxHealth(), "was hurt: " + seen);
+		});
+		helper.succeedWhen(() -> helper.assertTrue(seal.getLastHurtByMob() == orca && dives[0] >= 2,
+				dives[0] + " dives at its kill: " + seen));
+	}
+
 	private static void huntsAndEats(GameTestHelper helper, EntityType<Grazer> species, boolean breathes) {
-		openWater(helper);
+		openWater(helper, OPEN_TOP);
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(16.5, OPEN_BOTTOM, 12.5));
 		LabAnimal hunter = helper.spawn(species, new Vec3(8.5, OPEN_TOP, 12.5));
 		hunter.automatic("day");
@@ -159,13 +196,13 @@ public final class WaterHuntGameTest {
 		});
 	}
 
-	/** A pool 5 blocks deep over the middle 15 by 15 blocks, with fish all over its floor. */
-	private static void openWater(GameTestHelper helper) {
+	/** A pool up to {@code top} over the middle 15 by 15 blocks, with fish all over its floor. */
+	private static void openWater(GameTestHelper helper, int top) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				boolean pool = x >= POOL_FROM && x <= POOL_TO && z >= POOL_FROM && z <= POOL_TO;
 				helper.setBlock(x, OPEN_BOTTOM - 1, z, pool ? Blocks.WOOL.lightBlue() : Blocks.DIRT);
-				for (int y = OPEN_BOTTOM; y <= OPEN_TOP; y++) {
+				for (int y = OPEN_BOTTOM; y <= top; y++) {
 					helper.setBlock(x, y, z, pool ? Blocks.WATER : Blocks.DIRT);
 				}
 			}

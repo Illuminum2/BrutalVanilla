@@ -153,6 +153,10 @@ public final class WaterHuntDriver {
 		}
 		reason = why;
 		swimFrom = -1;
+		// Broken off, as for breath, it leaves that prey a while: else its hunt's time and chase would start anew on it.
+		if (prey != null && prey.isAlive()) {
+			avoid.put(prey.getId(), mob.tickCount + AVOID);
+		}
 		boolean acted = playing || rolling || meal.phase() == PredatorFeedDriver.Phase.EATING;
 		phase = null;
 		prey = null;
@@ -178,10 +182,6 @@ public final class WaterHuntDriver {
 	/** One tick at this hunger (0 to 1); returns the hunger to keep, which falls while it eats its kill. */
 	public double tick(double hunger) {
 		if (active() && mob.getLastHurtByMob() != null && mob.getLastHurtByMobTimestamp() >= mob.tickCount - 1) {
-			LivingEntity target = prey;
-			if (target != null) {
-				avoid.put(target.getId(), mob.tickCount + AVOID);
-			}
 			stop("hit by " + name(mob.getLastHurtByMob()));
 			nextLook = mob.tickCount + SHAKEN;
 		}
@@ -354,6 +354,11 @@ public final class WaterHuntDriver {
 		boolean free = mob.action() == null && !mob.hasWaiting();
 		rolling &= !free;
 		Vec3 to = new Vec3(at.x(), at.y(), at.z());
+		// Down and up again at SwimDriver's speed would take all its breath: it would swim for this kill forever.
+		if (!plan.gills() && 2 * (surface(to) - to.y) / SwimDriver.CLIMB + SECOND >= mob.getMaxAirSupply()) {
+			leaveKill("its kill lies too deep");
+			return hunger;
+		}
 		if (!eating && !free) {
 			// Its finish or its roll plays out first.
 			go(to, 0, 0);

@@ -717,7 +717,9 @@ public final class SwimDriver {
 		if (surfacing && air >= 1) {
 			surfacing = false;
 			nextChoice = 0;
-		} else if (!surfacing && air < routine.airBelow()) {
+		} else if (!surfacing && (air < routine.airBelow()
+				// A hunt may take it far down: it turns up while its breath still lasts the way.
+				|| hunting() && mob.getAirSupply() <= (surface(mob.level(), mob.position()) - mob.getY()) / CLIMB + SECOND)) {
 			if (current == Choice.FEED) {
 				breakOffMeal();
 				ended = action.name();
