@@ -7,6 +7,7 @@ import brutalvanilla.kit.SwimRoutine.Decision;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -74,6 +75,8 @@ public final class SwimDriver {
 	private final Random random;
 	private final HitRecovery recovery;
 	private final @Nullable SwimThreats threats;
+	/** Its hunt from the water, null for one that does not hunt (#450). */
+	private final @Nullable WaterHuntDriver hunt;
 	/** Whether it answered a threat at its last tick. */
 	private boolean answering;
 	private double hunger;
@@ -116,6 +119,17 @@ public final class SwimDriver {
 	/** As above, with its plan's alert and flee, null where they wait. */
 	public SwimDriver(SwimRoutine routine, Gate window, float speed, SwimThreats.@Nullable Plan threats,
 			AnimatedMob mob, GroundSite site, long seed) {
+		this(routine, window, speed, threats, null, other -> null, mob, site, seed);
+	}
+
+	/**
+	 * As above, with its hunt from the water (the crocodile's, whose routine has no feed), null for none.
+	 *
+	 * @param profiles what its diet asks of an animal, as for {@link HuntDriver}; null for one that is nobody's prey
+	 */
+	public SwimDriver(SwimRoutine routine, Gate window, float speed, SwimThreats.@Nullable Plan threats,
+			WaterHuntDriver.@Nullable Plan hunt, Function<LivingEntity, HuntRoutine.@Nullable Profile> profiles,
+			AnimatedMob mob, GroundSite site, long seed) {
 		this.routine = routine;
 		this.window = window;
 		this.speed = speed;
@@ -124,6 +138,7 @@ public final class SwimDriver {
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		this.threats = threats == null ? null : new SwimThreats(threats, mob, recovery, random);
+		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -151,6 +166,9 @@ public final class SwimDriver {
 		if (answering) {
 			return threats.behaviour();
 		}
+		if (hunting()) {
+			return hunt.behaviour();
+		}
 		if (surfacing) {
 			return "surface";
 		}
@@ -168,11 +186,14 @@ public final class SwimDriver {
 	}
 
 	public String reason() {
-		return answering ? threats.reason() : reason;
+		return answering ? threats.reason() : hunting() ? hunt.reason() : reason;
 	}
 
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
+		if (hunting()) {
+			return hunt.gait();
+		}
 		if (target == null && !mob.isMoving()) {
 			return "stand";
 		}
@@ -192,9 +213,51 @@ public final class SwimDriver {
 		}
 	}
 
+	/**
+	 * Its hunt from the water, ticked before its own choices: a threat, its breath and a rest under way come first and
+	 * break a hunt off. Hungry, it starts one from the water; while one is under way it owns the animal, and the hunger
+	 * it eats off its kill is its own. Returns whether it hunts this tick.
+	 */
+	private boolean hunts(boolean answers, boolean surfaces) {
+		if (hunt == null) {
+			return false;
+		}
+		if (answers || surfaces || current == Choice.REST || current == Choice.ASHORE) {
+			hunt.stop(answers ? "answers a threat" : surfaces ? "comes up for air" : "rests");
+			return false;
+		}
+		if (!hunt.active() && (mob.action() != null || mob.hasWaiting())) {
+			return false;
+		}
+		hunger = hunt.tick(hunger);
+		if (!hunt.active()) {
+			return false;
+		}
+		if (current != null) {
+			current = null;
+			target = null;
+		}
+		return true;
+	}
+
+	/** A mark of its clip: a hunt's finish lands at its {@code hit}. */
+	public void mark(String mark) {
+		if (hunt != null) {
+			hunt.mark(mark);
+		}
+	}
+
+	/** Whether its hunt from the water owns it now: hunting, or at its kill. */
+	private boolean hunting() {
+		return hunt != null && hunt.active();
+	}
+
 	public void stop() {
 		if (threats != null) {
 			threats.stop();
+		}
+		if (hunt != null) {
+			hunt.stop("stopped");
 		}
 		answering = false;
 		surfacing = false;
@@ -223,6 +286,9 @@ public final class SwimDriver {
 		String zone = zone();
 		boolean answers = answersThreat();
 		boolean surfaces = !answers && comesUp();
+		if (hunts(answers, surfaces)) {
+			return;
+		}
 		swim();
 		if (answers || surfaces) {
 			return;

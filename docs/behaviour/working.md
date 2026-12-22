@@ -388,8 +388,13 @@ swim to within 10 seconds. `tools/water_hunt_plan.py` compiles it and
 returns None for a hunt that does not swim. The great white shark and orca
 are refused while their `eat_kill` is a one-shot `attack` with no hold, and
 the otter and grey seal while their finish `eat_ground` has no `hit` mark:
-their fish feeds run without it. No species runs it in the lab yet:
-`WaterHuntGameTest` drives a bear in a pool with the crocodile's plan.
+their fish feeds run without it. The crocodile has no `feed`, so
+`swim_plan.py` compiles its `SwimRoutine` with none and emits its hunt as
+`WATER_HUNT`. `SwimDriver` ticks the hunt before its own choices, after a
+threat, its breath and a rest under way, which break a hunt off; while a
+hunt or meal is under way the hunt owns the animal. The lab's prey are its
+own mobs, by `PreyProfiles` (each its plan's grown main form).
+`CrocodileGameTest` shows it taking a zebra at the water's edge.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,

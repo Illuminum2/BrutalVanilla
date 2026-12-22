@@ -8,6 +8,7 @@ from helpers import ROOT
 
 import behaviour_check as bc
 import swim_plan
+import water_hunt_plan
 
 TURTLE = ROOT / "mobs/green_sea_turtle/behaviour.toml"
 
@@ -258,6 +259,30 @@ class SwimPlanTests(unittest.TestCase):
                           lambda plan: plan["behaviours"]["fish"].update(move={"gait": "charge"})):
             with self.assertRaisesRegex(ValueError, "behaviours.fish.move: "):
                 swim_plan.compile_swim(ROOT, "great_white_shark")
+
+    def test_the_crocodile_feeds_only_by_its_hunt_from_the_water(self):
+        """No feed: SWIM has none, and WATER_HUNT is water_hunt_plan's (#450); the hunt's own deferrals come along."""
+        fields, deferred = swim_plan.compile_swim(ROOT, "crocodile")
+        self.assertIn('new SwimRoutine(Set.of("water"), 32, null, new SwimRoutine.Rest(', fields["SWIM"])
+        self.assertEqual(fields["WATER_HUNT"], water_hunt_plan.compile_water_hunt(ROOT, "crocodile")[0])
+        self.assertIn('new SwimRoutine.Ashore(new GroundRestPlace("bank", "ground"), 0.4F)', fields["SWIM"])
+        for played in ("hunt", "death_roll", "eat_kill"):
+            self.assertFalse(any(d.startswith(f"{played} (") for d in deferred), deferred)
+        self.assertIn("eat_kill.returns (it eats once and leaves its kill)", deferred)
+
+    def test_a_swimmer_with_a_feed_has_no_water_hunt(self):
+        for mob in ("green_sea_turtle", "great_white_shark", "orca", "eurasian_otter"):
+            with self.subTest(mob):
+                self.assertNotIn("WATER_HUNT", swim_plan.compile_swim(ROOT, mob)[0])
+
+    def test_a_swimmer_with_neither_feed_nor_hunt_is_refused(self):
+        def change(p):
+            p["behaviours"]["hunt"] = False
+            p["behaviours"]["death_roll"] = False
+            p["behaviours"]["eat_kill"] = False
+        with changed_plan(ROOT / "mobs/crocodile/behaviour.toml", change), patch.object(bc, "check", lambda *_: []):
+            with self.assertRaisesRegex(ValueError, "crocodile/behaviour.toml behaviours.feed: expected one feed, found 0"):
+                swim_plan.compile_swim(ROOT, "crocodile")
 
     def test_walker_is_not_a_swimmer(self):
         with self.assertRaisesRegex(ValueError, "bison/behaviour.toml behaviours.wander.move.gait"):
