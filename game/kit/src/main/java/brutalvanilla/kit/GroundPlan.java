@@ -183,12 +183,23 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/**
 	 * A flight ({@link GroundFlee}); {@code sendsAlarm} as it starts one of its own. With a {@code groupState}
 	 * ({@code starts.group_state}) it also flees when a member of its group within {@code sight} blocks shows that state
-	 * ({@link HerdEscape}, #381).
+	 * ({@link HerdEscape}, #381). With a {@code refuge} it runs there and hides ({@link GroundRefuge}).
 	 */
-	public record Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight) {
+	public record Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight,
+			GroundRefuge.@Nullable Plan refuge) {
+		/** A flight to no refuge. */
+		public Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight) {
+			this(run, sendsAlarm, groupState, sight, null);
+		}
+
 		/** A flight only its own threats and hits start. */
 		public Flee(GroundFlee.Plan run, boolean sendsAlarm) {
 			this(run, sendsAlarm, null, 0);
+		}
+
+		/** The same flight, to this refuge. */
+		public Flee to(GroundRefuge.Plan refuge) {
+			return new Flee(run, sendsAlarm, groupState, sight, refuge);
 		}
 	}
 	/** shortcut: no plan runs a flee beside a warn or defend, as the format does not say which wins (#355). */
