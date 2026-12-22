@@ -987,7 +987,8 @@ public final class GroundRoutine {
 		return !recovering && plan.restsFirst(hunger, tired, now)
 				&& (at.place() == null || placeWithin(at.place(), plan.wander().radius()))
 				// shortcut: due, not found: with none of its food ashore it goes back and forth at the bank.
-				|| plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), this::due) != null;
+				|| plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), this::due) != null
+				|| plan.carrion() != null && hunger > plan.carrion().feed().hungerAbove() && plan.carrion().when().open(now);
 	}
 
 	/** At its water's hours, on land: walks to the nearest water in reach. */
