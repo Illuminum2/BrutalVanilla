@@ -30,40 +30,54 @@ public final class KillReloadGameTest {
 	@GameTest(structure = PAD, maxTicks = 6000, padding = 40)
 	public void aTigersKillOutlastsReloads(GameTestHelper helper) {
 		grass(helper);
-		Grazer[] tiger = {helper.spawnWithNoFreeWill(Species.TIGER, START)};
-		tiger[0].automatic("day");
 		Grazer sheep = helper.spawnWithNoFreeWill(Species.DOMESTIC_SHEEP, START.add(6, 0, 0));
 		sheep.manual();
+		outlastsReloads(helper, helper.spawnWithNoFreeWill(Species.TIGER, START), sheep);
+	}
+
+	/** The same for a hunter in the water: the crocodile and its zebra of {@link CrocodileGameTest}. */
+	@GameTest(structure = PAD, maxTicks = 6000, padding = 40)
+	public void aCrocodilesKillOutlastsReloads(GameTestHelper helper) {
+		CrocodileGameTest.pool(helper);
+		Grazer zebra = helper.spawn(Species.PLAINS_ZEBRA, CrocodileGameTest.AT_THE_EDGE);
+		zebra.manual();
+		zebra.setHealth(CrocodileGameTest.ONE_BITE);
+		outlastsReloads(helper, helper.spawn(Species.CROCODILE, CrocodileGameTest.IN_POOL), zebra);
+	}
+
+	private static void outlastsReloads(GameTestHelper helper, Grazer first, Grazer prey) {
+		Grazer[] hunter = {first};
+		first.automatic("day");
 		Vec3[] lies = {null};
 		List<String> trace = new ArrayList<>();
 		helper.onEachTick(() -> {
-			String now = tiger[0].behaviour() + ": " + tiger[0].reason();
+			String now = hunter[0].behaviour() + ": " + hunter[0].reason();
 			if (trace.isEmpty() || !trace.getLast().equals(now)) {
 				trace.add(now);
 			}
 		});
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(eats(tiger[0]) && tiger[0].needs().hunger() < 0.6,
+				.thenWaitUntil(() -> helper.assertTrue(eats(hunter[0]) && hunter[0].needs().hunger() < 0.6,
 						"not in its meal: " + trace))
 				.thenExecute(() -> {
-					sheep.discard();
-					Needs.Kill kill = tiger[0].needs().kill();
+					prey.discard();
+					Needs.Kill kill = hunter[0].needs().kill();
 					helper.assertTrue(kill != null && kill.atIt() && kill.meals() == 0, "saves " + kill);
 					lies[0] = new Vec3(kill.x(), kill.y(), kill.z());
-					tiger[0] = reload(helper, tiger[0]);
+					hunter[0] = reload(helper, hunter[0]);
 				})
-				.thenWaitUntil(() -> helper.assertTrue(eats(tiger[0]), "does not eat on: " + trace))
-				.thenExecute(() -> atKill(helper, tiger[0], lies[0]))
-				.thenWaitUntil(() -> helper.assertTrue(tiger[0].needs().hunger() < 0.05 && !eats(tiger[0]),
+				.thenWaitUntil(() -> helper.assertTrue(eats(hunter[0]), "does not eat on: " + trace))
+				.thenExecute(() -> atKill(helper, hunter[0], lies[0]))
+				.thenWaitUntil(() -> helper.assertTrue(hunter[0].needs().hunger() < 0.05 && !eats(hunter[0]),
 						"not fed: " + trace))
 				.thenExecute(() -> {
-					Needs.Kill kill = tiger[0].needs().kill();
+					Needs.Kill kill = hunter[0].needs().kill();
 					helper.assertTrue(kill != null && !kill.atIt() && kill.meals() == 1, "after its meal " + kill);
-					tiger[0] = reload(helper, tiger[0]);
-					tiger[0].automatic("day");
+					hunter[0] = reload(helper, hunter[0]);
+					hunter[0].automatic("day");
 				})
-				.thenWaitUntil(() -> helper.assertTrue(eats(tiger[0]), "does not come back: " + trace))
-				.thenExecute(() -> atKill(helper, tiger[0], lies[0]))
+				.thenWaitUntil(() -> helper.assertTrue(eats(hunter[0]), "does not come back: " + trace))
+				.thenExecute(() -> atKill(helper, hunter[0], lies[0]))
 				.thenSucceed();
 	}
 
