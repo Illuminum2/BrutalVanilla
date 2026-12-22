@@ -120,7 +120,8 @@
       "claims": [],
       "with": [],
       "marks": {
-        "sound": 1.8
+        "sound": 1.8,
+        "hit": 2.05
       },
       "from": "fly",
       "to": "fly"
