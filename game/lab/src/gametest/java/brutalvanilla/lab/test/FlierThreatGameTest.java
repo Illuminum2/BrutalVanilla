@@ -98,6 +98,43 @@ public final class FlierThreatGameTest {
 				.thenSucceed();
 	}
 
+	/** Crawling on the ground it stops at a neighbour's alarm, watches for its alert's time and goes on. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void aBatOnTheGroundWatchesAtAnAlarm(GameTestHelper helper) {
+		stage(helper, false).discard();
+		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(4.5, FLOOR_Y + 1.0, 4.5));
+		mob.manual();
+		FlitDriver.Plan plan = new FlitDriver.Plan(
+				new FlitRoutine(new FlitRoutine.Flit("wander", 8),
+						new FlitRoutine.Hawk("hawk_insects", 0.9, new GroundPlan.Duration(160, 160)),
+						new FlitRoutine.Rest(action("sleep", 400), 0.95, "roost"),
+						// Practically never up by itself, so that it stays on the ground.
+						new FlitRoutine.Airborne("get_airborne", 100_000, 3, 5)),
+				Gate.ANY.not(), new FlightDriver.Gait("fly", 5),
+				new FlightThreats.Plan(0.005, 70, new FlightThreats.Flee("flee", 5, 4, false, 100, 18, 20,
+						new GroundPlan.Duration(200, 200), false),
+						new GroundPlan.Alert("alert", null, 10, true, false, 3 * SECOND)),
+				new FlitGround(new FlitGround.Crawl("crawl", 2, 0.5F), null));
+		FlitDriver driver = new FlitDriver(plan, mob, helper.absolutePos(PERCH), 1);
+		driver.drives(0, 0);
+		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
+				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
+		Mob neighbour = helper.spawnWithNoFreeWill(EntityTypes.COW, new Vec3(12.5, FLOOR_Y + 1.0, 4.5));
+		int[] heard = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().equals("crawl"), "does not crawl: " + trace))
+				.thenExecute(() -> {
+					driver.hear("alarm", neighbour);
+					heard[0] = mob.tickCount;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().equals("alert")
+						&& driver.reason().equals("alarm from a neighbour"), "does not watch: " + trace))
+				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().equals("crawl"), "watches on: " + trace))
+				.thenExecute(() -> helper.assertTrue(mob.tickCount - heard[0] >= 3 * SECOND
+						&& driver.where() == FlitRoutine.Where.GROUND, "went on too soon, or left: " + trace))
+				.thenSucceed();
+	}
+
 	/** Idle on the ground it crawls; up in the air, worn out and far from its roost, it comes down again. */
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 48, skyAccess = true)
 	public void aBatCrawlsAndComesDownWornOut(GameTestHelper helper) {
