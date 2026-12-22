@@ -511,6 +511,9 @@ def compile_plan(root, mob):
                 deferred += compiled[1] if compiled else [f"{n} (change_mode)" for n, o in behaviours.items()
                                                           if o.get("template") == "change_mode"]
             continue
+        if kind == "surface" and any(o.get("template") == "cross_water" for o in behaviours.values()):
+            deferred.append(f"{name} (it swims afloat with its head out, so it never runs low on air)")
+            continue
         if kind not in ("wander", "feed", "rest", "pastime", "sentry", "follow_group"):
             deferred.append(name)
             continue
