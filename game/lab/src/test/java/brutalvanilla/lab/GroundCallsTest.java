@@ -5,10 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import brutalvanilla.kit.GroundCalls;
+import brutalvanilla.kit.GroundCalls.AtAlert;
 import brutalvanilla.kit.GroundCalls.Call;
 import brutalvanilla.kit.GroundCalls.Me;
 import brutalvanilla.kit.GroundCalls.Only;
 import brutalvanilla.kit.GroundCalls.Sends;
+import brutalvanilla.kit.GroundPlan.Duration;
 import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
@@ -102,6 +104,22 @@ class GroundCallsTest {
 		assertEquals(roar, calls.take(Phase.DUSK, GroundCalls.AGAIN, stag));
 		assertNull(calls.sending("contact", new Me(Season.AUTUMN, "female", 0.6)), "a hind does not answer");
 		assertEquals(roar, calls.sending("contact", stag));
+	}
+
+	/** The donkey's bray at an intruder: once, as its freeze ends, only if the threat is still within 16. */
+	@Test
+	void aCallAfterTheFreezeIsMadeOnceForADanger() {
+		Call bray = new Call("bray_at_threat", "roar", 0, Gate.ANY, CONTACT)
+				.at(new AtAlert(16, new Duration(100, 100), false, false));
+		var calls = new GroundCalls(List.of(bray));
+		var random = new Random(1);
+		assertNull(calls.atAlert(10, false, false, 99, 99, ME, random), "still weighing it");
+		assertEquals(bray, calls.atAlert(10, false, false, 100, 100, ME, random));
+		assertNull(calls.atAlert(10, false, false, 5000, 5000, ME, random), "the same danger");
+		calls.calm();
+		assertNull(calls.atAlert(17, false, false, 100, 6000, ME, random), "too far as the freeze ends");
+		assertNull(calls.atAlert(10, false, false, 101, 6001, ME, random), "and then not at all");
+		assertNull(calls.take(Phase.DAY, 9000, ME), "never while idle");
 	}
 
 	@Test

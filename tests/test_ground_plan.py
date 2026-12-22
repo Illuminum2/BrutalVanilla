@@ -374,7 +374,7 @@ class GroundPlanTests(unittest.TestCase):
         self.assertFalse([d for d in deferred if d.startswith("whoop")])
         routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
         company = "new Only(GroundSeason.ANY, Set.of(), -1, 0.6)"
-        self.assertEqual(f'List.of(new Call("bray", "roar", 15, Gate.ANY, {contact}).only({company}))', routines["calls"])
+        self.assertIn(f'List.of(new Call("bray", "roar", 15, Gate.ANY, {contact}).only({company}), ', routines["calls"])
         self.assertFalse([d for d in deferred if d.startswith("bray.")])
 
     def test_a_rutting_call_waits_for_its_season_sex_and_urge(self):
@@ -397,7 +397,7 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("bray (starts: expected now_and_then, urge_above or company_above, with season, time_is and sex_is)",
                       deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "alpine_marmot")    # at a threat, and a gesture
-        self.assertIn("whistle", deferred)
+        self.assertTrue([d for d in deferred if d.startswith("whistle (call.gesture")])
 
     def test_it_hibernates_at_its_place_through_its_seasons(self):
         """#385: the marmot gives no action, so it lies as in its rest; the bear's den needs no zone of its profile."""
@@ -491,8 +491,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_solitary_flee_compiles_for_the_donkey(self):
         """#355: its alert and flee run; alert.hold is named as not played."""
         routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
-        self.assertEqual({"bray_at_threat",
-                          "alert.hold (ends.threat_gone decides)"}, set(deferred))
+        self.assertEqual({                          "alert.hold (ends.threat_gone decides)"}, set(deferred))
         self.assertEqual('new Threats(new Alert("alert", null, 24, true, true, 200), null, null, new Flee('
                          'new GroundFlee.Plan("flee", "run", 7.6F, 3, 100, 12, new Duration(80, 160)), true))',
                          routines["threats"])
@@ -742,9 +741,15 @@ class GroundPlanTests(unittest.TestCase):
         with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
             routines, deferred = ground_plan.compile_plan(ROOT, "bison")
         self.assertIn("threats", routines)
-        self.assertIn("snort", deferred)
-        _, deferred = ground_plan.compile_plan(ROOT, "donkey")
-        self.assertIn("bray_at_threat", deferred)
+        self.assertTrue([d for d in deferred if d.startswith("snort (")])
+
+    def test_the_donkey_brays_at_a_threat_as_its_freeze_ends(self):
+        """#385: after its alert's hold, with the threat within 16; not over an action of the alert."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
+        self.assertIn(".at(new AtAlert(16, new Duration(120, 400), false, false))", routines["calls"])
+        self.assertFalse([d for d in deferred if d.startswith("bray_at_threat")])
+        _, deferred = self.compiled_with("donkey", "alert", {"watch": {"action": "graze"}})
+        self.assertIn("bray_at_threat (starts.after: alert plays an action while it watches)", deferred)
 
     def test_a_plan_without_an_alert_still_answers_threats(self):
         for mob in ("domestic_cat", "eurasian_lynx", "grey_wolf", "lion", "sabre_toothed_tiger", "spotted_hyena", "tiger"):

@@ -166,6 +166,7 @@ def compile_plan(root, mob):
     vocab = bc.Vocab(root)
     clips = bc.Card(folder).clips
     routines, gated = {}, {}
+    at_alert = []            # the calls made during its alert, which need the threat responses
     any_season = False       # whether a feed runs in every season: a plan needs one, as the season may be unknown
     # The pastimes, compiled once every behaviour they may follow is known, and the names of those that run.
     pastimes, ran = [], set()
@@ -456,9 +457,11 @@ def compile_plan(root, mob):
                 why = str(error)
                 deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
             continue
-        if kind == "call" and "threat_within" not in tests_in(b.get("starts", {})):
+        if kind == "call":
             try:
-                value, waits_for, _ = call_plan.compile_call(plan, vocab, behaviours, name, b, java_sends)
+                value, waits_for, during_alert = call_plan.compile_call(plan, vocab, behaviours, name, b, java_sends)
+                if during_alert:
+                    at_alert.append((name, value))
                 routines.setdefault("calls", []).append(value)
                 deferred += waits_for
             except ValueError as error:
@@ -715,8 +718,6 @@ def compile_plan(root, mob):
         # As its rest, it is seen at the entrance (owner, #375), so it lies in the same action.
         clip = clip or next(b["lie"]["action"] for b in behaviours.values() if b.get("template") == "rest")
         routines["winter"] = f"new Hibernate(new Action({quote(name)}, {quote(clip)}, new Duration(1, 1)), {place}, {when})"
-    if "calls" in routines:
-        routines["calls"] = f"List.of({', '.join(routines['calls'])})"
     if threat:
         key = "behaviours"
         # The slower flee first: the faster one runs instead of it when both hold (owner, #385).
@@ -745,6 +746,13 @@ def compile_plan(root, mob):
                 routines["recovery"] = f"new Recovery({within}, {round(gone * 20)})"
             except ValueError as error:
                 deferred.append(f"recovery after a hit ({str(error).split('behaviours.', 1)[1]})")
+    if at_alert and "threats" not in routines:
+        deferred += [f"{call} (waits for the threat responses)" for call, _ in at_alert]
+        routines["calls"] = [c for c in routines["calls"] if c not in {java for _, java in at_alert}]
+    if routines.get("calls"):
+        routines["calls"] = f"List.of({', '.join(routines['calls'])})"
+    else:
+        routines.pop("calls", None)
     if climb:
         routines["climb"] = climb
     return routines, deferred

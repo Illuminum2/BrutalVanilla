@@ -30,6 +30,9 @@ def compile_call(plan, vocab, behaviours, name, b, java_sends):
     gate, rest = ground_season.split(b.get("starts", {}), plan.get("seasons", {}))
     when, rest = ground_time.split(rest)
     waits, drives, forms = [], {}, None
+    alert, rest = at_alert(behaviours, rest, require)
+    # The alert does not ask the clock.
+    require(not (alert and when), "starts", "a call during an alert cannot wait for a time of day")
     if set(rest) == {"any"}:
         # Of several ways to start, those that can be told run; the others are named.
         for way in rest["any"]:
@@ -48,7 +51,7 @@ def compile_call(plan, vocab, behaviours, name, b, java_sends):
                     found = bc.forms_of_sex(plan["profile"], v) if k == "sex_is" else {v}
                     require(found, "starts.sex_is", f"no form is {v}")
                     forms = found if forms is None else forms & found
-    require(drives, "starts", "expected now_and_then, urge_above or company_above, with season, time_is and sex_is")
+    require(drives or alert, "starts", "expected now_and_then, urge_above or company_above, with season, time_is and sex_is")
     minutes = drives.get("now_and_then", 0)
     require("now_and_then" not in drives or 0 < minutes < math.inf, "starts.now_and_then", "expected a positive number")
     if "company_above" in drives:
@@ -66,11 +69,29 @@ def compile_call(plan, vocab, behaviours, name, b, java_sends):
         java += (f".only(new Only({ground_season.java(gate)}, "
                  f"Set.of({', '.join(quote(f) for f in sorted(forms or ()))}), "
                  f"{drives.get('urge_above', -1)}, {drives.get('company_above', 1)}))")
-    return java, waits, False
+    return java + (f".at({alert})" if alert else ""), waits, bool(alert)
+
+
+def at_alert(behaviours, rest, require):
+    """The Java AtAlert of a call made while it answers a threat and the starts left, or None and `rest` unchanged."""
+    tests = rest.get("all", [rest]) if rest else []
+    merged = {k: v for test in tests for k, v in test.items()}
+    if set(merged) != {"threat_within", "after"}:
+        return None, rest
+    after = behaviours.get(merged["after"], {})
+    require(after.get("template") == "alert", "starts.after", "expected the plan's alert")
+    # The kit cannot play it over the alert's own action.
+    require("watch" not in after, "starts.after", f"{merged['after']} plays an action while it watches")
+    # The freeze of the alert's hold ends; the response itself lasts until the threat is gone.
+    hold = after.get("hold")
+    require(isinstance(hold, list) and len(hold) == 2 and 0 < hold[0] <= hold[1], "starts.after",
+            f"{merged['after']} has no hold that could end")
+    duration = f"new Duration({round(hold[0] * 20)}, {round(hold[1] * 20)})"
+    return f"new AtAlert({merged['threat_within']}, {duration}, false, false)", {}
 
 
 def imports(calls):
     """The imports the written calls need."""
     names = ["GroundCalls.Call", "GroundCalls.Sends", "SignalDelivery.Channel", "SignalDelivery.Relation"]
-    names += [f"GroundCalls.{n}" for n in ("Only",) if f"new {n}(" in calls]
+    names += [f"GroundCalls.{n}" for n in ("Only", "AtAlert") if f"new {n}(" in calls]
     return "".join(f"import brutalvanilla.kit.{n};\n" for n in names)
