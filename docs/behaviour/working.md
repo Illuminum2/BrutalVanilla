@@ -666,8 +666,10 @@ hungry enough for it takes preferred prey first, then the better grade,
 then the nearest. This gates only the start: a hunt under way goes on, and
 a mate joins one whatever the grade. An
 ambush stalks, pounces from `strike_within` and runs after what it
-missed; a pursuit runs from the start. The finish lands at its `hit` mark
-as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
+missed. The `pounce` clips leap on the spot, so the game carries the
+animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
+the crouch (the clip's loop). A pursuit runs from the start. The finish
+lands at its `hit` mark as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
 strikes until the prey is dead. The kill leaves no entity: it is a
 carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
