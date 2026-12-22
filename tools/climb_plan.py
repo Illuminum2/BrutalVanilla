@@ -135,7 +135,13 @@ def compile_climb(root, mob):
                    f"{walks[defend['move']['gait']]}F, {round(threat_start.largest(starts, 'hurt') * 20)}, {beyond}, 0, "
                    f"{threat_start.java(starts, plan['profile']['mass'])})")
 
-    played = {wander_name, climb_name, feed_name, rest_name, crawl_name, swim_name if speed else None, defend_name}
+    # Idle in its tree it hangs under a branch: the driver finds the branch for this clip only.
+    hang_name = next((n for n, b in behaviours.items() if b.get("template") == "pastime"
+                      and b.keys() <= {"template", "starts", "act", "hold"} and b["act"] == {"action": "hang"}
+                      and "loop" in clips["hang"] and tests_of(n) == {"idle": True, "in_zone": TREE}), None)
+    hangs = action(hang_name, "act") if hang_name else "null"
+
+    played = {wander_name, climb_name, feed_name, rest_name, crawl_name, swim_name if speed else None, defend_name, hang_name}
     deferred = [n for n in behaviours if n not in played]
     if not crawl:
         deferred.append(f"{climb_name} to a trunk that is not beside it (it does not crawl there)")
@@ -155,7 +161,8 @@ def compile_climb(root, mob):
                     f"new GroundFood.Source({quote(source)}, {java_set(where)}), new GroundFood(List.of("
                     f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))), "
                     f"new Rest({action(rest_name, 'lie')}, {conditions['tired_above']}, {window}, {either}, {hurry}, "
-                    f"{rest.get('wake_above', 1.0)}, GroundRestPlace.ANYWHERE), {recovery}, {crawls}, {swims}, {defends})"),
+                    f"{rest.get('wake_above', 1.0)}, GroundRestPlace.ANYWHERE), {recovery}, {crawls}, {swims}, {defends}, "
+                    f"{hangs})"),
     }, deferred
 
 

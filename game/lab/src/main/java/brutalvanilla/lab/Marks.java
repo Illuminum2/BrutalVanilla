@@ -50,7 +50,8 @@ public final class Marks implements GroundSite {
 	 * in the whole column above it; the rest lies on the floor.
 	 */
 	static final Map<String, Block> FLOORS = Map.of("seagrass", Blocks.WOOL.lime(), "water_catch",
-			Blocks.WOOL.lightBlue(), "shellfish", Blocks.WOOL.magenta(), "insects", Blocks.WOOL.black());
+			Blocks.WOOL.lightBlue(), "shellfish", Blocks.WOOL.magenta(), "insects", Blocks.WOOL.black(),
+			"water_plants", Blocks.WOOL.green());
 	private static final String CARRION = "carrion", CATCH = "water_catch";
 	/** Blocks above and below the feet a carcass is looked for: a roost's height, the highest a mark lies. */
 	private static final int LAYERS = 2;

@@ -75,6 +75,8 @@ and at most 16 blocks away, and kept while the place lasts; with none, its
 home is where it started (the spawn point, or after a reload where it
 then stands). Beyond `wander.range` of its home it walks back, and its
 searches for food and a rest place are bounded by that range round it.
+With no way to the nearest of them it looks for one to the others, up to
+the hundred nearest, and then to the food of the next feed it would take.
 A `feed.range` keeps the feed, and the walk to its food, within that many
 blocks of home; a feed without one has no limit of its own. A `feed.home`
 other than the wander's is deferred by its key. Going inside a burrow or
@@ -123,7 +125,8 @@ mob's own zones. Food only in the shallows runs for a mob with `shallows`
 in its zones: it wades in, eats on the bottom and does not rest there; it
 walks out from shallows only. For a mob with `cross_water`, a feed that
 starts `in_zone` water (the capybara's `feed_in_water`) runs: it goes to the
-food in the water and eats it floating (`GroundPlan.Feed.afloat`). The
+food in the water and eats it floating (`GroundPlan.Feed.afloat`), from the
+top block of the water or the one below; deeper plants do not draw it. The
 gull's `forage_shore` stays deferred: a block of water is deeper than the gull
 is tall, so it is never in the shallows. Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
@@ -232,7 +235,10 @@ from further than it can see; one that has a `courting` call of its own
 and may make it answers once. A sleeping or busy one lets a call pass.
 In an alert, a donkey brays once its freeze (the alert's `hold`) is over
 with the threat within 16, and a beaver in water slaps at a threat or an
-alarm, once for a danger, also counting the slap of its flight.
+alarm, once for a danger, also counting the slap of its flight. A gull
+gives its long call now and then and, once for a danger, at a neighbour's
+alarm; it has no `sends`, so it is only heard and no animal reacts
+(`Sends.NOTHING`).
 Provisional: a call that a drive asks for repeats after 60 s at the
 soonest, and the wish for company fills in 10 min away from the group.
 Deferred by name: calls as a gesture (the kit plays one with `gesture`,
@@ -275,8 +281,10 @@ alarm are deferred by name. The
 warning faces the threat first, then holds for `hold`. Once a warning has
 run its hold, it is not repeated while the threat stays within its
 distance. After `threat_stays` there, or within `hurt` of a hit, the mob
-charges at the `defend` gait and strikes once. The hit lands at the
-strike's `hit` mark, and another warning comes before the next charge. It
+charges at the `defend` gait and strikes once. A `strike` that names the
+same gait (the woolly rhinoceros's) is made on the run: it starts early
+enough that its `hit` falls as the animal arrives, and there it stops. The
+hit lands at the strike's `hit` mark, and another warning comes before the next charge. It
 gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit, and it does not lie down again while its
@@ -308,7 +316,9 @@ the animal flees (the owner on #385). Each condition counts one, `hurt` and
 So a horse runs from a wolf, but one that is bitten from within 3 blocks
 rears first. Of two flees the faster runs once its start holds, also in the
 middle of the slower one (cattle trot off, then gallop). `threat_heavier`
-estimates the threat's mass from its box, and `with_young` holds while a
+goes by the threat's plan (`AnimatedMob.kilograms`; the lab knows the grown
+main form's), and for a player or a vanilla animal by an estimate from its
+box. `with_young` holds while a
 young one follows it. A plan's `bluff` is the share of charges that stop
 short of the threat without a strike.
 
@@ -410,8 +420,9 @@ the attacker of its own kind at once.
 A ground hunter comes to the call of a hurt animal its diet takes and that
 cannot take it, when it is hungry and has nothing to do (`come`): it walks
 there in its wander's gait, stops 3 blocks short, and gives up after 15 s
-(provisional). Its hunt starts as it always does. Carrion eaters, diggers,
-swimmers and fliers do not come.
+(provisional). Its hunt starts as it always does. A water hunter does the same
+in its water, at its wander's speed: the crocodile hears 16 blocks and notices
+prey only within 8. Carrion eaters, diggers and fliers do not come.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
@@ -421,8 +432,11 @@ noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
 A dig (`DigOutDriver`) is heard the same way while it digs, unless its plan
 `sends` `""`. Any other ground animal only looks (`look`) at the noise of a
 threat or of what it hunts: its head turns for 2 s (provisional) and it gets
-a little fear, which wakes no sleeper and breaks off nothing. The `look` of
-swimmers and fliers and the noise of splashes and wings are not built.
+a little fear, which wakes no sleeper and breaks off nothing. Swimmers and
+fliers look the same way (`Glance`, without the fear) as they swim or fly on;
+a flier only at a threat. Any animal that goes into water at more than 4
+blocks a second (provisional: at a run, or falling in) or takes off (its
+`take_off`) is heard the same way, whatever its plan says.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at
@@ -482,7 +496,12 @@ routine's rule (`GroundPastimes`) in place of an idle wander: the
 platypus chews after a meal, the orca breaches now and then, the grey seal
 basks by day. In the water it comes up first, as those clips play at the
 surface. One with a place on land (the platypus digs at a `bank`) takes it
-there, if its rest takes it ashore too; otherwise it waits by name. One that
+there, if its rest takes it ashore too; otherwise it waits by name. One with
+an `urge_above` (the green sea turtle's `nest`) needs no such rest: its urge
+fills over half a day in its season, as the rut's, and then comes before rest
+and food. The female swims to a `bank` in reach at night, walks up at her
+ground `walk`, digs for the hold and goes back; only then is the urge gone.
+She lays no eggs. Her urge is saved with her. One that
 is `not` in the zone `water` (the walrus's `scratch`) may start once as it
 gets up on land, before it heads back. A clip with no loop plays once,
 whatever its `hold`.
@@ -490,8 +509,9 @@ Deferred: following a group on land, any other `change_mode` and the swim gait o
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
 walrus, orca, great white shark and northern pike run it in the lab. Their food is marked
 by wool on the floor of a pool, as water washes a carpet away: lime for
-seagrass, light blue for water catch, magenta for shellfish and black for
-insects. `water_catch` counts in all the water above it, as fish swim, the
+seagrass, light blue for water catch, magenta for shellfish, green for
+water plants and black for insects. The capybara and the moose, whose ground
+routine feeds in water, have a `water-feed` scene of their own. `water_catch` counts in all the water above it, as fish swim, the
 others only in the block above the floor, so an animal dives for them.
 
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
@@ -527,8 +547,9 @@ goes on with its routine. In the air it only turns away. An alert that
 starts on an `alarm` (the bat's) watches at a neighbour's too, or when one
 that `GroundRoutine.hears` minds is hurt, for its `threat_gone`; in the air
 that changes nothing. A sleeper senses and hears nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
-for itself and the player's; other animals' is the ground routine's
-estimate from their box (a wolf is about 35 kg, so the raptors flee it). `tools/air_threats_plan.py` compiles it.
+for itself and the player's; other animals' is the ground routine's, their
+plan's or else an estimate from their box (a vanilla wolf is about 35 kg, so
+the raptors flee it). `tools/air_threats_plan.py` compiles it.
 
 Idle on its rest place a soaring bird now and then plays its plan's
 pastime (`PerchPastime`: the eagle's `preen`, the vulture's `bask` at dawn
@@ -572,9 +593,13 @@ within that wander's `range`, or to any place there when it finds none or
 no way to it. In water it swims there, or to the nearest land, as a
 ground animal with `cross_water` does. It senses no threats: a hit alone
 starts its `defend`, one strike at who hit it, on a trunk and in the crown
-only from where it is. `tools/climb_plan.py` names what is deferred:
-`hang` (it needs a branch overhead). A reloaded animal that was on a trunk
-falls. To see it, summon it on or beside a tree.
+only from where it is. Idle in its tree, it hangs (`hang`): the clip grips the
+underside of the block above the animal, so it climbs to a free block right
+under leaves or a log, in the crown or just under it one block out from the
+trunk, hangs there for the pastime's `hold` and climbs back up. Finding no
+such place, it looks again after a minute (provisional). `tools/climb_plan.py`
+names what is deferred. A reloaded animal that hung or was on a trunk
+holds on there and climbs back to its crown. To see it, summon it on or beside a tree.
 
 A ground animal climbs by `GroundClimb`, compiled by
 `tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts
@@ -672,7 +697,10 @@ rule of `behaviour_check.take`: defences, group, heavier than the hunter,
 two thirds (0.6, 0.73, 0.87; the thirds are provisional). Of what it is
 hungry enough for it takes preferred prey first, then the better grade,
 then the nearest. This gates only the start: a hunt under way goes on, and
-a mate joins one whatever the grade. An
+a mate joins one whatever the grade. Prey at a marked place is in that
+place's zone: one in its burrow, on a ledge or on its roost is left by a
+hunter whose `where` does not name the zone, and a chase that ends there is
+given up. An
 ambush stalks, pounces from `strike_within` and runs after what it
 missed; a pursuit runs from the start. The finish lands at its `hit` mark
 as the game's own melee hit, so the animal needs `ATTACK_DAMAGE`, and it
@@ -789,7 +817,7 @@ Sound playback is outside this first routine.
 - [x] [Perception, threats and defence](https://github.com/Illuminum2/BrutalVanilla/issues/263). Test interruption, alarm waking and recovery.
 - [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals. Regrouping by `follow_group` runs ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)); group membership, hurrying and signals do not.
 - [ ] Seasonal interactions and rival fights. Exercise the bison plan's two-animal clash during the rut.
-- [x] [Persistent drives](https://github.com/Illuminum2/BrutalVanilla/issues/353). Hunger and tiredness are saved with the animal.
+- [x] [Persistent drives](https://github.com/Illuminum2/BrutalVanilla/issues/353). Hunger, tiredness and the urge of the rut or to nest are saved with the animal.
 - [ ] Environmental preferences. Check choices between suitable places.
 - [x] Generate lab entities for compatible plans and test cattle on the server.
 

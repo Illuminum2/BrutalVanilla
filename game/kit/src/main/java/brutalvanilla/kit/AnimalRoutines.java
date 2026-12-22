@@ -44,8 +44,12 @@ public final class AnimalRoutines {
 	/** A swimmer with its hunt from the water (the crocodile's), null for none. */
 	public static AnimalRoutine.Factory swim(World world, SwimRoutine swim, GroundTime.Gate window, float speed,
 			SwimThreats.@Nullable Plan threats, WaterHuntDriver.@Nullable Plan hunt) {
-		return (animal, seed) -> new SwimDriver(swim, window, speed, threats, hunt, world.prey()::apply, animal,
-				world.site(), seed);
+		return (animal, seed) -> {
+			SwimDriver driver = new SwimDriver(swim, window, speed, threats, hunt, world.prey()::apply, animal,
+					world.site(), seed);
+			driver.seasons(place -> world.season().apply(animal, place));
+			return driver;
+		};
 	}
 
 	public static AnimalRoutine.Factory flight(World world, FlightDriver.Plan plan) {
@@ -65,11 +69,7 @@ public final class AnimalRoutines {
 	}
 
 	public static AnimalRoutine.Factory climb(World world, ClimbRoutine routine) {
-		return (animal, seed) -> {
-			// As with a flier: a reload lets go of the trunk.
-			animal.setNoGravity(false);
-			return new ClimbDriver(routine, animal, world.site(), seed);
-		};
+		return (animal, seed) -> new ClimbDriver(routine, animal, world.site(), seed);
 	}
 
 	/** The nearest mark of its rest place, or where it stands with none round it. */

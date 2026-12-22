@@ -113,6 +113,7 @@ public final class FlightDriver implements AnimalRoutine {
 	private final Carrion carrion;
 	private final Random random;
 	private final HitRecovery recovery;
+	private final Glance glance;
 	private @Nullable FlightThreats threats;
 	private @Nullable PerchPastime pastime;
 	private double hunger;
@@ -170,6 +171,7 @@ public final class FlightDriver implements AnimalRoutine {
 		this.carrion = carrion;
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
+		glance = new Glance(mob);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -250,6 +252,9 @@ public final class FlightDriver implements AnimalRoutine {
 		if (threats != null) {
 			threats.hear(signal, from);
 		}
+		if ((threats == null || !threats.active()) && current != Choice.REST) {
+			glance.hear(signal, from, false);
+		}
 	}
 
 	/**
@@ -270,6 +275,7 @@ public final class FlightDriver implements AnimalRoutine {
 			if (current == Choice.REST && mob.action() != null) {
 				threats.asleep();
 			} else if (threats.tick(aloft)) {
+				glance.stop();
 				current = null;
 				behaviour = null;
 				landing = null;
@@ -278,6 +284,7 @@ public final class FlightDriver implements AnimalRoutine {
 				return;
 			}
 		}
+		glance.tick();
 		if (aloft) {
 			flyOn();
 		}
@@ -509,7 +516,9 @@ public final class FlightDriver implements AnimalRoutine {
 			float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90.0F;
 			mob.setYRot(yaw);
 			mob.setYBodyRot(yaw);
-			mob.setYHeadRot(yaw);
+			if (!glance.on()) {
+				mob.setYHeadRot(yaw);
+			}
 		}
 	}
 

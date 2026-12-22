@@ -83,6 +83,7 @@ public final class FlitDriver implements AnimalRoutine {
 	private final BlockPos home;
 	private final Random random;
 	private final HitRecovery recovery;
+	private final Glance glance;
 	private final @Nullable FlightThreats threats;
 	private final @Nullable FlitGround ground;
 	/** Where its crawl set out. */
@@ -124,6 +125,7 @@ public final class FlitDriver implements AnimalRoutine {
 		this.home = home;
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
+		glance = new Glance(mob);
 		threats = plan.threats == null ? null : new FlightThreats(plan.threats, mob, recovery, random);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
@@ -195,6 +197,9 @@ public final class FlitDriver implements AnimalRoutine {
 		if (threats != null) {
 			threats.hear(signal, from);
 		}
+		if ((threats == null || !threats.active()) && current != Choice.REST) {
+			glance.hear(signal, from, false);
+		}
 	}
 
 	/**
@@ -213,6 +218,7 @@ public final class FlitDriver implements AnimalRoutine {
 			where = atRoost ? Where.ROOST : Where.GROUND;
 			mob.setNoGravity(atRoost);
 		}
+		glance.tick();
 		switch (where) {
 			case AIR -> flyOn();
 			case ROOST -> mob.setDeltaMovement(Vec3.ZERO);
@@ -232,6 +238,7 @@ public final class FlitDriver implements AnimalRoutine {
 			choose(null, null);
 		}
 		if (threats != null && threats.tick(where != Where.GROUND)) {
+			glance.stop();
 			choose(null, null);
 			where = threats.aloft() ? Where.AIR : Where.GROUND;
 			return;
@@ -414,7 +421,9 @@ public final class FlitDriver implements AnimalRoutine {
 			float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90.0F;
 			mob.setYRot(yaw);
 			mob.setYBodyRot(yaw);
-			mob.setYHeadRot(yaw);
+			if (!glance.on()) {
+				mob.setYHeadRot(yaw);
+			}
 		}
 	}
 
