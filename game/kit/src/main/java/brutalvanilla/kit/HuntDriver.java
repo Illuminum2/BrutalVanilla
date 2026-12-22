@@ -136,9 +136,10 @@ public final class HuntDriver {
 		return active() && prey == other;
 	}
 
-	/** Whether its pounce is past the crouch, which is still part of the stalk. */
+	/** Whether its pounce is past the crouch (the clip's loop), which is still part of the stalk. */
 	private boolean leaps() {
-		return mob.phase() == MobAnimation.Phase.OUT;
+		Clip clip = mob.action();
+		return clip != null && (!clip.hasLoop() || leapTicks >= Math.round(clip.loopEnd() * SECOND));
 	}
 
 	/** Whether its diet allows this animal as prey where it is ({@code i_can_take_it}, style/signals.toml). */
