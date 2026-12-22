@@ -245,7 +245,7 @@ public final class WaterHuntGameTest {
 		catchesAndEats(helper, Species.EURASIAN_OTTER, Species.COMMON_FROG);
 	}
 
-	/** At its bank a hungry hyena, which is the heavier, takes its catch, and it goes back to the water. */
+	/** At its bank a peckish hyena, which is the heavier, takes its catch, and it goes back to the water. */
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void theOtterLosesItsCatchToAHyena(GameTestHelper helper) {
 		openWater(helper, OPEN_TOP);
@@ -263,6 +263,8 @@ public final class WaterHuntGameTest {
 			} else if (otter.behaviour().equals("eat_kill") && otter.reason().equals("eating")) {
 				came[0] = true;
 				hyena.automatic("evening");
+				// Hungry enough for a carcass, not for a hunt of its own: it would else go for the otter.
+				hyena.drives(0.45, 0, false);
 			}
 		});
 		helper.succeedWhen(() -> {
