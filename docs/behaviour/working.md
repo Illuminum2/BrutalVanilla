@@ -248,9 +248,8 @@ A `carrion` carpet is their carcass, seen at most 24 blocks across.
 
 A hit wakes a resting flier of either kind by its rest's `wake`, and it
 then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
-feeding and flying meanwhile. The eagle's and the vulture's plans have no
-alert, so a hit only wakes them and they may rest again at once; their
-compiler names that recovery as deferred.
+feeding and flying meanwhile. A plan without an alert only wakes, and its
+compiler names the recovery as deferred.
 
 An animal that lives on the wing without soaring, the common pipistrelle
 (#449), has `FlitDriver` with `FlitRoutine`. In the air it flits between
@@ -260,10 +259,12 @@ wander's `range` of its roost. Hungry, it does the same as its
 falls evenly meanwhile. Tired or at its rest's time of day it flies to
 its roost, hangs there just below the ceiling and lets go into flight. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
-point it cannot get to is dropped, a roost left alone for a minute. It is
-given its roost. `tools/flit_plan.py` compiles the plan and names what is
-deferred. The common pipistrelle runs it in the lab, with the nearest
-`roost` mark as its roost, found as a bird's ledge is.
+point it cannot get to is dropped. Blocked on its way to its roost, it goes
+round by straight legs, so it can get under a ceiling from above or beside;
+a roost with no such way is left alone for a minute. It is given its
+roost. `tools/flit_plan.py` compiles the plan and names what is deferred.
+The common pipistrelle runs it in the lab, with the nearest `roost` mark as
+its roost, found as a bird's ledge is.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,
@@ -284,8 +285,10 @@ hyena runs it in the lab, with a pink `carrion` carpet as the carcass
 (#478).
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
-`StrikeFeed`, compiled by `tools/strike_plan.py`. No driver or species
-runs it yet, and live prey hunting is deferred.
+`StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,
+which finds water with that catch in its zones and runs it on a walker or
+a swimmer. No routine or species calls it yet, and live prey hunting is
+deferred.
 
 A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
 takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
