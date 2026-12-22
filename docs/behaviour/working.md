@@ -521,8 +521,8 @@ or to the signal it sends (`courting`, not answered back). `sex_is` keeps it to 
 water it comes up first; a threat, its breath, food and rest come before it. A `noise` reaches every animal in range,
 whose own plan says what it makes of it, never its own kind. A `cross_water` with its wander's gait and no `starts` is
 covered by the driver itself: in the water it swims, and a way ashore or a charge at a threat climbs out.
-Deferred: any other `change_mode` and a call that waits for a season or an urge (the walrus's
-`bellow` in the rut). The green sea
+One that waits for a season and an `urge_above` (the bull walrus's `bellow` in the rut) is due while its urge is above that,
+at most once a minute as on the ground; an answer needs neither. Deferred: any other `change_mode`. The green sea
 turtle, grey seal, Eurasian otter, platypus, walrus, orca, great white shark and northern pike run it in the lab.
 Their food is marked
 by wool on the floor of a pool, as water washes a carpet away: lime for

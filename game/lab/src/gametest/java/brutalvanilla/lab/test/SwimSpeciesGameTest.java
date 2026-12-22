@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.GroundSeason.Season;
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Marks;
@@ -587,6 +588,42 @@ public final class SwimSpeciesGameTest {
 					helper.assertFalse(roars.isEmpty(), warner.behaviour() + ": " + warner.reason() + " / "
 							+ bull[0].behaviour() + ": " + bull[0].reason());
 				})
+				.thenSucceed();
+	}
+
+	/** In its rut a bull with the urge bellows by itself, and not again at once. */
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
+	public void theWalrusBellowsInItsRut(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal bull = helper.spawn(Species.WALRUS, AFLOAT);
+		bull.season(Season.WINTER);
+		bull.automatic("idle");
+		var roars = new TreeSet<Double>();
+		helper.onEachTick(() -> roars(bull, roars));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertFalse(roars.isEmpty(), bull.behaviour() + ": " + bull.reason()))
+				.thenExecuteFor(400, () -> helper.assertTrue(roars.size() == 1, roars.size() + " bellows"))
+				.thenSucceed();
+	}
+
+	/** Neither a bull out of the rut nor a cow in it bellows by itself. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void noWalrusBellowsByItselfOtherwise(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal bull = helper.spawn(Species.WALRUS, new Vec3(8.5, TOP, 12.5));
+		bull.season(Season.SPRING);
+		LabAnimal cow = helper.spawn(Species.WALRUS, new Vec3(16.5, TOP, 12.5));
+		cow.setForm("female");
+		cow.season(Season.WINTER);
+		bull.automatic("idle");
+		cow.automatic("idle");
+		var roars = new TreeSet<Double>();
+		helper.onEachTick(() -> {
+			roars(bull, roars);
+			roars(cow, roars);
+		});
+		helper.startSequence()
+				.thenExecuteFor(500, () -> helper.assertTrue(roars.isEmpty(), bull.reason() + " / " + cow.reason()))
 				.thenSucceed();
 	}
 

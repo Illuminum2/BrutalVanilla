@@ -109,17 +109,23 @@ def compile_swim_call(plan, vocab, name, b):
             rest.append(test)
     # One test or one choice of them: of an `all` none may be dropped, of an `any` the ones it can tell run.
     require(len(rest) == 1, "starts", "expected one of now_and_then or a signal, alone or with idle and sex_is")
-    minutes, heard, waits = 0, None, []
+    minutes, heard, waits, only = 0, None, [], ""
     for way in rest[0]["any"] if set(rest[0]) == {"any"} else rest:
         if set(way) == {"now_and_then"}:
             minutes = way["now_and_then"]
         elif way == {"signal": "threat"}:
             heard = "threat"
+        elif sorted(k for t in way.get("all", []) for k in t) == ["season", "urge_above"]:
+            gate, urge = ground_season.split(way, plan.get("seasons", {}))
+            require(0 <= urge["urge_above"] < 1, "starts.urge_above", "expected 0 to below 1")
+            only = f".only(new GroundCalls.Only({ground_season.java(gate)}, Set.of(), {urge['urge_above']}, 1))"
         else:
             keys = [k for t in way.get("all", [way]) for k in t]
             waits.append(f"{name}.starts.{' and '.join(keys)}"
-                         + (" (nothing tracks its urge)" if "urge_above" in keys else ""))
-    require(minutes > 0 or heard, "starts", "expected now_and_then or a signal it hears")
+                         + (" (an urge needs its season)" if "urge_above" in keys else ""))
+    require(minutes > 0 or heard or only, "starts", "expected now_and_then, an urge in its season or a signal it hears")
+    # GroundCalls.Only would hold back the call now and then as well.
+    require(not (minutes and only), "starts", "an urge has its own pace")
     # The sound the plan gives this clip and signal, else any it gives the signal, else the signal's own range.
     sounds = [(s.get("clip") == clip, s.get("loud", vocab.sounds[kind]["loud"])) for kind, s in plan.get("sounds", {}).items()
               if s.get("signal", vocab.sounds[kind].get("signal")) == sends]
@@ -130,7 +136,7 @@ def compile_swim_call(plan, vocab, name, b):
     reactions = ", ".join(f"SignalDelivery.Relation.{k.upper()}, {quote(v)}" for k, v in sorted(signal["reactions"].items()))
     java = (f"new SwimCalls.Own(new GroundCalls.Call({quote(name)}, {quote(clip)}, {minutes}, {ground_time.java(when)}, "
             f"new GroundCalls.Sends({quote(sends)}, "
-            f"Set.of({', '.join(f'SignalDelivery.Channel.{c.upper()}' for c in channels)}), {reach}, Map.of({reactions}))), "
+            f"Set.of({', '.join(f'SignalDelivery.Channel.{c.upper()}' for c in channels)}), {reach}, Map.of({reactions}))){only}, "
             f"Set.of({', '.join(map(quote, sorted(forms)))}), {quote(heard) if heard else 'null'})")
     return java, waits
 

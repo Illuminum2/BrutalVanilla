@@ -313,8 +313,21 @@ class SwimPlanTests(unittest.TestCase):
         fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
         self.assertIn('new GroundCalls.Call("bellow", "roar", 0, Gate.ANY, new GroundCalls.Sends("courting", ', fields["SWIM"])
         self.assertIn(', Set.of("main"), "threat")))', fields["SWIM"])
-        self.assertIn("bellow.starts.season and urge_above (nothing tracks its urge)", deferred)
-        self.assertFalse([d for d in deferred if d.startswith("bellow.starts.signal")], deferred)
+        self.assertIn('.only(new GroundCalls.Only(GroundSeason.of(List.of("winter")), Set.of(), 0.5, 1)), Set.of("main")',
+                      fields["SWIM"])
+        self.assertFalse([d for d in deferred if d.startswith("bellow")], deferred)
+
+    def test_a_call_by_urge_needs_its_season_and_has_its_own_pace(self):
+        rut = {"all": [{"season": "rut"}, {"urge_above": 0.5}]}
+        for ways, why in (([{"urge_above": 0.5}, {"signal": "threat"}],
+                           "bellow.starts.urge_above (an urge needs its season)"),
+                          ([rut, {"now_and_then": 5}], "bellow (starts: an urge has its own pace)")):
+            def change(plan):
+                plan["behaviours"]["bellow"]["starts"] = {"any": ways}
+
+            with self.subTest(why), changed_plan(ROOT / "mobs/walrus/behaviour.toml", change):
+                _, deferred = swim_plan.compile_swim(ROOT, "walrus")
+                self.assertIn(why, deferred)
 
     def test_a_call_drops_no_condition(self):
         def change(plan):
