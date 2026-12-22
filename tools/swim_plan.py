@@ -22,6 +22,7 @@ import sys
 import behaviour_check as bc
 import pastime_plan
 import threat_start
+from call_plan import compile_swim_call
 from ground_plan import rest_tests
 from hunt_plan import hunts_in
 from recovery_plan import compile_recovery
@@ -170,7 +171,7 @@ def compile_threats(plan, vocab, clips, behaviours, stay_in, speed, wake_above):
             {alert_name, warn_name, defend_name, flee_name} - {None}, deferred)
 
 
-def compile_follow(plan, vocab, behaviours, speed):
+def compile_follow(plan, vocab, behaviours, speed, ashore):
     """The name and the Java GroundPlan.Follow of the plan's follow_group, or None and "null"; and why one waits."""
     names = [n for n, b in behaviours.items() if b.get("template") == "follow_group"]
     if len(names) != 1 or plan["profile"].get("social", {}).get("form") == "alone":
@@ -181,8 +182,9 @@ def compile_follow(plan, vocab, behaviours, speed):
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     if set(follow.get("starts", {})) != {"group_beyond"} or not 0 < keep <= beyond < sight:
         return name, "null", [f"{name} (expected keep_within <= starts.group_beyond < its sight, {sight})"]
-    # In the water it follows at its wander's speed; a gait for land, as the walrus's, waits with following there.
-    walks = follow["move"]["gait"] not in plan["profile"]["moves"]["swim"]
+    # In the water it follows at its wander's speed. One that goes ashore also walks after its group on land; without
+    # that a gait for land waits with following there.
+    walks = not ashore and follow["move"]["gait"] not in plan["profile"]["moves"]["swim"]
     gait = json.dumps(follow["move"]["gait"])
     return (name, f"new GroundPlan.Follow({json.dumps(name)}, {gait}, {speed}F, null, {beyond}, {keep}, {sight})",
             [f"{name} on land (it follows in the water only)"] if walks else [])
@@ -295,6 +297,25 @@ def compile_swim(root, mob):
         eaten = (f"new GroundFood(List.of(new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'}))), "
                  f"new GroundFood.Source({quote(source)}, {java_set(where)})")
 
+    # On land it is idle too, and wanders there before it goes back (the otter's walk_bank).
+    strolls = {n: b for n, b in behaviours.items() if b.get("template") == "wander" and n != wander_name}
+    stroll, stroll_waits = "", []
+    for name, b in strolls.items():
+        try:
+            only(name, b, ["template", "starts", "move", "home", "range"])
+            require(not stroll, name, "expected one wander on land")
+            tests, walk = b.get("starts", {}).get("all", []), b["move"]["gait"]
+            require(len(tests) == 2 and {"idle": True} in tests and {"not": {"in_zone": "water"}} in tests, f"{name}.starts",
+                    "expected all of idle and not in_zone water")
+            pace = plan["profile"]["moves"].get("ground", {}).get(walk, 0)
+            require(pace > 0, f"{name}.move.gait", f"{walk} has no speed in profile.moves.ground")
+            blocks = b.get("range", vocab.templates["wander"]["numbers"]["range"])
+            require(isinstance(blocks, (int, float)) and 0 < blocks < math.inf, f"{name}.range", "expected blocks > 0")
+            home = b.get("home")
+            at_home = f"new GroundRestPlace({quote(home)}, {quote(vocab.places[home]['zone'])})" if home else "GroundRestPlace.ANYWHERE"
+            stroll = f".strolling(new GroundPlan.Wander({quote(name)}, {quote(walk)}, {pace}F, {blocks}, GroundTime.Gate.ANY, {at_home}))"
+        except ValueError as error:
+            stroll_waits.append(f"{name} ({str(error).split(f'behaviours.{name}.', 1)[-1]})")
     rest_name, rest = one("rest") if any(b.get("template") == "rest" for b in behaviours.values()) else (None, {})
     only(rest_name, rest, ["template", "starts", "lie", "hold", "wake", "wake_above", "at"])
     ashore, place = "null", rest.get("at")
@@ -341,7 +362,7 @@ def compile_swim(root, mob):
              and set(b.get("starts", {})) == {"air_below"}]
     air = f", {dives[0][1]['starts']['air_below']}" if len(dives) == 1 else ""
     breathe = dives[0][1].get("breathe", {}).get("action") if air else None
-    follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, swim[gait])
+    follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, swim[gait], ashore != "null")
     # In the water a pastime plays at the surface, on land at its place. Going ashore takes a rest that does.
     pastimes, idles, idle_waits = [], set(), []
     for name, b in behaviours.items():
@@ -361,16 +382,32 @@ def compile_swim(root, mob):
             idles.add(name)
         except ValueError as error:
             idle_waits.append(f"{name} ({str(error).split(f'behaviours.{name}.', 1)[1]})")
-    if breathe or follow != "null" or pastimes:
+    calls, called, call_waits = [], set(), []
+    for name, b in behaviours.items():
+        if b.get("template") != "call":
+            continue
+        try:
+            java, waits = compile_swim_call(plan, vocab, name, b)
+            calls.append(java)
+            called.add(name)
+            call_waits += waits
+        except ValueError as error:
+            call_waits.append(f"{name} ({error})")
+    # Its cross_water is what the driver does anyway: in the water it swims, on its way ashore it climbs out.
+    crosses = {n for n, b in behaviours.items() if b.get("template") == "cross_water"
+               and set(b) <= {"template", "move"} and b.get("move") == {"gait": gait}}
+    if breathe or follow != "null" or pastimes or calls:
         air = f"{air or ', 0'}, {quote(breathe) if breathe else 'null'}, {follow}"
-    air += f", List.of({', '.join(pastimes)})" if pastimes else ""
-    played = {wander_name, feed_name, rest_name, haul_name, follow_name, *answered, *idles} | {n for n, _ in dives if air}
+    air += f", List.of({', '.join(pastimes)})" if pastimes or calls else ""
+    air += f", List.of({', '.join(calls)})" if calls else ""
+    played = {wander_name, feed_name, rest_name, haul_name, follow_name, *answered, *idles, *called, *crosses} | {n for n, _ in dives if air}
     if hunt is not None:
         hunted = [n for n, b in behaviours.items() if b.get("template") in ("eat_kill", "carry", "dig_out")
                   or "steps" in b and b.get("state") == "feeding"]
         played |= {*hunted, *hunts_in(behaviours)}
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items()
-                if n not in played and b.get("template") != "pastime"] + idle_waits
+                if n not in played and n not in strolls and b.get("template") not in ("pastime", "call")]
+    deferred += idle_waits + call_waits + stroll_waits
     deferred += waiting + no_follow + (hunt[1] if hunt else hunt_waits)
     if len(dives) != 1:
         deferred.append("diving (no surface to say when it comes up to breathe)")
@@ -398,7 +435,7 @@ def compile_swim(root, mob):
     fields = {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
                  f"{fed}, "
-                 f"{lies}{air})"),
+                 f"{lies}{air}){stroll}"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
         "SWIM_THREATS": threats,

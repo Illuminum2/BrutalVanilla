@@ -64,6 +64,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private static final double DROPPED = 0.003;
 	/** Blocks a hurt animal is heard (style/signals.toml). */
 	private static final double DISTRESS_RANGE = 16;
+	/** Blocks a splash or a take-off is heard (style/signals.toml, noise). */
+	private static final double NOISE_RANGE = 8;
+	/** Blocks per tick up to which it goes into water without a splash to hear: provisional, above any walk or trot. */
+	private static final double QUIET_ENTRY = 0.2;
+	private static final String TAKE_OFF = "take_off";
 	private static final EntityDataAccessor<Byte> DATA_ACTION =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Long> DATA_ACTION_START =
@@ -377,6 +382,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	 */
 	private void begin(Request request) {
 		startAt(request.action(), level().getGameTime());
+		if (request.action().name().equals(TAKE_OFF)) {
+			noise();	// the clatter of its wings
+		}
 		if (request.release()) {
 			entityData.set(DATA_ACTION_RELEASE, level().getGameTime());
 		}
@@ -410,6 +418,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	public @Nullable Clip lastGesture() {
 		int index = Byte.toUnsignedInt(entityData.get(DATA_GESTURE));
 		return index == 0 ? null : rig.clips().get(index - 1);
+	}
+
+	/** The game tick the last gesture was asked for. */
+	public long gestureStarted() {
+		return entityData.get(DATA_GESTURE_START);
 	}
 
 	/** Server: tells the listener of the last gesture's marks, each on the tick its time is reached. */
@@ -595,6 +608,24 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 					.forEach(o -> o.hear(GroundRoutine.DISTRESS, this));
 		}
 		return hurt;
+	}
+
+	/** Into the water at a run, or falling in, it is heard; a mob that wades in is not. */
+	@Override
+	protected void doWaterSplashEffect() {
+		super.doWaterSplashEffect();
+		if (getKnownSpeed().length() > QUIET_ENTRY) {
+			noise();
+		}
+	}
+
+	/** Server: sends {@code noise} to every animal around it, whatever its plan says (style/signals.toml). */
+	private void noise() {
+		if (!level().isClientSide()) {
+			level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(NOISE_RANGE),
+					o -> o != this && o.isAlive() && distanceTo(o) <= NOISE_RANGE)
+					.forEach(o -> o.hear(GroundRoutine.NOISE, this));
+		}
 	}
 
 	/** Server: a signal from a neighbour, such as an alarm; a mob with a routine passes it on to it. */
@@ -787,6 +818,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	public final boolean isYoung() {
 		return form.equals(YOUNG);
+	}
+
+	/** Server: its mass in kilograms by its plan, null where that is not known: others then judge it by its box. */
+	public @Nullable Double kilograms() {
+		return null;
 	}
 
 	/** Server: the grown one this young one follows, null with none. */

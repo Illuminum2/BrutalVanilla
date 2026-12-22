@@ -7,6 +7,7 @@ import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -17,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Swimmers by their own plans (#448) in water 5 blocks deep: diving to food, fishing in bites or by a strike,
- * watching, warning, charging and fleeing a threat, fleeing with a group, pastimes.
+ * watching, warning, charging and fleeing a threat, fleeing with a group, pastimes, calls, crossing water.
  */
 public final class SwimSpeciesGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -94,6 +95,33 @@ public final class SwimSpeciesGameTest {
 			helper.assertTrue(seen.stream().anyMatch(s -> s.startsWith("flee: ")) && pike.distanceTo(wolf) > 8,
 					"did not get away: " + seen);
 			helper.assertTrue(pike.isInWater(), "left the water: " + seen);
+		});
+	}
+
+	/** Idle on land it walks about its bank and later goes back to the water by itself. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theOtterWalksItsBank(GameTestHelper helper) {
+		pool(helper);
+		helper.setBlock(new BlockPos(12, TOP + 1, TO + 2), Blocks.CARPET.cyan());
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(12.5, TOP + 1, TO + 3.5));
+		otter.automatic("morning");
+		Vec3 start = otter.position();
+		var seen = new TreeSet<String>();
+		double[] walked = {0};
+		helper.onEachTick(() -> {
+			seen.add(otter.behaviour() + ": " + otter.reason());
+			if (otter.behaviour().equals("walk_bank")) {
+				helper.assertTrue(!otter.isInWater(), "walks its bank in the water: " + seen);
+				walked[0] = Math.max(walked[0], otter.position().distanceTo(start));
+			} else if (walked[0] <= 1.5 && otter.isInWater()) {
+				// It goes back as often as it walks: ashore again and stopped, or it would only go on with its way back.
+				otter.snapTo(start.x, start.y, start.z);
+				otter.stopMove();
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(walked[0] > 1.5, "did not walk about: " + walked[0] + " " + seen);
+			helper.assertTrue(otter.isInWater() && otter.behaviour().equals("wander"), "not back in the water: " + seen);
 		});
 	}
 
@@ -363,6 +391,114 @@ public final class SwimSpeciesGameTest {
 						walrus.behaviour() + ", " + walrus.reason()))
 				.thenWaitUntil(() -> helper.assertTrue(walrus.isInWater(), "is not in the water: " + walrus.reason()))
 				.thenSucceed();
+	}
+
+	/** Its tail slap now and then is a noise: a rhino on the shore hears it (#590), its own pod does not mind. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theOrcaSlapsItsTail(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal orca = helper.spawn(Species.ORCA, AFLOAT);
+		LabAnimal mate = helper.spawn(Species.ORCA, new Vec3(8.5, TOP, 8.5));
+		LabAnimal rhino = helper.spawn(Species.WHITE_RHINOCEROS, new Vec3(12.5, TOP + 1, 22.5));
+		orca.automatic("idle");
+		mate.automatic("morning");
+		rhino.automatic("morning");
+		var seen = new TreeSet<String>();
+		var heard = new boolean[1];
+		helper.onEachTick(() -> {
+			seen.add(orca.behaviour() + ": " + orca.reason() + " / " + rhino.behaviour() + ": " + rhino.reason());
+			heard[0] |= rhino.reason().contains("noise");
+			helper.assertFalse(mate.behaviour().equals("flee"), "the pod flees: " + mate.reason());
+		});
+		helper.succeedWhen(() -> helper.assertTrue(heard[0], "the rhino hears no slap: " + seen));
+	}
+
+	/** Threatened by another bull it bellows; that bull answers the bellow, and is not answered back. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void theWalrusBellowsAtAThreat(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal walrus = helper.spawn(Species.WALRUS, new Vec3(8.5, TOP + 1, 22.5));
+		LabAnimal other = helper.spawn(Species.WALRUS, new Vec3(13.5, TOP + 1, 22.5));
+		walrus.automatic("morning");
+		other.automatic("morning");
+		var roars = new TreeSet<Double>();
+		var answers = new TreeSet<Double>();
+		helper.onEachTick(() -> {
+			roars(walrus, roars);
+			roars(other, answers);
+		});
+		helper.startSequence()
+				.thenIdle(20)
+				.thenExecute(() -> walrus.hear("threat", other))
+				.thenWaitUntil(() -> helper.assertTrue(!roars.isEmpty() && !answers.isEmpty(),
+						walrus.reason() + " / " + other.reason()))
+				.thenExecuteFor(300, () -> helper.assertTrue(roars.size() == 1 && answers.size() == 1,
+						roars.size() + " and " + answers.size() + " bellows"))
+				.thenSucceed();
+	}
+
+	/** Its call is the bull's. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aCowWalrusDoesNotBellow(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal cow = helper.spawn(Species.WALRUS, new Vec3(8.5, TOP + 1, 22.5));
+		LabAnimal bull = helper.spawn(Species.WALRUS, new Vec3(13.5, TOP + 1, 22.5));
+		cow.setForm("female");
+		cow.automatic("morning");
+		var roars = new TreeSet<Double>();
+		helper.onEachTick(() -> roars(cow, roars));
+		helper.startSequence()
+				.thenIdle(20)
+				.thenExecute(() -> {
+					cow.hear("threat", bull);
+					cow.hear("courting", bull);
+				})
+				.thenExecuteFor(200, () -> helper.assertTrue(roars.isEmpty(), "bellows: " + cow.reason()))
+				.thenSucceed();
+	}
+
+	/** Its {@code cross_water}: it walks into a channel after a wolf beyond it, swims, climbs out and strikes. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theWalrusSwimsAChannelToAThreat(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				for (int y = BOTTOM - 1; y <= TOP; y++) {
+					helper.setBlock(x, y, z, x >= 11 && x <= 13 && y >= TOP - 2 ? Blocks.WATER : Blocks.DIRT);
+				}
+			}
+		}
+		LabAnimal walrus = helper.spawn(Species.WALRUS, new Vec3(8.5, TOP + 1, 12.5));
+		walrus.automatic("morning");
+		Mob wolf = wolf(helper, new Vec3(16.5, TOP + 1, 12.5), 1);
+		var seen = new TreeSet<String>();
+		var swam = new boolean[1];
+		helper.onEachTick(() -> {
+			seen.add(walrus.behaviour() + ": " + walrus.reason() + (walrus.isInWater() ? " in water" : ""));
+			swam[0] |= walrus.isInWater() && walrus.behaviour().equals("defend");
+		});
+		helper.succeedWhen(() -> helper.assertTrue(swam[0] && wolf.getHealth() < wolf.getMaxHealth(),
+				"did not cross: " + swam[0] + " " + seen));
+	}
+
+	/** On land it walks after a colony member it sees further off than its follow_colony's 12 blocks. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theWalrusWalksAfterItsColony(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal walrus = helper.spawn(Species.WALRUS, new Vec3(5.5, TOP + 1, 22.5));
+		LabAnimal mate = helper.spawn(Species.WALRUS, new Vec3(19.5, TOP + 1, 22.5));
+		walrus.automatic("morning");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(walrus.behaviour().equals("follow_colony"),
+						walrus.behaviour() + ", " + walrus.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(walrus.distanceTo(mate) <= 12.5 && !walrus.isInWater(),
+						"at " + walrus.distanceTo(mate) + ": " + walrus.reason()))
+				.thenSucceed();
+	}
+
+	private static void roars(LabAnimal walrus, TreeSet<Double> into) {
+		if (walrus.action() != null && walrus.action().name().equals("roar")) {
+			into.add(walrus.actionState().start());
+		}
 	}
 
 	private static void warnsThenStrikes(GameTestHelper helper, LabAnimal animal, Mob wolf) {

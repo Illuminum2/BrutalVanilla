@@ -193,6 +193,7 @@ def compile_plan(root, mob):
     routines, gated = {}, {}
     chained = []        # feeds that follow right after another behaviour (GroundPlan.Then), resolved once all are compiled
     seasonal = []       # further wanders, each walked while its season is open (GroundPlan.withWanders)
+    stroll = None       # (gait, speed) of its basic wander
     at_alert = []            # the calls made during its alert, which need the threat responses
     any_season = False       # whether a feed runs in every season: a plan needs one, as the season may be unknown
     # The pastimes, compiled once every behaviour they may follow is known, and the names of those that run.
@@ -239,7 +240,8 @@ def compile_plan(root, mob):
     def action(slot, field, extra=()):
         only(b[slot], ["action", *extra], slot + ".")
         clip = b[slot]["action"]
-        require("loop" in clips[clip], slot + ".action", f"{clip} needs a hold loop")
+        # A pastime's clip with no loop plays once (the moose's shake).
+        require("loop" in clips[clip] or slot == "act", slot + ".action", f"{clip} needs a hold loop")
         return f"new Action({quote(name)}, {quote(clip)}, {duration(field)})"
 
     def any_of(condition, allowed, field):
@@ -309,14 +311,17 @@ def compile_plan(root, mob):
         act = "watch" if b["template"] == "sentry" else "act"
         only(b, ["template", "starts", act, "hold", "at", "until_prey"])
         sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+        never = []
         starts, minutes = pastime_plan.condition(b.get("starts", {}), ran, require, sight, profile=plan["profile"],
-                                                  prey="hunt" in routines)
+                                                  prey="hunt" in routines, left_out=never)
         until = ""
         if "until_prey" in b:
             require("hunt" in routines, "steps.until.prey_within", "needs a hunt that runs, which senses its prey")
             until = f", {positive(b['until_prey'], 'steps.until.prey_within')}"
         place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
-        return f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place}{until})"
+        value = f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place}{until})"
+        deferred.extend(f"{name}.starts.after ({other} does not run, so it never just ended)" for other in never)
+        return value
 
     def threat_starts(kind, reach):
         """A warn's, defend's or flee's starts: what it tests itself, the ThreatStart the kit's default does not cover
@@ -451,15 +456,21 @@ def compile_plan(root, mob):
                 only(b["strike"], ["action", "gait"], "strike.")
                 strike = b["strike"]["action"]
                 require(clips[strike].get("play") == "action", "strike.action", f"{strike} is not an action")
-                if "gait" in b["strike"]:
-                    deferred.append(f"{name}.strike.gait (it stops to strike)")
+                running = ""
+                if gait := b["strike"].get("gait"):
+                    # It strikes in its charge if the clip plays over that gait and says when it hits.
+                    if (gait == b["move"]["gait"] and gait in clips[strike].get("with", [])
+                            and "hit" in clips[strike].get("marks", {})):
+                        running = ".onTheRun()"
+                    else:
+                        deferred.append(f"{name}.strike.gait (it stops to strike)")
                 charge = f"{quote(name)}, {quote(strike)}, {speed(b['move']['gait'], 'move.gait')}"
                 if custom:
-                    threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom}{f', {alone}' if alone else ''})"
+                    threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom}{f', {alone}' if alone else ''}){running}"
                 else:
                     found = {k: v for tests in own for k, v, _ in tests}
                     stays = round(found["threat_stays"] * 20) if "threat_stays" in found else "Integer.MAX_VALUE"
-                    threat[kind] = f"new Defend({charge}, {stays}, {hurt}, {beyond}{f', {bluff}' if bluff else ''})"
+                    threat[kind] = f"new Defend({charge}, {stays}, {hurt}, {beyond}{f', {bluff}' if bluff else ''}){running}"
             continue
         if kind == "follow_group" and plan["profile"].get("social", {}).get("form") == "alone":
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).
@@ -495,10 +506,9 @@ def compile_plan(root, mob):
             continue
         if kind == "call":
             try:
-                value, waits_for, during_alert = call_plan.compile_call(plan, vocab, behaviours, name, b, java_sends)
-                if during_alert:
-                    at_alert.append((name, value))
-                routines.setdefault("calls", []).append(value)
+                made, waits_for = call_plan.compile_call(plan, vocab, behaviours, name, b, java_sends)
+                at_alert += [(name, value) for value, during_alert in made if during_alert]
+                routines.setdefault("calls", []).extend(value for value, _ in made)
                 deferred += waits_for
             except ValueError as error:
                 why = str(error)
@@ -616,6 +626,8 @@ def compile_plan(root, mob):
             if "home" in b:
                 home = f"{gate or ', Gate.ANY'}, {rest_place(b['home'], 'home')}"
             value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius}{home or gate})"
+            if not season:
+                stroll = gait, speed(gait, "move.gait").removesuffix("F")
             if season:
                 require(not home, "home", "a seasonal wander keeps to where it set out")
                 seasonal.append(f"new Wander({quote(name)}, {walk}, {radius}, Gate.ANY, GroundRestPlace.ANYWHERE, "
@@ -795,13 +807,28 @@ def compile_plan(root, mob):
     if compiled:
         routines["pastime"] = f"List.of({', '.join(compiled)})"
 
-    for kind in ("wander", "feed", "rest"):
-        if kind == "feed" and kind not in routines and (strike := compile_strike(root, mob)):
-            # Fishing is its only feed (the heron, #450). It takes the feed's place in the plan.
+    fishes = next((n for n, b in behaviours.items() if b.get("template") == "wait_and_strike" and "source" in b), None)
+    if fishes:
+        try:
+            strike = compile_strike(root, mob, stroll)
+            # Beside other feeds it is asked before them, so it must start at a higher hunger (#375).
+            if "feed" in routines and hungriest({fishes: behaviours[fishes]}) <= hungriest(
+                    {n: b for n, b in behaviours.items() if b.get("template") == "feed"}):
+                raise ValueError(f"behaviours.{fishes}.starts.hunger_above: must be above its other feeds'")
+        except ValueError as error:
+            if "feed" not in routines:
+                raise
+            strike = None
+            deferred = [f"{d} ({str(error).split(f'behaviours.{fishes}.', 1)[-1]})" if d == fishes else d
+                        for d in deferred]
+        if strike:
             routines["strike"] = strike[0]
-            routines.setdefault("recovery", "null")
-            fishes = next(n for n, b in behaviours.items() if b.get("template") == "wait_and_strike" and "source" in b)
             deferred.remove(fishes)
+
+    for kind in ("wander", "feed", "rest"):
+        if kind == "feed" and kind not in routines and "strike" in routines:
+            # Fishing is its only feed (the heron, #450). It takes the feed's place in the plan.
+            routines.setdefault("recovery", "null")
             continue
         if kind == "feed" and ("carrion" in routines or "hunt" in routines):
             continue    # carrion may be its only feed (#487), as the hyena's until it hunts, or live prey (#450)
@@ -821,7 +848,10 @@ def compile_plan(root, mob):
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
     routines["young"] = f"new Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})"
-    routines["feed"] = routines.pop("strike", None) or f"List.of({', '.join(routines.get('feed', []))})"
+    if "feed" in routines:
+        routines["feed"] = f"List.of({', '.join(routines['feed'])})"
+    else:
+        routines["feed"] = routines.pop("strike", "List.of()")
     if "nap" in routines:
         routines["rest"] += routines.pop("nap")
     if "water" in routines:
@@ -905,6 +935,7 @@ def write_plan(out, mob, routines):
     rut = f"\n\t\t\t.with({routines['rut']})" if "rut" in routines else ""
     modes = f"\n\t\t\t.with({routines['modes']})" if "modes" in routines else ""
     dig = f"\n\t\t\t.with({routines['dig']})" if "dig" in routines else ""
+    fishing = f"\n\t\t\t.with({routines['strike']})" if "strike" in routines else ""
     rival = ("import brutalvanilla.kit.RutDriver;\nimport brutalvanilla.kit.RutEncounter;\n"
              "import brutalvanilla.kit.RutEncounter.Other;\nimport brutalvanilla.kit.RutEncounter.Role;\n"
              "import brutalvanilla.kit.RutEncounter.Slot;\nimport brutalvanilla.kit.RutEncounter.Starts;\n"
@@ -916,7 +947,7 @@ def write_plan(out, mob, routines):
     own = f"\n\t\t\t.stepping({routines['steps']})" if "steps" in routines else ""
     caller = call_plan.imports(routines.get("calls", "")) if "calls" in routines or scavenger else ""
     starts = "import brutalvanilla.kit.ThreatStart;\n" if "ThreatStart" in args else ""
-    starts = ("import brutalvanilla.kit.StrikeFeed;\n" if "StrikeFeed" in args else "") + starts
+    starts = ("import brutalvanilla.kit.StrikeFeed;\n" if "StrikeFeed" in args + fishing else "") + starts
     hunter = "".join(f"import brutalvanilla.kit.{name};\n" for name in sorted(
         ({"FlightDriver.Gait", "HuntRoutine", "HuntRoutine.*"} if "hunt" in routines else set())
         | ({"DigOut", "FlightDriver.Gait", "HuntRoutine"} if "dig" in routines else set())))
@@ -937,7 +968,7 @@ import brutalvanilla.kit.GroundRestPlace;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args}){young}{wither}{migrates}{then}{climbs}{winter}{crossing}{rut}{modes}{flying}{own}{dig};
+\t\t\t{args}){young}{wither}{migrates}{then}{climbs}{winter}{crossing}{rut}{modes}{flying}{own}{dig}{fishing};
 }}
 """, encoding="utf-8")
 

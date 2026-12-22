@@ -14,7 +14,7 @@ import math
 import sys
 
 import behaviour_check as bc
-from hunt_plan import HOWS, WAITS, hunts_in, java_set
+from hunt_plan import HOWS, WAITS, compile_carry, hunts_in, java_set
 
 
 def compile_water_hunt(root, mob):
@@ -168,18 +168,25 @@ def compile_water_hunt(root, mob):
                     f"{duration(eat_key + '.hold', eat.get('hold', templates['numbers']['hold']))})")
     for n, b, template in sent:
         signal = b.get("sends", template.get("sends", ""))
-        if signal and not (signal == "noise" and b is hunt):
+        if signal and not (signal == "noise" and b is hunt) and not (signal == "food" and b is eat):
             deferred.append(f"{n}.sends ({signal} is not sent)")
-    if eat.get("returns", 0):
-        deferred.append(f"{eat_name}.returns (it eats once and leaves its kill)")
+    returns = eat.get("returns", 0)
+    require(isinstance(returns, int) and returns >= 0, "behaviours.eat_kill.returns", "expected a whole number of returns")
     if profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
         deferred.append("group hunting (each hunts for itself)")
-    deferred.append("giving way at its kill")
-    deferred.append("the food web's appeal (a well defended prey is hunted like any other)")
+    if eat:
+        deferred.append("others coming to a kill in the water")
+    carry = ""
     for n, b in behaviours.items():
         if b.get("template") == "carry":
-            # KillCarry only says whether and where: the walk is HuntDriver's, which does not swim or climb out.
-            deferred.append(f"{n} (carry: it cannot take its kill out of the water yet, so it eats where it killed)")
+            only(f"behaviours.{n}", b, ["template", "starts", "sends", "move", "to"])
+            only(f"behaviours.{n}.move", b["move"], ["gait"])
+            require(not carry, f"behaviours.{n}", "expected one carry")
+            swims = b["move"]["gait"]
+            require(swim.get(swims, 0) > 0, f"behaviours.{n}.move.gait", f"{swims} has no speed in profile.moves.swim")
+            require("threat_within" not in str(b["starts"]), f"behaviours.{n}.starts", "a swimmer does not look for a threat first")
+            carry = f", {compile_carry(n, b, f'new Gait({quote(swims)}, {swim[swims]}F)', vocab, zones, require, positive)}"
+            deferred.append("the carried kill is not drawn on the client (no picture of prey in its mouth)")
         elif b.get("template") == "dig_out":
             deferred.append(f"{n} (dig_out)")
 
@@ -189,11 +196,13 @@ def compile_water_hunt(root, mob):
              f"{within if waits else positive(key + '.chase_max', hunt.get('chase_max', defaults['chase_max']))})")
     # From a wait it follows no further than it starts on prey, and its hold is how long it lurks.
     time = hunt.get("hold", defaults["hold"]) if waits else hunt.get("time", defaults["time"])
+    kill = f"{carry or ', null'}, {returns}" if carry or returns else ""
     routine = (f"new HuntRoutine(new Hunt({quote(name)}, {found['hunger_above']}, {within}, null, {quote(mob)}, "
                f"{java_set(zones)}, List.of({', '.join(diets)}), {stalk}, {chase}, {quote(clip)}, "
-               f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}), {eaten_by})")
+               f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}), {eaten_by}{kill})")
     if hunt.get("sends", vocab.templates[hunt["template"]].get("sends", "")) == "noise":
         routine += ".heard()"
+    routine += f".weighs({profile['mass']})"
     gills = ", true" if "fish" in profile.get("kinds", []) else ""
     return f"new WaterHuntDriver.Plan({routine}, {roll}, {walk}F{gills})", deferred
 

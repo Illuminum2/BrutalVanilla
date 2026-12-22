@@ -8,6 +8,7 @@ import brutalvanilla.kit.HuntRoutine;
 import brutalvanilla.kit.MobAnimation;
 import brutalvanilla.kit.PredatorFeed;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -68,6 +69,56 @@ public final class HuntGameTest {
 		var cow = helper.spawnWithNoFreeWill(EntityTypes.COW, NEAR);
 		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, NEAR.add(0, 0, 4));
 		hunter.leaves("leaves the cow", cow, wolf);
+	}
+
+	/** Prey of low appeal is left until it is hungrier than its hunt asks (0.6, so 0.73), then hunted to the kill. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void wellDefendedPreyWaitsForMoreHunger(GameTestHelper helper) {
+		var hunter = new Hunter(helper, pursuer(null), 0.7);
+		var sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, NEAR);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunter.said("not hungry enough for the sheep (appeal low)"),
+						"no reason: " + hunter.trace))
+				.thenIdle(5 * SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(sheep.getHealth() == sheep.getMaxHealth() && !hunter.driver.active(),
+							"hunted: " + hunter.trace);
+					hunter.hunger = 0.8;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(!sheep.isAlive(), "not killed: " + hunter.trace))
+				.thenSucceed();
+	}
+
+	/** Only a digger reaches into a burrow: prey at its mouth is left, and hunted once it is out. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void preyInItsBurrowIsLeftUntilItComesOut(GameTestHelper helper) {
+		var hunter = new Hunter(helper, pursuer(null), 0.8);
+		helper.setBlock(14, 2, 12, Blocks.CARPET.brown());
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunter.said("leaves the pig in burrow"), "no reason: " + hunter.trace))
+				.thenExecuteFor(5 * SECOND, () -> helper.assertTrue(!hunter.driver.active()
+						&& pig.getHealth() == pig.getMaxHealth(), "hunted: " + hunter.trace))
+				.thenExecute(() -> pig.snapTo(pig.getX(), pig.getY(), pig.getZ() + 3))
+				.thenWaitUntil(() -> helper.assertTrue(!pig.isAlive(), "not killed: " + hunter.trace))
+				.thenSucceed();
+	}
+
+	/** Prey that gets to its burrow in time has escaped. */
+	@GameTest(structure = PAD, maxTicks = 500, padding = 32)
+	public void aChaseEndsAtTheBurrow(GameTestHelper helper) {
+		var hunter = new Hunter(helper, pursuer(null), 0.8);
+		helper.setBlock(18, 2, 12, Blocks.CARPET.brown());
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunter.driver.phase() == HuntRoutine.Phase.CHASE, "no chase"))
+				.thenExecute(() -> pig.snapTo(pig.getX() + 4, pig.getY(), pig.getZ()))
+				.thenWaitUntil(() -> helper.assertTrue(hunter.said("pig in burrow: gave up the pig"),
+						"not given up: " + hunter.trace))
+				.thenIdle(5 * SECOND)
+				.thenExecute(() -> helper.assertTrue(!hunter.driver.active() && pig.getHealth() == pig.getMaxHealth(),
+						"went on: " + hunter.trace))
+				.thenSucceed();
 	}
 
 	/** On a pillar in plain sight: it gives up once, and leaves that prey alone for a while. */
@@ -159,7 +210,7 @@ public final class HuntGameTest {
 			}
 			mob = helper.spawnWithNoFreeWill(Species.BEAR, START);
 			mob.manual();
-			driver = new HuntDriver(routine, mob, Hunter::profile, 1);
+			driver = new HuntDriver(routine, mob, Hunter::profile, 1, Marks.SITE);
 			mob.listen(new MobAnimation.ActionListener() {
 				@Override
 				public void mark(Clip action, String mark) {
@@ -183,6 +234,8 @@ public final class HuntGameTest {
 			String name = EntityType.getKey(other.getType()).getPath();
 			return switch (name) {
 				case "pig" -> new HuntRoutine.Profile(name, null, 80, Set.of("mammal"), Set.of(), 4, Set.of());
+				case "sheep" -> new HuntRoutine.Profile(name, null, 45, Set.of("mammal"), Set.of("horns"), 4, Set.of(), 0.3,
+						Set.of());
 				case "cow" -> new HuntRoutine.Profile(name, null, 600, Set.of("mammal"), Set.of(), 4, Set.of());
 				case "wolf" -> new HuntRoutine.Profile(name, null, 40, Set.of("carnivore"), Set.of(), 4, Set.of());
 				default -> null;
