@@ -11,6 +11,7 @@ import brutalvanilla.kit.HerdEscape.Start;
 import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import brutalvanilla.kit.PredatorFeedDriver.Step;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -94,9 +95,16 @@ public final class GroundRoutine {
 	private int walkLeft;
 	private @Nullable Action current;
 	private int holdLeft;
-	private boolean pastimeDue;
 	/** Its occasional feeds whose {@code now_and_then} came up, until it eats them. */
-	private final Set<GroundPlan.Feed> due = new HashSet<>();
+	private final Set<GroundPlan.Feed> dueFeeds = new HashSet<>();
+	/** One per pastime of the plan: its {@code now_and_then} came up, or the lab asked for it, and it has not played yet. */
+	private final boolean[] due;
+	/** The lab asked for a pastime: an idle one is then taken instead of the walk. */
+	private boolean forced;
+	/** The behaviour that ended since the last decision, for {@code after}. */
+	private @Nullable String ended;
+	/** The pastime it chose and is walking to its place for. */
+	private GroundPlan.@Nullable Pastime going;
 	/** Walks to its rest place or food since it last rested, fed or gave up. */
 	private int placeTries;
 	/** Whether its move is the last step onto its rest place or food. */
@@ -139,6 +147,7 @@ public final class GroundRoutine {
 		this.plan = plan;
 		feed = plan.feeds().isEmpty() ? null : plan.feed();
 		this.mob = mob;
+		due = new boolean[plan.pastimes().size()];
 		this.site = site;
 		spawn = mob.blockPosition();
 		random = new Random(seed);
@@ -178,7 +187,10 @@ public final class GroundRoutine {
 	public void drives(double hunger, double tired, boolean pastimeDue) {
 		this.hunger = hunger;
 		this.tired = tired;
-		this.pastimeDue = pastimeDue;
+		forced = pastimeDue;
+		if (pastimeDue) {
+			Arrays.fill(due, true);
+		}
 		calls.set(pastimeDue);
 		nextChoice = 0;
 	}
@@ -321,6 +333,7 @@ public final class GroundRoutine {
 				continueAction(now);
 				return;
 			}
+			ended = current.name();
 			current = null;
 			nextChoice = 0;
 		}
@@ -353,20 +366,18 @@ public final class GroundRoutine {
 		}
 		for (GroundPlan.Feed f : plan.feeds()) {
 			if (f.minutes() > 0 && random.nextDouble() < THINK / (f.minutes() * 60 * SECOND)) {
-				due.add(f);
+				dueFeeds.add(f);
 			}
 		}
 		Season season = seasons.apply(mob.blockPosition());
 		GroundPlan.Feed meal = plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
 		PredatorFeed.Decision carcass = carcass(now);
 		String noRest = noRestHere();
-		GroundPlan.Pastime pastime = plan.pastime();
-		if (pastime != null && random.nextDouble() < THINK / (pastime.minutes() * 60 * SECOND)) {
-			pastimeDue = true;
-		}
 		calls.roll(THINK, now, random);
+		boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
+		GroundPlan.Pastime pastime = pastime(now, restElsewhere || plan.feedFor(hunger, now, season, this::due) != null);
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
-				noRest == null, pastimeDue && !walking());
+				noRest == null, pastime);
 		GroundCalls.Call call = choice == null && !walking() ? calls.take(now) : null;
 		if (choice != null || call != null) {
 			endStep();
@@ -392,7 +403,7 @@ public final class GroundRoutine {
 			holdLeft = choice.hold().sample(random);
 			if (meal != null && choice == meal.action()) {
 				feed = meal;
-				due.remove(meal);
+				dueFeeds.remove(meal);
 				placeTries = 0;
 				reason = "hungry on " + feed.source().name();
 			} else if (choice == plan.rest().action()) {
@@ -401,16 +412,21 @@ public final class GroundRoutine {
 				placeTries = 0;
 				reason = tired > plan.rest().tiredAbove() ? "tired at rest time" : "rest time";
 			} else {
-				reason = "pastime due while idle";
-				pastimeDue = false;
+				int index = plan.pastimes().indexOf(pastime);
+				reason = GroundPastimes.eventful(pastime.starts()) ? "pastime due while idle"
+						: "idle, took " + pastime.action().name() + " over a walk";
+				due[index] = false;
+				forced = false;
+				going = null;
+				placeTries = 0;
 			}
 			mob.start(choice.clip());
 		} else if (!walking() && nextWalk <= 0) {
 			endStep();
-			boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && (plan.rest().scheduled(now) || tired >= hunger);
-			if (restFirst && toRestPlace() || toFood(now) || restElsewhere && !restFirst && toRestPlace()) {
+			if (restFirst && toRestPlace() || toFood(now) || restElsewhere && !restFirst && toRestPlace()
+					|| toGoing()) {
 				return;
 			}
 			wander(now);
@@ -1035,7 +1051,7 @@ public final class GroundRoutine {
 
 	/** Whether it may take this feed now as far as its {@code now_and_then} goes. */
 	private boolean due(GroundPlan.Feed feed) {
-		return feed.minutes() == 0 || due.contains(feed);
+		return feed.minutes() == 0 || dueFeeds.contains(feed);
 	}
 
 	/** Whether this feed's source may be eaten at these feet. */
@@ -1104,11 +1120,71 @@ public final class GroundRoutine {
 	 * shortcut: it tries the nearest place only, not a further one when that one is out of reach.
 	 */
 	private boolean toRestPlace() {
-		GroundRestPlace at = plan.rest().at();
-		BlockPos place = at.place() == null ? null
-				: nearest(pos -> at.passes(site.place(mob.level(), pos)), home(), plan.wander().radius());
-		return place != null && walkOnto(place,
-				(tired > plan.rest().tiredAbove() ? "tired" : "rest time") + ", going to its " + at.place());
+		return toPlace(plan.rest().at(), tired > plan.rest().tiredAbove() ? "tired" : "rest time");
+	}
+
+	/** The walk of {@link #toRestPlace} to the nearest of any place, for a pastime too. */
+	private boolean toPlace(GroundRestPlace at, String why) {
+		BlockPos place = at.place() == null ? null : nearest(pos -> at.passes(site.place(mob.level(), pos)), home(),
+				plan.wander().radius());
+		return place != null && walkOnto(place, why + ", going to its " + at.place());
+	}
+
+	/** On its way to the place of the pastime it chose; it gives the pastime up when that walk cannot go on. */
+	private boolean toGoing() {
+		if (going != null && toPlace(going.at(), "idle, wants to " + going.action().name())) {
+			return true;
+		}
+		going = null;
+		return false;
+	}
+
+	/**
+	 * The pastime to start now, null for none ({@link GroundPastimes}): one with its own pacing that is due, else, once
+	 * it would walk, one of those without, evenly with the walk. A need comes first: {@code needy} keeps those from the
+	 * choice, and {@link GroundPlan#choose} lets feeding and rest go before any. One that plays at a place and stands
+	 * elsewhere is walked to first ({@link #going}) and is null until it stands there.
+	 */
+	private GroundPlan.@Nullable Pastime pastime(Phase now, boolean needy) {
+		List<GroundPlan.Pastime> all = plan.pastimes();
+		if (all.isEmpty()) {
+			return null;
+		}
+		GroundPastimes.Inputs in = new GroundPastimes.Inputs(now, hunger, tired, ended, this::placeWithin);
+		ended = null;
+		GroundPastimes.roll(all, due, THINK, SECOND, random);
+		if (walking()) {
+			return null;
+		}
+		GroundPlan.Pastime pick = going;
+		if (pick == null) {
+			pick = GroundPastimes.pickDue(all, due, in, random);
+			if (pick == null && !needy && (nextWalk <= 0 || forced)) {
+				pick = GroundPastimes.pickIdle(all, in, forced, random);
+			}
+		}
+		going = null;
+		if (pick == null) {
+			return null;
+		}
+		if (!pick.at().passes(site.place(mob.level(), mob.blockPosition()))) {
+			going = pick;
+			return null;
+		}
+		return pick;
+	}
+
+	/**
+	 * A place of this kind within these blocks of it.
+	 * shortcut: it looks only as far as {@link #nearest} does, within its wander's range of its home and at most
+	 * {@value #PLACE_SEARCH} blocks; upgrade with a level index of places.
+	 */
+	private boolean placeWithin(String place, double blocks) {
+		BlockPos feet = mob.blockPosition();
+		return nearest(pos -> {
+			var seen = site.place(mob.level(), pos);
+			return seen != null && seen.place().equals(place) && pos.distSqr(feet) <= blocks * blocks;
+		}, home(), plan.wander().radius()) != null;
 	}
 
 	/**

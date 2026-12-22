@@ -120,6 +120,8 @@ def compile_plan(root, mob):
     clips = bc.Card(folder).clips
     routines, deferred, gated = {}, [], {}
     any_season = False       # whether a feed runs in every season: a plan needs one, as the season may be unknown
+    # The pastimes, compiled once every behaviour they may follow is known, and the names of those that run.
+    pastimes, ran = [], set()
     quote = json.dumps
     behaviours = bc.merged_behaviours(plan, vocab)
     # Threat responses run together or not at all: a flee the routine cannot run defers the alert that hands over to it.
@@ -224,6 +226,41 @@ def compile_plan(root, mob):
         value = plan["profile"]["moves"].get("ground", {}).get(gait, 0)
         require(math.isfinite(value) and value > 0, field, f"{gait} needs a positive profile.moves.ground speed")
         return f"{value}F"
+
+    def pastime(name, b, ran):
+        """A GroundPlan.Pastime: its action, pacing, conditions (GroundPastimes) and place. A condition the routine
+        cannot judge, or an after on a behaviour that does not run, refuses it by key."""
+        only(b, ["template", "starts", "act", "hold", "at"])
+        paced = []
+
+        def cond(c, field="starts"):
+            if set(c) in ({"any"}, {"all"}):
+                kind = next(iter(c))
+                require(c[kind], field, f"{kind} needs a test")
+                return f"new GroundPastimes.{kind.title()}(List.of({', '.join(cond(t, field) for t in c[kind])}))"
+            require(len(c) == 1, field, "expected one test, or any or all")
+            test, value = next(iter(c.items()))
+            field = f"{field}.{test}"
+            if test == "idle":
+                return "new GroundPastimes.Idle()"
+            if test == "now_and_then":
+                require(not paced, field, "only one now_and_then runs in a pastime")
+                paced.append(positive(value, field))
+                return "new GroundPastimes.Paced()"
+            if test == "time_is":
+                return f"new GroundPastimes.Time({ground_time.java(ground_time.gate_of({value}))})"
+            if test in ("hunger_below", "tired_above"):
+                return f"new GroundPastimes.{test.title().replace('_', '')}({value})"
+            if test == "after":
+                require(value in ran, field, f"{value} does not run, so it never just ended")
+                return f"new GroundPastimes.After({quote(value)})"
+            if test == "place_within":
+                return f"new GroundPastimes.Near({quote(value['place'])}, {positive(value['blocks'], field)})"
+            require(False, field, "not supported by the solitary ground routine")
+
+        starts = cond(b.get("starts", {}))
+        place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
+        return f"new Pastime({action('act', 'hold')}, {paced[0] if paced else 0}, {starts}, {place})"
 
     for name, b in behaviours.items():
         key = f"behaviours.{name}"
@@ -446,25 +483,30 @@ def compile_plan(root, mob):
             value = (f"new Follow({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
                      f"{quote(hurry) if hurry else 'null'}, {beyond}, {keep}, {sight})")
         else:
-            try:
-                only(b, common + ["act", "hold"])
-                tests = starts.get("all", [])
-                require(set(starts) == {"all"} and len(tests) == 2 and {"idle": True} in tests,
-                        "starts", "expected idle and now_and_then")
-                minutes = next((t["now_and_then"] for t in tests if set(t) == {"now_and_then"}), 0)
-                require(minutes > 0 and math.isfinite(minutes), "starts.now_and_then", "expected positive minutes")
-                value = f"new Pastime({action('act', 'hold')}, {minutes})"
-            except ValueError as error:
-                # A pastime is optional: one that cannot run is named, and does not hold back feeding and rest.
-                deferred.append(f"{name} ({str(error).split(f'{key}.', 1)[1]})")
-                continue
+            pastimes.append((name, b, starts))
+            continue
         if kind == "feed" and b["source"] == "carrion":
             routines["carrion"] = value
         elif kind == "feed":
             # In plan order, which breaks ties between equal thresholds (GroundPlan.feedFor).
             routines.setdefault(kind, []).append(value)
+            ran.add(name)
         else:
             routines[kind] = value
+            ran.add(name)
+
+    compiled = []
+    for name, b, starts in pastimes:
+        key = f"behaviours.{name}"
+        defaults = vocab.templates["pastime"]["numbers"]
+        try:
+            compiled.append(pastime(name, b, ran))
+            ran.add(name)
+        except ValueError as error:
+            # A pastime is optional: one that cannot run is named, and does not hold back feeding and rest.
+            deferred.append(f"{name} ({str(error).split(f'{key}.', 1)[1]})")
+    if compiled:
+        routines["pastime"] = f"List.of({', '.join(compiled)})"
 
     for kind in ("wander", "feed", "rest"):
         if kind == "feed" and "carrion" in routines:
@@ -524,12 +566,14 @@ def main():
 
 def write_plan(out, mob, routines):
     out.parent.mkdir(parents=True, exist_ok=True)
-    args = ",\n\t\t\t".join(routines.get(k, "null") for k in ("wander", "feed", "rest", "pastime", "threats", "follow_group")
+    args = ",\n\t\t\t".join(routines.get(k, "null") for k in ("wander", "feed", "rest", "-", "threats", "follow_group")
                                 # GroundPlan takes them last, in this order, each only when present or a later one is.
                                 + (("recovery", "carrion", "calls") if "calls" in routines else
                                    ("recovery", "carrion") if "carrion" in routines else
                                    ("recovery",) if "recovery" in routines else ()))
     young = f"\n\t\t\t.with({routines['young']})" if "young" in routines else ""
+    # The pastimes, a list, come after the plan.
+    wither = f"\n\t\t\t.withPastimes({routines['pastime']})" if "pastime" in routines else ""
     scavenger = "import brutalvanilla.kit.PredatorFeed;\n" if "carrion" in routines else ""
     caller = ("import brutalvanilla.kit.GroundCalls.Call;\nimport brutalvanilla.kit.GroundCalls.Sends;\n"
               "import brutalvanilla.kit.SignalDelivery.Channel;\nimport brutalvanilla.kit.SignalDelivery.Relation;\n"
@@ -539,6 +583,7 @@ package brutalvanilla.lab.gen;
 
 import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundFood;
+import brutalvanilla.kit.GroundPastimes;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
 import brutalvanilla.kit.GroundSeason;
@@ -549,7 +594,7 @@ import brutalvanilla.kit.GroundRestPlace;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args}){young};
+\t\t\t{args}){young}{wither};
 }}
 """, encoding="utf-8")
 

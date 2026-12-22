@@ -241,7 +241,7 @@ class LabTest(unittest.TestCase):
         blocks = dict(re.findall(r'"(\w+)", Blocks\.CARPET\.(\w+)\(\)', source))
         self.assertEqual({"browse": "green", "fruit": "red", "roots": "yellow", "insects": "black",
                           "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white",
-                          "roost": "purple", "bank": "cyan", "carrion": "pink"}, blocks)
+                          "roost": "purple", "bank": "cyan", "tree": "lightGray", "carrion": "pink"}, blocks)
         floors = dict(re.findall(r'"(\w+)",\s+Blocks\.WOOL\.(\w+)\(\)', source))    # under water (#448)
         self.assertEqual({"seagrass": "lime", "water_catch": "lightBlue", "shellfish": "magenta", "insects": "black"}, floors)
         stage = re.search(r"MARKS = List\.of\((.*?)\);", (java / "Stage.java").read_text(encoding="utf-8"), re.S)
@@ -250,7 +250,7 @@ class LabTest(unittest.TestCase):
         self.assertEqual(set(blocks) | set(floors), pieces)
         zones = re.search(r"PLACES = Map\.of\((.*?)\);", source, re.S)
         zones = dict(re.findall(r'"(\w+)", "(\w+)"', zones[1]))
-        self.assertEqual({"ledge", "cover", "burrow", "den", "roost", "bank"}, set(zones))
+        self.assertEqual({"ledge", "cover", "burrow", "den", "roost", "bank", "tree"}, set(zones))
         places = lab.bc.load_toml(helpers.ROOT / "style/places.toml")["place"]
         self.assertEqual({name: places[name]["zone"] for name in zones}, zones)
         sources = lab.bc.load_toml(helpers.ROOT / "style/sources.toml")

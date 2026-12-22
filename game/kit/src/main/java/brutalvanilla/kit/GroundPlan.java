@@ -16,23 +16,26 @@ import org.jspecify.annotations.Nullable;
  * @param carrion  its feed on carrion, null without one: then it never eats a carcass (#450)
  * @param calls    the calls it makes now and then, in plan order ({@link GroundCalls}, #385)
  * @param young    what its young do otherwise, null for a plan compiled without it
+ * @param pastimes in plan order ({@link GroundPastimes}); {@code pastime} is the first, or the only one given there
  */
 public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 		@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls,
-		@Nullable Young young) {
+		@Nullable Young young, List<Pastime> pastimes) {
 	public GroundPlan {
 		feeds = List.copyOf(feeds);
 		calls = List.copyOf(calls);
+		pastimes = pastimes.isEmpty() && pastime != null ? List.of(pastime) : List.copyOf(pastimes);
+		pastime = pastimes.isEmpty() ? null : pastimes.getFirst();
 		recovery = recovery == null && threats != null ? Recovery.of(threats.alert()) : recovery;
 		if (feeds.isEmpty() && carrion == null) {
 			throw new IllegalArgumentException("a ground plan needs a feed, or a carrion feed");
 		}
 	}
 
-	/** A plan whose young do as the grown. */
+	/** A plan whose young do as the grown, with at most one pastime. */
 	public GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 			@Nullable Follow follow, @Nullable Recovery recovery, @Nullable Carrion carrion, List<GroundCalls.Call> calls) {
-		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null);
+		this(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, null, List.of());
 	}
 
 	/** A plan without calls. */
@@ -43,7 +46,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/** This plan with its young's part. */
 	public GroundPlan with(Young young) {
-		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young);
+		return new GroundPlan(wander, feeds, rest, pastime, threats, follow, recovery, carrion, calls, young, pastimes);
 	}
 
 	/** A plan without a carrion feed. */
@@ -62,6 +65,11 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 			@Nullable Follow follow) {
 		this(wander, List.of(feed), rest, pastime, threats, follow);
+	}
+
+	/** This plan with these pastimes, in plan order. */
+	public GroundPlan withPastimes(List<Pastime> pastimes) {
+		return new GroundPlan(wander, feeds, rest, null, threats, follow, recovery, carrion, calls, young, pastimes);
 	}
 
 	/**
@@ -197,7 +205,18 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return !time.equals(Gate.ANY) && time.open(now);
 		}
 	}
-	public record Pastime(Action action, double minutes) {}
+
+	/**
+	 * {@code starts}: when it may start ({@link GroundPastimes}). {@code minutes}: its {@code now_and_then}, 0 with none.
+	 * {@code at}: where it plays, which it walks to first like a rest place; anywhere without one.
+	 */
+	public record Pastime(Action action, double minutes, GroundPastimes.Cond starts, GroundRestPlace at) {
+		/** Idle, now and then, anywhere: the one form there was. */
+		public Pastime(Action action, double minutes) {
+			this(action, minutes, new GroundPastimes.All(List.of(new GroundPastimes.Idle(), new GroundPastimes.Paced())),
+					GroundRestPlace.ANYWHERE);
+		}
+	}
 
 	/**
 	 * Once a hit has woken it, it does not choose rest again until no threat was sensed within {@code within} blocks
@@ -324,6 +343,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 */
 	public @Nullable Action choose(double hunger, double tired, Phase now, @Nullable Feed feed, boolean carrion,
 			boolean restPlace, boolean pastimeDue) {
+		return choose(hunger, tired, now, feed, carrion, restPlace, pastimeDue ? pastime : null);
+	}
+
+	/** As above, with the pastime it would start if nothing more urgent comes first, null for none. */
+	public @Nullable Action choose(double hunger, double tired, Phase now, @Nullable Feed feed, boolean carrion,
+			boolean restPlace, @Nullable Pastime pastime) {
 		Carrion scavenge = this.carrion;
 		Action eat = scavenge != null && carrion && (feed == null || scavenge.feed().hungerAbove() > feed.hungerAbove)
 				? scavenge.action : feed == null ? null : feed.action;
@@ -333,7 +358,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		if (eat != null) {
 			return eat;
 		}
-		return pastimeDue && pastime != null ? pastime.action : null;
+		return pastime == null ? null : pastime.action;
 	}
 
 	/** It would rest now, wherever it stands. */

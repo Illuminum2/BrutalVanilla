@@ -1,0 +1,125 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.kit.GroundPastimes;
+import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundRestPlace;
+import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.GroundSite;
+import brutalvanilla.kit.MobAnimation;
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
+import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.CattlePlan;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Ground pastimes beyond the bison's idle-and-now-and-then one: one with no pacing of its own shares the idle walk
+ * without holding the animal, and one that plays at a place walks there first. The cattle plan, its graze clip held for
+ * the pastime.
+ */
+public final class PastimeGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+	private static final BlockPos TREE = new BlockPos(19, 2, 12);
+
+	private static GroundPlan.Pastime pastime(String name, double minutes, GroundPastimes.Cond starts, GroundRestPlace at) {
+		return new GroundPlan.Pastime(new GroundPlan.Action(name, "graze", new GroundPlan.Duration(20, 20)), minutes,
+				starts, at);
+	}
+
+	/** Idle alone: it sits now and then in place of a walk, and still wanders, eats and sleeps. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void anUnpacedPastimeSharesTheWalk(GameTestHelper helper) {
+		var plan = CattlePlan.PLAN.withPastimes(List.of(pastime("sit", 0, new GroundPastimes.Idle(),
+				GroundRestPlace.ANYWHERE)));
+		var cow = new Cow(helper, plan, Site.NONE);
+		cow.routine.drives(0.1, 0, false);
+		String graze = plan.feed().action().name(), sleep = plan.rest().action().name();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cow.seen.containsAll(Set.of("sit", plan.wander().name(), graze)),
+						"so far " + cow.seen))
+				.thenExecute(() -> {
+					cow.dayTime = LabAnimal.NIGHT;
+					cow.routine.drives(0, 1, false);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(cow.routine.behaviour().equals(sleep)
+						&& cow.mob.phase() == MobAnimation.Phase.HOLD, cow.routine.behaviour()))
+				.thenSucceed();
+	}
+
+	/** Due at the foot of a tree 7 blocks away, it walks there before it plays. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aPastimeAtAPlaceWalksThereFirst(GameTestHelper helper) {
+		var tree = new GroundRestPlace("tree", "ground");
+		var plan = CattlePlan.PLAN.withPastimes(List.of(pastime("rub", 5, new GroundPastimes.All(List.of(
+				new GroundPastimes.Idle(), new GroundPastimes.Paced())), tree)));
+		var cow = new Cow(helper, plan, new Site(helper.absolutePos(TREE)));
+		cow.routine.drives(0, 0, true);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cow.routine.behaviour().equals("rub"), cow.routine.behaviour()
+						+ ": " + cow.routine.reason()))
+				.thenExecute(() -> helper.assertTrue(cow.mob.blockPosition().equals(helper.absolutePos(TREE)),
+						"rubs at " + cow.mob.blockPosition() + ", not at the tree " + helper.absolutePos(TREE)))
+				.thenSucceed();
+	}
+
+	/** With no bank within reach the pastime never starts, and the animal goes about its day. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aPastimeWithoutItsPlaceWaits(GameTestHelper helper) {
+		var plan = CattlePlan.PLAN.withPastimes(List.of(pastime("drink", 5, new GroundPastimes.All(List.of(
+				new GroundPastimes.Paced(), new GroundPastimes.Near("bank", 48))), new GroundRestPlace("bank", "ground"))));
+		var cow = new Cow(helper, plan, Site.NONE);
+		cow.routine.drives(0, 0, true);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cow.seen.containsAll(Set.of(plan.wander().name(),
+						plan.feed().action().name())), "so far " + cow.seen))
+				.thenExecute(() -> helper.assertTrue(!cow.seen.contains("drink"), "drank: " + cow.seen))
+				.thenSucceed();
+	}
+
+	/** A place at one block, or none. */
+	private record Site(BlockPos tree) implements GroundSite {
+		static final Site NONE = new Site(null);
+
+		@Override
+		public Set<String> food(Level level, BlockPos feet) {
+			return Set.of("grass");
+		}
+
+		@Override
+		public GroundRestPlace.Observation place(Level level, BlockPos feet) {
+			return feet.equals(tree) ? new GroundRestPlace.Observation("tree", "ground") : null;
+		}
+	}
+
+	private static final class Cow {
+		final Grazer mob;
+		final GroundRoutine routine;
+		/** Every behaviour it showed, in the order it first did. */
+		final Set<String> seen = new LinkedHashSet<>();
+		long dayTime = LabAnimal.DAY;
+
+		Cow(GameTestHelper helper, GroundPlan plan, Site site) {
+			for (int x = 0; x < PAD_SIZE; x++) {
+				for (int z = 0; z < PAD_SIZE; z++) {
+					helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
+				}
+			}
+			mob = helper.spawnWithNoFreeWill(Species.CATTLE, new Vec3(12.5, 2.0, 12.5));
+			mob.manual();
+			routine = new GroundRoutine(plan, mob, site, 1);
+			helper.onEachTick(() -> {
+				routine.tick(dayTime);
+				seen.add(routine.behaviour());
+			});
+		}
+	}
+}
