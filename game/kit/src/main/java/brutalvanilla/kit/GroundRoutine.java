@@ -745,7 +745,13 @@ public final class GroundRoutine {
 		if (!restsFirst && (startsHunt() || startsDig())) {
 			return;
 		}
-		GroundPlan.Feed meal = plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
+		// A feed that follows what just ended comes before any it is hungry for.
+		GroundPlan.Feed then = plan.chained().stream()
+				.filter(t -> t.after().equals(ended) && t.feed().when().open(now) && t.feed().season().open(season)
+						&& food(t.feed(), mob.blockPosition()).eligible())
+				.map(GroundPlan.Then::feed).findFirst().orElse(null);
+		GroundPlan.Feed meal = then != null ? then
+				: plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
 		PredatorFeed.Decision carcass = carcass(now);
 		String noRest = noRestHere();
 		calls.roll(THINK, now, random);
@@ -755,6 +761,7 @@ public final class GroundRoutine {
 				|| digger != null && hunger > plan.dig().dig().hungerAbove());
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastime);
+		ended = null;
 		if (answer != null && mob.tickCount > answerUntil) {
 			answer = null;
 		}
@@ -792,7 +799,7 @@ public final class GroundRoutine {
 				feed = meal;
 				dueFeeds.remove(meal);
 				placeTries = 0;
-				reason = "hungry on " + feed.source().name();
+				reason = (meal == then ? "goes on to " : "hungry on ") + feed.source().name();
 			} else if (choice == plan.rest().action()) {
 				restY = mob.getY();
 				restTick = mob.tickCount;
@@ -1903,7 +1910,8 @@ public final class GroundRoutine {
 	private boolean feeding() {
 		return response == null && !following
 				&& (scavenging() || hunting() && hunter.phase() == null || digging() && digger.phase() == null
-				|| current != null && plan.feeds().stream().anyMatch(f -> f.action() == current));
+				|| current != null && (plan.feeds().stream().anyMatch(f -> f.action() == current)
+						|| plan.chained().stream().anyMatch(t -> t.feed().action() == current)));
 	}
 
 	/** The rule it regroups by: a young one's while it has a parent, else its group's. */
@@ -2051,7 +2059,6 @@ public final class GroundRoutine {
 		}
 		GroundPastimes.Inputs in = new GroundPastimes.Inputs(now, hunger, tired, ended, this::placeWithin, this::groupDoes,
 				mob.form());
-		ended = null;
 		GroundPastimes.roll(all, due, THINK, SECOND, random);
 		if (walking()) {
 			return null;

@@ -75,6 +75,19 @@ public final class FeedStartGameTest {
 				.thenSucceed();
 	}
 
+	/** In winter the reindeer digs for lichen, then grazes it in the hole, although the digging fed it. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theReindeerGrazesTheCraterItDug(GameTestHelper helper) {
+		var reindeer = new Animal(helper, Species.REINDEER, ReindeerPlan.PLAN);
+		reindeer.food = Set.of("lichen");
+		reindeer.routine.seasons(at -> GroundSeason.Season.WINTER);
+		reindeer.routine.drives(0.4, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> reindeer.assertHolds("crater", "hungry on lichen"))
+				.thenWaitUntil(() -> reindeer.assertHolds("graze_crater", "goes on to lichen"))
+				.thenSucceed();
+	}
+
 	/** An animal of a plan on the pad's grass, its routine ticked by the test in the middle of the day. */
 	private static final class Animal implements GroundSite {
 		private final GameTestHelper helper;

@@ -117,7 +117,7 @@ by the key of one that cannot run. A feed with a `season` starts only then
 (`GroundSeason`, `tools/ground_season.py`): the routine asks for the season
 at the animal's place, and while that is unknown such a feed stays off, so
 a plan needs another feed too (#385). One whose food the routine never
-reaches, a feed that waits for `after`, or a second rest or wander that waits for
+reaches, a feed that waits for more than `after`, or a second rest or wander that waits for
 `season`, `after` or `time_is`, is
 deferred by its key while a basic one runs; with only such ones the plan
 is refused. A feed alone may also wait for `place_within`, or `in_zone`
@@ -126,7 +126,9 @@ that does is refused. A second wander that waits only for its season (and
 idle) runs: while the season is open it is walked instead of the basic one,
 keeping its `range` of where it set out, and where it got to is home after.
 A feed whose `starts` is `hunger_above` and `place_within` runs: it starts
-only with that place near the animal (`GroundPlan.Feed.near`). A feed whose `starts` is
+only with that place near the animal (`GroundPlan.Feed.near`). A feed whose
+`starts` is `after` a feed or rest that runs comes right after it, hungry or
+not, where its food is (`GroundPlan.Then`); after anything else it is deferred. A feed whose `starts` is
 `hunger_above` and `now_and_then` runs: it comes up on average once in
 that many minutes, then stays due until it is eaten, and competes with the
 others by its threshold. One that cannot run is deferred by its name. On

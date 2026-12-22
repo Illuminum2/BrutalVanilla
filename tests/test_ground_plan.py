@@ -191,7 +191,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_a_gated_feed_is_deferred_while_a_plain_feed_runs(self):
         """Owner, #375: a feed waiting for another behaviour or a zone does not hold back the plain one."""
         for gate, starts in [
-            ("after", {"after": "graze"}),
+            ("after", {"all": [{"hunger_above": 0.3}, {"after": "graze"}]}),
             ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "water"}]}),
             ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "shallows"}]}),
             ("place_within", {"all": [{"hunger_above": 0.3}, {"place_within": {"place": "tree", "blocks": 12}},
@@ -202,8 +202,18 @@ class GroundPlanTests(unittest.TestCase):
                     "cattle", "browse", {"template": "feed", "source": "grass", "feed": {"action": "graze"}, "starts": starts})
                 self.assertIn('new Action("graze"', routines["feed"])
                 self.assertIn(f"browse (starts.{gate}: only plain hunger feeds run)", deferred)
+                alone = starts if gate != "after" else {"after": "graze"}
                 with self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml behaviours.graze.starts.{gate}: no plain"):
-                    self.compiled_with("cattle", "graze", {"starts": starts})
+                    self.compiled_with("cattle", "graze", {"starts": alone})
+
+    def test_a_feed_follows_right_after_another(self):
+        """The reindeer grazes the lichen in the crater it dug, and not after what does not run."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "reindeer")
+        self.assertIn('List.of(new Then("crater", new Feed(new Action("graze_crater", "graze", ', routines["chained"])
+        self.assertNotIn("graze_crater", routines["feed"])
+        self.assertFalse([d for d in deferred if d.startswith("graze_crater")])
+        _, deferred = self.compiled_with("reindeer", "graze_crater", {"starts": {"after": "migrate"}})
+        self.assertIn("graze_crater (starts.after: migrate is no feed or rest that runs)", deferred)
 
     def test_a_feed_waits_for_a_place_near(self):
         """The elephant browses with a tree within 12 blocks; a plain feed must run beside it."""
