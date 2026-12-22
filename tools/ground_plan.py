@@ -533,6 +533,7 @@ def compile_plan(root, mob):
             except ValueError:
                 season = None       # it cannot run here, so its season stays a gate that defers it
         near = after = ""
+        afloat = False
         if kind == "feed" and b["source"] != "carrion" and set(starts) == {"after"}:
             after, starts = starts["after"], {}
         tests = {k: v for t in starts.get("all", []) for k, v in t.items()}
@@ -543,6 +544,11 @@ def compile_plan(root, mob):
             rest_place(place["place"], "starts.place_within")
             near = f".near({quote(place['place'])}, {positive(place['blocks'], 'starts.place_within')})"
             starts = {"hunger_above": tests["hunger_above"]}
+        if (kind == "feed" and b["source"] != "carrion" and len(starts.get("all", [])) == 2
+                and set(tests) == {"hunger_above", "in_zone"} and tests["in_zone"] == "water"
+                and any(o.get("template") == "cross_water" for o in behaviours.values())):
+            # It eats it floating, where its crossing keeps it afloat (GroundPlan.Feed.afloat).
+            afloat, starts = True, {"hunger_above": tests["hunger_above"]}
         # The one wander it can walk: one kept to zones it never walks (the hippo's day_in_water) does not count.
         walks = lambda o: not o.get("stay_in") or bool(set(o["stay_in"]) & WALKED)
         basic_wander = kind == "wander" and walks(b) and sum(
@@ -634,7 +640,11 @@ def compile_plan(root, mob):
             if gait:
                 require(b["feed"].get("gait", gait) == gait, "move.gait", "conflicts with feed.gait")
                 require(gait in clips[b["feed"]["action"]].get("with", []), "move.gait", "not allowed while feeding")
-            step = speed(gait, "move.gait") if gait else "0F"
+            if afloat:
+                # Held still in the water, so its gait needs a swim speed and it steps nowhere.
+                require(plan["profile"]["moves"].get("swim", {}).get(gait, 0) > 0, "feed.gait",
+                        "expected a gait of profile.moves.swim")
+            step = speed(gait, "move.gait") if gait and not afloat else "0F"
             kept = f"{gate or ', Gate.ANY'}, {positive(b['range'], 'range')}" if "range" in b else gate
             if minutes or season:
                 kept = f"{kept or ', Gate.ANY'}{'' if 'range' in b else ', 0'}, {minutes}"
@@ -643,9 +653,11 @@ def compile_plan(root, mob):
                 gated.setdefault("feed", f"{key}.starts.season")
             if near:
                 gated.setdefault("feed", f"{key}.starts.place_within")
-            any_season |= not (season or near or after)
+            if afloat:
+                gated.setdefault("feed", f"{key}.starts.in_zone")
+            any_season |= not (season or near or after or afloat)
             hunger = -1 if after else starts["hunger_above"]
-            value = f"new Feed({action('feed', 'hold', ['gait'])}, {hunger}, {step}, {eaten}{kept}){near}"
+            value = f"new Feed({action('feed', 'hold', ['gait'])}, {hunger}, {step}, {eaten}{kept}){near}{'.floating()' if afloat else ''}"
             if "home" in b and b["home"] not in wander_homes:
                 defer_home()
         elif kind == "rest":

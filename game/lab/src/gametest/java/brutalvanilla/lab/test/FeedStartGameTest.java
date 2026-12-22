@@ -10,6 +10,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.AfricanBushElephantPlan;
+import brutalvanilla.lab.gen.CapybaraPlan;
 import brutalvanilla.lab.gen.MoosePlan;
 import brutalvanilla.lab.gen.ReindeerPlan;
 import java.util.Set;
@@ -86,6 +87,24 @@ public final class FeedStartGameTest {
 		helper.startSequence()
 				.thenWaitUntil(() -> reindeer.assertHolds("crater", "hungry on lichen"))
 				.thenWaitUntil(() -> reindeer.assertHolds("graze_crater", "goes on to lichen"))
+				.thenSucceed();
+	}
+
+	/** Hungry on the bank with its plants in the pool, the capybara goes in and eats them floating. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theCapybaraEatsWaterPlantsAfloat(GameTestHelper helper) {
+		var capybara = new Animal(helper, Species.CAPYBARA, CapybaraPlan.PLAN);
+		capybara.pool();
+		capybara.routine.drives(0.4, 0, false);
+		boolean[] wet = {false};
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					capybara.assertHolds("feed_in_water", "hungry on water_plants");
+					wet[0] = capybara.mob.isInWater();
+				})
+				.thenExecute(() -> helper.assertTrue(wet[0], "ate the water plants out of the water"))
+				.thenExecuteFor(40, () -> helper.assertTrue(capybara.routine.behaviour().equals("feed_in_water")
+						&& capybara.mob.isInWater(), capybara.routine.behaviour() + ": " + capybara.routine.reason()))
 				.thenSucceed();
 	}
 
