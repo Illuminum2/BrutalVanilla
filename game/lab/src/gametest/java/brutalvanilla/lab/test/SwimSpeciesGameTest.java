@@ -41,6 +41,8 @@ public final class SwimSpeciesGameTest {
 	public void theTurtleFleesAWolfOnTheShore(GameTestHelper helper) {
 		pool(helper);
 		LabAnimal turtle = helper.spawn(Species.GREEN_SEA_TURTLE, AFLOAT);
+		// Awake: by the world's clock it may be night, and a sleeper does not sense the wolf yet.
+		turtle.automatic("morning");
 		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, TOP + 1, TO + 1.5));
 		double from = turtle.distanceTo(wolf);
 		var seen = new TreeSet<String>();
