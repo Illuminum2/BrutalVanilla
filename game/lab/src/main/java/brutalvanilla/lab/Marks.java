@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -41,13 +42,20 @@ public final class Marks implements GroundSite {
 			Map.entry("burrow", Blocks.CARPET.brown()),
 			Map.entry("den", Blocks.CARPET.white()),
 			Map.entry("roost", Blocks.CARPET.purple()),
+			Map.entry("bank", Blocks.CARPET.cyan()),
 			Map.entry("carrion", Blocks.CARPET.pink()));
-	private static final String CARRION = "carrion";
+	/**
+	 * Food in water: it would wash a carpet away, so wool on the floor marks it (#448). Fish swim, so {@link #CATCH} is
+	 * in the whole column above it; the rest lies on the floor.
+	 */
+	static final Map<String, Block> FLOORS = Map.of("seagrass", Blocks.WOOL.lime(), "water_catch",
+			Blocks.WOOL.lightBlue(), "shellfish", Blocks.WOOL.magenta(), "insects", Blocks.WOOL.black());
+	private static final String CARRION = "carrion", CATCH = "water_catch";
 	/** Blocks above and below the feet a carcass is looked for: a roost's height, the highest a mark lies. */
 	private static final int LAYERS = 2;
 	/** The zone of each marked place, as style/places.toml gives it. */
 	private static final Map<String, String> PLACES = Map.of("ledge", "cliff", "cover", "ground", "burrow", "burrow",
-			"den", "burrow", "roost", "perch");
+			"den", "burrow", "roost", "perch", "bank", "ground");
 
 	private Marks() {
 	}
@@ -58,6 +66,16 @@ public final class Marks implements GroundSite {
 		String mark = mark(level, feet);
 		if (mark != null && !PLACES.containsKey(mark) && !mark.equals(CARRION)) {
 			food.add(mark);
+		}
+		BlockPos floor = feet;
+		while (level.getFluidState(floor).is(FluidTags.WATER)) {
+			floor = floor.below();
+		}
+		if (!floor.equals(feet)) {
+			String sunk = named(FLOORS, level.getBlockState(floor));
+			if (sunk != null && (sunk.equals(CATCH) || floor.equals(feet.below()))) {
+				food.add(sunk);
+			}
 		}
 		return food;
 	}
@@ -91,8 +109,11 @@ public final class Marks implements GroundSite {
 	}
 
 	private static @Nullable String mark(Level level, BlockPos feet) {
-		BlockState state = level.getBlockState(feet);
-		return BLOCKS.entrySet().stream().filter(e -> state.is(e.getValue())).map(Map.Entry::getKey).findFirst()
+		return named(BLOCKS, level.getBlockState(feet));
+	}
+
+	private static @Nullable String named(Map<String, Block> blocks, BlockState state) {
+		return blocks.entrySet().stream().filter(e -> state.is(e.getValue())).map(Map.Entry::getKey).findFirst()
 				.orElse(null);
 	}
 }
