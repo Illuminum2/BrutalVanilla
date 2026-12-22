@@ -14,6 +14,9 @@ import net.minecraft.world.phys.Vec3;
  * The crocodile by its own plan (#450, #448): its only food is what it kills from the water. A zebra, held still by the
  * lab, stands at the water's edge on a shelf half a block deep against a wall; the crocodile floats in the pool, 5
  * blocks deep, 7 blocks off.
+ *
+ * <p>Every animal of the lab has the bison's 40 health and 6 attack damage. At the crocodile's attack of 1.6 s, seven
+ * bites outlast its hunt of 3 to 8 s, so the zebra here is one already down to a single bite's health.
  */
 public final class CrocodileGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -23,6 +26,8 @@ public final class CrocodileGameTest {
 	private static final int BOTTOM = 1, TOP = 5, FROM = 5, TO = 19;
 	private static final Vec3 IN_POOL = new Vec3(TO - 7.5, TOP, 12.5);
 	private static final Vec3 AT_THE_EDGE = new Vec3(TO + 0.5, TOP + 0.5, 12.5);
+	/** A zebra's health that the lab's one bite of 6 ends. */
+	private static final float ONE_BITE = 6.0F;
 
 	/** Hungry: it swims at the zebra, kills it, rolls it in the water and eats until it is fed. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
@@ -30,11 +35,13 @@ public final class CrocodileGameTest {
 		pool(helper);
 		LabAnimal zebra = helper.spawn(Species.PLAINS_ZEBRA, AT_THE_EDGE);
 		zebra.manual();
+		zebra.setHealth(ONE_BITE);
 		LabAnimal crocodile = helper.spawn(Species.CROCODILE, IN_POOL);
 		crocodile.automatic("day");
 		List<String> trace = trace(helper, crocodile);
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(!zebra.isAlive(), "not killed: " + trace))
+				.thenWaitUntil(() -> helper.assertTrue(!zebra.isAlive(),
+						"not killed, health " + zebra.getHealth() + ": " + trace))
 				.thenExecute(() -> {
 					helper.assertTrue(zebra.getLastHurtByMob() == crocodile, "killed by something else");
 					helper.assertTrue(said(trace, "hunt: hungry, plains_zebra in reach"), "did not hunt: " + trace);
