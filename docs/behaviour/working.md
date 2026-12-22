@@ -240,7 +240,8 @@ nothing else. It lies down again while it is tired, at once until
 (`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
 has none. Its other responses still run (wolf, lion, cat): it senses
 threats as far as the furthest of them reaches and goes on with its day
-when none is due. Between a warning and the `defend` after it, it goes on
+when none is due. A warning whose clip has no hold loop (the tiger's
+roar) counts once it has played out. Between a warning and the `defend` after it, it goes on
 facing the threat.
 
 A plan may hold a `flee` beside a `warn` or `defend`. `tools/threat_start.py`
@@ -547,8 +548,9 @@ role, a side, a smallest group or prey that needs a group, so there are none.
 what is deferred (group roles and the lion's pride, `spotted`, signals, `dig_out`) and writes
 what each mob is as prey.
 
-`tools/ground_plan.py` uses the hunt only for a plan with neither a basic
-feed nor carrion; any other keeps its hunt deferred by name. `GroundPlan`
+`tools/ground_plan.py` adds the hunt to a plan that compiles one. Beside a
+feed or carrion (bear, boar, hyena) it must start at a higher hunger than
+those, so it comes first once prey is in sight (#375). `GroundPlan`
 takes it last, and `GroundRoutine` runs it after threat responses and
 after a due rest that is stronger than its hunger; deep water ends it. The
 lab writes `PreyProfiles` for its mobs, so vanilla animals are nobody's

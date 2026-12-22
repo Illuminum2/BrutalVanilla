@@ -146,6 +146,12 @@ def response_blockers(behaviours):
     return out
 
 
+def hungriest(behaviours, templates):
+    """The highest hunger_above any behaviour of these templates starts at; 0 without one."""
+    return max((t["hunger_above"] for b in behaviours.values() if b.get("template") in templates
+                for t in [b["starts"], *b["starts"].get("all", [])] if "hunger_above" in t), default=0)
+
+
 def compile_plan(root, mob):
     for level, file, key, text in bc.check(root, [mob]):
         if level == "error":
@@ -169,8 +175,6 @@ def compile_plan(root, mob):
     waits = (sorted({behaviours[n].get("template", n) for n in threats - flights.keys() if not threat_steps(behaviours[n])}
                     - set(THREAT)) + threat_blockers(behaviours, vocab.places, flights))
     waits += response_blockers(behaviours)
-    waits += [f"{n}.display ({b['display']['action']} needs a hold loop)" for n, b in behaviours.items()
-              if b.get("template") == "warn" and "loop" not in clips.get(b.get("display", {}).get("action"), {"loop"})]
     run_threats = not waits
     threat = {}
 
@@ -354,7 +358,11 @@ def compile_plan(root, mob):
                 only(b, common + ["display", "hold", "sends"])
                 _, custom, _, within, _ = threat_starts(kind, *watched)
                 require("action" in b["display"], "display", "only an action display is supported")
-                threat[kind] = f"new Warn({action('display', 'hold')}, {within}{f', {custom}' if custom else ''})"
+                clip = b["display"]["action"]
+                # A display without a hold loop (the tiger's roar) warns once it has played out.
+                shown = action("display", "hold") if "loop" in clips[clip] else (
+                    f"new Action({quote(name)}, {quote(clip)}, new Duration(1, 1))")
+                threat[kind] = f"new Warn({shown}, {within}{f', {custom}' if custom else ''})"
             elif kind == "flee":
                 _, custom, shown, within, hurt = threat_starts(kind, *watched)
                 sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
@@ -615,13 +623,15 @@ def compile_plan(root, mob):
             ran.add(name)
 
     why = ""
-    if "feed" not in routines and "carrion" not in routines and not compile_strike(root, mob):
-        # Only a plan with nothing else to eat hunts yet (#450); the others keep their hunt deferred.
+    if {"feed", "carrion"} & routines.keys() or not compile_strike(root, mob):
         from hunt_plan import HUNTS, compile_hunt      # it imports this module
         try:
             hunt = compile_hunt(root, mob)
         except ValueError as error:
             hunt, why = None, f", and its hunt does not run: {error}"
+        # Of several feeds the one with the highest threshold comes first (#375), and the routine asks its hunt first.
+        if hunt and hungriest(behaviours, HUNTS) <= hungriest(behaviours, {"feed"}):
+            hunt = None
         if hunt:
             routines["hunt"], unplayed = hunt
             runs = {n for n, b in behaviours.items() if b.get("template") in HUNTS | {"eat_kill", "carry"}}
