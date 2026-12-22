@@ -20,6 +20,7 @@ TESTS = {
     "with_young": ("withYoung", lambda v, mass: ""),
     "fear_above": ("fearAbove", lambda v, mass: v),
     "group_beyond": ("groupBeyond", lambda v, mass: v),
+    "after": ("alerted", lambda v, mass: ""),    # only after its alert; ground_plan.threat_blockers refuses any other
 }
 # What starts such a response today without a ThreatStart: any of these alone.
 PLAIN = {"warn": {"threat_within"}, "flee": {"threat_within", "hurt"}, "defend": {"threat_stays", "hurt"}}
@@ -69,7 +70,7 @@ def split(starts):
 def is_plain(kind, own):
     """Whether the kit's own default says the same, so no ThreatStart is written."""
     found = [k for tests in own for k, _, n in tests if len(tests) == 1 and not n]
-    return len(found) == len(own) == len(set(found)) and set(found) <= PLAIN[kind]
+    return len(found) == len(own) == len(set(found)) and set(found) <= PLAIN.get(kind, set())
 
 
 def largest(own, test, without=0):
@@ -94,7 +95,7 @@ def check(own):
     """What is wrong with a number, or None."""
     for tests in own:
         for key, value, _ in tests:
-            if not isinstance(value, bool) and not 0 < value < math.inf:
+            if not isinstance(value, (bool, str)) and not 0 < value < math.inf:
                 return f"{key}: expected a positive number"
             # The game forgets who hit a mob after 5 s.
             if key == "hurt" and value > 5:

@@ -72,6 +72,20 @@ def rest_tests(starts):
     return found if basic else None
 
 
+def threat_steps(b):
+    """A threat response written as steps that the routine can run, as (kind, clip, rest); None for any other:
+    ("hide", clip, seconds): one action until the threat has gone (the armadillo's ball);
+    ("leap", clip, (gait, blocks)): an action to its end, then a run that far (the saiga's spring)."""
+    steps = b.get("steps", [])
+    if [set(s) for s in steps] == [{"action", "until"}] and set(steps[0]["until"]) == {"threat_gone"} \
+            and b.get("state") == "hiding":
+        return "hide", steps[0]["action"], steps[0]["until"]["threat_gone"]
+    if [set(s) for s in steps] == [{"action", "until"}, {"gait", "until"}] and b.get("state") == "fleeing" \
+            and steps[0]["until"] == {"action_done": True} and set(steps[1]["until"]) == {"moved"}:
+        return "leap", steps[0]["action"], (steps[1]["gait"], steps[1]["until"]["moved"])
+    return None
+
+
 def threat_blockers(behaviours):
     """Why the routine cannot run a plan's threat responses, each naming its key; none if it can."""
     flees = [n for n, b in behaviours.items() if b.get("template") == "flee"]
@@ -79,8 +93,12 @@ def threat_blockers(behaviours):
     for name in flees:
         out += [f"{name}.{key}" for key in sorted(behaviours[name].keys() - FLEE_KEYS)]
     for name, b in behaviours.items():
-        if b.get("template") in threat_start.PLAIN:
-            out += [f"{name}.starts.{key}" for key in sorted(threat_start.split(b.get("starts", {}))[2])]
+        if b.get("template") in threat_start.PLAIN or threat_steps(b):
+            own, group, unknown, _ = threat_start.split(b.get("starts", {}))
+            unknown |= {"after"} & {k for tests in own for k, v, _ in tests
+                                    if k == "after" and behaviours[v].get("template") != "alert"}
+            unknown |= {"group_state"} if group and threat_steps(b) else set()
+            out += [f"{name}.starts.{key}" for key in sorted(unknown)]
     if flees and not any(b.get("template") == "alert" for b in behaviours.values()):
         out.append("flee without an alert")
     return out
@@ -120,7 +138,7 @@ def compile_plan(root, mob):
     # A call at a threat only adds its sound, so it is deferred on its own.
     threats = {n for n, b in behaviours.items() if b.get("template") in THREAT or b.get("template") != "call" and any(
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
-    waits = sorted({behaviours[n].get("template", n) for n in threats} - set(THREAT)) + threat_blockers(behaviours)
+    waits = sorted({behaviours[n].get("template", n) for n in threats if not threat_steps(behaviours[n])} - set(THREAT)) + threat_blockers(behaviours)
     waits += response_blockers(behaviours)
     run_threats = not waits
     threat = {}
@@ -243,6 +261,28 @@ def compile_plan(root, mob):
     for name, b in behaviours.items():
         key = f"behaviours.{name}"
         kind = b.get("template")
+        steps = threat_steps(b)
+        if steps and name in threats and run_threats:
+            kind, clip, rest = steps
+            starts = b.get("starts", {})
+            only(b, ["steps", "state", "starts", "sends"])
+            own, _, _, within, hurt = threat_starts(kind, *watched)
+            custom = threat_start.java(own, plan["profile"]["mass"])
+            require(b.get("sends", "") in ("alarm", ""), "sends", "only alarm can be sent")
+            if kind == "hide":
+                require(kind not in threat, "steps", "only one such response supported")
+                require("loop" in clips[clip], "steps.action", f"{clip} needs a hold loop")
+                require(not b.get("sends"), "sends", "a hiding animal sends nothing")
+                threat[kind] = f"new Hide({quote(name)}, {quote(clip)}, {round(positive(rest, 'steps.until') * 20)}, {custom})"
+            else:
+                gait, blocks = rest
+                # It runs its blocks as the time they take, away from a threat that cannot be that much further off sooner.
+                ticks = math.ceil(positive(blocks, "steps.until") / float(speed(gait, "steps.gait")[:-1]) * 20)
+                threat.setdefault("leap", []).append(
+                    f"new Flee(new GroundFlee.Plan({quote(name)}, {quote(gait)}, {speed(gait, 'steps.gait')}, {within}, "
+                    f"{hurt}, {within + blocks}, new Duration({ticks}, {ticks})), {str(b.get('sends') == 'alarm').lower()}, "
+                    f"null, 0, {custom}, {quote(clip)})")
+            continue
         if kind in THREAT and run_threats:
             require(kind not in threat or kind == "flee", "template", f"only one {kind} supported")
             defaults = vocab.templates[kind]["numbers"]
@@ -514,8 +554,12 @@ def compile_plan(root, mob):
         flees = sorted(threat.pop("flee", []), key=lambda f: f[0])
         require(len(flees) < 2 or flees[0][0] < flees[1][0] and not flees[1][1], "flee",
                 "of two flees one must be faster, and only the slower starts with its group")
-        threat.update(zip(("flee", "bolt"), (java for _, _, java in flees)))
-        routines["threats"] = f"new Threats({', '.join(threat.get(k, 'null') for k in THREAT + (('bolt',) if 'bolt' in threat else ()))})"
+        leaps = threat.pop("leap", [])
+        require(len(flees) + len(leaps) < 3 and len(leaps) < 2 and (flees or not leaps), "steps",
+                "a leap runs instead of the plan's one flee")
+        threat.update(zip(("flee", "bolt"), [java for _, _, java in flees] + leaps))
+        last = ("bolt", "hide") if "hide" in threat else ("bolt",) if "bolt" in threat else ()
+        routines["threats"] = f"new Threats({', '.join(threat.get(k, 'null') for k in THREAT + last)})"
     elif threats:
         deferred.append(f"threat responses (wait for {', '.join(waits)})")
         alerts = [n for n, b in behaviours.items() if b.get("template") == "alert"]

@@ -296,10 +296,16 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * A flight ({@link GroundFlee}); {@code sendsAlarm} as it starts one of its own. With a {@code groupState}
 	 * ({@code starts.group_state}) it also flees when a member of its group within {@code sight} blocks shows that state
 	 * ({@link HerdEscape}, #381). {@code starts}: when its own threats and hits start it; {@code run} only has the
-	 * furthest distance and the longest time after a hit any of them reaches.
+	 * furthest distance and the longest time after a hit any of them reaches. {@code first}: an action it plays to its
+	 * end before it runs, as the saiga's leap; not when it joins its group's flight.
 	 */
 	public record Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight,
-			ThreatStart starts) {
+			ThreatStart starts, @Nullable String first) {
+		public Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight,
+				ThreatStart starts) {
+			this(run, sendsAlarm, groupState, sight, starts, null);
+		}
+
 		/** A flight from any threat within its distance, any hit, and with its group. */
 		public Flee(GroundFlee.Plan run, boolean sendsAlarm, @Nullable String groupState, double sight) {
 			this(run, sendsAlarm, groupState, sight, ThreatStart.any(ThreatStart.all(ThreatStart.within(run.threatWithin())),
@@ -311,14 +317,24 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			this(run, sendsAlarm, null, 0);
 		}
 	}
-	/** {@code bolt}: a second, faster flight that runs instead of {@code flee} when its own starts hold. */
+	/** Stays where it is in {@code clip}, as an armadillo in its ball, until no threat was sensed for {@code goneTicks}. */
+	public record Hide(String name, String clip, int goneTicks, ThreatStart starts) {}
+	/**
+	 * {@code bolt}: a second flight, faster or with an action before it, that runs instead of {@code flee} when its own
+	 * starts hold. {@code hide} comes before every other response: its plan says itself where it would rather run.
+	 */
 	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee,
-			@Nullable Flee bolt) {
+			@Nullable Flee bolt, @Nullable Hide hide) {
+		public Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee,
+				@Nullable Flee bolt) {
+			this(alert, warn, defend, flee, bolt, null);
+		}
+
 		public Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {
 			this(alert, warn, defend, flee, null);
 		}
 	}
-	public enum Response { ALERT, WARN, DEFEND, FLEE }
+	public enum Response { ALERT, WARN, DEFEND, FLEE, HIDE }
 
 	/** The feed for this hunger while the season is unknown, so none that waits for one. */
 	public @Nullable Feed feedFor(double hunger, Phase now, Predicate<Feed> here) {
@@ -425,6 +441,9 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		if (threats == null) {
 			return null;
 		}
+		if (threats.hide != null && threats.hide.starts.strength(facts) > 0) {
+			return Response.HIDE;
+		}
 		Flee flight = flight(facts);
 		if (flight != null && flight.starts.strength(facts) >= stands(facts)) {
 			return Response.FLEE;
@@ -442,7 +461,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		return null;
 	}
 
-	/** Its flight whose starts hold now, of two the faster one; null with none. */
+	/** Its flight whose starts hold now, of two the bolt; null with none. */
 	public @Nullable Flee flight(Facts facts) {
 		if (threats.bolt != null && threats.bolt.starts.strength(facts) > 0) {
 			return threats.bolt;

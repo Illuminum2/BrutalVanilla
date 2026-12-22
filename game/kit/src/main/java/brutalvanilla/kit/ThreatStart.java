@@ -28,16 +28,23 @@ public record ThreatStart(List<List<Test>> any) {
 	 * @param aerial     the threat is in the air
 	 * @param withYoung  young follow the animal or ride on it
 	 * @param member     blocks to the nearest member of its group, infinite with none
+	 * @param alerted    its alert ran until now
 	 */
 	public record Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
-			boolean aerial, boolean withYoung, double member) {
+			boolean aerial, boolean withYoung, double member, boolean alerted) {
+		/** For an animal that was not watching. */
+		public Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
+				boolean aerial, boolean withYoung, double member) {
+			this(distance, sinceHurt, warned, stayed, fear, threatMass, aerial, withYoung, member, false);
+		}
+
 		/** What the plans that test only distance, hits and staying need. */
 		public Facts(double distance, int sinceHurt, boolean warned, int stayed) {
 			this(distance, sinceHurt, warned, stayed, 0, 0, false, false, Double.POSITIVE_INFINITY);
 		}
 	}
 
-	public enum Kind { WITHIN, HURT, STAYS, HEAVIER, AERIAL, WITH_YOUNG, FEAR_ABOVE, GROUP_BEYOND }
+	public enum Kind { WITHIN, HURT, STAYS, HEAVIER, AERIAL, WITH_YOUNG, FEAR_ABOVE, GROUP_BEYOND, ALERTED }
 
 	/** One test of a plan's vocabulary (style/conditions.toml); {@code value} in blocks, ticks, kilograms or fear. */
 	public record Test(Kind kind, double value, boolean negated) {
@@ -55,6 +62,7 @@ public record ThreatStart(List<List<Test>> any) {
 				case WITH_YOUNG -> f.withYoung;
 				case FEAR_ABOVE -> f.fear > value;
 				case GROUP_BEYOND -> f.member > value;
+				case ALERTED -> f.alerted;
 			};
 		}
 	}
@@ -99,6 +107,11 @@ public record ThreatStart(List<List<Test>> any) {
 
 	public static Test groupBeyond(double blocks) {
 		return new Test(Kind.GROUP_BEYOND, blocks, false);
+	}
+
+	/** {@code after} its alert. */
+	public static Test alerted() {
+		return new Test(Kind.ALERTED, 0, false);
 	}
 
 	public static Test not(Test test) {

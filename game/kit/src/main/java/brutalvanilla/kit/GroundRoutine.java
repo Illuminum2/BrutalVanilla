@@ -137,6 +137,10 @@ public final class GroundRoutine {
 	private @Nullable Boolean bluffing;
 	/** The flight of its plan it is about to run, or runs. */
 	private GroundPlan.@Nullable Flee flight;
+	/** Its flight's first action plays, or has just played out. */
+	private boolean opened;
+	/** Its alert runs. */
+	private boolean watching;
 	/** Null without a flee in the plan. */
 	private final @Nullable GroundFlee flee;
 	/** The member whose flight it is about to join, once it is out of its action (#381). */
@@ -217,6 +221,7 @@ public final class GroundRoutine {
 				case ALERT -> threats.alert().name();
 				case WARN -> threats.warn().action().name();
 				case DEFEND -> threats.defend().name();
+				case HIDE -> threats.hide().name();
 				case FLEE -> flee.fleeing() ? flee.plan().name() : flight.run().name();
 			};
 		}
@@ -273,6 +278,8 @@ public final class GroundRoutine {
 		mob.earTarget(null);
 		response = null;
 		joining = null;
+		opened = false;
+		watching = false;
 		following = false;
 		if (scavenger != null) {
 			scavenger.stop();
@@ -564,6 +571,10 @@ public final class GroundRoutine {
 			flee.stop();
 			response = null;
 		}
+		if (response == Response.HIDE && sinceSensed < threats.hide().goneTicks()) {
+			heard = false;
+			return;
+		}
 		if (warned && (threats.warn() == null || distance > threats.warn().within())) {
 			warned = false;
 			stayed = 0;
@@ -597,7 +608,7 @@ public final class GroundRoutine {
 		if (joining != null) {
 			next = Response.FLEE;
 		}
-		if (next == Response.FLEE) {
+		if (next == Response.FLEE && !opened) {
 			flight = joining != null ? threats.flee() : plan.flight(facts);
 		}
 		if (next == response) {
@@ -620,6 +631,11 @@ public final class GroundRoutine {
 		if (response == Response.WARN && action != null && action.name().equals(threats.warn().action().clip())) {
 			mob.release();
 		}
+		if (response == Response.HIDE && action != null && action.name().equals(threats.hide().clip())) {
+			mob.release();
+		}
+		opened = false;
+		watching = false;
 		if (response == Response.DEFEND) {
 			mob.stopMove();
 			struck = false;
@@ -647,6 +663,7 @@ public final class GroundRoutine {
 			case WARN -> String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.warn().within());
 			case DEFEND -> sinceHurt < threats.defend().hurtTicks() ? "hit by " + what
 					: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND);
+			case HIDE -> String.format(Locale.ROOT, "%s at %.1f, hides where it is", what, distance);
 			case FLEE -> joining == null ? "getting away from " + what : escape.reason();
 		};
 		// A flight its group started is not passed on (#381).
@@ -671,7 +688,7 @@ public final class GroundRoutine {
 		double member = members(GROUP_SEARCH).stream().mapToDouble(mob::distanceTo).min()
 				.orElse(Double.POSITIVE_INFINITY);
 		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, DENSITY * box, aerial, mob.withYoung(),
-				member);
+				member, watching);
 	}
 
 	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */
@@ -764,6 +781,7 @@ public final class GroundRoutine {
 		Clip action = mob.action();
 		switch (response) {
 			case ALERT -> {
+				watching = true;
 				if (target != null) {
 					face(target);
 				}
@@ -791,6 +809,13 @@ public final class GroundRoutine {
 					think(threats);
 				}
 			}
+			case HIDE -> {
+				if (action == null && !mob.hasWaiting()) {
+					mob.start(threats.hide().clip());
+				} else if (action != null && !action.name().equals(threats.hide().clip())) {
+					mob.hurry(MobAnimation.DEFAULT_HURRY);
+				}
+			}
 			case FLEE -> {
 				boolean ran = flee.fleeing();
 				if (!flee(flee, target, action)) {
@@ -810,9 +835,17 @@ public final class GroundRoutine {
 			return flee.tick();
 		}
 		if (action != null) {
-			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			if (!opened) {
+				mob.hurry(MobAnimation.DEFAULT_HURRY);
+			}
 			return true;
 		}
+		if (flight.first() != null && joining == null && !opened) {
+			opened = true;
+			mob.start(flight.first());
+			return true;
+		}
+		opened = false;
 		if (joining != null) {
 			flee.join(joining, reason, flight.run());
 			joining = null;

@@ -613,3 +613,31 @@ class GroundPlanTests(unittest.TestCase):
         self.assertEqual({"male"}, bc.forms_of_sex(profile("chicken"), "male"))
         self.assertEqual({"main", "old"}, bc.forms_of_sex(profile("moose"), "male"))
         self.assertEqual({"main"}, bc.forms_of_sex(profile("parrot"), "male"))   # any: not told apart
+
+    def test_a_leap_before_a_run_is_a_second_flight(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "saiga_antelope")
+        self.assertIn('new Flee(new GroundFlee.Plan("spring_up", "run", 10.3F, 20, 0, 52, new Duration(63, 63)), true, '   # 32 blocks
+                      'null, 0, ThreatStart.any(ThreatStart.all(ThreatStart.alerted(), ThreatStart.within(20))), "leap")',
+                      routines["threats"])
+        self.assertFalse([d for d in deferred if "threat responses" in d])
+
+    def test_hiding_until_the_threat_has_gone(self):
+        plan = ROOT / "mobs/saiga_antelope/behaviour.toml"
+        load = bc.load_toml
+        hide = {"steps": [{"action": "sleep", "until": {"threat_gone": 8}}], "state": "hiding",
+                "starts": {"any": [{"threat_within": 4}, {"hurt": 5}]}}
+        for changes, waits in (
+            ({}, None),
+            ({"starts": {"place_beyond": {"place": "cover", "blocks": 6}}}, "spring_up.starts.place_beyond"),
+            ({"starts": {"after": "graze"}}, "spring_up.starts.after"),
+            ({"state": "threatening"}, "spring_up"),
+        ):
+            changed = bc.load_toml(plan)
+            changed["behaviours"]["spring_up"] = {**hide, **changes}
+            with self.subTest(changes=changes), \
+                    patch.object(bc, "load_toml", lambda p, c=changed: c if p == plan else load(p)):
+                routines, deferred = ground_plan.compile_plan(ROOT, "saiga_antelope")
+                if waits:
+                    self.assertIn(f"threat responses (wait for {waits})", deferred)
+                else:
+                    self.assertIn('null, new Hide("spring_up", "sleep", 160, ThreatStart.any(', routines["threats"])
