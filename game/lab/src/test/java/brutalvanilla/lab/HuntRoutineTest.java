@@ -146,6 +146,16 @@ class HuntRoutineTest {
 		assertEquals(Phase.KILLED, LYNX.next(killed).phase());
 	}
 
+	/** Seen from further than it strikes (4 blocks), nearer than its prey sees other threats, and never by a lowered head. */
+	@Test
+	void aStalkerIsSeenOnlyFromNear() {
+		for (double alert : new double[] {16, 24, 32, 40}) {
+			double seen = HuntRoutine.stalkSeen(alert, false);
+			assertTrue(seen > 4 && seen < alert / 2, alert + ": " + seen);
+			assertEquals(0, HuntRoutine.stalkSeen(alert, true));
+		}
+	}
+
 	/** {@code ends.spotted}: the stalk is over once its prey has spotted it, even from strike range; a chase goes on. */
 	@Test
 	void aStalkEndsOnceSpottedWhenItsPlanSaysSo() {

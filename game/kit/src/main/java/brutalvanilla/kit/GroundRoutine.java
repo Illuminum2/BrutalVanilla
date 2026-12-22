@@ -655,8 +655,8 @@ public final class GroundRoutine {
 
 	/** {@code spotted} (style/conditions.toml), asked of this animal by the one that stalks it. */
 	private boolean spotted(Entity hunter) {
-		return response != null && alarmAbout == hunter.getId() || response == Response.ALERT
-				&& plan.threats().alert() != null && threat == hunter && mob.looksAt(hunter);
+		return response != null && (alarmAbout == hunter.getId() || threat == hunter
+				&& (response != Response.ALERT || plan.threats().alert() != null && mob.looksAt(hunter)));
 	}
 
 	/** A glance wakes no sleeper and breaks off nothing; only an animal with nothing to do comes to a call. */
@@ -1546,10 +1546,11 @@ public final class GroundRoutine {
 	private void sense(double range) {
 		LivingEntity nearest = null;
 		double best = range;
+		double stalker = HuntRoutine.stalkSeen(range, feeding() || current == plan.rest().action() || hibernating());
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class,
-				mob.getBoundingBox().inflate(range), this::isThreat)) {
+				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o))) {
 			double d = mob.distanceTo(other);
-			if (d <= best && mob.hasLineOfSight(other)) {
+			if (d <= (stalks(other, mob) ? Math.min(stalker, best) : best) && mob.hasLineOfSight(other)) {
 				nearest = other;
 				best = d;
 			}
@@ -1568,6 +1569,11 @@ public final class GroundRoutine {
 			sinceSensed = 0;
 			fear = Math.max(fear, 1 - distance / range);
 		}
+	}
+
+	/** Whether the other is a hunter that stalks and could take this animal: a threat it sees only from near. */
+	static boolean stalks(LivingEntity other, AnimatedMob mob) {
+		return other != mob && other.isAlive() && other instanceof AnimatedMob hunter && hunter.stalks(mob);
 	}
 
 	private boolean isThreat(LivingEntity other) {
