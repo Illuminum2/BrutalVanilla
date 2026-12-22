@@ -171,15 +171,16 @@ class LabTest(unittest.TestCase):
                 stages = {scene["id"]: scene.get("stage") for scene in chosen}
                 self.assertEqual(stage, stages["neighbour"])
                 self.assertIsNone(stages["threat-wakes"])       # it starts asleep and never feeds
-                self.assertIn({"piece": "cover", "size": 3}, stages["routine"])
+                self.assertIn({"piece": "cover", "size": 3, "distance": 7}, stages["routine"])
 
     def test_a_day_sleeper_that_eats_off_the_day_feeds_after_waking_at_night(self):
         """#447: `auto day` makes it hungry in daylight, when hippo and frog may not eat, so their routine wakes them
         at night and waits for hunger; the other scenes that feed by day are left out by name."""
-        for mob, place, eats in (("common_hippopotamus", "bank", "graze"), ("common_frog", "insects", "eat_ground")):
+        for mob, place, there, eats in (("common_hippopotamus", "bank", ["wait 400"], ["expect graze"]),
+                                        ("common_frog", "insects", [], ["wait 200", "expect eat_ground"])):
             with self.subTest(mob=mob):
-                self.assertEqual(["auto tired", "expect sleep", "wait 40", "auto night", "expect awake",
-                                  f"expect {eats}"], lab.routine(mob, wake=True))
+                self.assertEqual(["auto tired", *there, "expect sleep", "wait 40", "auto night", "expect awake", *eats],
+                                 lab.routine(mob, wake=True))
                 self.assertEqual([place], [m["piece"] for m in lab.marks(mob)])
                 chosen, left_out = lab.own_scenes("behaviour", mob)
                 self.assertIn("routine", [scene["id"] for scene in chosen])
@@ -218,7 +219,9 @@ class LabTest(unittest.TestCase):
         self.assertIn("expect browse", lab.routine("reticulated_giraffe", wake=True))
         self.assertEqual(["ledge"], [m["piece"] for m in lab.marks("alpine_ibex")])
         ibex = lab.routine("alpine_ibex", wake=True)
-        self.assertEqual(["auto night", "expect sleep"], ibex[:2])            # it starts on its ledge
+        self.assertEqual(["auto night", "wait 400", "expect sleep"], ibex[:3])    # it walks to its ledge first
+        self.assertEqual([("fruit", 0), ("roost", 7)], [(m["piece"], m.get("distance", 0)) for m in lab.marks("parrot")])
+        self.assertEqual([("browse", 7)], [(m["piece"], m["distance"]) for m in lab.marks("reticulated_giraffe")])
         self.assertEqual(["expect awake", "auto day", "expect graze"], ibex[-3:])
 
     def test_several_feeds_show_the_one_the_routine_chooses(self):
@@ -227,7 +230,7 @@ class LabTest(unittest.TestCase):
         self.assertEqual(("grass", 0.5), (feed["source"], feed["starts"]["hunger_above"]))
         self.assertEqual([], lab.marks("moose"))
         self.assertEqual("insects", lab.basics("common_ostrich")[0]["source"])   # grass 0.3, seeds 0.4, insects 0.5
-        self.assertEqual([{"piece": "insects", "size": 9}], lab.marks("common_ostrich"))
+        self.assertEqual([{"piece": "insects", "size": 5, "distance": 7}], lab.marks("common_ostrich"))
         for missing, source in ((("insects",), "seeds"), (("insects", "seeds"), "grass")):
             pieces = {name: params for name, params in lab.PIECES.items() if name not in missing}
             with self.subTest(missing=missing), mock.patch.object(lab, "PIECES", pieces):

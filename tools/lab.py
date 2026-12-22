@@ -152,9 +152,12 @@ def hunting(mob: str, name: str) -> list[str]:
 
 
 def marks(mob: str) -> list[dict]:
-    """The stage its routine needs: its food, and the place it rests at under it."""
+    """The stage its routine needs, so that it has to walk (#503, #509): it starts 7 blocks from the place it rests at,
+    in its food, or without such a place 7 blocks from its food."""
     rest = basics(mob)[1]
-    return food(mob) + ([{"piece": rest["at"], "size": 3}] if "at" in rest else [])
+    if "at" in rest:
+        return food(mob) + [{"piece": rest["at"], "size": 3, "distance": 7}]
+    return [piece | {"size": 5, "distance": 7} if "size" in piece else piece for piece in food(mob)]
 
 
 def unfed(mob: str) -> str | None:
@@ -166,20 +169,21 @@ def unfed(mob: str) -> str | None:
 
 def routine(mob: str, wake: bool) -> list[str]:
     """Use the plan's rest hours. Unrestricted sleepers wake when their sampled hold ends. An animal that rests at a
-    place starts there and feeds last, as it can walk off its place but not look for it."""
+    place walks there first and feeds last, so that it walks back to its food too."""
     vocab = bc.Vocab(ROOT)
     feed, rest = basics(mob)
     starts = rest["starts"]
     hours = next((t["time_is"] for t in starts.get("all", starts.get("any", [starts])) if "time_is" in t), None)
     tired = "auto tired" if hours == "day" else "auto night"
+    # A slow animal needs longer for the 7 blocks than one step's 600 ticks. A meal is short: a fast one ends it by 400.
+    setup = [tired, *(["wait 400"] if "at" in rest else []), f"expect {rest['lie']['action']}"]
+    eats = [*(["wait 200"] if food(mob) else []), f"expect {feed['feed']['action']}"]
     if unfed(mob):
         if hours != "day":
             raise SceneError(f"routine: {unfed(mob)}")
         # A day sleeper that eats off the day (hippo, frog, #447): woken at night, it feeds once its hunger rises.
-        setup = [tired, f"expect {rest['lie']['action']}"]
-        return setup + ["wait 40", "auto night", "expect awake", f"expect {feed['feed']['action']}"] if wake else setup
-    eat = ["auto day", *(hunting(mob, feed["hunt"]) if "hunt" in feed else []), f"expect {feed['feed']['action']}"]
-    setup = [tired, f"expect {rest['lie']['action']}"]
+        return setup + ["wait 40", "auto night", "expect awake", *eats] if wake else setup
+    eat = ["auto day", *(hunting(mob, feed["hunt"]) if "hunt" in feed else []), *eats]
     last = eat if "at" in rest else []
     if not last:
         setup = [*eat, "wait 30", *setup]

@@ -28,7 +28,8 @@ class FlightPlanTests(unittest.TestCase):
             "routine": 'new FlightRoutine(new Soar("soar", 40, new Duration(1200, 6000), 0.3), '
                        'new Feed(new Action("feed", "eat_ground", new Duration(80, 400)), 0.3, 96), '
                        'new FlyTo("fly_to_ledge", "ledge", 0.5), '
-                       'new Rest(new Action("sleep", "sleep", new Duration(1200, 6000)), 0.6, true))',
+                       'new Rest(new Action("sleep", "sleep", new Duration(1200, 6000)), 0.6, true, false, '
+                       'new GroundPlan.Recovery(10, 200)))',
             "times": 'new Times(Gate.of(List.of("day")), Gate.of(List.of("night")), Gate.of(List.of("dusk")))',
             "soar": 'new Gait("glide", 8.8F)',
             "fly": 'new Gait("fly", 7.0F)',
@@ -49,6 +50,33 @@ class FlightPlanTests(unittest.TestCase):
         self.assertFalse(any(d.startswith("fly_to_perch") for d in deferred), deferred)
         for name in ("hunt", "eat_kill", "guard_kill", "preen", "flee"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
+
+    def test_a_raptor_recovers_from_a_hit_by_its_alert(self):
+        for mob, within in (("griffon_vulture", 10), ("golden_eagle", 16)):
+            with self.subTest(mob):
+                parts, deferred = flight_plan.compile_plan(ROOT, mob)
+                self.assertIn(f"0.6, true, false, new GroundPlan.Recovery({within}, 200)))", parts["routine"])
+                self.assertFalse(any(d.startswith("recovery") for d in deferred), deferred)
+
+    def test_without_an_alert_recovery_is_deferred_by_name(self):
+        with patch.object(bc, "check", lambda *_: []):
+            parts, deferred = compile_changed("griffon_vulture", lambda behaviours: behaviours.pop("alert"))
+        self.assertIn("0.6, true, false, null))", parts["routine"])
+        self.assertIn("recovery after a hit (expected one alert, found 0)", deferred)
+
+    def test_a_hit_wakes_it_and_recovery_follows_an_alert(self):
+        def alerted(behaviours):
+            behaviours["sleep"]["wake"] = "hurry"
+            behaviours["alert"] = {"template": "alert", "starts": {"threat_within": 9}, "ends": {"threat_gone": 4}}
+        with patch.object(bc, "check", lambda *_: []):
+            parts, deferred = compile_changed("griffon_vulture", alerted)
+        self.assertIn("0.6, true, true, new GroundPlan.Recovery(9, 80)))", parts["routine"])
+        self.assertIn("alert", deferred)
+        self.assertFalse(any(d.startswith("recovery") for d in deferred), deferred)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "GriffonVultureFlight.java"
+            flight_plan.write_plan(out, "griffon_vulture", parts)
+            self.assertIn("import brutalvanilla.kit.GroundPlan;\n", out.read_text(encoding="utf-8"))
 
     def test_now_and_then_needs_positive_minutes(self):
         def never(behaviours):

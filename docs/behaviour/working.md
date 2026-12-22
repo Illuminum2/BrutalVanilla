@@ -223,7 +223,9 @@ or `defend` in water and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus
 and walrus run it in the lab. Their food is marked by wool on the floor of
 a pool, as water washes a carpet away: lime for seagrass, light blue for
-water catch, magenta for shellfish and black for insects.
+water catch, magenta for shellfish and black for insects. `water_catch`
+counts in all the water above it, as fish swim, the others only in the
+block above the floor, so an animal dives for them.
 
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
 `FlightRoutine` whether the bird is in the air, on the ground or at its
@@ -248,6 +250,11 @@ vulture run it in the lab. Their home is the nearest `ledge` mark within
 16 blocks and 8 up or down when the routine starts, else where they stand.
 A `carrion` carpet is their carcass, seen at most 24 blocks across.
 
+A hit wakes a resting flier of either kind by its rest's `wake`, and it
+then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
+feeding and flying meanwhile. A plan without an alert only wakes, and its
+compiler names the recovery as deferred.
+
 An animal that lives on the wing without soaring, the common pipistrelle
 (#449), has `FlitDriver` with `FlitRoutine`. In the air it flits between
 points 2 to 6 blocks up (provisional, no plan gives a height) within its
@@ -256,10 +263,12 @@ wander's `range` of its roost. Hungry, it does the same as its
 falls evenly meanwhile. Tired or at its rest's time of day it flies to
 its roost, hangs there just below the ceiling and lets go into flight. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
-point it cannot get to is dropped, a roost left alone for a minute. It is
-given its roost. `tools/flit_plan.py` compiles the plan and names what is
-deferred. The common pipistrelle runs it in the lab, with the nearest
-`roost` mark as its roost, found as a bird's ledge is.
+point it cannot get to is dropped. Blocked on its way to its roost, it goes
+round by straight legs, so it can get under a ceiling from above or beside;
+a roost with no such way is left alone for a minute. It is given its
+roost. `tools/flit_plan.py` compiles the plan and names what is deferred.
+The common pipistrelle runs it in the lab, with the nearest `roost` mark as
+its roost, found as a bird's ledge is.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
 a `feed` whose source is `carrion`, with its `hunger_above`,
@@ -278,6 +287,12 @@ at it. Deferred: hunting, pursuit, killing, group hunts, the `food`
 signal, own kills (`eat_kill`) and a carcass being eaten up. The spotted
 hyena runs it in the lab, with a pink `carrion` carpet as the carcass
 (#478).
+
+A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
+`StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,
+which finds water with that catch in its zones and runs it on a walker or
+a swimmer. No routine or species calls it yet, and live prey hunting is
+deferred.
 
 A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
 takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
@@ -303,10 +318,6 @@ lab writes `PreyProfiles` for its mobs, so vanilla animals are nobody's
 prey there. The scene step `prey <mob>` puts one 8 blocks ahead, and a
 hunter's `routine` scene picks the one the food web grades highest.
 `HunterGameTest` feeds each of these species.
-
-A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
-`StrikeFeed`, compiled by `tools/strike_plan.py`. No driver or species
-runs it yet, and live prey hunting is deferred.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
