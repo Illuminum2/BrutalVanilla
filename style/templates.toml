@@ -150,6 +150,7 @@ state = "attacking"
 slots.move = { takes = ["gait"], required = true, means = "The running gait" }
 slots.finish = { takes = ["action"], required = true, means = "The kill; the hit lands at its mark hit" }
 numbers = { start_within = 16, chase_max = 40, time = [10, 20] }
+flags.together = "Its group hunts one prey together: a member joins the prey a mate in sight already hunts, and they share the kill"
 
 [wait_and_strike]
 slice = "predation"

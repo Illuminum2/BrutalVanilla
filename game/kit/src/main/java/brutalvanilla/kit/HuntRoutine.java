@@ -69,8 +69,7 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 	 * @param finish     the clip that kills, by its {@code hit} mark
 	 * @param finishOnTheRun whether it runs on in its chase's gait while it finishes
 	 * @param time       how long a hunt may take
-	 * @param group      whether it hunts as a group ({@link GroupHunt}): a pack hunter's, whose archetype runs prey down
-	 *                   together
+	 * @param group      whether it hunts as a group ({@link GroupHunt}), as its plan's {@code together} says
 	 * @param mass       its own mass in kg ({@link #weighs}); infinite where no prey counts as heavier
 	 */
 	public record Hunt(String behaviour, double hungerAbove, double within, @Nullable Double packWithin, String mob,

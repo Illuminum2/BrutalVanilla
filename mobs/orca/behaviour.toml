@@ -59,6 +59,7 @@ move = { gait = "swim" }
 finish = { action = "attack", gait = "swim" }
 chase_max = 200
 time = [30, 90]
+together = true                 # the pod takes one prey (decided on #385)
 starts = { all = [{ hunger_above = 0.6 }, { prey_within = 32 }] }
 sends = "noise"
 

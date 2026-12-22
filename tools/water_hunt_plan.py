@@ -62,7 +62,7 @@ def compile_water_hunt(root, mob):
         return None
     defaults = vocab.templates[hunt["template"]]["numbers"]
     only(key, hunt, {"template", "starts", "sends", run} | ({"wait", "strike", "strike_within", "hold"} if waits
-                     else {"finish", "start_within", "chase_max", "time"}))
+                     else {"finish", "start_within", "chase_max", "time", "together"}))
     only(f"{key}.{run}", hunt[run], ["gait"])
     gait = hunt[run]["gait"]
 
@@ -173,7 +173,10 @@ def compile_water_hunt(root, mob):
             deferred.append(f"{n}.sends ({signal} is not sent)")
     returns = eat.get("returns", 0)
     require(isinstance(returns, int) and returns >= 0, "behaviours.eat_kill.returns", "expected a whole number of returns")
-    if profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
+    group = hunt.get("together", False)
+    if group:
+        deferred.append("group hunting roles, sides and a smallest group (no plan names one)")
+    elif profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
         deferred.append("group hunting (each hunts for itself)")
     comes = ""
     if eat and any(d.get("source") == "carrion" for d in plan["diet"]):
@@ -210,7 +213,7 @@ def compile_water_hunt(root, mob):
     kill = f"{carry or ', null'}, {returns}" if carry or returns else ""
     routine = (f"new HuntRoutine(new Hunt({quote(name)}, {found['hunger_above']}, {within}, null, {quote(mob)}, "
                f"{java_set(zones)}, List.of({', '.join(diets)}), {stalk}, {chase}, {quote(clip)}, "
-               f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}), {eaten_by}{kill})")
+               f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}{', true' if group else ''}), {eaten_by}{kill})")
     if hunt.get("sends", vocab.templates[hunt["template"]].get("sends", "")) == "noise":
         routine += ".heard()"
     routine += f".weighs({profile['mass']})"
