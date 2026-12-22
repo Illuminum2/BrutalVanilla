@@ -364,7 +364,8 @@ public final class FlitDriver {
 			comeDown();
 			return;
 		}
-		if (left <= (current == Choice.TO_ROOST ? AT_ROOST : NEAR)) {
+		// A come-down goes on to the ground: ended a block above it, it would never land.
+		if (left <= (current == Choice.TO_ROOST || current == Choice.COME_DOWN ? AT_ROOST : NEAR)) {
 			if (current == Choice.TO_ROOST) {
 				if (!legs.isEmpty()) {
 					aim(legs.poll());
