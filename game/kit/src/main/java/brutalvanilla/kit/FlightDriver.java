@@ -11,8 +11,9 @@ import java.util.Random;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -209,6 +210,7 @@ public final class FlightDriver implements AnimalRoutine {
 		}
 		if (plan.stoop() != null) {
 			stoop = new StoopDriver(plan.stoop(), mob, prey, site, random);
+			mob.showKill(new Kill());
 		}
 		if (plan.squabble() != null) {
 			double mass = plan.threats() == null ? 1 : plan.threats().mass();
@@ -244,14 +246,42 @@ public final class FlightDriver implements AnimalRoutine {
 		clock.rates(rates);
 	}
 
-	public Needs needs() {
-		return new Needs(hunger, tired);
+	/** Its stoop's kill as those round it find it ({@link FoodSignal}). It is at it until it leaves it for good. */
+	private final class Kill implements FoodSignal.Holder {
+		@Override
+		public PredatorFeedDriver.@Nullable Seen kill() {
+			Vec3 at = stoop.kill();
+			return at == null ? null
+					: new PredatorFeedDriver.Seen(mob.getId(), at.x, at.y, at.z, stoop.killZone(), false, true);
+		}
+
+		@Override
+		public void giveWay(AnimatedMob to) {
+			if (stoop.kill() == null) {
+				return;
+			}
+			stoop.leaveKill();
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			mob.stopMove();
+			landing = null;
+			current = null;
+			behaviour = null;
+			nextChoice = 0;
+			reason = "gave way to the " + EntityType.getKey(to.getType()).getPath();
+		}
 	}
 
-	/** Takes up saved drives. */
+	public Needs needs() {
+		return new Needs(hunger, tired, 0, stoop == null ? null : stoop.saved());
+	}
+
+	/** Takes up saved drives and its stoop's kill. */
 	public void restore(Needs needs) {
 		hunger = needs.hunger();
 		tired = needs.tired();
+		if (stoop != null && needs.kill() != null) {
+			stoop.restore(needs.kill());
+		}
 	}
 
 	/** Set the drives for a repeatable observation. */
