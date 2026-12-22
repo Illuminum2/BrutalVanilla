@@ -27,10 +27,17 @@ class ThreatStartTests(unittest.TestCase):
         self.assertNotIn("not(", ts.java([[("with_young", False, True)]], 1))
 
     def test_group_unsensed_and_unheard_tests_are_named_apart(self):
-        own, group, unknown, unheard = ts.split({"any": [{"hurt": 5}, {"group_state": "fleeing"}, {"signal": "distress"},
+        own, group, unknown, unheard = ts.split({"any": [{"hurt": 5}, {"group_state": "fleeing"}, {"signal": "noise"},
                                                          {"all": [{"threat_within": 9}, {"in_zone": "cliff"}]}]})
         self.assertEqual((own, group, unknown, unheard),
-                         ([[("hurt", 5, False)]], "fleeing", {"in_zone"}, ["signal distress"]))
+                         ([[("hurt", 5, False)]], "fleeing", {"in_zone"}, ["signal noise"]))
+
+    def test_a_defend_hears_its_group_s_distress(self):
+        own, _, unknown, unheard = ts.split({"any": [{"hurt": 5}, {"signal": "distress"}]})
+        self.assertEqual((unknown, unheard), (set(), []))
+        self.assertFalse(ts.is_plain("defend", own))
+        self.assertIn("ThreatStart.all(ThreatStart.distress())", ts.java(own, 40))
+        self.assertEqual(ts.largest(own, "threat_within", 16), 0)
 
     def test_of_the_zones_only_water_is_tested(self):
         """The game shows water; the other zones are marked places, which a start cannot test yet (the hippo's)."""
@@ -39,6 +46,18 @@ class ThreatStartTests(unittest.TestCase):
         self.assertEqual(ts.java(own, 1500), "ThreatStart.any(ThreatStart.all(ThreatStart.not(ThreatStart.inWater()), "
                                              "ThreatStart.fearAbove(0.7)))")
         self.assertEqual(ts.split({"all": [{"hurt": 5}, {"in_zone": "ground"}]})[2], {"in_zone"})
+
+    def test_a_place_is_near_or_not(self):
+        """The armadillo's: place_beyond is the kit's place_within, negated."""
+        cover = {"place": "cover", "blocks": 6}
+        for starts, text in (({"place_within": cover}, 'ThreatStart.near("cover", 6)'),
+                             ({"place_beyond": cover}, 'ThreatStart.not(ThreatStart.near("cover", 6))'),
+                             ({"not": {"place_beyond": cover}}, 'ThreatStart.near("cover", 6)')):
+            with self.subTest(starts=starts):
+                own, _, unknown, _ = ts.split(starts)
+                self.assertEqual((unknown, ts.check(own)), (set(), None))
+                self.assertEqual(ts.java(own, 1), f"ThreatStart.any(ThreatStart.all({text}))")
+        self.assertIn("positive", ts.check(ts.split({"place_within": {**cover, "blocks": 0}})[0]))
 
     def test_only_starts_the_kit_has_by_default_are_plain(self):
         self.assertTrue(ts.is_plain("flee", ts.split({"any": [{"threat_within": 12}, {"hurt": 5}]})[0]))

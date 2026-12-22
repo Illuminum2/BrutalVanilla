@@ -1,10 +1,14 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.GroundPlan;
+import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSeason;
+import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.PlanSteps;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.RedSquirrelPlan;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -17,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Behaviours written as steps in the world (#385). The cow stands in for the red squirrel, with its graze for burying,
- * and for the goblin, with its walk for the stalk; the wolf is the threat.
+ * and for the goblin, with its walk for the stalk; the wolf is the threat. One test runs the squirrel's own routine.
  */
 public final class PlanStepsGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -96,6 +100,32 @@ public final class PlanStepsGameTest {
 				.thenSucceed();
 	}
 
+	/** In its own routine: fed, in autumn, the squirrel buries once and goes on with its day. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aRedSquirrelCachesInAutumn(GameTestHelper helper) {
+		ground(helper);
+		Grazer squirrel = helper.spawnWithNoFreeWill(Species.RED_SQUIRREL, AT);
+		squirrel.manual();
+		var routine = new GroundRoutine(RedSquirrelPlan.PLAN, squirrel, GroundSite.GRASS, 1);
+		routine.seasons(place -> GroundSeason.Season.AUTUMN);
+		routine.drives(0, 0, true);
+		helper.onEachTick(() -> routine.tick(LabAnimal.DAY));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(routine.behaviour().equals("cache") && squirrel.action() != null
+						&& squirrel.action().name().equals("bury"), routine.behaviour() + ": " + routine.reason()))
+				.thenWaitUntil(() -> helper.assertFalse(routine.behaviour().equals("cache"), "still at it"))
+				.thenExecuteFor(5 * SECOND, () -> helper.assertFalse(routine.behaviour().equals("cache"), "buried again"))
+				.thenSucceed();
+	}
+
+	private static void ground(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
+			}
+		}
+	}
+
 	private static PlanSteps.Plan skulk(GroundPlan.@Nullable Duration time) {
 		return new PlanSteps.Plan("skulk", "stalking", NONE, 0, GroundSeason.ANY, 24, 16,
 				PlanSteps.Step.approach("walk", 0.6F, time, 10));
@@ -115,11 +145,7 @@ public final class PlanStepsGameTest {
 		final List<String> trace = new ArrayList<>();
 
 		Walker(GameTestHelper helper, PlanSteps.Plan plan) {
-			for (int x = 0; x < PAD_SIZE; x++) {
-				for (int z = 0; z < PAD_SIZE; z++) {
-					helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
-				}
-			}
+			ground(helper);
 			mob = helper.spawnWithNoFreeWill(Species.CATTLE, AT);
 			mob.manual();
 			steps = new PlanSteps(plan, mob, 1);

@@ -11,6 +11,7 @@ import brutalvanilla.kit.GroundPastimes.After;
 import brutalvanilla.kit.GroundPastimes.All;
 import brutalvanilla.kit.GroundPastimes.Any;
 import brutalvanilla.kit.GroundPastimes.Cond;
+import brutalvanilla.kit.GroundPastimes.FormIs;
 import brutalvanilla.kit.GroundPastimes.HungerBelow;
 import brutalvanilla.kit.GroundPastimes.Idle;
 import brutalvanilla.kit.GroundPastimes.Inputs;
@@ -26,6 +27,7 @@ import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class GroundPastimesTest {
@@ -158,5 +160,16 @@ class GroundPastimesTest {
 		assertFalse(GroundPastimes.holds(old.starts(), NOON, false));
 		assertTrue(GroundPastimes.holds(old.starts(), NOON, true));
 		assertEquals(GroundRestPlace.ANYWHERE, old.at());
+	}
+
+	/** The chicken's lay_egg: only a hen of the main form, never a rooster or a chick. */
+	@Test
+	void sexAndFormAreTheAnimalsForm() {
+		Cond hen = new All(List.of(new FormIs(Set.of("main")), new Paced()));
+		for (String form : List.of("main", "male", "young")) {
+			Inputs in = new Inputs(Phase.DAY, 0.5, 0.5, null, (place, blocks) -> false, sight -> List.of(), form);
+			assertEquals(form.equals("main"), GroundPastimes.holds(hen, in, true), form);
+		}
+		assertTrue(GroundPastimes.holds(new FormIs(Set.of("main")), NOON, false), "main without a form given");
 	}
 }

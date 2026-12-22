@@ -11,8 +11,10 @@
 
 Standard library only. Nothing here runs behaviour; it reads files and reports.
 """
+import functools
 import json
 import math
+import pickle
 import re
 import sys
 import tomllib
@@ -52,9 +54,15 @@ OWNER_TAMED = {"commands", "shoulder", "greet", "defends_owner"}
 ITEM_ID = re.compile(r"[a-z0-9_.-]+:[a-z0-9_/.-]+")
 
 
+@functools.lru_cache(maxsize=1024)
+def parsed(data):
+    """The pickled TOML of a file's bytes: compiling one mob reads the same few files hundreds of times."""
+    return pickle.dumps(tomllib.loads(data.decode()))
+
+
 def load_toml(path):
-    with open(path, "rb") as f:
-        return tomllib.load(f)
+    # Each caller gets a copy of its own to change.
+    return pickle.loads(parsed(Path(path).read_bytes()))
 
 
 class Vocab:

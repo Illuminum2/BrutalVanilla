@@ -23,10 +23,20 @@ import org.jspecify.annotations.Nullable;
  *
  * @param carry   the plan's {@code carry} behaviour, null with none
  * @param returns the plan's {@code returns} of its {@code eat_kill}: how many times it comes back to eat again
+ * @param noisy   its chase is heard around it (its hunt {@code sends = "noise"})
  */
-public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int returns) {
+public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int returns, boolean noisy) {
+	public HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int returns) {
+		this(hunt, eatKill, carry, returns, false);
+	}
+
 	public HuntRoutine(Hunt hunt, Action eatKill) {
 		this(hunt, eatKill, null, 0);
+	}
+
+	/** The same with its chase heard around it. */
+	public HuntRoutine heard() {
+		return new HuntRoutine(hunt, eatKill, carry, returns, true);
 	}
 
 	/**

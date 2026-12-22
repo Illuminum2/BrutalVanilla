@@ -10,10 +10,13 @@ import brutalvanilla.kit.GroundPlan.Response;
 import brutalvanilla.kit.ThreatStart;
 import brutalvanilla.kit.ThreatStart.Facts;
 import brutalvanilla.lab.gen.AddaxPlan;
+import brutalvanilla.lab.gen.BadgerPlan;
 import brutalvanilla.lab.gen.CattlePlan;
 import brutalvanilla.lab.gen.CommonOstrichPlan;
 import brutalvanilla.lab.gen.DomesticSheepPlan;
+import brutalvanilla.lab.gen.GoblinPlan;
 import brutalvanilla.lab.gen.HorsePlan;
+import brutalvanilla.lab.gen.ThreeBandedArmadilloPlan;
 import brutalvanilla.lab.gen.WhiteRhinocerosPlan;
 import brutalvanilla.lab.gen.WildBoarPlan;
 import org.junit.jupiter.api.Test;
@@ -68,6 +71,12 @@ class ThreatStartTest {
 	}
 
 	@Test
+	void aGoblinsChargeBreaksWhenItsPackIsGone() {
+		assertEquals(Response.DEFEND, respond(GoblinPlan.PLAN, new Facts(12, 60, false, 0, 1, WOLF, false, false, 16)));
+		assertNull(respond(GoblinPlan.PLAN, new Facts(12, 60, false, 0, 1, WOLF, false, false, 17)));
+	}
+
+	@Test
 	void sheepHorseAndBoarRunUnlessTheirPlanSaysMore() {
 		assertEquals(Response.FLEE, respond(DomesticSheepPlan.PLAN, facts(3, NEVER, WOLF, false)));
 		assertEquals(Response.WARN, respond(DomesticSheepPlan.PLAN, facts(3, NEVER, WOLF, true)), "a ewe with a lamb");
@@ -98,5 +107,21 @@ class ThreatStartTest {
 		Facts water = new Facts(3, NEVER, false, 0, 0.9, WOLF, false, false, NONE, false, true);
 		assertEquals(2, starts.strength(land));
 		assertEquals(0, starts.strength(water));
+	}
+
+	@Test
+	void aPlaceNearDecidesBetweenRunningAndStaying() {
+		assertEquals(Response.FLEE, respond(ThreeBandedArmadilloPlan.PLAN, near(8, WOLF, 6)));
+		assertEquals(Response.HIDE, respond(ThreeBandedArmadilloPlan.PLAN, near(8, WOLF, 7)), "cover too far off");
+		assertEquals(Response.HIDE, respond(ThreeBandedArmadilloPlan.PLAN, near(4, WOLF, 6)), "no time left to run");
+		assertEquals(Response.FLEE, respond(BadgerPlan.PLAN, near(5, WOLF, 16)));
+		assertEquals(Response.WARN, respond(BadgerPlan.PLAN, near(5, WOLF, 17)), "den too far off");
+		assertEquals(Response.WARN, respond(BadgerPlan.PLAN, near(5, 5, 16)), "lighter than the badger");
+	}
+
+	/** A threat with the nearest place of any kind {@code place} blocks off. */
+	private static Facts near(double distance, double mass, double place) {
+		return new Facts(distance, NEVER, false, 0, 0.5, mass, false, false, NONE, false, false, false,
+				(kind, blocks) -> place <= blocks);
 	}
 }
