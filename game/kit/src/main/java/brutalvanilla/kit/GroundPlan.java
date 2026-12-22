@@ -295,6 +295,14 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			this(action, tiredAbove, time, false, hurry, wakeAbove, at);
 		}
 
+		/**
+		 * Whether {@code fear} keeps it from lying down, as that would wake it at once (#385). {@code fade}: how much
+		 * fear may have faded since it last sensed. Without a {@code wake_above}, 1, only a hit wakes it.
+		 */
+		public boolean tooAfraid(double fear, double fade) {
+			return wakeAbove < 1 && fear > wakeAbove - fade;
+		}
+
 		boolean wanted(double tired, Phase now) {
 			return either ? tired > tiredAbove || time.open(now) && tired > tiredInTime
 					: tired > tiredAbove && time.open(now);

@@ -140,6 +140,36 @@ public final class ThreatChoiceGameTest {
 				.thenSucceed();
 	}
 
+	/** It neither runs from a lone wolf nor fights it, yet it does not lie down again beside what woke it (#385). */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aWokenHyenaStaysUpBesideAWolf(GameTestHelper helper) {
+		Grazer hyena = spawn(helper, Species.SPOTTED_HYENA);
+		hyena.automatic("tired");
+		int[] lieDowns = {0};
+		boolean[] lay = {false};
+		Mob[] wolf = {null};
+		helper.onEachTick(() -> {
+			boolean sleeps = sleeps(hyena);
+			if (sleeps && !lay[0]) {
+				lieDowns[0]++;
+			}
+			lay[0] = sleeps;
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(sleeps(hyena), "not asleep: " + hyena.reason()))
+				.thenExecute(() -> wolf[0] = wolf(helper, 3, 1))
+				.thenWaitUntil(() -> helper.assertFalse(sleeps(hyena), "sleeps on: " + hyena.reason()))
+				.thenExecuteFor(300, () -> helper.assertTrue(lieDowns[0] == 1,
+						"lay down again beside the wolf: " + lieDowns[0] + " lie-downs, " + hyena.reason()))
+				.thenExecute(() -> wolf[0].discard())
+				.thenWaitUntil(() -> helper.assertTrue(sleeps(hyena), "still up: " + hyena.reason()))
+				.thenSucceed();
+	}
+
+	private static boolean sleeps(Grazer mob) {
+		return mob.action() != null && mob.action().name().equals("sleep");
+	}
+
 	private static void roarsThenCharges(GameTestHelper helper, EntityType<Grazer> type) {
 		Grazer lion = spawn(helper, type);
 		wolf(helper, 6, 1);

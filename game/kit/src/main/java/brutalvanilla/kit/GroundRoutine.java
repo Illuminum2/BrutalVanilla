@@ -811,7 +811,7 @@ public final class GroundRoutine {
 		GroundPlan.Feed meal = plan.feedFor(hunger, now, season, f -> due(f) && food(f, mob.blockPosition()).eligible());
 		String noRest = noRestHere();
 		calls.roll(THINK, now, random);
-		boolean restElsewhere = noRest != null && !recovering && plan.wantsRest(tired, now);
+		boolean restElsewhere = noRest != null && !recovering && !tooAfraid() && plan.wantsRest(tired, now);
 		GroundPlan.Pastime pastime = pastime(now, restElsewhere || plan.feedFor(hunger, now, season, this::due) != null
 				|| hunter != null && hunger > plan.hunt().hunt().hungerAbove()
 				|| digger != null && hunger > plan.dig().dig().hungerAbove());
@@ -2128,10 +2128,18 @@ public final class GroundRoutine {
 				? "woken: hit by " + EntityType.getKey(attacker.getType()).getPath() : null;
 	}
 
-	/** Why it may not rest where it stands, null where it may: still recovering from a hit, or not its place. */
+	/** Its threat responses would wake it at once. Without them nothing fades its fear, and only a hit wakes it. */
+	private boolean tooAfraid() {
+		return plan.threats() != null && plan.rest().tooAfraid(fear, THINK * FEAR_FADE);
+	}
+
+	/** Why it may not rest where it stands, null where it may: recovering from a hit, afraid, or not its place. */
 	private @Nullable String noRestHere() {
 		if (recovering) {
 			return "a hit woke it, until no threat for " + plan.recovery().goneTicks() / SECOND + " s";
+		}
+		if (tooAfraid()) {
+			return "too afraid to lie down";
 		}
 		return plan.rest().at().refuses(site.place(mob.level(), mob.blockPosition()));
 	}

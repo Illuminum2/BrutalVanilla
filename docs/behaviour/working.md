@@ -231,7 +231,9 @@ charges at the `defend` gait and strikes once. The hit lands at the
 strike's `hit` mark, and another warning comes before the next charge. It
 gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
-`wake_above`, or when it is hit. Woken by a hit, it does not choose rest
+`wake_above`, or when it is hit, and it does not lie down again while its
+fear would wake it, even if it answers with nothing; without a
+`wake_above` it sleeps on and only a hit counts. Woken by a hit, it does not choose rest
 again until no threat was sensed for its alert's own `threat_gone`
 within the alert's `threat_within`. Its attacker counts as a threat,
 whatever it is. It may still feed and walk meanwhile (#385).
