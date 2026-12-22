@@ -443,13 +443,32 @@ comes straight down, so a ledge's side never stops it. It plays
 `take_off` and `land` where its body has them. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. Deferred: saving a bird while it is
-in the air, the `food` signal, hunting (`stoop`) and wing timing (#253). `tools/flight_plan.py` compiles a
+in the air, the `food` signal and wing timing (#253). `tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
 `home()` is the place its `fly_to` goes to. The golden eagle and griffon
 vulture run it in the lab. Their home is the nearest `ledge` mark within
 16 blocks and 8 up or down when the routine starts, else where they stand.
 A `carrion` carpet is their carcass, seen at most 24 blocks across.
+
+A soaring bird with a `stoop` (the golden eagle) hunts from the air
+(`StoopDriver`, #385). With prey its diet takes within its `prey_within`
+and in a clear line, a hunt takes the place of soaring; a due rest and
+carrion in reach come first. It gets about 20 blocks above the prey,
+circles there while no line down is clear, and dives with its `dive` clip,
+following prey that runs, so that it is there at the clip's `hit` mark
+(2.05 s in the eagle's `stoop`, when its feet have swung forward). It
+breaks a dive off when the prey is gone, gets where its diet does not take
+it (water, a burrow), is under cover or too fast, or when something is in
+its way, and then climbs straight out. So it does after a hit that did not
+kill, to stoop again. It gives the prey up for 30 seconds when its time is up (30 to 60
+seconds since it began or last hit) or when the prey is as far as its
+`prey_within` from where the hunt began. It lands on its kill as on a
+carcass, plays its `finish` (`mantle`) once and eats by its `eat_kill`. It
+leaves the kill when it flies from a threat, when its rest is due, or when
+it cannot get to it or it lies in water. The dive's speed (the plan's
+`profile.top.fly`), height and time are provisional, as no plan gives them.
+`tools/stoop_plan.py` compiles it. `StoopGameTest` shows it on a marmot.
 
 A flier of either kind answers threats by air (`FlightThreats`), over
 whatever it was doing. With an alert, it watches a threat within its
@@ -461,6 +480,12 @@ goes on with its routine. In the air it only turns away. A sleeper senses
 nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
 for itself and the player's; other animals' is the ground routine's
 estimate from their box (a wolf is about 35 kg, so the raptors flee it). `tools/air_threats_plan.py` compiles it.
+A `warn` at food is its guard (`FlightThreats.Guard`): the eagle's at its
+own kill (`has_food`), the vulture's at a carcass (`carcass_within`). It
+plays the display for its `hold`, once while the threat stays that near,
+and then watches as its alert does. The owner's rule for several responses
+holds: the more specific start runs, and on a tie it flees. So the eagle
+mantles at a threat no heavier than itself and flies from a heavier one.
 
 Idle on its rest place a soaring bird now and then plays its plan's
 pastime (`PerchPastime`: the eagle's `preen`, the vulture's `bask` at dawn
