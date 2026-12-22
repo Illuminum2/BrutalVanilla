@@ -253,6 +253,8 @@ public final class WaterHuntGameTest {
 		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
 		held(helper, Species.COMMON_FROG, new Vec3(14.5, OPEN_TOP, 12.5));
 		LabAnimal hyena = helper.spawn(Species.SPOTTED_HYENA, new Vec3(POOL_TO + 3.5, OPEN_TOP + 1, 3.5));
+		// Else it lives by itself from its first tick, and hungry by chance it is after the otter before its turn.
+		hyena.manual();
 		otter.automatic("day");
 		var seen = new LinkedHashSet<String>();
 		boolean[] came = {false};
