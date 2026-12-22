@@ -167,7 +167,7 @@ public final class StrikeDriver {
 				sensed == null || !usable(sensed) ? List.of() : List.of(sensed));
 		reason = step.reason();
 		spot = step.target();
-		if (before != Phase.IDLE && step.phase() != before || step.cue() == StrikeFeed.Cue.START) {
+		if (step.phase() != before || step.cue() == StrikeFeed.Cue.START) {
 			halt();
 		}
 		if (spot != null && (step.cue() == StrikeFeed.Cue.START || step.cue() == StrikeFeed.Cue.PLAY)) {
