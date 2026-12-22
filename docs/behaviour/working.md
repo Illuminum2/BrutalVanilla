@@ -117,7 +117,8 @@ mob's own zones. Food only in the shallows runs for a mob with `shallows`
 in its zones: it wades in, eats on the bottom and does not rest there; it
 walks out from shallows only. For a mob with `cross_water`, a feed that
 starts `in_zone` water (the capybara's `feed_in_water`) runs: it goes to the
-food in the water and eats it floating (`GroundPlan.Feed.afloat`). The
+food in the water and eats it floating (`GroundPlan.Feed.afloat`), from the
+top block of the water or the one below; deeper plants do not draw it. The
 gull's `forage_shore` stays deferred: a block of water is deeper than the gull
 is tall, so it is never in the shallows. Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
