@@ -220,7 +220,7 @@ public final class SwimDriver {
 		if (target == null && !mob.isMoving()) {
 			return "stand";
 		}
-		Clip gait = mob.rig().gaitFor(mob.isInWater() ? swimSpeed() : landSpeed());
+		Clip gait = mob.movingRig().gaitFor(mob.isInWater() ? swimSpeed() : landSpeed());
 		return gait == null ? "stand" : gait.name();
 	}
 

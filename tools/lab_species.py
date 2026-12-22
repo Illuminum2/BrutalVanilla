@@ -140,8 +140,11 @@ def generate(out):
         play = name + "Play"
         # One that lives in the crowns moves in its climbing gaits, not its ground ones.
         rig = "CLIMB_RIG" if kind == "Climb" else "RIG"
-        climbs = f" {play}.CLIMB_RIG," if kind == "Plan" and "climb" in compiled else ""
-        types.append(f'''    public static final EntityType<Grazer> {mob.upper()} = Grazer.register("{mob}", {play}.{rig},{climbs}
+        # In the water and off the ground it moves in the gaits it has for there.
+        moves = bc.load_toml(bc.ROOT / "mobs" / mob / "behaviour.toml")["profile"].get("moves", {})
+        water = f"{play}.SWIM_RIG" if "swim" in moves else "null"
+        air = next((f"{play}.{m.upper()}_RIG" for m in ("fly", "climb") if m in moves), "null")
+        types.append(f'''    public static final EntityType<Grazer> {mob.upper()} = Grazer.register("{mob}", {play}.{rig}, {water}, {air},
             BodyShape.of({play}.SIZE, {play}.HIT, {play}.CLIPS), {routine});''')
         renderers.append(f'''        var {mob} = new ModelLayerLocation(LabMod.id("{mob}"), "main");
         ModelLayerRegistry.registerModelLayer({mob}, {name}Model::createBodyLayer);
