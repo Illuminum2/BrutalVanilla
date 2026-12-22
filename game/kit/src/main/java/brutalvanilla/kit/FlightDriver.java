@@ -95,10 +95,19 @@ public final class FlightDriver implements AnimalRoutine {
 	 * @param soar the gait it soars in, its soar's {@code move}
 	 * @param fly  the gait of its {@code fly_to}, also down to food
 	 * @param walk blocks per second on the ground, its feed's {@code move}
+	 * @param young the size of its young, as a share of the grown one's
 	 */
 	public record Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
 			FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
-			StoopDriver.@Nullable Plan stoop, Squabble.@Nullable Plan squabble) {
+			StoopDriver.@Nullable Plan stoop, Squabble.@Nullable Plan squabble,
+			double young) {
+		/** Whose young are as big as the grown. */
+		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
+				FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
+				StoopDriver.@Nullable Plan stoop, Squabble.@Nullable Plan squabble) {
+			this(routine, times, soar, fly, walk, threats, pastime, stoop, squabble, 1);
+		}
+
 		/** With no squabble at a carcass. */
 		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
 				FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
@@ -176,16 +185,18 @@ public final class FlightDriver implements AnimalRoutine {
 
 	/** With nobody for prey. */
 	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion, long seed) {
-		this(plan, mob, home, carrion, other -> null, seed);
+		this(plan, mob, home, carrion, other -> null, GroundSite.GRASS, seed);
 	}
 
 	/**
 	 * @param home the block it stands in at its plan's {@link Plan#home() home}
 	 * @param prey what a diet asks of an animal; null for one that is nobody's prey
+	 * @param site tells its stoop the marked places where prey is safe
 	 */
 	public FlightDriver(Plan plan, AnimatedMob mob, BlockPos home, Carrion carrion,
-			Function<LivingEntity, HuntRoutine.@Nullable Profile> prey, long seed) {
+			Function<LivingEntity, HuntRoutine.@Nullable Profile> prey, GroundSite site, long seed) {
 		this(plan.routine(), plan.times(), plan.soar(), plan.fly(), plan.walk(), mob, home, carrion, seed);
+		mob.sizeYoung(plan.young());
 		if (plan.threats() != null) {
 			threats = new FlightThreats(plan.threats(), mob, recovery, random);
 			guard = plan.threats().guard();
@@ -194,7 +205,7 @@ public final class FlightDriver implements AnimalRoutine {
 			pastime = new PerchPastime(plan.pastime(), mob, random);
 		}
 		if (plan.stoop() != null) {
-			stoop = new StoopDriver(plan.stoop(), mob, prey, random);
+			stoop = new StoopDriver(plan.stoop(), mob, prey, site, random);
 		}
 		if (plan.squabble() != null) {
 			double mass = plan.threats() == null ? 1 : plan.threats().mass();

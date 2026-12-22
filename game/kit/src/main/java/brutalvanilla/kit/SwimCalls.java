@@ -18,7 +18,8 @@ public final class SwimCalls {
 	private static final int SECOND = 20;
 
 	/**
-	 * @param call     its {@code minutes} are 0 for one that does not come now and then
+	 * @param call     its {@code minutes} are 0 for one that does not come now and then; its {@code only} gives the season
+	 *                 and urge in which it comes by itself, and does not hold back an answer
 	 * @param forms    the forms that make it ({@code sex_is}); empty for all
 	 * @param startsOn the signal of another of its kind that starts it, null for none
 	 */
@@ -41,7 +42,21 @@ public final class SwimCalls {
 		this.own = own;
 		this.mob = mob;
 		this.random = random;
-		paced = new GroundCalls(own.stream().map(Own::call).filter(c -> c.minutes() > 0).toList());
+		paced = new GroundCalls(own.stream().map(Own::call).filter(SwimCalls::byItself).toList());
+	}
+
+	private static boolean byItself(Call call) {
+		return call.minutes() > 0 || call.only().urgeAbove() >= 0;
+	}
+
+	/** Whether one of its calls waits for an urge, in any season. */
+	boolean waitsForUrge() {
+		return own.stream().anyMatch(o -> o.call().only().urgeAbove() >= 0);
+	}
+
+	/** Whether one its form makes waits for an urge that rises in this season. */
+	boolean urges(GroundSeason.@Nullable Season season) {
+		return paced.urges(season) && own.stream().anyMatch(o -> o.call().only().urgeAbove() >= 0 && makes(o));
 	}
 
 	/** Makes its paced calls due, or none: a scene's controlled input. */
@@ -81,12 +96,15 @@ public final class SwimCalls {
 		Call call = answer;
 		answer = null;
 		answering = answers;
+		if (byItself(call)) {
+			paced.made(call, mob.tickCount);
+		}
 		return call;
 	}
 
-	/** A paced call that is due and its form makes, null with none. */
-	@Nullable Call take(GroundTime.Phase now) {
-		Call call = paced.take(now, mob.tickCount, new GroundCalls.Me(null, mob.form(), 0));
+	/** A call that is due by itself, now and then or by its urge, and its form makes, null with none. */
+	@Nullable Call take(GroundTime.Phase now, GroundSeason.@Nullable Season season, double urge) {
+		Call call = paced.take(now, mob.tickCount, new GroundCalls.Me(season, mob.form(), urge));
 		if (call == null || own.stream().noneMatch(o -> o.call() == call && makes(o))) {
 			return null;
 		}

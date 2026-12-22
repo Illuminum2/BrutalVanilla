@@ -62,9 +62,10 @@ public final class FlitDriver implements AnimalRoutine {
 	 *
 	 * @param rest the time of day at which it rests untired
 	 * @param fly  blocks per second in the air, its {@code profile.moves.fly} gait's
+	 * @param young the size of its young, as a share of the grown one's
 	 */
 	public record Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats,
-			@Nullable FlitGround ground) {
+			@Nullable FlitGround ground, double young) {
 		/** With no threat responses. */
 		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly) {
 			this(routine, rest, fly, null);
@@ -73,6 +74,12 @@ public final class FlitDriver implements AnimalRoutine {
 		/** With nothing of its own on the ground. */
 		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats) {
 			this(routine, rest, fly, threats, null);
+		}
+
+		/** Whose young are as big as the grown. */
+		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats,
+				@Nullable FlitGround ground) {
+			this(routine, rest, fly, threats, ground, 1);
 		}
 	}
 
@@ -122,6 +129,7 @@ public final class FlitDriver implements AnimalRoutine {
 		fly = plan.fly;
 		ground = plan.ground;
 		this.mob = mob;
+		mob.sizeYoung(plan.young);
 		this.home = home;
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());

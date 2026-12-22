@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.GroundSeason.Season;
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Marks;
@@ -557,6 +558,72 @@ public final class SwimSpeciesGameTest {
 						walrus.reason() + " / " + other.reason()))
 				.thenExecuteFor(300, () -> helper.assertTrue(roars.size() == 1 && answers.size() == 1,
 						roars.size() + " and " + answers.size() + " bellows"))
+				.thenSucceed();
+	}
+
+	/** Its warning is heard: a bull that senses no wolf bellows at another's, once the wolf comes nearer than its alert. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theWalrusBellowsAtAnothersWarning(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal warner = helper.spawn(Species.WALRUS, new Vec3(12.5, TOP + 1, 22.5));
+		warner.automatic("morning");
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(1.5, TOP + 1, 13.5));
+		var stays = new Vec3[] {wolf.position()};
+		helper.onEachTick(() -> wolf.snapTo(stays[0].x, stays[0].y, stays[0].z));
+		var bull = new LabAnimal[1];
+		var roars = new TreeSet<Double>();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(warner.behaviour().equals("alert"),
+						warner.behaviour() + ", " + warner.reason()))
+				// It comes after the alarm, which sends all that hear it into the water.
+				.thenExecute(() -> {
+					bull[0] = helper.spawn(Species.WALRUS, new Vec3(21.5, TOP + 1, 22.5));
+					bull[0].automatic("morning");
+				})
+				.thenExecuteFor(40, () -> helper.assertTrue(!bull[0].behaviour().equals("bellow"),
+						"bellows before the warning: " + bull[0].reason()))
+				.thenExecute(() -> stays[0] = helper.absoluteVec(new Vec3(4, TOP + 1, 20.5)))
+				.thenWaitUntil(() -> {
+					roars(bull[0], roars);
+					helper.assertFalse(roars.isEmpty(), warner.behaviour() + ": " + warner.reason() + " / "
+							+ bull[0].behaviour() + ": " + bull[0].reason());
+				})
+				.thenSucceed();
+	}
+
+	/** In its rut a bull with the urge bellows by itself, and not again at once. */
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
+	public void theWalrusBellowsInItsRut(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal bull = helper.spawn(Species.WALRUS, AFLOAT);
+		bull.season(Season.WINTER);
+		bull.automatic("idle");
+		var roars = new TreeSet<Double>();
+		helper.onEachTick(() -> roars(bull, roars));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertFalse(roars.isEmpty(), bull.behaviour() + ": " + bull.reason()))
+				.thenExecuteFor(400, () -> helper.assertTrue(roars.size() == 1, roars.size() + " bellows"))
+				.thenSucceed();
+	}
+
+	/** Neither a bull out of the rut nor a cow in it bellows by itself. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void noWalrusBellowsByItselfOtherwise(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal bull = helper.spawn(Species.WALRUS, new Vec3(8.5, TOP, 12.5));
+		bull.season(Season.SPRING);
+		LabAnimal cow = helper.spawn(Species.WALRUS, new Vec3(16.5, TOP, 12.5));
+		cow.setForm("female");
+		cow.season(Season.WINTER);
+		bull.automatic("idle");
+		cow.automatic("idle");
+		var roars = new TreeSet<Double>();
+		helper.onEachTick(() -> {
+			roars(bull, roars);
+			roars(cow, roars);
+		});
+		helper.startSequence()
+				.thenExecuteFor(500, () -> helper.assertTrue(roars.isEmpty(), bull.reason() + " / " + cow.reason()))
 				.thenSucceed();
 	}
 

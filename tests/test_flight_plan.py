@@ -42,7 +42,9 @@ class FlightPlanTests(unittest.TestCase):
                        'Gate.of(List.of("dawn", "day")))',
             "stoop": "null",
             "squabble": 'new Squabble.Plan("squabble", 4, 0.4, "warn", "walk", 3)',
+            "young": "0.956",
         })
+        self.assertIn("young.care (follow: following a parent in the air waits)", deferred)
         self.assertFalse(any(d.startswith("squabble") for d in deferred), deferred)
         for name in ("feed.starts.signal", "feed.sends", "guard_carcass.sends"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
