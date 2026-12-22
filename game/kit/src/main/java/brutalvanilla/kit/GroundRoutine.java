@@ -472,7 +472,7 @@ public final class GroundRoutine {
 			recover(plan.recovery());
 		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
-		if (air != null && air.tick(threat, response == null, this::makeWay)) {
+		if (air != null && air.tick(threat, response == null, restsFirst(now) ? 0 : hunger, this::makeWay)) {
 			return;
 		}
 		if (plan.threats() != null && threats(plan.threats())) {
@@ -616,6 +616,11 @@ public final class GroundRoutine {
 		}
 	}
 
+	/** Whether it wants to rest more than to feed. */
+	private boolean restsFirst(Phase now) {
+		return plan.wantsRest(tired, now) && (plan.rest().scheduled(now) || tired > hunger);
+	}
+
 	private boolean fishing() {
 		return fisher != null && fisher.active();
 	}
@@ -638,8 +643,7 @@ public final class GroundRoutine {
 		if (!before && (current != null || mob.tickCount % THINK != 0)) {
 			return false;
 		}
-		if ((!before || fisher.empty()) && plan.wantsRest(tired, now)
-				&& (plan.rest().scheduled(now) || tired > hunger)) {
+		if ((!before || fisher.empty()) && restsFirst(now)) {
 			fisher.stop("time to rest");
 			return false;
 		}

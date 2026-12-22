@@ -1,5 +1,5 @@
 """The short flights of a ground animal (game/kit AirEscape): a flee in a flying gait, and a fly_to that starts at a
-threat or now and then. Part of tools/ground_plan.py; one it cannot run is left to the ground routine's own refusal."""
+threat, now and then, or hungry away from the zone it feeds in. Part of tools/ground_plan.py; one it cannot run is left to the ground routine's own refusal."""
 import json
 import math
 
@@ -32,6 +32,16 @@ def _triggers(template, starts):
     return found.get("threat_within", 0), found.get("hurt", 0), 0, ground_only
 
 
+def _to_zone(starts):
+    """(hunger_above, zone) of a fly_to that starts hungry outside a zone, else None. It lands in that zone: nothing
+    else ends the start."""
+    tests = {k: v for t in starts.get("all", []) for k, v in t.items()}
+    zone = tests.get("not", {}).get("in_zone")
+    hunger = tests.get("hunger_above")
+    fits = set(starts) == {"all"} and len(starts["all"]) == 2 and tests == {"hunger_above": hunger, "not": {"in_zone": zone}}
+    return (hunger, zone) if fits and isinstance(zone, str) and _number(hunger) else None
+
+
 def flights(plan, behaviours, templates, clips):
     """{behaviour name: the AirEscape.Flight expression} for those that run by air."""
     speeds = plan["profile"]["moves"].get("fly", {})
@@ -45,6 +55,10 @@ def flights(plan, behaviours, templates, clips):
         distance = b.get("distance", templates[kind]["numbers"]["distance"])
         low, high = distance if isinstance(distance, list) else (distance, distance)
         triggers = _triggers(kind, b.get("starts", {}))
+        zone = _to_zone(b.get("starts", {})) if kind == "fly_to" else None
+        if zone:
+            # The template flies to a place or a distance away: to a place it flies as near as it lies.
+            triggers, low = (0, 0, 0, False), 1
         if (not _number(speeds.get(gait)) or triggers is None or b.get("into") not in (None, "tree")
                 or b.get("sends", "") not in ("alarm", "") or not (_number(low) and _number(high) and low <= high)
                 or any(a is not None and clips.get(a, {}).get("play") != "action" for a in actions)):
@@ -53,5 +67,6 @@ def flights(plan, behaviours, templates, clips):
         leave, arrive = (json.dumps(a) if a else "null" for a in actions)
         out[name] = (f"new AirEscape.Flight({json.dumps(name)}, {leave}, {json.dumps(gait)}, {speeds[gait]}F, {arrive}, "
                      f"{low}, {high}, {str(b.get('into') == 'tree').lower()}, {within}, {round(hurt * 20)}, {minutes}, "
-                     f"{str(b.get('sends') == 'alarm').lower()}, {str(ground_only).lower()})")
+                     f"{str(b.get('sends') == 'alarm').lower()}, {str(ground_only).lower()}"
+                     + (f", {zone[0]}, {json.dumps(zone[1])}" if zone else "") + ")")
     return out

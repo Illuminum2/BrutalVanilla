@@ -29,6 +29,14 @@ class AirEscapePlanTests(unittest.TestCase):
         self.assertIn('8, 30, true, 12, 100, 0, true, false)', routines["air"])
         self.assertNotIn("recovery", routines)
 
+    def test_a_flight_to_the_zone_it_feeds_in(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "heron")
+        self.assertIn('new AirEscape.Flight("fly_to_water", "take_off", "fly", 6.9F, "land", 1, 100, false, 0, 0, 0, '
+                      'false, false, 0.4, "shallows")', routines["air"])
+        self.assertIn('new AirEscape.Flight("flee", "take_off", "fly", 6.9F, "land", 30, 100, false, 12, 100, 0, true, false)',
+                      routines["air"])
+        self.assertEqual(deferred, ["hunt"])
+
 
 if __name__ == "__main__":
     unittest.main()
