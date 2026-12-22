@@ -5,6 +5,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.CattlePlan;
 import brutalvanilla.lab.gen.EuropeanRabbitPlan;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -95,6 +96,46 @@ public final class HomeRangeGameTest {
 				.thenExecuteAfter(20, () -> rabbit.moveTo(23))
 				.thenWaitUntil(() -> helper.assertTrue(rabbit.from(burrow) <= 16, "still " + rabbit.from(burrow) + " off"))
 				.thenSucceed();
+	}
+
+	/** Driven off 45 blocks from where it started, beyond its range of 32, a cow without a home place strolls back. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void cowDrivenBeyondItsRangeStrollsBack(GameTestHelper helper) {
+		Grazer cow = drivenOff(helper);
+		double from = cow.getX();
+		helper.succeedWhen(() -> helper.assertTrue(cow.getX() < from - 8, "went " + (from - cow.getX())));
+	}
+
+	/** With a wall in its way back it lives on this side of it, and strolls away from the wall again. */
+	@GameTest(structure = PAD, maxTicks = 4800, padding = 32)
+	public void cowCutOffFromWhereItStartedLivesOnThisSide(GameTestHelper helper) {
+		wall(helper, 0);
+		Grazer cow = drivenOff(helper);
+		double wall = helper.absoluteVec(new Vec3(21, 2, 0)).x;
+		boolean[] there = {false};
+		helper.succeedWhen(() -> {
+			there[0] |= cow.getX() < wall + 1.5;
+			helper.assertTrue(there[0], "not yet at the wall");
+			helper.assertTrue(cow.getX() > wall + 2.5, "stays at the wall");
+		});
+	}
+
+	/** A cow at the pad's far side whose routine took a point 45 blocks back for its home. */
+	private static Grazer drivenOff(GameTestHelper helper) {
+		for (int i = 0; i < PAD_SIZE; i++) {
+			for (int k = 0; k < PAD_SIZE; k++) {
+				helper.setBlock(i, 1, k, Blocks.GRASS_BLOCK);
+			}
+		}
+		Grazer cow = helper.spawnWithNoFreeWill(Species.CATTLE, new Vec3(23.5, 2.0, 12.5));
+		cow.manual();
+		Vec3 at = cow.position();
+		cow.setPos(at.x - 45, at.y, at.z);
+		var routine = new GroundRoutine(CattlePlan.PLAN, cow, Marks.SITE, 1);
+		cow.setPos(at.x, at.y, at.z);
+		routine.drives(0, 0, false);
+		helper.onEachTick(() -> routine.tick(LabAnimal.DAY));
+		return cow;
 	}
 
 	/** Three blocks high across the pad at x 20, but for its first {@code gap} blocks. */
