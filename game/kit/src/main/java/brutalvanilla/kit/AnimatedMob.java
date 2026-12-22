@@ -335,10 +335,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		odometer.step(distance);
 	}
 
-	/** Client: a mob that rides or is dead does not walk. One without gravity climbs or flies, so its height counts too. */
+	/**
+	 * Client: a mob that rides or is dead does not walk. One without gravity climbs or flies, and one that swims rises and
+	 * dives, so their height counts too.
+	 */
 	@Override
 	public void calculateEntityAnimation(boolean useY) {
-		super.calculateEntityAnimation(useY || isNoGravity());
+		super.calculateEntityAnimation(useY || isNoGravity() || waterRig != null && isInWater());
 		if (isPassenger() || !isAlive()) {
 			odometer.step(0.0F);
 		}
