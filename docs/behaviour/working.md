@@ -211,7 +211,9 @@ feed, rest or wander, it walks in the `move` gait towards the nearest
 member it can see when that one is further than `group_beyond`, until a
 member is within `keep_within`. It sees as far as its
 `profile.senses.sight` range; with no member in sight it counts as alone
-and stays. A member is, for now, any other animal of its species: the
+and stays. When a path brings it no nearer, as across a cliff or a river,
+it gives up and sees to its other needs for 30 seconds before it tries
+again. A member is, for now, any other animal of its species: the
 format does not say how a group forms, so kin from another herd count
 too. `hurry` is compiled but not played. A plan whose `social.form` is
 `alone` keeps an inherited `follow_group` deferred. With `keep_within`

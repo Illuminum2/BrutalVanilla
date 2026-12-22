@@ -104,6 +104,12 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final int PLACE_TRIES = 6;
 	/** Strolls in a row that only a drop it could not climb back leads to, before it takes one rather than stay there. */
 	private static final int DROP_TRIES = 8;
+	/**
+	 * Blocks a path brings it nearer to its group at least, else it gives up, and how long it then sees to its other
+	 * needs. Provisional.
+	 */
+	private static final double NEARER = 1;
+	private static final int REGROUP_PAUSE = 30 * SECOND;
 	private GroundPlan plan;
 	/** The plan as compiled; {@link #plan} has its nap as its rest while that holds. */
 	private final GroundPlan base;
@@ -197,6 +203,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	private HerdEscape.@Nullable Seen joining;
 	/** Walking back to its group ({@link GroundPlan.Follow}). */
 	private boolean following;
+	/** How far its group was where its last path ended, and the tick from which it may follow it again. */
+	private double pathFrom;
+	private int regroupFrom;
 	/** Its calls now and then, the one it is making until it has sounded, and the member whose call it goes to (#385). */
 	private final GroundCalls calls;
 	private GroundCalls.@Nullable Call calling;
@@ -2203,7 +2212,8 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/**
 	 * Once idle, before a new feed, rest or wander: walks back to its group when left behind, until a member is
-	 * within keep_within. True while it does, and on the think it stops, so the routine chooses nothing else.
+	 * within keep_within. True while it does, and on the think it stops, so the routine chooses nothing else. One that
+	 * gets no nearer, as across a cliff or a river, gives up and sees to its other needs for a while.
 	 */
 	private boolean regroup() {
 		mob.parent(parent());
@@ -2229,7 +2239,8 @@ public final class GroundRoutine implements AnimalRoutine {
 			// Stands for one think, so the decision log shows why it stopped before the routine chooses again.
 			return true;
 		}
-		if (!following && caller == null && !follow.leftBehind(nearest)) {
+		if (!following && (mob.tickCount < regroupFrom || caller == null && !follow.leftBehind(nearest))) {
+			caller = null;
 			return false;
 		}
 		if (climb != null && climb.inTree()) {
@@ -2239,11 +2250,18 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (following && !mob.getNavigation().isDone() && mob.tickCount % (2 * SECOND) >= THINK) {
 			return true;
 		}
-		if (!mob.getNavigation().moveTo(mate, mob.speedModifier(follow.speed()))) {
+		// Its path may end short of the one it follows, as at a cliff or a river, or it may be stuck on its way.
+		boolean stopped = following && mob.getNavigation().isDone();
+		if (stopped && nearest > pathFrom - NEARER
+				|| !mob.getNavigation().moveTo(mate, mob.speedModifier(follow.speed()))) {
 			following = false;
 			caller = null;
-			reason = "no path to its " + who;
+			regroupFrom = mob.tickCount + REGROUP_PAUSE;
+			reason = "gets no nearer to its " + who;
 			return false;
+		}
+		if (stopped || !following) {
+			pathFrom = nearest;
 		}
 		if (!following) {
 			following = true;
