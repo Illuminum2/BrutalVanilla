@@ -23,7 +23,8 @@ class GroundPlanTests(unittest.TestCase):
         with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
             routines, deferred = ground_plan.compile_plan(ROOT, "bison")
         self.assertIn("0.85", routines["feed"])
-        self.assertIn("fight_rival", deferred)
+        self.assertIn("new Rut(new RutDriver.Plan(\"fight_rival\"", routines["rut"])
+        self.assertIn('Map.of("female", 400.0, "main", 600.0, "old", 700.0)', routines["rut"])
         changed["behaviours"]["graze"]["ends"] = {"idle": True}
         with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
             with self.assertRaisesRegex(ValueError, "bison/behaviour.toml behaviours.graze.ends"):
@@ -361,7 +362,7 @@ class GroundPlanTests(unittest.TestCase):
             out = Path(tmp) / "BisonPlan.java"
             ground_plan.write_plan(out, "bison", routines)
             text = out.read_text()
-        self.assertIn(f".withPastimes({routines['pastime']});\n}}", text)
+        self.assertIn(f".withPastimes({routines['pastime']})\n\t\t\t.with({routines['rut']});\n}}", text)
         self.assertIn("import brutalvanilla.kit.GroundPastimes;", text)
 
     def test_a_call_now_and_then_carries_its_signal_as_far_as_its_sound(self):
