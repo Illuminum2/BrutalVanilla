@@ -235,7 +235,7 @@ whatever it is. It may still feed and walk meanwhile (#385).
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
 `tools/ground_plan.py` names the keys they wait for: also a condition it
-cannot test, such as `in_zone`, or an alert's `noise` signal. A hit still gets it
+cannot test, such as `in_zone`. A hit still gets it
 up from its sleep by its `wake` (#385), but it answers the hit with
 nothing else. It lies down again while it is tired, at once until
 `tools/ground_plan.py` passes such a plan its alert's recovery
@@ -343,6 +343,12 @@ around (`AnimatedMob.hurtServer`). A member of its group whose `defend`
 starts on it (wolf, hyena, lion) takes the attacker as its own threat for
 5 seconds, unless it is hunting that one. The other reactions to
 `distress` in `style/signals.toml` (alert, come, flee) are not built.
+
+A hunt that `sends = "noise"` is heard 8 blocks around while it chases
+(`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
+its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. A
+plan's own `[reactions.noise]`, the `look` of all others, and the noise of
+digging, splashes and wings are not built.
 
 A swimmer (#448) has its own tick, `SwimDriver`, beside the ground
 routine. It tells `SwimRoutine` the zone the animal is in, the food at

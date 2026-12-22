@@ -53,14 +53,14 @@ def compile_threats(plan, vocab, clips, behaviours, stay_in, speed, wake_above):
         found = {}
         for test in tests:
             if test == {"signal": "noise"}:
-                # Nothing sends it yet, and its other starts stand on their own (any).
-                deferred.append(f"{name}.starts.signal noise (nothing sends it yet)")
-            elif name and (len(test) != 1 or set(test) & set(found)):
+                continue    # hears_noise, beside its other starts (any)
+            if name and (len(test) != 1 or set(test) & set(found)):
                 waits.append(f"{name}.{key}")
             else:
                 found.update(test)
         return found
 
+    hears_noise = {"signal": "noise"} in alert.get("starts", {}).get("any", [])
     sees, ends = tests_of(alert_name, "starts"), tests_of(alert_name, "ends")
     # The alert's other end, a threat closing in, hands over to the flee, which starts by its own distance.
     for name, key, found, allowed, needed in (
@@ -142,7 +142,7 @@ def compile_threats(plan, vocab, clips, behaviours, stay_in, speed, wake_above):
     watched = "null" if not alert_name else (
         f"new GroundPlan.Alert({quote(alert_name)}, {quote(clip) if clip else 'null'}, "
         f"{sees['threat_within']}, {java_bool('signal' in sees)}, {java_bool(sends[alert_name] == 'alarm')}, "
-        f"{round(ends['threat_gone'] * 20)})")
+        f"{round(ends['threat_gone'] * 20)}{', true' if hears_noise else ''})")
     bored = ""
     if "time" in ends:
         least, most = ends["time"] if isinstance(ends["time"], list) else (ends["time"], ends["time"])
