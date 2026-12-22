@@ -138,6 +138,12 @@ def response_blockers(behaviours):
     return out
 
 
+def hungriest(behaviours, templates):
+    """The highest hunger_above any behaviour of these templates starts at; 0 without one."""
+    return max((t["hunger_above"] for b in behaviours.values() if b.get("template") in templates
+                for t in [b["starts"], *b["starts"].get("all", [])] if "hunger_above" in t), default=0)
+
+
 def compile_plan(root, mob):
     for level, file, key, text in bc.check(root, [mob]):
         if level == "error":
@@ -596,13 +602,15 @@ def compile_plan(root, mob):
             ran.add(name)
 
     why = ""
-    if "feed" not in routines and "carrion" not in routines and not compile_strike(root, mob):
-        # Only a plan with nothing else to eat hunts yet (#450); the others keep their hunt deferred.
+    if {"feed", "carrion"} & routines.keys() or not compile_strike(root, mob):
         from hunt_plan import HUNTS, compile_hunt      # it imports this module
         try:
             hunt = compile_hunt(root, mob)
         except ValueError as error:
             hunt, why = None, f", and its hunt does not run: {error}"
+        # Of several feeds the one with the highest threshold comes first (#375), and the routine asks its hunt first.
+        if hunt and hungriest(behaviours, HUNTS) <= hungriest(behaviours, {"feed"}):
+            hunt = None
         if hunt:
             routines["hunt"], unplayed = hunt
             runs = {n for n, b in behaviours.items() if b.get("template") in HUNTS | {"eat_kill", "carry"}}

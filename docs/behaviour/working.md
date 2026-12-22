@@ -505,8 +505,9 @@ role, a side, a smallest group or prey that needs a group, so there are none.
 what is deferred (group roles and the lion's pride, `spotted`, signals, `dig_out`) and writes
 what each mob is as prey.
 
-`tools/ground_plan.py` uses the hunt only for a plan with neither a basic
-feed nor carrion; any other keeps its hunt deferred by name. `GroundPlan`
+`tools/ground_plan.py` adds the hunt to a plan that compiles one. Beside a
+feed or carrion (bear, boar, hyena) it must start at a higher hunger than
+those, so it comes first once prey is in sight (#375). `GroundPlan`
 takes it last, and `GroundRoutine` runs it after threat responses and
 after a due rest that is stronger than its hunger; deep water ends it. The
 lab writes `PreyProfiles` for its mobs, so vanilla animals are nobody's
