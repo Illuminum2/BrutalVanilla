@@ -22,6 +22,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -42,6 +43,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -106,8 +108,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	private static final int PLACE_SEARCH = 16;
 	private static final int PLACE_LAYERS = 2;
-	/** Every block of that reach as an offset, nearest first, so a search ends at the first that passes. */
-	private static final List<Vec3i> PLACE_REACH = placeReach();
+	/** How many strolls up or down a slope it looks for them, past {@link #PLACE_LAYERS} only on ground to stand on. */
+	private static final int PLACE_CLIMBS = 2;
+	/** Every block of that reach by its layers as an offset, nearest first, so a search ends at the first that passes. */
+	private static final Map<Integer, List<Vec3i>> PLACE_REACH = new ConcurrentHashMap<>();
 	/** How many places, the nearest first, it looks for a way to when none leads to the nearest. Provisional, for its cost. */
 	private static final int PLACES = 100;
 	/** Walks to its rest place or food that may end short, as with another animal in the way, before it wanders instead. */
@@ -2500,14 +2504,16 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * The flights its group shows it, for {@link HerdEscape#decide}. One from a danger it is already as far from as its
-	 * own flight would take it is left out, as that flight would end where it starts.
+	 * The flights its group shows it, for {@link HerdEscape#decide}: of those in sight, and of those it hears run close
+	 * by. One from a danger it is already as far from as its own flight would take it is left out, as that flight would
+	 * end where it starts.
 	 */
 	private List<HerdEscape.Seen> fleeingMembers(GroundPlan.Flee rule) {
 		if (rule.groupState() == null) {
 			return List.of();
 		}
-		return members(rule.sight()).stream().filter(o -> o.flight() != null && mob.hasLineOfSight(o))
+		return members(rule.sight()).stream()
+				.filter(o -> o.flight() != null && (mob.distanceTo(o) <= AnimatedMob.NOISE_RANGE || mob.hasLineOfSight(o)))
 				.map(AnimatedMob::flight)
 				.filter(seen -> mob.position().distanceTo(seen.danger()) < rule.run().distance()).toList();
 	}
@@ -2849,15 +2855,25 @@ public final class GroundRoutine implements AnimalRoutine {
 	private Stream<BlockPos> places(Predicate<BlockPos> passes, BlockPos centre, double radius) {
 		BlockPos feet = mob.blockPosition();
 		int r = (int) Math.min(Math.ceil(radius), PLACE_SEARCH);
-		return PLACE_REACH.stream().filter(offset -> Math.abs(offset.getX()) <= r && Math.abs(offset.getZ()) <= r)
-				.map(feet::offset).filter(pos -> pos.distSqr(centre) <= radius * radius && passes.test(pos));
+		int layers = Math.max(PLACE_LAYERS, Math.min(PLACE_CLIMBS * site.strollHeight(), PLACE_SEARCH));
+		return PLACE_REACH.computeIfAbsent(layers, GroundRoutine::placeReach).stream()
+				.filter(offset -> Math.abs(offset.getX()) <= r && Math.abs(offset.getZ()) <= r)
+				.map(feet::offset).filter(pos -> pos.distSqr(centre) <= radius * radius
+						&& (Math.abs(pos.getY() - feet.getY()) <= PLACE_LAYERS || onGround(pos)) && passes.test(pos));
 	}
 
-	private static List<Vec3i> placeReach() {
+	/** Whether an animal could stand here: nearly every block above or inside a hill is out, at a look or two each. */
+	private boolean onGround(BlockPos feet) {
+		Level level = mob.level();
+		return !level.getBlockState(feet).isCollisionShapeFullBlock(level, feet)
+				&& !level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty();
+	}
+
+	private static List<Vec3i> placeReach(int layers) {
 		List<Vec3i> reach = new ArrayList<>();
 		for (int dx = -PLACE_SEARCH; dx <= PLACE_SEARCH; dx++) {
 			for (int dz = -PLACE_SEARCH; dz <= PLACE_SEARCH; dz++) {
-				for (int dy = -PLACE_LAYERS; dy <= PLACE_LAYERS; dy++) {
+				for (int dy = -layers; dy <= layers; dy++) {
 					reach.add(new Vec3i(dx, dy, dz));
 				}
 			}
