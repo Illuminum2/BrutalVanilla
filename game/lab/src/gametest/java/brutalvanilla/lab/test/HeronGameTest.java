@@ -89,8 +89,7 @@ public final class HeronGameTest {
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void takesAFrogBesideIt(GameTestHelper helper) {
 		Grazer heron = heron(helper, IN_POOL, "day");
-		Grazer frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, IN_POOL.add(1.2, 0, 0));
-		frog.manual();
+		Grazer frog = frog(helper, IN_POOL.add(1.2, 0, 0));
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("hunt") && acts(heron, "strike"), state(heron)))
 				.thenWaitUntil(() -> helper.assertFalse(frog.isAlive(), state(heron)))
@@ -104,8 +103,7 @@ public final class HeronGameTest {
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32, skyAccess = true)
 	public void takesAFrogOnLandBeforeItFlies(GameTestHelper helper) {
 		Grazer heron = heron(helper, ON_LAND, "day");
-		Grazer frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, ON_LAND.add(1.2, 0, 0));
-		frog.manual();
+		Grazer frog = frog(helper, ON_LAND.add(1.2, 0, 0));
 		helper.onEachTick(() -> helper.assertFalse(frog.isAlive() && heron.behaviour().equals("fly_to_water"), state(heron)));
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertFalse(frog.isAlive(), state(heron)))
@@ -132,6 +130,14 @@ public final class HeronGameTest {
 
 	private static String state(Grazer heron) {
 		return heron.behaviour() + ": " + heron.reason() + ", " + heron.needs();
+	}
+
+	/** Every lab animal has the health of a bison; one stab kills a frog. */
+	private static Grazer frog(GameTestHelper helper, Vec3 at) {
+		Grazer frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, at);
+		frog.manual();
+		frog.setHealth(1);
+		return frog;
 	}
 
 	private static Grazer heron(GameTestHelper helper, Vec3 at, String setting) {
