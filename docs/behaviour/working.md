@@ -504,8 +504,9 @@ Deferred: any other `change_mode` and a call that waits for a season or an urge 
 turtle, grey seal, Eurasian otter, platypus, walrus, orca, great white shark and northern pike run it in the lab.
 Their food is marked
 by wool on the floor of a pool, as water washes a carpet away: lime for
-seagrass, light blue for water catch, magenta for shellfish and black for
-insects. `water_catch` counts in all the water above it, as fish swim, the
+seagrass, light blue for water catch, magenta for shellfish, green for
+water plants and black for insects. The capybara and the moose, whose ground
+routine feeds in water, have a `water-feed` scene of their own. `water_catch` counts in all the water above it, as fish swim, the
 others only in the block above the floor, so an animal dives for them.
 
 A soaring bird (#449) has its own tick too, `FlightDriver`. It tells

@@ -40,8 +40,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *     {@code cover}, {@code burrow}, {@code den}, {@code roost}, {@code bank}, {@code tree}: a square
  *     of {@link Marks} on the grass, {@code size} wide, its middle {@code distance} ahead, that stands for this food or
  *     place. A {@code roost} lies on logs, one block above the grass;
- * <li>{@code seagrass}, {@code water_catch}, {@code shellfish}: such a square on the floor of a {@code pool} named
- *     before it, in wool, for swimmers ({@link Marks#FLOORS}); nothing where there is no water. {@code insects} on a pool
+ * <li>{@code seagrass}, {@code water_catch}, {@code shellfish}, {@code water_plants}: such a square on the floor of a
+ *     {@code pool} named before it, in wool, for animals that feed in water ({@link Marks#FLOORS}); nothing where there is no water. {@code insects} on a pool
  *     lie on its floor too;
  * <li>{@code carrion}: a square of carcasses, one per carpet, {@code size} wide (one by default), its middle
  *     {@code distance} ahead (#478).
@@ -59,7 +59,8 @@ final class Stage {
 			{TREE_SPOT, -TREE_SPOT}, {-TREE_SPOT, -TREE_SPOT}};
 	/** The pieces {@link Marks} has a block for; named here, as scenes are also read without the game. */
 	private static final List<String> MARKS = List.of("browse", "fruit", "roots", "insects", "seeds", "ledge", "cover",
-			"burrow", "den", "roost", "bank", "tree", "carrion", "seagrass", "water_catch", "shellfish");
+			"burrow", "den", "roost", "bank", "tree", "carrion", "seagrass", "water_catch", "shellfish",
+			"water_plants");
 	private static final Map<String, Map<String, Param>> PIECES = pieces();
 	private static final int TRUNK = 4;
 	private static final int SLOPE_WIDTH = 7;
