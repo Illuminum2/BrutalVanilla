@@ -124,7 +124,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	private static final double NEARER = 1;
 	private static final int REGROUP_PAUSE = 30 * SECOND;
-	/** Ticks before it searches again for a path to a block it found no way to. */
+	/** Ticks before it searches again for a path to a block it found no way to; up to twice that by its id, so a herd does not search in one tick. */
 	private static final int PATH_PAUSE = 5 * SECOND;
 	private GroundPlan plan;
 	/** The plan as compiled; {@link #plan} has its nap as its rest while that holds. */
@@ -295,6 +295,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		base = plan;
 		feed = plan.feeds().isEmpty() ? null : plan.feed();
 		this.mob = mob;
+		// Animals that come together do not all choose in one tick.
+		nextChoice = mob.getId() % THINK;
 		due = new boolean[plan.pastimes().size()];
 		mob.showDoing(() -> new GroundPastimes.Doing(behaviour(), feeding()));
 		this.site = site;
@@ -2801,7 +2803,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			// With no path at all it could not search, in the air say: that is no answer.
 			if (path != null) {
 				noWayUntil.values().removeIf(until -> until <= mob.tickCount);
-				noWayUntil.put(nearest, mob.tickCount + PATH_PAUSE);
+				noWayUntil.put(nearest, mob.tickCount + PATH_PAUSE + mob.getId() % PATH_PAUSE);
 			}
 			return false;
 		}

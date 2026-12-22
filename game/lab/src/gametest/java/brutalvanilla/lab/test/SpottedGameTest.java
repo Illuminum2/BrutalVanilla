@@ -66,31 +66,32 @@ public final class SpottedGameTest {
 				.thenSucceed();
 	}
 
-	/**
-	 * It freezes for its prey only: another deer with its head up sees it creep, from a third of its alert's 24 blocks.
-	 * The deer start beyond the 8 blocks from which they mind a calm tiger.
-	 */
+	/** It freezes for its prey only: another deer with its head up sees it creep, from a third of its alert's 24 blocks. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void anotherDeerSeesTheTigerCreep(GameTestHelper helper) {
 		grass(helper);
-		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
-		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(9, 0, 0));
-		var sentry = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(9, 0, 6));
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 0));
+		var sentry = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 6));
+		// It comes only once the deer eats: before its meal the deer would mind it, calm as it is.
+		Animal[] tiger = {null};
 		helper.onEachTick(() -> {
 			deer.routine.drives(1, 0, false);
 			if (!sentry.said("tiger at ")) {
 				sentry.routine.drives(0, 0, false);
 				sentry.mob.getNavigation().stop();
-				helper.assertTrue(tiger.mob.distanceTo(sentry.mob) > 7.5, "not seen: " + sentry.trace);
+				helper.assertTrue(tiger[0] == null || tiger[0].mob.distanceTo(sentry.mob) > 7.5, "not seen: " + sentry.trace);
 			} else if (sentry.seenAt == 0) {
-				sentry.seenAt = tiger.mob.distanceTo(sentry.mob);
+				sentry.seenAt = tiger[0].mob.distanceTo(sentry.mob);
 			}
 		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(deer.routine.behaviour().equals("graze"), "no meal: " + deer.trace))
-				.thenExecute(() -> tiger.routine.drives(0.8, 0, false))
+				.thenExecute(() -> {
+					tiger[0] = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
+					tiger[0].routine.drives(0.8, 0, false);
+				})
 				.thenWaitUntil(() -> helper.assertTrue(sentry.seenAt > 0,
-						"not seen: " + sentry.trace + ", tiger " + tiger.trace))
+						"not seen: " + sentry.trace + ", tiger " + tiger[0].trace))
 				.thenExecute(() -> helper.assertTrue(sentry.seenAt <= 8.2, "seen from " + sentry.seenAt))
 				.thenSucceed();
 	}

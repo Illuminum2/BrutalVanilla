@@ -109,7 +109,7 @@ public final class KillReloadGameTest {
 		return Needs.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
 	}
 
-	private static Grazer reload(GameTestHelper helper, Grazer animal) {
+	static Grazer reload(GameTestHelper helper, Grazer animal) {
 		TagValueOutput output = output(helper);
 		animal.saveWithoutId(output);
 		animal.discard();
