@@ -14,7 +14,8 @@ import org.jspecify.annotations.Nullable;
  * Pure decisions; {@link GroundRoutine} looks round, walks there and makes the lighter one give way.
  *
  * <p>It is sent for as long as the animal is at the kill, so a receiver asks when it is hungry instead of having to
- * catch one moment. Not here: a carcass being eaten up, and coming to a kill in the water.
+ * catch one moment. A kill in the water is shown to swimmers alone ({@link WaterHuntDriver}). Not here: a carcass being
+ * eaten up.
  */
 public final class FoodSignal {
 	/** The reactions of style/signals.toml that bring a receiver: whoever is at the kill, or only a lighter one. */
@@ -36,6 +37,11 @@ public final class FoodSignal {
 	interface Holder {
 		/** The carcass, with whether it is at it now; null without one, or while it carries it. */
 		@Nullable Seen kill();
+
+		/** As {@link #kill}, for one that lies in the water, which only swimmers come to. */
+		default @Nullable Seen sunkKill() {
+			return null;
+		}
 
 		/** It leaves the carcass for good to this one. */
 		void giveWay(AnimatedMob to);

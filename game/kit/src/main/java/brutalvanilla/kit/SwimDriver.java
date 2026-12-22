@@ -200,12 +200,22 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 	}
 
-	/** Its kill on land, as those round it find it: nobody comes to one in the water ({@link FoodSignal}). */
+	/** Its kill as those round it find it: one on land by those that walk, one in the water by swimmers ({@link FoodSignal}). */
 	private final class Kill implements FoodSignal.Holder {
 		@Override
 		public PredatorFeedDriver.@Nullable Seen kill() {
+			return lying(false);
+		}
+
+		@Override
+		public PredatorFeedDriver.@Nullable Seen sunkKill() {
+			return lying(true);
+		}
+
+		private PredatorFeedDriver.@Nullable Seen lying(boolean inWater) {
 			PredatorFeedDriver.Seen kill = hunt.carrying() ? null : hunt.kill();
-			return kill == null || water(mob.level(), BlockPos.containing(kill.x(), kill.y(), kill.z())) ? null
+			return kill == null
+					|| water(mob.level(), BlockPos.containing(kill.x(), kill.y(), kill.z())) != inWater ? null
 					: new PredatorFeedDriver.Seen(kill.id(), kill.x(), kill.y(), kill.z(), kill.zone(), false,
 							kill.hunterAtIt());
 		}

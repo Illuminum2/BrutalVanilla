@@ -717,8 +717,10 @@ for prey. Within 4 blocks (provisional, no plan gives a distance) the lighter
 ones leave the kill for good and walk off, and the kill is the comer's.
 Beside a heavier one it eats too and drives nobody off. The masses are
 those the plans give each form, so a cub leaves a kill that its mother would
-take. Deferred: a carcass being eaten up, the vultures' `squabble`, kills in
-the water, and animals that have carrion in their diet but no feed on it
+take. A kill in the water draws only swimmers: a hungry crocodile
+with no prey near comes to another's by the same rules. The other water
+hunters have no carrion in their diet. Deferred: a carcass being eaten up,
+the vultures' `squabble`, and animals that have carrion in their diet but no feed on it
 (bear, wild boar).
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
@@ -886,7 +888,8 @@ the water to the nearest marked `to` place within the hunt's reach, up the shore
 and on at its walk, and it eats there. With no such place, or after 30 seconds
 (provisional) without getting there, it eats where it is. `returns` (crocodile,
 great white shark) works as for a ground hunter, from the water. A kill on land is
-shown as `food` and left to a heavier comer, a kill in the water to nobody. The pike's `wait_and_strike` without a `source` lurks: it glides
+shown as `food` and left to a heavier comer, a kill in the water only to
+swimmers whose diet has carrion (the crocodile). The pike's `wait_and_strike` without a `source` lurks: it glides
 to within its `strike_within` of prey, holds its `wait` clip still and, once
 that clip is in its loop and the prey is that near, strikes, following no
 further. It swallows what it kills (no `eat_kill`), which ends all its hunger
