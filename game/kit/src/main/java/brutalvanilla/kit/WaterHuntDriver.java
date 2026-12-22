@@ -245,6 +245,12 @@ public final class WaterHuntDriver {
 		return sensed(blocks).stream().anyMatch(p -> routine.refuses(p) == null);
 	}
 
+	/** Whether its diet allows this animal as prey where it is, as {@link HuntDriver#takes}. */
+	boolean takes(LivingEntity other) {
+		Prey seen = sense(other);
+		return seen != null && routine.refuses(seen) == null;
+	}
+
 	private List<Prey> sensed(double within) {
 		List<Prey> sensed = new ArrayList<>();
 		for (LivingEntity other : near(within)) {
