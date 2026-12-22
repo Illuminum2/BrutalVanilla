@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
  * Whole hunts with real prey (#450): hunter and prey both run their own compiled plan, nobody is held still, and both
  * have the provisional {@link CombatStats}. The barriers around the pad keep them on ticking ground.
  *
- * <p>Prey does not sense a lion, lynx, wolf or crocodile of the lab as a threat, so each of them is first reacted to
- * by the hit it lands.
+ * <p>Prey senses a stalking lion or lynx from near, and the stalk then ends as spotted. It does not sense the lab's
+ * wolves or crocodile as a threat before they hit.
  */
 public final class RealisticHuntGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
