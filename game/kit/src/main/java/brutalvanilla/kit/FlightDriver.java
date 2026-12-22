@@ -447,7 +447,7 @@ public final class FlightDriver implements AnimalRoutine {
 		if (!mob.isHeld()) {
 			return;
 		}
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			Decision decision = choose(dayTime);
 			if (decision.choice() != current) {
 				reason = (current == Choice.FEED ? "stopped feeding: " : "rest ended: ") + decision.reason();

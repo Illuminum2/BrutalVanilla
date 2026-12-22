@@ -304,7 +304,7 @@ public final class HuntDriver {
 			case STALK -> follow(target, hunt.stalk().approach().speed());
 			case CHASE -> {
 				follow(target, hunt.chase().gait().speed());
-				if (routine.noisy() && mob.tickCount % THINK == 0) {
+				if (routine.noisy() && mob.thinks()) {
 					near(AnimatedMob.class, NOISE_RANGE).forEach(o -> o.hear(GroundRoutine.NOISE, mob));
 				}
 			}
@@ -357,7 +357,7 @@ public final class HuntDriver {
 
 	/** After its prey: a path to it once a think, or straight on once it is near and in sight. */
 	private void follow(LivingEntity target, float speed) {
-		if (mob.tickCount % THINK != 0 && (mob.isMoving() || !mob.getNavigation().isDone()) || !mob.onGround()) {
+		if (!mob.thinks() && (mob.isMoving() || !mob.getNavigation().isDone()) || !mob.onGround()) {
 			return;
 		}
 		boolean near = Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= STEP_TO
@@ -367,7 +367,7 @@ public final class HuntDriver {
 			mob.move(target.position(), speed);
 			return;
 		}
-		if (mob.tickCount % THINK != 0) {
+		if (!mob.thinks()) {
 			return;
 		}
 		mob.stopMove();

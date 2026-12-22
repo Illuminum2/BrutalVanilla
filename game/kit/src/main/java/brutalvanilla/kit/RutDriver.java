@@ -178,7 +178,7 @@ public final class RutDriver {
 	public boolean tick() {
 		long now = mob.level().getGameTime();
 		ticked = now;
-		if (fight == null && mob.tickCount % THINK == 0) {
+		if (fight == null && mob.thinks()) {
 			seek(now);
 		}
 		if (fight != null) {
@@ -391,7 +391,7 @@ public final class RutDriver {
 	}
 
 	private void approach(AnimatedMob rival, float speed) {
-		if (mob.tickCount % THINK != 0 && (mob.isMoving() || !mob.getNavigation().isDone())) {
+		if (!mob.thinks() && (mob.isMoving() || !mob.getNavigation().isDone())) {
 			return;
 		}
 		if (horizontal(rival.position()) <= STRAIGHT) {

@@ -378,7 +378,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * True while it fights, which then owns the animal.
 	 */
 	private boolean fights() {
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			Season season = seasons.apply(mob.blockPosition());
 			boolean rising = calls.urges(season) || rut != null && season != null
 					&& plan.rut().fight().encounter().starts().seasons().contains(season.name().toLowerCase(Locale.ROOT));
@@ -832,7 +832,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (wading) {
 			walkLeft = 0;
 		}
-		if (water != null && mob.tickCount % THINK == 0) {
+		if (water != null && mob.thinks()) {
 			ashore = wantsAshore(now);
 		}
 		// In the water it stays in, the crossing only keeps it afloat, unless it walks somewhere.
@@ -854,7 +854,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			startsHunt();
 		}
 		// A flight by air skips the threat responses, so a patrol senses for itself.
-		if (air != null && air.patrolling() && plan.threats() != null && mob.tickCount % THINK == 0) {
+		if (air != null && air.patrolling() && plan.threats() != null && mob.thinks()) {
 			sense(plan.threats().senses());
 		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
@@ -1124,7 +1124,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Its own steps, which start between two actions on the ground. True on a tick that belongs to one. */
 	private boolean takesSteps() {
 		PlanSteps before = stepsNow();
-		if (steps.isEmpty() || before == null && (current != null || mob.tickCount % THINK != 0 || mob.isInWater()
+		if (steps.isEmpty() || before == null && (current != null || !mob.thinks() || mob.isInWater()
 				|| climb != null && climb.inTree())) {
 			return false;
 		}
@@ -1199,7 +1199,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			return false;
 		}
 		boolean before = fisher.active();
-		if (!before && (current != null || mob.tickCount % THINK != 0)) {
+		if (!before && (current != null || !mob.thinks())) {
 			return false;
 		}
 		if ((!before || fisher.empty()) && restsFirst(now)) {
@@ -1344,7 +1344,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (warned) {
 			stayed++;
 		}
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			think(threats);
 		}
 		if (response == null) {
@@ -1618,7 +1618,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	private void recover(GroundPlan.Recovery recovery) {
 		sinceThreat = Math.min(sinceThreat + 1, NEVER);
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			double range = recovery.within();
 			LivingEntity hitter = attacker;
 			if (hitter != null && hitter.isAlive() && mob.distanceTo(hitter) <= range && mob.hasLineOfSight(hitter)
@@ -1831,7 +1831,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			face(target);
 			mob.play(defend.strike());
 			struck = true;
-		} else if (!mob.isMoving() || mob.tickCount % THINK == 0) {
+		} else if (!mob.isMoving() || mob.thinks()) {
 			mob.move(target.position(), defend.speed());
 		}
 		return false;
@@ -1866,7 +1866,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (!busy && (current == plan.rest().action() || hibernating())) {
 			return false;
 		}
-		if (mob.tickCount % THINK == 0 && (busy || plan.threats() == null)) {
+		if (mob.thinks() && (busy || plan.threats() == null)) {
 			sense(plan.threats() == null ? plan.climb().threatWithin(mob.isYoung()) : plan.threats().senses());
 		}
 		boolean calm = response == null && current == null && mob.action() == null && !scavenging() && !hunting()
@@ -2043,7 +2043,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			quitCarrion("its action ended");
 			return;
 		}
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			boolean eats = hunger > feed.feed().hungerAbove();
 			if (mob.isInWater()) {
 				quitCarrion("water");
@@ -2142,7 +2142,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	private void hunt(Phase now) {
 		String did = hunter.behaviour();
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			boolean eats = hunger > plan.hunt().hunt().hungerAbove();
 			// Its feet above the water, as in a hop up the bank, is no depth.
 			if (mob.isInWater() && Set.of("water", "deep")
@@ -2189,7 +2189,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Its dig and its meal at the kill, each tick, ended by deep water or a stronger drive to rest, as {@link #hunt}. */
 	private void dig(Phase now) {
 		String did = digger.behaviour();
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			boolean eats = hunger > plan.dig().dig().hungerAbove();
 			if (mob.isInWater() && !SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site)
 					.equals("shallows")) {

@@ -645,7 +645,7 @@ public final class SwimDriver implements AnimalRoutine {
 		} else if (threat != null && mob.isInWater()) {
 			mob.stopMove();
 			target = threat.position();
-		} else if (threat != null && (!mob.isMoving() || mob.tickCount % THINK == 0)) {
+		} else if (threat != null && (!mob.isMoving() || mob.thinks())) {
 			target = null;
 			mob.move(threat.position(), landSpeed());
 		}
@@ -670,7 +670,7 @@ public final class SwimDriver implements AnimalRoutine {
 		Vec3 danger = threats.danger();
 		if (!mob.isInWater()) {
 			target = null;
-			if (!mob.isMoving() && mob.tickCount % THINK == 0) {
+			if (!mob.isMoving() && mob.thinks()) {
 				BlockPos water = nearestWater();
 				if (water != null) {
 					mob.move(Vec3.atBottomCenterOf(water), landSpeed());
@@ -683,7 +683,7 @@ public final class SwimDriver implements AnimalRoutine {
 			return;
 		}
 		target = null;
-		if (danger == null || mob.tickCount % THINK != 0) {
+		if (danger == null || !mob.thinks()) {
 			return;
 		}
 		double[] to = routine.fleeTarget(random, mob.getX(), mob.getY(), mob.getZ(), danger.x, danger.z,
@@ -766,7 +766,7 @@ public final class SwimDriver implements AnimalRoutine {
 		SwimRoutine.Rest rest = routine.rest();
 		if (current == Choice.REST && (mob.isHeld() || rest.hurry())) {
 			String woken = recovery.woken();
-			if (woken == null && threats != null && mob.tickCount % THINK == 0) {
+			if (woken == null && threats != null && mob.thinks()) {
 				woken = threats.wakes();
 			}
 			if (woken != null) {
@@ -782,7 +782,7 @@ public final class SwimDriver implements AnimalRoutine {
 		if (!mob.isHeld() && !bites()) {
 			return;
 		}
-		if (mob.isHeld() && mob.tickCount % THINK == 0 && !routine.continues(current, hunger, tired, open, zone, seen(zone),
+		if (mob.isHeld() && mob.thinks() && !routine.continues(current, hunger, tired, open, zone, seen(zone),
 				current == Choice.FEED ? place(tired, open) : SwimRoutine.Place.NONE)) {
 			reason = current == Choice.FEED ? "stopped feeding" : "rest ended";
 			mob.release();

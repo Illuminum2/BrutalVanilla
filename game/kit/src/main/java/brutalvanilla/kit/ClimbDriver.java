@@ -212,7 +212,7 @@ public final class ClimbDriver implements AnimalRoutine {
 			climb.face(foe.position().subtract(mob.position()));
 			mob.play(defend.strike());
 			struck = true;
-		} else if (!climb.inTree() && (!mob.isMoving() || mob.tickCount % THINK == 0)) {
+		} else if (!climb.inTree() && (!mob.isMoving() || mob.thinks())) {
 			mob.move(foe.position(), defend.speed());
 		}
 		return true;

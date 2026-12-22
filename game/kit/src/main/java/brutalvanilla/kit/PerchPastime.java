@@ -40,7 +40,7 @@ public final class PerchPastime {
 
 	/** Each tick while {@link #playing}; {@code wanted} tells, on a think, that the routine wants something else. */
 	void hold(BooleanSupplier wanted) {
-		if (mob.isHeld() && (--holdLeft <= 0 || mob.tickCount % THINK == 0 && wanted.getAsBoolean())) {
+		if (mob.isHeld() && (--holdLeft <= 0 || mob.thinks() && wanted.getAsBoolean())) {
 			mob.release();
 		}
 	}

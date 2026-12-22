@@ -13,7 +13,6 @@ import org.jspecify.annotations.Nullable;
  * shortcut: the ground routine still has its own copy of this rule; it can take this one once its file is free.
  */
 final class HitRecovery {
-	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	private final AnimatedMob mob;
 	private final @Nullable Recovery plan;
@@ -55,7 +54,7 @@ final class HitRecovery {
 			return;
 		}
 		sinceThreat++;
-		if (mob.tickCount % THINK == 0 && (senses(attacker) || mob.level().getEntitiesOfClass(LivingEntity.class,
+		if (mob.thinks() && (senses(attacker) || mob.level().getEntitiesOfClass(LivingEntity.class,
 				mob.getBoundingBox().inflate(plan.within()), this::isThreat).stream().anyMatch(this::senses))) {
 			sinceThreat = 0;
 		}

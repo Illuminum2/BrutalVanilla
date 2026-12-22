@@ -336,7 +336,7 @@ public final class FlitDriver implements AnimalRoutine {
 		if (!mob.isHeld()) {
 			return;
 		}
-		if (mob.tickCount % THINK == 0) {
+		if (mob.thinks()) {
 			Decision decision = decide(dayTime);
 			if (decision.choice() != Choice.REST) {
 				reason = "rest ended: " + decision.reason();

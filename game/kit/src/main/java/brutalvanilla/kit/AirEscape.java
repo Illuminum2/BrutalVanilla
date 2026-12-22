@@ -291,7 +291,7 @@ public final class AirEscape {
 
 	/** Switches from a patrol to the flight this threat starts; false with none, or no way. */
 	private boolean fleeFromAloft(@Nullable LivingEntity threat) {
-		if (threat == null || !threat.isAlive() || mob.tickCount % THINK != 0) {
+		if (threat == null || !threat.isAlive() || !mob.thinks()) {
 			return false;
 		}
 		Flight flight = due(flights, mob.distanceTo(threat), GroundRoutine.aerial(threat), sinceHurt());

@@ -292,7 +292,7 @@ public final class WaterHuntDriver {
 		switch (phase) {
 			case STALK, CHASE -> {
 				go(target.position(), hunt.chase().gait().speed(), reach(target) - 0.5);
-				if (routine.noisy() && mob.tickCount % THINK == 0) {
+				if (routine.noisy() && mob.thinks()) {
 					near(NOISE_RANGE).forEach(o -> {
 						if (o instanceof AnimatedMob other) {
 							other.hear(GroundRoutine.NOISE, mob);
@@ -520,7 +520,7 @@ public final class WaterHuntDriver {
 	 */
 	private void go(@Nullable Vec3 to, float blocksPerSecond, double stopAt) {
 		if (!mob.isInWater()) {
-			if (to != null && blocksPerSecond > 0 && mob.tickCount % THINK == 0) {
+			if (to != null && blocksPerSecond > 0 && mob.thinks()) {
 				mob.move(to, plan.landSpeed() > 0 ? plan.landSpeed() : blocksPerSecond);
 			}
 			return;
