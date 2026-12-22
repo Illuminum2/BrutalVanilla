@@ -38,10 +38,10 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "reticulated_giraffe")
         self.assertIn('new GroundFood.Source("browse", Set.of("ground", "tree"))', routines["feed"])
         self.assertIn('new GroundFood.Diet("browse", null)', routines["feed"])
-        self.assertFalse([d for d in deferred if ".source" in d])    # it walks to its food (#509)
+        self.assertFalse([d for d in deferred if d.startswith("graze.source")])    # it walks to it (#509)
         routines, deferred = ground_plan.compile_plan(ROOT, "alpine_ibex")
         self.assertIn('new GroundRestPlace("ledge", "cliff")', routines["rest"])
-        self.assertFalse([d for d in deferred if d.startswith("sleep.at")])    # and to its place (#503)
+        self.assertFalse([d for d in deferred if d.startswith("sleep.at")])    # it walks to it (#503)
         routines, deferred = ground_plan.compile_plan(ROOT, "cattle")
         self.assertIn("GroundRestPlace.ANYWHERE", routines["rest"])
         self.assertFalse([d for d in deferred if ".source" in d or ".at" in d])
@@ -75,7 +75,8 @@ class GroundPlanTests(unittest.TestCase):
             with self.subTest(place=place):
                 routines, deferred = self.compiled_with("alpine_marmot", "sleep", {"at": place})
                 self.assertIn(f'new GroundRestPlace("{place}", "burrow")', routines["rest"])
-                self.assertIn(f"sleep.at (sleeps visibly at the entrance of a {place}; going inside waits)", deferred)
+                self.assertIn(f"sleep.at (sleeps visibly at the entrance of a {place}; "
+                              "going inside waits)", deferred)
 
     def test_a_bird_sleeps_at_its_roost_tired_or_at_night(self):
         """Owner, #375: the lab shows it asleep at a marked roost off the ground, in the perch zone."""

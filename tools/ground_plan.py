@@ -360,12 +360,14 @@ def compile_plan(root, mob):
             routines[kind] = value
 
     for kind in ("wander", "feed", "rest"):
+        if kind == "feed" and "carrion" in routines:
+            continue    # carrion may be its only feed (#487), as the hyena's until it hunts
         if kind not in routines and kind in gated:
             basic = "plain hunger feed" if kind == "feed" else f"basic {kind}"
             raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
-    routines["feed"] = f"List.of({', '.join(routines['feed'])})"
+    routines["feed"] = f"List.of({', '.join(routines.get('feed', []))})"
     if threat:
         key = "behaviours"
         require("alert" in threat, "alert", "warn and defend need an alert")

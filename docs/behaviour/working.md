@@ -254,10 +254,9 @@ carcass going, water or a stronger drive to rest, keeps the rest. A plan
 with no carrion feed, such as one that takes only live prey, is never fed
 carrion. Until hunting exists a carcass is nobody's kill and no hunter is
 at it. Deferred: hunting, pursuit, killing, group hunts, the `food`
-signal, own kills (`eat_kill`) and a carcass being eaten up. No species
-runs it in the lab yet: the compiler does not emit it (row B), carcasses
-need row E's `carrion` mark (#478), and `PredatorFeedGameTest` drives a
-cow with one built by hand.
+signal, own kills (`eat_kill`) and a carcass being eaten up. The spotted
+hyena runs it in the lab, with a pink `carrion` carpet as the carcass
+(#478).
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
