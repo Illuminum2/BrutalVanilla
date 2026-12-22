@@ -67,6 +67,13 @@ hyperphagia = "autumn"
 feed = { action = "eat_ground" }
 source = "fruit"
 
+[behaviours.scavenge]           # carcasses, and by the food signal another's kill: it drives the lighter hunter off
+template = "feed"
+feed = { action = "eat_ground" }
+source = "carrion"
+move = { gait = "walk" }
+starts = { all = [{ hunger_above = 0.35 }, { carcass_within = 16 }] }   # estimate: rather than fruit, below its fishing
+
 [behaviours.fish]
 template = "wait_and_strike"
 wait = { action = "pounce" }
