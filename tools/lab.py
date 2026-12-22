@@ -123,6 +123,17 @@ def routine(mob: str, wake: bool) -> list[str]:
     return setup + ["wait 500"] * (ticks // 500) + ["expect awake", *last]
 
 
+def herdmate_in_sight(scene: dict, follow: str) -> None:
+    """Move the scene's herdmate to where this compiled Follow starts: beyond its group_beyond, within its sight."""
+    beyond, _, sight = (float(n) for n in re.search(r"([\d.]+), ([\d.]+), ([\d.]+)\)$", follow).groups())
+    for n, step in enumerate(scene["setup"]):
+        words = step.split()
+        if words[0] == "herdmate" and not beyond < float(words[1]) <= sight:
+            blocks = f"{min((beyond + sight) / 2, STAND_IN_RANGE):g}"
+            scene["setup"][n] = f"herdmate {blocks}"
+            scene["what"] = scene["what"].replace("twenty blocks", f"{blocks} blocks")
+
+
 def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
     """The lab's own scenes of a kind for a mob, and why each of the others cannot run on it."""
     chosen, left_out = [], []
@@ -149,6 +160,8 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
         if "follow_group" not in plan and any(step.split()[0] == "herdmate" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no regrouping of {mob}")
             continue
+        if "follow_group" in plan:
+            herdmate_in_sight(scene, plan["follow_group"])
         try:
             chosen += check_scenes(json.dumps([scene]), scene["id"])
         except SceneError as e:
