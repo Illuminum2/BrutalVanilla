@@ -7,6 +7,7 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.anim.Odometer;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -909,6 +911,30 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		if (isYoung()) {
 			getAttribute(Attributes.SCALE).setBaseValue(scale);
 		}
+	}
+
+	/**
+	 * Server: a young one becomes the main form at its full size. Beside a wall or under a ceiling it moves over by as
+	 * much as it gains, as the game's own growing bodies do. It keeps its drives and no longer follows its parent.
+	 * False where the grown body has no room: whoever counts its age tries again later.
+	 */
+	public final boolean growUp() {
+		EntityDimensions grown = super.getDefaultDimensions(getPose());
+		AABB box = getBoundingBox();
+		Vec3 centre = box.getCenter();
+		double wider = Math.max(0, grown.width() - box.getXsize()) + 1.0E-6;
+		double taller = Math.max(0, grown.height() - box.getYsize()) + 1.0E-6;
+		Optional<Vec3> room = level().findFreePosition(this, Shapes.create(AABB.ofSize(centre, wider, taller, wider)),
+				centre, grown.width(), grown.height(), grown.width());
+		if (room.isEmpty()) {
+			return false;
+		}
+		form = MAIN;
+		parent = null;
+		getAttribute(Attributes.SCALE).setBaseValue(1);
+		refreshDimensions();
+		setPos(room.get().add(0, -grown.height() / 2, 0));
+		return true;
 	}
 
 	/** Server: its mass in kilograms by its plan, null where that is not known: others then judge it by its box. */

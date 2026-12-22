@@ -13,10 +13,11 @@ import org.jspecify.annotations.Nullable;
  * @param airRig its flying gaits, or its climbing ones on a trunk, null for one that has neither
  * @param prey what a hunter's diet asks of its main form (#450)
  * @param formPrey the same of its other forms, by form
+ * @param childhood the ticks a young one takes until it is due to {@link AnimatedMob#growUp grow up}
  */
 public record AnimalSpecies(String id, Kind kind, AnimRig rig, @Nullable AnimRig waterRig, @Nullable AnimRig airRig,
 		BodyShape shape, AnimalRoutine.Factory routine, HuntRoutine.Profile prey,
-		Map<String, HuntRoutine.Profile> formPrey) {
+		Map<String, HuntRoutine.Profile> formPrey, int childhood) {
 	/** The driver that runs it. */
 	public enum Kind {
 		GROUND, SWIM, FLIGHT, FLIT, CLIMB

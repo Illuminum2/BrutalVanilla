@@ -207,7 +207,7 @@ public final class ClimbDriver implements AnimalRoutine {
 				stop();
 				mob.setNoGravity(true);
 				climb.resume();
-				reason = "lost its parent";
+				reason = "off its parent";
 			}
 			AnimatedMob parent = mob.isPassenger() || !mob.thinks() ? null : carried.nearest(CarriedYoung.REACH);
 			if (parent == null || !mob.hasLineOfSight(parent) && !(climb.inTree() && TreeClimb.up(parent))) {

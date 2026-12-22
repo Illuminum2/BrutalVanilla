@@ -271,10 +271,18 @@ With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
 (`behaviour_check.forms_of_sex`). `care = "carried"` runs for animals of the
 crowns (see the sloth below); the ground and water compilers still defer it.
-Deferred: the `follows` form of young that follow, growing up after `months`, the young's own model and
-following a parent in the air (#385). A young swimmer has its size and follows by
-the same rule, in the water only, at its wander's speed. Young fliers
-have their size too, but follow nobody yet.
+Deferred: the `follows` form of young that follow, the young's own model and
+following a parent in the air (#385). A young swimmer has its size and follows
+by the same rule, in the water only, at its wander's speed. Young fliers have
+their size too, but follow nobody yet.
+
+The young grow up after the plan's `months` by the game's calendar, a year of
+64 days, so 5 1/3 days a month and never more than the 64
+(`AnimalSpecies.childhood`, in ticks). `AnimatedMob.growUp()` is the step: it
+gives one the main form and its full size at once, keeps its drives and ends
+its following. Without room for the grown body it returns false and is tried
+again later. The class that owns the entity counts and saves the age: the
+lab's does on live time only, not in a scene.
 
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
@@ -692,7 +700,7 @@ trunk. While the parent hangs, belly up, it lies on the belly. The parent acts a
 does without a young. With the parent dead or gone, the young holds
 on to the tree where it is, climbs back to the crown and lives there by the
 plan's own rules, until another parent is free. With no tree beside it, it
-falls. No plan gives the 2 blocks, the one young, the place or how it is fed:
+falls. One that grows up on its parent gets off in the same way. No plan gives the 2 blocks, the one young, the place or how it is fed:
 all four are provisional. To see it, summon a sloth on a tree and one with
 `{Form:"young"}` beside it. How it looks nobody has seen yet, least of all the
 step onto the belly when a hang begins.

@@ -96,6 +96,25 @@ public final class CarriedYoungGameTest {
 		losesHerOnTheTrunk(helper, LabAnimal::discard);
 	}
 
+	/** Grown up on her under a branch it gets off, unhurt, and she is free for another. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void itGetsOffWhenItGrowsUp(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal mother = sloth(helper, TOP, LabAnimal.MAIN, "morning");
+		LabAnimal young = sloth(helper, TOP, LabAnimal.YOUNG, "morning");
+		Set<String> seen = watch(helper, young);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(young.getVehicle() == mother && holds(mother, "hang"),
+						"not on a mother that hangs: " + mother.reason() + "; " + seen))
+				.thenExecute(() -> helper.assertTrue(young.growUp(), "has no room to grow up"))
+				.thenExecuteAfter(2, () -> helper.assertTrue(!young.isPassenger() && !mother.isVehicle()
+						&& !mother.withYoung(), "still on her: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, young) && !young.isNoGravity(), "not up: " + seen))
+				.thenExecuteFor(40, () -> helper.assertTrue(!young.isPassenger()
+						&& young.getHealth() == young.getMaxHealth(), "rides or was hurt: " + seen))
+				.thenSucceed();
+	}
+
 	private static void losesHerOnTheTrunk(GameTestHelper helper, Consumer<LabAnimal> goes) {
 		tree(helper);
 		LabAnimal mother = sloth(helper, BESIDE, LabAnimal.MAIN, "morning");

@@ -96,14 +96,18 @@ public final class SpottedGameTest {
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void aGrazingDeerDoesNotSeeTheTiger(GameTestHelper helper) {
 		grass(helper);
-		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
 		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(6, 0, 0));
 		helper.onEachTick(() -> deer.routine.drives(1, 0, false));
+		// It comes only now: before its meal the deer would mind it, calm as it is.
+		Animal[] tiger = {null};
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(deer.routine.behaviour().equals("graze"), "no meal: " + deer.trace))
-				.thenExecute(() -> tiger.routine.drives(0.8, 0, false))
-				.thenWaitUntil(() -> helper.assertTrue(tiger.said("close enough to strike"), "no strike: " + tiger.trace))
-				.thenExecute(() -> helper.assertFalse(tiger.said("spotted"), "spotted: " + deer.trace))
+				.thenExecute(() -> {
+					tiger[0] = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
+					tiger[0].routine.drives(0.8, 0, false);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(tiger[0].said("close enough to strike"), "no strike: " + tiger[0].trace))
+				.thenExecute(() -> helper.assertFalse(tiger[0].said("spotted"), "spotted: " + deer.trace))
 				.thenSucceed();
 	}
 

@@ -442,7 +442,7 @@ public final class FoodAndPlaceGameTest {
 				.thenSucceed();
 	}
 
-	/** A path that found no way is not searched again at once: steps built to the ledge are seen a little later. */
+	/** A path that found no way is not searched again at once: a step built to the ledge is seen a little later. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void aLedgeWithNoWayUpIsNotSearchedForAgainAtOnce(GameTestHelper helper) {
 		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, Blocks.AIR, "night");
@@ -452,17 +452,14 @@ public final class FoodAndPlaceGameTest {
 				helper.setBlock(x, FLOOR_Y, z, Blocks.STONE);
 			}
 		}
-		for (int y = 1; y <= 3; y++) {
+		// Two up: as high as it looks for a place, and higher than it steps.
+		for (int y = 1; y <= 2; y++) {
 			helper.setBlock(18, FLOOR_Y + y, 12, Blocks.STONE);
 		}
-		helper.setBlock(18, FLOOR_Y + 4, 12, LEDGE);
+		helper.setBlock(18, FLOOR_Y + 3, 12, LEDGE);
 		helper.startSequence()
 				.thenIdle(30)
-				.thenExecute(() -> {
-					helper.setBlock(16, FLOOR_Y + 1, 12, Blocks.STONE);
-					helper.setBlock(17, FLOOR_Y + 1, 12, Blocks.STONE);
-					helper.setBlock(17, FLOOR_Y + 2, 12, Blocks.STONE);
-				})
+				.thenExecute(() -> helper.setBlock(17, FLOOR_Y + 1, 12, Blocks.STONE))
 				.thenExecuteFor(50, () -> helper.assertFalse(ibex.reason().contains("going to its ledge"),
 						"searched again at once: " + ibex.reason()))
 				.thenWaitUntil(() -> helper.assertTrue(ibex.reason().contains("going to its ledge"), ibex.reason()))

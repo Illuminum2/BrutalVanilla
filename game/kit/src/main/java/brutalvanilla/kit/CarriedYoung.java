@@ -35,9 +35,9 @@ final class CarriedYoung {
 		this.together = together;
 	}
 
-	/** The nearest free parent within these blocks, null with none; it need not see it. */
+	/** The nearest free parent within these blocks, null with none and for one that has grown up; it need not see it. */
 	@Nullable AnimatedMob nearest(double within) {
-		return mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(within),
+		return !mob.isYoung() ? null : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(within),
 				o -> cares(o) && !o.isVehicle() && !o.isPassenger() && mob.distanceTo(o) <= within).stream()
 				.min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
 	}
@@ -55,7 +55,7 @@ final class CarriedYoung {
 
 	/** Every tick: whether it rides on its parent. It turns with it and plays along. */
 	boolean rides() {
-		if (!(mob.getVehicle() instanceof AnimatedMob parent) || !cares(parent)) {
+		if (!mob.isYoung() || !(mob.getVehicle() instanceof AnimatedMob parent) || !cares(parent)) {
 			return false;
 		}
 		riding = true;
@@ -78,7 +78,7 @@ final class CarriedYoung {
 		return true;
 	}
 
-	/** Once after its ride ended, whoever ended it: its parent died or is gone. */
+	/** Once after its ride ended, whoever ended it: its parent died or is gone, or it grew up. */
 	boolean lost() {
 		if (mob.getVehicle() instanceof AnimatedMob) {
 			mob.stopRiding();

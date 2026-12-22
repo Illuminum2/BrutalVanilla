@@ -288,7 +288,8 @@ public final class SwimDriver implements AnimalRoutine {
 			case FEED, REST, CALL -> action.name();
 			case PASTIME -> (going != null ? going.action() : action).name();
 			case WANDER -> "wander";
-			case FOLLOW -> follow().name();
+			// One that has just lost its parent or grown up may have no rule to follow by any more.
+			case FOLLOW -> follow() == null ? "idle" : follow().name();
 			case STROLL -> routine.stroll().name();
 			case COME -> "come";
 			case RETURN -> "back to the water";
