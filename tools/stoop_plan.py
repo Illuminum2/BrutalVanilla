@@ -125,7 +125,7 @@ def compile_stoop(root, mob):
                f"{java_set(bc.zones_of(profile, vocab))}, List.of({', '.join(diets)}), null, "
                f"new Chase(new Gait({quote(gaits[0])}, {glide}F), {within}), {quote(dive)}, false, "
                f"{duration(key, TIME)}), new Action({quote(eat_name)}, {quote(eaten)}, {duration(eat_key + '.hold', hold)}))")
-    return f"new StoopDriver.Plan({routine}, {speed}F, {over})", {name, eat_name}, deferred
+    return f"new StoopDriver.Plan({routine}.weighs({profile['mass']}), {speed}F, {over})", {name, eat_name}, deferred
 
 
 def main():

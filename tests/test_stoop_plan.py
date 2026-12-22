@@ -15,7 +15,7 @@ EAGLE_JAVA = (
     'new StoopDriver.Plan(new HuntRoutine(new Hunt("hunt", 0.5, 48, null, "golden_eagle", '
     'Set.of("air", "cliff", "ground", "perch"), List.of(new Diet(0.3, 10, Map.of("ground", 14F), How.STOOP, List.of(), '
     'List.of(new Selector("kind", "rodent")), false)), null, new Chase(new Gait("glide", 8.2F), 48), "stoop", false, '
-    'new Duration(600, 1200)), new Action("eat_kill", "eat_ground", new Duration(400, 1200))), 14F, "mantle")')
+    'new Duration(600, 1200)), new Action("eat_kill", "eat_ground", new Duration(400, 1200))).weighs(4.5), 14F, "mantle")')
 
 
 @contextmanager
@@ -52,7 +52,7 @@ class StoopPlanTests(unittest.TestCase):
         with changed_eagle(change):
             java = stoop_plan.compile_stoop(ROOT, "golden_eagle")[0]
         self.assertIn('new Hunt("hunt", 0.5, 30, null', java)
-        self.assertIn('new Duration(200, 200))), 14F, null)', java)
+        self.assertIn('new Duration(200, 200))).weighs(4.5), 14F, null)', java)
 
     def test_rejected_combinations(self):
         cases = {
