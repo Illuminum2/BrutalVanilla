@@ -36,9 +36,19 @@ def compile_start(name, condition, behaviours):
             f"{infinite if tree['blocks'] is None else tree['blocks']}, {str('form_is' in found).lower()})"), None
 
 
+def about(behaviours, gait):
+    """The name of the wander about the crown that GroundClimb runs, in the climb's own gait; None without one."""
+    for name, b in behaviours.items():
+        if (b.get("template") == "wander" and b.get("stay_in") == [TREE] and b["move"] == {"gait": gait}
+                and b.keys() <= {"template", "move", "stay_in", "range", "starts"}
+                and merged(b.get("starts", {})) == {"idle": True, "in_zone": TREE}):
+            return name
+    return None
+
+
 def compile_ground_climb(plan, vocab, behaviours):
     """The Java GroundClimb.Plan of the plan's climb up a tree, or None; the behaviours without what it takes over, its
-    template and a flee's way to a tree; and what of it waits, by key."""
+    template, a wander about the crown and a flee's way to a tree; and what of it waits, by key."""
     climbs = [n for n, b in behaviours.items() if b.get("template") == "climb"]
     if len(climbs) != 1:
         return None, behaviours, []
@@ -72,5 +82,9 @@ def compile_ground_climb(plan, vocab, behaviours):
             tests = merged(b.get("starts", {}))
             if tests and len(tests) == 1:
                 rest[n]["starts"] = tests
+    wander, crown = about(rest, gait), ""
+    if wander:
+        blocks = rest.pop(wander).get("range", vocab.templates["wander"]["numbers"]["range"])
+        crown = f", new GroundClimb.About({json.dumps(wander)}, {blocks})"
     return (f"new GroundClimb.Plan({json.dumps(name)}, {json.dumps(gait)}, {moves['climb'][gait]}F, "
-            f"{max(ground.values())}F, {ground[walks[0]]}F, List.of({', '.join(starts)}), {stay})"), rest, deferred
+            f"{max(ground.values())}F, {ground[walks[0]]}F, List.of({', '.join(starts)}), {stay}{crown})"), rest, deferred

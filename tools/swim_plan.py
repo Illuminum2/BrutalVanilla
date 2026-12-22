@@ -22,7 +22,7 @@ import sys
 import behaviour_check as bc
 import pastime_plan
 import threat_start
-from call_plan import compile_call
+from call_plan import compile_swim_call
 from ground_plan import rest_tests
 from recovery_plan import compile_recovery
 from water_hunt_plan import compile_water_hunt
@@ -366,7 +366,7 @@ def compile_swim(root, mob):
         if b.get("template") != "call":
             continue
         try:
-            java, waits = compile_call(plan, vocab, name, b)
+            java, waits = compile_swim_call(plan, vocab, name, b)
             calls.append(java)
             called.add(name)
             call_waits += waits

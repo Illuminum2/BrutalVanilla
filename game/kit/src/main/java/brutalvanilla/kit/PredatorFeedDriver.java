@@ -19,9 +19,14 @@ import org.jspecify.annotations.Nullable;
 public final class PredatorFeedDriver {
 	/**
 	 * A carcass as the caller senses it: a stable id (such as the entity id), its position, the zone it lies in, whether it
-	 * is this animal's own kill and whether its hunter is still at it.
+	 * is this animal's own kill, whether its hunter is still at it and whether the {@code food} signal brings it there.
 	 */
-	public record Seen(int id, double x, double y, double z, String zone, boolean own, boolean hunterAtIt) {}
+	public record Seen(int id, double x, double y, double z, String zone, boolean own, boolean hunterAtIt,
+			boolean called) {
+		public Seen(int id, double x, double y, double z, String zone, boolean own, boolean hunterAtIt) {
+			this(id, x, y, z, zone, own, hunterAtIt, false);
+		}
+	}
 
 	public enum Phase { IDLE, GOING, EATING }
 
@@ -48,6 +53,11 @@ public final class PredatorFeedDriver {
 
 	public Phase phase() {
 		return phase;
+	}
+
+	/** Whether it goes for or eats this carcass. */
+	boolean follows(int id) {
+		return phase != Phase.IDLE && targetId == id;
 	}
 
 	/** Breaks off the feed (a threat, a rest); the hunger already eaten off stays with the caller. */
@@ -86,7 +96,7 @@ public final class PredatorFeedDriver {
 	private Step start(double x, double y, double z, double hunger, List<Seen> sensed) {
 		var carcasses = new ArrayList<Carcass>(sensed.size());
 		for (Seen s : sensed) {
-			carcasses.add(new Carcass(distance(s, x, y, z), s.zone(), s.own(), s.hunterAtIt()));
+			carcasses.add(new Carcass(distance(s, x, y, z), s.zone(), s.own(), s.hunterAtIt(), s.called()));
 		}
 		Decision decision = choice.decide(hunger, carcasses);
 		if (decision.kind() == null) {
