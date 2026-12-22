@@ -195,13 +195,21 @@ at the shore while the body goes up and over the edge, and starts at that
 behaviour's own `tired_above`; until it is tired enough to sleep it waits
 on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
 to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
-land, it goes back into the water.
+land, it goes back into the water. An alert and a flee `into` the water
+run together (`SwimThreats`), or wait together with the keys they wait
+for. Within the alert's `threat_within` the swimmer stops and faces the
+threat until it has been gone for `threat_gone`; the alert's `watch` clip
+plays on land only. Within the flee's `threat_within`, or within `hurt` of
+a hit, it goes to the nearest water at its `move` gait and then swims from
+point to point away from the threat, at its `then` gait or without one at
+its wander's, for the flee's `distance` or `time`. Cornered, it stays. A
+threat does not wake a sleeper yet (`wake_above`); a hit does.
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number, as nothing dives yet), otherwise `water`.
 Deferred: diving and breathing (`surface`, `air_below`), any other
-`change_mode`, threats in water and the swim gait on an animal whose
-body plays its ground gaits. No species runs it in the lab yet:
+`change_mode`, a `warn` or `defend` in water and the swim gait on an
+animal whose body plays its ground gaits. No species runs it in the lab yet:
 `tools/ground_plan.py` does not emit a `SwimRoutine`, and `SwimGameTest`
 drives a capybara with one built by hand.
 

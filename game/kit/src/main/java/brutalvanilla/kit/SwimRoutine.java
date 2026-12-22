@@ -19,8 +19,8 @@ import org.jspecify.annotations.Nullable;
  * wins, as in {@link GroundPlan#choose}.
  *
  * <p>Not here: movement and gait timing (the integration moves it at {@code profile.moves.swim}), breathing
- * ({@code surface}, {@code air_below}), any other {@code change_mode} than {@link HaulOut}, threats in water and
- * deep-water depth.
+ * ({@code surface}, {@code air_below}), any other {@code change_mode} than {@link HaulOut}, threats ({@link
+ * SwimThreats}) and deep-water depth.
  */
 public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest) {
 	private static final int TRIES = 16;
@@ -222,6 +222,28 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * The point farthest from a threat of a few {@link #wanderTarget}s, none of them on the threat's side; null when
+	 * there is none, as in a corner.
+	 */
+	public double @Nullable [] fleeTarget(Random random, double x, double y, double z, double threatX, double threatZ,
+			ZoneAt zoneAt) {
+		double[] best = null;
+		double farthest = 0;
+		for (int i = 0; i < TRIES / 2; i++) {
+			double[] to = wanderTarget(random, x, y, z, zoneAt);
+			if (to == null || (to[0] - x) * (x - threatX) + (to[2] - z) * (z - threatZ) < 0) {
+				continue;
+			}
+			double distance = Math.hypot(to[0] - threatX, to[2] - threatZ);
+			if (distance > farthest) {
+				best = to;
+				farthest = distance;
+			}
+		}
+		return best;
 	}
 
 	/**
