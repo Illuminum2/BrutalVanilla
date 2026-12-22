@@ -131,14 +131,14 @@ def food(mob: str) -> list[dict]:
     return [] if source in ("grass", "prey") else [{"piece": source, "size": 9}]
 
 
-def prey(mob: str) -> str:
-    """The lab mob a hunter is shown: of those its diet takes on the ground, the one the food web grades highest."""
+def prey(mob: str, zone: str = "ground") -> str:
+    """The lab mob a hunter is shown: of those its diet takes in this zone, the one the food web grades highest."""
     vocab = bc.Vocab(ROOT)
     plans = {m: bc.load_toml(ROOT / "mobs" / m / "behaviour.toml") for m in bc.plan_ids(ROOT)}
     archetypes = {m: p["archetype"] for m, p in plans.items()}
     main = {m: bc.rows_of(m, p, vocab)[0] for m, p in plans.items()}
     taken = {m: bc.take(main[mob], row, vocab, archetypes) for m, row in main.items() if m != mob}
-    for m in sorted((m for m, t in taken.items() if t and "ground" in t[1]), key=lambda m: bc.GRADES.index(taken[m][3])):
+    for m in sorted((m for m, t in taken.items() if t and zone in t[1]), key=lambda m: bc.GRADES.index(taken[m][3])):
         try:
             compile_plan(ROOT, m)
             return m
@@ -241,12 +241,25 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
         return {"id": scene_id, "title": title, "what": what + " Replay to start again.", "stage": stage, "setup": setup,
                 "questions": [{"id": "natural", "text": question}], "mob": mob}
 
+    def sleeps(stage, ashore):
+        return scene("rest", "Sleep and waking", "A tired animal goes to rest, then wakes.", stage,
+                     ["auto tired", *(["wait 400"] if ashore else []), f"expect {lie}", "wait 40", "auto morning",
+                      "expect awake"], "Does it get to rest and up again without a jump?")
+
     if plan_kind == "Flit":    # its feed is a steps behaviour on the wing
         hawk = next(n for n, b in behaviours.items() if "steps" in b and b.get("state") == "feeding")
         return [scene("routine", "Hanging and hunting", "It hangs by day, then lets go at night to feed on the wing.",
                       [{"piece": at, "size": 1}], ["auto day", f"expect {lie}", "auto evening", f"behaves {hawk}"],
                       "Does it let go of its roost and fly without a jump?")]
-    feed = next(b for b in behaviours.values() if b.get("template") in ("feed", "wait_and_strike") and "source" in b)
+    feed = next((b for b in behaviours.values() if b.get("template") in ("feed", "wait_and_strike") and "source" in b), None)
+    if feed is None:    # it lives by its hunt from the water alone (the crocodile, #450)
+        name, hunt = next((n, b) for n, b in behaviours.items() if b.get("template") in HUNTS)
+        # shortcut: the prey has the lab's 40 health, more than the bites of one hunt take, so the meal stays unseen.
+        return [scene("feed", "Hunting from the water", "A hungry animal swims at prey in its reach and bites.",
+                      [{"piece": "pool", "size": 21, "depth": 2}],
+                      ["auto day", f"prey {prey(mob, 'water')}", f"behaves {name}", f"expect {hunt['finish']['action']}"],
+                      "Does it reach its prey and bite without a jump?"),
+                sleeps([{"piece": "pool", "size": 9, "depth": 2}, {"piece": at, "size": 3, "distance": 7}], True)]
     # Lying in wait outlasts a step's 30 s (the pike's 10 to 60 s), so the scene checks the wait and shows the strike.
     waits = feed["template"] == "wait_and_strike"
     eats = feed["wait" if waits else "feed"]["action"]
@@ -271,10 +284,7 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
                   ["auto day", f"expect {eats}"], "Does it reach its food and eat without a jump?")
     if not rest:
         return [feeds]
-    return [feeds,
-            scene("rest", "Sleep and waking", "A tired animal goes to rest, then wakes.", rest_stage,
-                  ["auto tired", *(["wait 400"] if ashore else []), f"expect {lie}", "wait 40", "auto morning",
-                   "expect awake"], "Does it get to rest and up again without a jump?")]
+    return [feeds, sleeps(rest_stage, ashore)]
 
 
 def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
