@@ -116,6 +116,7 @@ public final class FeedStartGameTest {
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void theBearForagesOutOfItsFishingSeason(GameTestHelper helper) {
 		var bear = bear(helper, GroundSeason.Season.SUMMER);
+		bear.food = Set.of("fruit");
 		helper.onEachTick(() -> helper.assertFalse(bear.routine.behaviour().equals("fish") || bear.mob.isInWater(),
 				bear.state()));
 		helper.startSequence()
@@ -127,7 +128,6 @@ public final class FeedStartGameTest {
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aThreatBreaksOffTheBearsFishing(GameTestHelper helper) {
 		var bear = bear(helper, GroundSeason.Season.AUTUMN);
-		bear.food = Set.of(); // with fruit it may forage first and be fed
 		helper.startSequence()
 				.thenWaitUntil(() -> bear.assertActs("fish", "pounce"))
 				.thenExecute(() -> {
@@ -140,11 +140,10 @@ public final class FeedStartGameTest {
 				.thenSucceed();
 	}
 
-	/** A hungry bear with fruit all round and a pool with fish in it. */
+	/** A hungry bear with a pool with fish in it, and no fruit: it may forage first and be fed. */
 	private static Animal bear(GameTestHelper helper, GroundSeason.Season season) {
 		var bear = new Animal(helper, Species.BEAR, BearPlan.PLAN);
 		bear.pool(Blocks.WOOL.lime());
-		bear.food = Set.of("fruit");
 		bear.routine.seasons(at -> season);
 		bear.routine.drives(0.5, 0, false);
 		return bear;
