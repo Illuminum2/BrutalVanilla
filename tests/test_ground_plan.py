@@ -38,10 +38,10 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "reticulated_giraffe")
         self.assertIn('new GroundFood.Source("browse", Set.of("ground", "tree"))', routines["feed"])
         self.assertIn('new GroundFood.Diet("browse", null)', routines["feed"])
-        self.assertIn("graze.source (eats browse it stands at; going to it waits)", deferred)
+        self.assertFalse([d for d in deferred if d.startswith("graze.source")])    # it walks to it (#509)
         routines, deferred = ground_plan.compile_plan(ROOT, "alpine_ibex")
         self.assertIn('new GroundRestPlace("ledge", "cliff")', routines["rest"])
-        self.assertIn("sleep.at (rests at a ledge it stands at; going to it waits)", deferred)
+        self.assertFalse([d for d in deferred if d.startswith("sleep.at")])    # it walks to it (#503)
         routines, deferred = ground_plan.compile_plan(ROOT, "cattle")
         self.assertIn("GroundRestPlace.ANYWHERE", routines["rest"])
         self.assertFalse([d for d in deferred if ".source" in d or ".at" in d])
@@ -75,15 +75,15 @@ class GroundPlanTests(unittest.TestCase):
             with self.subTest(place=place):
                 routines, deferred = self.compiled_with("alpine_marmot", "sleep", {"at": place})
                 self.assertIn(f'new GroundRestPlace("{place}", "burrow")', routines["rest"])
-                self.assertIn(f"sleep.at (sleeps visibly at the entrance of a {place} it stands at; "
-                              "going to it and inside waits)", deferred)
+                self.assertIn(f"sleep.at (sleeps visibly at the entrance of a {place}; "
+                              "going inside waits)", deferred)
 
     def test_a_bird_sleeps_at_its_roost_tired_or_at_night(self):
         """Owner, #375: the lab shows it asleep at a marked roost off the ground, in the perch zone."""
         routines, deferred = ground_plan.compile_plan(ROOT, "parrot")
         self.assertIn('0.6, Time.NIGHT, true, ', routines["rest"])
         self.assertIn('new GroundRestPlace("roost", "perch")', routines["rest"])
-        self.assertIn("sleep.at (rests at a roost it stands at; going to it waits)", deferred)
+        self.assertFalse([d for d in deferred if d.startswith("sleep.at")])
         self.assertNotIn("Time.NIGHT, true, true", ground_plan.compile_plan(ROOT, "cattle")[0]["rest"])    # tired and night
 
     def test_only_tired_or_one_time_of_day_is_either(self):
