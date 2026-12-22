@@ -85,7 +85,7 @@ public final class RealisticWaterHuntGameTest {
 		var platypus = new Animal(helper, Species.PLATYPUS, HUNTER.add(6, 0, 0), "morning", AnimatedMob.MAIN, TOUGH);
 		int[] hits = {0};
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(pike.said("strikes") && !pike.mob.behaviour().equals("hunt"),
+				.thenWaitUntil(() -> helper.assertTrue(pike.said("lurks") && !pike.mob.behaviour().equals("hunt"),
 						"still hunts: " + pike.trace + platypus.trace))
 				.thenExecute(() -> hits[0] = platypus.hits)
 				.thenExecuteFor(20 * SECOND, () -> {
