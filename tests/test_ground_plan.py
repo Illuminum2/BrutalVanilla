@@ -230,6 +230,17 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertIn(f'new GroundFood.Source("{source}"', routines["feed"])
                 self.assertIn(f"{waits}: only plain hunger feeds run)", deferred)
 
+    def test_threat_choice_and_refuges_run_together(self):
+        """#533 and #544 both changed how a flee compiles, so each species is named here."""
+        for mob in ("alpine_marmot", "fennec_fox", "alpine_ibex", "alpine_chamois", "european_rabbit"):
+            with self.subTest(mob=mob):
+                routines, _ = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn(".to(new GroundRefuge.Plan(", routines["threats"])
+        second = {"template": "flee", "move": {"gait": "run"}, "starts": {"hurt": 5}}
+        routines, deferred = self.compiled_with("alpine_marmot", "panic", second)
+        self.assertNotIn("threats", routines)
+        self.assertIn("a refuge beside a second flight", " ".join(deferred))
+
     def test_an_occasional_feed_compiles_with_its_minutes(self):
         for mob, action, tail in [
             ("badger", "root_out", "Gate.ANY, 20, 2)"),
@@ -518,6 +529,25 @@ class GroundPlanTests(unittest.TestCase):
             changed["behaviours"].setdefault(name, {}).update(keys)
         with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
             return ground_plan.compile_plan(ROOT, mob)
+
+    def test_a_flee_to_a_refuge_names_its_place_or_zone(self):
+        for mob, refuge in [
+            ("alpine_marmot", 'GroundRefuge.Plan("burrow", "burrow", new Duration(200, 1200), null)'),
+            ("alpine_ibex", 'GroundRefuge.Plan(null, "cliff", new Duration(600, 2400), null)'),
+            ("alpine_chamois", 'GroundRefuge.Plan(null, "cliff", new Duration(400, 1800), "leap")'),
+        ]:
+            with self.subTest(mob=mob):
+                routines, _ = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn(f".to(new {refuge})", routines["threats"])
+        self.assertNotIn("GroundRefuge", ground_plan.compile_plan(ROOT, "donkey")[0]["threats"])
+
+    def test_a_refuge_it_cannot_walk_into_defers_the_responses(self):
+        for changes, key in [({"to": "tree", "into": "tree"}, "flee.into"), ({"to": "roost"}, "flee.to"),
+                             ({"into": "water", "leave": {"action": "leap"}}, "flee.leave")]:
+            with self.subTest(key=key):
+                routines, deferred = self.compiled_with("alpine_chamois", "flee", changes)
+                self.assertNotIn("threats", routines)
+                self.assertTrue(any(d.startswith("threat responses") and key in d for d in deferred), deferred)
 
     def test_unsupported_flee_defers_the_threat_responses_and_names_the_key(self):
         for behaviour, changes, key in [

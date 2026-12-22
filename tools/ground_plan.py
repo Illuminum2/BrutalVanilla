@@ -22,6 +22,9 @@ WALKED = {"ground", "cliff"}
 # At a roost it starts on it and sleeps off the ground, in the perch zone (owner, #375); it never flies there.
 RESTED = WALKED | {"burrow", "perch"}
 FLEE_KEYS = {"template", "starts", "move", "distance", "time", "sends"}
+REFUGE_KEYS = {"to", "into", "stay", "leave"}
+# The zones of style/places.toml a ground animal walks into; the others need swimming, climbing or flight.
+WALKED_ZONES = {"ground", "burrow", "cliff"}
 # Blocks a sound of each loud class carries its signal (style/sounds.toml).
 LOUD = {"quiet": 8, "normal": 16, "loud": 32, "far": 64}
 # A feed, or a second rest or wander, that waits for one of these is deferred while a basic one runs (owner, #375).
@@ -72,6 +75,12 @@ def rest_tests(starts):
     return found if basic else None
 
 
+def refuge_zone(flee, places):
+    """The zone a flee's refuge is in, None without a refuge or when `to` and `into` do not fit."""
+    zone = places[flee["to"]]["zone"] if "to" in flee else flee.get("into")
+    return zone if flee.get("into", zone) == zone else None
+
+
 def threat_steps(b):
     """A threat response written as steps that the routine can run, as (kind, clip, rest); None for any other:
     ("hide", clip, seconds): one action until the threat has gone (the armadillo's ball);
@@ -86,12 +95,18 @@ def threat_steps(b):
     return None
 
 
-def threat_blockers(behaviours):
+def threat_blockers(behaviours, places):
     """Why the routine cannot run a plan's threat responses, each naming its key; none if it can."""
     flees = [n for n, b in behaviours.items() if b.get("template") == "flee"]
     out = [f"at most two flees run, not {' and '.join(flees)}"] if len(flees) > 2 else []
     for name in flees:
-        out += [f"{name}.{key}" for key in sorted(behaviours[name].keys() - FLEE_KEYS)]
+        b = behaviours[name]
+        keys = FLEE_KEYS | REFUGE_KEYS if refuge_zone(b, places) in WALKED_ZONES else FLEE_KEYS
+        out += [f"{name}.{key}" for key in sorted(b.keys() - keys)]
+    # shortcut: the kit has one refuge for all of an animal's flights; one each when a plan needs it.
+    second = len(flees) > 1 or any((threat_steps(b) or [""])[0] == "leap" for b in behaviours.values())
+    if second and any(REFUGE_KEYS & behaviours[n].keys() for n in flees):
+        out.append("a refuge beside a second flight")
     for name, b in behaviours.items():
         if b.get("template") in threat_start.PLAIN or threat_steps(b):
             own, group, unknown, _ = threat_start.split(b.get("starts", {}))
@@ -138,7 +153,7 @@ def compile_plan(root, mob):
     # A call at a threat only adds its sound, so it is deferred on its own.
     threats = {n for n, b in behaviours.items() if b.get("template") in THREAT or b.get("template") != "call" and any(
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
-    waits = sorted({behaviours[n].get("template", n) for n in threats if not threat_steps(behaviours[n])} - set(THREAT)) + threat_blockers(behaviours)
+    waits = sorted({behaviours[n].get("template", n) for n in threats if not threat_steps(behaviours[n])} - set(THREAT)) + threat_blockers(behaviours, vocab.places)
     waits += response_blockers(behaviours)
     run_threats = not waits
     threat = {}
@@ -329,10 +344,18 @@ def compile_plan(root, mob):
                 require(distance >= within, "distance", f"must not be less than starts.threat_within ({within})")
                 sends = b.get("sends", "")
                 require(sends in ("alarm", ""), "sends", "only alarm can be sent")
+                refuge, zone = "", refuge_zone(b, vocab.places)
+                if zone:
+                    leave = "null"
+                    if "leave" in b:
+                        only(b["leave"], ["action"], "leave.")
+                        leave = quote(b["leave"]["action"])
+                    refuge = (f".to(new GroundRefuge.Plan({quote(b['to']) if 'to' in b else 'null'}, {quote(zone)}, "
+                              f"{duration('stay')}, {leave}))")
                 threat.setdefault(kind, []).append((plan["profile"]["moves"]["ground"].get(gait, 0), shown, (
                     f"new Flee(new GroundFlee.Plan({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
                     f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()}{group}"
-                    f"{f', {custom}' if custom else ''})")))
+                    f"{f', {custom}' if custom else ''}){refuge}")))
             else:
                 only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
                 bluff = b.get("bluff", 0)
@@ -638,6 +661,7 @@ import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPastimes;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
+import brutalvanilla.kit.GroundRefuge;
 import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundRestPlace;

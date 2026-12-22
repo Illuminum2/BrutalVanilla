@@ -175,7 +175,7 @@ public final class GroundRoutine {
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 		flee = plan.threats() == null || plan.threats().flee() == null ? null
-				: new GroundFlee(plan.threats().flee().run(), mob, random);
+				: new GroundFlee(plan.threats().flee().run(), plan.threats().flee().refuge(), mob, site, random);
 		calls = new GroundCalls(plan.calls());
 		if (mob.isYoung() && plan.young() != null) {
 			mob.getAttribute(Attributes.SCALE).setBaseValue(plan.young().scale());
@@ -593,6 +593,11 @@ public final class GroundRoutine {
 
 	private void think(Threats threats) {
 		sense(threats.alert().within());
+		if (flee != null && flee.hiding()) {
+			// It stays its time, whatever goes on outside; what hits it there ends it (GroundRefuge).
+			heard = false;
+			return;
+		}
 		int sinceHurt = sinceHurt();
 		HerdEscape.Decision escape = flee == null ? null : HerdEscape.decide(
 				new HerdEscape.Rule(threats.flee().run(), threats.flee().groupState()), flee.flight(), distance,
