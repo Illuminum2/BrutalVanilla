@@ -1,12 +1,47 @@
-"""A flier's threat responses for the kit's FlightThreats (#449): its flee, and its alert where the plan has one."""
+"""A flier's threat responses for the kit's FlightThreats (#449): its flee, its alert and its guard over food."""
 import json
 import math
 
 import behaviour_check as bc
 
 
-def compile_threats(root, plan, behaviours):
-    """The Java FlightThreats.Plan, the behaviours it runs and what is deferred; "null" where the flee cannot run."""
+def compile_guard(behaviours, vocab, kills):
+    """The Java FlightThreats.Guard of the plan's warn at food (None without one), its name and what is deferred."""
+    warns = [n for n, b in behaviours.items() if b.get("template") == "warn"]
+    if not warns:
+        return None, set(), []
+    name, b = warns[0], behaviours[warns[0]]
+
+    def refuse(why):
+        return None, set(), [f"{name} ({why})"]
+
+    if len(warns) > 1:
+        return refuse(f"expected one warn, not {len(warns)}")
+    extra = sorted(b.keys() - {"template", "starts", "display", "hold", "sends"})
+    if extra or set(b["display"]) != {"action"}:
+        return refuse(f"{(extra or ['display'])[0]}: not supported in a flier's warn")
+    tests = b["starts"].get("all", [])
+    found = {k: v for t in tests for k, v in t.items()}
+    unless = found.pop("not", None)
+    food = found.keys() - {"threat_within"}
+    if (len(tests) != len(found) + (unless is not None) or unless not in (None, {"threat_heavier": True})
+            or "threat_within" not in found or food not in ({"has_food"}, {"carcass_within"})):
+        return refuse("starts: expected all of has_food or carcass_within, threat_within and not threat_heavier")
+    if food == {"has_food"} and not kills:
+        return refuse("has_food: it makes no kill")
+    template = vocab.templates["warn"]
+    hold = b.get("hold", template["numbers"]["hold"])
+    short, long = hold if isinstance(hold, list) else (hold, hold)
+    carcass = float(found["carcass_within"]) if food == {"carcass_within"} else "null"
+    guard = (f"new FlightThreats.Guard(new Action({json.dumps(name)}, {json.dumps(b['display']['action'])}, "
+             f"new Duration({round(short * 20)}, {round(long * 20)})), {found['threat_within']}, "
+             f"{str(unless is not None).lower()}, {carcass})")
+    return guard, {name}, [f"{name}.sends (a flier warns nobody yet)"] if b.get("sends", template.get("sends")) else []
+
+
+def compile_threats(root, plan, behaviours, kills=False):
+    """The Java FlightThreats.Plan, the behaviours it runs and what is deferred; "null" where the flee cannot run.
+    kills: whether it makes kills of its own to guard."""
     vocab = bc.Vocab(root)
     flies = plan["profile"].get("moves", {}).get("fly", {})
     flees = [n for n, b in behaviours.items() if b.get("template") == "flee"]
@@ -75,8 +110,10 @@ def compile_threats(root, plan, behaviours):
                 deferred.append(f"{other}.sends (a flier warns nobody yet)")
             if "watch" in a:
                 deferred.append(f"{other}.watch (it only stands and faces the threat)")
+    guard, guards, waits = compile_guard(behaviours, vocab, kills)
     flee = (f"new FlightThreats.Flee({json.dumps(name)}, {flies[gait]}F, {within}, {str(heavier).lower()}, "
             f"{round(hurt * 20)}, {low}, {high}, new Duration({round(short * 20)}, {round(long * 20)}), "
             f"{str('arrive' in b).lower()})")
-    value = (f"new FlightThreats.Plan({plan['profile']['mass']}, {vocab.profile['player']['mass']}, {flee}, {alert})")
-    return value, used, deferred
+    value = (f"new FlightThreats.Plan({plan['profile']['mass']}, {vocab.profile['player']['mass']}, {flee}, {alert}"
+             f"{f', {guard}' if guard else ''})")
+    return value, used | guards, deferred + waits
