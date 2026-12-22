@@ -43,6 +43,7 @@ public final class Marks implements GroundSite {
 			Map.entry("den", Blocks.CARPET.white()),
 			Map.entry("roost", Blocks.CARPET.purple()),
 			Map.entry("bank", Blocks.CARPET.cyan()),
+			Map.entry("tree", Blocks.CARPET.lightGray()),
 			Map.entry("carrion", Blocks.CARPET.pink()));
 	/**
 	 * Food in water: it would wash a carpet away, so wool on the floor marks it (#448). Fish swim, so {@link #CATCH} is
@@ -55,7 +56,7 @@ public final class Marks implements GroundSite {
 	private static final int LAYERS = 2;
 	/** The zone of each marked place, as style/places.toml gives it. */
 	private static final Map<String, String> PLACES = Map.of("ledge", "cliff", "cover", "ground", "burrow", "burrow",
-			"den", "burrow", "roost", "perch", "bank", "ground");
+			"den", "burrow", "roost", "perch", "bank", "ground", "tree", "ground");
 
 	private Marks() {
 	}

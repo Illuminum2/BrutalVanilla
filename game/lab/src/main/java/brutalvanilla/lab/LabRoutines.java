@@ -92,6 +92,11 @@ final class LabRoutines {
 			SwimDriver driver = new SwimDriver(swim, window, speed, threats, animal, Marks.SITE, seed);
 			return new LabRoutine() {
 				@Override
+				public void mark(String mark) {
+					driver.mark(mark);
+				}
+
+				@Override
 				public void hear(String signal, Entity from) {
 					driver.hear(signal, from);
 				}
@@ -103,7 +108,7 @@ final class LabRoutines {
 
 				@Override
 				public void drives(double hunger, double tired, boolean pastimeDue) {
-					driver.drives(hunger, tired);
+					driver.drives(hunger, tired, pastimeDue);
 				}
 
 				@Override
