@@ -93,7 +93,11 @@ public final class HeronGameTest {
 		Grazer heron = heron(helper, IN_POOL, "day");
 		Grazer frog = frog(helper, IN_POOL.add(1.2, 0, 0));
 		List<String> trace = new ArrayList<>();
+		Vec3 beside = frog.position();
 		helper.onEachTick(() -> {
+			if (frog.isAlive()) {
+				frog.setPos(beside); // the heron would else push it out of its reach
+			}
 			String now = heron.behaviour() + ": " + heron.reason() + " / frog " + (frog.isAlive() ? "alive" : "dead");
 			if (trace.isEmpty() || !trace.getLast().equals(now)) {
 				trace.add(now);

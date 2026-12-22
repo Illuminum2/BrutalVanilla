@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -33,6 +34,7 @@ public final class GroupEscapeGameTest {
 	private static final int TOGETHER = 3 * SECOND;
 	/** A member further than this from all others is on its own: the plans' {@code follow_group} is at most this. */
 	private static final double NEAR = 12;
+	private static final int AROUND = 32;
 
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
 	public void aReindeerHerdEscapesAndGathersAgain(GameTestHelper helper) {
@@ -142,6 +144,14 @@ public final class GroupEscapeGameTest {
 
 	/** A walled meadow, its far third a pool four blocks deep if they need water. */
 	private static void ground(GameTestHelper helper, boolean pool) {
+		// A gull flies off beyond the padding, where nothing ticks unless it is loaded.
+		BlockPos low = helper.absolutePos(new BlockPos(-AROUND, 0, -AROUND));
+		BlockPos high = helper.absolutePos(new BlockPos(PAD_SIZE + AROUND, 0, PAD_SIZE + AROUND));
+		for (int x = Math.min(low.getX(), high.getX()) >> 4; x <= Math.max(low.getX(), high.getX()) >> 4; x++) {
+			for (int z = Math.min(low.getZ(), high.getZ()) >> 4; z <= Math.max(low.getZ(), high.getZ()) >> 4; z++) {
+				helper.getLevel().setChunkForced(x, z, true);
+			}
+		}
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				boolean edge = x == 0 || z == 0 || x == PAD_SIZE - 1 || z == PAD_SIZE - 1;
