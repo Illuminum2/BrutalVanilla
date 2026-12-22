@@ -2,6 +2,7 @@ package brutalvanilla.lab;
 
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.MobAnimation;
 import brutalvanilla.kit.MobAnimation.Phase;
 import java.util.Arrays;
@@ -34,6 +35,8 @@ record Step(String verb, String argument) {
 	static final double STAND_IN_RANGE = 24.0;
 	private static final List<String> PHASES = Arrays.stream(Phase.values())
 			.map(p -> p.name().toLowerCase(Locale.ROOT)).toList();
+	private static final List<String> SEASONS = Arrays.stream(Season.values())
+			.map(s -> s.name().toLowerCase(Locale.ROOT)).toList();
 
 	/** Reads a step such as {@code "start sleep"}; throws {@link IllegalArgumentException} for one the lab cannot do. */
 	static Step parse(String text, AnimRig rig) {
@@ -46,6 +49,7 @@ record Step(String verb, String argument) {
 		String argument = step.argument;
 		boolean valid = switch (step.verb) {
 			case "auto" -> List.of("day", "night", "tired", "morning", "idle", "live").contains(argument);
+			case "season" -> SEASONS.contains(argument);
 			case "expect" -> actions.contains(argument) || argument.equals("awake") || argument.equals("calm");
 			case "threat", "neighbour", "herdmate", "approach", "retreat" -> isNumber(argument)
 					&& Double.parseDouble(argument) >= 1 && Double.parseDouble(argument) <= STAND_IN_RANGE;
@@ -104,6 +108,7 @@ record Step(String verb, String argument) {
 		}
 		switch (verb) {
 			case "auto" -> animal.automatic(argument);
+			case "season" -> animal.season(Season.valueOf(argument.toUpperCase(Locale.ROOT)));
 			case "threat" -> StandIn.place(animal, EntityTypes.WOLF, Double.parseDouble(argument));
 			case "neighbour" -> StandIn.place(animal, EntityTypes.SHEEP, Double.parseDouble(argument));
 			case "herdmate" -> StandIn.herdmate(animal, Double.parseDouble(argument));

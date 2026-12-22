@@ -23,13 +23,26 @@ import org.jspecify.annotations.Nullable;
  *
  * @param airBelow the share of its breath below which it comes up ({@code surface}'s {@code air_below}); 0 for a plan
  *                 without one, which stays at the surface
+ * @param breathe  the clip of its breath up there, {@code surface}'s {@code breathe}; null without one
+ * @param follow   its {@code follow_group}, swum at its wander's speed and only in the water; null without one
  */
-public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest, double airBelow) {
+public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest, double airBelow,
+		@Nullable String breathe, GroundPlan.@Nullable Follow follow) {
 	private static final int TRIES = 16;
 	private static final double CLIMB = 4;
 
-	/** A feed behaviour on a source found in water, with its {@code hunger_above}. */
-	public record Feed(Action action, GroundFood food, GroundFood.Source source, double hungerAbove) {}
+	/**
+	 * A feed behaviour on a source found in water, with its {@code hunger_above}.
+	 *
+	 * @param strike the clip that ends its hold for a {@code wait_and_strike} (the pike's), whose action is the wait;
+	 *               null for a feed
+	 */
+	public record Feed(Action action, GroundFood food, GroundFood.Source source, double hungerAbove,
+			@Nullable String strike) {
+		public Feed(Action action, GroundFood food, GroundFood.Source source, double hungerAbove) {
+			this(action, food, source, hungerAbove, null);
+		}
+	}
 
 	/** How a rest's {@code starts} combines {@code tired_above} with a time of day. */
 	public enum RestRule {
@@ -58,6 +71,10 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	 */
 	public record Rest(Action action, double tiredAbove, RestRule rule, @Nullable Ashore ashore, boolean hurry,
 			GroundPlan.@Nullable Recovery recovery) {
+		/** For a plan without a rest, such as the orca's: never due, as tiredness goes no higher than 1. */
+		public static final Rest NONE = new Rest(new Action("rest", "rest", new GroundPlan.Duration(1, 1)), 1,
+				RestRule.TIRED_ONLY, null);
+
 		public Rest(Action action, double tiredAbove, RestRule rule, @Nullable Ashore ashore) {
 			this(action, tiredAbove, rule, ashore, false, null);
 		}
@@ -103,7 +120,8 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	/** Where its rest place on land is, as the caller sees it. */
 	public enum Place { HERE, IN_REACH, NONE }
 
-	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER }
+	/** {@code FOLLOW} is the driver's own, before any other: only it sees the group. */
+	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW }
 
 	/** The choice, null when there is nothing it can do; the action for a feed or rest; {@code reason} for the review. */
 	public record Decision(@Nullable Choice choice, @Nullable Action action, String reason) {}
@@ -117,6 +135,11 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	/** One that never dives. */
 	public SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest) {
 		this(stayIn, range, feed, rest, 0);
+	}
+
+	/** One with no clip for its breath that follows no group. */
+	public SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest, double airBelow) {
+		this(stayIn, range, feed, rest, airBelow, null, null);
 	}
 
 	public SwimRoutine {
@@ -217,18 +240,18 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 			case FEED -> swims && feed.food.decide(feed.source, zone, seen).eligible()
 					&& !restFirst(hunger, tired, window, false, true, place);
 			case REST -> swims == (rest.ashore == null) && rest.rule.due(tired > rest.tiredAbove, window);
-			case RETURN, ASHORE, TO_FOOD, WANDER -> false;
+			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW -> false;
 		};
 	}
 
 	/**
 	 * A point within {@code range} blocks across and a few up or down that lies in one of its zones, or null when none
-	 * of a few tries finds one.
+	 * of a few tries finds one. Each try looks nearer, so it also finds the way about a pool much smaller than its range.
 	 */
 	public double @Nullable [] wanderTarget(Random random, double x, double y, double z, ZoneAt zoneAt) {
 		for (int i = 0; i < TRIES; i++) {
 			double angle = random.nextDouble() * 2 * Math.PI;
-			double distance = range * Math.sqrt(random.nextDouble());
+			double distance = range * (TRIES - i) / TRIES * Math.sqrt(random.nextDouble());
 			double tx = x + Math.cos(angle) * distance;
 			double tz = z + Math.sin(angle) * distance;
 			double ty = y + (random.nextDouble() * 2 - 1) * CLIMB;

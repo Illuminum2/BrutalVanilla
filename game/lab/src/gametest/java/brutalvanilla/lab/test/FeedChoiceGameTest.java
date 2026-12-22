@@ -42,6 +42,28 @@ public final class FeedChoiceGameTest {
 		helper.startSequence().thenWaitUntil(() -> cow.assertHolds("eat_browse", "hungry on browse")).thenSucceed();
 	}
 
+	@GameTest(structure = PAD, maxTicks = 200, padding = 32)
+	public void anOccasionalFeedIsLeftUntilItComesUp(GameTestHelper helper) {
+		var cow = new Cow(helper, Set.of("browse", "grass"), occasional(1e9));
+		cow.routine.drives(0.8, 0, false);
+		helper.startSequence().thenWaitUntil(() -> cow.assertHolds("eat_browse", "hungry on browse")).thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 32)
+	public void anOccasionalFeedThatCameUpWinsByItsThreshold(GameTestHelper helper) {
+		var cow = new Cow(helper, Set.of("browse", "grass"), occasional(1e-3));
+		cow.routine.drives(0.8, 0, false);
+		helper.startSequence().thenWaitUntil(() -> cow.assertHolds("eat_grass", "hungry on grass")).thenSucceed();
+	}
+
+	/** Browse above 0.3, and grass above 0.5 only now and then, once in these minutes. */
+	private static GroundPlan occasional(double minutes) {
+		GroundPlan.Feed grass = feed("grass", 0.5);
+		return new GroundPlan(CattlePlan.PLAN.wander(), List.of(feed("browse", 0.3),
+				new GroundPlan.Feed(grass.action(), grass.hungerAbove(), 0, grass.source(), grass.diet(), grass.when(), 0,
+						minutes)), CattlePlan.PLAN.rest(), null, null, null);
+	}
+
 	/** Only the food it eats ends the bout: browse may go, and once the grass goes it turns to the browse. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void losingItsFoodItTurnsToTheOther(GameTestHelper helper) {
@@ -103,6 +125,10 @@ public final class FeedChoiceGameTest {
 		private Set<String> here;
 
 		Cow(GameTestHelper helper, Set<String> here) {
+			this(helper, here, PLAN);
+		}
+
+		Cow(GameTestHelper helper, Set<String> here, GroundPlan plan) {
 			this.helper = helper;
 			this.here = here;
 			for (int x = 0; x < PAD_SIZE; x++) {
@@ -112,7 +138,7 @@ public final class FeedChoiceGameTest {
 			}
 			mob = helper.spawnWithNoFreeWill(Species.CATTLE, new Vec3(12.5, 2.0, 12.5));
 			mob.manual();    // or its own routine starts on its first tick and grazes the real grass beside this one
-			routine = new GroundRoutine(PLAN, mob, this, 1);
+			routine = new GroundRoutine(plan, mob, this, 1);
 			helper.onEachTick(() -> routine.tick(LabAnimal.DAY));
 		}
 
