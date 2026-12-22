@@ -117,6 +117,24 @@ def compile_threats(plan, vocab, behaviours, stay_in, speed, wake_above):
             {alert_name, flee_name} - {None}, deferred)
 
 
+def compile_follow(plan, vocab, behaviours, speed):
+    """The name and the Java GroundPlan.Follow of the plan's follow_group, or None and "null"; and why one waits."""
+    names = [n for n, b in behaviours.items() if b.get("template") == "follow_group"]
+    if len(names) != 1 or plan["profile"].get("social", {}).get("form") == "alone":
+        return None, "null", []
+    name, follow = names[0], behaviours[names[0]]
+    beyond = follow.get("starts", {}).get("group_beyond", 0)
+    keep = follow.get("keep_within", vocab.templates["follow_group"]["numbers"]["keep_within"])
+    sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+    if set(follow.get("starts", {})) != {"group_beyond"} or not 0 < keep <= beyond < sight:
+        return name, "null", [f"{name} (expected keep_within <= starts.group_beyond < its sight, {sight})"]
+    # In the water it follows at its wander's speed; a gait for land, as the walrus's, waits with following there.
+    walks = follow["move"]["gait"] not in plan["profile"]["moves"]["swim"]
+    gait = json.dumps(follow["move"]["gait"])
+    return (name, f"new GroundPlan.Follow({json.dumps(name)}, {gait}, {speed}F, null, {beyond}, {keep}, {sight})",
+            [f"{name} on land (it follows in the water only)"] if walks else [])
+
+
 def compile_swim(root, mob):
     """The SWIM, SWIM_WINDOW, SWIM_SPEED and SWIM_THREATS Java expressions, and what the plan has that SwimRoutine does not play."""
     for level, file, key, text in bc.check(root, [mob]):
@@ -254,13 +272,15 @@ def compile_swim(root, mob):
     dives = [(n, b) for n, b in behaviours.items() if b.get("template") == "surface"
              and set(b.get("starts", {})) == {"air_below"}]
     air = f", {dives[0][1]['starts']['air_below']}" if len(dives) == 1 else ""
-    played = {wander_name, feed_name, rest_name, haul_name, *answered} | {n for n, _ in dives if air}
+    breathe = dives[0][1].get("breathe", {}).get("action") if air else None
+    follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, swim[gait])
+    if breathe or follow != "null":
+        air = f"{air or ', 0'}, {quote(breathe) if breathe else 'null'}, {follow}"
+    played = {wander_name, feed_name, rest_name, haul_name, follow_name, *answered} | {n for n, _ in dives if air}
     deferred = [f"{n} ({b.get('template', n)})" for n, b in behaviours.items() if n not in played]
-    deferred += waiting
-    if not air:
+    deferred += waiting + no_follow
+    if len(dives) != 1:
         deferred.append("diving (no surface to say when it comes up to breathe)")
-    elif "breathe" in dives[0][1]:
-        deferred.append(f"{dives[0][0]}.breathe (it comes up without its clip)")
     if place and place_zone == "burrow":
         deferred.append(f"{rest_name}.at (sleeps visibly at the entrance of its {place}; going inside waits)")
     if "wake_above" in rest and not answered:

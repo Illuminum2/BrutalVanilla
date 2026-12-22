@@ -95,6 +95,27 @@ public final class SwimSpeciesGameTest {
 		});
 	}
 
+	/** Low on breath it comes up, blows once and has all its breath back. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theOrcaBreathes(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(12.5, BOTTOM, 12.5));
+		orca.automatic("morning");
+		orca.setAirSupply(orca.getMaxAirSupply() / 10);
+		var breaths = new TreeSet<Double>();
+		helper.onEachTick(() -> {
+			if (orca.action() != null && orca.action().name().equals("surface")) {
+				breaths.add(orca.actionState().start());
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(orca.getAirSupply() == orca.getMaxAirSupply() && orca.action() == null && !breaths.isEmpty(),
+					"no breath: " + orca.getAirSupply() + ", " + orca.behaviour() + ", " + orca.reason());
+			helper.assertTrue(breaths.size() == 1, breaths.size() + " breaths");
+			helper.assertTrue(orca.getHealth() == orca.getMaxHealth(), "was hurt");
+		});
+	}
+
 	/** It looks at a wolf on the shore with its head out of the water, then loses interest though the wolf stays. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
 	public void theOrcaSpyhops(GameTestHelper helper) {

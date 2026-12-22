@@ -23,8 +23,11 @@ import org.jspecify.annotations.Nullable;
  *
  * @param airBelow the share of its breath below which it comes up ({@code surface}'s {@code air_below}); 0 for a plan
  *                 without one, which stays at the surface
+ * @param breathe  the clip of its breath up there, {@code surface}'s {@code breathe}; null without one
+ * @param follow   its {@code follow_group}, swum at its wander's speed and only in the water; null without one
  */
-public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest, double airBelow) {
+public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest, double airBelow,
+		@Nullable String breathe, GroundPlan.@Nullable Follow follow) {
 	private static final int TRIES = 16;
 	private static final double CLIMB = 4;
 
@@ -117,7 +120,8 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	/** Where its rest place on land is, as the caller sees it. */
 	public enum Place { HERE, IN_REACH, NONE }
 
-	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER }
+	/** {@code FOLLOW} is the driver's own, before any other: only it sees the group. */
+	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW }
 
 	/** The choice, null when there is nothing it can do; the action for a feed or rest; {@code reason} for the review. */
 	public record Decision(@Nullable Choice choice, @Nullable Action action, String reason) {}
@@ -131,6 +135,11 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 	/** One that never dives. */
 	public SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest) {
 		this(stayIn, range, feed, rest, 0);
+	}
+
+	/** One with no clip for its breath that follows no group. */
+	public SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest, double airBelow) {
+		this(stayIn, range, feed, rest, airBelow, null, null);
 	}
 
 	public SwimRoutine {
@@ -231,7 +240,7 @@ public record SwimRoutine(Set<String> stayIn, double range, Feed feed, Rest rest
 			case FEED -> swims && feed.food.decide(feed.source, zone, seen).eligible()
 					&& !restFirst(hunger, tired, window, false, true, place);
 			case REST -> swims == (rest.ashore == null) && rest.rule.due(tired > rest.tiredAbove, window);
-			case RETURN, ASHORE, TO_FOOD, WANDER -> false;
+			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW -> false;
 		};
 	}
 

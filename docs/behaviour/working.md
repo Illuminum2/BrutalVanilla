@@ -225,7 +225,10 @@ first-hand, from where that was last seen (`HerdEscape`, #381).
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
 (a provisional number), otherwise `water`.
-Deferred: a `surface`'s `breathe` clip, any other `change_mode`, a `warn`
+A `surface` with a `breathe` clip (the orca's) plays it once, up there. A
+`follow_group` runs as on the ground, before any other choice, but in the
+water only and at the wander's speed.
+Deferred: following a group on land, any other `change_mode`, a `warn`
 or `defend` in water and the swim gait on an animal whose body plays its
 ground gaits. The green sea turtle, grey seal, Eurasian otter, platypus,
 walrus, orca, great white shark and northern pike run it in the lab. Their food is marked

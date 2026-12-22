@@ -113,6 +113,23 @@ public final class SwimGameTest {
 				.thenSucceed();
 	}
 
+	/** Farther from the only other of its kind than its follow_group allows: it swims there first, though it is hungry. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void swimsAfterItsGroup(GameTestHelper helper) {
+		var follow = new GroundPlan.Follow("follow_pod", "swim", 1.3F, null, 6, 3, 16);
+		Swimmer swimmer = new Swimmer(helper, new Vec3(POOL_FROM + 1.5, FLOOR_Y + 1.0, 12.5), PLANTED, 1, 0, LabAnimal.DAY,
+				new SwimRoutine(ROUTINE.stayIn(), 10, ROUTINE.feed(), ROUTINE.rest(), 0, null, follow));
+		Grazer mate = helper.spawnWithNoFreeWill(Species.CAPYBARA, new Vec3(POOL_TO - 0.5, FLOOR_Y, 12.5));
+		mate.manual();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("follow_pod"),
+						"does not follow: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.mob.distanceTo(mate) <= 3.5, "not there: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("graze"),
+						"does not go on with its own: " + swimmer.trace))
+				.thenSucceed();
+	}
+
 	/** Hungry among water plants: it feeds, and the meal ends its hunger. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void feedsOnWaterPlants(GameTestHelper helper) {

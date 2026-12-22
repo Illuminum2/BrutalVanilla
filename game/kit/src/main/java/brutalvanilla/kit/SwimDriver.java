@@ -5,6 +5,7 @@ import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.SwimRoutine.Choice;
 import brutalvanilla.kit.SwimRoutine.Decision;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -84,6 +85,10 @@ public final class SwimDriver {
 	private double feedY;
 	/** Coming up for air until it has its breath back. */
 	private boolean surfacing;
+	/** Whether it has taken its breath since it came up. */
+	private boolean breathed;
+	/** Swimming after its group, until a member is near enough again. */
+	private boolean following;
 	private @Nullable Vec3 target;
 	private int targetUntil;
 	/** The rest place on land last found in reach, and the tick it may look for one again. */
@@ -155,6 +160,7 @@ public final class SwimDriver {
 		return switch (current) {
 			case FEED, REST -> action.name();
 			case WANDER -> "wander";
+			case FOLLOW -> routine.follow().name();
 			case RETURN -> "back to the water";
 			case TO_FOOD -> "to " + routine.feed().source().name();
 			case ASHORE -> hauling() ? routine.rest().ashore().haulOut().name() : routine.rest().ashore().way();
@@ -265,6 +271,9 @@ public final class SwimDriver {
 			current = null;
 			mob.stopMove();
 		}
+		if (regroups(zone)) {
+			return;
+		}
 		BlockPos water = routine.stayIn().contains(zone) ? null : nearestWater();
 		Decision decision = routine.choose(hunger, tired, open, zone, seen(zone), water != null,
 				place(tired, open), foodElsewhere(zone));
@@ -310,7 +319,36 @@ public final class SwimDriver {
 				target = new Vec3(to[0], to[1], to[2]);
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
 			}
+			case FOLLOW -> throw new IllegalStateException("chosen by regroups");
 		}
+	}
+
+	/**
+	 * Left behind by its group it swims after the nearest member in sight, before any other choice, by the ground
+	 * routine's rule ({@link GroundPlan.Follow}); one on land it leaves there.
+	 */
+	private boolean regroups(String zone) {
+		GroundPlan.Follow follow = routine.follow();
+		if (follow == null || !routine.stayIn().contains(zone)) {
+			return false;
+		}
+		AnimatedMob mate = null;
+		double nearest = Double.POSITIVE_INFINITY;
+		for (AnimatedMob other : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(follow.sight()),
+				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && o.isInWater())) {
+			double d = mob.distanceTo(other);
+			if (d < nearest && mob.hasLineOfSight(other)) {
+				mate = other;
+				nearest = d;
+			}
+		}
+		following = following ? !follow.regrouped(nearest) : follow.leftBehind(nearest);
+		if (following) {
+			current = Choice.FOLLOW;
+			target = mate.position();
+			reason = String.format(Locale.ROOT, "group at %.1f, beyond %s", nearest, follow.keepWithin());
+		}
+		return following;
 	}
 
 	/** Whether it answers a threat this tick, which then owns it; a sleeper and a body half out of the water do not. */
@@ -419,11 +457,17 @@ public final class SwimDriver {
 				breakOffMeal();
 			}
 			surfacing = true;
+			breathed = false;
 			reason = "low on breath";
 			halt();
 		}
-		if (surfacing && mob.action() != null) {
+		String breathe = routine.breathe();
+		if (surfacing && mob.action() != null && !mob.action().name().equals(breathe)) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		} else if (surfacing && breathe != null && !breathed && mob.action() == null && mob.isInWater()
+				&& mob.getY() > surface(mob.level(), mob.position()) - AFLOAT * mob.getBbHeight() - IN_BLOCK) {
+			breathed = true;
+			mob.play(breathe);
 		}
 		return surfacing;
 	}
@@ -509,7 +553,8 @@ public final class SwimDriver {
 		Level level = mob.level();
 		double surface = surface(level, mob.position());
 		Vec3 velocity = Vec3.ZERO;
-		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || ashore || fleeing() ? target : null;
+		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW || ashore
+				|| fleeing() ? target : null;
 		if (to != null && mob.action() == null) {
 			Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
 			double length = flat.length();
@@ -525,7 +570,8 @@ public final class SwimDriver {
 		if (routine.dives() && !surfacing && !answering) {
 			if (current == Choice.FEED) {
 				floatY = Math.min(floatY, feedY);
-			} else if (target != null && (current == Choice.WANDER || current == Choice.TO_FOOD)) {
+			} else if (target != null && (current == Choice.WANDER || current == Choice.TO_FOOD
+					|| current == Choice.FOLLOW)) {
 				floatY = Math.min(floatY, target.y);
 			}
 		}

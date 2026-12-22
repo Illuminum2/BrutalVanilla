@@ -219,7 +219,7 @@ class SwimPlanTests(unittest.TestCase):
         for mob, speed, air in (("orca", "7.6F", ", 0.2"), ("great_white_shark", "0.9F", "")):
             fields, deferred = swim_plan.compile_swim(ROOT, mob)
             self.assertIn('new SwimRoutine.Feed(new Action("fish", "attack", new Duration(80, 400)), ', fields["SWIM"])
-            self.assertTrue(fields["SWIM"].endswith(f", 0.3), SwimRoutine.Rest.NONE{air})"), fields["SWIM"])
+            self.assertIn(f", 0.3), SwimRoutine.Rest.NONE{air}", fields["SWIM"])
             self.assertEqual((speed, "GroundTime.Gate.ANY"), (fields["SWIM_SPEED"], fields["SWIM_WINDOW"]))
             self.assertIn("resting (no rest in its plan)", deferred)
             self.assertIn("fish.starts.not prey_within (it senses no prey yet, so it always fishes)", deferred)
@@ -241,6 +241,17 @@ class SwimPlanTests(unittest.TestCase):
             'new SwimThreats.Plan(new GroundPlan.Alert("spyhop", "spyhop", 16, false, false, 200), '
             'new SwimThreats.Flee("flee", 0F, 7.6F, 0, 100, 64, new Duration(200, 400), false), 1.0, new Duration(100, 300))'))
         self.assertFalse([d for d in deferred if d.startswith("spyhop")], deferred)
+
+    def test_groups_and_breath(self):
+        fields, deferred = swim_plan.compile_swim(ROOT, "orca")
+        self.assertTrue(fields["SWIM"].endswith(
+            ', SwimRoutine.Rest.NONE, 0.2, "surface", new GroundPlan.Follow("follow_pod", "swim", 7.6F, null, 24, 24, 32))'),
+            fields["SWIM"])
+        self.assertFalse([d for d in deferred if d.startswith(("follow", "surface"))], deferred)
+        # It sees 16 blocks, and would only follow beyond 16.
+        fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
+        self.assertTrue(fields["SWIM"].endswith(", 0.2)"), fields["SWIM"])
+        self.assertIn("follow_colony (expected keep_within <= starts.group_beyond < its sight, 16)", deferred)
 
     def test_a_feed_steps_on_in_its_wanders_gait_only(self):
         with changed_plan(ROOT / "mobs/great_white_shark/behaviour.toml",
