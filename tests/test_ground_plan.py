@@ -754,7 +754,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_an_unsupported_threat_condition_defers_the_responses_by_its_key(self):
         for behaviour, changes, key in [
             ("defend", {"starts": {"all": [{"hurt": 5}, {"in_zone": "cliff"}]}}, "defend.starts.in_zone"),
-            ("defend", {"ends": {"any": [{"beyond": 16}, {"group_beyond": 9}]}}, "defend.ends.group_beyond"),
+            ("defend", {"ends": {"any": [{"beyond": 16}, {"fear_above": 0.9}]}}, "defend.ends.fear_above"),
             ("warn", {"starts": {"group_state": "fleeing"}}, "warn.starts.group_state"),
             ("alert", {"starts": {"any": [{"threat_within": 9}, {"signal": "food"}, {"signal": "alarm"}]}},
              "alert.starts.signal"),

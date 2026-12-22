@@ -413,7 +413,8 @@ def compile_plan(root, mob):
                               ["beyond", "group_beyond"], "ends")
                 beyond = positive(ends.get("beyond"), "ends.beyond")
                 alone = positive(ends["group_beyond"], "ends.group_beyond") if "group_beyond" in ends else None
-                require(alone is None or custom, "ends.group_beyond", "expected starts of its own")
+                if alone:
+                    custom = custom or threat_start.java(own, plan["profile"]["mass"])
                 only(b["move"], ["gait"], "move.")
                 only(b["strike"], ["action", "gait"], "strike.")
                 strike = b["strike"]["action"]
