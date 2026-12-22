@@ -175,7 +175,6 @@ def compile_water_hunt(root, mob):
     if profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
         deferred.append("group hunting (each hunts for itself)")
     deferred.append("giving way at its kill")
-    deferred.append("the food web's appeal (a well defended prey is hunted like any other)")
     for n, b in behaviours.items():
         if b.get("template") == "carry":
             # KillCarry only says whether and where: the walk is HuntDriver's, which does not swim or climb out.
@@ -194,6 +193,7 @@ def compile_water_hunt(root, mob):
                f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}), {eaten_by})")
     if hunt.get("sends", vocab.templates[hunt["template"]].get("sends", "")) == "noise":
         routine += ".heard()"
+    routine += f".weighs({profile['mass']})"
     gills = ", true" if "fish" in profile.get("kinds", []) else ""
     return f"new WaterHuntDriver.Plan({routine}, {roll}, {walk}F{gills})", deferred
 

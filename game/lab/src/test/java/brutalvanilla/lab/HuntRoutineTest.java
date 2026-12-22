@@ -174,6 +174,49 @@ class HuntRoutineTest {
 		assertEquals(Phase.STALK, LYNX.next(spotted(Phase.STALK, 9)).phase());
 	}
 
+	static Prey defended(int id, double mass, double appeal, double distance, String... kinds) {
+		return prey(id, new Profile("prey" + id, "herd_grazer", mass, Set.of(kinds), Set.of(), 5, Set.of(), appeal, Set.of()),
+				distance);
+	}
+
+	/** docs/behaviour/design.md, step 4. From 0.6 the thirds end at 0.733 and 0.867. */
+	@Test
+	void lessAppealingPreyTakesMoreHunger() {
+		record Case(double appeal, HuntRoutine.Grade grade, double least) {}
+		for (Case c : List.of(new Case(0.4, HuntRoutine.Grade.YES, 0.6), new Case(0.39, HuntRoutine.Grade.LOW, 0.6 + 0.4 / 3),
+				new Case(0.15, HuntRoutine.Grade.LOW, 0.6 + 0.4 / 3), new Case(0.14, HuntRoutine.Grade.HUNGRY_ONLY, 0.6 + 0.8 / 3))) {
+			Prey prey = defended(1, 10, c.appeal(), 5);
+			assertEquals(c.grade(), LYNX.grade(prey), c.toString());
+			assertNull(choose(LYNX, c.least() - 0.01, prey).prey(), c.toString());
+			assertEquals(1, choose(LYNX, c.least() + 0.01, prey).prey().id(), c.toString());
+			// Its diet allows it all the same: a hunt under way, or a mate's, goes on.
+			assertNull(LYNX.refuses(prey));
+		}
+		assertEquals("not hungry enough for the prey1 (appeal low)", choose(LYNX, 0.7, defended(1, 10, 0.3, 5)).reason());
+	}
+
+	@Test
+	void aPairsAppealCountsMassPreferenceAndAShortEscape() {
+		HuntRoutine lynx = LYNX.weighs(22);
+		assertEquals(HuntRoutine.Grade.YES, lynx.grade(defended(1, 22, 0.6, 5)));
+		assertEquals(HuntRoutine.Grade.LOW, lynx.grade(defended(1, 22.1, 0.6, 5)));
+		assertEquals(HuntRoutine.Grade.YES, lynx.grade(defended(1, 22.1, 0.6, 5, "hoofed")));    // 0.6 x 0.5 x 1.5
+		var hopper = prey(1, new Profile("chicken", "flier", 2, Set.of("bird"), Set.of(), 3, Set.of(), 1, Set.of("air")), 5);
+		assertEquals(HuntRoutine.Grade.YES, lynx.grade(hopper));    // an ambush is over before it
+		assertEquals(HuntRoutine.Grade.LOW, WOLF.grade(hopper));
+	}
+
+	/** The easy prey further off comes before the defended one near it; what its diet prefers comes before both. */
+	@Test
+	void ofWhatItIsHungryForItTakesTheBetterGrade() {
+		Prey armoured = defended(1, 10, 0.2, 3);
+		Prey easy = defended(2, 10, 1, 20);
+		Prey preferred = defended(3, 10, 0.2, 22, "hoofed");
+		assertEquals(2, choose(LYNX, 0.95, armoured, easy).prey().id());
+		assertEquals(3, choose(LYNX, 0.95, armoured, easy, preferred).prey().id());
+		assertEquals(2, choose(LYNX, 0.65, armoured, easy, preferred).prey().id());
+	}
+
 	static Progress spotted(Phase phase, double distance) {
 		return new Progress(phase, true, false, false, null, distance, distance <= 2, false, 0, 100, 1200, "hare");
 	}
