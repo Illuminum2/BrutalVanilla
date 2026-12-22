@@ -120,7 +120,7 @@ public final class HuntDriver {
 	public HuntDriver(HuntRoutine routine, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles,
 			long seed, GroundSite site) {
 		this.site = site;
-		this.routine = routine;
+		this.routine = routine.of(mob);
 		this.mob = mob;
 		this.profiles = profiles;
 		random = new Random(seed);

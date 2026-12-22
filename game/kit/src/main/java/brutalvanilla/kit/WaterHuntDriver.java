@@ -126,7 +126,7 @@ public final class WaterHuntDriver {
 			GroundSite site) {
 		this.site = site;
 		this.plan = plan;
-		routine = plan.routine();
+		routine = plan.routine().of(mob);
 		this.mob = mob;
 		this.profiles = profiles;
 		random = new Random(seed);

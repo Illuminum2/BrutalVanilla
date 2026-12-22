@@ -43,6 +43,11 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 		return new HuntRoutine(hunt, eatKill, carry, returns, true);
 	}
 
+	/** The same for this hunter in the form it has: a young one's own mass counts, not its plan's grown one. */
+	HuntRoutine of(AnimatedMob hunter) {
+		return hunt.mass() == Double.POSITIVE_INFINITY ? this : weighs(GroundRoutine.ownMass(hunter, hunt.mass()));
+	}
+
 	/** The same for a hunter of this mass in kg: prey heavier than it is less appealing. */
 	public HuntRoutine weighs(double kg) {
 		Hunt h = hunt;
