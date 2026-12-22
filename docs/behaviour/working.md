@@ -766,7 +766,8 @@ none. A plan's hunt comes out as
 `WATER_HUNT`. `SwimDriver` ticks the hunt before its own choices, after a
 threat, its breath and a rest under way, which break a hunt off; while a
 hunt or meal is under way the hunt owns the animal. The lab's prey are its
-own mobs, by `PreyProfiles` (each its plan's grown main form).
+own mobs, by `PreyProfiles`: each in the form it has, so a calf is prey with
+its own mass, speed and defence.
 `CrocodileGameTest` shows it taking a zebra at the water's edge.
 
 For a new library capability, start with a failing scenario. Keep shared
