@@ -641,7 +641,7 @@ Use the built-in `routine` scene in the review panel or its
 [setup](../../game/lab/src/main/resources/brutalvanilla/lab/scenes.json)
 as an example. A controlled scene uses a fixed seed. `auto day` starts
 hungry, `auto evening` hungry at night, `auto night` tired at night, `auto tired` tired by day,
-`auto morning` rested and `auto idle` with a pastime due. `season autumn`
+`auto morning` rested, `auto idle` with a pastime due and `auto dusk` the same at dusk. `season autumn`
 sets the season; without it the season is unknown, but for `auto live`, which
 takes it from the calendar (`GroundSeason.at`, #385). These are
 inputs. Every one is set at noon (6000 ticks), but `auto evening` and `auto night`

@@ -165,6 +165,11 @@ public final class GroundRoutine {
 	/** Its calls now and then, the one it is making until it has sounded, and the member whose call it goes to (#385). */
 	private final GroundCalls calls;
 	private GroundCalls.@Nullable Call calling;
+	/** A call heard that it answers with its own at its next free choice, and the tick until which it may. */
+	private GroundCalls.@Nullable Call answer;
+	private int answerFrom, answerUntil;
+	/** The call it plays answers another, so nobody answers it back: a call that is answered does not relay. */
+	private boolean answering;
 	private @Nullable AnimatedMob caller;
 	/** Up after a hit woke it ({@link GroundPlan.Recovery}): who hit it, and ticks since a threat was last sensed. */
 	private boolean recovering;
@@ -450,6 +455,14 @@ public final class GroundRoutine {
 				&& current == null && response == null && !scavenging() && !hunting()) {
 			caller = member;
 		}
+		// The answer comes after a short pause, and not at all once the moment has passed (provisional: 1 to 3 s, 10 s).
+		GroundCalls.Call own = calls.sending(signal);
+		if (from != mob && !signal.equals(GroundCalls.CONTACT) && own != null && answer == null && current == null
+				&& response == null && !scavenging() && !hunting()) {
+			answer = own;
+			answerFrom = mob.tickCount + SECOND + random.nextInt(2 * SECOND);
+			answerUntil = answerFrom + 10 * SECOND;
+		}
 	}
 
 	/** The strike's {@code hit} mark lands on the threat, or on its hunt's prey, if it is still within reach. */
@@ -475,12 +488,14 @@ public final class GroundRoutine {
 		if (call == null || current == null || !current.name().equals(call.name())) {
 			return;
 		}
-		// shortcut: move_nearer is the only reaction a mob has to a call, until answering a rival's (courting) is built.
+		boolean answered = answering;
+		answering = false;
 		mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(call.sends().range()),
 				o -> o != mob && o.isAlive()).forEach(o -> {
 					var delivery = GroundCalls.reaches(call.sends(), mob, o, mob.distanceTo(o), o.hasLineOfSight(mob),
 							o.getType() == mob.getType());
-					if (delivery != null && delivery.reaction().equals(GroundCalls.MOVE_NEARER)) {
+					String reaction = delivery == null ? "" : delivery.reaction();
+					if (reaction.equals(GroundCalls.MOVE_NEARER) || reaction.equals(GroundCalls.ANSWER) && !answered) {
 						o.hear(call.sends().signal(), mob);
 					}
 				});
@@ -586,12 +601,22 @@ public final class GroundRoutine {
 				|| hunter != null && hunger > plan.hunt().hunt().hungerAbove());
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastime);
-		GroundCalls.Call call = choice == null && !walking() ? calls.take(now) : null;
+		if (answer != null && mob.tickCount > answerUntil) {
+			answer = null;
+		}
+		boolean answers = choice == null && answer != null && mob.tickCount >= answerFrom;
+		GroundCalls.Call call = answers ? answer : choice == null && !walking() ? calls.take(now) : null;
+		if (answers) {
+			answer = null;
+			mob.getNavigation().stop();
+			walkLeft = 0;
+		}
 		if (choice != null || call != null) {
 			endStep();
 		}
 		if (call != null) {
-			reason = "calls now and then";
+			reason = answers ? "answers a call" : "calls now and then";
+			answering = answers;
 			current = call.action();
 			calling = call;
 			mob.play(call.clip());

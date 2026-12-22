@@ -22,6 +22,8 @@ import org.jspecify.annotations.Nullable;
 public abstract class LabAnimal extends AnimatedMob {
 	/** The middle of the day and of the night, as {@code /time set noon} and {@code midnight} give them. */
 	public static final long DAY = 6000, NIGHT = 18000;
+	/** Between sunset and night ({@code GroundTime}): when the lion roars. */
+	public static final long DUSK = 12500;
 	private final LabRoutine.Factory factory;
 	/** The gait of the lab's last move. */
 	private String gait = "stand";
@@ -64,7 +66,8 @@ public abstract class LabAnimal extends AnimatedMob {
 
 	/**
 	 * Server: live time and drives, or a scene's inputs ({@code evening}: hungry at night, {@code night}: tired at night,
-	 * {@code tired}: tired by day). Every scene's input but the first two sets the middle of the day.
+	 * {@code tired}: tired by day, {@code dusk}: rested with a pastime or call due at dusk). Every other scene's input
+	 * sets the middle of the day.
 	 */
 	public void automatic(String setting) {
 		if (routine == null) {
@@ -77,12 +80,13 @@ public abstract class LabAnimal extends AnimatedMob {
 				saved = null;
 			}
 		}
-		dayTime = setting.equals("live") ? null : setting.equals("night") || setting.equals("evening") ? NIGHT : DAY;
+		dayTime = setting.equals("live") ? null : setting.equals("night") || setting.equals("evening") ? NIGHT
+				: setting.equals("dusk") ? DUSK : DAY;
 		switch (setting) {
 			case "day", "evening" -> routine.drives(0.8, 0, false);
 			case "night", "tired" -> routine.drives(0, 0.9, false);
 			case "morning" -> routine.drives(0, 0, false);
-			case "idle" -> routine.drives(0, 0, true);
+			case "idle", "dusk" -> routine.drives(0, 0, true);
 			case "live" -> {}
 			default -> throw new IllegalArgumentException("Unknown setting " + setting);
 		}

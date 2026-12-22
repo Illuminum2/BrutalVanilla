@@ -419,7 +419,7 @@ def _step(text: str, at: str, mob_clips: dict[str, str]) -> None:
     if len(words) > 2:
         valid = False
     elif verb == "auto":
-        valid = argument in ("day", "evening", "night", "tired", "morning", "idle", "live")
+        valid = argument in ("day", "evening", "night", "tired", "morning", "idle", "dusk", "live")
     elif verb == "season":
         valid = argument in ground_season.SEASONS
     elif verb == "expect":

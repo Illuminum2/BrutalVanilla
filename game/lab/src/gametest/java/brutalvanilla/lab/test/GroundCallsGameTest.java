@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
  * A call and its signal (#385) with two donkeys: one brays ({@code contact}, heard 64 blocks away), the other comes until
  * it is within its {@code keep_within} (12). A wall hides them from each other, so without the call it would count as
  * alone and stay.
- * The floor is stone, so neither has grass to feed on.
+ * The floor is stone, so neither has grass to feed on. Two lions show a roar answered ({@code courting}).
  */
 public final class GroundCallsGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -63,6 +63,38 @@ public final class GroundCallsGameTest {
 			helper.assertTrue(called[0], "no call: " + caller.reason());
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * A lion roars at dusk ({@code courting}, whose reaction is {@code answer}); the other answers with its own roar once,
+	 * and the first does not answer that back, so it ends there.
+	 */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 40)
+	public void aLionAnswersARoarOnce(GameTestHelper helper) {
+		floor(helper);
+		Grazer listener = spawn(helper, Species.LION, LISTENER, "morning");
+		Grazer caller = spawn(helper, Species.LION, LISTENER.add(APART, 0, 0), "dusk");
+		int[] roars = {0, 0};
+		String[] was = {"", ""};
+		helper.onEachTick(() -> {
+			Grazer[] lions = {caller, listener};
+			for (int i = 0; i < 2; i++) {
+				String now = lions[i].behaviour();
+				if (now.equals("roar") && !was[i].equals("roar")) {
+					roars[i]++;
+					helper.assertTrue(i == 0 || lions[i].reason().equals("answers a call"),
+							"roared for itself: " + lions[i].reason());
+				}
+				was[i] = now;
+			}
+			helper.assertFalse(caller.reason().equals("answers a call"), "the caller answered back");
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(roars[1] == 1 && !listener.behaviour().equals("roar"),
+						"no answer: " + listener.behaviour() + ", " + listener.reason() + "; the caller roared " + roars[0]))
+				.thenIdle(200)
+				.thenExecute(() -> helper.assertTrue(roars[1] == 1, "answered " + roars[1] + " times"))
+				.thenSucceed();
 	}
 
 	private static void floor(GameTestHelper helper) {
