@@ -98,7 +98,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Blocks per second per squared speed on flat ground: 20 * 0.98 / (1 - 0.6 * 0.91). */
 	public static final double GROUND_SPEED = 20.0 * 0.98 / (1.0 - 0.6 * 0.91);
 	/** Closer than this, a move has arrived. */
-	private static final double ARRIVED = 0.2;
+	static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
 	private static final String TAG_FORM = "Form";
 	/** The names of the forms every mob has ({@code form_is}); a card may have others. */
