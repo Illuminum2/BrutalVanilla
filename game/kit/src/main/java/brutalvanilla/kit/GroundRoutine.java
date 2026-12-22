@@ -1171,7 +1171,7 @@ public final class GroundRoutine {
 			return false;
 		}
 		if (mob.tickCount % THINK == 0 && (busy || plan.threats() == null)) {
-			sense(plan.climb().threatWithin());
+			sense(plan.threats() == null ? plan.climb().threatWithin(mob.isYoung()) : plan.threats().alert().within());
 		}
 		boolean calm = response == null && current == null && mob.action() == null && !scavenging() && !hungry(now)
 				&& !wintering(seasons.apply(mob.blockPosition()));

@@ -36,9 +36,9 @@ public final class GroundClimb {
 			starts = List.copyOf(starts);
 		}
 
-		/** The furthest threat that starts it, 0 with none. */
-		public double threatWithin() {
-			return starts.stream().mapToDouble(Start::threatWithin).filter(Double::isFinite).max().orElse(0);
+		/** The furthest threat that starts it for a young or a grown one, 0 with none. */
+		public double threatWithin(boolean young) {
+			return starts.stream().filter(start -> young || !start.young).mapToDouble(Start::threatWithin).filter(Double::isFinite).max().orElse(0);
 		}
 
 		/** How often it climbs for no other reason, in minutes; 0 for never. */
@@ -170,7 +170,7 @@ public final class GroundClimb {
 			return false;
 		}
 		if (climb.moving()) {
-			if (down && think && distance <= plan.threatWithin()) {
+			if (down && think && distance <= plan.threatWithin(mob.isYoung())) {
 				List<BlockPos> up = climb.up(mob.blockPosition());
 				if (up != null) {
 					go(up, false, "a threat below, up again");

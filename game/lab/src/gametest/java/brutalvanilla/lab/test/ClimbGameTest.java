@@ -139,13 +139,14 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
-	/** Up in a tree the bear neither rears at a wolf below nor charges it off the crown: it watches. */
+	/** Up in a tree the bear neither rears at a wolf in sight nor charges it off the crown: it watches. */
 	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
 	public void theBearInItsTreeOnlyWatches(GameTestHelper helper) {
 		tree(helper);
 		LabAnimal bear = helper.spawn(Species.BEAR, TOP);
 		bear.automatic("idle");
-		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TRUNK + 7.5, FOOT, TRUNK + 0.5));
+		// Level with the bear, as the crown hides one below.
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, TOP.add(7, 0, 0)).setNoGravity(true);
 		var seen = new LinkedHashSet<String>();
 		helper.onEachTick(() -> seen.add(bear.behaviour() + ": " + bear.reason()));
 		helper.startSequence()

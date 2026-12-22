@@ -42,6 +42,8 @@ class GroundClimbTest {
 	void onlyTheYoungBearClimbsFromAThreat() {
 		assertTrue(BEAR.starts(new Now(false, 16, 0, false, true, false)).urgent());
 		assertNull(BEAR.starts(new Now(false, 16, 0, false, false, false)));
+		assertEquals(16, BEAR.threatWithin(true));
+		assertEquals(0, BEAR.threatWithin(false), "a grown one on its way down goes on");
 	}
 
 	@Test
