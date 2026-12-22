@@ -570,7 +570,8 @@ under leaves or a log, in the crown or just under it one block out from the
 trunk, hangs there for the pastime's `hold` and climbs back up. Finding no
 such place, it looks again after a minute (provisional). `tools/climb_plan.py`
 names what is deferred. A reloaded animal that hung or was on a trunk
-holds on there and climbs back to its crown. To see it, summon it on or beside a tree.
+holds on there and climbs back to its crown. One pushed half over the edge of
+its crown is still in the tree and steps back. To see it, summon it on or beside a tree.
 
 A ground animal climbs by `GroundClimb`, compiled by
 `tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts

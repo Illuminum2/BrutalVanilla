@@ -53,7 +53,19 @@ final class TreeClimb {
 
 	/** In the {@code tree} zone: holding on to a trunk, or on leaves or a log. */
 	boolean inTree() {
-		return holding || inTree(mob.blockPosition());
+		return holding || inTree(feet());
+	}
+
+	/**
+	 * Its feet. Where its middle is over air at the rim of a crown but its body still rests on the tree, those on what
+	 * carries it, or a nudge over the edge would count as down on the ground.
+	 */
+	BlockPos feet() {
+		BlockPos feet = mob.blockPosition();
+		if (holding || !mob.onGround() || inTree(feet) || floor(feet)) {
+			return feet;
+		}
+		return mob.mainSupportingBlockPos.filter(this::carries).map(BlockPos::above).orElse(feet);
 	}
 
 	/** Whether these feet are on leaves or a log, or among leaves. */
@@ -156,7 +168,7 @@ final class TreeClimb {
 
 	/** The way to the ground down the nearest trunk of its crown within these blocks, null with none. */
 	@Nullable List<BlockPos> down(double range) {
-		BlockPos start = mob.blockPosition();
+		BlockPos start = feet();
 		Map<BlockPos, List<BlockPos>> places = new LinkedHashMap<>();
 		places.put(start, List.of());
 		places.putAll(crown(start, range));
@@ -210,7 +222,7 @@ final class TreeClimb {
 
 	/** The shortest way through free blocks and leaves to a place of the tree that carries it, null with none. */
 	@Nullable List<BlockPos> toFloor() {
-		BlockPos start = mob.blockPosition();
+		BlockPos start = feet();
 		Map<BlockPos, BlockPos> cameFrom = new HashMap<>();
 		cameFrom.put(start, start);
 		Deque<BlockPos> open = new ArrayDeque<>(List.of(start));
@@ -274,7 +286,7 @@ final class TreeClimb {
 
 	/** Each place of the crown it can get to within {@code range} blocks across of {@code home}, with the way there. */
 	Map<BlockPos, List<BlockPos>> crown(BlockPos home, double range) {
-		BlockPos start = mob.blockPosition();
+		BlockPos start = feet();
 		Map<BlockPos, List<BlockPos>> ways = new LinkedHashMap<>();
 		ways.put(start, List.of());
 		Deque<BlockPos> open = new ArrayDeque<>(ways.keySet());
@@ -308,7 +320,7 @@ final class TreeClimb {
 
 	/** Leaves on the block it is in or next to it, which it can reach to eat. */
 	boolean leavesInReach() {
-		return near(mob.blockPosition(), true);
+		return near(feet(), true);
 	}
 
 	/** Whether something carries it in this block, so that it need not hold on. */

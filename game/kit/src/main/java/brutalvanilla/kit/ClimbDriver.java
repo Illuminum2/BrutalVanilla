@@ -244,7 +244,13 @@ public final class ClimbDriver {
 		if (!inTree) {
 			home = null;
 		} else if (home == null) {
-			home = mob.blockPosition();
+			home = climb.feet();
+		}
+		if (inTree && !climb.feet().equals(mob.blockPosition())) {
+			reason = "back from the rim of its crown";
+			choose(Choice.CLIMB, routine.climb());
+			climb.go(List.of(climb.feet()));
+			return;
 		}
 		// Under its crown or on a trunk it can neither sleep nor wander.
 		List<BlockPos> top = climb.holding() ? climb.toFloor() : null;
