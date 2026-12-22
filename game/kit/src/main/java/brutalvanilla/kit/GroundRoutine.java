@@ -1054,6 +1054,13 @@ public final class GroundRoutine {
 			mob.release();
 			return;
 		}
+		if (holdLeft % THINK == 0 && plan.pastimes().stream()
+				.anyMatch(p -> p.action() == current && p.untilPrey() > 0 && preyWithin(p.untilPrey()))) {
+			reason = "prey nearby";
+			mob.stopMove();
+			mob.release();
+			return;
+		}
 		if (feeding && holdLeft == 2 * SECOND && feed.stepSpeed() > 0) {
 			var target = mob.position().add(mob.heading());
 			if (food(feed, BlockPos.containing(target)).eligible() && mob.mayMoveAt(feed.stepSpeed())) {
@@ -2146,6 +2153,10 @@ public final class GroundRoutine {
 		return toPlace(plan.rest().at(), tired > plan.rest().tiredAbove() ? "tired" : "rest time");
 	}
 
+	private boolean preyWithin(double blocks) {
+		return hunter != null && hunter.preyWithin(blocks);
+	}
+
 	/** The walk of {@link #toRestPlace} to the nearest of any place, for a pastime and the winter too. */
 	private boolean toPlace(GroundRestPlace at, String why) {
 		BlockPos place = at.place() == null ? null : nearest(pos -> at.passes(site.place(mob.level(), pos)), home(),
@@ -2174,7 +2185,7 @@ public final class GroundRoutine {
 			return null;
 		}
 		GroundPastimes.Inputs in = new GroundPastimes.Inputs(now, hunger, tired, ended, this::placeWithin, this::groupDoes,
-				mob.form());
+				false, mob.form(), this::preyWithin);
 		ended = null;
 		GroundPastimes.roll(all, due, THINK, SECOND, random);
 		if (walking()) {

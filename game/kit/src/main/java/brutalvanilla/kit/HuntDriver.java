@@ -372,6 +372,14 @@ public final class HuntDriver {
 		}
 	}
 
+	/** Whether it sees prey its hunt takes within these blocks, hungry or not. */
+	boolean preyWithin(double blocks) {
+		return near(LivingEntity.class, blocks).stream().anyMatch(other -> {
+			Prey seen = mob.canAttack(other) ? sense(other) : null;
+			return seen != null && routine.refuses(seen) == null && mob.hasLineOfSight(other);
+		});
+	}
+
 	/** An animal as its routine's prey, null for one that is nobody's. */
 	private @Nullable Prey sense(LivingEntity other) {
 		Profile profile = profiles.apply(other);

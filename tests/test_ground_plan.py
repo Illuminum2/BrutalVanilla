@@ -9,6 +9,7 @@ from helpers import ROOT
 import behaviour_check as bc
 import ground_plan
 import hunt_plan
+import pastime_plan
 
 
 class GroundPlanTests(unittest.TestCase):
@@ -324,6 +325,20 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("wallow (starts.not: not supported by the solitary ground routine)", deferred)
         _, deferred = self.compiled_with("bison", "wallow", {"starts": {"all": [{"now_and_then": 3}, {"now_and_then": 4}]}})
         self.assertIn("wallow (starts.now_and_then: only one now_and_then runs in a pastime)", deferred)
+
+    def test_listen_is_a_pastime_that_prey_ends(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "sand_cat")
+        self.assertIn('new Pastime(new Action("listen", "listen", new Duration(60, 200)), 0, new GroundPastimes.All('
+                      'List.of(new GroundPastimes.HungerAbove(0.4), new GroundPastimes.Time(Gate.of(List.of("night"))), '
+                      'new GroundPastimes.NoPrey(16))), GroundRestPlace.ANYWHERE, 16)', routines["pastime"])
+        self.assertFalse(any(d.startswith("listen") for d in deferred), deferred)
+
+    def test_not_prey_within_needs_a_hunt_that_senses_prey(self):
+        starts, asked = {"not": {"prey_within": 16}}, []
+        java, _ = pastime_plan.condition(starts, set(), lambda ok, *_: self.assertTrue(ok), prey=True)
+        self.assertEqual("new GroundPastimes.NoPrey(16)", java)
+        pastime_plan.condition(starts, set(), lambda ok, field, _: ok or asked.append(field))
+        self.assertEqual(["starts.not"], asked)
 
     def test_a_bisons_pastime_is_what_it_was(self):
         routines, _ = ground_plan.compile_plan(ROOT, "bison")
