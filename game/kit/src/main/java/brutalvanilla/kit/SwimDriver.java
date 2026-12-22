@@ -333,8 +333,9 @@ public final class SwimDriver {
 		Decision decision = routine.choose(hunger, tired, open, zone, seen(zone), water != null,
 				place(tired, open), foodElsewhere(zone));
 		reason = noRest == null ? decision.reason() : decision.reason() + "; " + noRest;
-		boolean idle = decision.choice() == Choice.WANDER && hunger <= routine.feed().hungerAbove()
-				&& !routine.seeksPlace(tired, open);
+		// Between two dives of one meal it is still hungry, but it has its time at the surface (the platypus chews there).
+		boolean idle = !routine.seeksPlace(tired, open) && (routine.feed().action().name().equals(ended)
+				|| decision.choice() == Choice.WANDER && hunger <= routine.feed().hungerAbove());
 		boolean plays = idle && startsPastime(dayTime);
 		ended = null;
 		if (decision.choice() == null || plays) {
@@ -904,10 +905,17 @@ public final class SwimDriver {
 		return level.noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(pos)));
 	}
 
-	/** The nearest block within its wander's range whose zone it may swim in, null with none. */
+	/**
+	 * The nearest block within its wander's range whose zone it may swim in, null with none. One with water under all of
+	 * its body comes first: at the edge block an animal wider than a block stays lying on the shore.
+	 */
 	private @Nullable BlockPos nearestWater() {
-		return nearest(pos -> routine.stayIn().contains(
-				zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site)));
+		Predicate<BlockPos> swims = pos -> routine.stayIn().contains(
+				zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site));
+		int r = (int) Math.ceil((mob.getBbWidth() - 1) / 2);
+		BlockPos roomy = r <= 0 ? null : nearest(pos -> swims.test(pos) && BlockPos.betweenClosedStream(
+				pos.offset(-r, 0, -r), pos.offset(r, 0, r)).allMatch(p -> water(mob.level(), p)));
+		return roomy != null ? roomy : nearest(swims);
 	}
 
 	/** The nearest such block within its wander's range, null with none. */

@@ -891,7 +891,7 @@ public final class GroundRoutine {
 		}
 		if (flight.first() != null && joining == null && !opened) {
 			opened = true;
-			mob.start(flight.first());
+			mob.play(flight.first());
 			return true;
 		}
 		opened = false;

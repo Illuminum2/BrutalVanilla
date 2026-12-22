@@ -316,6 +316,16 @@ public final class SwimSpeciesGameTest {
 				.thenSucceed();
 	}
 
+	/** Wider than a block, it needs more than the water at the very edge to get back in. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theTurtleGetsBackIntoTheWater(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal turtle = helper.spawn(Species.GREEN_SEA_TURTLE, new Vec3(12.5, TOP + 1, 21.5));
+		turtle.automatic("morning");
+		helper.succeedWhen(() -> helper.assertTrue(turtle.isInWater() && turtle.behaviour().equals("wander"),
+				"at " + helper.relativePos(turtle.blockPosition()) + ": " + turtle.behaviour() + ", " + turtle.reason()));
+	}
+
 	/** One that stays where it is, whatever the water or a blow does. */
 	private static Mob wolf(GameTestHelper helper, Vec3 at, double scale) {
 		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, at);
