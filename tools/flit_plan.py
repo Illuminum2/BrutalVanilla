@@ -12,6 +12,7 @@ import sys
 
 import behaviour_check as bc
 from ground_plan import rest_tests
+from recovery_plan import compile_recovery
 
 # The driver plays this by name when it leaves the ground (FlitDriver.TAKE_OFF).
 LEAVE = "take_off"
@@ -111,14 +112,16 @@ def compile_flit(root, mob):
 
     used = {flit_name, hawk_name, rest_name, up_name}
     deferred = [n for n in behaviours if n not in used]
-    if "wake" in rest:
-        deferred.append(f"{rest_name}.wake (it wakes when no longer due; it senses no threats yet)")
+    recovery, no_recovery = compile_recovery(behaviours)
+    if no_recovery:
+        deferred.append(f"recovery after a hit ({no_recovery})")
+    hurry = str(rest.get("wake", "release") == "hurry").lower()
     return {
         "routine": (f"new FlitRoutine(new Flit({quote(flit_name)}, {radius}), "
                     f"new Hawk({quote(hawk_name)}, {hungry}, "
                     f"{duration(hawk_name + '.steps.until.time', step['until']['time'])}), "
                     f"new Rest(new Action({quote(rest_name)}, {quote(clip)}, {hold}), "
-                    f"{(rest_tests(starts))['tired_above']}, {quote(home)}), "
+                    f"{(rest_tests(starts))['tired_above']}, {quote(home)}, {hurry}, {recovery}), "
                     f"new Airborne({quote(up_name)}, {positive(up_name + '.starts.now_and_then', tests['now_and_then'])}, "
                     f"{low}, {high}))"),
         "rest": window,
