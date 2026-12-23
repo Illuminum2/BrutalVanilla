@@ -78,6 +78,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final double ALARM_FEAR = 0.75;
 	/** Fear fades from 1 to nothing in ten seconds. */
 	private static final double FEAR_FADE = 1.0 / (10 * SECOND);
+	/** Provisional: ticks it stays up once fear got it up from its rest, so that it does something else meanwhile. */
+	private static final int WOKEN_UP = 10 * SECOND;
 	/**
 	 * Seconds an action may take to end when the mob only starts to watch, so a grazer does not snap its head up.
 	 * Provisional: no plan has a value for it. Anything more urgent takes {@link MobAnimation#DEFAULT_HURRY}.
@@ -252,6 +254,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private int lookTicks, comeUntil;
 	/** Up after a hit woke it ({@link GroundPlan.Recovery}): who hit it, and ticks since a threat was last sensed. */
 	private boolean recovering;
+	/** Fear woke it: until this tick it does not lie down again. */
+	private int upUntil;
 	private @Nullable LivingEntity attacker;
 	private int sinceThreat = NEVER;
 	/** Its carrion feed's choice and its walk to the carcass and meal there; null without one in its plan (#450). */
@@ -1640,6 +1644,8 @@ public final class GroundRoutine implements AnimalRoutine {
 			reason = String.format(Locale.ROOT, "woken: fear %.2f above %s", fear, plan.rest().wakeAbove());
 			if (sinceHurt < NEVER) {
 				wokenByHit();
+			} else {
+				upUntil = mob.tickCount + WOKEN_UP;
 			}
 			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
 		}
@@ -2793,7 +2799,7 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** Its threat responses would wake it at once. Without them nothing fades its fear, and only a hit wakes it. */
 	private boolean tooAfraid() {
-		return plan.threats() != null && plan.rest().tooAfraid(fear, THINK * FEAR_FADE);
+		return plan.threats() != null && (mob.tickCount < upUntil || plan.rest().tooAfraid(fear, THINK * FEAR_FADE));
 	}
 
 	/** Why it may not rest where it stands, null where it may: recovering from a hit, afraid, or not its place. */
