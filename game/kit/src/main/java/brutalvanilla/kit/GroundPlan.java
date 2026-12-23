@@ -497,14 +497,25 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		}
 	}
 
+	/** The faster gait of a {@link Follow} and its blocks per second. */
+	public record Hurry(String gait, float speed) {}
+
 	/**
 	 * Regrouping ({@code follow_group}): starts when the nearest member it can see is further than {@code beyond}
 	 * ({@code group_beyond}), walks in {@code gait} until one is within {@code keepWithin}. A member is seen within
 	 * {@code sight} blocks ({@code profile.senses.sight}); with none in sight it is alone and stays.
-	 * shortcut: {@code hurry} is carried but not played, as no distance tells walking from hurrying yet (#327).
+	 * {@code hurry}: how it goes instead once its group was further than {@link #HURRY_BEYOND}, until it is back.
 	 */
-	public record Follow(String name, String gait, float speed, @Nullable String hurry, double beyond,
+	public record Follow(String name, String gait, float speed, @Nullable Hurry hurry, double beyond,
 			double keepWithin, double sight) {
+		/** Blocks from its group beyond which it hurries back (owner's decision, 2026-12-23, for every species). */
+		public static final double HURRY_BEYOND = 20;
+
+		/** Whether it hurries to one this far off; {@code already}: it does so now, and keeps on until it is back. */
+		public boolean hurries(double nearest, boolean already) {
+			return hurry != null && (already || nearest > HURRY_BEYOND);
+		}
+
 		/** {@code nearest}: to the nearest member in sight, infinite with none. */
 		public boolean leftBehind(double nearest) {
 			return nearest > beyond && nearest <= sight;
