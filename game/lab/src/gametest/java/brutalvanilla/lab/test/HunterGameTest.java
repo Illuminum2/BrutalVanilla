@@ -2,10 +2,14 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.GroundCalls;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSite;
+import brutalvanilla.kit.GroundTime;
 import brutalvanilla.kit.MobAnimation;
+import brutalvanilla.kit.SignalDelivery.Channel;
+import brutalvanilla.kit.SignalDelivery.Relation;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
@@ -16,6 +20,8 @@ import brutalvanilla.lab.gen.PolarBearPlan;
 import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -385,6 +391,66 @@ public final class HunterGameTest {
 				.thenSucceed();
 	}
 
+	/** Also at its kill, which stays its own meanwhile: the strike lands on the attacker. */
+	@GameTest(structure = PAD, maxTicks = 1800, padding = 40)
+	public void aHitAtItsKillIsAnswered(GameTestHelper helper) {
+		GroundPlan plan = GreyWolfPlan.PLAN;
+		var alert = new GroundPlan.Alert("alert", null, 6, false, false, 3 * SECOND);
+		var defend = new GroundPlan.Defend("defend", "attack", plan.hunt().hunt().chase().gait().speed(), 3 * SECOND,
+				5 * SECOND, 16);
+		var wolf = new Hunter(helper, new GroundPlan(plan.wander(), plan.feeds(), plan.rest(), null,
+				new GroundPlan.Threats(alert, null, defend, null), null, GroundPlan.Recovery.of(alert), null, List.of(), plan.hunt()));
+		still(helper, Species.CHICKEN, 6);
+		wolf.routine.drives(0.8, 0, false);
+		Mob[] attacker = {null};
+		int[] hitAt = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.eats(), "not eating: " + wolf.trace))
+				.thenExecute(() -> {
+					attacker[0] = helper.spawnWithNoFreeWill(EntityTypes.PIG, wolf.beside(3));
+					wolf.mob.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(attacker[0]), 1);
+					hitAt[0] = wolf.mob.tickCount;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(attacker[0].getLastHurtByMob() == wolf.mob,
+						"its strike did nothing: " + wolf.trace))
+				.thenExecute(() -> helper.assertTrue(attacker[0].getHealth() < attacker[0].getMaxHealth()
+						&& wolf.mob.tickCount - hitAt[0] < 5 * SECOND, "late, or no damage: " + wolf.trace))
+				.thenSucceed();
+	}
+
+	/** Its call at a threat sounds at its kill too: the ocelot behind the wall can only hear it. */
+	@GameTest(structure = PAD, maxTicks = 1800, padding = 40)
+	public void aCallAtItsKillIsHeard(GameTestHelper helper) {
+		GroundPlan plan = GreyWolfPlan.PLAN;
+		var alert = new GroundPlan.Alert("alert", null, 6, false, false, 3 * SECOND);
+		var howl = new GroundCalls.Call("howl", "howl", 0, GroundTime.Gate.ANY,
+				new GroundCalls.Sends(GroundRoutine.NOISE, Set.of(Channel.HEARD), 24, Map.of(Relation.OTHER, GroundCalls.ALERT)))
+				.at(new GroundCalls.AtAlert(6, null, false, false));
+		var wolf = new Hunter(helper, new GroundPlan(plan.wander(), plan.feeds(), plan.rest(), null,
+				new GroundPlan.Threats(alert, null, null, null), null, GroundPlan.Recovery.of(alert), null, List.of(howl), plan.hunt()));
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int y = 2; y < 6; y++) {
+				helper.setBlock(x, y, 6, Blocks.STONE);
+			}
+		}
+		still(helper, Species.CHICKEN, 6);
+		wolf.routine.drives(0.8, 0, false);
+		Grazer[] ocelot = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wolf.eats(), "not eating: " + wolf.trace))
+				.thenExecute(() -> {
+					// Only now, as the chase is a noise too.
+					ocelot[0] = helper.spawnWithNoFreeWill(Species.OCELOT, new Vec3(12.5, 2, 2.5));
+					ocelot[0].automatic("morning");
+					helper.spawnWithNoFreeWill(EntityTypes.WOLF, wolf.beside(4));
+				})
+				.thenWaitUntil(() -> helper.assertTrue(ocelot[0].reason().equals("a noise nearby"),
+						"heard nothing: " + ocelot[0].reason() + ", wolf " + wolf.trace))
+				.thenExecute(() -> helper.assertTrue(wolf.routine.behaviour().equals("alert") && !wolf.said("finished eating"),
+						"not a call at its kill: " + wolf.trace))
+				.thenSucceed();
+	}
+
 	/** Swept off its feet, it gives the hunt up. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 40)
 	public void deepWaterEndsAHunt(GameTestHelper helper) {
@@ -490,6 +556,7 @@ public final class HunterGameTest {
 
 	/** A hunter whose routine the test ticks itself, at the middle of the day. */
 	private static final class Hunter {
+		final GameTestHelper helper;
 		final Grazer mob;
 		final GroundRoutine routine;
 		final List<String> trace = new ArrayList<>();
@@ -503,6 +570,7 @@ public final class HunterGameTest {
 		}
 
 		Hunter(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan, String form) {
+			this.helper = helper;
 			grass(helper);
 			mob = helper.spawnWithNoFreeWill(type, START);
 			mob.setForm(form);
@@ -524,6 +592,15 @@ public final class HunterGameTest {
 
 		boolean hunts() {
 			return routine.behaviour().equals("hunt");
+		}
+
+		/** On the pad, so many blocks from where it is now: a light prey may fall at the far edge. */
+		Vec3 beside(double blocks) {
+			return helper.relativeVec(mob.position()).add(-blocks, 0, 0);
+		}
+
+		boolean eats() {
+			return routine.behaviour().equals("eat_kill") && mob.phase() == MobAnimation.Phase.HOLD;
 		}
 
 		boolean said(String reason) {

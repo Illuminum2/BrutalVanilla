@@ -345,7 +345,8 @@ alarm; it has no `sends`, so it is only heard and no animal reacts
 (`Sends.NOTHING`).
 Provisional: a call that a drive asks for repeats after 60 s at the
 soonest, and the wish for company fills in 10 min away from the group.
-Deferred by name: a gesture outside an alert and other starts.
+Deferred by name: a gesture outside an alert, other starts, and the `gait` and
+`state` of a call.
 
 A `hibernate` sleeps through its season at its place (marmot, bear). It
 comes before any other choice: the animal walks to the nearest such
@@ -810,8 +811,10 @@ its roost, hangs there just below the ceiling and lets go into flight. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
 point it cannot get to is dropped. Blocked on its way to its roost, it goes
 round by straight legs, so it can get under a ceiling from above or beside;
-a roost with no such way is left alone for a minute. It is given its
-roost. `tools/flit_plan.py` compiles the plan and names what is deferred.
+a roost with no such way is left alone for a minute. In water it takes off
+at once, a threat to watch or not. It is given its roost and keeps it over a
+save and load; one that is gone by then gives way to another marked near where
+it was loaded. `tools/flit_plan.py` compiles the plan and names what is deferred.
 The common pipistrelle runs it in the lab, with the nearest `roost` mark as
 its roost, found as a bird's ledge is.
 
@@ -980,7 +983,7 @@ hungry enough for it takes preferred prey first, then the better grade,
 then the nearest. This gates only the start: a hunt under way goes on, and
 a mate joins one whatever the grade. Prey at a marked place is in that
 place's zone if its plan lists the zone or goes to such a place (a zebra on
-a burrow is simply on the ground): one in its burrow, on a ledge or on its roost is left by a
+a burrow is simply on the ground, for a dig too): one in its burrow, on a ledge or on its roost is left by a
 hunter whose `where` does not name the zone, and a chase that ends there is
 given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
 two high, is in the `tree` zone (`TreeClimb.up`). No hunt starts on prey in
