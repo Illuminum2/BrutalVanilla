@@ -20,6 +20,8 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -27,6 +29,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
@@ -68,7 +71,7 @@ import org.jspecify.annotations.Nullable;
  * <p>Saved: a held action with a loop section; on load it starts as already held, in its loop section, so the mob is
  * synched in it from its first tick and does not play the way in again.
  */
-public abstract class AnimatedMob extends PathfinderMob implements MobAnimation {
+public abstract class AnimatedMob extends PathfinderMob implements MobAnimation, PlayerRideableJumping {
 	/** Blocks per tick on an axis below which {@code LivingEntity.aiStep} drops a movement. */
 	private static final double DROPPED = 0.003;
 	/** Ticks from one time a mob thinks to the next. */
@@ -128,6 +131,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	private final AnimRig rig;
 	private final BodyShape shape;
+	/** Null for one that is no mount. */
+	private @Nullable Ride ride;
 	/** The hit parts as last placed, and the box and body facing they were placed for. */
 	private List<AABB> hitParts = List.of();
 	private @Nullable AABB partsBox;
@@ -196,6 +201,73 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	public void movesBy(@Nullable AnimRig waterRig, @Nullable AnimRig airRig) {
 		this.waterRig = waterRig;
 		this.airRig = airRig;
+	}
+
+	/** Makes it a mount, null for one that is none. Both sides, as it is made: the rider's client moves it. */
+	public void rides(Ride.@Nullable Plan plan) {
+		ride = plan == null ? null : new Ride(this, plan);
+	}
+
+	@Override
+	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+		InteractionResult result = ride == null ? InteractionResult.PASS : ride.interact(player, hand);
+		return result == InteractionResult.PASS ? super.mobInteract(player, hand) : result;
+	}
+
+	@Override
+	protected boolean canAddPassenger(Entity passenger) {
+		return ride != null && passenger instanceof Player ? ride.accepts(passenger) : super.canAddPassenger(passenger);
+	}
+
+	/** The player who steers it now, null with none. */
+	@Override
+	public @Nullable LivingEntity getControllingPassenger() {
+		Player rider = ride == null ? null : ride.rider();
+		return rider != null ? rider : super.getControllingPassenger();
+	}
+
+	@Override
+	protected Vec3 getRiddenInput(Player rider, Vec3 input) {
+		return ride == null ? input : ride.input(rider);
+	}
+
+	@Override
+	protected float getRiddenSpeed(Player rider) {
+		return ride == null ? super.getRiddenSpeed(rider) : ride.riddenSpeed(rider);
+	}
+
+	@Override
+	protected void tickRidden(Player rider, Vec3 input) {
+		super.tickRidden(rider, input);
+		if (ride != null) {
+			ride.tick(rider);
+		}
+	}
+
+	@Override
+	public boolean canSprint() {
+		return ride != null;
+	}
+
+	@Override
+	public boolean canJump() {
+		return ride != null && ride.canJump();
+	}
+
+	/** The client's part of a jump; the action it plays is the server's ({@link #handleStartJump}). */
+	@Override
+	public void onPlayerJump(int strength) {
+	}
+
+	@Override
+	public void handleStartJump(int strength) {
+		if (ride != null) {
+			ride.jump();
+		}
+	}
+
+	@Override
+	public void handleStopJump() {
 	}
 
 	/** Both sides: the rig with the gaits it moves in where it is now, off the ground, in the water or on land. */
@@ -994,6 +1066,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	@Override
 	protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
+		if (ride != null && passenger instanceof Player) {
+			return ride.seat(passenger);
+		}
 		return passenger instanceof AnimatedMob young ? CarriedYoung.seat(this, dimensions.height(), young.getBbHeight())
 				: super.getPassengerAttachmentPoint(passenger, dimensions, scale);
 	}

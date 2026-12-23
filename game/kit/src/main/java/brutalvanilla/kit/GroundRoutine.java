@@ -222,6 +222,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean watching;
 	/** Null for one no food in a player's hand draws. */
 	private final @Nullable Tempt tempt;
+	/** A player rode it at its last tick. */
+	private boolean ridden;
 	/** Null without a flee in the plan. */
 	private final @Nullable GroundFlee flee;
 	/** Its short flights; null without one in the plan. */
@@ -509,6 +511,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	public String behaviour() {
+		if (ridden) {
+			return "ridden";
+		}
 		if (climb != null && climb.busy()) {
 			return climb.name();
 		}
@@ -566,6 +571,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	public String reason() {
+		if (ridden) {
+			return "a player rides it";
+		}
 		if (air != null && air.reason() != null) {
 			return air.reason();
 		}
@@ -579,6 +587,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	public String gait() {
+		if (ridden) {
+			var rides = mob.rig().gaitFor((float) (mob.getKnownSpeed().horizontalDistance() * AnimatedMob.TICKS_PER_SECOND));
+			return rides == null ? "stand" : rides.name();
+		}
 		if (climb != null && climb.busy()) {
 			return climb.gait();
 		}
@@ -825,6 +837,9 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** A signal from a neighbour. A mob never answers its own signal. */
 	public void hear(String signal, Entity from) {
+		if (ridden) {
+			return;
+		}
 		if (signal.equals(WARNING)) {
 			warnedBy(from);
 			return;
@@ -954,6 +969,16 @@ public final class GroundRoutine implements AnimalRoutine {
 		hunger = clock.hunger(hunger);
 		tired = clock.tired(tired, current == plan.rest().action() && mob.isHeld()
 				&& mob.phase() == MobAnimation.Phase.HOLD, holdLeft);
+		// Under a rider it does nothing of its own; only its drives go on.
+		if (mob.getControllingPassenger() instanceof Player) {
+			if (!ridden) {
+				stop();
+				heard = null;
+				ridden = true;
+			}
+			return;
+		}
+		ridden = false;
 		if (current == null) {
 			plan = base.napping(hunger, tired, now);
 		}

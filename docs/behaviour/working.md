@@ -59,6 +59,16 @@ them, out of a feed or a pastime but not out of its sleep; threats, alarms
 and water come first. A player holding its food is no threat to it, however
 far off, unless they hit it in the last 5 seconds. Swimmers do not follow yet.
 
+A plan's `[owner] ride` makes a grown ground animal a mount (`Ride`). A
+player puts a saddle on by using it (if `saddle = true`), then mounts with an
+empty hand; `seats` limits who else gets on. It drops the saddle when it dies
+and, once saddled, does not despawn. While a player rides it, its routine
+starts nothing, only its drives count. It moves by the rider's input at its
+walk's speed, at its run's while sprinting, and floats in water. The jump key
+plays the plan's `jump` or `sprint` clip, which carries it about 6 blocks.
+There is no saddle model yet and no owner check: any player may ride a horse
+or donkey. Seat heights and the jump's reach are provisional.
+
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what
 `GroundSite` reports at the animal's feet. The kit knows the grass block
