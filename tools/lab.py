@@ -315,7 +315,7 @@ def grazes(mob: str) -> bool:
 
 
 def fit_rested(scene: dict, threats: str) -> None:
-    """Makes a scene of a flight that starts and ends with grazing one of a rested, fed animal, which stands or strolls."""
+    """Makes a scene that starts and ends with grazing one of a rested, fed animal, which stands or strolls."""
     alert = re.search(r'new Alert\("(\w+)"', threats)
     scene["setup"] = ["auto morning", *(f"behaves {alert[1]}" if step == "behaves alert" else step
                                         for step in scene["setup"] if step not in ("auto day", "expect graze")
@@ -325,6 +325,7 @@ def fit_rested(scene: dict, threats: str) -> None:
     for question in scene["questions"]:
         question["text"] = question["text"].replace("and graze again once it was gone", "and calm down once it was gone")
         question["text"] = question["text"].replace("lift its head out of the grass quickly and run", "start to run quickly")
+        question["text"] = question["text"].replace("graze on without looking up at the sheep", "leave the sheep alone")
 
 
 def fit_defender(scene: dict, threats: str, eats: bool) -> str | None:
@@ -544,7 +545,8 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
                 left_out.append(f"{scene['id']}: a scene of the ground routine, which does not run {mob}")
             continue
         stands = scene["id"] != "routine" and any(step in STANDS for step in scene.get("setup", []))
-        rested = not stands and {"expect graze", "behaves flee"} <= set(scene.get("setup", [])) and not grazes(mob)
+        flees = "behaves flee" in scene.get("setup", [])
+        rested = (flees or scene["id"] == "neighbour") and "expect graze" in scene["setup"] and not grazes(mob)
         if scene["id"] != "routine" and not stands and not rested and "auto day" in scene.get("setup", []) and unfed(mob):
             left_out.append(f"{scene['id']}: {unfed(mob)}")
             continue
@@ -570,7 +572,7 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
                 scene["stage"] = scene.get("stage", []) + [{"piece": rest["at"], "size": 3}]
         elif "auto day" in scene.get("setup", []) and not rested and food(mob):
             scene["stage"] = scene.get("stage", []) + food(mob)
-        place = basics(mob)[1].get("at") if rested else None
+        place = basics(mob)[1].get("at") if rested and flees else None
         if place and f'near("{place}"' in plan.get("threats", ""):
             # It runs from a near wolf only with its refuge about (the badger's den); else it stands its ground.
             scene["stage"] = [{"piece": place, "size": 3, "distance": 7}]
@@ -585,7 +587,7 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
             left_out.append(f"{scene['id']}: the lab runs no flight of {mob} from a wolf")
             continue
         if rested:
-            fit_rested(scene, plan["threats"])
+            fit_rested(scene, plan.get("threats", ""))
         if stands:
             blocks = fit_stand(scene, plan["threats"])
             if blocks is not None:
