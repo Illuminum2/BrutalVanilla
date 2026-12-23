@@ -137,7 +137,9 @@ public final class GroundCrossing {
 			// Up over the edge of the bank it keeps going on, or it would drop back as it leaves the water.
 			leaving--;
 			Vec3 push = velocity(to.x - mob.getX(), to.z - mob.getZ(), 0, false, false, plan.speed());
-			mob.setDeltaMovement(push.x, mob.getDeltaMovement().y, push.z);
+			// The game's hop out of the water ends just below the top of a bank one block above it.
+			boolean below = mob.horizontalCollision && mob.getY() < to.y;
+			mob.setDeltaMovement(push.x, below ? SwimDriver.CLIMB_OUT : mob.getDeltaMovement().y, push.z);
 			return true;
 		}
 		if (!mob.isInWater()) {
