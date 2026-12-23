@@ -1801,10 +1801,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		return other instanceof AnimatedMob hunter && hunter.charges(mob);
 	}
 
+	/** A hunter that could take this animal counts by what it does ({@link #stalks}, {@link #wary}), not by the tag. */
 	private boolean isThreat(LivingEntity other) {
 		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
 				? !player.isCreative() && !player.isSpectator()
-				: other.typeHolder().is(THREATS)));
+				: other.typeHolder().is(THREATS) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
 	}
 
 	/** A hit got it up from its rest: it may not rest again until it has recovered, if its plan says how. */
