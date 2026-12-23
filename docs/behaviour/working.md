@@ -117,7 +117,8 @@ clip and starts nothing else, one parrot at a time. As vanilla's it gets off
 when its owner falls more than half a block (a jump), is hurt, is in water,
 flies or sleeps, and also when it is hurt itself or told to sit, then waits
 10 seconds. An owner who dies, leaves the game or changes dimension leaves it
-where they were. While there the crosshair, melee pick and
+where they were. In a nether portal that is inside the portal, so it goes
+through after them. While there the crosshair, melee pick and
 projectiles pass it, its owner's blows do not hurt it, and its owner does not
 see it in first person. A parrot takes no fall damage.
 

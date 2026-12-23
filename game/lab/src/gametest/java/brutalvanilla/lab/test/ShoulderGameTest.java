@@ -152,7 +152,7 @@ public final class ShoulderGameTest {
 				.thenSucceed();
 	}
 
-	/** Its owner goes through a nether portal: it gets off in it, and may go through after them. */
+	/** Its owner goes through a nether portal: it gets off in it and goes through after them. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void aParrotIsNeitherLostNorDoubledInAPortal(GameTestHelper helper) {
 		staysOne(helper, player -> {
@@ -177,6 +177,18 @@ public final class ShoulderGameTest {
 		});
 	}
 
+	/** As through an end gateway: it stays on, and is there again once the chunks at the other end have loaded. */
+	@GameTest(structure = PAD, maxTicks = 40000, padding = 40)
+	public void aParrotGoesAlongWithinADimension(GameTestHelper helper) {
+		staysOne(helper, player -> {
+			player.teleport(new TeleportTransition(helper.getLevel(), player.position().add(0, 0, 5000), Vec3.ZERO, 0, 0,
+					TeleportTransition.DO_NOTHING));
+			// Loads the chunks there, as the client's answer does in the game.
+			helper.getLevel().getChunkSource().move(player);
+			return player;
+		});
+	}
+
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void aParrotOutlivesItsOwner(GameTestHelper helper) {
 		staysOne(helper, player -> {
@@ -193,7 +205,7 @@ public final class ShoulderGameTest {
 		staysOne(helper, player -> {
 			remove(helper, player);
 			var saved = helper.getLevel().getServer().getPlayerList().loadPlayerData(new NameAndId(player.getGameProfile()));
-			helper.assertTrue(saved.isPresent(), "its owner was not saved");
+			helper.assertTrue(saved.isPresent() && saved.get().contains("Passengers"), "saved without it");
 			ServerPlayer back = player(helper, player.getGameProfile(), 20, Items.STICK);
 			back.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved.get()));
 			return back;
@@ -209,14 +221,17 @@ public final class ShoulderGameTest {
 		ServerPlayer[] after = new ServerPlayer[1];
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(perches(parrot, player), state(parrot, player)))
-				.thenExecute(() -> {
-					after[0] = goes.apply(player);
-					helper.assertTrue(player.getPassengers().isEmpty() && after[0].getPassengers().isEmpty(), "still carried");
-				})
+				.thenExecute(() -> after[0] = goes.apply(player))
+				// Until then nothing there is in the world's list.
+				.thenWaitUntil(() -> helper.assertTrue(after[0].level().areEntitiesLoaded(after[0].chunkPosition().pack()),
+						"its owner's chunk does not load"))
+				.thenIdle(2)
 				.thenExecuteFor(100, () -> {
 					var all = owned(helper, player);
 					helper.assertTrue(all.size() == 1 && all.get(0).getUUID().equals(parrot.getUUID()) && all.get(0).isAlive()
 							&& all.get(0).shouldBeSaved(), all.size() + " parrots: " + all);
+					Entity on = all.get(0).getVehicle();
+					helper.assertTrue(on == null || on == after[0] && on.level() == all.get(0).level(), "still on " + on);
 				})
 				.thenExecute(() -> remove(helper, after[0]))
 				.thenSucceed();
