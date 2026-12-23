@@ -626,7 +626,8 @@ A soaring bird with a `stoop` (the golden eagle) hunts from the air
 (`StoopDriver`, #385). With prey its diet takes within its `prey_within`
 and in a clear line, a hunt takes the place of soaring; a due rest and
 carrion in reach come first. It gets about 20 blocks above the prey,
-circles there while no line down is clear, and dives with its `dive` clip,
+circles there while no line down is clear and wide enough for its body,
+and dives with its `dive` clip,
 following prey that runs, so that it is there at the clip's `hit` mark
 (2.05 s in the eagle's `stoop`, when its feet have swung forward). It
 breaks a dive off when the prey is gone, gets where its diet does not take
