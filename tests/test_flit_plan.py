@@ -59,6 +59,18 @@ class FlitPlanTests(unittest.TestCase):
         self.assertEqual(parts["rest"], "Gate.ANY.not()")
         self.assertIn('0.5, "roost", false,', parts["routine"])
 
+    def test_a_second_tiredness_for_a_time_of_day_is_refused(self):
+        starts = {"any": [{"tired_above": 0.6}, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}]}
+        with changed_bat(lambda b: b["sleep"].update(starts=starts)), \
+                self.assertRaisesRegex(ValueError, "behaviours.sleep.starts: expected tired_above"):
+            flit_plan.compile_flit(ROOT, "common_pipistrelle")
+
+    def test_young_that_follow_another_form_than_main_say_so(self):
+        plan = bc.load_toml(BAT)
+        plan["profile"]["young"]["follows"] = "female"
+        self.assertEqual(["young.follows (female: it follows the parent named at its birth, else the nearest grown one of any form)"],
+                         young_plan.compile_flying_young(plan, bc.Vocab(ROOT), "fly", 5.2)[1])
+
     def test_a_hit_wakes_it_as_its_plan_says(self):
         with changed_bat(lambda b: b["sleep"].update(wake="hurry")):
             parts, _ = flit_plan.compile_flit(ROOT, "common_pipistrelle")

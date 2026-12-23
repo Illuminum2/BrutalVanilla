@@ -518,7 +518,8 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
         company = "new Only(GroundSeason.ANY, Set.of(), -1, 0.6)"
         self.assertIn(f'List.of(new Call("bray", "roar", 15, Gate.ANY, {contact}).only({company}), ', routines["calls"])
-        self.assertFalse([d for d in deferred if d.startswith("bray.")])
+        self.assertEqual(["bray.state (nothing shows a public state yet)", "bray.call.gait (it stands to call)"],
+                         [d for d in deferred if d.startswith("bray.")])
 
     def test_a_rutting_call_waits_for_its_season_sex_and_urge(self):
         """#385: the red deer's roar at dusk in autumn and the capercaillie's display at dawn in spring, the males only."""
@@ -529,7 +530,9 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertIn(f'new Call("{call}", "{call}", 0, Gate.of(List.of("{phase}")), new Sends("courting"',
                               routines["calls"])
                 self.assertIn(f'new Only(GroundSeason.of(List.of("{season}")), Set.of({forms}), 0.5, 1)', routines["calls"])
-                self.assertFalse([d for d in deferred if d.startswith((f"{call} ", f"{call}."))])
+                gait = ["roar.call.gait (it stands to call)"] if mob == "red_deer" else []
+                self.assertEqual([f"{call}.state (nothing shows a public state yet)", *gait],
+                                 [d for d in deferred if d.startswith((f"{call} ", f"{call}."))])
                 with tempfile.TemporaryDirectory() as tmp:
                     out = Path(tmp) / "Plan.java"
                     ground_plan.write_plan(out, mob, routines)
@@ -557,12 +560,13 @@ class GroundPlanTests(unittest.TestCase):
 
     def test_a_whistle_is_a_gesture_at_a_threat_an_alarm_or_a_fleeing_group(self):
         """#385: the marmot's and the chamois's whistle, over the alert or the flight."""
-        for mob, at in (("alpine_marmot", "new AtAlert(32, null, true, false)).asGesture()"),
-                        ("alpine_chamois", "new AtAlert(24, null, false, false).orWithGroup()).asGesture()")):
+        for mob, at, waits in (("alpine_marmot", "new AtAlert(32, null, true, false)).asGesture()", []),
+                               ("alpine_chamois", "new AtAlert(24, null, false, false).orWithGroup()).asGesture()",
+                                ["whistle.state (nothing shows a public state yet)"])):
             with self.subTest(mob=mob):
                 routines, deferred = ground_plan.compile_plan(ROOT, mob)
                 self.assertIn(".at(" + at, routines["calls"])
-                self.assertFalse([d for d in deferred if d.startswith("whistle")])
+                self.assertEqual(waits, [d for d in deferred if d.startswith("whistle")])
         for changes, why in (({"starts": {"any": [{"threat_within": 24}, {"group_state": "resting"}]}},
                               "starts.group_state: only fleeing can be told"),
                              ({"call": {"action": "alert"}},
@@ -609,7 +613,7 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "horse")   # beside its flee, by its own starts (#385)
         self.assertIn('new Defend("buck", "rear", 1.0F, 60, 6, 0.5, ThreatStart.any(ThreatStart.all('
                       'ThreatStart.hurt(60), ThreatStart.within(3))))', routines["threats"])
-        self.assertEqual([], deferred)
+        self.assertEqual(["follow_herd.hurry (it follows in its move gait only)"], deferred)
 
     def test_of_two_flees_the_slower_comes_first_and_only_it_follows_the_group(self):
         routines, _ = ground_plan.compile_plan(ROOT, "cattle")
@@ -669,9 +673,11 @@ class GroundPlanTests(unittest.TestCase):
             self.assertIn(f"\n\t\t\t{routines['recovery']})", out.read_text())
 
     def test_solitary_flee_compiles_for_the_donkey(self):
-        """#355: its alert and flee run; alert.hold is named as not played."""
+        """#355: its alert and flee run; what is not played is named."""
         routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
-        self.assertEqual({                          "alert.hold (ends.threat_gone decides)"}, set(deferred))
+        self.assertEqual({"alert.hold (ends.threat_gone decides)", "follow_herd.hurry (it follows in its move gait only)",
+                          "bray.state (nothing shows a public state yet)", "bray.call.gait (it stands to call)",
+                          "bray_at_threat.state (nothing shows a public state yet)"}, set(deferred))
         self.assertEqual('new Threats(new Alert("alert", null, 24, true, true, 200), null, null, new Flee('
                          'new GroundFlee.Plan("flee", "run", 7.6F, 3, 100, 12, new Duration(80, 160)), true))',
                          routines["threats"])
@@ -964,7 +970,8 @@ class GroundPlanTests(unittest.TestCase):
         """#385: after its alert's hold, with the threat within 16; not over an action of the alert."""
         routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
         self.assertIn(".at(new AtAlert(16, new Duration(120, 400), false, false))", routines["calls"])
-        self.assertFalse([d for d in deferred if d.startswith("bray_at_threat")])
+        self.assertEqual(["bray_at_threat.state (nothing shows a public state yet)"],
+                         [d for d in deferred if d.startswith("bray_at_threat")])
         _, deferred = self.compiled_with("donkey", "alert", {"watch": {"action": "graze"}})
         self.assertIn("bray_at_threat (starts.after: alert plays an action while it watches)", deferred)
 
@@ -1050,6 +1057,22 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "woolly_rhinoceros")
         self.assertNotIn("follow_group", routines)
         self.assertIn("follow_herd (social.form is alone)", deferred)
+
+    def test_a_hurry_in_the_gait_it_moves_in_leaves_nothing_waiting(self):
+        """#327: the kit never plays the hurry, which only shows where it is another gait."""
+        for mob, waits in (("cattle", ["follow_herd.hurry (it follows in its move gait only)"]), ("reindeer", []), ("bison", [])):
+            with self.subTest(mob=mob):
+                deferred = ground_plan.compile_plan(ROOT, mob)[1]
+                self.assertEqual(waits, [d for d in deferred if ".hurry" in d])
+
+    def test_young_that_would_follow_another_form_than_main_say_so(self):
+        waits = "young.follows (female: it follows the parent named at its birth, else the nearest grown one of any form)"
+        self.assertIn(waits, ground_plan.compile_plan(ROOT, "bison")[1])
+        self.assertFalse([d for d in ground_plan.compile_plan(ROOT, "cattle")[1] if d.startswith("young.")])
+
+    def test_a_den_in_winter_names_its_state(self):
+        _, deferred = self.compiled_with("bear", "den", {"state": "resting"})
+        self.assertIn("den.state (nothing shows a public state yet)", deferred)
 
     def test_regrouping_that_could_not_work_names_the_key(self):
         plan = ROOT / "mobs/cattle/behaviour.toml"

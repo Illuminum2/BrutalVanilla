@@ -286,7 +286,8 @@ alarm; it has no `sends`, so it is only heard and no animal reacts
 (`Sends.NOTHING`).
 Provisional: a call that a drive asks for repeats after 60 s at the
 soonest, and the wish for company fills in 10 min away from the group.
-Deferred by name: a gesture outside an alert and other starts.
+Deferred by name: a gesture outside an alert, other starts, and the `gait` and
+`state` of a call.
 
 A `hibernate` sleeps through its season at its place (marmot, bear). It
 comes before any other choice: the animal walks to the nearest such

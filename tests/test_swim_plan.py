@@ -231,6 +231,16 @@ class SwimPlanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "behaviours.feed.source: seagrass only in deep, water"):
                 swim_plan.compile_swim(ROOT, "green_sea_turtle")
 
+    def test_a_second_tiredness_for_a_time_of_day_is_refused(self):
+        """Only the ground routine plays it (the lion's); here its number would be lost."""
+        def change(plan):
+            plan["behaviours"]["sleep"]["starts"] = {"any": [{"tired_above": 0.6}, {"all": [{"time_is": "day"},
+                                                                                            {"tired_above": 0.3}]}]}
+
+        with changed_plan(ROOT / "mobs/platypus/behaviour.toml", change), \
+                self.assertRaisesRegex(ValueError, "behaviours.sleep.starts: expected tired_above"):
+            swim_plan.compile_swim(ROOT, "platypus")
+
     def test_rest_with_other_conditions(self):
         def tide(plan):
             plan["behaviours"]["sleep"]["starts"] = {"all": [{"tired_above": 0.5}, {"time_is": "dusk"}]}
@@ -304,14 +314,18 @@ class SwimPlanTests(unittest.TestCase):
         fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
         self.assertIn(", 0.2, null, new GroundPlan.Follow(", fields["SWIM"])
         self.assertIn('new GroundPlan.Follow("follow_colony", "walk", 6.2F, null, 12, 12, 16)', fields["SWIM"])
-        self.assertFalse([d for d in deferred if d.startswith("follow_colony")])
+        self.assertEqual(["follow_colony.hurry (it follows in its move gait only)"],
+                         [d for d in deferred if d.startswith("follow_colony")])
 
     def test_calls(self):
         fields, deferred = swim_plan.compile_swim(ROOT, "orca")
         self.assertIn('new SwimCalls.Own(new GroundCalls.Call("tail_slap", "tail_slap", 5, Gate.ANY, '
                       'new GroundCalls.Sends("noise", Set.of(SignalDelivery.Channel.HEARD), 64, ', fields["SWIM"])
         self.assertIn(", Set.of(), null)))", fields["SWIM"])
-        self.assertFalse([d for d in deferred if d.startswith("tail_slap")], deferred)
+        self.assertEqual([f"{name}.state (nothing shows a public state yet)" for name in ("breach", "tail_slap")],
+                         [d for d in deferred if d.startswith(("breach", "tail_slap"))])
+        self.assertIn("young.follows (female: it follows the parent named at its birth, else the nearest grown one of any form)",
+                      deferred)
         fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
         self.assertIn('new GroundCalls.Call("bellow", "roar", 0, Gate.ANY, new GroundCalls.Sends("courting", ', fields["SWIM"])
         self.assertIn(', Set.of("main"), "threat")))', fields["SWIM"])

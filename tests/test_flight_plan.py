@@ -47,7 +47,9 @@ class FlightPlanTests(unittest.TestCase):
             "young": 'new GroundPlan.Young(0.956, new GroundPlan.Follow("follow_parent", "glide", 8.8F, null, 6, 3, 96))',
         })
         self.assertFalse(any(d.startswith("young.care") for d in deferred), deferred)
-        self.assertFalse(any(d.startswith("squabble") for d in deferred), deferred)
+        self.assertEqual(["squabble.state (nothing shows a public state yet)",
+                          "interaction[0].state (nothing shows a public state yet)"],
+                         [d for d in deferred if d.startswith(("squabble", "interaction"))])
         for name in ("feed.starts.signal", "feed.sends", "guard_carcass.sends"):
             self.assertFalse(any(d.startswith(name) for d in deferred), deferred)
 

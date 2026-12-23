@@ -94,7 +94,8 @@ def compile_climb(root, mob):
     rest_name, rest = one("rest")
     only(rest_name, ["lie", "hold", "wake", "wake_above"])
     conditions = rest_tests(rest.get("starts", {}))
-    require(conditions, f"{rest_name}.starts", "expected tired_above, alone or with (all) or instead of (any) day or night")
+    require(conditions and "tired_in_time" not in conditions, f"{rest_name}.starts",
+            "expected tired_above, alone or with (all) or instead of (any) day or night")
 
     # Its way back to a trunk from the ground: the other wander, on its feet.
     walks = plan["profile"]["moves"].get("ground", {})

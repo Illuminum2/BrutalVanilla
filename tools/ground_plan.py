@@ -41,6 +41,19 @@ GATES = {"season", "time_is", "after"}
 YOUNG_BEYOND, YOUNG_KEEP = 6, 3
 
 
+def other_parent(young):
+    """What is deferred of the `follows` of young that follow: the kit asks for no form (GroundRoutine.parent)."""
+    form = young.get("follows", "main")
+    if young.get("care", "follow") != "follow" or form == "main":
+        return []
+    return [f"young.follows ({form}: it follows the parent named at its birth, else the nearest grown one of any form)"]
+
+
+def hurry_waits(name, b):
+    """What is deferred of a follow_group that would hurry in another gait than it moves in."""
+    return [f"{name}.hurry (it follows in its move gait only)"] if b.get("hurry", b["move"]) != b["move"] else []
+
+
 def feed_gates(starts, source):
     """What only a feed may wait for (owner, #385 and #375): a place nearby, or water or shallows; on carrion, also
     now_and_then, which a feed on anything else runs."""
@@ -501,6 +514,7 @@ def compile_plan(root, mob):
                 routines["winter"] = (name, b.get("hold", {}).get("action"), rest_place(b["at"], own_zone=False),
                                       ground_season.java(when))
                 deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']}; going inside waits)")
+                deferred += rut_plan.state_waits(name, b)
             except ValueError as error:
                 why = str(error)
                 deferred.append(f"{name} ({why.split(f'{key}.', 1)[1] if f'{key}.' in why else why})")
@@ -734,6 +748,7 @@ def compile_plan(root, mob):
             hurry = b.get("hurry", {}).get("gait")
             if hurry:
                 speed(hurry, "hurry.gait")
+            deferred += hurry_waits(name, b)
             value = (f"new Follow({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
                      f"{quote(hurry) if hurry else 'null'}, {beyond}, {keep}, {sight})")
         else:
@@ -850,6 +865,7 @@ def compile_plan(root, mob):
     care = young.get("care", "follow")
     if care == "carried":
         deferred.append("young.care (carried: riding on its parent waits)")
+    deferred += other_parent(young)
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
     routines["young"] = f"new Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})"
