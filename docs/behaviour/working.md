@@ -983,11 +983,11 @@ prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
 down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's
 `sends = "noise"` is heard round its chase. The otter's and grey seal's finish
 and meal are `eat_ground`, whose `hit` is where the muzzle first reaches the
-food. A `carry` in a swim gait (the otter's) that gets no further for 5 s
-(provisional), as below a step too high to climb, goes to another place 3
-blocks or more from that one, or eats where it is. It takes the kill straight through
+food. A `carry` in a swim gait (the otter's) takes the kill straight through
 the water to the nearest marked `to` place within the hunt's reach, up the shore
-and on at its walk, and it eats there. With no such place, or after 30 seconds
+and on at its walk, and it eats there. Where it gets no further for 5 seconds
+(provisional), as below a step too high to climb, it takes another place at
+least 3 blocks from that one. With no such place, or after 30 seconds
 (provisional) without getting there, it eats where it is. `returns` (crocodile,
 great white shark) works as for a ground hunter, from the water. A kill on land is
 shown as `food` and left to a heavier comer, a kill in the water only to
