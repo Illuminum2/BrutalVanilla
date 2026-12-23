@@ -12,6 +12,7 @@ import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.AfricanBushElephantPlan;
 import brutalvanilla.lab.gen.BearPlan;
 import brutalvanilla.lab.gen.CapybaraPlan;
+import brutalvanilla.lab.gen.EuropeanHerringGullPlan;
 import brutalvanilla.lab.gen.GreyWolfPlan;
 import brutalvanilla.lab.gen.MoosePlan;
 import brutalvanilla.lab.gen.ReindeerPlan;
@@ -244,6 +245,33 @@ public final class FeedStartGameTest {
 		});
 	}
 
+	/** The gull is not half as tall as a block of water, so it takes the shellfish of the shallows floating (#385). */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theGullEatsShellfishAfloat(GameTestHelper helper) {
+		var gull = new Animal(helper, Species.EUROPEAN_HERRING_GULL, EuropeanHerringGullPlan.PLAN);
+		gull.sunk = "shellfish";
+		gull.pool();
+		gull.routine.drives(0.4, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> gull.assertHolds("forage_shore", "hungry on shellfish"))
+				.thenExecuteFor(40, () -> helper.assertTrue(gull.routine.behaviour().equals("forage_shore")
+						&& gull.mob.isInWater(), gull.state()))
+				.thenWaitUntil(() -> helper.assertTrue(gull.routine.needs().hunger() < 0.05, gull.state()))
+				.thenSucceed();
+	}
+
+	/** Two blocks deep is no shallows: the shellfish there do not draw it. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void shellfishInDeeperWaterDoNotDrawTheGull(GameTestHelper helper) {
+		var gull = new Animal(helper, Species.EUROPEAN_HERRING_GULL, EuropeanHerringGullPlan.PLAN);
+		gull.sunk = "shellfish";
+		gull.pool(2);
+		gull.routine.drives(0.4, 0, false);
+		helper.onEachTick(() -> helper.assertTrue(!gull.routine.behaviour().equals("forage_shore")
+				&& !gull.routine.reason().contains("going to its shellfish"), gull.state()));
+		helper.runAfterDelay(600, helper::succeed);
+	}
+
 	/** Hungry and afloat at its plants with its herd 14 blocks off, it swims to the herd before it eats. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void theCapybaraLeavesItsWaterPlantsForItsHerd(GameTestHelper helper) {
@@ -267,6 +295,8 @@ public final class FeedStartGameTest {
 		final GroundRoutine routine;
 		/** What grows at every block, besides what {@link #pool} holds. */
 		Set<String> food = Set.of();
+		/** What lies on the sand floor of {@link #pool}. */
+		String sunk = "water_plants";
 		@Nullable BlockPos tree;
 
 		Animal(GameTestHelper helper, EntityType<Grazer> species, GroundPlan plan) {
@@ -317,7 +347,7 @@ public final class FeedStartGameTest {
 		public Set<String> food(Level level, BlockPos feet) {
 			var floor = level.getBlockState(feet.below());
 			return floor.is(Blocks.WOOL.lime()) ? Set.of("water_catch")
-					: floor.is(Blocks.SAND) ? Set.of("water_plants") : food;
+					: floor.is(Blocks.SAND) ? Set.of(sunk) : food;
 		}
 
 		@Override

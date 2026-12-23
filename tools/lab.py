@@ -338,17 +338,17 @@ def wild_routine(mob: str, plan_kind: str) -> list[dict]:
 
 def water_feed(mob: str, plan: dict) -> list[dict]:
     """The scene of a ground animal that also feeds in water, one block deep, where it stands from the start: the
-    capybara eats floating, the moose wading in its season. None for a feed its routine does not run."""
+    capybara and the gull eat floating, the moose wading in its season. None for a feed its routine does not run."""
     raw = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
     scenes = []
     for name, b in bc.merged_behaviours(raw, bc.Vocab(ROOT)).items():
-        if b.get("source") != "water_plants" or f'new Feed(new Action("{name}"' not in plan["feed"]:
+        if b.get("source") not in ("water_plants", "shellfish") or f'new Feed(new Action("{name}"' not in plan["feed"]:
             continue
         seasons, _ = ground_season.split(b["starts"], raw.get("seasons", {}))
         scenes.append({
             "id": "water-feed", "title": "Feeding in water",
-            "what": "A hungry animal in a pool with water plants on its floor eats there. Replay to start again.",
-            "stage": [{"piece": "pool", "size": 9, "depth": 1}, {"piece": "water_plants", "size": 9}],
+            "what": "A hungry animal in a pool with its food on the floor eats there. Replay to start again.",
+            "stage": [{"piece": "pool", "size": 9, "depth": 1}, {"piece": b["source"], "size": 9}],
             "setup": [*(f"season {season}" for season in sorted(seasons or [])[:1]), "auto day", f"behaves {name}",
                       f"expect {b['feed']['action']}"],
             "questions": [{"id": "natural", "text": "Does it eat in the water without a jump, sinking or drifting off?"}],
