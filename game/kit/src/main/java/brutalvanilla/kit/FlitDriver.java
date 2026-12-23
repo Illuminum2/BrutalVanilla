@@ -462,6 +462,10 @@ public final class FlitDriver implements AnimalRoutine {
 	}
 
 	private void head(Vec3 velocity) {
+		if (mob.isInWater()) {
+			// Its straight way led through water: up into the air first, or it would drown there.
+			velocity = new Vec3(0, fly.speed() / SECOND, 0);
+		}
 		mob.setDeltaMovement(velocity);
 		if (velocity.horizontalDistanceSqr() > 1.0E-6) {
 			float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90.0F;

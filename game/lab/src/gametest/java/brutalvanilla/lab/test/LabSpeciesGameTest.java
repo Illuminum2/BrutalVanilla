@@ -129,6 +129,24 @@ public final class LabSpeciesGameTest {
 				.thenSucceed();
 	}
 
+	/** Its points lie over the low ground behind a dam, so the straight way there leads through the water. */
+	@GameTest(structure = "brutalvanilla-lab-test:pad", maxTicks = 2100, padding = 48, skyAccess = true)
+	public void aBatRisesOutOfWaterInsteadOfDrowning(GameTestHelper helper) {
+		for (int x = 11; x < 25; x++) {
+			for (int z = 0; z < 25; z++) {
+				boolean dam = x == 11 || x == 24 || z == 0 || z == 24;
+				for (int y = 1; y < 9; y++) {
+					helper.setBlock(x, y, z, dam ? Blocks.STONE : Blocks.WATER);
+				}
+			}
+		}
+		Grazer bat = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, new Vec3(13.5, 4, 12.5));
+		bat.setNoGravity(true);
+		bat.automatic("dusk");
+		helper.onEachTick(() -> helper.assertTrue(bat.getAirSupply() > 0, "drowns: " + bat.reason()));
+		helper.runAtTickTime(2000, helper::succeed);
+	}
+
 	/**
 	 * Tired at night it hangs at the roost mark; rested drives, loaded as from a save, send it flitting; tired again, it
 	 * flies back and hangs.
