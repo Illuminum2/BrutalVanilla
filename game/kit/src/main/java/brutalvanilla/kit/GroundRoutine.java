@@ -1393,6 +1393,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean tempted(boolean wading) {
 		if (wading || current == plan.rest().action() || hibernating() || climb != null && climb.inTree()
 				|| !tempt.on() && !mob.onGround() || mob.isInWater() && !wades()) {
+			tempt.drop();
 			return false;
 		}
 		boolean was = tempt.on();

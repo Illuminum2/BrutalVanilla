@@ -114,6 +114,47 @@ public final class TemptGameTest {
 				.thenSucceed();
 	}
 
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aChickenComes(GameTestHelper helper) {
+		comes(helper, Species.CHICKEN, Items.MELON_SEEDS);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aCatComes(GameTestHelper helper) {
+		comes(helper, Species.DOMESTIC_CAT, Items.COD);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aSheepComes(GameTestHelper helper) {
+		comes(helper, Species.DOMESTIC_SHEEP, Items.WHEAT);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aDromedaryComes(GameTestHelper helper) {
+		comes(helper, Species.DROMEDARY, Items.CACTUS);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void anArmadilloComes(GameTestHelper helper) {
+		comes(helper, Species.THREE_BANDED_ARMADILLO, Items.SPIDER_EYE);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aBoarComes(GameTestHelper helper) {
+		comes(helper, Species.WILD_BOAR, Items.POTATO);
+	}
+
+	private static void comes(GameTestHelper helper, net.minecraft.world.entity.EntityType<? extends LabAnimal> species, Item food) {
+		ground(helper);
+		LabAnimal animal = animal(helper, species, 8);
+		ServerPlayer player = player(helper, 16, food);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(animal.behaviour().equals("tempt") && animal.distanceTo(player) <= 3,
+						state(animal, player)))
+				.thenExecute(() -> remove(helper, player))
+				.thenSucceed();
+	}
+
 	private static LabAnimal animal(GameTestHelper helper, net.minecraft.world.entity.EntityType<? extends LabAnimal> species, int x) {
 		LabAnimal animal = helper.spawn(species, new Vec3(x + 0.5, 2, 12.5));
 		animal.automatic("morning");
