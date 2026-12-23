@@ -52,6 +52,28 @@ public final class FlierThreatGameTest {
 				.thenSucceed();
 	}
 
+	/** Far enough from the threat over water: it does not land in that, but flies on by its routine. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void aBirdDoesNotLandInWaterAfterItsFlight(GameTestHelper helper) {
+		Grazer mob = stage(helper, true);
+		for (int x = 16; x < PAD_SIZE - 1; x++) {
+			for (int z = 1; z < PAD_SIZE - 1; z++) {
+				helper.setBlock(x, FLOOR_Y - 1, z, Blocks.STONE);
+				helper.setBlock(x, FLOOR_Y, z, Blocks.WATER);
+			}
+		}
+		FlightDriver driver = bird(helper, mob, 8, 10);
+		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
+				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().equals("flee"), "does not flee: " + trace))
+				.thenExecuteFor(15 * SECOND, () -> helper.assertFalse(mob.isInWater(), "came down in the water: " + trace))
+				.thenExecute(() -> helper.assertTrue(trace.stream().anyMatch(t -> t.contains("fly_to_ledge")),
+						"its flight never ended: " + trace))
+				.thenSucceed();
+	}
+
 	/** The same under a tree's crown, which stops it on its way up: it flies out from under it, away from the threat. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
 	public void aBirdUnderACrownFliesOffFromAThreat(GameTestHelper helper) {
@@ -203,6 +225,82 @@ public final class FlierThreatGameTest {
 				.thenSucceed();
 	}
 
+	/** Worn out it comes down on a pool: it is up and out of it again at once, not only when its rare take-off comes. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
+	public void aBatThatComesDownOnWaterFliesUpAtOnce(GameTestHelper helper) {
+		pool(helper);
+		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(12.5, FLOOR_Y + 5.0, 6.5));
+		mob.setNoGravity(true);
+		FlitDriver driver = poolBat(helper, mob);
+		driver.drives(0, 0.9);
+		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
+				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
+		int[] landed = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(trace.stream().anyMatch(t -> t.contains("come_down AIR"))
+						&& driver.where() == FlitRoutine.Where.GROUND && mob.isInWater(), "not down on the water: " + trace))
+				.thenExecute(() -> landed[0] = mob.tickCount)
+				.thenWaitUntil(() -> outOfWater(helper, mob, driver, trace))
+				.thenExecute(() -> helper.assertTrue(mob.tickCount - landed[0] <= 5 * SECOND,
+						"only after " + (mob.tickCount - landed[0]) + " ticks: " + trace))
+				.thenSucceed();
+	}
+
+	/** Swept into the water as it watches a wolf, too far off to flee from: it does not drown watching it. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)
+	public void aBatInWaterFliesUpInsteadOfWatching(GameTestHelper helper) {
+		pool(helper);
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(0.5, FLOOR_Y + 1.0, 6.5));
+		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(8.5, FLOOR_Y + 1.0, 6.5));
+		helper.setBlock(8, FLOOR_Y, 6, Blocks.DIRT);
+		FlitDriver driver = poolBat(helper, mob);
+		driver.drives(0, 0);
+		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
+				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().equals("alert"), "does not watch: " + trace))
+				.thenExecute(() -> mob.setPos(helper.absoluteVec(new Vec3(8.5, FLOOR_Y - 1.0, 8.5))))
+				.thenWaitUntil(() -> helper.assertTrue(mob.isInWater(), "not in the water: " + trace))
+				// Before its alert can run out by itself, 3 s after it last saw the wolf.
+				.thenExecuteAfter(2 * SECOND, () -> outOfWater(helper, mob, driver, trace))
+				.thenSucceed();
+	}
+
+	private static void outOfWater(GameTestHelper helper, Grazer mob, FlitDriver driver, List<String> trace) {
+		helper.assertTrue(driver.where() == FlitRoutine.Where.AIR && !mob.isInWater(), "still in the water: " + trace);
+	}
+
+	/** The pad's floor under water 3 deep, but for its rim. */
+	private static void pool(GameTestHelper helper) {
+		stage(helper, false).discard();
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean rim = x == 0 || x == PAD_SIZE - 1 || z == 0 || z == PAD_SIZE - 1;
+				helper.setBlock(x, FLOOR_Y - 3, z, Blocks.DIRT);
+				for (int y = FLOOR_Y - 2; y <= FLOOR_Y; y++) {
+					helper.setBlock(x, y, z, rim ? Blocks.DIRT : Blocks.WATER);
+				}
+			}
+		}
+	}
+
+	/** Comes down worn out more than 5 blocks from its roost, and practically never goes up by itself. */
+	private static FlitDriver poolBat(GameTestHelper helper, Grazer mob) {
+		mob.manual();
+		FlitDriver.Plan plan = new FlitDriver.Plan(
+				new FlitRoutine(new FlitRoutine.Flit("wander", 8),
+						new FlitRoutine.Hawk("hawk_insects", 0.9, new GroundPlan.Duration(160, 160)),
+						new FlitRoutine.Rest(action("sleep", 400), 0.95, "roost"),
+						new FlitRoutine.Airborne("get_airborne", 100_000, 3, 5)),
+				Gate.ANY.not(), new FlightDriver.Gait("fly", 5),
+				new FlightThreats.Plan(0.005, 70, new FlightThreats.Flee("flee", 5, 4, false, 100, 18, 20,
+						new GroundPlan.Duration(200, 200), false),
+						new GroundPlan.Alert("alert", null, 10, true, false, 3 * SECOND)),
+				new FlitGround(new FlitGround.Crawl("crawl", 2, 0.5F),
+						new FlitGround.ComeDown("come_down", 0.85, 5, 2, 4)));
+		return new FlitDriver(plan, mob, helper.absolutePos(PERCH), 1);
+	}
+
 	/** A grass floor, a pillar or a ceiling at the perch, and a parrot there the test ticks itself. */
 	private static Grazer stage(GameTestHelper helper, boolean pillar) {
 		for (int x = 0; x < PAD_SIZE; x++) {
@@ -231,6 +329,11 @@ public final class FlierThreatGameTest {
 
 	/** A soaring bird of {@code mass} kg that flees heavier threats; a wolf's box makes it about 35 kg. */
 	private static FlightDriver bird(GameTestHelper helper, Grazer mob, double mass) {
+		return bird(helper, mob, mass, 20);
+	}
+
+	/** One that flies {@code least} to two blocks more from its threat. */
+	private static FlightDriver bird(GameTestHelper helper, Grazer mob, double mass, double least) {
 		FlightDriver.Plan plan = new FlightDriver.Plan(
 				new FlightRoutine(new FlightRoutine.Soar("soar", 14, new GroundPlan.Duration(600, 600), 0.9),
 						new FlightRoutine.Feed(action("eat_held", 60), 0.9, 8),
@@ -238,7 +341,7 @@ public final class FlierThreatGameTest {
 						new FlightRoutine.Rest(action("sleep", 200), 0.9, false)),
 				new FlightDriver.Times(Gate.is(Phase.DAY), Gate.ANY.not(), Gate.ANY.not()),
 				new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6), 1,
-				new FlightThreats.Plan(mass, 70, new FlightThreats.Flee("flee", 6, 10, true, 100, 20, 22,
+				new FlightThreats.Plan(mass, 70, new FlightThreats.Flee("flee", 6, 10, true, 100, least, least + 2,
 						new GroundPlan.Duration(400, 400), true), null),
 				new PerchPastime.Plan(action("preen", 60), Gate.ANY));
 		FlightDriver driver = new FlightDriver(plan, mob, helper.absolutePos(PERCH), FlightDriver.Carrion.NONE, 1);

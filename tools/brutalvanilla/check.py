@@ -772,10 +772,10 @@ def _animations_alike(have, want) -> bool:
                     return False
                 continue
             limit = PLAYS_ALIKE.get(key[2], 0.0)
-            for n in range(65):
-                t = a.length * n / 64
-                if np.abs(geometry._channel_value(keys, t) - geometry._channel_value(cb[key], t)).max() > limit:
-                    return False
+            times = [a.length * n / 64 for n in range(65)]
+            apart = np.abs(geometry.channel_values(keys, times) - geometry.channel_values(cb[key], times))
+            if (apart.max(axis=1) > limit).any():
+                return False
     return True
 
 

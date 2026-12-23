@@ -28,8 +28,10 @@ public final class Ride {
 	 * @param action its {@code jump} or {@code sprint} clip, played on the rider's jump key; null without one
 	 * @param tamed  it is tamed by riding it ({@code tame.by = "ride"}): a wild one goes bareback, unsteered, and throws
 	 * @param refuse the clip it throws a rider with, null without one
+	 * @param chest  it takes a chest ({@code carry}, {@link Pack})
 	 */
-	public record Plan(int seats, boolean saddle, @Nullable String action, boolean tamed, @Nullable String refuse) {
+	public record Plan(int seats, boolean saddle, @Nullable String action, boolean tamed, @Nullable String refuse,
+			boolean chest) {
 	}
 
 	/** As the game's horses: one tick in so many settles it, and of 100 what each throw adds to its patience. */

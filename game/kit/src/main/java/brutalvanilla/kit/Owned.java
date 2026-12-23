@@ -4,6 +4,7 @@ import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -47,6 +48,10 @@ final class Owned {
 		speed = Math.max(walk, Math.min(PACE, run));
 		// Loaded sitting, its held clip is back already.
 		down = told();
+		if (plan.shoulder() != null) {
+			// A bird that gets off in mid-air, as its owner drops off a cliff, must not die of it; nor do vanilla's.
+			mob.getAttribute(Attributes.SAFE_FALL_DISTANCE).setBaseValue(1024);
+		}
 	}
 
 	/** Whether this player is its owner, and has not just hit it. */

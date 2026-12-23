@@ -117,8 +117,9 @@ clip and starts nothing else, one parrot at a time. As vanilla's it gets off
 when its owner falls more than half a block (a jump), is hurt, is in water,
 flies or sleeps, and also when it is hurt itself or told to sit, then waits
 10 seconds. An owner who dies, leaves the game or changes dimension leaves it
-where they were. While there nobody can target it, and its owner does not see
-it in first person.
+where they were. While there the crosshair, melee pick and
+projectiles pass it, its owner's blows do not hurt it, and its owner does not
+see it in first person. A parrot takes no fall damage.
 
 With `greet` in its plan (the cat's rub) it greets its owner once each time
 they are together again, idle and within 3 blocks. With `defends_owner` (the
@@ -139,6 +140,13 @@ its patience of 100, the chance in percent that the next ride makes that
 player its owner; it is saved with it. As with the game's horses any player may ride a tame one.
 There is no saddle model yet. Seat heights and the jump's reach are provisional.
 
+With `carry = ["chest"]` (the donkey) a grown one with an owner takes a chest
+from any player's hand. Its owner alone opens it by sneaking and using the
+animal, within reach: the game's two-row chest menu, 18 slots (provisional).
+The chest is its body equipment; it and its contents are saved with it and drop
+when it dies, and one with a chest does not despawn. It can still be saddled
+and ridden. There is no chest model yet, so the chest cannot be seen.
+
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what
 `GroundSite` reports at the animal's feet. The kit knows the grass block
@@ -154,7 +162,8 @@ mark, which reports the burrow zone (#375). When the food or place it
 needs is not under it, the animal walks to the nearest, within its
 `wander.range` of its spawn point and at most 16 blocks away: "hungry,
 going to its fruit". Food where another animal already stands comes last,
-as two at one spot push each other off it.
+as two at one spot push each other off it. No path leads over powder snow,
+which an animal would sink into, unless it can walk on it.
 With both due, a rest in its sleep time comes first,
 otherwise the stronger drive (#385). With none in reach, or no whole path
 to the nearest, it wanders on and its `reason` says what it lacks.
@@ -217,7 +226,8 @@ A source or place only in a zone the routine never goes to (`tree`,
 `water`) is refused, and so is food in a burrow or a place outside the
 mob's own zones. Food only in the shallows runs for a mob with `shallows`
 in its zones: it wades in, eats on the bottom and does not rest there; it
-walks out from shallows only. For a mob with `cross_water`, a feed that
+walks out from shallows only. For such a feed water over its eyes is no
+shallows: it swims out of that. For a mob with `cross_water`, a feed that
 starts `in_zone` water (the capybara's `feed_in_water`) runs: it goes to the
 food in the water and eats it floating (`GroundPlan.Feed.afloat`), from the
 top block of the water or the one below; deeper plants do not draw it. So
@@ -267,7 +277,8 @@ provisional until it has a swim clip. A gait with no swim speed or a second
 is no nearer to the threat and runs on from there, with none straight away from
 the threat; one whose refuge is that water stays in it. Without a `cross_water` no walk leads through water,
 but an animal that got into some swims to the nearest land the same way, in
-its wander's gait (provisional). The pad's `CrossWaterGameTest` covers it.
+its wander's gait (provisional). It gets up a bank one block above the water. The pad's
+`CrossWaterGameTest` and `HighBankGameTest` cover it.
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
 after the threats and a rut fight): one into a zone its path goes through
 (`path_through`, the ibex and chamois onto a ledge) leaps there with its
@@ -347,7 +358,8 @@ alarm; it has no `sends`, so it is only heard and no animal reacts
 (`Sends.NOTHING`).
 Provisional: a call that a drive asks for repeats after 60 s at the
 soonest, and the wish for company fills in 10 min away from the group.
-Deferred by name: a gesture outside an alert and other starts.
+Deferred by name: a gesture outside an alert, other starts, and the `gait` and
+`state` of a call.
 
 A `hibernate` sleeps through its season at its place (marmot, bear). It
 comes before any other choice: the animal walks to the nearest such
@@ -423,7 +435,13 @@ distance. After `threat_stays` there, or within `hurt` of a hit, the mob
 charges at the `defend` gait and strikes once. A `strike` that names the
 same gait (the woolly rhinoceros's) is made on the run: it starts early
 enough that its `hit` falls as the animal arrives, and there it stops. The
-hit lands at the strike's `hit` mark, and another warning comes before the next charge. It
+hit lands at the strike's `hit` mark, and another warning comes before the next charge.
+A charge that something stops goes on by a path round it, also while the threat is
+out of sight. So does one with a deep drop, lava or the like on its straight way; with
+no way round, the animal stays on its side and warns again. A swimmer charging on land
+does not look for a way round. A ground hunter looks likewise before it pounces, bites or
+takes its last steps to prey or a kill. On land a swimmer goes straight to its water, but by a
+path round such ground; with no way round it stays ashore. The animal
 gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit, and it does not lie down again while its
@@ -432,6 +450,8 @@ fear would wake it, even if it answers with nothing; without a
 again until no threat was sensed for its alert's own `threat_gone`
 within the alert's `threat_within`. Its attacker counts as a threat,
 whatever it is. It may still feed and walk meanwhile (#385).
+A tied animal flees within the 5 blocks round its lead's holder that the
+game leaves it (`TiedGameTest`).
 `behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
@@ -579,7 +599,8 @@ prey only within 8. Carrion eaters, diggers and fliers do not come.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
-its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. A
+its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. What
+the animal hunts itself, unless a threat, starts none: it only looks. A
 plan's own `[reactions.noise]` alarms it as a neighbour's alarm does: any
 noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
 A dig (`DigOutDriver`) is heard the same way while it digs, unless its plan
@@ -604,7 +625,10 @@ that range at its own level, and leaves food it cannot get to for 30
 seconds. A plan with a `surface` dives: it wanders below the surface too
 and finds food down to 8 blocks under it. Below its `air_below` it comes
 up until it has all its breath back; the breath is the game's own air
-supply, as no plan gives one. With `surface = false` it is a fish: it
+supply, as no plan gives one. Under ice, a ledge or a waterfall it swims
+straight to the nearest open water, first where its body has room, and leaves
+a place it does not get on to for 2 seconds (provisional) for another one.
+With `surface = false` it is a fish: it
 swims at any depth with its whole body under water and needs no air. A meal it breaks off for that has fed it
 for its share. A feed whose clip has no loop (the orca's and the great
 white shark's `attack`) is played again for each bite; one that carries
@@ -617,7 +641,8 @@ where the shore stops it, walks on at its ground `walk` and sleeps there
 straight, and on land walks round what stops it, both ways. Water it gets to but not into, as a
 stream narrower than itself, it leaves for other water. When it does not
 get on for 5 seconds on its way there, it leaves that place alone for 30
-seconds and takes another one. When something
+seconds and takes another one. A place may lie one block above the water: it
+gets up such a bank, also with a kill or to one. When something
 in the water stops it as it wanders, follows, or swims to its food or to a hurt
 animal, it first looks for a way round (`WaterWay`, up to 24 blocks off), a
 diver also over or under; not on its way ashore, in a flight or in a chase. A rest
@@ -648,7 +673,9 @@ ground, while its threat responses run. With a `group_state` of `fleeing`
 first-hand, from where that was last seen (`HerdEscape`, #381).
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
-(a provisional number), otherwise `water`.
+(a provisional number), otherwise `water`. To a water hunter, prey in a hop
+with water right under it is still in that water, unless it flies
+(`HoppingPreyGameTest`).
 A `surface` with a `breathe` clip (the orca's) plays it once, up there. A
 `follow_group` runs as on the ground, before any other choice: in the
 water at the wander's speed, after members in the water. One that goes
@@ -750,8 +777,8 @@ whatever it was doing. With an alert, it watches a threat within its
 `threat_within` from its perch or the ground until none was sensed for its
 `threat_gone`. Within its flee's `threat_within`, or after a `hurt`, it
 takes off, flies away until the threat is as far as a draw from its
-`distance` (or its `time` is up), lands where the plan has an `arrive`, and
-goes on with its routine. In the air it only turns away. An alert that
+`distance` (or its `time` is up), lands where the plan has an `arrive` and
+no water is below, and goes on with its routine. In the air it only turns away. An alert that
 starts on an `alarm` (the bat's) watches at a neighbour's too, or when one
 that `GroundRoutine.hears` minds is hurt, for its `threat_gone`; in the air
 that changes nothing. A sleeper senses and hears nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
@@ -797,8 +824,10 @@ its roost, hangs there just below the ceiling and lets go into flight. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
 point it cannot get to is dropped. Blocked on its way to its roost, it goes
 round by straight legs, so it can get under a ceiling from above or beside;
-a roost with no such way is left alone for a minute. It is given its
-roost. `tools/flit_plan.py` compiles the plan and names what is deferred.
+a roost with no such way is left alone for a minute. In water it takes off
+at once, a threat to watch or not. It is given its roost and keeps it over a
+save and load; one that is gone by then gives way to another marked near where
+it was loaded. `tools/flit_plan.py` compiles the plan and names what is deferred.
 The common pipistrelle runs it in the lab, with the nearest `roost` mark as
 its roost, found as a bird's ledge is.
 
@@ -862,7 +891,10 @@ flees up a tree this way and climbs one when tired. With nothing to do up
 there it goes about the crown (`scamper`, a wander in the climb's gait that
 stays in the tree) within its `range`. The bear climbs one
 now and then; its young do so from a threat. One loaded on a trunk holds on
-and climbs up to the crown. The climb clip plays while
+and climbs up to the crown. So does one that a branch over it stops on its
+way up: it climbs round it, and round it again where no side of a trunk is
+free to come down by. With no way to the crown it holds on, and comes
+down once it senses no threat, hungry or not. The climb clip plays while
 the animal has no gravity, and starts without a fade.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
@@ -876,7 +908,9 @@ the feed's `move` and starts the feed only within `AT_FOOD`. On the way it
 asks its site once a think, as the lookup scans the world. Hunger falls
 evenly while it eats (`hungerWhileEating`), so a meal cut short, by the
 carcass going, water or a stronger drive to rest, keeps the rest.
-One it finds no way to it leaves alone for 5 to 10 seconds. A plan
+One it finds no way to it leaves alone for 5 to 10 seconds. The last
+steps go straight only over safe ground (`StraightWay`), else by a path
+round, and so do a digger's to a burrow and to its kill. A plan
 with no carrion feed, such as one that takes only live prey, is never fed
 carrion. The spotted hyena runs it in the lab, with a pink `carrion`
 carpet as the carcass (#478).
@@ -934,6 +968,10 @@ animal is free, and leaves the urge alone. Only the one that starts it
 draws; the other joins when it is free and of the forms (provisional, as
 the plan does not say). `IbexSparGameTest` shows both clashes.
 
+Over the last 3 blocks rivals go straight at each other only where the ground
+between them is safe, as a charge does (`StraightWay`). Else they take a path
+round, and with none the fight times out.
+
 A behaviour a plan writes as its own `steps`, outside the threat responses,
 has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either
 an action played to its end (the red squirrel's `cache`) or a gait towards
@@ -958,7 +996,7 @@ hungry enough for it takes preferred prey first, then the better grade,
 then the nearest. This gates only the start: a hunt under way goes on, and
 a mate joins one whatever the grade. Prey at a marked place is in that
 place's zone if its plan lists the zone or goes to such a place (a zebra on
-a burrow is simply on the ground): one in its burrow, on a ledge or on its roost is left by a
+a burrow is simply on the ground, for a dig too): one in its burrow, on a ledge or on its roost is left by a
 hunter whose `where` does not name the zone, and a chase that ends there is
 given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
 two high, is in the `tree` zone (`TreeClimb.up`). No hunt starts on prey in
@@ -1071,8 +1109,10 @@ kill in those zones it plays the clip once and then eats; elsewhere it
 eats at once. It eats within `PredatorFeed.AT_FOOD`, so a kill on a shelf
 or bank where its body cannot float counts. One that cannot go on land (the
 orca, the great white shark) eats a kill its last blow threw ashore or into the
-shallows from where it is stopped, as far as it strikes. On its way to its
-kill, and with it to a place, it swims round what stops it (`WaterWay`). It
+shallows from where it is stopped, as far as that blow throws it
+(0.75 blocks past its strike, provisional). On its way to its
+kill, and with it to a place, it swims round what stops it (`WaterWay`), also
+a shelf with less water over it than it floats in. It
 leaves a kill it cannot get to within 10 seconds, the way round not counted.
 One that hunts at the surface (the crocodile) goes down to a kill that sank, no
 deeper than it must to eat, and one that walks climbs out to a kill ashore. `tools/water_hunt_plan.py` compiles it and
@@ -1092,7 +1132,10 @@ down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. 
 and meal are `eat_ground`, whose `hit` is where the muzzle first reaches the
 food. A `carry` in a swim gait (the otter's) takes the kill straight through
 the water to the nearest marked `to` place within the hunt's reach, up the shore
-and on at its walk, and it eats there. With no such place, or after 30 seconds
+and on at its walk, and it eats there. On land it goes straight only over safe
+ground (`StraightWay`), else by a path. Where it gets no further for 5 seconds
+(provisional), as below a step too high to climb, it takes another place at
+least 3 blocks from that one. With no such place, or after 30 seconds
 (provisional) without getting there, it eats where it is. `returns` (crocodile,
 great white shark) works as for a ground hunter, from the water. A kill on land is
 shown as `food` and left to a heavier comer, a kill in the water only to

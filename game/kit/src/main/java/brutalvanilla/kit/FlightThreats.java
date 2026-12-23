@@ -348,7 +348,7 @@ public final class FlightThreats {
 		if (!descending && (++ran >= limit || threat == null || !threat.isAlive()
 				// Across the ground: it comes down again, so height gets it nowhere.
 				|| Math.hypot(mob.getX() - threat.getX(), mob.getZ() - threat.getZ()) >= goal)) {
-			if (!plan.flee.lands) {
+			if (!plan.flee.lands || FlightDriver.overWater(mob)) {
 				finish();
 				return;
 			}

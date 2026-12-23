@@ -4,6 +4,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import java.util.LinkedHashSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
@@ -50,6 +51,20 @@ public final class WaterWayGameTest {
 			}
 		}
 		eats(helper, Species.GREAT_WHITE_SHARK, "attack", new Vec3(8.5, 2.25, 8.4));
+	}
+
+	/** Over the wall is water one block deep, less than it floats in: it swims round by the gap at the wall's end. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theSharkSwimsRoundAShelf(GameTestHelper helper) {
+		gapAtTheEnd(helper, Blocks.WOOL.lightBlue());
+		for (int z = POOL_FROM; z <= POOL_TO; z++) {
+			if (helper.getBlockState(new BlockPos(WALL, TOP, z)).is(Blocks.STONE)) {
+				helper.setBlock(WALL, TOP, z, Blocks.WATER);
+				helper.setBlock(WALL, TOP + 1, z, Blocks.AIR);
+				helper.setBlock(WALL, TOP + 2, z, Blocks.AIR);
+			}
+		}
+		eats(helper, Species.GREAT_WHITE_SHARK, "attack");
 	}
 
 	private static void eats(GameTestHelper helper, EntityType<Grazer> species, String clip) {

@@ -37,6 +37,8 @@ public final class ShoulderGameTest {
 				})
 				.thenExecute(() -> {
 					helper.assertTrue(!parrot.isPickable() && !parrot.isInWall(), "in its owner's way");
+					helper.assertTrue(!parrot.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 4)
+							&& parrot.getHealth() == parrot.getMaxHealth() && parrot.getVehicle() == player, "its owner's sweep hits it");
 					// A chunk saved now holds it, and one loaded from that is off the shoulder and out of its clip.
 					var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
 					helper.assertTrue(parrot.shouldBeSaved() && parrot.save(saved), "left out of its chunk");
@@ -98,6 +100,24 @@ public final class ShoulderGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(!parrot.isPassenger() && !parrot.behaviour().equals("perch"),
 						state(parrot, player)))
 				.thenExecute(() -> remove(helper, player))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aParrotIsUnhurtAsItsOwnerDrops(GameTestHelper helper) {
+		ground(helper);
+		LabAnimal parrot = parrot(helper);
+		ServerPlayer player = player(helper, 12, Items.STICK);
+		parrot.setOwner(player);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(perches(parrot, player), state(parrot, player)))
+				.thenExecute(() -> player.snapTo(player.position().add(0, 12, 0)))
+				.thenExecuteAfter(5, () -> player.fallDistance = 1)
+				.thenWaitUntil(() -> helper.assertTrue(!parrot.isPassenger() && parrot.onGround(), state(parrot, player)))
+				.thenExecute(() -> {
+					helper.assertTrue(parrot.getHealth() == parrot.getMaxHealth(), "hurt by the fall");
+					remove(helper, player);
+				})
 				.thenSucceed();
 	}
 

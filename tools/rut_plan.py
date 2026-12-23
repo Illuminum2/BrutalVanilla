@@ -19,6 +19,11 @@ STEP_LIMIT = 60 * 20
 UNTIL = {"action_done": {"action"}, "within": {"gait"}, "beyond": {"gait"}, "moved": {"gait"}, "time": {"action", "gait"}}
 
 
+def state_waits(name, table):
+    """What is deferred of a behaviour or interaction that names the public state others see."""
+    return [f"{name}.state (nothing shows a public state yet)"] if "state" in table else []
+
+
 def compile_rut(root, mob):
     """The Java RutDriver.Plan and what is deferred, or None for a plan without an interact behaviour."""
     for level, file, key, text in bc.check(root, [mob]):
@@ -121,8 +126,7 @@ def compile_rut(root, mob):
         play = f", new RutDriver.Play({quote(play_name)}, {minutes})"
     require(inter["steps"], f"{key}.steps", "expected at least one")
     steps = ", ".join(step(f"{key}.steps[{i}]", s) for i, s in enumerate(inter["steps"]))
-    deferred = [f"{at}.state (nothing shows a public state yet)"
-                for at, table in ((name, fight), *plays.items(), (key, inter)) if "state" in table]
+    deferred = [d for at, table in ((name, fight), *plays.items(), (key, inter)) for d in state_waits(at, table)]
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     return (f"new RutDriver.Plan({quote(name)}, {sight}, new RutEncounter.Plan("
             f"new Starts({java_set(gate)}, {java_set(fighters)}, {starts['urge_above']}), "

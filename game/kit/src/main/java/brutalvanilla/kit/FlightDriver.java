@@ -33,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  * place), its drives, the times of day and the nearest carcass, and carries out the choice, moving in three dimensions.
  * In the air it has no gravity: it climbs straight up to its soar's height and circles there, or flies to its rest
  * place or a carcass and lands. A landing flight climbs to just above the place, crosses at that height and comes
- * straight down, so a ledge's side never stops it. On the ground it walks to food the ground way. Each think on its
+ * straight down, so a ledge's side never stops it. On the ground it walks to food that lies near. Each think on its
  * way to food it looks again: it keeps to its carcass while that lies there, else it turns to the nearest. Stopped from
  * above on its way up, as under a tree's crown, it first flies out from under that ({@link OpenAir}).
  *
@@ -596,6 +596,11 @@ public final class FlightDriver implements AnimalRoutine {
 			}
 			return;
 		}
+		if (decision.choice() == null ? !aloft && mob.isUnderWater()
+				: decision.choice() == Choice.FLY_TO_LEDGE && avoided(ledge()) && overWater(mob)) {
+			// It cannot swim: nothing else would bring it up, and it does not come down there.
+			decision = new Decision(Choice.SOAR, routine.soar().name(), null, !aloft, "away from the water");
+		}
 		if (decision.choice() == Choice.FLY_TO_LEDGE && !aloft && avoided(ledge())) {
 			// It gave its ledge up and came down: it stays down until it tries again.
 			decision = new Decision(null, null, null, false, "its " + routine.flyTo().to() + " is out of reach for now");
@@ -620,6 +625,13 @@ public final class FlightDriver implements AnimalRoutine {
 				} else if (landing == null || to.distanceTo(landing) > ARRIVED) {
 					aim(to);
 				}
+				return;
+			}
+			if (choice == Choice.GO_TO_FOOD && !aloft && to != null && !mob.isMoving()
+					&& to.distanceTo(mob.position()) > ARRIVED) {
+				takeOff();
+				aim(to);
+				reason += ": cannot walk there";
 				return;
 			}
 			if (landing != null && to != null && to.distanceTo(landing) > ARRIVED) {
@@ -900,6 +912,12 @@ public final class FlightDriver implements AnimalRoutine {
 		return Vec3.atBottomCenterOf(home);
 	}
 
+	/** Whether what lies under it, or over it, is water rather than ground. */
+	static boolean overWater(AnimatedMob mob) {
+		BlockPos top = mob.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, mob.blockPosition()).below();
+		return !mob.level().getFluidState(top).isEmpty();
+	}
+
 	private boolean avoided(Vec3 place) {
 		return avoid != null && avoid.distanceTo(place) <= ARRIVED;
 	}
@@ -1046,7 +1064,7 @@ public final class FlightDriver implements AnimalRoutine {
 				velocity = towards(point, soar.speed / SECOND);
 			}
 		} else if (landing != null && makesHeadway(landing)) {
-			velocity = landingStep(landing, fly.speed / SECOND);
+			velocity = heldUpOver(landing) ? null : landingStep(landing, fly.speed / SECOND);
 			if (velocity == null) {
 				land();
 				return;
@@ -1082,6 +1100,12 @@ public final class FlightDriver implements AnimalRoutine {
 		return landingStep(mob.position(), to, to.y + CLEAR + raise, step);
 	}
 
+	/** Whether it stands over the point on what fills only part of that block, such as deep snow. */
+	private boolean heldUpOver(Vec3 to) {
+		return mob.verticalCollisionBelow && Math.hypot(to.x - mob.getX(), to.z - mob.getZ()) <= ARRIVED
+				&& mob.getY() >= to.y && mob.getY() < to.y + 1;
+	}
+
 	/** As above from {@code at}, crossing at the height {@code cruise}; {@link AirEscape} flies the same way. */
 	static @Nullable Vec3 landingStep(Vec3 at, Vec3 to, double cruise, double step) {
 		double dx = to.x - at.x, dz = to.z - at.z, dy = to.y - at.y;
@@ -1089,8 +1113,9 @@ public final class FlightDriver implements AnimalRoutine {
 		if (across <= ARRIVED) {
 			return Math.abs(dy) <= DOWN ? null : new Vec3(dx, Mth.clamp(dy, -step, step), dz);
 		}
-		if (at.y < cruise - DOWN) {
-			return new Vec3(0, Math.min(cruise - at.y, step), 0);
+		if (at.y < cruise) {
+			// All the way up, or it bumps into what its crossing height clears; the game drops a step below 0.003.
+			return new Vec3(0, Mth.clamp(cruise - at.y, 0.01, step), 0);
 		}
 		double scale = Math.min(across, step) / across;
 		return new Vec3(dx * scale, 0, dz * scale);

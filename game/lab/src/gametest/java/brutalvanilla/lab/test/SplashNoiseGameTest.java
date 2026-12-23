@@ -9,7 +9,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** The noise of a splash and of a take-off (#385), heard by an ocelot, which freezes at any noise near it. */
+/**
+ * The noise of a splash and of a take-off (#385). An ocelot, which freezes at a noise, hears the splash; a rhino, which
+ * lifts its head at any, hears the heron: the ocelot hunts herons, and its prey's noise does not freeze it.
+ */
 public final class SplashNoiseGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
@@ -41,28 +44,32 @@ public final class SplashNoiseGameTest {
 
 	@GameTest(structure = PAD, maxTicks = 100, padding = 32)
 	public void aHeronThatTakesOffIsHeard(GameTestHelper helper) {
-		heron(helper, "take_off", ocelot -> helper.succeedWhen(() -> helper.assertTrue(ocelot.reason().equals(HEARD),
-				ocelot.behaviour() + ": " + ocelot.reason())));
+		heron(helper, "take_off", rhino -> helper.succeedWhen(() -> helper.assertTrue(rhino.reason().equals(HEARD),
+				rhino.behaviour() + ": " + rhino.reason())));
 	}
 
 	@GameTest(structure = PAD, maxTicks = 100, padding = 32)
 	public void aHeronThatPreensIsNot(GameTestHelper helper) {
-		heron(helper, "preen", ocelot -> {
-			helper.onEachTick(() -> helper.assertTrue(!ocelot.reason().equals(HEARD), "heard it preen"));
+		heron(helper, "preen", rhino -> {
+			helper.onEachTick(() -> helper.assertTrue(!rhino.reason().equals(HEARD), "heard it preen"));
 			helper.runAfterDelay(60, helper::succeed);
 		});
 	}
 
 	private static void heron(GameTestHelper helper, String clip, Consumer<Grazer> then) {
-		Grazer ocelot = ocelot(helper);
+		Grazer rhino = listener(helper, Species.WHITE_RHINOCEROS);
 		Grazer heron = spawn(helper, Species.HERON, START);
 		heron.manual();
 		helper.runAfterDelay(20, () -> heron.play(clip));
-		then.accept(ocelot);
+		then.accept(rhino);
 	}
 
-	/** An ocelot at its routine, 4 blocks from the edge of the pool and within 8 of the start. */
 	private static Grazer ocelot(GameTestHelper helper) {
+		return listener(helper, Species.OCELOT);
+	}
+
+	/** An animal at its routine, 4 blocks from the edge of the pool and within 8 of the start. */
+	private static Grazer listener(GameTestHelper helper, EntityType<Grazer> species) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
@@ -74,9 +81,9 @@ public final class SplashNoiseGameTest {
 				helper.setBlock(x, 1, z, Blocks.WATER);
 			}
 		}
-		Grazer ocelot = spawn(helper, Species.OCELOT, new Vec3(11.5, 2.0, 17.5));
-		ocelot.automatic("morning");
-		return ocelot;
+		Grazer listener = spawn(helper, species, new Vec3(11.5, 2.0, 17.5));
+		listener.automatic("morning");
+		return listener;
 	}
 
 	/** A badger that goes to the middle of the pool at this speed. */

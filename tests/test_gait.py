@@ -361,6 +361,22 @@ class Stand(unittest.TestCase):
                 self.assertAlmostEqual(pivot[0], target[0], places=5)
                 self.assertAlmostEqual(pivot[2], target[2], places=5)
 
+    def test_many_legs_at_once(self):
+        """Solving a stack of legs gives each the very numbers it gets alone, however many steps the others take."""
+        mob = quadruped(leg_height=10)
+        leg = gait.leg(mob, "front_leg_right")
+        rng = np.random.default_rng(2)
+        parents = gait.local(mob.part("body"), (rng.uniform(-4, 4, (50, 3)), rng.uniform(-0.5, 0.5, (50, 3))))
+        parents[0] = np.eye(4)
+        targets = gait._point(parents, leg.part.pivot)
+        ground, guesses = rng.uniform(-2, 2, 50), rng.uniform(-9, 9, (50, 2))
+        ground[0], guesses[0] = 0, 0
+        tilts = gait._tilts(leg, targets, ground, guesses)
+        turns, moves = gait._standing(leg, parents, tilts, ground)
+        for i in range(50):
+            alone = gait.stand(leg, parents[i], targets[i], ground[i], guesses[i])
+            self.assertEqual([v.tobytes() for v in alone], [v[i].tobytes() for v in (tilts, turns, moves)])
+
 
 if __name__ == "__main__":
     unittest.main()

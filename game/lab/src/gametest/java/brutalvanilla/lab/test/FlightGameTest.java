@@ -21,6 +21,8 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -37,17 +39,20 @@ public final class FlightGameTest {
 	private static final int PAD_SIZE = 25;
 	private static final int FLOOR_Y = 1;
 	private static final int SECOND = 20;
-	private static final long DAY = 6000, DUSK = 12500, NIGHT = 18000;
+	private static final long DAWN = 0, DAY = 6000, DUSK = 12500, NIGHT = 18000;
 	/** The ledge: the top of a stone pillar 3 blocks high; the bird stands in the block above it. */
 	private static final BlockPos LEDGE = new BlockPos(18, FLOOR_Y + 4, 12);
 	private static final Vec3 ON_LEDGE = Vec3.atBottomCenterOf(LEDGE);
 	private static final Vec3 ON_GROUND = new Vec3(6.5, FLOOR_Y + 1.0, 12.5);
 	private static final Vec3 ON_WOLF = new Vec3(12.5, FLOOR_Y + 1.0, 12.5);
+	/** Seven layers: it holds an animal up three quarters of a block. */
+	private static final BlockState DEEP_SNOW = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 7);
 	private static final double SOAR_HEIGHT = 14;
 	/** A recovery in small: a hit wakes it, until no threat within 12 for 5 s. */
 	private static final GroundPlan.Recovery RECOVERY = new GroundPlan.Recovery(12, 5 * SECOND);
 	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
 	private static final int AROUND = 24;
+	private static final int POOL_DEEP = 3;
 	/** In the shape {@code tools/flight_plan.py} writes a soaring plan's {@code PLAN}. */
 	private static final FlightDriver.Plan PLAN = new FlightDriver.Plan(
 			new FlightRoutine(
@@ -57,6 +62,80 @@ public final class FlightGameTest {
 					new FlightRoutine.Rest(action("sleep", 200), 0.6, true)),
 			new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT), Gate.is(Phase.DUSK)),
 			new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6), 1);
+
+	/** Fed and rested at the bottom of a pool: it comes up, flies to its ledge and does not drown. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 48, skyAccess = true)
+	public void comesUpOutOfDeepWater(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DAWN);
+		pool(helper, POOL_DEEP);
+		neverDrowns(helper, flier);
+		helper.succeedWhen(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "not at its ledge: " + flier.trace));
+	}
+
+	/** A wall too high for it keeps it from its ledge while it is over a pool: it does not come down in that to drown. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void doesNotComeDownInAPoolShortOfItsLedge(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DUSK);
+		pool(helper, 20);
+		neverDrowns(helper, flier);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("gave up")),
+						"never gave up: " + flier.trace))
+				.thenIdle(30 * SECOND)
+				.thenSucceed();
+	}
+
+	/** A pool from the pad's one side to a wall {@code height} blocks high before the ledge's pillar. */
+	private static void pool(GameTestHelper helper, int height) {
+		for (int x = 1; x <= 12; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean water = x > 1 && x < 12 && z > 0 && z < PAD_SIZE - 1;
+				for (int y = 1; y <= (x == 12 ? height : POOL_DEEP); y++) {
+					helper.setBlock(x, FLOOR_Y + y, z, water ? Blocks.WATER : Blocks.STONE);
+				}
+			}
+		}
+	}
+
+	private static void neverDrowns(GameTestHelper helper, Flier flier) {
+		helper.onEachTick(() -> helper.assertTrue(flier.mob.isAlive() && flier.mob.getAirSupply() > 0,
+				"drowns: " + flier.trace));
+	}
+
+	/** Hungry on the ground, a carcass far off behind a wall: it flies there. */
+	@GameTest(structure = PAD, maxTicks = 500, padding = 48, skyAccess = true)
+	public void fliesToAFarCarcassBehindAWall(GameTestHelper helper) {
+		eatsBehindAWall(helper, 14);
+	}
+
+	/** One near enough to walk to: stopped by the wall, it takes off instead of standing there. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48, skyAccess = true)
+	public void fliesToANearCarcassItCannotWalkTo(GameTestHelper helper) {
+		eatsBehindAWall(helper, 3);
+	}
+
+	/** Another stands on the carcass: it walks up beside that and does not take off and land there again and again. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
+	public void staysDownBesideASharedCarcass(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0.8, 0, DAY);
+		Vec3 carcass = ON_GROUND.add(2, 0, 2);
+		flier.carcass = helper.absoluteVec(carcass);
+		helper.spawnWithNoFreeWill(Species.PARROT, carcass).manual();
+		helper.onEachTick(() -> helper.assertTrue(flier.driver.where() != Where.AIR, "took off: " + flier.trace));
+		helper.runAfterDelay(250, helper::succeed);
+	}
+
+	private static void eatsBehindAWall(GameTestHelper helper, int away) {
+		Flier flier = new Flier(helper, ON_GROUND, 0.8, 0, DAY);
+		flier.carcass = helper.absoluteVec(ON_GROUND.add(away, 0, 3));
+		for (int x = 0; x < PAD_SIZE; x++) {
+			helper.setBlock(x, FLOOR_Y + 1, 14, Blocks.STONE);
+			helper.setBlock(x, FLOOR_Y + 2, 14, Blocks.STONE);
+		}
+		helper.succeedWhen(() -> helper.assertTrue(flier.mob.action() != null
+				&& flier.mob.action().name().equals("eat_held"), "not eating, " + flier.mob.position().distanceTo(flier.carcass)
+				+ " off: " + flier.trace));
+	}
 
 	/** Hungry by day with no carcass: it takes off and circles its soar's height up, round where it started. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
@@ -310,6 +389,15 @@ public final class FlightGameTest {
 				.thenExecute(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "left its ledge: "
 						+ flier.trace))
 				.thenSucceed();
+	}
+
+	/** Its ledge lies under deep snow, which holds it up above the ledge's own height: it lands on the snow. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void landsOnItsLedgeUnderDeepSnow(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DUSK);
+		helper.setBlock(LEDGE, DEEP_SNOW);
+		helper.succeedWhen(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "not at its ledge, "
+				+ flier.mob.position().y + ": " + flier.trace));
 	}
 
 	/**

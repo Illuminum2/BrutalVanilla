@@ -24,9 +24,10 @@ import ground_season
 import pastime_plan
 import threat_start
 from call_plan import compile_swim_call
-from ground_plan import YOUNG_BEYOND, YOUNG_KEEP, rest_tests
+from ground_plan import YOUNG_BEYOND, YOUNG_KEEP, hurry_waits, other_parent, rest_tests
 from hunt_plan import hunts_in
 from recovery_plan import compile_recovery
+from rut_plan import state_waits
 from water_hunt_plan import compile_water_hunt
 
 THREAT = ("alert", "warn", "defend", "flee")
@@ -188,7 +189,7 @@ def compile_follow(plan, vocab, behaviours, speed, ashore):
     walks = not ashore and follow["move"]["gait"] not in plan["profile"]["moves"]["swim"]
     gait = json.dumps(follow["move"]["gait"])
     return (name, f"new GroundPlan.Follow({json.dumps(name)}, {gait}, {speed}F, null, {beyond}, {keep}, {sight})",
-            [f"{name} on land (it follows in the water only)"] if walks else [])
+            ([f"{name} on land (it follows in the water only)"] if walks else []) + hurry_waits(name, follow))
 
 
 def compile_young(plan, vocab, gait, speed):
@@ -199,7 +200,7 @@ def compile_young(plan, vocab, gait, speed):
     follow = (f'new GroundPlan.Follow("follow_parent", {json.dumps(gait)}, {speed}F, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, '
               f'{sight})' if care == "follow" else "null")
     return (f"new GroundPlan.Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})",
-            ["young.care (carried: riding on its parent waits)"] if care == "carried" else [])
+            ["young.care (carried: riding on its parent waits)"] if care == "carried" else other_parent(young))
 
 
 def compile_urged(plan, name, b, action, at, zone, require):
@@ -385,7 +386,8 @@ def compile_swim(root, mob):
         ashore = (f"new SwimRoutine.Ashore(GroundRestPlace.ANYWHERE, {walk}F, new SwimRoutine.HaulOut("
                   f"{quote(haul_name)}, {quote(haul['act']['action'])}, {found['tired_above']}))")
     conditions = rest_tests(rest_starts)
-    require(conditions or not rest_name, f"{rest_name}.starts", "expected tired_above, alone or with (all) or instead of (any) day or night")
+    require(conditions and "tired_in_time" not in conditions or not rest_name, f"{rest_name}.starts",
+            "expected tired_above, alone or with (all) or instead of (any) day or night")
     time = conditions.get("time_is") if rest_name else None
     rule = RULES[next(iter(rest_starts)) if time else None]
     window = f"GroundTime.Gate.is(GroundTime.Phase.{time.upper()})" if time else "GroundTime.Gate.ANY"
@@ -413,6 +415,7 @@ def compile_swim(root, mob):
                                      lambda ok, field, why, n=name: require(ok, f"{n}.{field}", why))
                 require(not urged, f"{name}.starts.urge_above", "only one pastime runs by an urge")
                 urged = java
+                idle_waits += state_waits(name, b)
                 idles.add(name)
                 continue
             require(not at or ashore != "null", f"{name}.at", "its rest does not take it ashore")
@@ -424,6 +427,7 @@ def compile_swim(root, mob):
             spot = f"new GroundRestPlace({quote(at)}, {quote(zone)})" if at else "GroundRestPlace.ANYWHERE"
             pastimes.append(f"new Pastime({action(name, b, 'act')}, {minutes}, {starts_when}, {spot})")
             idles.add(name)
+            idle_waits += state_waits(name, b)
         except ValueError as error:
             idle_waits.append(f"{name} ({str(error).split(f'behaviours.{name}.', 1)[1]})")
     calls, called, call_waits = [], set(), []
