@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An animal whose plan has {@code cross_water} swims a channel to the food on its far bank and walks out; one without
@@ -96,6 +97,50 @@ public final class CrossWaterGameTest {
 			helper.assertTrue(animal.tickCount > 40 && !animal.isInWater() && animal.onGround() && at.y > GRASS_Y,
 					"still in the water: " + animal.name() + " " + animal.reason() + " at " + at);
 		}));
+	}
+
+	/** Two blocks wide on the bank of a stream, it goes on until its side is out of the water as well. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void anElephantOnTheBankStepsClearOfTheStream(GameTestHelper helper) {
+		getsOutOfTheStream(helper, Species.AFRICAN_BUSH_ELEPHANT, new Vec3(13.5, 5, 7.514), null);
+	}
+
+	/** Where a way found anew in each block leads back to the last, it keeps to one instead of swimming to and fro. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aLynxInABendOfAStreamGetsOut(GameTestHelper helper) {
+		getsOutOfTheStream(helper, Species.EURASIAN_LYNX, new Vec3(13.57, 4.362, 10.06), new Vec3(15.5, 5, 12.5));
+	}
+
+	/** A stream one block wide winds down steps over the whole pad; the animal starts in it at {@code from}, on a walk {@code to}. */
+	private static void getsOutOfTheStream(GameTestHelper helper, EntityType<Grazer> type, Vec3 from,
+			@Nullable Vec3 to) {
+		Grazer animal = spawn(helper, type, 2.5, Blocks.AIR);
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				int top = 6 + (int) Math.round(1.4 * Math.sin(x / 2.6) + 1.4 * Math.cos(z / 3.1));
+				boolean stream = x == 12 + Math.round(2 * Math.sin(z / 4.0)) && top <= 6;
+				for (int y = 1; y <= top; y++) {
+					helper.setBlock(x, y, z, y < top ? Blocks.DIRT : stream ? Blocks.WATER : Blocks.GRASS_BLOCK);
+				}
+			}
+		}
+		boolean[] wet = {false};
+		helper.startSequence()
+				.thenIdle(60)    // the water runs down first
+				.thenExecute(() -> {
+					Vec3 at = helper.absoluteVec(from);
+					animal.snapTo(at.x, at.y, at.z);
+					if (to != null) {
+						Vec3 goal = helper.absoluteVec(to);
+						helper.assertTrue(animal.getNavigation().moveTo(goal.x, goal.y, goal.z, 1), "no way");
+					}
+				})
+				.thenWaitUntil(() -> {
+					wet[0] |= animal.isInWater();
+					helper.assertTrue(wet[0] && !animal.isInWater() && animal.onGround(), "was wet: " + wet[0] + ", now "
+							+ animal.reason() + " at " + helper.relativeVec(animal.position()));
+				})
+				.thenSucceed();
 	}
 
 	/** 18 blocks from the only shore, farther than it looks all round, it swims there. */
