@@ -17,6 +17,7 @@
       "brutalvanilla.lab.test.CrocodileGameTest",
       "brutalvanilla.lab.test.CrossWaterGameTest",
       "brutalvanilla.lab.test.DeathGameTest",
+      "brutalvanilla.lab.test.BackToTheWaterGameTest",
       "brutalvanilla.lab.test.BadgerDigGameTest",
       "brutalvanilla.lab.test.DigOutGameTest",
       "brutalvanilla.lab.test.DiggerGameTest",
