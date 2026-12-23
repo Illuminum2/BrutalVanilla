@@ -30,8 +30,14 @@ public final class Ride {
 
 	/** Shares of the clip at take-off and touchdown ({@link ChangeMode}), and what it covers between them. Provisional. */
 	private static final double FORWARD = 6, UP = 0.45;
-	/** The seat as a share of the box's height, and blocks each of two sits from the middle. Provisional: no model marks one. */
-	private static final double SEAT_HEIGHT = 0.85, SEAT_APART = 0.35;
+	/**
+	 * The seat on the back's top as a share of the box's height, the head included: of a one-seater (horse, donkey) and of
+	 * a two-seater, whose humped model holds its head high (dromedary). With two, blocks before and behind the middle,
+	 * clear of the hump. Provisional: read off the models, which mark no seat.
+	 */
+	private static final double BACK = 0.97, BACK_OF_TWO = 0.77, FIRST_AHEAD = 0.65, SECOND_BEHIND = 0.5;
+	/** Blocks behind the middle of a single rider, so its legs clear the neck and mane. */
+	private static final double ONE_BEHIND = 0.15;
 	/** As the game's horses: slower sideways and backwards. */
 	private static final double SIDEWAYS = 0.5, BACKWARDS = 0.25;
 
@@ -138,7 +144,8 @@ public final class Ride {
 
 	/** Where a player sits: on its back, the first of two in front. */
 	Vec3 seat(Entity passenger) {
-		double ahead = plan.seats() == 1 ? 0 : mob.getPassengers().indexOf(passenger) == 0 ? SEAT_APART : -SEAT_APART;
-		return new Vec3(0, mob.getBbHeight() * SEAT_HEIGHT, ahead).yRot(-mob.getYRot() * Mth.DEG_TO_RAD);
+		boolean one = plan.seats() == 1;
+		double ahead = one ? -ONE_BEHIND : mob.getPassengers().indexOf(passenger) == 0 ? FIRST_AHEAD : -SECOND_BEHIND;
+		return new Vec3(0, mob.getBbHeight() * (one ? BACK : BACK_OF_TWO), ahead).yRot(-mob.getYRot() * Mth.DEG_TO_RAD);
 	}
 }
