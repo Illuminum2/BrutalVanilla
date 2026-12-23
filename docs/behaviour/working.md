@@ -264,7 +264,8 @@ provisional until it has a swim clip. A gait with no swim speed or a second
 is no nearer to the threat and runs on from there, with none straight away from
 the threat; one whose refuge is that water stays in it. Without a `cross_water` no walk leads through water,
 but an animal that got into some swims to the nearest land the same way, in
-its wander's gait (provisional). It gets up a bank one block above the water. The pad's
+its wander's gait (provisional). It gets up a bank one block above the water, also
+one that waded in (the moose) and finds no walk out. The pad's
 `CrossWaterGameTest` and `HighBankGameTest` cover it.
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
 after the threats and a rut fight): one into a zone its path goes through

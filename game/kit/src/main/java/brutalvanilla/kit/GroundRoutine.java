@@ -161,6 +161,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	private Function<BlockPos, @Nullable Season> seasons = place -> null;
 	private int nextChoice;
 	private int nextWalk;
+	/** Until when it leaves the shallows it waded into, as from water it does not go into; and where and since when it gets no further there. */
+	private int leavesUntil;
+	private Vec3 wadedTo = Vec3.ZERO;
+	private int wadedAt;
 	private int walkLeft;
 	private @Nullable Action current;
 	private int holdLeft;
@@ -1035,6 +1039,13 @@ public final class GroundRoutine implements AnimalRoutine {
 		// Fishing in the shallows it stands on the bottom: its crossing would take it ashore or across.
 		// One that never crosses water stands in all the shallows it goes into.
 		boolean fishes = (fishing() || plan.crossing() == null) && wades();
+		if (!fishes || !walking() || !mob.horizontalCollision || wadedTo.distanceToSqr(mob.position()) > 0.25) {
+			wadedTo = mob.position();
+			wadedAt = mob.tickCount;
+		} else if (mob.tickCount - wadedAt > 2 * SECOND) {
+			leaveShallows();
+			fishes = wades();
+		}
 		if (fishes) {
 			crossing.stand();
 		}
@@ -1429,9 +1440,22 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (fisher == null && plan.feeds().stream().noneMatch(GroundPlan.Feed::wades)) {
 			return false;
 		}
+		if (mob.tickCount < leavesUntil) {
+			return false;
+		}
 		String zone = SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
 		return fishingSeason() && plan.strike().source().where().contains(zone)
 				|| plan.feeds().stream().anyMatch(GroundPlan.Feed::wades) && wadingZone(mob.position()).equals("shallows");
+	}
+
+	/**
+	 * Out of shallows it cannot walk out of: from their floor a bank one block above the water is two blocks up. It swims
+	 * to land as from any water; one that fishes there stays.
+	 */
+	private void leaveShallows() {
+		if (fisher == null && mob.isInWater()) {
+			leavesUntil = mob.tickCount + 10 * SECOND;
+		}
 	}
 
 	/** The zone at a point for a feed it wades in for: shallows only where its eyes stay above the water, else it drowns. */
@@ -3315,6 +3339,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		reason = "no ground near to wander to";
+		leaveShallows();
 	}
 
 	/**
