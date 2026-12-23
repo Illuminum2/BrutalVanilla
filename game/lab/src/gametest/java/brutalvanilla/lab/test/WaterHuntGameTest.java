@@ -169,6 +169,19 @@ public final class WaterHuntGameTest {
 		eatsFromTheEdge(helper, Species.GREAT_WHITE_SHARK, OPEN_TOP + 0.1);
 	}
 
+	/** The same half a block further in, past its strike: its last blow threw it there. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theSharkEatsAKillThrownPastItsStrike(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		for (int x = POOL_TO + 1; x <= POOL_TO + 3; x++) {
+			for (int z = 11; z <= 13; z++) {
+				helper.setBlock(x, OPEN_TOP, z, Blocks.WATER);
+			}
+		}
+		eatsWhereItLies(helper, Species.GREAT_WHITE_SHARK, new Vec3(17.5, OPEN_BOTTOM, 12.5),
+				new Vec3(POOL_TO + 2.65, OPEN_TOP + 0.1, 12.5));
+	}
+
 	/** A seal it kills with one blow lies at this height a block and more beyond the pool's edge. */
 	private static void eatsFromTheEdge(GameTestHelper helper, EntityType<Grazer> species, double y) {
 		eatsWhereItLies(helper, species, new Vec3(17.5, OPEN_BOTTOM, 12.5), new Vec3(POOL_TO + 2.1, y, 12.5));
