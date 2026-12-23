@@ -233,7 +233,11 @@ public final class ShoulderGameTest {
 					Entity on = all.get(0).getVehicle();
 					helper.assertTrue(on == null || on == after[0] && on.level() == all.get(0).level(), "still on " + on);
 				})
-				.thenExecute(() -> remove(helper, after[0]))
+				.thenExecute(() -> {
+					helper.assertTrue(after[0].level().dimension() != Level.NETHER
+							|| owned(helper, player).get(0).level() == after[0].level(), "not through the portal after its owner");
+					remove(helper, after[0]);
+				})
 				.thenSucceed();
 	}
 
