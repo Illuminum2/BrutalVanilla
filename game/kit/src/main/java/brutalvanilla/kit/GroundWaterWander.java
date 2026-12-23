@@ -15,7 +15,8 @@ import org.jspecify.annotations.Nullable;
  * walks to water in reach and swims about there, afloat, within its range of where it went in. Outside its hours, or
  * while {@link GroundRoutine} wants it ashore, {@link GroundCrossing} swims it to land as any animal in water. One that
  * does not {@link Plan#goes} there by itself (the gull's {@code float}) only stays in water it got into.
- * shortcut: it swims in straight lines through open water, so it does not find its way round an island or a bend.
+ * shortcut: it swims in straight lines where its whole body has room, so it does not find its way round an island or a
+ * bend.
  */
 public final class GroundWaterWander {
 	private static final int SECOND = 20;
@@ -23,6 +24,8 @@ public final class GroundWaterWander {
 	private static final int STEP = 5;
 	/** Blocks its range is kept short by, so that the bank it came from stays within the crossing's look for land. */
 	private static final int MARGIN = 2;
+	/** Blocks between two looks along its line; at a whole block it misses a corner. */
+	private static final double LOOK = 0.2;
 
 	/**
 	 * {@code speed} in blocks per second ({@code profile.moves.swim}); {@code when}: the times of day it is there.
@@ -122,7 +125,7 @@ public final class GroundWaterWander {
 			nextSwim = mob.tickCount + random.nextInt(2, 7) * SECOND;
 		} else if (to == null && mob.tickCount >= nextSwim) {
 			to = target(level, surface);
-			nextSwim = mob.tickCount + 10 * SECOND;
+			nextSwim = mob.tickCount + (to == null ? 1 : 10) * SECOND;
 		}
 		double dx = to == null ? 0 : to.x - here.x;
 		double dz = to == null ? 0 : to.z - here.z;
@@ -159,14 +162,28 @@ public final class GroundWaterWander {
 		return null;
 	}
 
-	/** Water all the way there, just under the surface. */
-	private static boolean open(Level level, Vec3 from, Vec3 to, double surface) {
-		int steps = (int) Math.ceil(from.distanceTo(to));
+	/**
+	 * Water all the way there, just under the surface, with room for its body at the height it floats. One still over the
+	 * edge it came in by has none at first: it may leave that, but not meet another.
+	 */
+	private boolean open(Level level, Vec3 from, Vec3 to, double surface) {
+		double feet = surface - SwimDriver.AFLOAT * mob.getBbHeight();
+		if (mob.onGround()) {
+			feet = Math.max(feet, from.y);
+		}
+		boolean clear = false;
+		int steps = (int) Math.ceil(from.distanceTo(to) / LOOK);
 		for (int i = 1; i <= steps; i++) {
 			Vec3 at = from.lerp(to, (double) i / steps);
 			if (!water(level, BlockPos.containing(at.x, surface - 0.5, at.z))) {
 				return false;
 			}
+			boolean fits = level.noCollision(mob, mob.getDimensions(mob.getPose())
+					.makeBoundingBox(at.x, feet, at.z).deflate(1.0E-3));
+			if (!fits && (clear || i == steps)) {
+				return false;
+			}
+			clear |= fits;
 		}
 		return true;
 	}

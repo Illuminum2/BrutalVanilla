@@ -38,6 +38,8 @@ class StoopPlanTests(unittest.TestCase):
         self.assertEqual(java, EAGLE_JAVA)
         self.assertEqual(runs, {"hunt", "eat_kill"})
         self.assertFalse([d for d in deferred if d.startswith(("eat_kill.sends", "giving way"))], deferred)
+        # StoopDriver chooses through HuntRoutine.choose, which grades prey by its appeal.
+        self.assertFalse([d for d in deferred if "appeal" in d], deferred)
 
     def test_plans_without_a_stoop_are_not_its(self):
         for mob in ("griffon_vulture", "eurasian_lynx", "crocodile", "bison"):
