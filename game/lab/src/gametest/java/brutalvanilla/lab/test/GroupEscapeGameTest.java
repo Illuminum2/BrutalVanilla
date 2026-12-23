@@ -24,7 +24,8 @@ public final class GroupEscapeGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
 	private static final int GROUND_Y = 4;
-	private static final double[][] GROUP = {{10.5, 10.5}, {13.5, 10.5}, {10.5, 13.5}, {13.5, 13.5}, {12, 16.5}};
+	/** All 9 to 10.5 blocks from where the wolf comes in: within the 12 at which a hen flees. */
+	private static final double[][] GROUP = {{10.4, 10.4}, {11.5, 8}, {8, 11.5}, {13.3, 7}, {7, 13.3}};
 	private static final Vec3 WOLF = new Vec3(3.5, GROUND_Y + 1, 3.5);
 	private static final int SECOND = 20;
 	/** How long the wolf hunts them, and how long each one's flight is watched. */
