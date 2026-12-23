@@ -12,6 +12,7 @@ import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.BearPlan;
 import brutalvanilla.lab.gen.GreyWolfPlan;
 import brutalvanilla.lab.gen.LionPlan;
+import brutalvanilla.lab.gen.PolarBearPlan;
 import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.ArrayList;
 import java.util.List;
@@ -219,6 +220,19 @@ public final class HunterGameTest {
 				.thenExecute(() -> zebra.snapTo(zebra.getX() + 8, zebra.getY(), zebra.getZ()))
 				.thenWaitUntil(() -> helper.assertTrue(lion.said("prey out of reach"), "no chase: " + lion.trace))
 				.thenExecute(() -> helper.assertTrue(zebra.getHealth() == zebra.getMaxHealth(), "hurt: " + lion.trace))
+				.thenSucceed();
+	}
+
+	/** Its strike has no crouch: from close by too it runs up to its prey while it plays, and hits by its mark. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void aPolarBearsRushHitsFromCloseBy(GameTestHelper helper) {
+		var bear = new Hunter(helper, Species.POLAR_BEAR, PolarBearPlan.PLAN);
+		var sheep = still(helper, Species.DOMESTIC_SHEEP, 2.7);
+		bear.routine.drives(0.9, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(sheep.getHealth() < sheep.getMaxHealth(), "no hit: " + bear.trace))
+				.thenExecute(() -> helper.assertFalse(bear.said("prey out of reach") || bear.said("prey in reach"),
+						"its rush did not hit: " + bear.trace))
 				.thenSucceed();
 	}
 

@@ -502,14 +502,17 @@ public final class HuntDriver {
 		leapTicks++;
 	}
 
-	/** After its prey: a path to it once a think, or straight on once it is near and in sight. */
+	/**
+	 * After its prey: a path to it once a think, or straight on once it is near and in sight. A rush keeps to paths: a
+	 * straight move would hurry out its strike, which allows no gait.
+	 */
 	private void follow(LivingEntity target, float speed) {
 		if (!mob.thinks() && (mob.isMoving() || !mob.getNavigation().isDone()) || !mob.onGround()) {
 			return;
 		}
 		boolean near = Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= STEP_TO
 				&& Math.abs(target.getY() - mob.getY()) <= mob.maxUpStep();
-		if (near && mob.hasLineOfSight(target)) {
+		if (near && mob.hasLineOfSight(target) && !(phase == Phase.POUNCE && rushes())) {
 			pathless = 0;
 			mob.move(target.position(), speed);
 			return;
