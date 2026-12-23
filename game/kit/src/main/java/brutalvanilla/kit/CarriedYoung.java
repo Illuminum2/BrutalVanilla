@@ -35,11 +35,13 @@ final class CarriedYoung {
 		this.together = together;
 	}
 
-	/** The nearest free parent within these blocks, null with none and for one that has grown up; it need not see it. */
+	/** Its own parent if that is free within these blocks, else the nearest free one; null with none and for one that has grown up. It need not see it. */
 	@Nullable AnimatedMob nearest(double within) {
+		AnimatedMob own = mob.ownParent(within);
 		return !mob.isYoung() ? null : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(within),
 				o -> cares(o) && !o.isVehicle() && !o.isPassenger() && mob.distanceTo(o) <= within).stream()
-				.min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
+				.min(Comparator.<AnimatedMob, Boolean>comparing(o -> o != own).thenComparingDouble(mob::distanceToSqr))
+				.orElse(null);
 	}
 
 	/** Gets onto it. False where the game refuses. */

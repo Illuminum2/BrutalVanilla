@@ -297,6 +297,12 @@ something in its way holds up (for 2 to 8 seconds), lives for 30 seconds as
 with none in sight. These numbers are provisional. The young rest at their own
 ledge or roost (`YoungFliersGameTest`).
 
+A game that lets young be born names each one's parent with
+`young.setBornTo(mother)`, before or after it is in the world. The young one
+then keeps to that one, also when another grown one is nearer, and is saved with it.
+With that one dead or out of its sight range it follows the nearest grown one,
+as one never told does (`YoungGameTest`).
+
 The young grow up after the plan's `months` by the game's calendar, a year of
 64 days, so 5 1/3 days a month and never more than the 64
 (`AnimalSpecies.childhood`, in ticks). `AnimatedMob.growUp()` is the step: it

@@ -958,14 +958,17 @@ public final class SwimDriver implements AnimalRoutine {
 	}
 
 	/**
-	 * A young one's parent, as the ground routine picks it: the one it has while that is alive, in the water and in range,
-	 * else the nearest grown one it sees there.
+	 * A young one's parent, as the ground routine picks it, but only in the water: its own, else the one it has, else the nearest grown one it sees there.
 	 */
 	private @Nullable AnimatedMob parent() {
 		if (!mob.isYoung() || routine.young() == null || routine.young().follow() == null) {
 			return null;
 		}
 		double sight = routine.young().follow().sight();
+		AnimatedMob own = mob.ownParent(sight);
+		if (own != null && own.isInWater()) {
+			return own;
+		}
 		AnimatedMob parent = mob.parent();
 		return parent != null && parent.isAlive() && !parent.isYoung() && parent.isInWater() && parent.level() == mob.level()
 				&& mob.distanceTo(parent) <= sight ? parent : nearestMember(sight, false, o -> !o.isYoung());
