@@ -14,6 +14,7 @@ import sys
 import behaviour_check as bc
 from air_threats_plan import compile_squabble, compile_threats
 from recovery_plan import compile_recovery
+from rut_plan import state_waits
 from stoop_plan import compile_stoop
 from young_plan import compile_flying_young
 
@@ -215,6 +216,10 @@ def compile_plan(root, mob):
             value = compile_squabble(plan, n, b)
             if value and squabble == "null":
                 squabble, fought = value, {n}
+                deferred += state_waits(n, b)
+                for i, inter in enumerate(plan["interaction"]):
+                    if inter["name"] == b["interaction"]:
+                        deferred += state_waits(f"interaction[{i}]", inter)
             else:
                 deferred.append(f"{n} (a flier only has a squabble at a carcass)")
     young, no_young = compile_flying_young(plan, vocab, soar_gait, moves["fly"][soar_gait])

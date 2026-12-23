@@ -161,9 +161,10 @@ class LabSpeciesTests(unittest.TestCase):
 
     def test_owner_ride_is_a_mount_on_the_ground_only(self):
         ride = {"seats": 2, "saddle": True, "sprint": {"action": "dash"}}
-        self.assertEqual(('new Ride.Plan(2, true, "dash", false, null)', []), lab_species.ride_plan({"ride": ride}, "Plan"))
-        java, deferred = lab_species.ride_plan({"tame": {"by": "ride"}, "ride": {"saddle": True}}, "Plan")
-        self.assertEqual("new Ride.Plan(1, true, null, true, null)", java)
+        self.assertEqual(('new Ride.Plan(2, true, "dash", false, null, false)', []), lab_species.ride_plan({"ride": ride}, "Plan"))
+        java, deferred = lab_species.ride_plan({"tame": {"by": "ride"}, "ride": {"saddle": True}, "carry": ["chest"]},
+                                               "Plan")
+        self.assertEqual("new Ride.Plan(1, true, null, true, null, true)", java)
         self.assertEqual("null", lab_species.ride_plan({"ride": ride}, "Swim")[0])
         self.assertEqual(("null", []), lab_species.ride_plan({}, "Plan"))
 

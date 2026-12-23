@@ -19,10 +19,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>The game also misses steps that are too high to walk up. It takes the ground under thin snow for the height of a
  * node, looks for a wide mob's node only at one corner of its body, where the ground may lie lower, and calls such a node
  * reached before the mob is up there. The mob then pushed against the step for good; here it jumps.
+ *
+ * <p>For the same reason the game lets a wide mob turn for the next node too early. Where that would take it over a drop,
+ * it goes on to the point here first.
  */
 final class AimNavigation extends GroundPathNavigation {
 	/** Blocks along each axis from the point it is sent to at which it is there. */
 	private static final double THERE = 0.1;
+	/** Blocks from the point it is sent to within which the game may let it turn for the next. */
+	private static final double TURNS = 2;
 	/** Blocks a body that ends at a block's edge stays short of the next one. */
 	private static final double EDGE = 1.0E-4;
 
@@ -46,9 +51,22 @@ final class AimNavigation extends GroundPathNavigation {
 				&& Math.abs(aim.y - mob.getY()) < getMaxVerticalDistanceToWaypoint()) {
 			path.advance();
 		}
-		if (!path.isDone()) {
+		if (path.isDone()) {
+			return;
+		}
+		if (cutsCorner(aim)) {
+			doStuckDetection(getTempMobPos());
+		} else {
 			super.followThePath();
 		}
+	}
+
+	/** Whether a wide mob near this point would leave safe ground if it turned for the next one now. */
+	private boolean cutsCorner(Vec3 aim) {
+		int next = path.getNextNodeIndex() + 1;
+		return mob.getBbWidth() >= 1 && next < path.getNodeCount()
+				&& aim.subtract(mob.position()).horizontalDistance() < TURNS
+				&& !StraightWay.safe(mob, path.getEntityPosAtNode(mob, next));
 	}
 
 	/** The highest ground under the whole body, with the snow that lies there. */

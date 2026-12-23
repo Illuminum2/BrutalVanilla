@@ -95,6 +95,61 @@ public final class RutDriverGameTest {
 		fights(helper, Species.REINDEER, REINDEER, Season.AUTUMN, Set.of(), Set.of());
 	}
 
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48)
+	public void bisonStayOnTheirSidesOfLava(GameTestHelper helper) {
+		stayOnTheirSides(helper, LabMod.BISON, BISON, Season.SUMMER);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48)
+	public void muskOxenStayOnTheirSidesOfLava(GameTestHelper helper) {
+		stayOnTheirSides(helper, Species.MUSK_OX, MUSK_OX, Season.SUMMER);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48)
+	public void redDeerStayOnTheirSidesOfLava(GameTestHelper helper) {
+		stayOnTheirSides(helper, Species.RED_DEER, RED_DEER, Season.AUTUMN);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48)
+	public void reindeerStayOnTheirSidesOfLava(GameTestHelper helper) {
+		stayOnTheirSides(helper, Species.REINDEER, REINDEER, Season.AUTUMN);
+	}
+
+	/** Where the lava ends short of the floor's edge, they meet round it and fight. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48)
+	public void redDeerMeetRoundLava(GameTestHelper helper) {
+		Pair pair = new Pair(helper, Species.RED_DEER, RED_DEER, Season.AUTUMN, HEAVY, LIGHT);
+		lava(helper, pair, 23);
+		helper.succeedWhen(() -> helper.assertTrue(pair.steps[3] > 0, "no clash: " + pair));
+	}
+
+	/** They see each other across a strip of lava with no way round: they threaten, but neither walks into it. */
+	private static void stayOnTheirSides(GameTestHelper helper, EntityType<? extends LabAnimal> type, RutDriver.Plan plan,
+			Season season) {
+		Pair pair = new Pair(helper, type, plan, season, HEAVY, LIGHT);
+		lava(helper, pair, FLOOR);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(pair.step() >= 0, "no fight: " + pair))
+				.thenExecuteFor(1000, () -> {})
+				.thenSucceed();
+	}
+
+	/** A strip two wide between them, as far as {@code end}. */
+	private static void lava(GameTestHelper helper, Pair pair, int end) {
+		for (int x = 20; x <= 21; x++) {
+			for (int z = 0; z < end; z++) {
+				helper.setBlock(x, 0, z, Blocks.STONE);
+				helper.setBlock(x, 1, z, Blocks.LAVA);
+			}
+		}
+		helper.onEachTick(() -> {
+			for (Fighter one : List.of(pair.a, pair.b)) {
+				helper.assertTrue(!one.mob.isInLava() && one.mob.isAlive(), "in the lava at "
+						+ helper.relativeVec(one.mob.position()) + ": " + pair);
+			}
+		});
+	}
+
 	/** The heavier finds the lighter; every step comes in order, the lighter one leaves and both are free. */
 	private static Pair fights(GameTestHelper helper, EntityType<? extends LabAnimal> type, RutDriver.Plan plan,
 			Season season, Set<String> heavyClips, Set<String> lightClips) {

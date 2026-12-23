@@ -95,7 +95,8 @@ def compile_flit(root, mob):
     require(zone in bc.zones_of(plan["profile"], vocab), f"{rest_name}.at", f"{home} is in {zone}, not one of its zones")
     starts = rest.get("starts", {})
     tests = rest_tests(starts) or {}
-    require(tests and "all" not in starts, f"{rest_name}.starts", "expected tired_above, or any of it and day or night")
+    require(tests and "all" not in starts and "tired_in_time" not in tests, f"{rest_name}.starts",
+            "expected tired_above, or any of it and day or night")
     window = f"Gate.is(Phase.{tests['time_is'].upper()})" if "time_is" in tests else "Gate.ANY.not()"
     clip = rest["lie"]["action"]
     require("loop" in clips[clip], f"{rest_name}.lie.action", f"{clip} needs a hold loop")

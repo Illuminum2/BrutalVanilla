@@ -2,6 +2,7 @@ import contextlib
 import io
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import numpy as np
@@ -240,6 +241,15 @@ class Hidden(unittest.TestCase):
     def test_coplanar_faces_alike_both_show(self):
         p = modelspace.texel_field(model_of(("a", (4, 4, 4), (0, 0, 0)), ("b", (2, 2, 2), (0, 0, 0))).read())
         self.assertFalse(p.hidden[(p.cube == "b") & (p.face == "north")].any())
+
+
+class Joints(unittest.TestCase):
+    def test_far_boxes_change_nothing(self):
+        """Only boxes near a face are tested for joints; testing every box gives the same distances."""
+        model = texture.Sheet.for_mob("bear", FIXTURE).model
+        near = modelspace.texel_field(model).joint
+        with unittest.mock.patch.object(modelspace, "REACH", np.inf):
+            self.assertEqual(near.tobytes(), modelspace.texel_field(model).joint.tobytes())
 
 
 class Noise(unittest.TestCase):

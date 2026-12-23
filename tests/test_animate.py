@@ -2,6 +2,7 @@ import contextlib
 import io
 import math
 import unittest
+import unittest.mock
 
 import numpy as np
 from helpers import BearCopy
@@ -179,6 +180,24 @@ class Curves(unittest.TestCase):
         curve(anim, "tail", "rotation", y=wave(4, 2))
         with self.assertRaises(BuildError):
             curve(anim, "tail", "rotation", x=wave(4, 2))
+
+
+class LinearFit(unittest.TestCase):
+    def test_replaying_only_the_split_stretch(self):
+        """The fit replays only what a new key changes, and picks the keys a replay of everything picks."""
+        t = np.linspace(0, 3, 721)
+        for loop in (False, True):
+            target = np.stack([9 * np.sin(2 * np.pi * t / 3), 4 * np.sin(4 * np.pi * t) + t * (3 - t), 0 * t], axis=1)
+            chosen = {0, 100, 720}
+            while True:
+                idx = sorted(chosen)
+                error = np.abs(animate._play(*animate._keys(t, target, idx, "linear", loop), t) - target).max(axis=1)
+                if error.max() <= 0.05:
+                    break
+                chosen.add(int(np.argmax(error)))
+            with unittest.mock.patch.object(animate, "SEAM", math.inf):     # the keys before the seam gets its own
+                self.assertEqual(animate._fit(t, target, [100], 0.05, loop, "linear"), idx)
+                self.assertGreater(len(animate._fit(t, target, [100], 0.05, loop, "linear", enough=9)), 9)
 
 
 class Seam(unittest.TestCase):

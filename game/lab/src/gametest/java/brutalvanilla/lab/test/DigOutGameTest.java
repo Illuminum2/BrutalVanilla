@@ -13,6 +13,7 @@ import brutalvanilla.kit.MobAnimation;
 import brutalvanilla.kit.PredatorFeed;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -84,6 +85,15 @@ public final class DigOutGameTest {
 		var badger = new Badger(helper, QUICK, 0.8);
 		var rabbit = badger.rabbitAt(AT_HOLE.add(0, 0, 3));
 		badger.leaves("leaves the european_rabbit not in a burrow", rabbit);
+	}
+
+	/** A chicken's places are perches: one that stands on a burrow is not in it. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aChickenThatStandsOnABurrowIsLeft(GameTestHelper helper) {
+		var badger = new Badger(helper, QUICK, 0.8);
+		var chicken = helper.spawnWithNoFreeWill(Species.CHICKEN, AT_HOLE);
+		chicken.manual();
+		badger.leaves("leaves the chicken not in a burrow", chicken);
 	}
 
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
@@ -178,12 +188,12 @@ public final class DigOutGameTest {
 			return rabbit;
 		}
 
-		/** As {@code tools/hunt_plan.py} writes the rabbit's profile; the test knows no other prey. */
+		/** As {@code tools/hunt_plan.py} writes the rabbit's profile; the chicken's is its own, and the test knows no other prey. */
 		static HuntRoutine.@Nullable Profile profile(LivingEntity other) {
 			return EntityType.getKey(other.getType()).getPath().equals("european_rabbit")
 					? new HuntRoutine.Profile("european_rabbit", "burrower", 1.6, Set.of("mammal", "rodent"),
 							Set.of("group"), 7.3F, Set.of("burrow"))
-					: null;
+					: other.getType() == Species.CHICKEN ? PreyProfiles.BY_MOB.get("chicken") : null;
 		}
 
 		boolean said(String reason) {
