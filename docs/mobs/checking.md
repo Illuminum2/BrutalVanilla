@@ -61,7 +61,7 @@ part's rotation per frame and each foot's height, and for walk, trot and
 run each foot's contacts and slide
 ([animating](animating.md#checking-an-animation)), and for an action with a
 loop section in the card's `[play]` the seam's jump and kink
-([the play table](layout.md#the-play-table)); with `--pose <name>`, a
+([the play table](../reference/mob/play-table.md)); with `--pose <name>`, a
 pose from `build.py`'s `POSES`. Quote these numbers instead of describing a
 picture.
 

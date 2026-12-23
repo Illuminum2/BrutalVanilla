@@ -21,7 +21,7 @@ Read both before building.
   `<Shape>Generator.java` and helper classes named `<Shape>...`.
 
 Every other file is shared
-([adding a shape](../../../game/objects/README.md#adding-a-shape)). If you
+([adding a shape](../../../docs/objects/adding-a-shape.md)). If you
 need one changed, work around it and name the change in your report.
 
 ## 1. The species

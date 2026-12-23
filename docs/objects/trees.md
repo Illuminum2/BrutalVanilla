@@ -5,7 +5,7 @@ A tree in the [object library](../../game/objects/README.md) is a shape
 species (`definitions/<species>.json`). The shape decides how a tree of
 its kind is built; the definition gives one species' numbers. The files
 a shape owns, the invariants every tree keeps and the helper API are in
-[adding a shape](../../game/objects/README.md#adding-a-shape); this page
+[adding a shape](adding-a-shape.md); this page
 is about what makes the result a good tree. How to look at it and what to
 test is in [checking trees](checking-trees.md).
 
@@ -111,7 +111,7 @@ inspiration."
 
 | Shape | Species | Notes |
 |---|---|---|
-| `conifer` | fir, spruce, white spruce, balsam fir, black spruce, larch | Needle fans on tiers, no branch logs. A narrow spindle (black spruce) still needs irregular tiers. Larch (Larix): a slender cone of short, tapering boughs, a few to every layer, with longer ones and gaps every two or three layers; airier than spruce and fir, but the trunk does not show within the crown and no tier reads as a plate; many old ones have lost their top. Krummholz is no species but a habit: fir and spruce grow as a small tree bent over to the east, its stem bare at the root and its needles in the lee, when the request's stand is `wind_beaten` ([README](../../game/objects/README.md#krummholz)); how often it stands where is the pack's choice |
+| `conifer` | fir, spruce, white spruce, balsam fir, black spruce, larch | Needle fans on tiers, no branch logs. A narrow spindle (black spruce) still needs irregular tiers. Larch (Larix): a slender cone of short, tapering boughs, a few to every layer, with longer ones and gaps every two or three layers; airier than spruce and fir, but the trunk does not show within the crown and no tier reads as a plate; many old ones have lost their top. Krummholz is no species but a habit: fir and spruce grow as a small tree bent over to the east, its stem bare at the root and its needles in the lee, when the request's stand is `wind_beaten` ([README](../reference/objects/conifer.md#krummholz)); how often it stands where is the pack's choice |
 | `rainforest` | kapok, cacao | Kapok: tall bole, emergent crown with its main limbs showing below it, a root collar with fins, rare 2×2. Cacao: low, spreading understory tree |
 | `umbrella` | acacia | A near-round disc, one layer at the rim and two inside, with one smaller, off-centre, uneven third layer when broad, on a visible fan of limbs that fork low; taller than a table, underside stepping down towards the fork |
 | `bottle` | baobab | A barrel of a trunk, five to six blocks across, that ends abruptly in a few thick limbs; a wide, flat crown of separate tufts with gaps between them, each at least three blocks wide. Young: a slim stem with one tuft |

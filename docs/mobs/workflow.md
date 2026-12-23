@@ -174,7 +174,7 @@ The files and the card are described in [the layout](layout.md); the
 builder in [building](building.md). Blockbench is optional: for looking at
 the model and for hand edits. A model edited by hand in Blockbench no
 longer matches its `build.py`; set `source = "blockbench"` in the card
-([the card](layout.md#the-mob-card-mobtoml)) and keep editing it there.
+([the card](../reference/mob/mob-toml.md)) and keep editing it there.
 
 ## 3. Show it, ask, change, answer
 
@@ -344,7 +344,7 @@ them all at once with the same `build.py`:
 - each form with `build(form=...)`, written by `build <id> --form <name>`:
   a body of its own where sex or age shows (no antlers, longer horns),
   the rig's parts and the main model's animations;
-- each coat as a texture in every model ([building](building.md#coats)):
+- each coat as a texture in every model ([building](../reference/mob/forms-and-coats.md#coats)):
   mostly other ramps and markings, and the parts only that coat shows;
   then `build <id>` and each form are built again.
 

@@ -224,7 +224,7 @@ If the card has `[forms]` or `[coats]`, the contributor approves the
 animation stage first (the bar offers **Approve animated**, not Ship).
 Then make them all in one go, without changing the card's `stage`
 ([variants step](../../../docs/mobs/workflow.md#the-variants-step),
-[building](../../../docs/mobs/building.md#forms)):
+[building](../../../docs/reference/mob/forms-and-coats.md#forms)):
 
 - Forms: `build()` takes `form=None` (the main model); each form has a
   body of its own where sex or age shows (antlers left out, longer

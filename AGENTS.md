@@ -5,6 +5,11 @@ You are a coding agent helping a contributor work on
 issue, start with [working on behaviour](docs/behaviour/working.md) and
 the [game kit](game/README.md). The asset workflows below are for art.
 
+Find any page from [docs/README.md](docs/README.md): folder, file name and
+heading say what it answers, so read only the page you need. Exact syntax of
+scripts, cards and commands is in [docs/reference/](docs/reference/README.md);
+how the tools work, for changing them, in [docs/tools/](docs/tools/README.md).
+
 ## Choosing the next issue
 
 Finish existing claims, handoffs and requested reviews under their original

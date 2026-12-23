@@ -46,7 +46,7 @@ how this mob does it. **Motions** are a mob's own (`rear`, `whistle`,
 `preen`); a mob that does the same uses the same name.
 
 What a mob gets, from its rig's `animations` and `wanted`
-([layout](layout.md#rig-types-rigsrigtoml)):
+([layout](../reference/mob/rigs-toml.md)):
 
 | Mob | Gets |
 |---|---|
@@ -73,7 +73,7 @@ animals mostly). Water-living mobs add `swim`.
   asleep from a distance, so an animal that sleeps standing gets a
   clearly lowered head, not its rest pose.
 - **`walk`, `trot` and `run`** are played by distance: the play data reads
-  each one's stride from its keys ([layout](layout.md#the-play-data-file)).
+  each one's stride from its keys ([layout](../reference/mob/play-json.md)).
   The other gaits (`swim`, `fly`, `glide`, `climb`, `stalk`, `charge`)
   get no stride and are played by time. For `climb`, `stalk` and
   `charge` that means the feet match the ground at one speed only, the
@@ -150,7 +150,7 @@ What follows from the sum:
 Many actions have a middle that could go on: chewing, sleeping, rubbing
 in the dust, preening, keeping watch. Mark that middle as the action's
 **loop section**, its hold, in the card
-([the play table](layout.md#the-play-table)). The section cuts the clip
+([the play table](../reference/mob/play-table.md)). The section cuts the clip
 into three parts: the **way in** from 0 to its start, the **hold**, and
 the **way out** from its end to the clip's end. The game plays the way in
 once, repeats the hold for as long as it holds the action, then plays the
@@ -486,7 +486,7 @@ around the mob:
 - **Turning and moving the mob.** The mob turns and travels as a whole.
   No clip yaws the body to change direction or moves the mob over the
   ground; a lunge that covers ground says so with `travel`
-  ([the play table](layout.md#the-play-table)).
+  ([the play table](../reference/mob/play-table.md)).
 - **Being hit and dying.** The hop and the push of a hit and the fall at
   death are the game's, as for every vanilla mob: make no `hurt` and no
   `death` clip.
@@ -519,24 +519,9 @@ Starting points from one test mob (a bear: ±30 degrees read as scissoring
 wedges, ±16 to 21 calm and vanilla-like); correct them by experience. Lift:
 1 texel by default.
 
-```python
-from brutalvanilla import gait
+### Calls of `gait`
 
-walk = mob.animation("walk", 1.0, "loop")
-result = gait.walk(mob, walk, gait.WALK, swing=18)
-gait.follow(walk, "head", "body", lag=0.06, scale=(-4, 0, 0), source_channel="position", source_axis="y")
-print("\n".join(result.lines()))        # while working; leave it out of the final script
-```
-
-| Call | Does |
-|---|---|
-| `gait.walk(model, animation, gait=WALK, swing=None, stride=None, legs=None, lift=1, bob="body", tolerance=0.05, body=None)` | Keys rotation x and position y of every leg (and position y of `bob`), linear, looping. Give exactly one of `swing` (degrees each way at touchdown and lift-off, on the longest leg; shorter legs swing more) and `stride` (blocks per cycle). With `body` (below) it keys all three axes of the legs and of `bob` |
-| `gait.body_motion(roll=0, pitch=0, yaw=0, heave=0, surge=0, sway=0)` | The body's motion in the walk, on top of the bob (below) |
-| `gait.WALK`, `TROT`, `PACE`, `BIPED_WALK` | Gait tables `{role: (touchdown, duty)}`; give your own for other legs (six legs, a limp) |
-| `legs={role: part}` | Which part plays which role; by default from the names: `front_leg_left` is `fore_left`, `hind_leg_right` is `hind_right`, `leg_left` is `left` |
-| `gait.follow(animation, part, source, lag, scale, ...)` | A passive part repeats another's motion later and smaller (head, tail, ears) |
-| `gait.contacts(model, name, {part: (touchdown, duty)}, stride)` | The foot check for any walk, a hand-keyed one too |
-| `gait.measured_gait(model, name, parts)` | The gait table read back from a keyed walk |
+`walk`, `body_motion`, `follow`, `contacts`, `measured_gait` and the gait tables: [`gait`: walks from the legs' geometry](../reference/mob/gait.md#calls-of-gait).
 
 ### The body in the walk
 
@@ -611,23 +596,13 @@ horses and deer at medium speed, never bears; `PACE` for camels and
 giraffes. The legs must hang straight down at rest and stand on y = 0.
 `walk` refuses an animation that already has keys on those parts.
 
-**What the result says.** The first line gives the stride and "the game
-must play N seconds of this animation per block walked"; the play data
-reads the same stride back from the keys ([layout](layout.md#the-play-data-file)),
-so it needs no card table. Per
-leg: **slide**, how far the edge a foot stands on moves over the ground
-per stance (aim below 0.3 texel); **sink**, the deepest below the ground
-(aim below 0.15); **hover**; **swing**, the hip angle range; **socket**, how
-far the leg's pivot moves in its parent; **down at** and **duty**, when the
-foot lands and its share of the cycle, as `measure` reads them from the
-keys (a foot is down while it moves backwards under the body). **Warnings** appear when the fore
-and hind leg of one side overlap at the ends of their swing (each at its
-extreme angle, so it may warn where the two extremes never coincide), or
-when a leg leaves its socket downward by more than its inset into the body
-(a gap shows): give a smaller swing, set the legs apart or deeper, or
-`bob=None`.
+### What the result says
 
-**In the game** a gait is played by the distance walked, one cycle per
+Stride, slide, sink, hover, socket and the warnings of `result.lines()`: [`gait`: walks from the legs' geometry](../reference/mob/gait.md#what-the-result-says).
+
+### A gait in the game
+
+In the game a gait is played by the distance walked, one cycle per
 stride, so the feet match the ground at any speed; the keys are never
 scaled. Each gait has a natural speed, its stride divided by its length,
 and the game uses the gait whose natural speed is nearest the mob's, by ratio
@@ -668,109 +643,15 @@ For the clips this means:
 
 ## Poses and timelines
 
-A pose gives parts an offset from rest; parts it does not name stay at rest.
-
-```python
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, scale, twitch, wave
-
-CROUCH = Pose(body=rot(-4), head=rot(3))
-_RIGHT = Pose(front_leg_right=rot(-36, 0, 8), ear_right=rot(-12, 0, -6))
-REARED = Pose(body=rot(60), head=rot(-42), tail=rot(20)) | _RIGHT | _RIGHT.mirrored()
-POSES = {"crouch": CROUCH, "reared": REARED}          # module level: preview and measure find them
-
-def rear(animation):
-    t = Timeline(animation)
-    t.at(0, REST).at(0.15, CROUCH)
-    t.at(0.8, REARED, ease="overshoot", amount=0.05, lag={"ear_right": 0.1, "ear_left": 0.1, "tail": 0.15})
-    t.hold(until=2.3, lag={})
-    t.at(3, REST)
-    t.add("body", "rotation", z=between(wave(1, 1), 0.9, 2.3))     # a sway on top of the poses
-    for fit in t.write():
-        print(fit)                                                 # while working
-```
-
-| Call | Does |
-|---|---|
-| `rot(x, y, z)`, `pos(x, y, z)`, `scale(s)` or `scale(x, y, z)` | A part's offset: degrees, texels, factors; `+` combines them |
-| `Pose(part=..., ...)` | The pose; a plain `(x, y, z)` is a rotation |
-| `pose.mirrored()` | Left and right swapped: `_left` and `_right` parts trade, rotation y and z and position x change sign |
-| `pose.blend(other, amount)`, `pose \| other` | In between (0 is this pose, 1 the other); both poses' parts, the right one's where both name a part |
-| `rot(x, y, z, about=(x, y, z))` | A rotation about that point of the model (at rest) instead of the part's pivot: `body=rot(55, about=(0, 10, 8))` rears about the hind hips. Blends keep the point in place all the way; a pose without a point turns about its neighbour pose's point |
-| `REST` | Every part at rest |
-| `Timeline(animation, planted=(), ground=False, loose=())` | A one-shot (or a loop) as poses at times; `planted=("hind_leg_right", "hind_leg_left")` keeps those legs' soles on their spot at rest through every pose and blend, solved like the walk against the body as keyed (their own poses only matter for stills). `ground=True`, for lying down and rolling: nothing solid sinks into the ground between the poses. Where the body would, the whole mob is lifted, so it rolls over its own edges; where a leg would, the leg is drawn up into its parent. Flat boxes and the parts named in `loose` are left out; `.lifted` says how far each was moved |
-| `.at(time, pose, ease="in_out", amount=0.1, lag={part: seconds})` | Reach the pose at `time` from the previous one; a lag makes that part arrive later |
-| `.hold(until)` | Stay in the last pose (each part's lag kept unless `lag=` is given) |
-| `.add(part, channel, x=, y=, z=)` | Layer formulas of time on top of a part's channel |
-| `.write()` | Key everything; returns one fit per channel (below) |
-
-Eases (the game has no easing curves, so each is realised with extra
-keys; counts are the keys a 40-degree move over 1 second costs at the
-default tolerance, and 3 to 5 for a 10-degree move over 0.5 seconds):
-
-| Ease | Shape | Keys |
-|---|---|---|
-| `linear` | constant speed | 1 |
-| `in` | starts slow: `1 - cos(pi s / 2)` | 6 |
-| `out` | ends slow: `sin(pi s / 2)` | 6 |
-| `in_out` (default) | slow at both ends: `(1 - cos(pi s)) / 2` | 7 |
-| `overshoot` | passes the pose by `amount` of the move and comes back (back-out) | 7 |
-| `settle` | arrives fast, then wobbles: past by `amount`, short by `amount²`, still | 10 |
+A `Pose` gives parts an offset from rest; a `Timeline` reaches poses at times with an ease and writes the keys. Example, calls and eases: [`Pose` and `Timeline`](../reference/mob/poses-and-timelines.md#poses-and-timelines).
 
 ## Formulas
 
-```python
-own_scale(breathe, "body", x=1.015 + wave(0.015, 2), y=1.005 + wave(0.005, 2))   # breathing, period 2 s
-curve(sway, "head", "rotation", x=wave(2, 2), y=wave(5, 4))
-curve(ear_flick, "ear_right", "rotation", x=twitch(0.05, 25), z=twitch(0.05, -12))  # a gesture of its own
-```
-
-| Call | Does |
-|---|---|
-| `curve(animation, part, channel, x=, y=, z=, tolerance=None)` | Key one channel from a formula per axis: a number, `wave`, `twitch`, or any function of time in seconds; axes left out stay at rest |
-| `own_scale(animation, part, x=, y=, z=)` | The part's scale from formulas, its boxes only: the parts hanging from it keep their size and place |
-| `wave(amplitude, period, phase=0)` | `amplitude * sin(2 pi (t / period + phase))`; phase in periods |
-| `twitch(at, amount, length=0.3)` | A flick from `at`: out to `amount`, a small rebound, still again after `length` |
-| `between(f, start, end, fade=0.15)` | `f` faded in after `start` and out before `end` |
-
-Formulas add and scale: `1.015 + wave(0.015, 2)`, `wave(2, 2) + wave(1, 0.5)`.
-In a loop every period must divide the length; `curve` refuses a formula
-that does not end where it starts. To keep a loop from ticking like a
-clock, mix periods that all divide it and shift their phases
-([ambients](#ambients)).
+`curve`, `own_scale`, `wave`, `twitch`, `between`: [Formulas and key fitting](../reference/mob/formulas.md#formulas).
 
 ## How it is checked
 
-Every channel is sampled densely and keyed twice, with linear keys (the
-worst sample added until all are within tolerance) and with catmull-rom keys
-(equal pieces between the poses, split further where needed); the one with
-fewer keys is written. The keys are then played with the renderer's
-sampler, which is the game's, four times as densely as they were fitted,
-and tightened until they are within the tolerance: 0.5 degree, 0.05 texel,
-0.002 of scale (`Timeline(..., tolerance={"rotation": 0.25})` to change).
-Each fit says what was written and how close it plays:
-
-    head rotation: 43 linear keys, plays within 0.49 deg of the intended curve
-    tail rotation: 7 catmullrom keys, plays within 0.27 deg of the intended curve, seam kink 0 deg/s
-
-**Loops.** The first and last key are equal. The game's catmull-rom
-clamps its neighbours at the first and last key, which would halve the
-slope at the seam and kink it; so the two segments at the seam are always
-linear, and kept short until the slope across the seam differs by less
-than ten times the tolerance per second (the "seam kink").
-
-**The body carries its children.** A part's rotation, position and scale
-pass to every part hanging from it: tilt the body and the legs and their
-feet go with it. So turn the body about the point that must stay (`about`,
-the hips for a rear) and plant the feet that must stay on the ground
-(`planted`); on the test bear this kept the hind feet within 0.05 texel of
-the ground through a 55-degree rear and a lunge, with no hand-made
-in-between poses. To scale a part's own boxes only (breathing), use
-`own_scale(animation, "body", x=1.012 + wave(0.012, 2))`: it writes the
-inverse scale, and the position that keeps each pivot in place, on the
-parts hanging from it (exact for parts without a rest rotation).
-
-Timelines come out with many keys (a few dozen per channel); that is the
-price of exact eases, and nobody edits them.
+How descriptions are sampled into keys, the tolerances, the seam of a loop, and what a tilted body does to its children: [Formulas and key fitting](../reference/mob/formulas.md#how-it-is-checked).
 
 ## Look before timing: poses
 

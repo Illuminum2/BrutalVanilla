@@ -12,7 +12,7 @@ no garnish, no dish, and nothing prepared beyond cooking: a steak is a
 slab of meat, not a meal.
 
 Each cut is one drawing, a family whose members are the animals that
-have that cut ([families](layout.md#the-item-card-itemtoml)). Its roles
+have that cut ([families](../reference/item/item-toml.md)). Its roles
 are `flesh`, `fat`, `bone` and, where the cut shows it, `skin`. A
 member swaps the ramps of its animal, so an animal's meat has the same
 colour in every cut it has.
