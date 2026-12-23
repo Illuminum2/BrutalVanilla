@@ -52,11 +52,20 @@ final class Tempt {
 	void follow(float speed) {
 		// The look control forgets its target after a tick or two.
 		mob.getLookControl().setLookAt(player);
-		if (mob.distanceTo(player) <= STOP) {
+		if (near()) {
 			mob.getNavigation().stop();
 		} else if (mob.thinks()) {
 			mob.getNavigation().moveTo(player, mob.speedModifier(speed));
 		}
+	}
+
+	/** Whether it is as close as it comes. */
+	boolean near() {
+		return mob.distanceTo(player) <= STOP;
+	}
+
+	@Nullable Player player() {
+		return player;
 	}
 
 	boolean on() {
