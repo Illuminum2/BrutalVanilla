@@ -846,6 +846,13 @@ def compile_plan(root, mob):
     tempt = plan.get("owner", {}).get("tempt")
     if tempt:
         routines["tempt"] = f"List.of({', '.join(map(quote, tempt))})"
+    tame = plan.get("owner", {}).get("tame", {})
+    if tame.get("by", "never") != "never":
+        sit = plan["owner"].get("commands", {}).get("sit", {}).get("action")
+        # Only a fed one follows: a mount has no command to stay, and one that trusts does not follow.
+        greet = plan["owner"].get("greet", {}).get("action")
+        routines["owner"] = (f"new Owner({str(tame['by'] == 'feed').lower()}, {quote(sit) if sit else 'null'}, "
+                             f"{quote(greet) if greet else 'null'}, {str(plan['owner'].get('defends_owner', False)).lower()})")
     young = plan["profile"]["young"]
     care = young.get("care", "follow")
     if care == "carried":
@@ -942,6 +949,7 @@ def write_plan(out, mob, routines, package="brutalvanilla.lab.gen"):
     dig = f"\n\t\t\t.with({routines['dig']})" if "dig" in routines else ""
     fishing = f"\n\t\t\t.with({routines['strike']})" if "strike" in routines else ""
     tempt = f"\n\t\t\t.tempting({routines['tempt']})" if "tempt" in routines else ""
+    owner = f"\n\t\t\t.owned({routines['owner']})" if "owner" in routines else ""
     rival = ("import brutalvanilla.kit.RutDriver;\nimport brutalvanilla.kit.RutEncounter;\n"
              "import brutalvanilla.kit.RutEncounter.Other;\nimport brutalvanilla.kit.RutEncounter.Role;\n"
              "import brutalvanilla.kit.RutEncounter.Slot;\nimport brutalvanilla.kit.RutEncounter.Starts;\n"
@@ -974,7 +982,7 @@ import brutalvanilla.kit.GroundRestPlace;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args}){young}{wither}{migrates}{then}{climbs}{winter}{crossing}{rut}{modes}{flying}{own}{dig}{fishing}{tempt};
+\t\t\t{args}){young}{wither}{migrates}{then}{climbs}{winter}{crossing}{rut}{modes}{flying}{own}{dig}{fishing}{tempt}{owner};
 }}
 """, encoding="utf-8")
 

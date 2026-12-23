@@ -159,6 +159,14 @@ class LabSpeciesTests(unittest.TestCase):
             self.assertIn(f"\npackage {package};\n", "\n" + text, path)
             self.assertNotIn("brutalvanilla.lab", text, path)
 
+    def test_owner_ride_is_a_mount_on_the_ground_only(self):
+        ride = {"seats": 2, "saddle": True, "sprint": {"action": "dash"}}
+        self.assertEqual(('new Ride.Plan(2, true, "dash", false, null)', []), lab_species.ride_plan({"ride": ride}, "Plan"))
+        java, deferred = lab_species.ride_plan({"tame": {"by": "ride"}, "ride": {"saddle": True}}, "Plan")
+        self.assertEqual("new Ride.Plan(1, true, null, true, null)", java)
+        self.assertEqual("null", lab_species.ride_plan({"ride": ride}, "Swim")[0])
+        self.assertEqual(("null", []), lab_species.ride_plan({}, "Plan"))
+
     def test_the_young_grow_up_after_their_months_a_year_at_most(self):
         """A month is 5 1/3 days of the 64-day year: the pipistrelle takes one, the sloth 6, the bison's 36 are a year."""
         self.assertEqual([128_000, 768_000, 1_536_000, 1_536_000], [lab_species.childhood(m) for m in (1, 6, 12, 36)])

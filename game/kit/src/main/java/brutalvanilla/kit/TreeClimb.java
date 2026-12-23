@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -239,13 +240,22 @@ final class TreeClimb {
 
 	/** The shortest way through free blocks and leaves to a place of the tree that carries it, null with none. */
 	@Nullable List<BlockPos> toFloor() {
+		return round(at -> inTree(at) && floor(at));
+	}
+
+	/** The shortest such way to the ground, null with none: round the branches where {@link #down} finds none straight down. */
+	@Nullable List<BlockPos> toGround() {
+		return round(at -> !inTree(at) && floor(at));
+	}
+
+	private @Nullable List<BlockPos> round(Predicate<BlockPos> there) {
 		BlockPos start = feet();
 		Map<BlockPos, BlockPos> cameFrom = new HashMap<>();
 		cameFrom.put(start, start);
 		Deque<BlockPos> open = new ArrayDeque<>(List.of(start));
 		while (!open.isEmpty() && cameFrom.size() < AROUND) {
 			BlockPos at = open.remove();
-			if (inTree(at) && floor(at)) {
+			if (there.test(at)) {
 				Deque<BlockPos> way = new ArrayDeque<>();
 				for (BlockPos step = at; !step.equals(start); step = cameFrom.get(step)) {
 					way.push(step);
