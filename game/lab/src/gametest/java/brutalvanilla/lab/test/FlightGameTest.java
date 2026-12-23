@@ -21,6 +21,8 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -43,6 +45,8 @@ public final class FlightGameTest {
 	private static final Vec3 ON_LEDGE = Vec3.atBottomCenterOf(LEDGE);
 	private static final Vec3 ON_GROUND = new Vec3(6.5, FLOOR_Y + 1.0, 12.5);
 	private static final Vec3 ON_WOLF = new Vec3(12.5, FLOOR_Y + 1.0, 12.5);
+	/** Seven layers: it holds an animal up three quarters of a block. */
+	private static final BlockState DEEP_SNOW = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 7);
 	private static final double SOAR_HEIGHT = 14;
 	/** A recovery in small: a hit wakes it, until no threat within 12 for 5 s. */
 	private static final GroundPlan.Recovery RECOVERY = new GroundPlan.Recovery(12, 5 * SECOND);
@@ -310,6 +314,33 @@ public final class FlightGameTest {
 				.thenExecute(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "left its ledge: "
 						+ flier.trace))
 				.thenSucceed();
+	}
+
+	/** Its ledge lies under deep snow, which holds it up above the ledge's own height: it lands on the snow. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void landsOnItsLedgeUnderDeepSnow(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DUSK);
+		helper.setBlock(LEDGE, DEEP_SNOW);
+		helper.succeedWhen(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "not at its ledge, "
+				+ flier.mob.position().y + ": " + flier.trace));
+	}
+
+	/** Its ledge roofed over, it comes down where it is, in deep snow, and does not hang above it. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void comesDownInDeepSnow(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_LEDGE.add(-6, 4, 0), 0, 0, DUSK);
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				if (x != LEDGE.getX() || z != LEDGE.getZ()) {
+					helper.setBlock(new BlockPos(x, FLOOR_Y + 1, z), DEEP_SNOW);
+				}
+				if (Math.abs(x - LEDGE.getX()) <= 1 && Math.abs(z - LEDGE.getZ()) <= 1) {
+					helper.setBlock(x, LEDGE.getY() + 2, z, Blocks.STONE);
+				}
+			}
+		}
+		helper.succeedWhen(() -> helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("gave up"))
+				&& flier.driver.where() == Where.GROUND, "not down: " + flier.trace));
 	}
 
 	/**
