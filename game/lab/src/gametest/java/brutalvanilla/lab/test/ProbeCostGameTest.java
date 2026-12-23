@@ -66,14 +66,14 @@ public final class ProbeCostGameTest {
 		Scene now = SCENES.get(scene);
 		length = now.name.equals("pack") ? 1240 : 240;
 		if (tick == 0) {
-			if (window == 0) {
+			if (window == 0 || now.half > 0) {
 				build(helper, now);
 			}
 			GroundFlee.probeAfter = now.variants[window];
 			HuntDriver.probeLazy = now.variants[window] == 1;
-			if (now.name.equals("pack")) {
-				animals.forEach(a -> a.automatic("morning"));
-			}
+		}
+		if (now.name.equals("pack") && tick % 240 == 0) {
+			animals.forEach(a -> a.automatic("morning"));
 		}
 		if (now.name.equals("open") && tick % 160 == 0) {
 			place(helper, 4);
@@ -90,12 +90,12 @@ public final class ProbeCostGameTest {
 			return;
 		}
 		System.out.printf(Locale.ROOT, "PROBE %s w%d v%d animals %d ticked %d doing %s | routine us %s | level us %s | searches %d paths %d"
-				+ " failed %d pauses %d fleeTicks %d found %s ended %s | looks %d hungry %d mates %d%n", now.name, window,
+				+ " failed %d pauses %d fleeTicks %d found %s ended %s gaps %s | looks %d hungry %d mates %d%n", now.name, window,
 				now.variants[window], animals.stream().filter(Grazer::isAlive).count(),
 				animals.getFirst().tickCount, animals.getFirst().behaviour(), stats(routine), stats(LEVEL),
 				GroundFlee.probeSearches, GroundFlee.probePaths, GroundFlee.probeFailed, GroundFlee.probePauses,
 				GroundFlee.probeTicks, histogram(GroundFlee.PROBE_FOUND),
-				histogram(GroundFlee.PROBE_ENDED), HuntDriver.probeLooks, HuntDriver.probeHungry,
+				histogram(GroundFlee.PROBE_ENDED), histogram(GroundFlee.PROBE_GAP), HuntDriver.probeLooks, HuntDriver.probeHungry,
 				HuntDriver.probeMates);
 		tick = 0;
 		if (++window == now.variants.length) {
@@ -110,6 +110,7 @@ public final class ProbeCostGameTest {
 		HuntDriver.probeNanos = HuntDriver.probeLooks = HuntDriver.probeHungry = HuntDriver.probeMates = 0;
 		Arrays.fill(GroundFlee.PROBE_FOUND, 0);
 		Arrays.fill(GroundFlee.PROBE_ENDED, 0);
+		Arrays.fill(GroundFlee.PROBE_GAP, 0);
 		LEVEL.clear();
 		routine.clear();
 	}

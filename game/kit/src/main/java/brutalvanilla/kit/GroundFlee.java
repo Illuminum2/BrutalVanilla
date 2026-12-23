@@ -64,6 +64,9 @@ public final class GroundFlee {
 	public static long probeNanos, probeSearches, probePaths, probeFailed, probeTicks, probePauses;
 	/** Failures in a row before a way was found, or a flight ended. */
 	public static final int[] PROBE_FOUND = new int[30], PROBE_ENDED = new int[30];
+	/** Ticks since the search before in the same flight. */
+	public static final int[] PROBE_GAP = new int[30];
+	private int searchedAt = -1;
 	private int misses;
 	private int nextTry;
 
@@ -231,6 +234,7 @@ public final class GroundFlee {
 		ran = 0;
 		misses = 0;
 		nextTry = 0;
+		searchedAt = -1;
 		limit = plan.time().sample(random);
 		mob.stopMove();
 		if (mob.action() != null) {
@@ -320,6 +324,10 @@ public final class GroundFlee {
 		if (afloat) {
 			return;
 		}
+		if (searchedAt >= 0 && ran > searchedAt) {
+			PROBE_GAP[Math.min(ran - searchedAt, 29)]++;
+		}
+		searchedAt = ran;
 		long paths = probePaths;
 		long probe = System.nanoTime();
 		Path way = search();
