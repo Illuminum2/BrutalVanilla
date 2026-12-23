@@ -191,6 +191,29 @@ public final class FlightGameTest {
 	}
 
 	/**
+	 * A carcass under a tree's crown, seen from the low ground beside it only, and another on a plateau, seen from over
+	 * the crown only: it does not turn between the two for good, but finds it cannot get down to the first and eats the
+	 * second.
+	 */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	public void doesNotHoverBetweenTwoCarcasses(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(18, FLOOR_Y, 0, PAD_SIZE - 1, FLOOR_Y + 5, PAD_SIZE - 1)) {
+			helper.setBlock(pos, Blocks.STONE);
+		}
+		for (BlockPos pos : BlockPos.betweenClosed(6, FLOOR_Y + 4, 10, 10, FLOOR_Y + 5, 14)) {
+			helper.setBlock(pos, Blocks.OAK_LOG);
+		}
+		helper.setBlock(8, FLOOR_Y + 1, 12, Blocks.CARPET.pink());
+		helper.setBlock(21, FLOOR_Y + 6, 12, Blocks.CARPET.pink());
+		Grazer vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, new Vec3(13.5, FLOOR_Y + 9, 12.5));
+		vulture.setNoGravity(true);
+		vulture.automatic("day");
+		helper.succeedWhen(() -> helper.assertTrue(vulture.action() != null
+				&& vulture.action().name().equals("eat_ground"), "does not eat, at " + helper.relativeVec(vulture.position())
+				+ ": " + vulture.behaviour() + ": " + vulture.reason()));
+	}
+
+	/**
 	 * Leaving its ledge for a carcass behind a wall as high as it flies: it makes no headway, crosses higher, clears the
 	 * wall and comes down to eat, never inside a block.
 	 */
