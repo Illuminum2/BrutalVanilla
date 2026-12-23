@@ -135,7 +135,7 @@ public final class HuntDriver {
 				behaviour -> routine.eatKill().hold().sample(random));
 		mob.showHunt(other -> (phase == Phase.STALK || phase == Phase.POUNCE && !leaps()) && takes(other),
 				other -> (phase == Phase.POUNCE && leaps() || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
-				other -> !active() && takes(other));
+				other -> !active() && takes(other), this::takes);
 		// The crouch before its leap holds still too.
 		mob.showFreeze(other -> phase == Phase.STALK && (frozen || other == prey) || phase == Phase.POUNCE && !leaps() && !rushes());
 	}
@@ -337,7 +337,7 @@ public final class HuntDriver {
 		// Looking costs a pass over the animals near: not while it is not hungry.
 		if (hunger > hunt.hungerAbove()) {
 			for (LivingEntity other : near(LivingEntity.class, hunt.within())) {
-				Prey seen = avoid.containsKey(other.getId()) || !mob.canAttack(other) ? null : sense(other);
+				Prey seen = avoid.containsKey(other.getId()) || !mob.canAttack(other) || wouldEnd(other) ? null : sense(other);
 				if (seen != null && mob.hasLineOfSight(other)) {
 					sensed.add(seen);
 				}
@@ -361,6 +361,12 @@ public final class HuntDriver {
 		limit = hunt.time().sample(random);
 		pathless = 0;
 		halt();
+	}
+
+	/** Whether the other has spotted it, which would end its stalk at once: it waits until that one is calm again. */
+	private boolean wouldEnd(LivingEntity other) {
+		HuntRoutine.Stalk stalk = routine.hunt().stalk();
+		return stalk != null && stalk.endsSpotted() && other instanceof AnimatedMob animal && animal.hasSpotted(mob);
 	}
 
 	private void hunt() {

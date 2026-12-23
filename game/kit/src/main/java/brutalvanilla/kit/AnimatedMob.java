@@ -159,6 +159,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private @Nullable BooleanSupplier headDown;
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
+	private @Nullable Predicate<LivingEntity> prey;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	private @Nullable Vec3 moveTarget;
@@ -763,10 +764,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return calm != null && headUp() && calm.test(other);
 	}
 
-	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm) {
+	/** Server: whether it is a ground hunter that could take {@code other}, whatever it does now. */
+	boolean preysOn(LivingEntity other) {
+		return prey != null && prey.test(other);
+	}
+
+	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm,
+			Predicate<LivingEntity> prey) {
 		this.stalking = stalking;
 		this.charging = charging;
 		this.calm = calm;
+		this.prey = prey;
 	}
 
 	/** Server: whether {@code other} does not notice its stalk: it holds still, or {@code other} is the prey it freezes for. */
