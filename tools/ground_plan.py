@@ -49,6 +49,10 @@ def other_parent(young):
     return [f"young.follows ({form}: it follows the parent named at its birth, else the nearest grown one of any form)"]
 
 
+# GroundPlan.Follow.HURRY_BEYOND: blocks from its group beyond which an animal hurries back (owner).
+HURRY_BEYOND = 40
+
+
 def hurry_waits(name, b):
     """What is deferred of a follow_group that would hurry in another gait than it moves in."""
     return [f"{name}.hurry (it follows in its move gait only)"] if b.get("hurry", b["move"]) != b["move"] else []
@@ -747,10 +751,13 @@ def compile_plan(root, mob):
             gait = b["move"]["gait"]
             hurry = b.get("hurry", {}).get("gait")
             if hurry:
-                speed(hurry, "hurry.gait")
-            deferred += hurry_waits(name, b)
+                hurry = f"new Hurry({quote(hurry)}, {speed(hurry, 'hurry.gait')})"
+                # A call to its group reaches further than sight, so a species that calls it may still hurry.
+                called = any(c.get("template") == "call" and c.get("sends") == "contact" for c in behaviours.values())
+                if sight <= HURRY_BEYOND and not called and hurry_waits(name, b):
+                    deferred.append(f"{name}.hurry (from {HURRY_BEYOND} blocks, and it sees its group to {sight})")
             value = (f"new Follow({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
-                     f"{quote(hurry) if hurry else 'null'}, {beyond}, {keep}, {sight})")
+                     f"{hurry or 'null'}, {beyond}, {keep}, {sight})")
         else:
             pastimes.append((name, b, starts))
             continue

@@ -60,6 +60,7 @@ starts = { path_through = "cliff" }
 [behaviours.sleep]
 lie = { action = "sleep" }
 at = "ledge"                    # estimate: lies up on a ledge with a view
+starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [sounds]
 alarm   = { how = "A sharp, hissing whistle through the nose", clip = "whistle" }

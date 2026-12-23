@@ -238,6 +238,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private HerdEscape.@Nullable Seen joining;
 	/** Walking back to its group ({@link GroundPlan.Follow}). */
 	private boolean following;
+	/** Whether it went after its group in its hurry when it last set out; counts only while {@link #following}. */
+	private boolean hurrying;
 	/** How far its group was where its last path ended, and the tick from which it may follow it again. */
 	private double pathFrom;
 	private int regroupFrom;
@@ -658,7 +660,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (!walking()) {
 			return "stand";
 		}
-		return following && follow() != null ? follow().gait() : stroll.gait();
+		GroundPlan.Follow follow = following ? follow() : null;
+		return follow == null ? stroll.gait() : hurrying && follow.hurry() != null ? follow.hurry().gait() : follow.gait();
 	}
 
 	private boolean walking() {
@@ -2804,8 +2807,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		// Its path may end short of the one it follows, as at a cliff or a river, or it may be stuck on its way.
 		boolean stopped = following && mob.getNavigation().isDone();
+		hurrying = follow.hurries(nearest, following && hurrying);
 		if (stopped && nearest > pathFrom - NEARER
-				|| !mob.getNavigation().moveTo(mate, mob.speedModifier(follow.speed()))) {
+				|| !mob.getNavigation().moveTo(mate, mob.speedModifier(hurrying ? follow.hurry().speed() : follow.speed()))) {
 			following = false;
 			caller = null;
 			regroupFrom = mob.tickCount + REGROUP_PAUSE;
