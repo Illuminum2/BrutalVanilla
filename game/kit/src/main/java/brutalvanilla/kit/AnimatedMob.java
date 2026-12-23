@@ -19,6 +19,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -183,6 +185,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		this.rig = rig;
 		this.shape = shape;
 		getNavigation().setRequiredPathLength(PATH_LENGTH);
+		if (!is(EntityTypeTags.POWDER_SNOW_WALKABLE_MOBS)) {
+			// The game leads paths over powder snow, where an animal sinks in and freezes (#385).
+			setPathfindingMalus(PathType.ON_TOP_OF_POWDER_SNOW, -1);
+		}
 	}
 
 	@Override
