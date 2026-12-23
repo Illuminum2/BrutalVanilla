@@ -223,7 +223,8 @@ def lone_wolf_strength(starts: str, blocks: float, hit: bool = False, sight: flo
     for way in starts.split("ThreatStart.all(")[1:]:
         tests = re.findall(r'ThreatStart\.(not\(ThreatStart\.)?(\w+)\("?([\w.]*)', way)
         holds = {"within": lambda v: float(v) >= blocks, "heavier": lambda v: WOLF_KG > float(v),
-                 "hurt": lambda v: hit, "groupBeyond": lambda v: True, "fearAbove": lambda v: hit or 1 - blocks / sight > float(v), "near": lambda v: about}
+                 "hurt": lambda v: hit, "groupBeyond": lambda v: True, "near": lambda v: about,
+                 "fearAbove": lambda v: hit or 1 - blocks / sight > float(v)}
         if all(holds.get(test, lambda v: False)(value) != bool(negated) for negated, test, value in tests):
             best = max(best, sum(2 if test == "hurt" else 1 for _, test, _ in tests))
     return best
