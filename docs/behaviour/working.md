@@ -799,7 +799,10 @@ flees up a tree this way and climbs one when tired. With nothing to do up
 there it goes about the crown (`scamper`, a wander in the climb's gait that
 stays in the tree) within its `range`. The bear climbs one
 now and then; its young do so from a threat. One loaded on a trunk holds on
-and climbs up to the crown. The climb clip plays while
+and climbs up to the crown. So does one that a branch over it stops on its
+way up: it climbs round it, and round it again where no side of a trunk is
+free to come down by. With no way to the crown it holds on, and comes
+down once it senses no threat, hungry or not. The climb clip plays while
 the animal has no gravity, and starts without a fade.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):

@@ -105,8 +105,8 @@ public final class GroundClimb {
 	private @Nullable BlockPos foot;
 	private boolean urgent;
 	private boolean down;
-	/** Loaded on a trunk, it has not looked for its way on yet: the climb itself is not saved. */
-	private boolean resumed;
+	/** Holding on where its way ended or it was loaded, it has not looked yet for a way on to the crown. */
+	private boolean looks;
 	/** On its wander about the crown, and where it got up to; null until it wanders there. */
 	private boolean wanders;
 	private @Nullable BlockPos home;
@@ -122,7 +122,7 @@ public final class GroundClimb {
 		this.random = random;
 		climb = new TreeClimb(mob, plan.speed());
 		climb.resume();
-		resumed = climb.holding();
+		looks = climb.holding();
 	}
 
 	/** On its way to a trunk, up or down one. */
@@ -189,14 +189,15 @@ public final class GroundClimb {
 		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
 		if (!climb.tick()) {
 			reason = "lost its hold";
-			resumed = false;
+			looks = false;
 			return false;
 		}
-		if (resumed) {
-			resumed = false;
+		// Once for each place it stops at, as a branch over it or a load ends its climb on the trunk.
+		if (looks && climb.holding() && !climb.moving()) {
+			looks = false;
 			List<BlockPos> top = climb.toFloor();
 			if (top != null && !top.isEmpty()) {
-				go(top, false, "back up to its crown");
+				go(top, false, "on to its crown");
 				return true;
 			}
 		}
@@ -214,7 +215,8 @@ public final class GroundClimb {
 		}
 		if (!think && !fled || climb.inTree()) {
 			fled &= !climb.inTree();
-			if (climb.holding() && calm) {
+			// Hungry or not: the ground routine waits for it to land first.
+			if (climb.holding() && think && threat == null) {
 				nextStart = mob.tickCount + AVOID;
 				down("nowhere to stand up there");
 			}
@@ -305,9 +307,12 @@ public final class GroundClimb {
 		}
 	}
 
-	/** Starts down the nearest trunk; false with no way down. */
+	/** Starts down the nearest trunk, or round the branches over its foot; false with no way down. */
 	boolean down(String why) {
 		List<BlockPos> way = climb.down(SEARCH);
+		if (way == null) {
+			way = climb.toGround();
+		}
 		if (way != null) {
 			go(way, true, why);
 		}
@@ -317,6 +322,7 @@ public final class GroundClimb {
 	private void go(List<BlockPos> way, boolean down, String why) {
 		this.down = down;
 		wanders = false;
+		looks = true;
 		reason = why;
 		climb.go(way);
 	}
