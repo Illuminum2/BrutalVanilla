@@ -651,8 +651,11 @@ public final class WaterHuntDriver {
 		return profile == null ? null : new Prey(other.getId(), profile, zoneOf(other), mob.distanceTo(other));
 	}
 
+	/** In a hop above the water, as one makes that bobs at the surface or tries to get up a bank, it is still in that water. */
 	private String zoneOf(Entity other) {
-		return SwimDriver.zoneAt(mob.level(), other.position(), mob.getBbHeight(), GroundSite.GRASS);
+		String zone = SwimDriver.zoneAt(mob.level(), other.position(), mob.getBbHeight(), GroundSite.GRASS);
+		return zone.equals(GroundSite.GROUND) && !other.onGround()
+				? SwimDriver.zoneAt(mob.level(), other.position().subtract(0, 1, 0), mob.getBbHeight(), GroundSite.GRASS) : zone;
 	}
 
 	/** The members of its group in sight and what each hunts, as {@link HuntDriver}'s; asked only for a group hunt. */
