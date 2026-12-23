@@ -27,6 +27,8 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -71,8 +73,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private static final int THINK = 10;
 	/** Blocks a hurt animal is heard (style/signals.toml). */
 	private static final double DISTRESS_RANGE = 16;
-	/** Blocks a splash or a take-off is heard (style/signals.toml, noise). */
-	private static final double NOISE_RANGE = 8;
+	/** Blocks a splash, a take-off or a fleeing member is heard (style/signals.toml, noise). */
+	static final double NOISE_RANGE = 8;
 	/** Blocks per tick up to which it goes into water without a splash to hear: provisional, above any walk or trot. */
 	private static final double QUIET_ENTRY = 0.2;
 	private static final String TAKE_OFF = "take_off";
@@ -171,6 +173,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		getNavigation().setRequiredPathLength(PATH_LENGTH);
 	}
 
+	@Override
+	protected PathNavigation createNavigation(Level level) {
+		return new AimNavigation(this, level);
+	}
+
 	/** The mob's clips and their play data. */
 	public final AnimRig rig() {
 		return rig;
@@ -255,6 +262,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Its movement before the game drops what is left of a slow one; null outside {@link #aiStep}. */
 	private @Nullable Vec3 carried;
 	private @Nullable EntityType<?> lastKilled;
+	/** Its last kill's body, which the game still shows for a second; null once it carries it. */
+	private @Nullable LivingEntity killedBody;
 	/** Client: the entity its carried kill is drawn as, never added to the level; kept here so it goes with the hunter. */
 	public @Nullable Entity standIn;
 
@@ -975,6 +984,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	@Override
 	public boolean killedEntity(ServerLevel level, LivingEntity victim, DamageSource source) {
 		lastKilled = victim.getType();
+		killedBody = victim;
 		return super.killedEntity(level, victim, source);
 	}
 
@@ -983,6 +993,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	 * the hunter was.
 	 */
 	public void carry(boolean carrying) {
+		if (carrying && killedBody != null) {
+			// In its mouth now, so no longer on the ground too. A player's body is the player's.
+			if (!(killedBody instanceof Player)) {
+				killedBody.discard();
+			}
+			killedBody = null;
+		}
 		entityData.set(DATA_CARRIED, carrying && lastKilled != null ? EntityType.getKey(lastKilled).toString() : "");
 	}
 

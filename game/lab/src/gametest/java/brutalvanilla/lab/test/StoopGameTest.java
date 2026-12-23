@@ -1,5 +1,6 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.Needs;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
@@ -153,6 +154,52 @@ public final class StoopGameTest {
 				.thenSucceed();
 	}
 
+	/** Its kill is food for others too: a hungry hyena, far heavier, drives it off and eats. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 64, skyAccess = true)
+	public void itLeavesItsKillToAHyena(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		Grazer hyena = helper.spawn(Species.SPOTTED_HYENA, new Vec3(22.5, FLOOR_Y + 1.0, 12.5));
+		hyena.manual();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunt.eats() && hunt.eagle.isHeld(), "does not eat: " + hunt.trace))
+				.thenExecute(() -> {
+					hyena.automatic("evening");
+					// Hungry enough for a carcass, not for a hunt of its own.
+					hyena.drives(0.45, 0, false);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(hunt.said("gave way to the spotted_hyena"),
+						"does not give way: " + hunt.trace + " hyena " + hyena.behaviour() + ": " + hyena.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(hyena.action() != null && hyena.behaviour().equals("scavenge"),
+						"the hyena does not eat: " + hyena.behaviour() + ": " + hyena.reason()))
+				.thenExecute(() -> helper.assertFalse(hunt.eats(), "eats on: " + hunt.trace))
+				.thenSucceed();
+	}
+
+	/** Loaded in the middle of its meal it eats on where its kill lies, without mantling again, and leaves it when fed. */
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 64, skyAccess = true)
+	public void itsKillOutlastsAReload(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunt.eats() && hunt.eagle.isHeld(),
+						"not in its meal: " + hunt.trace))
+				.thenExecute(() -> {
+					hunt.prey.discard();
+					Needs.Kill kill = hunt.eagle.needs().kill();
+					helper.assertTrue(kill != null && kill.atIt()
+							&& hunt.fell.distanceTo(new Vec3(kill.x(), kill.y(), kill.z())) < 0.1, "saves " + kill);
+					hunt.eagle = KillReloadGameTest.reload(helper, hunt.eagle);
+					// Loaded it goes by the world's clock, where it may be night.
+					hunt.eagle.automatic("day");
+				})
+				.thenWaitUntil(() -> {
+					helper.assertFalse(hunt.plays("mantle") || hunt.eagle.isNoGravity(), "not on with its meal: " + hunt.trace);
+					helper.assertTrue(hunt.eats(), "does not eat on: " + hunt.trace);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(hunt.eagle.needs().hunger() < 0.1, "not fed: " + hunt.trace))
+				.thenExecute(() -> helper.assertTrue(hunt.eagle.needs().kill() == null, "keeps it: " + hunt.trace))
+				.thenSucceed();
+	}
+
 	/** A threat no heavier than the eagle near its kill: it mantles over it, watches, and eats on once it is gone. */
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 64, skyAccess = true)
 	public void itMantlesOverItsKillAtALighterThreat(GameTestHelper helper) {
@@ -210,7 +257,7 @@ public final class StoopGameTest {
 	private static final class Hunt {
 		/** Every lab animal has the health of a bison; a stoop deals 6. */
 		static final float HEALTH = 4;
-		final Grazer eagle;
+		Grazer eagle;
 		final Grazer prey;
 		final List<String> trace = new ArrayList<>();
 		/** Blocks above the floor: its highest so far. */

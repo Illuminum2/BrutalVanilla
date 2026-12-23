@@ -31,12 +31,12 @@ class ClimbPlanTests(unittest.TestCase):
                        'new GroundFood.Source("browse", Set.of("ground", "tree")), '
                        'new GroundFood(List.of(new GroundFood.Diet("browse", Set.of("tree"))))), '
                        'new Rest(new Action("sleep", "sleep", new Duration(12000, 36000)), 0.6, Gate.ANY, false, false, '
-                       '1.0, GroundRestPlace.ANYWHERE), null, new Wander("crawl", "walk", 0.06F, 8), '
+                       '1.0, GroundRestPlace.ANYWHERE), new GroundPlan.Recovery(8, 200), new Wander("crawl", "walk", 0.06F, 8), '
                        'new Crossing("swim", "swim", 0.43F), '
                        'new Defend("defend", "attack", 0.06F, 100, 2, 0, '
                        'ThreatStart.any(ThreatStart.all(ThreatStart.hurt(100), ThreatStart.within(2)))), '
                        'new Action("hang", "hang", new Duration(600, 2400)), 0.511, "main")'})
-        self.assertEqual(["recovery after a hit (expected one alert, found 0)"], deferred)
+        self.assertEqual(["alert"], deferred)
 
     def test_only_carried_young_ride(self):
         for change, carrier, waits in (({"follows": "male"}, '"male"', []), ({"care": "follow"}, "null", ["follow"]),
@@ -45,12 +45,12 @@ class ClimbPlanTests(unittest.TestCase):
                 parts, deferred = climb_plan.compile_climb(ROOT, "brown_throated_sloth")
                 self.assertTrue(parts["routine"].endswith(f", 0.511, {carrier})"), parts["routine"])
                 self.assertEqual([d for d in deferred if d.startswith("young.care")],
-                                 [f"young.care ({care}: following a parent in the air waits)" for care in waits])
+                                 [f"young.care ({care}: following a parent in the crowns waits)" for care in waits])
 
     def test_a_crawl_it_cannot_play_stays_deferred(self):
         with changed_sloth(lambda plan: plan["behaviours"]["crawl"].update(starts={"now_and_then": 3})):
             parts, deferred = climb_plan.compile_climb(ROOT, "brown_throated_sloth")
-        self.assertIn(', null, null, new Crossing("swim", "swim", 0.43F), ', parts["routine"])
+        self.assertIn(', new GroundPlan.Recovery(8, 200), null, new Crossing("swim", "swim", 0.43F), ', parts["routine"])
         self.assertIn("crawl", deferred)
         self.assertIn("climb to a trunk that is not beside it (it does not crawl there)", deferred)
 

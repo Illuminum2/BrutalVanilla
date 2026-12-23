@@ -119,7 +119,8 @@ water for it, but swims about in water it got into. A plan without a
 In the lab a walk keeps to grass at the animal's own height. Only one that
 stands off the grass, as on a roost, may step one block down to it. A mod
 whose land has slopes says in its `GroundSite` which ground is `walkable` and
-how many blocks up or down a walk may lead (`strollHeight`). Its animals then
+how many blocks up or down a walk may lead (`strollHeight`). Food and places
+are then found twice as far up and down as that. Its animals then
 walk up as readily as down, and take a drop they could not climb back only
 once nothing else is left for a while. One driven beyond its range walks back
 towards it.
@@ -381,7 +382,8 @@ sensed itself (`HerdEscape`, the owner on #381). It runs from where the
 member last sensed the danger, however far off it is itself, unless that
 is already beyond its own `distance`. Such a flight sends no alarm and
 starts no other. A threat or hit of its own replaces it. A sleeper sees
-nothing: the alarm wakes it first.
+nothing: the alarm wakes it first. A member that runs within 8 blocks
+is heard, seen or not.
 
 With a refuge (`to` a burrow, den or cover, or `into` the cliff zone:
 marmot, fennec, ibex, chamois) it runs to the nearest such place within
@@ -617,7 +619,8 @@ seconds since it began or last hit) or when the prey is as far as its
 `prey_within` from where the hunt began. It lands on its kill as on a
 carcass, plays its `finish` (`mantle`) once and eats by its `eat_kill`. It
 leaves the kill when it flies from a threat, when its rest is due, or when
-it cannot get to it or it lies in water. The dive's speed (the plan's
+it cannot get to it or it lies in water. The kill is saved with it, and is
+shown as `food` and left to a heavier comer. The dive's speed (the plan's
 `profile.top.fly`), height and time are provisional, as no plan gives them.
 `tools/stoop_plan.py` compiles it. `StoopGameTest` shows it on a marmot.
 
@@ -689,9 +692,10 @@ logs. With no log or leaf left round it, it falls. On the ground it climbs
 a trunk right beside it, and crawls (its other wander) to the nearest one
 within that wander's `range`, or to any place there when it finds none or
 no way to it. In water it swims there, or to the nearest land, as a
-ground animal with `cross_water` does. It senses no threats: a hit alone
+ground animal with `cross_water` does. It answers no threats but a hit, which
 starts its `defend`, one strike at who hit it, on a trunk and in the crown
-only from where it is. Idle in its tree, it hangs (`hang`): the clip grips the
+only from where it is. After a hit in its sleep it stays awake until 10 seconds pass
+with no threat within 8 blocks (its `alert`, the owner on #385). Idle in its tree, it hangs (`hang`): the clip grips the
 underside of the block above the animal, so it climbs to a free block right
 under leaves or a log, in the crown or just under it one block out from the
 trunk, hangs there for the pastime's `hold` and climbs back up. Finding no
@@ -859,8 +863,9 @@ as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 with its head down, eating or asleep. The third is provisional. While its
 own prey has its head up, the hunter holds still, and nobody sees it then
 (`HuntDriver`, the owner on #385). It creeps on once the prey eats or
-sleeps, and strikes at once if the prey comes within 4 blocks; the hunt's
-time still ends the stalk. So its prey spots it only through another animal
+sleeps, and strikes at once if the prey comes within 4 blocks. Holding still
+does not count toward the hunt's time, but the whole stalk ends after 3 minutes
+(provisional, decided on #385). So its prey spots it only through another animal
 that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
 (32) from 10. A swimmer lowers its head only to sleep; fliers and vanilla
 animals never spot, so nothing holds still for them. The crouch before a pounce

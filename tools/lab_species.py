@@ -110,7 +110,7 @@ def write_routine(out, mob, kind, compiled, package):
                 f"{holder}.SWIM_THREATS{hunt})",
                 f"{holder}.SWIM.rest().action().clip()")
     if kind == "Climb":
-        write_fields(out, mob, package, ["ClimbRoutine", "GroundFood", "GroundPlan.*", "GroundRestPlace", "GroundTime.Gate",
+        write_fields(out, mob, package, ["ClimbRoutine", "GroundFood", "GroundPlan", "GroundPlan.*", "GroundRestPlace", "GroundTime.Gate",
                                 "GroundTime.Phase", "ThreatStart"], [("ClimbRoutine", "ROUTINE", compiled["routine"])])
         return f"climb({holder}.ROUTINE)", f"{holder}.ROUTINE.rest().action().clip()"
     write_fields(out, mob, package, ["FlitGround", "FlightThreats", "FlightDriver.Gait", "FlitDriver", "FlitRoutine", "FlitRoutine.*", "GroundPlan",

@@ -122,7 +122,8 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 					: new Decision(Choice.FLY_TO_LEDGE, flyTo.name, null, !aloft, why + ", to its " + flyTo.to);
 		}
 		if (feeds) {
-			boolean at = now.where == Where.GROUND && now.carcass <= AT_FOOD;
+			// Also at its ledge: one loaded at its kill has its rest place there.
+			boolean at = !aloft && now.carcass <= AT_FOOD;
 			return at ? new Decision(Choice.FEED, feed.action.name(), feed.action, false, "hungry, at a carcass")
 					: new Decision(Choice.GO_TO_FOOD, feed.action.name(), null, !aloft && now.where != Where.GROUND,
 							"hungry, carcass within " + feed.carcassWithin);

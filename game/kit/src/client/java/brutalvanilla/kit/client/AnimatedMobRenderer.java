@@ -132,6 +132,8 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 			if (prey instanceof LivingEntity living) {
 				living.setHealth(0);
 			}
+			// It never enters the level, which would give it one, and the game's renderer asks for it.
+			prey.setId(hunter.getId());
 			hunter.standIn = prey;
 		}
 		return renderState(dispatcher.getRenderer(prey), prey, partialTicks);

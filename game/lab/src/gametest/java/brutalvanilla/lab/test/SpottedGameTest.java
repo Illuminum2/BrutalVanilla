@@ -70,24 +70,28 @@ public final class SpottedGameTest {
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void anotherDeerSeesTheTigerCreep(GameTestHelper helper) {
 		grass(helper);
-		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
 		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 0));
 		var sentry = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 6));
+		// It comes only once the deer eats: before its meal the deer would mind it, calm as it is.
+		Animal[] tiger = {null};
 		helper.onEachTick(() -> {
 			deer.routine.drives(1, 0, false);
 			if (!sentry.said("tiger at ")) {
 				sentry.routine.drives(0, 0, false);
 				sentry.mob.getNavigation().stop();
-				helper.assertTrue(tiger.mob.distanceTo(sentry.mob) > 7.5, "not seen: " + sentry.trace);
+				helper.assertTrue(tiger[0] == null || tiger[0].mob.distanceTo(sentry.mob) > 7.5, "not seen: " + sentry.trace);
 			} else if (sentry.seenAt == 0) {
-				sentry.seenAt = tiger.mob.distanceTo(sentry.mob);
+				sentry.seenAt = tiger[0].mob.distanceTo(sentry.mob);
 			}
 		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(deer.routine.behaviour().equals("graze"), "no meal: " + deer.trace))
-				.thenExecute(() -> tiger.routine.drives(0.8, 0, false))
+				.thenExecute(() -> {
+					tiger[0] = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
+					tiger[0].routine.drives(0.8, 0, false);
+				})
 				.thenWaitUntil(() -> helper.assertTrue(sentry.seenAt > 0,
-						"not seen: " + sentry.trace + ", tiger " + tiger.trace))
+						"not seen: " + sentry.trace + ", tiger " + tiger[0].trace))
 				.thenExecute(() -> helper.assertTrue(sentry.seenAt <= 8.2, "seen from " + sentry.seenAt))
 				.thenSucceed();
 	}
@@ -111,8 +115,8 @@ public final class SpottedGameTest {
 				.thenSucceed();
 	}
 
-	/** A swimmer ashore is stalked by the same rule. It never lowers its head here, so the hunt's time ends the stalk. */
-	@GameTest(structure = PAD, maxTicks = 2600, padding = 40)
+	/** A swimmer ashore is stalked by the same rule. It never lowers its head here: holding still does not count as hunting, but the stalk ends after 3 minutes. */
+	@GameTest(structure = PAD, maxTicks = 4400, padding = 40)
 	public void aPolarBearRunsOutOfTimeOnAWakefulSeal(GameTestHelper helper) {
 		grass(helper);
 		var bear = new Animal(helper, Species.POLAR_BEAR, PolarBearPlan.PLAN, START);
@@ -123,7 +127,7 @@ public final class SpottedGameTest {
 			helper.assertFalse(seal.reason().contains("polar_bear at "), "seen: " + bear.trace + ", seal " + seal.reason());
 		});
 		bear.routine.drives(0.8, 0, false);
-		helper.succeedWhen(() -> helper.assertTrue(bear.said("gave up the grey_seal"),
+		helper.succeedWhen(() -> helper.assertTrue(bear.said("stalked for 180 s: gave up the grey_seal"),
 				"not given up: " + bear.trace + ", seal " + seal.behaviour() + ": " + seal.reason()));
 	}
 

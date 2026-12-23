@@ -60,7 +60,7 @@ class RoutineCoverageTests(unittest.TestCase):
 
     def test_swimmers_and_fliers_are_counted_apart_from_the_ground(self):
         for mob, runs, waits in (("grey_seal", "swims", "hunt"), ("golden_eagle", "soars", "hunt"),
-                                 ("common_pipistrelle", "flits", None), ("brown_throated_sloth", "climbs", "recovery after a hit")):
+                                 ("common_pipistrelle", "flits", None), ("brown_throated_sloth", "climbs", "alert")):
             with self.subTest(mob=mob):
                 row = cover(mob)
                 self.assertEqual((runs, None), (row["class"], row["reason"]))
