@@ -752,10 +752,15 @@ public final class WaterHuntDriver {
 				go(next, speed, way.isEmpty() ? AT_KILL : 0);
 			} else if (plan.landSpeed() > 0 && edge.over(mob, to, routine.hunt().chase().gait().speed())) {
 				return hunger;
-			} else if (plan.landSpeed() <= 0 || !mob.isMoving() && ++killTries > KILL_TRIES) {
+			} else if (plan.landSpeed() > 0 && !mob.onGround()) {
+				// Its hop ashore: in the air it finds no path, and its swim would carry it on over what lies behind the shore.
+				if (!FlightDriver.overWater(mob) && !StraightWay.safe(mob, to)) {
+					mob.stopMove();
+					mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
+				}
+			} else if (plan.landSpeed() <= 0 || !mob.isMoving() && mob.getNavigation().isDone()
+					&& (++killTries > KILL_TRIES || !setsOut(to))) {
 				leaveKill("left its kill");
-			} else if (!mob.isMoving()) {
-				mob.move(to, plan.landSpeed());
 			}
 			return hunger;
 		}
@@ -866,6 +871,16 @@ public final class WaterHuntDriver {
 				walk(goal, plan.landSpeed() > 0 ? plan.landSpeed() : speed);
 			}
 		}
+	}
+
+	/** On land to its kill: straight over safe ground, else by a path round; false with neither. */
+	private boolean setsOut(Vec3 to) {
+		if (StraightWay.safe(mob, to)) {
+			mob.move(to, plan.landSpeed());
+			return true;
+		}
+		var path = mob.getNavigation().createPath(to.x, to.y, to.z, 1);
+		return path != null && path.canReach() && mob.getNavigation().moveTo(path, mob.speedModifier(plan.landSpeed()));
 	}
 
 	/** On land with its kill: straight over safe ground, else or once something stops it on a path round, with none it waits. */

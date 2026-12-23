@@ -354,17 +354,29 @@ public final class GroundFlee {
 		Vec3 ahead = danger().add(way.scale(2 * plan.distance())).subtract(mob.position());
 		boolean restricted = GoalUtils.mobRestricted(mob, plan.distance());
 		Vec3 to = null;
-		// Even on open ground a round of these random points can all miss.
 		for (int round = 0; to == null && round < 2; round++) {
 			to = RandomPos.generateRandomPos(mob, () -> {
-				BlockPos step = RandomPos.generateRandomDirectionWithinRadians(mob.getRandom(), plan.distance() / 2,
-						plan.distance(), CLIMB, 0, ahead.x, ahead.z, TOGETHER);
-				BlockPos at = step == null ? null
-						: LandRandomPos.generateRandomPosTowardDirection(mob, plan.distance(), restricted, step);
+				BlockPos at = groundAhead(ahead, restricted);
 				return at == null ? null : LandRandomPos.movePosUpOutOfSolid(mob, at);
 			});
 		}
 		return to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1);
+	}
+
+	/**
+	 * A random point this way, half its flight's distance off or more, on the ground there or up to {@link #CLIMB} blocks
+	 * further down; null without ground. The game's own random step misses open ground two times in three, and nine in ten
+	 * along an axis, so whole rounds of it missed and one of the herd ran off by itself.
+	 */
+	private @Nullable BlockPos groundAhead(Vec3 ahead, boolean restricted) {
+		double angle = Math.atan2(ahead.z, ahead.x) + (2 * mob.getRandom().nextDouble() - 1) * TOGETHER;
+		double blocks = plan.distance() * (1 + mob.getRandom().nextDouble()) / 2;
+		BlockPos step = BlockPos.containing(blocks * Math.cos(angle), 0, blocks * Math.sin(angle));
+		BlockPos at = null;
+		for (int down = 0; at == null && down <= CLIMB; down++) {
+			at = LandRandomPos.generateRandomPosTowardDirection(mob, plan.distance(), restricted, step.below(down));
+		}
+		return at;
 	}
 
 	/** Where it runs from: its threat, or the place its group fled from. */

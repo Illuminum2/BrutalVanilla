@@ -621,7 +621,7 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "horse")   # beside its flee, by its own starts (#385)
         self.assertIn('new Defend("buck", "rear", 1.0F, 60, 6, 0.5, ThreatStart.any(ThreatStart.all('
                       'ThreatStart.hurt(60), ThreatStart.within(3))))', routines["threats"])
-        self.assertEqual(["follow_herd.hurry (it follows in its move gait only)"], deferred)
+        self.assertEqual([], deferred)
 
     def test_of_two_flees_the_slower_comes_first_and_only_it_follows_the_group(self):
         routines, _ = ground_plan.compile_plan(ROOT, "cattle")
@@ -683,7 +683,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_solitary_flee_compiles_for_the_donkey(self):
         """#355: its alert and flee run; what is not played is named."""
         routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
-        self.assertEqual({"alert.hold (ends.threat_gone decides)", "follow_herd.hurry (it follows in its move gait only)",
+        self.assertEqual({"alert.hold (ends.threat_gone decides)",
                           "bray.state (nothing shows a public state yet)", "bray.call.gait (it stands to call)",
                           "bray_at_threat.state (nothing shows a public state yet)"}, set(deferred))
         self.assertEqual('new Threats(new Alert("alert", null, 24, true, true, 200), null, null, new Flee('
@@ -1059,19 +1059,29 @@ class GroundPlanTests(unittest.TestCase):
 
     def test_regrouping_comes_from_the_plan_and_its_archetype(self):
         routines, _ = ground_plan.compile_plan(ROOT, "cattle")
-        self.assertEqual('new Follow("follow_herd", "walk", 0.6F, "trot", 12, 12, 24)', routines["follow_group"])
+        self.assertEqual('new Follow("follow_herd", "walk", 0.6F, new Hurry("trot", 1.2F), 12, 12, 24)', routines["follow_group"])
         routines, _ = ground_plan.compile_plan(ROOT, "domestic_sheep")   # its own keep_within, sight good
-        self.assertEqual('new Follow("follow_herd", "walk", 0.7F, "run", 6, 6, 32)', routines["follow_group"])
+        self.assertEqual('new Follow("follow_herd", "walk", 0.7F, new Hurry("run", 6.9F), 6, 6, 32)', routines["follow_group"])
         routines, deferred = ground_plan.compile_plan(ROOT, "woolly_rhinoceros")
         self.assertNotIn("follow_group", routines)
         self.assertIn("follow_herd (social.form is alone)", deferred)
 
-    def test_a_hurry_in_the_gait_it_moves_in_leaves_nothing_waiting(self):
-        """#327: the kit never plays the hurry, which only shows where it is another gait."""
-        for mob, waits in (("cattle", ["follow_herd.hurry (it follows in its move gait only)"]), ("reindeer", []), ("bison", [])):
+    def test_a_hurry_from_beyond_its_sight_is_named(self):
+        """It hurries from 20 blocks (owner), and the white rhino sees only 16."""
+        for mob, waits in (("white_rhinoceros", ["follow_herd.hurry (from 20 blocks, and it sees its group to 16)"]),
+                           ("cattle", []), ("saiga_antelope", []), ("reindeer", []), ("bison", [])):
             with self.subTest(mob=mob):
                 deferred = ground_plan.compile_plan(ROOT, mob)[1]
                 self.assertEqual(waits, [d for d in deferred if ".hurry" in d])
+
+    def test_the_hurry_starts_where_the_kit_starts_it(self):
+        kit = (ROOT / "game/kit/src/main/java/brutalvanilla/kit/GroundPlan.java").read_text(encoding="utf-8")
+        self.assertIn(f"HURRY_BEYOND = {ground_plan.HURRY_BEYOND};", kit)
+
+    def test_ibex_chamois_and_saiga_sleep_only_at_night(self):
+        for mob in ("alpine_ibex", "alpine_chamois", "saiga_antelope"):
+            with self.subTest(mob=mob):
+                self.assertIn(", 0.6, Time.NIGHT, true, 0.4, ", ground_plan.compile_plan(ROOT, mob)[0]["rest"])
 
     def test_young_that_would_follow_another_form_than_main_say_so(self):
         waits = "young.follows (female: it follows the parent named at its birth, else the nearest grown one of any form)"

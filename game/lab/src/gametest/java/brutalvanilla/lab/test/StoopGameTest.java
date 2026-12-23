@@ -1,5 +1,6 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.FlightRoutine;
 import brutalvanilla.kit.Needs;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
@@ -41,7 +42,7 @@ public final class StoopGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(hunt.plays("mantle"), "does not mantle: " + hunt.trace))
 				.thenWaitUntil(() -> helper.assertTrue(hunt.eats(), "does not eat: " + hunt.trace))
 				.thenExecute(() -> helper.assertTrue(hunt.eagle.onGround()
-						&& hunt.eagle.position().distanceTo(hunt.fell) <= 1.6, "eats away from its kill at " + hunt.fell
+						&& hunt.eagle.position().distanceTo(hunt.fell) <= FlightRoutine.AT_FOOD + 0.1, "eats away from its kill at " + hunt.fell
 						+ ": " + hunt.eagle.position() + " " + hunt.trace))
 				.thenWaitUntil(() -> helper.assertTrue(hunt.eagle.needs().hunger() < 0.1, "not fed: " + hunt.trace))
 				.thenSucceed();

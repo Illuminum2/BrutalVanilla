@@ -290,7 +290,8 @@ provisional until it has a swim clip. A gait with no swim speed or a second
 is no nearer to the threat and runs on from there, with none straight away from
 the threat; one whose refuge is that water stays in it. Without a `cross_water` no walk leads through water,
 but an animal that got into some swims to the nearest land the same way, in
-its wander's gait (provisional). It gets up a bank one block above the water. The pad's
+its wander's gait (provisional). It gets up a bank one block above the water, also
+one that waded in (the moose) and finds no walk out. The pad's
 `CrossWaterGameTest` and `HighBankGameTest` cover it.
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
 after the threats and a rut fight): one into a zone its path goes through
@@ -344,8 +345,12 @@ and stays. When a path brings it no nearer, as across a cliff or a river,
 it gives up and sees to its other needs for 30 seconds before it tries
 again. A member is, for now, any other animal of its species: the
 format does not say how a group forms, so kin from another herd count
-too. `hurry` is compiled but not played. A plan whose `social.form` is
-`alone` keeps an inherited `follow_group` deferred. With `keep_within`
+too. Once its group is further than 20 blocks, it goes in the plan's
+`hurry` gait instead, and keeps to it until it is back. 20 is the owner's
+number for every species. One that sees no further than that (the white
+rhino) hurries only if its group can call it from there; else the compiler
+names the `hurry` as deferred. A swimmer never hurries. A plan whose
+`social.form` is `alone` keeps an inherited `follow_group` deferred. With `keep_within`
 equal to `group_beyond` (cattle, sheep), a wander step out again starts
 another regrouping at once, so the `herd-regroup` scene shows a second,
 short one ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)).
@@ -942,7 +947,9 @@ those the plans give each form, so a cub leaves a kill that its mother would
 take. A kill in the water draws only swimmers: a hungry crocodile
 with no prey near comes to another's by the same rules. The other water
 hunters have no carrion in their diet. Deferred: a carcass being eaten up.
-Carrion in a diet with no feed on it draws nobody.
+Carrion in a diet with no feed on it draws nobody. Any other food in a
+`[[diet]]` that no behaviour eats, such as the ibex's `browse`, only
+describes the animal, and stays that way (owner).
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
 `StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,
@@ -1150,7 +1157,9 @@ ground (`StraightWay`), else by a path. Where it gets no further for 5 seconds
 (provisional), as below a step too high to climb, it takes another place at
 least 3 blocks from that one. With no such place, or after 30 seconds
 (provisional) without getting there, it eats where it is. `returns` (crocodile,
-great white shark) works as for a ground hunter, from the water. A kill on land is
+great white shark) works as for a ground hunter, from the water. To a kill ashore
+it walks as with one, and leaves it when lava or a drop lies between and no path
+leads round. A kill on land is
 shown as `food` and left to a heavier comer, a kill in the water only to
 swimmers whose diet has carrion (the crocodile). The pike's `wait_and_strike` without a `source` lurks: it glides
 to within its `strike_within` of prey, holds its `wait` clip still and, once
@@ -1179,7 +1188,7 @@ Sound playback is outside this first routine.
 ## High-priority follow-ups
 
 - [x] [Perception, threats and defence](https://github.com/Illuminum2/BrutalVanilla/issues/263). Test interruption, alarm waking and recovery.
-- [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals. Regrouping by `follow_group` runs ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)); group membership, hurrying and signals do not.
+- [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals. Regrouping by `follow_group` runs ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)); group membership and signals do not.
 - [ ] Seasonal interactions and rival fights. Exercise the bison plan's two-animal clash during the rut.
 - [x] [Persistent drives](https://github.com/Illuminum2/BrutalVanilla/issues/353). Hunger, tiredness and the urge of the rut or to nest are saved with the animal.
 - [ ] Environmental preferences. Check choices between suitable places.

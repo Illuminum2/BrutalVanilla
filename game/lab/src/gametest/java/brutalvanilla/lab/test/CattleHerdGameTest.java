@@ -31,11 +31,11 @@ public final class CattleHerdGameTest {
 	/** Blocks, more than a cow drops down or climbs. */
 	private static final int ROCK = 6;
 
-	/** 20 blocks apart, beyond 12 and within sight: it walks to the herdmate, then goes back to its routine. */
+	/** 18 blocks apart, beyond 12 and not so far that it hurries: it walks to the herdmate, then goes back to its routine. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void regroupsWhenLeftBehind(GameTestHelper helper) {
 		Grazer follower = follower(helper);
-		Grazer mate = mate(helper, 20);
+		Grazer mate = mate(helper, 18);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(follower.behaviour().equals(FOLLOW),
 						"not following: " + follower.behaviour() + ", " + follower.reason()))
