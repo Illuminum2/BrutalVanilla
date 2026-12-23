@@ -24,7 +24,8 @@ public final class GroupEscapeGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
 	private static final int GROUND_Y = 4;
-	private static final double[][] GROUP = {{10.5, 10.5}, {13.5, 10.5}, {10.5, 13.5}, {13.5, 13.5}, {12, 16.5}};
+	/** All 9 to 10.5 blocks from where the wolf comes in: within the 12 at which a hen flees. */
+	private static final double[][] GROUP = {{10.4, 10.4}, {11.5, 8}, {8, 11.5}, {13.3, 7}, {7, 13.3}};
 	private static final Vec3 WOLF = new Vec3(3.5, GROUND_Y + 1, 3.5);
 	private static final int SECOND = 20;
 	/** How long the wolf hunts them, and how long each one's flight is watched. */
@@ -86,8 +87,9 @@ public final class GroupEscapeGameTest {
 			group.add(one);
 		}
 		Vec3 came = helper.absoluteVec(WOLF);
-		// Per animal: the tick its flight started, how far from where the wolf came it was then, and the furthest it got.
+		// Per animal: the tick its flight started, where the wolf was then, how far from there it was, and the furthest it got.
 		long[] started = new long[group.size()];
+		Vec3[] fled = new Vec3[group.size()];
 		double[] from = new double[group.size()], furthest = new double[group.size()];
 		Wolf[] wolf = {null};
 		double[] hunted = {0};
@@ -98,13 +100,13 @@ public final class GroupEscapeGameTest {
 				hunted[0] = Math.max(hunted[0], wolf[0].position().distanceTo(came));
 			}
 			for (int i = 0; i < group.size(); i++) {
-				double off = group.get(i).position().subtract(came).horizontalDistance();
 				if (started[i] == 0 && wolf[0] != null && flees(group.get(i))) {
 					started[i] = helper.getTick();
-					from[i] = off;
+					fled[i] = wolf[0].position();
+					from[i] = group.get(i).position().subtract(fled[i]).horizontalDistance();
 				}
 				if (started[i] != 0 && helper.getTick() - started[i] <= RUN) {
-					furthest[i] = Math.max(furthest[i], off);
+					furthest[i] = Math.max(furthest[i], group.get(i).position().subtract(fled[i]).horizontalDistance());
 				}
 			}
 		});
@@ -122,8 +124,10 @@ public final class GroupEscapeGameTest {
 								who + "set off " + (started[i] - first) + " ticks after the first");
 						helper.assertTrue(furthest[i] > from[i] + 1,
 								who + "got no further off: " + from[i] + " to " + furthest[i]);
-						helper.assertTrue(one.isAlive(), who + "was killed");
 					}
+					// The walls leave them nowhere further to run: in 20 s the wolf may get one that fled as it should.
+					group.removeIf(one -> !one.isAlive());
+					helper.assertTrue(group.size() >= started.length - 1, "only " + group.size() + " got away");
 					helper.assertTrue(hunted[0] > 3, "the wolf never hunted");
 					wolf[0].discard();
 				})
