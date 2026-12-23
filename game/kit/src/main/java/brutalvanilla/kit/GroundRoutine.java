@@ -2330,10 +2330,8 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		BlockPos at = BlockPos.containing(to);
-		Path path = mob.getNavigation().createPath(at, 0);
-		if (path != null && !path.canReach()) {
-			path = mob.getNavigation().createPath(at, 1);
-		}
+		// To beside it: one that goes right onto it bumps into those that eat there.
+		Path path = mob.getNavigation().createPath(at, 1);
 		if (path == null) {
 			// It could not search, in a hop say: it asks again after a pause, as it would for a blocked walk.
 			quitCarrion("no path to the carcass");
