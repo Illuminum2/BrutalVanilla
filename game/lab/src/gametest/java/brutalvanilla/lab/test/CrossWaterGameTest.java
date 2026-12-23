@@ -9,6 +9,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -320,6 +321,32 @@ public final class CrossWaterGameTest {
 					Vec3 at = helper.relativeVec(hippo.position());
 					helper.assertTrue(at.x > CHANNEL_FROM && at.x < CHANNEL_TO + 1, "out of the channel at " + at);
 				})
+				.thenSucceed();
+	}
+
+	/** By day in its pool, it climbs the bank to charge the wolf that stays there, instead of pushing against it (#385). */
+	@GameTest(structure = PAD, maxTicks = 1300, padding = 48)
+	public void aHippoInItsPoolChargesAWolfAshore(GameTestHelper helper) {
+		Grazer hippo = spawn(helper, Species.COMMON_HIPPOPOTAMUS, 2.5, Blocks.AIR);
+		for (int x = 8; x <= 17; x++) {
+			for (int z = 6; z <= 18; z++) {
+				water(helper, x, z);
+			}
+		}
+		hippo.automatic("day");
+		Vec3 at = helper.absoluteVec(new Vec3(12.5, GRASS_Y + 0.3, 12.5));
+		hippo.snapTo(at.x, at.y, at.z);
+		// From here the hippo is ashore before its fear passes 0.7, 4.8 blocks off, and sends it back.
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(1.5, GRASS_Y + 1, 12.5));
+		wolf.setPermanentlyInvulnerable(true);
+		Vec3 stays = wolf.position();
+		helper.onEachTick(() -> wolf.snapTo(stays.x, stays.y, stays.z));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hippo.isInWater() && hippo.behaviour().equals("defend"),
+						"no charge in the water: " + hippo.behaviour() + ", " + hippo.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(!hippo.isInWater() && hippo.onGround() && hippo.behaviour().equals("defend"),
+						"does not charge ashore: " + hippo.behaviour() + ", " + hippo.reason() + " at "
+								+ helper.relativeVec(hippo.position())))
 				.thenSucceed();
 	}
 
