@@ -156,6 +156,24 @@ public final class OwnedGameTest {
 				.thenSucceed();
 	}
 
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void anAlarmAboutItsOwnerIsIgnored(GameTestHelper helper) {
+		ground(helper);
+		LabAnimal horse = animal(helper, Species.HORSE, 8);
+		// A donkey, as one of its own kind that flees the player would take the horse with it.
+		LabAnimal other = helper.spawn(Species.DONKEY, new Vec3(8.5, 2, 16.5));
+		ServerPlayer player = player(helper, 14, Items.STICK);
+		horse.setOwner(player);
+		helper.startSequence()
+				.thenExecute(() -> {
+					other.earTarget(player);
+					horse.hear("alarm", other);
+				})
+				.thenExecuteFor(40, () -> helper.assertTrue(!responds(horse), state(horse, player)))
+				.thenExecute(() -> remove(helper, player))
+				.thenSucceed();
+	}
+
 	/** Without an owner it takes no order, and a player is a threat or nothing as before. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
 	public void aWildCatTakesNoOrder(GameTestHelper helper) {

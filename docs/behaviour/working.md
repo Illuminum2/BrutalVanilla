@@ -76,8 +76,9 @@ cat.setSitting(true);
 Both are saved with the animal. The owner is no threat to it, except while
 the game remembers a hit from them. More than 10 blocks from its owner it
 sets out after them, as fast as 4.5 blocks a second or its flight's speed if
-that is lower, until 2 blocks short (`follow_owner`); one tamed by `trust`
-does not follow. That breaks off a walk or a pastime, not a sleep, a meal, a
+that is lower (at its wander's
+speed with no flight in its plan, as the parrot), until 2 blocks short (`follow_owner`); only one tamed by `feed`
+follows: a ridden mount has no command to stay, and `trust` is no following. That breaks off a walk or a pastime, not a sleep, a meal, a
 hunt or a fishing under way, and it starts no new one until it has arrived.
 Told to sit, with `commands.sit` in its plan, it holds that clip and starts
 nothing else, so it may go hungry; a sleep under way ends first. Threats,

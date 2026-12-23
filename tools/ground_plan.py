@@ -849,8 +849,8 @@ def compile_plan(root, mob):
     tame = plan.get("owner", {}).get("tame", {})
     if tame.get("by", "never") != "never":
         sit = plan["owner"].get("commands", {}).get("sit", {}).get("action")
-        # One that only trusts its player does not follow (style/owner.toml).
-        routines["owner"] = f"new Owner({str(tame['by'] != 'trust').lower()}, {quote(sit) if sit else 'null'})"
+        # Only a fed one follows: a mount has no command to stay, and one that trusts does not follow.
+        routines["owner"] = f"new Owner({str(tame['by'] == 'feed').lower()}, {quote(sit) if sit else 'null'})"
     young = plan["profile"]["young"]
     care = young.get("care", "follow")
     if care == "carried":

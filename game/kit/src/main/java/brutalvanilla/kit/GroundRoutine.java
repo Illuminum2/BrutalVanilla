@@ -1422,9 +1422,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean sits(boolean wading) {
 		if (!owned.told()) {
 			if (owned.rise()) {
-				spawn = mob.blockPosition();
-				homePlace = null;
-				nextChoice = 0;
+				settle();
 			}
 			return false;
 		}
@@ -1463,11 +1461,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		boolean was = owned.following();
 		if (owned.look() == null) {
 			if (was) {
-				// Where it has come to is its home now, else it would walk back to the old one.
 				mob.getNavigation().stop();
-				spawn = mob.blockPosition();
-				homePlace = null;
-				nextChoice = 0;
+				settle();
 			}
 			return false;
 		}
@@ -1480,8 +1475,19 @@ public final class GroundRoutine implements AnimalRoutine {
 		// Out of its action first, as for food.
 		if (mob.action() == null) {
 			owned.follow();
+			if (!owned.following()) {
+				// It gave up.
+				settle();
+			}
 		}
 		return true;
+	}
+
+	/** Where its owner has brought it is its home now, else it would walk back to the old one. */
+	private void settle() {
+		spawn = mob.blockPosition();
+		homePlace = null;
+		nextChoice = 0;
 	}
 
 	/** Follows a player with its food, out of a feed or a pastime but not out of its sleep. True while that owns it. */
