@@ -152,21 +152,38 @@ public final class WaterHuntGameTest {
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
 	public void theOrcaEatsAKillThrownAshoreFromTheWater(GameTestHelper helper) {
 		openWater(helper, OPEN_TOP);
+		eatsFromTheEdge(helper, Species.ORCA, OPEN_TOP + 1);
+	}
+
+	/** The same in water one block deep, too shallow for the shark. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theSharkEatsAKillThrownIntoTheShallows(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		for (int x = POOL_TO + 1; x <= POOL_TO + 3; x++) {
+			for (int z = 11; z <= 13; z++) {
+				helper.setBlock(x, OPEN_TOP, z, Blocks.WATER);
+			}
+		}
+		eatsFromTheEdge(helper, Species.GREAT_WHITE_SHARK, OPEN_TOP + 0.1);
+	}
+
+	/** A seal it kills with one blow lies at this height a block and more beyond the pool's edge. */
+	private static void eatsFromTheEdge(GameTestHelper helper, EntityType<Grazer> species, double y) {
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(17.5, OPEN_BOTTOM, 12.5));
-		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(10.5, OPEN_TOP, 12.5));
+		LabAnimal hunter = helper.spawn(species, new Vec3(10.5, OPEN_TOP, 12.5));
 		seal.setHealth(1);
-		orca.automatic("day");
-		Vec3 bank = helper.absoluteVec(new Vec3(POOL_TO + 2.1, OPEN_TOP + 1, 12.5));
+		hunter.automatic("day");
+		Vec3 bank = helper.absoluteVec(new Vec3(POOL_TO + 2.1, y, 12.5));
 		var seen = new LinkedHashSet<String>();
 		helper.onEachTick(() -> {
-			seen.add(orca.behaviour() + ": " + orca.reason());
+			seen.add(hunter.behaviour() + ": " + hunter.reason());
 			if (!seal.isAlive() && !seal.isRemoved()) {
 				seal.snapTo(bank.x, bank.y, bank.z);
 			}
-			helper.assertFalse(orca.behaviour().equals("fish"), "left its kill and fishes: " + seen);
+			helper.assertFalse(hunter.behaviour().equals("fish"), "left its kill and fishes: " + seen);
 		});
-		helper.succeedWhen(() -> helper.assertTrue(seen.contains("eat_kill: eating") && orca.needs().hunger() < 0.1
-				&& !orca.behaviour().equals("eat_kill"), "hunger " + orca.needs().hunger() + ": " + seen));
+		helper.succeedWhen(() -> helper.assertTrue(seen.contains("eat_kill: eating") && hunter.needs().hunger() < 0.1
+				&& !hunter.behaviour().equals("eat_kill"), "hunger " + hunter.needs().hunger() + ": " + seen));
 	}
 
 	/** A seal that is off to the far side as soon as it gets near: its chase ends, and with prey near it does not fish. */
