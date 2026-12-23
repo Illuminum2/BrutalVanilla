@@ -2,11 +2,12 @@ package brutalvanilla.kit;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 
-/** The ground on a straight run, which no path has looked at. */
+/** The ground on a straight run or a cut corner, which no path has looked at. */
 final class StraightWay {
 	private StraightWay() {
 	}
@@ -15,7 +16,7 @@ final class StraightWay {
 	 * Whether the ground straight to there neither drops further than the mob's paths would lead it down nor holds
 	 * what they keep out of, such as lava. What only stands in the way ends the look: the mob stops at that unharmed.
 	 */
-	static boolean safe(AnimatedMob mob, Vec3 to) {
+	static boolean safe(Mob mob, Vec3 to) {
 		Vec3 from = mob.position();
 		int steps = Mth.ceil(Math.hypot(to.x - from.x, to.z - from.z) * 2);
 		int y = mob.blockPosition().getY();
@@ -45,7 +46,7 @@ final class StraightWay {
 	}
 
 	/** Something solid stands there. */
-	private static boolean blocked(AnimatedMob mob, BlockPos at) {
+	private static boolean blocked(Mob mob, BlockPos at) {
 		return !mob.level().getBlockState(at).getCollisionShape(mob.level(), at).isEmpty();
 	}
 }
