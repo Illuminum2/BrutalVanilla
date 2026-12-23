@@ -127,7 +127,7 @@ public final class HuntDriver {
 	public HuntDriver(HuntRoutine routine, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles,
 			long seed, GroundSite site) {
 		this.site = site;
-		this.routine = routine.of(mob);
+		this.routine = routine;
 		this.mob = mob;
 		this.profiles = profiles;
 		random = new Random(seed);
@@ -353,7 +353,7 @@ public final class HuntDriver {
 				}
 			}
 		}
-		var decision = GroupHunt.choose(routine, new Now(hunger, member(), sensed), mates());
+		var decision = GroupHunt.choose(routine.of(mob), new Now(hunger, member(), sensed), mates());
 		reason = decision.reason();
 		if (decision.prey() == null) {
 			returnToKill(hunger);
