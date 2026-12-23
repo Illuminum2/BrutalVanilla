@@ -281,7 +281,9 @@ public final class YoungFliersGameTest {
 					&& b.action().name().equals("eat_ground")).toList();
 			for (Grazer bird : eating) {
 				ate.add(bird);
-				helper.assertTrue(bird.position().distanceTo(carcass) <= 1.5, "eats away from the carcass");
+				// The corner of the blocks round it, and the 0.6 blocks a landing may be off.
+				helper.assertTrue(bird.position().distanceTo(carcass) <= Math.sqrt(2) + 0.6,
+						"eats away from the carcass: " + bird.position().subtract(carcass));
 				helper.assertTrue(eating.stream().allMatch(o -> o == bird || o.distanceTo(bird) > 0.7),
 						"eat on one place: " + eating.stream().map(b -> b.position().subtract(carcass)).toList());
 			}
