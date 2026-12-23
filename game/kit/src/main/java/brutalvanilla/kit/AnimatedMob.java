@@ -119,6 +119,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
 	private static final String TAG_FORM = "Form", TAG_BORN_TO = "BornTo";
+	private static final String TAG_OWNER = "Owner", TAG_SITTING = "Sitting";
 	/** The names of the forms every mob has ({@code form_is}); a card may have others. */
 	public static final String MAIN = "main", YOUNG = "young";
 	/** Blocks within which a young one that follows this mob counts for {@link #withYoung}. Provisional: no plan has one. */
@@ -144,6 +145,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private String form = MAIN;
 	private @Nullable AnimatedMob parent;
 	private @Nullable UUID bornTo;
+	private @Nullable UUID ownerId;
+	private boolean sitting;
 
 	/** The action asked for while another plays; it starts once that one has played out. */
 	private @Nullable Request waiting;
@@ -977,6 +980,30 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 				&& server.getEntity(bornTo) instanceof AnimatedMob own && own.isAlive() && distanceTo(own) <= within ? own : null;
 	}
 
+	/** Server: its owner from now on, saved with it; null sets it free. A new owner gets it standing. */
+	public final void setOwner(@Nullable Player owner) {
+		ownerId = owner == null ? null : owner.getUUID();
+		sitting = false;
+		if (owner != null) {
+			setPersistenceRequired();
+		}
+	}
+
+	/** Server: the player who owns it, online or not; null for a wild one. */
+	public final @Nullable UUID ownerId() {
+		return ownerId;
+	}
+
+	/** Server: tells it to sit or to stand up, saved with it. One without an owner takes no orders. */
+	public final void setSitting(boolean sit) {
+		sitting = sit && ownerId != null;
+	}
+
+	/** Server: whether it has been told to sit, whether or not it could yet. */
+	public final boolean isSitting() {
+		return sitting;
+	}
+
 	/** Server: the grown one this young one follows, null with none. */
 	public final @Nullable AnimatedMob parent() {
 		return parent;
@@ -1050,6 +1077,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		if (bornTo != null) {
 			output.store(TAG_BORN_TO, UUIDUtil.CODEC, bornTo);
 		}
+		if (ownerId != null) {
+			output.store(TAG_OWNER, UUIDUtil.CODEC, ownerId);
+			output.putBoolean(TAG_SITTING, sitting);
+		}
 	}
 
 	@Override
@@ -1057,6 +1088,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		super.readAdditionalSaveData(input);
 		form = input.getString(TAG_FORM).orElse(MAIN);
 		bornTo = input.read(TAG_BORN_TO, UUIDUtil.CODEC).orElse(null);
+		ownerId = input.read(TAG_OWNER, UUIDUtil.CODEC).orElse(null);
+		sitting = input.getBooleanOr(TAG_SITTING, false);
 		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {

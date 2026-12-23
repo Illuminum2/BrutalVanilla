@@ -222,6 +222,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean watching;
 	/** Null for one no food in a player's hand draws. */
 	private final @Nullable Tempt tempt;
+	/** Null for one that cannot be tamed. */
+	private final @Nullable Owned owned;
 	/** Null without a flee in the plan. */
 	private final @Nullable GroundFlee flee;
 	/** Its short flights; null without one in the plan. */
@@ -324,6 +326,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		calls = new GroundCalls(plan.calls());
 		tempt = plan.tempt().isEmpty() ? null : new Tempt(mob, plan.tempt());
+		owned = plan.owner() == null ? null : new Owned(mob, plan.owner(), plan.wander().speed(),
+				plan.threats() == null || plan.threats().flee() == null ? 0 : plan.threats().flee().run().speed());
 		modes = plan.modes() == null ? null : new ChangeMode(mob, plan.modes(), site);
 		rut = plan.rut() == null ? null : new RutDriver(plan.rut().fight(), mob, new Rival(plan.rut()),
 				place -> this.seasons.apply(place), random);
@@ -556,6 +560,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (stepsNow() != null) {
 			return stepsNow().behaviour();
 		}
+		if (owned != null && (owned.down() || owned.following())) {
+			return owned.down() ? "sit" : "follow_owner";
+		}
 		if (tempting()) {
 			return "tempt";
 		}
@@ -575,7 +582,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		return flee != null && flee.fleeing() ? flee.reason() : rut != null && rut.fighting() ? rut.reason()
 				: modes != null && modes.behaviour() != null ? modes.reason() : fishing() ? fisher.reason()
 				: hunting() ? hunter.reason() : digging() ? digger.reason()
-				: stepsNow() != null ? stepsNow().reason() : tempting() ? "follows a player holding its food" : reason;
+				: stepsNow() != null ? stepsNow().reason() : owned != null && owned.down() ? "told to sit"
+				: owned != null && owned.following() ? "follows its owner" : tempting() ? "follows a player holding its food" : reason;
 	}
 
 	public String gait() {
@@ -608,6 +616,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (stepsNow() != null) {
 			return stepsNow().gait();
+		}
+		if (owned != null && owned.following() && walking()) {
+			var gait = mob.rig().gaitFor(owned.speed());
+			return gait == null ? "stand" : gait.name();
 		}
 		if (tempting()) {
 			return walking() ? plan.wander().gait() : "stand";
@@ -676,6 +688,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		steps.forEach(own -> own.stop("stopped"));
 		if (tempt != null) {
 			tempt.drop();
+		}
+		if (owned != null) {
+			owned.drop();
 		}
 	}
 
@@ -827,6 +842,11 @@ public final class GroundRoutine implements AnimalRoutine {
 	public void hear(String signal, Entity from) {
 		if (signal.equals(WARNING)) {
 			warnedBy(from);
+			return;
+		}
+		// Another's alarm about its owner does not make its owner a threat.
+		if (owned != null && signal.equals(ALARM) && from instanceof AnimatedMob alarmer
+				&& mob.level().getEntity(alarmer.earTargetId()) instanceof Player about && owned.trusts(about)) {
 			return;
 		}
 		GroundPlan.Alert alert = plan.threats() == null ? null : plan.threats().alert();
@@ -1009,12 +1029,18 @@ public final class GroundRoutine implements AnimalRoutine {
 			if (tempt != null) {
 				tempt.drop();
 			}
+			if (owned != null) {
+				owned.drop();
+			}
 			return;
 		}
 		if (fights()) {
 			return;
 		}
 		if (modes != null && modes.tick()) {
+			return;
+		}
+		if (owned != null && sits(wading)) {
 			return;
 		}
 		if (fishes(now)) {
@@ -1030,6 +1056,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (digging()) {
 			dig(now);
+			return;
+		}
+		if (owned != null && stepsNow() == null && followsOwner(wading)) {
 			return;
 		}
 		// Steps under way end first; no new ones start while it follows.
@@ -1387,6 +1416,72 @@ public final class GroundRoutine implements AnimalRoutine {
 			nextChoice = 0;
 		}
 		return before;
+	}
+
+	/** Told to sit, it does nothing else, but sleeps out a sleep first. True while that owns it. */
+	private boolean sits(boolean wading) {
+		if (!owned.told()) {
+			if (owned.rise()) {
+				spawn = mob.blockPosition();
+				homePlace = null;
+				nextChoice = 0;
+			}
+			return false;
+		}
+		if (wading || mob.isInWater() && !wades() || climb != null && climb.inTree()) {
+			owned.drop();
+			return false;
+		}
+		// On the tick its sleep has played out the order takes it, before anything new is chosen.
+		boolean busy = mob.action() != null || mob.hasWaiting();
+		if (busy && (current == plan.rest().action() || hibernating()) || !owned.down() && !mob.onGround()) {
+			return false;
+		}
+		if (!owned.down() || current != null) {
+			// Loaded sitting, or in a pastime that sits, it stays down.
+			if (!owned.inSit()) {
+				makeWay();
+			}
+			current = null;
+			if (tempt != null) {
+				tempt.drop();
+			}
+		}
+		owned.sit();
+		return true;
+	}
+
+	/** After its owner, out of a walk or a pastime; a sleep or a meal under way ends first. True while that owns it. */
+	private boolean followsOwner(boolean wading) {
+		boolean busy = mob.action() != null || mob.hasWaiting();
+		if (wading || busy && (current == plan.rest().action() || feed != null && current == feed.action() || hibernating())
+				|| climb != null && climb.inTree() || !owned.following() && !mob.onGround()
+				|| mob.isInWater() && !wades()) {
+			owned.drop();
+			return false;
+		}
+		boolean was = owned.following();
+		if (owned.look() == null) {
+			if (was) {
+				// Where it has come to is its home now, else it would walk back to the old one.
+				mob.getNavigation().stop();
+				spawn = mob.blockPosition();
+				homePlace = null;
+				nextChoice = 0;
+			}
+			return false;
+		}
+		if (!was || current != null) {
+			makeWay();
+			if (tempt != null) {
+				tempt.drop();
+			}
+		}
+		// Out of its action first, as for food.
+		if (mob.action() == null) {
+			owned.follow();
+		}
+		return true;
 	}
 
 	/** Follows a player with its food, out of a feed or a pastime but not out of its sleep. True while that owns it. */
@@ -1896,6 +1991,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean isThreat(LivingEntity other) {
 		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
 				? !player.isCreative() && !player.isSpectator() && !tempts(player)
+						&& !(owned != null && owned.trusts(player) && !(distressed() && player == foe))
 				: other.typeHolder().is(THREATS) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
 	}
 
