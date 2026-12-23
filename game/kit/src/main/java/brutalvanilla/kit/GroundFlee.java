@@ -6,10 +6,13 @@ import brutalvanilla.kit.HerdEscape.Seen;
 import java.util.Locale;
 import java.util.Random;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.util.GoalUtils;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
+import net.minecraft.world.entity.ai.util.RandomPos;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -26,6 +29,8 @@ public final class GroundFlee {
 	private static final int CLIMB = 7;
 	/** The nearest blocks away it looks for a way to run in. */
 	private static final int NEAREST = 4;
+	/** How far to either side of its group's way a point to run to may lie, in radians: 15 degrees, provisional. */
+	private static final double TOGETHER = Math.PI / 12;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** Blocks from its refuge that count as there, as a walk ends a little short of its last block. */
@@ -74,6 +79,8 @@ public final class GroundFlee {
 	/** Where to, given what it flees from, and how long it stays there; null for a flee that only runs away. */
 	private @Nullable Function<Vec3, @Nullable BlockPos> tree;
 	private @Nullable Duration stay;
+	/** The middle of its group, null while alone; null itself for one that flees on its own. */
+	private @Nullable Supplier<@Nullable Vec3> group;
 	/** The tree it runs to in this flight, null with none in reach, and the ticks it still stays there. */
 	private @Nullable BlockPos goal;
 	private int stayLeft;
@@ -94,6 +101,11 @@ public final class GroundFlee {
 	void to(Function<Vec3, @Nullable BlockPos> tree, Duration stay) {
 		this.tree = tree;
 		this.stay = stay;
+	}
+
+	/** It flees as one with its group, whose middle this gives, null while it is alone. */
+	void with(Supplier<@Nullable Vec3> group) {
+		this.group = group;
 	}
 
 	public Plan plan() {
@@ -273,7 +285,10 @@ public final class GroundFlee {
 		}
 	}
 
-	/** A reachable point away from the threat, up to the plan's distance or nearer; with none it tries again next tick. */
+	/**
+	 * Its tree, else its group's way, else a point of its own away from the threat, up to the plan's distance or nearer;
+	 * with none it tries again next tick.
+	 */
 	private void runAway() {
 		goal = tree == null ? null : tree.apply(danger());
 		Path path = goal == null ? null : mob.getNavigation().createPath(goal, 0);
@@ -283,18 +298,57 @@ public final class GroundFlee {
 			return;
 		}
 		goal = null;
+		path = pathWithGroup();
+		if (path != null && path.canReach()) {
+			run(path);
+			return;
+		}
 		Vec3 to = null;
 		// The points are random: in a pen or on an island the far ones nearly all miss, so then nearer ones.
 		for (int range = (int) Math.ceil(plan.distance()); to == null && range >= NEAREST; range /= 2) {
 			to = LandRandomPos.getPosAway(mob, range, CLIMB, danger());
 		}
-		boolean blocked = to == null || !mob.getNavigation().moveTo(to.x, to.y, to.z, mob.speedModifier(plan.speed()));
+		run(to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1));
+	}
+
+	private void run(@Nullable Path path) {
+		boolean blocked = path == null || !mob.getNavigation().moveTo(path, mob.speedModifier(plan.speed()));
 		// Keeps why it flees in front, for the decision log.
 		if (blocked && !reason.endsWith(NO_WAY)) {
 			reason += NO_WAY;
 		} else if (!blocked && reason.endsWith(NO_WAY)) {
 			reason = reason.substring(0, reason.length() - NO_WAY.length());
 		}
+	}
+
+	/**
+	 * A way for the whole group: straight on from the danger through its middle, to a point twice as far off as the
+	 * flight goes, so they close up by half as they run. Never a short way, or some would stop halfway. Null without
+	 * one, and with the danger between it and its group, which it would run into.
+	 */
+	private @Nullable Path pathWithGroup() {
+		Vec3 middle = group == null ? null : group.get();
+		if (middle == null) {
+			return null;
+		}
+		Vec3 way = middle.subtract(danger()).horizontal().normalize();
+		if (mob.position().subtract(danger()).dot(way) <= 0) {
+			return null;
+		}
+		Vec3 ahead = danger().add(way.scale(2 * plan.distance())).subtract(mob.position());
+		boolean restricted = GoalUtils.mobRestricted(mob, plan.distance());
+		Vec3 to = null;
+		// Even on open ground a round of these random points can all miss.
+		for (int round = 0; to == null && round < 2; round++) {
+			to = RandomPos.generateRandomPos(mob, () -> {
+				BlockPos step = RandomPos.generateRandomDirectionWithinRadians(mob.getRandom(), plan.distance() / 2,
+						plan.distance(), CLIMB, 0, ahead.x, ahead.z, TOGETHER);
+				BlockPos at = step == null ? null
+						: LandRandomPos.generateRandomPosTowardDirection(mob, plan.distance(), restricted, step);
+				return at == null ? null : LandRandomPos.movePosUpOutOfSolid(mob, at);
+			});
+		}
+		return to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1);
 	}
 
 	/** Where it runs from: its threat, or the place its group fled from. */
