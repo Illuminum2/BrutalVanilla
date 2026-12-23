@@ -3,7 +3,6 @@ package brutalvanilla.lab.test;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
-import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -14,17 +13,17 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class HurryBackGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
-	private static final int LENGTH = 40;
-	private static final int WIDTH = 25;
-	private static final Vec3 LEFT_BEHIND = new Vec3(2.5, 2, 12.5);
+	private static final int PAD_SIZE = 25;
+	/** In a corner: the walls round the pad block its sight, and only corner to corner is there room for a hurry. */
+	private static final Vec3 LEFT_BEHIND = new Vec3(1.5, 2, 1.5);
 	private static final String FOLLOW = "follow_herd";
 	private static final double KEEP_WITHIN = 12;
 
 	/** Still in its hurry at 16 blocks, inside the 20 it began beyond. */
-	@GameTest(structure = PAD, maxTicks = 1600, padding = 64)
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 32)
 	public void aSaigaFarBehindTrotsUntilItIsBack(GameTestHelper helper) {
 		Grazer saiga = leftBehind(helper);
-		Grazer mate = mate(helper, 32);
+		Grazer mate = mate(helper, 22);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(goes(saiga, "trot"), "does not hurry: " + state(saiga, mate)))
 				.thenWaitUntil(() -> helper.assertTrue(saiga.distanceTo(mate) < 16, "gets no nearer: " + state(saiga, mate)))
@@ -34,10 +33,10 @@ public final class HurryBackGameTest {
 				.thenSucceed();
 	}
 
-	@GameTest(structure = PAD, maxTicks = 600, padding = 64)
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void aSaigaNotSoFarBehindWalks(GameTestHelper helper) {
 		Grazer saiga = leftBehind(helper);
-		Grazer mate = mate(helper, 18);
+		Grazer mate = mate(helper, 13);
 		helper.onEachTick(() -> helper.assertFalse(goes(saiga, "trot"), "hurries: " + state(saiga, mate)));
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(goes(saiga, "walk"), "does not follow: " + state(saiga, mate)))
@@ -72,15 +71,8 @@ public final class HurryBackGameTest {
 	}
 
 	private static Grazer leftBehind(GameTestHelper helper) {
-		BlockPos one = helper.absolutePos(new BlockPos(0, 0, 0));
-		BlockPos two = helper.absolutePos(new BlockPos(LENGTH, 0, WIDTH));
-		for (int x = Math.min(one.getX(), two.getX()) >> 4; x <= Math.max(one.getX(), two.getX()) >> 4; x++) {
-			for (int z = Math.min(one.getZ(), two.getZ()) >> 4; z <= Math.max(one.getZ(), two.getZ()) >> 4; z++) {
-				helper.getLevel().setChunkForced(x, z, true);
-			}
-		}
-		for (int x = 0; x < LENGTH; x++) {
-			for (int z = 0; z < WIDTH; z++) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
 				helper.setBlock(x, 1, z, Blocks.STONE);
 			}
 		}
@@ -89,8 +81,9 @@ public final class HurryBackGameTest {
 		return saiga;
 	}
 
+	/** This many blocks off along both sides of the pad: 22 are 31 blocks away, 13 are 18. */
 	private static Grazer mate(GameTestHelper helper, double blocks) {
-		Grazer mate = helper.spawnWithNoFreeWill(Species.SAIGA_ANTELOPE, LEFT_BEHIND.add(blocks, 0, 0));
+		Grazer mate = helper.spawnWithNoFreeWill(Species.SAIGA_ANTELOPE, LEFT_BEHIND.add(blocks, 0, blocks));
 		mate.manual();
 		return mate;
 	}
