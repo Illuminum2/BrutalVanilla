@@ -866,8 +866,10 @@ def compile_plan(root, mob):
         sit = plan["owner"].get("commands", {}).get("sit", {}).get("action")
         # Only a fed one follows: a mount has no command to stay, and one that trusts does not follow.
         greet = plan["owner"].get("greet", {}).get("action")
+        shoulder = plan["owner"].get("shoulder", {}).get("action")
         routines["owner"] = (f"new Owner({str(tame['by'] == 'feed').lower()}, {quote(sit) if sit else 'null'}, "
-                             f"{quote(greet) if greet else 'null'}, {str(plan['owner'].get('defends_owner', False)).lower()})")
+                             f"{quote(greet) if greet else 'null'}, {quote(shoulder) if shoulder else 'null'}, "
+                             f"{str(plan['owner'].get('defends_owner', False)).lower()})")
     young = plan["profile"]["young"]
     care = young.get("care", "follow")
     if care == "carried":

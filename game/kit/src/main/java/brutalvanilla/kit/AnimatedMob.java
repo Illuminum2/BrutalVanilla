@@ -1173,6 +1173,64 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 				: super.getPassengerAttachmentPoint(passenger, dimensions, scale);
 	}
 
+	// --- On its owner's shoulder ({@link Owned}) --------------------------------------------------------------
+
+	private boolean onShoulder() {
+		return getVehicle() instanceof Player;
+	}
+
+	@Override
+	public Vec3 getVehicleAttachmentPoint(Entity vehicle) {
+		return vehicle instanceof Player owner ? Owned.seat(this, owner) : super.getVehicleAttachmentPoint(vehicle);
+	}
+
+	/** However it gets off, also as its owner leaves or changes dimension. */
+	@Override
+	public void stopRiding() {
+		Player owner = getVehicle() instanceof Player player ? player : null;
+		super.stopRiding();
+		if (owner != null && !level().isClientSide()) {
+			// The game's own place is on top of their head, which a low ceiling takes up.
+			setPos(owner.position());
+			Owned.tell(owner);
+		}
+	}
+
+	/** Else its owner could be left with a parrot in their crosshair, and it would suffocate along a wall. */
+	@Override
+	public boolean isPickable() {
+		return !onShoulder() && super.isPickable();
+	}
+
+	/** Its wearer's sweeping blow takes all around its target, the shoulder included. */
+	@Override
+	public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {
+		return onShoulder() && source.getEntity() == getVehicle() || super.isInvulnerableTo(level, source);
+	}
+
+	@Override
+	public boolean isInWall() {
+		return !onShoulder() && super.isInWall();
+	}
+
+	/** Client: as the game's own, its wearer does not see it in first person. */
+	@Override
+	public boolean shouldRender(double x, double y, double z) {
+		return !(getVehicle() instanceof Player owner && owner.isLocalPlayer()
+				&& owner.getEyePosition().distanceToSqr(x, y, z) < 1) && super.shouldRender(x, y, z);
+	}
+
+	/** A passenger is left out of its chunk's save and a player has no chunk to be in, so it saves itself. */
+	@Override
+	public boolean shouldBeSaved() {
+		return onShoulder() ? getRemovalReason() == null || getRemovalReason().shouldSave() : super.shouldBeSaved();
+	}
+
+	@Override
+	public boolean save(ValueOutput output) {
+		return onShoulder() ? saveAsPassenger(output) : super.save(output);
+	}
+
 	/** Server: whether young follow this mob now or ride on it ({@code with_young}). */
 	public final boolean withYoung() {
 		return !level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(YOUNG_NEAR),
