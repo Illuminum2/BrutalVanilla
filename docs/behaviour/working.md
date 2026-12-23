@@ -57,7 +57,8 @@ blocks, in sight, who holds one of its items in either hand (`Tempt`). It
 walks up at its wander's speed, stops about 2.5 blocks short and looks at
 them, out of a feed or a pastime but not out of its sleep; threats, alarms
 and water come first. A player holding its food is no threat to it, however
-far off, unless they hit it in the last 5 seconds. Swimmers do not follow yet.
+far off, unless they hit it in the last 5 seconds. A swimmer follows in
+the water, up the bank and on land, but ends a meal or a rest first.
 
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what
