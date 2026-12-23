@@ -191,6 +191,9 @@ public final class RideClientGameTest implements FabricClientGameTest {
 				new EmbeddedChannel(connection);
 				s.getPlayerList().placeNewPlayer(connection, rider, cookie);
 				rider.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
+				if (i == 0) {
+					animal.setOwner(rider);    // a wild horse throws it
+				}
 				rider.startRiding(animal);
 				seated.add(rider);
 			}
