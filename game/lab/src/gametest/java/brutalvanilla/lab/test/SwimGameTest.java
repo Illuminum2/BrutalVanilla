@@ -457,6 +457,27 @@ public final class SwimGameTest {
 				"not asleep on its bank: " + swimmer.trace));
 	}
 
+	/** A wall at the water's edge keeps it from its nearest bank: it soon leaves that one and sleeps on the other. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void takesAnotherBankWhenStuckAtTheShore(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, BANKS, 0, 1, LabAnimal.DAY, SHORE_SLEEPER);
+		bank(helper);
+		for (int z = 0; z < PAD_SIZE; z++) {
+			for (int y = 1; y <= 3; y++) {
+				helper.setBlock(POOL_FROM - 1, FLOOR_Y + y, z, Blocks.STONE);
+			}
+		}
+		for (int x = 11; x <= 13; x++) {
+			helper.setBlock(x, FLOOR_Y + 1, POOL_TO + 3, BANK);
+		}
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.sleeps() && swimmer.mob.isHeld(),
+						"not asleep: " + swimmer.trace))
+				.thenExecute(() -> helper.assertTrue(helper.relativeVec(swimmer.mob.position()).z > POOL_TO,
+						"asleep off the other bank: " + swimmer.trace))
+				.thenSucceed();
+	}
+
 	/** Asleep in the water, tired and at night, and hit: it wakes, swims while its attacker stays, and sleeps after. */
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
 	public void aHitKeepsItAwakeUntilItsAttackerIsGone(GameTestHelper helper) {
