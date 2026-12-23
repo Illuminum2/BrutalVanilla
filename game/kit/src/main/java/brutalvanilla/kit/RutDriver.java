@@ -410,7 +410,8 @@ public final class RutDriver {
 		if (!mob.thinks() && (mob.isMoving() || !mob.getNavigation().isDone())) {
 			return;
 		}
-		if (horizontal(rival.position()) <= STRAIGHT) {
+		// Over the last blocks no path looks at the ground, so it does.
+		if (horizontal(rival.position()) <= STRAIGHT && StraightWay.safe(mob, rival.position())) {
 			mob.move(rival.position(), speed);
 		} else {
 			mob.stopMove();

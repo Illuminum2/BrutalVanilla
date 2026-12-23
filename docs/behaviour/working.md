@@ -127,6 +127,13 @@ its patience of 100, the chance in percent that the next ride makes that
 player its owner; it is saved with it. As with the game's horses any player may ride a tame one.
 There is no saddle model yet. Seat heights and the jump's reach are provisional.
 
+With `carry = ["chest"]` (the donkey) a grown one with an owner takes a chest
+from any player's hand. Its owner alone opens it by sneaking and using the
+animal, within reach: the game's two-row chest menu, 18 slots (provisional).
+The chest is its body equipment; it and its contents are saved with it and drop
+when it dies, and one with a chest does not despawn. It can still be saddled
+and ridden. There is no chest model yet, so the chest cannot be seen.
+
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what
 `GroundSite` reports at the animal's feet. The kit knows the grass block
@@ -142,7 +149,8 @@ mark, which reports the burrow zone (#375). When the food or place it
 needs is not under it, the animal walks to the nearest, within its
 `wander.range` of its spawn point and at most 16 blocks away: "hungry,
 going to its fruit". Food where another animal already stands comes last,
-as two at one spot push each other off it.
+as two at one spot push each other off it. No path leads over powder snow,
+which an animal would sink into, unless it can walk on it.
 With both due, a rest in its sleep time comes first,
 otherwise the stronger drive (#385). With none in reach, or no whole path
 to the nearest, it wanders on and its `reason` says what it lacks.
@@ -256,7 +264,8 @@ provisional until it has a swim clip. A gait with no swim speed or a second
 is no nearer to the threat and runs on from there, with none straight away from
 the threat; one whose refuge is that water stays in it. Without a `cross_water` no walk leads through water,
 but an animal that got into some swims to the nearest land the same way, in
-its wander's gait (provisional). The pad's `CrossWaterGameTest` covers it.
+its wander's gait (provisional). It gets up a bank one block above the water. The pad's
+`CrossWaterGameTest` and `HighBankGameTest` cover it.
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
 after the threats and a rut fight): one into a zone its path goes through
 (`path_through`, the ibex and chamois onto a ledge) leaps there with its
@@ -414,7 +423,11 @@ same gait (the woolly rhinoceros's) is made on the run: it starts early
 enough that its `hit` falls as the animal arrives, and there it stops. The
 hit lands at the strike's `hit` mark, and another warning comes before the next charge.
 A charge that something stops goes on by a path round it, also while the threat is
-out of sight. It
+out of sight. So does one with a deep drop, lava or the like on its straight way; with
+no way round, the animal stays on its side and warns again. A swimmer charging on land
+does not look for a way round. A ground hunter looks likewise before it pounces, bites or
+takes its last steps to prey or a kill. On land a swimmer goes straight to its water, but by a
+path round such ground; with no way round it stays ashore. The animal
 gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit, and it does not lie down again while its
@@ -423,6 +436,8 @@ fear would wake it, even if it answers with nothing; without a
 again until no threat was sensed for its alert's own `threat_gone`
 within the alert's `threat_within`. Its attacker counts as a threat,
 whatever it is. It may still feed and walk meanwhile (#385).
+A tied animal flees within the 5 blocks round its lead's holder that the
+game leaves it (`TiedGameTest`).
 `behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
@@ -612,7 +627,8 @@ where the shore stops it, walks on at its ground `walk` and sleeps there
 straight, and on land walks round what stops it, both ways. Water it gets to but not into, as a
 stream narrower than itself, it leaves for other water. When it does not
 get on for 5 seconds on its way there, it leaves that place alone for 30
-seconds and takes another one. When something
+seconds and takes another one. A place may lie one block above the water: it
+gets up such a bank, also with a kill or to one. When something
 in the water stops it as it wanders, follows, or swims to its food or to a hurt
 animal, it first looks for a way round (`WaterWay`, up to 24 blocks off), a
 diver also over or under; not on its way ashore, in a flight or in a chase. A rest
@@ -643,7 +659,9 @@ ground, while its threat responses run. With a `group_state` of `fleeing`
 first-hand, from where that was last seen (`HerdEscape`, #381).
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
-(a provisional number), otherwise `water`.
+(a provisional number), otherwise `water`. To a water hunter, prey in a hop
+with water right under it is still in that water, unless it flies
+(`HoppingPreyGameTest`).
 A `surface` with a `breathe` clip (the orca's) plays it once, up there. A
 `follow_group` runs as on the ground, before any other choice: in the
 water at the wander's speed, after members in the water. One that goes
@@ -874,7 +892,9 @@ the feed's `move` and starts the feed only within `AT_FOOD`. On the way it
 asks its site once a think, as the lookup scans the world. Hunger falls
 evenly while it eats (`hungerWhileEating`), so a meal cut short, by the
 carcass going, water or a stronger drive to rest, keeps the rest.
-One it finds no way to it leaves alone for 5 to 10 seconds. A plan
+One it finds no way to it leaves alone for 5 to 10 seconds. The last
+steps go straight only over safe ground (`StraightWay`), else by a path
+round, and so do a digger's to a burrow and to its kill. A plan
 with no carrion feed, such as one that takes only live prey, is never fed
 carrion. The spotted hyena runs it in the lab, with a pink `carrion`
 carpet as the carcass (#478).
@@ -931,6 +951,10 @@ season and whatever the urge, on average once in its minutes while the
 animal is free, and leaves the urge alone. Only the one that starts it
 draws; the other joins when it is free and of the forms (provisional, as
 the plan does not say). `IbexSparGameTest` shows both clashes.
+
+Over the last 3 blocks rivals go straight at each other only where the ground
+between them is safe, as a charge does (`StraightWay`). Else they take a path
+round, and with none the fight times out.
 
 A behaviour a plan writes as its own `steps`, outside the threat responses,
 has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either
@@ -1069,8 +1093,10 @@ kill in those zones it plays the clip once and then eats; elsewhere it
 eats at once. It eats within `PredatorFeed.AT_FOOD`, so a kill on a shelf
 or bank where its body cannot float counts. One that cannot go on land (the
 orca, the great white shark) eats a kill its last blow threw ashore or into the
-shallows from where it is stopped, as far as it strikes. On its way to its
-kill, and with it to a place, it swims round what stops it (`WaterWay`). It
+shallows from where it is stopped, as far as that blow throws it
+(0.75 blocks past its strike, provisional). On its way to its
+kill, and with it to a place, it swims round what stops it (`WaterWay`), also
+a shelf with less water over it than it floats in. It
 leaves a kill it cannot get to within 10 seconds, the way round not counted.
 One that hunts at the surface (the crocodile) goes down to a kill that sank, no
 deeper than it must to eat, and one that walks climbs out to a kill ashore. `tools/water_hunt_plan.py` compiles it and
@@ -1090,7 +1116,8 @@ down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. 
 and meal are `eat_ground`, whose `hit` is where the muzzle first reaches the
 food. A `carry` in a swim gait (the otter's) takes the kill straight through
 the water to the nearest marked `to` place within the hunt's reach, up the shore
-and on at its walk, and it eats there. Where it gets no further for 5 seconds
+and on at its walk, and it eats there. On land it goes straight only over safe
+ground (`StraightWay`), else by a path. Where it gets no further for 5 seconds
 (provisional), as below a step too high to climb, it takes another place at
 least 3 blocks from that one. With no such place, or after 30 seconds
 (provisional) without getting there, it eats where it is. `returns` (crocodile,
