@@ -2665,14 +2665,18 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * A young one's parent: the one it has while that is alive and in range, else the nearest grown one it sees.
-	 * shortcut: any grown one of its species, not the {@code follows} form, until births give each young its own (#385).
+	 * A young one's parent: its own, else the one it has while that is alive and in range, else the nearest grown one it
+	 * sees. shortcut: that is any grown one of its species, not the {@code follows} form.
 	 */
 	private @Nullable AnimatedMob parent() {
 		if (!mob.isYoung() || plan.young() == null || plan.young().follow() == null) {
 			return null;
 		}
 		double sight = plan.young().follow().sight();
+		AnimatedMob own = mob.ownParent(sight);
+		if (own != null) {
+			return own;
+		}
 		AnimatedMob parent = mob.parent();
 		return parent != null && parent.isAlive() && !parent.isYoung() && parent.level() == mob.level()
 				&& mob.distanceTo(parent) <= sight ? parent : nearestMember(sight, o -> !o.isYoung());

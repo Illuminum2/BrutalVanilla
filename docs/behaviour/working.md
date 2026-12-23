@@ -304,6 +304,12 @@ something in its way holds up (for 2 to 8 seconds), lives for 30 seconds as
 with none in sight. These numbers are provisional. The young rest at their own
 ledge or roost (`YoungFliersGameTest`).
 
+A game that lets young be born names each one's parent with
+`young.setBornTo(mother)`, before or after it is in the world. The young one
+then keeps to that one, also when another grown one is nearer, and is saved with it.
+With that one dead or out of its sight range it follows the nearest grown one,
+as one never told does (`YoungGameTest`).
+
 The young grow up after the plan's `months` by the game's calendar, a year of
 64 days, so 5 1/3 days a month and never more than the 64
 (`AnimalSpecies.childhood`, in ticks). `AnimatedMob.growUp()` is the step: it
@@ -526,7 +532,8 @@ a feed too: its `wait` is held for the `hold` among the fish and ended by
 its `strike`, whatever `strike_within` says. To sleep at a bank, den or burrow it swims towards the place, climbs out
 where the shore stops it, walks on at its ground `walk` and sleeps there
 (a burrow or den is only its entrance); rested, it returns. It goes
-straight, and on land walks round what stops it, both ways. When it does not
+straight, and on land walks round what stops it, both ways. Water it gets to but not into, as a
+stream narrower than itself, it leaves for other water. When it does not
 get on for 5 seconds on its way there, it leaves that place alone for 30
 seconds and takes another one. When something
 in the water stops it as it wanders, follows, or swims to its food or to a hurt
