@@ -1473,7 +1473,10 @@ public final class SwimDriver implements AnimalRoutine {
 
 		/** Each tick in the water. */
 		void wet(AnimatedMob mob) {
-			surface = surface(mob.level(), mob.position());
+			// Its hop may have its feet above the water already in the tick it still counts as in it.
+			if (water(mob.level(), mob.blockPosition())) {
+				surface = surface(mob.level(), mob.position());
+			}
 			wetAt = mob.tickCount;
 		}
 
