@@ -207,6 +207,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Its warning plays a clip without a hold loop, which warns once it has played out. */
 	private boolean warnsOnce;
 	private boolean struck;
+	/** Something stopped this charge: it goes by paths for the rest of it. */
+	private boolean chargesRound;
 	/** What hurt a member of its group it heard, and when. */
 	private @Nullable LivingEntity foe;
 	/** What last hurt its owner: it stands up to that where it would run for its own sake. */
@@ -648,7 +650,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (stepping && mob.isMoving()) {
 			return plan.wander().gait();
 		}
-		if (mob.isMoving() && (response == Response.DEFEND || feed != null)) {
+		if (response == Response.DEFEND && (mob.isMoving() || walking()) || mob.isMoving() && feed != null) {
 			var gait = mob.rig().gaitFor(response == Response.DEFEND ? plan.threats().defend().speed()
 					: feed.stepSpeed());
 			return gait == null ? "stand" : gait.name();
@@ -720,6 +722,11 @@ public final class GroundRoutine implements AnimalRoutine {
 					case LOOKS, ALARMS -> true;
 					case THREAT_ALARMS -> from.typeHolder().is(THREATS);
 				} || alert.hearsAlarm() && signal.equals(DISTRESS) && mindsAttacker(mob, from));
+	}
+
+	/** The noise of what it hunts, unless that is a threat: it starts no alert, it only turns its head to it. */
+	static boolean ofPrey(String signal, Entity from, boolean takes) {
+		return takes && signal.equals(NOISE) && !from.typeHolder().is(THREATS);
 	}
 
 	/** Whether the caller warns of this animal or another of its kind, as prey does of the hunter that is after it. */
@@ -838,17 +845,24 @@ public final class GroundRoutine implements AnimalRoutine {
 		yielded = other;
 	}
 
-	/** A way off from the other one: of a few draws the first that is no mere step aside, else the last found, if any. */
+	/** A way off from the other one: of a few draws the first that is no mere step aside, else the farthest, if any. */
 	private @Nullable Path outOfTheWay(AnimatedMob from) {
 		Path found = null;
-		for (int draw = 0; draw < 5; draw++) {
+		double farthest = 0;
+		// Many draws find no place at all, so fewer would now and then all miss.
+		for (int draw = 0; draw < 10; draw++) {
 			Vec3 to = DefaultRandomPos.getPosAway(mob, 8, 2, from.position());
-			Path path = to == null ? null : mob.getNavigation().createPath(BlockPos.containing(to), 0);
+			double distance = to == null ? 0 : to.distanceTo(from.position());
+			if (distance <= farthest) {
+				continue;
+			}
+			Path path = mob.getNavigation().createPath(BlockPos.containing(to), 0);
 			if (path == null || !path.canReach()) {
 				continue;
 			}
 			found = path;
-			if (to.distanceTo(from.position()) >= mob.distanceTo(from) + 4) {
+			farthest = distance;
+			if (distance >= mob.distanceTo(from) + 4) {
 				break;
 			}
 		}
@@ -873,7 +887,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		// A pack that defends its own does so instead, below.
 		boolean defends = signal.equals(DISTRESS) && from.getType() == mob.getType() && plan.threats() != null
 				&& plan.threats().defend() != null && plan.threats().defend().starts().hearsDistress();
-		if (alert != null && !defends && hears(alert, signal, mob, from)) {
+		if (alert != null && !defends && hears(alert, signal, mob, from)
+				&& !ofPrey(signal, from, from instanceof LivingEntity sender && hunter != null && hunter.takes(sender))) {
 			if (ALARM.equals(signal) && from instanceof AnimatedMob alarmer) {
 				alarmAbout = alarmer.earTargetId();
 			}
@@ -1416,7 +1431,12 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		String zone = SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
 		return fishingSeason() && plan.strike().source().where().contains(zone)
-				|| zone.equals("shallows") && plan.feeds().stream().anyMatch(GroundPlan.Feed::wades);
+				|| plan.feeds().stream().anyMatch(GroundPlan.Feed::wades) && wadingZone(mob.position()).equals("shallows");
+	}
+
+	/** The zone at a point for a feed it wades in for: shallows only where its eyes stay above the water, else it drowns. */
+	private String wadingZone(Vec3 at) {
+		return SwimDriver.zoneAt(mob.level(), at, mob.getEyeHeight(), site);
 	}
 
 	/**
@@ -1761,6 +1781,11 @@ public final class GroundRoutine implements AnimalRoutine {
 			heard = null;
 			return;
 		}
+		if (response == Response.DEFEND && chargesRound && threat == null && walking()) {
+			// On its way round something it may lose sight of the threat: it goes on to where that was.
+			heard = null;
+			return;
+		}
 		if (warned && (threats.warn() == null || distance > threats.warn().within())) {
 			warned = false;
 			stayed = 0;
@@ -1867,7 +1892,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		watching = false;
 		warnsOnce = false;
 		if (response == Response.DEFEND) {
-			mob.stopMove();
+			endCharge();
 			struck = false;
 			bluffing = null;
 		}
@@ -2277,22 +2302,41 @@ public final class GroundRoutine implements AnimalRoutine {
 			bluffing = defend.bluff() > 0 && mob.distanceTo(target) > shortOf && random.nextDouble() < defend.bluff();
 		}
 		if (bluffing && mob.distanceTo(target) <= shortOf) {
-			mob.stopMove();
+			endCharge();
 			reason = "bluffed: stopped short";
 			struck = true;
 		} else if (!bluffing && mob.distanceTo(target) <= strikeAt) {
+			endCharge();
 			if (defend.running() && mob.distanceTo(target) > reach(target)) {
 				mob.move(target.position(), defend.speed());
 			} else {
-				mob.stopMove();
 				face(target);
 			}
 			mob.play(defend.strike());
 			struck = true;
-		} else if (!mob.isMoving() || mob.thinks()) {
-			mob.move(target.position(), defend.speed());
+		} else if (!mob.isMoving() && !walking() || mob.thinks()) {
+			charge(target, defend.speed());
 		}
 		return false;
+	}
+
+	/** At the threat: straight, and once something has stopped it, by a path round that where there is one. */
+	private void charge(LivingEntity target, float speed) {
+		chargesRound |= mob.horizontalCollision;
+		Path path = chargesRound ? mob.getNavigation().createPath(target, 1) : null;
+		if (path != null && path.canReach()) {
+			mob.stopMove();
+			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
+		} else {
+			mob.getNavigation().stop();
+			mob.move(target.position(), speed);
+		}
+	}
+
+	private void endCharge() {
+		chargesRound = false;
+		mob.stopMove();
+		mob.getNavigation().stop();
 	}
 
 	/** Centre to centre, where the strike's travel meets the other's side. */
@@ -2885,7 +2929,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		String zone = feed.afloat() && blockDeep(feet) && feed.diet().zones(feed.source()).contains("shallows")
 				? "shallows"
 				: mob.level().getFluidState(feet).is(FluidTags.WATER)
-				? SwimDriver.zoneAt(mob.level(), Vec3.atBottomCenterOf(feet), mob.getBbHeight(), site)
+				? feed.wades() ? wadingZone(Vec3.atBottomCenterOf(feet))
+				: SwimDriver.zoneAt(mob.level(), Vec3.atBottomCenterOf(feet), mob.getBbHeight(), site)
 				: at != null ? at.zone() : climb != null && climb.inTree(feet) ? ClimbRoutine.TREE : GroundSite.GROUND;
 		List<GroundFood.Observation> seen = sources(feed, feet).stream()
 				.map(source -> new GroundFood.Observation(source, zone)).toList();
