@@ -194,7 +194,7 @@ public final class TemptGameTest {
 	/**
 	 * A survival player in the level's list of players, as a real one is: the helper's own one there is always creative.
 	 */
-	private static ServerPlayer player(GameTestHelper helper, int x, Item holds) {
+	static ServerPlayer player(GameTestHelper helper, int x, Item holds) {
 		var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "tempter"), false);
 		var server = helper.getLevel().getServer();
 		ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
@@ -211,17 +211,17 @@ public final class TemptGameTest {
 		return player;
 	}
 
-	private static void move(GameTestHelper helper, ServerPlayer player, int x) {
+	static void move(GameTestHelper helper, ServerPlayer player, int x) {
 		player.snapTo(helper.absoluteVec(new Vec3(x + 0.5, 2, 12.5)));
 	}
 
 	/** Else it stays for the tests after this one. */
-	private static void remove(GameTestHelper helper, ServerPlayer player) {
+	static void remove(GameTestHelper helper, ServerPlayer player) {
 		helper.getLevel().getServer().getPlayerList().remove(player);
 	}
 
 	/** Whether it answers a threat. */
-	private static boolean responds(LabAnimal animal) {
+	static boolean responds(LabAnimal animal) {
 		return Set.of("alert", "flee", "panic").contains(animal.behaviour());
 	}
 
@@ -229,7 +229,7 @@ public final class TemptGameTest {
 		return animal.behaviour() + ", " + animal.reason() + ", " + animal.distanceTo(player) + " from the player";
 	}
 
-	private static void ground(GameTestHelper helper) {
+	static void ground(GameTestHelper helper) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				helper.setBlock(x, 0, z, Blocks.DIRT);

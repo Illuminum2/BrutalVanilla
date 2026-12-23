@@ -226,6 +226,27 @@ public final class YoungFliersGameTest {
 				.thenSucceed();
 	}
 
+	/** Out of its sight but not out of its hearing, a young bat still finds back to its parent. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 48, skyAccess = true)
+	public void aYoungBatFindsBackFromBeyondItsSight(GameTestHelper helper) {
+		pad(helper);
+		Grazer parent = grown(helper, Species.COMMON_PIPISTRELLE, PARENT);
+		// Hovering past the end of the pad, further than a pipistrelle sees (16 blocks).
+		parent.setPos(helper.absoluteVec(new Vec3(36.5, 8, 12.5)));
+		parent.setNoGravity(true);
+		Grazer young = young(helper, Species.COMMON_PIPISTRELLE, FAR, "dusk");
+		young.setPos(helper.absoluteVec(new Vec3(6.5, 8, 12.5)));
+		young.setNoGravity(true);
+		young.setBornTo(parent);
+		helper.startSequence()
+				.thenIdle(20)
+				.thenExecute(() -> helper.assertTrue(young.behaviour().equals(FOLLOW) && young.distanceTo(parent) > 16,
+						"does not follow: " + state(young, parent)))
+				.thenWaitUntil(() -> helper.assertTrue(young.distanceTo(parent) <= KEEP, "does not get there: "
+						+ state(young, parent)))
+				.thenSucceed();
+	}
+
 	/** On the ground beside its parent, a young one that then is 10 blocks from it, away from its roost's block. */
 	private static Grazer onTheGround(GameTestHelper helper, Grazer parent, String setting) {
 		Grazer young = young(helper, Species.COMMON_PIPISTRELLE, PARENT, setting);
