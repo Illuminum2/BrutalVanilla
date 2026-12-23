@@ -602,6 +602,10 @@ public final class HuntDriver {
 			return hunger;
 		}
 		if (!eating && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
+			if (body != null && !body.onGround() && !body.isInWater()) {
+				// Thrown up by the last blow: no path leads to it until it lands.
+				return hunger;
+			}
 			if (!mob.isMoving() && mob.getNavigation().isDone()) {
 				if (to.distanceTo(mob.position()) > Math.max(routine.hunt().within(), FLUNG) || ++killTries > KILL_TRIES) {
 					leaveKill("left its kill");
