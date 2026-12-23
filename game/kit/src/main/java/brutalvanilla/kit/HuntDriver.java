@@ -249,11 +249,21 @@ public final class HuntDriver {
 		}
 	}
 
-	/** Breaks off as {@link #stop} does and leaves its kill for good, so it is not {@link #active()}: for a drive to rest. */
+	/** Breaks off as {@link #stop} does and leaves its kill for good, so it is not {@link #active()}. */
 	public void quit(String why) {
 		stop(why);
 		if (kill != null) {
 			leaveKill(why);
+		}
+	}
+
+	/** As {@link #quit}, for a drive to rest: a meal cut short is one of its plan's returns, as a finished one is. */
+	void rest(String why) {
+		stop(why);
+		Seen remains = kill;
+		quit(why);
+		if (remains != null && ++meals <= routine.returns()) {
+			left = remains;
 		}
 	}
 

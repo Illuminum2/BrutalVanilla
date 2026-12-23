@@ -2371,7 +2371,7 @@ public final class GroundRoutine implements AnimalRoutine {
 					.contains(SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site))) {
 				hunter.quit("water");
 			} else if (noRestHere() == null && plan.wantsRest(tired, now) && (!eats || tired >= hunger)) {
-				hunter.quit("time to rest");
+				hunter.rest("time to rest");
 			}
 		}
 		if (hunter.active()) {
