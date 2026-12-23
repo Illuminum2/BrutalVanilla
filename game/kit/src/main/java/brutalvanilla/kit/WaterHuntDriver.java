@@ -136,6 +136,8 @@ public final class WaterHuntDriver {
 	private final ArrayDeque<Vec3> way = new ArrayDeque<>();
 	private Vec3 wayTo = Vec3.ZERO;
 	private int nextWay;
+	/** When it may next look for a way on land: apart from {@link #nextWay}, which a bump at the shore puts off for long. */
+	private int nextPath;
 	/** Whether it chose where to eat this kill, the place it carries it to, and the tick it sets it down at the latest. */
 	private boolean decided;
 	private @Nullable BlockPos destination;
@@ -862,13 +864,14 @@ public final class WaterHuntDriver {
 		}
 	}
 
-	/** On land with its kill: straight, and once something stops it on a path round. */
+	/** On land with its kill: straight over safe ground, else or once something stops it on a path round, with none it waits. */
 	private void walk(Vec3 to, float speed) {
 		if (!mob.thinks() || !mob.getNavigation().isDone()) {
 			return;
 		}
-		if (mob.horizontalCollision && mob.tickCount >= nextWay) {
-			nextWay = mob.tickCount + LOOK_ROUND;
+		boolean safe = StraightWay.safe(mob, to);
+		if ((!safe || mob.horizontalCollision) && mob.tickCount >= nextPath) {
+			nextPath = mob.tickCount + LOOK_ROUND;
 			var path = mob.getNavigation().createPath(to.x, to.y, to.z, 0);
 			if (path != null && path.canReach()) {
 				mob.stopMove();
@@ -876,7 +879,11 @@ public final class WaterHuntDriver {
 				return;
 			}
 		}
-		mob.move(to, speed);
+		if (safe) {
+			mob.move(to, speed);
+		} else {
+			mob.stopMove();
+		}
 	}
 
 	/** Its kill is where it is. */

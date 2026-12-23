@@ -468,6 +468,38 @@ public final class WaterHuntGameTest {
 		});
 	}
 
+	/** Lava between the shore and the bank, with a way round it: it carries its catch round that. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterCarriesItsCatchRoundLava(GameTestHelper helper) {
+		LabAnimal otter = carriesPastLava(helper, 15);
+		helper.succeedWhen(() -> helper.assertTrue(otter.needs().hunger() < 0.1 && !otter.isInWater()
+				&& helper.relativeVec(otter.position()).x > POOL_TO + 3, "not fed at the bank: " + told(helper, otter)));
+	}
+
+	/** With no way round it eats its catch elsewhere. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterLeavesABankBeyondLava(GameTestHelper helper) {
+		LabAnimal otter = carriesPastLava(helper, PAD_SIZE);
+		helper.succeedWhen(() -> helper.assertTrue(otter.needs().hunger() < 0.1, "not fed: " + told(helper, otter)));
+	}
+
+	private static LabAnimal carriesPastLava(GameTestHelper helper, int end) {
+		openWater(helper, OPEN_TOP);
+		for (int z = 0; z < end; z++) {
+			helper.setBlock(POOL_TO + 2, OPEN_TOP, z, Blocks.LAVA);
+		}
+		helper.setBlock(new BlockPos(POOL_TO + 4, OPEN_TOP + 1, 12), Blocks.CARPET.cyan());
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
+		held(helper, Species.COMMON_FROG, new Vec3(13.5, OPEN_TOP, 12.5));
+		otter.automatic("day");
+		helper.onEachTick(() -> helper.assertTrue(!otter.isInLava() && otter.isAlive(), "in the lava: " + told(helper, otter)));
+		return otter;
+	}
+
+	private static String told(GameTestHelper helper, LabAnimal otter) {
+		return otter.behaviour() + ", " + otter.reason() + " at " + helper.relativeVec(otter.position()) + ", hunger " + otter.needs().hunger();
+	}
+
 	private static void highBank(GameTestHelper helper) {
 		for (int x = POOL_TO + 1; x < PAD_SIZE; x++) {
 			for (int z = 8; z <= 16; z++) {
