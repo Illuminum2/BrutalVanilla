@@ -254,6 +254,12 @@ public final class WaterHuntDriver {
 		}
 		reason = why;
 		swimFrom = -1;
+		way.clear();
+		if (phase == null && destination == null && !playing && !rolling
+				&& meal.phase() == PredatorFeedDriver.Phase.IDLE) {
+			// Only its kill is left: whoever stopped it moves it now, and may stop it again each tick.
+			return;
+		}
 		// Broken off, as for breath, it leaves that prey a while: else its hunt's time and chase would start anew on it.
 		if (prey != null && prey.isAlive()) {
 			avoid.put(prey.getId(), mob.tickCount + AVOID);
