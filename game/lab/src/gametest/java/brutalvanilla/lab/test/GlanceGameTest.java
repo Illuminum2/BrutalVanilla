@@ -60,6 +60,7 @@ public final class GlanceGameTest {
 		otter.automatic("morning");
 		LabAnimal frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, new Vec3(18.5, TOP, 18.5));
 		frog.manual();
+		helper.onEachTick(() -> helper.assertFalse(otter.behaviour().equals("lookout"), "broke off: " + state(otter)));
 		looksAndGoesOn(helper, otter, frog, "wander", () -> true);
 	}
 
