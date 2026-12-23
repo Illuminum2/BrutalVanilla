@@ -117,7 +117,8 @@ public final class SpottedGameTest {
 
 	/**
 	 * A herd with its heads up notices the lion once it is in the air, not while it still crouches and pushes off. Ten
-	 * zebras, as each looks in another of the ten ticks of a think.
+	 * zebras, as each looks in another of the ten ticks of a think. They stand well beyond the 10 blocks from which a zebra
+	 * runs: were one to run, those that look after it would run with it, and say so instead of the lion.
 	 */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
 	public void aHerdSeesALionOnlyOnceItLeaps(GameTestHelper helper) {
@@ -126,7 +127,7 @@ public final class SpottedGameTest {
 		helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, START.add(4, 0, 0)).manual();
 		List<Animal> herd = new ArrayList<>();
 		for (int i = 0; i < 10; i++) {
-			herd.add(new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(12, 0, 2 * i - 9)));
+			herd.add(new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(15, 0, 2 * i - 9)));
 		}
 		lion.routine.drives(0.8, 0, false);
 		Vec3[] crouched = {null};
@@ -150,7 +151,8 @@ public final class SpottedGameTest {
 		});
 		helper.succeedWhen(() -> {
 			helper.assertTrue(leapt[0], "no leap: " + lion.trace);
-			helper.assertTrue(herd.stream().allMatch(zebra -> zebra.said("lion at ")), "not seen in its leap: " + lion.trace);
+			var missed = herd.stream().filter(zebra -> !zebra.said("lion at ")).map(zebra -> zebra.trace).toList();
+			helper.assertTrue(missed.isEmpty(), "not seen in its leap: " + lion.trace + ", by zebras " + missed);
 		});
 	}
 
