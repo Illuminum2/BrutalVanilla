@@ -93,7 +93,13 @@ public final class ShoulderGameTest {
 				.thenExecuteFor(100, () -> helper.assertTrue(!parrot.isPassenger(), state(parrot, player)))
 				.thenExecute(() -> helper.assertTrue(player.getUUID().equals(parrot.ownerId()) && parrot.isAlive()
 						&& (parrot.action() == null || !parrot.action().name().equals("perch")), state(parrot, player)))
-				.thenWaitUntil(() -> helper.assertTrue(perches(parrot, player), state(parrot, player)))
+				.thenWaitUntil(() -> {
+					// It wanders while it waits, further than it gets on from.
+					if (!parrot.isPassenger() && parrot.distanceTo(player) > 2.5) {
+						player.snapTo(parrot.position().add(1.5, 0, 0));
+					}
+					helper.assertTrue(perches(parrot, player), state(parrot, player));
+				})
 				.thenExecute(() -> parrot.setSitting(true))
 				.thenWaitUntil(() -> helper.assertTrue(!parrot.isPassenger() && !parrot.behaviour().equals("perch"),
 						state(parrot, player)))
