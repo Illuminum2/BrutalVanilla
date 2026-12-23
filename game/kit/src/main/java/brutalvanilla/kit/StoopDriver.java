@@ -136,7 +136,7 @@ public final class StoopDriver {
 	StoopDriver(Plan plan, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles, GroundSite site,
 			Random random) {
 		this.plan = plan;
-		routine = plan.routine().of(mob);
+		routine = plan.routine();
 		this.mob = mob;
 		this.profiles = profiles;
 		this.site = site;
@@ -223,7 +223,7 @@ public final class StoopDriver {
 				sensed.add(seen);
 			}
 		}
-		var decision = routine.choose(new Now(hunger, Double.POSITIVE_INFINITY, sensed));
+		var decision = routine.of(mob).choose(new Now(hunger, Double.POSITIVE_INFINITY, sensed));
 		if (decision.prey() == null) {
 			return false;
 		}
