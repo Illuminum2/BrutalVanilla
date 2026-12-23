@@ -361,7 +361,7 @@ public final class SwimDriver implements AnimalRoutine {
 			return;
 		}
 		halt();
-		reason = "warned off by the " + EntityType.getKey(other.getType()).getPath();
+		reason = warnedOffBy(other);
 		comeTo = null;
 		nextChoice = 0;
 		yielded = other;
@@ -369,7 +369,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/**
 	 * Off from the one it gave way to: in the water as it flees, on land as a ground animal walks off. False with no way,
-	 * as for one out of the water that never walks.
+	 * as for one out of the water that never walks or a draw that found none.
 	 */
 	private boolean walksOff(AnimatedMob from) {
 		Vec3 to = null;
@@ -386,10 +386,16 @@ public final class SwimDriver implements AnimalRoutine {
 		if (to == null) {
 			return false;
 		}
+		yielded = null;
+		reason = warnedOffBy(from);
 		current = Choice.WANDER;
 		target = to;
 		targetUntil = mob.tickCount + (int) (2 * horizontal(to) / (mob.isInWater() ? speed : landSpeed()) * SECOND) + SECOND;
 		return true;
+	}
+
+	private static String warnedOffBy(AnimatedMob other) {
+		return "warned off by the " + EntityType.getKey(other.getType()).getPath();
 	}
 
 	/** A signal from a neighbour. */
@@ -578,10 +584,11 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		nextChoice = THINK;
 		if (yielded != null) {
-			AnimatedMob from = yielded;
-			yielded = null;
-			// It moves off first, and only then chooses again.
-			if (walksOff(from)) {
+			// As a flier: with no way it looks again at its next think, while free and that one is still near.
+			if (!free() || !yielded.isAlive() || mob.distanceTo(yielded) > 8) {
+				yielded = null;
+			} else if (walksOff(yielded)) {
+				// It moves off first, and only then chooses again.
 				return;
 			}
 		}

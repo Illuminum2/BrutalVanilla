@@ -23,12 +23,19 @@ public final class SwimmerGivesWayGameTest {
 
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
 	public void aWalrusDrivesAnOtterOffInTheWater(GameTestHelper helper) {
+		pool(helper);
 		givesWay(helper, AFLOAT);
 	}
 
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
 	public void aWalrusDrivesAnOtterOffOnLand(GameTestHelper helper) {
-		givesWay(helper, new Vec3(TO + 3.5, TOP + 1, 12.5));
+		// No water on the pad, or it would be back in it before the warning.
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
+			}
+		}
+		givesWay(helper, new Vec3(10.5, 2, 12.5));
 	}
 
 	@GameTest(structure = PAD, maxTicks = 300, padding = 40)
@@ -78,7 +85,6 @@ public final class SwimmerGivesWayGameTest {
 
 	/** Not hungry, it walks or swims off from the walrus that warns it. */
 	private static void givesWay(GameTestHelper helper, Vec3 at) {
-		pool(helper);
 		var otter = new Animal(helper, Species.EURASIAN_OTTER, at);
 		var walrus = helper.spawnWithNoFreeWill(Species.WALRUS, at.add(3, 0, 0));
 		walrus.manual();
