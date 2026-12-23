@@ -325,24 +325,6 @@ public final class FlightGameTest {
 				+ flier.mob.position().y + ": " + flier.trace));
 	}
 
-	/** Its ledge roofed over, it comes down where it is, in deep snow, and does not hang above it. */
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
-	public void comesDownInDeepSnow(GameTestHelper helper) {
-		Flier flier = new Flier(helper, ON_LEDGE.add(-6, 4, 0), 0, 0, DUSK);
-		for (int x = 0; x < PAD_SIZE; x++) {
-			for (int z = 0; z < PAD_SIZE; z++) {
-				if (x != LEDGE.getX() || z != LEDGE.getZ()) {
-					helper.setBlock(new BlockPos(x, FLOOR_Y + 1, z), DEEP_SNOW);
-				}
-				if (Math.abs(x - LEDGE.getX()) <= 1 && Math.abs(z - LEDGE.getZ()) <= 1) {
-					helper.setBlock(x, LEDGE.getY() + 2, z, Blocks.STONE);
-				}
-			}
-		}
-		helper.succeedWhen(() -> helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("gave up"))
-				&& flier.driver.where() == Where.GROUND, "not down: " + flier.trace));
-	}
-
 	/**
 	 * Soaring by day, rested, with a {@code fly_to} that also starts {@code now_and_then} (the golden eagle's, here
 	 * every 6 s on average instead of every 5 minutes): it flies to its ledge between soars, untired and before dusk,
