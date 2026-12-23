@@ -14,6 +14,8 @@ public class AnimatedRenderState extends LivingEntityRenderState {
 	/** The animation player's frame. */
 	public final AnimFrame frame = new AnimFrame(FRAME_CAPACITY);
 	public boolean blinking;
+	/** The tint of its dyed wool, 0 for the coat as painted. */
+	public int woolColor;
 	/** Weight of the ear lock, 0 to 1. */
 	public float earLock;
 	/** Degrees from the body's heading to the ear lock's target, eased; kept while the lock fades out. */

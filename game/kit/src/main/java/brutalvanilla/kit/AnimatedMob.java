@@ -15,10 +15,13 @@ import java.util.function.Supplier;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -35,6 +38,8 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
@@ -114,6 +119,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Long> DATA_GESTURE_START =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
+	/** The wool's {@link DyeColor} as its id + 1; 0 for none, the coat as painted. */
+	private static final EntityDataAccessor<Byte> DATA_DYE =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
@@ -125,6 +133,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private static final String TAG_HELD_ACTION = "HeldAction";
 	private static final String TAG_FORM = "Form", TAG_BORN_TO = "BornTo";
 	private static final String TAG_OWNER = "Owner", TAG_SITTING = "Sitting", TAG_PATIENCE = "Patience";
+	private static final String TAG_DYE = "Dye";
 	/** The names of the forms every mob has ({@code form_is}); a card may have others. */
 	public static final String MAIN = "main", YOUNG = "young";
 	/** Blocks within which a young one that follows this mob counts for {@link #withYoung}. Provisional: no plan has one. */
@@ -138,6 +147,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Ride ride;
 	/** Null for one that carries no chest. */
 	private @Nullable Pack pack;
+	private boolean dyeable;
 	/** The hit parts as last placed, and the box and body facing they were placed for. */
 	private List<AABB> hitParts = List.of();
 	private @Nullable AABB partsBox;
@@ -220,9 +230,42 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		pack = plan == null || !plan.chest() ? null : new Pack(this);
 	}
 
+	/** Whether a player can dye it ({@code [owner] dye}). Both sides, as it is made. */
+	public void dyeable(boolean dyeable) {
+		this.dyeable = dyeable;
+	}
+
+	/** The colour its wool is dyed, null for the coat as painted. */
+	public @Nullable DyeColor dyeColor() {
+		int id = entityData.get(DATA_DYE);
+		return id == 0 ? null : DyeColor.byId(id - 1);
+	}
+
+	/** Server: dyes its wool, whether or not a player could; null takes the dye off. */
+	public void setDyeColor(@Nullable DyeColor color) {
+		entityData.set(DATA_DYE, (byte) (color == null ? 0 : color.getId() + 1));
+	}
+
+	/** As vanilla's sheep takes a dye. */
+	private InteractionResult dye(Player player, ItemStack held) {
+		DyeColor color = held.get(DataComponents.DYE);
+		if (!dyeable || color == null || !isAlive() || color == dyeColor()) {
+			return InteractionResult.PASS;
+		}
+		level().playSound(player, this, SoundEvents.DYE_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
+		if (!level().isClientSide()) {
+			setDyeColor(color);
+			held.consume(1, player);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-		InteractionResult result = pack == null ? InteractionResult.PASS : pack.interact(player, hand);
+		InteractionResult result = dye(player, player.getItemInHand(hand));
+		if (result == InteractionResult.PASS && pack != null) {
+			result = pack.interact(player, hand);
+		}
 		if (result == InteractionResult.PASS && ride != null) {
 			result = ride.interact(player, hand);
 		}
@@ -309,6 +352,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.define(DATA_GESTURE, (byte) 0);
 		entityData.define(DATA_GESTURE_START, 0L);
 		entityData.define(DATA_CARRIED, "");
+		entityData.define(DATA_DYE, (byte) 0);
 	}
 
 	/** Whether this is one of its ticks to think in; those of a herd that came together are spread by id. */
@@ -1191,6 +1235,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (pack != null) {
 			pack.save(output);
 		}
+		DyeColor dye = dyeColor();
+		if (dye != null) {
+			output.store(TAG_DYE, DyeColor.CODEC, dye);
+		}
 	}
 
 	@Override
@@ -1206,6 +1254,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (pack != null) {
 			pack.load(input);
 		}
+		setDyeColor(input.read(TAG_DYE, DyeColor.CODEC).orElse(null));
 		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {

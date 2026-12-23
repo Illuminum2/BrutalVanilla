@@ -134,6 +134,19 @@ The chest is its body equipment; it and its contents are saved with it and drop
 when it dies, and one with a chest does not despawn. It can still be saddled
 and ridden. There is no chest model yet, so the chest cannot be seen.
 
+With `[owner] dye = true` (the domestic sheep) a player dyes it with a dye, one
+per use, and the parts of its model named `wool_*`, with all in them, take the
+game's sheep tint of that colour. It is saved with the animal; with none it is
+as painted. Lambs' colours, shearing and coloured wool drops are the game
+mod's, which reads and sets the colour:
+
+```java
+@Nullable DyeColor AnimatedMob.dyeColor()           // null: not dyed
+void AnimatedMob.setDyeColor(@Nullable DyeColor c)  // null takes the dye off
+
+lamb.setDyeColor(ewe.dyeColor());
+```
+
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what
 `GroundSite` reports at the animal's feet. The kit knows the grass block
