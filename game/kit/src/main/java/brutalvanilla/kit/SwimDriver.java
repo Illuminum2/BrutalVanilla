@@ -7,8 +7,10 @@ import brutalvanilla.kit.SwimRoutine.Choice;
 import brutalvanilla.kit.SwimRoutine.Decision;
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -41,9 +43,9 @@ import org.jspecify.annotations.Nullable;
  * it: on land to the nearest water, in the water away from the threat. Another's warning drives it off as it does a
  * ground animal ({@link HuntRoutine.Profile#givesWayTo}).
  *
- * <p>It goes straight. On its way back to the water it walks round what stops it, and in the water it finds its way
- * round ({@link WaterWay}), but not on its way ashore, up for air, in a flight or a charge. shortcut: elsewhere it
- * gives a place up for a while when something is in the way.
+ * <p>It goes straight. On land, on its way back to the water or to a place ashore, it walks round what stops it, and in
+ * the water it finds its way round ({@link WaterWay}), but not up a shore, up for air, in a flight or a charge.
+ * shortcut: elsewhere it gives a place up for a while when something is in the way.
  * A swimmer with no water in reach stays where it is.
  */
 public final class SwimDriver implements AnimalRoutine {
@@ -72,6 +74,11 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final int NO_WAY = 10;
 	/** Blocks a tick it goes up or down at most, and blocks above a dive's block its feet stay, to be inside it. */
 	static final double CLIMB = 0.1, IN_BLOCK = 0.25;
+	/**
+	 * Provisional: ticks without getting half a block on after which it gives its place ashore up, and blocks round the
+	 * place that count as the same one.
+	 */
+	private static final int STUCK = 5 * SECOND, SAME_SHORE = 3;
 	/** Upward speed out of the water at a shore that stops it, blocks per tick: the game's own for a swimming mob. */
 	static final double CLIMB_OUT = 0.3;
 	/**
@@ -137,6 +144,11 @@ public final class SwimDriver implements AnimalRoutine {
 	/** The rest place on land last found in reach, and the tick it may look for one again. */
 	private @Nullable BlockPos shore;
 	private int nextShore;
+	/** Where it last got on on its way ashore, and when. */
+	private Vec3 gotTo = Vec3.ZERO;
+	private int gotOn;
+	/** The places ashore it could not get to, each with the tick until which it looks for another. */
+	private final Map<BlockPos, Integer> noShore = new HashMap<>();
 	/** The tick it may look for a place to breathe at again. */
 	private int nextAir;
 	/** The food last found elsewhere, and the tick it may look for some again. */
@@ -266,6 +278,7 @@ public final class SwimDriver implements AnimalRoutine {
 		this.tired = tired;
 		nextChoice = 0;
 		nextShore = 0;
+		noShore.clear();
 		nextAir = 0;
 		nextMeal = 0;
 	}
@@ -626,15 +639,21 @@ public final class SwimDriver implements AnimalRoutine {
 			if (current == Choice.ASHORE) {
 				boolean there = horizontal(target) <= ARRIVED && atRestPlace(mob.blockPosition());
 				if (!there && (going != null || routine.seeksPlace(tired, open)) && atRestPlace(BlockPos.containing(target))) {
-					if (mob.tickCount < targetUntil) {
+					if (stuck()) {
+						// Another place may be open, so it looks for one at once.
+						noShore.values().removeIf(until -> until <= mob.tickCount);
+						noShore.put(BlockPos.containing(target), mob.tickCount + TRY_AGAIN);
+					} else if (mob.tickCount < targetUntil) {
 						return;
+					} else {
+						nextShore = mob.tickCount + TRY_AGAIN;
 					}
-					nextShore = mob.tickCount + TRY_AGAIN;
 				}
 			}
 			target = null;
 			current = null;
 			mob.stopMove();
+			mob.getNavigation().stop();
 		}
 		if (going != null) {
 			GroundPlan.Pastime pastime = going;
@@ -750,7 +769,7 @@ public final class SwimDriver implements AnimalRoutine {
 			if (mob.tickCount < nextShore) {
 				return false;
 			}
-			shore = nearestOnLand(pos -> atPlace(pos, at));
+			shore = nearestOnLand(pos -> atPlace(pos, at) && !inVain(pos));
 			if (shore == null) {
 				nextShore = mob.tickCount + LOOK_AGAIN;
 				return false;
@@ -809,7 +828,7 @@ public final class SwimDriver implements AnimalRoutine {
 				(place, blocks) -> false, sight -> List.of(), false, mob.form()), false)) {
 			return false;
 		}
-		shore = nearest(pos -> atPlace(pos, pastime.at()));
+		shore = nearest(pos -> atPlace(pos, pastime.at()) && !inVain(pos));
 		if (shore == null) {
 			nextShore = mob.tickCount + LOOK_AGAIN;
 			return false;
@@ -863,11 +882,28 @@ public final class SwimDriver implements AnimalRoutine {
 		calls.start(call);
 	}
 
+	/** Whether it has not got on for a while on its way ashore, in the water, at the edge or on land. */
+	private boolean stuck() {
+		if (gotTo.subtract(mob.position()).horizontalDistance() > 0.5) {
+			gotTo = mob.position();
+			gotOn = mob.tickCount;
+		}
+		return mob.tickCount - gotOn > STUCK;
+	}
+
+	/** Whether it just could not get to a place ashore here. */
+	private boolean inVain(BlockPos pos) {
+		return noShore.entrySet().stream()
+				.anyMatch(e -> mob.tickCount < e.getValue() && e.getKey().closerThan(pos, SAME_SHORE));
+	}
+
 	/** Sets out for {@link #shore}. */
 	private void goAshore() {
 		current = Choice.ASHORE;
 		hauled = false;
 		target = Vec3.atBottomCenterOf(shore);
+		gotTo = mob.position();
+		gotOn = mob.tickCount;
 		targetUntil = mob.tickCount + (int) (2 * horizontal(target) / Math.min(speed, landSpeed()) * SECOND) + 5 * SECOND;
 	}
 
@@ -1226,8 +1262,12 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		boolean ashore = current == Choice.ASHORE && target != null;
 		if (!mob.isInWater()) {
-			if (ashore && mob.action() == null && !mob.isMoving() && horizontal(target) > ARRIVED) {
-				mob.move(target, landSpeed());
+			if (ashore && mob.action() == null && horizontal(target) > ARRIVED) {
+				if (!mob.isMoving() && mob.getNavigation().isDone()) {
+					mob.move(target, landSpeed());
+				} else {
+					walksRound(target);
+				}
 			}
 			return;
 		}
@@ -1240,6 +1280,7 @@ public final class SwimDriver implements AnimalRoutine {
 				mob.play(haulOut.clip());
 				haulFrom = mob.tickCount;
 				haulTo = haulFrom + (int) (mob.secondsLeftIfReleased() * SECOND);
+				gotOn = haulTo;
 				return;
 			}
 		}
@@ -1421,7 +1462,7 @@ public final class SwimDriver implements AnimalRoutine {
 		if (mob.tickCount < nextShore) {
 			return SwimRoutine.Place.NONE;
 		}
-		shore = nearestOnLand(this::atRestPlace);
+		shore = nearestOnLand(pos -> atRestPlace(pos) && !inVain(pos));
 		if (shore == null) {
 			nextShore = mob.tickCount + LOOK_AGAIN;
 			return SwimRoutine.Place.NONE;
@@ -1468,11 +1509,19 @@ public final class SwimDriver implements AnimalRoutine {
 	 * instead, if one ends near where it wants to get in; the rest it goes straight again.
 	 */
 	private boolean walksToWater() {
-		if (landing != null && mob.isMoving() && mob.horizontalCollision && mob.tickCount >= nextPath) {
+		return walksRound(landing);
+	}
+
+	/**
+	 * Whether it is on its way on land, each time it is asked. Where something stops it, it takes a path round that
+	 * instead, if one ends near where it is going; the rest it goes straight again.
+	 */
+	private boolean walksRound(@Nullable Vec3 to) {
+		if (to != null && mob.isMoving() && mob.horizontalCollision && mob.tickCount >= nextPath) {
 			nextPath = mob.tickCount + SECOND;
-			Path path = mob.getNavigation().createPath(BlockPos.containing(landing), 0);
+			Path path = mob.getNavigation().createPath(BlockPos.containing(to), 0);
 			if (path != null && path.getEndNode() != null
-					&& Vec3.atBottomCenterOf(path.getEndNode().asBlockPos()).subtract(landing).horizontalDistance() < NEAR_LANDING) {
+					&& Vec3.atBottomCenterOf(path.getEndNode().asBlockPos()).subtract(to).horizontalDistance() < NEAR_LANDING) {
 				mob.stopMove();
 				mob.getNavigation().moveTo(path, mob.speedModifier(landSpeed()));
 			}

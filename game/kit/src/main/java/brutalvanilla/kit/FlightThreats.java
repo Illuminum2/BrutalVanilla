@@ -368,9 +368,12 @@ public final class FlightThreats {
 		if (threat.distanceToSqr(mob.getX(), threat.getY(), mob.getZ()) > 1.0E-4) {
 			away = new Vec3(mob.getX() - threat.getX(), 0, mob.getZ() - threat.getZ()).normalize();
 		}
-		// Up and over what is in the way. shortcut: no path round; under an overhang the time ends the flight.
+		// Up and over what is in the way, and out from under a tree's crown as high as that lets it. shortcut: no path
+		// round; in a corner under an overhang the time ends the flight.
 		if (mob.horizontalCollision) {
 			climbTo = mob.getY() + 1;
+		} else if (mob.verticalCollision && !mob.verticalCollisionBelow) {
+			climbTo = mob.getY();
 		}
 		mob.setDeltaMovement(mob.getY() < climbTo - 0.1 ? new Vec3(0, step, 0) : away.scale(step));
 		face(away);

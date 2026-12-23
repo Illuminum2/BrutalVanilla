@@ -172,11 +172,13 @@ water `GroundCrossing` carries it at that speed, afloat at the surface and up
 the far bank, then it walks on to the goal it kept; `behaviour()` is the
 crossing and `gait()` the swim gait meanwhile, and it starts no feed, rest or
 pastime there. In water with no walk (pushed in) it swims to the nearest dry
-land within 16 blocks; with none, to land it sees along 16 bearings up to 64
+land within 16 blocks that its body can get straight to, so not at a wall or a
+trunk (blocked all round, to the nearest); with none, to land it sees along 16 bearings up to 64
 blocks off (provisional), else straight on. The wolf paddles in its trot,
 provisional until it has a swim clip. A gait with no swim speed or a second
-`cross_water` is deferred by name; in a flight the animal only keeps afloat and
-its flee still steers it. Without a `cross_water` no walk leads through water,
+`cross_water` is deferred by name. In a flight it swims to the nearest land that
+is no nearer to the threat and runs on from there, with none straight away from
+the threat; one whose refuge is that water stays in it. Without a `cross_water` no walk leads through water,
 but an animal that got into some swims to the nearest land the same way, in
 its wander's gait (provisional). The pad's `CrossWaterGameTest` covers it.
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
@@ -448,8 +450,10 @@ else ground. It starts only when the whole way is clear. With no such point
 `distance` off (a small island, a clearing, below a closed canopy) it takes
 the farthest one it can reach short of that, at least 4 blocks off and also
 on the ground below the canopy (provisional); with none of those it stays
-and says there is no landing point. Once calm, a bird left in a tree
-(not on a roost) flies back down; no plan says so yet. A flight by air comes
+and says there is no landing point. Once calm, a bird left in a tree (not
+on a roost) flies back down, and so does one on a rock or another small
+height that it cannot walk or swim off, with none of its marked places on
+it; no plan says so yet. A flight by air comes
 before every other response, so a plan with a `warn` or `defend` beside it,
 or a refuge on foot, is deferred. Of a flee's `distance` range on foot it
 runs to the most.
@@ -515,7 +519,9 @@ a feed too: its `wait` is held for the `hold` among the fish and ended by
 its `strike`, whatever `strike_within` says. To sleep at a bank, den or burrow it swims towards the place, climbs out
 where the shore stops it, walks on at its ground `walk` and sleeps there
 (a burrow or den is only its entrance); rested, it returns. It goes
-straight, and gives a place it cannot get to up for 30 seconds. When something
+straight, and on land walks round what stops it, both ways. When it does not
+get on for 5 seconds on its way there, it leaves that place alone for 30
+seconds and takes another one. When something
 in the water stops it as it wanders, follows, or swims to its food or to a hurt
 animal, it first looks for a way round (`WaterWay`, up to 24 blocks off), a
 diver also over or under; not on its way ashore, in a flight or in a chase. A rest
@@ -597,7 +603,10 @@ rest place, and stays due until it stands there. In the air
 it has no gravity. To soar it climbs straight up to its soar's `height`
 and circles there at its soar gait's speed. To land at its rest place or
 a carcass it climbs to just above the place, crosses at that height and
-comes straight down, so a ledge's side never stops it. It plays
+comes straight down, so a ledge's side never stops it. Stopped from above
+on its way up, as under a tree's crown, it first flies level to the nearest
+place within 8 blocks with open air over it (`OpenAir`), and stays below
+with none. It plays
 `take_off` and `land` where its body has them. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. A flier saved in the air flies on after
@@ -623,7 +632,8 @@ A soaring bird with a `stoop` (the golden eagle) hunts from the air
 (`StoopDriver`, #385). With prey its diet takes within its `prey_within`
 and in a clear line, a hunt takes the place of soaring; a due rest and
 carrion in reach come first. It gets about 20 blocks above the prey,
-circles there while no line down is clear, and dives with its `dive` clip,
+circles there while no line down is clear and wide enough for its body,
+and dives with its `dive` clip,
 following prey that runs, so that it is there at the clip's `hit` mark
 (2.05 s in the eagle's `stoop`, when its feet have swung forward). It
 breaks a dive off when the prey is gone, gets where its diet does not take
@@ -711,8 +721,9 @@ within that wander's `range`, or to any place there when it finds none or
 no way to it. In water it swims there, or to the nearest land, as a
 ground animal with `cross_water` does. It answers no threats but a hit, which
 starts its `defend`, one strike at who hit it, on a trunk and in the crown
-only from where it is. After a hit in its sleep it stays awake until 10 seconds pass
-with no threat within 8 blocks (its `alert`, the owner on #385). Idle in its tree, it hangs (`hang`): the clip grips the
+only from where it is. After a hit in its sleep, and awake with a threat within 8
+blocks, it stays awake until 10 seconds pass with no threat that near (its `alert`, the
+owner on #385); it does nothing else about the threat. Idle in its tree, it hangs (`hang`): the clip grips the
 underside of the block above the animal, so it climbs to a free block right
 under leaves or a log, in the crown or just under it one block out from the
 trunk, hangs there for the pastime's `hold` and climbs back up. Finding no
@@ -962,8 +973,13 @@ at the surface. A `death_roll`-shaped behaviour (one step played to its
 end, with food, `in_zone`, `not after` itself) becomes its `Roll`: over a
 kill in those zones it plays the clip once and then eats; elsewhere it
 eats at once. It eats within `PredatorFeed.AT_FOOD`, so a kill on a shelf
-or bank where its body cannot float counts, and it leaves a kill it cannot
-swim to within 10 seconds. `tools/water_hunt_plan.py` compiles it and
+or bank where its body cannot float counts. One that cannot go on land (the
+orca, the great white shark) eats a kill its last blow threw ashore or into the
+shallows from where it is stopped, as far as it strikes. On its way to its
+kill, and with it to a place, it swims round what stops it (`WaterWay`). It
+leaves a kill it cannot get to within 10 seconds, the way round not counted.
+One that hunts at the surface (the crocodile) goes down to a kill that sank, no
+deeper than it must to eat, and one that walks climbs out to a kill ashore. `tools/water_hunt_plan.py` compiles it and
 returns None for a hunt that does not swim. The great white shark's and orca's
 `eat_kill` is their one-shot `attack`: a clip with no loop is eaten in bites,
 each facing the kill, and it swims back between two where a bite's travel

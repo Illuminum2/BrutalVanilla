@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.anim.Clip;
+import java.util.List;
 import net.minecraft.world.entity.Entity;
 
 /** What a game asks of the routine that runs one animal, whichever of the kit's drivers that is. */
@@ -24,6 +25,11 @@ public interface AnimalRoutine {
 	Needs needs();
 
 	String behaviour();
+
+	/** Whether it answers a threat now; a driver whose plan may name its responses otherwise tells it itself. */
+	default boolean respondsToThreat() {
+		return List.of("alert", "warn", "defend", "flee").contains(behaviour());
+	}
 
 	String reason();
 

@@ -204,35 +204,163 @@ def tires(rest: dict) -> str:
 WOLF_KG = 115 * 0.6 ** 2 * 0.85
 
 
-def lone_wolf_strength(starts: str, blocks: float) -> int:
-    """How specific the reason a compiled ThreatStart gives against a lone wolf `blocks` off is (the tests of its
-    longest alternative that holds), 0 if none does. Nothing has hit, warned or alerted the animal."""
+# What a compiled flight says: its name, the hits it answers, how far it runs and its longest time in ticks.
+FLEE_PLAN = (r'GroundFlee\.Plan\("(?P<name>\w+)", "\w+", [\d.]+F, [\w.]+, (?P<hurt>\d+), (?P<distance>\d+), '
+             r"new Duration\(\d+, (?P<longest>\d+)\)")
+STANDS = ("expect warn", "expect attack")
+# The stage's pieces that offer a refuge's zone.
+REFUGES = {"cliff": {"ledge"}, "burrow": {"burrow"}, "water": {"pool", "bank"}}
+
+
+def lone_wolf_strength(starts: str, blocks: float, hit: bool = False) -> int:
+    """How specific the reason a compiled ThreatStart gives against a lone wolf `blocks` off is, 0 if none holds: the
+    tests of its weightiest alternative that does, a hit counting two (ThreatStart.Test.weight). Nothing has warned or
+    alerted the animal, and only a `hit` has hurt it."""
     best = 0
     for way in starts.split("ThreatStart.all(")[1:]:
         tests = re.findall(r'ThreatStart\.(not\(ThreatStart\.)?(\w+)\("?([\w.]*)', way)
         holds = {"within": lambda v: float(v) >= blocks, "heavier": lambda v: WOLF_KG > float(v),
-                 "groupBeyond": lambda v: True, "fearAbove": lambda v: True, "near": lambda v: True}
+                 "hurt": lambda v: hit, "groupBeyond": lambda v: True, "fearAbove": lambda v: True, "near": lambda v: True}
         if all(holds.get(test, lambda v: False)(value) != bool(negated) for negated, test, value in tests):
-            best = max(best, len(tests))
+            best = max(best, sum(2 if test == "hurt" else 1 for _, test, _ in tests))
     return best
 
 
-def wolf_flight(threats: str, blocks: float) -> str | None:
-    """The compiled flee a lone wolf `blocks` off starts, None if it has none or stands its ground instead: of a flee
+def wolf_strength(kind: str, response: str, blocks: float, hit: bool) -> int:
+    """How specific the reason of one compiled Warn, Defend or Flee against such a wolf is, 0 with none."""
+    if "ThreatStart" in response:
+        return lone_wolf_strength(response, blocks, hit)
+    # Plain starts: a warn's or flee's distance; a plain defend answers only a hit, and a flee may too.
+    if hit and (kind == "Defend" or kind == "Flee" and int(re.search(FLEE_PLAN, response)["hurt"])):
+        return 2
+    within = {"Flee": r'Plan\("\w+", "\w+", [\d.]+F, (\d+)', "Warn": r"Duration\(\d+, \d+\)\), (\d+)"}.get(kind)
+    return int(bool(within) and float(re.search(within, response)[1]) >= blocks)
+
+
+def responses(threats: str) -> list[tuple[str, str]]:
+    """The compiled Warn, Defend and Flees, each with its arguments."""
+    return re.findall(r"new (Warn|Defend|Flee)\((.*?)(?=new (?:Warn|Defend|Flee|Hide)\(|$)", threats)
+
+
+def wolf_flight(threats: str, blocks: float, hit: bool = False) -> str | None:
+    """The compiled flee a lone wolf `blocks` off starts, or its `hit`, None if it has none or stands its ground instead: of a flee
     and a warn or defend the more specific runs, on a tie the flee (GroundPlan.respond). Of two flees that reach that
     far it is the second, the faster one or the leap."""
     name, flees, stands = None, 0, 0
-    for kind, response in re.findall(r"new (Warn|Defend|Flee)\((.*?)(?=new (?:Warn|Defend|Flee|Hide)\(|$)", threats):
-        strength = lone_wolf_strength(response, blocks)
-        if "ThreatStart" not in response:
-            # Plain starts: a warn's or flee's distance; a plain defend answers only a hit.
-            within = {"Flee": r'Plan\("\w+", "\w+", [\d.]+F, (\d+)', "Warn": r"Duration\(\d+, \d+\)\), (\d+)"}.get(kind)
-            strength = int(bool(within) and float(re.search(within, response)[1]) >= blocks)
+    for kind, response in responses(threats):
+        strength = wolf_strength(kind, response, blocks, hit)
         if kind != "Flee":
             stands = max(stands, strength)
         elif strength:
             name, flees = re.search(r'Plan\("(\w+)"', response)[1], max(flees, strength)
     return name if flees >= stands else None
+
+
+def fit_flight(scene: dict, threats: str) -> bool:
+    """Makes a scene of a flight from a wolf fit the compiled plan; False if the wolf does not make it run."""
+    setup = scene["setup"]
+    at = setup.index("behaves flee")
+    placed = [i for i, step in enumerate(setup[:at]) if step.startswith("threat ")]
+    blocks = float(setup[placed[-1]].split()[1])
+    # The boar strikes back first and then runs from the wolf still near.
+    name = wolf_flight(threats, blocks, "hit" in setup[:at]) or wolf_flight(threats, blocks)
+    if name is None:
+        return False
+    alert = re.search(r'new Alert\("\w+", (?:null|"\w+"), (\d+)', threats)
+    sight = float(alert[1]) if alert else 0
+    # A wolf it is first only to watch: past the distance it runs from, yet in sight.
+    first = setup[placed[0]].split()[1]
+    runs = max((blocks for blocks in range(1, STAND_IN_RANGE + 1) if wolf_flight(threats, blocks)), default=0)
+    if len(placed) > 1 and float(first) <= runs:
+        far = f"{min((runs + sight) / 2, STAND_IN_RANGE):g}"
+        setup[placed[0]] = f"threat {far}"
+        scene["what"] = scene["what"].replace("a wolf twelve blocks", f"a wolf {far} blocks")
+    # One that may run farther than it watches need not stop within sight of the wolf, and one that runs from farther
+    # off than the pad is wide may never stop before it: its longest run is waited out.
+    flight = next(m for m in re.finditer(FLEE_PLAN, threats) if m["name"] == name)
+    if setup[at + 1:at + 2] == ["behaves alert"] and (
+            float(flight["distance"]) > sight or runs > PAD_HALF):
+        setup[at + 1] = f"wait {flight['longest']}"
+    # A flight to a refuge on the stage ends in its stay there, up to 2 minutes; one step waits only 600 ticks.
+    pieces = {item["piece"] for item in scene.get("stage", [])}
+    stay = max((int(longest) for zone, longest in re.findall(
+        r'GroundRefuge\.Plan\((?:null|"\w+"), "(\w+)", new Duration\(\d+, (\d+)', threats)
+        if REFUGES.get(zone, set()) & pieces), default=0)
+    gone = setup.index("remove")
+    setup[gone + 1:gone + 1] = ["wait 500"] * (stay // 500)
+    setup[at] = f"behaves {name}"
+    return True
+
+
+def fit_defender(scene: dict, threats: str, grazes: bool) -> str | None:
+    """Makes a scene that awaits a warning or a strike await the compiled plan's own; else why it cannot."""
+    setup = scene["setup"]
+    said = dict(responses(threats))
+    # What the plan calls each and its clip; a strike's numbers are its speed, times and distances.
+    own = {"expect warn": re.match(r'new Action\("(\w+)", "(\w+)"', said.get("Warn", "")),
+           "expect attack": re.match(r'"(\w+)", "(\w+)", [\d.]+F, ([\d., ]+)', said.get("Defend", ""))}
+    if own["expect attack"] and "expect attack" in setup:
+        # It gives up a threat this far off, so the wolf comes nearer than that (the skunk's 6 blocks).
+        numbers = own["expect attack"][3].split(", ")
+        beyond = float(numbers[1 if "ThreatStart" in said["Defend"] else 2])
+        setup = [f"approach {beyond - 1:g}" if step.startswith("approach ") and float(step.split()[1]) >= beyond
+                 and step != "approach 14" else step for step in setup]
+    blocks, hit, warned = 0.0, False, False
+    for i, step in enumerate(setup):
+        verb, _, argument = step.partition(" ")
+        if verb in ("threat", "approach"):
+            blocks = float(argument)
+        hit |= step == "hit"
+        if step not in STANDS:
+            continue
+        if own[step] is None:
+            return f"its plan has no {'warning' if step == 'expect warn' else 'strike'}"
+        if step == "expect warn" and not wolf_strength("Warn", said["Warn"], blocks, hit):
+            return f"it does not warn a lone wolf {blocks:g} blocks off"
+        # After a warning it strikes a wolf that stays; a plain defend always does.
+        stays = "ThreatStart" not in said.get("Defend", "") or any(
+            "stays(" in way and "withYoung" not in way for way in said["Defend"].split("ThreatStart.all(")[1:])
+        if step == "expect attack" and not (stays if warned else wolf_strength("Defend", said["Defend"], blocks, hit)):
+            return "it does not strike a lone wolf there"
+        warned |= step == "expect warn"
+    alert = re.search(r'new Alert\("(\w+)"', threats)
+    played = json.loads((ROOT / "mobs" / scene["mob"] / f"{scene['mob']}.play.json").read_text(encoding="utf-8"))["clips"]
+
+    def awaits(step: str) -> str:
+        if step == "behaves alert":
+            return f"behaves {alert[1]}"
+        if step not in STANDS:
+            return step
+        # A strike is played once, so one with a loop (the skunk's spray) never holds as `expect` asks.
+        loops = step == "expect attack" and "loop" in played[own[step][2]]
+        return f"behaves {own[step][1]}" if loops else f"expect {own[step][2]}"
+
+    # Without an alert (the tiger's plan) it lets a wolf come as far as its warning.
+    scene["setup"] = [awaits(step) for step in setup if alert or step != "behaves alert"]
+    if not grazes:
+        # Rested and fed it stands or strolls; what it eats, and how, its own scenes show.
+        scene.pop("stage", None)
+        scene["setup"] = ["auto morning", *(step for step in scene["setup"] if step not in ("auto day", "expect graze"))]
+    return None
+
+
+def fit_stand(scene: dict, threats: str) -> float | None:
+    """How far off the wolf of a scene that awaits a warning or a strike makes the animal run first; None if it does
+    not. A bite throws the animal back, so one that strikes only what is close gets its wolf right beside it."""
+    setup = scene["setup"]
+    awaited = next(i for i, step in enumerate(setup) if step in STANDS)
+    for i, step in enumerate(setup[:awaited]):
+        verb, _, blocks = step.partition(" ")
+        if verb not in ("threat", "approach"):
+            continue
+        hit = "hit" in setup[i:awaited]
+        reach = [float(way[1]) for way in re.finditer(r"hurt\(\d+\), ThreatStart\.within\((\d+)\)", threats)]
+        if hit and reach and max(reach) <= float(blocks):
+            blocks = "1"
+            setup[i] = f"{verb} {blocks}"
+        if wolf_flight(threats, float(blocks), hit):
+            return float(blocks)
+    return None
 
 
 def routine(mob: str, wake: bool) -> list[str]:
@@ -371,7 +499,8 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
             else:
                 left_out.append(f"{scene['id']}: a scene of the ground routine, which does not run {mob}")
             continue
-        if scene["id"] != "routine" and "auto day" in scene.get("setup", []) and unfed(mob):
+        stands = scene["id"] != "routine" and any(step in STANDS for step in scene.get("setup", []))
+        if scene["id"] != "routine" and not stands and "auto day" in scene.get("setup", []) and unfed(mob):
             left_out.append(f"{scene['id']}: {unfed(mob)}")
             continue
         if scene["id"] == "routine":
@@ -403,17 +532,18 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
         if "behaves flee" in setup and "new Flee(" not in plan["threats"]:
             left_out.append(f"{scene['id']}: the lab runs no flight of {mob}")
             continue
-        if "behaves flee" in setup and "hit" not in setup[:setup.index("behaves flee")]:
-            threat = [float(step.split()[1]) for step in setup[:setup.index("behaves flee")] if step.startswith("threat ")]
-            flight = wolf_flight(plan["threats"], threat[-1])
-            if flight is None:
-                left_out.append(f"{scene['id']}: the lab runs no flight of {mob} from a wolf")
+        if "behaves flee" in setup and not fit_flight(scene, plan["threats"]):
+            left_out.append(f"{scene['id']}: the lab runs no flight of {mob} from a wolf")
+            continue
+        if stands:
+            blocks = fit_stand(scene, plan["threats"])
+            if blocks is not None:
+                left_out.append(f"{scene['id']}: {mob} runs from a wolf {blocks:g} blocks off")
                 continue
-            # A flight to a refuge ends in its stay there, up to 2 minutes; one step waits only 600 ticks.
-            stay = max(map(int, re.findall(r'GroundRefuge\.Plan\([^)]*?new Duration\(\d+, (\d+)', plan["threats"])), default=0)
-            gone = setup.index("remove")
-            setup = [*setup[:gone + 1], *["wait 500"] * (stay // 500), *setup[gone + 1:]]
-            scene["setup"] = [f"behaves {flight}" if step == "behaves flee" else step for step in setup]
+            grazes = not unfed(mob) and basics(mob)[0]["feed"]["action"] == "graze"
+            if why := fit_defender(scene, plan["threats"], grazes):
+                left_out.append(f"{scene['id']}: {mob}: {why}")
+                continue
         if "follow_group" not in plan and any(step.split()[0] == "herdmate" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no regrouping of {mob}")
             continue

@@ -142,17 +142,28 @@ def compile_climb(root, mob):
                       and "loop" in clips["hang"] and tests_of(n) == {"idle": True, "in_zone": TREE}), None)
     hangs = action(hang_name, "act") if hang_name else "null"
 
-    played = {wander_name, climb_name, feed_name, rest_name, crawl_name, swim_name if speed else None, defend_name, hang_name}
+    # Its alert keeps it awake, after a hit and while it senses a threat (HitRecovery): it does nothing else about it.
+    recovery, no_recovery = compile_recovery(behaviours)
+    alert_name = next((n for n, b in behaviours.items() if b.get("template") == "alert"), None) if not no_recovery else None
+    played = {wander_name, climb_name, feed_name, rest_name, crawl_name, swim_name if speed else None, defend_name, hang_name,
+              alert_name}
     deferred = [n for n in behaviours if n not in played]
+    if alert_name:
+        alert = behaviours[alert_name]
+        if "watch" in alert:
+            deferred.append(f"{alert_name}.watch (a climber only stays awake)")
+        if alert.get("sends", vocab.templates["alert"]["sends"]):
+            deferred.append(f"{alert_name}.sends (a climber sends no alarm)")
+        if "hold" in alert:
+            deferred.append(f"{alert_name}.hold (ends.threat_gone decides)")
     if not crawl:
         deferred.append(f"{climb_name} to a trunk that is not beside it (it does not crawl there)")
     if "wake_above" in rest:
-        deferred.append(f"{rest_name}.wake_above (only a hit wakes a climber; it senses no threats)")
+        deferred.append(f"{rest_name}.wake_above (only a hit wakes a climber)")
     young, no_young = compile_young(plan)
     carrier = compile_carrier(plan)
     if carrier == "null":
         deferred += no_young
-    recovery, no_recovery = compile_recovery(behaviours)
     if no_recovery:
         deferred.append(f"recovery after a hit ({no_recovery})")
     time = conditions.get("time_is")
