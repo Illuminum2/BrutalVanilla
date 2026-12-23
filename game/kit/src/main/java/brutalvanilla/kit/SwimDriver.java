@@ -560,6 +560,7 @@ public final class SwimDriver implements AnimalRoutine {
 			target = null;
 			current = null;
 			mob.stopMove();
+			mob.getNavigation().stop();
 		}
 		if (going != null) {
 			GroundPlan.Pastime pastime = going;
