@@ -108,6 +108,11 @@ tries again. An alarm another sends about its owner is ignored, but it still
 joins its group's flight, and one that defends its own may still turn on an
 owner who hits another of its group.
 
+With `greet` in its plan (the cat's rub) it greets its owner once each time
+they are together again, idle and within 3 blocks. With `defends_owner` (the
+wolf) it turns on what hurt its owner within 16 blocks as on what hurt one of
+its pack, also where it would run for its own sake, but not while told to sit.
+
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what
 `GroundSite` reports at the animal's feet. The kit knows the grass block

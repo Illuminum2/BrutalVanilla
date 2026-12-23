@@ -209,6 +209,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean struck;
 	/** What hurt a member of its group it heard, and when. */
 	private @Nullable LivingEntity foe;
+	/** What last hurt its owner: it stands up to that where it would run for its own sake. */
+	private @Nullable LivingEntity forOwner;
 	private int foeAt;
 	/** The hit a strike or a flight already answered, so one hit starts one response. */
 	private int answeredHit = -1;
@@ -562,6 +564,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (owned != null && (owned.down() || owned.following())) {
 			return owned.down() ? "sit" : "follow_owner";
+		}
+		if (owned != null && current == null && owned.greeting()) {
+			return "greet";
 		}
 		if (tempting()) {
 			return "tempt";
@@ -1025,6 +1030,12 @@ public final class GroundRoutine implements AnimalRoutine {
 				restsFirst(now) || hunting() ? 0 : hunger, this::makeWay)) {
 			return;
 		}
+		LivingEntity hurtOwner = owned != null && mob.thinks() ? owned.attacker() : null;
+		if (hurtOwner != null) {
+			foe = hurtOwner;
+			foeAt = mob.tickCount;
+			forOwner = hurtOwner;
+		}
 		if (plan.threats() != null && threats(plan.threats())) {
 			if (tempt != null) {
 				tempt.drop();
@@ -1058,7 +1069,8 @@ public final class GroundRoutine implements AnimalRoutine {
 			dig(now);
 			return;
 		}
-		if (owned != null && stepsNow() == null && followsOwner(wading)) {
+		if (owned != null && stepsNow() == null && (followsOwner(wading) || !wading && current == null && response == null
+				&& mob.onGround() && mob.action() == null && !mob.hasWaiting() && owned.greets())) {
 			return;
 		}
 		// Steps under way end first; no new ones start while it follows.
@@ -1764,6 +1776,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (joining != null) {
 			next = Response.FLEE;
+		}
+		if (threat != null && threat == forOwner && distressed() && threats.defend() != null) {
+			next = Response.DEFEND;
+			joining = null;
 		}
 		if (next != null && climb != null && climb.inTree()) {
 			// Up there it only watches: it can neither run nor charge.

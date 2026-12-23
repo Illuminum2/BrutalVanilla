@@ -33,8 +33,9 @@ class GroundPlanTests(unittest.TestCase):
                 ground_plan.compile_plan(ROOT, "bison")
 
     def test_owner_tame_goes_into_the_plan(self):
-        for mob, java in (("domestic_cat", 'new Owner(true, "sit")'), ("horse", "new Owner(false, null)"),
-                          ("ocelot", "new Owner(false, null)")):
+        for mob, java in (("grey_wolf", 'new Owner(true, "sit", null, true)'),
+                          ("domestic_cat", 'new Owner(true, "sit", "rub", false)'), ("horse", "new Owner(false, null, null, false)"),
+                          ("ocelot", "new Owner(false, null, null, false)")):
             self.assertEqual(java, ground_plan.compile_plan(ROOT, mob)[0]["owner"])
         self.assertNotIn("owner", ground_plan.compile_plan(ROOT, "plains_zebra")[0])
 

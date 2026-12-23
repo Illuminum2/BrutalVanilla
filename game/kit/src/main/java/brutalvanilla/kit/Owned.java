@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -8,10 +9,14 @@ import org.jspecify.annotations.Nullable;
 final class Owned {
 	/** Blocks off at which it sets out after its owner, and at which it is there: vanilla's FollowOwnerGoal. */
 	private static final double FAR = 10, NEAR = 2;
+	/** Blocks within which it greets its owner, once each time they have been apart; and those it defends them in. Provisional. */
+	private static final double GREETS = 3, DEFENDS = 16;
 	/** Blocks per second it hurries after its owner, as fast as a walking player; provisional. */
 	private static final float PACE = 4.5F;
 	/** Ticks until it tries again for an owner it found no way to; provisional. */
 	private static final int RETRY = 200;
+	/** Ticks for which a hit on its owner counts, a second. */
+	private static final int HURT = 20;
 	private final AnimatedMob mob;
 	private final GroundPlan.Owner plan;
 	private final float speed;
@@ -21,6 +26,7 @@ final class Owned {
 	private int retryFrom;
 	/** It has taken up its order to sit. */
 	private boolean down;
+	private boolean greeted;
 
 	/** @param walk and {@code run} its wander's and its flight's speed: it follows no faster than it can run */
 	Owned(AnimatedMob mob, GroundPlan.Owner plan, float walk, float run) {
@@ -75,9 +81,43 @@ final class Owned {
 		return true;
 	}
 
+	private @Nullable Player owner() {
+		return mob.ownerId() == null ? null : mob.level().getPlayerByUUID(mob.ownerId());
+	}
+
+	/** Idle: greets its owner when they are together again. True on the tick it starts to. */
+	boolean greets() {
+		Player owner = plan.greet() == null || greeted ? null : owner();
+		if (owner == null || !owner.isAlive() || owner.isSpectator() || mob.distanceTo(owner) > GREETS
+				|| !mob.hasLineOfSight(owner)) {
+			return false;
+		}
+		greeted = true;
+		mob.getNavigation().stop();
+		mob.stopMove();
+		mob.play(plan.greet());
+		return true;
+	}
+
+	boolean greeting() {
+		return plan.greet() != null && mob.action() != null && mob.action().name().equals(plan.greet());
+	}
+
+	/** What has just hurt its owner near it, null with none, for one that does not defend them or was told to sit. */
+	@Nullable LivingEntity attacker() {
+		Player owner = plan.defends() && !told() ? owner() : null;
+		LivingEntity by = owner == null || mob.distanceTo(owner) > DEFENDS ? null : owner.getLastHurtByMob();
+		return by == null || by == mob || !by.isAlive() || owner.tickCount - owner.getLastHurtByMobTimestamp() > HURT
+				// Nor another of its owner's own, whose bite was a mistake.
+				|| by instanceof AnimatedMob other && owner.getUUID().equals(other.ownerId()) ? null : by;
+	}
+
 	/** Every tick: whom it is to go after, null while its owner is near, away or not one to follow. */
 	@Nullable Player look() {
-		Player owner = plan.follows() && mob.ownerId() != null ? mob.level().getPlayerByUUID(mob.ownerId()) : null;
+		Player owner = plan.follows() ? owner() : null;
+		if (owner == null || mob.distanceTo(owner) > FAR) {
+			greeted = false;
+		}
 		if (owner == null || mob.tickCount < retryFrom || !owner.isAlive() || owner.isSpectator()
 				|| mob.distanceTo(owner) <= (following == null ? FAR : NEAR)) {
 			owner = null;
