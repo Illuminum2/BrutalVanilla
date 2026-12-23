@@ -518,7 +518,7 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	public String behaviour() {
 		if (ridden) {
-			return "ridden";
+			return mob.getVehicle() instanceof Player ? "perch" : "ridden";
 		}
 		if (climb != null && climb.busy()) {
 			return climb.name();
@@ -567,9 +567,6 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (stepsNow() != null) {
 			return stepsNow().behaviour();
 		}
-		if (owned != null && mob.getVehicle() instanceof Player) {
-			return "perch";
-		}
 		if (owned != null && (owned.down() || owned.following())) {
 			return owned.down() ? "sit" : "follow_owner";
 		}
@@ -587,7 +584,7 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	public String reason() {
 		if (ridden) {
-			return "a player rides it";
+			return mob.getVehicle() instanceof Player ? "on its owner's shoulder" : "a player rides it";
 		}
 		if (air != null && air.reason() != null) {
 			return air.reason();

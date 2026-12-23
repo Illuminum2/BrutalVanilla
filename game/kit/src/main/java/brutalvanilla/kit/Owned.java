@@ -23,7 +23,7 @@ final class Owned {
 	/** Ticks its owner stands still close by before it gets on, and after getting off until it may again; provisional. */
 	private static final int STANDS = 20, AWAY = 200;
 	/** The seat: blocks to the left of the owner's middle, behind it, and under the top of their head. */
-	private static final double ASIDE = 0.36, BACK = 0.05, BELOW = 0.4;
+	private static final double ASIDE = 0.45, BACK = 0.05, BELOW = 0.4;
 	private final AnimatedMob mob;
 	private final GroundPlan.Owner plan;
 	private final float speed;
