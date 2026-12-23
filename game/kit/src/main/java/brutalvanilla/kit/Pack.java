@@ -17,7 +17,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * The chest on one animal's back ({@code [owner] carry}, #385). The chest itself is its body equipment, which the game
- * saves, tells clients and drops; its contents are here.
+ * saves and tells clients; its contents are here.
  */
 final class Pack {
 	/** The game's donkey holds 15; its menu of chests has rows of 9 only. Provisional. */
@@ -56,7 +56,6 @@ final class Pack {
 					return InteractionResult.FAIL;
 				}
 				mob.setItemSlot(EquipmentSlot.BODY, held.consumeAndReturn(1, player));
-				mob.setGuaranteedDrop(EquipmentSlot.BODY);
 				mob.setPersistenceRequired();
 			}
 			return InteractionResult.SUCCESS;
@@ -76,8 +75,16 @@ final class Pack {
 		return InteractionResult.PASS;
 	}
 
-	/** At its death. The container is emptied, so an open menu has nothing left to take. */
+	/**
+	 * At its death, mob loot or not, as the game's donkey. The container is emptied, so an open menu has nothing left to
+	 * take.
+	 */
 	void drop(ServerLevel level) {
+		// Empty already if the game's equipment drop took it.
+		if (on()) {
+			mob.spawnAtLocation(level, mob.getItemBySlot(EquipmentSlot.BODY));
+			mob.setItemSlot(EquipmentSlot.BODY, ItemStack.EMPTY);
+		}
 		items.removeAllItems().forEach(stack -> mob.spawnAtLocation(level, stack));
 	}
 
