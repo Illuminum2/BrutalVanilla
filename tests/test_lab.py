@@ -234,6 +234,21 @@ class LabTest(unittest.TestCase):
         # It stays only in a refuge the stage has: the capybara would graze its fill while the scene waits for none.
         self.assertEqual(["remove", "expect calm", "expect graze"], scene("capybara", "flee-near")["setup"][-3:])
 
+    def test_one_that_does_not_graze_flees_rested_and_fed(self):
+        def scenes(mob):
+            return {s["id"]: s for s in lab.own_scenes("behaviour", mob)[0]}
+        badger = scenes("badger")
+        self.assertEqual("auto morning", badger["flee-near"]["setup"][0])
+        self.assertEqual(["auto morning", "threat 5", "hit"], badger["flee-hit"]["setup"][:3])
+        for mob in ("badger", "red_squirrel", "common_frog", "reticulated_giraffe", "common_hippopotamus"):
+            with self.subTest(mob=mob):
+                for name in ("flee-near", "flee-hit"):
+                    scene = scenes(mob)[name]
+                    self.assertNotIn("stage", scene)
+                    self.assertFalse({"auto day", "expect graze"} & set(scene["setup"]))
+                    self.assertNotIn("graz", scene["what"] + str(scene["questions"]))
+        self.assertEqual(["auto day", "expect graze"], scenes("donkey")["flee-near"]["setup"][:2])
+
     def test_a_wolf_scene_that_awaits_a_warning_is_left_out_for_one_that_runs_first(self):
         chosen, left_out = lab.own_scenes("behaviour", "common_ostrich")
         scenes = {s["id"]: s["setup"] for s in chosen}

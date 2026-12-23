@@ -292,7 +292,25 @@ def fit_flight(scene: dict, threats: str) -> bool:
     return True
 
 
-def fit_defender(scene: dict, threats: str, grazes: bool) -> str | None:
+def grazes(mob: str) -> bool:
+    """Whether `auto day` shows it grazing, as the lab's scenes with `expect graze` do."""
+    return not unfed(mob) and basics(mob)[0]["feed"]["action"] == "graze"
+
+
+def fit_rested(scene: dict, threats: str) -> None:
+    """Makes a scene of a flight that starts and ends with grazing one of a rested, fed animal, which stands or strolls."""
+    alert = re.search(r'new Alert\("(\w+)"', threats)
+    scene["setup"] = ["auto morning", *(f"behaves {alert[1]}" if step == "behaves alert" else step
+                                        for step in scene["setup"] if step not in ("auto day", "expect graze")
+                                        and (alert or step != "behaves alert"))]
+    scene["what"] = scene["what"].replace("The animal grazes", "The animal is rested and fed", 1).replace(
+        "fed and watches", "fed, and watches")
+    for question in scene["questions"]:
+        question["text"] = question["text"].replace("and graze again once it was gone", "and calm down once it was gone")
+        question["text"] = question["text"].replace("lift its head out of the grass quickly and run", "start to run quickly")
+
+
+def fit_defender(scene: dict, threats: str, eats: bool) -> str | None:
     """Makes a scene that awaits a warning or a strike await the compiled plan's own; else why it cannot."""
     setup = scene["setup"]
     said = dict(responses(threats))
@@ -337,7 +355,7 @@ def fit_defender(scene: dict, threats: str, grazes: bool) -> str | None:
 
     # Without an alert (the tiger's plan) it lets a wolf come as far as its warning.
     scene["setup"] = [awaits(step) for step in setup if alert or step != "behaves alert"]
-    if not grazes:
+    if not eats:
         # Rested and fed it stands or strolls; what it eats, and how, its own scenes show.
         scene.pop("stage", None)
         scene["setup"] = ["auto morning", *(step for step in scene["setup"] if step not in ("auto day", "expect graze"))]
@@ -500,7 +518,8 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
                 left_out.append(f"{scene['id']}: a scene of the ground routine, which does not run {mob}")
             continue
         stands = scene["id"] != "routine" and any(step in STANDS for step in scene.get("setup", []))
-        if scene["id"] != "routine" and not stands and "auto day" in scene.get("setup", []) and unfed(mob):
+        rested = not stands and {"expect graze", "behaves flee"} <= set(scene.get("setup", [])) and not grazes(mob)
+        if scene["id"] != "routine" and not stands and not rested and "auto day" in scene.get("setup", []) and unfed(mob):
             left_out.append(f"{scene['id']}: {unfed(mob)}")
             continue
         if scene["id"] == "routine":
@@ -523,7 +542,7 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
             if "at" in rest:
                 # It has to lie down at once, so its place is under it and not a walk away as in the routine.
                 scene["stage"] = scene.get("stage", []) + [{"piece": rest["at"], "size": 3}]
-        elif "auto day" in scene.get("setup", []) and food(mob):
+        elif "auto day" in scene.get("setup", []) and not rested and food(mob):
             scene["stage"] = scene.get("stage", []) + food(mob)
         if "threats" not in plan and any(step.split()[0] == "threat" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no threat response of {mob}")
@@ -535,13 +554,14 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
         if "behaves flee" in setup and not fit_flight(scene, plan["threats"]):
             left_out.append(f"{scene['id']}: the lab runs no flight of {mob} from a wolf")
             continue
+        if rested:
+            fit_rested(scene, plan["threats"])
         if stands:
             blocks = fit_stand(scene, plan["threats"])
             if blocks is not None:
                 left_out.append(f"{scene['id']}: {mob} runs from a wolf {blocks:g} blocks off")
                 continue
-            grazes = not unfed(mob) and basics(mob)[0]["feed"]["action"] == "graze"
-            if why := fit_defender(scene, plan["threats"], grazes):
+            if why := fit_defender(scene, plan["threats"], grazes(mob)):
                 left_out.append(f"{scene['id']}: {mob}: {why}")
                 continue
         if "follow_group" not in plan and any(step.split()[0] == "herdmate" for step in scene.get("setup", [])):
