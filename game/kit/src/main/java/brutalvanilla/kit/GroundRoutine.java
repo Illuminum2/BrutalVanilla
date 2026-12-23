@@ -845,17 +845,24 @@ public final class GroundRoutine implements AnimalRoutine {
 		yielded = other;
 	}
 
-	/** A way off from the other one: of a few draws the first that is no mere step aside, else the last found, if any. */
+	/** A way off from the other one: of a few draws the first that is no mere step aside, else the farthest, if any. */
 	private @Nullable Path outOfTheWay(AnimatedMob from) {
 		Path found = null;
-		for (int draw = 0; draw < 5; draw++) {
+		double farthest = 0;
+		// Many draws find no place at all, so fewer would now and then all miss.
+		for (int draw = 0; draw < 10; draw++) {
 			Vec3 to = DefaultRandomPos.getPosAway(mob, 8, 2, from.position());
-			Path path = to == null ? null : mob.getNavigation().createPath(BlockPos.containing(to), 0);
+			double distance = to == null ? 0 : to.distanceTo(from.position());
+			if (distance <= farthest) {
+				continue;
+			}
+			Path path = mob.getNavigation().createPath(BlockPos.containing(to), 0);
 			if (path == null || !path.canReach()) {
 				continue;
 			}
 			found = path;
-			if (to.distanceTo(from.position()) >= mob.distanceTo(from) + 4) {
+			farthest = distance;
+			if (distance >= mob.distanceTo(from) + 4) {
 				break;
 			}
 		}
