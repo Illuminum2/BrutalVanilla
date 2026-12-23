@@ -396,6 +396,11 @@ public final class FlitDriver implements AnimalRoutine {
 			}
 		}
 		if (following()) {
+			if (current == Choice.TAKE_OFF && mob.action() == null) {
+				// Up: from here it goes on after its parent, not to the point it took off for.
+				choose(null, null);
+				nextChoice = 0;
+			}
 			Vec3 after = follow.step();
 			if (after != null) {
 				head(after);
@@ -452,7 +457,8 @@ public final class FlitDriver implements AnimalRoutine {
 
 	/** Whether it goes after its parent instead of to its next point, idle or feeding. */
 	private boolean following() {
-		return follow != null && follow.going() && (current == Choice.FLIT || current == Choice.HAWK);
+		return follow != null && follow.going()
+				&& (current == Choice.FLIT || current == Choice.HAWK || current == Choice.TAKE_OFF);
 	}
 
 	private void head(Vec3 velocity) {

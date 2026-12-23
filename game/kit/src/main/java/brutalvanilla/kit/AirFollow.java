@@ -98,11 +98,12 @@ final class AirFollow {
 		return spot;
 	}
 
-	/** At a bat's think: whether it goes after its parent now. */
+	/** At a bat's think: whether it goes after its parent now. On the ground it goes up as soon as its parent flies. */
 	boolean goes() {
 		AnimatedMob parent = parent();
 		double distance = parent == null || mob.tickCount < from ? Double.POSITIVE_INFINITY : mob.distanceTo(parent);
-		going = going ? !rule.regrouped(distance) : rule.leftBehind(distance);
+		boolean flown = distance < Double.POSITIVE_INFINITY && parent.isNoGravity() && !mob.isNoGravity();
+		going = flown || (going ? !rule.regrouped(distance) : rule.leftBehind(distance));
 		if (going) {
 			reason = at(distance);
 		}

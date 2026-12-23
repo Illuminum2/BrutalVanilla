@@ -180,6 +180,22 @@ public final class YoungFliersGameTest {
 				.thenSucceed();
 	}
 
+	/** Its parent hovers near it, nearer than it would follow on the ground: it goes up to it, not to a point of its own. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void aYoungBatTakesOffStraightAfterItsParent(GameTestHelper helper) {
+		pad(helper);
+		Grazer parent = grown(helper, Species.COMMON_PIPISTRELLE, PARENT);
+		Grazer young = young(helper, Species.COMMON_PIPISTRELLE, PARENT, "dusk");
+		parent.setPos(parent.position().add(-6, 3, 0));
+		parent.setNoGravity(true);
+		young.setPos(parent.position().add(3, -3, 0));
+		// Once there it flits about its parent as any young bat.
+		helper.onEachTick(() -> helper.assertTrue(young.distanceTo(parent) < BEYOND, "flies off elsewhere: "
+				+ state(young, parent)));
+		helper.succeedWhen(() -> helper.assertTrue(young.isNoGravity() && young.distanceTo(parent) <= KEEP,
+				"does not get there: " + state(young, parent)));
+	}
+
 	/** It feeds on the wing by its parent: hungry, its hunger falls while it goes after it. */
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
 	public void aHungryYoungBatFeedsByItsParent(GameTestHelper helper) {
@@ -255,16 +271,22 @@ public final class YoungFliersGameTest {
 	/** Four come down to one carcass from all sides: each eats at it, on a place of its own. */
 	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
 	public void eachVultureHasItsOwnPlaceAtACarcass(GameTestHelper helper) {
-		eatApart(helper, new Vec3(4.5, 2, 4.5), new Vec3(20.5, 2, 4.5), new Vec3(4.5, 2, 20.5), new Vec3(20.5, 2, 20.5));
+		eatApart(helper, 500, new Vec3(4.5, 2, 4.5), new Vec3(20.5, 2, 4.5), new Vec3(4.5, 2, 20.5), new Vec3(20.5, 2, 20.5));
 	}
 
 	/** Two from the same side, down on it nearly together. */
 	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
 	public void twoVulturesDownTogetherHaveTheirOwnPlaces(GameTestHelper helper) {
-		eatApart(helper, new Vec3(4.5, 2, 4.5), new Vec3(4.5, 2, 5.5));
+		eatApart(helper, 500, new Vec3(4.5, 2, 4.5), new Vec3(4.5, 2, 5.5));
 	}
 
-	private static void eatApart(GameTestHelper helper, Vec3... from) {
+	/** On the ground from the start, the same way: they walk there. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void vulturesOnFootHaveTheirOwnPlaces(GameTestHelper helper) {
+		eatApart(helper, 1, new Vec3(6.5, 2, 12.5), new Vec3(5.9, 2, 12.5), new Vec3(5.3, 2, 12.5));
+	}
+
+	private static void eatApart(GameTestHelper helper, int lies, Vec3... from) {
 		pad(helper);
 		Vec3 carcass = helper.absoluteVec(new Vec3(12.5, 2, 12.5));
 		var birds = new ArrayList<Grazer>();
@@ -276,7 +298,7 @@ public final class YoungFliersGameTest {
 			birds.add(bird);
 		}
 		// They soar until there is one.
-		helper.runAtTickTime(500, () -> helper.setBlock(12, 2, 12, Blocks.CARPET.pink()));
+		helper.runAtTickTime(lies, () -> helper.setBlock(12, 2, 12, Blocks.CARPET.pink()));
 		helper.onEachTick(() -> {
 			var eating = birds.stream().filter(b -> b.onGround() && b.action() != null
 					&& b.action().name().equals("eat_ground")).toList();
