@@ -673,6 +673,11 @@ public final class GroundRoutine implements AnimalRoutine {
 				} || alert.hearsAlarm() && signal.equals(DISTRESS) && mindsAttacker(mob, from));
 	}
 
+	/** The noise of what it hunts, unless that is a threat: it starts no alert, it only turns its head to it. */
+	static boolean ofPrey(String signal, Entity from, boolean takes) {
+		return takes && signal.equals(NOISE) && !from.typeHolder().is(THREATS);
+	}
+
 	/** Whether the caller warns of this animal or another of its kind, as prey does of the hunter that is after it. */
 	private static boolean aboutItsKind(AnimatedMob mob, Entity from) {
 		Entity danger = from instanceof AnimatedMob caller ? mob.level().getEntity(caller.earTargetId()) : null;
@@ -799,7 +804,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		// A pack that defends its own does so instead, below.
 		boolean defends = signal.equals(DISTRESS) && from.getType() == mob.getType() && plan.threats() != null
 				&& plan.threats().defend() != null && plan.threats().defend().starts().hearsDistress();
-		if (alert != null && !defends && hears(alert, signal, mob, from)) {
+		if (alert != null && !defends && hears(alert, signal, mob, from)
+				&& !ofPrey(signal, from, from instanceof LivingEntity sender && hunter != null && hunter.takes(sender))) {
 			if (ALARM.equals(signal) && from instanceof AnimatedMob alarmer) {
 				alarmAbout = alarmer.earTargetId();
 			}

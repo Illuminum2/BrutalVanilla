@@ -52,6 +52,17 @@ public final class GlanceGameTest {
 		looksAndGoesOn(helper, crocodile, zebra, "wander", () -> true);
 	}
 
+	/** The otter's plan has a lookout for any noise, but a frog's splash is its prey's: it looks and swims on. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void anOtterOnlyLooksAtAFrogsNoise(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(12.5, TOP, 12.5));
+		otter.automatic("morning");
+		LabAnimal frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, new Vec3(18.5, TOP, 18.5));
+		frog.manual();
+		looksAndGoesOn(helper, otter, frog, "wander", () -> true);
+	}
+
 	@GameTest(structure = PAD, maxTicks = 2000, padding = 48, skyAccess = true)
 	public void aSoaringBirdLooksAtAThreatsNoise(GameTestHelper helper) {
 		ground(helper);
