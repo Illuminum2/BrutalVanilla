@@ -71,6 +71,7 @@
       "brutalvanilla.lab.test.PlanStepsGameTest",
       "brutalvanilla.lab.test.PredatorFeedGameTest",
       "brutalvanilla.lab.test.RealisticHuntGameTest",
+      "brutalvanilla.lab.test.WoodHuntCheckGameTest",
       "brutalvanilla.lab.test.RedDeerGameTest",
       "brutalvanilla.lab.test.RefugeGameTest",
       "brutalvanilla.lab.test.RestWindowGameTest",
