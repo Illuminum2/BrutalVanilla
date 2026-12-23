@@ -172,7 +172,8 @@ water `GroundCrossing` carries it at that speed, afloat at the surface and up
 the far bank, then it walks on to the goal it kept; `behaviour()` is the
 crossing and `gait()` the swim gait meanwhile, and it starts no feed, rest or
 pastime there. In water with no walk (pushed in) it swims to the nearest dry
-land within 16 blocks; with none, to land it sees along 16 bearings up to 64
+land within 16 blocks that its body can get straight to, so not at a wall or a
+trunk (blocked all round, to the nearest); with none, to land it sees along 16 bearings up to 64
 blocks off (provisional), else straight on. The wolf paddles in its trot,
 provisional until it has a swim clip. A gait with no swim speed or a second
 `cross_water` is deferred by name; in a flight the animal only keeps afloat and
