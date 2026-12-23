@@ -369,6 +369,10 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			return new Next(Phase.GIVEN_UP, over);
 		}
 		if (now.phase() == Phase.STALK) {
+			if (now.distance() > hunt.within()) {
+				// It creeps far too slowly for prey that ran off, and would take none nearer meanwhile.
+				return new Next(Phase.GIVEN_UP, "prey beyond " + hunt.within() + " blocks");
+			}
 			if (hunt.stalk().endsSpotted() && now.spottedBy() != null) {
 				return new Next(Phase.GIVEN_UP, "spotted by the " + now.spottedBy());
 			}

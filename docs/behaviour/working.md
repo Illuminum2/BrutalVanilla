@@ -1049,7 +1049,8 @@ own prey has its head up, the hunter holds still, and nobody sees it then
 (`HuntDriver`, the owner on #385). It creeps on once the prey eats or
 sleeps, and strikes at once if the prey comes within 4 blocks. Holding still
 does not count toward the hunt's time, but the whole stalk ends after 3 minutes
-(provisional, decided on #385). So its prey spots it only through another animal
+(provisional, decided on #385). It also ends once the prey is farther off than a hunt may start (`prey_within`), so that
+the hunter looks for nearer prey. So its prey spots it only through another animal
 that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
 (32) from 10. A swimmer lowers its head only to sleep; fliers and vanilla
 animals never spot, so nothing holds still for them. The crouch before a pounce

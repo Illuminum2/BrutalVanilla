@@ -166,6 +166,16 @@ class HuntRoutineTest {
 		}
 	}
 
+	/** A stalk ends where no hunt would start (24 blocks); a chase goes on. */
+	@Test
+	void aStalkEndsOnceItsPreyIsOutOfRange() {
+		assertEquals(Phase.STALK, LYNX.next(at(Phase.STALK, 24)).phase());
+		var next = LYNX.next(at(Phase.STALK, 24.1));
+		assertEquals(Phase.GIVEN_UP, next.phase());
+		assertEquals("prey beyond 24.0 blocks", next.reason());
+		assertEquals(Phase.CHASE, LYNX.next(at(Phase.CHASE, 24.1)).phase());
+	}
+
 	/** {@code ends.spotted}: the stalk is over once its prey has spotted it, even from strike range; a chase goes on. */
 	@Test
 	void aStalkEndsOnceSpottedWhenItsPlanSaysSo() {
