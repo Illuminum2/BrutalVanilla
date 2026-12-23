@@ -224,18 +224,21 @@ public final class FlierThreatGameTest {
 				.thenSucceed();
 	}
 
-	/** In the water with a wolf in sight, near enough to watch but not to flee: it does not drown watching it. */
+	/** Swept into the water as it watches a wolf, too far off to flee from: it does not drown watching it. */
 	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)
 	public void aBatInWaterFliesUpInsteadOfWatching(GameTestHelper helper) {
 		pool(helper);
 		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(0.5, FLOOR_Y + 1.0, 6.5));
-		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(8.5, FLOOR_Y - 1.0, 6.5));
+		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(8.5, FLOOR_Y + 1.0, 6.5));
+		helper.setBlock(8, FLOOR_Y, 6, Blocks.DIRT);
 		FlitDriver driver = poolBat(helper, mob);
 		driver.drives(0, 0);
 		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
 				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(mob.isInWater(), "not in the water"))
+				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().equals("alert"), "does not watch: " + trace))
+				.thenExecute(() -> mob.setPos(helper.absoluteVec(new Vec3(8.5, FLOOR_Y - 1.0, 8.5))))
+				.thenWaitUntil(() -> helper.assertTrue(mob.isInWater(), "not in the water: " + trace))
 				.thenWaitUntil(() -> outOfWater(helper, mob, driver, trace))
 				.thenSucceed();
 	}

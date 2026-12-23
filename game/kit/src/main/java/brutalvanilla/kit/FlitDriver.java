@@ -13,7 +13,9 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -31,7 +33,8 @@ import org.jspecify.annotations.Nullable;
  * <p>It flies straight, no pathfinder: a point it stops coming nearer to is dropped for another. Blocked on its way to
  * its roost, by its ceiling for one, it hovers while it looks for a way round by a few straight legs between points
  * about the roost; a roost it still cannot get to is left alone for a while. Its roost is given; finding one is
- * deferred, as {@link FlitRoutine} says with the rest. A reload finds an animal that was aloft on the ground.
+ * deferred, as {@link FlitRoutine} says with the rest. It keeps it over a save and load; one that is
+ * gone by then gives way to another marked round it. On the ground in water it takes off at once.
  * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}). A threat is answered by
  * {@link FlightThreats}, over whatever it was doing. A young one flits and feeds about its parent ({@link AirFollow}).
  */
@@ -87,7 +90,11 @@ public final class FlitDriver implements AnimalRoutine {
 	private final Gate rest;
 	private final FlightDriver.Gait fly;
 	private final AnimatedMob mob;
-	private final BlockPos home;
+	private BlockPos home;
+	/** Whether its rest place is marked at a block. */
+	private final Predicate<BlockPos> marked;
+	/** After a load, what it takes if its saved home, once that is loaded, turns out gone; null when settled. */
+	private @Nullable BlockPos found;
 	private final Random random;
 	private final HitRecovery recovery;
 	private final Glance glance;
@@ -126,6 +133,11 @@ public final class FlitDriver implements AnimalRoutine {
 
 	/** @param home the block it hangs in at its plan's rest place */
 	public FlitDriver(Plan plan, AnimatedMob mob, BlockPos home, long seed) {
+		this(plan, mob, home, pos -> false, seed);
+	}
+
+	/** @param marked whether its plan's rest place is marked at a block */
+	public FlitDriver(Plan plan, AnimatedMob mob, BlockPos home, Predicate<BlockPos> marked, long seed) {
 		routine = plan.routine;
 		rest = plan.rest;
 		fly = plan.fly;
@@ -133,6 +145,7 @@ public final class FlitDriver implements AnimalRoutine {
 		this.mob = mob;
 		follow = AirFollow.of(plan.young, mob);
 		this.home = home;
+		this.marked = marked;
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		glance = new Glance(mob);
@@ -147,13 +160,18 @@ public final class FlitDriver implements AnimalRoutine {
 	}
 
 	public Needs needs() {
-		return new Needs(hunger, tired);
+		return new Needs(hunger, tired, 0, null, GlobalPos.of(mob.level().dimension(), home));
 	}
 
-	/** Takes up saved drives. */
+	/** Takes up saved drives and its roost, unless it came from another dimension. */
 	public void restore(Needs needs) {
 		hunger = needs.hunger();
 		tired = needs.tired();
+		GlobalPos saved = needs.roost();
+		if (saved != null && saved.dimension().equals(mob.level().dimension()) && !saved.pos().equals(home)) {
+			found = home;
+			home = saved.pos();
+		}
 	}
 
 	/** Set the drives for a repeatable observation. */
@@ -230,6 +248,13 @@ public final class FlitDriver implements AnimalRoutine {
 		tired = clock.tired(tired, current == Choice.REST && mob.isHeld(), holdLeft);
 		avoidLeft = Math.max(0, avoidLeft - 1);
 		recovery.tick();
+		if (found != null && mob.level().isLoaded(home)) {
+			// Neither marked: where it started stays its home, not a block in the air it was loaded in.
+			if (!marked.test(home) && marked.test(found)) {
+				home = found;
+			}
+			found = null;
+		}
 		if (where == null) {
 			boolean atRoost = roost().distanceTo(mob.position()) <= NEAR;
 			// One saved in the air, without gravity, flies on.
@@ -268,6 +293,8 @@ public final class FlitDriver implements AnimalRoutine {
 		nextChoice = THINK;
 		airborneDue |= where == Where.GROUND && mob.onGround()
 				&& random.nextDouble() < THINK / (routine.airborne().minutes() * 60 * SECOND);
+		// It cannot swim.
+		airborneDue |= where == Where.GROUND && mob.isInWater();
 		boolean follows = follow != null && follow.goes();
 		// Left behind on the ground, it goes up now.
 		airborneDue |= follows && where == Where.GROUND && mob.onGround();

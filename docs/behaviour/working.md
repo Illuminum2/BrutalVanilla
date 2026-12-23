@@ -734,8 +734,10 @@ its roost, hangs there just below the ceiling and lets go into flight. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
 point it cannot get to is dropped. Blocked on its way to its roost, it goes
 round by straight legs, so it can get under a ceiling from above or beside;
-a roost with no such way is left alone for a minute. It is given its
-roost. `tools/flit_plan.py` compiles the plan and names what is deferred.
+a roost with no such way is left alone for a minute. In water it takes off
+at once, a threat to watch or not. It is given its roost and keeps it over a
+save and load; one that is gone by then gives way to another marked near where
+it was loaded. `tools/flit_plan.py` compiles the plan and names what is deferred.
 The common pipistrelle runs it in the lab, with the nearest `roost` mark as
 its roost, found as a bird's ledge is.
 

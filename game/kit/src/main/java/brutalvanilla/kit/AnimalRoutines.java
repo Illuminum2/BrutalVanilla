@@ -73,8 +73,9 @@ public final class AnimalRoutines {
 	}
 
 	public static AnimalRoutine.Factory flit(World world, FlitDriver.Plan plan) {
-		return world.rated((animal, seed) -> new FlitDriver(plan, animal, home(world.site(), animal, plan.routine().rest().at()),
-				seed));
+		String place = plan.routine().rest().at();
+		return world.rated((animal, seed) -> new FlitDriver(plan, animal, home(world.site(), animal, place),
+				pos -> marked(world.site(), animal, pos, place), seed));
 	}
 
 	public static AnimalRoutine.Factory climb(World world, ClimbRoutine routine) {
@@ -87,10 +88,13 @@ public final class AnimalRoutines {
 		BlockPos feet = animal.isNoGravity() && !place.equals("roost") ? animal.level().getHeightmapPos(
 				Heightmap.Types.MOTION_BLOCKING, animal.blockPosition()) : animal.blockPosition();
 		return BlockPos.betweenClosedStream(feet.offset(-HOME_ACROSS, -HOME_UP, -HOME_ACROSS),
-				feet.offset(HOME_ACROSS, HOME_UP, HOME_ACROSS)).filter(pos -> {
-			GroundRestPlace.Observation seen = site.place(animal.level(), pos);
-			return seen != null && seen.place().equals(place);
-		}).map(BlockPos::immutable).min(Comparator.comparingDouble(pos -> pos.distSqr(feet))).orElse(feet);
+				feet.offset(HOME_ACROSS, HOME_UP, HOME_ACROSS)).filter(pos -> marked(site, animal, pos, place))
+				.map(BlockPos::immutable).min(Comparator.comparingDouble(pos -> pos.distSqr(feet))).orElse(feet);
+	}
+
+	private static boolean marked(GroundSite site, AnimatedMob animal, BlockPos pos, String place) {
+		GroundRestPlace.Observation seen = site.place(animal.level(), pos);
+		return seen != null && seen.place().equals(place);
 	}
 
 	/**
