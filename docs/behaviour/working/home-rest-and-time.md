@@ -1,0 +1,59 @@
+# Home, rest and time of day
+
+How far an animal goes from its home, when it sleeps and wakes, and the four phases of the day.
+
+## Home and range
+
+A plan's `wander.home` names a home place. Its home is the nearest such
+place it has found, searched within `wander.range` of where it started
+and at most 16 blocks away, and kept while the place lasts; with none, its
+home is where it started (the spawn point, or after a reload where it
+then stands). Beyond `wander.range` of its home, or hungry beyond its
+`feed.range`, it walks back; once six walks (provisional) bring it no
+nearer, it settles where it is. Its
+searches for food and a rest place are bounded by that range round it.
+With no way to the nearest of them it looks for one to the others, up to
+the hundred nearest, and then to the food of the next feed it would take.
+After no way was found, the same nearest block is not searched for again for 5 s.
+A `feed.range` keeps the feed, and the walk to its food, within that many
+blocks of home; a feed without one has no limit of its own. A `feed.home`
+other than the wander's is deferred by its key. Going inside a burrow or
+den still waits. A plan without a home place only picks wander targets
+within `wander.range` of where it started. Driven off beyond it, it
+strolls back or settles by the same rule of six walks; a walk refused for
+its drop (`strollHeight`, [walkable ground](ground-and-water.md#walkable-ground)) is none of them.
+
+## Rest and waking
+
+A ledge lost before the sleep starts gets the animal up.
+Lost later it sleeps on, as no plan says otherwise. An animal that falls
+or is pushed more than a step below where it lay down gets up as its
+plan's `wake` says, so `hurry` cuts the sleep clip short (#385). A
+bird starts on its roost and sleeps there off the ground; it never flies
+to one. A rest starts tired at the plan's time of day or, when the plan
+says `any`, tired or at that time; it then ends when neither holds (#385).
+Such a plan may ask for less tiredness at that time than at others (the
+lion and tiger: above 0.6 at any time, above 0.3 by day).
+While that time lasts, a rest it wants comes before hunger, even on its food.
+A meal under way is not cut short for it; that takes being as tired as
+hungry. A rest with no time of day always goes by the stronger drive.
+
+## Time of day
+
+The time of day is one of four phases of the dimension's clock: dawn from
+23000, day from 1000, dusk from 12000 and night from 13000 (`GroundTime`,
+#447). A day sleeper gets up at dusk and a night sleeper at dawn; rain no
+longer makes it night. A feed or wander with a time of day only starts
+then. Outside it the animal stands where it is and its `reason` says
+`not its time to <behaviour>`. One already under way is finished. The
+compiler writes a rest's day or night (`Time.DAY`, `Time.NIGHT`), and the
+hours of a feed or of the one wander it walks as their `Gate`
+(`tools/ground_time.py`, #474). A wander kept to zones the routine never
+walks, as the hippo's `day_in_water`, does not count as that wander.
+Beside a `cross_water`, such a second wander with `stay_in` water and shallows
+swims (`GroundWaterWander`): at its hours the animal walks to water in reach
+and swims about there, else its reason says none is near; outside them, or
+when rest with a place in reach or a due feed comes first, it swims to land.
+One that also starts `in_zone` water, as the gull's `float`, never goes to
+water for it, but swims about in water it got into. A plan without a
+`cross_water` swims to land in that wander's gait.

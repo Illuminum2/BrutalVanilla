@@ -5,7 +5,8 @@ are in [AGENTS.md](../../AGENTS.md#choosing-the-next-issue).
 
 | Page | Answers |
 |---|---|
-| [Working on a behaviour issue](working.md) | How to take a part, build it and show it; what runs today |
+| [Working on a behaviour issue](working.md) | How to take a part, build it and show it |
+| [What runs today](working/README.md) | What the game runs, by behaviour: feeding, threats, swimmers, fliers, hunting |
 | [Plan format](plan-format.md) | Every section and key of `behaviour.toml`, and the checker |
 | [Design](design.md) | Why the system is as it is: profile, food web, signals, places, bounds |
 | [Plan compilers](../tools/plan-compilers.md) | How a plan becomes Java |

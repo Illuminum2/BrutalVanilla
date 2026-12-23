@@ -1,0 +1,110 @@
+# Escapes, distress and noise
+
+Other answers to a threat: into water, near a place, as steps, by a short flight; then death, distress and the noise of a hunt.
+
+## Into the water
+
+An animal that also crosses water (`cross_water`: the hippo, capybara,
+beaver and frog) may flee `into = "water"`: its refuge is then any water
+deeper than it stands (one block for an animal lower than the water in it),
+which the game shows without a mark. It swims there and stays afloat for
+its `stay`; a `then` must name the gait of its `cross_water`. Of the zones
+a threat response's `starts` tests only `in_zone = "water"`, so the hippo
+runs for the water only while on land.
+A flight into water by an animal that does not swim stays deferred.
+
+## Near or far from a place
+
+`place_within` and `place_beyond` in those `starts` ask whether a marked
+place of that kind lies within the blocks given, at most 16. So the badger
+goes to a den that is near and else holds its ground, and the armadillo
+runs to cover within 6 blocks and else rolls up.
+
+## Answers as steps
+
+Two answers written as `steps` run beside these. An action to its end and
+then a gait for some blocks, in the state `fleeing`, is a second flight
+that opens with that action (the saiga's `spring_up`, `after` its alert):
+its blocks run as the time they take. One action until `threat_gone`, in
+the state `hiding`, holds that action where the animal stands (the
+armadillo's `roll_up`) and comes before every other response. Any other
+`steps` at a threat is deferred by its key (#385).
+
+## Short flights
+
+A ground animal may also take short flights (`AirEscape`,
+`tools/air_escape_plan.py`): a `flee` whose gait is a `fly` move (parrot, gull,
+capercaillie) and a `fly_to` that starts within `threat_within` (the
+chicken's `flutter_up`, before its run), `now_and_then` (`fly_about`) or
+hungry outside a zone (the heron's `fly_to_water`): that one lands in the
+zone, as near as it lies (provisional: no plan names the place).
+A `soar` that starts `hunger_above` with a `time_is` is a patrol (the gull's
+`patrol_shore`): where it would only walk about, it takes off, glides a ring
+of 16 blocks round its spawn point, `height` over the ground or water, for
+its `time`, then lands on ground within 16 blocks. A flight a threat starts
+takes over from it. It is not for a young one, and no patrol starts within
+2 minutes of a flight (the ring, landing distance and pause are provisional).
+The ring does not follow the shore.
+It plays `leave`, flies without gravity up, across and down to a point
+`distance` off and further from the threat, plays `arrive`, and watches as
+after a run. A flight `into` a tree takes a treetop or a roost in reach,
+else ground. It starts only when the whole way is clear. With no such point
+`distance` off (a small island, a clearing, below a closed canopy) it takes
+the farthest one it can reach short of that, at least 4 blocks off and also
+on the ground below the canopy (provisional); with none of those it stays
+and says there is no landing point. Once calm, a bird left in a tree (not
+on a roost) flies back down, and so does one on a rock or another small
+height that it cannot walk or swim off, with none of its marked places on
+it; no plan says so yet. A flight by air comes
+before every other response, so a plan with a `warn` or `defend` beside it,
+or a refuge on foot, is deferred. Of a flee's `distance` range on foot it
+runs to the most.
+
+## Boldness and defence
+
+The profile's `bold` and `defence` do not change the response yet (design
+§14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
+and the `threat` signal are not modelled either. A plan's `hurt`
+may be at most 5 seconds, because the game forgets the attacker then.
+
+## Death
+
+An animal that dies stops where it is: its action is cut and its routine ends
+(`DeathGameTest`).
+
+## Distress
+
+Every animal hit by another species sends `distress`, heard 16 blocks
+around (`AnimatedMob.hurtServer`). A member of its group whose `defend`
+starts on it (wolf, hyena, lion) takes the attacker as its own threat for
+5 seconds, unless it is hunting that one. Any other animal that hears
+alarms (but not one about itself or its own kind, so a hunter goes on when its
+prey warns of it) is alarmed when one of its species is hurt, or anyone by something
+in `brutalvanilla-kit:threats`; one whose flee has a `group_state` runs from
+the attacker of its own kind at once.
+
+## Hunters come to distress
+
+A ground hunter comes to the call of a hurt animal its diet takes and that
+cannot take it, when it is hungry and has nothing to do (`come`): it walks
+there in its wander's gait, stops 3 blocks short, and gives up after 15 s
+(provisional). Its hunt starts as it always does. A water hunter does the same
+in its water, at its wander's speed: the crocodile hears 16 blocks and notices
+prey only within 8. Carrion eaters, diggers and fliers do not come.
+
+## The noise of a hunt
+
+A hunt that `sends = "noise"` is heard 8 blocks around while it chases
+(`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
+its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. What
+the animal hunts itself, unless a threat, starts none: it only looks. A
+plan's own `[reactions.noise]` alarms it as a neighbour's alarm does: any
+noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
+A dig (`DigOutDriver`) is heard the same way while it digs, unless its plan
+`sends` `""`. Any other ground animal only looks (`look`) at the noise of a
+threat or of what it hunts: its head turns for 2 s (provisional) and it gets
+a little fear, which wakes no sleeper and breaks off nothing. Swimmers and
+fliers look the same way (`Glance`, without the fear) as they swim or fly on;
+a flier only at a threat. Any animal that goes into water at more than 4
+blocks a second (provisional: at a run, or falling in) or takes off (its
+`take_off`) is heard the same way, whatever its plan says.
