@@ -972,8 +972,9 @@ kill in those zones it plays the clip once and then eats; elsewhere it
 eats at once. It eats within `PredatorFeed.AT_FOOD`, so a kill on a shelf
 or bank where its body cannot float counts. One that cannot go on land (the
 orca, the great white shark) eats a kill its last blow threw ashore or into the
-shallows from where it is stopped, as far as it strikes. It leaves a kill it cannot get to within
-10 seconds. `tools/water_hunt_plan.py` compiles it and
+shallows from where it is stopped, as far as it strikes. On its way to its
+kill, and with it to a place, it swims round what stops it (`WaterWay`). It
+leaves a kill it cannot get to within 10 seconds, the way round not counted. `tools/water_hunt_plan.py` compiles it and
 returns None for a hunt that does not swim. The great white shark's and orca's
 `eat_kill` is their one-shot `attack`: a clip with no loop is eaten in bites,
 each facing the kill, and it swims back between two where a bite's travel
