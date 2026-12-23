@@ -58,6 +58,7 @@ jobs:
 
   # Keep the existing check name so branch protection need not change.
   check:
+    name: ${{ inputs.filter && 'check (nothing, chosen tests only)' || 'check' }}
     needs: changes
     if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
@@ -248,7 +249,9 @@ jobs:
           path: game/lab/build/run/gameTest/logs/
           if-no-files-found: ignore
 
+  # main requires "ready". A run of chosen tests must not report that name, not even as skipped, which counts as passed.
   ready:
+    name: ${{ inputs.filter && 'chosen tests' || 'ready' }}
     needs: [changes, check, game, scenes]
     if: ${{ always() && (github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
