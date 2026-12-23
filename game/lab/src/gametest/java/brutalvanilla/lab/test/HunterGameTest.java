@@ -415,7 +415,8 @@ public final class HunterGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(attacker[0].getHealth() < attacker[0].getMaxHealth(),
 						"its strike did nothing: " + wolf.trace))
 				.thenExecute(() -> {
-					helper.assertTrue(attacker[0].getLastHurtByMob() == wolf.mob, "hurt by something else");
+					helper.assertTrue(attacker[0].getLastHurtByMob() == wolf.mob, "hurt by "
+							+ attacker[0].getLastDamageSource() + ", " + attacker[0].getHealth() + ": " + wolf.trace);
 					helper.assertTrue(wolf.mob.tickCount - hitAt[0] < 5 * SECOND, "late: " + wolf.trace);
 				})
 				.thenSucceed();
@@ -439,6 +440,7 @@ public final class HunterGameTest {
 		still(helper, Species.CHICKEN, 6);
 		wolf.routine.drives(0.8, 0, false);
 		Grazer[] ocelot = {null};
+		int[] calledAt = {0};
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(wolf.eats(), "not eating: " + wolf.trace))
 				.thenExecute(() -> {
@@ -447,9 +449,13 @@ public final class HunterGameTest {
 					ocelot[0].automatic("morning");
 					helper.spawnWithNoFreeWill(EntityTypes.WOLF, START.add(6, 0, 4));
 				})
+				.thenWaitUntil(() -> helper.assertTrue(wolf.said("calls at the threat"), "no call: " + wolf.trace))
+				.thenExecute(() -> calledAt[0] = wolf.mob.tickCount)
 				.thenWaitUntil(() -> helper.assertTrue(ocelot[0].reason().equals("a noise nearby"),
 						"heard nothing: " + ocelot[0].reason() + ", wolf " + wolf.trace))
-				.thenExecute(() -> helper.assertTrue(wolf.said("calls at the threat"), "no call: " + wolf.trace))
+				// Fed and without its kill, it calls again a minute later.
+				.thenExecute(() -> helper.assertTrue(wolf.mob.tickCount - calledAt[0] < 3 * SECOND,
+						"heard only a later call: " + wolf.trace))
 				.thenSucceed();
 	}
 
