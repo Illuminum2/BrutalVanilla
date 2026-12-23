@@ -85,7 +85,7 @@ public final class ShoulderGameTest {
 		helper.startSequence()
 				.thenExecuteFor(100, () -> helper.assertTrue(!parrot.isPassenger(), state(parrot, player)))
 				.thenExecute(() -> parrot.setSitting(false))
-				.thenWaitUntil(() -> helper.assertTrue(perches(parrot, player), state(parrot, player)))
+				.thenWaitUntil(() -> comesUp(helper, parrot, player))
 				.thenExecute(() -> player.fallDistance = 1)
 				.thenWaitUntil(() -> helper.assertTrue(!parrot.isPassenger() && player.getPassengers().isEmpty(),
 						state(parrot, player)))
@@ -93,13 +93,7 @@ public final class ShoulderGameTest {
 				.thenExecuteFor(100, () -> helper.assertTrue(!parrot.isPassenger(), state(parrot, player)))
 				.thenExecute(() -> helper.assertTrue(player.getUUID().equals(parrot.ownerId()) && parrot.isAlive()
 						&& (parrot.action() == null || !parrot.action().name().equals("perch")), state(parrot, player)))
-				.thenWaitUntil(() -> {
-					// It wanders while it waits, further than it gets on from.
-					if (!parrot.isPassenger() && parrot.distanceTo(player) > 2.5) {
-						player.snapTo(parrot.position().add(1.5, 0, 0));
-					}
-					helper.assertTrue(perches(parrot, player), state(parrot, player));
-				})
+				.thenWaitUntil(() -> comesUp(helper, parrot, player))
 				.thenExecute(() -> parrot.setSitting(true))
 				.thenWaitUntil(() -> helper.assertTrue(!parrot.isPassenger() && !parrot.behaviour().equals("perch"),
 						state(parrot, player)))
@@ -131,6 +125,14 @@ public final class ShoulderGameTest {
 		parrot.automatic("morning");
 		parrot.drives(0, 0, false);
 		return parrot;
+	}
+
+	/** Its owner goes after it, as it wanders further than it gets on from while it may not. */
+	private static void comesUp(GameTestHelper helper, LabAnimal parrot, ServerPlayer player) {
+		if (!parrot.isPassenger() && parrot.distanceTo(player) > 2.5) {
+			player.snapTo(parrot.position().add(1.5, 0, 0));
+		}
+		helper.assertTrue(perches(parrot, player), state(parrot, player));
 	}
 
 	private static boolean perches(LabAnimal parrot, ServerPlayer player) {
