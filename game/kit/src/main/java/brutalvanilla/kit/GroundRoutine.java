@@ -789,6 +789,22 @@ public final class GroundRoutine implements AnimalRoutine {
 		yielded = other;
 	}
 
+	/** A place away from the other one: of a few draws the first that is no mere step aside, else the last found, if any. */
+	private @Nullable Vec3 outOfTheWay(AnimatedMob from) {
+		Vec3 found = null;
+		for (int draw = 0; draw < 5; draw++) {
+			Vec3 to = DefaultRandomPos.getPosAway(mob, 8, 2, from.position());
+			if (to == null) {
+				continue;
+			}
+			found = to;
+			if (to.distanceTo(from.position()) >= mob.distanceTo(from) + 4) {
+				break;
+			}
+		}
+		return found;
+	}
+
 	/** A signal from a neighbour. A mob never answers its own signal. */
 	public void hear(String signal, Entity from) {
 		if (signal.equals(WARNING)) {
@@ -1030,7 +1046,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			AnimatedMob heavier = yielded;
 			yielded = null;
 			// It walks off as it wanders, and only then chooses again.
-			Vec3 away = DefaultRandomPos.getPosAway(mob, 8, 2, heavier.position());
+			Vec3 away = outOfTheWay(heavier);
 			if (away != null && mob.getNavigation().moveTo(away.x, away.y, away.z,
 					mob.speedModifier(plan.wander().speed()))) {
 				walkLeft = 15 * SECOND;
