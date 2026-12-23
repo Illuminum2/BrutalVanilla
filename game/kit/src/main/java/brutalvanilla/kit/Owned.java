@@ -118,7 +118,7 @@ final class Owned {
 	/** Every tick: whether it rides on its owner's shoulder, after getting off where it must. */
 	boolean perched() {
 		if (mob.getVehicle() instanceof Player owner) {
-			if (!told() && owner.getUUID().equals(mob.ownerId()) && mob.hurtTime == 0 && carries(owner)) {
+			if (!mob.isSitting() && owner.getUUID().equals(mob.ownerId()) && mob.hurtTime == 0 && carries(owner)) {
 				mob.setYRot(owner.yBodyRot);
 				mob.setYBodyRot(owner.yBodyRot);
 				mob.setYHeadRot(owner.yBodyRot);
@@ -142,7 +142,7 @@ final class Owned {
 
 	/** Idle: onto its owner's shoulder once they have stood close for a moment. True on the tick it gets on. */
 	boolean perches() {
-		Player owner = plan.shoulder() == null || mob.tickCount < perchFrom ? null : owner();
+		Player owner = plan.shoulder() == null || mob.isSitting() || mob.tickCount < perchFrom ? null : owner();
 		if (owner == null || mob.distanceTo(owner) > GREETS || !carries(owner) || !mob.hasLineOfSight(owner)) {
 			ownerStood = null;
 			return false;

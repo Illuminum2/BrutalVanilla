@@ -95,7 +95,7 @@ public final class ShoulderGameTest {
 						&& (parrot.action() == null || !parrot.action().name().equals("perch")), state(parrot, player)))
 				.thenWaitUntil(() -> helper.assertTrue(perches(parrot, player), state(parrot, player)))
 				.thenExecute(() -> parrot.setSitting(true))
-				.thenWaitUntil(() -> helper.assertTrue(!parrot.isPassenger() && parrot.behaviour().equals("sit"),
+				.thenWaitUntil(() -> helper.assertTrue(!parrot.isPassenger() && !parrot.behaviour().equals("perch"),
 						state(parrot, player)))
 				.thenExecute(() -> remove(helper, player))
 				.thenSucceed();

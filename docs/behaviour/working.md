@@ -110,7 +110,8 @@ owner who hits another of its group.
 
 With `shoulder` in its plan (the parrot's perch) it gets onto its owner's
 shoulder once they have stood still within 3 blocks of it for a second while
-it is idle and not told to sit (`perch`). It rides there as the player's
+it is idle and not told to sit (`perch`; an order to sit keeps it off also
+without a `commands.sit` clip, which the parrot's plan has none of). It rides there as the player's
 passenger (`ShoulderRideMixin`; the game refuses that otherwise), holds the
 clip and starts nothing else, one parrot at a time. As vanilla's it gets off
 when its owner falls more than half a block (a jump), is hurt, is in water,
