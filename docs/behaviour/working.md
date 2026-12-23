@@ -142,7 +142,8 @@ mark, which reports the burrow zone (#375). When the food or place it
 needs is not under it, the animal walks to the nearest, within its
 `wander.range` of its spawn point and at most 16 blocks away: "hungry,
 going to its fruit". Food where another animal already stands comes last,
-as two at one spot push each other off it.
+as two at one spot push each other off it. No path leads over powder snow,
+which an animal would sink into, unless it can walk on it.
 With both due, a rest in its sleep time comes first,
 otherwise the stronger drive (#385). With none in reach, or no whole path
 to the nearest, it wanders on and its `reason` says what it lacks.
