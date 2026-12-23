@@ -660,7 +660,7 @@ public final class WaterHuntDriver {
 	 */
 	private String zoneOf(Entity other) {
 		String zone = SwimDriver.zoneAt(mob.level(), other.position(), mob.getBbHeight(), GroundSite.GRASS);
-		boolean hops = zone.equals(GroundSite.GROUND) && !other.onGround()
+		boolean hops = zone.equals(GroundSite.GROUND) && other.isAlive() && !other.onGround()
 				&& !(other instanceof LivingEntity living && GroundRoutine.aerial(living));
 		return hops ? SwimDriver.zoneAt(mob.level(), other.position().subtract(0, 1, 0), mob.getBbHeight(), GroundSite.GRASS)
 				: zone;
