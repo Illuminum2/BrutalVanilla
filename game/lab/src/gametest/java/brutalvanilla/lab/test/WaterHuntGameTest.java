@@ -672,4 +672,204 @@ public final class WaterHuntGameTest {
 					.thenSucceed();
 		}
 	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat0theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToALowerBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat1theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToALowerBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat2theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToALowerBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat3theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToALowerBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat4theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToALowerBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat5theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToALowerBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat6theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToALowerBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat7theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToALowerBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat8theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToALowerBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat9theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToALowerBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat0theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		theOtterEatsBelowABankItCannotClimb(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat1theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		theOtterEatsBelowABankItCannotClimb(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat2theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		theOtterEatsBelowABankItCannotClimb(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat3theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		theOtterEatsBelowABankItCannotClimb(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat4theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		theOtterEatsBelowABankItCannotClimb(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat5theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		theOtterEatsBelowABankItCannotClimb(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat6theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		theOtterEatsBelowABankItCannotClimb(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat7theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		theOtterEatsBelowABankItCannotClimb(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat8theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		theOtterEatsBelowABankItCannotClimb(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat9theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		theOtterEatsBelowABankItCannotClimb(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat0theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToTheBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat1theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToTheBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat2theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToTheBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat3theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToTheBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat4theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToTheBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat5theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToTheBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat6theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToTheBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat7theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToTheBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat8theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToTheBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat9theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
+		theOtterCarriesItsCatchToTheBank(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat0theOtterCarriesItsCatchRoundAWall(GameTestHelper helper) {
+		theOtterCarriesItsCatchRoundAWall(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat1theOtterCarriesItsCatchRoundAWall(GameTestHelper helper) {
+		theOtterCarriesItsCatchRoundAWall(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat2theOtterCarriesItsCatchRoundAWall(GameTestHelper helper) {
+		theOtterCarriesItsCatchRoundAWall(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat3theOtterCarriesItsCatchRoundAWall(GameTestHelper helper) {
+		theOtterCarriesItsCatchRoundAWall(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat4theOtterCarriesItsCatchRoundAWall(GameTestHelper helper) {
+		theOtterCarriesItsCatchRoundAWall(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat5theOtterCarriesItsCatchRoundAWall(GameTestHelper helper) {
+		theOtterCarriesItsCatchRoundAWall(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat6theOtterCarriesItsCatchRoundAWall(GameTestHelper helper) {
+		theOtterCarriesItsCatchRoundAWall(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat7theOtterCarriesItsCatchRoundAWall(GameTestHelper helper) {
+		theOtterCarriesItsCatchRoundAWall(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat8theOtterCarriesItsCatchRoundAWall(GameTestHelper helper) {
+		theOtterCarriesItsCatchRoundAWall(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat9theOtterCarriesItsCatchRoundAWall(GameTestHelper helper) {
+		theOtterCarriesItsCatchRoundAWall(helper);
+	}
 }
