@@ -99,6 +99,73 @@ public final class CrossWaterGameTest {
 		}));
 	}
 
+	/** The nearest land lies behind a wall too high to climb: it gets out at another bank. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aSheepBehindAWallGetsOutAtAnotherBank(GameTestHelper helper) {
+		getsOutBeside(helper, 4, 20);
+	}
+
+	/** A trunk stands between it and the nearest bank: it gets out beside it. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aSheepBehindATrunkGetsOutBesideIt(GameTestHelper helper) {
+		getsOutBeside(helper, 12, 12);
+	}
+
+	/** In a pool whose west bank is walled 3 high from {@code fromZ} to {@code toZ}, two blocks from that bank. */
+	private static void getsOutBeside(GameTestHelper helper, int fromZ, int toZ) {
+		Grazer sheep = spawn(helper, Species.DOMESTIC_SHEEP, 2.5, Blocks.AIR);
+		for (int x = 8; x <= 17; x++) {
+			for (int z = 6; z <= 18; z++) {
+				water(helper, x, z);
+			}
+		}
+		for (int z = fromZ; z <= toZ; z++) {
+			for (int y = GRASS_Y - 1; y <= GRASS_Y + 3; y++) {
+				helper.setBlock(8, y, z, Blocks.OAK_LOG);
+			}
+		}
+		Vec3 at = helper.absoluteVec(new Vec3(10.5, GRASS_Y + 0.3, 12.5));
+		sheep.snapTo(at.x, at.y, at.z);
+		helper.succeedWhen(() -> helper.assertTrue(sheep.tickCount > 40 && !sheep.isInWater() && sheep.onGround(),
+				"still in the water: " + sheep.reason() + " at " + helper.relativeVec(sheep.position())));
+	}
+
+	/** In a pool as a wolf comes to its bank, each swims out at another bank instead of floating where it is. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48)
+	public void aSheepInAPoolSwimsAwayFromAWolf(GameTestHelper helper) {
+		swimsAway(helper, Species.DOMESTIC_SHEEP);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48)
+	public void aRabbitInAPoolSwimsAwayFromAWolf(GameTestHelper helper) {
+		swimsAway(helper, Species.EUROPEAN_RABBIT);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48)
+	public void aGiraffeInAPoolSwimsAwayFromAWolf(GameTestHelper helper) {
+		swimsAway(helper, Species.RETICULATED_GIRAFFE);
+	}
+
+	private static void swimsAway(GameTestHelper helper, EntityType<Grazer> type) {
+		Grazer animal = spawn(helper, type, 2.5, Blocks.AIR);
+		for (int x = 8; x <= 17; x++) {
+			for (int z = 6; z <= 18; z++) {
+				water(helper, x, z);
+			}
+		}
+		Vec3 at = helper.absoluteVec(new Vec3(12.5, GRASS_Y + 0.3, 12.5));
+		animal.snapTo(at.x, at.y, at.z);
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(5.5, GRASS_Y + 1, 12.5));
+		boolean[] fled = {false};
+		helper.onEachTick(() -> fled[0] |= animal.isInWater() && animal.behaviour().equals("flee"));
+		helper.succeedWhen(() -> {
+			Vec3 now = helper.relativeVec(animal.position());
+			helper.assertTrue(fled[0] && !animal.isInWater() && animal.onGround(), "fled in the water: " + fled[0] + ", now "
+					+ animal.behaviour() + ": " + animal.reason() + " at " + now);
+			helper.assertTrue(now.x > 8, "out on the wolf's side: " + now);
+		});
+	}
+
 	/** Two blocks wide on the bank of a stream, it goes on until its side is out of the water as well. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void anElephantOnTheBankStepsClearOfTheStream(GameTestHelper helper) {

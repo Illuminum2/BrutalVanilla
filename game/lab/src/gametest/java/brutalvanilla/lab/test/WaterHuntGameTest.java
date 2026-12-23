@@ -148,6 +148,44 @@ public final class WaterHuntGameTest {
 		huntsAndEats(helper, Species.GREAT_WHITE_SHARK, false);
 	}
 
+	/** Its last blow throws the seal onto the bank, a block and more from the water: the orca eats it from the edge. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theOrcaEatsAKillThrownAshoreFromTheWater(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		eatsFromTheEdge(helper, Species.ORCA, OPEN_TOP + 1);
+	}
+
+	/** The same in water one block deep, too shallow for the shark. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theSharkEatsAKillThrownIntoTheShallows(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		for (int x = POOL_TO + 1; x <= POOL_TO + 3; x++) {
+			for (int z = 11; z <= 13; z++) {
+				helper.setBlock(x, OPEN_TOP, z, Blocks.WATER);
+			}
+		}
+		eatsFromTheEdge(helper, Species.GREAT_WHITE_SHARK, OPEN_TOP + 0.1);
+	}
+
+	/** A seal it kills with one blow lies at this height a block and more beyond the pool's edge. */
+	private static void eatsFromTheEdge(GameTestHelper helper, EntityType<Grazer> species, double y) {
+		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(17.5, OPEN_BOTTOM, 12.5));
+		LabAnimal hunter = helper.spawn(species, new Vec3(10.5, OPEN_TOP, 12.5));
+		seal.setHealth(1);
+		hunter.automatic("day");
+		Vec3 bank = helper.absoluteVec(new Vec3(POOL_TO + 2.1, y, 12.5));
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> {
+			seen.add(hunter.behaviour() + ": " + hunter.reason());
+			if (!seal.isAlive() && !seal.isRemoved()) {
+				seal.snapTo(bank.x, bank.y, bank.z);
+			}
+			helper.assertFalse(hunter.behaviour().equals("fish"), "left its kill and fishes: " + seen);
+		});
+		helper.succeedWhen(() -> helper.assertTrue(seen.contains("eat_kill: eating") && hunter.needs().hunger() < 0.1
+				&& !hunter.behaviour().equals("eat_kill"), "hunger " + hunter.needs().hunger() + ": " + seen));
+	}
+
 	/** A seal that is off to the far side as soon as it gets near: its chase ends, and with prey near it does not fish. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void theSharkGivesAHuntUpAtItsLimits(GameTestHelper helper) {
@@ -363,13 +401,27 @@ public final class WaterHuntGameTest {
 
 	private static void huntsAndEats(GameTestHelper helper, EntityType<Grazer> species, boolean breathes) {
 		openWater(helper, OPEN_TOP);
+		// A rim round the pool: a blow near the surface could throw the seal ashore, out of the hunter's reach.
+		for (int i = POOL_FROM - 1; i <= POOL_TO + 1; i++) {
+			for (int y = OPEN_TOP + 1; y <= OPEN_TOP + 3; y++) {
+				helper.setBlock(i, y, POOL_FROM - 1, Blocks.DIRT);
+				helper.setBlock(i, y, POOL_TO + 1, Blocks.DIRT);
+				helper.setBlock(POOL_FROM - 1, y, i, Blocks.DIRT);
+				helper.setBlock(POOL_TO + 1, y, i, Blocks.DIRT);
+			}
+		}
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(16.5, OPEN_BOTTOM, 12.5));
 		LabAnimal hunter = helper.spawn(species, new Vec3(8.5, OPEN_TOP, 12.5));
 		hunter.automatic("day");
 		var seen = new LinkedHashSet<String>();
 		var bites = new TreeSet<Double>();
 		Vec3[] fell = new Vec3[1];
+		// The orca's is held on the floor: its body may come up, and a meal at the surface needs no breath.
+		Vec3 floor = seal.position();
 		helper.onEachTick(() -> {
+			if (breathes && !seal.isRemoved()) {
+				seal.snapTo(floor.x, floor.y, floor.z);
+			}
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
 			// Its body is knocked on for a moment: the kill is where it comes to lie.
 			if (!seal.isAlive() && !seal.isRemoved()) {

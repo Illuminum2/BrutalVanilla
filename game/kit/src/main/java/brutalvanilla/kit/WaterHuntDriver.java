@@ -110,6 +110,8 @@ public final class WaterHuntDriver {
 	private @Nullable Seen kill;
 	private @Nullable LivingEntity body;
 	private int killTries;
+	/** How far from its middle it still eats this kill where a shore or shelf keeps it from it: as far as it strikes. */
+	private double shoreReach = PredatorFeed.AT_FOOD;
 	/** Meals it ate from this kill, and the kill it left and may come back to: as {@link HuntDriver}. */
 	private int meals;
 	private @Nullable Seen left;
@@ -196,6 +198,7 @@ public final class WaterHuntDriver {
 		kill = saved.atIt() ? at : null;
 		left = saved.atIt() ? null : at;
 		killTries = 0;
+		shoreReach = PredatorFeed.AT_FOOD;
 		eatLeft = routine.eatKill() == null ? 0 : routine.eatKill().hold().sample(random);
 		rolled = true;
 		decided = true;
@@ -382,6 +385,7 @@ public final class WaterHuntDriver {
 					drawn = true;
 					body = null;
 					killTries = 0;
+					shoreReach = PredatorFeed.AT_FOOD;
 					eatLeft = routine.eatKill().hold().sample(random);
 					// It rolls and carries only what it killed itself.
 					rolled = true;
@@ -561,6 +565,7 @@ public final class WaterHuntDriver {
 	private void newKill(LivingEntity dead, boolean mates) {
 		kill = at(dead);
 		killTries = 0;
+		shoreReach = Math.max(PredatorFeed.AT_FOOD, reach(dead));
 		eatLeft = routine.eatKill().hold().sample(random);
 		rolled = mates;
 		rolling = false;
@@ -689,7 +694,9 @@ public final class WaterHuntDriver {
 		}
 		// At it within the feed's reach: a kill on a shelf or a bank may lie where its body cannot float.
 		// A bite's travel may carry it past its kill: it swims back between two bites, the meal under way.
-		if ((!eating || bites && free) && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
+		// Its last blow may throw its prey ashore or into the shallows: one that never walks eats it from where it is stopped.
+		boolean stopped = plan.landSpeed() <= 0 && mob.isInWater() && mob.horizontalCollision;
+		if ((!eating || bites && free) && to.distanceTo(mob.position()) > (stopped ? shoreReach : PredatorFeed.AT_FOOD)) {
 			if (to.distanceTo(mob.position()) > (drawn ? 2 * plan.comes().signal().range() : routine.hunt().within())) {
 				leaveKill("left its kill");
 				return hunger;
@@ -732,7 +739,7 @@ public final class WaterHuntDriver {
 			}
 		}
 		// In bites it is at its kill until the next one.
-		Vec3 from = bites && eating ? to : mob.position();
+		Vec3 from = bites && eating || stopped ? to : mob.position();
 		var step = meal.tick(from.x, from.y, from.z, hunger, List.of(at));
 		reason = step.reason();
 		switch (step.phase()) {

@@ -47,6 +47,20 @@ public final class StoopGameTest {
 				.thenSucceed();
 	}
 
+	/** Under a tree's crown, as after a dive that missed: it flies out from under it instead of pushing against it. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 64, skyAccess = true)
+	public void aHuntGetsOutFromUnderACrown(GameTestHelper helper) {
+		BlockPos start = BlockPos.containing(START);
+		for (BlockPos pos : BlockPos.betweenClosed(start.offset(-2, 3, -2), start.offset(2, 4, 2))) {
+			helper.setBlock(pos, Blocks.OAK_LOG);
+		}
+		Hunt hunt = new Hunt(helper);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(hunt.stoops(), "no stoop: " + hunt.trace);
+			helper.assertFalse(hunt.said("gave up"), "gave up first: " + hunt.trace);
+		});
+	}
+
 	/** The marmot runs up and down the pad: the dive follows it. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
 	public void aStoopFollowsPreyThatRuns(GameTestHelper helper) {

@@ -29,7 +29,8 @@ import org.jspecify.annotations.Nullable;
  * under way, and lands on and eats {@link #kill} as it does a carcass. The animal needs an {@code ATTACK_DAMAGE}
  * attribute, and its owner must pass the marks of its clips to {@link #mark}.
  *
- * <p>shortcut: no way round what is in the way, it climbs over it; one under a roof gives up by its time.
+ * <p>shortcut: no way round what is in the way, it climbs over it, or first flies out from under it ({@link OpenAir});
+ * one under a wide roof gives up by its time.
  */
 public final class StoopDriver {
 	/**
@@ -108,6 +109,7 @@ public final class StoopDriver {
 	private final Plan plan;
 	private final HuntRoutine routine;
 	private final AnimatedMob mob;
+	private final OpenAir openAir;
 	private final Function<LivingEntity, @Nullable Profile> profiles;
 	private final Random random;
 	private final GroundSite site;
@@ -138,6 +140,7 @@ public final class StoopDriver {
 		this.plan = plan;
 		routine = plan.routine();
 		this.mob = mob;
+		openAir = new OpenAir(mob);
 		this.profiles = profiles;
 		this.site = site;
 		this.random = random;
@@ -299,7 +302,7 @@ public final class StoopDriver {
 		}
 		double low = Math.max(climbTo, target.getY() + height - LOW);
 		if (mob.getY() < low) {
-			return new Vec3(0, step, 0);
+			return openAir.step(new Vec3(0, step, 0), step);
 		}
 		double angle = Math.atan2(south, east) + AHEAD;
 		Vec3 way = target.position().add(Math.cos(angle) * CIRCLE * height, height, Math.sin(angle) * CIRCLE * height)
