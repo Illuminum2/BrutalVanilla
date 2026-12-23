@@ -79,6 +79,8 @@ public final class SwimDriver implements AnimalRoutine {
 	 * place that count as the same one.
 	 */
 	private static final int STUCK = 5 * SECOND, SAME_SHORE = 3;
+	/** The same on its way to a place to breathe, where its breath is already low. Provisional. */
+	private static final int STUCK_FOR_AIR = 2 * SECOND;
 	/** Upward speed out of the water at a shore that stops it, blocks per tick: the game's own for a swimming mob. */
 	static final double CLIMB_OUT = 0.3;
 	/**
@@ -149,8 +151,9 @@ public final class SwimDriver implements AnimalRoutine {
 	/** Where it last got on on its way ashore, and when. */
 	private Vec3 gotTo = Vec3.ZERO;
 	private int gotOn;
-	/** The places ashore, and those in the water from land, it could not get to, each with the tick until which it looks for another. */
-	private final Map<BlockPos, Integer> noShore = new HashMap<>(), noWater = new HashMap<>();
+	/** The places ashore, those in the water from land and those to breathe at it could not get to, each with the tick until which it looks for another. */
+	private final Map<BlockPos, Integer> noShore = new HashMap<>(), noWater = new HashMap<>(),
+			noAir = new HashMap<>();
 	/** The tick it may look for a place to breathe at again. */
 	private int nextAir;
 	/** The food last found elsewhere, and the tick it may look for some again. */
@@ -284,6 +287,7 @@ public final class SwimDriver implements AnimalRoutine {
 		nextShore = 0;
 		noShore.clear();
 		noWater.clear();
+		noAir.clear();
 		nextAir = 0;
 		nextMeal = 0;
 	}
@@ -903,11 +907,15 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Whether it has not got on for a while on its way ashore, in the water, at the edge or on land. */
 	private boolean stuck() {
+		return stuck(STUCK);
+	}
+
+	private boolean stuck(int ticks) {
 		if (gotTo.subtract(mob.position()).horizontalDistance() > 0.5) {
 			gotTo = mob.position();
 			gotOn = mob.tickCount;
 		}
-		return mob.tickCount - gotOn > STUCK;
+		return mob.tickCount - gotOn > ticks;
 	}
 
 	private void giveUp(Map<BlockPos, Integer> places, Vec3 place) {
@@ -1199,7 +1207,7 @@ public final class SwimDriver implements AnimalRoutine {
 	/**
 	 * Whether it comes up for air this tick: from when its breath is low until it has all of it back. A meal it breaks
 	 * off counts ({@link #breakOffMeal}). With no air above it, as under a waterfall or ice, it swims to the nearest place
-	 * with some.
+	 * with some, and to another when it does not get on.
 	 */
 	private boolean comesUp() {
 		if (!routine.dives() || routine.gills()) {
@@ -1228,9 +1236,17 @@ public final class SwimDriver implements AnimalRoutine {
 			breathed = true;
 			mob.play(breathe);
 		}
+		if (surfacing && target != null && noAirAbove() && stuck(STUCK_FOR_AIR)) {
+			giveUp(noAir, target);
+			target = null;
+		}
 		if (surfacing && target == null && mob.isInWater() && noAirAbove() && mob.thinks() && mob.tickCount >= nextAir) {
 			target = nearestAir();
+			gotTo = mob.position();
+			gotOn = mob.tickCount;
 			if (target == null) {
+				// With no other left it tries those it gave up again.
+				noAir.clear();
 				nextAir = mob.tickCount + LOOK_AGAIN;
 			}
 		}
@@ -1244,7 +1260,8 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Where to come up in the nearest open water, seen from the surface; first where its whole body has room. */
 	private @Nullable Vec3 nearestAir() {
-		return nearestInto(atSurface(mob.blockPosition()), this::breathesAt, mob.getBbWidth() / 2);
+		return nearestInto(atSurface(mob.blockPosition()), pos -> breathesAt(pos) && !inVain(noAir, pos),
+				mob.getBbWidth() / 2);
 	}
 
 	/** Whether it can breathe at a block of water: air above it, no ice or waterfall. */
