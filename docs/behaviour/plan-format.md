@@ -239,8 +239,8 @@ mob that can be tamed: `tame` given and not `never`. A mob tamed by feeding
 (`tame.by = "feed"`) follows its owner unless told to sit; one tamed by
 `trust` or `ride` does not. A mob ridden without taming (the dromedary) has
 `ride` and no `tame`. Of `[owner]` the game runs only `tempt`, for animals on
-the ground and in the water, and the owner of a `tame` (following and
-`commands.sit`, not the taming itself), for ground animals.
+the ground and in the water, and the owner of a `tame` (following,
+`commands.sit`, `greet` and `defends_owner`, not the taming itself), for ground animals.
 
 ### `[[wish]]` and `[[answer]]`
 

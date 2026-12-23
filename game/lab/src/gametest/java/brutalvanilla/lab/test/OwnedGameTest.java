@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -184,6 +185,66 @@ public final class OwnedGameTest {
 		helper.startSequence()
 				.thenExecute(() -> helper.assertTrue(!cat.isSitting() && cat.ownerId() == null, "took an order"))
 				.thenWaitUntil(() -> helper.assertTrue(responds(cat), state(cat, player)))
+				.thenExecute(() -> remove(helper, player))
+				.thenSucceed();
+	}
+
+	/** Once each time they have been apart, not again while its owner stays. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 40)
+	public void aCatGreetsItsOwnerOnceTheyAreTogether(GameTestHelper helper) {
+		ground(helper);
+		LabAnimal cat = animal(helper, Species.DOMESTIC_CAT, 4);
+		cat.drives(0, 0, false);
+		ServerPlayer player = player(helper, 18, Items.STICK);
+		cat.setOwner(player);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cat.behaviour().equals("greet") && cat.distanceTo(player) <= 3.5
+						&& cat.action().name().equals("rub"), state(cat, player)))
+				.thenWaitUntil(() -> helper.assertTrue(!cat.behaviour().equals("greet"), state(cat, player)))
+				.thenExecuteFor(200, () -> helper.assertTrue(!cat.behaviour().equals("greet"), "greets again"))
+				.thenExecute(() -> remove(helper, player))
+				.thenSucceed();
+	}
+
+	/** It bites what hurt its owner, a golem here, which it would run from for its own sake. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 40)
+	public void aWolfTurnsOnWhatHurtsItsOwner(GameTestHelper helper) {
+		ground(helper);
+		LabAnimal wolf = animal(helper, Species.GREY_WOLF, 6);
+		wolf.drives(0, 0, false);
+		ServerPlayer player = player(helper, 9, Items.STICK);
+		wolf.setOwner(player);
+		// The test level is creative, whose players nothing hurts.
+		player.getAbilities().invulnerable = false;
+		LivingEntity golem = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, new Vec3(14.5, 2, 12.5));
+		helper.startSequence()
+				.thenExecuteFor(60, () -> helper.assertTrue(!wolf.behaviour().equals("defend"), state(wolf, player)))
+				.thenWaitUntil(() -> {
+					player.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(golem), 1);
+					helper.assertTrue(wolf.behaviour().equals("defend"), state(wolf, player));
+				})
+				.thenWaitUntil(() -> helper.assertTrue(golem.getHealth() < golem.getMaxHealth(), state(wolf, player)))
+				.thenExecute(() -> remove(helper, player))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void aWolfToldToSitDoesNotDefend(GameTestHelper helper) {
+		ground(helper);
+		LabAnimal wolf = animal(helper, Species.GREY_WOLF, 6);
+		wolf.drives(0, 0, false);
+		ServerPlayer player = player(helper, 9, Items.STICK);
+		wolf.setOwner(player);
+		// The test level is creative, whose players nothing hurts.
+		player.getAbilities().invulnerable = false;
+		wolf.setSitting(true);
+		LivingEntity golem = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, new Vec3(14.5, 2, 12.5));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(sits(wolf), state(wolf, player)))
+				.thenExecuteFor(60, () -> {
+					player.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(golem), 1);
+					helper.assertTrue(sits(wolf), state(wolf, player));
+				})
 				.thenExecute(() -> remove(helper, player))
 				.thenSucceed();
 	}
