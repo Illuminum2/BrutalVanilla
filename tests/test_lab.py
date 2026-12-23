@@ -246,6 +246,32 @@ class LabTest(unittest.TestCase):
         self.assertEqual(["threat 3", "hit", "expect attack"], bison["threat-hits"][2:])
         self.assertLessEqual({"threat-approaches", "threat-retreats", "threat-vanishes"}, set(bison))
 
+    def test_a_defender_shows_its_own_warning_and_strike(self):
+        def scenes(mob):
+            chosen, left_out = lab.own_scenes("behaviour", mob)
+            return {s["id"]: s for s in chosen}, left_out
+        bear, _ = scenes("bear")
+        self.assertEqual(["auto morning", "threat 20", "approach 14", "behaves alert", "approach 7", "expect rear",
+                          "expect attack"], bear["threat-approaches"]["setup"])
+        self.assertNotIn("stage", bear["threat-approaches"])
+        skunk, _ = scenes("striped_skunk")
+        # It gives up a threat 6 blocks off, and its spray, played once, never holds.
+        self.assertEqual(["approach 5", "expect warn", "behaves spray"], skunk["threat-approaches"]["setup"][-3:])
+        # The tiger's plan has no alert: it lets the wolf come as far as its warning.
+        tiger, _ = scenes("tiger")
+        self.assertEqual(["auto morning", "threat 20", "approach 14", "approach 7", "expect roar", "expect attack"],
+                         tiger["threat-approaches"]["setup"])
+        horse, _ = scenes("horse")      # it grazes, and only rears at one that hurt it
+        self.assertEqual(["auto day", "expect graze", "threat 1", "hit", "behaves buck"], horse["threat-hits"]["setup"])
+        self.assertNotIn("threat-vanishes", horse)
+        polar_bear, left_out = scenes("polar_bear")
+        self.assertIn("threat-hits", polar_bear)
+        self.assertIn("threat-vanishes: polar_bear: it does not warn a lone wolf 6 blocks off", left_out)  # with young only
+        _, left_out = scenes("spotted_hyena")
+        self.assertIn("threat-approaches: spotted_hyena: its plan has no warning", left_out)
+        musk_ox, _ = scenes("musk_ox")
+        self.assertEqual(["auto day", "expect graze", "threat 3", "hit", "expect attack"], musk_ox["threat-hits"]["setup"])
+
     def test_a_day_sleeper_that_eats_off_the_day_feeds_after_waking_at_night(self):
         """#447: `auto day` makes it hungry in daylight, when hippo and frog may not eat, so their routine wakes them
         at night and waits for hunger; the other scenes that feed by day are left out by name."""
