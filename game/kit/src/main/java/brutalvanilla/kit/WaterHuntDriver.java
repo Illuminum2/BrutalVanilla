@@ -594,9 +594,11 @@ public final class WaterHuntDriver {
 	}
 
 	private void giveUp(LivingEntity target) {
-		System.out.printf("GIVEUP %s | after %d | dist %.1f | dy %.1f | prey %s wet %s | zone %s%n", reason, mob.tickCount - began,
+		System.out.printf("GIVEUP %s | after %d | dist %.1f | dy %.1f | prey %s wet %s | zone %s | ground %s below %s vy %.2f y %.2f%n", reason, mob.tickCount - began,
 				mob.distanceTo(target), target.getY() - mob.getY(), target instanceof AnimatedMob o ? name(o) : "?",
-				target.isInWater(), zoneOf(target));
+				target.isInWater(), zoneOf(target), target.onGround(),
+				mob.level().getFluidState(target.blockPosition().below()).is(net.minecraft.tags.FluidTags.WATER),
+				target.getDeltaMovement().y, target.getY() - Math.floor(target.getY()));
 		avoid.put(target.getId(), mob.tickCount + AVOID);
 		endHunt();
 	}
