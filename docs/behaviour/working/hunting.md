@@ -1,0 +1,142 @@
+# Hunting on the ground
+
+How a ground hunter chooses, stalks, chases and kills prey, alone or in a group, and what it does with the kill.
+
+## Choosing prey
+
+A lone ground hunter (#450) has `HuntRoutine` and `HuntDriver`. Hungry, it
+takes prey its `[[diet]]` allows (mass, `where`, `never`, `prefers`, its
+own species, and the speed its `how` needs, by the food web's rule). How
+hungry it must be depends on the pair's appeal (`HuntRoutine.grade`, the
+rule of `behaviour_check.take`: defences, group, heavier than the hunter,
+`prefers`, a short escape from a chase). Grade `yes` starts at the hunt's
+`hunger_above`, `low` a third of the way from there to 1 and `hungry only`
+two thirds (0.6, 0.73, 0.87; the thirds are provisional). Of what it is
+hungry enough for it takes preferred prey first, then the better grade,
+then the nearest. This gates only the start: a hunt under way goes on, and
+a mate joins one whatever the grade. Prey at a marked place is in that
+place's zone if its plan lists the zone or goes to such a place (a zebra on
+a burrow is simply on the ground, for a dig too): one in its burrow, on a ledge or on its roost is left by a
+hunter whose `where` does not name the zone, and a chase that ends there is
+given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
+two high, is in the `tree` zone (`TreeClimb.up`). No hunt starts on prey in
+the air, but a chase runs on under prey that takes off, until it lands or no
+path leads to it.
+
+## Ambush, pursuit and kill
+
+An
+ambush stalks, pounces from `strike_within` and runs after what it
+missed. The `pounce` clips leap on the spot, so the game carries the
+animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
+the crouch (the clip's loop). A leap that lands within reach of prey it may
+still take hurts it once, as the finish's hit does (the owner on #385). A
+strike without a crouch has no leap and no such hit. The rest of the clip is
+then hurried out, so the finish or the chase follows at once. A pursuit runs
+from the start. The finish lands at its `hit` mark as the game's own melee
+hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. The kill leaves no entity: it is a
+carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
+eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
+past `chase_max` or its time, and then leaves that animal alone for 30
+seconds; a hit ends the hunt too. The 30 seconds are provisional. A plan
+that `ends` by `spotted` also gives up its stalk (not its chase) once the
+prey has spotted it, also from strike range: the prey looks at the hunter
+in its alert or runs from it, or it still answers an alarm whose caller's
+ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and
+swimmers; fliers and vanilla animals never spot).
+
+## Stalking and being seen
+
+No hunting cat is in the
+`threats` tag, but while one stalks, every animal its diet takes counts it
+as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
+#385): a third of the distance it senses other threats at, and not at all
+with its head down, eating or asleep. The third is provisional. While its
+own prey has its head up, the hunter holds still, and nobody sees it then
+(`HuntDriver`, the owner on #385). It creeps on once the prey eats or
+sleeps, and strikes at once if the prey comes within 4 blocks. Holding still
+does not count toward the hunt's time, but the whole stalk ends after 3 minutes
+(provisional, decided on #385). So its prey spots it only through another animal
+that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
+(32) from 10. A swimmer lowers its head only to sleep; fliers and vanilla
+animals never spot, so nothing holds still for them. The crouch before a pounce
+is still the stalk, and unseen as it holds still, until its feet leave the ground.
+Once a ground hunter leaps or runs, it is a threat like any other to every animal its diet takes, not
+only to the one it runs at (`AnimatedMob.charges`). A swimmer's lunge is not:
+its prey sees it by the stalk's rule while it swims at it, but not while it lurks.
+A calm ground hunter, awake, with no hunt on and not eating, counts as a threat to what its diet takes by the stalk's
+rule, from a third of the distance and not with its head down (`GroundRoutine.wary`, the owner on #385); fliers do not mind it yet. A possible later step is the full
+distance: the owner wants to look at it again once hunts succeed more often, as prey would then keep clear of every
+hunter in sight. A
+`group_beyond` in its `starts` stays a gate, so a goblin alone does not
+hunt.
+
+## Giving way to a warning
+
+A warning (`warn`, sent as `threat` within 12 blocks) drives the one it is aimed at off, by `give_way_or_answer`: the
+lighter one walks away unless it is as bold with a defence besides its group (`HuntRoutine.Profile.givesWayTo`). It ends a
+stalk, not a chase, a meal or the hunt of one with its pack in sight, and that prey is left alone for 30 seconds. Only an
+awake animal with nothing else to do gives way. A soaring bird does so too: idle on the ground it walks off, and it ends a
+hunt it has not yet dived in; soaring it takes no notice. A swimmer does so too, in the water and on land: one moving
+about, stalking or lurking breaks off and swims or walks away, while one that chases, feeds, rests, calls, plays a
+pastime, comes up for air, answers a threat or has its pod in sight stays. The bat does not give way yet.
+
+## Group hunts
+
+A `chase` with `together = true` (the `pack_hunter` archetype's: grey
+wolf, spotted hyena, goblin; and the orca's) is hunted as a group (#450):
+`GroupHunt` has a member join the prey that a mate in sight already hunts,
+when it may take that prey itself, else choose as a lone hunter does, so a
+lone member simply hunts alone. A member shows its prey as its target, which
+the others read; the lowest id of several mates is followed, and a hunt
+already under way is not changed. The one that lands the blow makes the kill;
+the mates that were on that prey eat from the same carcass. No plan names a
+role, a side, a smallest group or prey that needs a group, so there are none.
+
+## Strike at prey beside a feed
+
+A `wait_and_strike` without a `source` (the heron's) is a hunt too: it takes
+prey by `how = "strike"` within its `prey_within` at once, also from the
+shallows, before it starts to fish or flies to the water, follows it no further than that, and
+its `finish` is the meal. Prey that comes near during its fishing wait is
+left alone until that wait is over.
+
+## Compiler and lab
+
+`tools/hunt_plan.py` compiles the hunt (`, true` ends a group's `Hunt`), names
+what is deferred (group roles and the lion's pride, signals, `dig_out`) and writes
+what each mob is as prey.
+
+`tools/ground_plan.py` adds the hunt to a plan that compiles one. Beside a
+feed or carrion (bear, boar, hyena) it must start at a higher hunger than
+those, so it comes first once prey is in sight (#375). `GroundPlan`
+takes it last, and `GroundRoutine` runs it after threat responses and
+after a due rest that is stronger than its hunger; deep water ends it. The
+lab writes `PreyProfiles` for its mobs, so vanilla animals are nobody's
+prey there. The scene step `prey <mob>` puts one 8 blocks ahead, and a
+hunter's `routine` scene picks the one the food web grades highest.
+`HunterGameTest` feeds each of these species. `GroundHuntersGameTest` runs
+whole hunts on live prey with provisional health and damage. A pastime's `after` may name
+the hunt or `eat_kill`, as the cats' grooming does.
+
+## Carry a kill and return to it
+
+A hunter's kill (#450) has two more plan keys, `KillCarry` and `HuntDriver`.
+A `carry` (cats, lynx, lion, tiger, sabre-toothed tiger) takes the kill, once
+the finishing clip is over, to the nearest marked `to` place within the hunt's
+reach (16 blocks at most), in the carry's gait, sets it down and eats there;
+the kill is the hunter's own position while it carries. It does not carry
+when it already stands at that place, when the plan has a `threat_within` and
+none is near (the lion eats where it kills unless pressed; the check is made
+once, at the kill), or when no place is in reach with a path: then it eats
+where it killed. A `stop` on the way drops the kill where it stands and it
+eats there. `eat_kill.returns = n` keeps the kill where it lies after each
+finished meal, and after one that a ground hunter's rest time cut short: `active()` is false while away, `kill()` shows it with its
+hunter away, and when the hunter is above the hunt's `hunger_above` again
+(provisional: `eat_kill` names no level) within the hunt's reach it goes back
+to it, up to n more meals. The kill and the meals eaten from it are saved with
+the animal, a water hunter's too; a carried kill then lies where it was saved.
+The otter's swim carry is [`WaterHuntDriver`'s](water-hunters.md#carry-a-kill-and-return-to-it). While a hunter carries,
+the client draws the prey in its mouth: that species' own model (a grown one of
+its usual form), on its side at the `head` part and no longer than the hunter is
+tall. `KillCarryGameTest` runs all four cases with a bear.

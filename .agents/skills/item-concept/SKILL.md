@@ -21,8 +21,8 @@ and go on below.
 ## Read first
 
 - `items/<id>/idea.md` and `items/<id>/item.toml`.
-- [The layout](../../../docs/items/layout.md): the card's fields and the
-  stages.
+- [The item card](../../../docs/reference/item/item-toml.md): every field.
+- [The layout](../../../docs/items/layout.md): the files and the stages.
 - The [style guide](../../../style/style-guide.md), section Textures.
 
 ## concept.md
@@ -60,7 +60,7 @@ keep it short.
   `<value> = {}`, the rule `ids`, the combinations that do not exist
   (`false`) or have an id of their own (a vanilla id) in
   `[combinations]`, and `mob_axis` where an axis's values are mob ids
-  ([families along axes](../../../docs/items/layout.md#families-along-axes)).
+  ([families along axes](../../../docs/reference/item/item-toml.md#families-along-axes)).
   Name an axis and its values as other item folders do (`source`, the
   mob's id). The ramps come in the icon stage.
 

@@ -1,0 +1,75 @@
+# Climbers and carried young
+
+How an animal of the crowns runs (`ClimbDriver`), how a parent carries its young, and how a ground animal climbs.
+
+## Animals of the crowns
+
+An animal that lives in the crowns of trees, the brown-throated sloth, has
+`ClimbDriver` with `ClimbRoutine`. `TreeClimb` moves it, from block to
+block at its `profile.moves.climb` speed and without gravity. A trunk is a
+column of logs, two or more high, with free blocks or leaves beside it. The
+animal goes straight up beside it, through the leaves, until it stands on
+them or on the top of a bare trunk. Under something solid it holds on.
+There it has gravity again, feeds with leaves in reach as its `browse`,
+sleeps, and `now_and_then` climbs to another place of the crown within its
+wander's `range`. It is in the `tree` zone on a trunk, on leaves and on
+logs. With no log or leaf left round it, it falls. On the ground it climbs
+a trunk right beside it, and crawls (its other wander) to the nearest one
+within that wander's `range`, or to any place there when it finds none or
+no way to it. In water it swims there, or to the nearest land, as a
+ground animal with `cross_water` does. It answers no threats but a hit, which
+starts its `defend`, one strike at who hit it, on a trunk and in the crown
+only from where it is. After a hit in its sleep, and awake with a threat within 8
+blocks, it stays awake until 10 seconds pass with no threat that near (its `alert`, the
+owner on #385); it does nothing else about the threat. Idle in its tree, it hangs (`hang`): the clip grips the
+underside of the block above the animal, so it climbs to a free block right
+under leaves or a log, in the crown or just under it one block out from the
+trunk, hangs there for the pastime's `hold` and climbs back up. Finding no
+such place, it looks again after a minute (provisional). `tools/climb_plan.py`
+names what is deferred. A reloaded animal that hung or was on a trunk
+holds on there and climbs back to its crown. One pushed half over the edge of
+its crown is still in the tree and steps back. To see it, summon it on or beside a tree.
+
+## Carried young
+
+A young sloth (`care = "carried"`) rides on its parent (`CarriedYoung`), as the
+game's own passenger, so the game moves, syncs and saves the two together. It
+gets onto the nearest grown one of the form its plan `follows` that carries
+nobody, from 2 blocks, and climbs over the crown to one within its wander's
+`range`. One parent carries one young. On it the young has no will of its own:
+it plays the feed and the sleep of its parent along with it, and either one stills its
+own drive. It sits in the middle of its parent, half its height into the
+parent's box: on its back while that lies or crawls, before its belly on a
+trunk. While the parent hangs, belly up, it lies on the belly. The parent acts as it
+does without a young. With the parent dead or gone, the young holds
+on to the tree where it is, climbs back to the crown and lives there by the
+plan's own rules, until another parent is free. With no tree beside it, it
+falls. One that grows up on its parent gets off in the same way. No plan gives the 2 blocks, the one young, the place or how it is fed:
+all four are provisional. To see it, summon a sloth on a tree and one with
+`{Form:"young"}` beside it. How it looks nobody has seen yet, least of all the
+step onto the belly when a hang begins.
+
+## Ground animals that climb
+
+A ground animal climbs by `GroundClimb`, compiled by
+`tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts
+`after` its flee, from a threat within `threat_within`, `tired_above` or
+`now_and_then`, each alone or with `place_within` a tree, `form_is` young,
+idle and not `in_zone` tree. Any other start waits by its key. It goes to
+the foot of the nearest trunk within 16 blocks, from danger at its fastest
+ground gait. A flee `to` a tree runs to the nearest trunk that is nearer
+to it than to the threat, and away as any other flee without one. Up
+there it watches as its alert does, but neither flees, warns nor
+defends, and rests where it stands. The format has no word for coming
+down. Provisionally it climbs down the nearest trunk when it is hungry,
+its rest place is on the ground, its season to sleep has come or its
+parent is far off, and up again from a threat below. The red squirrel
+flees up a tree this way and climbs one when tired. With nothing to do up
+there it goes about the crown (`scamper`, a wander in the climb's gait that
+stays in the tree) within its `range`. The bear climbs one
+now and then; its young do so from a threat. One loaded on a trunk holds on
+and climbs up to the crown. So does one that a branch over it stops on its
+way up: it climbs round it, and round it again where no side of a trunk is
+free to come down by. With no way to the crown it holds on, and comes
+down once it senses no threat, hungry or not. The climb clip plays while
+the animal has no gravity, and starts without a fade.

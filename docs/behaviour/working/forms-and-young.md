@@ -1,0 +1,54 @@
+# Forms and young
+
+Which form an animal is, how the young follow, are born and grow up.
+
+## Forms
+
+A mob knows which form of its card it is (`AnimatedMob.form()`: `main`,
+`young` or another), saved with it; `/summon brutalvanilla-lab:cattle ~ ~ ~
+{Form:"young"}` makes a calf. The young live by the same plan at their
+own size, from the plan's two masses. With `care = "follow"` one walks
+after the nearest grown one of its species it sees once that is 6 blocks
+off, until it is within 3 (provisional), also where the grown live alone.
+With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
+the source of `with_young`, and `sex_is` is a matter of forms
+(`behaviour_check.forms_of_sex`). `care = "carried"` runs for animals of the
+crowns (see [the sloth](climbers.md#carried-young)); the other compilers still defer it. Also
+deferred: the `follows` form of young that follow, following a parent in the
+crowns and the young's own model (#385). A young swimmer has its size and
+follows by the same rule, in the water only, at its wander's speed.
+
+## Young fliers
+
+A young flier follows by the same rule through the air (`AirFollow`). A
+threat, a hunt, a rest that is due and food in reach come first. A young
+soaring bird goes at its soar's gait: left behind it takes off, and it stays
+up behind its parent as long as that flies. Once its parent is down it lands
+on a free place within 3 blocks of it, never on it, and stays there. While it
+sees its parent it does not soar or fly to its ledge without need. A young bat
+flies to its parent at its flying gait, also up from the ground, and goes on
+flitting there; hungry, it feeds on the way. A young flier keeps its parent as
+far off as it sees or hears it, whichever is further (48 blocks for the bat,
+which sees 16); further off than that it is lost to it. Both fly to 2.5 blocks from the
+parent, no nearer. One that finds no place to land by its parent, or that
+something in its way holds up (for 2 to 8 seconds), lives for 30 seconds as
+with none in sight. These numbers are provisional. The young rest at their own
+ledge or roost (`YoungFliersGameTest`).
+
+## Birth
+
+A game that lets young be born names each one's parent with
+`young.setBornTo(mother)`, before or after it is in the world. The young one
+then keeps to that one, also when another grown one is nearer, and is saved with it.
+With that one dead or out of range (its sight; a flier also hears it) it follows the nearest grown one,
+as one never told does (`YoungGameTest`).
+
+## Growing up
+
+The young grow up after the plan's `months` by the game's calendar, a year of
+64 days, so 5 1/3 days a month and never more than the 64
+(`AnimalSpecies.childhood`, in ticks). `AnimatedMob.growUp()` is the step: it
+gives one the main form and its full size at once, keeps its drives and ends
+its following. Without room for the grown body it returns false and is tried
+again later. The class that owns the entity counts and saves the age: the
+lab's does on live time only, not in a scene.

@@ -12,6 +12,8 @@ hand. Its result is the card's `held`. The process around it is in
 
 ## The three poses
 
+The numbers behind them: [held poses](../../../docs/reference/item/held-pose.md).
+
 | `held` | For | In the hand |
 |---|---|---|
 | `handheld` | tools and weapons | gripped at the sprite's lower left, the working end forward and up |

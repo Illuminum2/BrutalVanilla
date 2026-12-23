@@ -1,0 +1,137 @@
+# Threats
+
+How a ground animal senses a threat, alerts, warns, defends, flees or takes refuge, and what fear does to its sleep.
+
+## Sensing, alert and alarm
+
+Threats come before the routine. Every 10 ticks one sensing pass finds
+the nearest threat in sight within the alert distance. A threat is a
+player who can be hurt, or an entity type in the kit's tag
+`brutalvanilla-kit:threats` (the wolf, as a stand-in until the food web
+says who can take whom). The responses are the plan's `alert`, `warn`,
+`defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
+neighbour's alarm, until it has been gone for `threat_gone`. A threat that has
+come no nearer for that long ends it too (`Vigil`, #385): the animal goes about
+its day, and watches again once the threat is 2 blocks nearer (provisional) or
+an alarm is heard. It sends one
+alarm when it first senses a threat itself and never answers its own. A
+heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
+in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once
+from what the caller watches, with fear 1, and the rabbit, whose flee starts
+on an `alarm`, from any animal's. With `alarm.group = "look"` (the badger) a
+ground animal only glances at a caller of its kind. Other reactions to an
+alarm are deferred by name.
+
+## Warn and defend
+
+The
+warning faces the threat first, then holds for `hold`. Once a warning has
+run its hold, it is not repeated while the threat stays within its
+distance. After `threat_stays` there, or within `hurt` of a hit, the mob
+charges at the `defend` gait and strikes once. A `strike` that names the
+same gait (the woolly rhinoceros's) is made on the run: it starts early
+enough that its `hit` falls as the animal arrives, and there it stops. The
+hit lands at the strike's `hit` mark, and another warning comes before the next charge.
+A charge that something stops goes on by a path round it, also while the threat is
+out of sight. So does one with a deep drop, lava or the like on its straight way; with
+no way round, the animal stays on its side and warns again. A swimmer charging on land
+does not look for a way round. A ground hunter looks likewise before it pounces, bites or
+takes its last steps to prey or a kill. On land a swimmer goes straight to its water, but by a
+path round such ground; with no way round it stays ashore. The animal
+gives up beyond `beyond`.
+
+## Fear and waking
+
+Fear rises with nearness (1 on a hit) and fades
+in 10 seconds. A sleeper gets up by its `wake` once fear passes
+`wake_above`, or when it is hit, and it does not lie down again while its
+fear would wake it, even if it answers with nothing; without a
+`wake_above` it sleeps on and only a hit counts. Woken by a hit, it does not choose rest
+again until no threat was sensed for its alert's own `threat_gone`
+within the alert's `threat_within`. Its attacker counts as a threat,
+whatever it is. It may still feed and walk meanwhile (#385).
+A tied animal flees within the 5 blocks round its lead's holder that the
+game leaves it (`TiedGameTest`).
+
+## Deferred responses
+
+`behaviour` and `reason` in the review
+state say which response runs and why. A mob whose plan has a threat
+behaviour the routine cannot run keeps all of them deferred, and
+`tools/ground_plan.py` names the keys they wait for: also a condition it
+cannot test, such as `in_zone`. A hit still gets it
+up from its sleep by its `wake` (#385), but it answers the hit with
+nothing else. It lies down again while it is tired, at once until
+`tools/ground_plan.py` passes such a plan its alert's recovery
+(`GroundPlan.Recovery`). A plan without an alert, such as the bear's,
+has none. Its other responses still run (wolf, lion, cat): it senses
+threats as far as the furthest of them reaches and goes on with its day
+when none is due. A warning whose clip has no hold loop (the tiger's
+roar) counts once it has played out. Between a warning and the `defend` after it, it goes on
+facing the threat.
+
+## Flee beside warn or defend
+
+A plan may hold a `flee` beside a `warn` or `defend`. `tools/threat_start.py`
+compiles their `starts` into the kit's `ThreatStart`. Of several responses
+whose starts hold, the one with the more specific start runs, and on a tie
+the animal flees (the owner on #385). Each condition counts one, `hurt` and
+`threat_stays` two, and of an `any` the best alternative that holds counts.
+So a horse runs from a wolf, but one that is bitten from within 3 blocks
+rears first. Of two flees the faster runs once its start holds, also in the
+middle of the slower one (cattle trot off, then gallop). `threat_heavier`
+goes by the threat's plan (`AnimatedMob.kilograms`; in the lab each
+form's own, so a calf weighs what a calf does, for others and for itself), and for a player or a vanilla animal by an estimate from its
+box. `with_young` holds while a
+young one follows it. A plan's `bluff` is the share of charges that stop
+short of the threat without a strike.
+
+## Hurrying out an action
+
+A response hurries out the action it interrupts. An alert gives it 0.6 s,
+so a grazer that only starts to watch does not snap its head up. This
+number is provisional: no plan sets it. `warn`, `defend` and `flee` give
+it 0.25 s, and so does a sleeper's wake, whose clip has its own longer
+`least`. A hurry once given stands, so a response that follows an alert
+waits for the rest of the 0.6 s.
+
+## Flee
+
+A solitary `flee` (the donkey) starts with a threat within
+`threat_within` or within `hurt` of a hit, one flight per hit. An action
+is hurried out first, so a sleeper gets up before it runs. It runs away in
+the `move` gait until the threat is `distance` off or `time` has run,
+whichever comes first, sends its signal as it starts, and then watches as
+the alert does. Deferred on foot are a flight to a tree by an animal
+that does not climb, an `arrive` action without a refuge, and a start by any `signal` but `alarm`. An alert's `hold`
+is checked but not played: watching ends with `ends.threat_gone`, and a
+nearer threat is answered at once, however short the alert was. A flight is
+not saved; after a reload the animal senses the threat afresh.
+
+## Flee with the group
+
+With `group_state = "fleeing"` in its starts (red deer, zebra) an animal
+also flees when it sees a member of its group flee a threat that member
+sensed itself (`HerdEscape`, the owner on #381). It runs from where the
+member last sensed the danger, however far off it is itself, unless that
+is already beyond its own `distance`. Such a flight sends no alarm and
+starts no other. A threat or hit of its own replaces it. A sleeper sees
+nothing: the alarm wakes it first. A member that runs within 8 blocks
+is heard, seen or not. The group runs as one (#385): each aims straight on
+from the danger through the middle of the members within its sight and
+closes up a little on the way. An animal with the danger between it and its
+group, or with no way through there, runs its own way, and a refuge in
+reach comes first.
+
+## Refuge
+
+With a refuge (`to` a burrow, den or cover, or `into` the cliff zone:
+marmot, fennec, ibex, chamois) it runs to the nearest such place within
+16 blocks that a whole path leads to and that is nearer to it than to the
+danger (`GroundRefuge`). A `leave` action comes first, an `arrive` action
+as it gets there (the beaver's `tail_slap`). It hides there for
+its `stay`, whatever goes on outside, and its group no longer sees it
+flee. If the threat is still close then, it hides again. A hit in the
+refuge drives it out, and that flight goes to no refuge. With none in
+reach it runs away as above and looks again every second. In the lab it
+stays visible on the mark.

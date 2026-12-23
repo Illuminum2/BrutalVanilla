@@ -1,0 +1,136 @@
+# Fliers
+
+How a soaring bird and a flitting animal run: `FlightDriver`, `FlitDriver`, the stoop, threats in the air.
+
+## Soaring
+
+A soaring bird (#449) has its own tick too, `FlightDriver`. It tells
+`FlightRoutine` whether the bird is in the air, on the ground or at its
+rest place, its drives, whether its soar, rest and `fly_to` times of day
+hold (#447's `Gate`), and the distance to the nearest carcass. A
+`fly_to` that also starts `now_and_then` (the golden eagle's) counts as
+due once in that many minutes on average while the bird is away from its
+rest place, and stays due until it stands there. In the air
+it has no gravity. To soar it climbs straight up to its soar's `height`
+and circles there at its soar gait's speed. To land at its rest place or
+a carcass it climbs to just above the place, crosses at that height and
+comes straight down, so a ledge's side never stops it. Stopped from above
+on its way up, as under a tree's crown, it first flies level to the nearest
+place within 8 blocks with open air over it (`OpenAir`), and stays below
+with none. It plays
+`take_off` and `land` where its body has them. It is given its rest
+place, as finding one is deferred. A bird that starts there rests there,
+and one elsewhere flies there first. A flier saved in the air flies on after
+the load and chooses afresh, with its home searched round the ground under it;
+a ground bird comes straight down and lands.
+
+## Carrion from the air
+
+Hungry, a soaring bird also comes
+down to a kill its hunter has left (`eat_kill.returns`, #450) within its feed's
+`carcass_within`, in the zones of its carrion diet; once the hunter is back at
+it, the bird leaves it (`LeftKillGameTest`). To a kill another is still at it
+comes by [the `food` signal](carrion-and-fishing.md#the-food-signal), as a ground animal does. What it eats from
+draws others by the same signal, and a heavier one drives it off. Birds of its
+own kind, which it has a `squabble` with, share a carcass and leave it to each
+other only by that (`FlierSignalsGameTest`). The signal reaches 16 blocks in
+sight, so it draws a bird on the ground, on its ledge or low over the kill, not
+one that soars at the vulture's 40.
+
+## Compiler and lab
+
+Deferred: wing timing (#253). `tools/flight_plan.py` compiles a
+soaring plan (the griffon vulture and the golden eagle) to a
+`FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
+`home()` is the place its `fly_to` goes to. The golden eagle and griffon
+vulture run it in the lab. Their home is the nearest `ledge` mark within
+16 blocks and 8 up or down when the routine starts, else where they stand.
+A `carrion` carpet is their carcass, seen at most 24 blocks across.
+
+## Stoop
+
+A soaring bird with a `stoop` (the golden eagle) hunts from the air
+(`StoopDriver`, #385). With prey its diet takes within its `prey_within`
+and in a clear line, a hunt takes the place of soaring; a due rest and
+carrion in reach come first. It gets about 20 blocks above the prey,
+circles there while no line down is clear and wide enough for its body,
+and dives with its `dive` clip,
+following prey that runs, so that it is there at the clip's `hit` mark
+(2.05 s in the eagle's `stoop`, when its feet have swung forward). It
+breaks a dive off when the prey is gone, gets where its diet does not take
+it (water, a burrow, a tree), is under cover or too fast, or when something is in
+its way, and then climbs straight out. So it does after a hit that did not
+kill, to stoop again. It gives the prey up for 30 seconds when its time is up (30 to 60
+seconds since it began or last hit) or when the prey is as far as its
+`prey_within` from where the hunt began. It lands on its kill as on a
+carcass, plays its `finish` (`mantle`) once and eats by its `eat_kill`. It
+leaves the kill when it flies from a threat, when its rest is due, or when
+it cannot get to it or it lies in water. The kill is saved with it, and is
+shown as `food` and left to a heavier comer. The dive's speed (the plan's
+`profile.top.fly`), height and time are provisional, as no plan gives them.
+`tools/stoop_plan.py` compiles it. `StoopGameTest` shows it on a marmot.
+
+## Threats in the air
+
+A flier of either kind answers threats by air (`FlightThreats`), over
+whatever it was doing. With an alert, it watches a threat within its
+`threat_within` from its perch or the ground until none was sensed for its
+`threat_gone`. Within its flee's `threat_within`, or after a `hurt`, it
+takes off, flies away until the threat is as far as a draw from its
+`distance` (or its `time` is up), lands where the plan has an `arrive` and
+no water is below, and goes on with its routine. In the air it only turns away. An alert that
+starts on an `alarm` (the bat's) watches at a neighbour's too, or when one
+that `GroundRoutine.hears` minds is hurt, for its `threat_gone`; in the air
+that changes nothing. A sleeper senses and hears nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
+for itself and the player's; other animals' is the ground routine's, their
+plan's or else an estimate from their box (a vanilla wolf is about 35 kg, so
+the raptors flee it). `tools/air_threats_plan.py` compiles it.
+A `warn` at food is its guard (`FlightThreats.Guard`): the eagle's at its
+own kill (`has_food`), the vulture's at a carcass (`carcass_within`). It
+plays the display for its `hold`, once while the threat stays that near,
+which warns an animal as a ground animal's `warn` does ([giving way](hunting.md#giving-way-to-a-warning)),
+and then watches as its alert does. It displays only at what counts as a
+threat to it, not yet at an animal that merely comes for its food. The owner's rule for several responses
+holds: the more specific start runs, and on a tie it flees. So the eagle
+mantles at a threat no heavier than itself and flies from a heavier one.
+The vultures' `squabble` (`Squabble`, fought by a `RutDriver`) is between two
+of a kind within `carcass_within` of a carcass, both hungry enough: the
+heavier displays (`warn`), then the lighter walks off (3 blocks), breaking off
+its meal. It happens at most once per encounter, one time the two are at the
+same carcass (provisionally: until one takes off or has no carcass within
+8 blocks). The owner's rule (#385): the heavier starts; two of the very same
+weight squabble only by a small chance, rolled once per encounter
+(`Squabble.CHANCE`, provisionally 0.2), and then one picked at random starts.
+
+## At the rest place
+
+Idle on its rest place a soaring bird now and then plays its plan's
+pastime (`PerchPastime`: the eagle's `preen`, the vulture's `bask` at dawn
+and by day), about once a minute (provisional, no plan gives it). The bat
+also follows `FlitGround`: idle on the ground it crawls within its crawl's
+`range` of where it set out, and worn out (`come_down`'s `tired_above`)
+farther than its `place_beyond` from its roost it flies down and lands.
+
+A hit wakes a resting flier of either kind by its rest's `wake`, and it
+then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
+feeding and flying meanwhile. A plan without an alert only wakes, and its
+compiler names the recovery as deferred.
+
+## Flitting
+
+An animal that lives on the wing without soaring, the common pipistrelle
+(#449), has `FlitDriver` with `FlitRoutine`. In the air it flits between
+points 2 to 6 blocks up (provisional, no plan gives a height) within its
+wander's `range` of its roost. Hungry, it does the same as its
+`hawk_insects`, plain `steps` with the state `feeding`, and its hunger
+falls evenly meanwhile. Tired or at its rest's time of day it flies to
+its roost, hangs there just below the ceiling and lets go into flight. On
+the ground only its `fly_to` that starts there runs. It flies straight: a
+point it cannot get to is dropped. Blocked on its way to its roost, it goes
+round by straight legs, so it can get under a ceiling from above or beside;
+a roost with no such way is left alone for a minute. In water it takes off
+at once, a threat to watch or not. It is given its roost and keeps it over a
+save and load; one that is gone by then gives way to another marked near where
+it was loaded. `tools/flit_plan.py` compiles the plan and names what is deferred.
+The common pipistrelle runs it in the lab, with the nearest `roost` mark as
+its roost, found as a bird's ledge is.
