@@ -284,7 +284,10 @@ public final class FlitDriver implements AnimalRoutine {
 			glance.stop();
 			choose(null, null);
 			where = threats.aloft() ? Where.AIR : Where.GROUND;
-			return;
+			if (where == Where.AIR || !mob.isInWater()) {
+				return;
+			}
+			// It would drown watching: up first.
 		}
 		if (mob.action() != null || --nextChoice > 0 || current == Choice.TAKE_OFF
 				|| current == Choice.COME_DOWN) {
