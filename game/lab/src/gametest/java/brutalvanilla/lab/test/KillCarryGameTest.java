@@ -55,6 +55,7 @@ public final class KillCarryGameTest {
 			if (hunter.driver.behaviour().equals("carry") && hunter.driver.kill() != null) {
 				carried[0] = true;
 				helper.assertTrue(hunter.mob.carried() == EntityTypes.PIG, "carries no pig to draw: " + hunter.mob.carried());
+				helper.assertTrue(pig.isRemoved(), "in its mouth and still on the ground");
 				var kill = hunter.driver.kill();
 				helper.assertTrue(new Vec3(kill.x(), kill.y(), kill.z()).distanceTo(hunter.mob.position()) < 0.5,
 						"the kill is not with it: " + hunter.trace);
