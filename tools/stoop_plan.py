@@ -117,7 +117,7 @@ def compile_stoop(root, mob):
         deferred.append(f"{eat_name}.returns (it eats once and leaves its kill)")
     if profile.get("social", {}).get("form") in bc.GROUPED | {"pair"}:
         deferred.append("group hunting (each hunts for itself)")
-    deferred.append("the food web's appeal (a well defended prey is hunted like any other)")
+    # Its prey's appeal runs: StoopDriver chooses by HuntRoutine.choose, which grades it (HuntRoutine.grade).
 
     hold = eat.get("hold", vocab.templates["eat_kill"]["numbers"]["hold"])
     # As from a wait, it follows its prey no further than it starts on it.

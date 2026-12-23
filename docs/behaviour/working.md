@@ -901,7 +901,9 @@ A warning (`warn`, sent as `threat` within 12 blocks) drives the one it is aimed
 lighter one walks away unless it is as bold with a defence besides its group (`HuntRoutine.Profile.givesWayTo`). It ends a
 stalk, not a chase, a meal or the hunt of one with its pack in sight, and that prey is left alone for 30 seconds. Only an
 awake animal with nothing else to do gives way. A soaring bird does so too: idle on the ground it walks off, and it ends a
-hunt it has not yet dived in; soaring it takes no notice. The bat and swimmers do not give way yet.
+hunt it has not yet dived in; soaring it takes no notice. A swimmer does so too, in the water and on land: one moving
+about, stalking or lurking breaks off and swims or walks away, while one that chases, feeds, rests, calls, plays a
+pastime, comes up for air, answers a threat or has its pod in sight stays. The bat does not give way yet.
 A `chase` with `together = true` (the `pack_hunter` archetype's: grey
 wolf, spotted hyena, goblin; and the orca's) is hunted as a group (#450):
 `GroupHunt` has a member join the prey that a mate in sight already hunts,

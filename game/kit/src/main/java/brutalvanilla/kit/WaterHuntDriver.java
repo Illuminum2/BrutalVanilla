@@ -266,6 +266,22 @@ public final class WaterHuntDriver {
 		}
 	}
 
+	/**
+	 * Another warns it, and it would give way: as {@link HuntDriver#warnedOff}, it gives up a stalk or a lurk and leaves
+	 * that animal alone for a while. False when it goes on: it is past those, at its kill, or in sight of the group it
+	 * hunts with (the owner on #385).
+	 */
+	boolean warnedOff(AnimatedMob by) {
+		boolean lurks = phase == Phase.POUNCE && routine.waits();
+		if (kill != null || phase != null && phase != Phase.STALK && !lurks || !mates().isEmpty()) {
+			return false;
+		}
+		stop("warned off");
+		avoid.put(by.getId(), mob.tickCount + AVOID);
+		nextLook = mob.tickCount + SHAKEN;
+		return true;
+	}
+
 	/** A mark of the animal's clip: its finish's {@code hit} lands on prey still within reach. */
 	public void mark(String mark) {
 		LivingEntity target = prey;
