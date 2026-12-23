@@ -789,15 +789,16 @@ public final class GroundRoutine implements AnimalRoutine {
 		yielded = other;
 	}
 
-	/** A place away from the other one: of a few draws the first that is no mere step aside, else the last found, if any. */
-	private @Nullable Vec3 outOfTheWay(AnimatedMob from) {
-		Vec3 found = null;
+	/** A way off from the other one: of a few draws the first that is no mere step aside, else the last found, if any. */
+	private @Nullable Path outOfTheWay(AnimatedMob from) {
+		Path found = null;
 		for (int draw = 0; draw < 5; draw++) {
 			Vec3 to = DefaultRandomPos.getPosAway(mob, 8, 2, from.position());
-			if (to == null) {
+			Path path = to == null ? null : mob.getNavigation().createPath(BlockPos.containing(to), 0);
+			if (path == null || !path.canReach()) {
 				continue;
 			}
-			found = to;
+			found = path;
 			if (to.distanceTo(from.position()) >= mob.distanceTo(from) + 4) {
 				break;
 			}
@@ -1043,15 +1044,18 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		if (yielded != null) {
-			AnimatedMob heavier = yielded;
-			yielded = null;
-			// It walks off as it wanders, and only then chooses again.
-			Vec3 away = outOfTheWay(heavier);
-			if (away != null && mob.getNavigation().moveTo(away.x, away.y, away.z,
-					mob.speedModifier(plan.wander().speed()))) {
+			Path off = yielded.isAlive() && mob.distanceTo(yielded) <= WARNING_RANGE ? outOfTheWay(yielded) : null;
+			float speed = plan.wander().speed();
+			if (off != null && mob.getNavigation().moveTo(off, mob.speedModifier(speed))) {
+				// It walks off as it wanders, and only then chooses again: a slow one is still beside it after 3 seconds.
+				yielded = null;
 				walkLeft = 15 * SECOND;
-				nextChoice = 3 * SECOND;
+				nextChoice = Math.clamp((int) (off.getNodeCount() / speed * SECOND), 3 * SECOND, walkLeft);
 				return;
+			}
+			// With no way it looks again at its next think, while that one is still near.
+			if (!yielded.isAlive() || mob.distanceTo(yielded) > 8) {
+				yielded = null;
 			}
 		}
 		if (regroup()) {
