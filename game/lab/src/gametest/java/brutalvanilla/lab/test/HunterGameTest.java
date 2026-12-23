@@ -58,6 +58,26 @@ public final class HunterGameTest {
 		feeds(helper, Species.GREY_WOLF, Species.DOMESTIC_SHEEP, 8);
 	}
 
+	/** Thrown up by the last blow, the body is out of reach for a moment: the wolf waits for it to land. */
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aGreyWolfWaitsForAFallingCarcass(GameTestHelper helper) {
+		var wolf = helper.spawnWithNoFreeWill(Species.GREY_WOLF, START);
+		Vec3[] lies = {null};
+		int[] held = {0};
+		helper.onEachTick(() -> {
+			if (wolf.behaviour().equals("eat_kill") && held[0] < 18) {
+				helper.getLevel().getEntitiesOfClass(Grazer.class, wolf.getBoundingBox().inflate(6), o -> !o.isAlive())
+						.forEach(body -> {
+							lies[0] = lies[0] == null ? body.position() : lies[0];
+							body.setPos(++held[0] < 18 ? lies[0].add(0, 2.5, 0) : lies[0]);
+						});
+			}
+			helper.assertFalse(wolf.reason().equals("left its kill"), "left its kill");
+		});
+		fed(helper, wolf, Species.DOMESTIC_SHEEP, 8)
+				.thenExecute(() -> helper.assertTrue(held[0] == 18, "not held up: " + held[0])).thenSucceed();
+	}
+
 	/** Farther than the 16 blocks the game looks for a path by itself. */
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
 	public void aGreyWolfReachesPrey22BlocksAway(GameTestHelper helper) {
