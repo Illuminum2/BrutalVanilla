@@ -151,6 +151,26 @@ public final class SpottedGameTest {
 				.thenSucceed();
 	}
 
+	/** It starts no stalk on a zebra that knows of it, which would end at once, but does once the zebra is calm again. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aLionWaitsUntilAZebraIsCalmAgain(GameTestHelper helper) {
+		grass(helper);
+		var lion = new Animal(helper, Species.LION, LionPlan.PLAN, START);
+		var zebra = new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(12, 0, 0));
+		var sentry = helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, START.add(12, 0, 10));
+		sentry.manual();
+		sentry.earTarget(lion.mob);
+		lion.routine.drives(0, 0, false);
+		helper.startSequence()
+				.thenExecute(() -> zebra.routine.hear(GroundRoutine.ALARM, sentry))
+				.thenWaitUntil(() -> helper.assertTrue(zebra.mob.hasSpotted(lion.mob), "heard nothing: " + zebra.trace))
+				.thenExecute(() -> lion.routine.drives(0.8, 0, false))
+				.thenWaitUntil(() -> helper.assertTrue(lion.routine.behaviour().equals("hunt"), "no hunt: " + lion.trace))
+				.thenExecute(() -> helper.assertFalse(lion.said("spotted by the plains_zebra"),
+						"began on one that knew: " + lion.trace))
+				.thenSucceed();
+	}
+
 	/** Fed and up, a hyena 5 blocks away counts; the deer minds it although it hunts nothing. */
 	@GameTest(structure = PAD, maxTicks = 200, padding = 40)
 	public void aDeerIsWaryOfACalmHyenaNearIt(GameTestHelper helper) {
