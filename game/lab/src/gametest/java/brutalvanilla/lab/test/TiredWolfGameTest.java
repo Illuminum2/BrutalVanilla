@@ -50,15 +50,16 @@ public final class TiredWolfGameTest {
 		if (threat != null) {
 			threat.setNoAi(true);
 		}
-		Grazer sheep = helper.spawnWithNoFreeWill(Species.DOMESTIC_SHEEP, WOLF.add(12, 0, 8));
-		sheep.manual();
-		int[] count = {0, 0, 0};
+		Grazer[] sheep = {helper.spawnWithNoFreeWill(Species.DOMESTIC_SHEEP, WOLF.add(12, 0, 8))};
+		sheep[0].manual();
+		// Asleep, woken, kills, eating, near but out of sight, tick of the last death.
+		int[] count = {0, 0, 0, 0, 0, 0};
 		String[] last = {""};
 		StringBuilder first = new StringBuilder();
 		helper.onEachTick(() -> {
 			if (threat != null) {
 				boolean near = helper.getTick() % period >= period - 40;
-				Vec3 at = wolf.position().add(near ? 8.8 : 0, near ? 0 : 30, 0);
+				Vec3 at = wolf.position().add(near ? helper.relativeVec(wolf.position()).x > 12.5 ? -8.8 : 8.8 : 0, near ? 0 : 30, 0);
 				threat.setPos(at.x, at.y, at.z);
 			}
 			String now = wolf.behaviour();
@@ -67,16 +68,25 @@ public final class TiredWolfGameTest {
 			}
 			last[0] = wolf.reason();
 			count[0] += now.equals("sleep") ? 1 : 0;
-			if (!sheep.isAlive() && count[2] == 0) {
-				count[2] = (int) helper.getTick();
+			count[3] += now.equals("eat_kill") && wolf.reason().equals("eating") ? 1 : 0;
+			if (threat != null && helper.getTick() % period == period - 10 && !wolf.hasLineOfSight(threat)) {
+				count[4]++;
+			}
+			if (!sheep[0].isAlive() && count[5] == 0) {
+				count[2]++;
+				count[5] = (int) helper.getTick();
+			} else if (count[5] > 0 && helper.getTick() > count[5] + 1200) {
+				count[5] = 0;
+				sheep[0] = helper.spawnWithNoFreeWill(Species.DOMESTIC_SHEEP, WOLF.add(12, 0, 8));
+				sheep[0].manual();
 			}
 			if (helper.getTick() % 600 == 0 && wolf.needs() != null) {
 				first.append(String.format(" %d:h%.2f/t%.2f", helper.getTick(), wolf.needs().hunger(), wolf.needs().tired()));
 			}
 		});
 		helper.runAfterDelay(6000, () -> {
-			System.out.printf("TIREDWOLF [%s] slept %d of 6000, woken by fear %d, killed at %d;%s%n", scene, count[0], count[1],
-					count[2], first);
+			System.out.printf("TIREDWOLF [%s] slept %d of 6000, woken by fear %d, kills %d, ate %d ticks, unseen %d;%s%n", scene, count[0],
+					count[1], count[2], count[3], count[4], first);
 			helper.succeed();
 		});
 	}
