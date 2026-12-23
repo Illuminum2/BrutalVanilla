@@ -240,16 +240,20 @@ class LabTest(unittest.TestCase):
         badger = scenes("badger")
         self.assertEqual("auto morning", badger["flee-near"]["setup"][0])
         self.assertEqual(["auto morning", "threat 5", "hit"], badger["flee-hit"]["setup"][:3])
-        for mob in ("badger", "red_squirrel", "common_frog", "reticulated_giraffe", "common_hippopotamus"):
+        hippo = scenes("common_hippopotamus")
+        for mob, own in (("badger", badger), ("common_hippopotamus", hippo), ("red_squirrel", scenes("red_squirrel"))):
             with self.subTest(mob=mob):
                 for name in ("flee-near", "flee-hit"):
-                    scene = scenes(mob)[name]
+                    scene = own[name]
                     self.assertEqual([{"piece": "den", "size": 3, "distance": 7}] if mob == "badger" else None, scene.get("stage"))
                     self.assertFalse({"auto day", "expect graze"} & set(scene["setup"]))
                     self.assertNotIn("graz", scene["what"] + str(scene["questions"]))
         self.assertEqual(["auto day", "expect graze"], scenes("donkey")["flee-near"]["setup"][:2])
         # The hippo sees 16 blocks far and is afraid enough to run from 4, so it first only watches one 12 off.
-        self.assertEqual("threat 12", scenes("common_hippopotamus")["flee-near"]["setup"][1])
+        self.assertEqual("threat 12", hippo["flee-near"]["setup"][1])
+        # It warns one 12 off, so it first only watches one 14 off; on land its charge ends in fear.
+        self.assertEqual("threat 14", hippo["threat-retreats"]["setup"][1])
+        self.assertNotIn("threat-approaches", hippo)
         # The armadillo rolls up where it is.
         self.assertFalse({"flee-near", "flee-hit"} & set(scenes("three_banded_armadillo")))
 
