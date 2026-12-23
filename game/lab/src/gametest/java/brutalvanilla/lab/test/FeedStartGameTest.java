@@ -33,6 +33,21 @@ public final class FeedStartGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
 
+	/** Two blocks of water reach over a moose's eyes: it swims out instead of standing on the bottom until it drowns (#385). */
+	@GameTest(structure = PAD, maxTicks = 500, padding = 32)
+	public void aMooseInWaterOverItsEyesSwimsOut(GameTestHelper helper) {
+		var moose = new Animal(helper, Species.MOOSE, MoosePlan.PLAN);
+		moose.pool(2);
+		Vec3 at = helper.absoluteVec(new Vec3(14.5, 0, 12.5));
+		moose.mob.snapTo(at.x, at.y, at.z);
+		boolean[] wet = {false};
+		helper.succeedWhen(() -> {
+			wet[0] |= moose.mob.isInWater();
+			helper.assertTrue(wet[0] && !moose.mob.isInWater() && moose.mob.onGround(), "was wet: " + wet[0] + ", now "
+					+ moose.routine.reason() + ", air " + moose.mob.getAirSupply() + " at " + helper.relativeVec(moose.mob.position()));
+		});
+	}
+
 	/** In summer the moose wades into a pool for its water plants, and eats them standing there. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void theMooseWadesInForWaterPlants(GameTestHelper helper) {

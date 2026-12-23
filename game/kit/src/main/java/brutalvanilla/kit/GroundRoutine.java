@@ -1424,7 +1424,12 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		String zone = SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
 		return fishingSeason() && plan.strike().source().where().contains(zone)
-				|| zone.equals("shallows") && plan.feeds().stream().anyMatch(GroundPlan.Feed::wades);
+				|| plan.feeds().stream().anyMatch(GroundPlan.Feed::wades) && wadingZone(mob.position()).equals("shallows");
+	}
+
+	/** The zone at a point for a feed it wades in for: shallows only where its eyes stay above the water, else it drowns. */
+	private String wadingZone(Vec3 at) {
+		return SwimDriver.zoneAt(mob.level(), at, mob.getEyeHeight(), site);
 	}
 
 	/**
@@ -2917,7 +2922,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		String zone = feed.afloat() && blockDeep(feet) && feed.diet().zones(feed.source()).contains("shallows")
 				? "shallows"
 				: mob.level().getFluidState(feet).is(FluidTags.WATER)
-				? SwimDriver.zoneAt(mob.level(), Vec3.atBottomCenterOf(feet), mob.getBbHeight(), site)
+				? feed.wades() ? wadingZone(Vec3.atBottomCenterOf(feet))
+				: SwimDriver.zoneAt(mob.level(), Vec3.atBottomCenterOf(feet), mob.getBbHeight(), site)
 				: at != null ? at.zone() : climb != null && climb.inTree(feet) ? ClimbRoutine.TREE : GroundSite.GROUND;
 		List<GroundFood.Observation> seen = sources(feed, feet).stream()
 				.map(source -> new GroundFood.Observation(source, zone)).toList();
