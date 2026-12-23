@@ -76,6 +76,7 @@ public final class RideClientGameTest implements FabricClientGameTest {
 			Grazer animal = type.create(s.overworld(), EntitySpawnReason.COMMAND);
 			animal.snapTo(at.x, at.y, at.z + 6, 0.0F, 0.0F);
 			animal.manual();
+			animal.setOwner(s.getPlayerList().getPlayers().getFirst());    // a wild horse takes no saddle
 			s.overworld().addFreshEntity(animal);
 			return animal.getId();
 		});
@@ -111,8 +112,7 @@ public final class RideClientGameTest implements FabricClientGameTest {
 			double from = context.computeOnClient(mc -> mc.level.getEntity(id).getZ());
 			input.holdKeyFor(options -> options.keyJump, 5);
 			context.waitFor(mc -> clip(mc, id) != null && clip(mc, id).name().equals(jump), 40);
-			context.waitTicks(13);
-				context.waitTicks(40);
+			context.waitTicks(53);
 			double leapt = context.computeOnClient(mc -> mc.level.getEntity(id).getZ()) - from;
 			double apart = apart(context, server, id);
 			LabMod.LOGGER.info("ride {}: {} carried {} blocks, client and server {} apart", name, jump, leapt, apart);
@@ -192,7 +192,7 @@ public final class RideClientGameTest implements FabricClientGameTest {
 				s.getPlayerList().placeNewPlayer(connection, rider, cookie);
 				rider.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
 				if (i == 0) {
-					animal.setOwner(rider);    // a wild horse throws it
+					animal.setOwner(rider);    // a wild horse throws its rider
 				}
 				rider.startRiding(animal);
 				seated.add(rider);
