@@ -539,6 +539,12 @@ public final class HuntDriver {
 			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
 		} else {
 			pathless++;
+			var world = mob.level();
+			org.slf4j.LoggerFactory.getLogger("PATHLESS").info("PATHLESS {} {} {} n {} dist {} dy {} at {} target {} path {} nodes {} end {} range {} size {} on {} below {} beside {}", mob.getId(), phase,
+					target.getType().toShortString(), pathless, String.format("%.1f", mob.distanceTo(target)), String.format("%.1f", target.getY() - mob.getY()), mob.blockPosition(), target.blockPosition(),
+					path != null, path == null ? 0 : path.getNodeCount(), path == null || path.getEndNode() == null ? null : path.getEndNode().asBlockPos(),
+					mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE), mob.getBbWidth(), mob.onGround(), world.getBlockState(mob.blockPosition().below()),
+					BlockPos.betweenClosedStream(target.blockPosition().offset(-2, 1, -2), target.blockPosition().offset(2, 1, 2)).filter(o -> world.getBlockState(o).isSolid()).count());
 		}
 	}
 
