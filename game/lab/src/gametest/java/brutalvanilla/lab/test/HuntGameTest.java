@@ -104,6 +104,15 @@ public final class HuntGameTest {
 				.thenSucceed();
 	}
 
+	/** An animal that lives in no burrow is not safe on the mouth of one. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aSheepOnABurrowIsHunted(GameTestHelper helper) {
+		var hunter = new Hunter(helper, pursuer(null), 0.8);
+		helper.setBlock(14, 2, 12, Blocks.CARPET.brown());
+		var sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, NEAR);
+		helper.succeedWhen(() -> helper.assertTrue(!sheep.isAlive(), "not killed: " + hunter.trace));
+	}
+
 	/** Prey that gets to its burrow in time has escaped. */
 	@GameTest(structure = PAD, maxTicks = 500, padding = 32)
 	public void aChaseEndsAtTheBurrow(GameTestHelper helper) {
@@ -279,7 +288,7 @@ public final class HuntGameTest {
 		static HuntRoutine.@Nullable Profile profile(LivingEntity other) {
 			String name = EntityType.getKey(other.getType()).getPath();
 			return switch (name) {
-				case "pig" -> new HuntRoutine.Profile(name, null, 80, Set.of("mammal"), Set.of(), 4, Set.of());
+				case "pig" -> new HuntRoutine.Profile(name, null, 80, Set.of("mammal"), Set.of(), 4, Set.of("burrow"));
 				case "sheep" -> new HuntRoutine.Profile(name, null, 45, Set.of("mammal"), Set.of("horns"), 4, Set.of(), 0.3,
 						Set.of());
 				case "cow" -> new HuntRoutine.Profile(name, null, 600, Set.of("mammal"), Set.of(), 4, Set.of());

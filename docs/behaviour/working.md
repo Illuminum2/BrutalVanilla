@@ -847,7 +847,8 @@ two thirds (0.6, 0.73, 0.87; the thirds are provisional). Of what it is
 hungry enough for it takes preferred prey first, then the better grade,
 then the nearest. This gates only the start: a hunt under way goes on, and
 a mate joins one whatever the grade. Prey at a marked place is in that
-place's zone: one in its burrow, on a ledge or on its roost is left by a
+place's zone if its plan lists the zone or goes to such a place (a zebra on
+a burrow is simply on the ground): one in its burrow, on a ledge or on its roost is left by a
 hunter whose `where` does not name the zone, and a chase that ends there is
 given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
 two high, is in the `tree` zone (`TreeClimb.up`). No hunt starts on prey in

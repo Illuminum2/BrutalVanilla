@@ -158,13 +158,15 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 	 *                ({@code behaviour_check.own_appeal})
 	 * @param escapes the zones of its short escapes ({@code escape}), such as a chicken's flapping hop
 	 * @param bold    0 to 1, how near a threat may come before it gives way
+	 * @param places  the zones of the marked places it lives at or goes to: no other place is one to it
 	 */
 	public record Profile(String mob, @Nullable String archetype, double mass, Set<String> kinds, Set<String> defences,
-			float speed, Set<String> refuges, double appeal, Set<String> escapes, double bold) {
+			float speed, Set<String> refuges, double appeal, Set<String> escapes, double bold,
+			Set<String> places) {
 		/** One that is not bold. */
 		public Profile(String mob, @Nullable String archetype, double mass, Set<String> kinds, Set<String> defences,
 				float speed, Set<String> refuges, double appeal, Set<String> escapes) {
-			this(mob, archetype, mass, kinds, defences, speed, refuges, appeal, escapes, 0);
+			this(mob, archetype, mass, kinds, defences, speed, refuges, appeal, escapes, 0, refuges);
 		}
 
 		/** One that nothing makes less appealing. */

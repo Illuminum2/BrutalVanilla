@@ -538,12 +538,19 @@ public final class HuntDriver {
 	/** An animal as its routine's prey, in the zone it is in; null for one that is nobody's. */
 	private @Nullable Prey sense(LivingEntity other) {
 		Profile profile = profiles.apply(other);
-		return profile == null ? null : new Prey(other.getId(), profile, zoneOf(mob, other, site), mob.distanceTo(other));
+		return profile == null ? null
+				: new Prey(other.getId(), profile, zoneOf(mob, other, profile, site), mob.distanceTo(other));
 	}
 
-	/** The zone a hunter's prey is in: water, else its marked place's, else up a tree, in the air or on the ground. */
-	static String zoneOf(AnimatedMob hunter, LivingEntity other, GroundSite site) {
+	/**
+	 * The zone a hunter's prey is in: water, else its marked place's, else up a tree, in the air or on the ground. A place
+	 * counts only for prey that uses such places: a zebra that walks over a burrow is not in it.
+	 */
+	static String zoneOf(AnimatedMob hunter, LivingEntity other, Profile profile, GroundSite site) {
 		String zone = SwimDriver.zoneAt(hunter.level(), other.position(), hunter.getBbHeight(), site);
+		if (!profile.places().contains(zone)) {
+			zone = SwimDriver.zoneAt(hunter.level(), other.position(), hunter.getBbHeight(), GroundSite.GRASS);
+		}
 		if (!zone.equals(GroundSite.GROUND)) {
 			return zone;
 		}
