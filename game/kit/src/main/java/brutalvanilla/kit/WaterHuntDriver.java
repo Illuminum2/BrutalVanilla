@@ -117,8 +117,6 @@ public final class WaterHuntDriver {
 	private double chased;
 	private Vec3 last = Vec3.ZERO;
 	private int began;
-	/** Its way up a bank above the water, with its kill or to one. */
-	private final SwimDriver.Edge edge = new SwimDriver.Edge();
 	private int limit;
 	/** The tick it began to lurk beside its prey. */
 	private int lurkFrom;
@@ -740,8 +738,6 @@ public final class WaterHuntDriver {
 				float speed = routine.hunt().chase().gait().speed();
 				Vec3 next = round(to, speed);
 				go(next, speed, way.isEmpty() ? AT_KILL : 0);
-			} else if (plan.landSpeed() > 0 && edge.over(mob, to, routine.hunt().chase().gait().speed())) {
-				return hunger;
 			} else if (plan.landSpeed() <= 0 || !mob.isMoving() && ++killTries > KILL_TRIES) {
 				leaveKill("left its kill");
 			} else if (!mob.isMoving()) {
@@ -852,7 +848,7 @@ public final class WaterHuntDriver {
 			float speed = routine.carry().gait().speed();
 			if (mob.isInWater()) {
 				go(round(goal, speed), speed, 0);
-			} else if (!edge.over(mob, goal, speed)) {
+			} else {
 				walk(goal, plan.landSpeed() > 0 ? plan.landSpeed() : speed);
 			}
 		}
@@ -969,7 +965,6 @@ public final class WaterHuntDriver {
 			}
 			return;
 		}
-		edge.wet(mob);
 		mob.stopMove();
 		mob.getNavigation().stop();
 		Vec3 velocity = Vec3.ZERO;
