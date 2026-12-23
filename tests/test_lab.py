@@ -234,6 +234,33 @@ class LabTest(unittest.TestCase):
         # It stays only in a refuge the stage has: the capybara would graze its fill while the scene waits for none.
         self.assertEqual(["remove", "expect calm", "expect graze"], scene("capybara", "flee-near")["setup"][-3:])
 
+    def test_one_that_does_not_graze_flees_rested_and_fed(self):
+        def scenes(mob):
+            return {s["id"]: s for s in lab.own_scenes("behaviour", mob)[0]}
+        badger = scenes("badger")
+        self.assertEqual("auto morning", badger["flee-near"]["setup"][0])
+        self.assertEqual(["auto morning", "threat 5", "hit"], badger["flee-hit"]["setup"][:3])
+        hippo = scenes("common_hippopotamus")
+        for mob, own in (("badger", badger), ("common_hippopotamus", hippo), ("red_squirrel", scenes("red_squirrel"))):
+            with self.subTest(mob=mob):
+                for name in ("flee-near", "flee-hit"):
+                    scene = own[name]
+                    self.assertEqual([{"piece": "den", "size": 3, "distance": 7}] if mob == "badger" else None, scene.get("stage"))
+                    self.assertFalse({"auto day", "expect graze"} & set(scene["setup"]))
+                    self.assertNotIn("graz", scene["what"] + str(scene["questions"]))
+        self.assertEqual(["auto day", "expect graze"], scenes("donkey")["flee-near"]["setup"][:2])
+        # The hippo sees 16 blocks far and is afraid enough to run from 4, so it first only watches one 12 off.
+        self.assertEqual("threat 12", hippo["flee-near"]["setup"][1])
+        # It warns one 12 off, so it first only watches one 14 off; on land its charge ends in fear.
+        self.assertEqual("threat 14", hippo["threat-retreats"]["setup"][1])
+        self.assertNotIn("threat-approaches", hippo)
+        # Fed, a hunter leaves the sheep beside it alone.
+        wolf = scenes("grey_wolf")["neighbour"]
+        self.assertEqual(["auto morning", "neighbour 5", "wait 100", "expect calm"], wolf["setup"])
+        self.assertNotIn("graz", wolf["what"] + str(wolf["questions"]))
+        # The armadillo rolls up where it is.
+        self.assertFalse({"flee-near", "flee-hit"} & set(scenes("three_banded_armadillo")))
+
     def test_a_wolf_scene_that_awaits_a_warning_is_left_out_for_one_that_runs_first(self):
         chosen, left_out = lab.own_scenes("behaviour", "common_ostrich")
         scenes = {s["id"]: s["setup"] for s in chosen}
@@ -281,9 +308,9 @@ class LabTest(unittest.TestCase):
                 self.assertEqual(["auto tired", *there, "expect sleep", "wait 40", "auto night", "expect awake", *eats],
                                  lab.routine(mob, wake=True))
                 self.assertEqual([place], [m["piece"] for m in lab.marks(mob)])
-                chosen, left_out = lab.own_scenes("behaviour", mob)
-                self.assertIn("routine", [scene["id"] for scene in chosen])
-                self.assertTrue(any(r.startswith(f"neighbour: the lab makes {mob} hungry by day only") for r in left_out))
+                chosen = {scene["id"]: scene["setup"] for scene in lab.own_scenes("behaviour", mob)[0]}
+                self.assertIn("routine", chosen)
+                self.assertEqual("auto morning", chosen["neighbour"][0])    # rested and fed, as it does not eat by day
         with mock.patch.object(lab, "basics", return_value=(
                 {"source": "grass", "feed": {"action": "graze"}, "when": ["night"]},
                 {"starts": {"all": [{"tired_above": 0.6}, {"time_is": "night"}]}, "lie": {"action": "sleep"}})), \
