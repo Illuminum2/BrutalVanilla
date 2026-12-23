@@ -22,13 +22,15 @@ def compile_carrier(plan):
 
 def compile_flying_young(plan, vocab, gait, speed):
     """The Java GroundPlan.Young of a flier's young, which follow their parent through the air in this gait by the rule of
-    ground_plan.py, and what of their care waits."""
+    ground_plan.py, and what of their care waits. One still has its parent as far off as it sees or hears it, the further
+    of the two: a bat goes by ear, and at its sight of 16 blocks it lost its parent for good."""
     scale, waits = compile_young(plan)
     young = plan["profile"]["young"]
     follow = "null"
     if young.get("care", "follow") == "follow":
-        sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
+        senses = plan["profile"]["senses"]
+        reach = max(vocab.profile[sense][senses[sense]]["range"] for sense in ("sight", "hearing"))
         follow = (f'new GroundPlan.Follow("follow_parent", {json.dumps(gait)}, {speed}F, null, {YOUNG_BEYOND}, '
-                  f'{YOUNG_KEEP}, {sight})')
+                  f'{YOUNG_KEEP}, {reach})')
         waits = []
     return f"new GroundPlan.Young({scale}, {follow})", waits

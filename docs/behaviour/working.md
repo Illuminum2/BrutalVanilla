@@ -78,6 +78,55 @@ and water come first. A player holding its food is no threat to it, however
 far off, unless they hit it in the last 5 seconds. A swimmer follows in
 the water, up the bank and on land, but ends a meal or a rest first.
 
+A ground animal whose `[owner] tame` is not `never` can have an owner
+(`Owned`). One tamed by riding gets it from its rider (below); for the others the game
+mod does the feeding and then calls, on the server,
+
+```java
+void AnimatedMob.setOwner(@Nullable Player owner)   // null sets it free; a new owner gets it standing
+@Nullable UUID AnimatedMob.ownerId()
+void AnimatedMob.setSitting(boolean sit)            // ignored without an owner
+boolean AnimatedMob.isSitting()
+
+cat.setOwner(player);
+cat.setSitting(true);
+```
+
+Both are saved with the animal. The owner is no threat to it, except while
+the game remembers a hit from them. More than 10 blocks from its owner it
+sets out after them, as fast as 4.5 blocks a second or its flight's speed if
+that is lower (at its wander's
+speed with no flight in its plan, as the parrot), until 2 blocks short (`follow_owner`); only one tamed by `feed`
+follows: a ridden mount has no command to stay, and `trust` is no following. That breaks off a walk or a pastime, not a sleep, a meal, a
+hunt or a fishing under way, and it starts no new one until it has arrived.
+Told to sit, with `commands.sit` in its plan, it holds that clip and starts
+nothing else, so it may go hungry; a sleep under way ends first. Threats,
+a hit and water get it up, after which it sits down again. Where it stops
+following or stands up is its home from then on. It does not teleport: one
+with no way on to its owner gives up for 10 seconds, lives as usual and then
+tries again. An alarm another sends about its owner is ignored, but it still
+joins its group's flight, and one that defends its own may still turn on an
+owner who hits another of its group.
+
+With `greet` in its plan (the cat's rub) it greets its owner once each time
+they are together again, idle and within 3 blocks. With `defends_owner` (the
+wolf) it turns on what hurt its owner within 16 blocks as on what hurt one of
+its pack, also where it would run for its own sake, but not while told to sit.
+
+A plan's `[owner] ride` makes a grown ground animal a mount (`Ride`). A
+player puts a saddle on by using it (if `saddle = true`), then mounts with an
+empty hand; `seats` limits who else gets on. It drops the saddle when it dies
+and, once saddled, does not despawn. While a player rides it, its routine
+starts nothing, only its drives count. It moves by the rider's input at its
+walk's speed, at its run's while sprinting, and floats in water. The jump key
+plays the plan's `jump` or `sprint` clip, which carries it about 6 blocks.
+One with `tame = { by = "ride" }` (horse, donkey) is wild until it has an
+owner: it takes no saddle, lets a player up bareback, stands there unsteered
+and throws them after 2 to 3 seconds on average, with its `refuse` clip. Each throw adds 5 to
+its patience of 100, the chance in percent that the next ride makes that
+player its owner; it is saved with it. As with the game's horses any player may ride a tame one.
+There is no saddle model yet. Seat heights and the jump's reach are provisional.
+
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what
 `GroundSite` reports at the animal's feet. The kit knows the grass block
@@ -156,7 +205,8 @@ A source or place only in a zone the routine never goes to (`tree`,
 `water`) is refused, and so is food in a burrow or a place outside the
 mob's own zones. Food only in the shallows runs for a mob with `shallows`
 in its zones: it wades in, eats on the bottom and does not rest there; it
-walks out from shallows only. For a mob with `cross_water`, a feed that
+walks out from shallows only. For such a feed water over its eyes is no
+shallows: it swims out of that. For a mob with `cross_water`, a feed that
 starts `in_zone` water (the capybara's `feed_in_water`) runs: it goes to the
 food in the water and eats it floating (`GroundPlan.Feed.afloat`), from the
 top block of the water or the one below; deeper plants do not draw it. So
@@ -317,7 +367,9 @@ up behind its parent as long as that flies. Once its parent is down it lands
 on a free place within 3 blocks of it, never on it, and stays there. While it
 sees its parent it does not soar or fly to its ledge without need. A young bat
 flies to its parent at its flying gait, also up from the ground, and goes on
-flitting there; hungry, it feeds on the way. Both fly to 2.5 blocks from the
+flitting there; hungry, it feeds on the way. A young flier keeps its parent as
+far off as it sees or hears it, whichever is further (48 blocks for the bat,
+which sees 16); further off than that it is lost to it. Both fly to 2.5 blocks from the
 parent, no nearer. One that finds no place to land by its parent, or that
 something in its way holds up (for 2 to 8 seconds), lives for 30 seconds as
 with none in sight. These numbers are provisional. The young rest at their own
@@ -326,7 +378,7 @@ ledge or roost (`YoungFliersGameTest`).
 A game that lets young be born names each one's parent with
 `young.setBornTo(mother)`, before or after it is in the world. The young one
 then keeps to that one, also when another grown one is nearer, and is saved with it.
-With that one dead or out of its sight range it follows the nearest grown one,
+With that one dead or out of range (its sight; a flier also hears it) it follows the nearest grown one,
 as one never told does (`YoungGameTest`).
 
 The young grow up after the plan's `months` by the game's calendar, a year of
@@ -360,7 +412,9 @@ distance. After `threat_stays` there, or within `hurt` of a hit, the mob
 charges at the `defend` gait and strikes once. A `strike` that names the
 same gait (the woolly rhinoceros's) is made on the run: it starts early
 enough that its `hit` falls as the animal arrives, and there it stops. The
-hit lands at the strike's `hit` mark, and another warning comes before the next charge. It
+hit lands at the strike's `hit` mark, and another warning comes before the next charge.
+A charge that something stops goes on by a path round it, also while the threat is
+out of sight. It
 gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit, and it does not lie down again while its
@@ -516,7 +570,8 @@ prey only within 8. Carrion eaters, diggers and fliers do not come.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
-its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. A
+its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. What
+the animal hunts itself, unless a threat, starts none: it only looks. A
 plan's own `[reactions.noise]` alarms it as a neighbour's alarm does: any
 noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
 A dig (`DigOutDriver`) is heard the same way while it digs, unless its plan
@@ -541,7 +596,10 @@ that range at its own level, and leaves food it cannot get to for 30
 seconds. A plan with a `surface` dives: it wanders below the surface too
 and finds food down to 8 blocks under it. Below its `air_below` it comes
 up until it has all its breath back; the breath is the game's own air
-supply, as no plan gives one. With `surface = false` it is a fish: it
+supply, as no plan gives one. Under ice, a ledge or a waterfall it swims
+straight to the nearest open water, first where its body has room, and leaves
+a place it does not get on to for 2 seconds (provisional) for another one.
+With `surface = false` it is a fish: it
 swims at any depth with its whole body under water and needs no air. A meal it breaks off for that has fed it
 for its share. A feed whose clip has no loop (the orca's and the great
 white shark's `attack`) is played again for each bite; one that carries
@@ -799,7 +857,10 @@ flees up a tree this way and climbs one when tired. With nothing to do up
 there it goes about the crown (`scamper`, a wander in the climb's gait that
 stays in the tree) within its `range`. The bear climbs one
 now and then; its young do so from a threat. One loaded on a trunk holds on
-and climbs up to the crown. The climb clip plays while
+and climbs up to the crown. So does one that a branch over it stops on its
+way up: it climbs round it, and round it again where no side of a trunk is
+free to come down by. With no way to the crown it holds on, and comes
+down once it senses no threat, hungry or not. The climb clip plays while
 the animal has no gravity, and starts without a fade.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
@@ -1029,7 +1090,9 @@ down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. 
 and meal are `eat_ground`, whose `hit` is where the muzzle first reaches the
 food. A `carry` in a swim gait (the otter's) takes the kill straight through
 the water to the nearest marked `to` place within the hunt's reach, up the shore
-and on at its walk, and it eats there. With no such place, or after 30 seconds
+and on at its walk, and it eats there. Where it gets no further for 5 seconds
+(provisional), as below a step too high to climb, it takes another place at
+least 3 blocks from that one. With no such place, or after 30 seconds
 (provisional) without getting there, it eats where it is. `returns` (crocodile,
 great white shark) works as for a ground hunter, from the water. A kill on land is
 shown as `food` and left to a heavier comer, a kill in the water only to

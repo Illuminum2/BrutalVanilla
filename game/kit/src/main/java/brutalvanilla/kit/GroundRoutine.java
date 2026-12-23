@@ -207,8 +207,12 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Its warning plays a clip without a hold loop, which warns once it has played out. */
 	private boolean warnsOnce;
 	private boolean struck;
+	/** Something stopped this charge: it goes by paths for the rest of it. */
+	private boolean chargesRound;
 	/** What hurt a member of its group it heard, and when. */
 	private @Nullable LivingEntity foe;
+	/** What last hurt its owner: it stands up to that where it would run for its own sake. */
+	private @Nullable LivingEntity forOwner;
 	private int foeAt;
 	/** The hit a strike or a flight already answered, so one hit starts one response. */
 	private int answeredHit = -1;
@@ -222,6 +226,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean watching;
 	/** Null for one no food in a player's hand draws. */
 	private final @Nullable Tempt tempt;
+	/** Null for one that cannot be tamed. */
+	private final @Nullable Owned owned;
+	/** A player rode it at its last tick. */
+	private boolean ridden;
 	/** Null without a flee in the plan. */
 	private final @Nullable GroundFlee flee;
 	/** Its short flights; null without one in the plan. */
@@ -324,6 +332,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		calls = new GroundCalls(plan.calls());
 		tempt = plan.tempt().isEmpty() ? null : new Tempt(mob, plan.tempt());
+		owned = plan.owner() == null ? null : new Owned(mob, plan.owner(), plan.wander().speed(),
+				plan.threats() == null || plan.threats().flee() == null ? 0 : plan.threats().flee().run().speed());
 		modes = plan.modes() == null ? null : new ChangeMode(mob, plan.modes(), site);
 		rut = plan.rut() == null ? null : new RutDriver(plan.rut().fight(), mob, new Rival(plan.rut()),
 				place -> this.seasons.apply(place), random);
@@ -509,6 +519,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	public String behaviour() {
+		if (ridden) {
+			return "ridden";
+		}
 		if (climb != null && climb.busy()) {
 			return climb.name();
 		}
@@ -556,6 +569,12 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (stepsNow() != null) {
 			return stepsNow().behaviour();
 		}
+		if (owned != null && (owned.down() || owned.following())) {
+			return owned.down() ? "sit" : "follow_owner";
+		}
+		if (owned != null && current == null && owned.greeting()) {
+			return "greet";
+		}
 		if (tempting()) {
 			return "tempt";
 		}
@@ -566,6 +585,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	public String reason() {
+		if (ridden) {
+			return "a player rides it";
+		}
 		if (air != null && air.reason() != null) {
 			return air.reason();
 		}
@@ -575,10 +597,15 @@ public final class GroundRoutine implements AnimalRoutine {
 		return flee != null && flee.fleeing() ? flee.reason() : rut != null && rut.fighting() ? rut.reason()
 				: modes != null && modes.behaviour() != null ? modes.reason() : fishing() ? fisher.reason()
 				: hunting() ? hunter.reason() : digging() ? digger.reason()
-				: stepsNow() != null ? stepsNow().reason() : tempting() ? "follows a player holding its food" : reason;
+				: stepsNow() != null ? stepsNow().reason() : owned != null && owned.down() ? "told to sit"
+				: owned != null && owned.following() ? "follows its owner" : tempting() ? "follows a player holding its food" : reason;
 	}
 
 	public String gait() {
+		if (ridden) {
+			var rides = mob.rig().gaitFor((float) (mob.getKnownSpeed().horizontalDistance() * AnimatedMob.TICKS_PER_SECOND));
+			return rides == null ? "stand" : rides.name();
+		}
 		if (climb != null && climb.busy()) {
 			return climb.gait();
 		}
@@ -609,6 +636,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (stepsNow() != null) {
 			return stepsNow().gait();
 		}
+		if (owned != null && owned.following() && walking()) {
+			var gait = mob.rig().gaitFor(owned.speed());
+			return gait == null ? "stand" : gait.name();
+		}
 		if (tempting()) {
 			return walking() ? plan.wander().gait() : "stand";
 		}
@@ -619,7 +650,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (stepping && mob.isMoving()) {
 			return plan.wander().gait();
 		}
-		if (mob.isMoving() && (response == Response.DEFEND || feed != null)) {
+		if (response == Response.DEFEND && (mob.isMoving() || walking()) || mob.isMoving() && feed != null) {
 			var gait = mob.rig().gaitFor(response == Response.DEFEND ? plan.threats().defend().speed()
 					: feed.stepSpeed());
 			return gait == null ? "stand" : gait.name();
@@ -677,6 +708,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (tempt != null) {
 			tempt.drop();
 		}
+		if (owned != null) {
+			owned.drop();
+		}
 	}
 
 	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind, or by an alarm about it. */
@@ -688,6 +722,11 @@ public final class GroundRoutine implements AnimalRoutine {
 					case LOOKS, ALARMS -> true;
 					case THREAT_ALARMS -> from.typeHolder().is(THREATS);
 				} || alert.hearsAlarm() && signal.equals(DISTRESS) && mindsAttacker(mob, from));
+	}
+
+	/** The noise of what it hunts, unless that is a threat: it starts no alert, it only turns its head to it. */
+	static boolean ofPrey(String signal, Entity from, boolean takes) {
+		return takes && signal.equals(NOISE) && !from.typeHolder().is(THREATS);
 	}
 
 	/** Whether the caller warns of this animal or another of its kind, as prey does of the hunter that is after it. */
@@ -806,17 +845,24 @@ public final class GroundRoutine implements AnimalRoutine {
 		yielded = other;
 	}
 
-	/** A way off from the other one: of a few draws the first that is no mere step aside, else the last found, if any. */
+	/** A way off from the other one: of a few draws the first that is no mere step aside, else the farthest, if any. */
 	private @Nullable Path outOfTheWay(AnimatedMob from) {
 		Path found = null;
-		for (int draw = 0; draw < 5; draw++) {
+		double farthest = 0;
+		// Many draws find no place at all, so fewer would now and then all miss.
+		for (int draw = 0; draw < 10; draw++) {
 			Vec3 to = DefaultRandomPos.getPosAway(mob, 8, 2, from.position());
-			Path path = to == null ? null : mob.getNavigation().createPath(BlockPos.containing(to), 0);
+			double distance = to == null ? 0 : to.distanceTo(from.position());
+			if (distance <= farthest) {
+				continue;
+			}
+			Path path = mob.getNavigation().createPath(BlockPos.containing(to), 0);
 			if (path == null || !path.canReach()) {
 				continue;
 			}
 			found = path;
-			if (to.distanceTo(from.position()) >= mob.distanceTo(from) + 4) {
+			farthest = distance;
+			if (distance >= mob.distanceTo(from) + 4) {
 				break;
 			}
 		}
@@ -825,15 +871,24 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** A signal from a neighbour. A mob never answers its own signal. */
 	public void hear(String signal, Entity from) {
+		if (ridden) {
+			return;
+		}
 		if (signal.equals(WARNING)) {
 			warnedBy(from);
+			return;
+		}
+		// Another's alarm about its owner does not make its owner a threat.
+		if (owned != null && signal.equals(ALARM) && from instanceof AnimatedMob alarmer
+				&& mob.level().getEntity(alarmer.earTargetId()) instanceof Player about && owned.trusts(about)) {
 			return;
 		}
 		GroundPlan.Alert alert = plan.threats() == null ? null : plan.threats().alert();
 		// A pack that defends its own does so instead, below.
 		boolean defends = signal.equals(DISTRESS) && from.getType() == mob.getType() && plan.threats() != null
 				&& plan.threats().defend() != null && plan.threats().defend().starts().hearsDistress();
-		if (alert != null && !defends && hears(alert, signal, mob, from)) {
+		if (alert != null && !defends && hears(alert, signal, mob, from)
+				&& !ofPrey(signal, from, from instanceof LivingEntity sender && hunter != null && hunter.takes(sender))) {
 			if (ALARM.equals(signal) && from instanceof AnimatedMob alarmer) {
 				alarmAbout = alarmer.earTargetId();
 			}
@@ -954,6 +1009,17 @@ public final class GroundRoutine implements AnimalRoutine {
 		hunger = clock.hunger(hunger);
 		tired = clock.tired(tired, current == plan.rest().action() && mob.isHeld()
 				&& mob.phase() == MobAnimation.Phase.HOLD, holdLeft);
+		// Under a rider it does nothing of its own; only its drives go on.
+		// One it cannot be steered by still has to swim for both.
+		if (mob.getControllingPassenger() instanceof Player || mob.getFirstPassenger() instanceof Player && !mob.isInWater()) {
+			if (!ridden) {
+				stop();
+				heard = null;
+				ridden = true;
+			}
+			return;
+		}
+		ridden = false;
 		if (current == null) {
 			plan = base.napping(hunger, tired, now);
 		}
@@ -1005,9 +1071,18 @@ public final class GroundRoutine implements AnimalRoutine {
 				restsFirst(now) || hunting() ? 0 : hunger, this::makeWay)) {
 			return;
 		}
+		LivingEntity hurtOwner = owned != null && mob.thinks() ? owned.attacker() : null;
+		if (hurtOwner != null) {
+			foe = hurtOwner;
+			foeAt = mob.tickCount;
+			forOwner = hurtOwner;
+		}
 		if (plan.threats() != null && threats(plan.threats())) {
 			if (tempt != null) {
 				tempt.drop();
+			}
+			if (owned != null) {
+				owned.drop();
 			}
 			return;
 		}
@@ -1015,6 +1090,9 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		if (modes != null && modes.tick()) {
+			return;
+		}
+		if (owned != null && sits(wading)) {
 			return;
 		}
 		if (fishes(now)) {
@@ -1030,6 +1108,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (digging()) {
 			dig(now);
+			return;
+		}
+		if (owned != null && stepsNow() == null && (followsOwner(wading) || !wading && current == null && response == null
+				&& mob.onGround() && mob.action() == null && !mob.hasWaiting() && owned.greets())) {
 			return;
 		}
 		// Steps under way end first; no new ones start while it follows.
@@ -1349,7 +1431,12 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		String zone = SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
 		return fishingSeason() && plan.strike().source().where().contains(zone)
-				|| zone.equals("shallows") && plan.feeds().stream().anyMatch(GroundPlan.Feed::wades);
+				|| plan.feeds().stream().anyMatch(GroundPlan.Feed::wades) && wadingZone(mob.position()).equals("shallows");
+	}
+
+	/** The zone at a point for a feed it wades in for: shallows only where its eyes stay above the water, else it drowns. */
+	private String wadingZone(Vec3 at) {
+		return SwimDriver.zoneAt(mob.level(), at, mob.getEyeHeight(), site);
 	}
 
 	/**
@@ -1387,6 +1474,78 @@ public final class GroundRoutine implements AnimalRoutine {
 			nextChoice = 0;
 		}
 		return before;
+	}
+
+	/** Told to sit, it does nothing else, but sleeps out a sleep first. True while that owns it. */
+	private boolean sits(boolean wading) {
+		if (!owned.told()) {
+			if (owned.rise()) {
+				settle();
+			}
+			return false;
+		}
+		if (wading || mob.isInWater() && !wades() || climb != null && climb.inTree()) {
+			owned.drop();
+			return false;
+		}
+		// On the tick its sleep has played out the order takes it, before anything new is chosen.
+		boolean busy = mob.action() != null || mob.hasWaiting();
+		if (busy && (current == plan.rest().action() || hibernating()) || !owned.down() && !mob.onGround()) {
+			return false;
+		}
+		if (!owned.down() || current != null) {
+			// Loaded sitting, or in a pastime that sits, it stays down.
+			if (!owned.inSit()) {
+				makeWay();
+			}
+			current = null;
+			if (tempt != null) {
+				tempt.drop();
+			}
+		}
+		owned.sit();
+		return true;
+	}
+
+	/** After its owner, out of a walk or a pastime; a sleep or a meal under way ends first. True while that owns it. */
+	private boolean followsOwner(boolean wading) {
+		boolean busy = mob.action() != null || mob.hasWaiting();
+		if (wading || busy && (current == plan.rest().action() || feed != null && current == feed.action() || hibernating())
+				|| climb != null && climb.inTree() || !owned.following() && !mob.onGround()
+				|| mob.isInWater() && !wades()) {
+			owned.drop();
+			return false;
+		}
+		boolean was = owned.following();
+		if (owned.look() == null) {
+			if (was) {
+				mob.getNavigation().stop();
+				settle();
+			}
+			return false;
+		}
+		if (!was || current != null) {
+			makeWay();
+			if (tempt != null) {
+				tempt.drop();
+			}
+		}
+		// Out of its action first, as for food.
+		if (mob.action() == null) {
+			owned.follow();
+			if (!owned.following()) {
+				// It gave up.
+				settle();
+			}
+		}
+		return true;
+	}
+
+	/** Where its owner has brought it is its home now, else it would walk back to the old one. */
+	private void settle() {
+		spawn = mob.blockPosition();
+		homePlace = null;
+		nextChoice = 0;
 	}
 
 	/** Follows a player with its food, out of a feed or a pastime but not out of its sleep. True while that owns it. */
@@ -1622,6 +1781,11 @@ public final class GroundRoutine implements AnimalRoutine {
 			heard = null;
 			return;
 		}
+		if (response == Response.DEFEND && chargesRound && threat == null && walking()) {
+			// On its way round something it may lose sight of the threat: it goes on to where that was.
+			heard = null;
+			return;
+		}
 		if (warned && (threats.warn() == null || distance > threats.warn().within())) {
 			warned = false;
 			stayed = 0;
@@ -1663,6 +1827,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (joining != null) {
 			next = Response.FLEE;
+		}
+		if (threat != null && threat == forOwner && distressed() && threats.defend() != null) {
+			next = Response.DEFEND;
+			joining = null;
 		}
 		if (next != null && climb != null && climb.inTree()) {
 			// Up there it only watches: it can neither run nor charge.
@@ -1724,7 +1892,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		watching = false;
 		warnsOnce = false;
 		if (response == Response.DEFEND) {
-			mob.stopMove();
+			endCharge();
 			struck = false;
 			bluffing = null;
 		}
@@ -1896,6 +2064,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean isThreat(LivingEntity other) {
 		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
 				? !player.isCreative() && !player.isSpectator() && !tempts(player)
+						&& !(owned != null && owned.trusts(player) && !(distressed() && player == foe))
 				: other.typeHolder().is(THREATS) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
 	}
 
@@ -2133,22 +2302,41 @@ public final class GroundRoutine implements AnimalRoutine {
 			bluffing = defend.bluff() > 0 && mob.distanceTo(target) > shortOf && random.nextDouble() < defend.bluff();
 		}
 		if (bluffing && mob.distanceTo(target) <= shortOf) {
-			mob.stopMove();
+			endCharge();
 			reason = "bluffed: stopped short";
 			struck = true;
 		} else if (!bluffing && mob.distanceTo(target) <= strikeAt) {
+			endCharge();
 			if (defend.running() && mob.distanceTo(target) > reach(target)) {
 				mob.move(target.position(), defend.speed());
 			} else {
-				mob.stopMove();
 				face(target);
 			}
 			mob.play(defend.strike());
 			struck = true;
-		} else if (!mob.isMoving() || mob.thinks()) {
-			mob.move(target.position(), defend.speed());
+		} else if (!mob.isMoving() && !walking() || mob.thinks()) {
+			charge(target, defend.speed());
 		}
 		return false;
+	}
+
+	/** At the threat: straight, and once something has stopped it, by a path round that where there is one. */
+	private void charge(LivingEntity target, float speed) {
+		chargesRound |= mob.horizontalCollision;
+		Path path = chargesRound ? mob.getNavigation().createPath(target, 1) : null;
+		if (path != null && path.canReach()) {
+			mob.stopMove();
+			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
+		} else {
+			mob.getNavigation().stop();
+			mob.move(target.position(), speed);
+		}
+	}
+
+	private void endCharge() {
+		chargesRound = false;
+		mob.stopMove();
+		mob.getNavigation().stop();
 	}
 
 	/** Centre to centre, where the strike's travel meets the other's side. */
@@ -2741,7 +2929,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		String zone = feed.afloat() && blockDeep(feet) && feed.diet().zones(feed.source()).contains("shallows")
 				? "shallows"
 				: mob.level().getFluidState(feet).is(FluidTags.WATER)
-				? SwimDriver.zoneAt(mob.level(), Vec3.atBottomCenterOf(feet), mob.getBbHeight(), site)
+				? feed.wades() ? wadingZone(Vec3.atBottomCenterOf(feet))
+				: SwimDriver.zoneAt(mob.level(), Vec3.atBottomCenterOf(feet), mob.getBbHeight(), site)
 				: at != null ? at.zone() : climb != null && climb.inTree(feet) ? ClimbRoutine.TREE : GroundSite.GROUND;
 		List<GroundFood.Observation> seen = sources(feed, feet).stream()
 				.map(source -> new GroundFood.Observation(source, zone)).toList();

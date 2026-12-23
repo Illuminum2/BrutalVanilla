@@ -98,6 +98,26 @@ public final class ThreatChoiceGameTest {
 				.thenSucceed();
 	}
 
+	/** Between trunks too close for it to pass, it sees the wolf that ignores its warning: it charges round the row and strikes. */
+	@GameTest(structure = PAD, maxTicks = 1800, padding = 32)
+	public void aRhinoChargesRoundARowOfTrunks(GameTestHelper helper) {
+		Grazer rhino = spawn(helper, Species.WHITE_RHINOCEROS);
+		for (int x = 7; x <= 17; x += 2) {
+			for (int y = 2; y <= 4; y++) {
+				helper.setBlock(x, y, 16, Blocks.STONE);
+			}
+		}
+		Mob wolf = wolf(helper, 6, 1);
+		Vec3 at = wolf.position();
+		helper.onEachTick(() -> wolf.snapTo(at.x, at.y, at.z));
+		helper.startSequence()
+				.thenWaitUntil(() -> becomes(helper, rhino, "defend"))
+				.thenWaitUntil(() -> helper.assertTrue(rhino.action() != null && rhino.action().name().equals("attack"),
+						"does not strike: " + rhino.behaviour() + ", " + rhino.reason() + ", " + rhino.gait() + " at "
+								+ helper.relativeVec(rhino.position())))
+				.thenSucceed();
+	}
+
 	/** Bitten from beside it, the horse rears and kicks once, then runs. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void aHorseBitesBackThenRuns(GameTestHelper helper) {

@@ -16,12 +16,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BiPredicate;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.phys.Vec3;
@@ -214,6 +216,53 @@ public final class WaterHuntGameTest {
 		eatsWhereItLies(helper, Species.CROCODILE, new Vec3(17.5, OPEN_TOP, 12.5), new Vec3(POOL_TO + 2.5, OPEN_TOP + 1, 12.5));
 	}
 
+	/** Eating on the bank when a wolf comes near: it runs from it into the water. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterFleesFromItsKillOnLand(GameTestHelper helper) {
+		disturbedAtItsKill(helper, Species.EURASIAN_OTTER, Species.COMMON_FROG, false,
+				(otter, wolf) -> otter.isInWater() && otter.behaviour().equals("flee"));
+	}
+
+	/** Bitten while it eats on the bank: it goes at the wolf, which stands out of its reach, and strikes it. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theCrocodileChargesFromItsKillOnLand(GameTestHelper helper) {
+		disturbedAtItsKill(helper, Species.CROCODILE, Species.GREY_SEAL, true,
+				(crocodile, wolf) -> wolf.getLastHurtByMob() == crocodile);
+	}
+
+	/** Its kill lies on the bank, and once it eats there a wolf 5 blocks along the shore comes; it answers within 8 s. */
+	private static void disturbedAtItsKill(GameTestHelper helper, EntityType<Grazer> species, EntityType<Grazer> small,
+			boolean bitten, BiPredicate<LabAnimal, Mob> answered) {
+		openWater(helper, OPEN_TOP);
+		LabAnimal prey = held(helper, small, new Vec3(17.5, OPEN_TOP, 12.5));
+		LabAnimal hunter = helper.spawn(species, new Vec3(12.5, OPEN_TOP, 12.5));
+		hunter.automatic("day");
+		Vec3 lies = helper.absoluteVec(new Vec3(POOL_TO + 3.5, OPEN_TOP + 1, 12.5));
+		var seen = new LinkedHashSet<String>();
+		Mob[] wolf = {null};
+		int[] came = {0};
+		helper.onEachTick(() -> {
+			seen.add(hunter.behaviour() + ": " + hunter.reason());
+			if (!prey.isAlive() && !prey.isRemoved()) {
+				prey.snapTo(lies.x, lies.y, lies.z);
+			}
+			helper.assertTrue(wolf[0] == null || hunter.tickCount - came[0] <= 8 * SECOND, "does not get away or at it, at "
+					+ helper.relativeVec(hunter.position()) + ": " + seen);
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!hunter.isInWater() && hunter.behaviour().equals("eat_kill")
+						&& hunter.reason().equals("eating"), "does not eat on the bank: " + seen))
+				.thenExecute(() -> {
+					wolf[0] = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(POOL_TO + 2.5, OPEN_TOP + 1, 17.5));
+					came[0] = hunter.tickCount;
+					if (bitten) {
+						hunter.hurtServer(helper.getLevel(), hunter.damageSources().mobAttack(wolf[0]), 1.0F);
+					}
+				})
+				.thenWaitUntil(() -> helper.assertTrue(answered.test(hunter, wolf[0]), "no answer: " + seen))
+				.thenSucceed();
+	}
+
 	/** Across the pool up out of the water, but for the last 4 blocks. */
 	private static void wall(GameTestHelper helper) {
 		for (int z = POOL_FROM; z <= POOL_TO - 4; z++) {
@@ -382,8 +431,45 @@ public final class WaterHuntGameTest {
 		carriesToTheBank(helper, 8);
 	}
 
+	/** The nearest bank lies on a step two blocks above the water, which it cannot climb: it takes the next one. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		highBank(helper);
+		carriesToTheBank(helper, 12, 19);
+	}
+
+	/** With that bank alone it soon gives it up, and eats its catch in the water. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		highBank(helper);
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
+		held(helper, Species.COMMON_FROG, new Vec3(13.5, OPEN_TOP, 12.5));
+		otter.automatic("day");
+		int[] carried = {0};
+		helper.onEachTick(() -> carried[0] += otter.behaviour().equals("carry") ? 1 : 0);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(otter.needs().hunger() < 0.1, "not fed: " + otter.needs().hunger() + " " + otter.reason());
+			helper.assertTrue(carried[0] > 20 && carried[0] < 300, "carried it for " + carried[0] + " ticks");
+		});
+	}
+
+	private static void highBank(GameTestHelper helper) {
+		for (int x = POOL_TO + 1; x < PAD_SIZE; x++) {
+			for (int z = 8; z <= 16; z++) {
+				helper.setBlock(x, OPEN_TOP + 1, z, Blocks.DIRT);
+			}
+		}
+		helper.setBlock(POOL_TO + 2, OPEN_TOP + 2, 12, Blocks.CARPET.cyan());
+	}
+
 	private static void carriesToTheBank(GameTestHelper helper, int z) {
-		BlockPos bank = new BlockPos(POOL_TO + 2, OPEN_TOP + 1, z);
+		carriesToTheBank(helper, z, z);
+	}
+
+	private static void carriesToTheBank(GameTestHelper helper, int z, int bankZ) {
+		BlockPos bank = new BlockPos(POOL_TO + 2, OPEN_TOP + 1, bankZ);
 		helper.setBlock(bank, Blocks.CARPET.cyan());
 		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, z + 0.5));
 		LabAnimal frog = held(helper, Species.COMMON_FROG, new Vec3(13.5, OPEN_TOP, z + 0.5));
@@ -409,6 +495,26 @@ public final class WaterHuntGameTest {
 			helper.assertTrue(ate[0] && otter.needs().hunger() < 0.1 && !otter.behaviour().equals("eat_kill"),
 					"not fed: " + otter.needs().hunger() + " " + seen);
 		});
+	}
+
+	/** Another frog splashes all the while: the otter goes on with its hunt and its meal. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
+		LabAnimal frog = held(helper, Species.COMMON_FROG, new Vec3(13.5, OPEN_TOP, 12.5));
+		LabAnimal other = held(helper, Species.COMMON_FROG, new Vec3(8.5, OPEN_TOP, 18.5));
+		otter.automatic("day");
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> {
+			if (helper.getTick() % 20 == 0) {
+				otter.hear("noise", other);
+			}
+			seen.add(otter.behaviour() + ": " + otter.reason());
+			helper.assertFalse(otter.behaviour().equals("lookout"), "broke off: " + seen);
+		});
+		helper.succeedWhen(() -> helper.assertTrue(!(frog.isAlive() && other.isAlive()) && otter.needs().hunger() < 0.1,
+				"not fed: " + otter.needs().hunger() + " " + seen));
 	}
 
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
