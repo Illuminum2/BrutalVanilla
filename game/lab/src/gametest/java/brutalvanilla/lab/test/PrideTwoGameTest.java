@@ -1,0 +1,140 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabMod;
+import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+public final class PrideTwoGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int MID = 12, R = 44, LOW = -3, WATER = 5;
+
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64, skyAccess = true) public void lionreddeerhill0(GameTestHelper h) { run(h, Species.RED_DEER, Species.LION, 0, false); }
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64, skyAccess = true) public void lionreddeerhill1(GameTestHelper h) { run(h, Species.RED_DEER, Species.LION, 1, false); }
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64, skyAccess = true) public void lionreddeerhill2(GameTestHelper h) { run(h, Species.RED_DEER, Species.LION, 2, false); }
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64, skyAccess = true) public void lionreddeerhill3(GameTestHelper h) { run(h, Species.RED_DEER, Species.LION, 3, false); }
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64, skyAccess = true) public void lionreddeerhill4(GameTestHelper h) { run(h, Species.RED_DEER, Species.LION, 4, false); }
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64, skyAccess = true) public void lionreddeerhill5(GameTestHelper h) { run(h, Species.RED_DEER, Species.LION, 5, false); }
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64, skyAccess = true) public void lionreddeerhill6(GameTestHelper h) { run(h, Species.RED_DEER, Species.LION, 6, false); }
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64, skyAccess = true) public void lionreddeerhill7(GameTestHelper h) { run(h, Species.RED_DEER, Species.LION, 7, false); }
+
+	private static double lake(int x, int z, int side) {
+		double a = side * Math.PI / 4;
+		return Math.hypot(x - MID - 17 * Math.cos(a), z - MID - 17 * Math.sin(a)) - 7;
+	}
+
+	private static int ground(int x, int z, int side, boolean lake) {
+		double hills = 7 + 2.6 * Math.sin(x * 0.21 + side) + 2.2 * Math.sin(z * 0.19 + 2 * side);
+		double d = lake ? lake(x, z, side) : 99;
+		return d < 0 ? Math.max(LOW + 1, WATER - 1 - (int) (-d)) : (int) Math.max(WATER, d < 6 ? WATER + (hills - WATER) * d / 6 : hills);
+	}
+
+	private static void set(GameTestHelper h, int x, int y, int z, Block block) {
+		h.getLevel().setBlock(h.absolutePos(new BlockPos(x, y, z)), block.defaultBlockState(), 18);
+	}
+
+	private static void run(GameTestHelper helper, EntityType<Grazer> type, EntityType<Grazer> hunter, int side, boolean lake) {
+		for (int x = MID - R; x <= MID + R; x++) {
+			for (int z = MID - R; z <= MID + R; z++) {
+				int top = ground(x, z, side, lake);
+				boolean wet = lake && lake(x, z, side) < 0;
+				for (int y = LOW; y <= 16; y++) {
+					set(helper, x, y, z, y <= top ? y == top && !wet ? Blocks.GRASS_BLOCK : Blocks.DIRT : wet && y <= WATER ? Blocks.WATER : Blocks.AIR);
+				}
+				if (Math.abs(x - MID) == R || Math.abs(z - MID) == R) {
+					for (int y = top + 1; y <= top + 8; y++) {
+						set(helper, x, y, z, Blocks.BARRIER);
+					}
+				} else if (!wet && Math.hypot(x - MID, z - MID) > 5 && Math.floorMod(x * 7 + z * 13 + side, 41) == 0) {
+					for (int y = 1; y <= 4; y++) {
+						set(helper, x, top + y, z, Blocks.OAK_LOG);
+					}
+				}
+			}
+		}
+		for (int x = MID - R; x <= MID + R + 15; x += 16) {
+			for (int z = MID - R; z <= MID + R + 15; z += 16) {
+				BlockPos at = helper.absolutePos(new BlockPos(x, 2, z));
+				helper.getLevel().setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+			}
+		}
+		double a = side * Math.PI / 4;
+		List<Grazer> herd = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			int x = MID - 2 + 2 * (i % 3), z = MID - 1 + 2 * (i / 3);
+			Grazer each = helper.spawnWithNoFreeWill(type, new Vec3(x + 0.5, ground(x, z, side, lake) + 1, z + 0.5));
+			each.automatic("morning");
+			herd.add(each);
+		}
+		List<Grazer> pack = new ArrayList<>();
+		for (int i = -1; i <= 1; i++) {
+			int x = (int) Math.floor(MID - 14 * Math.cos(a) + 2 * i * Math.sin(a)), z = (int) Math.floor(MID - 14 * Math.sin(a) - 2 * i * Math.cos(a));
+			for (int y = 1; y <= 4; y++) {
+				set(helper, x, ground(x, z, side, lake) + y, z, Blocks.AIR);
+			}
+			Grazer each = helper.spawnWithNoFreeWill(hunter, new Vec3(x + 0.5, ground(x, z, side, lake) + 1, z + 0.5));
+			each.automatic("evening");
+			pack.add(each);
+		}
+		String who = hunter.toShortString() + ">" + type.toShortString() + (lake ? " lake " : " hill ") + side;
+		Map<String, Integer> time = new TreeMap<>();
+		Map<Grazer, Vec3> at = new HashMap<>();
+		Map<Grazer, Integer> held = new HashMap<>();
+		int[] n = new int[3];
+		boolean[] dead = new boolean[9], hunting = new boolean[9];
+		String[] why = new String[9];
+		List<Grazer> all = new ArrayList<>(herd);
+		all.addAll(pack);
+		all.forEach(CombatStats::apply);
+		helper.onEachTick(() -> {
+			long tick = helper.getTick();
+			if (tick > 6000) {
+				return;
+			}
+			for (int i = 0; i < all.size(); i++) {
+				Grazer each = all.get(i);
+				if (!each.isAlive()) {
+					if (!dead[i]) {
+						dead[i] = true;
+						n[i < 6 ? 0 : 1]++;
+						LabMod.LOGGER.info("PACK {} t{} DEAD {} by {} at {} fell {} air {}", who, tick, each.getType().toShortString(), each.getLastDamageSource(), helper.relativeVec(each.position()), each.fallDistance, each.getAirSupply());
+					}
+					continue;
+				}
+				if (i >= 6) {
+					boolean hunts = each.behaviour().equals("hunt");
+					if (hunting[i] && !hunts || each.reason().contains("gave up") && !each.reason().equals(why[i])) {
+						LabMod.LOGGER.info("PACK {} t{} END {} {}: {}", who, tick, i, each.behaviour(), each.reason());
+					}
+					hunting[i] = hunts;
+					why[i] = each.reason();
+					time.merge(each.behaviour(), 1, Integer::sum);
+				}
+				boolean busy = each.behaviour().equals("hunt") || each.behaviour().equals("flee") || each.behaviour().equals("bolt");
+				if (!busy || at.get(each) == null || each.position().distanceTo(at.get(each)) > 0.7) {
+					at.put(each, each.position());
+					held.put(each, 0);
+				} else if (held.merge(each, 1, Integer::sum) == 100) {
+					n[2]++;
+					LabMod.LOGGER.info("PACK {} t{} STUCK{} {} {}: {} at {} wet {} hit {}", who, tick, Math.max(Math.abs(helper.relativeVec(each.position()).x - MID), Math.abs(helper.relativeVec(each.position()).z - MID)) > R - 3 ? "-EDGE" : "", each.getType().toShortString(), each.behaviour(), each.reason(),
+							helper.relativeVec(each.position()), each.isInWater(), each.horizontalCollision);
+				}
+			}
+		});
+		helper.runAfterDelay(6020, () -> {
+			LabMod.LOGGER.info("PACK {} SUM prey dead {} hunters dead {} stuck {} pack {}", who, n[0], n[1], n[2], time);
+			helper.succeed();
+		});
+	}
+}
