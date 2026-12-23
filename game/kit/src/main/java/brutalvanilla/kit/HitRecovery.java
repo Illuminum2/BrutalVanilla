@@ -17,6 +17,8 @@ final class HitRecovery {
 	private static final int SECOND = 20;
 	private final AnimatedMob mob;
 	private final @Nullable Recovery plan;
+	/** Null for one no food in a player's hand draws. */
+	@Nullable Tempt tempt;
 	/** Hits before this tick do not wake it: when it lay down, or the hit after the one that woke it. */
 	private int from;
 	private boolean recovering;
@@ -98,6 +100,6 @@ final class HitRecovery {
 	/** What a swimmer or flier fears: a player who can be hurt, a type in the ground routine's tag, or a hunter that charges. */
 	boolean isThreat(LivingEntity other) {
 		return other != mob && (GroundRoutine.charges(other, mob) || (other instanceof Player player
-				? !player.isCreative() && !player.isSpectator() : other.typeHolder().is(GroundRoutine.THREATS)));
+				? !player.isCreative() && !player.isSpectator() && (tempt == null || !tempt.offers(player)) : other.typeHolder().is(GroundRoutine.THREATS)));
 	}
 }
