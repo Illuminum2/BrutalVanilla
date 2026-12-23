@@ -20,8 +20,8 @@ import net.minecraft.world.phys.Vec3;
 final class WaterWay {
 	/** Provisional: blocks from its start it looks, and how many at most. */
 	private static final int REACH = 24, MOST = 1500;
-	/** Blocks between two looks along a straight stretch. */
-	private static final double STEP = 0.5;
+	/** Blocks between two looks along a straight stretch; at half a block it misses a corner just ahead. */
+	private static final double STEP = 0.2;
 
 	private record Open(BlockPos pos, double cost, double guess) {}
 
@@ -36,6 +36,11 @@ final class WaterWay {
 	static List<Vec3> find(AnimatedMob mob, Vec3 to, boolean dives, double above) {
 		BlockPos start = mob.blockPosition();
 		BlockPos goal = dives ? BlockPos.containing(to) : BlockPos.containing(to.x, mob.getY(), to.z);
+		if (goal.equals(start)) {
+			return List.of();
+		}
+		// A body wider than its block may lie where the middle of that block has no room for it.
+		boolean centred = fits(mob, feet(start, above)) && straight(mob, mob.position(), feet(start, above));
 		Map<BlockPos, BlockPos> from = new HashMap<>();
 		Map<BlockPos, Double> costs = new HashMap<>();
 		PriorityQueue<Open> open = new PriorityQueue<>(Comparator.comparingDouble(Open::guess));
@@ -44,7 +49,7 @@ final class WaterWay {
 		for (int looked = 0; looked < MOST && !open.isEmpty(); looked++) {
 			Open next = open.poll();
 			if (next.pos.equals(goal)) {
-				return turns(mob, goal, from, above);
+				return turns(mob, goal, from, above, centred);
 			}
 			if (next.cost > costs.get(next.pos)) {
 				continue;
@@ -54,7 +59,8 @@ final class WaterWay {
 				double cost = next.cost + 1;
 				if (!dives && side.getAxis() == Direction.Axis.Y || pos.distManhattan(start) > 2 * REACH
 						|| Math.max(Math.abs(pos.getX() - start.getX()), Math.abs(pos.getZ() - start.getZ())) > REACH
-						|| cost >= costs.getOrDefault(pos, Double.POSITIVE_INFINITY) || !fits(mob, feet(pos, above))) {
+						|| cost >= costs.getOrDefault(pos, Double.POSITIVE_INFINITY) || !fits(mob, feet(pos, above))
+						|| !centred && next.pos.equals(start) && !straight(mob, mob.position(), feet(pos, above))) {
 					continue;
 				}
 				costs.put(pos, cost);
@@ -65,12 +71,20 @@ final class WaterWay {
 		return List.of();
 	}
 
-	/** Its blocks from the start on, without those it can cut straight past. */
-	private static List<Vec3> turns(AnimatedMob mob, BlockPos goal, Map<BlockPos, BlockPos> from, double above) {
+	/**
+	 * From where it is over its blocks, without those it can cut straight past; over the start's own only if it is
+	 * {@code centred}.
+	 */
+	private static List<Vec3> turns(AnimatedMob mob, BlockPos goal, Map<BlockPos, BlockPos> from, double above,
+			boolean centred) {
 		List<Vec3> way = new ArrayList<>();
 		for (BlockPos pos = goal; pos != null; pos = from.get(pos)) {
 			way.addFirst(feet(pos, above));
 		}
+		if (!centred) {
+			way.removeFirst();
+		}
+		way.addFirst(mob.position());
 		List<Vec3> turns = new ArrayList<>();
 		int at = 0;
 		while (at < way.size() - 1) {
