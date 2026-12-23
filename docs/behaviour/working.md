@@ -931,6 +931,10 @@ animal is free, and leaves the urge alone. Only the one that starts it
 draws; the other joins when it is free and of the forms (provisional, as
 the plan does not say). `IbexSparGameTest` shows both clashes.
 
+Over the last 3 blocks rivals go straight at each other only where the ground
+between them is safe, as a charge does (`StraightWay`). Else they take a path
+round, and with none the fight times out.
+
 A behaviour a plan writes as its own `steps`, outside the threat responses,
 has `PlanSteps` (#385), compiled by `tools/steps_plan.py`: one step, either
 an action played to its end (the red squirrel's `cache`) or a gait towards
