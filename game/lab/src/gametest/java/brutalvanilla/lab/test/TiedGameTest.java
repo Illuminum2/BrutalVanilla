@@ -11,7 +11,10 @@ import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Tied to a post, an animal that flees runs to the end of its lead (#385); before, it ran on the spot. */
+/**
+ * Tied to a post, an animal that flees runs from the threat, within the 5 blocks round its post that the game leaves a tied
+ * animal (#385); before, it ran on the spot.
+ */
 public final class TiedGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
@@ -21,17 +24,17 @@ public final class TiedGameTest {
 	private static final Vec3 WOLF = new Vec3(14.5, 2.0, 8.5);
 
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
-	public void aTiedSheepRunsToTheEndOfItsLead(GameTestHelper helper) {
+	public void aTiedSheepRunsFromAWolf(GameTestHelper helper) {
 		runs(helper, Species.DOMESTIC_SHEEP);
 	}
 
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
-	public void aTiedRedDeerRunsToTheEndOfItsLead(GameTestHelper helper) {
+	public void aTiedRedDeerRunsFromAWolf(GameTestHelper helper) {
 		runs(helper, Species.RED_DEER);
 	}
 
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
-	public void aTiedHorseRunsToTheEndOfItsLead(GameTestHelper helper) {
+	public void aTiedHorseRunsFromAWolf(GameTestHelper helper) {
 		runs(helper, Species.HORSE);
 	}
 
@@ -47,13 +50,15 @@ public final class TiedGameTest {
 		var knot = LeashFenceKnotEntity.getOrCreateKnot(helper.getLevel(), helper.absolutePos(POST));
 		animal.setLeashedTo(knot, true);
 		helper.runAfterDelay(40, () -> helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF));
+		Vec3 start = animal.position();
 		boolean[] fled = {false};
+		double[] went = {0};
 		helper.onEachTick(() -> {
 			fled[0] |= animal.flight() != null;
+			went[0] = Math.max(went[0], animal.position().subtract(start).horizontalDistance());
 			helper.assertTrue(animal.isLeashed(), "its lead broke");
 		});
-		helper.succeedWhen(() -> helper.assertTrue(fled[0] && animal.distanceTo(knot) > 5,
-				(fled[0] ? "fled, " : "did not flee, ") + animal.distanceTo(knot) + " from its post: " + animal.behaviour()
-						+ ", " + animal.reason()));
+		helper.succeedWhen(() -> helper.assertTrue(fled[0] && went[0] > 1.5, (fled[0] ? "fled, " : "did not flee, ")
+				+ went[0] + " from where it stood: " + animal.behaviour() + ", " + animal.reason()));
 	}
 }

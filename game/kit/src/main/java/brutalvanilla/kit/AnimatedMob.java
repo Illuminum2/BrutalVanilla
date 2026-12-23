@@ -891,7 +891,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		this.flight = flight;
 	}
 
-	/** Fleeing, a tied animal is not sent back to its lead's holder each tick, so that it runs to the lead's end. */
+	/** Fleeing, a tied animal is not sent back to its lead's holder each tick, which would keep it on the spot. */
 	@Override
 	public boolean isPanicking() {
 		return flight != null || super.isPanicking();
