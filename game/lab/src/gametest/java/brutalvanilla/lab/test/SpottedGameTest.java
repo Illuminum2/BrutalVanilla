@@ -124,6 +124,56 @@ public final class SpottedGameTest {
 		leap(helper, -1);
 	}
 
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void leapPhase0(GameTestHelper helper) {
+		leap(helper, 0);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void leapPhase1(GameTestHelper helper) {
+		leap(helper, 1);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void leapPhase2(GameTestHelper helper) {
+		leap(helper, 2);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void leapPhase3(GameTestHelper helper) {
+		leap(helper, 3);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void leapPhase4(GameTestHelper helper) {
+		leap(helper, 4);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void leapPhase5(GameTestHelper helper) {
+		leap(helper, 5);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void leapPhase6(GameTestHelper helper) {
+		leap(helper, 6);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void leapPhase7(GameTestHelper helper) {
+		leap(helper, 7);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void leapPhase8(GameTestHelper helper) {
+		leap(helper, 8);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void leapPhase9(GameTestHelper helper) {
+		leap(helper, 9);
+	}
+
 	private void leap(GameTestHelper helper, int phase) {
 		grass(helper);
 		var lion = new Animal(helper, Species.LION, LionPlan.PLAN, START);
@@ -136,7 +186,7 @@ public final class SpottedGameTest {
 		}
 		List<Animal> herd = new ArrayList<>();
 		for (int i = 0; i < 10; i++) {
-			herd.add(new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(12, 0, 2 * i - 9)));
+			herd.add(new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(15, 0, 2 * i - 9)));
 		}
 		lion.routine.drives(0.8, 0, false);
 		Vec3[] crouched = {null};
