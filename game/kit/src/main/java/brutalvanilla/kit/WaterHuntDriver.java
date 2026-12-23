@@ -10,6 +10,7 @@ import brutalvanilla.kit.HuntRoutine.Profile;
 import brutalvanilla.kit.HuntRoutine.Progress;
 import brutalvanilla.kit.HuntRoutine.Stalk;
 import brutalvanilla.kit.PredatorFeedDriver.Seen;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -20,6 +21,7 @@ import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -44,7 +46,7 @@ import org.jspecify.annotations.Nullable;
  * <p>A kill it does not swallow leaves no entity: {@link #kill()} is the carcass, where the prey fell. It is saved with the animal ({@link #saved}). A
  * hunt its plan hunts together (the orca's) is a {@link GroupHunt}: a member joins the prey a mate in sight hunts, and
  * eats from the kill that mate makes. Deferred, as {@link HuntDriver}: signals but its chase's noise. shortcut: it swims
- * straight at its prey without a path, and up or down at {@link SwimDriver}'s 2 blocks per second whatever its gait, so
+ * straight at its prey without a path (to its kill, and with it to a place, it finds its way round), and up or down at {@link SwimDriver}'s 2 blocks per second whatever its gait, so
  * a hunt that does not close in, as on prey far below, ends by its time or its {@code chase_max}.
  */
 public final class WaterHuntDriver {
@@ -86,6 +88,11 @@ public final class WaterHuntDriver {
 	private static final double PLACED = 0.5;
 	/** The horizontal blocks to its kill at which it stops, as {@link SwimDriver}'s. */
 	private static final double AT_KILL = 0.6;
+	/** Blocks to a turn of its way round at which it takes the next, ticks between two looks for one, and after a vain one. */
+	private static final double AT_TURN = 0.3;
+	private static final int LOOK_ROUND = SECOND, NO_WAY = 10 * SECOND;
+	/** Blocks round a place ashore in which it looks for the water nearest to it. */
+	private static final int SHORE = 6;
 	/** Blocks a chase is heard (style/signals.toml, noise). */
 	private static final double NOISE_RANGE = 8;
 	private static final String HIT = "hit";
@@ -119,6 +126,10 @@ public final class WaterHuntDriver {
 	private int eatLeft;
 	/** The tick it began to swim to its kill, -1 while it does not. */
 	private int swimFrom = -1;
+	/** The turns of its way round what stopped it, to its kill or with it, where that leads, and the tick it may look again. */
+	private final ArrayDeque<Vec3> way = new ArrayDeque<>();
+	private Vec3 wayTo = Vec3.ZERO;
+	private int nextWay;
 	/** Whether it chose where to eat this kill, the place it carries it to, and the tick it sets it down at the latest. */
 	private boolean decided;
 	private @Nullable BlockPos destination;
@@ -708,7 +719,9 @@ public final class WaterHuntDriver {
 					leaveKill("cannot reach its kill");
 					return hunger;
 				}
-				go(to, routine.hunt().chase().gait().speed(), AT_KILL);
+				float speed = routine.hunt().chase().gait().speed();
+				Vec3 next = round(to, speed);
+				go(next, speed, way.isEmpty() ? AT_KILL : 0);
 			} else if (plan.landSpeed() <= 0 || !mob.isMoving() && ++killTries > KILL_TRIES) {
 				leaveKill("left its kill");
 			} else if (!mob.isMoving()) {
@@ -797,8 +810,30 @@ public final class WaterHuntDriver {
 			setDown("could not reach its " + to + ", set its kill down");
 		} else {
 			reason = "carrying its kill to the " + to;
-			go(goal, routine.carry().gait().speed(), 0);
+			float speed = routine.carry().gait().speed();
+			if (mob.isInWater()) {
+				go(round(goal, speed), speed, 0);
+			} else {
+				walk(goal, plan.landSpeed() > 0 ? plan.landSpeed() : speed);
+			}
 		}
+	}
+
+	/** On land with its kill: straight, and once something stops it on a path round. */
+	private void walk(Vec3 to, float speed) {
+		if (!mob.thinks() || !mob.getNavigation().isDone()) {
+			return;
+		}
+		if (mob.horizontalCollision && mob.tickCount >= nextWay) {
+			nextWay = mob.tickCount + LOOK_ROUND;
+			var path = mob.getNavigation().createPath(to.x, to.y, to.z, 0);
+			if (path != null && path.canReach()) {
+				mob.stopMove();
+				mob.getNavigation().moveTo(path, mob.speedModifier(speed));
+				return;
+			}
+		}
+		mob.move(to, speed);
 	}
 
 	/** Its kill is where it is. */
@@ -841,6 +876,48 @@ public final class WaterHuntDriver {
 	// --- Moves -----------------------------------------------------------------------------------------------
 
 	/**
+	 * Where it swims next on its way to its kill or with it, as {@link SwimDriver}'s: straight at it, or once something
+	 * stopped it the next turn of a way round. To a place ashore that way leads to the water nearest to it.
+	 */
+	private Vec3 round(Vec3 to, float speed) {
+		if (wayTo.distanceToSqr(to) > 1) {
+			way.clear();
+			wayTo = to;
+			nextWay = 0;
+		}
+		if (way.isEmpty() && mob.horizontalCollision && mob.tickCount >= nextWay) {
+			boolean dives = plan.gills() || routine.hunt().zones().contains("deep");
+			BlockPos goal = BlockPos.containing(to);
+			if (!water(goal)) {
+				goal = KillCarry.nearest(BlockPos.containing(to.x, mob.getY(), to.z), SHORE, 0, this::water);
+			}
+			if (goal != null) {
+				way.addAll(WaterWay.find(mob, goal.equals(BlockPos.containing(to)) ? to : Vec3.atBottomCenterOf(goal), dives,
+						dives ? SwimDriver.IN_BLOCK : mob.getY() - mob.getBlockY()));
+			}
+			nextWay = mob.tickCount + (way.isEmpty() ? NO_WAY : LOOK_ROUND);
+			double length = 0;
+			Vec3 at = mob.position();
+			for (Vec3 turn : way) {
+				length += turn.distanceTo(at);
+				at = turn;
+			}
+			// Its time to get to its kill starts at the end of the way round, but not without end.
+			if (length > 0 && swimFrom >= 0 && ++killTries <= KILL_TRIES) {
+				swimFrom = mob.tickCount + (int) (length / speed * SECOND);
+			}
+		}
+		while (!way.isEmpty() && way.peek().subtract(mob.position()).horizontalDistance() <= AT_TURN) {
+			way.poll();
+		}
+		return way.isEmpty() ? to : way.peek();
+	}
+
+	private boolean water(BlockPos pos) {
+		return mob.level().getFluidState(pos).is(FluidTags.WATER);
+	}
+
+	/**
 	 * One tick of its body in water: towards a point at this many blocks per second until it is within {@code stopAt}
 	 * blocks across, afloat at the surface or down at a point below that where it goes {@code deep} or has gills, with none to
 	 * stay where it is. Out of water it walks there on its own.
@@ -870,12 +947,13 @@ public final class WaterHuntDriver {
 		} else if (plan.gills()) {
 			floatY = Math.min(floatY, mob.getY());
 		}
-		double up = carrying() && mob.horizontalCollision ? SwimDriver.CLIMB_OUT
+		double up = carrying() && way.isEmpty() && mob.horizontalCollision ? SwimDriver.CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
 	}
 
 	private void halt() {
+		way.clear();
 		mob.getNavigation().stop();
 		mob.stopMove();
 		if (mob.isInWater()) {

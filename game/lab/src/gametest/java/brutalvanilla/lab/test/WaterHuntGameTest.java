@@ -169,21 +169,43 @@ public final class WaterHuntGameTest {
 
 	/** A seal it kills with one blow lies at this height a block and more beyond the pool's edge. */
 	private static void eatsFromTheEdge(GameTestHelper helper, EntityType<Grazer> species, double y) {
-		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(17.5, OPEN_BOTTOM, 12.5));
-		LabAnimal hunter = helper.spawn(species, new Vec3(10.5, OPEN_TOP, 12.5));
+		eatsWhereItLies(helper, species, new Vec3(17.5, OPEN_BOTTOM, 12.5), new Vec3(POOL_TO + 2.1, y, 12.5));
+	}
+
+	/** It kills a weak seal and eats it at the point where its body is put. */
+	private static void eatsWhereItLies(GameTestHelper helper, EntityType<Grazer> species, Vec3 prey, Vec3 body) {
+		LabAnimal seal = helper.spawn(Species.GREY_SEAL, prey);
+		LabAnimal hunter = helper.spawn(species, new Vec3(8.5, OPEN_TOP, prey.z));
 		seal.setHealth(1);
 		hunter.automatic("day");
-		Vec3 bank = helper.absoluteVec(new Vec3(POOL_TO + 2.1, y, 12.5));
+		Vec3 lies = helper.absoluteVec(body);
 		var seen = new LinkedHashSet<String>();
 		helper.onEachTick(() -> {
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
 			if (!seal.isAlive() && !seal.isRemoved()) {
-				seal.snapTo(bank.x, bank.y, bank.z);
+				seal.snapTo(lies.x, lies.y, lies.z);
 			}
 			helper.assertFalse(hunter.behaviour().equals("fish"), "left its kill and fishes: " + seen);
 		});
 		helper.succeedWhen(() -> helper.assertTrue(seen.contains("eat_kill: eating") && hunter.needs().hunger() < 0.1
 				&& !hunter.behaviour().equals("eat_kill"), "hunger " + hunter.needs().hunger() + ": " + seen));
+	}
+
+	/** Its kill lies behind a wall in the water: it swims round by the gap at its end. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theOrcaSwimsRoundAWallToItsKill(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		wall(helper);
+		eatsWhereItLies(helper, Species.ORCA, new Vec3(12.5, OPEN_BOTTOM, 8.5), new Vec3(17.5, OPEN_BOTTOM, 8.5));
+	}
+
+	/** Across the pool up out of the water, but for the last 4 blocks. */
+	private static void wall(GameTestHelper helper) {
+		for (int z = POOL_FROM; z <= POOL_TO - 4; z++) {
+			for (int y = OPEN_BOTTOM; y <= OPEN_TOP + 3; y++) {
+				helper.setBlock(15, y, z, Blocks.STONE);
+			}
+		}
 	}
 
 	/** A seal that is off to the far side as soon as it gets near: its chase ends, and with prey near it does not fish. */
@@ -334,10 +356,22 @@ public final class WaterHuntGameTest {
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void theOtterCarriesItsCatchToTheBank(GameTestHelper helper) {
 		openWater(helper, OPEN_TOP);
-		BlockPos bank = new BlockPos(POOL_TO + 2, OPEN_TOP + 1, 12);
+		carriesToTheBank(helper, 12);
+	}
+
+	/** The same with a wall in the water between it and the bank. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterCarriesItsCatchRoundAWall(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		wall(helper);
+		carriesToTheBank(helper, 8);
+	}
+
+	private static void carriesToTheBank(GameTestHelper helper, int z) {
+		BlockPos bank = new BlockPos(POOL_TO + 2, OPEN_TOP + 1, z);
 		helper.setBlock(bank, Blocks.CARPET.cyan());
-		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
-		LabAnimal frog = held(helper, Species.COMMON_FROG, new Vec3(14.5, OPEN_TOP, 12.5));
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, z + 0.5));
+		LabAnimal frog = held(helper, Species.COMMON_FROG, new Vec3(13.5, OPEN_TOP, z + 0.5));
 		otter.automatic("day");
 		var seen = new LinkedHashSet<String>();
 		boolean[] ate = {false};
