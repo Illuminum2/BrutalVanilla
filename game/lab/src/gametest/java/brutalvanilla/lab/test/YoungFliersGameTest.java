@@ -3,6 +3,8 @@ package brutalvanilla.lab.test;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.HashSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -247,6 +249,47 @@ public final class YoungFliersGameTest {
 		for (BlockPos pos : BlockPos.betweenClosed(foot.offset(-around, 0, -around), foot.offset(around, 3, around))) {
 			helper.setBlock(pos, Blocks.STONE);
 		}
+	}
+
+	/** Four come down to one carcass from all sides: each eats at it, on a place of its own. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void eachVultureHasItsOwnPlaceAtACarcass(GameTestHelper helper) {
+		eatApart(helper, new Vec3(4.5, 2, 4.5), new Vec3(20.5, 2, 4.5), new Vec3(4.5, 2, 20.5), new Vec3(20.5, 2, 20.5));
+	}
+
+	/** Two from the same side, down on it nearly together. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void twoVulturesDownTogetherHaveTheirOwnPlaces(GameTestHelper helper) {
+		eatApart(helper, new Vec3(4.5, 2, 4.5), new Vec3(4.5, 2, 5.5));
+	}
+
+	private static void eatApart(GameTestHelper helper, Vec3... from) {
+		pad(helper);
+		Vec3 carcass = helper.absoluteVec(new Vec3(12.5, 2, 12.5));
+		var birds = new ArrayList<Grazer>();
+		var ate = new HashSet<Grazer>();
+		for (Vec3 at : from) {
+			Grazer bird = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, at);
+			bird.automatic("day");
+			bird.drives(0.9, 0, false);
+			birds.add(bird);
+		}
+		// They soar until there is one.
+		helper.runAtTickTime(500, () -> helper.setBlock(12, 2, 12, Blocks.CARPET.pink()));
+		helper.onEachTick(() -> {
+			var eating = birds.stream().filter(b -> b.onGround() && b.action() != null
+					&& b.action().name().equals("eat_ground")).toList();
+			for (Grazer bird : eating) {
+				ate.add(bird);
+				helper.assertTrue(bird.position().distanceTo(carcass) <= 1.5, "eats away from the carcass");
+				helper.assertTrue(eating.stream().allMatch(o -> o == bird || o.distanceTo(bird) > 0.7),
+						"eat on one place: " + eating.stream().map(b -> b.position().subtract(carcass)).toList());
+			}
+		});
+		helper.runAtTickTime(1300, () -> {
+			helper.assertTrue(ate.size() == birds.size(), "only " + ate.size() + " ate");
+			helper.succeed();
+		});
 	}
 
 	private static Grazer grown(GameTestHelper helper, EntityType<Grazer> type, Vec3 at) {
