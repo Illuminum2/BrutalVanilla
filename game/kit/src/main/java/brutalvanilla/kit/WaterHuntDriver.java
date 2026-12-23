@@ -640,8 +640,16 @@ public final class WaterHuntDriver {
 		return profile == null ? null : new Prey(other.getId(), profile, zoneOf(other), mob.distanceTo(other));
 	}
 
+	/**
+	 * The zone an animal is in. In a hop with water right under it, as at the surface or below a bank, it is still in that
+	 * water; one that flies there is not.
+	 */
 	private String zoneOf(Entity other) {
-		return SwimDriver.zoneAt(mob.level(), other.position(), mob.getBbHeight(), GroundSite.GRASS);
+		String zone = SwimDriver.zoneAt(mob.level(), other.position(), mob.getBbHeight(), GroundSite.GRASS);
+		boolean hops = zone.equals(GroundSite.GROUND) && !other.onGround()
+				&& !(other instanceof LivingEntity living && GroundRoutine.aerial(living));
+		return hops ? SwimDriver.zoneAt(mob.level(), other.position().subtract(0, 1, 0), mob.getBbHeight(), GroundSite.GRASS)
+				: zone;
 	}
 
 	/** The members of its group in sight and what each hunts, as {@link HuntDriver}'s; asked only for a group hunt. */
