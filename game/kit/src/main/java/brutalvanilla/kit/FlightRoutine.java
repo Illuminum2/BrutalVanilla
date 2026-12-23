@@ -100,7 +100,8 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 	public record Now(Where where, double hunger, double tired, boolean day, boolean night, boolean flyToWindow,
 			double carcass) {}
 
-	public enum Choice { SOAR, GO_TO_FOOD, FEED, FLY_TO_LEDGE, REST }
+	/** {@code FOLLOW} is a young one's, by {@link AirFollow}. */
+	public enum Choice { SOAR, GO_TO_FOOD, FEED, FLY_TO_LEDGE, REST, FOLLOW }
 
 	/**
 	 * The choice, null to stay as it is; the plan behaviour it runs, the action for a feed or rest, whether it takes off
@@ -144,6 +145,12 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 	public boolean mayHunt(Now now) {
 		boolean feeds = now.hunger > feed.hungerAbove && now.carcass <= feed.carcassWithin;
 		return !feeds && !(rest.orNight && now.night) && !(now.tired > rest.tiredAbove && now.tired >= now.hunger);
+	}
+
+	/** Whether no rest is due and no food in reach, so that a young one may keep to its parent. */
+	public boolean free(Now now) {
+		return !(rest.orNight && now.night) && now.tired <= rest.tiredAbove
+				&& !(now.hunger > feed.hungerAbove && now.carcass <= feed.carcassWithin);
 	}
 
 	/** The same bird at its own kill, which it eats whatever its hunger ({@code has_food}) while it is this near. */

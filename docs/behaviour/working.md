@@ -270,11 +270,24 @@ after the nearest grown one of its species it sees once that is 6 blocks
 off, until it is within 3 (provisional), also where the grown live alone.
 With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
-(`behaviour_check.forms_of_sex`). Deferred: `care = "carried"`, the
-`follows` form, the young's own model and following a parent in the air
-(#385). A young swimmer has its size and follows by the same rule, in the
-water only, at its wander's speed. Young fliers and sloths have their size
-too, but follow nobody yet.
+(`behaviour_check.forms_of_sex`). `care = "carried"` runs for animals of the
+crowns (see the sloth below); the other compilers still defer it. Also
+deferred: the `follows` form of young that follow, following a parent in the
+crowns and the young's own model (#385). A young swimmer has its size and
+follows by the same rule, in the water only, at its wander's speed.
+
+A young flier follows by the same rule through the air (`AirFollow`). A
+threat, a hunt, a rest that is due and food in reach come first. A young
+soaring bird goes at its soar's gait: left behind it takes off, and it stays
+up behind its parent as long as that flies. Once its parent is down it lands
+on a free place within 3 blocks of it, never on it, and stays there. While it
+sees its parent it does not soar or fly to its ledge without need. A young bat
+flies to its parent at its flying gait, also up from the ground, and goes on
+flitting there; hungry, it feeds on the way. Both fly to 2.5 blocks from the
+parent, no nearer. One that finds no place to land by its parent, or that
+something in its way holds up (for 2 to 8 seconds), lives for 30 seconds as
+with none in sight. These numbers are provisional. The young rest at their own
+ledge or roost (`YoungFliersGameTest`).
 
 The young grow up after the plan's `months` by the game's calendar, a year of
 64 days, so 5 1/3 days a month and never more than the 64
@@ -692,6 +705,23 @@ names what is deferred. A reloaded animal that hung or was on a trunk
 holds on there and climbs back to its crown. One pushed half over the edge of
 its crown is still in the tree and steps back. To see it, summon it on or beside a tree.
 
+A young sloth (`care = "carried"`) rides on its parent (`CarriedYoung`), as the
+game's own passenger, so the game moves, syncs and saves the two together. It
+gets onto the nearest grown one of the form its plan `follows` that carries
+nobody, from 2 blocks, and climbs over the crown to one within its wander's
+`range`. One parent carries one young. On it the young has no will of its own:
+it plays the feed and the sleep of its parent along with it, and either one stills its
+own drive. It sits in the middle of its parent, half its height into the
+parent's box: on its back while that lies or crawls, before its belly on a
+trunk. While the parent hangs, belly up, it lies on the belly. The parent acts as it
+does without a young. With the parent dead or gone, the young holds
+on to the tree where it is, climbs back to the crown and lives there by the
+plan's own rules, until another parent is free. With no tree beside it, it
+falls. One that grows up on its parent gets off in the same way. No plan gives the 2 blocks, the one young, the place or how it is fed:
+all four are provisional. To see it, summon a sloth on a tree and one with
+`{Form:"young"}` beside it. How it looks nobody has seen yet, least of all the
+step onto the belly when a hang begins.
+
 A ground animal climbs by `GroundClimb`, compiled by
 `tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts
 `after` its flee, from a threat within `threat_within`, `tired_above` or
@@ -740,9 +770,9 @@ Beside a heavier one it eats too and drives nobody off. The masses are
 those the plans give each form, so a cub leaves a kill that its mother would
 take. A kill in the water draws only swimmers: a hungry crocodile
 with no prey near comes to another's by the same rules. The other water
-hunters have no carrion in their diet. Deferred: a carcass being eaten up,
-the vultures' `squabble`, and animals that have carrion in their diet but no feed on it
-(bear, wild boar).
+hunters have no carrion in their diet. Deferred: a carcass being eaten up
+and the vultures' `squabble`. Carrion in a diet with no feed on it (striped skunk)
+draws nobody.
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
 `StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,

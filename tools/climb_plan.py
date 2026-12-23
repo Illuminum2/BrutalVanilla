@@ -13,7 +13,7 @@ import behaviour_check as bc
 import threat_start
 from ground_plan import rest_tests
 from recovery_plan import compile_recovery
-from young_plan import compile_young
+from young_plan import compile_carrier, compile_young
 
 TREE = "tree"
 
@@ -149,7 +149,9 @@ def compile_climb(root, mob):
     if "wake_above" in rest:
         deferred.append(f"{rest_name}.wake_above (only a hit wakes a climber; it senses no threats)")
     young, no_young = compile_young(plan)
-    deferred += no_young
+    carrier = compile_carrier(plan)
+    if carrier == "null":
+        deferred += no_young
     recovery, no_recovery = compile_recovery(behaviours)
     if no_recovery:
         deferred.append(f"recovery after a hit ({no_recovery})")
@@ -165,7 +167,7 @@ def compile_climb(root, mob):
                     f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))), "
                     f"new Rest({action(rest_name, 'lie')}, {conditions['tired_above']}, {window}, {either}, {hurry}, "
                     f"{rest.get('wake_above', 1.0)}, GroundRestPlace.ANYWHERE), {recovery}, {crawls}, {swims}, {defends}, "
-                    f"{hangs}, {young})"),
+                    f"{hangs}, {young}, {carrier})"),
     }, deferred
 
 

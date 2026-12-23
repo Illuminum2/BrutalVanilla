@@ -631,7 +631,9 @@ public final class WaterHuntDriver {
 	// --- Its kill --------------------------------------------------------------------------------------------
 
 	private double eat(Seen at, double hunger) {
-		if (drawn && mob.thinks()) {
+		// Also just before its first bite, which may come between two thinks: else it eats beside the one it drives off.
+		if (drawn && (mob.thinks()
+				|| meal.phase() != PredatorFeedDriver.Phase.EATING && distance(at) <= PredatorFeed.AT_FOOD)) {
 			if (!open(at.id(), true)) {
 				leaveKill("the kill that drew it is gone or a heavier one's");
 				return hunger;

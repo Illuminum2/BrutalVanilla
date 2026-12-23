@@ -35,8 +35,17 @@ class ClimbPlanTests(unittest.TestCase):
                        'new Crossing("swim", "swim", 0.43F), '
                        'new Defend("defend", "attack", 0.06F, 100, 2, 0, '
                        'ThreatStart.any(ThreatStart.all(ThreatStart.hurt(100), ThreatStart.within(2)))), '
-                       'new Action("hang", "hang", new Duration(600, 2400)), 0.511)'})
-        self.assertEqual(["alert", "young.care (carried: riding on its parent waits)"], deferred)
+                       'new Action("hang", "hang", new Duration(600, 2400)), 0.511, "main")'})
+        self.assertEqual(["alert"], deferred)
+
+    def test_only_carried_young_ride(self):
+        for change, carrier, waits in (({"follows": "male"}, '"male"', []), ({"care": "follow"}, "null", ["follow"]),
+                                       ({"care": "none"}, "null", [])):
+            with self.subTest(change), changed_sloth(lambda plan: plan["profile"]["young"].update(change)):
+                parts, deferred = climb_plan.compile_climb(ROOT, "brown_throated_sloth")
+                self.assertTrue(parts["routine"].endswith(f", 0.511, {carrier})"), parts["routine"])
+                self.assertEqual([d for d in deferred if d.startswith("young.care")],
+                                 [f"young.care ({care}: following a parent in the crowns waits)" for care in waits])
 
     def test_a_crawl_it_cannot_play_stays_deferred(self):
         with changed_sloth(lambda plan: plan["behaviours"]["crawl"].update(starts={"now_and_then": 3})):
@@ -65,7 +74,7 @@ class ClimbPlanTests(unittest.TestCase):
                        {"act": {"action": "browse"}}, {"at": "tree_trunk"}):
             with self.subTest(change), changed_sloth(lambda plan: plan["behaviours"]["hang"].update(change)):
                 parts, deferred = climb_plan.compile_climb(ROOT, "brown_throated_sloth")
-                self.assertTrue(parts["routine"].endswith(", null, 0.511)"), parts["routine"])
+                self.assertTrue(parts["routine"].endswith(', null, 0.511, "main")'), parts["routine"])
                 self.assertIn("hang", deferred)
 
     def test_what_it_does_not_play_is_named(self):
