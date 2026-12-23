@@ -131,13 +131,13 @@ public final class SpottedGameTest {
 				"not given up: " + bear.trace + ", seal " + seal.behaviour() + ": " + seal.reason()));
 	}
 
-	/** The zebra does not see the lion as a threat, but the alarm of one of its herd is about it. */
+	/** From 12 blocks the zebra does not see the lion creep, but the alarm of one of its herd is about it. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
 	public void aLionGivesUpOnAZebraThatHeardAnAlarmAboutIt(GameTestHelper helper) {
 		grass(helper);
 		var lion = new Animal(helper, Species.LION, LionPlan.PLAN, START);
-		var zebra = new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(8, 0, 0));
-		var sentry = helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, START.add(8, 0, 10));
+		var zebra = new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(12, 0, 0));
+		var sentry = helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, START.add(12, 0, 10));
 		sentry.manual();
 		lion.routine.drives(0.8, 0, false);
 		helper.startSequence()
@@ -164,10 +164,14 @@ public final class SpottedGameTest {
 		helper.startSequence()
 				.thenExecute(() -> zebra.routine.hear(GroundRoutine.ALARM, sentry))
 				.thenWaitUntil(() -> helper.assertTrue(zebra.mob.hasSpotted(lion.mob), "heard nothing: " + zebra.trace))
-				.thenExecute(() -> lion.routine.drives(0.8, 0, false))
+				.thenExecute(() -> {
+					// The lion would take the sentry, which knows of nothing.
+					sentry.discard();
+					lion.routine.drives(0.8, 0, false);
+				})
 				.thenWaitUntil(() -> helper.assertTrue(lion.routine.behaviour().equals("hunt"), "no hunt: " + lion.trace))
-				.thenExecute(() -> helper.assertFalse(lion.said("spotted by the plains_zebra"),
-						"began on one that knew: " + lion.trace))
+				.thenExecute(() -> helper.assertFalse(zebra.mob.hasSpotted(lion.mob),
+						"began on one that knew: " + lion.trace + ", zebra " + zebra.trace))
 				.thenSucceed();
 	}
 
