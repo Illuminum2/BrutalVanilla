@@ -21,6 +21,7 @@ import brutalvanilla.kit.HuntRoutine.Profile;
 import brutalvanilla.kit.HuntRoutine.Progress;
 import brutalvanilla.kit.HuntRoutine.Selector;
 import brutalvanilla.kit.HuntRoutine.Stalk;
+import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,6 +58,14 @@ class HuntRoutineTest {
 
 	static HuntRoutine.Decision choose(HuntRoutine hunter, double hunger, Prey... sensed) {
 		return hunter.choose(new Now(hunger, Double.POSITIVE_INFINITY, List.of(sensed)));
+	}
+
+	/** A marked place shelters only the animals whose plans use one: a chicken its roost, a bear its den. */
+	@Test
+	void aPlaceCountsOnlyForAnAnimalThatUsesIt() {
+		assertEquals(Set.of("perch"), PreyProfiles.of("chicken", "young").places());
+		assertEquals(Set.of("burrow"), PreyProfiles.of("bear", "young").places());
+		assertEquals(Set.of(), PreyProfiles.of("plains_zebra", "main").places());
 	}
 
 	@Test
@@ -249,6 +258,6 @@ class HuntRoutineTest {
 	}
 
 	private static Profile warned(double mass, double bold, String... defences) {
-		return new Profile("x", "stalker", mass, Set.of(), Set.of(defences), 5, Set.of(), 1, Set.of(), bold);
+		return new Profile("x", "stalker", mass, Set.of(), Set.of(defences), 5, Set.of(), 1, Set.of(), bold, Set.of());
 	}
 }

@@ -231,10 +231,13 @@ def prey_profiles(root, mob):
     """What a hunter's diet asks of this mob, by form ("main", its forms, "young"): HuntRoutine.Profile expressions."""
     plan = bc.load_toml(root / "mobs" / mob / "behaviour.toml")
     vocab = bc.Vocab(root)
+    marked = {place: rule["zone"] for place, rule in vocab.places.items() if rule["zone"] != "ground"}
+    used = {marked[b[key]] for b in bc.merged_behaviours(plan, vocab).values() for key in ("at", "to") if b.get(key) in marked}
     return {row.form: (f"new Profile({json.dumps(mob)}, {json.dumps(plan['archetype'])}, {row.mass}, {java_set(row.kinds)}, "
                        f"{java_set(row.defence)}, {row.speeds.get('ground', 0)}F, "
                        f"{java_set((row.zones & bc.REFUGE_ZONES) - row.escape)}, "
-                       f"{round(bc.own_appeal(row, vocab), 4)}, {java_set(row.escape)}, {row.bold})")
+                       f"{round(bc.own_appeal(row, vocab), 4)}, {java_set(row.escape)}, {row.bold}, "
+                       f"{java_set(row.zones & set(marked.values()) | used)})")
             for row in bc.rows_of(mob, plan, vocab)}
 
 

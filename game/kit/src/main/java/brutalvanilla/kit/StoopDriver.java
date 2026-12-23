@@ -372,7 +372,7 @@ public final class StoopDriver {
 	private @Nullable Prey sense(LivingEntity other) {
 		Profile profile = profiles.apply(other);
 		return profile == null ? null
-				: new Prey(other.getId(), profile, HuntDriver.zoneOf(mob, other, site), mob.distanceTo(other));
+				: new Prey(other.getId(), profile, HuntDriver.zoneOf(mob, other, profile, site), mob.distanceTo(other));
 	}
 
 	/** A straight line to it, all of it loaded: to look along one that is not would load it. */
