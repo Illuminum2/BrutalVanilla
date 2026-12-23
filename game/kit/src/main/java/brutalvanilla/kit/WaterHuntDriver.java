@@ -88,6 +88,8 @@ public final class WaterHuntDriver {
 	private static final double PLACED = 0.5;
 	/** The horizontal blocks to its kill at which it stops, as {@link SwimDriver}'s. */
 	private static final double AT_KILL = 0.6;
+	/** Blocks above its sunk kill to which a hunter of the surface goes down: near enough to eat, no deeper than it must. */
+	private static final double OVER_KILL = 1;
 	/** Blocks to a turn of its way round at which it takes the next, ticks between two looks for one, and after a vain one. */
 	private static final double AT_TURN = 0.3;
 	private static final int LOOK_ROUND = SECOND, NO_WAY = 10 * SECOND;
@@ -941,13 +943,18 @@ public final class WaterHuntDriver {
 				face(to);
 			}
 		}
+		boolean toKill = kill != null && phase == null && !carrying();
 		double floatY = SwimDriver.floatY(mob, plan.gills());
 		if (to != null && (plan.gills() || routine.hunt().zones().contains("deep"))) {
 			floatY = Math.min(floatY, to.y);
+		} else if (to != null && toKill) {
+			floatY = Math.min(floatY, to.y + OVER_KILL);
 		} else if (plan.gills()) {
 			floatY = Math.min(floatY, mob.getY());
 		}
-		double up = carrying() && way.isEmpty() && mob.horizontalCollision ? SwimDriver.CLIMB_OUT
+		// Up the shore with its kill, or to one that lies there.
+		boolean ashore = carrying() || toKill && plan.landSpeed() > 0 && !water(BlockPos.containing(kill.x(), kill.y(), kill.z()));
+		double up = ashore && way.isEmpty() && mob.horizontalCollision ? SwimDriver.CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
 	}

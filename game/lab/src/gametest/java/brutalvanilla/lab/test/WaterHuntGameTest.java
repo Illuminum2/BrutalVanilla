@@ -199,6 +199,20 @@ public final class WaterHuntGameTest {
 		eatsWhereItLies(helper, Species.ORCA, new Vec3(12.5, OPEN_BOTTOM, 8.5), new Vec3(17.5, OPEN_BOTTOM, 8.5));
 	}
 
+	/** Its kill sank below where it floats: it goes down to it. */
+	@GameTest(structure = PAD, maxTicks = 4000, padding = 32)
+	public void theCrocodileGoesDownToItsSunkKill(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		eatsWhereItLies(helper, Species.CROCODILE, new Vec3(13.5, OPEN_TOP, 12.5), new Vec3(12.5, OPEN_TOP - 1.2, 12.5));
+	}
+
+	/** Its kill lies on the bank: it climbs out to it. */
+	@GameTest(structure = PAD, maxTicks = 4000, padding = 32)
+	public void theCrocodileClimbsOutToItsKill(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		eatsWhereItLies(helper, Species.CROCODILE, new Vec3(13.5, OPEN_TOP, 12.5), new Vec3(POOL_TO + 3.5, OPEN_TOP + 1, 12.5));
+	}
+
 	/** Across the pool up out of the water, but for the last 4 blocks. */
 	private static void wall(GameTestHelper helper) {
 		for (int z = POOL_FROM; z <= POOL_TO - 4; z++) {
