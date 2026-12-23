@@ -2,12 +2,10 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
-import java.util.ArrayList;
-import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -15,80 +13,71 @@ import net.minecraft.world.phys.Vec3;
 public final class TiredWolfGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final Vec3 WOLF = new Vec3(4.5, 2.0, 12.5);
-	private static final int TICKS = 1800;
 
-	@GameTest(structure = PAD, maxTicks = 2000, padding = 64)
-	public void aloneWithPrey(GameTestHelper helper) {
-		run(helper, "alone", "day", 1, 0, true, null);
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64)
+	public void passesEvery6(GameTestHelper helper) {
+		run(helper, "passes 6 s", 120);
 	}
 
-	@GameTest(structure = PAD, maxTicks = 2000, padding = 64)
-	public void aloneAtNight(GameTestHelper helper) {
-		run(helper, "alone, night", "night", 1, 0, true, null);
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64)
+	public void passesEvery12(GameTestHelper helper) {
+		run(helper, "passes 12 s", 240);
 	}
 
-	@GameTest(structure = PAD, maxTicks = 2000, padding = 64)
-	public void packWithPrey(GameTestHelper helper) {
-		run(helper, "pack", "day", 3, 0, true, null);
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64)
+	public void passesEvery30(GameTestHelper helper) {
+		run(helper, "passes 30 s", 600);
 	}
 
-	@GameTest(structure = PAD, maxTicks = 2000, padding = 64)
-	public void threatAndPrey(GameTestHelper helper) {
-		run(helper, "threat at 8.8", "day", 1, 8.8, true, EntityTypes.WOLF);
+	@GameTest(structure = PAD, maxTicks = 6200, padding = 64)
+	public void nobodyPasses(GameTestHelper helper) {
+		run(helper, "nobody", 0);
 	}
 
-	@GameTest(structure = PAD, maxTicks = 2000, padding = 64)
-	public void threatNoPrey(GameTestHelper helper) {
-		run(helper, "threat at 8.8, no prey", "day", 1, 8.8, false, EntityTypes.WOLF);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 2000, padding = 64)
-	public void packThreatAndPrey(GameTestHelper helper) {
-		run(helper, "pack, threat at 8.8", "day", 3, 8.8, true, EntityTypes.WOLF);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 2000, padding = 64)
-	public void farThreatAndPrey(GameTestHelper helper) {
-		run(helper, "threat at 14", "day", 1, 14, true, EntityTypes.WOLF);
-	}
-
-	private static void run(GameTestHelper helper, String scene, String time, int wolves, double threatAt, boolean prey,
-			EntityType<?> threat) {
+	/** Two wolves, as one alone would flee; a threat stands 8.8 blocks off for 2 s of each period, else 30 above. */
+	private static void run(GameTestHelper helper, String scene, int period) {
 		for (int x = 0; x < 25; x++) {
 			for (int z = 0; z < 25; z++) {
 				helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
 			}
 		}
-		List<Grazer> pack = new ArrayList<>();
-		for (int i = 0; i < wolves; i++) {
-			Grazer wolf = helper.spawnWithNoFreeWill(Species.GREY_WOLF, WOLF.add(0, 0, 3 * i));
-			wolf.automatic(time);
-			wolf.drives(1, 1, false);
-			pack.add(wolf);
-		}
+		Grazer wolf = helper.spawnWithNoFreeWill(Species.GREY_WOLF, WOLF);
+		wolf.automatic("day");
+		wolf.drives(0.7, 0.95, false);
+		Grazer mate = helper.spawnWithNoFreeWill(Species.GREY_WOLF, WOLF.add(0, 0, 3));
+		mate.manual();
+		Mob threat = period == 0 ? null : helper.spawn(EntityTypes.WOLF, WOLF.add(0, 30, 0));
 		if (threat != null) {
-			var other = helper.spawn(threat, WOLF.add(threatAt, 0, 0));
-			if (other instanceof net.minecraft.world.entity.Mob mob) {
-				mob.setNoAi(true);
-			}
+			threat.setNoAi(true);
 		}
-		Grazer sheep = prey ? helper.spawnWithNoFreeWill(Species.DOMESTIC_SHEEP, WOLF.add(12, 0, 8)) : null;
-		if (sheep != null) {
-			sheep.manual();
-		}
-		String[] last = new String[wolves];
+		Grazer sheep = helper.spawnWithNoFreeWill(Species.DOMESTIC_SHEEP, WOLF.add(12, 0, 8));
+		sheep.manual();
+		int[] count = {0, 0, 0};
+		String[] last = {""};
+		StringBuilder first = new StringBuilder();
 		helper.onEachTick(() -> {
-			for (int i = 0; i < wolves; i++) {
-				Grazer wolf = pack.get(i);
-				String now = wolf.behaviour() + ": " + wolf.reason().replaceAll("[0-9.]+", "#");
-				if (!now.equals(last[i]) && wolf.needs() != null) {
-					last[i] = now;
-					System.out.printf("TIREDWOLF [%s] %d wolf%d %s: %s (hunger %.2f tired %.2f, prey %s)%n", scene, helper.getTick(),
-							i, wolf.behaviour(), wolf.reason(), wolf.needs().hunger(), wolf.needs().tired(),
-							sheep == null ? "none" : sheep.isAlive() ? "alive" : "dead");
-				}
+			if (threat != null) {
+				boolean near = helper.getTick() % period >= period - 40;
+				Vec3 at = wolf.position().add(near ? 8.8 : 0, near ? 0 : 30, 0);
+				threat.setPos(at.x, at.y, at.z);
+			}
+			String now = wolf.behaviour();
+			if (wolf.reason().startsWith("woken: fear") && !last[0].startsWith("woken: fear")) {
+				count[1]++;
+			}
+			last[0] = wolf.reason();
+			count[0] += now.equals("sleep") ? 1 : 0;
+			if (!sheep.isAlive() && count[2] == 0) {
+				count[2] = (int) helper.getTick();
+			}
+			if (helper.getTick() % 600 == 0 && wolf.needs() != null) {
+				first.append(String.format(" %d:h%.2f/t%.2f", helper.getTick(), wolf.needs().hunger(), wolf.needs().tired()));
 			}
 		});
-		helper.runAfterDelay(TICKS, helper::succeed);
+		helper.runAfterDelay(6000, () -> {
+			System.out.printf("TIREDWOLF [%s] slept %d of 6000, woken by fear %d, killed at %d;%s%n", scene, count[0], count[1],
+					count[2], first);
+			helper.succeed();
+		});
 	}
 }
