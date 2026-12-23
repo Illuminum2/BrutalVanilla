@@ -515,7 +515,9 @@ a feed too: its `wait` is held for the `hold` among the fish and ended by
 its `strike`, whatever `strike_within` says. To sleep at a bank, den or burrow it swims towards the place, climbs out
 where the shore stops it, walks on at its ground `walk` and sleeps there
 (a burrow or den is only its entrance); rested, it returns. It goes
-straight, and gives a place it cannot get to up for 30 seconds. When something
+straight, and on land walks round what stops it, both ways. When it does not
+get on for 5 seconds on its way there, it leaves that place alone for 30
+seconds and takes another one. When something
 in the water stops it as it wanders, follows, or swims to its food or to a hurt
 animal, it first looks for a way round (`WaterWay`, up to 24 blocks off), a
 diver also over or under; not on its way ashore, in a flight or in a chase. A rest
