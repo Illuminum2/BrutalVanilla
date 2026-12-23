@@ -155,6 +155,36 @@ public final class TemptGameTest {
 				.thenSucceed();
 	}
 
+	/** From the pool after the seagrass, up the bank and on over land; without it that player is a threat. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aTurtleSwimsAndWalksAfterSeagrass(GameTestHelper helper) {
+		ground(helper);
+		for (int x = 3; x < 16; x++) {
+			for (int z = 6; z < 19; z++) {
+				helper.setBlock(x, 0, z, Blocks.WATER);
+				helper.setBlock(x, 1, z, Blocks.WATER);
+				helper.setBlock(x, -1, z, Blocks.STONE);
+			}
+		}
+		LabAnimal turtle = helper.spawn(Species.GREEN_SEA_TURTLE, new Vec3(5.5, 1, 12.5));
+		turtle.automatic("morning");
+		turtle.drives(0, 0, false);
+		ServerPlayer player = player(helper, 13, Items.SEAGRASS);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(turtle.behaviour().equals("tempt") && turtle.isInWater()
+						&& turtle.distanceTo(player) <= 3, state(turtle, player)))
+				.thenExecute(() -> move(helper, player, 19))
+				.thenWaitUntil(() -> helper.assertTrue(turtle.behaviour().equals("tempt") && turtle.onGround()
+						&& !turtle.isInWater() && turtle.distanceTo(player) <= 3, state(turtle, player)))
+				.thenExecute(() -> move(helper, player, 12))
+				.thenWaitUntil(() -> helper.assertTrue(turtle.behaviour().equals("tempt") && turtle.isInWater()
+						&& turtle.distanceTo(player) <= 3, state(turtle, player)))
+				.thenExecute(() -> player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY))
+				.thenWaitUntil(() -> helper.assertTrue(responds(turtle), state(turtle, player)))
+				.thenExecute(() -> remove(helper, player))
+				.thenSucceed();
+	}
+
 	private static LabAnimal animal(GameTestHelper helper, net.minecraft.world.entity.EntityType<? extends LabAnimal> species, int x) {
 		LabAnimal animal = helper.spawn(species, new Vec3(x + 0.5, 2, 12.5));
 		animal.automatic("morning");

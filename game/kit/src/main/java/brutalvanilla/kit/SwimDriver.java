@@ -104,6 +104,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private final SwimCalls calls;
 	private final HitRecovery recovery;
 	private final Glance glance;
+	/** Null for one no food in a player's hand draws. */
+	private final @Nullable Tempt tempt;
 	private final @Nullable SwimThreats threats;
 	/** Its hunt from the water, null for one that does not hunt (#450). */
 	private final @Nullable WaterHuntDriver hunt;
@@ -208,6 +210,8 @@ public final class SwimDriver implements AnimalRoutine {
 		calls = new SwimCalls(routine.calls(), mob, random);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		glance = new Glance(mob);
+		tempt = routine.tempt().isEmpty() ? null : new Tempt(mob, routine.tempt());
+		recovery.tempt = tempt;
 		this.threats = threats == null ? null : new SwimThreats(threats, mob, recovery, random);
 		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed, site);
 		hunger = random.nextDouble();
@@ -316,6 +320,7 @@ public final class SwimDriver implements AnimalRoutine {
 			case FOLLOW -> follow() == null ? "idle" : follow().name();
 			case STROLL -> routine.stroll().name();
 			case COME -> "come";
+			case TEMPT -> "tempt";
 			case RETURN -> "back to the water";
 			case TO_FOOD -> "to " + routine.feed().source().name();
 			case ASHORE -> going != null && !hauling() ? "to " + going.action().name() : hauling() ? routine.rest().ashore().haulOut().name() : routine.rest().ashore().way();
@@ -561,6 +566,9 @@ public final class SwimDriver implements AnimalRoutine {
 		if (answers || surfaces) {
 			return;
 		}
+		if (tempt != null && tempted()) {
+			return;
+		}
 		if (current == Choice.CALL) {
 			if (calls.play(!mob.isInWater() || routine.gills() || afloat())) {
 				return;
@@ -744,7 +752,7 @@ public final class SwimDriver implements AnimalRoutine {
 				target = new Vec3(to[0], to[1], to[2]);
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
 			}
-			case FOLLOW, COME, PASTIME, CALL, STROLL -> throw new IllegalStateException("the driver's own");
+			case FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT -> throw new IllegalStateException("the driver's own");
 		}
 	}
 
@@ -1098,6 +1106,43 @@ public final class SwimDriver implements AnimalRoutine {
 		return (mob.getBbWidth() + threat.getBbWidth()) / 2 + 1;
 	}
 
+	/**
+	 * Follows a player with its food in the water, up the bank and on land, out of whatever else moves it about; a meal, a
+	 * rest and a way ashore to its place come first. True while that owns it.
+	 */
+	private boolean tempted() {
+		if (current != Choice.TEMPT && !free() && current != Choice.FOLLOW && current != Choice.COME
+				&& current != Choice.TO_FOOD || mob.action() != null || mob.hasWaiting()) {
+			tempt.drop();
+			return false;
+		}
+		if (!tempt.look(tempt::offers)) {
+			if (current == Choice.TEMPT) {
+				halt();
+				reason = "the food is gone";
+				nextChoice = 0;
+			}
+			return false;
+		}
+		if (current != Choice.TEMPT) {
+			halt();
+			comeTo = null;
+			current = Choice.TEMPT;
+			reason = "follows a player holding its food";
+		}
+		mob.getLookControl().setLookAt(tempt.player());
+		if (tempt.near()) {
+			target = null;
+			mob.stopMove();
+		} else if (mob.thinks()) {
+			target = tempt.player().position();
+			if (!mob.isInWater()) {
+				mob.move(target, landSpeed());
+			}
+		}
+		return true;
+	}
+
 	/** Drops what it was doing and where it was going. */
 	private void halt() {
 		struck = false;
@@ -1279,7 +1324,8 @@ public final class SwimDriver implements AnimalRoutine {
 			haul();
 			return;
 		}
-		boolean ashore = current == Choice.ASHORE && target != null;
+		boolean ashore = target != null && (current == Choice.ASHORE
+				|| current == Choice.TEMPT && !water(mob.level(), BlockPos.containing(target)));
 		if (!mob.isInWater()) {
 			if (ashore && mob.action() == null && horizontal(target) > ARRIVED) {
 				if (!mob.isMoving() && mob.getNavigation().isDone()) {
@@ -1306,7 +1352,7 @@ public final class SwimDriver implements AnimalRoutine {
 		Level level = mob.level();
 		Vec3 velocity = Vec3.ZERO;
 		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW
-				|| current == Choice.COME || ashore
+				|| current == Choice.COME || current == Choice.TEMPT || ashore
 				// Its side is in the water before its middle is.
 				|| current == Choice.RETURN
 				|| fleeing() || charging() || surfacing ? target : null;
@@ -1334,7 +1380,7 @@ public final class SwimDriver implements AnimalRoutine {
 			if (current == Choice.FEED) {
 				floatY = Math.min(floatY, feedY);
 			} else if (target != null && (current == Choice.WANDER || current == Choice.TO_FOOD
-					|| current == Choice.FOLLOW || current == Choice.COME)) {
+					|| current == Choice.FOLLOW || current == Choice.COME || current == Choice.TEMPT)) {
 				floatY = Math.min(floatY, straight ? target.y : to.y);
 			} else if (routine.gills()) {
 				floatY = Math.min(floatY, mob.getY());
