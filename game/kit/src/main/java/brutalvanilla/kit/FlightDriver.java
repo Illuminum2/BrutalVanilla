@@ -67,6 +67,8 @@ public final class FlightDriver implements AnimalRoutine {
 	private static final double ARRIVED = 0.6, DOWN = 0.3;
 	/** Blocks above a landing point it crosses at, at least. */
 	static final double CLEAR = 2;
+	/** Blocks between two that eat at one carcass, at least. */
+	private static final double ELBOW = 0.2;
 	/** Blocks from its rest place that count as standing at it. */
 	private static final double AT_HOME = 1;
 	/** Blocks from its circle's point that count as on the circle. */
@@ -469,7 +471,9 @@ public final class FlightDriver implements AnimalRoutine {
 			return false;
 		}
 		Vec3 away = DefaultRandomPos.getPosAway(mob, 8, 2, yielded.position());
-		if (away == null || !mob.getNavigation().moveTo(away.x, away.y, away.z, mob.speedModifier(walk))) {
+		// One step aside is not out of its way.
+		if (away == null || away.distanceTo(mob.position()) < 4
+				|| !mob.getNavigation().moveTo(away.x, away.y, away.z, mob.speedModifier(walk))) {
 			return false;
 		}
 		yielded = null;
@@ -571,6 +575,10 @@ public final class FlightDriver implements AnimalRoutine {
 			flyToDue = true;
 		}
 		Decision decision = choose(dayTime);
+		if (decision.choice() == Choice.FEED && (stoop == null || stoop.kill() == null) && !free(mob.position())
+				&& !(current == Choice.GO_TO_FOOD && !mob.isMoving()) && besideOthers(at(food)) != null) {
+			decision = new Decision(Choice.GO_TO_FOOD, decision.behaviour(), null, false, "another eats here: round the carcass");
+		}
 		if (food != null && (decision.choice() == Choice.GO_TO_FOOD || decision.choice() == Choice.FEED)) {
 			take(food);
 		}
@@ -891,7 +899,8 @@ public final class FlightDriver implements AnimalRoutine {
 	 */
 	private @Nullable Vec3 target(Choice choice) {
 		if (choice == Choice.GO_TO_FOOD) {
-			return food == null ? null : stoop != null && stoop.kill() != null ? at(food) : besideOthers(at(food));
+			Vec3 beside = food == null || stoop != null && stoop.kill() != null ? null : besideOthers(at(food));
+			return beside != null || food == null ? beside : at(food);
 		}
 		if (choice == Choice.FOLLOW) {
 			return follow.spot();
@@ -906,8 +915,8 @@ public final class FlightDriver implements AnimalRoutine {
 				mob.getBlockZ()), mob.getZ());
 	}
 
-	/** On the carcass, or with another there on the nearest free block round it, still at it; on it with none free. */
-	private Vec3 besideOthers(Vec3 carcass) {
+	/** On the carcass, or with another there on the nearest free block round it, still at it; null with none free. */
+	private @Nullable Vec3 besideOthers(Vec3 carcass) {
 		Vec3 nearest = null;
 		for (int x = -1; x <= 1; x++) {
 			for (int z = -1; z <= 1; z++) {
@@ -923,7 +932,7 @@ public final class FlightDriver implements AnimalRoutine {
 				}
 			}
 		}
-		return nearest == null ? carcass : nearest;
+		return nearest;
 	}
 
 	/** Whether it can stand there with nobody on that place. Of two that come down on it, the one with the lower id has it. */
@@ -931,7 +940,7 @@ public final class FlightDriver implements AnimalRoutine {
 		// A little up, over the carpet or slab edge it may stand on.
 		AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(to.add(0, 0.1, 0));
 		return mob.level().noCollision(mob, body) && !mob.level().noCollision(mob, body.move(0, -0.5, 0))
-				&& mob.level().getEntitiesOfClass(LivingEntity.class, body.expandTowards(0, CLEAR, 0), o -> o != mob
+				&& mob.level().getEntitiesOfClass(LivingEntity.class, body.inflate(ELBOW, 0, ELBOW).expandTowards(0, CLEAR, 0), o -> o != mob
 						&& o.isAlive() && !o.isSpectator() && (!o.isNoGravity() || o.getId() < mob.getId())).isEmpty();
 	}
 
