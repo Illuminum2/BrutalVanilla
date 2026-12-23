@@ -239,7 +239,7 @@ class SwimPlanTests(unittest.TestCase):
                 swim_plan.compile_swim(ROOT, "green_sea_turtle")
 
     def test_a_hunter_without_a_rest_fishes_in_bites(self):
-        for mob, speed, air in (("orca", "7.6F", ", 0.2"), ("great_white_shark", "0.9F", "")):
+        for mob, speed, air in (("orca", "7.6F", ", 0.2"), ("great_white_shark", "0.9F", ", SwimRoutine.GILLS")):
             fields, deferred = swim_plan.compile_swim(ROOT, mob)
             self.assertIn('new SwimRoutine.Feed(new Action("fish", "attack", new Duration(80, 400)), ', fields["SWIM"])
             within = {"orca": 32, "great_white_shark": 24}[mob]
@@ -279,7 +279,8 @@ class SwimPlanTests(unittest.TestCase):
         fields, deferred = swim_plan.compile_swim(ROOT, "northern_pike")
         self.assertIn('new SwimRoutine.Feed(new Action("fish", "lurk", new Duration(200, 1200)), ', fields["SWIM"])
         self.assertTrue(fields["SWIM"].endswith(
-            ', 0.3, "attack"), SwimRoutine.Rest.NONE).with(new GroundPlan.Young(0.215, null))'), fields["SWIM"])
+            ', 0.3, "attack"), SwimRoutine.Rest.NONE, SwimRoutine.GILLS).with(new GroundPlan.Young(0.215, null))'), fields["SWIM"])
+        self.assertFalse([d for d in deferred if d.startswith("diving")], deferred)
         # No alert and no gait on land: it moves off in the water at once.
         self.assertEqual(fields["SWIM_THREATS"], (
             'new SwimThreats.Plan(null, new SwimThreats.Flee("flee", 0F, 3.4F, 6, 100, 12, new Duration(200, 400), false), '

@@ -54,6 +54,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final double DEEP = 8;
 	/** How deep it floats: the share of its height below the surface. */
 	static final double AFLOAT = 0.5;
+	/** How far below the surface a fish keeps its back: still water is drawn a ninth of a block lower than its block's top. */
+	private static final double UNDER = 0.15;
 	/** Blocks from a target that count as there. */
 	private static final double ARRIVED = 0.6;
 	/** Blocks from where it wants to get into the water that a path there may end. */
@@ -446,6 +448,9 @@ public final class SwimDriver implements AnimalRoutine {
 	 *                closes the rest's window
 	 */
 	public void tick(long dayTime) {
+		if (routine.gills()) {
+			mob.setAirSupply(mob.getMaxAirSupply());
+		}
 		hunger = clock.hunger(hunger);
 		tired = clock.tired(tired, current == Choice.REST && mob.isHeld(), holdLeft);
 		if ((routine.urged() != null || calls.waitsForUrge()) && mob.thinks()) {
@@ -477,7 +482,7 @@ public final class SwimDriver implements AnimalRoutine {
 			return;
 		}
 		if (current == Choice.CALL) {
-			if (calls.play(!mob.isInWater() || afloat())) {
+			if (calls.play(!mob.isInWater() || routine.gills() || afloat())) {
 				return;
 			}
 			current = null;
@@ -617,6 +622,9 @@ public final class SwimDriver implements AnimalRoutine {
 			case TO_FOOD -> {
 				current = Choice.TO_FOOD;
 				target = Vec3.atBottomCenterOf(meal).add(0, routine.dives() ? IN_BLOCK : 0, 0);
+				if (routine.gills()) {
+					target = new Vec3(target.x, Math.min(target.y, floatY(mob, true)), target.z);
+				}
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND
 						+ 2 * Math.abs(target.y - mob.getY()) / CLIMB) + 5 * SECOND;
 			}
@@ -1018,7 +1026,7 @@ public final class SwimDriver implements AnimalRoutine {
 	 * some.
 	 */
 	private boolean comesUp() {
-		if (!routine.dives()) {
+		if (!routine.dives() || routine.gills()) {
 			return false;
 		}
 		double air = mob.getAirSupply() / (double) mob.getMaxAirSupply();
@@ -1063,7 +1071,12 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Whether it is up at the surface. */
 	private boolean afloat() {
-		return mob.getY() > surface(mob.level(), mob.position()) - AFLOAT * mob.getBbHeight() - IN_BLOCK;
+		return mob.getY() > floatY(mob, routine.gills()) - IN_BLOCK;
+	}
+
+	/** The highest it swims: half out of the water, or a fish just under it. */
+	static double floatY(AnimatedMob mob, boolean gills) {
+		return surface(mob.level(), mob.position()) - (gills ? mob.getBbHeight() + UNDER : AFLOAT * mob.getBbHeight());
 	}
 
 	/** Whether it feeds in bites: its feed's clip has no loop to hold and is played again for each bite. */
@@ -1155,7 +1168,6 @@ public final class SwimDriver implements AnimalRoutine {
 			}
 		}
 		Level level = mob.level();
-		double surface = surface(level, mob.position());
 		Vec3 velocity = Vec3.ZERO;
 		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW
 				|| current == Choice.COME || ashore
@@ -1179,14 +1191,18 @@ public final class SwimDriver implements AnimalRoutine {
 				}
 			}
 		}
-		double floatY = surface - AFLOAT * mob.getBbHeight();
+		double floatY = floatY(mob, routine.gills());
 		if (routine.dives() && !surfacing && !answering) {
 			if (current == Choice.FEED) {
 				floatY = Math.min(floatY, feedY);
 			} else if (target != null && (current == Choice.WANDER || current == Choice.TO_FOOD
 					|| current == Choice.FOLLOW || current == Choice.COME)) {
 				floatY = Math.min(floatY, straight ? target.y : to.y);
+			} else if (routine.gills()) {
+				floatY = Math.min(floatY, mob.getY());
 			}
+		} else if (routine.gills() && !charging()) {
+			floatY = Math.min(floatY, mob.getY());
 		}
 		if (charging() && target != null) {
 			floatY = Math.min(floatY, target.y);

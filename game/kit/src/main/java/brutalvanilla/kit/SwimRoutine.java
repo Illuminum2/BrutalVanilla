@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  * SwimThreats}) and deep-water depth.
  *
  * @param airBelow the share of its breath below which it comes up ({@code surface}'s {@code air_below}); 0 for a plan
- *                 without one, which stays at the surface
+ *                 without one, which stays at the surface; {@link #GILLS} for a fish
  * @param breathe  the clip of its breath up there, {@code surface}'s {@code breathe}; null without one
  * @param follow   its {@code follow_group}, swum at its wander's speed, and walked on land by one that goes ashore; null without one
  * @param feed     null for a swimmer whose only food is what it kills (the crocodile's): its {@link WaterHuntDriver}
@@ -38,6 +38,9 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes,
 		List<SwimCalls.Own> calls, GroundPlan.@Nullable Wander stroll, @Nullable Urged urged,
 		GroundPlan.@Nullable Young young) {
+	/** The {@code airBelow} of a plan with {@code surface = false}: it stays under with its whole body and needs no air. */
+	public static final double GILLS = -1;
+
 	private static final int TRIES = 16;
 	private static final double CLIMB = 4;
 
@@ -222,7 +225,7 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 		if (!(range > 0)) {
 			throw new IllegalArgumentException("wander.range: expected blocks > 0, got " + range);
 		}
-		if (!(airBelow >= 0 && airBelow < 1)) {
+		if (!(airBelow >= 0 && airBelow < 1 || airBelow == GILLS)) {
 			throw new IllegalArgumentException("surface.starts.air_below: expected a share of its breath, got " + airBelow);
 		}
 		stayIn = Set.copyOf(stayIn);
@@ -230,9 +233,14 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 		calls = List.copyOf(calls);
 	}
 
-	/** Whether it goes below the surface, as its plan says when it comes up to breathe. */
+	/** Whether it goes below the surface, as its plan says when it comes up to breathe or that it never does. */
 	public boolean dives() {
-		return airBelow > 0;
+		return airBelow != 0;
+	}
+
+	/** Whether it is a fish, which never comes up for air. */
+	public boolean gills() {
+		return airBelow == GILLS;
 	}
 
 	/**
