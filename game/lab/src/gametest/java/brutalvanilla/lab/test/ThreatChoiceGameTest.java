@@ -98,12 +98,12 @@ public final class ThreatChoiceGameTest {
 				.thenSucceed();
 	}
 
-	/** Through a gap too narrow for it, it sees the wolf that ignores its warning: it charges round the row and strikes. */
+	/** Between trunks too close for it to pass, it sees the wolf that ignores its warning: it charges round the row and strikes. */
 	@GameTest(structure = PAD, maxTicks = 1800, padding = 32)
-	public void aRhinoChargesRoundAGapTooNarrowForIt(GameTestHelper helper) {
+	public void aRhinoChargesRoundARowOfTrunks(GameTestHelper helper) {
 		Grazer rhino = spawn(helper, Species.WHITE_RHINOCEROS);
-		for (int x = 7; x <= 18; x++) {
-			for (int y = 2; y <= 4 && x != (int) EDGE.x; y++) {
+		for (int x = 7; x <= 17; x += 2) {
+			for (int y = 2; y <= 4; y++) {
 				helper.setBlock(x, y, 16, Blocks.STONE);
 			}
 		}
