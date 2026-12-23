@@ -1168,6 +1168,8 @@ its own mass, speed and defence.
 `CrocodileGameTest` shows it taking a zebra at the water's edge. Its silent
 `alert` (within its flee's 8 blocks, 10 threat-free seconds) gives it the
 swimmers' recovery after a hit.
+It goes to a kill that lies ashore in the same way, and leaves one with no
+safe way to it.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,

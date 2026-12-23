@@ -752,10 +752,15 @@ public final class WaterHuntDriver {
 				go(next, speed, way.isEmpty() ? AT_KILL : 0);
 			} else if (plan.landSpeed() > 0 && edge.over(mob, to, routine.hunt().chase().gait().speed())) {
 				return hunger;
-			} else if (plan.landSpeed() <= 0 || !mob.isMoving() && ++killTries > KILL_TRIES) {
+			} else if (plan.landSpeed() <= 0) {
 				leaveKill("left its kill");
-			} else if (!mob.isMoving()) {
-				mob.move(to, plan.landSpeed());
+			} else if (!mob.isMoving() && mob.getNavigation().isDone() && mob.onGround()) {
+				// In the air no path is searched for.
+				if (++killTries > KILL_TRIES) {
+					leaveKill("left its kill");
+				} else if (!walksToKill(to)) {
+					leaveKill("no safe way to its kill");
+				}
 			}
 			return hunger;
 		}
@@ -866,6 +871,21 @@ public final class WaterHuntDriver {
 				walk(goal, plan.landSpeed() > 0 ? plan.landSpeed() : speed);
 			}
 		}
+	}
+
+	/** On land to its kill: straight over safe ground at its first try, else on a path; false with no safe way. */
+	private boolean walksToKill(Vec3 to) {
+		boolean safe = StraightWay.safe(mob, to);
+		if (!safe || killTries > 1) {
+			var path = mob.getNavigation().createPath(to.x, to.y, to.z, 0);
+			if (path != null && path.canReach()) {
+				return mob.getNavigation().moveTo(path, mob.speedModifier(plan.landSpeed()));
+			}
+		}
+		if (safe) {
+			mob.move(to, plan.landSpeed());
+		}
+		return safe;
 	}
 
 	/** On land with its kill: straight over safe ground, else or once something stops it on a path round, with none it waits. */
