@@ -111,6 +111,12 @@ public final class CrossWaterGameTest {
 		getsOutOfTheStream(helper, Species.EURASIAN_LYNX, new Vec3(13.57, 4.362, 10.06), new Vec3(15.5, 5, 12.5));
 	}
 
+	/** Wider than the stream and stopped between its banks, it climbs out over them. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aBearWedgedBetweenTheBanksGetsOut(GameTestHelper helper) {
+		getsOutOfTheStream(helper, Species.BEAR, new Vec3(13.43, 6.23, 3.44), new Vec3(14.5, 7, 0.5));
+	}
+
 	/** A stream one block wide winds down steps over the whole pad; the animal starts in it at {@code from}, on a walk {@code to}. */
 	private static void getsOutOfTheStream(GameTestHelper helper, EntityType<Grazer> type, Vec3 from,
 			@Nullable Vec3 to) {
