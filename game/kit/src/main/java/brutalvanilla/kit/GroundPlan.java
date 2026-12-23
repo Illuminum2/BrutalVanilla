@@ -228,9 +228,11 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 *
 	 * @param sit     the clip it holds when told to sit, null without that command
 	 * @param greet   the clip it greets its owner with, null without one
+	 * @param shoulder the clip it perches in on its owner's shoulder, null for one that does not get on
 	 * @param defends it turns on what hurts its owner as on what hurts one of its group
 	 */
-	public record Owner(boolean follows, @Nullable String sit, @Nullable String greet, boolean defends) {}
+	public record Owner(boolean follows, @Nullable String sit, @Nullable String greet, @Nullable String shoulder,
+			boolean defends) {}
 
 	/** This plan with these feeds, each following right after the behaviour it names. */
 	public GroundPlan withChained(List<Then> chained) {

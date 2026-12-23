@@ -108,6 +108,19 @@ tries again. An alarm another sends about its owner is ignored, but it still
 joins its group's flight, and one that defends its own may still turn on an
 owner who hits another of its group.
 
+With `shoulder` in its plan (the parrot's perch) it gets onto its owner's
+shoulder once they have stood still within 3 blocks of it for a second while
+it is idle and not told to sit (`perch`; an order to sit keeps it off also
+without a `commands.sit` clip, which the parrot's plan has none of). It rides there as the player's
+passenger (`ShoulderRideMixin`; the game refuses that otherwise), holds the
+clip and starts nothing else, one parrot at a time. As vanilla's it gets off
+when its owner falls more than half a block (a jump), is hurt, is in water,
+flies or sleeps, and also when it is hurt itself or told to sit, then waits
+10 seconds. An owner who dies, leaves the game or changes dimension leaves it
+where they were. While there the crosshair, melee pick and
+projectiles pass it, its owner's blows do not hurt it, and its owner does not
+see it in first person. A parrot takes no fall damage.
+
 With `greet` in its plan (the cat's rub) it greets its owner once each time
 they are together again, idle and within 3 blocks. With `defends_owner` (the
 wolf) it turns on what hurt its owner within 16 blocks as on what hurt one of
@@ -133,6 +146,19 @@ animal, within reach: the game's two-row chest menu, 18 slots (provisional).
 The chest is its body equipment; it and its contents are saved with it and drop
 when it dies, and one with a chest does not despawn. It can still be saddled
 and ridden. There is no chest model yet, so the chest cannot be seen.
+
+With `[owner] dye = true` (the domestic sheep) a player dyes it with a dye, one
+per use, and the parts of its model named `wool_*`, with all in them, take the
+game's sheep tint of that colour. It is saved with the animal; with none it is
+as painted. Lambs' colours, shearing and coloured wool drops are the game
+mod's, which reads and sets the colour:
+
+```java
+@Nullable DyeColor AnimatedMob.dyeColor()           // null: not dyed
+void AnimatedMob.setDyeColor(@Nullable DyeColor c)  // null takes the dye off
+
+lamb.setDyeColor(ewe.dyeColor());
+```
 
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what

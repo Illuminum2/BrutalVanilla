@@ -520,7 +520,7 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	public String behaviour() {
 		if (ridden) {
-			return "ridden";
+			return mob.getVehicle() instanceof Player ? "perch" : "ridden";
 		}
 		if (climb != null && climb.busy()) {
 			return climb.name();
@@ -586,7 +586,7 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	public String reason() {
 		if (ridden) {
-			return "a player rides it";
+			return mob.getVehicle() instanceof Player ? "on its owner's shoulder" : "a player rides it";
 		}
 		if (air != null && air.reason() != null) {
 			return air.reason();
@@ -1012,7 +1012,12 @@ public final class GroundRoutine implements AnimalRoutine {
 				&& mob.phase() == MobAnimation.Phase.HOLD, holdLeft);
 		// Under a rider it does nothing of its own; only its drives go on.
 		// One it cannot be steered by still has to swim for both.
-		if (mob.getControllingPassenger() instanceof Player || mob.getFirstPassenger() instanceof Player && !mob.isInWater()) {
+		boolean perched = owned != null && owned.perched();
+		if (perched) {
+			// Where its owner takes it is its home.
+			settle();
+		}
+		if (perched || mob.getControllingPassenger() instanceof Player || mob.getFirstPassenger() instanceof Player && !mob.isInWater()) {
 			if (!ridden) {
 				stop();
 				heard = null;
@@ -1112,7 +1117,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		if (owned != null && stepsNow() == null && (followsOwner(wading) || !wading && current == null && response == null
-				&& mob.onGround() && mob.action() == null && !mob.hasWaiting() && owned.greets())) {
+				&& mob.onGround() && mob.action() == null && !mob.hasWaiting() && (owned.greets() || owned.perches()))) {
 			return;
 		}
 		// Steps under way end first; no new ones start while it follows.
