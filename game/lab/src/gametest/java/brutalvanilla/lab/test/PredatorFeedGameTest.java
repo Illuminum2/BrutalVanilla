@@ -73,6 +73,48 @@ public final class PredatorFeedGameTest {
 				.thenSucceed();
 	}
 
+	/** A carcass a block up beside it: a straight step would only push against the ledge, so it finds the way up. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aBearGetsUpALedgeToACarcass(GameTestHelper helper) {
+		Grazer bear = hungryBear(helper, 12.8);
+		for (int x = 14; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, 2, z, Blocks.GRASS_BLOCK);
+			}
+		}
+		helper.setBlock(15, 3, 12, Blocks.CARPET.pink());
+		helper.succeedWhen(() -> helper.assertTrue(bear.needs().hunger() < 0.5, "not fed: " + bear.reason() + " at "
+				+ helper.relativeVec(bear.position())));
+	}
+
+	/** The nearest carcass lies on a rock it cannot climb: it leaves that one alone and eats the other. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aBearLeavesACarcassItCannotGetTo(GameTestHelper helper) {
+		Grazer bear = hungryBear(helper, 8.5);
+		for (int x = 11; x <= 15; x++) {
+			for (int z = 10; z <= 14; z++) {
+				helper.setBlock(x, 2, z, Blocks.STONE);
+				helper.setBlock(x, 3, z, Blocks.STONE);
+			}
+		}
+		helper.setBlock(13, 4, 12, Blocks.CARPET.pink());
+		helper.setBlock(4, 2, 20, Blocks.CARPET.pink());
+		helper.succeedWhen(() -> helper.assertTrue(bear.needs().hunger() < 0.5, "not fed: " + bear.reason() + " at "
+				+ helper.relativeVec(bear.position())));
+	}
+
+	private static Grazer hungryBear(GameTestHelper helper, double from) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
+			}
+		}
+		Grazer bear = helper.spawnWithNoFreeWill(Species.BEAR, new Vec3(from, 2, 12.5));
+		bear.automatic("day");
+		bear.drives(1, 0, false);
+		return bear;
+	}
+
 	/** Hungry, with the only carcass beyond its feed's reach: it never feeds, and says why. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void noCarcassInReachItDoesNotFeed(GameTestHelper helper) {

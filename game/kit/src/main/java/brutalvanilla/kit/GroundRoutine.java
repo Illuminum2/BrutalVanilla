@@ -2184,8 +2184,15 @@ public final class GroundRoutine implements AnimalRoutine {
 		return carrion.decide(hunger, sensed);
 	}
 
-	/** Those its site reports, the kill it took, and, once hungry, the kills of others that it may go to. */
+	/** The carcasses it knows of, without those it just found no way to. */
 	private List<Seen> carcasses(double within) {
+		List<Seen> found = known(within);
+		found.removeIf(s -> mob.tickCount < noWayUntil.getOrDefault(BlockPos.containing(s.x(), s.y(), s.z()), 0));
+		return found;
+	}
+
+	/** Those its site reports, the kill it took, and, once hungry, the kills of others that it may go to. */
+	private List<Seen> known(double within) {
 		List<Seen> found = new ArrayList<>(site.carcasses(mob.level(), mob.position(), within));
 		if (taken != null) {
 			found.add(taken);
@@ -2308,19 +2315,41 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 	}
 
-	/** On its way to the carcass: a path to it, or a straight step once it is near. */
+	/**
+	 * On its way to the carcass: a path to it, or a straight step once it is near and nothing stands between. One it finds
+	 * no way to it leaves alone for a while.
+	 */
 	private void goTo(Seen target, float speed) {
 		if (walking() || mob.isMoving()) {
 			return;
 		}
 		Vec3 to = new Vec3(target.x(), target.y(), target.z());
-		if (Math.hypot(to.x - mob.getX(), to.z - mob.getZ()) <= STEP_TO) {
+		if (Math.hypot(to.x - mob.getX(), to.z - mob.getZ()) <= STEP_TO && !mob.horizontalCollision
+				&& Math.abs(to.y - mob.getY()) <= mob.maxUpStep()) {
 			mob.move(to, speed);
-		} else if (!mob.getNavigation().moveTo(to.x, to.y, to.z, mob.speedModifier(speed))) {
-			quitCarrion("no path to the carcass");
-			// It asks again only after a pause, as it would for a blocked walk.
-			nextChoice = 3 * SECOND;
+			return;
 		}
+		BlockPos at = BlockPos.containing(to);
+		Path path = mob.getNavigation().createPath(at, 0);
+		if (path != null && !path.canReach()) {
+			path = mob.getNavigation().createPath(at, 1);
+		}
+		if (path == null) {
+			// It could not search, in a hop say: it asks again after a pause, as it would for a blocked walk.
+			quitCarrion("no path to the carcass");
+			nextChoice = 3 * SECOND;
+		} else if (!path.canReach() || path.getNodeCount() <= 1) {
+			noWay(at);
+			quitCarrion("no way to the carcass");
+		} else {
+			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
+		}
+	}
+
+	/** Remembers that it found no way there, for a pause. */
+	private void noWay(BlockPos to) {
+		noWayUntil.values().removeIf(until -> until <= mob.tickCount);
+		noWayUntil.put(to, mob.tickCount + PATH_PAUSE + mob.getId() % PATH_PAUSE);
 	}
 
 	/** Ends its carrion feed, on the way or eating, and keeps the hunger it has: the driver has lowered it already. */
@@ -2840,8 +2869,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (path == null || !path.canReach()) {
 			// With no path at all it could not search, in the air say: that is no answer.
 			if (path != null) {
-				noWayUntil.values().removeIf(until -> until <= mob.tickCount);
-				noWayUntil.put(nearest, mob.tickCount + PATH_PAUSE + mob.getId() % PATH_PAUSE);
+				noWay(nearest);
 			}
 			return false;
 		}
