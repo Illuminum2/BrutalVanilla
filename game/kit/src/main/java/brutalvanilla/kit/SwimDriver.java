@@ -21,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.pathfinder.Path;
@@ -37,7 +38,8 @@ import org.jspecify.annotations.Nullable;
  * SwimRoutine.Ashore}); rested, it heads back. A plan with a {@link SwimRoutine.HaulOut} plays its clip at the shore
  * while the body goes up and over the edge. A hit wakes it, and it does not rest again until it has recovered ({@link
  * HitRecovery}). A plan with {@link SwimThreats} watches a threat, floating or standing still and facing it, and flees
- * it: on land to the nearest water, in the water away from the threat.
+ * it: on land to the nearest water, in the water away from the threat. Another's warning drives it off as it does a
+ * ground animal ({@link HuntRoutine.Profile#givesWayTo}).
  *
  * <p>It goes straight. On its way back to the water it walks round what stops it, and in the water it finds its way
  * round ({@link WaterWay}), but not on its way ashore, up for air, in a flight or a charge. shortcut: elsewhere it
@@ -96,6 +98,9 @@ public final class SwimDriver implements AnimalRoutine {
 	private final @Nullable SwimThreats threats;
 	/** Its hunt from the water, null for one that does not hunt (#450). */
 	private final @Nullable WaterHuntDriver hunt;
+	private final Function<LivingEntity, HuntRoutine.@Nullable Profile> profiles;
+	/** The one that warned it off, and it has yet to move away from. */
+	private @Nullable AnimatedMob yielded;
 	/** Whether it answered a threat at its last tick. */
 	private boolean answering;
 	/** Its charge has struck, and the strike may still play. */
@@ -183,6 +188,7 @@ public final class SwimDriver implements AnimalRoutine {
 		this.speed = speed;
 		this.mob = mob;
 		this.site = site;
+		this.profiles = profiles;
 		due = new boolean[routine.pastimes().size()];
 		random = new Random(seed);
 		calls = new SwimCalls(routine.calls(), mob, random);
@@ -340,6 +346,52 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 	}
 
+	/**
+	 * Another's warning display, answered as {@link GroundRoutine} does: aimed at this one, awake and only moving about or
+	 * stalking, it breaks off and moves away when it is the one to give way.
+	 */
+	private void warnedBy(Entity from) {
+		if (!(from instanceof AnimatedMob other) || other.earTargetId() != mob.getId() || answering || surfacing
+				|| !(free() || current == Choice.FOLLOW || current == Choice.COME)) {
+			return;
+		}
+		HuntRoutine.Profile own = profiles.apply(mob);
+		HuntRoutine.Profile its = profiles.apply(other);
+		if (own == null || its == null || !own.givesWayTo(its) || hunt != null && !hunt.warnedOff(other)) {
+			return;
+		}
+		halt();
+		reason = "warned off by the " + EntityType.getKey(other.getType()).getPath();
+		comeTo = null;
+		nextChoice = 0;
+		yielded = other;
+	}
+
+	/**
+	 * Off from the one it gave way to: in the water as it flees, on land as a ground animal walks off. False with no way,
+	 * as for one out of the water that never walks.
+	 */
+	private boolean walksOff(AnimatedMob from) {
+		Vec3 to = null;
+		if (mob.isInWater()) {
+			double[] point = routine.fleeTarget(random, mob.getX(), mob.getY(), mob.getZ(), from.getX(), from.getZ(),
+					(x, y, z) -> zoneAt(mob.level(), new Vec3(x, y, z), mob.getBbHeight(), site));
+			to = point == null ? null : new Vec3(point[0], point[1], point[2]);
+		} else if (threats == null || threats.plan().flee().run() > 0) {
+			to = DefaultRandomPos.getPosAway(mob, 8, 2, from.position());
+			if (to != null) {
+				mob.move(to, landSpeed());
+			}
+		}
+		if (to == null) {
+			return false;
+		}
+		current = Choice.WANDER;
+		target = to;
+		targetUntil = mob.tickCount + (int) (2 * horizontal(to) / (mob.isInWater() ? speed : landSpeed()) * SECOND) + SECOND;
+		return true;
+	}
+
 	/** A signal from a neighbour. */
 	public void hear(String signal, Entity from) {
 		if (threats != null) {
@@ -353,6 +405,9 @@ public final class SwimDriver implements AnimalRoutine {
 			glance.hear(signal, from, from instanceof LivingEntity other && hunt != null && hunt.takes(other));
 		}
 		notice(signal, from);
+		if (signal.equals(GroundRoutine.WARNING)) {
+			warnedBy(from);
+		}
 	}
 
 	/** Only one with nothing to do in its water comes to a hurt animal's call, by the ground routine's rule. */
@@ -432,6 +487,7 @@ public final class SwimDriver implements AnimalRoutine {
 		surfacing = false;
 		calls.stop();
 		comeTo = null;
+		yielded = null;
 		target = null;
 		current = null;
 		going = null;
@@ -521,6 +577,14 @@ public final class SwimDriver implements AnimalRoutine {
 			return;
 		}
 		nextChoice = THINK;
+		if (yielded != null) {
+			AnimatedMob from = yielded;
+			yielded = null;
+			// It moves off first, and only then chooses again.
+			if (walksOff(from)) {
+				return;
+			}
+		}
 		GroundPastimes.roll(routine.pastimes(), due, THINK, SECOND, random);
 		calls.roll(THINK, GroundTime.phase(dayTime));
 		GroundCalls.Call answer = free() ? calls.takeAnswer() : null;
@@ -972,6 +1036,7 @@ public final class SwimDriver implements AnimalRoutine {
 	private void halt() {
 		struck = false;
 		calls.stop();
+		yielded = null;
 		current = null;
 		going = null;
 		target = null;
