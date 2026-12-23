@@ -114,6 +114,17 @@ public final class FlightGameTest {
 		eatsBehindAWall(helper, 3);
 	}
 
+	/** Another stands on the carcass: it walks up beside that and does not take off and land there again and again. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
+	public void staysDownBesideASharedCarcass(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0.8, 0, DAY);
+		Vec3 carcass = ON_GROUND.add(2, 0, 2);
+		flier.carcass = helper.absoluteVec(carcass);
+		helper.spawnWithNoFreeWill(Species.PARROT, carcass).manual();
+		helper.onEachTick(() -> helper.assertTrue(flier.driver.where() != Where.AIR, "took off: " + flier.trace));
+		helper.runAfterDelay(250, helper::succeed);
+	}
+
 	private static void eatsBehindAWall(GameTestHelper helper, int away) {
 		Flier flier = new Flier(helper, ON_GROUND, 0.8, 0, DAY);
 		flier.carcass = helper.absoluteVec(ON_GROUND.add(away, 0, 3));
