@@ -155,10 +155,15 @@ public final class HuntDriver {
 		return clip != null && !clip.hasLoop() && clip.name().equals(routine.hunt().stalk().strike());
 	}
 
-	/** Whether its pounce is past the crouch (the clip's loop), which is still part of the stalk, as is a rush: it is that short. */
+	/** Whether its pounce has left the ground. Until then it is still part of the stalk, as is a rush: it is that short. */
 	private boolean leaps() {
 		Clip clip = mob.action();
-		return clip != null && !rushes() && (!clip.hasLoop() || leapTicks >= Math.round(clip.loopEnd() * SECOND));
+		return clip != null && !rushes() && (!clip.hasLoop() || leapTicks > takeOff(clip));
+	}
+
+	/** The tick of its pounce in which it leaves the ground, shortly after the crouch, the clip's loop. */
+	private static int takeOff(Clip clip) {
+		return Math.round(clip.loopEnd() * SECOND) + LEAP_FROM;
 	}
 
 	/** Whether its diet allows this animal as prey where it is ({@code i_can_take_it}, style/signals.toml). */
@@ -481,7 +486,7 @@ public final class HuntDriver {
 			return;
 		}
 		// Played once, a clip runs straight on through its loop.
-		int from = Math.round(clip.loopEnd() * SECOND) + LEAP_FROM;
+		int from = takeOff(clip);
 		int to = from + LEAP_TO - LEAP_FROM;
 		if (leapTicks == from) {
 			face(target);

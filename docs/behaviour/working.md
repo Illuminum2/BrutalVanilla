@@ -887,8 +887,8 @@ does not count toward the hunt's time, but the whole stalk ends after 3 minutes
 that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
 (32) from 10. A swimmer lowers its head only to sleep; fliers and vanilla
 animals never spot, so nothing holds still for them. The crouch before a pounce
-is still the stalk, and unseen as it holds still. Once a ground hunter leaps
-or runs, it is a threat like any other to every animal its diet takes, not
+is still the stalk, and unseen as it holds still, until its feet leave the ground.
+Once a ground hunter leaps or runs, it is a threat like any other to every animal its diet takes, not
 only to the one it runs at (`AnimatedMob.charges`). A swimmer's lunge is not:
 its prey sees it by the stalk's rule while it swims at it, but not while it lurks.
 A calm ground hunter, awake, with no hunt on and not eating, counts as a threat to what its diet takes by the stalk's
