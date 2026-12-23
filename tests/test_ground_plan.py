@@ -32,6 +32,13 @@ class GroundPlanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "bison/behaviour.toml behaviours.graze.ends"):
                 ground_plan.compile_plan(ROOT, "bison")
 
+    def test_owner_tame_goes_into_the_plan(self):
+        for mob, java in (("grey_wolf", 'new Owner(true, "sit", null, true)'),
+                          ("domestic_cat", 'new Owner(true, "sit", "rub", false)'), ("horse", "new Owner(false, null, null, false)"),
+                          ("ocelot", "new Owner(false, null, null, false)")):
+            self.assertEqual(java, ground_plan.compile_plan(ROOT, mob)[0]["owner"])
+        self.assertNotIn("owner", ground_plan.compile_plan(ROOT, "plains_zebra")[0])
+
     def test_owner_tempt_goes_into_the_plan(self):
         routines, _ = ground_plan.compile_plan(ROOT, "cattle")
         self.assertEqual('List.of("minecraft:wheat")', routines["tempt"])
