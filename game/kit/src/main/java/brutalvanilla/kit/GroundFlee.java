@@ -315,6 +315,10 @@ public final class GroundFlee {
 		}
 		goal = null;
 		path = pathWithGroup();
+		if (group != null) {
+			org.slf4j.LoggerFactory.getLogger("HERD").info("HERD age {} at {} middle {} danger {} path {} reach {} end {} target {}", mob.tickCount, mob.position(), group.get(), danger(),
+					path != null, path != null && path.canReach(), path == null || path.getEndNode() == null ? null : path.getEndNode().asBlockPos(), path == null ? null : path.getTarget());
+		}
 		if (path != null && path.canReach()) {
 			run(path);
 			return;
