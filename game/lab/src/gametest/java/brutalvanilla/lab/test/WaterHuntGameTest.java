@@ -276,6 +276,44 @@ public final class WaterHuntGameTest {
 				.thenSucceed();
 	}
 
+	/** Lava on the shore before its kill, with a way round it: it walks round that. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterGoesRoundLavaToItsKill(GameTestHelper helper) {
+		LabAnimal otter = killBeyondLava(helper, Species.EURASIAN_OTTER, Species.COMMON_FROG, 15);
+		helper.succeedWhen(() -> helper.assertTrue(otter.reason().equals("eating") && !otter.isInWater(),
+				"does not eat: " + told(helper, otter)));
+	}
+
+	/** With no way round it leaves its kill there. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theCrocodileLeavesAKillBeyondLava(GameTestHelper helper) {
+		LabAnimal crocodile = killBeyondLava(helper, Species.CROCODILE, Species.GREY_SEAL, PAD_SIZE);
+		boolean[] went = {false};
+		helper.onEachTick(() -> went[0] |= crocodile.reason().equals("going to its kill") && !crocodile.isInWater());
+		helper.succeedWhen(() -> helper.assertTrue(went[0] && !crocodile.behaviour().equals("eat_kill"),
+				"does not leave it: " + told(helper, crocodile)));
+	}
+
+	/** It kills in the pool, and its kill comes to lie on the bank behind two blocks of lava. */
+	private static LabAnimal killBeyondLava(GameTestHelper helper, EntityType<Grazer> species, EntityType<Grazer> small, int end) {
+		openWater(helper, OPEN_TOP);
+		for (int z = 0; z < end; z++) {
+			helper.setBlock(POOL_TO + 2, OPEN_TOP, z, Blocks.LAVA);
+			helper.setBlock(POOL_TO + 3, OPEN_TOP, z, Blocks.LAVA);
+		}
+		LabAnimal prey = held(helper, small, new Vec3(17.5, OPEN_TOP, 12.5));
+		LabAnimal hunter = helper.spawn(species, new Vec3(12.5, OPEN_TOP, 12.5));
+		hunter.automatic("day");
+		Vec3 lies = helper.absoluteVec(new Vec3(POOL_TO + 4.5, OPEN_TOP + 1, 12.5));
+		helper.onEachTick(() -> {
+			if (!prey.isAlive() && !prey.isRemoved()) {
+				prey.snapTo(lies.x, lies.y, lies.z);
+			}
+			helper.assertTrue(!hunter.isInLava() && hunter.isAlive(), "in the lava: " + told(helper, hunter));
+		});
+		return hunter;
+	}
+
 	/** Across the pool up out of the water, but for the last 4 blocks. */
 	private static void wall(GameTestHelper helper) {
 		for (int z = POOL_FROM; z <= POOL_TO - 4; z++) {
