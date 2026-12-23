@@ -244,10 +244,14 @@ class LabTest(unittest.TestCase):
             with self.subTest(mob=mob):
                 for name in ("flee-near", "flee-hit"):
                     scene = scenes(mob)[name]
-                    self.assertNotIn("stage", scene)
+                    self.assertEqual([{"piece": "den", "size": 3, "distance": 7}] if mob == "badger" else None, scene.get("stage"))
                     self.assertFalse({"auto day", "expect graze"} & set(scene["setup"]))
                     self.assertNotIn("graz", scene["what"] + str(scene["questions"]))
         self.assertEqual(["auto day", "expect graze"], scenes("donkey")["flee-near"]["setup"][:2])
+        # The hippo sees 16 blocks far and is afraid enough to run from 4, so it first only watches one 12 off.
+        self.assertEqual("threat 12", scenes("common_hippopotamus")["flee-near"]["setup"][1])
+        # The armadillo rolls up where it is.
+        self.assertFalse({"flee-near", "flee-hit"} & set(scenes("three_banded_armadillo")))
 
     def test_a_wolf_scene_that_awaits_a_warning_is_left_out_for_one_that_runs_first(self):
         chosen, left_out = lab.own_scenes("behaviour", "common_ostrich")

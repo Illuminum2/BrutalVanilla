@@ -7,6 +7,7 @@ without the game's window, printing what the animal chose and whether each scene
 """
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -212,24 +213,24 @@ STANDS = ("expect warn", "expect attack")
 REFUGES = {"cliff": {"ledge"}, "burrow": {"burrow"}, "water": {"pool", "bank"}}
 
 
-def lone_wolf_strength(starts: str, blocks: float, hit: bool = False) -> int:
+def lone_wolf_strength(starts: str, blocks: float, hit: bool = False, sight: float = math.inf) -> int:
     """How specific the reason a compiled ThreatStart gives against a lone wolf `blocks` off is, 0 if none holds: the
     tests of its weightiest alternative that does, a hit counting two (ThreatStart.Test.weight). Nothing has warned or
-    alerted the animal, and only a `hit` has hurt it."""
+    alerted the animal, and only a `hit` has hurt it. Its fear grows from 0 at its `sight` to 1 (GroundRoutine.sense)."""
     best = 0
     for way in starts.split("ThreatStart.all(")[1:]:
         tests = re.findall(r'ThreatStart\.(not\(ThreatStart\.)?(\w+)\("?([\w.]*)', way)
         holds = {"within": lambda v: float(v) >= blocks, "heavier": lambda v: WOLF_KG > float(v),
-                 "hurt": lambda v: hit, "groupBeyond": lambda v: True, "fearAbove": lambda v: True, "near": lambda v: True}
+                 "hurt": lambda v: hit, "groupBeyond": lambda v: True, "fearAbove": lambda v: hit or 1 - blocks / sight > float(v), "near": lambda v: True}
         if all(holds.get(test, lambda v: False)(value) != bool(negated) for negated, test, value in tests):
             best = max(best, sum(2 if test == "hurt" else 1 for _, test, _ in tests))
     return best
 
 
-def wolf_strength(kind: str, response: str, blocks: float, hit: bool) -> int:
+def wolf_strength(kind: str, response: str, blocks: float, hit: bool, sight: float = math.inf) -> int:
     """How specific the reason of one compiled Warn, Defend or Flee against such a wolf is, 0 with none."""
     if "ThreatStart" in response:
-        return lone_wolf_strength(response, blocks, hit)
+        return lone_wolf_strength(response, blocks, hit, sight)
     # Plain starts: a warn's or flee's distance; a plain defend answers only a hit, and a flee may too.
     if hit and (kind == "Defend" or kind == "Flee" and int(re.search(FLEE_PLAN, response)["hurt"])):
         return 2
@@ -242,13 +243,23 @@ def responses(threats: str) -> list[tuple[str, str]]:
     return re.findall(r"new (Warn|Defend|Flee)\((.*?)(?=new (?:Warn|Defend|Flee|Hide)\(|$)", threats)
 
 
+def alert_within(threats: str) -> float:
+    """How far off the compiled alert sees a threat, 0 without one."""
+    alert = re.search(r'new Alert\("\w+", (?:null|"\w+"), (\d+)', threats)
+    return float(alert[1]) if alert else 0
+
+
 def wolf_flight(threats: str, blocks: float, hit: bool = False) -> str | None:
     """The compiled flee a lone wolf `blocks` off starts, or its `hit`, None if it has none or stands its ground instead: of a flee
     and a warn or defend the more specific runs, on a tie the flee (GroundPlan.respond). Of two flees that reach that
-    far it is the second, the faster one or the leap."""
+    far it is the second, the faster one or the leap. One that hides where it is (the armadillo) does that first."""
+    hide = re.search(r"new Hide\(.*", threats)
+    if hide and lone_wolf_strength(hide[0], blocks, hit):
+        return None
+    sight = alert_within(threats) or math.inf
     name, flees, stands = None, 0, 0
     for kind, response in responses(threats):
-        strength = wolf_strength(kind, response, blocks, hit)
+        strength = wolf_strength(kind, response, blocks, hit, sight)
         if kind != "Flee":
             stands = max(stands, strength)
         elif strength:
@@ -266,8 +277,7 @@ def fit_flight(scene: dict, threats: str) -> bool:
     name = wolf_flight(threats, blocks, "hit" in setup[:at]) or wolf_flight(threats, blocks)
     if name is None:
         return False
-    alert = re.search(r'new Alert\("\w+", (?:null|"\w+"), (\d+)', threats)
-    sight = float(alert[1]) if alert else 0
+    sight = alert_within(threats)
     # A wolf it is first only to watch: past the distance it runs from, yet in sight.
     first = setup[placed[0]].split()[1]
     runs = max((blocks for blocks in range(1, STAND_IN_RANGE + 1) if wolf_flight(threats, blocks)), default=0)
@@ -544,6 +554,10 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
                 scene["stage"] = scene.get("stage", []) + [{"piece": rest["at"], "size": 3}]
         elif "auto day" in scene.get("setup", []) and not rested and food(mob):
             scene["stage"] = scene.get("stage", []) + food(mob)
+        place = basics(mob)[1].get("at") if rested else None
+        if place and f'near("{place}"' in plan.get("threats", ""):
+            # It runs from a near wolf only with its refuge about (the badger's den); else it stands its ground.
+            scene["stage"] = [{"piece": place, "size": 3, "distance": 7}]
         if "threats" not in plan and any(step.split()[0] == "threat" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no threat response of {mob}")
             continue
