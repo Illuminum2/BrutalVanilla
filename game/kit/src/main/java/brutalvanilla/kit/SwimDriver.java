@@ -147,8 +147,8 @@ public final class SwimDriver implements AnimalRoutine {
 	/** Where it last got on on its way ashore, and when. */
 	private Vec3 gotTo = Vec3.ZERO;
 	private int gotOn;
-	/** The places ashore, and in the water from there, it could not get to, each with the tick until which it looks for another. */
-	private final Map<BlockPos, Integer> noShore = new HashMap<>();
+	/** The places ashore, and those in the water from land, it could not get to, each with the tick until which it looks for another. */
+	private final Map<BlockPos, Integer> noShore = new HashMap<>(), noWater = new HashMap<>();
 	/** The tick it may look for a place to breathe at again. */
 	private int nextAir;
 	/** The food last found elsewhere, and the tick it may look for some again. */
@@ -279,6 +279,7 @@ public final class SwimDriver implements AnimalRoutine {
 		nextChoice = 0;
 		nextShore = 0;
 		noShore.clear();
+		noWater.clear();
 		nextAir = 0;
 		nextMeal = 0;
 	}
@@ -636,7 +637,7 @@ public final class SwimDriver implements AnimalRoutine {
 				}
 				if (over || stuck()) {
 					// It got nowhere, or lies across water too narrow for it: other water may be open.
-					giveUp(target);
+					giveUp(noWater, target);
 				}
 			}
 			if (current == Choice.TO_FOOD && !atFood(target) && eatsAt(meal)) {
@@ -650,7 +651,7 @@ public final class SwimDriver implements AnimalRoutine {
 				if (!there && (going != null || routine.seeksPlace(tired, open)) && atRestPlace(BlockPos.containing(target))) {
 					if (stuck()) {
 						// Another place may be open, so it looks for one at once.
-						giveUp(target);
+						giveUp(noShore, target);
 					} else if (mob.tickCount < targetUntil) {
 						return;
 					} else {
@@ -779,7 +780,7 @@ public final class SwimDriver implements AnimalRoutine {
 			if (mob.tickCount < nextShore) {
 				return false;
 			}
-			shore = nearestOnLand(pos -> atPlace(pos, at) && !inVain(pos));
+			shore = nearestOnLand(pos -> atPlace(pos, at) && !inVain(noShore, pos));
 			if (shore == null) {
 				nextShore = mob.tickCount + LOOK_AGAIN;
 				return false;
@@ -838,7 +839,7 @@ public final class SwimDriver implements AnimalRoutine {
 				(place, blocks) -> false, sight -> List.of(), false, mob.form()), false)) {
 			return false;
 		}
-		shore = nearest(pos -> atPlace(pos, pastime.at()) && !inVain(pos));
+		shore = nearest(pos -> atPlace(pos, pastime.at()) && !inVain(noShore, pos));
 		if (shore == null) {
 			nextShore = mob.tickCount + LOOK_AGAIN;
 			return false;
@@ -901,14 +902,14 @@ public final class SwimDriver implements AnimalRoutine {
 		return mob.tickCount - gotOn > STUCK;
 	}
 
-	private void giveUp(Vec3 place) {
-		noShore.values().removeIf(until -> until <= mob.tickCount);
-		noShore.put(BlockPos.containing(place), mob.tickCount + TRY_AGAIN);
+	private void giveUp(Map<BlockPos, Integer> places, Vec3 place) {
+		places.values().removeIf(until -> until <= mob.tickCount);
+		places.put(BlockPos.containing(place), mob.tickCount + TRY_AGAIN);
 	}
 
-	/** Whether it just could not get to a place ashore, or into the water, here. */
-	private boolean inVain(BlockPos pos) {
-		return noShore.entrySet().stream()
+	/** Whether it just could not get to one of these places here. */
+	private boolean inVain(Map<BlockPos, Integer> places, BlockPos pos) {
+		return places.entrySet().stream()
 				.anyMatch(e -> mob.tickCount < e.getValue() && e.getKey().closerThan(pos, SAME_SHORE));
 	}
 
@@ -1479,7 +1480,7 @@ public final class SwimDriver implements AnimalRoutine {
 		if (mob.tickCount < nextShore) {
 			return SwimRoutine.Place.NONE;
 		}
-		shore = nearestOnLand(pos -> atRestPlace(pos) && !inVain(pos));
+		shore = nearestOnLand(pos -> atRestPlace(pos) && !inVain(noShore, pos));
 		if (shore == null) {
 			nextShore = mob.tickCount + LOOK_AGAIN;
 			return SwimRoutine.Place.NONE;
@@ -1552,7 +1553,7 @@ public final class SwimDriver implements AnimalRoutine {
 	 */
 	private @Nullable Vec3 nearestWater() {
 		Predicate<BlockPos> swims = pos -> routine.stayIn().contains(
-				zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site)) && !inVain(pos);
+				zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site)) && !inVain(noWater, pos);
 		BlockPos roomy = nearest(pos -> swims.test(pos) && room(pos) != null);
 		if (roomy != null) {
 			return room(roomy);
