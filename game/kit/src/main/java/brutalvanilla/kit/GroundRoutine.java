@@ -500,6 +500,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		nextChoice = 0;
 	}
 
+	@Override
+	public boolean respondsToThreat() {
+		return response != null;
+	}
+
 	public String behaviour() {
 		if (climb != null && climb.busy()) {
 			return climb.name();

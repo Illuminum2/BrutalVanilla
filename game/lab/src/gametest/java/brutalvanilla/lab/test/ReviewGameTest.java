@@ -388,6 +388,29 @@ public final class ReviewGameTest {
 				.thenSucceed();
 	}
 
+	/** Cattle's flight from a wolf this near is their {@code panic}: a scene waits for its end as for a {@code flee}'s. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = THREAT_PADDING)
+	public void aSceneTakesAFlightOfAnyNameForNoCalm(GameTestHelper helper) {
+		openWalls(helper);
+		Path folder = folder("panic");
+		write(folder.resolve("scenes.json"), """
+				[{"id":"panic", "title":"Panic", "what":"A wolf appears", "mob":"cattle",
+				  "setup":["auto day", "expect graze", "threat 2", "behaves panic", "remove", "expect calm"],
+				  "questions":[{"id":"q", "text":"Fine?"}]}]
+				""");
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		helper.startSequence()
+				.thenWaitUntil(() -> awaitRoutine(helper, review))
+				.thenExecute(() -> {
+					List<String> chosen = read(folder.resolve("decisions.jsonl")).lines()
+							.map(line -> JsonParser.parseString(line).getAsJsonObject().get("behaviour").getAsString())
+							.toList();
+					helper.assertFalse(List.of("panic", "alert").contains(chosen.getLast()), "not calm yet: " + chosen);
+					review.close();
+				})
+				.thenSucceed();
+	}
+
 	/**
 	 * The zebra and the horse (rest at any hour) and the red deer (by day) have their own scenes: {@code routine} rests
 	 * at night.
