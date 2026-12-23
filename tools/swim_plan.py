@@ -453,8 +453,8 @@ def compile_swim(root, mob):
                 if n not in played and n not in strolls and b.get("template") not in ("pastime", "call")]
     deferred += idle_waits + call_waits + stroll_waits
     deferred += waiting + no_follow + (hunt[1] if hunt else hunt_waits)
-    if plan.get("owner", {}).get("tempt"):
-        deferred.append("owner.tempt (a swimmer follows no player yet)")
+    tempt = plan.get("owner", {}).get("tempt")
+    tempt = f".tempting(List.of({', '.join(map(quote, tempt))}))" if tempt else ""
     if len(dives) != 1 and not gills:
         deferred.append("diving (no surface to say when it comes up to breathe)")
     if place and place_zone == "burrow":
@@ -483,7 +483,7 @@ def compile_swim(root, mob):
     fields = {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
                  f"{fed}, "
-                 f"{lies}{air}){stroll}{urged}.with({young})"),
+                 f"{lies}{air}){stroll}{urged}.with({young}){tempt}"),
         "SWIM_WINDOW": window,
         "SWIM_SPEED": f"{swim[gait]}F",
         "SWIM_THREATS": threats,

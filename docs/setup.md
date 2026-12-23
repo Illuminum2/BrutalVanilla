@@ -167,6 +167,7 @@ when their inputs change. Workflow and tool edits run the tool tests rather
 than rebuilding the catalog. There is no separate block generator yet.
 
 For shared tool or vocabulary changes that need a catalog-wide verification,
-use **Actions → check → Run workflow** on the branch. This is the same full
+use **Actions → check → Run workflow** on the branch, with no filter. This is the same full
 asset check as `python tools/assets.py check --all`, with the other checks
-where their code is present.
+where their code is present. With a filter it runs only the
+[GameTests that match](behaviour/working.md#run-chosen-gametests).

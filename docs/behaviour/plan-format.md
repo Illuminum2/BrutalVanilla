@@ -235,12 +235,12 @@ behaviour's.
 | `[[owner.yield]]` | list | what the player takes from it: `item`, `by` (the tool), optional `regrows` (`graze`) | `item = "minecraft:milk_bucket"`, `by = "minecraft:bucket"` |
 
 `commands`, `shoulder`, `greet`, `defends_owner` and `breed.tamed` need a
-mob that can be tamed: `tame` given and not `never`. A mob tamed by feeding (`tame.by = "feed"`)
-follows its owner unless told to sit. A mob ridden without taming (the
-dromedary) has `ride` and no `tame`. One tamed by
-`trust` or `ride` does not follow. Of `[owner]` the game runs only
-`tempt`, the owner of a `tame` (following and `commands.sit`, not the taming
-itself), for ground animals.
+mob that can be tamed: `tame` given and not `never`. A mob tamed by feeding
+(`tame.by = "feed"`) follows its owner unless told to sit; one tamed by
+`trust` or `ride` does not. A mob ridden without taming (the dromedary) has
+`ride` and no `tame`. Of `[owner]` the game runs only `tempt`, for animals on
+the ground and in the water, and the owner of a `tame` (following and
+`commands.sit`, not the taming itself), for ground animals.
 
 ### `[[wish]]` and `[[answer]]`
 
