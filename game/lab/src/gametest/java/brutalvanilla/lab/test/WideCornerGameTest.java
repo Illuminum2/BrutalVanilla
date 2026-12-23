@@ -29,6 +29,40 @@ public final class WideCornerGameTest {
 		walksRound(helper, Species.WALRUS);
 	}
 
+	/** Slowly from one side of the trench to right behind it: the way leads a body one block wide diagonally over its corner. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 16)
+	public void aSlowCrocodileGoesRoundTheCorner(GameTestHelper helper) {
+		crawlsRound(helper, false);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 16)
+	public void aSlowCrocodileGoesRoundTheOtherCorner(GameTestHelper helper) {
+		crawlsRound(helper, true);
+	}
+
+	private static void crawlsRound(GameTestHelper helper, boolean mirrored) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean trench = x >= 11 && x <= 12 && (mirrored ? z > 9 : z < 15);
+				for (int y = 0; y <= GRASS_Y; y++) {
+					helper.setBlock(x, y, z, trench && y > 0 ? Blocks.AIR : y == GRASS_Y ? Blocks.GRASS_BLOCK : Blocks.STONE);
+				}
+			}
+		}
+		Grazer crocodile = helper.spawnWithNoFreeWill(Species.CROCODILE, new Vec3(10.5, GRASS_Y + 1, 12.5));
+		crocodile.manual();
+		Vec3 to = helper.absoluteVec(new Vec3(13.5, GRASS_Y + 1, 12.5));
+		helper.onEachTick(() -> helper.assertTrue(helper.relativeVec(crocodile.position()).y > GRASS_Y,
+				"fell in at " + helper.relativeVec(crocodile.position())));
+		helper.startSequence()
+				.thenIdle(5)
+				.thenExecute(() -> helper.assertTrue(
+						crocodile.getNavigation().moveTo(to.x, to.y, to.z, crocodile.speedModifier(0.5F)), "no way"))
+				.thenWaitUntil(() -> helper.assertTrue(crocodile.distanceToSqr(to) < 3 && helper.relativeVec(crocodile.position()).x > 13,
+						"not there: " + helper.relativeVec(crocodile.position())))
+				.thenSucceed();
+	}
+
 	private static void walksRound(GameTestHelper helper, EntityType<Grazer> type) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {

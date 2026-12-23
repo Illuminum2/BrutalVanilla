@@ -1,14 +1,19 @@
 package brutalvanilla.kit;
 
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The game's walking, for any width. It sends a mob to a point half its whole blocks of width from the middle of each
@@ -21,7 +26,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * reached before the mob is up there. The mob then pushed against the step for good; here it jumps.
  *
  * <p>For the same reason the game lets a wide mob turn for the next node too early. Where that would take it over a drop,
- * it goes on to the point here first.
+ * it goes on to the point here first. From there the next point may lie diagonally over a corner with nothing under a
+ * body one block wide but lava or a drop: it goes there by the two straight sides instead.
  */
 final class AimNavigation extends GroundPathNavigation {
 	/** Blocks along each axis from the point it is sent to at which it is there. */
@@ -31,6 +37,10 @@ final class AimNavigation extends GroundPathNavigation {
 	/** Blocks a body that ends at a block's edge stays short of the next one. */
 	private static final double EDGE = 1.0E-4;
 
+	/** Where it goes before the next node, and on which path; null with nothing between. */
+	private @Nullable Vec3 via;
+	private @Nullable Path viaOn;
+
 	AimNavigation(Mob mob, Level level) {
 		super(mob, level);
 	}
@@ -38,6 +48,9 @@ final class AimNavigation extends GroundPathNavigation {
 	@Override
 	public void tick() {
 		super.tick();
+		if (!isDone() && via != null && viaOn == path) {
+			mob.getMoveControl().setWantedPosition(via.x, via.y, via.z, speedModifier);
+		}
 		if (!isDone() && mob.onGround() && mob.horizontalCollision
 				&& getGroundY(path.getNextEntityPos(mob)) - mob.getY() > mob.maxUpStep()) {
 			mob.getJumpControl().jump();
@@ -46,10 +59,21 @@ final class AimNavigation extends GroundPathNavigation {
 
 	@Override
 	protected void followThePath() {
+		if (via != null && viaOn == path && !there(via)) {
+			doStuckDetection(getTempMobPos());
+			return;
+		}
+		via = null;
 		Vec3 aim = path.getNextEntityPos(mob);
-		if (Math.abs(aim.x - mob.getX()) < THERE && Math.abs(aim.z - mob.getZ()) < THERE
-				&& Math.abs(aim.y - mob.getY()) < getMaxVerticalDistanceToWaypoint()) {
+		if (there(aim)) {
 			path.advance();
+			if (!path.isDone()) {
+				via = aside(aim, path.getNextEntityPos(mob));
+				viaOn = path;
+				if (via != null) {
+					return;
+				}
+			}
 		}
 		if (path.isDone()) {
 			return;
@@ -59,6 +83,30 @@ final class AimNavigation extends GroundPathNavigation {
 		} else {
 			super.followThePath();
 		}
+	}
+
+	private boolean there(Vec3 point) {
+		return Math.abs(point.x - mob.getX()) < THERE && Math.abs(point.z - mob.getZ()) < THERE
+				&& Math.abs(point.y - mob.getY()) < getMaxVerticalDistanceToWaypoint();
+	}
+
+	/** The corner to go by where nothing would carry its body on the diagonal to the next point; null with no need or none. */
+	private @Nullable Vec3 aside(Vec3 from, Vec3 to) {
+		if (mob.getBbWidth() < 1 || from.x == to.x || from.z == to.z || from.y != to.y || carried(from, to)) {
+			return null;
+		}
+		return Stream.of(new Vec3(to.x, from.y, from.z), new Vec3(from.x, from.y, to.z))
+				.filter(corner -> carried(from, corner) && carried(corner, to)).findFirst().orElse(null);
+	}
+
+	/** Whether something solid lies under some part of its body all the way. */
+	private boolean carried(Vec3 from, Vec3 to) {
+		double reach = mob.getBbWidth() / 2 - EDGE;
+		int steps = Mth.ceil(from.distanceTo(to) * 4);
+		return IntStream.rangeClosed(0, steps).mapToObj(i -> from.lerp(to, (double) i / steps).add(0, -0.5, 0))
+				.allMatch(at -> BlockPos.betweenClosedStream(BlockPos.containing(at.add(-reach, 0, -reach)),
+						BlockPos.containing(at.add(reach, 0, reach)))
+						.anyMatch(pos -> !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()));
 	}
 
 	/** Whether a wide mob near this point would leave safe ground if it turned for the next one now. */
