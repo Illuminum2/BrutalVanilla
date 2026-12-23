@@ -144,7 +144,8 @@ class LabTest(unittest.TestCase):
         chosen, left_out = lab.own_scenes("behaviour", "woolly_rhinoceros")
         self.assertEqual([scene["id"] for scene in chosen], [
             "routine", "neighbour", "threat-approaches", "threat-hits", "threat-retreats", "threat-vanishes",
-            "threat-wakes", "flee-hit"])      # a wolf is too light for it to flee one that only comes near
+            "threat-wakes"])      # a wolf is too light for it to flee, and a hit it answers with its horn
+        self.assertIn("flee-hit: the lab runs no flight of woolly_rhinoceros from a wolf", left_out)
         self.assertIn("flee-asleep: the lab runs no flight of woolly_rhinoceros from a wolf", left_out)
         self.assertIn("herd-regroup: the lab runs no regrouping of woolly_rhinoceros", left_out)
 
@@ -210,6 +211,40 @@ class LabTest(unittest.TestCase):
         self.assertIn("flee-asleep: the lab runs no flight of common_ostrich from a wolf", left_out_ostrich)
         self.assertIn("threat-wakes: only a hit wakes alpine_marmot", left_out)
         self.assertIn("flee-asleep: only a hit wakes alpine_marmot", left_out)
+
+    def test_a_flight_from_a_wolf_goes_by_the_plans_distances_and_hits(self):
+        def scene(mob, name):
+            return next(s for s in lab.own_scenes("behaviour", mob)[0] if s["id"] == name)
+        # The donkey runs from 3 blocks and 12 far: it watches a wolf 12 off, before and after.
+        donkey = scene("donkey", "flee-near")["setup"]
+        self.assertEqual(["threat 12", "behaves alert", "wait 40", "threat 2", "behaves flee", "behaves alert"], donkey[2:8])
+        # These run from 12 or 20 blocks on, so the wolf they only watch is farther off; and as they may run past what
+        # they watch, the scene waits out their longest flight instead.
+        for mob, far in (("horse", "18"), ("red_deer", "18"), ("saiga_antelope", "24")):
+            with self.subTest(mob=mob):
+                near = scene(mob, "flee-near")
+                self.assertEqual([f"threat {far}", "behaves alert", "wait 40", "threat 2", "behaves"],
+                                 [*near["setup"][2:6], near["setup"][6].split()[0]])
+                self.assertEqual("wait 400", near["setup"][7])
+                self.assertIn(f"watches a wolf {far} blocks ahead", near["what"])
+        self.assertEqual(["behaves panic", "behaves alert"], scene("cattle", "flee-hit")["setup"][4:6])
+        self.assertEqual(["behaves bolt", "wait 240"], scene("addax", "flee-hit")["setup"][4:6])
+        self.assertEqual(["behaves flee", "wait 400"], scene("capybara", "flee-hit")["setup"][4:6])
+        self.assertEqual("behaves flee", scene("wild_boar", "flee-hit")["setup"][4])    # once it has struck back
+        # It stays only in a refuge the stage has: the capybara would graze its fill while the scene waits for none.
+        self.assertEqual(["remove", "expect calm", "expect graze"], scene("capybara", "flee-near")["setup"][-3:])
+
+    def test_a_wolf_scene_that_awaits_a_warning_is_left_out_for_one_that_runs_first(self):
+        chosen, left_out = lab.own_scenes("behaviour", "common_ostrich")
+        scenes = {s["id"]: s["setup"] for s in chosen}
+        for name, blocks in (("threat-approaches", 7), ("threat-retreats", 12)):
+            self.assertIn(f"{name}: common_ostrich runs from a wolf {blocks} blocks off", left_out)
+        self.assertIn("expect warn", scenes["threat-vanishes"])
+        # It kicks one within 3 blocks, and the hit throws it back by more than one.
+        self.assertEqual(["threat 1", "hit", "expect attack"], scenes["threat-hits"][2:])
+        bison = {s["id"]: s["setup"] for s in lab.own_scenes("behaviour", "bison")[0]}
+        self.assertEqual(["threat 3", "hit", "expect attack"], bison["threat-hits"][2:])
+        self.assertLessEqual({"threat-approaches", "threat-retreats", "threat-vanishes"}, set(bison))
 
     def test_a_day_sleeper_that_eats_off_the_day_feeds_after_waking_at_night(self):
         """#447: `auto day` makes it hungry in daylight, when hippo and frog may not eat, so their routine wakes them
