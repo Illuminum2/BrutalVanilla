@@ -108,6 +108,17 @@ tries again. An alarm another sends about its owner is ignored, but it still
 joins its group's flight, and one that defends its own may still turn on an
 owner who hits another of its group.
 
+With `shoulder` in its plan (the parrot's perch) it gets onto its owner's
+shoulder once they have stood still within 3 blocks of it for a second while
+it is idle and not told to sit (`perch`). It rides there as the player's
+passenger (`ShoulderRideMixin`; the game refuses that otherwise), holds the
+clip and starts nothing else, one parrot at a time. As vanilla's it gets off
+when its owner falls more than half a block (a jump), is hurt, is in water,
+flies or sleeps, and also when it is hurt itself or told to sit, then waits
+10 seconds. An owner who dies, leaves the game or changes dimension leaves it
+where they were. While there nobody can target it, and its owner does not see
+it in first person.
+
 With `greet` in its plan (the cat's rub) it greets its owner once each time
 they are together again, idle and within 3 blocks. With `defends_owner` (the
 wolf) it turns on what hurt its owner within 16 blocks as on what hurt one of

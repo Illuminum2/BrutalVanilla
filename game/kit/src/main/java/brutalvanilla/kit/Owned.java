@@ -1,11 +1,14 @@
 package brutalvanilla.kit;
 
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-/** What an animal does for its owner: follows them, or sits where it was told to ({@code [owner] tame}, #385). */
+/** What an animal does for its owner: follows them, sits where it was told to, or perches on their shoulder ({@code [owner]}, #385). */
 final class Owned {
 	/** Blocks off at which it sets out after its owner, and at which it is there: vanilla's FollowOwnerGoal. */
 	private static final double FAR = 10, NEAR = 2;
@@ -17,6 +20,10 @@ final class Owned {
 	private static final int RETRY = 200;
 	/** Ticks for which a hit on its owner counts, a second. */
 	private static final int HURT = 20;
+	/** Ticks its owner stands still close by before it gets on, and after getting off until it may again; provisional. */
+	private static final int STANDS = 20, AWAY = 200;
+	/** The seat: blocks to the left of the owner's middle, behind it, and under the top of their head. */
+	private static final double ASIDE = 0.36, BACK = 0.05, BELOW = 0.4;
 	private final AnimatedMob mob;
 	private final GroundPlan.Owner plan;
 	private final float speed;
@@ -27,6 +34,11 @@ final class Owned {
 	/** It has taken up its order to sit. */
 	private boolean down;
 	private boolean greeted;
+	/** Where its owner stands and since which tick, whether it got on, and the tick from which it may again. */
+	private @Nullable Vec3 ownerStood;
+	private int stoodSince;
+	private boolean wasOn;
+	private int perchFrom;
 
 	/** @param walk and {@code run} its wander's and its flight's speed: it follows no faster than it can run */
 	Owned(AnimatedMob mob, GroundPlan.Owner plan, float walk, float run) {
@@ -101,6 +113,78 @@ final class Owned {
 
 	boolean greeting() {
 		return plan.greet() != null && mob.action() != null && mob.action().name().equals(plan.greet());
+	}
+
+	/** Every tick: whether it rides on its owner's shoulder, after getting off where it must. */
+	boolean perched() {
+		if (mob.getVehicle() instanceof Player owner) {
+			if (!told() && owner.getUUID().equals(mob.ownerId()) && mob.hurtTime == 0 && carries(owner)) {
+				mob.setYRot(owner.yBodyRot);
+				mob.setYBodyRot(owner.yBodyRot);
+				mob.setYHeadRot(owner.yBodyRot);
+				if (mob.action() == null && !mob.hasWaiting()) {
+					mob.start(plan.shoulder());
+				}
+				return true;
+			}
+			mob.stopRiding();
+		}
+		if (wasOn) {
+			wasOn = false;
+			perchFrom = mob.tickCount + AWAY;
+		}
+		// Off the shoulder the clip ends, also one that a reload brought back.
+		if (mob.action() != null && mob.action().name().equals(plan.shoulder())) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		}
+		return false;
+	}
+
+	/** Idle: onto its owner's shoulder once they have stood close for a moment. True on the tick it gets on. */
+	boolean perches() {
+		Player owner = plan.shoulder() == null || mob.tickCount < perchFrom ? null : owner();
+		if (owner == null || mob.distanceTo(owner) > GREETS || !carries(owner) || !mob.hasLineOfSight(owner)) {
+			ownerStood = null;
+			return false;
+		}
+		if (ownerStood == null || owner.position().distanceToSqr(ownerStood) > 0.01) {
+			ownerStood = owner.position();
+			stoodSince = mob.tickCount;
+		}
+		if (mob.tickCount - stoodSince < STANDS) {
+			return false;
+		}
+		mob.getNavigation().stop();
+		mob.stopMove();
+		// Refused while they carry something already: one on the shoulders at a time.
+		if (!mob.startRiding(owner)) {
+			return false;
+		}
+		wasOn = true;
+		owner.positionRider(mob);
+		tell(owner);
+		return true;
+	}
+
+	/** Whether this player is one to sit on: what gets vanilla's parrots off gets it off. */
+	private static boolean carries(Player owner) {
+		return owner.isAlive() && !owner.isSpectator() && owner.hurtTime == 0 && owner.fallDistance <= 0.5
+				&& !owner.isInWater() && !owner.isSleeping() && !owner.getAbilities().flying;
+	}
+
+	/** The game tells everyone but the player themself who rides on them. */
+	static void tell(Player vehicle) {
+		if (vehicle instanceof ServerPlayer player && player.connection != null) {
+			player.connection.send(new ClientboundSetPassengersPacket(player));
+		}
+	}
+
+	/** Both sides: what the game takes off a player's riding position, so that it lands on their shoulder. */
+	static Vec3 seat(AnimatedMob mob, Player owner) {
+		float yaw = owner.yBodyRot * Mth.DEG_TO_RAD;
+		Vec3 at = owner.position().add(ASIDE * Mth.cos(yaw) + BACK * Mth.sin(yaw), owner.getBbHeight() - BELOW,
+				ASIDE * Mth.sin(yaw) - BACK * Mth.cos(yaw));
+		return owner.getPassengerRidingPosition(mob).subtract(at);
 	}
 
 	/** What has just hurt its owner near it, null with none, for one that does not defend them or was told to sit. */
