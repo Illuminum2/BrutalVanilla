@@ -12,6 +12,7 @@ import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.BearPlan;
 import brutalvanilla.lab.gen.GreyWolfPlan;
 import brutalvanilla.lab.gen.LionPlan;
+import brutalvanilla.lab.gen.PolarBearPlan;
 import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.ArrayList;
 import java.util.List;
@@ -219,6 +220,34 @@ public final class HunterGameTest {
 				.thenExecute(() -> zebra.snapTo(zebra.getX() + 8, zebra.getY(), zebra.getZ()))
 				.thenWaitUntil(() -> helper.assertTrue(lion.said("prey out of reach"), "no chase: " + lion.trace))
 				.thenExecute(() -> helper.assertTrue(zebra.getHealth() == zebra.getMaxHealth(), "hurt: " + lion.trace))
+				.thenSucceed();
+	}
+
+	/** Its strike has no crouch: from close by too it runs up to its prey while it plays, and hits by its mark. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void aPolarBearsRushHitsFromCloseBy(GameTestHelper helper) {
+		var bear = new Hunter(helper, Species.POLAR_BEAR, PolarBearPlan.PLAN);
+		var sheep = still(helper, Species.DOMESTIC_SHEEP, 2.7);
+		bear.routine.drives(0.9, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(sheep.getHealth() < sheep.getMaxHealth(), "no hit: " + bear.trace))
+				.thenExecute(() -> helper.assertFalse(bear.said("prey out of reach") || bear.said("prey in reach"),
+						"its rush did not hit: " + bear.trace))
+				.thenSucceed();
+	}
+
+	/** A sheep outweighs the cub of 25 kg, not the bear it grows into: from then on it is hungry enough for it. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void aGrownCubHuntsByItsNewWeight(GameTestHelper helper) {
+		var bear = new Hunter(helper, Species.POLAR_BEAR, PolarBearPlan.PLAN, AnimatedMob.YOUNG);
+		still(helper, Species.DOMESTIC_SHEEP, 10);
+		// Held there: it grows, and hungry enough a cub takes the sheep too.
+		helper.onEachTick(() -> bear.routine.drives(0.65, 0, false));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bear.said("not hungry enough for the domestic_sheep"),
+						"no word on the sheep: " + bear.trace))
+				.thenExecute(() -> helper.assertTrue(!bear.hunts() && bear.mob.growUp(), "hunts, or has no room: " + bear.trace))
+				.thenWaitUntil(() -> helper.assertTrue(bear.hunts(), "still hunts as a cub: " + bear.trace))
 				.thenSucceed();
 	}
 
@@ -470,8 +499,13 @@ public final class HunterGameTest {
 		}
 
 		Hunter(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan) {
+			this(helper, type, plan, AnimatedMob.MAIN);
+		}
+
+		Hunter(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan, String form) {
 			grass(helper);
 			mob = helper.spawnWithNoFreeWill(type, START);
+			mob.setForm(form);
 			mob.manual();
 			routine = new GroundRoutine(plan, mob, GroundSite.GRASS,
 					other -> other instanceof LabAnimal animal ? PreyProfiles.BY_MOB.get(animal.name()) : null, 1);
