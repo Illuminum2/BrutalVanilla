@@ -27,6 +27,8 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 	public static final double SOAR_RADIUS = 16;
 	/** Blocks within which it stands at the food. */
 	public static final double AT_FOOD = 1.5;
+	/** The farthest carcass it walks to from the ground. shortcut: provisional, no plan gives it. */
+	private static final double WALKS = 4;
 
 	/** {@code soar}: blocks above the ground, how long one soar lasts in ticks, and its {@code hunger_above}. */
 	public record Soar(String name, double height, Duration time, double hungerAbove) {
@@ -133,7 +135,8 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 			// Also at its ledge: one loaded at its kill has its rest place there.
 			boolean at = !aloft && now.carcass <= AT_FOOD;
 			return at ? new Decision(Choice.FEED, feed.action.name(), feed.action, false, "hungry, at a carcass")
-					: new Decision(Choice.GO_TO_FOOD, feed.action.name(), null, !aloft && now.where != Where.GROUND,
+					: new Decision(Choice.GO_TO_FOOD, feed.action.name(), null,
+							!aloft && (now.where != Where.GROUND || now.carcass > WALKS),
 							"hungry, carcass within " + feed.carcassWithin);
 		}
 		if ((now.tired > flyTo.tiredAbove || now.flyToWindow) && now.where != Where.LEDGE) {

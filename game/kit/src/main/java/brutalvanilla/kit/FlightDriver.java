@@ -596,6 +596,11 @@ public final class FlightDriver implements AnimalRoutine {
 			}
 			return;
 		}
+		if (decision.choice() == null ? !aloft && mob.isUnderWater()
+				: decision.choice() == Choice.FLY_TO_LEDGE && avoided(ledge()) && overWater(mob)) {
+			// It cannot swim: nothing else would bring it up, and it does not come down there.
+			decision = new Decision(Choice.SOAR, routine.soar().name(), null, !aloft, "away from the water");
+		}
 		if (decision.choice() == Choice.FLY_TO_LEDGE && !aloft && avoided(ledge())) {
 			// It gave its ledge up and came down: it stays down until it tries again.
 			decision = new Decision(null, null, null, false, "its " + routine.flyTo().to() + " is out of reach for now");
@@ -620,6 +625,12 @@ public final class FlightDriver implements AnimalRoutine {
 				} else if (landing == null || to.distanceTo(landing) > ARRIVED) {
 					aim(to);
 				}
+				return;
+			}
+			if (choice == Choice.GO_TO_FOOD && !aloft && to != null && !mob.isMoving()) {
+				takeOff();
+				aim(to);
+				reason += ": cannot walk there";
 				return;
 			}
 			if (landing != null && to != null && to.distanceTo(landing) > ARRIVED) {
@@ -898,6 +909,12 @@ public final class FlightDriver implements AnimalRoutine {
 
 	private Vec3 ledge() {
 		return Vec3.atBottomCenterOf(home);
+	}
+
+	/** Whether what lies under it, or over it, is water rather than ground. */
+	static boolean overWater(AnimatedMob mob) {
+		BlockPos top = mob.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, mob.blockPosition()).below();
+		return !mob.level().getFluidState(top).isEmpty();
 	}
 
 	private boolean avoided(Vec3 place) {
