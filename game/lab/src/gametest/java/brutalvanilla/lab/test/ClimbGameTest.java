@@ -187,6 +187,35 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** Never hit, tired beside a wolf it does not lie down, and does 10 seconds after that one is gone. Its plan without the hang. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSlothDoesNotLieDownBesideAThreat(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, TOP);
+		sloth.manual();
+		ClimbRoutine own = BrownThroatedSlothClimb.ROUTINE;
+		ClimbDriver driver = new ClimbDriver(new ClimbRoutine(own.climb(), own.wander(), own.minutes(), own.feed(),
+				own.rest(), own.recovery(), own.crawl(), own.swim(), own.defend(), null), sloth, GroundSite.GRASS, 1);
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, TOP.add(3, 0, 0));
+		wolf.setNoGravity(true);
+		helper.onEachTick(() -> {
+			driver.drives(0, 0.9, false);
+			driver.tick(LabAnimal.NIGHT);
+		});
+		long[] left = {0};
+		helper.startSequence()
+				.thenExecuteFor(300, () -> helper.assertFalse(sloth.action() != null && sloth.action().name().equals("sleep"),
+						"lies down beside a wolf: " + driver.reason()))
+				.thenExecute(() -> {
+					helper.assertTrue(driver.reason().contains("a threat near"), "awake for another reason: " + driver.reason());
+					wolf.discard();
+					left[0] = helper.getTick();
+				})
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "sleep"), "does not sleep: " + driver.reason()))
+				.thenExecute(() -> helper.assertTrue(helper.getTick() - left[0] >= 190, "slept too soon"))
+				.thenSucceed();
+	}
+
 	/** The sloth's plan with a short sleep. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
 	public void aClimbersBrokenSleepTakesOffItsShare(GameTestHelper helper) {

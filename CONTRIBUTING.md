@@ -46,7 +46,7 @@ tools go in pull requests of their own.
 CI runs only on a pull request that is ready for review, not on a draft,
 and not for changes to the guides alone. Open a pull request as a draft
 while you work on it, run the tests locally
-(`python -m unittest discover -s tests`), and mark it ready when it is
+(`python tools/run_tests.py`), and mark it ready when it is
 done: CI runs then, and again on each push after that.
 
 Issues use forms: **Mob idea** for an animal not in the backlog, **New

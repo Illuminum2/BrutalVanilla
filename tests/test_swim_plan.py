@@ -38,7 +38,8 @@ class SwimPlanTests(unittest.TestCase):
             '.with(new SwimRoutine.Urged(new Pastime(new Action("nest", "dig", new Duration(600, 1800)), 0, '
             'new GroundPastimes.All(List.of(new GroundPastimes.FormIs(Set.of("main")), '
             'new GroundPastimes.Time(Gate.of(List.of("night"))))), new GroundRestPlace("bank", "ground")), '
-            'GroundSeason.of(List.of("summer")), 0.6, 0.17F)).with(new GroundPlan.Young(0.058, null))'))
+            'GroundSeason.of(List.of("summer")), 0.6, 0.17F)).with(new GroundPlan.Young(0.058, null))'
+            '.tempting(List.of("minecraft:seagrass"))'))
         self.assertEqual(fields["SWIM_WINDOW"], "GroundTime.Gate.is(GroundTime.Phase.NIGHT)")
         self.assertEqual(fields["SWIM_SPEED"], "1.7F")
         self.assertEqual(fields["SWIM_THREATS"], (

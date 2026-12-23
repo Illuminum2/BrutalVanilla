@@ -4,6 +4,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -45,6 +46,37 @@ public final class WarnedOffGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(tiger.mob.distanceTo(ox.mob) > from[0] + 3,
 						"stays at " + tiger.mob.distanceTo(ox.mob) + ": " + tiger.trace))
 				.thenSucceed();
+	}
+
+	/** Warned again and again from beside it, the tiger gets out of the way each time, not just a step aside. */
+	@GameTest(structure = PAD, maxTicks = 4000, padding = 40)
+	public void aWarnedTigerGoesFarEnoughEachTime(GameTestHelper helper) {
+		int rounds = 15, each = 240;
+		var tiger = new Animal(helper, Species.TIGER, WARNER);
+		var ox = helper.spawnWithNoFreeWill(Species.MUSK_OX, WARNER.add(-3, 0, 0));
+		ox.manual();
+		Vec3 start = helper.absoluteVec(WARNER);
+		var farthest = new double[rounds];
+		helper.onEachTick(() -> {
+			tiger.mob.drives(0, 0, false);
+			int tick = (int) helper.getTick() - 20, round = Math.floorDiv(tick, each);
+			if (round < 0 || round >= rounds) {
+				return;
+			}
+			if (tick % each == 0) {
+				tiger.mob.getNavigation().stop();
+				tiger.mob.snapTo(start.x, start.y, start.z);
+				ox.earTarget(tiger.mob);
+				tiger.mob.hear("threat", ox);
+				helper.assertTrue(tiger.mob.reason().equals("warned off by the musk_ox"), "not warned: " + tiger.mob.reason());
+			}
+			farthest[round] = Math.max(farthest[round], tiger.mob.distanceTo(ox));
+		});
+		helper.runAfterDelay(20 + rounds * each, () -> {
+			helper.assertTrue(Arrays.stream(farthest).allMatch(blocks -> blocks >= 6),
+					"from 3 blocks it got to " + Arrays.toString(farthest));
+			helper.succeed();
+		});
 	}
 
 	/** As bold as the ox, with claws, the lion stands its ground. */

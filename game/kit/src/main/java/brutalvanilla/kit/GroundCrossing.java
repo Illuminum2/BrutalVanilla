@@ -1,5 +1,8 @@
 package brutalvanilla.kit;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
@@ -30,6 +33,9 @@ public final class GroundCrossing {
 	private static final int REACH = 16, DOWN = 1, UP = 2;
 	/** With no land that near: blocks it looks over the water along each of its bearings; provisional. */
 	private static final int FAR = 64, BEARINGS = 16;
+	/** The bearings it tries straight lines to land along, and the blocks between two looks along one. */
+	private static final int LINES = 32;
+	private static final double LOOK = 0.25;
 	/** Degrees it turns where something blocks its way on: not a right angle, or it would swim round a square pool. */
 	private static final float TURN = 100;
 	/** Longest it keeps going over the edge of a bank once it is above the water: shortcut, a guess of about a second. */
@@ -53,6 +59,8 @@ public final class GroundCrossing {
 	private @Nullable Path way;
 	private int step;
 	private int nextLook;
+	/** What it swims away from; null while it does not flee. */
+	private @Nullable Vec3 danger;
 	private boolean swimming;
 	/** Ticks something has kept it from getting any farther. */
 	private int stopped;
@@ -114,9 +122,15 @@ public final class GroundCrossing {
 	/**
 	 * One tick: true while its body is in water and it is swimming; false on land, where it walks on to the goal it kept.
 	 *
-	 * @param drive whether it steers itself: false while another routine owns its way (a flight), when it only keeps afloat
+	 * @param drive whether it steers itself: false while another routine owns its way (a refuge it flees to), when it only
+	 *              keeps afloat
 	 */
 	public boolean tick(boolean drive) {
+		return tick(drive, null);
+	}
+
+	/** As above; fleeing from {@code danger} it forgets its walk and swims to land that is no nearer to that. */
+	public boolean tick(boolean drive, @Nullable Vec3 danger) {
 		Level level = mob.level();
 		PathNavigation navigation = mob.getNavigation();
 		if (!mob.isInWater() && leaving > 0 && !mob.onGround() && to != null) {
@@ -146,7 +160,14 @@ public final class GroundCrossing {
 			mob.setDeltaMovement(now.x, velocity(0, 0, rise, false, false, 0).y, now.z);
 			return true;
 		}
-		if (!navigation.isDone()) {
+		if ((danger == null) != (this.danger == null)) {
+			nextLook = 0;
+		}
+		this.danger = danger;
+		if (danger != null) {
+			goal = null;
+			navigation.stop();
+		} else if (!navigation.isDone()) {
 			goal = navigation.getTargetPos();
 			navigation.stop();
 			nextLook = 0;
@@ -185,7 +206,7 @@ public final class GroundCrossing {
 		mob.setYHeadRot(yaw);
 	}
 
-	/** The first step of its way to the goal if it has a whole path, else the nearest land; and when it looks again. */
+	/** The first step of its way to the goal if it has a whole path, else the nearest land it can swim straight to; and when it looks again. */
 	private Vec3 look(Level level) {
 		way = null;
 		nextLook = mob.tickCount + KEEP;
@@ -200,25 +221,66 @@ public final class GroundCrossing {
 			this.goal = null;
 		}
 		BlockPos feet = mob.blockPosition();
-		BlockPos best = null;
-		double bestDistance = Double.POSITIVE_INFINITY;
+		List<BlockPos> land = new ArrayList<>();
 		for (int dx = -REACH; dx <= REACH; dx++) {
 			for (int dz = -REACH; dz <= REACH; dz++) {
-				double flat = dx * dx + dz * dz;
-				for (int dy = -DOWN; dy <= UP && flat < bestDistance; dy++) {
+				for (int dy = -DOWN; dy <= UP; dy++) {
 					BlockPos pos = feet.offset(dx, dy, dz);
-					if (standable(level, pos) && clear(level, pos)) {
-						best = pos;
-						bestDistance = flat;
+					if (standable(level, pos)) {
+						land.add(pos);
+						break;
 					}
 				}
 			}
 		}
-		if (best == null) {
-			nextLook = mob.tickCount + THINK;
-			return farther(level, feet);
+		land.sort(Comparator.comparingDouble(pos -> flat(feet, pos)));
+		BlockPos nearest = null;
+		boolean[] blocked = new boolean[LINES];
+		for (BlockPos pos : land) {
+			int line = Math.floorMod(Math.round(Math.atan2(pos.getZ() - feet.getZ(), pos.getX() - feet.getX())
+					/ (2 * Math.PI) * LINES), LINES);
+			if (blocked[line] || nearsDanger(Vec3.atBottomCenterOf(pos)) || !clear(level, pos)) {
+				continue;
+			}
+			if (open(level, Vec3.atBottomCenterOf(pos))) {
+				return Vec3.atBottomCenterOf(pos);
+			}
+			// What stops it there stops it from what lies behind as well.
+			blocked[line] = true;
+			if (nearest == null) {
+				nearest = pos;
+			}
 		}
-		return Vec3.atBottomCenterOf(best);
+		if (nearest == null) {
+			nextLook = mob.tickCount + THINK;
+			return danger == null ? farther(level, feet)
+					: mob.position().add(mob.position().subtract(danger).horizontal().normalize().scale(REACH));
+		}
+		return Vec3.atBottomCenterOf(nearest);
+	}
+
+	/** Whether that is nearer to what it flees from than it is now. */
+	private boolean nearsDanger(Vec3 land) {
+		return danger != null && Math.hypot(land.x - danger.x, land.z - danger.z)
+				< Math.hypot(mob.getX() - danger.x, mob.getZ() - danger.z);
+	}
+
+	private static double flat(BlockPos from, BlockPos to) {
+		double dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
+		return dx * dx + dz * dz;
+	}
+
+	/** Whether its body, once up at the height of that land, has room all the straight way to it. */
+	private boolean open(Level level, Vec3 land) {
+		Vec3 from = new Vec3(mob.getX(), land.y, mob.getZ());
+		int steps = (int) Math.ceil(from.distanceTo(land) / LOOK);
+		for (int i = 1; i <= steps; i++) {
+			if (!level.noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(from.lerp(land, (double) i / steps))
+					.deflate(1.0E-3))) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** The nearest shore straight over the water along its bearings, in loaded chunks; with none, on the way it faces. */

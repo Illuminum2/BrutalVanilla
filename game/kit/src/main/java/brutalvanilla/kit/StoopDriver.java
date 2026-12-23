@@ -15,21 +15,23 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, one raptor's hunt from the air (#385, #450): its {@code stoop}. {@link HuntRoutine} chooses the prey, as
- * for every hunter. It then gets above it, circling there while no line down is clear, and dives with its clip so that
- * it is at the prey, wherever that has run, when the clip's {@code hit} mark lands as the game's own melee hit. A dive
- * that cannot get there is broken off on the way ({@link Plan#breaksOff}). After every dive that did not kill, it climbs
- * straight up again and tries once more, until its time since the last blow is up.
+ * for every hunter. It then gets above it, circling there while no line down is clear and wide enough for it, and dives
+ * with its clip so that it is at the prey, wherever that has run, when the clip's {@code hit} mark lands as the game's
+ * own melee hit. A dive that cannot get there is broken off on the way ({@link Plan#breaksOff}). After every dive that did
+ * not kill, it climbs straight up again and tries once more, until its time since the last blow is up.
  *
  * <p>{@link FlightDriver} owns it: it starts a hunt ({@link #look}), carries out the way {@link #fly} gives while one is
  * under way, and lands on and eats {@link #kill} as it does a carcass. The animal needs an {@code ATTACK_DAMAGE}
  * attribute, and its owner must pass the marks of its clips to {@link #mark}.
  *
- * <p>shortcut: no way round what is in the way, it climbs over it; one under a roof gives up by its time.
+ * <p>shortcut: no way round what is in the way, it climbs over it, or first flies out from under it ({@link OpenAir});
+ * one under a wide roof gives up by its time.
  */
 public final class StoopDriver {
 	/**
@@ -108,6 +110,7 @@ public final class StoopDriver {
 	private final Plan plan;
 	private final HuntRoutine routine;
 	private final AnimatedMob mob;
+	private final OpenAir openAir;
 	private final Function<LivingEntity, @Nullable Profile> profiles;
 	private final Random random;
 	private final GroundSite site;
@@ -138,6 +141,7 @@ public final class StoopDriver {
 		this.plan = plan;
 		routine = plan.routine();
 		this.mob = mob;
+		openAir = new OpenAir(mob);
 		this.profiles = profiles;
 		this.site = site;
 		this.random = random;
@@ -284,7 +288,7 @@ public final class StoopDriver {
 		double up = mob.getY() - target.getY();
 		double east = mob.getX() - target.getX(), south = mob.getZ() - target.getZ();
 		if (mob.action() == null && !mob.hasWaiting() && plan.mayDive(up, Math.hypot(east, south), hitTicks)
-				&& clear(target)) {
+				&& clear(target) && fits(target)) {
 			phase = Phase.DIVE;
 			dived = mob.tickCount;
 			struck = false;
@@ -299,7 +303,7 @@ public final class StoopDriver {
 		}
 		double low = Math.max(climbTo, target.getY() + height - LOW);
 		if (mob.getY() < low) {
-			return new Vec3(0, step, 0);
+			return openAir.step(new Vec3(0, step, 0), step);
 		}
 		double angle = Math.atan2(south, east) + AHEAD;
 		Vec3 way = target.position().add(Math.cos(angle) * CIRCLE * height, height, Math.sin(angle) * CIRCLE * height)
@@ -380,6 +384,21 @@ public final class StoopDriver {
 		BlockPos at = mob.blockPosition(), to = other.blockPosition();
 		return mob.level().hasChunksAt(Math.min(at.getX(), to.getX()), Math.min(at.getZ(), to.getZ()),
 				Math.max(at.getX(), to.getX()), Math.max(at.getZ(), to.getZ())) && mob.hasLineOfSight(other);
+	}
+
+	/** Whether its whole body has room on the straight way down to it, not only its sight. */
+	private boolean fits(LivingEntity target) {
+		double way = aim(target).distanceTo(mob.position());
+		Vec3 step = down(target, hitTicks);
+		// A little less than its box: it may touch what it passes.
+		AABB body = mob.getBoundingBox().deflate(1.0E-3);
+		for (int i = 0; way - i * step.length() > AT_PREY; i++) {
+			// The game moves it down first and then across: a tick takes the room of both.
+			if (!mob.level().noCollision(mob, body.move(step.scale(i)).expandTowards(step))) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private static String name(LivingEntity entity) {

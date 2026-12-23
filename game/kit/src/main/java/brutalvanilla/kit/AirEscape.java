@@ -2,12 +2,17 @@ package brutalvanilla.kit;
 
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -23,8 +28,8 @@ import org.jspecify.annotations.Nullable;
  * now and then, or a patrol ({@code soar}): it glides a ring round its spawn point and lands again.
  * It plays {@code leave}, flies in its gait without gravity up, across and down ({@link FlightDriver}'s way) to a
  * landing point, plays {@code arrive} and hands the animal back to {@link GroundRoutine}. It starts only when the whole
- * way there is clear. No plan says how a bird that fled into a tree gets down again, and the ground routine cannot walk
- * off one, so once calm it flies back to the ground (provisional).
+ * way there is clear. No plan says how a bird that fled into a tree or onto a rock gets down again, and the ground
+ * routine cannot walk off one, so once calm it flies back to the ground (provisional).
  */
 public final class AirEscape {
 	/**
@@ -101,6 +106,12 @@ public final class AirEscape {
 	/** How far above and below its feet a landing point under a canopy may lie. */
 	private static final int UNDER_UP = 2, UNDER_DOWN = 4;
 
+	/** Blocks it walks down at one step. */
+	private static final int DROP = 3;
+	/** The most blocks to stand on of a height it flies down from. Provisional. */
+	private static final int SMALL = 24;
+	private static final double NO_FOOT = Double.MAX_VALUE;
+
 	private record Way(Vec3 to, double cruise) {}
 
 	private final List<Flight> flights;
@@ -116,6 +127,8 @@ public final class AirEscape {
 	private int wait;
 	private int nextLook;
 	private int answeredHit = -1;
+	/** It came down since {@link #foot} last found that it can walk off; so at first, as a saved one may stand anywhere. */
+	private boolean landed = true;
 	/** The centre of a patrol's ring, its spawn point. */
 	private final Vec3 home;
 	private int nextPatrol;
@@ -163,6 +176,7 @@ public final class AirEscape {
 	public void stop() {
 		flying = null;
 		reason = null;
+		landed = true;
 		mob.setNoGravity(false);
 		mob.resetFallDistance();
 		nextPatrol = mob.tickCount + PAUSE;
@@ -247,6 +261,7 @@ public final class AirEscape {
 		reason = null;
 		Flight flight;
 		Vec3 danger = null;
+		double below = NO_FOOT;
 		String why;
 		if (!calm) {
 			if (threat == null || !threat.isAlive()) {
@@ -265,13 +280,12 @@ public final class AirEscape {
 			return false;
 		} else if ((flight = toFeed(hunger)) != null) {
 			why = flight.name + ": hungry";
-		} else if (perched()) {
-			flight = flights.stream().filter(Flight::intoTree).findFirst().map(f -> new Flight(f.name, f.leave, f.gait,
-					f.speed, f.arrive, 1, f.max, false, 0, 0, 0, false, false)).orElse(null);
-			if (flight == null) {
-				return false;
-			}
+		} else if (perched() && flights.stream().anyMatch(Flight::intoTree)) {
+			flight = down(flights.stream().filter(Flight::intoTree).findFirst().orElseThrow());
 			why = flight.name + ": calm, back to the ground";
+		} else if (!flights.isEmpty() && (below = foot()) < NO_FOOT) {
+			flight = down(flights.getFirst());
+			why = flight.name + ": calm, down from where it cannot walk off";
 		} else {
 			flight = flights.stream().filter(f -> f.minutes > 0
 					&& random.nextDouble() < 1 / (f.minutes * 60 * SECOND)).findFirst().orElse(null);
@@ -280,7 +294,8 @@ public final class AirEscape {
 			}
 			why = flight.name + ": now and then";
 		}
-		Way found = flight.zone == null ? find(flight, danger) : findZone(flight);
+		Way found = flight.zone != null ? findZone(flight) : danger == null ? findPlanned(flight, null, below)
+				: find(flight, danger);
 		if (found == null) {
 			reason = why + ", but no landing point";
 			wait = THINK;
@@ -392,7 +407,7 @@ public final class AirEscape {
 	 * shortcut: samples bearings and distances rather than every block, so a lone small tree may be missed.
 	 */
 	private @Nullable Way find(Flight flight, @Nullable Vec3 danger) {
-		Way planned = findPlanned(flight, danger);
+		Way planned = findPlanned(flight, danger, NO_FOOT);
 		return planned == null && danger != null ? findNearer(flight, danger) : planned;
 	}
 
@@ -429,7 +444,8 @@ public final class AirEscape {
 		return across(to, danger) <= across(mob.position(), danger) ? null : way(to, rises);
 	}
 
-	private @Nullable Way findPlanned(Flight flight, @Nullable Vec3 danger) {
+	/** @param below its landing point lies lower than this */
+	private @Nullable Way findPlanned(Flight flight, @Nullable Vec3 danger, double below) {
 		Vec3 from = mob.position();
 		double away = danger == null ? random.nextDouble() * 360
 				: Math.toDegrees(Math.atan2(from.z - danger.z, from.x - danger.x));
@@ -451,7 +467,7 @@ public final class AirEscape {
 				for (int i = 0; i < count; i++) {
 					double d = flight.min + (first + i) % count * step;
 					Vec3 to = landingAt(from.x + Math.cos(angle) * d, from.z + Math.sin(angle) * d, trees);
-					if (to == null || danger != null && across(to, danger) <= across(from, danger)) {
+					if (to == null || to.y >= below || danger != null && across(to, danger) <= across(from, danger)) {
 						continue;
 					}
 					// The middle of the block may be a little nearer or further than the point sampled.
@@ -536,7 +552,7 @@ public final class AirEscape {
 		BlockState below = level.getBlockState(feet.below());
 		boolean wood = below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS);
 		boolean fits = tree ? wood || roost(feet)
-				: !wood && below.isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP);
+				: !wood && below.isFaceSturdy(level, feet.below(), Direction.UP);
 		return fits ? Vec3.atBottomCenterOf(feet) : null;
 	}
 
@@ -548,7 +564,7 @@ public final class AirEscape {
 			feet.setY(y);
 			if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() && level.getFluidState(feet).isEmpty()
 					&& level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(),
-							net.minecraft.core.Direction.UP)) {
+							Direction.UP)) {
 				return Vec3.atBottomCenterOf(feet);
 			}
 		}
@@ -565,6 +581,61 @@ public final class AirEscape {
 		BlockPos feet = mob.blockPosition();
 		BlockState below = mob.level().getBlockState(mob.getOnPos());
 		return (below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS)) && !roost(feet);
+	}
+
+	/** The flight that takes it to the ground nearby once it is calm. */
+	private static Flight down(Flight flight) {
+		return new Flight(flight.name, flight.leave, flight.gait, flight.speed, flight.arrive, 1, flight.max, false, 0, 0, 0,
+				false, false);
+	}
+
+	/**
+	 * Below which height the ground round it lies, when it stands on a small height with no way to walk off, such as a
+	 * rock; {@link #NO_FOOT} when it can walk or swim off or rests at a place there. Asked once after each landing, and
+	 * again only while it cannot get down.
+	 */
+	private double foot() {
+		if (!landed) {
+			return NO_FOOT;
+		}
+		Level level = mob.level();
+		BlockPos start = mob.blockPosition();
+		Set<BlockPos> top = new HashSet<>(List.of(start));
+		Deque<BlockPos> open = new ArrayDeque<>(top);
+		int lowest = start.getY();
+		while (!open.isEmpty()) {
+			BlockPos at = open.remove();
+			lowest = Math.min(lowest, at.getY());
+			if (site.place(level, at) != null) {
+				landed = false;
+				return NO_FOOT;
+			}
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				for (int dy = 1; dy >= -DROP; dy--) {
+					BlockPos to = at.relative(side).above(dy);
+					if (!level.hasChunkAt(to) || !level.getFluidState(to).isEmpty() || top.size() > SMALL) {
+						landed = false;
+						return NO_FOOT;
+					}
+					if (!free(to)) {
+						if (dy <= 0) {
+							break;
+						}
+					} else if (!free(to.below())) {
+						if (top.add(to)) {
+							open.add(to);
+						}
+						break;
+					}
+				}
+			}
+		}
+		return lowest - DROP;
+	}
+
+	/** Nothing there that it could not stand in: a carpet is no obstacle. */
+	private boolean free(BlockPos pos) {
+		return mob.level().getBlockState(pos).getCollisionShape(mob.level(), pos).max(Direction.Axis.Y) <= 0.5;
 	}
 
 	/** Its body passes from a to b, a little above what it lands on. */

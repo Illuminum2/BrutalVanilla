@@ -165,7 +165,7 @@ record Step(String verb, String argument) {
 		if (verb.equals("expect")) {
 			Clip action = animal.action();
 			if (argument.equals("calm")) {
-				return !List.of("alert", "warn", "defend", "flee").contains(animal.behaviour());
+				return animal.calm();
 			}
 			if (argument.equals("awake")) {
 				return !animal.behaviour().equals("sleep") && (action == null || !action.name().equals("sleep"))
