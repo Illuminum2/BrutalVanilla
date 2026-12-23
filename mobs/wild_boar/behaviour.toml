@@ -70,6 +70,13 @@ feed = { action = "graze" }
 source = "fruit"
 starts = { all = [{ hunger_above = 0.2 }, { season = "mast" }] }   # acorns and beechnuts in autumn
 
+[behaviours.scavenge]           # carcasses, and by the food signal the kill of a lighter hunter
+template = "feed"
+feed = { action = "graze" }     # no tearing clip; snout down at the food
+source = "carrion"
+move = { gait = "walk" }
+starts = { all = [{ hunger_above = 0.35 }, { carcass_within = 16 }] }   # estimate: rather than roots
+
 [behaviours.hunt]
 finish = { action = "attack" }
 start_within = 8                # estimate: only what it stumbles on while rooting

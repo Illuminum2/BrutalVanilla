@@ -10,12 +10,14 @@ import brutalvanilla.kit.MobAnimation;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.BearPlan;
 import brutalvanilla.lab.gen.EurasianLynxPlan;
 import brutalvanilla.lab.gen.GreyWolfPlan;
 import brutalvanilla.lab.gen.LionPlan;
 import brutalvanilla.lab.gen.PolarBearPlan;
 import brutalvanilla.lab.gen.PreyProfiles;
 import brutalvanilla.lab.gen.SpottedHyenaPlan;
+import brutalvanilla.lab.gen.WildBoarPlan;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -89,6 +91,44 @@ public final class FoodSignalGameTest {
 						"no reason: " + cub.trace))
 				.thenExecuteFor(5 * SECOND, () -> helper.assertFalse(cub.routine.behaviour().equals("forage")
 						|| wolf.said("gave way"), "took it: " + cub.trace + wolf.trace))
+				.thenSucceed();
+	}
+
+	/** What the bear's plan promises the lynx (kill_under_cover): it comes, and the lynx leaves it the kill. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aBearTakesALynxsKill(GameTestHelper helper) {
+		takesALynxsKill(helper, Species.BEAR, BearPlan.PLAN, "bear");
+	}
+
+	/** 100 kg against 22: a boar takes it too, with its snout down as when it roots. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aWildBoarTakesALynxsKill(GameTestHelper helper) {
+		takesALynxsKill(helper, Species.WILD_BOAR, WildBoarPlan.PLAN, "wild_boar");
+	}
+
+	private static void takesALynxsKill(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan, String name) {
+		var lynx = new Animal(helper, Species.EURASIAN_LYNX, EurasianLynxPlan.PLAN, HUNTER, LabAnimal.NIGHT);
+		var comer = new Animal(helper, type, plan, COMER, LabAnimal.NIGHT);
+		kills(helper, Species.ALPINE_CHAMOIS, lynx)
+				.thenExecute(() -> comer.comes(0.8))
+				.thenWaitUntil(() -> helper.assertTrue(comer.eats("scavenge"),
+						"not eating: " + comer.trace + lynx.trace))
+				.thenExecute(() -> helper.assertTrue(lynx.said("gave way to the " + name) && !lynx.eats("eat_kill"),
+						"did not give way: " + lynx.trace))
+				.thenWaitUntil(() -> helper.assertTrue(comer.routine.needs().hunger() < 0.05, "not fed: " + comer.trace))
+				.thenSucceed();
+	}
+
+	/** 100 kg against 250, by its whole plan, threats too: it never eats there, and the bear keeps its kill. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 40)
+	public void aWildBoarLeavesABearItsKill(GameTestHelper helper) {
+		var bear = new Animal(helper, Species.BEAR, BearPlan.PLAN, HUNTER, LabAnimal.DAY);
+		var boar = new Animal(helper, Species.WILD_BOAR, WildBoarPlan.PLAN, COMER, LabAnimal.DAY);
+		kills(helper, Species.RED_DEER, bear)
+				.thenExecute(() -> boar.comes(0.8))
+				.thenExecuteFor(10 * SECOND, () -> helper.assertFalse(boar.routine.behaviour().equals("scavenge")
+						|| bear.said("gave way"), "came: " + boar.trace + bear.trace))
+				.thenExecute(() -> helper.assertFalse(boar.trace.isEmpty(), "its routine never ran"))
 				.thenSucceed();
 	}
 

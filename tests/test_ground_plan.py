@@ -691,12 +691,25 @@ class GroundPlanTests(unittest.TestCase):
                 for name in ("FoodSignal", "GroundCalls.Sends", "SignalDelivery.Channel", "SignalDelivery.Relation"):
                     self.assertEqual(1, out.read_text().count(f"import brutalvanilla.kit.{name};"), name)
 
+    def test_the_bear_and_the_boar_scavenge_beside_their_other_feeds_and_their_hunt(self):
+        """#385: hungrier than for fruit or roots, so a kill comes before those, and below the bear's fishing."""
+        for mob, clip, others in (("bear", "eat_ground", ("forage",)), ("wild_boar", "graze", ("forage", "mast"))):
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertIn(f'new Carrion(new Action("scavenge", "{clip}"', routines["carrion"])
+                self.assertIn('Map.of(Relation.EATS_IT, "come_if_heavier")), Map.of()))', routines["carrion"])
+                for feed in others:
+                    self.assertIn(f'new Action("{feed}"', routines["feed"])
+                self.assertIn("hunt", routines)
+                self.assertEqual(mob == "bear", "strike" in routines)
+                self.assertFalse({"scavenge", "hunt", "fish"} & {d.split(" ")[0] for d in deferred}, deferred)
+
     def test_a_carrion_feed_without_reach_eats_only_where_it_stands_and_one_with_reach_needs_a_gait(self):
-        still = {k: v for k, v in self.SCAVENGE.items() if k != "move"}
-        routines, _ = self.compiled_with("bear", "scavenge", {**still, "starts": {"hunger_above": 0.7}})
+        still = {k: v for k, v in self.SCAVENGE.items() if k != "move"}     # in place of the bear's own, which has one
+        routines, _ = self.bear_without_alert(scavenge={**still, "starts": {"hunger_above": 0.7}})
         self.assertIn('0.7, null, Set.of("ground", "shallows")), 0F)', routines["carrion"])
         with self.assertRaisesRegex(ValueError, "behaviours.scavenge.move.gait: carcass_within needs a gait"):
-            self.compiled_with("bear", "scavenge", still)
+            self.bear_without_alert(scavenge=still)
         with self.assertRaisesRegex(ValueError, "behaviours.scavenge.starts: expected hunger_above"):
             self.compiled_with("bear", "scavenge", {**self.SCAVENGE, "starts": {"carcass_within": 16}})
         with self.assertRaisesRegex(ValueError, "behaviours.second.source: only one carrion feed"):
@@ -713,7 +726,7 @@ class GroundPlanTests(unittest.TestCase):
                           f"\n\t\t\t.withPastimes({routines['pastime']})\n\t\t\t.with({routines['climb']})\n\t\t\t.with({routines['winter']})"
                           f"\n\t\t\t.withCrossing({routines['crossing']});\n}}", text)   # the bear also swims, last
             self.assertIn("import brutalvanilla.kit.PredatorFeed;", text)
-            ground_plan.write_plan(out, "bear", ground_plan.compile_plan(ROOT, "bear")[0])
+            ground_plan.write_plan(out, "bison", ground_plan.compile_plan(ROOT, "bison")[0])
             self.assertNotIn("PredatorFeed", out.read_text())     # unchanged without one
 
     # They hunt for their only food.
