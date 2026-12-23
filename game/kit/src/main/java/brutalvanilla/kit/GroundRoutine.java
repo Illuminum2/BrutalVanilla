@@ -220,6 +220,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean opened;
 	/** Its alert runs. */
 	private boolean watching;
+	/** Null for one no food in a player's hand draws. */
+	private final @Nullable Tempt tempt;
 	/** Null without a flee in the plan. */
 	private final @Nullable GroundFlee flee;
 	/** Its short flights; null without one in the plan. */
@@ -321,6 +323,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			spawn = BlockPos.containing(air.below());
 		}
 		calls = new GroundCalls(plan.calls());
+		tempt = plan.tempt().isEmpty() ? null : new Tempt(mob, plan.tempt());
 		modes = plan.modes() == null ? null : new ChangeMode(mob, plan.modes(), site);
 		rut = plan.rut() == null ? null : new RutDriver(plan.rut().fight(), mob, new Rival(plan.rut()),
 				place -> this.seasons.apply(place), random);
@@ -553,6 +556,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (stepsNow() != null) {
 			return stepsNow().behaviour();
 		}
+		if (tempting()) {
+			return "tempt";
+		}
 		if (current != null) {
 			return current.name();
 		}
@@ -569,7 +575,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		return flee != null && flee.fleeing() ? flee.reason() : rut != null && rut.fighting() ? rut.reason()
 				: modes != null && modes.behaviour() != null ? modes.reason() : fishing() ? fisher.reason()
 				: hunting() ? hunter.reason() : digging() ? digger.reason()
-				: stepsNow() != null ? stepsNow().reason() : reason;
+				: stepsNow() != null ? stepsNow().reason() : tempting() ? "follows a player holding its food" : reason;
 	}
 
 	public String gait() {
@@ -602,6 +608,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (stepsNow() != null) {
 			return stepsNow().gait();
+		}
+		if (tempting()) {
+			return walking() ? plan.wander().gait() : "stand";
 		}
 		if (scavenging() && scavenger.phase() == PredatorFeedDriver.Phase.GOING) {
 			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(carrionSpeed()) : null;
@@ -665,6 +674,9 @@ public final class GroundRoutine implements AnimalRoutine {
 			digger.quit("stopped");
 		}
 		steps.forEach(own -> own.stop("stopped"));
+		if (tempt != null) {
+			tempt.drop();
+		}
 	}
 
 	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind, or by an alarm about it. */
@@ -994,6 +1006,9 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		if (plan.threats() != null && threats(plan.threats())) {
+			if (tempt != null) {
+				tempt.drop();
+			}
 			return;
 		}
 		if (fights()) {
@@ -1015,6 +1030,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (digging()) {
 			dig(now);
+			return;
+		}
+		// Steps under way end first; no new ones start while it follows.
+		if (tempt != null && stepsNow() == null && tempted(wading)) {
 			return;
 		}
 		if (takesSteps()) {
@@ -1368,6 +1387,45 @@ public final class GroundRoutine implements AnimalRoutine {
 			nextChoice = 0;
 		}
 		return before;
+	}
+
+	/** Follows a player with its food, out of a feed or a pastime but not out of its sleep. True while that owns it. */
+	private boolean tempted(boolean wading) {
+		if (wading || current == plan.rest().action() || hibernating() || climb != null && climb.inTree()
+				|| !tempt.on() && !mob.onGround() || mob.isInWater() && !wades()) {
+			tempt.drop();
+			return false;
+		}
+		boolean was = tempt.on();
+		if (!tempt.look(this::tempts)) {
+			if (was) {
+				reason = "the food is gone";
+				nextChoice = 0;
+			}
+			return false;
+		}
+		if (!was || current != null) {
+			endStep();
+			leave(false, ALERT_HURRY);
+			following = false;
+			caller = null;
+			comeTo = null;
+			going = null;
+		}
+		// Out of its action first: a lying grazer gets up before it walks.
+		if (mob.action() == null) {
+			tempt.follow(plan.wander().speed());
+		}
+		return true;
+	}
+
+	/** A player offering its food, who is no threat to it meanwhile. One who hurt it or its own is not (#385). */
+	private boolean tempts(Player player) {
+		return tempt != null && tempt.offers(player) && !(distressed() && player == foe);
+	}
+
+	private boolean tempting() {
+		return tempt != null && tempt.on() && current == null && response == null;
 	}
 
 	private void continueAction(Phase now) {
@@ -1837,7 +1895,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** A hunter that could take this animal counts by what it does ({@link #stalks}, {@link #wary}), not by the tag. */
 	private boolean isThreat(LivingEntity other) {
 		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
-				? !player.isCreative() && !player.isSpectator()
+				? !player.isCreative() && !player.isSpectator() && !tempts(player)
 				: other.typeHolder().is(THREATS) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
 	}
 
