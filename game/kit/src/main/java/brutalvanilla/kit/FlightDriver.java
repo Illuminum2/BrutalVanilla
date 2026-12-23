@@ -33,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  * place), its drives, the times of day and the nearest carcass, and carries out the choice, moving in three dimensions.
  * In the air it has no gravity: it climbs straight up to its soar's height and circles there, or flies to its rest
  * place or a carcass and lands. A landing flight climbs to just above the place, crosses at that height and comes
- * straight down, so a ledge's side never stops it. On the ground it walks to food the ground way. Each think on its
+ * straight down, so a ledge's side never stops it. On the ground it walks to food that lies near. Each think on its
  * way to food it looks again: it keeps to its carcass while that lies there, else it turns to the nearest. Stopped from
  * above on its way up, as under a tree's crown, it first flies out from under that ({@link OpenAir}).
  *
@@ -627,7 +627,8 @@ public final class FlightDriver implements AnimalRoutine {
 				}
 				return;
 			}
-			if (choice == Choice.GO_TO_FOOD && !aloft && to != null && !mob.isMoving()) {
+			if (choice == Choice.GO_TO_FOOD && !aloft && to != null && !mob.isMoving()
+					&& to.distanceTo(mob.position()) > ARRIVED) {
 				takeOff();
 				aim(to);
 				reason += ": cannot walk there";
