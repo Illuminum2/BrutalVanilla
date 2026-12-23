@@ -98,12 +98,14 @@ public final class ThreatChoiceGameTest {
 				.thenSucceed();
 	}
 
-	/** Over a fence it sees the wolf that ignores its warning: it charges round the fence's end and strikes. */
+	/** Through a gap too narrow for it, it sees the wolf that ignores its warning: it charges round the row and strikes. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
-	public void aBisonChargesRoundAFence(GameTestHelper helper) {
+	public void aBisonChargesRoundAGapTooNarrowForIt(GameTestHelper helper) {
 		Grazer bison = spawn(helper, Species.BISON);
 		for (int x = 7; x <= 18; x++) {
-			helper.setBlock(x, 2, 16, Blocks.STONE_BRICK_WALL);
+			for (int y = 2; y <= 4 && x != (int) EDGE.x; y++) {
+				helper.setBlock(x, y, 16, Blocks.STONE);
+			}
 		}
 		Mob wolf = wolf(helper, 6, 1);
 		Vec3 at = wolf.position();
