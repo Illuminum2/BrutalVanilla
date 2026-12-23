@@ -446,7 +446,7 @@ public final class HunterGameTest {
 				})
 				.thenWaitUntil(() -> helper.assertTrue(ocelot[0].reason().equals("a noise nearby"),
 						"heard nothing: " + ocelot[0].reason() + ", wolf " + wolf.trace))
-				.thenExecute(() -> helper.assertTrue(wolf.said("calls at the threat") && !wolf.said("finished eating"),
+				.thenExecute(() -> helper.assertTrue(wolf.routine.behaviour().equals("alert") && !wolf.said("finished eating"),
 						"not a call at its kill: " + wolf.trace))
 				.thenSucceed();
 	}
