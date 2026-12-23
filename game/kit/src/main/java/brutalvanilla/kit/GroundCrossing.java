@@ -19,10 +19,11 @@ import org.jspecify.annotations.Nullable;
  * <p>The navigation plans the way (its {@code canFloat} lets a path lead through water) and walks the animal to the
  * water; here it is stopped while the animal is in water, since the ground move control cannot swim, and the goal is kept
  * to walk on to once it is out. {@link GroundRoutine} calls {@link #tick} first each tick.
+ * One without {@code cross_water} plans no way through water, but swims out of what it got into just the same.
  * shortcut: a goal with no path from the water is dropped for the nearest land; no goal beyond its look, as a walk's.
  */
 public final class GroundCrossing {
-	/** Ticks between looks for the way: its next steps, or land. */
+	/** Ticks between looks for land with none near. */
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
 	/** Blocks across, down and up from where it floats that it looks for land in; shortcut: farther is out of reach. */
@@ -33,8 +34,13 @@ public final class GroundCrossing {
 	private static final float TURN = 100;
 	/** Longest it keeps going over the edge of a bank once it is above the water: shortcut, a guess of about a second. */
 	private static final int LEAVING = 20;
-	/** Steps ahead on its path that it swims towards. */
-	private static final int AHEAD = 1;
+	/**
+	 * Ticks it keeps to a way it found, provisional: one found anew in each block can lead back to the last, and it
+	 * would swim to and fro between the two.
+	 */
+	private static final int KEEP = 3 * SECOND;
+	/** Blocks from a step of its way at which it goes on to the next. */
+	private static final double REACHED = 0.3;
 
 	private final GroundPlan.Crossing plan;
 	private final AnimatedMob mob;
@@ -43,6 +49,9 @@ public final class GroundCrossing {
 	private @Nullable BlockPos goal;
 	/** Where it swims to now, and the tick it looks again. */
 	private @Nullable Vec3 to;
+	/** Its way to the goal and the step of it that it swims to; null on its way to land. */
+	private @Nullable Path way;
+	private int step;
 	private int nextLook;
 	private boolean swimming;
 	/** Ticks it goes on over the edge after it was stopped at the bank on its way to land. */
@@ -53,11 +62,16 @@ public final class GroundCrossing {
 		this.plan = plan;
 		this.mob = mob;
 		this.landSpeed = landSpeed;
+	}
+
+	/** Lets its walks lead through water, for a plan with {@code cross_water}. */
+	public GroundCrossing pathing() {
 		mob.getNavigation().setCanFloat(true);
 		// At the game's 8 a search through water fills its node budget with the land first and ends at the bank.
 		// shortcut: water costs a block like land; no plan says how it weighs a swim against a walk, until one does.
 		mob.setPathfindingMalus(PathType.WATER, 0);
 		mob.setPathfindingMalus(PathType.WATER_BORDER, 0);
+		return this;
 	}
 
 	public String name() {
@@ -77,6 +91,7 @@ public final class GroundCrossing {
 	public void stand() {
 		swimming = false;
 		leaving = 0;
+		nextLook = 0;
 		goal = null;
 	}
 
@@ -111,6 +126,7 @@ public final class GroundCrossing {
 		if (!mob.isInWater()) {
 			swimming = false;
 			leaving = 0;
+			nextLook = 0;
 			BlockPos last = goal;
 			goal = null;
 			if (last != null && navigation.isDone() && !navigation.moveTo(last.getX() + 0.5, last.getY(),
@@ -132,8 +148,14 @@ public final class GroundCrossing {
 			navigation.stop();
 			nextLook = 0;
 		}
+		if (mob.tickCount < nextLook && way != null && to != null && Math.hypot(to.x - here.x, to.z - here.z) < REACHED) {
+			if (++step < way.getNodeCount()) {
+				to = Vec3.atBottomCenterOf(way.getNodePos(step));
+			} else {
+				nextLook = 0;
+			}
+		}
 		if (mob.tickCount >= nextLook) {
-			nextLook = mob.tickCount + THINK;
 			to = look(level);
 		}
 		Vec3 at = to;
@@ -157,13 +179,17 @@ public final class GroundCrossing {
 		mob.setYHeadRot(yaw);
 	}
 
-	/** The next steps of its way to the goal if it has a whole path, else the nearest land. */
-	private @Nullable Vec3 look(Level level) {
+	/** The first step of its way to the goal if it has a whole path, else the nearest land; and when it looks again. */
+	private Vec3 look(Level level) {
+		way = null;
+		nextLook = mob.tickCount + KEEP;
 		BlockPos goal = this.goal;
 		if (goal != null) {
 			Path path = mob.getNavigation().createPath(goal, 0);
-			if (path != null && path.canReach() && path.getNodeCount() > AHEAD) {
-				return Vec3.atBottomCenterOf(path.getNodePos(AHEAD));
+			if (path != null && path.canReach() && path.getNodeCount() > 1) {
+				way = path;
+				step = 1;    // the first is where it is
+				return Vec3.atBottomCenterOf(path.getNodePos(step));
 			}
 			this.goal = null;
 		}
@@ -175,14 +201,18 @@ public final class GroundCrossing {
 				double flat = dx * dx + dz * dz;
 				for (int dy = -DOWN; dy <= UP && flat < bestDistance; dy++) {
 					BlockPos pos = feet.offset(dx, dy, dz);
-					if (standable(level, pos)) {
+					if (standable(level, pos) && clear(level, pos)) {
 						best = pos;
 						bestDistance = flat;
 					}
 				}
 			}
 		}
-		return best == null ? farther(level, feet) : Vec3.atBottomCenterOf(best);
+		if (best == null) {
+			nextLook = mob.tickCount + THINK;
+			return farther(level, feet);
+		}
+		return Vec3.atBottomCenterOf(best);
 	}
 
 	/** The nearest shore straight over the water along its bearings, in loaded chunks; with none, on the way it faces. */
@@ -215,6 +245,11 @@ public final class GroundCrossing {
 		}
 		float yaw = mob.getYRot() + (mob.horizontalCollision ? TURN : 0);
 		return mob.position().add(Vec3.directionFromRotation(0, yaw).scale(REACH));
+	}
+
+	/** Whether its whole body is out of the water there: a wide one on the bank still has a side in it. */
+	private boolean clear(Level level, BlockPos pos) {
+		return !level.containsAnyLiquid(mob.getDimensions(mob.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(pos)));
 	}
 
 	/** Dry, with room for its feet and a floor of land under them. */
