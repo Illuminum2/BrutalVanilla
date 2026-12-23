@@ -132,7 +132,6 @@ public final class ProbeCostGameTest {
 		}
 		if (!pack) {
 			wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(C + Math.max(now.half, 6) + 1.5, 2, C + 0.5));
-			wolf.setInvulnerable(true);
 		}
 	}
 
