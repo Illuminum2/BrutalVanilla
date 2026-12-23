@@ -172,18 +172,19 @@ public final class WaterHuntGameTest {
 		eatsWhereItLies(helper, species, new Vec3(17.5, OPEN_BOTTOM, 12.5), new Vec3(POOL_TO + 2.1, y, 12.5));
 	}
 
-	/** It kills a weak seal and eats it at the point where its body is put. */
+	/** It kills a weak seal, held where it is, and eats it at the point where its body is put. */
 	private static void eatsWhereItLies(GameTestHelper helper, EntityType<Grazer> species, Vec3 prey, Vec3 body) {
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, prey);
-		LabAnimal hunter = helper.spawn(species, new Vec3(8.5, OPEN_TOP, prey.z));
+		LabAnimal hunter = helper.spawn(species, new Vec3(prey.x - 5, OPEN_TOP, prey.z));
 		seal.setHealth(1);
 		hunter.automatic("day");
-		Vec3 lies = helper.absoluteVec(body);
+		Vec3 lies = helper.absoluteVec(body), held = helper.absoluteVec(prey);
 		var seen = new LinkedHashSet<String>();
 		helper.onEachTick(() -> {
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
-			if (!seal.isAlive() && !seal.isRemoved()) {
-				seal.snapTo(lies.x, lies.y, lies.z);
+			if (!seal.isRemoved()) {
+				Vec3 at = seal.isAlive() ? held : lies;
+				seal.snapTo(at.x, at.y, at.z);
 			}
 			helper.assertFalse(hunter.behaviour().equals("fish"), "left its kill and fishes: " + seen);
 		});
@@ -210,7 +211,7 @@ public final class WaterHuntGameTest {
 	@GameTest(structure = PAD, maxTicks = 4000, padding = 32)
 	public void theCrocodileClimbsOutToItsKill(GameTestHelper helper) {
 		openWater(helper, OPEN_TOP);
-		eatsWhereItLies(helper, Species.CROCODILE, new Vec3(13.5, OPEN_TOP, 12.5), new Vec3(POOL_TO + 3.5, OPEN_TOP + 1, 12.5));
+		eatsWhereItLies(helper, Species.CROCODILE, new Vec3(17.5, OPEN_TOP, 12.5), new Vec3(POOL_TO + 2.5, OPEN_TOP + 1, 12.5));
 	}
 
 	/** Across the pool up out of the water, but for the last 4 blocks. */
