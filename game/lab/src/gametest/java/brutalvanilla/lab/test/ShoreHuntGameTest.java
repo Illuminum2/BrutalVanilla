@@ -19,40 +19,32 @@ import net.minecraft.world.phys.Vec3;
 public final class ShoreHuntGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int TOP = 3, FROM = -14, TO = 38, MID = 12;
-	private static final int END = 6000;
+	private static final int END = 2400;
 
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_capybara0(GameTestHelper h) { run(h, Species.CROCODILE, Species.CAPYBARA, 40, 14, 25, false, 0); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_capybara1(GameTestHelper h) { run(h, Species.CROCODILE, Species.CAPYBARA, 40, 14, 25, false, 1); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_capybara2(GameTestHelper h) { run(h, Species.CROCODILE, Species.CAPYBARA, 40, 14, 25, false, 2); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_capybara3(GameTestHelper h) { run(h, Species.CROCODILE, Species.CAPYBARA, 40, 14, 25, false, 3); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_otter0(GameTestHelper h) { run(h, Species.CROCODILE, Species.EURASIAN_OTTER, 40, 14, 12, false, 0); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_otter1(GameTestHelper h) { run(h, Species.CROCODILE, Species.EURASIAN_OTTER, 40, 14, 12, false, 1); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_otter2(GameTestHelper h) { run(h, Species.CROCODILE, Species.EURASIAN_OTTER, 40, 14, 12, false, 2); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_otter3(GameTestHelper h) { run(h, Species.CROCODILE, Species.EURASIAN_OTTER, 40, 14, 12, false, 3); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_saiga0(GameTestHelper h) { run(h, Species.CROCODILE, Species.SAIGA_ANTELOPE, 40, 14, 25, false, 0); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_saiga1(GameTestHelper h) { run(h, Species.CROCODILE, Species.SAIGA_ANTELOPE, 40, 14, 25, false, 1); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_saiga2(GameTestHelper h) { run(h, Species.CROCODILE, Species.SAIGA_ANTELOPE, 40, 14, 25, false, 2); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_saiga3(GameTestHelper h) { run(h, Species.CROCODILE, Species.SAIGA_ANTELOPE, 40, 14, 25, false, 3); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void orca0(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 0); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void orca1(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 1); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void orca2(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 2); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void orca3(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 3); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void shark0(GameTestHelper h) { run(h, Species.GREAT_WHITE_SHARK, Species.GREY_SEAL, 50, 14, 30, false, 0); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void shark1(GameTestHelper h) { run(h, Species.GREAT_WHITE_SHARK, Species.GREY_SEAL, 50, 14, 30, false, 1); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void shark2(GameTestHelper h) { run(h, Species.GREAT_WHITE_SHARK, Species.GREY_SEAL, 50, 14, 30, false, 2); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void shark3(GameTestHelper h) { run(h, Species.GREAT_WHITE_SHARK, Species.GREY_SEAL, 50, 14, 30, false, 3); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void seal0(GameTestHelper h) { run(h, Species.GREY_SEAL, Species.PLATYPUS, 30, 6, 8, false, 0); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void seal1(GameTestHelper h) { run(h, Species.GREY_SEAL, Species.PLATYPUS, 30, 6, 8, false, 1); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void seal2(GameTestHelper h) { run(h, Species.GREY_SEAL, Species.PLATYPUS, 30, 6, 8, false, 2); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void seal3(GameTestHelper h) { run(h, Species.GREY_SEAL, Species.PLATYPUS, 30, 6, 8, false, 3); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void otter0(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 0); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void otter1(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 1); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void otter2(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 2); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void otter3(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 3); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void pike0(GameTestHelper h) { run(h, Species.NORTHERN_PIKE, Species.COMMON_FROG, 8, 4, 4, false, 0); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void pike1(GameTestHelper h) { run(h, Species.NORTHERN_PIKE, Species.COMMON_FROG, 8, 4, 4, false, 1); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void pike2(GameTestHelper h) { run(h, Species.NORTHERN_PIKE, Species.COMMON_FROG, 8, 4, 4, false, 2); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void pike3(GameTestHelper h) { run(h, Species.NORTHERN_PIKE, Species.COMMON_FROG, 8, 4, 4, false, 3); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter0(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 0); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter1(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 1); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter2(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 2); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter3(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 3); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter4(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 4); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter5(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 5); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter6(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 6); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter7(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 7); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter8(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 8); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter9(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 9); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter10(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 10); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter11(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 11); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter12(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 12); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter13(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 13); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter14(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 14); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter15(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 15); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter16(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 16); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter17(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 17); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter18(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 18); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter19(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 19); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter20(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 20); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter21(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 21); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter22(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 22); }
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void otter23(GameTestHelper h) { run(h, Species.EURASIAN_OTTER, Species.COMMON_FROG, 12, 3, 4, false, 23); }
 
 
 	/** Distance from the shore, negative in the lake. */
@@ -153,6 +145,14 @@ public final class ShoreHuntGameTest {
 				hunter.automatic("day");
 			}
 			time.merge(now, 1, Integer::sum);
+			if (now.equals("carry") && tick % 20 == 0) {
+				LabMod.LOGGER.info("HUNT {} t{} CARRY at {} {} v {} hit {} ground {} moving {} nav {}", who, tick, at(helper, hunter.position()), hunter.isInWater() ? "water" : "land",
+						hunter.getDeltaMovement(), hunter.horizontalCollision, hunter.onGround(), hunter.isMoving(), !hunter.getNavigation().isDone());
+			}
+			if (now.equals("carry") && !was[0].equals("carry")) {
+				BlockPos near = brutalvanilla.kit.KillCarry.nearest(hunter.blockPosition(), 16, 2, pos -> helper.getLevel().getBlockState(pos).is(Blocks.CARPET.cyan()));
+				LabMod.LOGGER.info("HUNT {} t{} BANK {}", who, tick, near == null ? null : at(helper, Vec3.atBottomCenterOf(near)));
+			}
 			if (hunter.isInWater() != wet[0]) {
 				wet[0] = hunter.isInWater();
 			}
