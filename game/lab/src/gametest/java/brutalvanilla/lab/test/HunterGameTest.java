@@ -407,18 +407,14 @@ public final class HunterGameTest {
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(wolf.eats(), "not eating: " + wolf.trace))
 				.thenExecute(() -> {
-					attacker[0] = helper.spawnWithNoFreeWill(EntityTypes.PIG, START);
-					attacker[0].snapTo(wolf.mob.getX(), wolf.mob.getY(), wolf.mob.getZ() + 2);
+					attacker[0] = helper.spawnWithNoFreeWill(EntityTypes.PIG, START.add(5, 0, 2));
 					wolf.mob.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(attacker[0]), 1);
 					hitAt[0] = wolf.mob.tickCount;
 				})
-				.thenWaitUntil(() -> helper.assertTrue(attacker[0].getHealth() < attacker[0].getMaxHealth(),
+				.thenWaitUntil(() -> helper.assertTrue(attacker[0].getLastHurtByMob() == wolf.mob,
 						"its strike did nothing: " + wolf.trace))
-				.thenExecute(() -> {
-					helper.assertTrue(attacker[0].getLastHurtByMob() == wolf.mob, "hurt by "
-							+ attacker[0].getLastDamageSource() + ", " + attacker[0].getHealth() + ": " + wolf.trace);
-					helper.assertTrue(wolf.mob.tickCount - hitAt[0] < 5 * SECOND, "late: " + wolf.trace);
-				})
+				.thenExecute(() -> helper.assertTrue(attacker[0].getHealth() < attacker[0].getMaxHealth()
+						&& wolf.mob.tickCount - hitAt[0] < 5 * SECOND, "late, or no damage: " + wolf.trace))
 				.thenSucceed();
 	}
 
@@ -426,10 +422,11 @@ public final class HunterGameTest {
 	@GameTest(structure = PAD, maxTicks = 1800, padding = 40)
 	public void aCallAtItsKillIsHeard(GameTestHelper helper) {
 		GroundPlan plan = GreyWolfPlan.PLAN;
-		var alert = new GroundPlan.Alert("alert", null, 6, false, false, 3 * SECOND);
+		// Wide enough for wherever its prey fell.
+		var alert = new GroundPlan.Alert("alert", null, 12, false, false, 3 * SECOND);
 		var howl = new GroundCalls.Call("howl", "howl", 0, GroundTime.Gate.ANY,
 				new GroundCalls.Sends(GroundRoutine.NOISE, Set.of(Channel.HEARD), 24, Map.of(Relation.OTHER, GroundCalls.ALERT)))
-				.at(new GroundCalls.AtAlert(6, null, false, false));
+				.at(new GroundCalls.AtAlert(12, null, false, false));
 		var wolf = new Hunter(helper, new GroundPlan(plan.wander(), plan.feeds(), plan.rest(), null,
 				new GroundPlan.Threats(alert, null, null, null), null, GroundPlan.Recovery.of(alert), null, List.of(howl), plan.hunt()));
 		for (int x = 0; x < PAD_SIZE; x++) {
@@ -440,7 +437,6 @@ public final class HunterGameTest {
 		still(helper, Species.CHICKEN, 6);
 		wolf.routine.drives(0.8, 0, false);
 		Grazer[] ocelot = {null};
-		int[] calledAt = {0};
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(wolf.eats(), "not eating: " + wolf.trace))
 				.thenExecute(() -> {
@@ -449,13 +445,10 @@ public final class HunterGameTest {
 					ocelot[0].automatic("morning");
 					helper.spawnWithNoFreeWill(EntityTypes.WOLF, START.add(6, 0, 4));
 				})
-				.thenWaitUntil(() -> helper.assertTrue(wolf.said("calls at the threat"), "no call: " + wolf.trace))
-				.thenExecute(() -> calledAt[0] = wolf.mob.tickCount)
 				.thenWaitUntil(() -> helper.assertTrue(ocelot[0].reason().equals("a noise nearby"),
 						"heard nothing: " + ocelot[0].reason() + ", wolf " + wolf.trace))
-				// Fed and without its kill, it calls again a minute later.
-				.thenExecute(() -> helper.assertTrue(wolf.mob.tickCount - calledAt[0] < 3 * SECOND,
-						"heard only a later call: " + wolf.trace))
+				.thenExecute(() -> helper.assertTrue(wolf.said("calls at the threat") && !wolf.said("finished eating"),
+						"not a call at its kill: " + wolf.trace))
 				.thenSucceed();
 	}
 
