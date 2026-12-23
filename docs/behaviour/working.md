@@ -612,7 +612,8 @@ where the shore stops it, walks on at its ground `walk` and sleeps there
 straight, and on land walks round what stops it, both ways. Water it gets to but not into, as a
 stream narrower than itself, it leaves for other water. When it does not
 get on for 5 seconds on its way there, it leaves that place alone for 30
-seconds and takes another one. When something
+seconds and takes another one. A place may lie one block above the water: it
+gets up such a bank, also with a kill or to one. When something
 in the water stops it as it wanders, follows, or swims to its food or to a hurt
 animal, it first looks for a way round (`WaterWay`, up to 24 blocks off), a
 diver also over or under; not on its way ashore, in a flight or in a chase. A rest
