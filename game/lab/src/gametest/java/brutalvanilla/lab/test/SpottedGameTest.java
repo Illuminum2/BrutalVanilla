@@ -117,73 +117,14 @@ public final class SpottedGameTest {
 
 	/**
 	 * A herd with its heads up notices the lion once it is in the air, not while it still crouches and pushes off. Ten
-	 * zebras, as each looks in another of the ten ticks of a think.
+	 * zebras, as each looks in another of the ten ticks of a think. They stand well beyond the 10 blocks from which a zebra
+	 * runs: were one to run, those that look after it would run with it, and say so instead of the lion.
 	 */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
 	public void aHerdSeesALionOnlyOnceItLeaps(GameTestHelper helper) {
-		leap(helper, -1);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void leapPhase0(GameTestHelper helper) {
-		leap(helper, 0);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void leapPhase1(GameTestHelper helper) {
-		leap(helper, 1);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void leapPhase2(GameTestHelper helper) {
-		leap(helper, 2);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void leapPhase3(GameTestHelper helper) {
-		leap(helper, 3);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void leapPhase4(GameTestHelper helper) {
-		leap(helper, 4);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void leapPhase5(GameTestHelper helper) {
-		leap(helper, 5);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void leapPhase6(GameTestHelper helper) {
-		leap(helper, 6);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void leapPhase7(GameTestHelper helper) {
-		leap(helper, 7);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void leapPhase8(GameTestHelper helper) {
-		leap(helper, 8);
-	}
-
-	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void leapPhase9(GameTestHelper helper) {
-		leap(helper, 9);
-	}
-
-	private void leap(GameTestHelper helper, int phase) {
 		grass(helper);
 		var lion = new Animal(helper, Species.LION, LionPlan.PLAN, START);
-		var decoy = helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, START.add(4, 0, 0));
-		decoy.manual();
-		while (phase >= 0 && (decoy.getId() + 1) % 10 != phase) {
-			decoy.discard();
-			decoy = helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, START.add(4, 0, 0));
-			decoy.manual();
-		}
+		helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, START.add(4, 0, 0)).manual();
 		List<Animal> herd = new ArrayList<>();
 		for (int i = 0; i < 10; i++) {
 			herd.add(new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(15, 0, 2 * i - 9)));
@@ -210,13 +151,8 @@ public final class SpottedGameTest {
 		});
 		helper.succeedWhen(() -> {
 			helper.assertTrue(leapt[0], "no leap: " + lion.trace);
-			boolean all = herd.stream().allMatch(zebra -> zebra.said("lion at "));
-			if (all || lion.mob.tickCount == 590) {
-				System.out.println("LEAP phase " + phase + (all ? " ok at " : " MISSED at ") + lion.mob.tickCount + " lion " + lion.trace);
-				herd.forEach(z -> System.out.println("LEAP phase " + phase + " zebra " + herd.indexOf(z) + " id%10 "
-						+ z.mob.getId() % 10 + " " + z.said("lion at ") + " " + z.trace));
-			}
-			helper.assertTrue(all, "not seen in its leap: " + lion.trace);
+			var missed = herd.stream().filter(zebra -> !zebra.said("lion at ")).map(zebra -> zebra.trace).toList();
+			helper.assertTrue(missed.isEmpty(), "not seen in its leap: " + lion.trace + ", by zebras " + missed);
 		});
 	}
 
