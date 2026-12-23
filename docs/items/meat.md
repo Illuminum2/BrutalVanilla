@@ -71,7 +71,7 @@ The vanilla meats every ramp is placed against. [Meat ramps](meat-ramps.md#the-a
 
 ## The flesh ramps
 
-Hue, saturation and value per animal. [Meat ramps](meat-ramps.md#the-flesh-ramps).
+Hue, saturation and lightness per animal. [Meat ramps](meat-ramps.md#the-flesh-ramps).
 
 ## Shared ramps
 
