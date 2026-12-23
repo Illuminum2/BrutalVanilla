@@ -86,8 +86,9 @@ public final class GroupEscapeGameTest {
 			group.add(one);
 		}
 		Vec3 came = helper.absoluteVec(WOLF);
-		// Per animal: the tick its flight started, how far from where the wolf came it was then, and the furthest it got.
+		// Per animal: the tick its flight started, where the wolf was then, how far from there it was, and the furthest it got.
 		long[] started = new long[group.size()];
+		Vec3[] fled = new Vec3[group.size()];
 		double[] from = new double[group.size()], furthest = new double[group.size()];
 		Wolf[] wolf = {null};
 		double[] hunted = {0};
@@ -98,13 +99,13 @@ public final class GroupEscapeGameTest {
 				hunted[0] = Math.max(hunted[0], wolf[0].position().distanceTo(came));
 			}
 			for (int i = 0; i < group.size(); i++) {
-				double off = group.get(i).position().subtract(came).horizontalDistance();
 				if (started[i] == 0 && wolf[0] != null && flees(group.get(i))) {
 					started[i] = helper.getTick();
-					from[i] = off;
+					fled[i] = wolf[0].position();
+					from[i] = group.get(i).position().subtract(fled[i]).horizontalDistance();
 				}
 				if (started[i] != 0 && helper.getTick() - started[i] <= RUN) {
-					furthest[i] = Math.max(furthest[i], off);
+					furthest[i] = Math.max(furthest[i], group.get(i).position().subtract(fled[i]).horizontalDistance());
 				}
 			}
 		});
