@@ -147,6 +147,7 @@ class Species(NamedTuple):
     form_prey: dict[str, str]
     childhood: int
     ride: str
+    dye: str
 
     @property
     def shape(self):
@@ -198,7 +199,8 @@ def write_species(server, client, textures, server_package, client_package):
                                water_rig=f"{play}.SWIM_RIG" if "swim" in moves else "null",
                                air_rig=next((f"{play}.{m.upper()}_RIG" for m in ("fly", "climb") if m in moves), "null"),
                                prey=profiles.pop("main"), form_prey=profiles,
-                               childhood=childhood(profile["young"]["months"]), ride=ride))
+                               childhood=childhood(profile["young"]["months"]), ride=ride,
+                               dye=str(plan.get("owner", {}).get("dye", False)).lower()))
     return species
 
 
@@ -218,7 +220,7 @@ def generate(out):
         if mob == "bison":
             continue
         types.append(f'''    public static final EntityType<Grazer> {mob.upper()} = Grazer.register("{mob}", {s.rig}, {s.water_rig}, {s.air_rig},
-            {s.shape}, {s.ride}, LabRoutines.{s.factory});''')
+            {s.shape}, {s.ride}, {s.dye}, LabRoutines.{s.factory});''')
         renderers.append(f'''        var {mob} = new ModelLayerLocation(LabMod.id("{mob}"), "main");
         ModelLayerRegistry.registerModelLayer({mob}, {s.name}Model::createBodyLayer);
         EntityRendererRegistry.register(Species.{mob.upper()}, ctx -> new AnimatedMobRenderer<>(ctx, {mob},
@@ -317,6 +319,7 @@ def generate_mod(package, namespace, out):
         animals.append(f'''            new AnimalSpecies("{s.mob}", Kind.{KINDS[s.kind]}, {s.rig}, {s.water_rig}, {s.air_rig},
                 {s.shape},
                 {s.ride},
+                {s.dye},
                 AnimalRoutines.{kind}(world, {arguments},
                 {s.prey},
                 Map.ofEntries({forms}), {s.childhood})''')

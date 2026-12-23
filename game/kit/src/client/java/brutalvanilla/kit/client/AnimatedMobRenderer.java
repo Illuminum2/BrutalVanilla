@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.color.ColorLerper;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -24,6 +25,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -69,6 +71,7 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 		this.blinkTexture = blinkTexture;
 		this.sleepActions = Set.copyOf(sleepActions);
 		addLayer(new CarriedPreyLayer(this));
+		addLayer(new DyedWoolLayer(this, new AnimatedModel(context.bakeLayer(layer), rig, keyframes)));
 		dispatcher = context.getEntityRenderDispatcher();
 		earLocks = rig.mask(Set.of(AnimatedModel.EAR_RIGHT, AnimatedModel.EAR_LEFT));
 	}
@@ -103,6 +106,9 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 		state.blinking = blinkTexture != null
 				&& eyesShut(sleepActions, entity.action(), entity.phase(), entity.getId(), entity.tickCount);
 		state.prey = prey(entity, partialTicks);
+		DyeColor dye = entity.dyeColor();
+		// The tints of the game's sheep, which the light grey wool is painted for.
+		state.woolColor = dye == null ? 0 : ColorLerper.Type.SHEEP.getColor(dye);
 		if (hitShapesShown) {
 			outlineHitShapes(entity, partialTicks);
 		}
