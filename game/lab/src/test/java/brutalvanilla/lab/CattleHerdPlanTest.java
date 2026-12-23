@@ -47,11 +47,11 @@ class CattleHerdPlanTest {
 	}
 
 	@Test
-	void hurriesFromBeyondFortyUntilItIsBack() {
-		assertFalse(FOLLOW.hurries(40, false), "at the boundary");
-		assertTrue(FOLLOW.hurries(40.1, false), "just beyond");
+	void hurriesFromBeyondTwentyUntilItIsBack() {
+		assertFalse(FOLLOW.hurries(20, false), "at the boundary");
+		assertTrue(FOLLOW.hurries(20.1, false), "just beyond");
 		assertTrue(FOLLOW.hurries(13, true), "keeps on until it is back");
-		assertFalse(new Follow("follow_parent", "walk", 0.6F, null, 6, 3, 48).hurries(45, true), "a plan without a hurry");
+		assertFalse(new Follow("follow_parent", "walk", 0.6F, null, 6, 3, 48).hurries(30, true), "a plan without a hurry");
 	}
 
 	/** A plan that lives alone does not compile its archetype's follow_herd. */

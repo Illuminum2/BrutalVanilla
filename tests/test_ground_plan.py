@@ -621,7 +621,7 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "horse")   # beside its flee, by its own starts (#385)
         self.assertIn('new Defend("buck", "rear", 1.0F, 60, 6, 0.5, ThreatStart.any(ThreatStart.all('
                       'ThreatStart.hurt(60), ThreatStart.within(3))))', routines["threats"])
-        self.assertEqual(["follow_herd.hurry (from 40 blocks, and it sees its group to 32)"], deferred)
+        self.assertEqual([], deferred)
 
     def test_of_two_flees_the_slower_comes_first_and_only_it_follows_the_group(self):
         routines, _ = ground_plan.compile_plan(ROOT, "cattle")
@@ -1067,9 +1067,9 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("follow_herd (social.form is alone)", deferred)
 
     def test_a_hurry_from_beyond_its_sight_is_named(self):
-        """It hurries from 40 blocks (owner): the saiga sees that far, the donkey's bray carries further, a cow has neither."""
-        for mob, waits in (("cattle", ["follow_herd.hurry (from 40 blocks, and it sees its group to 24)"]),
-                           ("saiga_antelope", []), ("donkey", []), ("reindeer", []), ("bison", [])):
+        """It hurries from 20 blocks (owner), and the white rhino sees only 16."""
+        for mob, waits in (("white_rhinoceros", ["follow_herd.hurry (from 20 blocks, and it sees its group to 16)"]),
+                           ("cattle", []), ("saiga_antelope", []), ("reindeer", []), ("bison", [])):
             with self.subTest(mob=mob):
                 deferred = ground_plan.compile_plan(ROOT, mob)[1]
                 self.assertEqual(waits, [d for d in deferred if ".hurry" in d])

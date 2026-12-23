@@ -50,7 +50,7 @@ def other_parent(young):
 
 
 # GroundPlan.Follow.HURRY_BEYOND: blocks from its group beyond which an animal hurries back (owner).
-HURRY_BEYOND = 40
+HURRY_BEYOND = 20
 
 
 def hurry_waits(name, b):

@@ -9,25 +9,25 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A saiga left behind by its herd (#327): it sees 48 blocks, walks back from within 40 and trots from further away. The
+ * A saiga left behind by its herd (#327): it sees 48 blocks, walks back from within 20 and trots from further away. The
  * herdmate stands still under manual control, on stone, so nothing but regrouping moves the other.
  */
 public final class HurryBackGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
-	private static final int LENGTH = 52;
+	private static final int LENGTH = 40;
 	private static final int WIDTH = 25;
 	private static final Vec3 LEFT_BEHIND = new Vec3(2.5, 2, 12.5);
 	private static final String FOLLOW = "follow_herd";
 	private static final double KEEP_WITHIN = 12;
 
-	/** Still in its hurry at 30 blocks, well inside the 40 it began beyond. */
+	/** Still in its hurry at 16 blocks, inside the 20 it began beyond. */
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 64)
 	public void aSaigaFarBehindTrotsUntilItIsBack(GameTestHelper helper) {
 		Grazer saiga = leftBehind(helper);
-		Grazer mate = mate(helper, 45);
+		Grazer mate = mate(helper, 32);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(goes(saiga, "trot"), "does not hurry: " + state(saiga, mate)))
-				.thenWaitUntil(() -> helper.assertTrue(saiga.distanceTo(mate) < 30, "gets no nearer: " + state(saiga, mate)))
+				.thenWaitUntil(() -> helper.assertTrue(saiga.distanceTo(mate) < 16, "gets no nearer: " + state(saiga, mate)))
 				.thenExecute(() -> helper.assertTrue(goes(saiga, "trot"), "slowed down: " + state(saiga, mate)))
 				.thenWaitUntil(() -> helper.assertFalse(saiga.behaviour().equals(FOLLOW), "still on its way: " + state(saiga, mate)))
 				.thenExecute(() -> helper.assertTrue(saiga.distanceTo(mate) <= KEEP_WITHIN + 1, "stopped: " + state(saiga, mate)))
@@ -37,11 +37,11 @@ public final class HurryBackGameTest {
 	@GameTest(structure = PAD, maxTicks = 600, padding = 64)
 	public void aSaigaNotSoFarBehindWalks(GameTestHelper helper) {
 		Grazer saiga = leftBehind(helper);
-		Grazer mate = mate(helper, 35);
+		Grazer mate = mate(helper, 18);
 		helper.onEachTick(() -> helper.assertFalse(goes(saiga, "trot"), "hurries: " + state(saiga, mate)));
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(goes(saiga, "walk"), "does not follow: " + state(saiga, mate)))
-				.thenIdle(200)
+				.thenIdle(60)
 				.thenSucceed();
 	}
 

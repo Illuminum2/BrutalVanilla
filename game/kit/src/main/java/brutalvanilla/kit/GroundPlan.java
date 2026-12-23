@@ -509,7 +509,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public record Follow(String name, String gait, float speed, @Nullable Hurry hurry, double beyond,
 			double keepWithin, double sight) {
 		/** Blocks from its group beyond which it hurries back (owner's decision, 2026-12-23, for every species). */
-		public static final double HURRY_BEYOND = 40;
+		public static final double HURRY_BEYOND = 20;
 
 		/** Whether it hurries to one this far off; {@code already}: it does so now, and keeps on until it is back. */
 		public boolean hurries(double nearest, boolean already) {
