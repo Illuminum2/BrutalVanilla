@@ -84,6 +84,11 @@ public final class GroundRefuge {
 		this.random = random;
 	}
 
+	/** Whether this flight goes to it or hides in it, not away over open ground. */
+	boolean used() {
+		return state != State.NONE;
+	}
+
 	boolean hiding() {
 		return state == State.HIDING;
 	}

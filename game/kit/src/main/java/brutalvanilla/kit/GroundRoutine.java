@@ -938,9 +938,13 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (fishes) {
 			crossing.stand();
 		}
+		Vec3 swimsFrom = response == Response.FLEE && flee != null ? flee.swimsFrom() : null;
 		boolean swimming = !wading && !fishes
-				&& crossing.tick(response != Response.FLEE && !grazesAfloat()
-				&& !(water != null && water.holds() && mob.getNavigation().isDone()));
+				&& crossing.tick(swimsFrom != null || response != Response.FLEE && !grazesAfloat()
+				&& !(water != null && water.holds() && mob.getNavigation().isDone()), swimsFrom);
+		if (flee != null) {
+			flee.afloat(swimming);
+		}
 		swam |= swimming;
 		if (swimming && walkLeft > 0) {
 			walkLeft = 15 * SECOND;    // the walk goes on past the water
