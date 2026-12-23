@@ -39,9 +39,9 @@ import org.jspecify.annotations.Nullable;
  * HitRecovery}). A plan with {@link SwimThreats} watches a threat, floating or standing still and facing it, and flees
  * it: on land to the nearest water, in the water away from the threat.
  *
- * <p>It goes straight. On its way back to the water it walks round what stops it, and in the water it finds its way
- * round ({@link WaterWay}), but not on its way ashore, up for air, in a flight or a charge. shortcut: elsewhere it
- * gives a place up for a while when something is in the way.
+ * <p>It goes straight. On land, on its way back to the water or to a place ashore, it walks round what stops it, and in
+ * the water it finds its way round ({@link WaterWay}), but not up a shore, up for air, in a flight or a charge.
+ * shortcut: elsewhere it gives a place up for a while when something is in the way.
  * A swimmer with no water in reach stays where it is.
  */
 public final class SwimDriver implements AnimalRoutine {
@@ -1150,8 +1150,12 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		boolean ashore = current == Choice.ASHORE && target != null;
 		if (!mob.isInWater()) {
-			if (ashore && mob.action() == null && !mob.isMoving() && horizontal(target) > ARRIVED) {
-				mob.move(target, landSpeed());
+			if (ashore && mob.action() == null && horizontal(target) > ARRIVED) {
+				if (!mob.isMoving() && mob.getNavigation().isDone()) {
+					mob.move(target, landSpeed());
+				} else {
+					walksRound(target);
+				}
 			}
 			return;
 		}
@@ -1392,11 +1396,19 @@ public final class SwimDriver implements AnimalRoutine {
 	 * instead, if one ends near where it wants to get in; the rest it goes straight again.
 	 */
 	private boolean walksToWater() {
-		if (landing != null && mob.isMoving() && mob.horizontalCollision && mob.tickCount >= nextPath) {
+		return walksRound(landing);
+	}
+
+	/**
+	 * Whether it is on its way on land, each time it is asked. Where something stops it, it takes a path round that
+	 * instead, if one ends near where it is going; the rest it goes straight again.
+	 */
+	private boolean walksRound(@Nullable Vec3 to) {
+		if (to != null && mob.isMoving() && mob.horizontalCollision && mob.tickCount >= nextPath) {
 			nextPath = mob.tickCount + SECOND;
-			Path path = mob.getNavigation().createPath(BlockPos.containing(landing), 0);
+			Path path = mob.getNavigation().createPath(BlockPos.containing(to), 0);
 			if (path != null && path.getEndNode() != null
-					&& Vec3.atBottomCenterOf(path.getEndNode().asBlockPos()).subtract(landing).horizontalDistance() < NEAR_LANDING) {
+					&& Vec3.atBottomCenterOf(path.getEndNode().asBlockPos()).subtract(to).horizontalDistance() < NEAR_LANDING) {
 				mob.stopMove();
 				mob.getNavigation().moveTo(path, mob.speedModifier(landSpeed()));
 			}

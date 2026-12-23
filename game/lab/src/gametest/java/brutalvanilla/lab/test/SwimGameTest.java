@@ -436,6 +436,27 @@ public final class SwimGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * Out of the water, a row of trunks two high stands between the shore and its bank: it walks round them, as it does
+	 * on its way back to the water, and sleeps on its bank instead of standing against them until it gives up.
+	 */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void walksRoundTrunksOnItsWayToItsBank(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, IN_POOL, BANKS, 0, 1, LabAnimal.DAY, SHORE_SLEEPER);
+		bank(helper);
+		for (int z = 9; z <= 15; z++) {
+			for (int y = 1; y <= 2; y++) {
+				helper.setBlock(POOL_FROM - 2, FLOOR_Y + y, z, Blocks.OAK_LOG);
+			}
+		}
+		for (int z = 11; z <= 13; z++) {
+			helper.setBlock(POOL_FROM - 5, FLOOR_Y + 1, z, BANK);
+		}
+		helper.succeedWhen(() -> helper.assertTrue(swimmer.sleeps() && swimmer.mob.isHeld()
+				&& helper.getLevel().getBlockState(swimmer.mob.blockPosition()).is(BANK),
+				"not asleep on its bank: " + swimmer.trace));
+	}
+
 	/** Asleep in the water, tired and at night, and hit: it wakes, swims while its attacker stays, and sleeps after. */
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
 	public void aHitKeepsItAwakeUntilItsAttackerIsGone(GameTestHelper helper) {
