@@ -99,6 +99,37 @@ public final class CrossWaterGameTest {
 		}));
 	}
 
+	/** The nearest land lies behind a wall too high to climb: it gets out at another bank. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aSheepBehindAWallGetsOutAtAnotherBank(GameTestHelper helper) {
+		getsOutBeside(helper, 4, 20);
+	}
+
+	/** A trunk stands between it and the nearest bank: it gets out beside it. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aSheepBehindATrunkGetsOutBesideIt(GameTestHelper helper) {
+		getsOutBeside(helper, 12, 12);
+	}
+
+	/** In a pool whose west bank is walled 3 high from {@code fromZ} to {@code toZ}, two blocks from that bank. */
+	private static void getsOutBeside(GameTestHelper helper, int fromZ, int toZ) {
+		Grazer sheep = spawn(helper, Species.DOMESTIC_SHEEP, 2.5, Blocks.AIR);
+		for (int x = 8; x <= 17; x++) {
+			for (int z = 6; z <= 18; z++) {
+				water(helper, x, z);
+			}
+		}
+		for (int z = fromZ; z <= toZ; z++) {
+			for (int y = GRASS_Y - 1; y <= GRASS_Y + 3; y++) {
+				helper.setBlock(8, y, z, Blocks.OAK_LOG);
+			}
+		}
+		Vec3 at = helper.absoluteVec(new Vec3(10.5, GRASS_Y + 0.3, 12.5));
+		sheep.snapTo(at.x, at.y, at.z);
+		helper.succeedWhen(() -> helper.assertTrue(sheep.tickCount > 40 && !sheep.isInWater() && sheep.onGround(),
+				"still in the water: " + sheep.reason() + " at " + helper.relativeVec(sheep.position())));
+	}
+
 	/** Two blocks wide on the bank of a stream, it goes on until its side is out of the water as well. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void anElephantOnTheBankStepsClearOfTheStream(GameTestHelper helper) {
