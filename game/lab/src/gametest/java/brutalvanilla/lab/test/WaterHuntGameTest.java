@@ -148,6 +148,27 @@ public final class WaterHuntGameTest {
 		huntsAndEats(helper, Species.GREAT_WHITE_SHARK, false);
 	}
 
+	/** Its last blow throws the seal onto the bank, a block and more from the water: the orca eats it from the edge. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theOrcaEatsAKillThrownAshoreFromTheWater(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(17.5, OPEN_BOTTOM, 12.5));
+		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(10.5, OPEN_TOP, 12.5));
+		seal.setHealth(1);
+		orca.automatic("day");
+		Vec3 bank = helper.absoluteVec(new Vec3(POOL_TO + 2.1, OPEN_TOP + 1, 12.5));
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> {
+			seen.add(orca.behaviour() + ": " + orca.reason());
+			if (!seal.isAlive() && !seal.isRemoved()) {
+				seal.snapTo(bank.x, bank.y, bank.z);
+			}
+			helper.assertFalse(orca.behaviour().equals("fish"), "left its kill and fishes: " + seen);
+		});
+		helper.succeedWhen(() -> helper.assertTrue(seen.contains("eat_kill: eating") && orca.needs().hunger() < 0.1
+				&& !orca.behaviour().equals("eat_kill"), "hunger " + orca.needs().hunger() + ": " + seen));
+	}
+
 	/** A seal that is off to the far side as soon as it gets near: its chase ends, and with prey near it does not fish. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void theSharkGivesAHuntUpAtItsLimits(GameTestHelper helper) {
@@ -369,9 +390,13 @@ public final class WaterHuntGameTest {
 		var seen = new LinkedHashSet<String>();
 		var bites = new TreeSet<Double>();
 		Vec3[] fell = new Vec3[1];
+		// Held on the floor: its body may come up or be thrown ashore, and then a meal at the surface needs no breath.
+		Vec3 floor = seal.position();
 		helper.onEachTick(() -> {
+			if (!seal.isRemoved()) {
+				seal.snapTo(floor.x, floor.y, floor.z);
+			}
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
-			// Its body is knocked on for a moment: the kill is where it comes to lie.
 			if (!seal.isAlive() && !seal.isRemoved()) {
 				fell[0] = seal.position();
 			}
