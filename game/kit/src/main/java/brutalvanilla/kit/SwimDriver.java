@@ -408,7 +408,9 @@ public final class SwimDriver implements AnimalRoutine {
 			if (to == null || to.distanceTo(from.position()) < mob.distanceTo(from) + 4) {
 				return false;
 			}
-			mob.move(to, landSpeed());
+			if (!walk(to)) {
+				return false;
+			}
 		}
 		if (to == null) {
 			return false;
@@ -963,7 +965,7 @@ public final class SwimDriver implements AnimalRoutine {
 			reason = String.format(Locale.ROOT, "%s at %.1f, beyond %s", mob.parent() != null ? "parent" : "group", nearest,
 					follow.keepWithin());
 			if (land) {
-				mob.move(target, landSpeed());
+				walk(target);
 			}
 		}
 		return following;
@@ -1151,7 +1153,7 @@ public final class SwimDriver implements AnimalRoutine {
 		} else if (mob.thinks()) {
 			target = tempt.player().position();
 			if (!mob.isInWater()) {
-				mob.move(target, landSpeed());
+				walk(target);
 			}
 		}
 		return true;
@@ -1359,7 +1361,7 @@ public final class SwimDriver implements AnimalRoutine {
 		if (!mob.isInWater()) {
 			if (ashore && mob.action() == null && horizontal(target) > ARRIVED) {
 				if (!mob.isMoving() && mob.getNavigation().isDone()) {
-					mob.move(target, landSpeed());
+					walk(target);
 				} else {
 					walksRound(target);
 				}
@@ -1595,10 +1597,40 @@ public final class SwimDriver implements AnimalRoutine {
 		return level.noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(pos)));
 	}
 
-	/** On land straight to the water, until something stops it ({@link #walksToWater}). */
+	/** On land to the water, until something stops it ({@link #walksToWater}); water with no way to it it leaves for a while. */
 	private void toWater(Vec3 water) {
-		mob.move(water, landSpeed());
 		landing = water;
+		if (!walk(water)) {
+			giveUp(noWater, water);
+		}
+	}
+
+	/**
+	 * On land straight there over safe ground, else by a path round what is not, if one ends near it. False with neither:
+	 * it stays where it is.
+	 */
+	private boolean walk(Vec3 to) {
+		if (StraightWay.safe(mob, to)) {
+			mob.move(to, landSpeed());
+			return true;
+		}
+		mob.stopMove();
+		if (mob.tickCount < nextPath) {
+			return !mob.getNavigation().isDone();
+		}
+		return takesPath(to);
+	}
+
+	/** Sets out by a path there, if one ends near it; asked at most once a second. */
+	private boolean takesPath(Vec3 to) {
+		nextPath = mob.tickCount + SECOND;
+		Path path = mob.getNavigation().createPath(BlockPos.containing(to), 0);
+		if (path == null || path.getEndNode() == null
+				|| Vec3.atBottomCenterOf(path.getEndNode().asBlockPos()).subtract(to).horizontalDistance() >= NEAR_LANDING) {
+			return false;
+		}
+		mob.stopMove();
+		return mob.getNavigation().moveTo(path, mob.speedModifier(landSpeed()));
 	}
 
 	/**
@@ -1610,17 +1642,15 @@ public final class SwimDriver implements AnimalRoutine {
 	}
 
 	/**
-	 * Whether it is on its way on land, each time it is asked. Where something stops it, it takes a path round that
-	 * instead, if one ends near where it is going; the rest it goes straight again.
+	 * Whether it is on its way on land, each time it is asked. Where something stops it or the ground ahead is unsafe, it
+	 * takes a path round that instead, if one ends near where it is going; the rest it goes straight again.
 	 */
 	private boolean walksRound(@Nullable Vec3 to) {
-		if (to != null && mob.isMoving() && mob.horizontalCollision && mob.tickCount >= nextPath) {
-			nextPath = mob.tickCount + SECOND;
-			Path path = mob.getNavigation().createPath(BlockPos.containing(to), 0);
-			if (path != null && path.getEndNode() != null
-					&& Vec3.atBottomCenterOf(path.getEndNode().asBlockPos()).subtract(to).horizontalDistance() < NEAR_LANDING) {
-				mob.stopMove();
-				mob.getNavigation().moveTo(path, mob.speedModifier(landSpeed()));
+		if (to != null && mob.isMoving()) {
+			if (mob.thinks() && !StraightWay.safe(mob, to)) {
+				walk(to);
+			} else if (mob.horizontalCollision && mob.tickCount >= nextPath) {
+				takesPath(to);
 			}
 		}
 		return mob.isMoving() || !mob.getNavigation().isDone();
