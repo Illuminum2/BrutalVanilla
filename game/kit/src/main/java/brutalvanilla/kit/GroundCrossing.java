@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
  * <p>The navigation plans the way (its {@code canFloat} lets a path lead through water) and walks the animal to the
  * water; here it is stopped while the animal is in water, since the ground move control cannot swim, and the goal is kept
  * to walk on to once it is out. {@link GroundRoutine} calls {@link #tick} first each tick.
+ * One without {@code cross_water} plans no way through water, but swims out of what it got into just the same.
  * shortcut: a goal with no path from the water is dropped for the nearest land; no goal beyond its look, as a walk's.
  */
 public final class GroundCrossing {
@@ -53,11 +54,16 @@ public final class GroundCrossing {
 		this.plan = plan;
 		this.mob = mob;
 		this.landSpeed = landSpeed;
+	}
+
+	/** Lets its walks lead through water, for a plan with {@code cross_water}. */
+	public GroundCrossing pathing() {
 		mob.getNavigation().setCanFloat(true);
 		// At the game's 8 a search through water fills its node budget with the land first and ends at the bank.
 		// shortcut: water costs a block like land; no plan says how it weighs a swim against a walk, until one does.
 		mob.setPathfindingMalus(PathType.WATER, 0);
 		mob.setPathfindingMalus(PathType.WATER_BORDER, 0);
+		return this;
 	}
 
 	public String name() {

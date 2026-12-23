@@ -261,8 +261,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private final List<PlanSteps> steps;
 	/** Null without a climb in its plan. */
 	private final @Nullable GroundClimb climb;
-	/** Its swim through water on a walk and out of it; null without a cross_water in its plan. */
-	private final @Nullable GroundCrossing crossing;
+	/** Its swim through water on a walk and out of it; without a cross_water in its plan only out of it, as it walks. */
+	private final GroundCrossing crossing;
 	/** Whether it swam its crossing since its last decision on land. */
 	private boolean swam;
 	/** Its wander in water, null without one in its plan. */
@@ -341,8 +341,11 @@ public final class GroundRoutine implements AnimalRoutine {
 				flee.to(climb::refuge, plan.climb().stay());
 			}
 		}
-		crossing = plan.crossing() == null ? null : new GroundCrossing(plan.crossing(), mob, plan.wander().speed());
-		water = crossing == null || plan.crossing().wander() == null ? null
+		GroundPlan.Wander walk = plan.wander();
+		crossing = plan.crossing() == null
+				? new GroundCrossing(new GroundPlan.Crossing(walk.name(), walk.gait(), walk.speed()), mob, walk.speed())
+				: new GroundCrossing(plan.crossing(), mob, walk.speed()).pathing();
+		water = plan.crossing() == null || plan.crossing().wander() == null ? null
 				: new GroundWaterWander(plan.crossing().wander(), mob, random);
 		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed, site);
 		digger = plan.dig() == null ? null : new DigOutDriver(plan.dig(), mob, prey, site, seed);
@@ -517,7 +520,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (water != null && (water.swimming() || water.going() && walking())) {
 			return water.name();
 		}
-		if (crossing != null && crossing.swimming() && !(current != null && grazesAfloat())) {
+		if (crossing.swimming() && !(current != null && grazesAfloat())) {
 			return crossing.name();
 		}
 		if (rut != null && rut.fighting()) {
@@ -574,7 +577,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (water != null && water.swimming()) {
 			return water.gait();
 		}
-		if (crossing != null && crossing.swimming()) {
+		if (crossing.swimming()) {
 			return crossing.gait();
 		}
 		if (flee != null && response == Response.FLEE) {
@@ -930,11 +933,12 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		// In the water it stays in, the crossing only keeps it afloat, unless it walks somewhere.
 		// Fishing in the shallows it stands on the bottom: its crossing would take it ashore or across.
-		boolean fishes = fishing() && wades();
-		if (fishes && crossing != null) {
+		// One that never crosses water stands in all the shallows it goes into.
+		boolean fishes = (fishing() || plan.crossing() == null) && wades();
+		if (fishes) {
 			crossing.stand();
 		}
-		boolean swimming = !wading && !fishes && crossing != null
+		boolean swimming = !wading && !fishes
 				&& crossing.tick(response != Response.FLEE && !grazesAfloat()
 				&& !(water != null && water.holds() && mob.getNavigation().isDone()));
 		swam |= swimming;
@@ -1013,7 +1017,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (!grazesAfloat() && (!mob.onGround() || mob.isInWater() && !wades())) {
 			// A hop on its way does not end a walk, so the walk's reason stands.
 			if (mob.isInWater()) {
-				reason = crossing != null ? "crossing the water" : "waiting to leave the water";
+				reason = plan.crossing() != null ? "crossing the water" : "leaving the water";
 			} else if (!walking()) {
 				reason = "waiting to land";
 			}

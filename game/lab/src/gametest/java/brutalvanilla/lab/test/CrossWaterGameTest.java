@@ -3,6 +3,7 @@ package brutalvanilla.lab.test;
 import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
@@ -74,6 +75,27 @@ public final class CrossWaterGameTest {
 					helper.assertTrue(at.x < 9 || at.x > 16 || at.z < 9 || at.z > 16, "on the pool's floor: " + at);
 				})
 				.thenSucceed();
+	}
+
+	/** Animals whose plans never cross water get out of a pool too, instead of standing in it until they drown. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void animalsThatDoNotCrossWaterGetOutOfIt(GameTestHelper helper) {
+		var animals = List.of(spawn(helper, Species.DOMESTIC_SHEEP, 2.5, Blocks.AIR),
+				spawn(helper, Species.SAND_CAT, 2.5, Blocks.AIR), spawn(helper, Species.RED_DEER, 2.5, Blocks.AIR));
+		for (int x = 8; x <= 16; x++) {
+			for (int z = 8; z <= 16; z++) {
+				water(helper, x, z);
+			}
+		}
+		for (int i = 0; i < animals.size(); i++) {
+			Vec3 at = helper.absoluteVec(new Vec3(12.5, GRASS_Y + 0.5, 10.5 + 2 * i));
+			animals.get(i).snapTo(at.x, at.y, at.z);
+		}
+		helper.succeedWhen(() -> animals.forEach(animal -> {
+			Vec3 at = helper.relativeVec(animal.position());
+			helper.assertTrue(animal.tickCount > 40 && !animal.isInWater() && animal.onGround() && at.y > GRASS_Y,
+					"still in the water: " + animal.name() + " " + animal.reason() + " at " + at);
+		}));
 	}
 
 	/** 18 blocks from the only shore, farther than it looks all round, it swims there. */
