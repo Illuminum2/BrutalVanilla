@@ -37,7 +37,7 @@ class FlitPlanTests(unittest.TestCase):
                        'new Duration(200, 400), false), new GroundPlan.Alert("alert", null, 20, true, false, 200))',
             "ground": 'new FlitGround(new FlitGround.Crawl("crawl", 2, 0.17F), '
                       'new FlitGround.ComeDown("come_down", 0.85, 48, 3, 10))',
-            "young": 'new GroundPlan.Young(0.843, new GroundPlan.Follow("follow_parent", "fly", 5.2F, null, 6, 3, 16))',
+            "young": 'new GroundPlan.Young(0.843, new GroundPlan.Follow("follow_parent", "fly", 5.2F, null, 6, 3, 48))',
         })
         self.assertFalse(any(d.startswith("young.care") for d in deferred), deferred)
         self.assertFalse(any(d.startswith(("alert", "wander", "hawk_insects", "get_airborne", "sleep.wake", "recovery", "crawl",
