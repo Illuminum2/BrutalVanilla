@@ -147,7 +147,7 @@ public final class SwimDriver implements AnimalRoutine {
 	/** Where it last got on on its way ashore, and when. */
 	private Vec3 gotTo = Vec3.ZERO;
 	private int gotOn;
-	/** The places ashore it could not get to, each with the tick until which it looks for another. */
+	/** The places ashore, and in the water from there, it could not get to, each with the tick until which it looks for another. */
 	private final Map<BlockPos, Integer> noShore = new HashMap<>();
 	/** The tick it may look for a place to breathe at again. */
 	private int nextAir;
@@ -626,9 +626,18 @@ public final class SwimDriver implements AnimalRoutine {
 			return;
 		}
 		if (target != null) {
-			if (current == Choice.RETURN && returning(zone, target) || current == Choice.WANDER
-					&& horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
+			if (current == Choice.WANDER && horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
 				return;
+			}
+			if (current == Choice.RETURN) {
+				boolean over = !routine.stayIn().contains(zone) && horizontal(target) <= ARRIVED;
+				if (!over && returning(zone, target) && !stuck()) {
+					return;
+				}
+				if (over || stuck()) {
+					// It got nowhere, or lies across water too narrow for it: other water may be open.
+					giveUp(target);
+				}
 			}
 			if (current == Choice.TO_FOOD && !atFood(target) && eatsAt(meal)) {
 				if (mob.tickCount < targetUntil) {
@@ -641,8 +650,7 @@ public final class SwimDriver implements AnimalRoutine {
 				if (!there && (going != null || routine.seeksPlace(tired, open)) && atRestPlace(BlockPos.containing(target))) {
 					if (stuck()) {
 						// Another place may be open, so it looks for one at once.
-						noShore.values().removeIf(until -> until <= mob.tickCount);
-						noShore.put(BlockPos.containing(target), mob.tickCount + TRY_AGAIN);
+						giveUp(target);
 					} else if (mob.tickCount < targetUntil) {
 						return;
 					} else {
@@ -710,6 +718,8 @@ public final class SwimDriver implements AnimalRoutine {
 			case RETURN -> {
 				current = Choice.RETURN;
 				target = water;
+				gotTo = mob.position();
+				gotOn = mob.tickCount;
 				toWater(target);
 			}
 			case ASHORE -> goAshore();
@@ -891,7 +901,12 @@ public final class SwimDriver implements AnimalRoutine {
 		return mob.tickCount - gotOn > STUCK;
 	}
 
-	/** Whether it just could not get to a place ashore here. */
+	private void giveUp(Vec3 place) {
+		noShore.values().removeIf(until -> until <= mob.tickCount);
+		noShore.put(BlockPos.containing(place), mob.tickCount + TRY_AGAIN);
+	}
+
+	/** Whether it just could not get to a place ashore, or into the water, here. */
 	private boolean inVain(BlockPos pos) {
 		return noShore.entrySet().stream()
 				.anyMatch(e -> mob.tickCount < e.getValue() && e.getKey().closerThan(pos, SAME_SHORE));
@@ -1288,6 +1303,8 @@ public final class SwimDriver implements AnimalRoutine {
 		Vec3 velocity = Vec3.ZERO;
 		Vec3 to = current == Choice.WANDER || current == Choice.TO_FOOD || current == Choice.FOLLOW
 				|| current == Choice.COME || ashore
+				// Its side is in the water before its middle is.
+				|| current == Choice.RETURN
 				|| fleeing() || charging() || surfacing ? target : null;
 		boolean straight = to == null || ashore || fleeing() || charging() || surfacing || mob.action() != null;
 		if (straight) {
@@ -1535,7 +1552,7 @@ public final class SwimDriver implements AnimalRoutine {
 	 */
 	private @Nullable Vec3 nearestWater() {
 		Predicate<BlockPos> swims = pos -> routine.stayIn().contains(
-				zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site));
+				zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site)) && !inVain(pos);
 		BlockPos roomy = nearest(pos -> swims.test(pos) && room(pos) != null);
 		if (roomy != null) {
 			return room(roomy);
