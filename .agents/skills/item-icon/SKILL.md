@@ -14,7 +14,10 @@ member of the family. Its result is `items/<id>/icon.py`, the card's
 ## Read first
 
 - `items/<id>/concept.md` and the card.
-- [Icons](../../../docs/items/icons.md): the `Sprite` library.
+- [The `icon.py` reference](../../../docs/reference/item/icon-py.md): the
+  `Sprite` calls, legend and overlays, with an example.
+- For a cut of meat: [meat](../../../docs/items/meat.md) and
+  [its ramps](../../../docs/items/meat-ramps.md).
 - The [style guide](../../../style/style-guide.md), section Textures,
   and [the palettes](../../../style/palettes/README.md).
 

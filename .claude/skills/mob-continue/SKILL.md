@@ -56,7 +56,8 @@ Follow the `next:` line of `status`, with the skill of the stage it
 names:
 
 - **A stage in work** (`concept`, `model`, `texture`, `animated`): read
-  that stage's skill and the files it adds, see what is already done
+  that stage's skill and the files it adds
+  ([script reference](../../../docs/reference/mob/README.md)), see what is already done
   (`measure <id>`, the turnaround), finish it and hand it over.
 - **Open notes or a reopened stage:** answer them as in
   [step 3](../../../docs/mobs/workflow/review-loop.md#3-show-it-ask-change-answer) and

@@ -21,8 +21,8 @@ and go on below.
 ## Read first
 
 - `items/<id>/idea.md` and `items/<id>/item.toml`.
-- [The layout](../../../docs/items/layout.md): the card's fields and the
-  stages.
+- [The item card](../../../docs/reference/item/item-toml.md): every field.
+- [The layout](../../../docs/items/layout.md): the files and the stages.
 - The [style guide](../../../style/style-guide.md), section Textures.
 
 ## concept.md

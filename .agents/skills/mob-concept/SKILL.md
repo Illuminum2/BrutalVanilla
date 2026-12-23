@@ -7,8 +7,8 @@ description: The concept stage of a mob in this repository - decide what the mob
 
 The concept decides what the model must be able to do before any box
 exists: which parts move follows from what the mob does. Its result is a
-short `mobs/<id>/behaviour.md`, the card's `[animations]` and
-`[variants]`, and reference images in `mobs/<id>/refs/`. The process
+short `mobs/<id>/behaviour.md`, the card's `[animations]`, `[forms]` and
+`[coats]`, and reference images in `mobs/<id>/refs/`. The process
 around it is in [the workflow](../../../docs/mobs/workflow.md).
 
 The idea (`idea.md`) already describes the mob in detail. The concept
@@ -29,7 +29,8 @@ reading and `behaviour.md` below.
 - `mobs/<id>/concept.png`, if there is one: the owner's draft of the
   look, a target for proportions and colouring. Never trace it or sample
   its colours; the references decide the real animal.
-- The mob's rig in `rigs/<rig>.toml`: the part and animation names you
+- The mob's rig in `rigs/<rig>.toml`
+  ([what it holds](../../../docs/reference/mob/rigs-toml.md)): the part and animation names you
   must use, and the animations it wants (a run, a way to eat, sleep).
 - The [animation vocabulary](../../../style/animations.toml): every
   animation's name comes from it ([animating](../../../docs/mobs/animating/vocabulary.md#the-vocabulary)).
@@ -71,6 +72,8 @@ this order:
    inventing precision.
 
 ## The card
+
+Every field: [the mob card](../../../docs/reference/mob/mob-toml.md).
 
 - `[animations]`: `name = "what it is for"`, one short line each, with
   names from the vocabulary: the animations made in this pull request
@@ -128,8 +131,8 @@ anything in them.
 Write `behaviour.md`, the card and note answers in English. If the
 contributor talks German, also write `mobs/<id>/review/de.json`
 (not committed): `{"<exact English text>": "<German>"}` for the texts
-the page shows: the name, real animal and habitat, each `[animations]`
-and `[variants]` line, each summary bullet (without its `- `), the
+the page shows: the name, real animal and habitat, each `[animations]`,
+`[forms]` and `[coats]` line, each summary bullet (without its `- `), the
 headings, and your answers to notes. A note the contributor wrote in
 German gets its English with `python tools/assets.py notes <id>
 --english <n> --text "..."` before you answer it.
@@ -140,30 +143,25 @@ The review page runs since the start (workflow step 3); give the
 contributor its address again if it was started anew. They leave notes on a block or an image and press **Approve
 concept** when happy.
 
-Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
-at). Ask on the page too, never in the conversation: every question is a
-`notes <id> --question "..." --header "..." [--option "..." ...]`, or up
-to four at once with `--questions-file`
-([questions](../../../docs/review/answering-questions.md#questions)). Then run `notes <id>
---wait` right away and keep doing so: act on each note or set of answers
-it hands you, resolve it, and wait again, until the approval comes; then
-go straight on to the next stage. If you find a problem with the stage
-after its approval and before you set the next one, take the approval
-back with `notes <id> --withdraw "<why>"`
-([taking an approval back](../../../docs/mobs/workflow/going-back.md#taking-an-approval-back)).
-Run the wait in the foreground, and
-only when nothing is left to do: only while it blocks does the page show
-you waiting and let the contributor approve; at every other moment it
-shows you working. Never run it in the background or as a quick check
-(`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
-again at once, however long the contributor takes. Your turn ends only
-in `notes <id> --wait`, never in the conversation: never end it to ask,
-to report or to say the stage is ready; whenever you are about to stop,
-run the wait instead
-([your turn ends only in `notes --wait`](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
-pictures from the contributor: open those the note needs, one at a time
-([looking at images](../../../mobs/AGENTS.md#looking-at-images)).
+Hand the stage over on the page, in the language of its `REVIEWER'S
+LANGUAGE:` line, and wait there:
+
+```sh
+python tools/assets.py notes <id> --ask "..."        # what is ready, what to look at
+python tools/assets.py notes <id> --question "..." --header "..." --option "..."
+python tools/assets.py notes <id> --wait             # in the foreground, when nothing is left to do
+```
+
+Ask only on the page. Act on each note or set of answers the wait hands
+you, resolve it and wait again, also after `NOTHING YET`, until the
+approval; then go straight on. Never end your turn in the conversation
+([why](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)).
+Details, when you need them:
+[the loop](../../../docs/mobs/workflow/review-loop.md#the-loop-of-every-stage),
+[asking questions](../../../docs/review/agent-asking.md),
+[answering notes](../../../docs/review/agent-answering-notes.md),
+[taking an approval back](../../../docs/mobs/workflow/going-back.md#taking-an-approval-back),
+[looking at images](../../../mobs/AGENTS.md#looking-at-images).
 
 Change what they ask; after about three rounds on
 one point without agreement, lay out the options in a question on the

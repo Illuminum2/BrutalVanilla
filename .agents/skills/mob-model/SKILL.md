@@ -5,9 +5,11 @@ description: The model stage of a mob in this repository - plan a part list and 
 
 # Mob model
 
-Build the model as code in `mobs/<id>/build.py` with the library in
-[building](../../../docs/mobs/building.md); never write the `.bbmodel` JSON
-yourself. Agents judge proportions and sides badly from pictures and well
+Build the model as code in `mobs/<id>/build.py`; never write the
+`.bbmodel` JSON yourself. Every call is in
+[the `build.py` reference](../../../docs/reference/mob/build-py.md), how to use
+them well in [building](../../../docs/mobs/building.md), part names in
+[the rig](../../../docs/reference/mob/rigs-toml.md). Agents judge proportions and sides badly from pictures and well
 from numbers, so this stage plans in numbers, checks in numbers, and uses
 images only for what numbers cannot say. The loop with the contributor is
 in [the workflow](../../../docs/mobs/workflow/review-loop.md#3-show-it-ask-change-answer);
@@ -109,41 +111,34 @@ approved, all in one step
 `mob-animation`). Model only the main mob now, but build it so a form
 can change it: measures as names (an antler's length, a horn's curve)
 rather than numbers spread through the script, and parts a form leaves
-out (antlers) in parts of their own.
+out (antlers) in parts of their own
+([forms in the scripts](../../../docs/reference/mob/forms-and-coats.md#forms)).
 
 ## 5. Notes from the contributor
 
-Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
-at). Ask on the page too, never in the conversation: every question is a
-`notes <id> --question "..." --header "..." [--option "..." ...]`, or up
-to four at once with `--questions-file`
-([questions](../../../docs/review/answering-questions.md#questions)). Then run `notes <id>
---wait` right away and keep doing so: act on each note or set of answers
-it hands you, resolve it, and wait again, until the approval comes; then
-go straight on to the next stage. If you find a problem with the stage
-after its approval and before you set the next one, take the approval
-back with `notes <id> --withdraw "<why>"`
-([taking an approval back](../../../docs/mobs/workflow/going-back.md#taking-an-approval-back)).
-Run the wait in the foreground, and
-only when nothing is left to do: only while it blocks does the page show
-you waiting and let the contributor approve; at every other moment it
-shows you working. Never run it in the background or as a quick check
-(`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
-again at once, however long the contributor takes. Your turn ends only
-in `notes <id> --wait`, never in the conversation: never end it to ask,
-to report or to say the stage is ready; whenever you are about to stop,
-run the wait instead
-([your turn ends only in `notes --wait`](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
-pictures from the contributor: open those the note needs, one at a time
-([looking at images](../../../mobs/AGENTS.md#looking-at-images)).
+Hand the stage over on the page, in the language of its `REVIEWER'S
+LANGUAGE:` line, and wait there:
 
-Offer two options side by side (`notes <id> --options A B --ask "..."`,
-[review](../../../docs/review/answering-questions.md#two-options)) only when there are two
-genuinely different routes and the choice is a matter of taste for the
-contributor (a silhouette decision); not for small things, at most about once per stage.
-A second round on the same question names its options anew
-(`--letters N M`), so the answer cannot be mistaken for the first round's.
+```sh
+python tools/assets.py notes <id> --ask "..."        # what is ready, what to look at
+python tools/assets.py notes <id> --question "..." --header "..." --option "..."
+python tools/assets.py notes <id> --wait             # in the foreground, when nothing is left to do
+```
+
+Ask only on the page. Act on each note or set of answers the wait hands
+you, resolve it and wait again, also after `NOTHING YET`, until the
+approval; then go straight on. Never end your turn in the conversation
+([why](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)).
+Details, when you need them:
+[the loop](../../../docs/mobs/workflow/review-loop.md#the-loop-of-every-stage),
+[asking questions](../../../docs/review/agent-asking.md),
+[answering notes](../../../docs/review/agent-answering-notes.md),
+[taking an approval back](../../../docs/mobs/workflow/going-back.md#taking-an-approval-back),
+[looking at images](../../../mobs/AGENTS.md#looking-at-images).
+
+Offer two built options side by side
+([two options](../../../docs/review/answering-questions.md#two-options)) only
+for a real matter of taste (a silhouette decision), at most about once per stage.
 
 For each round of notes:
 

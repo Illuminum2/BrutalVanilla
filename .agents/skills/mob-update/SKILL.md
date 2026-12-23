@@ -67,7 +67,8 @@ touches. Then:
   animations and old names, write each into the card's `[animations]`
   (and `behaviour.md`'s table), and hand them over one or a few at a time.
 - When the reason says what to change, make that first: change
-  `build.py` or `texture.py` with that stage's skill, `build`, `preview`,
+  `build.py` or `texture.py` with that stage's skill
+  ([script reference](../../../docs/reference/mob/README.md)), `build`, `preview`,
   `check`, measure, and hand it over with `notes <id> --ask "..."` and
   the numbers.
 - Otherwise hand the mob over as it is (`--ask "The mob is open for the

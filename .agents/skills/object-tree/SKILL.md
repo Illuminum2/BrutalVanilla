@@ -7,10 +7,13 @@ description: Add or change a tree species or tree shape in the procedural object
 
 A tree is a shape (Java) plus one definition per species (JSON) in
 [the object library](../../../game/objects/README.md). What a good tree
-is, the owner's rules and the per-shape notes are in
+is and the owner's rules are in
 [building a tree](../../../docs/objects/trees.md); the collage, what to
 look at and the tests in [checking trees](../../../docs/objects/checking-trees.md).
-Read both before building.
+Read both before building. The definition's fields are in
+[the definition format](../../../docs/reference/objects/definition-format.md)
+plus one page per shape beside it; a species' own notes are in
+[per shape](../../../docs/objects/per-shape.md).
 
 ## Files you own
 
@@ -42,8 +45,9 @@ other species' replays unchanged, and say so.
 
 Envelope first, then trunk and limbs inside it, then foliage masses, then
 age and seed variation ([build order](../../../docs/objects/trees.md#build-order)).
-Keep the library's invariants: keyed `Rng` streams, `StrictMath`, the
-younger tree kept in the older one.
+Keep the library's invariants
+([determinism](../../../docs/reference/objects/determinism.md)): keyed `Rng`
+streams, `StrictMath`, the younger tree kept in the older one.
 
 ## 4. The loop
 

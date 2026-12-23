@@ -6,15 +6,22 @@ description: The animation stage of a mob in this repository - key the walk with
 # Mob animation
 
 Animations are written by `build.py` with the gait, pose and formula
-tools ([animating](../../../docs/mobs/animating.md), the one page on it), not
-typed as keyframes. Vision models
-cannot judge motion from frames, so motion is worked out from numbers and
-checked with numbers; pictures only confirm a pose. Every animation's name
+tools, not typed as keyframes. Vision models cannot judge motion from
+frames, so motion is worked out from numbers and checked with numbers;
+pictures only confirm a pose. Every animation's name
 and meaning come from the
 [vocabulary](../../../docs/mobs/animating/vocabulary.md#the-vocabulary); `run` and `trot`
 are keyed like the walk. The rules of believable motion are in the
 [style guide](../../../style/style-guide.md#animation); the gait and the
 animation list come from `behaviour.md`, written in the concept stage.
+
+| For | Read |
+|---|---|
+| The walk tool: calls, gait tables, warnings | [gait](../../../docs/reference/mob/gait.md) |
+| `Pose`, `Timeline`, eases, lags | [poses and timelines](../../../docs/reference/mob/poses-and-timelines.md) |
+| `curve`, `wave`, `twitch`, `between` | [formulas](../../../docs/reference/mob/formulas.md) |
+| `[play]` in the card: loop sections, claims, rates | [the play table](../../../docs/reference/mob/play-table.md) |
+| What good motion is, by kind of clip | [animating](../../../docs/mobs/animating.md) |
 
 Before you make an animation, read its
 [clip note](../../../docs/mobs/clips/README.md), `docs/mobs/clips/<name>.md`: the
@@ -92,36 +99,24 @@ The game plays the clips in layers and adds them up
 so cut them accordingly:
 
 - **Standing** is no clip: the mob is in its rest pose with the ambients
-  on top, `breathe` (the body's own scale, `own_scale`) and, where it
-  suits the animal, `sway`, with the sizes and periods of
-  [ambients](../../../docs/mobs/animating/ambients.md). Make no `idle`; a
+  on top, `breathe` and, where it suits the animal, `sway`
+  ([ambients](../../../docs/mobs/animating/ambients.md)). Make no `idle`; a
   merged mob that has one gets the ambients instead when you update its
-  animations. An ear flick, a tail swish, a sniff are **gestures**,
-  clips of their own (at most 2 s, rest to rest, one clip per side),
-  with `every` in the card's `[play]`: take them from the
-  [list](../../../docs/mobs/animating/gestures.md), and add a new one only as
-  that section says, with the contributor's word.
-- **The game moves some things itself**: it turns the head to look, can
-  turn the ears onto a sound, turns and moves the mob, and plays the hit
-  and the death. Key none of that
+  animations. An ear flick, a tail swish, a sniff are **gestures** from the
+  [list](../../../docs/mobs/animating/gestures.md); a new one needs the
+  contributor's word.
+- **The game moves some things itself** (the look, ears onto a sound,
+  turning, the hit, the death). Key none of that
   ([what the game moves itself](../../../docs/mobs/animating/layers.md#what-the-game-moves-itself)).
 - **An action** does one thing, starts and ends exactly in the rest pose,
-  and keys only the parts it means to move. Where its middle could go on
-  (chewing, sleeping, pawing), mark that as its loop section in `[play]`
-  and check the split and the seam with `measure <id> --animation <name>`.
-  The way in only gets the mob into the action and the way out only back
-  to rest (with what the animal does on leaving, as the stretch after
-  sleep); everything the action is about is in the hold, at least one
-  full round of it, with no upper limit. Never shorten a hold for the
-  game: it leaves any action when it must
+  and keys only the parts it means to move. Mark a middle that could go on
+  as its loop section in `[play]`, check the split and the seam with
+  `measure <id> --animation <name>`, and never shorten a hold for the game
   ([actions and loop sections](../../../docs/mobs/animating/actions.md#actions-and-loop-sections)).
   A threat, a rush and a hit are three clips, not one.
 - **Claims:** an action claims a part in `[play]` when that part's pose
-  is its point (ears pricked in an alert); not when the part only moves
-  along. A gait's claims are generated from the legs; a bird's `fly` and
-  a fish's `swim` add the parts that carry them
+  is its point, not when the part only moves along
   ([what a gait claims](../../../docs/mobs/animating/layers.md#what-a-gait-claims)).
-
 - Actions are poses on a `Timeline` (crouch, reared,
   look left); put the poses in `POSES` and check each with
   `preview <id> --pose <name>` and `measure <id> --pose <name>` (feet on
@@ -146,12 +141,7 @@ A part that turns far (a head down to graze, a rear, a strike) clips into
 its neighbour on one side and opens a gap on the other. Find both in
 `joints` before the contributor does and fix them as
 [clips and gaps](../../../docs/mobs/animating/clips-and-gaps.md) says: a clip
-by repositioning, usually one part in that one pose (a position offset
-with the rotation, or `about=`); a gap with a hidden filler, a box buried
-in the model at rest (a neck block in the chest) that is what shows when
-the head moves away; on a large animal with a long reach, the filler as a
-part of its own that turns by about half the head's angle at a slightly
-different time, so the bend is spread and the gap closes naturally.
+by repositioning one part in that one pose, a gap with a hidden filler box.
 
 ## 4. Fine-tune for feel
 
@@ -186,37 +176,29 @@ change, measure the walk's feet again. After about
 three rounds on one point without converging, ask plainly: a question
 on the page with two or three options.
 
-Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
-at). Ask on the page too, never in the conversation: every question is a
-`notes <id> --question "..." --header "..." [--option "..." ...]`, or up
-to four at once with `--questions-file`
-([questions](../../../docs/review/answering-questions.md#questions)). Then run `notes <id>
---wait` right away and keep doing so: act on each note or set of answers
-it hands you, resolve it, and wait again, until the approval comes; then
-go straight on to the next stage. If you find a problem with the stage
-after its approval and before you set the next one, take the approval
-back with `notes <id> --withdraw "<why>"`
-([taking an approval back](../../../docs/mobs/workflow/going-back.md#taking-an-approval-back)).
-Run the wait in the foreground, and
-only when nothing is left to do: only while it blocks does the page show
-you waiting and let the contributor approve; at every other moment it
-shows you working. Never run it in the background or as a quick check
-(`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
-again at once, however long the contributor takes. Your turn ends only
-in `notes <id> --wait`, never in the conversation: never end it to ask,
-to report or to say the stage is ready; whenever you are about to stop,
-run the wait instead
-([your turn ends only in `notes --wait`](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
-pictures from the contributor: open those the note needs, one at a time
-([looking at images](../../../mobs/AGENTS.md#looking-at-images)).
+Hand the stage over on the page, in the language of its `REVIEWER'S
+LANGUAGE:` line, and wait there:
 
-Offer two options side by side (`notes <id> --options A B --ask "..."`,
-[review](../../../docs/review/answering-questions.md#two-options)) only when there are two
-genuinely different routes and the choice is a matter of taste for the
-contributor (two ways the animal could move); not for small things, at most about once per stage.
-A second round on the same question names its options anew
-(`--letters N M`), so the answer cannot be mistaken for the first round's.
+```sh
+python tools/assets.py notes <id> --ask "..."        # what is ready, what to look at
+python tools/assets.py notes <id> --question "..." --header "..." --option "..."
+python tools/assets.py notes <id> --wait             # in the foreground, when nothing is left to do
+```
+
+Ask only on the page. Act on each note or set of answers the wait hands
+you, resolve it and wait again, also after `NOTHING YET`, until the
+approval; then go straight on. Never end your turn in the conversation
+([why](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)).
+Details, when you need them:
+[the loop](../../../docs/mobs/workflow/review-loop.md#the-loop-of-every-stage),
+[asking questions](../../../docs/review/agent-asking.md),
+[answering notes](../../../docs/review/agent-answering-notes.md),
+[taking an approval back](../../../docs/mobs/workflow/going-back.md#taking-an-approval-back),
+[looking at images](../../../mobs/AGENTS.md#looking-at-images).
+
+Offer two built options side by side
+([two options](../../../docs/review/answering-questions.md#two-options)) only
+for a real matter of taste (two ways the animal could move), at most about once per stage.
 
 ## 6. Forms and coats, after the approval
 
@@ -224,7 +206,7 @@ If the card has `[forms]` or `[coats]`, the contributor approves the
 animation stage first (the bar offers **Approve animated**, not Ship).
 Then make them all in one go, without changing the card's `stage`
 ([variants step](../../../docs/mobs/workflow/variants.md),
-[building](../../../docs/reference/mob/forms-and-coats.md#forms)):
+[forms and coats in the scripts](../../../docs/reference/mob/forms-and-coats.md)):
 
 - Forms: `build()` takes `form=None` (the main model); each form has a
   body of its own where sex or age shows (antlers left out, longer
