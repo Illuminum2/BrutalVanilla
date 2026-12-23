@@ -640,7 +640,9 @@ ground, while its threat responses run. With a `group_state` of `fleeing`
 first-hand, from where that was last seen (`HerdEscape`, #381).
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
-(a provisional number), otherwise `water`.
+(a provisional number), otherwise `water`. To a water hunter, prey in a hop
+with water right under it is still in that water, unless it flies
+(`HoppingPreyGameTest`).
 A `surface` with a `breathe` clip (the orca's) plays it once, up there. A
 `follow_group` runs as on the ground, before any other choice: in the
 water at the wander's speed, after members in the water. One that goes
