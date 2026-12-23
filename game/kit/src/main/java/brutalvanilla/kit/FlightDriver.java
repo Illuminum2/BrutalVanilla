@@ -1046,7 +1046,7 @@ public final class FlightDriver implements AnimalRoutine {
 				velocity = towards(point, soar.speed / SECOND);
 			}
 		} else if (landing != null && makesHeadway(landing)) {
-			velocity = heldUpOver(landing) ? null : landingStep(landing, fly.speed / SECOND);
+			velocity = landingStep(landing, fly.speed / SECOND);
 			if (velocity == null) {
 				land();
 				return;
@@ -1082,12 +1082,6 @@ public final class FlightDriver implements AnimalRoutine {
 		return landingStep(mob.position(), to, to.y + CLEAR + raise, step);
 	}
 
-	/** Whether it stands over the point on what fills only part of that block, such as deep snow. */
-	private boolean heldUpOver(Vec3 to) {
-		return mob.verticalCollisionBelow && Math.hypot(to.x - mob.getX(), to.z - mob.getZ()) <= ARRIVED
-				&& mob.getY() >= to.y && mob.getY() < to.y + 1;
-	}
-
 	/** As above from {@code at}, crossing at the height {@code cruise}; {@link AirEscape} flies the same way. */
 	static @Nullable Vec3 landingStep(Vec3 at, Vec3 to, double cruise, double step) {
 		double dx = to.x - at.x, dz = to.z - at.z, dy = to.y - at.y;
@@ -1095,9 +1089,8 @@ public final class FlightDriver implements AnimalRoutine {
 		if (across <= ARRIVED) {
 			return Math.abs(dy) <= DOWN ? null : new Vec3(dx, Mth.clamp(dy, -step, step), dz);
 		}
-		if (at.y < cruise) {
-			// All the way up, or it bumps into what its crossing height clears; the game drops a step below 0.003.
-			return new Vec3(0, Mth.clamp(cruise - at.y, 0.01, step), 0);
+		if (at.y < cruise - DOWN) {
+			return new Vec3(0, Math.min(cruise - at.y, step), 0);
 		}
 		double scale = Math.min(across, step) / across;
 		return new Vec3(dx * scale, 0, dz * scale);

@@ -423,8 +423,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** A signal from a neighbour. */
 	public void hear(String signal, Entity from) {
-		boolean prey = from instanceof LivingEntity other && hunt != null && hunt.takes(other);
-		if (threats != null && !GroundRoutine.ofPrey(signal, from, prey)) {
+		if (threats != null) {
 			threats.hear(signal, from);
 		}
 		// Busy or asleep it lets the call pass, as a signal counts only in its moment.
@@ -432,7 +431,7 @@ public final class SwimDriver implements AnimalRoutine {
 			calls.hear(signal, from);
 		}
 		if (!answering && !hunting() && current != Choice.REST) {
-			glance.hear(signal, from, prey);
+			glance.hear(signal, from, from instanceof LivingEntity other && hunt != null && hunt.takes(other));
 		}
 		notice(signal, from);
 		if (signal.equals(GroundRoutine.WARNING)) {
