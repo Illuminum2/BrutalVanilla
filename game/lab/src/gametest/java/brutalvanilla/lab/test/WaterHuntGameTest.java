@@ -390,13 +390,14 @@ public final class WaterHuntGameTest {
 		var seen = new LinkedHashSet<String>();
 		var bites = new TreeSet<Double>();
 		Vec3[] fell = new Vec3[1];
-		// Held on the floor: its body may come up or be thrown ashore, and then a meal at the surface needs no breath.
+		// The orca's is held on the floor: its body may come up, and a meal at the surface needs no breath.
 		Vec3 floor = seal.position();
 		helper.onEachTick(() -> {
-			if (!seal.isRemoved()) {
+			if (breathes && !seal.isRemoved()) {
 				seal.snapTo(floor.x, floor.y, floor.z);
 			}
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
+			// Its body is knocked on for a moment: the kill is where it comes to lie.
 			if (!seal.isAlive() && !seal.isRemoved()) {
 				fell[0] = seal.position();
 			}
