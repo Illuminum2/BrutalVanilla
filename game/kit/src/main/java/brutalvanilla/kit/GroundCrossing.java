@@ -60,6 +60,9 @@ public final class GroundCrossing {
 	private int step;
 	private int nextLook;
 	private boolean swimming;
+	/** Ticks something has kept it from getting any farther. */
+	private int stopped;
+	private Vec3 last = Vec3.ZERO;
 	/** Ticks it goes on over the edge after it was stopped at the bank on its way to land. */
 	private int leaving;
 
@@ -165,7 +168,10 @@ public final class GroundCrossing {
 			to = look(level);
 		}
 		Vec3 at = to;
-		boolean ashore = at != null && level.getFluidState(BlockPos.containing(at)).isEmpty();
+		stopped = mob.horizontalCollision && Math.hypot(here.x - last.x, here.z - last.z) < 0.005 ? stopped + 1 : 0;
+		last = here;
+		// Up a bank on its way to land, and over what stops it in the water: a stream narrower than its body, say.
+		boolean ashore = at != null && (stopped > THINK || level.getFluidState(BlockPos.containing(at)).isEmpty());
 		if (ashore && mob.horizontalCollision) {
 			leaving = LEAVING;
 		}

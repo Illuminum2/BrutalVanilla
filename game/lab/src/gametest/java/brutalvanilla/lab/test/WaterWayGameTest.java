@@ -40,8 +40,24 @@ public final class WaterWayGameTest {
 		eats(helper, Species.GREEN_SEA_TURTLE, "graze");
 	}
 
+	/** Its side is 5 cm behind the end of the wall, which it would only scrape along for good. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theSharkGetsClearOfACorner(GameTestHelper helper) {
+		pool(helper, Blocks.WOOL.lightBlue());
+		for (int z = POOL_FROM; z < 8; z++) {
+			for (int y = 1; y <= TOP; y++) {
+				helper.setBlock(WALL, y, z, Blocks.STONE);
+			}
+		}
+		eats(helper, Species.GREAT_WHITE_SHARK, "attack", new Vec3(8.5, 2.25, 8.4));
+	}
+
 	private static void eats(GameTestHelper helper, EntityType<Grazer> species, String clip) {
-		Grazer swimmer = helper.spawnWithNoFreeWill(species, START);
+		eats(helper, species, clip, START);
+	}
+
+	private static void eats(GameTestHelper helper, EntityType<Grazer> species, String clip, Vec3 start) {
+		Grazer swimmer = helper.spawnWithNoFreeWill(species, start);
 		swimmer.automatic("day");
 		var seen = new LinkedHashSet<String>();
 		boolean[] there = {false};
