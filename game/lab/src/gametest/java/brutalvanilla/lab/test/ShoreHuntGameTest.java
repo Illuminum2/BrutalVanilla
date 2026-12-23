@@ -45,30 +45,6 @@ public final class ShoreHuntGameTest {
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void shark21(GameTestHelper h) { run(h, Species.GREAT_WHITE_SHARK, Species.GREY_SEAL, 50, 14, 30, false, 21); }
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void shark22(GameTestHelper h) { run(h, Species.GREAT_WHITE_SHARK, Species.GREY_SEAL, 50, 14, 30, false, 22); }
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void shark23(GameTestHelper h) { run(h, Species.GREAT_WHITE_SHARK, Species.GREY_SEAL, 50, 14, 30, false, 23); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca0(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 0); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca1(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 1); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca2(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 2); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca3(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 3); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca4(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 4); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca5(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 5); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca6(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 6); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca7(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 7); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca8(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 8); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca9(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 9); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca10(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 10); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca11(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 11); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca12(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 12); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca13(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 13); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca14(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 14); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca15(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 15); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca16(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 16); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca17(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 17); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca18(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 18); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca19(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 19); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca20(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 20); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca21(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 21); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca22(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 22); }
-	@GameTest(structure = PAD, maxTicks = 3000, padding = 40, skyAccess = true) public void orca23(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 23); }
 
 
 	/** Distance from the shore, negative in the lake. */

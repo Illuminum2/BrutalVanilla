@@ -729,6 +729,10 @@ public final class WaterHuntDriver {
 				return hunger;
 			}
 			reason = "going to its kill";
+			if (mob.tickCount % 20 == 0) {
+				System.out.printf("WHY %s %d t%d stopped %s reach %.2f dist %.2f flat %.2f at %.1f %.1f %.1f kill %.1f %.1f %.1f way %s tries %d bw %.2f%n", name(mob), mob.getId(),
+						mob.tickCount, stopped, shoreReach, to.distanceTo(mob.position()), to.subtract(mob.position()).horizontalDistance(), mob.getX(), mob.getY(), mob.getZ(), to.x, to.y, to.z, way.stream().map(v -> String.format("%.1f/%.1f/%.1f", v.x, v.y, v.z)).toList(), killTries, mob.getBbWidth());
+			}
 			if (mob.isInWater()) {
 				swimFrom = swimFrom < 0 ? mob.tickCount : swimFrom;
 				if (mob.tickCount - swimFrom > KILL_SWIM) {
