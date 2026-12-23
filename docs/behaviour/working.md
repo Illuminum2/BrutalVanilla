@@ -424,6 +424,8 @@ fear would wake it, even if it answers with nothing; without a
 again until no threat was sensed for its alert's own `threat_gone`
 within the alert's `threat_within`. Its attacker counts as a threat,
 whatever it is. It may still feed and walk meanwhile (#385).
+A tied animal flees within the 5 blocks round its lead's holder that the
+game leaves it (`TiedGameTest`).
 `behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
