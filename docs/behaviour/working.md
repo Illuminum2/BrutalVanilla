@@ -131,9 +131,11 @@ in its zones: it wades in, eats on the bottom and does not rest there; it
 walks out from shallows only. For a mob with `cross_water`, a feed that
 starts `in_zone` water (the capybara's `feed_in_water`) runs: it goes to the
 food in the water and eats it floating (`GroundPlan.Feed.afloat`), from the
-top block of the water or the one below; deeper plants do not draw it. The
-gull's `forage_shore` stays deferred: a block of water is deeper than the gull
-is tall, so it is never in the shallows. Of several feeds the routine takes, among those whose
+top block of the water or the one below; deeper plants do not draw it. So
+does one that starts `in_zone` shallows (the gull's `forage_shore`), also with
+a wander that floats instead of `cross_water`: a block of water is deeper than
+the gull is tall, so for a feed eaten afloat water one block deep is shallows.
+Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
 does not feed (#375). Only the food of the feed it chose ends its bout.
@@ -598,10 +600,14 @@ and one elsewhere flies there first. A flier saved in the air flies on after
 the load and chooses afresh, with its home searched round the ground under it;
 a ground bird comes straight down and lands. Hungry, a soaring bird also comes
 down to a kill its hunter has left (`eat_kill.returns`, #450) within its feed's
-`carcass_within`, in the zones of its carrion diet. It takes the kill from
-nobody: once the hunter is back at it, the bird leaves it
-(`LeftKillGameTest`). Deferred: coming to a kill its hunter is still at (the `food` signal reaches only a
-ground plan) and wing timing (#253). `tools/flight_plan.py` compiles a
+`carcass_within`, in the zones of its carrion diet; once the hunter is back at
+it, the bird leaves it (`LeftKillGameTest`). To a kill another is still at it
+comes by the `food` signal below, as a ground animal does. What it eats from
+draws others by the same signal, and a heavier one drives it off. Birds of its
+own kind, which it has a `squabble` with, share a carcass and leave it to each
+other only by that (`FlierSignalsGameTest`). The signal reaches 16 blocks in
+sight, so it draws a bird on the ground, on its ledge or low over the kill, not
+one that soars at the vulture's 40. Deferred: wing timing (#253). `tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
 `home()` is the place its `fly_to` goes to. The golden eagle and griffon
@@ -645,7 +651,9 @@ the raptors flee it). `tools/air_threats_plan.py` compiles it.
 A `warn` at food is its guard (`FlightThreats.Guard`): the eagle's at its
 own kill (`has_food`), the vulture's at a carcass (`carcass_within`). It
 plays the display for its `hold`, once while the threat stays that near,
-and then watches as its alert does. The owner's rule for several responses
+which warns an animal as a ground animal's `warn` does (below),
+and then watches as its alert does. It displays only at what counts as a
+threat to it, not yet at an animal that merely comes for its food. The owner's rule for several responses
 holds: the more specific start runs, and on a tie it flees. So the eagle
 mantles at a threat no heavier than itself and flies from a heavier one.
 The vultures' `squabble` (`Squabble`, fought by a `RutDriver`) is between two
@@ -774,9 +782,8 @@ Beside a heavier one it eats too and drives nobody off. The masses are
 those the plans give each form, so a cub leaves a kill that its mother would
 take. A kill in the water draws only swimmers: a hungry crocodile
 with no prey near comes to another's by the same rules. The other water
-hunters have no carrion in their diet. Deferred: a carcass being eaten up
-and the vultures' `squabble`. Carrion in a diet with no feed on it (striped skunk)
-draws nobody.
+hunters have no carrion in their diet. Deferred: a carcass being eaten up.
+Carrion in a diet with no feed on it draws nobody.
 
 A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
 `StrikeFeed`, compiled by `tools/strike_plan.py`, and `StrikeDriver`,
@@ -887,7 +894,8 @@ hunt.
 A warning (`warn`, sent as `threat` within 12 blocks) drives the one it is aimed at off, by `give_way_or_answer`: the
 lighter one walks away unless it is as bold with a defence besides its group (`HuntRoutine.Profile.givesWayTo`). It ends a
 stalk, not a chase, a meal or the hunt of one with its pack in sight, and that prey is left alone for 30 seconds. Only an
-awake ground animal with nothing else to do gives way; fliers and swimmers do not yet, and fliers send none.
+awake animal with nothing else to do gives way. A soaring bird does so too: idle on the ground it walks off, and it ends a
+hunt it has not yet dived in; soaring it takes no notice. The bat and swimmers do not give way yet.
 A `chase` with `together = true` (the `pack_hunter` archetype's: grey
 wolf, spotted hyena, goblin; and the orca's) is hunted as a group (#450):
 `GroupHunt` has a member join the prey that a mate in sight already hunts,

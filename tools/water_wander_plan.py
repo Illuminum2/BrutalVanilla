@@ -15,6 +15,17 @@ def stays(b):
     return "water" in zones and zones <= {"water", "shallows"}
 
 
+def floats(name, b, plan):
+    """Whether this is a water wander that runs, whose crossing keeps the animal afloat."""
+    if b.get("template") != "wander" or not stays(b):
+        return False
+    try:
+        java(name, b, plan, 1)
+    except ValueError:
+        return False
+    return True
+
+
 def java(name, b, plan, default_range):
     """The Java GroundWaterWander.Plan and the Crossing for a plan without its own; ValueError with "<key>: <why>" for one that cannot run."""
     extra = sorted(b.keys() - {"template", "starts", "move", "stay_in", "range"})

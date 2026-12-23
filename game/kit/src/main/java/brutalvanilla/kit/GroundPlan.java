@@ -261,8 +261,8 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * {@code range}: blocks from its home it keeps within, 0 for no limit of its own. {@code minutes}: its
 	 * {@code starts.now_and_then}, 0 for one that runs whenever it is hungry; the routine draws it.
 	 * {@code season}: the seasons it may start in. {@code near}: its {@code starts.place_within}, the place it must have
-	 * near, null for none. {@code afloat}: its {@code starts.in_zone = "water"}: it eats it floating, held where its
-	 * crossing keeps it afloat.
+	 * near, null for none. {@code afloat}: its {@code starts.in_zone}, "water" or "shallows": it eats it floating, held
+	 * where its crossing keeps it afloat. To one that floats, water a block deep is shallows, however small it is.
 	 */
 	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet,
 			Gate when, double range, double minutes, GroundSeason season, GroundPastimes.@Nullable Near near, boolean afloat) {

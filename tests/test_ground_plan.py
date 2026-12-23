@@ -260,14 +260,27 @@ class GroundPlanTests(unittest.TestCase):
             self.compiled_with("cattle", "graze", {"starts": mixed})
 
     def test_the_capybara_eats_water_plants_afloat_beside_its_ordinary_feed(self):
-        """Owner, #385 and #375: in_zone = "water". The gull's in_zone shallows waits: a block of water is above it."""
+        """Owner, #385 and #375: in_zone = "water"."""
         routines, deferred = ground_plan.compile_plan(ROOT, "capybara")
         self.assertEqual(2, routines["feed"].count("new Feed("))
         self.assertIn('new GroundFood.Source("water_plants", ', routines["feed"])
         self.assertTrue(routines["feed"].endswith(".floating())"), routines["feed"])
         self.assertFalse([d for d in deferred if d.startswith("feed_in_water")])
-        _, deferred = ground_plan.compile_plan(ROOT, "european_herring_gull")
+
+    def test_the_gull_eats_shellfish_of_the_shallows_afloat(self):
+        """A block of water is deeper than it is tall; its float keeps it afloat, and without one the feed waits."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "european_herring_gull")
+        self.assertRegex(routines["feed"], r'new Action\("forage_shore", "eat_ground"[^)]*\)\), 0\.3, 0F, .*?\)\.floating\(\)')
+        self.assertEqual(1, routines["feed"].count(".floating()"))
+        self.assertEqual([], deferred)
+        _, deferred = self.compiled_with("european_herring_gull", "float", {"starts": {"in_zone": "water"}})
         self.assertIn("forage_shore (starts.in_zone: only plain hunger feeds run)", deferred)
+
+    def test_the_skunk_scavenges_beside_its_insects_and_fruit(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "striped_skunk")
+        self.assertIn('new Carrion(new Action("scavenge", "eat_ground"', routines["carrion"])
+        self.assertIn('new GroundFood.Source("insects", ', routines["feed"])
+        self.assertFalse([d for d in deferred if d.startswith("scavenge")])
 
     def test_threat_choice_and_refuges_run_together(self):
         """#533 and #544 both changed how a flee compiles, so each species is named here."""

@@ -49,6 +49,13 @@ home = "burrow"
 range = 24
 starts = { all = [{ hunger_above = 0.3 }, { now_and_then = 3 }] }
 
+[behaviours.scavenge]           # carcasses, and by the food signal the kill of a lighter hunter
+template = "feed"
+feed = { action = "eat_ground" }
+source = "carrion"
+move = { gait = "walk" }
+starts = { all = [{ hunger_above = 0.35 }, { carcass_within = 16 }] }   # estimate: as the bear's and the boar's
+
 [behaviours.alert]
 ends = { any = [{ threat_gone = 10 }, { threat_within = 8 }] }
 

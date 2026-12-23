@@ -17,7 +17,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * What a flier does about a threat (#449), as {@link SwimThreats} for a swimmer: watch it from its perch or the ground
  * until no threat was sensed for its alert's {@code threat_gone}, and fly away from it within its flee's distance or
- * after a hit, taking off first when it is not in the air. At its food it may display over it instead ({@link Guard}).
+ * after a hit, taking off first when it is not in the air. At its food it may display over it instead ({@link Guard}),
+ * which warns the threat off as a ground animal's display does.
  * It moves the animal itself; {@link FlightDriver} or {@link FlitDriver} goes on with its routine afterwards. A neighbour's
  * alarm starts its alert, where its plan's does. A sleeper senses and hears nothing: only a hit wakes it
  * ({@link HitRecovery}).
@@ -309,6 +310,9 @@ public final class FlightThreats {
 			face(threat.position().subtract(mob.position()));
 			guardLeft = plan.guard.display.hold().sample(random);
 			mob.start(plan.guard.display.clip());
+			if (threat instanceof AnimatedMob warned && mob.distanceTo(threat) <= GroundRoutine.WARNING_RANGE) {
+				warned.hear(GroundRoutine.WARNING, mob);
+			}
 		} else if (action != null && !action.name().equals(plan.guard.display.clip())) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		} else if (mob.isHeld() && --guardLeft <= 0) {
