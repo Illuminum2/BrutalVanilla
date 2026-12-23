@@ -43,12 +43,12 @@ public final class FlightGameTest {
 	private static final Vec3 ON_LEDGE = Vec3.atBottomCenterOf(LEDGE);
 	private static final Vec3 ON_GROUND = new Vec3(6.5, FLOOR_Y + 1.0, 12.5);
 	private static final Vec3 ON_WOLF = new Vec3(12.5, FLOOR_Y + 1.0, 12.5);
-	private static final int POOL_DEEP = 3;
 	private static final double SOAR_HEIGHT = 14;
 	/** A recovery in small: a hit wakes it, until no threat within 12 for 5 s. */
 	private static final GroundPlan.Recovery RECOVERY = new GroundPlan.Recovery(12, 5 * SECOND);
 	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
 	private static final int AROUND = 24;
+	private static final int POOL_DEEP = 3;
 	/** In the shape {@code tools/flight_plan.py} writes a soaring plan's {@code PLAN}. */
 	private static final FlightDriver.Plan PLAN = new FlightDriver.Plan(
 			new FlightRoutine(
