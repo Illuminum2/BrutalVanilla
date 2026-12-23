@@ -1537,6 +1537,11 @@ public final class GroundRoutine implements AnimalRoutine {
 			heard = null;
 			return;
 		}
+		if (response == Response.DEFEND && chargesRound && threat == null && walking()) {
+			// On its way round something it may lose sight of the threat: it goes on to where that was.
+			heard = null;
+			return;
+		}
 		if (warned && (threats.warn() == null || distance > threats.warn().within())) {
 			warned = false;
 			stayed = 0;
