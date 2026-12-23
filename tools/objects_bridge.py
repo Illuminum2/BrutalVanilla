@@ -39,7 +39,8 @@ class _Process:
         self.lines: queue.Queue = queue.Queue()
         self.stderr = deque(maxlen=STDERR_TAIL)
         threading.Thread(target=self._read_stdout, daemon=True).start()
-        threading.Thread(target=self._read_stderr, args=(log,), daemon=True).start()
+        self.last_words = threading.Thread(target=self._read_stderr, args=(log,), daemon=True)
+        self.last_words.start()
 
     def _read_stdout(self):
         for line in self.popen.stdout:
@@ -162,6 +163,13 @@ class ObjectBridge:
         return results
 
     def _stderr_tail(self) -> str:
+        if self.process:
+            # Its stdout ends before the process does, and what it says on stderr may still be on its way.
+            self.process.last_words.join(1)
+            try:
+                self.process.popen.wait(1)
+            except subprocess.TimeoutExpired:
+                pass
         tail = list(self.process.stderr)[-3:] if self.process else []
         code = self.process.popen.poll() if self.process else None
         return f"exit code {code}" + (": " + " | ".join(tail) if tail else "")

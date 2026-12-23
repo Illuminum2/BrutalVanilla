@@ -64,6 +64,14 @@ class BridgeTests(unittest.TestCase):
         self.assertIn("crashing as asked", caught.exception.error["message"])
         self.assertTrue(self.bridge.generate([fir()])[0]["ok"])
 
+    def test_the_last_words_of_a_crash_are_waited_for(self):
+        crash = "import os, sys, time; sys.stdin.readline(); os.close(1); time.sleep(0.2); sys.exit('late words')"
+        bridge = ObjectBridge([sys.executable, "-c", crash], timeout=3)
+        self.addCleanup(bridge.close)
+        with self.assertRaises(BridgeError) as caught:
+            bridge.generate([fir()])
+        self.assertIn("exit code 1: late words", caught.exception.error["message"])
+
     def test_big_seed_survives(self):
         self.assertEqual(self.bridge.generate([fir(seed=BIG_SEED)])[0]["object"]["meta"]["seed"], BIG_SEED)
 
