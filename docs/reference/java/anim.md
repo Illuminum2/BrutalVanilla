@@ -4,7 +4,7 @@ The plain Java library that decides, each frame, how much of which clip plays on
 which part; the same code on server and client.
 Code: `game/anim/src/main/java/brutalvanilla/anim/`, tests in
 `game/anim/src/test/`. How the layers behave, in words, is in
-[animating](../../mobs/animating.md#how-the-game-plays-a-clip).
+[animating](../../mobs/animating/layers.md#how-the-game-plays-a-clip).
 
 ```text
 <Name>Play.CLIPS -> AnimRig.of(clips) -> new AnimPlayer(rig, seed)

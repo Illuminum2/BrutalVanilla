@@ -10,7 +10,7 @@ Build the model as code in `mobs/<id>/build.py` with the library in
 yourself. Agents judge proportions and sides badly from pictures and well
 from numbers, so this stage plans in numbers, checks in numbers, and uses
 images only for what numbers cannot say. The loop with the contributor is
-in [the workflow](../../../docs/mobs/workflow.md#3-show-it-ask-change-answer);
+in [the workflow](../../../docs/mobs/workflow/review-loop.md#3-show-it-ask-change-answer);
 the image budget in [AGENTS.md](../../../mobs/AGENTS.md#looking-at-images).
 
 ## 1. Part list and proportion sheet, before any box
@@ -84,7 +84,7 @@ Where `behaviour.md` has a part reach far (a head that goes down to graze
 or drink, a neck that strikes), plan the joint for it now: enough overlap,
 and room in the neighbour for a hidden filler block that closes the gap
 when the part moves away
-([clips and gaps](../../../docs/mobs/animating.md#clips-and-gaps)); the
+([clips and gaps](../../../docs/mobs/animating/clips-and-gaps.md)); the
 animation stage adds it when `joints` shows the gap.
 `preview <id> --distance` is the cheapest image: open it to see whether
 the silhouette and head read at 16 and 32 blocks. The review page, running
@@ -105,7 +105,7 @@ simplify, not to add.
 
 Not in this stage: forms and coats are made after the animation stage is
 approved, all in one step
-([variants step](../../../docs/mobs/workflow.md#the-variants-step),
+([variants step](../../../docs/mobs/workflow/variants.md),
 `mob-animation`). Model only the main mob now, but build it so a form
 can change it: measures as names (an antler's length, a horn's curve)
 rather than numbers spread through the script, and parts a form leaves
@@ -118,13 +118,13 @@ Hand the stage over on the page: `python tools/assets.py notes <id>
 at). Ask on the page too, never in the conversation: every question is a
 `notes <id> --question "..." --header "..." [--option "..." ...]`, or up
 to four at once with `--questions-file`
-([questions](../../../docs/review.md#questions)). Then run `notes <id>
+([questions](../../../docs/review/answering-questions.md#questions)). Then run `notes <id>
 --wait` right away and keep doing so: act on each note or set of answers
 it hands you, resolve it, and wait again, until the approval comes; then
 go straight on to the next stage. If you find a problem with the stage
 after its approval and before you set the next one, take the approval
 back with `notes <id> --withdraw "<why>"`
-([taking an approval back](../../../docs/mobs/workflow.md#taking-an-approval-back)).
+([taking an approval back](../../../docs/mobs/workflow/going-back.md#taking-an-approval-back)).
 Run the wait in the foreground, and
 only when nothing is left to do: only while it blocks does the page show
 you waiting and let the contributor approve; at every other moment it
@@ -139,7 +139,7 @@ pictures from the contributor: open those the note needs, one at a time
 ([looking at images](../../../mobs/AGENTS.md#looking-at-images)).
 
 Offer two options side by side (`notes <id> --options A B --ask "..."`,
-[review](../../../docs/review.md#two-options)) only when there are two
+[review](../../../docs/review/answering-questions.md#two-options)) only when there are two
 genuinely different routes and the choice is a matter of taste for the
 contributor (a silhouette decision); not for small things, at most about once per stage.
 A second round on the same question names its options anew
@@ -157,7 +157,7 @@ For each round of notes:
 Read notes such as "chunky", "cuter" or "more fluffy" with the
 [vocabulary](../../../docs/vocabulary.md). A note on an earlier stage's tab, or a reopened stage, is handled at
 that stage and the later ones rebuilt, without approving everything again
-([back to an earlier stage](../../../docs/mobs/workflow.md#back-to-an-earlier-stage)).
+([back to an earlier stage](../../../docs/mobs/workflow/going-back.md#back-to-an-earlier-stage)).
 
 A vision model's "looks good" is not a check on proportions or placement;
 quote `measure`. Placement notes often take several rounds; after about

@@ -33,7 +33,7 @@ means = "Breathing: the body swells and settles slowly, ..."
 | Field | Value |
 |---|---|
 | `kind` | `core` (standing and moving) or `motion` |
-| `play` | `base`, `gait`, `action`, `gesture`, `ambient` ([what each means](../mobs/animating.md#how-the-game-plays-a-clip)) |
+| `play` | `base`, `gait`, `action`, `gesture`, `ambient` ([what each means](../mobs/animating/layers.md#how-the-game-plays-a-clip)) |
 | `by_distance` | A gait whose clip runs with the distance walked |
 | `from`, `to` | The state a change of state starts and ends in |
 | `means` | What the clip shows |
@@ -44,7 +44,7 @@ means = "Breathing: the body swells and settles slowly, ..."
 `[forms.<name>]` is a model of its own (`female`, `old`, `young`); `[coats.<name>]`
 another texture on the same model. Fields: `means`, `replaces`, and for a coat
 `kind` (`morph`, `season`, `place`, `age`). `[later.*]` names are not made for now.
-Which ones a mob needs: [forms and coats](../mobs/layout.md#forms-and-coats).
+Which ones a mob needs: [forms and coats](../mobs/layout/forms-and-coats.md#forms-and-coats).
 
 ## Drops
 

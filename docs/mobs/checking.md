@@ -22,7 +22,7 @@ mobs/bear/behaviour.md: missing. Write what the mob does in the concept stage, b
 1 problem(s) in 1 mob(s)
 ```
 
-The rules are in [the layout](layout.md#model-rules-the-checker-enforces).
+The rules are in [the layout](layout/model-rules.md#model-rules-the-checker-enforces).
 It exits with 1 while a problem remains; `ship` refuses then. Two of them
 in short:
 
@@ -59,7 +59,7 @@ head / body (own cubes of the groups 'head' and 'body'): height 8/13 = 0.62, wid
 Sizes, ratios, leg lengths and every cube; with `--animation`, each
 part's rotation per frame and each foot's height, and for walk, trot and
 run each foot's contacts and slide
-([animating](animating.md#checking-an-animation)), and for an action with a
+([animating](animating/checking-and-tuning.md#checking-an-animation)), and for an action with a
 loop section in the card's `[play]` the seam's jump and kink
 ([the play table](../reference/mob/play-table.md)); with `--pose <name>`, a
 pose from `build.py`'s `POSES`. Quote these numbers instead of describing a

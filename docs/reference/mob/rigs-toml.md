@@ -26,5 +26,5 @@ animations every mob of the rig should have, and `wanted_one_of` lists of
 which it should have at least one (a way to eat); `check` warns about
 them until the merged mobs have them, then they move into `animations`.
 A mob from before the ambients meets `breathe` with its `idle`, with a
-warning ([animating](../../mobs/animating.md#the-vocabulary)).
+warning ([animating](../../mobs/animating/vocabulary.md#the-vocabulary)).
 Left and right are the mob's own left and right.

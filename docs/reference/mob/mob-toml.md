@@ -51,7 +51,7 @@ winter = "Thicker and greyer; winter"
 ```
 
 `claim` writes the first card from the backlog entry
-([workflow](../../mobs/workflow.md#1-claim-the-next-idea)).
+([workflow](../../mobs/workflow/claim.md#1-claim-the-next-idea)).
 
 ## The fields
 
@@ -117,7 +117,7 @@ a left and a right is one name in the card; its clips in the model are
 `<name>_right` and `<name>_left`. `check` warns when a base or gait does
 not loop or an action loops (a mob from before the layers). A motion no mob
 had yet is added to the vocabulary in the mob's pull request
-([animating](../../mobs/animating.md#the-vocabulary)).
+([animating](../../mobs/animating/vocabulary.md#the-vocabulary)).
 
 ## `[planned]`
 

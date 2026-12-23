@@ -1,7 +1,7 @@
 # `Pose` and `Timeline`
 
 Every call for poses and one-shot clips, and the eases. How to pose a mob
-well is in [look before timing](../../mobs/animating.md#look-before-timing-poses).
+well is in [look before timing](../../mobs/animating/checking-and-tuning.md#look-before-timing-poses).
 Code: `tools/brutalvanilla/animate.py`.
 
 ## Poses and timelines

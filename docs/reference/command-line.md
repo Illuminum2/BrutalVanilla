@@ -51,7 +51,7 @@ clips. `measure` takes `--model` too.
 | `notes <id> --english N --text TEXT` | Note N in English; `--round K` a later round, `--answer K` an answer of its questions |
 | `notes <id> --ask TEXT` | A message on the page; with `--options A.bbmodel B.bbmodel` a choice, `--labels`, `--letters N M` |
 | `notes <id> --question TEXT --header H --option LABEL [DESC]` | A question; repeat `--option` 2 to 4 times, `--recommend N`, `--multiple` |
-| `notes <id> --questions-file PATH` | 1 to 4 questions at once ([format](../review.md#questions)) |
+| `notes <id> --questions-file PATH` | 1 to 4 questions at once ([format](../review/answering-questions.md#questions)) |
 | `notes <id> --withdraw REASON` | Takes back the latest approval |
 
 ## Issues and pull requests

@@ -19,7 +19,7 @@ change with it. Code: `tools/brutalvanilla/`, `tools/`.
 2. Report with `r.add(path, what, fix)`: it prints `path: what. fix`. `fix` tells
    the contributor what to do. A judgement goes in `warnings`, which do not fail.
 3. A test with `BearCopy`: change one thing, expect the one line.
-4. The rule in [model rules](../mobs/layout.md#model-rules-the-checker-enforces) or
+4. The rule in [model rules](../mobs/layout/model-rules.md#model-rules-the-checker-enforces) or
    [the item rules](../items/layout.md#rules-the-checker-enforces). Run
    `check --all` first: merged assets must still pass.
 

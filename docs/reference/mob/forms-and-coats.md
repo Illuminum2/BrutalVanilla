@@ -2,17 +2,17 @@
 
 How `build.py` and `texture.py` make a mob's forms (a model each) and coats
 (a texture in every model), and how the files are named. Which ones a mob
-needs is in [the layout guide](../../mobs/layout.md#forms-and-coats).
+needs is in [the layout guide](../../mobs/layout/forms-and-coats.md#forms-and-coats).
 Code: `tools/brutalvanilla/build.py`, `tools/brutalvanilla/bbmodel.py`
 (`look`, `coat_of`), `check_variants` and `check_coats` in
 `tools/brutalvanilla/check.py`.
 
 ## Forms
 
-A form ([forms and coats](../../mobs/layout.md#forms-and-coats)) is the parameter
+A form ([forms and coats](../../mobs/layout/forms-and-coats.md#forms-and-coats)) is the parameter
 `form` of `build()`, `None` (the main model) by default; forms are made
 after the main mob is approved
-([the variants step](../../mobs/workflow.md#the-variants-step)). `build <id>` writes
+([the variants step](../../mobs/workflow/variants.md)). `build <id>` writes
 the main model; `build <id> --form female` calls `build(form="female")`
 and writes `<id>_female.bbmodel`.
 

@@ -36,6 +36,6 @@ line per page, and file names and headings are the index.
 |---|---|
 | The tools: modules, stages, review server, compilers, CI | [tools/](tools/README.md) |
 | From card and scripts to the game, as a picture | [diagrams/](diagrams/README.md) |
-| How the game layers clips | [Animating](mobs/animating.md#how-the-game-plays-a-clip) |
+| How the game layers clips | [Animating](mobs/animating/layers.md#how-the-game-plays-a-clip) |
 | The Java under `game/`: build, test, lab | [game/README.md](../game/README.md) |
 | The object library | [game/objects/README.md](../game/objects/README.md) |

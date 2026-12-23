@@ -95,7 +95,7 @@ python tools/assets.py check <id>     # every colour from the card's ramps; no f
 at the turnaround once for how it reads at a distance; for a close look at
 one face use `preview <id> --view front --part <cube>` or `uvmap`. Then
 follow the review loop
-([workflow](../../../docs/mobs/workflow.md#3-show-it-ask-change-answer)): a
+([workflow](../../../docs/mobs/workflow/review-loop.md#3-show-it-ask-change-answer)): a
 critique list per round, each item confirmed changed (read back with
 `ascii_face` or `Sheet.shades`), each note answered with what changed
 ("eye 1 texel lower, at y 3; brow shade 2 -> 1"). Read notes such as
@@ -109,13 +109,13 @@ Hand the stage over on the page: `python tools/assets.py notes <id>
 at). Ask on the page too, never in the conversation: every question is a
 `notes <id> --question "..." --header "..." [--option "..." ...]`, or up
 to four at once with `--questions-file`
-([questions](../../../docs/review.md#questions)). Then run `notes <id>
+([questions](../../../docs/review/answering-questions.md#questions)). Then run `notes <id>
 --wait` right away and keep doing so: act on each note or set of answers
 it hands you, resolve it, and wait again, until the approval comes; then
 go straight on to the next stage. If you find a problem with the stage
 after its approval and before you set the next one, take the approval
 back with `notes <id> --withdraw "<why>"`
-([taking an approval back](../../../docs/mobs/workflow.md#taking-an-approval-back)).
+([taking an approval back](../../../docs/mobs/workflow/going-back.md#taking-an-approval-back)).
 Run the wait in the foreground, and
 only when nothing is left to do: only while it blocks does the page show
 you waiting and let the contributor approve; at every other moment it
@@ -130,7 +130,7 @@ pictures from the contributor: open those the note needs, one at a time
 ([looking at images](../../../mobs/AGENTS.md#looking-at-images)).
 
 Offer two options side by side (`notes <id> --options A B --ask "..."`,
-[review](../../../docs/review.md#two-options)) only when there are two
+[review](../../../docs/review/answering-questions.md#two-options)) only when there are two
 genuinely different routes and the choice is a matter of taste for the
 contributor (two texture treatments); not for small things, at most about once per stage.
 A second round on the same question names its options anew
@@ -140,7 +140,7 @@ When a change comes back from the model stage, keep the texture's rules
 as they are: rebuild with `build <id> --compare`, which says per cube how
 much of the texture stayed, and look only at the cubes it lists. A note on an earlier stage's tab, or a reopened stage, is handled at
 that stage and the later ones rebuilt, without approving everything again
-([back to an earlier stage](../../../docs/mobs/workflow.md#back-to-an-earlier-stage)).
+([back to an earlier stage](../../../docs/mobs/workflow/going-back.md#back-to-an-earlier-stage)).
 
 ## Done when
 

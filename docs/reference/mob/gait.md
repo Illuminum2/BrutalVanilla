@@ -1,7 +1,7 @@
 # `gait`: walks from the legs' geometry
 
 Every call of the walk tool and how to read its result. How to choose a gait,
-swing and body motion is in [the walk](../../mobs/animating.md#the-walk).
+swing and body motion is in [the walk](../../mobs/animating/walk.md#the-walk).
 Code: `tools/brutalvanilla/gait.py`.
 
 ## Calls of `gait`

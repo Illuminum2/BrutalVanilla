@@ -32,7 +32,7 @@ reading and `behaviour.md` below.
 - The mob's rig in `rigs/<rig>.toml`: the part and animation names you
   must use, and the animations it wants (a run, a way to eat, sleep).
 - The [animation vocabulary](../../../style/animations.toml): every
-  animation's name comes from it ([animating](../../../docs/mobs/animating.md#the-vocabulary)).
+  animation's name comes from it ([animating](../../../docs/mobs/animating/vocabulary.md#the-vocabulary)).
 - The [style guide](../../../style/style-guide.md), section Animation: the
   tier is the least the mob gets; the idea's animations come on top, in
   its order.
@@ -57,7 +57,7 @@ this order:
    `sway` plus the gestures and actions its note names, never a clip
    called `idle`; the game turns the head to look and the ears onto a
    sound by itself:
-   [animating](../../../docs/mobs/animating.md#what-the-game-moves-itself)).
+   [animating](../../../docs/mobs/animating/layers.md#what-the-game-moves-itself)).
    Every part named
    here becomes its own group with its pivot at the real joint, named
    the rig's way (`front_leg_right`, `ear_left`).
@@ -81,7 +81,7 @@ this order:
   form; `check` does not ask for them in the model.
 - `[forms]` and `[coats]`, with names from the
   [variant vocabulary](../../../style/variants.toml)
-  ([forms and coats](../../../docs/mobs/layout.md#forms-and-coats)),
+  ([forms and coats](../../../docs/mobs/layout/forms-and-coats.md#forms-and-coats)),
   `name = "what differs"` in plain words:
   - `[forms]`: sex and age where they show on the real animal (`female`
     for a hind without antlers or a capercaillie hen, `old` for an ibex
@@ -90,17 +90,17 @@ this order:
     near-black, for dense spruce forests", "winter = thicker and
     greyer"); a coat no mob had yet is added to the vocabulary.
   - Go through every question of
-    [which forms and coats a mob needs](../../../docs/mobs/layout.md#forms-and-coats)
+    [which forms and coats a mob needs](../../../docs/mobs/layout/forms-and-coats.md#forms-and-coats)
     for the real animal, also where the idea names none, and write the
     answers into `behaviour.md` under `## Forms and coats`: what the
     animal shows, whether it is made, and why not where it is not.
   - An animal with a species name of its own is not a form or a coat but
     a mob idea of its own
-    ([a variant or a mob of its own](../../../docs/mobs/layout.md#forms-and-coats)):
+    ([a variant or a mob of its own](../../../docs/mobs/layout/forms-and-coats.md#forms-and-coats)):
     suggest it, do not put it in the card. Conditions (mud) are not made
     for now.
   They are made after the main model is approved
-  ([variants step](../../../docs/mobs/workflow.md#the-variants-step)). Ask the
+  ([variants step](../../../docs/mobs/workflow/variants.md)). Ask the
   contributor which to make; leave a table out if none.
 
 ## Reference images
@@ -145,13 +145,13 @@ Hand the stage over on the page: `python tools/assets.py notes <id>
 at). Ask on the page too, never in the conversation: every question is a
 `notes <id> --question "..." --header "..." [--option "..." ...]`, or up
 to four at once with `--questions-file`
-([questions](../../../docs/review.md#questions)). Then run `notes <id>
+([questions](../../../docs/review/answering-questions.md#questions)). Then run `notes <id>
 --wait` right away and keep doing so: act on each note or set of answers
 it hands you, resolve it, and wait again, until the approval comes; then
 go straight on to the next stage. If you find a problem with the stage
 after its approval and before you set the next one, take the approval
 back with `notes <id> --withdraw "<why>"`
-([taking an approval back](../../../docs/mobs/workflow.md#taking-an-approval-back)).
+([taking an approval back](../../../docs/mobs/workflow/going-back.md#taking-an-approval-back)).
 Run the wait in the foreground, and
 only when nothing is left to do: only while it blocks does the page show
 you waiting and let the contributor approve; at every other moment it
@@ -171,7 +171,7 @@ page and let them choose.
 On the approval, commit and push the concept (workflow step 3.5), set
 `stage = "model"` (the page then switches to the model view by itself),
 set the mob's issue to `status: model`
-([the mob's issue](../../../docs/mobs/workflow.md#the-mobs-issue)), and go on with the `mob-model` skill.
+([the mob's issue](../../../docs/mobs/workflow/issue.md)), and go on with the `mob-model` skill.
 
 ## Done when
 

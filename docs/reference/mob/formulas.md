@@ -25,7 +25,7 @@ Formulas add and scale: `1.015 + wave(0.015, 2)`, `wave(2, 2) + wave(1, 0.5)`.
 In a loop every period must divide the length; `curve` refuses a formula
 that does not end where it starts. To keep a loop from ticking like a
 clock, mix periods that all divide it and shift their phases
-([ambients](../../mobs/animating.md#ambients)).
+([ambients](../../mobs/animating/ambients.md)).
 
 ## How it is checked
 

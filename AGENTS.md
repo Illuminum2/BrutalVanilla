@@ -191,7 +191,7 @@ committed) current with German for everything the review page shows
 further instruction written in German its English text with
 `notes <id> --english <n> --text "..."` (for a written answer to a
 question, add `--answer <k>`; for an earlier round of a note,
-`--round <k>`) ([review](docs/review.md#german)).
+`--round <k>`) ([review](docs/review/german.md#german)).
 
 ## Reference images and web pages
 

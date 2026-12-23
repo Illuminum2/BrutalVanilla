@@ -10,4 +10,5 @@ is in the [item reference](../reference/item/README.md).
 | [Layout](layout.md) | What an item folder holds, stages, what the checker enforces |
 | [Icons](icons.md) | Where the drawing of a sprite is described |
 | [Meat](meat.md) | Cuts, flesh colours, raw and cooked |
+| [Meat ramps](meat-ramps.md) | Which colours each animal's flesh has, raw and cooked |
 | [Drops](drops.md) | Which mob drops what |

@@ -6,14 +6,14 @@ description: Change a mob that is already merged - start an update branch with `
 # Update a merged mob
 
 For one fix across several merged mobs, use
-[bulk updates](../../../docs/mobs/workflow.md#bulk-updates) instead of the
+[bulk updates](../../../docs/mobs/workflow/update.md#bulk-updates) instead of the
 single-mob steps below.
 
 An update is a small pull request of its own for a mob that is on
 `main`: the mob opens on the review page as it was just before Ship, the
 contributor says what to change with notes, and Ship ends it. The
 process is in
-[updating a merged mob](../../../docs/mobs/workflow.md#updating-a-merged-mob).
+[updating a merged mob](../../../docs/mobs/workflow/update.md#updating-a-merged-mob).
 An update starts in a new agent session, like a new mob.
 
 ## 1. Check it is an update
@@ -62,7 +62,7 @@ Read the card, `behaviour.md`, and the skill of every stage the change
 touches. Then:
 
 - For an issue's animations, use the skill `mob-animation` and the
-  [vocabulary](../../../docs/mobs/animating.md#the-vocabulary): make what the
+  [vocabulary](../../../docs/mobs/animating/vocabulary.md#the-vocabulary): make what the
   issue lists and every warning `check <id>` gives about the rig's wanted
   animations and old names, write each into the card's `[animations]`
   (and `behaviour.md`'s table), and hand them over one or a few at a time.
@@ -73,7 +73,7 @@ touches. Then:
 - Otherwise hand the mob over as it is (`--ask "The mob is open for the
   update: ... Write a note on any tab, or reopen a stage."`) and wait.
 - Each note is a change of its tab's stage; a reopened stage is a detour
-  ([back to an earlier stage](../../../docs/mobs/workflow.md#back-to-an-earlier-stage)).
+  ([back to an earlier stage](../../../docs/mobs/workflow/going-back.md#back-to-an-earlier-stage)).
   After a model change, rebuild with `build <id> --compare` and look only
   at the cubes it lists; after a change to the legs or body, check the
   walk with `measure <id> --animation walk`.
@@ -90,9 +90,9 @@ follows `check`'s warnings: each says where a variant goes now.
 
 When the contributor presses Ship: in `mob.toml`, remove the
 `[approved]` dates of every stage you changed and the stages after it
-([approval](../../../docs/review.md#approval)); add a line starting
+([approval](../../../docs/review/pull-request.md#approval)); add a line starting
 `Update <n>:` under each heading of `feedback/<id>.md`; then `preview`,
-`check` and `ship` as in [step 4](../../../docs/mobs/workflow.md#4-ship).
+`check` and `ship` as in [step 4](../../../docs/mobs/workflow/ship.md#4-ship).
 `ship` commits "Ship the update of <id>", pushes and marks the pull
 request ready. For an issue, set it to `status: shipped`
 (`gh issue edit <n> --remove-label "status: animated" --add-label "status: shipped"`).
