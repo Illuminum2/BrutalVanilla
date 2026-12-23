@@ -891,12 +891,6 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		this.flight = flight;
 	}
 
-	/** Fleeing, a tied animal is not sent back to its lead's holder each tick, which would keep it on the spot. */
-	@Override
-	public boolean isPanicking() {
-		return flight != null || super.isPanicking();
-	}
-
 	@Override
 	public void earTarget(@Nullable Entity target) {
 		int id = target == null ? NO_TARGET : target.getId();
