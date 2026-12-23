@@ -27,7 +27,7 @@ public final class ChangeMode {
 	/** Blocks from the middle of the block it lands on at which it takes off. Provisional: no plan gives a distance. */
 	private static final double LEAP_FROM = 1.5;
 	/** Shares of the leap clip at take-off and touchdown, as the leaps in the mobs' build.py have them. Provisional. */
-	private static final double TAKE_OFF = 0.27, TOUCH_DOWN = 0.67;
+	static final double TAKE_OFF = 0.27, TOUCH_DOWN = 0.67;
 
 	private final AnimatedMob mob;
 	private final Plan plan;

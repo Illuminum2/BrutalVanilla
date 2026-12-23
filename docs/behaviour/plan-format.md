@@ -238,7 +238,8 @@ behaviour's.
 mob that can be tamed: `tame` given and not `never`. A tamed mob follows
 its owner unless told to sit. A mob ridden without taming (the
 dromedary) has `ride` and no `tame`. Of `[owner]` the game runs only `tempt`,
-for animals on the ground and in the water.
+for animals on the ground and in the water, and `ride` (without the owner
+check), for ground animals.
 
 ### `[[wish]]` and `[[answer]]`
 

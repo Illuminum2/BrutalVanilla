@@ -105,7 +105,7 @@ an alarm from the air, and smaller bold grazers giving way at water.
 **Many plans**
 
 - ~~The player as owner: taming, riding, breeding, commands, shoulder,
-  brushing.~~ Answered by `[owner]`; the game runs only `tempt`, for animals on the ground and in the water. Eggs, a
+  brushing.~~ Answered by `[owner]`; the game runs only `tempt` (animals on the ground and in the water) and `ride` (ground animals). Eggs, a
   coop, a harness and a herder stay wishes.
 - Clips described on cards but missing from play data.
 - No template changes blocks: dams and lodges, digging a burrow, rooting,

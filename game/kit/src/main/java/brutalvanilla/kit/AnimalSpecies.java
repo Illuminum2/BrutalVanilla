@@ -11,12 +11,13 @@ import org.jspecify.annotations.Nullable;
  * @param rig the rig it moves by; of one that lives in the crowns, its climbing one
  * @param waterRig its swimming gaits, null for one that has none ({@link AnimatedMob#movesBy})
  * @param airRig its flying gaits, or its climbing ones on a trunk, null for one that has neither
+ * @param ride its {@code ride}, null for one that is no mount ({@link AnimatedMob#rides})
  * @param prey what a hunter's diet asks of its main form (#450)
  * @param formPrey the same of its other forms, by form
  * @param childhood the ticks a young one takes until it is due to {@link AnimatedMob#growUp grow up}
  */
 public record AnimalSpecies(String id, Kind kind, AnimRig rig, @Nullable AnimRig waterRig, @Nullable AnimRig airRig,
-		BodyShape shape, AnimalRoutine.Factory routine, HuntRoutine.Profile prey,
+		BodyShape shape, Ride.@Nullable Plan ride, AnimalRoutine.Factory routine, HuntRoutine.Profile prey,
 		Map<String, HuntRoutine.Profile> formPrey, int childhood) {
 	/** The driver that runs it. */
 	public enum Kind {
