@@ -80,7 +80,119 @@ public final class HerdFlightGameTest {
 	/** Six deer round one spot run the same way from the wolf, none off to a side. */
 	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
 	public void aHerdRunsOneWay(GameTestHelper helper) {
+		oneWay(helper, 0);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift0(GameTestHelper helper) {
+		oneWay(helper, 0);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift1(GameTestHelper helper) {
+		oneWay(helper, 1);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift2(GameTestHelper helper) {
+		oneWay(helper, 2);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift3(GameTestHelper helper) {
+		oneWay(helper, 3);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift4(GameTestHelper helper) {
+		oneWay(helper, 4);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift5(GameTestHelper helper) {
+		oneWay(helper, 5);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift6(GameTestHelper helper) {
+		oneWay(helper, 6);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift7(GameTestHelper helper) {
+		oneWay(helper, 7);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift8(GameTestHelper helper) {
+		oneWay(helper, 8);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift9(GameTestHelper helper) {
+		oneWay(helper, 9);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift10(GameTestHelper helper) {
+		oneWay(helper, 10);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift11(GameTestHelper helper) {
+		oneWay(helper, 11);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift12(GameTestHelper helper) {
+		oneWay(helper, 12);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift13(GameTestHelper helper) {
+		oneWay(helper, 13);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift14(GameTestHelper helper) {
+		oneWay(helper, 14);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift15(GameTestHelper helper) {
+		oneWay(helper, 15);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift16(GameTestHelper helper) {
+		oneWay(helper, 16);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift17(GameTestHelper helper) {
+		oneWay(helper, 17);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift18(GameTestHelper helper) {
+		oneWay(helper, 18);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void herdShift19(GameTestHelper helper) {
+		oneWay(helper, 19);
+	}
+
+	private static void oneWay(GameTestHelper helper, int shift) {
 		openField(helper);
+		// The next ids start at a multiple of 20 and this shift, so each test has its own ticks to think in.
+		for (int k = 0; k < 40; k++) {
+			Mob filler = helper.spawnWithNoFreeWill(EntityTypes.WOLF, NEAR.add(20, 0, 10));
+			filler.discard();
+			if (Math.floorMod(filler.getId() + 1, 20) == shift) {
+				break;
+			}
+		}
 		List<Grazer> herd = Stream.of(NEAR, NEAR.add(3, 0, 0), NEAR.add(0, 0, 3), NEAR.add(3, 0, 3), NEAR.add(6, 0, 2),
 				NEAR.add(2, 0, 6)).map(at -> deer(helper, at)).toList();
 		Mob wolf = wolf(helper);
@@ -92,7 +204,7 @@ public final class HerdFlightGameTest {
 				if (flees(deer) && deer.getNavigation().getTargetPos() != null && ran.add(deer)) {
 					Vec3 to = Vec3.atBottomCenterOf(deer.getNavigation().getTargetPos()).subtract(deer.position()).horizontal();
 					double sideways = to.subtract(way.scale(to.dot(way))).length();
-					helper.assertTrue(to.dot(way) > 0 && sideways <= 0.6 * to.dot(way) + 1, "runs off to a side: " + to);
+					helper.assertTrue(to.dot(way) > 0 && sideways <= 0.6 * to.dot(way) + 1, "shift " + shift + " runs off to a side: " + to + " from " + helper.relativeVec(deer.position()));
 				}
 			}
 		});
