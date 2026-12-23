@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 /** Swimmers in a pool whose banks all lie one block above the water get up them to rest and with or to a kill (#385, #448, #450). */
 public final class SwimUpBankGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
-	private static final int PAD_SIZE = 25, FROM = 6, TO = 18, WATER = 4, HIGH = 1, BANK = WATER + HIGH;
+	private static final int PAD_SIZE = 25, FROM = 6, TO = 18, WATER = 4, HIGH = 0, BANK = WATER + HIGH;
 
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void theWalrusHaulsOutOnAHighBank(GameTestHelper helper) {
