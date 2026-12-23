@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -84,6 +85,19 @@ public final class HerdFlightGameTest {
 		List<Grazer> herd = Stream.of(NEAR, NEAR.add(3, 0, 0), NEAR.add(0, 0, 3), NEAR.add(3, 0, 3), NEAR.add(6, 0, 2),
 				NEAR.add(2, 0, 6)).map(at -> deer(helper, at)).toList();
 		Mob wolf = wolf(helper);
+		runOneWay(helper, herd, wolf);
+	}
+
+	/** So do twelve that flee straight along an axis, where fewest of the game's own random points lie within reach. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void aHerdRunsOneWayAlongAnAxis(GameTestHelper helper) {
+		openField(helper);
+		List<Grazer> herd = IntStream.range(0, 12).mapToObj(i -> deer(helper, new Vec3(7.5 + 2 * (i / 4), 2.0, 9.5 + 2 * (i % 4))))
+				.toList();
+		runOneWay(helper, herd, wolf(helper, new Vec3(1.5, 2.0, 12.5)));
+	}
+
+	private static void runOneWay(GameTestHelper helper, List<Grazer> herd, Mob wolf) {
 		Vec3 middle = herd.stream().map(Grazer::position).reduce(Vec3.ZERO, Vec3::add).scale(1.0 / herd.size());
 		Vec3 way = middle.subtract(wolf.position()).horizontal().normalize();
 		Set<Grazer> ran = new HashSet<>();
