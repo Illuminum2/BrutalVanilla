@@ -320,6 +320,7 @@ public final class GroundFlee {
 		if (afloat) {
 			return;
 		}
+		long paths = probePaths;
 		long probe = System.nanoTime();
 		Path way = search();
 		probeNanos += System.nanoTime() - probe;
@@ -327,6 +328,10 @@ public final class GroundFlee {
 		if (way != null && way.canReach()) {
 			PROBE_FOUND[Math.min(misses, 29)]++;
 			misses = 0;
+			return;
+		}
+		if (probePaths == paths) {
+			// Only random points that all missed: cheap, and the next may hit.
 			return;
 		}
 		probeFailed++;

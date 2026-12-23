@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** PROBE, not to be merged: what the flee searches and the pack's looks cost, both ways in turn in one run. */
 public final class ProbeCostGameTest {
-	private static final int SIZE = 61, C = 30, WINDOW = 240, SKIP = 40;
+	private static final int SIZE = 101, C = 50, SKIP = 40;
 	private static final int[] FLEE = {0, 1, 2, 0, 1, 2, 2, 1, 0, 0, 1, 2, 2, 1, 0}, OPEN = {0, 0, 0, 0, 0},
 			PACK = {0, 1, 0, 1, 1, 0, 0, 1, 1, 0};
 
@@ -30,13 +30,14 @@ public final class ProbeCostGameTest {
 
 	private final List<Grazer> animals = new ArrayList<>();
 	private Mob wolf;
+	private int length;
 	private int scene, window, tick;
 	private static long began;
 	private static final List<Long> LEVEL = new ArrayList<>();
 	private final List<Long> routine = new ArrayList<>();
 	private long lastFlee, lastHunt;
 
-	@GameTest(structure = "brutalvanilla-lab-test:pad", maxTicks = 30000, padding = 64, skyAccess = true)
+	@GameTest(structure = "brutalvanilla-lab-test:pad", maxTicks = 60000, padding = 64, skyAccess = true)
 	public void measures(GameTestHelper helper) {
 		ServerTickEvents.START_LEVEL_TICK.register(level -> {
 			if (level == helper.getLevel()) {
@@ -63,6 +64,7 @@ public final class ProbeCostGameTest {
 			return;
 		}
 		Scene now = SCENES.get(scene);
+		length = now.name.equals("pack") ? 1240 : 240;
 		if (tick == 0) {
 			if (window == 0) {
 				build(helper, now);
@@ -84,7 +86,7 @@ public final class ProbeCostGameTest {
 		}
 		lastFlee = GroundFlee.probeNanos;
 		lastHunt = HuntDriver.probeNanos;
-		if (++tick < WINDOW) {
+		if (++tick < length) {
 			return;
 		}
 		System.out.printf(Locale.ROOT, "PROBE %s w%d v%d animals %d ticked %d doing %s | routine us %s | level us %s | searches %d paths %d"
@@ -92,8 +94,8 @@ public final class ProbeCostGameTest {
 				now.variants[window], animals.stream().filter(Grazer::isAlive).count(),
 				animals.getFirst().tickCount, animals.getFirst().behaviour(), stats(routine), stats(LEVEL),
 				GroundFlee.probeSearches, GroundFlee.probePaths, GroundFlee.probeFailed, GroundFlee.probePauses,
-				GroundFlee.probeTicks, Arrays.toString(GroundFlee.PROBE_FOUND).replace(", 0", ""),
-				Arrays.toString(GroundFlee.PROBE_ENDED).replace(", 0", ""), HuntDriver.probeLooks, HuntDriver.probeHungry,
+				GroundFlee.probeTicks, histogram(GroundFlee.PROBE_FOUND),
+				histogram(GroundFlee.PROBE_ENDED), HuntDriver.probeLooks, HuntDriver.probeHungry,
 				HuntDriver.probeMates);
 		tick = 0;
 		if (++window == now.variants.length) {
@@ -110,6 +112,15 @@ public final class ProbeCostGameTest {
 		Arrays.fill(GroundFlee.PROBE_ENDED, 0);
 		LEVEL.clear();
 		routine.clear();
+	}
+
+	/** Failures in a row, then how often. */
+	private static String histogram(int[] counts) {
+		StringBuilder all = new StringBuilder();
+		for (int i = 0; i < counts.length; i++) {
+			all.append(counts[i] == 0 ? "" : i + "x" + counts[i] + ",");
+		}
+		return all.toString();
 	}
 
 	private static String stats(List<Long> nanos) {
@@ -129,7 +140,12 @@ public final class ProbeCostGameTest {
 				helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
 				boolean fence = now.half > 0 && Math.max(Math.abs(x - C), Math.abs(z - C)) == now.half;
 				helper.setBlock(x, 2, z, fence ? Blocks.OAK_FENCE : Blocks.AIR);
+				helper.setBlock(x, 3, z, Blocks.AIR);
 			}
+		}
+		// On a rock two blocks up: a fence is solid to the eye, and over it they see it.
+		for (int y = 2; now.half > 0 && y < 4; y++) {
+			helper.setBlock(C + now.half + 1, y, C, Blocks.STONE);
 		}
 		boolean pack = now.name.equals("pack");
 		for (int i = 0; i < (pack ? 10 : 20); i++) {
@@ -139,7 +155,7 @@ public final class ProbeCostGameTest {
 			animals.add(one);
 		}
 		if (!pack) {
-			wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(C + Math.max(now.half, 6) + 1.5, 2, C + 0.5));
+			wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(C + Math.max(now.half, 6) + 1.5, 4, C + 0.5));
 		}
 	}
 
