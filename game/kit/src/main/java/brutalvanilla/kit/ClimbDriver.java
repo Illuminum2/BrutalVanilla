@@ -25,7 +25,8 @@ import org.jspecify.annotations.Nullable;
  * It wanders from place to place of the crown it can climb to, and never comes down by itself. For its {@code hang} it
  * climbs to a place with a branch right overhead, often just under the crown, and back up afterwards. On the ground it
  * crawls to the nearest trunk within its crawl's range and climbs it; with none there it crawls about. In water it swims on to
- * where it crawls, or to the nearest land ({@link GroundCrossing}). A hit wakes it ({@link HitRecovery}), and with a
+ * where it crawls, or to the nearest land ({@link GroundCrossing}). A hit wakes it ({@link HitRecovery}); after one, and
+ * awake with a threat near, its alert keeps it from resting until no threat is near for a while. With a
  * {@code defend} it turns on who hit it for one strike: in a tree only from where it is. A tree felled under it lets it
  * fall. After a reload one that hung or was on a trunk holds on again and climbs back up. Its young with
  * {@code care = "carried"} climb to a free parent in the crown and ride on it ({@link CarriedYoung}); one that loses its
@@ -156,6 +157,9 @@ public final class ClimbDriver implements AnimalRoutine {
 		tired = clock.tired(tired, current == Choice.REST && mob.isHeld()
 				&& mob.phase() == MobAnimation.Phase.HOLD, holdLeft);
 		recovery.tick();
+		if (current != Choice.REST && mob.thinks()) {
+			recovery.watch();
+		}
 		if (!ticked) {
 			ticked = true;
 			climb.resume();
@@ -326,6 +330,8 @@ public final class ClimbDriver implements AnimalRoutine {
 		}
 		wanderDue |= inTree && random.nextDouble() < THINK / (routine.minutes() * 60 * SECOND);
 		List<BlockPos> up = inTree ? null : climb.up(mob.blockPosition());
+		// Else it could lie down before its first look.
+		recovery.watch();
 		String noRest = recovery.noRest();
 		Decision decision = routine.choose(new Now(inTree, up != null, hunger, tired, GroundTime.phase(dayTime), food(),
 				noRest == null && climb.floor(mob.blockPosition()), wanderDue, mob.tickCount >= nextHang));
