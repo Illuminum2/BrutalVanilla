@@ -206,7 +206,8 @@ public final class SpottedGameTest {
 		hyena.routine.drives(0.9, 0, false);
 		int[] flights = {0};
 		int[] stood = {0};
-		helper.onEachTick(() -> {
+		// Before the deer's own tick: two flights are a single tick apart.
+		deer.before = () -> {
 			// The hits are not what it runs from here.
 			deer.mob.setLastHurtByMob(null);
 			boolean chased = hyena.routine.behaviour().equals("hunt") && hyena.mob.distanceTo(deer.mob) < 12;
@@ -216,7 +217,7 @@ public final class SpottedGameTest {
 			} else if (flights[0] > 0 && chased) {
 				helper.assertTrue(++stood[0] <= SECOND, "stands while it is chased: " + deer.trace);
 			}
-		});
+		};
 		helper.succeedWhen(() -> helper.assertTrue(flights[0] >= 2, flights[0] + " flights: " + deer.trace
 				+ ", hyena " + hyena.trace));
 	}
@@ -251,6 +252,8 @@ public final class SpottedGameTest {
 		final List<String> trace = new ArrayList<>();
 		/** Blocks to the hunter when it first saw it. */
 		double seenAt;
+		/** Runs before each of its ticks; the game calls what tests register for a tick in no fixed order. */
+		Runnable before = () -> {};
 
 		Animal(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan, Vec3 at) {
 			mob = helper.spawnWithNoFreeWill(type, at);
@@ -265,6 +268,7 @@ public final class SpottedGameTest {
 				}
 			});
 			helper.onEachTick(() -> {
+				before.run();
 				routine.tick(LabAnimal.DAY);
 				String now = routine.behaviour() + ": " + routine.reason();
 				if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {

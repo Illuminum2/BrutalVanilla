@@ -383,7 +383,11 @@ member last sensed the danger, however far off it is itself, unless that
 is already beyond its own `distance`. Such a flight sends no alarm and
 starts no other. A threat or hit of its own replaces it. A sleeper sees
 nothing: the alarm wakes it first. A member that runs within 8 blocks
-is heard, seen or not.
+is heard, seen or not. The group runs as one (#385): each aims straight on
+from the danger through the middle of the members within its sight and
+closes up a little on the way. An animal with the danger between it and its
+group, or with no way through there, runs its own way, and a refuge in
+reach comes first.
 
 With a refuge (`to` a burrow, den or cover, or `into` the cliff zone:
 marmot, fennec, ibex, chamois) it runs to the nearest such place within
