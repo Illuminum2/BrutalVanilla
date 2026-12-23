@@ -140,7 +140,7 @@ public final class WaterHuntDriver {
 			GroundSite site) {
 		this.site = site;
 		this.plan = plan;
-		routine = plan.routine().of(mob);
+		routine = plan.routine();
 		this.mob = mob;
 		this.profiles = profiles;
 		random = new Random(seed);
@@ -318,7 +318,7 @@ public final class WaterHuntDriver {
 		Hunt hunt = routine.hunt();
 		List<Prey> sensed = hunger > hunt.hungerAbove()
 				? sensed(hunt.within()).stream().filter(p -> !avoid.containsKey(p.id())).toList() : List.of();
-		var decision = GroupHunt.choose(routine, new Now(hunger, Double.POSITIVE_INFINITY, sensed), mates());
+		var decision = GroupHunt.choose(routine.of(mob), new Now(hunger, Double.POSITIVE_INFINITY, sensed), mates());
 		reason = decision.reason();
 		if (decision.prey() == null) {
 			returnToKill(hunger);
