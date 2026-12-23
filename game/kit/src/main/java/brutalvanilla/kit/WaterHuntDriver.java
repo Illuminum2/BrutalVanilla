@@ -594,6 +594,9 @@ public final class WaterHuntDriver {
 	}
 
 	private void giveUp(LivingEntity target) {
+		System.out.printf("GIVEUP %s | after %d | dist %.1f | dy %.1f | prey %s wet %s | zone %s%n", reason, mob.tickCount - began,
+				mob.distanceTo(target), target.getY() - mob.getY(), target instanceof AnimatedMob o ? name(o) : "?",
+				target.isInWater(), zoneOf(target));
 		avoid.put(target.getId(), mob.tickCount + AVOID);
 		endHunt();
 	}
