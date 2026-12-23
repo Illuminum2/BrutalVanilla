@@ -384,6 +384,15 @@ public final class WaterHuntGameTest {
 
 	private static void huntsAndEats(GameTestHelper helper, EntityType<Grazer> species, boolean breathes) {
 		openWater(helper, OPEN_TOP);
+		// A rim round the pool: a blow near the surface could throw the seal ashore, out of the hunter's reach.
+		for (int i = POOL_FROM - 1; i <= POOL_TO + 1; i++) {
+			for (int y = OPEN_TOP + 1; y <= OPEN_TOP + 3; y++) {
+				helper.setBlock(i, y, POOL_FROM - 1, Blocks.DIRT);
+				helper.setBlock(i, y, POOL_TO + 1, Blocks.DIRT);
+				helper.setBlock(POOL_FROM - 1, y, i, Blocks.DIRT);
+				helper.setBlock(POOL_TO + 1, y, i, Blocks.DIRT);
+			}
+		}
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(16.5, OPEN_BOTTOM, 12.5));
 		LabAnimal hunter = helper.spawn(species, new Vec3(8.5, OPEN_TOP, 12.5));
 		hunter.automatic("day");
