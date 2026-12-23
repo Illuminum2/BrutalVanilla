@@ -15,7 +15,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, a young flier after its parent (#385), by the rule of the ground routine ({@link GroundPlan.Follow}): the
- * nearest grown one of its species it sees, once that is {@code beyond} blocks off, until within {@code keepWithin}. It
+ * nearest grown one of its species it sees within the rule's range (for a flier the
+ * further of its sight and hearing), once that is {@code beyond} blocks off, until within {@code keepWithin}. It
  * stays that much short of its parent, never on it. {@link FlightDriver} and {@link FlitDriver} move it, and ask only
  * when no threat, rest that is due or food in reach comes first.
  *
