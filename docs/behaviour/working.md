@@ -965,8 +965,10 @@ at the surface. A `death_roll`-shaped behaviour (one step played to its
 end, with food, `in_zone`, `not after` itself) becomes its `Roll`: over a
 kill in those zones it plays the clip once and then eats; elsewhere it
 eats at once. It eats within `PredatorFeed.AT_FOOD`, so a kill on a shelf
-or bank where its body cannot float counts, and it leaves a kill it cannot
-swim to within 10 seconds. `tools/water_hunt_plan.py` compiles it and
+or bank where its body cannot float counts. One that cannot go on land (the
+orca, the great white shark) eats a kill its last blow threw ashore or into the
+shallows from where it is stopped, as far as it strikes. It leaves a kill it cannot get to within
+10 seconds. `tools/water_hunt_plan.py` compiles it and
 returns None for a hunt that does not swim. The great white shark's and orca's
 `eat_kill` is their one-shot `attack`: a clip with no loop is eaten in bites,
 each facing the kill, and it swims back between two where a bite's travel
