@@ -45,6 +45,12 @@ class ClimbPlanTests(unittest.TestCase):
             with self.subTest(change), changed_sloth(lambda plan: plan["behaviours"]["alert"].update(change)):
                 self.assertEqual(waits, climb_plan.compile_climb(ROOT, "brown_throated_sloth")[1])
 
+    def test_a_second_tiredness_for_a_time_of_day_is_refused(self):
+        starts = {"any": [{"tired_above": 0.6}, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}]}
+        with changed_sloth(lambda plan: plan["behaviours"]["sleep"].update(starts=starts)), \
+                self.assertRaisesRegex(ValueError, "behaviours.sleep.starts: expected tired_above"):
+            climb_plan.compile_climb(ROOT, "brown_throated_sloth")
+
     def test_only_carried_young_ride(self):
         for change, carrier, waits in (({"follows": "male"}, '"male"', []), ({"care": "follow"}, "null", ["follow"]),
                                        ({"care": "none"}, "null", [])):
