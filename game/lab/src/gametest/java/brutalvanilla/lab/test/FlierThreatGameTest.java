@@ -52,6 +52,28 @@ public final class FlierThreatGameTest {
 				.thenSucceed();
 	}
 
+	/** Far enough from the threat over water: it does not land in that, but flies on by its routine. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void aBirdDoesNotLandInWaterAfterItsFlight(GameTestHelper helper) {
+		Grazer mob = stage(helper, true);
+		for (int x = 16; x < PAD_SIZE - 1; x++) {
+			for (int z = 1; z < PAD_SIZE - 1; z++) {
+				helper.setBlock(x, FLOOR_Y - 1, z, Blocks.STONE);
+				helper.setBlock(x, FLOOR_Y, z, Blocks.WATER);
+			}
+		}
+		FlightDriver driver = bird(helper, mob, 8, 10);
+		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
+				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().equals("flee"), "does not flee: " + trace))
+				.thenExecuteFor(15 * SECOND, () -> helper.assertFalse(mob.isInWater(), "came down in the water: " + trace))
+				.thenExecute(() -> helper.assertTrue(trace.stream().anyMatch(t -> t.contains("fly_to_ledge")),
+						"its flight never ended: " + trace))
+				.thenSucceed();
+	}
+
 	/** The same under a tree's crown, which stops it on its way up: it flies out from under it, away from the threat. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
 	public void aBirdUnderACrownFliesOffFromAThreat(GameTestHelper helper) {
@@ -231,6 +253,11 @@ public final class FlierThreatGameTest {
 
 	/** A soaring bird of {@code mass} kg that flees heavier threats; a wolf's box makes it about 35 kg. */
 	private static FlightDriver bird(GameTestHelper helper, Grazer mob, double mass) {
+		return bird(helper, mob, mass, 20);
+	}
+
+	/** One that flies {@code least} to two blocks more from its threat. */
+	private static FlightDriver bird(GameTestHelper helper, Grazer mob, double mass, double least) {
 		FlightDriver.Plan plan = new FlightDriver.Plan(
 				new FlightRoutine(new FlightRoutine.Soar("soar", 14, new GroundPlan.Duration(600, 600), 0.9),
 						new FlightRoutine.Feed(action("eat_held", 60), 0.9, 8),
@@ -238,7 +265,7 @@ public final class FlierThreatGameTest {
 						new FlightRoutine.Rest(action("sleep", 200), 0.9, false)),
 				new FlightDriver.Times(Gate.is(Phase.DAY), Gate.ANY.not(), Gate.ANY.not()),
 				new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6), 1,
-				new FlightThreats.Plan(mass, 70, new FlightThreats.Flee("flee", 6, 10, true, 100, 20, 22,
+				new FlightThreats.Plan(mass, 70, new FlightThreats.Flee("flee", 6, 10, true, 100, least, least + 2,
 						new GroundPlan.Duration(400, 400), true), null),
 				new PerchPastime.Plan(action("preen", 60), Gate.ANY));
 		FlightDriver driver = new FlightDriver(plan, mob, helper.absolutePos(PERCH), FlightDriver.Carrion.NONE, 1);
