@@ -444,7 +444,7 @@ public final class WaterHuntGameTest {
 		carriesToTheBank(helper, 8);
 	}
 
-	/** The nearest bank lies on a step two blocks above the water, which it cannot climb: it takes the next one. */
+	/** The nearest bank lies behind a wall three blocks above the water, which it cannot climb: it takes the next one. */
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
 		openWater(helper, OPEN_TOP);
@@ -503,7 +503,9 @@ public final class WaterHuntGameTest {
 	private static void highBank(GameTestHelper helper) {
 		for (int x = POOL_TO + 1; x < PAD_SIZE; x++) {
 			for (int z = 8; z <= 16; z++) {
-				helper.setBlock(x, OPEN_TOP + 1, z, Blocks.DIRT);
+				for (int y = 1; y <= (x == POOL_TO + 1 ? 3 : 1); y++) {
+					helper.setBlock(x, OPEN_TOP + y, z, Blocks.DIRT);
+				}
 			}
 		}
 		helper.setBlock(POOL_TO + 2, OPEN_TOP + 2, 12, Blocks.CARPET.cyan());
