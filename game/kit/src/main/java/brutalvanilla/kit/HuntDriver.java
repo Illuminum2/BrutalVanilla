@@ -85,6 +85,7 @@ public final class HuntDriver {
 	private @Nullable Phase phase;
 	/** Whether its stalk holds still, as its prey has its head up. */
 	private boolean frozen;
+	private int stalkTicks, farTicks;
 	private @Nullable LivingEntity prey;
 	private boolean killed;
 	private boolean playing;
@@ -408,6 +409,16 @@ public final class HuntDriver {
 				playing, chased,
 				since - held, limit,
 				target instanceof AnimatedMob other && other.hasSpotted(mob) ? name(target) : null));
+		if (phase == Phase.STALK) {
+			boolean far = mob.distanceTo(target) > hunt.within();
+			stalkTicks++;
+			farTicks += far ? 1 : 0;
+			if (next.phase() != Phase.STALK) {
+				org.slf4j.LoggerFactory.getLogger("STALKEND").info("STALKEND {} {} ticks {} far {} dist {} within {} sight {} why {}", mob.getType().toShortString(), target.getType().toShortString(), stalkTicks, farTicks,
+						Math.round(mob.distanceTo(target)), hunt.within(), mob.hasLineOfSight(target), next.reason());
+				stalkTicks = farTicks = 0;
+			}
+		}
 		if (next.reason() != null) {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");
 		}
