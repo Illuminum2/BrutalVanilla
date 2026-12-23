@@ -32,6 +32,14 @@ class GroundPlanTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "bison/behaviour.toml behaviours.graze.ends"):
                 ground_plan.compile_plan(ROOT, "bison")
 
+    def test_owner_tempt_goes_into_the_plan(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "cattle")
+        self.assertEqual('List.of("minecraft:wheat")', routines["tempt"])
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "CattlePlan.java"
+            ground_plan.write_plan(out, "cattle", routines)
+            self.assertIn('.tempting(List.of("minecraft:wheat"))', out.read_text(encoding="utf-8"))
+
     def test_second_species_uses_the_same_routines(self):
         routines, _ = ground_plan.compile_plan(ROOT, "red_deer")
         self.assertIn("Time.DAY", routines["rest"])

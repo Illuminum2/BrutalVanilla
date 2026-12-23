@@ -155,10 +155,15 @@ public final class HuntDriver {
 		return clip != null && !clip.hasLoop() && clip.name().equals(routine.hunt().stalk().strike());
 	}
 
-	/** Whether its pounce is past the crouch (the clip's loop), which is still part of the stalk, as is a rush: it is that short. */
+	/** Whether its pounce has left the ground. Until then it is still part of the stalk, as is a rush: it is that short. */
 	private boolean leaps() {
 		Clip clip = mob.action();
-		return clip != null && !rushes() && (!clip.hasLoop() || leapTicks >= Math.round(clip.loopEnd() * SECOND));
+		return clip != null && !rushes() && (!clip.hasLoop() || leapTicks > takeOff(clip));
+	}
+
+	/** The tick of its pounce in which it leaves the ground, shortly after the crouch, the clip's loop. */
+	private static int takeOff(Clip clip) {
+		return Math.round(clip.loopEnd() * SECOND) + LEAP_FROM;
 	}
 
 	/** Whether its diet allows this animal as prey where it is ({@code i_can_take_it}, style/signals.toml). */
@@ -481,7 +486,7 @@ public final class HuntDriver {
 			return;
 		}
 		// Played once, a clip runs straight on through its loop.
-		int from = Math.round(clip.loopEnd() * SECOND) + LEAP_FROM;
+		int from = takeOff(clip);
 		int to = from + LEAP_TO - LEAP_FROM;
 		if (leapTicks == from) {
 			face(target);
@@ -632,13 +637,7 @@ public final class HuntDriver {
 					return hunger;
 				}
 				reason = "going to its kill";
-				float speed = routine.hunt().chase().gait().speed();
-				if (Math.abs(to.y - mob.getY()) > mob.maxUpStep()) {
-					// Flung up a bank or down a step: straight on it would not get there.
-					mob.getNavigation().moveTo(to.x, to.y, to.z, mob.speedModifier(speed));
-				} else {
-					mob.move(to, speed);
-				}
+				goTo(to, routine.hunt().chase().gait().speed());
 			}
 			return hunger;
 		}
@@ -677,6 +676,23 @@ public final class HuntDriver {
 			}
 		}
 		return step.hunger();
+	}
+
+	/** To its kill: a straight step once it is near and nothing stands between, else a path there. */
+	private void goTo(Vec3 to, float speed) {
+		boolean level = Math.abs(to.y - mob.getY()) <= mob.maxUpStep();
+		if (level && Math.hypot(to.x - mob.getX(), to.z - mob.getZ()) <= STEP_TO && !mob.horizontalCollision) {
+			mob.move(to, speed);
+			return;
+		}
+		Path path = mob.getNavigation().createPath(BlockPos.containing(to), 0);
+		if (level && (path == null || !path.canReach() || path.getNodeCount() <= 1)) {
+			// No path leads nearer: straight on is what is left to try.
+			mob.move(to, speed);
+		} else if (path != null) {
+			// Also where it ends short: up or down to it, straight on it would not get there.
+			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
+		}
 	}
 
 	/** A new kill of its own: the meals and the choice of where to eat begin again. */

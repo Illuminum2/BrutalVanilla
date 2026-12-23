@@ -152,12 +152,17 @@ final class AirFollow {
 	}
 
 	/**
-	 * Its parent, as the ground routine picks it: the one it has while that is alive and in range, else the nearest grown
+	 * Its parent, as the ground routine picks it: its own, else the one it has while that is alive and in range, else the nearest grown
 	 * one it sees. shortcut: any grown one of its species, not the {@code follows} form (#385).
 	 */
 	private @Nullable AnimatedMob parent() {
 		if (!mob.isYoung()) {
 			return null;    // it has grown up
+		}
+		AnimatedMob own = mob.ownParent(rule.sight());
+		if (own != null) {
+			mob.parent(own);
+			return own;
 		}
 		AnimatedMob parent = mob.parent();
 		if (parent == null || !parent.isAlive() || parent.isYoung() || parent.level() != mob.level()

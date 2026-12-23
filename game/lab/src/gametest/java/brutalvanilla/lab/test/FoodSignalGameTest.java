@@ -165,12 +165,15 @@ public final class FoodSignalGameTest {
 				.thenSucceed();
 	}
 
-	/** The first drives the wolf off; at the kill it is the one the second sees there. */
+	/**
+	 * The first drives the wolf off; at the kill it is the one the second sees there. The second starts 4 blocks from the
+	 * kill: the first eats for some 12 seconds, and one that is pushed off on the way in needs a second more.
+	 */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
 	public void aSecondHyenaJoinsTheFirstAtTheKillItTook(GameTestHelper helper) {
 		var wolf = new Animal(helper, Species.GREY_WOLF, GreyWolfPlan.PLAN, HUNTER, LabAnimal.NIGHT);
 		var first = new Animal(helper, Species.SPOTTED_HYENA, SpottedHyenaPlan.PLAN, COMER, LabAnimal.NIGHT);
-		var second = new Animal(helper, Species.SPOTTED_HYENA, SpottedHyenaPlan.PLAN, PREY.add(1, 0, 6), LabAnimal.NIGHT);
+		var second = new Animal(helper, Species.SPOTTED_HYENA, SpottedHyenaPlan.PLAN, PREY.add(1, 0, 4), LabAnimal.NIGHT);
 		kills(helper, Species.DOMESTIC_SHEEP, wolf)
 				.thenExecute(() -> first.comes(0.8))
 				.thenWaitUntil(() -> helper.assertTrue(first.eats("scavenge"), "not eating: " + first.trace))

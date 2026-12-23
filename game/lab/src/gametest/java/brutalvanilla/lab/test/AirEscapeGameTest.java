@@ -40,6 +40,10 @@ public final class AirEscapeGameTest {
 					.patrolling(8, 100, 100, 0.3, Gate.of(List.of("day"))),
 			new AirEscape.Flight("flee", "take_off", "fly", 7.6F, "land", 8, 12, false, 6, 100, 0, false, false)));
 
+	/** Without the patrol, which would take it off its rock too. */
+	private static final GroundPlan GULL_FLEE = EuropeanHerringGullPlan.PLAN.flying(List.of(
+			new AirEscape.Flight("flee", "take_off", "fly", 7.6F, "land", 8, 12, false, 6, 100, 0, false, false)));
+
 	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
 	public void aParrotFliesFromAWolfAndLandsFurtherOff(GameTestHelper helper) {
 		Grazer parrot = bird(helper, Species.PARROT);
@@ -74,6 +78,74 @@ public final class AirEscapeGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(parrot.onGround() && !parrot.isNoGravity()
 						&& parrot.getY() < grass + 0.5, "not down, at " + parrot.position()))
 				.thenSucceed();
+	}
+
+	/** On a rock too steep to walk down: calm, it flies down, also the ones that never fly into a tree. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
+	public void aCalmChickenFliesDownFromARock(GameTestHelper helper) {
+		fliesDown(helper, Species.CHICKEN, ChickenPlan.PLAN);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
+	public void aCalmGullFliesDownFromARock(GameTestHelper helper) {
+		fliesDown(helper, Species.EUROPEAN_HERRING_GULL, GULL_FLEE);
+	}
+
+	private static void fliesDown(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan) {
+		Grazer bird = bird(helper, type);
+		double grass = bird.getY();
+		rock(helper);
+		bird.snapTo(helper.absoluteVec(CENTRE.add(0, 6, 0)));
+		var seen = new ArrayList<String>();
+		boolean[] flew = run(helper, bird, plan, seen);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(bird.onGround() && !bird.isNoGravity() && bird.getY() < grass + 0.5,
+					"not down, at " + bird.position() + ": " + seen);
+			helper.assertTrue(flew[0], "did not fly: " + seen);
+		});
+	}
+
+	/** On its ledge it stays, however steep the rock. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
+	public void aCalmGullStaysOnItsLedge(GameTestHelper helper) {
+		staysUp(helper, () -> {
+			rock(helper);
+			helper.setBlock(20, FLOOR_Y + 7, 20, Blocks.CARPET.gray());
+		}, Species.EUROPEAN_HERRING_GULL, GULL_FLEE, 6);
+	}
+
+	/** In a small pen it stays too: the grass outside is no lower. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
+	public void aCalmChickenStaysInASmallPen(GameTestHelper helper) {
+		staysUp(helper, () -> {
+			for (BlockPos pos : BlockPos.betweenClosed(18, FLOOR_Y + 1, 18, 22, FLOOR_Y + 1, 22)) {
+				if (Math.max(Math.abs(pos.getX() - 20), Math.abs(pos.getZ() - 20)) == 2) {
+					helper.setBlock(pos, Blocks.STONE);
+					helper.setBlock(pos.above(), Blocks.STONE);
+				}
+			}
+		}, Species.CHICKEN, ChickenPlan.PLAN, 0);
+	}
+
+	private static void staysUp(GameTestHelper helper, Runnable build, EntityType<Grazer> type, GroundPlan plan,
+			int up) {
+		Grazer bird = bird(helper, type);
+		build.run();
+		bird.snapTo(helper.absoluteVec(CENTRE.add(0, up, 0)));
+		double height = bird.getY();
+		var seen = new ArrayList<String>();
+		boolean[] flew = run(helper, bird, plan, seen);
+		helper.runAfterDelay(380, () -> {
+			helper.assertFalse(flew[0] || bird.getY() < height - 0.5, "left, at " + bird.position() + ": " + seen);
+			helper.succeed();
+		});
+	}
+
+	/** A block of stone three wide and six high in the middle of the pad. */
+	private static void rock(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(19, FLOOR_Y + 1, 19, 21, FLOOR_Y + 6, 21)) {
+			helper.setBlock(pos, Blocks.STONE);
+		}
 	}
 
 	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)

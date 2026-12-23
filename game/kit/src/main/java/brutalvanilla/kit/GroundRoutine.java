@@ -220,6 +220,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean opened;
 	/** Its alert runs. */
 	private boolean watching;
+	/** Null for one no food in a player's hand draws. */
+	private final @Nullable Tempt tempt;
 	/** Null without a flee in the plan. */
 	private final @Nullable GroundFlee flee;
 	/** Its short flights; null without one in the plan. */
@@ -321,6 +323,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			spawn = BlockPos.containing(air.below());
 		}
 		calls = new GroundCalls(plan.calls());
+		tempt = plan.tempt().isEmpty() ? null : new Tempt(mob, plan.tempt());
 		modes = plan.modes() == null ? null : new ChangeMode(mob, plan.modes(), site);
 		rut = plan.rut() == null ? null : new RutDriver(plan.rut().fight(), mob, new Rival(plan.rut()),
 				place -> this.seasons.apply(place), random);
@@ -500,6 +503,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		nextChoice = 0;
 	}
 
+	@Override
+	public boolean respondsToThreat() {
+		return response != null;
+	}
+
 	public String behaviour() {
 		if (climb != null && climb.busy()) {
 			return climb.name();
@@ -548,6 +556,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (stepsNow() != null) {
 			return stepsNow().behaviour();
 		}
+		if (tempting()) {
+			return "tempt";
+		}
 		if (current != null) {
 			return current.name();
 		}
@@ -564,7 +575,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		return flee != null && flee.fleeing() ? flee.reason() : rut != null && rut.fighting() ? rut.reason()
 				: modes != null && modes.behaviour() != null ? modes.reason() : fishing() ? fisher.reason()
 				: hunting() ? hunter.reason() : digging() ? digger.reason()
-				: stepsNow() != null ? stepsNow().reason() : reason;
+				: stepsNow() != null ? stepsNow().reason() : tempting() ? "follows a player holding its food" : reason;
 	}
 
 	public String gait() {
@@ -597,6 +608,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (stepsNow() != null) {
 			return stepsNow().gait();
+		}
+		if (tempting()) {
+			return walking() ? plan.wander().gait() : "stand";
 		}
 		if (scavenging() && scavenger.phase() == PredatorFeedDriver.Phase.GOING) {
 			var gait = walking() || mob.isMoving() ? mob.rig().gaitFor(carrionSpeed()) : null;
@@ -660,6 +674,9 @@ public final class GroundRoutine implements AnimalRoutine {
 			digger.quit("stopped");
 		}
 		steps.forEach(own -> own.stop("stopped"));
+		if (tempt != null) {
+			tempt.drop();
+		}
 	}
 
 	/** Whether a neighbour's signal starts this alert. Nobody is startled by the noise of its own kind, or by an alarm about it. */
@@ -792,6 +809,23 @@ public final class GroundRoutine implements AnimalRoutine {
 		comeTo = null;
 		nextChoice = 0;
 		yielded = other;
+	}
+
+	/** A way off from the other one: of a few draws the first that is no mere step aside, else the last found, if any. */
+	private @Nullable Path outOfTheWay(AnimatedMob from) {
+		Path found = null;
+		for (int draw = 0; draw < 5; draw++) {
+			Vec3 to = DefaultRandomPos.getPosAway(mob, 8, 2, from.position());
+			Path path = to == null ? null : mob.getNavigation().createPath(BlockPos.containing(to), 0);
+			if (path == null || !path.canReach()) {
+				continue;
+			}
+			found = path;
+			if (to.distanceTo(from.position()) >= mob.distanceTo(from) + 4) {
+				break;
+			}
+		}
+		return found;
 	}
 
 	/** A signal from a neighbour. A mob never answers its own signal. */
@@ -944,9 +978,13 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (fishes) {
 			crossing.stand();
 		}
+		Vec3 swimsFrom = response == Response.FLEE && flee != null ? flee.swimsFrom() : null;
 		boolean swimming = !wading && !fishes
-				&& crossing.tick(response != Response.FLEE && !grazesAfloat()
-				&& !(water != null && water.holds() && mob.getNavigation().isDone()));
+				&& crossing.tick(swimsFrom != null || response != Response.FLEE && !grazesAfloat()
+				&& !(water != null && water.holds() && mob.getNavigation().isDone()), swimsFrom);
+		if (flee != null) {
+			flee.afloat(swimming);
+		}
 		swam |= swimming;
 		if (swimming && walkLeft > 0) {
 			walkLeft = 15 * SECOND;    // the walk goes on past the water
@@ -974,6 +1012,9 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		if (plan.threats() != null && threats(plan.threats())) {
+			if (tempt != null) {
+				tempt.drop();
+			}
 			return;
 		}
 		if (fights()) {
@@ -995,6 +1036,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (digging()) {
 			dig(now);
+			return;
+		}
+		// Steps under way end first; no new ones start while it follows.
+		if (tempt != null && stepsNow() == null && tempted(wading)) {
 			return;
 		}
 		if (takesSteps()) {
@@ -1033,15 +1078,18 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		if (yielded != null) {
-			AnimatedMob heavier = yielded;
-			yielded = null;
-			// It walks off as it wanders, and only then chooses again.
-			Vec3 away = DefaultRandomPos.getPosAway(mob, 8, 2, heavier.position());
-			if (away != null && mob.getNavigation().moveTo(away.x, away.y, away.z,
-					mob.speedModifier(plan.wander().speed()))) {
+			Path off = yielded.isAlive() && mob.distanceTo(yielded) <= WARNING_RANGE ? outOfTheWay(yielded) : null;
+			float speed = plan.wander().speed();
+			if (off != null && mob.getNavigation().moveTo(off, mob.speedModifier(speed))) {
+				// It walks off as it wanders, and only then chooses again: a slow one is still beside it after 3 seconds.
+				yielded = null;
 				walkLeft = 15 * SECOND;
-				nextChoice = 3 * SECOND;
+				nextChoice = Math.clamp((int) (off.getNodeCount() / speed * SECOND), 3 * SECOND, walkLeft);
 				return;
+			}
+			// With no way it looks again at its next think, while that one is still near.
+			if (!yielded.isAlive() || mob.distanceTo(yielded) > 8) {
+				yielded = null;
 			}
 		}
 		if (regroup()) {
@@ -1345,6 +1393,45 @@ public final class GroundRoutine implements AnimalRoutine {
 			nextChoice = 0;
 		}
 		return before;
+	}
+
+	/** Follows a player with its food, out of a feed or a pastime but not out of its sleep. True while that owns it. */
+	private boolean tempted(boolean wading) {
+		if (wading || current == plan.rest().action() || hibernating() || climb != null && climb.inTree()
+				|| !tempt.on() && !mob.onGround() || mob.isInWater() && !wades()) {
+			tempt.drop();
+			return false;
+		}
+		boolean was = tempt.on();
+		if (!tempt.look(this::tempts)) {
+			if (was) {
+				reason = "the food is gone";
+				nextChoice = 0;
+			}
+			return false;
+		}
+		if (!was || current != null) {
+			endStep();
+			leave(false, ALERT_HURRY);
+			following = false;
+			caller = null;
+			comeTo = null;
+			going = null;
+		}
+		// Out of its action first: a lying grazer gets up before it walks.
+		if (mob.action() == null) {
+			tempt.follow(plan.wander().speed());
+		}
+		return true;
+	}
+
+	/** A player offering its food, who is no threat to it meanwhile. One who hurt it or its own is not (#385). */
+	private boolean tempts(Player player) {
+		return tempt != null && tempt.offers(player) && !(distressed() && player == foe);
+	}
+
+	private boolean tempting() {
+		return tempt != null && tempt.on() && current == null && response == null;
 	}
 
 	private void continueAction(Phase now) {
@@ -1814,7 +1901,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** A hunter that could take this animal counts by what it does ({@link #stalks}, {@link #wary}), not by the tag. */
 	private boolean isThreat(LivingEntity other) {
 		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
-				? !player.isCreative() && !player.isSpectator()
+				? !player.isCreative() && !player.isSpectator() && !tempts(player)
 				: other.typeHolder().is(THREATS) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
 	}
 
@@ -2336,10 +2423,8 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		BlockPos at = BlockPos.containing(to);
-		Path path = mob.getNavigation().createPath(at, 0);
-		if (path != null && !path.canReach()) {
-			path = mob.getNavigation().createPath(at, 1);
-		}
+		// To beside it: one that goes right onto it bumps into those that eat there.
+		Path path = mob.getNavigation().createPath(at, 1);
 		if (path == null) {
 			// It could not search, in a hop say: it asks again after a pause, as it would for a blocked walk.
 			quitCarrion("no path to the carcass");
@@ -2587,14 +2672,18 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * A young one's parent: the one it has while that is alive and in range, else the nearest grown one it sees.
-	 * shortcut: any grown one of its species, not the {@code follows} form, until births give each young its own (#385).
+	 * A young one's parent: its own, else the one it has while that is alive and in range, else the nearest grown one it
+	 * sees. shortcut: that is any grown one of its species, not the {@code follows} form.
 	 */
 	private @Nullable AnimatedMob parent() {
 		if (!mob.isYoung() || plan.young() == null || plan.young().follow() == null) {
 			return null;
 		}
 		double sight = plan.young().follow().sight();
+		AnimatedMob own = mob.ownParent(sight);
+		if (own != null) {
+			return own;
+		}
 		AnimatedMob parent = mob.parent();
 		return parent != null && parent.isAlive() && !parent.isYoung() && parent.level() == mob.level()
 				&& mob.distanceTo(parent) <= sight ? parent : nearestMember(sight, o -> !o.isYoung());

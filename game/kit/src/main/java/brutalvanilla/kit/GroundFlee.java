@@ -22,7 +22,8 @@ import org.jspecify.annotations.Nullable;
  * it ends. It owns the mob's navigation while {@link #fleeing()}. {@link GroundRoutine} calls {@link #consider} or, for a
  * flight its group starts (#381), {@link #join}, and then {@link #tick} every tick while it flees. The mob shows the flight
  * to its group ({@link AnimatedMob#flight}). With a {@link GroundRefuge} it runs there and hides
- * instead, where it can; a tree it climbs is given by {@link #to}. Water is not handled.
+ * instead, where it can; a tree it climbs is given by {@link #to}. In water it leaves the way out to
+ * {@link GroundCrossing} ({@link #swimsFrom}) and runs on from there.
  */
 public final class GroundFlee {
 	/** How far up or down a point to run to may lie, in blocks. */
@@ -84,6 +85,8 @@ public final class GroundFlee {
 	/** The tree it runs to in this flight, null with none in reach, and the ticks it still stays there. */
 	private @Nullable BlockPos goal;
 	private int stayLeft;
+	/** Whether it swims now: no walk leads it away. */
+	private boolean afloat;
 
 	public GroundFlee(Plan plan, AnimatedMob mob, Random random) {
 		this(plan, null, mob, GroundSite.GRASS, random);
@@ -106,6 +109,16 @@ public final class GroundFlee {
 	/** It flees as one with its group, whose middle this gives, null while it is alone. */
 	void with(Supplier<@Nullable Vec3> group) {
 		this.group = group;
+	}
+
+	/** Told each tick, before its own, whether its animal swims. */
+	void afloat(boolean afloat) {
+		this.afloat = afloat;
+	}
+
+	/** What it is to swim away from in a flight through water; null without one, or with a refuge to go to or to stay in. */
+	@Nullable Vec3 swimsFrom() {
+		return fleeing && (refuge == null || !refuge.used()) ? danger() : null;
 	}
 
 	public Plan plan() {
@@ -290,6 +303,9 @@ public final class GroundFlee {
 	 * with none it tries again next tick.
 	 */
 	private void runAway() {
+		if (afloat) {
+			return;
+		}
 		goal = tree == null ? null : tree.apply(danger());
 		Path path = goal == null ? null : mob.getNavigation().createPath(goal, 0);
 		if (path != null && path.canReach()) {

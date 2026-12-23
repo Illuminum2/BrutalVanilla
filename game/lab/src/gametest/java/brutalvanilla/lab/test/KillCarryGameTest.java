@@ -111,6 +111,36 @@ public final class KillCarryGameTest {
 				.thenSucceed();
 	}
 
+	/** Hungry again with a wall between it and the kill it left, it walks round to it and eats. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void aHunterWalksRoundAWallBackToItsKill(GameTestHelper helper) {
+		var hunter = new Hunter(helper, 1, false);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
+		Vec3[] lies = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!pig.isAlive(), "not killed: " + hunter.trace))
+				.thenWaitUntil(() -> helper.assertTrue(hunter.hunger < 0.01 && !hunter.driver.active(),
+						"not away from its kill: " + hunter.trace))
+				.thenExecute(() -> {
+					var kill = hunter.driver.kill();
+					helper.assertTrue(kill != null, "left no kill: " + hunter.trace);
+					lies[0] = new Vec3(kill.x(), kill.y(), kill.z());
+					Vec3 at = helper.relativeVec(lies[0]);
+					Vec3 behind = helper.absoluteVec(new Vec3(at.x - 7, 2, at.z));
+					hunter.mob.snapTo(behind.x, behind.y, behind.z);
+					for (int dz = -3; dz <= 3; dz++) {
+						for (int y = 2; y <= 4; y++) {
+							helper.setBlock((int) at.x - 3, y, (int) at.z + dz, Blocks.STONE);
+						}
+					}
+					hunter.hunger = 0.9;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(hunter.eating(), "does not eat again: " + hunter.trace))
+				.thenExecute(() -> helper.assertTrue(hunter.mob.position().distanceTo(lies[0]) <= PredatorFeed.AT_FOOD + 0.1,
+						"eats away from its kill: " + hunter.trace))
+				.thenSucceed();
+	}
+
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
 	public void withNoPlaceInReachItEatsWhereItKilled(GameTestHelper helper) {
 		var hunter = new Hunter(helper, 0, false);

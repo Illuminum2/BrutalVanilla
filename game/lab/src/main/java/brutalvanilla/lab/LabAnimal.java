@@ -143,6 +143,11 @@ public abstract class LabAnimal extends AnimatedMob {
 		return routine == null ? "manual" : routine.behaviour();
 	}
 
+	/** Whether no response to a threat runs. */
+	boolean calm() {
+		return routine == null || !routine.respondsToThreat();
+	}
+
 	public String reason() {
 		return routine == null ? "manual" : routine.reason();
 	}
