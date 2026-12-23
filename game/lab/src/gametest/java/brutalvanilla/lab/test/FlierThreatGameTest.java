@@ -52,6 +52,24 @@ public final class FlierThreatGameTest {
 				.thenSucceed();
 	}
 
+	/** The same under a tree's crown, which stops it on its way up: it flies out from under it, away from the threat. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void aBirdUnderACrownFliesOffFromAThreat(GameTestHelper helper) {
+		Grazer mob = stage(helper, true);
+		for (BlockPos pos : BlockPos.betweenClosed(PERCH.offset(-2, 1, -2), PERCH.offset(2, 2, 2))) {
+			helper.setBlock(pos, Blocks.OAK_LOG);
+		}
+		FlightDriver driver = bird(helper, mob, 8);
+		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
+				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, WOLF);
+		int came = mob.tickCount;
+		helper.succeedWhen(() -> {
+			helper.assertTrue(mob.distanceTo(wolf) >= 15, "still " + mob.distanceTo(wolf) + " off: " + trace);
+			helper.assertTrue(mob.tickCount - came <= 8 * SECOND, "only after " + (mob.tickCount - came) + " ticks: " + trace);
+		});
+	}
+
 	/** It suns itself on its ledge, wings spread, when a wolf comes: it hurries out of that instead of ending its bask. */
 	@GameTest(structure = PAD, maxTicks = 6000, padding = 48, skyAccess = true)
 	public void aBaskingVultureHurriesOffFromAWolf(GameTestHelper helper) {
