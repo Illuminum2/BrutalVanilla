@@ -1,22 +1,42 @@
 package brutalvanilla.kit;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The game's walking, for any width. It sends a mob to a point half its whole blocks of width from the middle of each
  * path node, but calls the node reached only less than half its width from that middle. For a width of exactly 1 or 2
  * blocks both are the same distance, so a mob that stands on the point never gets there and stays (#385). Here it has
  * also reached a node once it stands where the path sends it.
+ *
+ * <p>The game also misses steps that are too high to walk up. It takes the ground under thin snow for the height of a
+ * node, looks for a wide mob's node only at one corner of its body, where the ground may lie lower, and calls such a node
+ * reached before the mob is up there. The mob then pushed against the step for good; here it jumps.
  */
 final class AimNavigation extends GroundPathNavigation {
 	/** Blocks along each axis from the point it is sent to at which it is there. */
 	private static final double THERE = 0.1;
+	/** Blocks a body that ends at a block's edge stays short of the next one. */
+	private static final double EDGE = 1.0E-4;
 
 	AimNavigation(Mob mob, Level level) {
 		super(mob, level);
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (!isDone() && mob.onGround() && mob.horizontalCollision
+				&& getGroundY(path.getNextEntityPos(mob)) - mob.getY() > mob.maxUpStep()) {
+			mob.getJumpControl().jump();
+		}
 	}
 
 	@Override
@@ -29,5 +49,20 @@ final class AimNavigation extends GroundPathNavigation {
 		if (!path.isDone()) {
 			super.followThePath();
 		}
+	}
+
+	/** The highest ground under the whole body, with the snow that lies there. */
+	@Override
+	protected double getGroundY(Vec3 target) {
+		double reach = mob.getBbWidth() / 2 - EDGE;
+		return BlockPos.betweenClosedStream(BlockPos.containing(target.add(-reach, 0, -reach)),
+				BlockPos.containing(target.add(reach, 0, reach))).mapToDouble(this::ground).max().orElseThrow();
+	}
+
+	private double ground(BlockPos at) {
+		BlockState state = level.getBlockState(at);
+		VoxelShape cover = state.getCollisionShape(level, at);
+		return cover.isEmpty() || state.is(BlockTags.DOORS) ? super.getGroundY(Vec3.atBottomCenterOf(at))
+				: at.getY() + cover.max(Direction.Axis.Y);
 	}
 }

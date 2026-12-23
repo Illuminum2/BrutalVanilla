@@ -43,6 +43,7 @@
       "brutalvanilla.lab.test.HeronGameTest",
       "brutalvanilla.lab.test.HibernateGameTest",
       "brutalvanilla.lab.test.HillGameTest",
+      "brutalvanilla.lab.test.SlopeGameTest",
       "brutalvanilla.lab.test.HitRecoveryGameTest",
       "brutalvanilla.lab.test.HitShapeGameTest",
       "brutalvanilla.lab.test.HitWakesGameTest",
