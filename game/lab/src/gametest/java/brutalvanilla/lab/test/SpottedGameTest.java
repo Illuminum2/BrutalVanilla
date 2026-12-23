@@ -186,7 +186,7 @@ public final class SpottedGameTest {
 		}
 		List<Animal> herd = new ArrayList<>();
 		for (int i = 0; i < 10; i++) {
-			herd.add(new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(12, 0, 2 * i - 9)));
+			herd.add(new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(15, 0, 2 * i - 9)));
 		}
 		lion.routine.drives(0.8, 0, false);
 		Vec3[] crouched = {null};
