@@ -37,7 +37,8 @@ def compile_guard(behaviours, vocab, kills):
     guard = (f"new FlightThreats.Guard(new Action({json.dumps(name)}, {json.dumps(b['display']['action'])}, "
              f"new Duration({round(short * 20)}, {round(long * 20)})), {found['threat_within']}, "
              f"{str(unless is not None).lower()}, {carcass})")
-    return guard, {name}, [f"{name}.sends (a flier warns nobody yet)"] if b.get("sends", template.get("sends")) else []
+    sends = b.get("sends", template.get("sends", "threat"))
+    return guard, {name}, [f"{name}.sends (a flier's display sends no {sends})"] if sends != "threat" else []
 
 
 def compile_squabble(plan, name, b):
