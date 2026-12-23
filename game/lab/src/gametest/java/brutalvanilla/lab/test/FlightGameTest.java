@@ -37,7 +37,7 @@ public final class FlightGameTest {
 	private static final int PAD_SIZE = 25;
 	private static final int FLOOR_Y = 1;
 	private static final int SECOND = 20;
-	private static final long DAY = 6000, DUSK = 12500, NIGHT = 18000;
+	private static final long DAWN = 0, DAY = 6000, DUSK = 12500, NIGHT = 18000;
 	/** The ledge: the top of a stone pillar 3 blocks high; the bird stands in the block above it. */
 	private static final BlockPos LEDGE = new BlockPos(18, FLOOR_Y + 4, 12);
 	private static final Vec3 ON_LEDGE = Vec3.atBottomCenterOf(LEDGE);
@@ -62,7 +62,7 @@ public final class FlightGameTest {
 	/** Fed and rested at the bottom of a pool: it comes up, flies to its ledge and does not drown. */
 	@GameTest(structure = PAD, maxTicks = 800, padding = 48, skyAccess = true)
 	public void comesUpOutOfDeepWater(GameTestHelper helper) {
-		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DAY);
+		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DAWN);
 		pool(helper, POOL_DEEP);
 		neverDrowns(helper, flier);
 		helper.succeedWhen(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "not at its ledge: " + flier.trace));
