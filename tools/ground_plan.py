@@ -843,6 +843,9 @@ def compile_plan(root, mob):
         routines["wanders"] = f"List.of({', '.join(seasonal)})"
     if air:
         routines["air"] = f"List.of({', '.join(air)})"
+    tempt = plan.get("owner", {}).get("tempt")
+    if tempt:
+        routines["tempt"] = f"List.of({', '.join(map(quote, tempt))})"
     young = plan["profile"]["young"]
     care = young.get("care", "follow")
     if care == "carried":
@@ -938,6 +941,7 @@ def write_plan(out, mob, routines, package="brutalvanilla.lab.gen"):
     modes = f"\n\t\t\t.with({routines['modes']})" if "modes" in routines else ""
     dig = f"\n\t\t\t.with({routines['dig']})" if "dig" in routines else ""
     fishing = f"\n\t\t\t.with({routines['strike']})" if "strike" in routines else ""
+    tempt = f"\n\t\t\t.tempting({routines['tempt']})" if "tempt" in routines else ""
     rival = ("import brutalvanilla.kit.RutDriver;\nimport brutalvanilla.kit.RutEncounter;\n"
              "import brutalvanilla.kit.RutEncounter.Other;\nimport brutalvanilla.kit.RutEncounter.Role;\n"
              "import brutalvanilla.kit.RutEncounter.Slot;\nimport brutalvanilla.kit.RutEncounter.Starts;\n"
@@ -970,7 +974,7 @@ import brutalvanilla.kit.GroundRestPlace;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
-\t\t\t{args}){young}{wither}{migrates}{then}{climbs}{winter}{crossing}{rut}{modes}{flying}{own}{dig}{fishing};
+\t\t\t{args}){young}{wither}{migrates}{then}{climbs}{winter}{crossing}{rut}{modes}{flying}{own}{dig}{fishing}{tempt};
 }}
 """, encoding="utf-8")
 

@@ -453,6 +453,8 @@ def compile_swim(root, mob):
                 if n not in played and n not in strolls and b.get("template") not in ("pastime", "call")]
     deferred += idle_waits + call_waits + stroll_waits
     deferred += waiting + no_follow + (hunt[1] if hunt else hunt_waits)
+    if plan.get("owner", {}).get("tempt"):
+        deferred.append("owner.tempt (a swimmer follows no player yet)")
     if len(dives) != 1 and not gills:
         deferred.append("diving (no surface to say when it comes up to breathe)")
     if place and place_zone == "burrow":

@@ -40,6 +40,7 @@ class SwimPlanTests(unittest.TestCase):
             'new GroundPastimes.Time(Gate.of(List.of("night"))))), new GroundRestPlace("bank", "ground")), '
             'GroundSeason.of(List.of("summer")), 0.6, 0.17F)).with(new GroundPlan.Young(0.058, null))'))
         self.assertEqual(fields["SWIM_WINDOW"], "GroundTime.Gate.is(GroundTime.Phase.NIGHT)")
+        self.assertIn("owner.tempt (a swimmer follows no player yet)", deferred)
         self.assertEqual(fields["SWIM_SPEED"], "1.7F")
         self.assertEqual(fields["SWIM_THREATS"], (
             'new SwimThreats.Plan(new GroundPlan.Alert("alert", null, 12, true, false, 200), '

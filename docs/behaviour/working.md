@@ -52,6 +52,13 @@ interval in minutes.
 A step while grazing must be allowed by the clip. Timings for entering and
 leaving poses come from play data. Drive rates are provisional.
 
+A plan's `[owner] tempt` draws a ground animal after a player within 10
+blocks, in sight, who holds one of its items in either hand (`Tempt`). It
+walks up at its wander's speed, stops about 2.5 blocks short and looks at
+them, out of a feed or a pastime but not out of its sleep; threats, alarms
+and water come first. A player holding its food is no threat to it, however
+far off, unless they hit it in the last 5 seconds. Swimmers do not follow yet.
+
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what
 `GroundSite` reports at the animal's feet. The kit knows the grass block
