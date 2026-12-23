@@ -100,8 +100,8 @@ public final class ThreatChoiceGameTest {
 
 	/** Through a gap too narrow for it, it sees the wolf that ignores its warning: it charges round the row and strikes. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
-	public void aBisonChargesRoundAGapTooNarrowForIt(GameTestHelper helper) {
-		Grazer bison = spawn(helper, Species.BISON);
+	public void aMuskOxChargesRoundAGapTooNarrowForIt(GameTestHelper helper) {
+		Grazer ox = spawn(helper, Species.MUSK_OX);
 		for (int x = 7; x <= 18; x++) {
 			for (int y = 2; y <= 4 && x != (int) EDGE.x; y++) {
 				helper.setBlock(x, y, 16, Blocks.STONE);
@@ -111,10 +111,10 @@ public final class ThreatChoiceGameTest {
 		Vec3 at = wolf.position();
 		helper.onEachTick(() -> wolf.snapTo(at.x, at.y, at.z));
 		helper.startSequence()
-				.thenWaitUntil(() -> becomes(helper, bison, "defend"))
-				.thenWaitUntil(() -> helper.assertTrue(bison.action() != null && bison.action().name().equals("attack"),
-						"does not strike: " + bison.behaviour() + ", " + bison.reason() + ", " + bison.gait() + " at "
-								+ helper.relativeVec(bison.position())))
+				.thenWaitUntil(() -> becomes(helper, ox, "defend"))
+				.thenWaitUntil(() -> helper.assertTrue(ox.action() != null && ox.action().name().equals("attack"),
+						"does not strike: " + ox.behaviour() + ", " + ox.reason() + ", " + ox.gait() + " at "
+								+ helper.relativeVec(ox.position())))
 				.thenSucceed();
 	}
 
