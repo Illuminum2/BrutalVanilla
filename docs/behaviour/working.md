@@ -127,6 +127,13 @@ its patience of 100, the chance in percent that the next ride makes that
 player its owner; it is saved with it. As with the game's horses any player may ride a tame one.
 There is no saddle model yet. Seat heights and the jump's reach are provisional.
 
+With `carry = ["chest"]` (the donkey) a grown one with an owner takes a chest
+from any player's hand. Its owner alone opens it by sneaking and using the
+animal, within reach: the game's two-row chest menu, 18 slots (provisional).
+The chest is its body equipment; it and its contents are saved with it and drop
+when it dies, and one with a chest does not despawn. It can still be saddled
+and ridden. There is no chest model yet, so the chest cannot be seen.
+
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what
 `GroundSite` reports at the animal's feet. The kit knows the grass block

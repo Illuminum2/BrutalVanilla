@@ -215,7 +215,7 @@ public final class RideGameTest {
 		helper.assertTrue(Math.abs(speed - expected) < 0.15 * expected, "at " + speed + ", not " + expected);
 	}
 
-	private static LabAnimal animal(GameTestHelper helper, EntityType<? extends LabAnimal> species, int x, int z) {
+	static LabAnimal animal(GameTestHelper helper, EntityType<? extends LabAnimal> species, int x, int z) {
 		LabAnimal animal = helper.spawn(species, new Vec3(x + 0.5, 2, z + 0.5));
 		animal.automatic("morning");
 		return animal;
@@ -230,13 +230,13 @@ public final class RideGameTest {
 		return player;
 	}
 
-	private static void use(ServerPlayer player, LabAnimal animal, ItemStack held) {
+	static void use(ServerPlayer player, LabAnimal animal, ItemStack held) {
 		player.setItemInHand(InteractionHand.MAIN_HAND, held);
 		player.interactOn(animal, InteractionHand.MAIN_HAND, animal.position());
 	}
 
 	/** A survival player in the level's list of players, at the pad's far corner. */
-	private static ServerPlayer player(GameTestHelper helper) {
+	static ServerPlayer player(GameTestHelper helper) {
 		var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "rider"), false);
 		var server = helper.getLevel().getServer();
 		ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
@@ -260,12 +260,12 @@ public final class RideGameTest {
 	}
 
 	/** Else it stays for the tests after this one. */
-	private static void remove(GameTestHelper helper, ServerPlayer player) {
+	static void remove(GameTestHelper helper, ServerPlayer player) {
 		player.stopRiding();
 		helper.getLevel().getServer().getPlayerList().remove(player);
 	}
 
-	private static void ground(GameTestHelper helper) {
+	static void ground(GameTestHelper helper) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				helper.setBlock(x, 0, z, Blocks.DIRT);

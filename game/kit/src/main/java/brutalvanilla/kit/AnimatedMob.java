@@ -134,6 +134,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private final BodyShape shape;
 	/** Null for one that is no mount. */
 	private @Nullable Ride ride;
+	/** Null for one that carries no chest. */
+	private @Nullable Pack pack;
 	/** The hit parts as last placed, and the box and body facing they were placed for. */
 	private List<AABB> hitParts = List.of();
 	private @Nullable AABB partsBox;
@@ -209,11 +211,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Makes it a mount, null for one that is none. Both sides, as it is made: the rider's client moves it. */
 	public void rides(Ride.@Nullable Plan plan) {
 		ride = plan == null ? null : new Ride(this, plan);
+		pack = plan == null || !plan.chest() ? null : new Pack(this);
 	}
 
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-		InteractionResult result = ride == null ? InteractionResult.PASS : ride.interact(player, hand);
+		InteractionResult result = pack == null ? InteractionResult.PASS : pack.interact(player, hand);
+		if (result == InteractionResult.PASS && ride != null) {
+			result = ride.interact(player, hand);
+		}
 		return result == InteractionResult.PASS ? super.mobInteract(player, hand) : result;
 	}
 
@@ -759,6 +765,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		}
 	}
 
+	@Override
+	protected void dropEquipment(ServerLevel level) {
+		super.dropEquipment(level);
+		if (pack != null) {
+			pack.drop(level);
+		}
+	}
+
 	/** Into the water at a run, or falling in, it is heard; a mob that wades in is not. */
 	@Override
 	protected void doWaterSplashEffect() {
@@ -1162,6 +1176,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (ride != null) {
 			output.putInt(TAG_PATIENCE, ride.patience);
 		}
+		if (pack != null) {
+			pack.save(output);
+		}
 	}
 
 	@Override
@@ -1173,6 +1190,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		sitting = input.getBooleanOr(TAG_SITTING, false);
 		if (ride != null) {
 			ride.patience = input.getIntOr(TAG_PATIENCE, 0);
+		}
+		if (pack != null) {
+			pack.load(input);
 		}
 		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
