@@ -771,7 +771,8 @@ carcasses in reach (`GroundSite.carcasses`, none by default),
 the feed's `move` and starts the feed only within `AT_FOOD`. On the way it
 asks its site once a think, as the lookup scans the world. Hunger falls
 evenly while it eats (`hungerWhileEating`), so a meal cut short, by the
-carcass going, water or a stronger drive to rest, keeps the rest. A plan
+carcass going, water or a stronger drive to rest, keeps the rest.
+One it finds no way to it leaves alone for 5 to 10 seconds. A plan
 with no carrion feed, such as one that takes only live prey, is never fed
 carrion. The spotted hyena runs it in the lab, with a pink `carrion`
 carpet as the carcass (#478).
