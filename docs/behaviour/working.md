@@ -599,7 +599,10 @@ rest place, and stays due until it stands there. In the air
 it has no gravity. To soar it climbs straight up to its soar's `height`
 and circles there at its soar gait's speed. To land at its rest place or
 a carcass it climbs to just above the place, crosses at that height and
-comes straight down, so a ledge's side never stops it. It plays
+comes straight down, so a ledge's side never stops it. Stopped from above
+on its way up, as under a tree's crown, it first flies level to the nearest
+place within 8 blocks with open air over it (`OpenAir`), and stays below
+with none. It plays
 `take_off` and `land` where its body has them. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. A flier saved in the air flies on after

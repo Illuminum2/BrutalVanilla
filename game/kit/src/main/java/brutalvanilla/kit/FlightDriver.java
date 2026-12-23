@@ -34,7 +34,8 @@ import org.jspecify.annotations.Nullable;
  * In the air it has no gravity: it climbs straight up to its soar's height and circles there, or flies to its rest
  * place or a carcass and lands. A landing flight climbs to just above the place, crosses at that height and comes
  * straight down, so a ledge's side never stops it. On the ground it walks to food the ground way. Each think on its
- * way to food it looks again and turns to the nearest carcass if that has changed.
+ * way to food it looks again and turns to the nearest carcass if that has changed. Stopped from above on its way up, as
+ * under a tree's crown, it first flies out from under that ({@link OpenAir}).
  *
  * <p>A landing flight that stops coming nearer is blocked: it crosses higher, a step at a time up to a limit, and past
  * that, or when blocked on its way down, it gives the place up for a while and chooses again. A carcass it gave up
@@ -169,6 +170,7 @@ public final class FlightDriver implements AnimalRoutine {
 	private final Random random;
 	private final HitRecovery recovery;
 	private final Glance glance;
+	private final OpenAir openAir;
 	private @Nullable FlightThreats threats;
 	private FlightThreats.@Nullable Guard guard;
 	private @Nullable PerchPastime pastime;
@@ -269,6 +271,7 @@ public final class FlightDriver implements AnimalRoutine {
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		glance = new Glance(mob);
+		openAir = new OpenAir(mob);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -1024,7 +1027,8 @@ public final class FlightDriver implements AnimalRoutine {
 			Vec3 point = circle();
 			if (mob.getY() < point.y - ON_CIRCLE) {
 				// Straight up to its height first, clear of what stands round it.
-				velocity = new Vec3(0, Math.min(point.y - mob.getY(), soar.speed / SECOND), 0);
+				velocity = openAir.step(new Vec3(0, Math.min(point.y - mob.getY(), soar.speed / SECOND), 0),
+						soar.speed / SECOND);
 			} else {
 				// It goes round only once on its circle, or it would chase a point moving as fast as it flies.
 				if (point.distanceTo(mob.position()) < ON_CIRCLE) {
@@ -1039,6 +1043,7 @@ public final class FlightDriver implements AnimalRoutine {
 				land();
 				return;
 			}
+			velocity = openAir.step(velocity, fly.speed / SECOND);
 		} else if (current == Choice.FOLLOW && landing == null) {
 			velocity = follow.step();
 			if (velocity == null) {
