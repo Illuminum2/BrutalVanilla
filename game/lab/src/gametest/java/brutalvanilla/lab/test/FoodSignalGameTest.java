@@ -17,6 +17,7 @@ import brutalvanilla.lab.gen.LionPlan;
 import brutalvanilla.lab.gen.PolarBearPlan;
 import brutalvanilla.lab.gen.PreyProfiles;
 import brutalvanilla.lab.gen.SpottedHyenaPlan;
+import brutalvanilla.lab.gen.StripedSkunkPlan;
 import brutalvanilla.lab.gen.WildBoarPlan;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +42,8 @@ public final class FoodSignalGameTest {
 	private static final Vec3 PREY = new Vec3(8.5, 2.0, 12.5);
 	/** 10 blocks from the prey: within the signal's 16. */
 	private static final Vec3 COMER = new Vec3(18.5, 2.0, 12.5);
+	/** Where a fed hunter goes: 18 blocks from the prey. */
+	private static final Vec3 AWAY = new Vec3(23.5, 2.0, 2.5);
 
 	/** 450 kg against 38: it comes, though its own feed eats only where it stands, and the wolf leaves it the kill. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
@@ -181,6 +184,26 @@ public final class FoodSignalGameTest {
 	}
 
 	/** The hunter kills weak prey in front of it and eats; the others stand where they are until they come. */
+	/** 2.5 kg against 22: it keeps off while the lynx is there, and eats what the lynx leaves. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aSkunkEatsWhatALynxLeaves(GameTestHelper helper) {
+		var lynx = new Animal(helper, Species.EURASIAN_LYNX, EurasianLynxPlan.PLAN, HUNTER, LabAnimal.NIGHT);
+		var skunk = new Animal(helper, Species.STRIPED_SKUNK, StripedSkunkPlan.PLAN, COMER, LabAnimal.NIGHT);
+		kills(helper, Species.ALPINE_CHAMOIS, lynx)
+				.thenExecute(() -> skunk.comes(0.8))
+				.thenExecuteFor(5 * SECOND, () -> helper.assertFalse(skunk.routine.behaviour().equals("scavenge")
+						|| lynx.said("gave way"), "took it: " + skunk.trace + lynx.trace))
+				.thenWaitUntil(() -> helper.assertTrue(!lynx.routine.behaviour().equals("eat_kill")
+						&& lynx.routine.needs().hunger() < 0.05, "the lynx is not fed: " + lynx.trace))
+				.thenExecute(() -> {
+					lynx.leaves(helper.absoluteVec(AWAY));
+					skunk.comes(0.8);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(skunk.eats("scavenge"), "not eating: " + skunk.trace))
+				.thenWaitUntil(() -> helper.assertTrue(skunk.routine.needs().hunger() < 0.05, "not fed: " + skunk.trace))
+				.thenSucceed();
+	}
+
 	private static GameTestSequence kills(GameTestHelper helper, EntityType<Grazer> takes, Animal hunter) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
@@ -229,6 +252,14 @@ public final class FoodSignalGameTest {
 		void comes(double hunger) {
 			routine.drives(hunger, 0, false);
 			runs = true;
+		}
+
+		/** It is off its kill and stays there, its routine at rest. */
+		void leaves(Vec3 to) {
+			runs = false;
+			mob.stopMove();
+			mob.getNavigation().stop();
+			mob.teleportTo(to.x, to.y, to.z);
 		}
 
 		boolean eats(String behaviour) {

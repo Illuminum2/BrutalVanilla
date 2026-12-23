@@ -118,6 +118,7 @@ public final class StoopDriver {
 	/** The tick its time began: that of its start, then of its last blow. */
 	private int began;
 	private int limit;
+	/** The tick of its last dive in this hunt, 0 before the first. */
 	private int dived;
 	private boolean struck, killed;
 	private double climbTo;
@@ -233,7 +234,21 @@ public final class StoopDriver {
 		limit = hunt.time().sample(random);
 		climbTo = Double.NEGATIVE_INFINITY;
 		killed = false;
+		dived = 0;
 		reason = decision.reason();
+		return true;
+	}
+
+	/**
+	 * Another warns it, and it would give way, as in {@link HuntDriver#warnedOff}: it leaves that animal alone for a while
+	 * and gives up a hunt it has not yet dived in. False when it goes on: after its first dive, or at its kill.
+	 */
+	boolean warnedOff(AnimatedMob by) {
+		if (kill() != null || hunting() && dived != 0) {
+			return false;
+		}
+		stop("warned off");
+		avoid.put(by.getId(), mob.tickCount + AVOID);
 		return true;
 	}
 

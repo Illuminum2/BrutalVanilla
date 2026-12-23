@@ -26,7 +26,9 @@ class FlightPlanTests(unittest.TestCase):
         parts, deferred = flight_plan.compile_plan(ROOT, "griffon_vulture")
         self.assertEqual(parts, {
             "routine": 'new FlightRoutine(new Soar("soar", 40, new Duration(1200, 6000), 0.3), '
-                       'new Feed(new Action("feed", "eat_ground", new Duration(80, 400)), 0.3, 96, Set.of("ground")), '
+                       'new Feed(new Action("feed", "eat_ground", new Duration(80, 400)), 0.3, 96, Set.of("ground"), '
+                       'new FoodSignal.Comes(new GroundCalls.Sends("food", Set.of(SignalDelivery.Channel.SEEN), 16, '
+                       'Map.of(SignalDelivery.Relation.EATS_IT, "come_if_heavier")), Map.of())), '
                        'new FlyTo("fly_to_ledge", "ledge", 0.5), '
                        'new Rest(new Action("sleep", "sleep", new Duration(1200, 6000)), 0.6, true, false, '
                        'new GroundPlan.Recovery(10, 200)))',
@@ -47,6 +49,16 @@ class FlightPlanTests(unittest.TestCase):
         self.assertFalse(any(d.startswith("young.care") for d in deferred), deferred)
         self.assertFalse(any(d.startswith("squabble") for d in deferred), deferred)
         for name in ("feed.starts.signal", "feed.sends", "guard_carcass.sends"):
+            self.assertFalse(any(d.startswith(name) for d in deferred), deferred)
+
+    def test_a_signal_other_than_food_and_threat_is_deferred_by_name(self):
+        def other(behaviours):
+            behaviours["feed"]["sends"] = "alarm"
+            behaviours["feed"]["starts"] = {"all": [{"hunger_above": 0.3},
+                                                    {"any": [{"carcass_within": 96}, {"signal": "alarm"}]}]}
+            behaviours["guard_carcass"]["sends"] = "alarm"
+        _, deferred = compile_changed("griffon_vulture", other)
+        for name in ("feed.starts.signal", "feed.sends", "guard_carcass.sends"):
             self.assertTrue(any(d.startswith(name) for d in deferred), name)
 
     def test_golden_eagle_flies_to_its_perch_now_and_then_and_hunts(self):
@@ -62,7 +74,7 @@ class FlightPlanTests(unittest.TestCase):
         self.assertIn('new FlightThreats.Guard(new Action("guard_kill", "mantle", new Duration(40, 120)), 10, false, null)',
                       parts["threats"])
         for name in ("hunt", "eat_kill", "guard_kill"):
-            self.assertNotIn(name, deferred)
+            self.assertFalse(any(d.split(".")[0].split(" ")[0] == name for d in deferred), deferred)
 
     def test_a_guard_it_cannot_run_is_deferred_by_name(self):
         def warned(behaviours):

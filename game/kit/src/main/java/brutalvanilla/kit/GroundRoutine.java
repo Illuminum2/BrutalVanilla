@@ -2604,6 +2604,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		return reached;
 	}
 
+	/** Whether the water at these feet is one block deep, so what floats there reaches the bottom with its head. */
+	private boolean blockDeep(BlockPos feet) {
+		return water(feet) && !water(feet.above()) && !water(feet.below());
+	}
+
 	private boolean water(BlockPos pos) {
 		return mob.level().getFluidState(pos).is(FluidTags.WATER);
 	}
@@ -2611,7 +2616,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Whether this feed's source may be eaten at these feet. */
 	private GroundFood.Decision food(GroundPlan.Feed feed, BlockPos feet) {
 		GroundRestPlace.Observation at = site.place(mob.level(), feet);
-		String zone = mob.level().getFluidState(feet).is(FluidTags.WATER)
+		String zone = feed.afloat() && blockDeep(feet) && feed.diet().zones(feed.source()).contains("shallows")
+				? "shallows"
+				: mob.level().getFluidState(feet).is(FluidTags.WATER)
 				? SwimDriver.zoneAt(mob.level(), Vec3.atBottomCenterOf(feet), mob.getBbHeight(), site)
 				: at != null ? at.zone() : climb != null && climb.inTree(feet) ? ClimbRoutine.TREE : GroundSite.GROUND;
 		List<GroundFood.Observation> seen = sources(feed, feet).stream()
