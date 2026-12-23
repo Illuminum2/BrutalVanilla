@@ -21,10 +21,18 @@ public final class ShoreHuntGameTest {
 	private static final int TOP = 3, FROM = -14, TO = 38, MID = 12;
 	private static final int END = 6000;
 
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile0(GameTestHelper h) { run(h, Species.CROCODILE, Species.RED_DEER, 40, 14, 20, true, 0); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile1(GameTestHelper h) { run(h, Species.CROCODILE, Species.RED_DEER, 40, 14, 20, true, 1); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile2(GameTestHelper h) { run(h, Species.CROCODILE, Species.RED_DEER, 40, 14, 20, true, 2); }
-	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile3(GameTestHelper h) { run(h, Species.CROCODILE, Species.RED_DEER, 40, 14, 20, true, 3); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_capybara0(GameTestHelper h) { run(h, Species.CROCODILE, Species.CAPYBARA, 40, 14, 25, false, 0); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_capybara1(GameTestHelper h) { run(h, Species.CROCODILE, Species.CAPYBARA, 40, 14, 25, false, 1); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_capybara2(GameTestHelper h) { run(h, Species.CROCODILE, Species.CAPYBARA, 40, 14, 25, false, 2); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_capybara3(GameTestHelper h) { run(h, Species.CROCODILE, Species.CAPYBARA, 40, 14, 25, false, 3); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_otter0(GameTestHelper h) { run(h, Species.CROCODILE, Species.EURASIAN_OTTER, 40, 14, 12, false, 0); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_otter1(GameTestHelper h) { run(h, Species.CROCODILE, Species.EURASIAN_OTTER, 40, 14, 12, false, 1); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_otter2(GameTestHelper h) { run(h, Species.CROCODILE, Species.EURASIAN_OTTER, 40, 14, 12, false, 2); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_otter3(GameTestHelper h) { run(h, Species.CROCODILE, Species.EURASIAN_OTTER, 40, 14, 12, false, 3); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_saiga0(GameTestHelper h) { run(h, Species.CROCODILE, Species.SAIGA_ANTELOPE, 40, 14, 25, false, 0); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_saiga1(GameTestHelper h) { run(h, Species.CROCODILE, Species.SAIGA_ANTELOPE, 40, 14, 25, false, 1); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_saiga2(GameTestHelper h) { run(h, Species.CROCODILE, Species.SAIGA_ANTELOPE, 40, 14, 25, false, 2); }
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void crocodile_saiga3(GameTestHelper h) { run(h, Species.CROCODILE, Species.SAIGA_ANTELOPE, 40, 14, 25, false, 3); }
 	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void orca0(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 0); }
 	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void orca1(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 1); }
 	@GameTest(structure = PAD, maxTicks = 7000, padding = 40, skyAccess = true) public void orca2(GameTestHelper h) { run(h, Species.ORCA, Species.GREY_SEAL, 60, 14, 30, false, 2); }
@@ -104,12 +112,15 @@ public final class ShoreHuntGameTest {
 		Grazer hunter = animal(helper, type, new Vec3(MID + 0.5, TOP - 2, MID + 0.5), health, damage);
 		hunter.automatic("day");
 		List<Grazer> prey = new ArrayList<>();
-		String who = type.toShortString() + " " + seed;
+		String who = type.toShortString() + "/" + hunted.toShortString() + " " + seed;
 		String[] was = {"", ""};
 		int[] n = new int[5];
 		double[] ate = {0};
 		Vec3[] dead = {Vec3.ZERO};
 		int[] since = {0};
+		boolean[] wet = {true};
+		Vec3[] still = {Vec3.ZERO};
+		long[] stillFrom = {0};
 		Map<String, Integer> time = new TreeMap<>();
 		helper.onEachTick(() -> {
 			long tick = helper.getTick();
@@ -142,6 +153,17 @@ public final class ShoreHuntGameTest {
 				hunter.automatic("day");
 			}
 			time.merge(now, 1, Integer::sum);
+			if (hunter.isInWater() != wet[0]) {
+				wet[0] = hunter.isInWater();
+			}
+			time.merge(wet[0] ? "(water)" : "(land)", 1, Integer::sum);
+			if (hunter.position().distanceTo(still[0]) > 1 || !now.equals(was[0])) {
+				if (tick - stillFrom[0] > 200 && (was[0].equals("hunt") || was[0].equals("carry") || was[0].equals("eat_kill") && !was[1].equals("eating"))) {
+					LabMod.LOGGER.info("HUNT {} t{} STILL {}s {}: {} at {}", who, tick, (tick - stillFrom[0]) / 20, was[0], was[1], at(helper, still[0]));
+				}
+				still[0] = hunter.position();
+				stillFrom[0] = tick;
+			}
 			if (!now.equals(was[0])) {
 				if (was[0].equals("eat_kill")) {
 					double d = hunter.position().distanceTo(dead[0]);
