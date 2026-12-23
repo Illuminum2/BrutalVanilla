@@ -393,12 +393,18 @@ public final class HuntDriver {
 		last = mob.position();
 		playing &= mob.action() != null || mob.hasWaiting();
 		Prey seen = target.isAlive() ? sense(target) : null;
-		boolean inReach = mob.distanceTo(target) <= reach(target) && mob.hasLineOfSight(target);
+		double distance = mob.distanceTo(target);
+		if (distance <= Math.max(reach(target), hunt.stalk() == null ? 0 : hunt.stalk().strikeWithin())
+				&& !StraightWay.safe(mob, target.position())) {
+			// Near, but over a ledge or lava: too far to strike, so it goes on by its path.
+			distance = Double.POSITIVE_INFINITY;
+		}
+		boolean inReach = distance <= reach(target) && mob.hasLineOfSight(target);
 		int since = mob.tickCount - began;
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, pathless >= NO_PATH,
 				// It runs on under prey that takes off, which may land in reach; with no path it gives up.
 				phase == Phase.STALK && since >= MAX_STALK ? "stalked for " + MAX_STALK / 20 + " s"
-						: seen == null || seen.zone().equals(AIR) ? null : routine.refuses(seen), mob.distanceTo(target), inReach,
+						: seen == null || seen.zone().equals(AIR) ? null : routine.refuses(seen), distance, inReach,
 				playing, chased,
 				since - held, limit,
 				target instanceof AnimatedMob other && other.hasSpotted(mob) ? name(target) : null));
@@ -508,7 +514,7 @@ public final class HuntDriver {
 	}
 
 	/**
-	 * After its prey: a path to it once a think, or straight on once it is near and in sight. A rush keeps to paths: a
+	 * After its prey: a path to it once a think, or straight on over safe ground once it is near and in sight. A rush keeps to paths: a
 	 * straight move would hurry out its strike, which allows no gait.
 	 */
 	private void follow(LivingEntity target, float speed) {
@@ -517,7 +523,8 @@ public final class HuntDriver {
 		}
 		boolean near = Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= STEP_TO
 				&& Math.abs(target.getY() - mob.getY()) <= mob.maxUpStep();
-		if (near && mob.hasLineOfSight(target) && !(phase == Phase.POUNCE && rushes())) {
+		if (near && mob.hasLineOfSight(target) && !(phase == Phase.POUNCE && rushes())
+				&& StraightWay.safe(mob, target.position())) {
 			pathless = 0;
 			mob.move(target.position(), speed);
 			return;
@@ -680,7 +687,7 @@ public final class HuntDriver {
 
 	/** To its kill: a straight step once it is near and nothing stands between, else a path there. */
 	private void goTo(Vec3 to, float speed) {
-		boolean level = Math.abs(to.y - mob.getY()) <= mob.maxUpStep();
+		boolean level = Math.abs(to.y - mob.getY()) <= mob.maxUpStep() && StraightWay.safe(mob, to);
 		if (level && Math.hypot(to.x - mob.getX(), to.z - mob.getZ()) <= STEP_TO && !mob.horizontalCollision) {
 			mob.move(to, speed);
 			return;
@@ -775,8 +782,9 @@ public final class HuntDriver {
 			return;
 		}
 		float speed = routine.carry().gait().speed();
-		Path path = flat <= STEP_TO ? null : mob.getNavigation().createPath(destination, 0);
-		if (flat <= STEP_TO) {
+		boolean straight = flat <= STEP_TO && StraightWay.safe(mob, goal);
+		Path path = straight ? null : mob.getNavigation().createPath(destination, 0);
+		if (straight) {
 			mob.move(goal, speed);
 		} else if (path != null && path.canReach()) {
 			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
