@@ -239,7 +239,8 @@ public final class FlierThreatGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().equals("alert"), "does not watch: " + trace))
 				.thenExecute(() -> mob.setPos(helper.absoluteVec(new Vec3(8.5, FLOOR_Y - 1.0, 8.5))))
 				.thenWaitUntil(() -> helper.assertTrue(mob.isInWater(), "not in the water: " + trace))
-				.thenWaitUntil(() -> outOfWater(helper, mob, driver, trace))
+				// Before its alert can run out by itself, 3 s after it last saw the wolf.
+				.thenExecuteAfter(2 * SECOND, () -> outOfWater(helper, mob, driver, trace))
 				.thenSucceed();
 	}
 
