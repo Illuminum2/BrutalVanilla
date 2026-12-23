@@ -59,8 +59,9 @@ public final class YoungFliersGameTest {
 	@GameTest(structure = PAD, maxTicks = 800, padding = 48, skyAccess = true)
 	public void aYoungEagleLandsOnItsParentsLedge(GameTestHelper helper) {
 		pad(helper);
-		pillar(helper, 2);
-		Grazer parent = grown(helper, Species.GOLDEN_EAGLE, PARENT.add(0, 4, 0));
+		// No higher, or its edge hides the parent from the young one on the ground.
+		pillar(helper, 2, 3);
+		Grazer parent = grown(helper, Species.GOLDEN_EAGLE, PARENT.add(0, 3, 0));
 		Grazer young = young(helper, Species.GOLDEN_EAGLE, FAR, "morning");
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(young.behaviour().equals(FOLLOW) && young.isNoGravity(),
@@ -97,7 +98,7 @@ public final class YoungFliersGameTest {
 	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
 	public void withNoRoomByItsParentItStaysDown(GameTestHelper helper) {
 		pad(helper);
-		pillar(helper, 0);
+		pillar(helper, 0, 4);
 		Grazer parent = grown(helper, Species.GOLDEN_EAGLE, PARENT.add(0, 4, 0));
 		Grazer young = young(helper, Species.GOLDEN_EAGLE, FAR, "morning");
 		helper.onEachTick(() -> helper.assertTrue(!young.isNoGravity(), "flies up: " + state(young, parent)));
@@ -243,10 +244,10 @@ public final class YoungFliersGameTest {
 		}
 	}
 
-	/** Under its parent, 4 blocks high, with this much room round it. */
-	private static void pillar(GameTestHelper helper, int around) {
+	/** Under its parent, this many blocks high, with this much room round it. */
+	private static void pillar(GameTestHelper helper, int around, int high) {
 		BlockPos foot = BlockPos.containing(PARENT);
-		for (BlockPos pos : BlockPos.betweenClosed(foot.offset(-around, 0, -around), foot.offset(around, 3, around))) {
+		for (BlockPos pos : BlockPos.betweenClosed(foot.offset(-around, 0, -around), foot.offset(around, high - 1, around))) {
 			helper.setBlock(pos, Blocks.STONE);
 		}
 	}
