@@ -893,7 +893,8 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** The strike's {@code hit} mark lands on the threat, or on its hunt's prey, if it is still within reach. */
 	public void mark(String mark) {
-		if (hunting()) {
+		// Its kill stays its own while it answers a threat, but the marks are then its answer's.
+		if (response == null && hunting()) {
 			hunter.mark(mark);
 			return;
 		}
