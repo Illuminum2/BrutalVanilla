@@ -369,7 +369,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/**
 	 * Off from the one it gave way to: in the water as it flees, on land as a ground animal walks off. False with no way,
-	 * as for one out of the water that never walks or a draw that found none.
+	 * as for one out of the water that never walks or a draw that found none far enough.
 	 */
 	private boolean walksOff(AnimatedMob from) {
 		Vec3 to = null;
@@ -379,9 +379,11 @@ public final class SwimDriver implements AnimalRoutine {
 			to = point == null ? null : new Vec3(point[0], point[1], point[2]);
 		} else if (threats == null || threats.plan().flee().run() > 0) {
 			to = DefaultRandomPos.getPosAway(mob, 8, 2, from.position());
-			if (to != null) {
-				mob.move(to, landSpeed());
+			// One step aside is not out of its way, as for a flier.
+			if (to == null || to.distanceTo(from.position()) < mob.distanceTo(from) + 4) {
+				return false;
 			}
+			mob.move(to, landSpeed());
 		}
 		if (to == null) {
 			return false;
