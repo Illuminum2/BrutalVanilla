@@ -7,6 +7,8 @@ import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -89,6 +91,22 @@ public final class KillReloadGameTest {
 		CompoundTag tag = output.buildResult();
 		helper.assertTrue(needs(helper, tag).kill().meals() == 1, "lost a whole one: " + tag);
 		tag.getCompoundOrEmpty("Kill").putDouble("X", Double.NaN);
+		helper.assertTrue(needs(helper, tag).equals(new Needs(0.5, 0.25)), "took up a broken one: " + tag);
+		helper.succeed();
+	}
+
+	/** So is a bat's roost, and a save from before it was kept has none. */
+	@GameTest(structure = PAD, maxTicks = 20)
+	public void aBatsBrokenRoostIsNone(GameTestHelper helper) {
+		Needs saved = new Needs(0.5, 0.25, 0, null, GlobalPos.of(helper.getLevel().dimension(), new BlockPos(1, -2, 3)));
+		TagValueOutput output = output(helper);
+		saved.save(output);
+		CompoundTag tag = output.buildResult();
+		helper.assertTrue(needs(helper, tag).equals(saved), "lost a whole one: " + tag);
+		CompoundTag old = tag.copy();
+		old.remove("Roost");
+		helper.assertTrue(needs(helper, old).equals(new Needs(0.5, 0.25)), "an old save has one: " + old);
+		tag.getCompoundOrEmpty("Roost").putString("pos", "nowhere");
 		helper.assertTrue(needs(helper, tag).equals(new Needs(0.5, 0.25)), "took up a broken one: " + tag);
 		helper.succeed();
 	}

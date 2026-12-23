@@ -14,6 +14,7 @@ public final class ReloadAloftGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
 	private static final Vec3 CENTRE = new Vec3(12.5, 2, 12.5);
+	private static final BlockPos ROOST = new BlockPos(22, 3, 12);
 	/** Blocks a tick no flier here comes down as fast as, but one that falls does within a second. */
 	private static final double FALL = 0.6;
 
@@ -46,6 +47,53 @@ public final class ReloadAloftGameTest {
 						"no longer flies: " + state(copy[0])))
 				.thenExecute(() -> unhurt(helper, copy[0]))
 				.thenSucceed();
+	}
+
+	/** Its own roost is farther off than a new one is looked for: it flies back there, not to sleep where it was loaded. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void aBatFliesBackToItsRoost(GameTestHelper helper) {
+		roost(helper, ROOST);
+		sleepsAt(helper, reloadedFarOff(helper, () -> {}), ROOST);
+	}
+
+	/** With no roost marked, home is where it started. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void aBatWithNoRoostFliesBackToWhereItStarted(GameTestHelper helper) {
+		sleepsAt(helper, reloadedFarOff(helper, () -> {}), BlockPos.containing(CENTRE));
+	}
+
+	/** Its roost is gone when it is loaded, and there is another by it: it takes that. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void aBatWhoseRoostIsGoneTakesAnother(GameTestHelper helper) {
+		BlockPos other = new BlockPos(6, 3, 6);
+		roost(helper, ROOST);
+		sleepsAt(helper, reloadedFarOff(helper, () -> {
+			helper.setBlock(ROOST, Blocks.AIR);
+			roost(helper, other);
+		}), other);
+	}
+
+	private static void roost(GameTestHelper helper, BlockPos at) {
+		helper.setBlock(at.below(), Blocks.OAK_LOG);
+		helper.setBlock(at, Blocks.CARPET.purple());
+	}
+
+	/** A tired bat that started in the middle, from a save and load on the wing 19 blocks from {@link #ROOST}. */
+	private static LabAnimal reloadedFarOff(GameTestHelper helper, Runnable beforeLoad) {
+		LabAnimal bat = flier(helper, Species.COMMON_PIPISTRELLE, "dusk");
+		bat.setNoGravity(true);
+		bat.setPos(helper.absoluteVec(new Vec3(3.5, 8, 12.5)));
+		beforeLoad.run();
+		LabAnimal copy = NeedsGameTest.reload(helper, bat);
+		copy.automatic("night");
+		return copy;
+	}
+
+	private static void sleepsAt(GameTestHelper helper, LabAnimal bat, BlockPos at) {
+		helper.onEachTick(() -> helper.assertTrue(!bat.behaviour().equals("sleep")
+				|| bat.blockPosition().equals(helper.absolutePos(at)),
+				"sleeps away from " + helper.absolutePos(at) + ": " + state(bat)));
+		helper.succeedWhen(() -> helper.assertTrue(bat.behaviour().equals("sleep"), "does not sleep: " + state(bat)));
 	}
 
 	/** Its patrol is not saved: it comes down where it is, lands and lives there. */

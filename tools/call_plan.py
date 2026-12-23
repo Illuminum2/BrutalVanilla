@@ -9,6 +9,7 @@ import math
 import behaviour_check as bc
 import ground_season
 import ground_time
+from rut_plan import state_waits
 
 LOUD = {"quiet": 8, "normal": 16, "loud": 32, "far": 64}
 # The starts that make a call due on their own; sex_is and form_is only say who may make it.
@@ -16,7 +17,7 @@ DRIVES = ("now_and_then", "urge_above", "company_above")
 
 
 def compile_call(plan, vocab, behaviours, name, b, java_sends):
-    """Its Java Calls, each with whether it needs the plan's alert, and the starts it leaves waiting. One that comes both
+    """Its Java Calls, each with whether it needs the plan's alert, and what of it waits. One that comes both
     on its own and at an alarm is two calls. Raises ValueError with the key after `behaviours.<name>.` for one that
     cannot run."""
     quote = json.dumps
@@ -31,7 +32,9 @@ def compile_call(plan, vocab, behaviours, name, b, java_sends):
             require(False, prefix + field, "not supported by the solitary ground routine")
     gate, rest = ground_season.split(b.get("starts", {}), plan.get("seasons", {}))
     when, rest = ground_time.split(rest)
-    waits, drives, forms, on_alarm = [], {}, None, False
+    waits, drives, forms, on_alarm = state_waits(name, b), {}, None, False
+    if "gait" in b["call"]:
+        waits.append(f"{name}.call.gait (it stands to call)")
     gesture = "gesture" in b["call"]
     alert, rest = at_alert(behaviours, rest, require, gesture)
     # A gesture is only played over what answers a threat.
@@ -89,7 +92,7 @@ def compile_call(plan, vocab, behaviours, name, b, java_sends):
 
 
 def compile_swim_call(plan, vocab, name, b):
-    """(the Java SwimCalls.Own, the parts of its starts that wait). Raises ValueError, as "field: why", for a call that
+    """(the Java SwimCalls.Own, what of it waits). Raises ValueError, as "field: why", for a call that
     cannot run at all."""
     def require(ok, field, why):
         if not ok:
@@ -109,7 +112,7 @@ def compile_swim_call(plan, vocab, name, b):
             rest.append(test)
     # One test or one choice of them: of an `all` none may be dropped, of an `any` the ones it can tell run.
     require(len(rest) == 1, "starts", "expected one of now_and_then or a signal, alone or with idle and sex_is")
-    minutes, heard, waits, only = 0, None, [], ""
+    minutes, heard, waits, only = 0, None, state_waits(name, b), ""
     for way in rest[0]["any"] if set(rest[0]) == {"any"} else rest:
         if set(way) == {"now_and_then"}:
             minutes = way["now_and_then"]

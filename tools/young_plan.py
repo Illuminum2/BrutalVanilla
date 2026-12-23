@@ -1,7 +1,7 @@
 """The young's part of a plan for the drivers in the air and in the crowns (#385)."""
 import json
 
-from ground_plan import YOUNG_BEYOND, YOUNG_KEEP
+from ground_plan import YOUNG_BEYOND, YOUNG_KEEP, other_parent
 
 WAITS = {"follow": "following a parent in the crowns waits", "carried": "riding on its parent waits"}
 
@@ -32,5 +32,5 @@ def compile_flying_young(plan, vocab, gait, speed):
         reach = max(vocab.profile[sense][senses[sense]]["range"] for sense in ("sight", "hearing"))
         follow = (f'new GroundPlan.Follow("follow_parent", {json.dumps(gait)}, {speed}F, null, {YOUNG_BEYOND}, '
                   f'{YOUNG_KEEP}, {reach})')
-        waits = []
+        waits = other_parent(young)
     return f"new GroundPlan.Young({scale}, {follow})", waits

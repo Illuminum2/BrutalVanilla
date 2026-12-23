@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -73,7 +74,8 @@ public final class DigOutDriver {
 
 	/**
 	 * @param profiles what a diet asks of an animal; null for one that is nobody's prey
-	 * @param site     where the burrows are: an animal counts as in one where its site reports the {@code burrow} zone
+	 * @param site     where the burrows are: an animal that uses them counts as in one where its site reports the
+	 *                 {@code burrow} zone
 	 */
 	public DigOutDriver(DigOut plan, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles, GroundSite site,
 			long seed) {
@@ -277,13 +279,14 @@ public final class DigOutDriver {
 		halt();
 	}
 
-	/** To the burrow its prey is at: a path to it once a think, or straight on once it is near. */
+	/** To the burrow its prey is at: a path to it once a think, or straight on once it is near and the ground is safe. */
 	private void follow(LivingEntity target) {
 		if (!mob.thinks() || mob.isMoving() || !mob.getNavigation().isDone() || !mob.onGround()) {
 			return;
 		}
 		float speed = plan.dig().go().speed();
-		if (Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= STEP_TO) {
+		if (Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= STEP_TO
+				&& StraightWay.safe(mob, target.position())) {
 			pathless = 0;
 			mob.move(target.position(), speed);
 			return;
@@ -297,16 +300,13 @@ public final class DigOutDriver {
 		}
 	}
 
-	/** An animal as its prey, in the zone its site reports at its feet (a burrow) or else its own. */
+	/** An animal as its prey, in the zone {@link HuntDriver} takes it to be in: a burrow only for one that uses burrows. */
 	private @Nullable Prey sense(LivingEntity other) {
 		Profile profile = profiles.apply(other);
 		if (profile == null) {
 			return null;
 		}
-		var place = site.place(mob.level(), other.blockPosition());
-		String zone = place != null ? place.zone()
-				: SwimDriver.zoneAt(mob.level(), other.position(), other.getBbHeight(), GroundSite.GRASS);
-		return new Prey(other.getId(), profile, zone, mob.distanceTo(other));
+		return new Prey(other.getId(), profile, HuntDriver.zoneOf(mob, other, profile, site), mob.distanceTo(other));
 	}
 
 	// --- Its kill --------------------------------------------------------------------------------------------
@@ -331,13 +331,19 @@ public final class DigOutDriver {
 		}
 		Vec3 to = new Vec3(at.x(), at.y(), at.z());
 		if (!eating && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
-			if (!mob.isMoving()) {
-				if (++killTries > KILL_TRIES) {
+			if (!mob.isMoving() && mob.getNavigation().isDone()) {
+				boolean safe = StraightWay.safe(mob, to);
+				Path round = safe ? null : mob.getNavigation().createPath(BlockPos.containing(to), 1);
+				if (++killTries > KILL_TRIES || !safe && (round == null || !round.canReach())) {
 					leaveKill("left its kill");
 					return hunger;
 				}
 				reason = "going to its kill";
-				mob.move(to, plan.dig().go().speed());
+				if (safe) {
+					mob.move(to, plan.dig().go().speed());
+				} else {
+					mob.getNavigation().moveTo(round, mob.speedModifier(plan.dig().go().speed()));
+				}
 			}
 			return hunger;
 		}

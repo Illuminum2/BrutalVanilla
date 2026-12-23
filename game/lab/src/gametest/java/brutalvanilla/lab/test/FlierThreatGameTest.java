@@ -225,6 +225,82 @@ public final class FlierThreatGameTest {
 				.thenSucceed();
 	}
 
+	/** Worn out it comes down on a pool: it is up and out of it again at once, not only when its rare take-off comes. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
+	public void aBatThatComesDownOnWaterFliesUpAtOnce(GameTestHelper helper) {
+		pool(helper);
+		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(12.5, FLOOR_Y + 5.0, 6.5));
+		mob.setNoGravity(true);
+		FlitDriver driver = poolBat(helper, mob);
+		driver.drives(0, 0.9);
+		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
+				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
+		int[] landed = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(trace.stream().anyMatch(t -> t.contains("come_down AIR"))
+						&& driver.where() == FlitRoutine.Where.GROUND && mob.isInWater(), "not down on the water: " + trace))
+				.thenExecute(() -> landed[0] = mob.tickCount)
+				.thenWaitUntil(() -> outOfWater(helper, mob, driver, trace))
+				.thenExecute(() -> helper.assertTrue(mob.tickCount - landed[0] <= 5 * SECOND,
+						"only after " + (mob.tickCount - landed[0]) + " ticks: " + trace))
+				.thenSucceed();
+	}
+
+	/** Swept into the water as it watches a wolf, too far off to flee from: it does not drown watching it. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)
+	public void aBatInWaterFliesUpInsteadOfWatching(GameTestHelper helper) {
+		pool(helper);
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(0.5, FLOOR_Y + 1.0, 6.5));
+		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(8.5, FLOOR_Y + 1.0, 6.5));
+		helper.setBlock(8, FLOOR_Y, 6, Blocks.DIRT);
+		FlitDriver driver = poolBat(helper, mob);
+		driver.drives(0, 0);
+		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
+				() -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().equals("alert"), "does not watch: " + trace))
+				.thenExecute(() -> mob.setPos(helper.absoluteVec(new Vec3(8.5, FLOOR_Y - 1.0, 8.5))))
+				.thenWaitUntil(() -> helper.assertTrue(mob.isInWater(), "not in the water: " + trace))
+				// Before its alert can run out by itself, 3 s after it last saw the wolf.
+				.thenExecuteAfter(2 * SECOND, () -> outOfWater(helper, mob, driver, trace))
+				.thenSucceed();
+	}
+
+	private static void outOfWater(GameTestHelper helper, Grazer mob, FlitDriver driver, List<String> trace) {
+		helper.assertTrue(driver.where() == FlitRoutine.Where.AIR && !mob.isInWater(), "still in the water: " + trace);
+	}
+
+	/** The pad's floor under water 3 deep, but for its rim. */
+	private static void pool(GameTestHelper helper) {
+		stage(helper, false).discard();
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean rim = x == 0 || x == PAD_SIZE - 1 || z == 0 || z == PAD_SIZE - 1;
+				helper.setBlock(x, FLOOR_Y - 3, z, Blocks.DIRT);
+				for (int y = FLOOR_Y - 2; y <= FLOOR_Y; y++) {
+					helper.setBlock(x, y, z, rim ? Blocks.DIRT : Blocks.WATER);
+				}
+			}
+		}
+	}
+
+	/** Comes down worn out more than 5 blocks from its roost, and practically never goes up by itself. */
+	private static FlitDriver poolBat(GameTestHelper helper, Grazer mob) {
+		mob.manual();
+		FlitDriver.Plan plan = new FlitDriver.Plan(
+				new FlitRoutine(new FlitRoutine.Flit("wander", 8),
+						new FlitRoutine.Hawk("hawk_insects", 0.9, new GroundPlan.Duration(160, 160)),
+						new FlitRoutine.Rest(action("sleep", 400), 0.95, "roost"),
+						new FlitRoutine.Airborne("get_airborne", 100_000, 3, 5)),
+				Gate.ANY.not(), new FlightDriver.Gait("fly", 5),
+				new FlightThreats.Plan(0.005, 70, new FlightThreats.Flee("flee", 5, 4, false, 100, 18, 20,
+						new GroundPlan.Duration(200, 200), false),
+						new GroundPlan.Alert("alert", null, 10, true, false, 3 * SECOND)),
+				new FlitGround(new FlitGround.Crawl("crawl", 2, 0.5F),
+						new FlitGround.ComeDown("come_down", 0.85, 5, 2, 4)));
+		return new FlitDriver(plan, mob, helper.absolutePos(PERCH), 1);
+	}
+
 	/** A grass floor, a pillar or a ceiling at the perch, and a parrot there the test ticks itself. */
 	private static Grazer stage(GameTestHelper helper, boolean pillar) {
 		for (int x = 0; x < PAD_SIZE; x++) {
