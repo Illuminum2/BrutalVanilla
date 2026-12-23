@@ -19,7 +19,7 @@ Everything here is English.
 
 <!-- The commands you ran and their last line. Keep the ones that apply. -->
 
-- [ ] `python -m unittest discover -s tests`
+- [ ] `python tools/run_tests.py`
 - [ ] `python tools/assets.py check --all`
 - [ ] `python tools/behaviour_check.py check`
 - [ ] `cd game && ./gradlew :anim:test :lab:test :lab:runGameTest`
