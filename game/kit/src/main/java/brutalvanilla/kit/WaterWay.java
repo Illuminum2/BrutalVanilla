@@ -32,15 +32,17 @@ final class WaterWay {
 	 * or needed.
 	 *
 	 * @param above blocks from a block's floor to the feet of an animal that swims in it
+	 * @param draught blocks its feet stay below the surface at least: over a shelf with less water it does not get
 	 */
-	static List<Vec3> find(AnimatedMob mob, Vec3 to, boolean dives, double above) {
+	static List<Vec3> find(AnimatedMob mob, Vec3 to, boolean dives, double above, double draught) {
 		BlockPos start = mob.blockPosition();
 		BlockPos goal = dives ? BlockPos.containing(to) : BlockPos.containing(to.x, mob.getY(), to.z);
 		if (goal.equals(start)) {
 			return List.of();
 		}
 		// A body wider than its block may lie where the middle of that block has no room for it.
-		boolean centred = fits(mob, feet(start, above)) && straight(mob, mob.position(), feet(start, above));
+		boolean centred = fits(mob, start, above, draught)
+				&& straight(mob, mob.position(), feet(mob, start, above, draught));
 		Map<BlockPos, BlockPos> from = new HashMap<>();
 		Map<BlockPos, Double> costs = new HashMap<>();
 		PriorityQueue<Open> open = new PriorityQueue<>(Comparator.comparingDouble(Open::guess));
@@ -49,7 +51,7 @@ final class WaterWay {
 		for (int looked = 0; looked < MOST && !open.isEmpty(); looked++) {
 			Open next = open.poll();
 			if (next.pos.equals(goal)) {
-				return turns(mob, goal, from, above, centred);
+				return turns(mob, goal, from, above, draught, centred);
 			}
 			if (next.cost > costs.get(next.pos)) {
 				continue;
@@ -59,8 +61,9 @@ final class WaterWay {
 				double cost = next.cost + 1;
 				if (!dives && side.getAxis() == Direction.Axis.Y || pos.distManhattan(start) > 2 * REACH
 						|| Math.max(Math.abs(pos.getX() - start.getX()), Math.abs(pos.getZ() - start.getZ())) > REACH
-						|| cost >= costs.getOrDefault(pos, Double.POSITIVE_INFINITY) || !fits(mob, feet(pos, above))
-						|| !centred && next.pos.equals(start) && !straight(mob, mob.position(), feet(pos, above))) {
+						|| cost >= costs.getOrDefault(pos, Double.POSITIVE_INFINITY) || !fits(mob, pos, above, draught)
+						|| !centred && next.pos.equals(start) && !straight(mob, mob.position(),
+								feet(mob, pos, above, draught))) {
 					continue;
 				}
 				costs.put(pos, cost);
@@ -76,10 +79,10 @@ final class WaterWay {
 	 * {@code centred}.
 	 */
 	private static List<Vec3> turns(AnimatedMob mob, BlockPos goal, Map<BlockPos, BlockPos> from, double above,
-			boolean centred) {
+			double draught, boolean centred) {
 		List<Vec3> way = new ArrayList<>();
 		for (BlockPos pos = goal; pos != null; pos = from.get(pos)) {
-			way.addFirst(feet(pos, above));
+			way.addFirst(feet(mob, pos, above, draught));
 		}
 		if (!centred) {
 			way.removeFirst();
@@ -108,8 +111,13 @@ final class WaterWay {
 		return true;
 	}
 
-	private static Vec3 feet(BlockPos pos, double above) {
-		return Vec3.atBottomCenterOf(pos).add(0, above, 0);
+	private static Vec3 feet(AnimatedMob mob, BlockPos pos, double above, double draught) {
+		Vec3 floor = Vec3.atBottomCenterOf(pos);
+		return new Vec3(floor.x, Math.min(floor.y + above, SwimDriver.surface(mob.level(), floor) - draught), floor.z);
+	}
+
+	private static boolean fits(AnimatedMob mob, BlockPos pos, double above, double draught) {
+		return mob.level().getFluidState(pos).is(FluidTags.WATER) && fits(mob, feet(mob, pos, above, draught));
 	}
 
 	/** Whether its feet are in water there and its body in no block. */

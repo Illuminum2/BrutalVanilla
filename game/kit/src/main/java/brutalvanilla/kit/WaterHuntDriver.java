@@ -90,6 +90,8 @@ public final class WaterHuntDriver {
 	private static final double PLACED = 0.5;
 	/** The horizontal blocks to its kill at which it stops, as {@link SwimDriver}'s. */
 	private static final double AT_KILL = 0.6;
+	/** Provisional: blocks its last blow throws its prey on, from as far as it strikes. */
+	private static final double THROWN = 0.75;
 	/** Blocks above its sunk kill to which a hunter of the surface goes down: near enough to eat, no deeper than it must. */
 	private static final double OVER_KILL = 1;
 	/** Blocks to a turn of its way round at which it takes the next, ticks between two looks for one, and after a vain one. */
@@ -121,7 +123,7 @@ public final class WaterHuntDriver {
 	private @Nullable Seen kill;
 	private @Nullable LivingEntity body;
 	private int killTries;
-	/** How far from its middle it still eats this kill where a shore or shelf keeps it from it: as far as it strikes. */
+	/** How far from its middle it still eats this kill where a shore or shelf keeps it from it: as far as its last blow throws it. */
 	private double shoreReach = PredatorFeed.AT_FOOD;
 	/** Meals it ate from this kill, and the kill it left and may come back to: as {@link HuntDriver}. */
 	private int meals;
@@ -590,7 +592,7 @@ public final class WaterHuntDriver {
 	private void newKill(LivingEntity dead, boolean mates) {
 		kill = at(dead);
 		killTries = 0;
-		shoreReach = Math.max(PredatorFeed.AT_FOOD, reach(dead));
+		shoreReach = Math.max(PredatorFeed.AT_FOOD, reach(dead) + THROWN);
 		eatLeft = routine.eatKill().hold().sample(random);
 		rolled = mates;
 		rolling = false;
@@ -926,7 +928,8 @@ public final class WaterHuntDriver {
 			}
 			if (goal != null) {
 				way.addAll(WaterWay.find(mob, goal.equals(BlockPos.containing(to)) ? to : Vec3.atBottomCenterOf(goal), dives,
-						dives ? SwimDriver.IN_BLOCK : mob.getY() - mob.getBlockY()));
+						dives ? SwimDriver.IN_BLOCK : mob.getY() - mob.getBlockY(),
+						dives ? SwimDriver.draught(mob, plan.gills()) : 0));
 			}
 			nextWay = mob.tickCount + (way.isEmpty() ? NO_WAY : LOOK_ROUND);
 			double length = 0;

@@ -1277,7 +1277,12 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** The highest it swims: half out of the water, or a fish just under it. */
 	static double floatY(AnimatedMob mob, boolean gills) {
-		return surface(mob.level(), mob.position()) - (gills ? mob.getBbHeight() + UNDER : AFLOAT * mob.getBbHeight());
+		return surface(mob.level(), mob.position()) - draught(mob, gills);
+	}
+
+	/** How far below the surface its feet are where it swims highest. */
+	static double draught(AnimatedMob mob, boolean gills) {
+		return gills ? mob.getBbHeight() + UNDER : AFLOAT * mob.getBbHeight();
 	}
 
 	/** Whether it feeds in bites: its feed's clip has no loop to hold and is played again for each bite. */
@@ -1430,7 +1435,8 @@ public final class SwimDriver implements AnimalRoutine {
 		boolean stopped = mob.horizontalCollision || routine.dives() && mob.verticalCollisionBelow && to.y < mob.getY() - 1;
 		if (way.isEmpty() && stopped && mob.tickCount >= nextWay) {
 			wayTo = to;
-			way.addAll(WaterWay.find(mob, to, routine.dives(), routine.dives() ? IN_BLOCK : mob.getY() - mob.getBlockY()));
+			way.addAll(WaterWay.find(mob, to, routine.dives(), routine.dives() ? IN_BLOCK : mob.getY() - mob.getBlockY(),
+					routine.dives() ? draught(mob, routine.gills()) : 0));
 			nextWay = mob.tickCount + (way.isEmpty() ? NO_WAY : 1) * SECOND;
 			double length = 0;
 			Vec3 at = mob.position();
