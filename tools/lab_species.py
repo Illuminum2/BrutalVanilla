@@ -146,10 +146,27 @@ class Species(NamedTuple):
     prey: str
     form_prey: dict[str, str]
     childhood: int
+    ride: str
 
     @property
     def shape(self):
         return f"BodyShape.of({self.name}Play.SIZE, {self.name}Play.HIT, {self.name}Play.CLIPS)"
+
+
+def ride_plan(owner, kind):
+    """A plan's `[owner] ride` as the kit takes it, and what of it is left out."""
+    ride = owner.get("ride")
+    if ride is None:
+        return "null", []
+    if kind != "Plan":
+        return "null", ["owner.ride (only a ground animal is ridden yet)"]
+    slots = [ride[key]["action"] for key in ("jump", "sprint") if key in ride]
+    action = f'"{slots[0]}"' if slots else "null"
+    saddle = str(ride.get("saddle", False)).lower()
+    deferred = ["ride.sprint (the jump key plays one clip)"] if len(slots) > 1 else []
+    tamed = str(owner.get("tame", {}).get("by") == "ride").lower()
+    refuse = f'"{owner["refuse"]["action"]}"' if "refuse" in owner else "null"
+    return f"new Ride.Plan({ride.get('seats', 1)}, {saddle}, {action}, {tamed}, {refuse})", deferred
 
 
 def write_species(server, client, textures, server_package, client_package):
@@ -165,12 +182,14 @@ def write_species(server, client, textures, server_package, client_package):
                 raise
             print(f"Skipping {mob}: {error}")
             continue
-        print(f"{mob}: deferred {', '.join(deferred)}")
         name, blink = write_classes(mob, server, client, textures, server_package, client_package)
         factory, rest_clip = write_routine(server / f"{name}{kind}.java", mob, kind, compiled, server_package)
         play = name + "Play"
         # In the water and off the ground it moves in the gaits it has for there.
-        profile = bc.load_toml(bc.ROOT / "mobs" / mob / "behaviour.toml")["profile"]
+        plan = bc.load_toml(bc.ROOT / "mobs" / mob / "behaviour.toml")
+        profile = plan["profile"]
+        ride, ride_deferred = ride_plan(plan.get("owner", {}), kind)
+        print(f"{mob}: deferred {', '.join(deferred + ride_deferred)}")
         moves = profile["moves"]
         profiles = prey_profiles(bc.ROOT, mob)
         species.append(Species(mob, name, kind, blink, factory, rest_clip,
@@ -179,7 +198,7 @@ def write_species(server, client, textures, server_package, client_package):
                                water_rig=f"{play}.SWIM_RIG" if "swim" in moves else "null",
                                air_rig=next((f"{play}.{m.upper()}_RIG" for m in ("fly", "climb") if m in moves), "null"),
                                prey=profiles.pop("main"), form_prey=profiles,
-                               childhood=childhood(profile["young"]["months"])))
+                               childhood=childhood(profile["young"]["months"]), ride=ride))
     return species
 
 
@@ -199,7 +218,7 @@ def generate(out):
         if mob == "bison":
             continue
         types.append(f'''    public static final EntityType<Grazer> {mob.upper()} = Grazer.register("{mob}", {s.rig}, {s.water_rig}, {s.air_rig},
-            {s.shape}, LabRoutines.{s.factory});''')
+            {s.shape}, {s.ride}, LabRoutines.{s.factory});''')
         renderers.append(f'''        var {mob} = new ModelLayerLocation(LabMod.id("{mob}"), "main");
         ModelLayerRegistry.registerModelLayer({mob}, {s.name}Model::createBodyLayer);
         EntityRendererRegistry.register(Species.{mob.upper()}, ctx -> new AnimatedMobRenderer<>(ctx, {mob},
@@ -253,6 +272,7 @@ public final class Childhoods {
 package brutalvanilla.lab;
 
 import brutalvanilla.kit.BodyShape;
+import brutalvanilla.kit.Ride;
 import brutalvanilla.lab.gen.*;
 import net.minecraft.world.entity.EntityType;
 
@@ -296,6 +316,7 @@ def generate_mod(package, namespace, out):
         forms = ", ".join(f'Map.entry("{form}", {java})' for form, java in s.form_prey.items())
         animals.append(f'''            new AnimalSpecies("{s.mob}", Kind.{KINDS[s.kind]}, {s.rig}, {s.water_rig}, {s.air_rig},
                 {s.shape},
+                {s.ride},
                 AnimalRoutines.{kind}(world, {arguments},
                 {s.prey},
                 Map.ofEntries({forms}), {s.childhood})''')
@@ -309,6 +330,7 @@ import brutalvanilla.kit.AnimalSpecies;
 import brutalvanilla.kit.AnimalSpecies.Kind;
 import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.HuntRoutine.Profile;
+import brutalvanilla.kit.Ride;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

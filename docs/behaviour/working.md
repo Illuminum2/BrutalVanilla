@@ -78,6 +78,55 @@ and water come first. A player holding its food is no threat to it, however
 far off, unless they hit it in the last 5 seconds. A swimmer follows in
 the water, up the bank and on land, but ends a meal or a rest first.
 
+A ground animal whose `[owner] tame` is not `never` can have an owner
+(`Owned`). One tamed by riding gets it from its rider (below); for the others the game
+mod does the feeding and then calls, on the server,
+
+```java
+void AnimatedMob.setOwner(@Nullable Player owner)   // null sets it free; a new owner gets it standing
+@Nullable UUID AnimatedMob.ownerId()
+void AnimatedMob.setSitting(boolean sit)            // ignored without an owner
+boolean AnimatedMob.isSitting()
+
+cat.setOwner(player);
+cat.setSitting(true);
+```
+
+Both are saved with the animal. The owner is no threat to it, except while
+the game remembers a hit from them. More than 10 blocks from its owner it
+sets out after them, as fast as 4.5 blocks a second or its flight's speed if
+that is lower (at its wander's
+speed with no flight in its plan, as the parrot), until 2 blocks short (`follow_owner`); only one tamed by `feed`
+follows: a ridden mount has no command to stay, and `trust` is no following. That breaks off a walk or a pastime, not a sleep, a meal, a
+hunt or a fishing under way, and it starts no new one until it has arrived.
+Told to sit, with `commands.sit` in its plan, it holds that clip and starts
+nothing else, so it may go hungry; a sleep under way ends first. Threats,
+a hit and water get it up, after which it sits down again. Where it stops
+following or stands up is its home from then on. It does not teleport: one
+with no way on to its owner gives up for 10 seconds, lives as usual and then
+tries again. An alarm another sends about its owner is ignored, but it still
+joins its group's flight, and one that defends its own may still turn on an
+owner who hits another of its group.
+
+With `greet` in its plan (the cat's rub) it greets its owner once each time
+they are together again, idle and within 3 blocks. With `defends_owner` (the
+wolf) it turns on what hurt its owner within 16 blocks as on what hurt one of
+its pack, also where it would run for its own sake, but not while told to sit.
+
+A plan's `[owner] ride` makes a grown ground animal a mount (`Ride`). A
+player puts a saddle on by using it (if `saddle = true`), then mounts with an
+empty hand; `seats` limits who else gets on. It drops the saddle when it dies
+and, once saddled, does not despawn. While a player rides it, its routine
+starts nothing, only its drives count. It moves by the rider's input at its
+walk's speed, at its run's while sprinting, and floats in water. The jump key
+plays the plan's `jump` or `sprint` clip, which carries it about 6 blocks.
+One with `tame = { by = "ride" }` (horse, donkey) is wild until it has an
+owner: it takes no saddle, lets a player up bareback, stands there unsteered
+and throws them after 2 to 3 seconds on average, with its `refuse` clip. Each throw adds 5 to
+its patience of 100, the chance in percent that the next ride makes that
+player its owner; it is saved with it. As with the game's horses any player may ride a tame one.
+There is no saddle model yet. Seat heights and the jump's reach are provisional.
+
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what
 `GroundSite` reports at the animal's feet. The kit knows the grass block
@@ -318,7 +367,9 @@ up behind its parent as long as that flies. Once its parent is down it lands
 on a free place within 3 blocks of it, never on it, and stays there. While it
 sees its parent it does not soar or fly to its ledge without need. A young bat
 flies to its parent at its flying gait, also up from the ground, and goes on
-flitting there; hungry, it feeds on the way. Both fly to 2.5 blocks from the
+flitting there; hungry, it feeds on the way. A young flier keeps its parent as
+far off as it sees or hears it, whichever is further (48 blocks for the bat,
+which sees 16); further off than that it is lost to it. Both fly to 2.5 blocks from the
 parent, no nearer. One that finds no place to land by its parent, or that
 something in its way holds up (for 2 to 8 seconds), lives for 30 seconds as
 with none in sight. These numbers are provisional. The young rest at their own
@@ -327,7 +378,7 @@ ledge or roost (`YoungFliersGameTest`).
 A game that lets young be born names each one's parent with
 `young.setBornTo(mother)`, before or after it is in the world. The young one
 then keeps to that one, also when another grown one is nearer, and is saved with it.
-With that one dead or out of its sight range it follows the nearest grown one,
+With that one dead or out of range (its sight; a flier also hears it) it follows the nearest grown one,
 as one never told does (`YoungGameTest`).
 
 The young grow up after the plan's `months` by the game's calendar, a year of
