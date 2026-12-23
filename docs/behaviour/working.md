@@ -480,7 +480,8 @@ prey only within 8. Carrion eaters, diggers and fliers do not come.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
-its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. A
+its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. What
+the animal hunts itself, unless a threat, starts none: it only looks. A
 plan's own `[reactions.noise]` alarms it as a neighbour's alarm does: any
 noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
 A dig (`DigOutDriver`) is heard the same way while it digs, unless its plan
