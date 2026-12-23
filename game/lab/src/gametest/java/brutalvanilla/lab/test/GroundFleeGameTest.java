@@ -22,6 +22,8 @@ public final class GroundFleeGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int FLOOR = 41;
 	private static final int FLOOR_Y = 1;
+	/** Blocks from the centre to the wall of a pen. */
+	private static final int WALL = 4;
 	private static final Vec3 CENTRE = new Vec3(20.5, 2.0, 20.5);
 	/** The donkey's effective flee row, as {@code GroundFleeTest.DONKEY}. */
 	private static final GroundFlee.Plan DONKEY = new GroundFlee.Plan("flee", "run", 7.6F, 3, 5 * 20, 12,
@@ -112,16 +114,7 @@ public final class GroundFleeGameTest {
 	@GameTest(structure = PAD, maxTicks = 400, padding = 48)
 	public void aBlockedFlightEndsInItsTime(GameTestHelper helper) {
 		Grazer donkey = donkey(helper);
-		int c = (int) CENTRE.x;
-		for (int x = c - 4; x <= c + 4; x++) {
-			for (int z = c - 4; z <= c + 4; z++) {
-				if (Math.abs(x - c) == 4 || Math.abs(z - c) == 4) {
-					for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) {
-						helper.setBlock(x, y, z, Blocks.STONE);
-					}
-				}
-			}
-		}
+		wall(helper);
 		Mob wolf = wolf(helper, 2);
 		Vec3 start = donkey.position();
 		GroundFlee flee = new GroundFlee(DONKEY, donkey, new Random(1));
@@ -141,6 +134,47 @@ public final class GroundFleeGameTest {
 							"left the walls");
 				})
 				.thenSucceed();
+	}
+
+	/** Walled in long enough for its searches to fail, it still runs out soon after the wall behind it is gone. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48)
+	public void runsOutOnceItsPenIsOpen(GameTestHelper helper) {
+		Grazer donkey = donkey(helper);
+		wall(helper);
+		Mob wolf = wolf(helper, 2);
+		int out = (int) CENTRE.x - WALL;
+		GroundFlee flee = new GroundFlee(new GroundFlee.Plan("flee", "run", 7.6F, 3, 5 * 20, 12,
+				new Duration(20 * 20, 20 * 20)), donkey, new Random(1));
+		helper.assertTrue(flee.consider(wolf), "did not start: " + flee.reason());
+		helper.onEachTick(flee::tick);
+		helper.startSequence()
+				.thenIdle(4 * 20)
+				.thenExecute(() -> {
+					helper.assertTrue(flee.fleeing() && helper.relativeVec(donkey.position()).x > out,
+							"not penned: " + flee.reason());
+					for (int z = out + 1; z < out + 2 * WALL; z++) {
+						for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) {
+							helper.setBlock(out, y, z, Blocks.AIR);
+						}
+					}
+				})
+				.thenIdle(4 * 20)
+				.thenExecute(() -> helper.assertTrue(helper.relativeVec(donkey.position()).x < out,
+						"still in its pen: " + flee.reason()))
+				.thenSucceed();
+	}
+
+	private static void wall(GameTestHelper helper) {
+		int c = (int) CENTRE.x;
+		for (int x = c - WALL; x <= c + WALL; x++) {
+			for (int z = c - WALL; z <= c + WALL; z++) {
+				if (Math.abs(x - c) == WALL || Math.abs(z - c) == WALL) {
+					for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) {
+						helper.setBlock(x, y, z, Blocks.STONE);
+					}
+				}
+			}
+		}
 	}
 
 	private static Grazer donkey(GameTestHelper helper) {
