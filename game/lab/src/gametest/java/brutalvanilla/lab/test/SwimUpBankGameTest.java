@@ -39,11 +39,11 @@ public final class SwimUpBankGameTest {
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
 	public void theCrocodileGetsUpToItsKill(GameTestHelper helper) {
 		pool(helper, Blocks.AIR);
-		Grazer crocodile = helper.spawnWithNoFreeWill(Species.CROCODILE, new Vec3(9.5, WATER, 12.5));
-		Grazer prey = helper.spawnWithNoFreeWill(Species.CAPYBARA, new Vec3(14.5, WATER, 12.5));
+		Grazer crocodile = helper.spawnWithNoFreeWill(Species.CROCODILE, new Vec3(12.5, WATER, 12.5));
+		Grazer prey = helper.spawnWithNoFreeWill(Species.CAPYBARA, new Vec3(17.5, WATER, 12.5));
 		prey.setHealth(1);
 		crocodile.automatic("day");
-		Vec3 held = helper.absoluteVec(new Vec3(14.5, WATER, 12.5)), lies = helper.absoluteVec(new Vec3(TO + 3.5, BANK + 1, 12.5));
+		Vec3 held = helper.absoluteVec(new Vec3(17.5, WATER, 12.5)), lies = helper.absoluteVec(new Vec3(TO + 3, BANK + 1, 12.5));
 		var seen = new LinkedHashSet<String>();
 		helper.onEachTick(() -> {
 			seen.add(crocodile.behaviour() + ": " + crocodile.reason());
