@@ -43,6 +43,20 @@ public final class SignalReactionGameTest {
 				.thenSucceed();
 	}
 
+	/** The ocelot's plan freezes it at a noise, but not at that of what it hunts. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void anOcelotOnlyLooksAtItsPreysNoise(GameTestHelper helper) {
+		Grazer ocelot = animal(helper, Species.OCELOT, START);
+		Grazer rabbit = animal(helper, Species.EUROPEAN_RABBIT, START.add(10, 0, 6));
+		rabbit.manual();
+		helper.startSequence()
+				.thenIdle(5)
+				.thenExecute(() -> ocelot.hear("noise", rabbit))
+				.thenWaitUntil(() -> helper.assertTrue(looksAt(ocelot, rabbit), "looks away"))
+				.thenExecuteFor(40, () -> helper.assertFalse(ocelot.behaviour().equals("freeze"), ocelot.reason()))
+				.thenSucceed();
+	}
+
 	/** Hungry and without its pack a goblin may not start a hunt, but it comes to a hurt chicken's call and stops there. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 64)
 	public void aHungryGoblinComesToAHurtChicken(GameTestHelper helper) {

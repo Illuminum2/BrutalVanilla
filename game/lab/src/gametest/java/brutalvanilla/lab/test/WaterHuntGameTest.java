@@ -411,6 +411,26 @@ public final class WaterHuntGameTest {
 		});
 	}
 
+	/** Another frog splashes all the while: the otter goes on with its hunt and its meal. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
+		LabAnimal frog = held(helper, Species.COMMON_FROG, new Vec3(13.5, OPEN_TOP, 12.5));
+		LabAnimal other = held(helper, Species.COMMON_FROG, new Vec3(8.5, OPEN_TOP, 18.5));
+		otter.automatic("day");
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> {
+			if (helper.getTick() % 20 == 0) {
+				otter.hear("noise", other);
+			}
+			seen.add(otter.behaviour() + ": " + otter.reason());
+			helper.assertFalse(otter.behaviour().equals("lookout"), "broke off: " + seen);
+		});
+		helper.succeedWhen(() -> helper.assertTrue(!(frog.isAlive() && other.isAlive()) && otter.needs().hunger() < 0.1,
+				"not fed: " + otter.needs().hunger() + " " + seen));
+	}
+
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void theGreySealCatchesAPlatypusAndEatsIt(GameTestHelper helper) {
 		catchesAndEats(helper, Species.GREY_SEAL, Species.PLATYPUS);
