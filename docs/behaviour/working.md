@@ -25,7 +25,9 @@ files alone and follow the repository's review rules.
    scene's expectations held. Write a [scene](#reproduce-a-decision) for
    your change and run it with `python3 tools/lab.py run <file>`. Once it
    is right, keep it as a GameTest in `ReviewGameTest`.
-4. Run `(cd game && ./gradlew :lab:test :lab:runGameTest)`. The build
+4. While editing, run only the [GameTests you touch](#run-chosen-gametests).
+   Before review run `(cd game && ./gradlew :lab:test :lab:runGameTest)`,
+   or let CI do it, which splits them over three machines. The build
    generates the plan from TOML. Never edit generated classes. Report
    the changed decision, the scenario, checks and what remains untested.
 5. Ask a person only what they alone can judge: whether it looks natural,
@@ -34,6 +36,22 @@ files alone and follow the repository's review rules.
    lands, a box has the right size or a response starts at its distance.
    Show them [the scenes](../../game/README.md#review) of that kind only:
    `python3 tools/lab.py scenes --kind behaviour --mob <id>`.
+
+### Run chosen GameTests
+
+A class with a `@GameTest` runs by itself; no list needs an entry. A test's
+id is its class and method in snake case, and `*` and `?` are wildcards:
+
+```sh
+(cd game && ./gradlew :lab:runGameTest -PgtFilter='*otter*')
+gh workflow run check --ref <branch> -f filter='*otter*' -f repeat=10
+```
+
+The second runs them on CI, ten times over, and nothing else. Its summary
+says how many runs passed and what failed in the others. Use it for anything
+that depends on chance, and to compare two branches. Never commit a filter,
+and never start the full check to see one test. A filter that matches no
+test fails.
 
 ## What runs today
 

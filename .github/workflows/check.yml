@@ -4,12 +4,19 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
+    inputs:
+      filter:
+        description: "Only the GameTests matching this, such as *otter*, and no other check. Empty: every check"
+        default: ""
+      repeat:
+        description: "With a filter: how often to run them, for a test that sometimes fails"
+        default: "1"
 
 permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
+  group: check-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}-${{ inputs.filter }}
   cancel-in-progress: true
 
 jobs:
@@ -38,8 +45,11 @@ jobs:
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
+          FILTER: ${{ inputs.filter }}
         run: |
-          if [ "$EVENT" = "pull_request" ]; then
+          if [ -n "$FILTER" ]; then
+            echo "game=true" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = "pull_request" ]; then
             # The checked-out PR merge commit's first parent is the exact base being tested.
             git diff --no-renames --name-only -z HEAD^1 HEAD | python3 tools/ci_paths.py | tee -a "$GITHUB_OUTPUT"
           else
@@ -71,7 +81,7 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Python tool tests
         if: needs.changes.outputs.tests == 'true'
-        run: python -m unittest discover -s tests
+        run: python tools/run_tests.py
       - name: Check sound-only updates
         id: marks
         if: github.event_name == 'pull_request' && needs.changes.outputs.mobs != ''
@@ -152,6 +162,10 @@ jobs:
     if: needs.changes.outputs.game == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.filter && '["1/1"]' || '["1/3", "2/3", "3/3"]') }}
     steps:
       - uses: actions/checkout@v4
       # The lab's build generates the mobs' classes with tools/bb2java.py.
@@ -165,29 +179,47 @@ jobs:
           distribution: temurin
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Test the game code
+      - name: Unit tests and client code
+        if: ${{ !inputs.filter && startsWith(matrix.shard, '1/') }}
         working-directory: game
-        run: ./gradlew :anim:test :lab:test :lab:compileClientJava :lab:runGameTest
+        run: ./gradlew :anim:test :lab:test :lab:compileClientJava
+      - name: GameTests
+        if: ${{ !cancelled() && !inputs.filter }}
+        working-directory: game
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: ./gradlew :lab:runGameTest -PgtShard="$SHARD"
+      - name: Chosen GameTests
+        if: inputs.filter
+        working-directory: game
+        shell: bash
+        env:
+          FILTER: ${{ inputs.filter }}
+          REPEAT: ${{ inputs.repeat }}
+        run: |
+          passed=0
+          for ((i = 1; i <= REPEAT; i++)); do
+            if ./gradlew :lab:runGameTest -PgtFilter="$FILTER" 2>&1 | tee run.log; then passed=$((passed + 1)); fi
+            grep -E 'brutalvanilla-lab-test:.*: |No GameTest matches' run.log | sed "s/^/run $i: /" >> "$GITHUB_STEP_SUMMARY" || true
+          done
+          echo "$passed of $REPEAT runs passed" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$REPEAT" -ge 1 ] && [ "$passed" -eq "$REPEAT" ]
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: game-test-reports
+          name: game-test-reports-${{ strategy.job-index }}
           path: |
             game/*/build/reports/tests/
             game/lab/build/run/gameTest/logs/
           if-no-files-found: ignore
 
-  # The reference scenes of tests/ai_scenarios/, when a plan or the code that reads it changed. Each part builds and
-  # starts the server for itself, so they run beside the game job.
+  # The reference scenes of tests/ai_scenarios/, when a plan or the code that reads it changed. They run
+  # beside the game job.
   scenes:
     needs: changes
     if: needs.changes.outputs.scenarios == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [routines, must-fail]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -201,11 +233,10 @@ jobs:
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v4
       - name: Run the AI reference scenes
-        if: matrix.part == 'routines'
         run: python tools/lab.py run tests/ai_scenarios/routines.json
       # The wrong expectation must fail on its own scene, not because the build broke.
       - name: Check that a broken routine is caught
-        if: matrix.part == 'must-fail'
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           python tools/lab.py run tests/ai_scenarios/must-fail.json | tee must-fail.log || true
@@ -213,7 +244,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: scene-reports-${{ matrix.part }}
+          name: scene-reports
           path: game/lab/build/run/gameTest/logs/
           if-no-files-found: ignore
 

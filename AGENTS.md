@@ -86,8 +86,15 @@ establish this.
 - Read the queue, relevant issue and latest handoff. Search older comments
   for claims and decisions as needed. Search source by symbol first.
 - Group independent reads. Keep logs local and report failures and totals.
-- Run focused tests while editing, then the required suites before review.
+- Run focused tests while editing, then the required suites before review:
+  `python3 tools/run_tests.py test_hunt_plan` for one tool test module,
+  `-PgtFilter` for [chosen GameTests](docs/behaviour/working.md#run-chosen-gametests).
   Use CI notifications. Avoid polling and repeated full log reads.
+- A GameTest that fails once and then passes is a finding, not noise.
+  Run it repeatedly on CI before and after the change, and fix the cause.
+  Never rerun a red check until it is green without naming the test.
+- Before marking a pull request ready, read its whole diff once more with a
+  fresh context (in Claude Code, `/code-review`) and fix what holds up.
 - Batch related cases for one shared fix. Update one short handoff with
   SHA, checks, coverage change, gaps and next step. Keep claims visible.
 
