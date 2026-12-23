@@ -16,12 +16,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BiPredicate;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.phys.Vec3;
@@ -212,6 +214,53 @@ public final class WaterHuntGameTest {
 	public void theCrocodileClimbsOutToItsKill(GameTestHelper helper) {
 		openWater(helper, OPEN_TOP);
 		eatsWhereItLies(helper, Species.CROCODILE, new Vec3(17.5, OPEN_TOP, 12.5), new Vec3(POOL_TO + 2.5, OPEN_TOP + 1, 12.5));
+	}
+
+	/** Eating on the bank when a wolf comes near: it runs from it into the water. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterFleesFromItsKillOnLand(GameTestHelper helper) {
+		disturbedAtItsKill(helper, Species.EURASIAN_OTTER, Species.COMMON_FROG, false,
+				(otter, wolf) -> otter.isInWater() && otter.behaviour().equals("flee"));
+	}
+
+	/** Bitten while it eats on the bank: it goes at the wolf, which stands out of its reach, and strikes it. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theCrocodileChargesFromItsKillOnLand(GameTestHelper helper) {
+		disturbedAtItsKill(helper, Species.CROCODILE, Species.GREY_SEAL, true,
+				(crocodile, wolf) -> wolf.getLastHurtByMob() == crocodile);
+	}
+
+	/** Its kill lies on the bank, and once it eats there a wolf 5 blocks along the shore comes; it answers within 8 s. */
+	private static void disturbedAtItsKill(GameTestHelper helper, EntityType<Grazer> species, EntityType<Grazer> small,
+			boolean bitten, BiPredicate<LabAnimal, Mob> answered) {
+		openWater(helper, OPEN_TOP);
+		LabAnimal prey = held(helper, small, new Vec3(17.5, OPEN_TOP, 12.5));
+		LabAnimal hunter = helper.spawn(species, new Vec3(12.5, OPEN_TOP, 12.5));
+		hunter.automatic("day");
+		Vec3 lies = helper.absoluteVec(new Vec3(POOL_TO + 3.5, OPEN_TOP + 1, 12.5));
+		var seen = new LinkedHashSet<String>();
+		Mob[] wolf = {null};
+		int[] came = {0};
+		helper.onEachTick(() -> {
+			seen.add(hunter.behaviour() + ": " + hunter.reason());
+			if (!prey.isAlive() && !prey.isRemoved()) {
+				prey.snapTo(lies.x, lies.y, lies.z);
+			}
+			helper.assertTrue(wolf[0] == null || hunter.tickCount - came[0] <= 8 * SECOND, "does not get away or at it, at "
+					+ helper.relativeVec(hunter.position()) + ": " + seen);
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!hunter.isInWater() && hunter.behaviour().equals("eat_kill")
+						&& hunter.reason().equals("eating"), "does not eat on the bank: " + seen))
+				.thenExecute(() -> {
+					wolf[0] = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(POOL_TO + 2.5, OPEN_TOP + 1, 17.5));
+					came[0] = hunter.tickCount;
+					if (bitten) {
+						hunter.hurtServer(helper.getLevel(), hunter.damageSources().mobAttack(wolf[0]), 1.0F);
+					}
+				})
+				.thenWaitUntil(() -> helper.assertTrue(answered.test(hunter, wolf[0]), "no answer: " + seen))
+				.thenSucceed();
 	}
 
 	/** Across the pool up out of the water, but for the last 4 blocks. */

@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
@@ -43,6 +44,8 @@ public final class SwimGameTest {
 	private static final int POOL_FROM = 7, POOL_TO = 17, POOL_DEPTH = 3;
 	/** A second pond, 4 by 5 blocks west of the pool's bank, as deep as the pool; only one test digs it. */
 	private static final int POND_FROM_X = 0, POND_TO_X = 3, POND_FROM_Z = 15, POND_TO_Z = 19;
+	/** The layer of ice over the water of the tests under ice. */
+	private static final int ICE_Y = 4;
 	private static final Vec3 IN_POOL = new Vec3(12.5, FLOOR_Y + 1.0, 12.5);
 	private static final GroundFood.Source PLANTS = new GroundFood.Source("water_plants", Set.of("shallows", "water"));
 	private static final SwimRoutine ROUTINE = new SwimRoutine(Set.of("water"), 6,
@@ -151,6 +154,75 @@ public final class SwimGameTest {
 			helper.assertTrue(swimmer.mob.getAirSupply() == swimmer.mob.getMaxAirSupply(),
 					"air " + swimmer.mob.getAirSupply() + ": " + swimmer.trace);
 		}));
+	}
+
+	/** Under ice its body floats too low to count as afloat: it finds the hole all the same, one block above its feet's. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void theWalrusFindsAHoleUnderIce(GameTestHelper helper) {
+		breathesUnderIce(helper, Species.WALRUS, 8.5, 0, () -> hole(helper, 13, 15, 11, 13));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void theOrcaFindsAHoleUnderIce(GameTestHelper helper) {
+		breathesUnderIce(helper, Species.ORCA, 8.5, 0, () -> hole(helper, 13, 15, 11, 13));
+	}
+
+	/** A hole one block wide has room for it only in its middle. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void theGreySealFindsANarrowHoleUnderIce(GameTestHelper helper) {
+		breathesUnderIce(helper, Species.GREY_SEAL, 8.5, 0, () -> hole(helper, 13, 13, 12, 12));
+	}
+
+	/** The nearest hole lies behind a wall: it soon leaves that one for the other. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theWalrusTakesAnotherHoleUnderIceWhenStuck(GameTestHelper helper) {
+		breathesUnderIce(helper, Species.WALRUS, 11.5, 6, () -> {
+			hole(helper, 15, 16, 12, 13);
+			hole(helper, 5, 6, 11, 13);
+			for (int z = 5; z <= 19; z++) {
+				for (int y = 1; y <= ICE_Y; y++) {
+					helper.setBlock(13, y, z, Blocks.STONE);
+				}
+			}
+		});
+	}
+
+	/** In water 3 deep under ice, short of breath: it gets all of it back and loses no more than this much health. */
+	private static void breathesUnderIce(GameTestHelper helper, EntityType<Grazer> species, double x, float loses,
+			Runnable holes) {
+		for (int bx = 0; bx < PAD_SIZE; bx++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean pool = bx >= 5 && bx <= 19 && z >= 5 && z <= 19;
+				helper.setBlock(bx, 0, z, Blocks.DIRT);
+				for (int y = 1; y <= ICE_Y; y++) {
+					helper.setBlock(bx, y, z, !pool ? Blocks.DIRT : y == ICE_Y ? Blocks.PACKED_ICE : Blocks.WATER);
+				}
+			}
+		}
+		holes.run();
+		LabAnimal mob = helper.spawn(species, new Vec3(x, ICE_Y - 1.5, 12.5));
+		mob.automatic("morning");
+		mob.setAirSupply(mob.getMaxAirSupply() / 5 - 1);
+		List<String> trace = new ArrayList<>();
+		helper.onEachTick(() -> {
+			String now = mob.behaviour() + ": " + mob.reason();
+			if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
+				trace.add(mob.tickCount + " " + now);
+			}
+			helper.assertTrue(mob.getHealth() >= mob.getMaxHealth() - loses, "drowns at "
+					+ helper.relativeVec(mob.position()) + ", air " + mob.getAirSupply() + ": " + trace);
+		});
+		helper.succeedWhen(() -> helper.assertTrue(mob.getAirSupply() == mob.getMaxAirSupply(),
+				"air " + mob.getAirSupply() + " at " + helper.relativeVec(mob.position()) + ": " + trace));
+	}
+
+	/** Open water in the ice. */
+	private static void hole(GameTestHelper helper, int fromX, int toX, int fromZ, int toZ) {
+		for (int x = fromX; x <= toX; x++) {
+			for (int z = fromZ; z <= toZ; z++) {
+				helper.setBlock(x, ICE_Y, z, Blocks.WATER);
+			}
+		}
 	}
 
 	/** Farther from the only other of its kind than its follow_group allows: it swims there first, though it is hungry. */
