@@ -84,8 +84,8 @@ public final class WaterHuntDriver {
 	private static final int PLACE_SEARCH = 16, LAYERS = 2, CARRY_TIME = 30 * SECOND;
 	/** Blocks from the place's centre that count as there. */
 	private static final double PLACED = 0.5;
-	/** How deep it floats, and the horizontal blocks to its kill at which it stops: as {@link SwimDriver}'s. */
-	private static final double AFLOAT = 0.5, AT_KILL = 0.6;
+	/** The horizontal blocks to its kill at which it stops, as {@link SwimDriver}'s. */
+	private static final double AT_KILL = 0.6;
 	/** Blocks a chase is heard (style/signals.toml, noise). */
 	private static final double NOISE_RANGE = 8;
 	private static final String HIT = "hit";
@@ -278,10 +278,6 @@ public final class WaterHuntDriver {
 		if (active() && mob.getLastHurtByMob() != null && mob.getLastHurtByMobTimestamp() >= mob.tickCount - 1) {
 			stop("hit by " + name(mob.getLastHurtByMob()));
 			nextLook = mob.tickCount + SHAKEN;
-		}
-		if (active() && plan.gills()) {
-			// shortcut: only while it hunts, which alone takes it under; the entity has no gills of its own.
-			mob.setAirSupply(mob.getMaxAirSupply());
 		}
 		if (!active() && mob.tickCount < nextLook) {
 			return hunger;
@@ -823,8 +819,8 @@ public final class WaterHuntDriver {
 
 	/**
 	 * One tick of its body in water: towards a point at this many blocks per second until it is within {@code stopAt}
-	 * blocks across, afloat at the surface or down at a point below that where it goes {@code deep}, with none to stay
-	 * afloat where it is. Out of water it walks there on its own.
+	 * blocks across, afloat at the surface or down at a point below that where it goes {@code deep} or has gills, with none to
+	 * stay where it is. Out of water it walks there on its own.
 	 */
 	private void go(@Nullable Vec3 to, float blocksPerSecond, double stopAt) {
 		if (!mob.isInWater()) {
@@ -845,9 +841,11 @@ public final class WaterHuntDriver {
 				face(to);
 			}
 		}
-		double floatY = SwimDriver.surface(mob.level(), mob.position()) - AFLOAT * mob.getBbHeight();
-		if (to != null && routine.hunt().zones().contains("deep")) {
+		double floatY = SwimDriver.floatY(mob, plan.gills());
+		if (to != null && (plan.gills() || routine.hunt().zones().contains("deep"))) {
 			floatY = Math.min(floatY, to.y);
+		} else if (plan.gills()) {
+			floatY = Math.min(floatY, mob.getY());
 		}
 		double up = carrying() && mob.horizontalCollision ? SwimDriver.CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);

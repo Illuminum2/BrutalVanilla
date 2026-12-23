@@ -154,6 +154,37 @@ public final class SwimSpeciesGameTest {
 				.thenSucceed();
 	}
 
+	/** With gills it keeps its back under the water as it is drawn, whatever it does, and does not drown. */
+	@GameTest(structure = PAD, maxTicks = 1300, padding = 32)
+	public void theSharkStaysUnder(GameTestHelper helper) {
+		staysUnder(helper, Species.GREAT_WHITE_SHARK);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1300, padding = 32)
+	public void thePikeStaysUnder(GameTestHelper helper) {
+		staysUnder(helper, Species.NORTHERN_PIKE);
+	}
+
+	private static void staysUnder(GameTestHelper helper, EntityType<Grazer> species) {
+		pool(helper);
+		fish(helper);
+		LabAnimal fish = helper.spawn(species, new Vec3(9.5, BOTTOM + 1, 9.5));
+		fish.automatic("day");
+		double drawn = helper.absoluteVec(new Vec3(0, TOP + 8 / 9.0, 0)).y;
+		var seen = new TreeSet<String>();
+		boolean[] fed = {false};
+		helper.onEachTick(() -> {
+			seen.add(fish.behaviour());
+			fed[0] |= fish.action() != null;
+			helper.assertTrue(fish.getY() + fish.getBbHeight() < drawn, "its back is out of the water: " + fish.behaviour());
+		});
+		helper.runAtTickTime(1200, () -> {
+			helper.assertTrue(fish.getHealth() == fish.getMaxHealth(), "was hurt: " + seen);
+			helper.assertTrue(fed[0], "did not feed: " + seen);
+			helper.succeed();
+		});
+	}
+
 	/** Its plan has no alert: nothing until the wolf is within its flee's 6 blocks, then off through the water. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void thePikeFlees(GameTestHelper helper) {

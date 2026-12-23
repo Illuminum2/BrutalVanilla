@@ -495,7 +495,8 @@ that range at its own level, and leaves food it cannot get to for 30
 seconds. A plan with a `surface` dives: it wanders below the surface too
 and finds food down to 8 blocks under it. Below its `air_below` it comes
 up until it has all its breath back; the breath is the game's own air
-supply, as no plan gives one. A meal it breaks off for that has fed it
+supply, as no plan gives one. With `surface = false` it is a fish: it
+swims at any depth with its whole body under water and needs no air. A meal it breaks off for that has fed it
 for its share. A feed whose clip has no loop (the orca's and the great
 white shark's `attack`) is played again for each bite; one that carries
 it out of its food ends the meal the same way. Neither plan has a rest,

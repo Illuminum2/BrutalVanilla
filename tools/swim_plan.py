@@ -393,11 +393,12 @@ def compile_swim(root, mob):
     threats, answered, waiting = compile_threats(plan, vocab, clips, behaviours, stay_in, swim[gait],
                                                  # Without one only a hit wakes it (fear 1).
                                                  rest.get("wake_above", 1.0))
-    # Its breath is the game's own; a plan without a surface stays afloat.
+    # Its breath is the game's own; a plan without a surface stays afloat, one with `surface = false` is a fish.
+    gills = plan["behaviours"].get("surface") is False
     dives = [(n, b) for n, b in behaviours.items() if b.get("template") == "surface"
              and set(b.get("starts", {})) == {"air_below"}]
-    air = f", {dives[0][1]['starts']['air_below']}" if len(dives) == 1 else ""
-    breathe = dives[0][1].get("breathe", {}).get("action") if air else None
+    air = f", {dives[0][1]['starts']['air_below']}" if len(dives) == 1 else ", SwimRoutine.GILLS" if gills else ""
+    breathe = dives[0][1].get("breathe", {}).get("action") if dives and air else None
     follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, swim[gait], ashore != "null")
     # In the water a pastime plays at the surface, on land at its place. Going ashore takes a rest that does.
     pastimes, idles, idle_waits, urged = [], set(), [], ""
@@ -452,7 +453,7 @@ def compile_swim(root, mob):
                 if n not in played and n not in strolls and b.get("template") not in ("pastime", "call")]
     deferred += idle_waits + call_waits + stroll_waits
     deferred += waiting + no_follow + (hunt[1] if hunt else hunt_waits)
-    if len(dives) != 1:
+    if len(dives) != 1 and not gills:
         deferred.append("diving (no surface to say when it comes up to breathe)")
     if place and place_zone == "burrow":
         deferred.append(f"{rest_name}.at (sleeps visibly at the entrance of its {place}; going inside waits)")
