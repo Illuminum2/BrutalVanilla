@@ -412,8 +412,7 @@ charges at the `defend` gait and strikes once. A `strike` that names the
 same gait (the woolly rhinoceros's) is made on the run: it starts early
 enough that its `hit` falls as the animal arrives, and there it stops. The
 hit lands at the strike's `hit` mark, and another warning comes before the next charge. It
-gives up beyond `beyond`. A tied animal flees within the 5 blocks round
-its lead's holder that the game leaves it (`TiedGameTest`). Fear rises with nearness (1 on a hit) and fades
+gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit, and it does not lie down again while its
 fear would wake it, even if it answers with nothing; without a
@@ -421,6 +420,8 @@ fear would wake it, even if it answers with nothing; without a
 again until no threat was sensed for its alert's own `threat_gone`
 within the alert's `threat_within`. Its attacker counts as a threat,
 whatever it is. It may still feed and walk meanwhile (#385).
+A tied animal flees within the 5 blocks round its lead's holder that the
+game leaves it (`TiedGameTest`).
 `behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
