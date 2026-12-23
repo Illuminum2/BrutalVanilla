@@ -16,6 +16,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -544,6 +545,12 @@ public final class FlightDriver implements AnimalRoutine {
 			case FEED, REST -> {
 				action = decision.action();
 				holdLeft = action.hold().sample(random);
+				if (choice == Choice.FEED && food.distanceTo(mob.position()) > ARRIVED) {
+					float yaw = (float) (Mth.atan2(food.z - mob.getZ(), food.x - mob.getX()) * Mth.RAD_TO_DEG) - 90.0F;
+					mob.setYRot(yaw);
+					mob.setYBodyRot(yaw);
+					mob.setYHeadRot(yaw);
+				}
 				mob.start(action.clip());
 				if (choice == Choice.REST) {
 					recovery.liesDown();
@@ -679,7 +686,7 @@ public final class FlightDriver implements AnimalRoutine {
 	 */
 	private @Nullable Vec3 target(Choice choice) {
 		if (choice == Choice.GO_TO_FOOD) {
-			return food;
+			return food == null || stoop != null && stoop.kill() != null ? food : besideOthers(food);
 		}
 		if (choice == Choice.FOLLOW) {
 			return follow.spot();
@@ -692,6 +699,35 @@ public final class FlightDriver implements AnimalRoutine {
 		}
 		return new Vec3(mob.getX(), mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, mob.getBlockX(),
 				mob.getBlockZ()), mob.getZ());
+	}
+
+	/** On the carcass, or with another there on the nearest free block round it, still at it; on it with none free. */
+	private Vec3 besideOthers(Vec3 carcass) {
+		Vec3 nearest = null;
+		for (int x = -1; x <= 1; x++) {
+			for (int z = -1; z <= 1; z++) {
+				Vec3 to = carcass.add(x, 0, z);
+				if (!free(to)) {
+					continue;
+				}
+				if (x == 0 && z == 0) {
+					return carcass;
+				}
+				if (nearest == null || to.distanceToSqr(mob.position()) < nearest.distanceToSqr(mob.position())) {
+					nearest = to;
+				}
+			}
+		}
+		return nearest == null ? carcass : nearest;
+	}
+
+	/** Whether it can stand there with nobody on that place. Of two that come down on it, the one with the lower id has it. */
+	private boolean free(Vec3 to) {
+		// A little up, over the carpet or slab edge it may stand on.
+		AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(to.add(0, 0.1, 0));
+		return mob.level().noCollision(mob, body) && !mob.level().noCollision(mob, body.move(0, -0.5, 0))
+				&& mob.level().getEntitiesOfClass(LivingEntity.class, body.expandTowards(0, CLEAR, 0), o -> o != mob
+						&& o.isAlive() && !o.isSpectator() && (!o.isNoGravity() || o.getId() < mob.getId())).isEmpty();
 	}
 
 	/** Sets out for {@code to}, at the usual crossing height, walking there when on the ground. */
@@ -754,6 +790,14 @@ public final class FlightDriver implements AnimalRoutine {
 	/** In the air, each tick: round its circle, or on to its landing point and down onto it. */
 	private void flyOn() {
 		mob.resetFallDistance();
+		if (current == Choice.GO_TO_FOOD && landing != null && food != null
+				&& Math.hypot(landing.x - mob.getX(), landing.z - mob.getZ()) <= ARRIVED) {
+			// Over its place it looks each tick: between two thinks another may land there.
+			Vec3 to = target(current);
+			if (to.distanceTo(landing) > ARRIVED) {
+				aim(to);
+			}
+		}
 		Vec3 velocity;
 		if (current == Choice.SOAR) {
 			if (--soarLeft <= 0) {
@@ -867,7 +911,7 @@ public final class FlightDriver implements AnimalRoutine {
 		}
 		reason = "gave up " + (current == Choice.GO_TO_FOOD ? "the carcass" : "its " + routine.flyTo().to()) + ": "
 				+ (down ? "blocked above it" : "no way across " + (int) (CLEAR + raise) + " blocks above it");
-		avoid = to;
+		avoid = current == Choice.GO_TO_FOOD ? food : to;
 		avoidLeft = AVOID;
 		chooseAfresh();
 		return false;
