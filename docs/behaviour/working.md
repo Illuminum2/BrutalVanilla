@@ -1150,7 +1150,9 @@ ground (`StraightWay`), else by a path. Where it gets no further for 5 seconds
 (provisional), as below a step too high to climb, it takes another place at
 least 3 blocks from that one. With no such place, or after 30 seconds
 (provisional) without getting there, it eats where it is. `returns` (crocodile,
-great white shark) works as for a ground hunter, from the water. A kill on land is
+great white shark) works as for a ground hunter, from the water. To a kill ashore
+it walks as with one, and leaves it when lava or a drop lies between and no path
+leads round. A kill on land is
 shown as `food` and left to a heavier comer, a kill in the water only to
 swimmers whose diet has carrion (the crocodile). The pike's `wait_and_strike` without a `source` lurks: it glides
 to within its `strike_within` of prey, holds its `wait` clip still and, once
