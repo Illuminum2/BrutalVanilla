@@ -164,9 +164,9 @@ def ride_plan(owner, kind):
     action = f'"{slots[0]}"' if slots else "null"
     saddle = str(ride.get("saddle", False)).lower()
     deferred = ["ride.sprint (the jump key plays one clip)"] if len(slots) > 1 else []
-    if "tame" in owner:
-        deferred.append("owner.tame (no owner yet: any player may ride it)")
-    return f"new Ride.Plan({ride.get('seats', 1)}, {saddle}, {action})", deferred
+    tamed = str(owner.get("tame", {}).get("by") == "ride").lower()
+    refuse = f'"{owner["refuse"]["action"]}"' if "refuse" in owner else "null"
+    return f"new Ride.Plan({ride.get('seats', 1)}, {saddle}, {action}, {tamed}, {refuse})", deferred
 
 
 def write_species(server, client, textures, server_package, client_package):

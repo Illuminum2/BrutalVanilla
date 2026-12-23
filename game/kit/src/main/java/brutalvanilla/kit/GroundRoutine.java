@@ -995,7 +995,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		tired = clock.tired(tired, current == plan.rest().action() && mob.isHeld()
 				&& mob.phase() == MobAnimation.Phase.HOLD, holdLeft);
 		// Under a rider it does nothing of its own; only its drives go on.
-		if (mob.getControllingPassenger() instanceof Player) {
+		// One it cannot be steered by still has to swim for both.
+		if (mob.getControllingPassenger() instanceof Player || mob.getFirstPassenger() instanceof Player && !mob.isInWater()) {
 			if (!ridden) {
 				stop();
 				heard = null;

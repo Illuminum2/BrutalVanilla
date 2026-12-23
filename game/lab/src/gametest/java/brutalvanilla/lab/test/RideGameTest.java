@@ -145,7 +145,7 @@ public final class RideGameTest {
 				.thenSucceed();
 	}
 
-	/** A horse and a donkey carry one; the horse leaps. Neither asks for an owner yet. */
+	/** A horse and a donkey carry one; the horse leaps. */
 	@GameTest(structure = PAD, maxTicks = 100, padding = 40)
 	public void aHorseAndADonkeyCarryOne(GameTestHelper helper) {
 		ground(helper);
@@ -170,6 +170,41 @@ public final class RideGameTest {
 				.thenSucceed();
 	}
 
+	/** A wild horse takes no saddle and throws its rider, rearing, until it takes them as its owner; then it is steered. */
+	@GameTest(structure = PAD, maxTicks = 6000, padding = 40)
+	public void aWildHorseIsTamedByRidingIt(GameTestHelper helper) {
+		ground(helper);
+		LabAnimal horse = animal(helper, Species.HORSE, 12, 12);
+		ServerPlayer player = player(helper);
+		use(player, horse, new ItemStack(Items.SADDLE));
+		helper.assertTrue(horse.getItemBySlot(EquipmentSlot.SADDLE).isEmpty() && !player.getMainHandItem().isEmpty(),
+				"a wild one took a saddle");
+		use(player, horse, ItemStack.EMPTY);
+		helper.assertTrue(player.getVehicle() == horse && horse.getControllingPassenger() == null, "not up, or steering");
+		int[] throwns = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					if (player.getVehicle() == null) {
+						helper.assertTrue(horse.ownerId() == null, "threw its owner");
+						helper.assertTrue(horse.action() != null && horse.action().name().equals("rear"), "threw without rearing");
+						throwns[0]++;
+						use(player, horse, ItemStack.EMPTY);
+					}
+					helper.assertTrue(player.getUUID().equals(horse.ownerId()), "still wild, thrown " + throwns[0] + " times");
+				})
+				.thenExecute(() -> {
+					helper.assertTrue(throwns[0] > 0, "tame at the first ride");
+					player.stopRiding();
+					use(player, horse, new ItemStack(Items.SADDLE));
+					use(player, horse, ItemStack.EMPTY);
+					helper.assertTrue(horse.getControllingPassenger() == player, "tame and saddled, not steered");
+				})
+				.thenIdle(120)
+				.thenExecute(() -> helper.assertTrue(player.getVehicle() == horse, "a tame one threw its owner"))
+				.thenExecute(() -> remove(helper, player))
+				.thenSucceed();
+	}
+
 	private static void drive(ServerPlayer player, boolean sprint) {
 		player.zza = 0.98F;    // a full key, as the client gives it
 		player.setSprinting(sprint);
@@ -188,6 +223,7 @@ public final class RideGameTest {
 
 	private static ServerPlayer mounted(GameTestHelper helper, LabAnimal animal) {
 		ServerPlayer player = player(helper);
+		animal.setOwner(player);
 		use(player, animal, new ItemStack(Items.SADDLE));
 		use(player, animal, ItemStack.EMPTY);
 		helper.assertTrue(player.getVehicle() == animal, "did not mount " + animal.name());

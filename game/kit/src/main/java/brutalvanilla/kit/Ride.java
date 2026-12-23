@@ -2,6 +2,8 @@ package brutalvanilla.kit;
 
 import brutalvanilla.anim.ActionState;
 import brutalvanilla.anim.Clip;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -24,9 +26,14 @@ public final class Ride {
 	 * A plan's {@code ride}.
 	 *
 	 * @param action its {@code jump} or {@code sprint} clip, played on the rider's jump key; null without one
+	 * @param tamed  it is tamed by riding it ({@code tame.by = "ride"}): a wild one goes bareback, unsteered, and throws
+	 * @param refuse the clip it throws a rider with, null without one
 	 */
-	public record Plan(int seats, boolean saddle, @Nullable String action) {
+	public record Plan(int seats, boolean saddle, @Nullable String action, boolean tamed, @Nullable String refuse) {
 	}
+
+	/** As the game's horses: one tick in so many settles it, and of 100 what each throw adds to its patience. */
+	private static final int SETTLES = 50, PATIENCE = 5;
 
 	/** Shares of the clip at take-off and touchdown ({@link ChangeMode}), and what it covers between them. Provisional. */
 	private static final double FORWARD = 6, UP = 0.45;
@@ -43,10 +50,39 @@ public final class Ride {
 
 	private final AnimatedMob mob;
 	private final Plan plan;
+	/** Of 100, how likely the next ride tames it. */
+	int patience;
 
 	Ride(AnimatedMob mob, Plan plan) {
 		this.mob = mob;
 		this.plan = plan;
+	}
+
+	/** Server. */
+	private boolean wild() {
+		return plan.tamed() && mob.ownerId() == null;
+	}
+
+	/**
+	 * Server, every tick: a wild one with a player on it takes them as its owner or throws them. Only a tame one takes a
+	 * saddle, so on both sides one that can be steered is tame.
+	 */
+	void tames() {
+		if (!wild() || !(mob.getFirstPassenger() instanceof Player player) || mob.getRandom().nextInt(SETTLES) != 0) {
+			return;
+		}
+		if (mob.getRandom().nextInt(100) < patience) {
+			mob.setOwner(player);
+			((ServerLevel) mob.level()).sendParticles(ParticleTypes.HEART, mob.getX(), mob.getY(1), mob.getZ(), 7,
+					mob.getBbWidth() / 2, 0.3, mob.getBbWidth() / 2, 0);
+			return;
+		}
+		patience = Math.min(100, patience + PATIENCE);
+		mob.ejectPassengers();
+		if (plan.refuse() != null) {
+			mob.cut();
+			mob.play(plan.refuse());
+		}
 	}
 
 	private boolean ready() {
@@ -61,6 +97,9 @@ public final class Ride {
 		boolean server = !mob.level().isClientSide();
 		if (plan.saddle() && held.is(Items.SADDLE) && !ready()) {
 			if (server) {
+				if (wild()) {
+					return InteractionResult.FAIL;
+				}
 				mob.setItemSlot(EquipmentSlot.SADDLE, held.consumeAndReturn(1, player));
 				// It comes back whole when the animal dies, and a saddled one does not despawn.
 				mob.setGuaranteedDrop(EquipmentSlot.SADDLE);
@@ -78,7 +117,7 @@ public final class Ride {
 	}
 
 	boolean accepts(Entity passenger) {
-		return passenger instanceof Player && !mob.isYoung() && ready() && mob.getPassengers().size() < plan.seats()
+		return passenger instanceof Player && !mob.isYoung() && (ready() || plan.tamed()) && mob.getPassengers().size() < plan.seats()
 				&& mob.getPassengers().stream().allMatch(Player.class::isInstance);
 	}
 
