@@ -12,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
@@ -396,6 +397,60 @@ public final class ClimbGameTest {
 						&& !squirrel.isNoGravity(), "did not come down: " + seen))
 				.thenExecute(() -> helper.assertTrue(squirrel.getHealth() == squirrel.getMaxHealth(), "was hurt: " + seen))
 				.thenSucceed();
+	}
+
+	/** A branch over every side of its trunk stops a hungry squirrel on its way up: it goes round it to the crown, then down to eat. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void aHungrySquirrelClimbsRoundABranch(GameTestHelper helper) {
+		tree(helper);
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			helper.setBlock(new BlockPos(TRUNK, FOOT + 2, TRUNK).relative(side), Blocks.OAK_LOG);
+		}
+		var seen = new LinkedHashSet<String>();
+		LabAnimal squirrel = hungry(helper, seen);
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TRUNK + 10.5, FOOT, TRUNK + 0.5));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(squirrel.isNoGravity(), "does not climb: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, squirrel) && !squirrel.isNoGravity(),
+						"not in the crown: " + seen))
+				.thenExecute(wolf::discard)
+				.thenWaitUntil(() -> isDown(helper, squirrel, seen))
+				.thenSucceed();
+	}
+
+	/** Under a roof with no way round it a hungry squirrel holds on while the wolf is there, and then comes down. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void aHungrySquirrelUnderARoofComesDown(GameTestHelper helper) {
+		ground(helper);
+		for (int dx = -3; dx <= 3; dx++) {
+			for (int dz = -3; dz <= 3; dz++) {
+				helper.setBlock(TRUNK + dx, FOOT + 3, TRUNK + dz, Blocks.STONE);
+			}
+		}
+		trunk(helper, 3);
+		var seen = new LinkedHashSet<String>();
+		LabAnimal squirrel = hungry(helper, seen);
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TRUNK + 10.5, FOOT, TRUNK + 0.5));
+		double foot = helper.absoluteVec(BESIDE).y;
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(squirrel.getY() > foot + 1.5, "not up the trunk: " + seen))
+				.thenExecuteFor(100, () -> helper.assertTrue(squirrel.getY() > foot + 1.5, "came down to the wolf: " + seen))
+				.thenExecute(wolf::discard)
+				.thenWaitUntil(() -> isDown(helper, squirrel, seen))
+				.thenSucceed();
+	}
+
+	private static LabAnimal hungry(GameTestHelper helper, LinkedHashSet<String> seen) {
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, new Vec3(TRUNK + 5.5, FOOT, TRUNK + 0.5));
+		squirrel.automatic("day");
+		helper.onEachTick(() -> seen.add(squirrel.behaviour() + ": " + squirrel.reason()));
+		return squirrel;
+	}
+
+	private static void isDown(GameTestHelper helper, LabAnimal squirrel, LinkedHashSet<String> seen) {
+		helper.assertTrue(squirrel.getY() == helper.absoluteVec(BESIDE).y && squirrel.onGround() && !squirrel.isNoGravity(),
+				"did not come down: " + seen);
+		helper.assertTrue(squirrel.getHealth() == squirrel.getMaxHealth(), "was hurt: " + seen);
 	}
 
 	/** Saved halfway up the trunk, a squirrel and a bear keep their hold after the load and climb on up. */

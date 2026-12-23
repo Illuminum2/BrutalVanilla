@@ -84,6 +84,8 @@ public final class WaterHuntDriver {
 	private static final int KILL_TRIES = 3, KILL_SWIM = 10 * SECOND;
 	/** Blocks around it a place for its kill is looked for, layers up and down, and ticks of its way there: as {@link HuntDriver}. */
 	private static final int PLACE_SEARCH = 16, LAYERS = 2, CARRY_TIME = 30 * SECOND;
+	/** Provisional: ticks it gets no further with its kill before it takes another place, none this near to the one it left. */
+	private static final int STUCK = 5 * SECOND, SAME_PLACE = 3;
 	/** Blocks from the place's centre that count as there. */
 	private static final double PLACED = 0.5;
 	/** The horizontal blocks to its kill at which it stops, as {@link SwimDriver}'s. */
@@ -136,6 +138,10 @@ public final class WaterHuntDriver {
 	private boolean decided;
 	private @Nullable BlockPos destination;
 	private int carryUntil;
+	/** Where it last got on with its kill, the ticks it has carried it since, and the places it could not get to with it. */
+	private Vec3 gotTo = Vec3.ZERO;
+	private int gotNowhere;
+	private final List<BlockPos> inVain = new ArrayList<>();
 	/** Whether it has rolled its kill, and whether its roll plays now. */
 	private boolean rolled;
 	private boolean rolling;
@@ -745,6 +751,8 @@ public final class WaterHuntDriver {
 		}
 		if (!eating && !decided) {
 			decided = true;
+			inVain.clear();
+			gotNowhere = 0;
 			destination = carryTo();
 			if (destination != null) {
 				body = null;
@@ -795,14 +803,31 @@ public final class WaterHuntDriver {
 			return null;
 		}
 		return KillCarry.nearest(mob.blockPosition(), (int) Math.min(routine.hunt().within(), PLACE_SEARCH), LAYERS,
-				pos -> carry.to().passes(site.place(mob.level(), pos)));
+				pos -> carry.to().passes(site.place(mob.level(), pos))
+						&& inVain.stream().noneMatch(place -> place.closerThan(pos, SAME_PLACE)));
 	}
 
 	/**
 	 * One tick of the way: straight through the water in the carry's gait, up the shore and on at its walk. The carcass is
-	 * where the hunter is, until it is set down at the place or, with no way there, where its time ran out.
+	 * where the hunter is, until it is set down at the place. Where it gets no further, as below a step it cannot climb, it
+	 * takes another place; with none, or when its time runs out, it sets it down where it is.
 	 */
 	private void carryOn() {
+		gotNowhere++;
+		if (gotTo.subtract(mob.position()).horizontalDistance() > 0.5) {
+			gotTo = mob.position();
+			gotNowhere = 0;
+		}
+		if (gotNowhere > STUCK) {
+			gotNowhere = 0;
+			inVain.add(destination);
+			destination = carryTo();
+			if (destination == null) {
+				setDown("could not reach its " + routine.carry().to().place() + ", set its kill down");
+				return;
+			}
+			halt();
+		}
 		Vec3 goal = Vec3.atBottomCenterOf(destination);
 		pickUp();
 		String to = routine.carry().to().place();

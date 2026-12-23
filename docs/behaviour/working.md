@@ -205,7 +205,8 @@ A source or place only in a zone the routine never goes to (`tree`,
 `water`) is refused, and so is food in a burrow or a place outside the
 mob's own zones. Food only in the shallows runs for a mob with `shallows`
 in its zones: it wades in, eats on the bottom and does not rest there; it
-walks out from shallows only. For a mob with `cross_water`, a feed that
+walks out from shallows only. For such a feed water over its eyes is no
+shallows: it swims out of that. For a mob with `cross_water`, a feed that
 starts `in_zone` water (the capybara's `feed_in_water`) runs: it goes to the
 food in the water and eats it floating (`GroundPlan.Feed.afloat`), from the
 top block of the water or the one below; deeper plants do not draw it. So
@@ -411,7 +412,9 @@ distance. After `threat_stays` there, or within `hurt` of a hit, the mob
 charges at the `defend` gait and strikes once. A `strike` that names the
 same gait (the woolly rhinoceros's) is made on the run: it starts early
 enough that its `hit` falls as the animal arrives, and there it stops. The
-hit lands at the strike's `hit` mark, and another warning comes before the next charge. It
+hit lands at the strike's `hit` mark, and another warning comes before the next charge.
+A charge that something stops goes on by a path round it, also while the threat is
+out of sight. It
 gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit, and it does not lie down again while its
@@ -567,7 +570,8 @@ prey only within 8. Carrion eaters, diggers and fliers do not come.
 
 A hunt that `sends = "noise"` is heard 8 blocks around while it chases
 (`HuntDriver`). It starts an alert that has `{ signal = "noise" }` among
-its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. A
+its starts (ocelot, otter), but raises no fear, so it wakes no sleeper. What
+the animal hunts itself, unless a threat, starts none: it only looks. A
 plan's own `[reactions.noise]` alarms it as a neighbour's alarm does: any
 noise the rhinos (`other`), only a threat's the red deer (`it_can_take_me`).
 A dig (`DigOutDriver`) is heard the same way while it digs, unless its plan
@@ -850,7 +854,10 @@ flees up a tree this way and climbs one when tired. With nothing to do up
 there it goes about the crown (`scamper`, a wander in the climb's gait that
 stays in the tree) within its `range`. The bear climbs one
 now and then; its young do so from a threat. One loaded on a trunk holds on
-and climbs up to the crown. The climb clip plays while
+and climbs up to the crown. So does one that a branch over it stops on its
+way up: it climbs round it, and round it again where no side of a trunk is
+free to come down by. With no way to the crown it holds on, and comes
+down once it senses no threat, hungry or not. The climb clip plays while
 the animal has no gravity, and starts without a fade.
 
 A ground plan may also have a carrion feed (`GroundPlan.Carrion`, #450):
@@ -1080,7 +1087,9 @@ down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. 
 and meal are `eat_ground`, whose `hit` is where the muzzle first reaches the
 food. A `carry` in a swim gait (the otter's) takes the kill straight through
 the water to the nearest marked `to` place within the hunt's reach, up the shore
-and on at its walk, and it eats there. With no such place, or after 30 seconds
+and on at its walk, and it eats there. Where it gets no further for 5 seconds
+(provisional), as below a step too high to climb, it takes another place at
+least 3 blocks from that one. With no such place, or after 30 seconds
 (provisional) without getting there, it eats where it is. `returns` (crocodile,
 great white shark) works as for a ground hunter, from the water. A kill on land is
 shown as `food` and left to a heavier comer, a kill in the water only to

@@ -382,8 +382,45 @@ public final class WaterHuntGameTest {
 		carriesToTheBank(helper, 8);
 	}
 
+	/** The nearest bank lies on a step two blocks above the water, which it cannot climb: it takes the next one. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterCarriesItsCatchToALowerBank(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		highBank(helper);
+		carriesToTheBank(helper, 12, 19);
+	}
+
+	/** With that bank alone it soon gives it up, and eats its catch in the water. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterEatsBelowABankItCannotClimb(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		highBank(helper);
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
+		held(helper, Species.COMMON_FROG, new Vec3(13.5, OPEN_TOP, 12.5));
+		otter.automatic("day");
+		int[] carried = {0};
+		helper.onEachTick(() -> carried[0] += otter.behaviour().equals("carry") ? 1 : 0);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(otter.needs().hunger() < 0.1, "not fed: " + otter.needs().hunger() + " " + otter.reason());
+			helper.assertTrue(carried[0] > 20 && carried[0] < 300, "carried it for " + carried[0] + " ticks");
+		});
+	}
+
+	private static void highBank(GameTestHelper helper) {
+		for (int x = POOL_TO + 1; x < PAD_SIZE; x++) {
+			for (int z = 8; z <= 16; z++) {
+				helper.setBlock(x, OPEN_TOP + 1, z, Blocks.DIRT);
+			}
+		}
+		helper.setBlock(POOL_TO + 2, OPEN_TOP + 2, 12, Blocks.CARPET.cyan());
+	}
+
 	private static void carriesToTheBank(GameTestHelper helper, int z) {
-		BlockPos bank = new BlockPos(POOL_TO + 2, OPEN_TOP + 1, z);
+		carriesToTheBank(helper, z, z);
+	}
+
+	private static void carriesToTheBank(GameTestHelper helper, int z, int bankZ) {
+		BlockPos bank = new BlockPos(POOL_TO + 2, OPEN_TOP + 1, bankZ);
 		helper.setBlock(bank, Blocks.CARPET.cyan());
 		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, z + 0.5));
 		LabAnimal frog = held(helper, Species.COMMON_FROG, new Vec3(13.5, OPEN_TOP, z + 0.5));
@@ -409,6 +446,26 @@ public final class WaterHuntGameTest {
 			helper.assertTrue(ate[0] && otter.needs().hunger() < 0.1 && !otter.behaviour().equals("eat_kill"),
 					"not fed: " + otter.needs().hunger() + " " + seen);
 		});
+	}
+
+	/** Another frog splashes all the while: the otter goes on with its hunt and its meal. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
+		LabAnimal frog = held(helper, Species.COMMON_FROG, new Vec3(13.5, OPEN_TOP, 12.5));
+		LabAnimal other = held(helper, Species.COMMON_FROG, new Vec3(8.5, OPEN_TOP, 18.5));
+		otter.automatic("day");
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> {
+			if (helper.getTick() % 20 == 0) {
+				otter.hear("noise", other);
+			}
+			seen.add(otter.behaviour() + ": " + otter.reason());
+			helper.assertFalse(otter.behaviour().equals("lookout"), "broke off: " + seen);
+		});
+		helper.succeedWhen(() -> helper.assertTrue(!(frog.isAlive() && other.isAlive()) && otter.needs().hunger() < 0.1,
+				"not fed: " + otter.needs().hunger() + " " + seen));
 	}
 
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)

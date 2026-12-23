@@ -4,10 +4,13 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -22,6 +25,7 @@ public final class HeronGameTest {
 	private static final int POOL_FROM = 10, POOL_TO = 14;
 	private static final Vec3 IN_POOL = new Vec3(12.5, FLOOR_Y, 12.5);
 	private static final Vec3 ON_LAND = new Vec3(5.5, FLOOR_Y + 1.0, 12.5);
+	private static final int HILL_X = 8;
 	private static final BlockPos ROOST = new BlockPos(18, FLOOR_Y + 2, 12);
 
 	/** Hungry in the shallows: it waits over the water, strikes, eats its catch and is no longer hungry. */
@@ -48,6 +52,42 @@ public final class HeronGameTest {
 						state(heron)))
 				.thenWaitUntil(() -> helper.assertTrue(acts(heron, "strike"), state(heron)))
 				.thenSucceed();
+	}
+
+	/** Over a hill two blocks high on its way, of full snow: it crosses it instead of bumping into its top for good. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32, skyAccess = true)
+	public void fliesOverAHillOfFullSnow(GameTestHelper helper) {
+		fliesOverASnowyHill(helper, Blocks.SNOW_BLOCK.defaultBlockState(), 0);
+	}
+
+	/** The same with three layers of snow on the ground and on the hill. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32, skyAccess = true)
+	public void fliesOverAHillUnderSnowLayers(GameTestHelper helper) {
+		fliesOverASnowyHill(helper, Blocks.DIRT.defaultBlockState(), 3);
+	}
+
+	private static void fliesOverASnowyHill(GameTestHelper helper, BlockState hill, int layers) {
+		Grazer heron = heron(helper, ON_LAND.add(0, layers == 0 ? 0 : (layers - 1) / 8.0, 0), "day");
+		for (int x = 0; x < POOL_FROM; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				int top = FLOOR_Y;
+				if (x == HILL_X) {
+					helper.setBlock(x, ++top, z, hill);
+					helper.setBlock(x, ++top, z, hill);
+				}
+				if (layers > 0) {
+					helper.setBlock(x, top + 1, z, Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, layers));
+				}
+			}
+		}
+		List<String> trace = new ArrayList<>();
+		helper.onEachTick(() -> {
+			if (heron.tickCount % 10 == 0) {
+				trace.add(String.format(Locale.ROOT, "%d %s %s%s", heron.tickCount, helper.relativeVec(heron.position()),
+						heron.isNoGravity() ? "aloft " : "", heron.reason()));
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue(heron.isInWater() && !heron.isNoGravity(), trace.toString()));
 	}
 
 	/** Fed on land, it does not fly to the water. */
