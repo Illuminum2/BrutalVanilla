@@ -36,7 +36,14 @@ class ClimbPlanTests(unittest.TestCase):
                        'new Defend("defend", "attack", 0.06F, 100, 2, 0, '
                        'ThreatStart.any(ThreatStart.all(ThreatStart.hurt(100), ThreatStart.within(2)))), '
                        'new Action("hang", "hang", new Duration(600, 2400)), 0.511, "main")'})
-        self.assertEqual(["alert"], deferred)
+        self.assertEqual([], deferred)
+
+    def test_an_alert_that_does_more_than_stay_awake_says_what_waits(self):
+        for change, waits in (({"watch": {"action": "hang"}}, ["alert.watch (a climber only stays awake)"]),
+                              ({"sends": "alarm"}, ["alert.sends (a climber sends no alarm)"]),
+                              ({"hold": [2, 8]}, ["alert.hold (ends.threat_gone decides)"])):
+            with self.subTest(change), changed_sloth(lambda plan: plan["behaviours"]["alert"].update(change)):
+                self.assertEqual(waits, climb_plan.compile_climb(ROOT, "brown_throated_sloth")[1])
 
     def test_only_carried_young_ride(self):
         for change, carrier, waits in (({"follows": "male"}, '"male"', []), ({"care": "follow"}, "null", ["follow"]),

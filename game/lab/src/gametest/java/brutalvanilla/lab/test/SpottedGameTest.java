@@ -115,6 +115,45 @@ public final class SpottedGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * A herd with its heads up notices the lion once it is in the air, not while it still crouches and pushes off. Ten
+	 * zebras, as each looks in another of the ten ticks of a think.
+	 */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void aHerdSeesALionOnlyOnceItLeaps(GameTestHelper helper) {
+		grass(helper);
+		var lion = new Animal(helper, Species.LION, LionPlan.PLAN, START);
+		helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, START.add(4, 0, 0)).manual();
+		List<Animal> herd = new ArrayList<>();
+		for (int i = 0; i < 10; i++) {
+			herd.add(new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(12, 0, 2 * i - 9)));
+		}
+		lion.routine.drives(0.8, 0, false);
+		Vec3[] crouched = {null};
+		boolean[] leapt = {false};
+		helper.onEachTick(() -> {
+			if (!leapt[0]) {
+				herd.forEach(zebra -> {
+					zebra.routine.drives(0, 0, false);
+					// It would else walk about.
+					zebra.mob.getNavigation().stop();
+				});
+			}
+			Clip clip = lion.mob.action();
+			if (leapt[0] || clip == null || !clip.name().equals("pounce")) {
+				return;
+			}
+			crouched[0] = crouched[0] == null ? lion.mob.position() : crouched[0];
+			leapt[0] = lion.mob.position().distanceTo(crouched[0]) > 0.1;
+			herd.forEach(zebra -> helper.assertTrue(leapt[0] || !zebra.mob.hasSpotted(lion.mob),
+					"seen before it leapt: " + zebra.trace));
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(leapt[0], "no leap: " + lion.trace);
+			helper.assertTrue(herd.stream().allMatch(zebra -> zebra.said("lion at ")), "not seen in its leap: " + lion.trace);
+		});
+	}
+
 	/** A swimmer ashore is stalked by the same rule. It never lowers its head here: holding still does not count as hunting, but the stalk ends after 3 minutes. */
 	@GameTest(structure = PAD, maxTicks = 4400, padding = 40)
 	public void aPolarBearRunsOutOfTimeOnAWakefulSeal(GameTestHelper helper) {

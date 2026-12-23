@@ -52,6 +52,40 @@ public final class YoungGameTest {
 				.thenSucceed();
 	}
 
+	/** Named at its birth, its mother is the farther cow: it walks past the near one, also once reloaded; with her gone the other will do. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aCalfKeepsToTheCowItWasBornTo(GameTestHelper helper) {
+		floor(helper);
+		Grazer other = grown(helper, Species.CATTLE, 5.5);
+		Grazer mother = grown(helper, Species.CATTLE, 19.5);
+		Grazer born = young(helper, Species.CATTLE, 9.5);
+		born.setBornTo(mother);
+		CompoundTag saved = saved(helper, born);
+		born.discard();
+		Grazer calf = young(helper, Species.CATTLE, 9.5);
+		calf.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(calf.distanceTo(mother) <= 3.5,
+						calf.behaviour() + " at " + calf.distanceTo(mother) + " from its mother, " + calf.reason()))
+				.thenExecute(mother::discard)
+				.thenWaitUntil(() -> helper.assertTrue(calf.distanceTo(other) <= 3.5,
+						calf.behaviour() + " at " + calf.distanceTo(other) + " from the other cow, " + calf.reason()))
+				.thenSucceed();
+	}
+
+	/** The same in the water. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void anOtterCubKeepsToTheOneItWasBornTo(GameTestHelper helper) {
+		pool(helper);
+		Grazer other = grown(helper, Species.EURASIAN_OTTER, 5.5);
+		Grazer mother = grown(helper, Species.EURASIAN_OTTER, 19.5);
+		Grazer cub = young(helper, Species.EURASIAN_OTTER, 8.5);
+		cub.setBornTo(mother);
+		helper.onEachTick(() -> helper.assertFalse(cub.parent() == other, "follows the nearer one: " + cub.reason()));
+		helper.succeedWhen(() -> helper.assertTrue(cub.distanceTo(mother) <= 3.5,
+				cub.behaviour() + " at " + cub.distanceTo(mother) + ", " + cub.reason()));
+	}
+
 	/** Bears live alone, so no group rule moves one; a cub still keeps to its mother. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void aCubFollowsThoughBearsLiveAlone(GameTestHelper helper) {

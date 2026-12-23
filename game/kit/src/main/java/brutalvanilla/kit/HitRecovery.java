@@ -9,16 +9,21 @@ import org.jspecify.annotations.Nullable;
 /**
  * A hit on a resting animal that has no {@link GroundRoutine} (#448): it wakes it, and keeps it from resting again until
  * no threat was sensed for its plan's {@link Recovery}, by the ground routine's rule (the owner on #385). Its attacker
- * counts as a threat, whatever it is. It may do anything else meanwhile.
+ * counts as a threat, whatever it is. It may do anything else meanwhile. An animal that {@link #watch}es keeps from
+ * resting the same way while it is awake and senses a threat, hit or not (the sloth's alert, #385).
  * shortcut: the ground routine still has its own copy of this rule; it can take this one once its file is free.
  */
 final class HitRecovery {
 	private static final int SECOND = 20;
 	private final AnimatedMob mob;
 	private final @Nullable Recovery plan;
+	/** Null for one no food in a player's hand draws. */
+	@Nullable Tempt tempt;
 	/** Hits before this tick do not wake it: when it lay down, or the hit after the one that woke it. */
 	private int from;
 	private boolean recovering;
+	/** Whether a hit started the wait, not a threat it sensed awake. */
+	private boolean hit;
 	private @Nullable LivingEntity attacker;
 	private int sinceThreat;
 
@@ -42,6 +47,7 @@ final class HitRecovery {
 		from = at + 1;
 		if (plan != null) {
 			recovering = true;
+			hit = true;
 			attacker = by;
 			sinceThreat = 0;
 		}
@@ -54,8 +60,7 @@ final class HitRecovery {
 			return;
 		}
 		sinceThreat++;
-		if (mob.thinks() && (senses(attacker) || mob.level().getEntitiesOfClass(LivingEntity.class,
-				mob.getBoundingBox().inflate(plan.within()), this::isThreat).stream().anyMatch(this::senses))) {
+		if (mob.thinks() && (senses(attacker) || threatNear())) {
 			sinceThreat = 0;
 		}
 		if (plan.over(sinceThreat)) {
@@ -64,9 +69,28 @@ final class HitRecovery {
 		}
 	}
 
+	/**
+	 * One look while awake: a threat it senses within its alert's distance keeps it from resting until none was sensed for
+	 * its {@code threat_gone}, as after a hit. It does nothing else about it.
+	 */
+	void watch() {
+		if (plan == null || recovering || !threatNear()) {
+			return;
+		}
+		recovering = true;
+		hit = false;
+		sinceThreat = 0;
+	}
+
 	/** Why it may not rest now, null where it may. */
 	@Nullable String noRest() {
-		return recovering ? "a hit woke it, until no threat for " + plan.goneTicks() / SECOND + " s" : null;
+		return !recovering ? null
+				: (hit ? "a hit woke it" : "a threat near") + ", until no threat for " + plan.goneTicks() / SECOND + " s";
+	}
+
+	private boolean threatNear() {
+		return mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(plan.within()),
+				this::isThreat).stream().anyMatch(this::senses);
 	}
 
 	private boolean senses(@Nullable LivingEntity other) {
@@ -76,6 +100,6 @@ final class HitRecovery {
 	/** What a swimmer or flier fears: a player who can be hurt, a type in the ground routine's tag, or a hunter that charges. */
 	boolean isThreat(LivingEntity other) {
 		return other != mob && (GroundRoutine.charges(other, mob) || (other instanceof Player player
-				? !player.isCreative() && !player.isSpectator() : other.typeHolder().is(GroundRoutine.THREATS)));
+				? !player.isCreative() && !player.isSpectator() && (tempt == null || !tempt.offers(player)) : other.typeHolder().is(GroundRoutine.THREATS)));
 	}
 }

@@ -94,6 +94,40 @@ public final class FlightGameTest {
 				&& flier.mob.getX() - centre.x < -10, "at " + flier.mob.position().subtract(centre) + ": " + flier.trace));
 	}
 
+	/** On the ground under a tree's crown, which stops it on its way straight up: it flies out from under it and circles. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void soarsOutFromUnderACrown(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
+		crown(helper);
+		neverInABlock(helper, flier);
+		double ground = flier.mob.getY();
+		helper.succeedWhen(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
+				&& flier.mob.getY() - ground > SOAR_HEIGHT - 2, "still " + (flier.mob.getY() - ground) + " up: " + flier.trace));
+	}
+
+	/** The same at dusk, on its way to its ledge. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void fliesToItsLedgeFromUnderACrown(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DUSK);
+		crown(helper);
+		neverInABlock(helper, flier);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(flier.driver.where() == Where.LEDGE, "not at its ledge: " + flier.trace);
+			helper.assertTrue(flier.trace.stream().noneMatch(t -> t.contains("gave up")), "gave it up first: " + flier.trace);
+		});
+	}
+
+	/** A crown five wide, two blocks over where the bird starts, on a trunk beside it. */
+	private static void crown(GameTestHelper helper) {
+		BlockPos start = BlockPos.containing(ON_GROUND);
+		for (BlockPos pos : BlockPos.betweenClosed(start.offset(-2, 2, -2), start.offset(2, 3, 2))) {
+			helper.setBlock(pos, Blocks.OAK_LOG);
+		}
+		for (int y = 0; y < 2; y++) {
+			helper.setBlock(start.offset(1, y, 0), Blocks.OAK_LOG);
+		}
+	}
+
 	/** Soaring when a carcass appears and hunger rises: it comes down to it, lands there and eats until fed. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void comesDownToACarcassAndEats(GameTestHelper helper) {
@@ -154,6 +188,29 @@ public final class FlightGameTest {
 							"did not turn: " + flier.trace);
 				})
 				.thenSucceed();
+	}
+
+	/**
+	 * A carcass under a tree's crown, seen from the low ground beside it only, and another on a plateau, seen from over
+	 * the crown only: it does not turn between the two for good, but finds it cannot get down to the first and eats the
+	 * second.
+	 */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	public void doesNotHoverBetweenTwoCarcasses(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(18, FLOOR_Y, 0, PAD_SIZE - 1, FLOOR_Y + 5, PAD_SIZE - 1)) {
+			helper.setBlock(pos, Blocks.STONE);
+		}
+		for (BlockPos pos : BlockPos.betweenClosed(6, FLOOR_Y + 4, 10, 10, FLOOR_Y + 5, 14)) {
+			helper.setBlock(pos, Blocks.OAK_LOG);
+		}
+		helper.setBlock(8, FLOOR_Y + 1, 12, Blocks.CARPET.pink());
+		helper.setBlock(21, FLOOR_Y + 6, 12, Blocks.CARPET.pink());
+		Grazer vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, new Vec3(13.5, FLOOR_Y + 9, 12.5));
+		vulture.setNoGravity(true);
+		vulture.automatic("day");
+		helper.succeedWhen(() -> helper.assertTrue(vulture.action() != null
+				&& vulture.action().name().equals("eat_ground"), "does not eat, at " + helper.relativeVec(vulture.position())
+				+ ": " + vulture.behaviour() + ": " + vulture.reason()));
 	}
 
 	/**

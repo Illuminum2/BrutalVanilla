@@ -8,9 +8,11 @@ import brutalvanilla.anim.Odometer;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -116,7 +118,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Closer than this, a move has arrived. */
 	static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
-	private static final String TAG_FORM = "Form";
+	private static final String TAG_FORM = "Form", TAG_BORN_TO = "BornTo";
 	/** The names of the forms every mob has ({@code form_is}); a card may have others. */
 	public static final String MAIN = "main", YOUNG = "young";
 	/** Blocks within which a young one that follows this mob counts for {@link #withYoung}. Provisional: no plan has one. */
@@ -141,6 +143,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private double lastFrame = Double.NaN;
 	private String form = MAIN;
 	private @Nullable AnimatedMob parent;
+	private @Nullable UUID bornTo;
 
 	/** The action asked for while another plays; it starts once that one has played out. */
 	private @Nullable Request waiting;
@@ -948,6 +951,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		}
 		form = MAIN;
 		parent = null;
+		bornTo = null;
 		getAttribute(Attributes.SCALE).setBaseValue(1);
 		refreshDimensions();
 		setPos(room.get().add(0, -grown.height() / 2, 0));
@@ -957,6 +961,20 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** Server: its mass in kilograms by its plan, null where that is not known: others then judge it by its box. */
 	public @Nullable Double kilograms() {
 		return null;
+	}
+
+	/**
+	 * Server: names the parent of a young one, at its birth. It keeps to that one, wherever others are nearer, and is
+	 * saved with it. With that one dead, or out of its sight range, it follows the nearest grown one, as one never told does.
+	 */
+	public final void setBornTo(AnimatedMob parent) {
+		bornTo = parent.getUUID();
+	}
+
+	/** Server: the parent named at its birth, null with none alive within these blocks. */
+	final @Nullable AnimatedMob ownParent(double within) {
+		return bornTo != null && level() instanceof ServerLevel server
+				&& server.getEntity(bornTo) instanceof AnimatedMob own && own.isAlive() && distanceTo(own) <= within ? own : null;
 	}
 
 	/** Server: the grown one this young one follows, null with none. */
@@ -1029,12 +1047,16 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		if (!form.equals(MAIN)) {
 			output.putString(TAG_FORM, form);
 		}
+		if (bornTo != null) {
+			output.store(TAG_BORN_TO, UUIDUtil.CODEC, bornTo);
+		}
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
 		form = input.getString(TAG_FORM).orElse(MAIN);
+		bornTo = input.read(TAG_BORN_TO, UUIDUtil.CODEC).orElse(null);
 		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {

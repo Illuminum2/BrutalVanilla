@@ -47,9 +47,18 @@ fabricApi {
 }
 
 // With scenes given (tools/lab.py run) the server runs only their test, not the whole suite.
+// -PgtFilter='*otter*' runs only the tests whose id matches: the class and method in snake case, * and ? as wildcards.
+def gtFilter = System.getenv('LAB_SCENES') ? 'review_game_test_given_scenes' : findProperty('gtFilter')
 tasks.matching { it.name == 'runGameTest' }.configureEach {
-	if (System.getenv('LAB_SCENES')) {
-		jvmArgs '-Dfabric-api.gametest.filter=*:review_game_test_given_scenes'
+	if (gtFilter) {
+		jvmArgs "-Dfabric-api.gametest.filter=*:$gtFilter"
+		def log = layout.buildDirectory.file('run/gameTest/logs/latest.log')
+		// The server only warns and passes, so a misspelt filter would look like a success.
+		doLast {
+			if (log.get().asFile.text.contains('found no tests')) {
+				throw new GradleException("No GameTest matches $gtFilter")
+			}
+		}
 	}
 }
 
@@ -57,6 +66,31 @@ sourceSets {
 	gametest {
 		java.srcDir(files(fixtures.map { it.dir('java') }).builtBy('generateFixtures'))
 		resources.srcDir(files(fixtures.map { it.dir('resources') }).builtBy('generateFixtures'))
+	}
+}
+
+// Every class with a @GameTest runs: the list is made here, so none can be forgotten. -PgtShard=2/3 keeps the second
+// of three parts of about as many tests each; the parts together hold every class once.
+processGametestResources {
+	def tests = fileTree('src/gametest/java') { include '**/*.java' }
+	def shard = (findProperty('gtShard') ?: '1/1').split('/')*.toInteger()
+	if (shard.size() != 2 || shard[0] < 1 || shard[0] > shard[1]) {
+		throw new GradleException('gtShard must be part/parts, such as 2/3')
+	}
+	inputs.files(tests)
+	inputs.property('shard', shard)
+	doLast {
+		def counts = tests.files.collectEntries { [it.name - '.java', (it.text =~ /(?m)^\s*@GameTest\b/).count] }
+		def parts = (1..shard[1]).collect { [count: 0, names: []] }
+		counts.findAll { it.value }.sort { a, b -> b.value <=> a.value ?: a.key <=> b.key }.each { name, count ->
+			def part = parts.min { it.count }
+			part.count += count
+			part.names << "brutalvanilla.lab.test.$name".toString()
+		}
+		def mod = new File(destinationDir, 'fabric.mod.json')
+		def json = new groovy.json.JsonSlurper().parse(mod)
+		json.entrypoints['fabric-gametest'] = parts[shard[0] - 1].names.sort()
+		mod.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json))
 	}
 }
 
