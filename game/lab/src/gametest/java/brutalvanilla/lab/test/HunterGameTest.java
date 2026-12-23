@@ -288,7 +288,7 @@ public final class HunterGameTest {
 	}
 
 	/** Also at its kill: it leaves the meal instead of going back to it again and again. */
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	@GameTest(structure = PAD, maxTicks = 9600, padding = 40)
 	public void aStrongerDriveToRestEndsAMeal(GameTestHelper helper) {
 		var wolf = new Hunter(helper, GreyWolfPlan.PLAN);
 		still(helper, Species.CHICKEN, 6);
@@ -301,6 +301,10 @@ public final class HunterGameTest {
 						"did not sleep: " + wolf.trace))
 				.thenExecute(() -> helper.assertTrue(wolf.trace.stream().filter(t -> t.endsWith("eating")).count() == 1,
 						"went back to its meal: " + wolf.trace))
+				// Rested and hungry it comes back once, as its plan's returns allow.
+				.thenExecute(() -> wolf.routine.drives(0.8, 0, false))
+				.thenWaitUntil(() -> helper.assertTrue(wolf.trace.stream().filter(t -> t.endsWith("eating")).count() == 2,
+						"did not come back to its kill: " + wolf.trace))
 				.thenSucceed();
 	}
 
