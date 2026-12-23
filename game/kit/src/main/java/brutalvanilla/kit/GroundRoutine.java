@@ -207,6 +207,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Its warning plays a clip without a hold loop, which warns once it has played out. */
 	private boolean warnsOnce;
 	private boolean struck;
+	/** Something stopped this charge: it goes by paths for the rest of it. */
+	private boolean chargesRound;
 	/** What hurt a member of its group it heard, and when. */
 	private @Nullable LivingEntity foe;
 	private int foeAt;
@@ -605,7 +607,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (stepping && mob.isMoving()) {
 			return plan.wander().gait();
 		}
-		if (mob.isMoving() && (response == Response.DEFEND || feed != null)) {
+		if (response == Response.DEFEND && (mob.isMoving() || walking()) || mob.isMoving() && feed != null) {
 			var gait = mob.rig().gaitFor(response == Response.DEFEND ? plan.threats().defend().speed()
 					: feed.stepSpeed());
 			return gait == null ? "stand" : gait.name();
@@ -1637,7 +1639,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		watching = false;
 		warnsOnce = false;
 		if (response == Response.DEFEND) {
-			mob.stopMove();
+			endCharge();
 			struck = false;
 			bluffing = null;
 		}
@@ -2046,22 +2048,41 @@ public final class GroundRoutine implements AnimalRoutine {
 			bluffing = defend.bluff() > 0 && mob.distanceTo(target) > shortOf && random.nextDouble() < defend.bluff();
 		}
 		if (bluffing && mob.distanceTo(target) <= shortOf) {
-			mob.stopMove();
+			endCharge();
 			reason = "bluffed: stopped short";
 			struck = true;
 		} else if (!bluffing && mob.distanceTo(target) <= strikeAt) {
+			endCharge();
 			if (defend.running() && mob.distanceTo(target) > reach(target)) {
 				mob.move(target.position(), defend.speed());
 			} else {
-				mob.stopMove();
 				face(target);
 			}
 			mob.play(defend.strike());
 			struck = true;
-		} else if (!mob.isMoving() || mob.thinks()) {
-			mob.move(target.position(), defend.speed());
+		} else if (!mob.isMoving() && !walking() || mob.thinks()) {
+			charge(target, defend.speed());
 		}
 		return false;
+	}
+
+	/** At the threat: straight, and once something has stopped it, by a path round that where there is one. */
+	private void charge(LivingEntity target, float speed) {
+		chargesRound |= mob.horizontalCollision;
+		Path path = chargesRound ? mob.getNavigation().createPath(target, 1) : null;
+		if (path != null && path.canReach()) {
+			mob.stopMove();
+			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
+		} else {
+			mob.getNavigation().stop();
+			mob.move(target.position(), speed);
+		}
+	}
+
+	private void endCharge() {
+		chargesRound = false;
+		mob.stopMove();
+		mob.getNavigation().stop();
 	}
 
 	/** Centre to centre, where the strike's travel meets the other's side. */
