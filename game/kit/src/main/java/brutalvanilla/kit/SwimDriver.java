@@ -64,6 +64,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final double[] WITHIN = {0.5, 0, 1};
 	/** The same for food, so that its feet are in the food's own block. */
 	private static final double AT_FOOD = 0.3;
+	/** The same for a turn of its way round: past it, a body as wide as the gap has to fit. The game drops smaller steps. */
+	private static final double AT_TURN = 0.005;
 	/** Provisional: seconds until it looks for a way round again after it found none. */
 	private static final int NO_WAY = 10;
 	/** Blocks a tick it goes up or down at most, and blocks above a dive's block its feet stay, to be inside it. */
@@ -1233,7 +1235,7 @@ public final class SwimDriver implements AnimalRoutine {
 				targetUntil = Math.max(targetUntil, mob.tickCount + (int) (2 * length / speed * SECOND) + 5 * SECOND);
 			}
 		}
-		while (!way.isEmpty() && horizontal(way.peek()) <= AT_FOOD
+		while (!way.isEmpty() && horizontal(way.peek()) <= AT_TURN
 				&& (!routine.dives() || Math.abs(way.peek().y - mob.getY()) < 2 * IN_BLOCK)) {
 			way.poll();
 		}
