@@ -7,11 +7,23 @@ import static brutalvanilla.lab.test.TemptGameTest.remove;
 
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.UnaryOperator;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Portal;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -138,6 +150,108 @@ public final class ShoulderGameTest {
 							parrots.size() + " parrots, " + state(parrot, player));
 				})
 				.thenSucceed();
+	}
+
+	/** Its owner goes through a nether portal: it gets off in it and goes through after them. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aParrotIsNeitherLostNorDoubledInAPortal(GameTestHelper helper) {
+		staysOne(helper, player -> {
+			BlockPos feet = player.blockPosition();
+			helper.getLevel().setBlock(feet, Blocks.NETHER_PORTAL.defaultBlockState(), Block.UPDATE_CLIENTS);
+			var through = ((Portal) Blocks.NETHER_PORTAL).getPortalDestination(helper.getLevel(), player, feet);
+			helper.assertTrue(through != null && through.newLevel().dimension() == Level.NETHER, "no way through");
+			player.teleport(through);
+			helper.assertTrue(player.level().dimension() == Level.NETHER, "not through");
+			return player;
+		});
+	}
+
+	/** As by a command, with no portal to go after them through. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aParrotStaysBehindOnceWhenItsOwnerChangesDimension(GameTestHelper helper) {
+		staysOne(helper, player -> {
+			ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
+			player.teleport(new TeleportTransition(end, new Vec3(0, 100, 0), Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
+			helper.assertTrue(player.level() == end, "not there");
+			return player;
+		});
+	}
+
+	/** As through an end gateway: it stays on, and is there again once the chunks at the other end have loaded. */
+	@GameTest(structure = PAD, maxTicks = 40000, padding = 40)
+	public void aParrotGoesAlongWithinADimension(GameTestHelper helper) {
+		staysOne(helper, player -> {
+			player.teleport(new TeleportTransition(helper.getLevel(), player.position().add(0, 0, 5000), Vec3.ZERO, 0, 0,
+					TeleportTransition.DO_NOTHING));
+			// Loads the chunks there, as the client's answer does in the game.
+			helper.getLevel().getChunkSource().move(player);
+			return player;
+		});
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aParrotOutlivesItsOwner(GameTestHelper helper) {
+		staysOne(helper, player -> {
+			// A blow does nothing to a player whose client has not loaded, as this one's never does.
+			player.setHealth(0);
+			player.die(helper.getLevel().damageSources().genericKill());
+			return helper.getLevel().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+		});
+	}
+
+	/** The player's file is saved with it on their shoulder, and must not bring a second one back. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aParrotIsNotDoubledWhenItsOwnerComesBack(GameTestHelper helper) {
+		staysOne(helper, player -> {
+			remove(helper, player);
+			var saved = helper.getLevel().getServer().getPlayerList().loadPlayerData(new NameAndId(player.getGameProfile()));
+			helper.assertTrue(saved.isPresent() && saved.get().contains("Passengers"), "saved without it");
+			ServerPlayer back = player(helper, player.getGameProfile(), 20, Items.STICK);
+			back.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved.get()));
+			return back;
+		});
+	}
+
+	/** It perches, its owner goes away (and is another player object after that), and for 5 seconds it is there just once. */
+	private static void staysOne(GameTestHelper helper, UnaryOperator<ServerPlayer> goes) {
+		ground(helper);
+		LabAnimal parrot = parrot(helper);
+		ServerPlayer player = player(helper, 12, Items.STICK);
+		parrot.setOwner(player);
+		ServerPlayer[] after = new ServerPlayer[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(perches(parrot, player), state(parrot, player)))
+				.thenExecute(() -> after[0] = goes.apply(player))
+				// Until then nothing there is in the world's list.
+				.thenWaitUntil(() -> helper.assertTrue(after[0].level().areEntitiesLoaded(after[0].chunkPosition().pack()),
+						"its owner's chunk does not load"))
+				.thenIdle(2)
+				.thenExecuteFor(100, () -> {
+					var all = owned(helper, player);
+					helper.assertTrue(all.size() == 1 && all.get(0).getUUID().equals(parrot.getUUID()) && all.get(0).isAlive()
+							&& all.get(0).shouldBeSaved(), all.size() + " parrots: " + all);
+					Entity on = all.get(0).getVehicle();
+					helper.assertTrue(on == null || on == after[0] && on.level() == all.get(0).level(), "still on " + on);
+				})
+				.thenExecute(() -> {
+					helper.assertTrue(after[0].level().dimension() != Level.NETHER
+							|| owned(helper, player).get(0).level() == after[0].level(), "not through the portal after its owner");
+					remove(helper, after[0]);
+				})
+				.thenSucceed();
+	}
+
+	/** This player's parrots in every dimension. */
+	private static List<LabAnimal> owned(GameTestHelper helper, ServerPlayer player) {
+		List<LabAnimal> all = new ArrayList<>();
+		for (ServerLevel level : helper.getLevel().getServer().getAllLevels()) {
+			for (Entity entity : level.getAllEntities()) {
+				if (entity instanceof LabAnimal animal && player.getUUID().equals(animal.ownerId())) {
+					all.add(animal);
+				}
+			}
+		}
+		return all;
 	}
 
 	private static LabAnimal parrot(GameTestHelper helper) {

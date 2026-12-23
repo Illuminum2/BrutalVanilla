@@ -195,7 +195,12 @@ public final class TemptGameTest {
 	 * A survival player in the level's list of players, as a real one is: the helper's own one there is always creative.
 	 */
 	static ServerPlayer player(GameTestHelper helper, int x, Item holds) {
-		var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "tempter"), false);
+		return player(helper, new GameProfile(UUID.randomUUID(), "tempter"), x, holds);
+	}
+
+	/** Also one who has been here before. */
+	static ServerPlayer player(GameTestHelper helper, GameProfile profile, int x, Item holds) {
+		var cookie = CommonListenerCookie.createInitial(profile, false);
 		var server = helper.getLevel().getServer();
 		ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation()) {
 			@Override
