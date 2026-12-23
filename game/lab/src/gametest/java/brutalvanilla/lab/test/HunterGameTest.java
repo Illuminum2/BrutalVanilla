@@ -257,6 +257,23 @@ public final class HunterGameTest {
 				.thenSucceed();
 	}
 
+	/** Prey that is farther off than a hunt may start ends its stalk, and it takes the one still near. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 40)
+	public void aStalkEndsOnceItsPreyIsOutOfRange(GameTestHelper helper) {
+		var lion = new Hunter(helper, Species.LION, LionPlan.PLAN);
+		var first = still(helper, Species.PLAINS_ZEBRA, 8);
+		var second = still(helper, Species.PLAINS_ZEBRA, 12);
+		lion.routine.drives(0.8, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(lion.mob.getTarget() == first, "not after the first: " + lion.trace))
+				.thenExecute(() -> {
+					first.setNoGravity(true);
+					first.snapTo(first.getX(), first.getY() + 30, first.getZ());
+				})
+				.thenWaitUntil(() -> helper.assertTrue(lion.mob.getTarget() == second, "still after the first: " + lion.trace))
+				.thenSucceed();
+	}
+
 	/** One whose pounce kills goes to its meal without a bite. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void aPounceThatKillsLeadsToTheMeal(GameTestHelper helper) {
