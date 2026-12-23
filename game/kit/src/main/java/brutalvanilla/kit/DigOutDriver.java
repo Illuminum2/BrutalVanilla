@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -277,13 +278,14 @@ public final class DigOutDriver {
 		halt();
 	}
 
-	/** To the burrow its prey is at: a path to it once a think, or straight on once it is near. */
+	/** To the burrow its prey is at: a path to it once a think, or straight on once it is near and the ground is safe. */
 	private void follow(LivingEntity target) {
 		if (!mob.thinks() || mob.isMoving() || !mob.getNavigation().isDone() || !mob.onGround()) {
 			return;
 		}
 		float speed = plan.dig().go().speed();
-		if (Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= STEP_TO) {
+		if (Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= STEP_TO
+				&& StraightWay.safe(mob, target.position())) {
 			pathless = 0;
 			mob.move(target.position(), speed);
 			return;
@@ -331,13 +333,19 @@ public final class DigOutDriver {
 		}
 		Vec3 to = new Vec3(at.x(), at.y(), at.z());
 		if (!eating && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
-			if (!mob.isMoving()) {
-				if (++killTries > KILL_TRIES) {
+			if (!mob.isMoving() && mob.getNavigation().isDone()) {
+				boolean safe = StraightWay.safe(mob, to);
+				Path round = safe ? null : mob.getNavigation().createPath(BlockPos.containing(to), 1);
+				if (++killTries > KILL_TRIES || !safe && (round == null || !round.canReach())) {
 					leaveKill("left its kill");
 					return hunger;
 				}
 				reason = "going to its kill";
-				mob.move(to, plan.dig().go().speed());
+				if (safe) {
+					mob.move(to, plan.dig().go().speed());
+				} else {
+					mob.getNavigation().moveTo(round, mob.speedModifier(plan.dig().go().speed()));
+				}
 			}
 			return hunger;
 		}
