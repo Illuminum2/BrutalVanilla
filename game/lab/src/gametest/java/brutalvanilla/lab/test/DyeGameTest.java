@@ -33,12 +33,12 @@ public final class DyeGameTest {
 		LabAnimal sheep = animal(helper, Species.DOMESTIC_SHEEP);
 		ServerPlayer player = player(helper);
 		helper.assertTrue(sheep.dyeColor() == null, "dyed from the start");
-		ItemStack dyes = use(player, sheep, new ItemStack(Items.RED_DYE, 3));
+		ItemStack dyes = use(player, sheep, new ItemStack(Items.DYE.pick(DyeColor.RED), 3));
 		helper.assertTrue(sheep.dyeColor() == DyeColor.RED, "colour " + sheep.dyeColor());
 		helper.assertTrue(dyes.getCount() == 2, "dyes left: " + dyes.getCount());
 		use(player, sheep, dyes);
 		helper.assertTrue(dyes.getCount() == 2, "the same colour took a dye: " + dyes.getCount());
-		use(player, sheep, new ItemStack(Items.BLUE_DYE));
+		use(player, sheep, new ItemStack(Items.DYE.pick(DyeColor.BLUE)));
 		helper.assertTrue(sheep.dyeColor() == DyeColor.BLUE, "colour " + sheep.dyeColor());
 		player.level().getServer().getPlayerList().remove(player);
 		helper.succeed();
@@ -48,7 +48,7 @@ public final class DyeGameTest {
 	public void aCowTakesNoDye(GameTestHelper helper) {
 		LabAnimal cow = animal(helper, Species.CATTLE);
 		ServerPlayer player = player(helper);
-		ItemStack dyes = use(player, cow, new ItemStack(Items.RED_DYE, 3));
+		ItemStack dyes = use(player, cow, new ItemStack(Items.DYE.pick(DyeColor.RED), 3));
 		helper.assertTrue(cow.dyeColor() == null && dyes.getCount() == 3, cow.dyeColor() + ", " + dyes.getCount());
 		// The sheep beside it does, so the use itself works.
 		LabAnimal sheep = animal(helper, Species.DOMESTIC_SHEEP);
@@ -62,7 +62,7 @@ public final class DyeGameTest {
 	public void aDyedSheepIsSavedAndComesBack(GameTestHelper helper) {
 		LabAnimal sheep = animal(helper, Species.DOMESTIC_SHEEP);
 		ServerPlayer player = player(helper);
-		use(player, sheep, new ItemStack(Items.LIME_DYE));
+		use(player, sheep, new ItemStack(Items.DYE.pick(DyeColor.LIME)));
 		player.level().getServer().getPlayerList().remove(player);
 		var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
 		sheep.saveWithoutId(output);
