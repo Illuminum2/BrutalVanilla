@@ -2272,7 +2272,11 @@ public final class GroundRoutine implements AnimalRoutine {
 				if (target == null || mob.distanceTo(target) <= reach(target)) {
 					mob.stopMove();
 				} else if (mob.thinks()) {
-					mob.move(target.position(), defend.speed());
+					if (StraightWay.safe(mob, target.position())) {
+						mob.move(target.position(), defend.speed());
+					} else {
+						mob.stopMove();
+					}
 				}
 			}
 			return false;
@@ -2307,30 +2311,40 @@ public final class GroundRoutine implements AnimalRoutine {
 			struck = true;
 		} else if (!bluffing && mob.distanceTo(target) <= strikeAt) {
 			endCharge();
-			if (defend.running() && mob.distanceTo(target) > reach(target)) {
+			if (defend.running() && mob.distanceTo(target) > reach(target)
+					&& StraightWay.safe(mob, target.position())) {
 				mob.move(target.position(), defend.speed());
 			} else {
 				face(target);
 			}
 			mob.play(defend.strike());
 			struck = true;
-		} else if (!mob.isMoving() && !walking() || mob.thinks()) {
-			charge(target, defend.speed());
+		} else if ((!mob.isMoving() && !walking() || mob.thinks()) && !charge(target, defend.speed())) {
+			endCharge();
+			reason = "stopped: no safe way to the threat";
+			struck = true;
 		}
 		return false;
 	}
 
-	/** At the threat: straight, and once something has stopped it, by a path round that where there is one. */
-	private void charge(LivingEntity target, float speed) {
-		chargesRound |= mob.horizontalCollision;
+	/**
+	 * At the threat: straight, and once something has stopped it or the ground ahead is unsafe, by a path round that
+	 * where there is one. False where only the unsafe way is left.
+	 */
+	private boolean charge(LivingEntity target, float speed) {
+		boolean safe = StraightWay.safe(mob, target.position());
+		chargesRound |= mob.horizontalCollision || !safe;
 		Path path = chargesRound ? mob.getNavigation().createPath(target, 1) : null;
 		if (path != null && path.canReach()) {
 			mob.stopMove();
 			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
-		} else {
+			return true;
+		}
+		if (safe) {
 			mob.getNavigation().stop();
 			mob.move(target.position(), speed);
 		}
+		return safe;
 	}
 
 	private void endCharge() {

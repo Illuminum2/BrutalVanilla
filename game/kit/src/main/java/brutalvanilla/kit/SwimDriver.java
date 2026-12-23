@@ -1075,7 +1075,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/**
 	 * At the threat and one strike, as the ground routine's; {@link #swim} takes it there in the water. One that never
-	 * walks leaves off a threat out of the water.
+	 * walks leaves off a threat out of the water, and on land any leaves off one with unsafe ground before it.
 	 */
 	private void charge(GroundPlan.Defend defend) {
 		LivingEntity threat = threats.threat();
@@ -1097,6 +1097,11 @@ public final class SwimDriver implements AnimalRoutine {
 			mob.stopMove();
 			target = threat.position();
 		} else if (threat != null && (!mob.isMoving() || mob.thinks())) {
+			if (!StraightWay.safe(mob, threat.position())) {
+				halt();
+				threats.charged();
+				return;
+			}
 			target = null;
 			mob.move(threat.position(), landSpeed());
 		}

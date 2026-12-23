@@ -414,7 +414,9 @@ same gait (the woolly rhinoceros's) is made on the run: it starts early
 enough that its `hit` falls as the animal arrives, and there it stops. The
 hit lands at the strike's `hit` mark, and another warning comes before the next charge.
 A charge that something stops goes on by a path round it, also while the threat is
-out of sight. It
+out of sight. So does one with a deep drop, lava or the like on its straight way; with
+no way round, the animal stays on its side and warns again. A swimmer charging on land
+does not look for a way round. It
 gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit, and it does not lie down again while its
