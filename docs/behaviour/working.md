@@ -883,7 +883,9 @@ the feed's `move` and starts the feed only within `AT_FOOD`. On the way it
 asks its site once a think, as the lookup scans the world. Hunger falls
 evenly while it eats (`hungerWhileEating`), so a meal cut short, by the
 carcass going, water or a stronger drive to rest, keeps the rest.
-One it finds no way to it leaves alone for 5 to 10 seconds. A plan
+One it finds no way to it leaves alone for 5 to 10 seconds. The last
+steps go straight only over safe ground (`StraightWay`), else by a path
+round, and so do a digger's to a burrow and to its kill. A plan
 with no carrion feed, such as one that takes only live prey, is never fed
 carrion. The spotted hyena runs it in the lab, with a pink `carrion`
 carpet as the carcass (#478).

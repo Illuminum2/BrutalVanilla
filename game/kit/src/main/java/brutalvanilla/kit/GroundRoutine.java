@@ -2605,7 +2605,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * On its way to the carcass: a path to it, or a straight step once it is near and nothing stands between. One it finds
+	 * On its way to the carcass: a path to it, or a straight step once it is near and the ground between is safe. One it finds
 	 * no way to it leaves alone for a while.
 	 */
 	private void goTo(Seen target, float speed) {
@@ -2614,7 +2614,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		Vec3 to = new Vec3(target.x(), target.y(), target.z());
 		if (Math.hypot(to.x - mob.getX(), to.z - mob.getZ()) <= STEP_TO && !mob.horizontalCollision
-				&& Math.abs(to.y - mob.getY()) <= mob.maxUpStep()) {
+				&& Math.abs(to.y - mob.getY()) <= mob.maxUpStep() && StraightWay.safe(mob, to)) {
 			mob.move(to, speed);
 			return;
 		}
