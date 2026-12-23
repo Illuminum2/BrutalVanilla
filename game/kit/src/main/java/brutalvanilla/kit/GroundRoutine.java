@@ -2783,8 +2783,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		Set<GroundPlan.Feed> tried = new HashSet<>();
 		while (true) {
 			GroundPlan.Feed meal = plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), f -> !tried.contains(f)
-					&& due(f) && places.computeIfAbsent(f, k -> Optional.ofNullable(nearest(k, pos -> grows(k, pos), home(),
-							range(k)))).isPresent());
+					&& due(f) && places.computeIfAbsent(f, k -> Optional.ofNullable(nearestFood(k))).isPresent());
 			if (meal == null) {
 				return false;
 			}
@@ -2794,6 +2793,23 @@ public final class GroundRoutine implements AnimalRoutine {
 			}
 			tried.add(meal);
 		}
+	}
+
+	/** The nearest of its food with no other animal at it, else the nearest: two at one spot push each other off it. */
+	private @Nullable BlockPos nearestFood(GroundPlan.Feed feed) {
+		BlockPos nearest = nearest(feed, pos -> grows(feed, pos), home(), range(feed));
+		if (nearest == null || !taken(nearest)) {
+			return nearest;
+		}
+		BlockPos free = nearest(List.of(feed, "free"), pos -> grows(feed, pos) && !taken(pos), home(), range(feed));
+		return free == null ? nearest : free;
+	}
+
+	/** Whether another animal stands where this one's body would be on that block. */
+	private boolean taken(BlockPos pos) {
+		var body = mob.getBoundingBox().move(Vec3.atBottomCenterOf(pos).subtract(mob.position()));
+		return !mob.level().getEntitiesOfClass(AnimatedMob.class, body,
+				o -> o != mob && o.isAlive() && !o.isMoving() && o.getNavigation().isDone()).isEmpty();
 	}
 
 	private boolean grows(GroundPlan.Feed feed, BlockPos pos) {

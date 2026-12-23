@@ -66,7 +66,9 @@ burrow or den is only its entrance: the animal sleeps visibly on the
 mark, which reports the burrow zone (#375). When the food or place it
 needs is not under it, the animal walks to the nearest, within its
 `wander.range` of its spawn point and at most 16 blocks away: "hungry,
-going to its fruit". With both due, a rest in its sleep time comes first,
+going to its fruit". Food where another animal already stands comes last,
+as two at one spot push each other off it.
+With both due, a rest in its sleep time comes first,
 otherwise the stronger drive (#385). With none in reach, or no whole path
 to the nearest, it wanders on and its `reason` says what it lacks.
 A plan's `wander.home` names a home place. Its home is the nearest such

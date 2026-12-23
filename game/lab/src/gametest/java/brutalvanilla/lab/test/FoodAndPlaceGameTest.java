@@ -103,6 +103,24 @@ public final class FoodAndPlaceGameTest {
 		walksToItsFoodAndEats(helper, Species.RETICULATED_GIRAFFE, BROWSE, "browse", "browse");
 	}
 
+	/** Two that stand nearest to the same leaves do not push each other off them: the second goes to the next. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void twoGiraffesEatAtDifferentLeaves(GameTestHelper helper) {
+		Grazer first = spawn(helper, Species.RETICULATED_GIRAFFE, Blocks.AIR, "day");
+		Grazer second = helper.spawnWithNoFreeWill(Species.RETICULATED_GIRAFFE, CENTRE.add(0, 0, 3));
+		helper.setBlock(16, FLOOR_Y + 1, 13, BROWSE);
+		helper.setBlock(20, FLOOR_Y + 1, 13, BROWSE);
+		second.automatic("day");
+		int[] together = {0};
+		helper.onEachTick(() -> together[0] = grazes(first) && grazes(second) ? together[0] + 1 : 0);
+		helper.succeedWhen(() -> helper.assertTrue(together[0] >= 100, "not both eating for 5 s: " + first.reason() + " | "
+				+ second.reason()));
+	}
+
+	private static boolean grazes(Grazer mob) {
+		return plays(mob, "browse") && mob.phase() == Phase.HOLD;
+	}
+
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void bearWalksToItsFruitAndEatsThere(GameTestHelper helper) {
 		walksToItsFoodAndEats(helper, Species.BEAR, FRUIT, "eat_ground", "fruit");
