@@ -35,13 +35,23 @@ public final class HighBankGameTest {
 		getsOut(helper, Species.COMMON_FROG);
 	}
 
+	/** In water one block deep it wades, and from its floor the bank is two blocks up. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aMooseThatWadesGetsUpAHighBank(GameTestHelper helper) {
+		getsOut(helper, Species.MOOSE, 1);
+	}
+
 	private static void getsOut(GameTestHelper helper, EntityType<Grazer> species) {
+		getsOut(helper, species, WATER);
+	}
+
+	private static void getsOut(GameTestHelper helper, EntityType<Grazer> species, int deep) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				boolean pool = x >= FROM && x <= TO && z >= FROM && z <= TO;
 				helper.setBlock(x, 0, z, Blocks.STONE);
 				for (int y = 1; y <= WATER; y++) {
-					helper.setBlock(x, y, z, pool ? Blocks.WATER : Blocks.DIRT);
+					helper.setBlock(x, y, z, pool && y > WATER - deep ? Blocks.WATER : Blocks.DIRT);
 				}
 				helper.setBlock(x, BANK, z, pool ? Blocks.AIR : Blocks.GRASS_BLOCK);
 			}
