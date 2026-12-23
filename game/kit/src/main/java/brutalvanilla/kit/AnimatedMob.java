@@ -122,7 +122,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
 	private static final String TAG_FORM = "Form", TAG_BORN_TO = "BornTo";
-	private static final String TAG_OWNER = "Owner", TAG_SITTING = "Sitting";
+	private static final String TAG_OWNER = "Owner", TAG_SITTING = "Sitting", TAG_PATIENCE = "Patience";
 	/** The names of the forms every mob has ({@code form_is}); a card may have others. */
 	public static final String MAIN = "main", YOUNG = "young";
 	/** Blocks within which a young one that follows this mob counts for {@link #withYoung}. Provisional: no plan has one. */
@@ -372,6 +372,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
 		super.customServerAiStep(level);
+		if (ride != null) {
+			ride.tames();
+		}
 		Vec3 target = moveTarget;
 		if (target == null) {
 			return;
@@ -1156,6 +1159,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			output.store(TAG_OWNER, UUIDUtil.CODEC, ownerId);
 			output.putBoolean(TAG_SITTING, sitting);
 		}
+		if (ride != null) {
+			output.putInt(TAG_PATIENCE, ride.patience);
+		}
 	}
 
 	@Override
@@ -1165,6 +1171,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		bornTo = input.read(TAG_BORN_TO, UUIDUtil.CODEC).orElse(null);
 		ownerId = input.read(TAG_OWNER, UUIDUtil.CODEC).orElse(null);
 		sitting = input.getBooleanOr(TAG_SITTING, false);
+		if (ride != null) {
+			ride.patience = input.getIntOr(TAG_PATIENCE, 0);
+		}
 		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {
