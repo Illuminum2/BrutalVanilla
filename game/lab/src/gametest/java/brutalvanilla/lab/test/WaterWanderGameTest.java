@@ -75,6 +75,36 @@ public final class WaterWanderGameTest {
 				.thenSucceed();
 	}
 
+	/** Between trunks and banks it swims only where its whole body has room, instead of pushing against them. */
+	@GameTest(structure = PAD, maxTicks = 2100, padding = 32)
+	public void theHippoDoesNotPushAgainstTrunksInItsPool(GameTestHelper helper) {
+		Swimmer hippo = new Swimmer(helper, true, null, Species.COMMON_HIPPOPOTAMUS, CommonHippopotamusPlan.PLAN,
+				new Vec3(15.5, GRASS_Y + 0.2, 12.5));
+		for (int[] trunk : new int[][] {{13, 10}, {18, 10}, {13, 15}, {18, 15}}) {
+			for (int y = GRASS_Y - 1; y <= GRASS_Y + 2; y++) {
+				helper.setBlock(trunk[0], y, trunk[1], Blocks.OAK_LOG);
+			}
+		}
+		Vec3[] last = {hippo.mob.position()};
+		int[] ticks = {0, 0, 0};
+		helper.startSequence()
+				.thenExecuteFor(2000, () -> {
+					hippo.routine.drives(0, 0, false);
+					Vec3 at = hippo.mob.position();
+					boolean moved = Math.hypot(at.x - last[0].x, at.z - last[0].z) > 0.005;
+					boolean wants = hippo.swims() && hippo.routine.reason().startsWith("swimming about");
+					last[0] = at;
+					ticks[0] += wants && moved ? 1 : 0;
+					ticks[1] = wants && !moved ? ticks[1] + 1 : 0;
+					ticks[2] = Math.max(ticks[2], ticks[1]);
+				})
+				.thenExecute(() -> {
+					helper.assertTrue(ticks[0] > 200, "swam for only " + ticks[0] + " ticks, " + hippo.state());
+					helper.assertTrue(ticks[2] <= 20, "pushed for " + ticks[2] + " ticks without getting on");
+				})
+				.thenSucceed();
+	}
+
 	/** On the pool the gull swims about; hungry, it leaves it. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void theGullFloatsUntilItIsHungry(GameTestHelper helper) {
