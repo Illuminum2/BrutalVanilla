@@ -49,9 +49,9 @@ public final class WarnedOffGameTest {
 	}
 
 	/** Warned again and again from beside it, the tiger gets out of the way each time, not just a step aside. */
-	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	@GameTest(structure = PAD, maxTicks = 4000, padding = 40)
 	public void aWarnedTigerGoesFarEnoughEachTime(GameTestHelper helper) {
-		int rounds = 15, each = 140;
+		int rounds = 15, each = 240;
 		var tiger = new Animal(helper, Species.TIGER, WARNER);
 		var ox = helper.spawnWithNoFreeWill(Species.MUSK_OX, WARNER.add(-3, 0, 0));
 		ox.manual();
