@@ -59,6 +59,14 @@ public final class GroundFlee {
 		}
 	}
 
+	// PROBE, not to be merged: failures in a row before it pauses (0: never), and what the searches cost.
+	public static int probeAfter;
+	public static long probeNanos, probeSearches, probePaths, probeFailed, probeTicks, probePauses;
+	/** Failures in a row before a way was found, or a flight ended. */
+	public static final int[] PROBE_FOUND = new int[30], PROBE_ENDED = new int[30];
+	private int misses;
+	private int nextTry;
+
 	/** The flight it runs, or ran last. */
 	private Plan plan;
 	private final AnimatedMob mob;
@@ -221,6 +229,8 @@ public final class GroundFlee {
 	private void start() {
 		fleeing = true;
 		ran = 0;
+		misses = 0;
+		nextTry = 0;
 		limit = plan.time().sample(random);
 		mob.stopMove();
 		if (mob.action() != null) {
@@ -241,6 +251,7 @@ public final class GroundFlee {
 			return false;
 		}
 		ran++;
+		probeTicks++;
 		if (refuge != null && refuge.tick(danger())) {
 			String over = refuge.over();
 			if (over != null) {
@@ -271,7 +282,7 @@ public final class GroundFlee {
 					stop();
 					return false;
 				}
-			} else {
+			} else if (ran >= nextTry) {
 				runAway();
 			}
 		}
@@ -287,6 +298,9 @@ public final class GroundFlee {
 
 	/** Ends a flight at once, for an interruption; the hit it answered stays answered. */
 	public void stop() {
+		if (fleeing) {
+			PROBE_ENDED[Math.min(misses, 29)]++;
+		}
 		fleeing = false;
 		from = null;
 		goal = null;
@@ -306,25 +320,46 @@ public final class GroundFlee {
 		if (afloat) {
 			return;
 		}
+		long probe = System.nanoTime();
+		Path way = search();
+		probeNanos += System.nanoTime() - probe;
+		probeSearches++;
+		if (way != null && way.canReach()) {
+			PROBE_FOUND[Math.min(misses, 29)]++;
+			misses = 0;
+			return;
+		}
+		probeFailed++;
+		misses++;
+		if (probeAfter > 0 && misses >= probeAfter) {
+			nextTry = ran + 10;
+			probePauses++;
+		}
+	}
+
+	private @Nullable Path search() {
 		goal = tree == null ? null : tree.apply(danger());
 		Path path = goal == null ? null : mob.getNavigation().createPath(goal, 0);
 		if (path != null && path.canReach()) {
 			stayLeft = stay.sample(random);
 			mob.getNavigation().moveTo(path, mob.speedModifier(plan.speed()));
-			return;
+			return path;
 		}
 		goal = null;
 		path = pathWithGroup();
 		if (path != null && path.canReach()) {
 			run(path);
-			return;
+			return path;
 		}
 		Vec3 to = null;
 		// The points are random: in a pen or on an island the far ones nearly all miss, so then nearer ones.
 		for (int range = (int) Math.ceil(plan.distance()); to == null && range >= NEAREST; range /= 2) {
 			to = LandRandomPos.getPosAway(mob, range, CLIMB, danger());
 		}
-		run(to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1));
+		probePaths += to == null ? 0 : 1;
+		path = to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1);
+		run(path);
+		return path;
 	}
 
 	private void run(@Nullable Path path) {
@@ -364,6 +399,7 @@ public final class GroundFlee {
 				return at == null ? null : LandRandomPos.movePosUpOutOfSolid(mob, at);
 			});
 		}
+		probePaths += to == null ? 0 : 1;
 		return to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1);
 	}
 

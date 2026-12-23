@@ -75,6 +75,10 @@ public final class HuntDriver {
 	private static final int CARRY_TRIES = 4;
 	private static final double PLACED = 0.5;
 
+	// PROBE, not to be merged.
+	public static boolean probeLazy;
+	public static long probeNanos, probeLooks, probeHungry, probeMates;
+
 	private final HuntRoutine routine;
 	private final AnimatedMob mob;
 	private final Function<LivingEntity, @Nullable Profile> profiles;
@@ -358,7 +362,15 @@ public final class HuntDriver {
 				}
 			}
 		}
-		var decision = GroupHunt.choose(routine.of(mob), new Now(hunger, member(), sensed), mates());
+		long probe = System.nanoTime();
+		boolean asks = !probeLazy || hunger > hunt.hungerAbove();
+		double member = asks ? member() : Double.POSITIVE_INFINITY;
+		List<GroupHunt.Mate> mates = asks ? mates() : List.of();
+		probeNanos += System.nanoTime() - probe;
+		probeLooks++;
+		probeHungry += hunger > hunt.hungerAbove() ? 1 : 0;
+		probeMates += mates.size();
+		var decision = GroupHunt.choose(routine.of(mob), new Now(hunger, member, sensed), mates);
 		reason = decision.reason();
 		if (decision.prey() == null) {
 			returnToKill(hunger);
