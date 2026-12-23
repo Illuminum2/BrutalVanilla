@@ -98,6 +98,24 @@ public final class ThreatChoiceGameTest {
 				.thenSucceed();
 	}
 
+	/** Over a fence it sees the wolf that ignores its warning: it charges round the fence's end and strikes. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aBisonChargesRoundAFence(GameTestHelper helper) {
+		Grazer bison = spawn(helper, Species.BISON);
+		for (int x = 7; x <= 18; x++) {
+			helper.setBlock(x, 2, 16, Blocks.STONE_BRICK_WALL);
+		}
+		Mob wolf = wolf(helper, 6, 1);
+		Vec3 at = wolf.position();
+		helper.onEachTick(() -> wolf.snapTo(at.x, at.y, at.z));
+		helper.startSequence()
+				.thenWaitUntil(() -> becomes(helper, bison, "defend"))
+				.thenWaitUntil(() -> helper.assertTrue(bison.action() != null && bison.action().name().equals("attack"),
+						"does not strike: " + bison.behaviour() + ", " + bison.reason() + ", " + bison.gait() + " at "
+								+ helper.relativeVec(bison.position())))
+				.thenSucceed();
+	}
+
 	/** Bitten from beside it, the horse rears and kicks once, then runs. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void aHorseBitesBackThenRuns(GameTestHelper helper) {
