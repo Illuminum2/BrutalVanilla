@@ -83,6 +83,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final int STUCK_FOR_AIR = 2 * SECOND;
 	/** Upward speed out of the water at a shore that stops it, blocks per tick: the game's own for a swimming mob. */
 	static final double CLIMB_OUT = 0.3;
+	/** Longest it goes on over the edge of a bank above the water: shortcut, a guess of about a second. */
+	private static final int LEAVING = SECOND;
 	/**
 	 * Shares of a haul-out clip at which the body rises, goes forward and settles; before that it reaches for the edge.
 	 * Provisional: the card does not say when the body leaves the water.
@@ -139,6 +141,7 @@ public final class SwimDriver implements AnimalRoutine {
 	/** Where it gets into the water, and the tick from which it may look for another path there. */
 	private @Nullable Vec3 landing;
 	private int nextPath;
+	private final Edge edge = new Edge();
 	private @Nullable Vec3 target;
 	private int targetUntil;
 	/** Its way round something to {@link #wayTo}, its next turn first, empty while it goes straight; and when it may look for one. */
@@ -1363,6 +1366,11 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		boolean ashore = target != null && (current == Choice.ASHORE
 				|| current == Choice.TEMPT && !water(mob.level(), BlockPos.containing(target)));
+		if (mob.isInWater()) {
+			edge.wet(mob);
+		} else if (ashore && mob.action() == null && edge.over(mob, target, swimSpeed())) {
+			return;
+		}
 		if (!mob.isInWater()) {
 			if (ashore && mob.action() == null && horizontal(target) > ARRIVED) {
 				if (!mob.isMoving() && mob.getNavigation().isDone()) {
@@ -1460,6 +1468,37 @@ public final class SwimDriver implements AnimalRoutine {
 			way.poll();
 		}
 		return way.isEmpty() ? to : way.peek();
+	}
+
+	/**
+	 * Its way up a bank one block above the water, where the game's hop ends just below the top: once out of the water it
+	 * keeps rising along the bank until its feet are over the edge, as {@link GroundCrossing} does for a land animal.
+	 */
+	static final class Edge {
+		private double surface;
+		private int wetAt = Integer.MIN_VALUE / 2;
+
+		/** Each tick in the water. */
+		void wet(AnimatedMob mob) {
+			// Its hop may have its feet above the water already in the tick it still counts as in it.
+			if (water(mob.level(), mob.blockPosition())) {
+				surface = surface(mob.level(), mob.position());
+			}
+			wetAt = mob.tickCount;
+		}
+
+		/** One tick out of it on its way to a place ashore; false where it stands, or the bank is no higher than the water. */
+		boolean over(AnimatedMob mob, Vec3 to, float blocksPerSecond) {
+			if (mob.isInWater() || mob.onGround() || mob.tickCount - wetAt > LEAVING || to.y < surface + 0.5) {
+				return false;
+			}
+			Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
+			double length = flat.length();
+			Vec3 on = length < 1e-6 ? Vec3.ZERO : flat.scale(Math.min(length, blocksPerSecond / SECOND) / length);
+			boolean below = mob.horizontalCollision && mob.getY() < to.y;
+			mob.setDeltaMovement(on.x, below ? CLIMB_OUT : mob.getDeltaMovement().y, on.z);
+			return true;
+		}
 	}
 
 	/** Whether its haul-out clip plays: from the shore until its body is over the edge. */
@@ -1699,9 +1738,12 @@ public final class SwimDriver implements AnimalRoutine {
 		return null;
 	}
 
-	/** The nearest such place on land. In the water it looks from the surface, where it climbs out, however deep it is. */
+	/**
+	 * The nearest such place on land, up to a block above the water. In the water it looks from the surface, where it
+	 * climbs out, however deep it is.
+	 */
 	private @Nullable BlockPos nearestOnLand(Predicate<BlockPos> wanted) {
-		return nearest(atSurface(mob.blockPosition()), 2, wanted);
+		return nearest(atSurface(mob.blockPosition()), 2, mob.isInWater() ? 2 : 1, wanted);
 	}
 
 	/** The top block of the water over its feet, or on land its feet's own. */
@@ -1721,13 +1763,17 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** The same, seen from {@code feet}. */
 	private @Nullable BlockPos nearest(BlockPos feet, int down, Predicate<BlockPos> wanted) {
+		return nearest(feet, down, 1, wanted);
+	}
+
+	private @Nullable BlockPos nearest(BlockPos feet, int down, int up, Predicate<BlockPos> wanted) {
 		double range = Math.min(routine.range(), SEARCH);
 		BlockPos best = null;
 		double bestDistance = range * range;
 		int r = (int) Math.ceil(range);
 		for (int dx = -r; dx <= r; dx++) {
 			for (int dz = -r; dz <= r; dz++) {
-				for (int dy = -down; dy <= 1; dy++) {
+				for (int dy = -down; dy <= up; dy++) {
 					BlockPos pos = feet.offset(dx, dy, dz);
 					double d = dx * dx + dy * dy + dz * dz;
 					if (d <= bestDistance && wanted.test(pos)) {
