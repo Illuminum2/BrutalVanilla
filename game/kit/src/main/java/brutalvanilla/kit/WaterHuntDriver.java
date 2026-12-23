@@ -828,7 +828,7 @@ public final class WaterHuntDriver {
 		}
 		if (gotNowhere > STUCK) {
 			gotNowhere = 0;
-			inVain.add(destination);
+			// not another place
 			destination = carryTo();
 			if (destination == null) {
 				setDown("could not reach its " + routine.carry().to().place() + ", set its kill down");
