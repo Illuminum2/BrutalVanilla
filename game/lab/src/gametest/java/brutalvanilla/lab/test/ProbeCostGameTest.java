@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -47,6 +48,12 @@ public final class ProbeCostGameTest {
 				LEVEL.add(System.nanoTime() - began);
 			}
 		});
+		BlockPos a = helper.absolutePos(new BlockPos(-16, 0, -16)), b = helper.absolutePos(new BlockPos(SIZE + 16, 0, SIZE + 16));
+		for (int x = Math.min(a.getX(), b.getX()) >> 4; x <= Math.max(a.getX(), b.getX()) >> 4; x++) {
+			for (int z = Math.min(a.getZ(), b.getZ()) >> 4; z <= Math.max(a.getZ(), b.getZ()) >> 4; z++) {
+				helper.getLevel().setChunkForced(x, z, true);
+			}
+		}
 		helper.onEachTick(() -> step(helper));
 	}
 
@@ -80,9 +87,10 @@ public final class ProbeCostGameTest {
 		if (++tick < WINDOW) {
 			return;
 		}
-		System.out.printf(Locale.ROOT, "PROBE %s w%d v%d animals %d | routine us %s | level us %s | searches %d paths %d"
+		System.out.printf(Locale.ROOT, "PROBE %s w%d v%d animals %d ticked %d doing %s | routine us %s | level us %s | searches %d paths %d"
 				+ " failed %d pauses %d fleeTicks %d found %s ended %s | looks %d hungry %d mates %d%n", now.name, window,
-				now.variants[window], animals.stream().filter(Grazer::isAlive).count(), stats(routine), stats(LEVEL),
+				now.variants[window], animals.stream().filter(Grazer::isAlive).count(),
+				animals.getFirst().tickCount, animals.getFirst().behaviour(), stats(routine), stats(LEVEL),
 				GroundFlee.probeSearches, GroundFlee.probePaths, GroundFlee.probeFailed, GroundFlee.probePauses,
 				GroundFlee.probeTicks, Arrays.toString(GroundFlee.PROBE_FOUND).replace(", 0", ""),
 				Arrays.toString(GroundFlee.PROBE_ENDED).replace(", 0", ""), HuntDriver.probeLooks, HuntDriver.probeHungry,
