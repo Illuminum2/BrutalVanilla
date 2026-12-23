@@ -59,6 +59,35 @@ them, out of a feed or a pastime but not out of its sleep; threats, alarms
 and water come first. A player holding its food is no threat to it, however
 far off, unless they hit it in the last 5 seconds. Swimmers do not follow yet.
 
+A ground animal whose `[owner] tame` is not `never` can have an owner
+(`Owned`). The kit does no taming: the game mod does its feeding or riding
+and then calls, on the server,
+
+```java
+void AnimatedMob.setOwner(@Nullable Player owner)   // null sets it free; a new owner gets it standing
+@Nullable UUID AnimatedMob.ownerId()
+void AnimatedMob.setSitting(boolean sit)            // ignored without an owner
+boolean AnimatedMob.isSitting()
+
+cat.setOwner(player);
+cat.setSitting(true);
+```
+
+Both are saved with the animal. The owner is no threat to it, except while
+the game remembers a hit from them. More than 10 blocks from its owner it
+sets out after them, as fast as 4.5 blocks a second or its flight's speed if
+that is lower, until 2 blocks short (`follow_owner`); one tamed by `trust`
+does not follow. That breaks off a walk or a pastime, not a sleep, a meal, a
+hunt or a fishing under way, and it starts no new one until it has arrived.
+Told to sit, with `commands.sit` in its plan, it holds that clip and starts
+nothing else, so it may go hungry; a sleep under way ends first. Threats,
+a hit and water get it up, after which it sits down again. Where it stops
+following or stands up is its home from then on. It does not teleport: one
+with no way on to its owner gives up for 10 seconds, lives as usual and then
+tries again. An alarm another sends about its owner is ignored, but it still
+joins its group's flight, and one that defends its own may still turn on an
+owner who hits another of its group.
+
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what
 `GroundSite` reports at the animal's feet. The kit knows the grass block

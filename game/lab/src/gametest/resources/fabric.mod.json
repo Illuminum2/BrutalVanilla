@@ -104,7 +104,8 @@
       "brutalvanilla.lab.test.WoollyRhinocerosGameTest",
       "brutalvanilla.lab.test.YoungFliersGameTest",
       "brutalvanilla.lab.test.YoungGameTest",
-      "brutalvanilla.lab.test.TemptGameTest"
+      "brutalvanilla.lab.test.TemptGameTest",
+      "brutalvanilla.lab.test.OwnedGameTest"
     ],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.CarriedKillClientGameTest",

@@ -237,8 +237,10 @@ behaviour's.
 `commands`, `shoulder`, `greet`, `defends_owner` and `breed.tamed` need a
 mob that can be tamed: `tame` given and not `never`. A tamed mob follows
 its owner unless told to sit. A mob ridden without taming (the
-dromedary) has `ride` and no `tame`. Of `[owner]` the game runs only `tempt`,
-for ground animals.
+dromedary) has `ride` and no `tame`. One that only trusts its player
+(`tame.by = "trust"`) does not follow. Of `[owner]` the game runs only
+`tempt`, the owner of a `tame` (following and `commands.sit`, not the taming
+itself), for ground animals.
 
 ### `[[wish]]` and `[[answer]]`
 
