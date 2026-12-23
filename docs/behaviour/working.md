@@ -79,8 +79,8 @@ far off, unless they hit it in the last 5 seconds. A swimmer follows in
 the water, up the bank and on land, but ends a meal or a rest first.
 
 A ground animal whose `[owner] tame` is not `never` can have an owner
-(`Owned`). The kit does no taming: the game mod does its feeding or riding
-and then calls, on the server,
+(`Owned`). One tamed by riding gets it from its rider (below); for the others the game
+mod does the feeding and then calls, on the server,
 
 ```java
 void AnimatedMob.setOwner(@Nullable Player owner)   // null sets it free; a new owner gets it standing
@@ -112,6 +112,20 @@ With `greet` in its plan (the cat's rub) it greets its owner once each time
 they are together again, idle and within 3 blocks. With `defends_owner` (the
 wolf) it turns on what hurt its owner within 16 blocks as on what hurt one of
 its pack, also where it would run for its own sake, but not while told to sit.
+
+A plan's `[owner] ride` makes a grown ground animal a mount (`Ride`). A
+player puts a saddle on by using it (if `saddle = true`), then mounts with an
+empty hand; `seats` limits who else gets on. It drops the saddle when it dies
+and, once saddled, does not despawn. While a player rides it, its routine
+starts nothing, only its drives count. It moves by the rider's input at its
+walk's speed, at its run's while sprinting, and floats in water. The jump key
+plays the plan's `jump` or `sprint` clip, which carries it about 6 blocks.
+One with `tame = { by = "ride" }` (horse, donkey) is wild until it has an
+owner: it takes no saddle, lets a player up bareback, stands there unsteered
+and throws them after 2 to 3 seconds on average, with its `refuse` clip. Each throw adds 5 to
+its patience of 100, the chance in percent that the next ride makes that
+player its owner; it is saved with it. As with the game's horses any player may ride a tame one.
+There is no saddle model yet. Seat heights and the jump's reach are provisional.
 
 A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
 starts only at that place (`GroundRestPlace`). Both judge what

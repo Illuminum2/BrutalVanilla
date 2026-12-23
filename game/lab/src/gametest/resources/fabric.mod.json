@@ -12,7 +12,8 @@
       "brutalvanilla.lab.test.LabExitClientGameTest",
       "brutalvanilla.lab.test.LabEyesClientGameTest",
       "brutalvanilla.lab.test.LabWorldClientGameTest",
-      "brutalvanilla.lab.test.NeedsReloadClientGameTest"
+      "brutalvanilla.lab.test.NeedsReloadClientGameTest",
+      "brutalvanilla.lab.test.RideClientGameTest"
     ]
   }
 }
