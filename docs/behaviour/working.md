@@ -416,7 +416,8 @@ hit lands at the strike's `hit` mark, and another warning comes before the next 
 A charge that something stops goes on by a path round it, also while the threat is
 out of sight. So does one with a deep drop, lava or the like on its straight way; with
 no way round, the animal stays on its side and warns again. A swimmer charging on land
-does not look for a way round. It
+does not look for a way round. A ground hunter looks likewise before it pounces, bites or
+takes its last steps to prey or a kill. The animal
 gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit, and it does not lie down again while its
