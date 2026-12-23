@@ -554,4 +554,54 @@ public final class WaterHuntGameTest {
 					.thenSucceed();
 		}
 	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat0theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		theOtterHuntsAndEatsWhileAFrogSplashes(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat1theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		theOtterHuntsAndEatsWhileAFrogSplashes(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat2theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		theOtterHuntsAndEatsWhileAFrogSplashes(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat3theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		theOtterHuntsAndEatsWhileAFrogSplashes(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat4theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		theOtterHuntsAndEatsWhileAFrogSplashes(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat5theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		theOtterHuntsAndEatsWhileAFrogSplashes(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat6theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		theOtterHuntsAndEatsWhileAFrogSplashes(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat7theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		theOtterHuntsAndEatsWhileAFrogSplashes(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat8theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		theOtterHuntsAndEatsWhileAFrogSplashes(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void repeat9theOtterHuntsAndEatsWhileAFrogSplashes(GameTestHelper helper) {
+		theOtterHuntsAndEatsWhileAFrogSplashes(helper);
+	}
 }

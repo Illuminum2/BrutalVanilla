@@ -88,4 +88,54 @@ public final class SignalReactionGameTest {
 		animal.automatic("morning");
 		return animal;
 	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void repeat0anOcelotOnlyLooksAtItsPreysNoise(GameTestHelper helper) {
+		anOcelotOnlyLooksAtItsPreysNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void repeat1anOcelotOnlyLooksAtItsPreysNoise(GameTestHelper helper) {
+		anOcelotOnlyLooksAtItsPreysNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void repeat2anOcelotOnlyLooksAtItsPreysNoise(GameTestHelper helper) {
+		anOcelotOnlyLooksAtItsPreysNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void repeat3anOcelotOnlyLooksAtItsPreysNoise(GameTestHelper helper) {
+		anOcelotOnlyLooksAtItsPreysNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void repeat4anOcelotOnlyLooksAtItsPreysNoise(GameTestHelper helper) {
+		anOcelotOnlyLooksAtItsPreysNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void repeat5anOcelotOnlyLooksAtItsPreysNoise(GameTestHelper helper) {
+		anOcelotOnlyLooksAtItsPreysNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void repeat6anOcelotOnlyLooksAtItsPreysNoise(GameTestHelper helper) {
+		anOcelotOnlyLooksAtItsPreysNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void repeat7anOcelotOnlyLooksAtItsPreysNoise(GameTestHelper helper) {
+		anOcelotOnlyLooksAtItsPreysNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void repeat8anOcelotOnlyLooksAtItsPreysNoise(GameTestHelper helper) {
+		anOcelotOnlyLooksAtItsPreysNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void repeat9anOcelotOnlyLooksAtItsPreysNoise(GameTestHelper helper) {
+		anOcelotOnlyLooksAtItsPreysNoise(helper);
+	}
 }

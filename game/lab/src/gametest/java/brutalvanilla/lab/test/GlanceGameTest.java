@@ -156,4 +156,54 @@ public final class GlanceGameTest {
 			}
 		}
 	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void repeat0anOtterOnlyLooksAtAFrogsNoise(GameTestHelper helper) {
+		anOtterOnlyLooksAtAFrogsNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void repeat1anOtterOnlyLooksAtAFrogsNoise(GameTestHelper helper) {
+		anOtterOnlyLooksAtAFrogsNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void repeat2anOtterOnlyLooksAtAFrogsNoise(GameTestHelper helper) {
+		anOtterOnlyLooksAtAFrogsNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void repeat3anOtterOnlyLooksAtAFrogsNoise(GameTestHelper helper) {
+		anOtterOnlyLooksAtAFrogsNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void repeat4anOtterOnlyLooksAtAFrogsNoise(GameTestHelper helper) {
+		anOtterOnlyLooksAtAFrogsNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void repeat5anOtterOnlyLooksAtAFrogsNoise(GameTestHelper helper) {
+		anOtterOnlyLooksAtAFrogsNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void repeat6anOtterOnlyLooksAtAFrogsNoise(GameTestHelper helper) {
+		anOtterOnlyLooksAtAFrogsNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void repeat7anOtterOnlyLooksAtAFrogsNoise(GameTestHelper helper) {
+		anOtterOnlyLooksAtAFrogsNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void repeat8anOtterOnlyLooksAtAFrogsNoise(GameTestHelper helper) {
+		anOtterOnlyLooksAtAFrogsNoise(helper);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void repeat9anOtterOnlyLooksAtAFrogsNoise(GameTestHelper helper) {
+		anOtterOnlyLooksAtAFrogsNoise(helper);
+	}
 }
