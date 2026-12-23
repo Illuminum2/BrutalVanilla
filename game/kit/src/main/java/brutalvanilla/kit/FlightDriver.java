@@ -34,8 +34,8 @@ import org.jspecify.annotations.Nullable;
  * In the air it has no gravity: it climbs straight up to its soar's height and circles there, or flies to its rest
  * place or a carcass and lands. A landing flight climbs to just above the place, crosses at that height and comes
  * straight down, so a ledge's side never stops it. On the ground it walks to food the ground way. Each think on its
- * way to food it looks again and turns to the nearest carcass if that has changed. Stopped from above on its way up, as
- * under a tree's crown, it first flies out from under that ({@link OpenAir}).
+ * way to food it looks again: it keeps to its carcass while that lies there, else it turns to the nearest. Stopped from
+ * above on its way up, as under a tree's crown, it first flies out from under that ({@link OpenAir}).
  *
  * <p>A landing flight that stops coming nearer is blocked: it crosses higher, a step at a time up to a limit, and past
  * that, or when blocked on its way down, it gives the place up for a while and chooses again. A carcass it gave up
@@ -776,7 +776,10 @@ public final class FlightDriver implements AnimalRoutine {
 		} else {
 			taken = null;
 		}
-		Vec3 nearest = carrion.nearest(mob.level(), mob.position(), routine.feed().carcassWithin());
+		// On its way to one it keeps to it: seen from the ground under the bird, one below a tree's crown is out of sight
+		// from over that crown, and it would turn to another and back for good.
+		Vec3 nearest = current == Choice.GO_TO_FOOD && food != null && lies(at(food)) ? at(food)
+				: carrion.nearest(mob.level(), mob.position(), routine.feed().carcassWithin());
 		if (nearest != null && kept.stream().noneMatch(k -> k.distanceTo(nearest) <= ARRIVED)) {
 			found.add(lying(nearest));
 		}
@@ -882,6 +885,11 @@ public final class FlightDriver implements AnimalRoutine {
 	private Seen lying(Vec3 at) {
 		return site.carcasses(mob.level(), at, ARRIVED).stream().findFirst().orElseGet(() ->
 				new Seen(Long.hashCode(BlockPos.containing(at).asLong()), at.x, at.y, at.z, GroundSite.GROUND, false, false));
+	}
+
+	/** Whether a carcass, and not a hunter's kill, lies there. */
+	private boolean lies(Vec3 at) {
+		return !site.carcasses(mob.level(), at, ARRIVED).isEmpty() || carrion.nearest(mob.level(), at, ARRIVED) != null;
 	}
 
 	private static Vec3 at(Seen seen) {
