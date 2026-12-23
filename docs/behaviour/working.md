@@ -176,8 +176,9 @@ land within 16 blocks that its body can get straight to, so not at a wall or a
 trunk (blocked all round, to the nearest); with none, to land it sees along 16 bearings up to 64
 blocks off (provisional), else straight on. The wolf paddles in its trot,
 provisional until it has a swim clip. A gait with no swim speed or a second
-`cross_water` is deferred by name; in a flight the animal only keeps afloat and
-its flee still steers it. Without a `cross_water` no walk leads through water,
+`cross_water` is deferred by name. In a flight it swims to the nearest land that
+is no nearer to the threat and runs on from there, with none straight away from
+the threat; one whose refuge is that water stays in it. Without a `cross_water` no walk leads through water,
 but an animal that got into some swims to the nearest land the same way, in
 its wander's gait (provisional). The pad's `CrossWaterGameTest` covers it.
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right

@@ -59,6 +59,8 @@ public final class GroundCrossing {
 	private @Nullable Path way;
 	private int step;
 	private int nextLook;
+	/** What it swims away from; null while it does not flee. */
+	private @Nullable Vec3 danger;
 	private boolean swimming;
 	/** Ticks something has kept it from getting any farther. */
 	private int stopped;
@@ -120,9 +122,15 @@ public final class GroundCrossing {
 	/**
 	 * One tick: true while its body is in water and it is swimming; false on land, where it walks on to the goal it kept.
 	 *
-	 * @param drive whether it steers itself: false while another routine owns its way (a flight), when it only keeps afloat
+	 * @param drive whether it steers itself: false while another routine owns its way (a refuge it flees to), when it only
+	 *              keeps afloat
 	 */
 	public boolean tick(boolean drive) {
+		return tick(drive, null);
+	}
+
+	/** As above; fleeing from {@code danger} it forgets its walk and swims to land that is no nearer to that. */
+	public boolean tick(boolean drive, @Nullable Vec3 danger) {
 		Level level = mob.level();
 		PathNavigation navigation = mob.getNavigation();
 		if (!mob.isInWater() && leaving > 0 && !mob.onGround() && to != null) {
@@ -152,7 +160,14 @@ public final class GroundCrossing {
 			mob.setDeltaMovement(now.x, velocity(0, 0, rise, false, false, 0).y, now.z);
 			return true;
 		}
-		if (!navigation.isDone()) {
+		if ((danger == null) != (this.danger == null)) {
+			nextLook = 0;
+		}
+		this.danger = danger;
+		if (danger != null) {
+			goal = null;
+			navigation.stop();
+		} else if (!navigation.isDone()) {
 			goal = navigation.getTargetPos();
 			navigation.stop();
 			nextLook = 0;
@@ -224,7 +239,7 @@ public final class GroundCrossing {
 		for (BlockPos pos : land) {
 			int line = Math.floorMod(Math.round(Math.atan2(pos.getZ() - feet.getZ(), pos.getX() - feet.getX())
 					/ (2 * Math.PI) * LINES), LINES);
-			if (blocked[line] || !clear(level, pos)) {
+			if (blocked[line] || nearsDanger(Vec3.atBottomCenterOf(pos)) || !clear(level, pos)) {
 				continue;
 			}
 			if (open(level, Vec3.atBottomCenterOf(pos))) {
@@ -238,9 +253,16 @@ public final class GroundCrossing {
 		}
 		if (nearest == null) {
 			nextLook = mob.tickCount + THINK;
-			return farther(level, feet);
+			return danger == null ? farther(level, feet)
+					: mob.position().add(mob.position().subtract(danger).horizontal().normalize().scale(REACH));
 		}
 		return Vec3.atBottomCenterOf(nearest);
+	}
+
+	/** Whether that is nearer to what it flees from than it is now. */
+	private boolean nearsDanger(Vec3 land) {
+		return danger != null && Math.hypot(land.x - danger.x, land.z - danger.z)
+				< Math.hypot(mob.getX() - danger.x, mob.getZ() - danger.z);
 	}
 
 	private static double flat(BlockPos from, BlockPos to) {
