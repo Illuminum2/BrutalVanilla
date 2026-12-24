@@ -42,6 +42,12 @@ source = "browse"
 feed = { action = "browse", gait = "walk" }   # tugs leaves and walks on to the next branch
 hold = [6, 30]
 
+[behaviours.browse_low]
+template = "feed"               # a shrub at its feet, legs splayed as at the water; only when no tree fed it before
+source = "browse"
+feed = { action = "drink" }     # no low feeding clip of its own; the drink's pose stands in
+starts = { hunger_above = 0.5 }
+
 [behaviours.alert]
 starts = { any = [{ threat_within = 40 }, { signal = "alarm" }] }   # sees far; estimate
 ends = { any = [{ threat_gone = 10 }, { threat_within = 14 }] }

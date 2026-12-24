@@ -42,8 +42,10 @@ animal has under it (`underfoot`).
   "turns to its wood". It needs dry ground, room for its body and nothing
   solid between mouth and food.
 - **Out of reach**, a shrub far below the lowest point of the mouth or leaves
-  over its highest: no food to it. A giraffe takes leaves four blocks up and
-  leaves the shrub at its feet.
+  over its highest: no food to it with that clip. A plan gives an animal a
+  second reach by a second feed on the same source with another clip: the
+  dromedary's `browse` takes leaves two blocks up and its `browse_low`
+  (`graze`) the dead bush at its feet.
 
 A search reads about 10,900 blocks where nothing is found, and some 1,100 more
 for each layer over two that the mouth gets to (one for an elephant, two or

@@ -3174,9 +3174,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		return decision;
 	}
 
-	/** Whether it has food of this feed's source at its mouth, beside or above it. */
+	/** Whether it has food of this feed at its mouth, beside or above it; another clip has its mouth elsewhere. */
 	private boolean served(GroundPlan.Feed feed) {
-		return serving != null && serving.feed().source().equals(feed.source()) && reach.at(serving) && serves(feed, serving);
+		return serving != null && serving.feed().source().equals(feed.source())
+				&& serving.feed().action().clip().equals(feed.action().clip()) && reach.at(serving) && serves(feed, serving);
 	}
 
 	/** Whether that block is still food it may eat from there. */

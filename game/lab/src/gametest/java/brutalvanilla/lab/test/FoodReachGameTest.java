@@ -10,6 +10,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.AfricanBushElephantPlan;
+import brutalvanilla.lab.gen.DromedaryPlan;
 import brutalvanilla.lab.gen.EurasianBeaverPlan;
 import brutalvanilla.lab.gen.EuropeanRabbitPlan;
 import brutalvanilla.lab.gen.MoosePlan;
@@ -78,6 +79,30 @@ public final class FoodReachGameTest {
 		var giraffe = new Animal(helper, Species.RETICULATED_GIRAFFE, ReticulatedGiraffePlan.PLAN, LabAnimal.DAY);
 		giraffe.crown(START.south(7).above(5));
 		giraffe.eats("graze");
+	}
+
+	/** In a sand desert this is all it finds, far under where it browses. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void theDromedaryBendsDownToADeadBush(GameTestHelper helper) {
+		var dromedary = new Animal(helper, Species.DROMEDARY, DromedaryPlan.PLAN, LabAnimal.DAY);
+		dromedary.stand(Blocks.STONE.defaultBlockState(), START.south(6).below(2), 1);	// sand falls
+		dromedary.stand(Blocks.SAND.defaultBlockState(), START.south(6).below(), 1);
+		dromedary.stand(Blocks.DEAD_BUSH.defaultBlockState(), START.south(6), 1);
+		dromedary.eats("browse_low");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void theDromedaryStretchesToLeavesAbove(GameTestHelper helper) {
+		var dromedary = new Animal(helper, Species.DROMEDARY, DromedaryPlan.PLAN, LabAnimal.DAY);
+		dromedary.crown(START.south(7).above(2));
+		dromedary.eats("graze");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
+	public void theGiraffeSplaysItsLegsForAShrub(GameTestHelper helper) {
+		var giraffe = new Animal(helper, Species.RETICULATED_GIRAFFE, ReticulatedGiraffePlan.PLAN, LabAnimal.DAY);
+		giraffe.stand(Blocks.AZALEA.defaultBlockState(), START.south(6), 1);
+		giraffe.eats("browse_low");
 	}
 
 	/** Leaves over its reach are no food to it. */
@@ -171,7 +196,8 @@ public final class FoodReachGameTest {
 
 		private static Set<String> source(Level level, BlockPos pos) {
 			BlockState state = level.getBlockState(pos);
-			return state.is(BlockTags.LEAVES) || state.is(BlockTags.SAPLINGS) || state.is(Blocks.AZALEA) ? Set.of("browse")
+			return state.is(BlockTags.LEAVES) || state.is(BlockTags.SAPLINGS) || state.is(Blocks.AZALEA)
+					|| state.is(Blocks.DEAD_BUSH) ? Set.of("browse")
 					: state.is(BlockTags.LOGS) ? Set.of("wood") : state.is(Blocks.GRASS_BLOCK) ? Set.of("grass") : Set.of();
 		}
 
