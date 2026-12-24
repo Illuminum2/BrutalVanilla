@@ -53,6 +53,9 @@ move = { gait = "glide" }
 height = 50                     # over the highest ground below; estimate, low for a soaring bird so that a player makes it out
 
 [behaviours.hunt]
+# estimate: from the height it soars at, 50 up, it takes prey up to 80 blocks across
+starts = { all = [{ hunger_above = 0.5 }, { prey_within = 96 }] }
+start_within = 96
 dive = { action = "stoop" }
 finish = { action = "mantle" }
 

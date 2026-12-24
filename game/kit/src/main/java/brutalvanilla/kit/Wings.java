@@ -98,6 +98,8 @@ public final class Wings {
 	private static final int READY = 3 * SECOND;
 	/** Blocks ahead that are free where it takes off to, if any way is. */
 	private static final int CLIMB_OUT = 12;
+	/** Blocks it stays short of the chunks whose animals stand still. */
+	private static final double SHORT_OF = 4;
 	/** Blocks round a goal that may be its own: the crown or the rock it lies on. */
 	private static final double SPOT = 3;
 	/** Degrees a tick it turns towards its goal before it leaps. */
@@ -655,6 +657,8 @@ public final class Wings {
 			double right = around(to, 1, covered, turns), left = around(to, -1, covered, turns);
 			// Where neither side is better, the goal's.
 			side = Math.abs(right - left) > 0.05 ? right < left ? 1 : -1 : to != null && off(to) < 0 ? -1 : 1;
+		} else if (around(to, side, covered, turns) > most && around(to, -side, covered, turns) <= most) {
+			side = -side;
 		}
 		asideLeft = KEEPS_SIDE;
 		// No harder than it must: a steep bank costs it the height it could win meanwhile.
@@ -685,7 +689,8 @@ public final class Wings {
 			x -= Math.sin(course + bend / 2) * step;
 			z += Math.cos(course + bend / 2) * step;
 			course += bend;
-			double top = ticks(x, z) ? height(x, z) : Double.POSITIVE_INFINITY;
+			boolean lives = ticks(x - Math.sin(course) * SHORT_OF, z + Math.cos(course) * SHORT_OF);
+			double top = lives ? height(x, z) : Double.POSITIVE_INFINITY;
 			boolean at = to != null && Math.hypot(to.x - x, to.z - z) < NEAR;
 			if (!at || top > to.y + 0.2) {
 				double over = at ? 0.3 : Math.min(CLEARANCE, 0.15 * way);

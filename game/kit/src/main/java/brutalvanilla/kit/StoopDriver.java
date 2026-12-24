@@ -130,7 +130,7 @@ public final class StoopDriver {
 	private boolean dived;
 	/** High enough and on its way in to where a dive starts. */
 	private boolean turnsIn;
-	/** Times since its last blow that it came down on its prey, or turned in to, and had to go round again. */
+	/** Times since its last blow that it came down on its prey and had to go round again. */
 	private int misses;
 	private double nearest;
 	private boolean struck, killed;
@@ -315,11 +315,7 @@ public final class StoopDriver {
 		}
 		double height = plan.height();
 		float speed = hunt.chase().gait().speed();
-		boolean turned = turnsIn;
 		turnsIn = turnsIn ? across > up : up > Plan.HIGH * height && across > TURNS_IN * up;
-		if (turned && !turnsIn) {
-			misses++;
-		}
 		Vec3 above = target.position().add(0, height, 0);
 		if (turnsIn) {
 			wings.toward(above, speed, Wings.HARD);

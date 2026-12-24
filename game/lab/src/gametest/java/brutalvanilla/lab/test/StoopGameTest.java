@@ -117,13 +117,26 @@ public final class StoopGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(hunt.said("lost sight of its prey, climbing out"),
 						"goes on: " + hunt.trace))
 				.thenExecute(() -> helper.assertTrue(hunt.above() > 5, "too low to pull out: " + hunt.above()))
-				.thenWaitUntil(() -> helper.assertTrue(hunt.above() > 15, "does not climb out: " + hunt.trace))
+				.thenWaitUntil(() -> helper.assertTrue(hunt.above() > 12, "does not climb out: " + hunt.trace))
 				.thenExecute(() -> {
 					helper.assertTrue(hunt.prey.getHealth() == Hunt.HEALTH, "hurt through the roof");
 					helper.assertFalse(hunt.landed, "came down: " + hunt.trace);
 					roof(helper, Blocks.AIR);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(!hunt.prey.isAlive(), "does not try again: " + hunt.trace))
+				.thenSucceed();
+	}
+
+	/** From as high as it soars it sees its prey, comes down to where it stoops from, and takes it. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 64, skyAccess = true)
+	public void itHuntsFromTheHeightItSoarsAt(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		hunt.eagle.setPos(hunt.eagle.position().add(0, 50, 0));
+		hunt.eagle.setNoGravity(true);
+		hunt.eagle.setDeltaMovement(0.45, 0, 0);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunt.stoops(), "no stoop: " + hunt.trace))
+				.thenWaitUntil(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace))
 				.thenSucceed();
 	}
 

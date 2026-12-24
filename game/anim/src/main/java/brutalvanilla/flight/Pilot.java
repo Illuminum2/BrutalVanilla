@@ -32,6 +32,8 @@ public final class Pilot {
 	private static final double SINK = 0.3;
 	/** Blocks over a spot it comes in at, and how far below it at most when it flares. */
 	private static final double OVER = 0.6, LEVEL = 0.2;
+	/** The same while it still has to turn round to it. */
+	private static final double TURNS_OVER = 2.5;
 	/** A landing's braking, blocks per second squared. */
 	private static final double BRAKING = 0.45 * GRAVITY;
 	/** How far off its heading a spot may lie for it to flare onto it. */
@@ -181,7 +183,7 @@ public final class Pilot {
 		} else if (low < 1.5) {
 			winding = 0;
 		}
-		double bank = aside != 0 ? aside * mostBank(effort)
+		double bank = aside != 0 ? aside * mostBank(1)
 				: winding != 0 ? winding * NARROW
 				: starting && since < STRAIGHT ? 0
 				: round(turnTo(x, z), Math.sqrt(square(x) + square(z)), radius, side, speed, effort);
@@ -227,7 +229,8 @@ public final class Pilot {
 		boolean turns = aside != 0 || Math.abs(off) > FACING && distance < 4 * turningCircle(effort);
 		double left = turns ? 0 : Math.max(0, distance - stretch(slow));
 		double braked = Math.sqrt(square(slow) + 2 * 0.12 * GRAVITY * left);
-		double over = Math.min(OVER, 0.3 * Math.max(0, distance - 1));
+		// In a turn it may sink, and from below its spot it would have to climb back.
+		double over = turns ? TURNS_OVER : Math.min(OVER, 0.3 * Math.max(0, distance - 1));
 		double climb = climbTo(y + over, distance, off, effort);
 		double bank = steer(off, distance, effort);
 		if (winding == 0 && travel > y) {
@@ -319,7 +322,7 @@ public final class Pilot {
 	/** The bank that takes it onto a circle round a point and keeps it there. */
 	private double round(double off, double distance, double radius, int side, double speed, double effort) {
 		if (aside != 0) {
-			return aside * mostBank(effort);
+			return aside * mostBank(1);
 		}
 		// It eases onto the circle, leaning little more than the circle itself takes.
 		// Reckoned with the speed it means to hold: a bank that followed every beat's gain in speed would rock.
@@ -342,7 +345,7 @@ public final class Pilot {
 		double most = mostBank(effort);
 		if (aside != 0) {
 			winding = winding == 0 ? 0 : (int) Math.signum(aside);
-			return aside * most;
+			return aside * mostBank(1);
 		}
 		if (winding != 0 && down) {
 			// Down it comes in circles round the goal, so that it is over it all the way.
