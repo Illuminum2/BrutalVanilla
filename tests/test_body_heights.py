@@ -63,6 +63,17 @@ class WaterlineTests(unittest.TestCase):
         # 3.20 blocks to the snout, and 1.5 forward.
         self.assertAlmostEqual(body_heights.strike("orca"), 4.70, delta=0.02)
 
+    def test_a_mouth_is_where_the_clip_holds_it(self):
+        # Over its loop: the elephant's trunk swings up, the giraffe's head stays in the crown, the rabbit's at the ground.
+        low, high = body_heights.eating("african_bush_elephant", ["browse"])["browse"]
+        self.assertAlmostEqual(high.height, 3.28, delta=0.05)
+        self.assertAlmostEqual(high.ahead, 3.85, delta=0.05)
+        self.assertLess(low.height, 0.5)
+        low, _ = body_heights.eating("reticulated_giraffe", ["browse"])["browse"]
+        self.assertGreater(low.height, 4)
+        _, high = body_heights.eating("european_rabbit", ["graze"])["graze"]
+        self.assertLess(high.height, 0.3)
+
     def test_one_without_a_strike_has_none(self):
         self.assertIsNone(body_heights.strike("alpine_marmot"))
 

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -80,6 +81,13 @@ public final class Marks implements GroundSite {
 			}
 		}
 		return food;
+	}
+
+	/** Leaves and trunks are what they are in the game; all other food is a mark at the feet. */
+	@Override
+	public Set<String> foodAt(Level level, BlockPos block) {
+		BlockState state = level.getBlockState(block);
+		return state.is(BlockTags.LEAVES) ? Set.of("browse") : state.is(BlockTags.LOGS) ? Set.of("wood") : Set.of();
 	}
 
 	@Override

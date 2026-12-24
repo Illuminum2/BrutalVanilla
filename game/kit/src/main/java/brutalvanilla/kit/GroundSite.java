@@ -24,6 +24,19 @@ public interface GroundSite {
 		return level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK) ? Set.of("grass") : Set.of();
 	}
 
+	/**
+	 * What it eats of the ground it stands on, for an animal that is known to take what is beside or above it with its mouth
+	 * ({@link #foodAt}). A site that does not tell the two apart gives all it has at these feet.
+	 */
+	default Set<String> underfoot(Level level, BlockPos feet) {
+		return food(level, feet);
+	}
+
+	/** The sources this block itself is: a plant, a trunk, leaves overhead. None by default. */
+	default Set<String> foodAt(Level level, BlockPos block) {
+		return Set.of();
+	}
+
 	/** Whether a stroll may lead to these feet. Whether it fits there and gets there is the navigation's to say. */
 	default boolean walkable(Level level, BlockPos feet) {
 		return level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK);

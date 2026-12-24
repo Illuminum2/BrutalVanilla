@@ -421,6 +421,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return getBbWidth() / shape.side();
 	}
 
+	/** Where its mouth is while this feeding action holds, at its size; null for one that is not measured. */
+	final BodyShape.@Nullable Mouth mouth(String action) {
+		BodyShape.Mouth mouth = shape.mouth(action);
+		return mouth == null ? null : mouth.scaled(bodyScale());
+	}
+
 	/** Blocks from its hindmost to its foremost end, without the tail as on the card. */
 	public final float bodyLength() {
 		return shape.length() * bodyScale();

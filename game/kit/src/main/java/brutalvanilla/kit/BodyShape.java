@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -29,9 +30,43 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Where the water comes to on it afloat is no share of the box, whose lower part may be legs: the generator measures
  * it on the model ({@code tools/body_heights.py}, {@link #floating}), and likewise how high a wader's belly is
- * ({@link #wading}) and how far its strike goes ({@link #striking}).
+ * ({@link #wading}), how far its strike goes ({@link #striking}) and where its mouth is as it eats ({@link #eating}).
  */
 public final class BodyShape {
+	/**
+	 * Where the mouth is while a feeding action holds, standing at scale 1: its lowest and its highest above the feet, and
+	 * how far ahead of the middle it is at each. An elephant's trunk goes from one to the other, a grazer's stays down.
+	 */
+	public record Mouth(float low, float lowAhead, float high, float highAhead) {
+		/** Blocks above and below itself that it still takes. */
+		private static final double SLACK = 0.25;
+
+		/** The mouth of the same body at another size. */
+		Mouth scaled(float by) {
+			return new Mouth(low * by, lowAhead * by, high * by, highAhead * by);
+		}
+
+		/** Whether it gets to a block whose bottom is so many blocks above its feet. */
+		boolean reaches(double bottom) {
+			return bottom + 1 >= low - SLACK && bottom <= high + SLACK;
+		}
+
+		/** The blocks above its feet the highest block it gets to begins at. */
+		int top() {
+			return Mth.floor(high + SLACK);
+		}
+
+		/** Its height at that block. */
+		double height(double bottom) {
+			return Mth.clamp(bottom + 0.5, low, high);
+		}
+
+		/** How far ahead of the middle it is at that block. */
+		double ahead(double bottom) {
+			return high == low ? lowAhead : Mth.lerp((height(bottom) - low) / (high - low), lowAhead, highAhead);
+		}
+	}
+
 	/** The least side of a box: small and thin mobs get this, so they can be hit. */
 	public static final float MIN_SIDE = 0.5F;
 	/** The least height of a box, standing or lying. */
@@ -58,10 +93,12 @@ public final class BodyShape {
 	private final float belly;
 	private final float strike;
 	private final @Nullable Airframe wings;
+	/** Per feeding action, where its mouth is while it holds. */
+	private final Map<String, Mouth> mouths;
 
 	private BodyShape(float length, float side, float height, List<PlayData.HitPart> parts,
 			Map<String, Float> holdHeights, Map<String, Map<String, PlayData.HitPart>> holdParts, float waterline, float belly,
-			float strike, @Nullable Airframe wings) {
+			float strike, @Nullable Airframe wings, Map<String, Mouth> mouths) {
 		this.length = length;
 		this.side = side;
 		this.height = height;
@@ -72,6 +109,7 @@ public final class BodyShape {
 		this.belly = belly;
 		this.strike = strike;
 		this.wings = wings;
+		this.mouths = mouths;
 	}
 
 	/**
@@ -94,22 +132,22 @@ public final class BodyShape {
 		}
 		List<PlayData.HitPart> parts = hit.isEmpty() ? derivedParts(size.length(), side, height) : List.copyOf(hit);
 		return new BodyShape(size.length(), side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts), height / 2,
-				Float.NaN, size.length() / 2, null);
+				Float.NaN, size.length() / 2, null, Map.of());
 	}
 
 	/** This shape of a mob that floats with the water {@code waterline} above its feet; half its height without. */
 	public BodyShape floating(float waterline) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings, mouths);
 	}
 
 	/** This shape of a wader, which goes into water only up to its belly, {@code belly} above its feet. */
 	public BodyShape wading(float belly) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings, mouths);
 	}
 
 	/** This shape of a flier with these wings. */
 	public BodyShape flying(Airframe wings) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings, mouths);
 	}
 
 	/** What a flier's flight is worked out from; null for an animal that does not fly. */
@@ -119,7 +157,19 @@ public final class BodyShape {
 
 	/** This shape of an animal whose strike meets what is {@code strike} ahead of its middle; half its length without. */
 	public BodyShape striking(float strike) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings, mouths);
+	}
+
+	/** This shape of an animal whose mouth is there while {@code action} holds. */
+	public BodyShape eating(String action, float low, float lowAhead, float high, float highAhead) {
+		Map<String, Mouth> all = new HashMap<>(mouths);
+		all.put(action, new Mouth(low, lowAhead, high, highAhead));
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings, Map.copyOf(all));
+	}
+
+	/** Where its mouth is while {@code action} holds, at scale 1; null for one that is no measured feed. */
+	public @Nullable Mouth mouth(String action) {
+		return mouths.get(action);
 	}
 
 	/**
