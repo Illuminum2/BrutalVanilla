@@ -37,16 +37,17 @@ import org.jspecify.annotations.Nullable;
  * down on the way to its point ({@link #jink}). A point it stops coming nearer to is dropped for another. The last
  * stretch to its roost, where it folds up under the ceiling, it is led straight along. Blocked on its way to
  * its roost, by its ceiling for one, it hovers while it looks for a way round by a few straight legs between points
- * about the roost; a roost it still cannot get to is left alone for a while. Its roost is given; finding one is
- * deferred, as {@link FlitRoutine} says with the rest. It keeps it over a save and load; one that is
- * gone by then gives way to another marked round it. On the ground in water it takes off at once.
- * A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}). A threat is answered by
- * {@link FlightThreats}, over whatever it was doing. A young one flits and feeds about its parent ({@link AirFollow}).
+ * about the roost; with none it tries again from elsewhere, and after a few tries leaves its roost alone for a while.
+ *
+ * <p>Its roost is given; finding one is deferred. It keeps it over a save and load; one that is gone by then gives way to
+ * another marked round it. On the ground in water it takes off at once. A hit wakes it, and it does not rest again until
+ * it has recovered ({@link HitRecovery}). A threat is answered by {@link FlightThreats}, over whatever it was doing. A
+ * young one flits and feeds about its parent ({@link AirFollow}).
  */
 public final class FlitDriver implements AnimalRoutine {
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
-	/** Blocks from a point in the air, and from its roost, that count as there. */
+	/** Blocks from its roost that count as there: as it is placed or loaded, and as it flies in. */
 	private static final double NEAR = 1, AT_ROOST = 0.1;
 	/** Blocks from a point in the air at which it has passed it: on its wings it hits none exactly. */
 	private static final double PASSES = 2;
@@ -108,14 +109,9 @@ public final class FlitDriver implements AnimalRoutine {
 	 */
 	public record Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats,
 			@Nullable FlitGround ground, GroundPlan.@Nullable Young young) {
-		/** With no threat responses. */
+		/** With no threat responses and nothing of its own on the ground. */
 		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly) {
-			this(routine, rest, fly, null);
-		}
-
-		/** With nothing of its own on the ground. */
-		public Plan(FlitRoutine routine, Gate rest, FlightDriver.Gait fly, FlightThreats.@Nullable Plan threats) {
-			this(routine, rest, fly, threats, null);
+			this(routine, rest, fly, null, null);
 		}
 
 		/** Whose young are as big as the grown. */
@@ -426,8 +422,11 @@ public final class FlitDriver implements AnimalRoutine {
 		nextChoice = choice == null ? 0 : THINK;
 	}
 
-	/** Hanging: ended when its routine chooses otherwise, or at the end of its hold. */
-	/** @param near why something near gets it up, as a hit does */
+	/**
+	 * Hanging: ended when its routine chooses otherwise, or at the end of its hold.
+	 *
+	 * @param near why something near gets it up, as a hit does
+	 */
 	private void hang(long dayTime, @Nullable String near) {
 		boolean hurry = routine.rest().hurry();
 		if (mob.isHeld() || hurry) {

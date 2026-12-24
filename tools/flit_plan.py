@@ -3,8 +3,8 @@
     python3 tools/flit_plan.py common_pipistrelle
 
 Such a plan wanders in a profile.moves.fly gait and does not soar (flight_plan.py has the soaring birds). Shows the
-Java expressions for new FlitDriver.Plan(routine, rest, fly, threats, ground, young) and what is still deferred. `home` names the place whose
-mark it hangs at.
+Java expressions for new FlitDriver.Plan(routine, rest, fly, threats, ground, young) and what is still deferred. `home`
+names the place whose mark it hangs at.
 """
 import json
 import math
@@ -16,7 +16,7 @@ from ground_plan import rest_tests
 from recovery_plan import compile_recovery
 from young_plan import compile_flying_young
 
-# The driver plays this by name when it leaves the ground (FlitDriver.TAKE_OFF).
+# Wings plays this by name as it leaves the ground (FlightClips).
 LEAVE = "take_off"
 
 

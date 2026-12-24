@@ -15,7 +15,8 @@ import org.jspecify.annotations.Nullable;
  * {@link GroundPlan#choose}. Rested, it lets go of its roost into flight.
  *
  * <p>Not here: flying itself ({@link FlitDriver}), catching live prey, fleeing ({@link FlightThreats}), crawling about on
- * the ground and coming down when worn out ({@link FlitGround}), and wing timing (#253). A soaring bird has {@link FlightRoutine} instead.
+ * the ground and coming down when worn out ({@link FlitGround}), and wing timing (#253). A soaring bird has
+ * {@link FlightRoutine} instead.
  */
 public record FlitRoutine(Flit flit, Hawk hawk, Rest rest, Airborne airborne) {
 	/**

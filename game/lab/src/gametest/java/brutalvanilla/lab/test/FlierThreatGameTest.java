@@ -144,7 +144,7 @@ public final class FlierThreatGameTest {
 						new FlitRoutine.Airborne("get_airborne", 1, 3, 5)),
 				Gate.is(Phase.DAY), new FlightDriver.Gait("fly", 5),
 				new FlightThreats.Plan(0.005, 70, new FlightThreats.Flee("flee", 5, 4, false, 100, 18, 20,
-						new GroundPlan.Duration(200, 200), false), null));
+						new GroundPlan.Duration(200, 200), false), null), null);
 		FlitDriver driver = new FlitDriver(plan, mob, helper.absolutePos(PERCH), 1);
 		driver.drives(0, 0);
 		List<String> trace = trace(helper, mob, () -> driver.tick(DAY),
