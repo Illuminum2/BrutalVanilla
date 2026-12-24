@@ -74,6 +74,9 @@ public final class Wings {
 	/** Radians of bank from which it is turning. */
 	private static final double LEANS = 0.05;
 
+	/** Blocks ahead at which it is clear of its perch, and over which it falls for its first speed. */
+	private static final double CLEARS = 2, DROPS_OVER = 9.5;
+
 	/** Ticks a take-off may wait for the animal to get out of what it does. */
 	private static final int READY = 3 * SECOND;
 	/** Blocks ahead that are free where it takes off to, if any way is. */
@@ -121,6 +124,9 @@ public final class Wings {
 
 	/** The place it first flies to, to come in to its landing from a free side. */
 	private @Nullable Vec3 gate;
+
+	/** Where it last leapt off. */
+	private Vec3 perch = Vec3.ZERO;
 
 	private double risingAir;
 	private double room;
@@ -372,7 +378,8 @@ public final class Wings {
 		mob.setNoGravity(true);
 		airborne = true;
 		start();
-		room = below();
+		perch = mob.position();
+		room = beyond();
 		pilot.surroundings(0, room, Double.NEGATIVE_INFINITY, 0);
 		double[] leap = room < 3 ? FROM_GROUND : pilot.drops() || to.y < mob.getY() - 1 ? TO_DROP : FROM_PERCH;
 		double share = Math.min(1, flyer.frame().stall() / FULL_LEAP);
@@ -382,6 +389,7 @@ public final class Wings {
 	/** Takes over one that is in the air already, from before a reload or from another way of moving. */
 	private void adopt() {
 		airborne = true;
+		perch = Vec3.ZERO;
 		start();
 		Vec3 way = mob.getDeltaMovement().scale(SECOND);
 		boolean goes = way.horizontalDistance() > 1;
@@ -489,7 +497,9 @@ public final class Wings {
 	 */
 	private void look(@Nullable Vec3 to, double rises) {
 		if ((age + mob.getId()) % LOOK == 0 || age <= 1) {
-			room = below();
+			if (mob.position().subtract(perch).horizontalDistance() > CLEARS) {
+				room = below();
+			}
 			lookAhead(to);
 		}
 		if (asideLeft > 0) {
@@ -637,6 +647,17 @@ public final class Wings {
 	/** The turns to try one after another, 0 to 7: none, then eighths to either side. */
 	private static double turn(int i) {
 		return (i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * Math.PI / 4;
+	}
+
+	/** Blocks of free air below the way it leaps off, beyond the edge of what it stands on. */
+	private double beyond() {
+		double heading = mob.getYRot() * Mth.DEG_TO_RAD;
+		double least = Double.POSITIVE_INFINITY;
+		for (double far = CLEARS; far <= DROPS_OVER; far += 1.5) {
+			least = Math.min(least, mob.getY() - height(mob.getX() - Math.sin(heading) * far,
+					mob.getZ() + Math.cos(heading) * far));
+		}
+		return least;
 	}
 
 	/** Blocks of free air under it. */
