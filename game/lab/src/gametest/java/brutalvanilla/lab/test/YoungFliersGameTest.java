@@ -20,13 +20,18 @@ import net.minecraft.world.phys.Vec3;
 public final class YoungFliersGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
+	/** An environment of its own, which runs its tests while no others do. */
+	private static final String APART = "brutalvanilla-lab-test:apart";
 	private static final String FOLLOW = "follow_parent";
 	/** The rule's numbers, those of the ground. */
 	private static final double BEYOND = 6, KEEP = 3;
 	private static final Vec3 PARENT = new Vec3(18.5, 2, 12.5), YOUNG = new Vec3(14.5, 2, 12.5), FAR = new Vec3(4.5, 2, 12.5);
 
-	/** Its parent soars: it goes up too and stays by it. Its parent comes down: it lands beside it and stays down. */
-	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	/**
+	 * Its parent soars: it goes up too and stays by it. Its parent comes down: it lands beside it and stays down. Apart
+	 * from the other tests: a carcass in one of theirs, within the 96 blocks a vulture sees, called the parent off.
+	 */
+	@GameTest(structure = PAD, environment = APART, maxTicks = 2400, padding = 48, skyAccess = true)
 	public void aYoungVultureGoesUpAndComesDownWithItsParent(GameTestHelper helper) {
 		Walls.open(helper);
 		pad(helper);
