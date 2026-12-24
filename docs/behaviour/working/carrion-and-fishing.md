@@ -33,7 +33,11 @@ own `carcass_within`, in the wander's gait when its feed names none (polar
 bear), and before any hunt of its own, which would take the one at the kill
 for prey. Within 4 blocks (provisional, no plan gives a distance) the lighter
 ones leave the kill for good and walk off, and the kill is the comer's.
-Beside a heavier one it eats too and drives nobody off. The masses are
+Beside a heavier one it eats too and drives nobody off. As long as one
+comes to the other's kill or eats there, or has the kill the other left
+it, neither is a threat to the other by the tag (`FoodSignal.between`); a
+stalk, a charge or a hit counts as ever, and one that stays away fears the
+one at the kill as anywhere else. The masses are
 those the plans give each form, so a cub leaves a kill that its mother would
 take. A kill in the water draws only swimmers: a hungry crocodile
 with no prey near comes to another's by the same rules. The other water

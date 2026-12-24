@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * An animal whose kind is in the tag {@code brutalvanilla-kit:threats} fears the others in it, but not its own kind by
- * its being near or heavy; a hit by its own kind it answers once. The tests' tag holds some of the lab's predators, as a
- * game's does; the rest stay out, because other tests have them share food with animals that would flee them.
+ * its being near or heavy; a hit by its own kind it answers once. The tests' tag holds the lab's predators, as a
+ * game's does, but for the orca and the polar bear: a swimmer they hunt still fears them by the tag, also unhunted.
  */
 public final class OwnKindGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";

@@ -314,6 +314,18 @@ public final class FlightDriver implements AnimalRoutine {
 				yieldTo(to, "gave way to the ");
 			}
 		}
+
+		@Override
+		public boolean comesTo(AnimatedMob holder) {
+			Seen kill = holder.kill();
+			return kill != null && kill.hunterAtIt() && hunger > routine.feed().hungerAbove()
+					&& routine.feed().zones().contains(kill.zone()) && !avoided(at(kill)) && comesFor(holder, kill);
+		}
+
+		@Override
+		public boolean goesFor(int carcass) {
+			return (current == Choice.FEED || current == Choice.GO_TO_FOOD) && food != null && food.id() == carcass;
+		}
 	}
 
 	public Needs needs() {
@@ -829,10 +841,7 @@ public final class FlightDriver implements AnimalRoutine {
 				}
 				continue;
 			}
-			// One it goes for already it does not lose out of sight, as on the ground.
-			boolean follows = current != null && follows(kill);
-			if (feed.comes() != null && FoodSignal.answer(feed.comes(), follows ? 0 : mob.distanceTo(other),
-					follows || mob.hasLineOfSight(other), heavier(mob, other)) == FoodSignal.Answer.COMES) {
+			if (comesFor(other, kill)) {
 				open.put(kill.id(), new Seen(kill.id(), kill.x(), kill.y(), kill.z(), kill.zone(), false, true, true));
 				continue;
 			}
@@ -843,6 +852,14 @@ public final class FlightDriver implements AnimalRoutine {
 		}
 		open.keySet().removeAll(refused);
 		found.addAll(open.values());
+	}
+
+	/** Whether the {@code food} signal brings it there. One it goes for already it does not lose out of sight, as on the ground. */
+	private boolean comesFor(AnimatedMob holder, Seen kill) {
+		FoodSignal.Comes comes = routine.feed().comes();
+		boolean follows = current != null && follows(kill);
+		return comes != null && FoodSignal.answer(comes, follows ? 0 : mob.distanceTo(holder),
+				follows || mob.hasLineOfSight(holder), heavier(mob, holder)) == FoodSignal.Answer.COMES;
 	}
 
 	/**

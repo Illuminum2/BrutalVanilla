@@ -188,6 +188,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Predicate<LivingEntity> prey;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
+	/** Whom it left its last kill to, and which one that was. */
+	private @Nullable GaveWay gaveWay;
+
+	private record GaveWay(AnimatedMob to, int kill) {}
+
 	private @Nullable Vec3 moveTarget;
 	private float moveSpeed;
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
@@ -876,11 +881,23 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return food == null ? null : food.sunkKill();
 	}
 
+	/** Server: whether the food signal brings it to the kill {@code holder} is at. */
+	boolean comesTo(AnimatedMob holder) {
+		return food != null && food.comesTo(holder);
+	}
+
 	/** Server: leaves its kill to a heavier one. */
 	void giveWay(AnimatedMob to) {
 		if (food != null) {
+			PredatorFeedDriver.Seen left = food.kill();
 			food.giveWay(to);
+			gaveWay = left == null ? null : new GaveWay(to, left.id());
 		}
+	}
+
+	/** Server: whether {@code taker} goes for a kill this one left to it, or eats there. */
+	boolean gaveWayTo(AnimatedMob taker) {
+		return gaveWay != null && gaveWay.to == taker && taker.food != null && taker.food.goesFor(gaveWay.kill);
 	}
 
 	void showKill(FoodSignal.Holder food) {

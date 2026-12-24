@@ -41,9 +41,11 @@ public final class FlierSignalsGameTest {
 	private static final int PAD_SIZE = 25, SECOND = 20;
 	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
 	private static final int AROUND = 40;
+	/** Where a hunter goes that has left its kill: further than the 10 blocks at which a bird flees it. */
+	private static final Vec3 AWAY = new Vec3(23.5, 2, 1.5);
 	private static final long DAWN = 23500;
 	private static final String WARNING = "threat";
-	private static final BlockPos CARCASS = new BlockPos(8, 2, 12), LEDGE = new BlockPos(16, 4, 12);
+	private static final BlockPos CARCASS = new BlockPos(8, 2, 12), LEDGE = new BlockPos(18, 4, 12);
 
 	/** The lighter eagle leaves its kill to the vulture, which eats its fill there. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 56, skyAccess = true)
@@ -107,10 +109,13 @@ public final class FlierSignalsGameTest {
 		Bird vulture = new Bird(helper, Species.GRIFFON_VULTURE, GriffonVultureFlight.PLAN, CARCASS.east());
 		vulture.driver.drives(0.95, 0);
 		vulture.on = true;
-		Ground hyena = new Ground(helper, Species.SPOTTED_HYENA, new Vec3(20.5, 2, 12.5));
+		Ground hyena = new Ground(helper, Species.SPOTTED_HYENA, AWAY);
+		// Near enough to arrive while the bird still eats.
+		Vec3 comes = helper.absoluteVec(new Vec3(15.5, 2, 12.5));
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(vulture.eats(), "does not eat: " + vulture.trace))
 				.thenExecute(() -> {
+					hyena.mob.teleportTo(comes.x, comes.y, comes.z);
 					hyena.start(0.9);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(vulture.said("gave way to the spotted_hyena"),
@@ -174,23 +179,24 @@ public final class FlierSignalsGameTest {
 		Vec3 beside = Vec3.atBottomCenterOf(CARCASS.west(3));
 		Grazer cat = helper.spawnWithNoFreeWill(Species.DOMESTIC_CAT, beside);
 		cat.manual();
-		Grazer lion = helper.spawnWithNoFreeWill(Species.LION, beside);
-		lion.manual();
+		// Heavier, but no predator: from one of those this near it flees unwarned.
+		Grazer boar = helper.spawnWithNoFreeWill(Species.WILD_BOAR, beside);
+		boar.manual();
 		Vec3[] stood = {null};
 		helper.startSequence()
 				.thenIdle(2 * SECOND)
 				.thenExecute(() -> {
 					helper.assertTrue(vulture.driver.behaviour().equals("idle"), "not idle: " + vulture.trace);
 					warn(cat, vulture);
-					lion.earTarget(cat);
-					vulture.driver.hear(WARNING, lion);
+					boar.earTarget(cat);
+					vulture.driver.hear(WARNING, boar);
 				})
 				.thenExecuteFor(2 * SECOND, () -> helper.assertFalse(vulture.said("warned off"), "gave way: " + vulture.trace))
 				.thenExecute(() -> {
 					stood[0] = vulture.mob.position();
-					warn(lion, vulture);
+					warn(boar, vulture);
 				})
-				.thenWaitUntil(() -> helper.assertTrue(vulture.said("warned off by the lion"), "stays: " + vulture.trace))
+				.thenWaitUntil(() -> helper.assertTrue(vulture.said("warned off by the wild_boar"), "stays: " + vulture.trace))
 				.thenWaitUntil(() -> helper.assertTrue(vulture.mob.position().distanceTo(stood[0]) > 2
 						&& vulture.driver.gait().equals("walk"), "does not walk off: " + vulture.trace))
 				.thenSucceed();
@@ -301,11 +307,13 @@ public final class FlierSignalsGameTest {
 	/** An animal that stands at its kill, or has left it; it does nothing else. */
 	private static final class Hunter {
 		private final Grazer mob;
+		private final GameTestHelper helper;
 		private final GroundPlan plan;
 		private final Vec3 kill;
 		GroundRoutine routine;
 
 		Hunter(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan, Vec3 kill) {
+			this.helper = helper;
 			this.plan = plan;
 			this.kill = kill;
 			mob = helper.spawnWithNoFreeWill(type, Vec3.atBottomCenterOf(CARCASS.west()));
@@ -317,6 +325,10 @@ public final class FlierSignalsGameTest {
 			// Afresh, as after a load: a kill it is at is not replaced by another.
 			routine = new GroundRoutine(plan, mob, Marks.SITE, FlierSignalsGameTest::profile, 1);
 			routine.restore(new Needs(0.9, 0, 0, new Needs.Kill(kill.x, kill.y, kill.z, GroundSite.GROUND, 1, atIt)));
+			if (!atIt) {
+				Vec3 away = helper.absoluteVec(AWAY);
+				mob.teleportTo(away.x, away.y, away.z);
+			}
 		}
 	}
 }
