@@ -47,7 +47,7 @@ public final class Pilot {
 	/** How much faster than it sinks the air must rise before it stops beating to climb, in blocks per second. */
 	private static final double CARRIES = 1;
 	/** How much further than a circle takes it leans to come onto it. */
-	private static final double EASE = Math.toRadians(10);
+	private static final double EASE = Math.toRadians(5);
 	/** A stoop's angle against the ground, at most. */
 	private static final double PLUNGE = Math.toRadians(75);
 	/** Radians its path falls below the line to its goal at which a diving bird's wings are open. */

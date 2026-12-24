@@ -56,7 +56,7 @@ public final class Wings {
 	private static final int SURVEYS = 20;
 
 	/** How much faster it glides from one patch of rising air to the next. */
-	private static final double GLIDES_ON = 1.2;
+	private static final double GLIDES_ON = 1.1;
 	/** Radians of bank from which it is turning. */
 	private static final double LEANS = 0.05;
 

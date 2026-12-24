@@ -9,7 +9,7 @@ import java.util.Random;
  */
 public final class Roaming {
 	/** A patch's distance from the middle, its circle and how far its top lies off the height, as shares of the area's. */
-	private static final double[] AWAY = {0.3, 1.4}, WIDE = {0.8, 1.4}, TOP = {-0.1, 0.35};
+	private static final double[] AWAY = {0.3, 1.4}, WIDE = {1, 1.6}, TOP = {-0.1, 0.35};
 	/** How far it sinks below a patch's top before it beats its wings to stay up, as a share of the area's radius. */
 	private static final double DEEP = 0.45;
 	/** Seconds in one patch. */
@@ -18,7 +18,7 @@ public final class Roaming {
 	private static final double EDGE = 1.3;
 
 	/** A patch swells and shrinks, and its top sinks and rises: by such shares, once in so many seconds. */
-	private static final double SWELLS = 0.18, HEAVES = 0.15;
+	private static final double SWELLS = 0.12, HEAVES = 0.15;
 	private static final double[] BREATHES = {25, 45};
 
 	private final Random random;

@@ -108,7 +108,7 @@ time it gives up and lands on the ground that was below it then; for a minute it
 | Bank while it winds up or down in circles | 22°, and no steeper while it is low and slow after a start |
 | Straight ahead after a start | 2 s |
 | Height for a way of some length | 0.12 of the way, 3 to 15 blocks over what lies between |
-| Soaring circle's radius | `cruise² / (g · tan 27°)`: 20 blocks for the golden eagle |
+| Soaring circle's radius | `cruise² / (g · tan 27°)`: 20 blocks for the golden eagle; each patch 0.9 to 1.8 of it |
 | Soaring height | the plan's `height` over the highest ground, tree or roof of its first circle |
 | Turning in to land | 2.5 blocks over the place, so that it never has to climb back to it |
 
@@ -118,7 +118,7 @@ paths and films.
 ### Soaring
 
 A soaring bird does not keep to one circle. `Roaming` gives it a patch of rising air
-over the area, for 20 to 45 seconds, then another: it glides on there, a little
+over the area, for 20 to 45 seconds, then another: it glides on there, a tenth
 faster, and circles anew, round the way that turns it least. While it circles, the
 patch slowly grows, narrows and lets it climb and sink, by at most 0.3 of its height
 over the ground. The patches come from the
