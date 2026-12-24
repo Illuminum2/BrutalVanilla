@@ -12,8 +12,15 @@ says who can take whom). A game may tag the kit's own animals too; one of
 its own type is never a threat to an animal by being near or heavy
 (`GroundRoutine.fears`, `OwnKindGameTest`), only by hitting it. Nor is
 one it meets at a kill, while one of them comes to it or eats there
-([the food signal](carrion-and-fishing.md)). The
-responses are the plan's `alert`, `warn`, `defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
+([the food signal](carrion-and-fishing.md)), nor a hunter that could not get at
+it: one that takes no prey in the zone the animal is in, nor within 2 blocks of
+it (provisional), and does not hunt it (`AnimatedMob.mayGetAt`,
+`WaterHunterSeenGameTest`). So a deer grazes by an idle orca, but not at the
+water's edge, and a seal far out does not mind a calm polar bear. Only land and
+kinds of water count as zones here: in its burrow or up a tree an animal goes on
+fearing what it fled from.
+
+The responses are the plan's `alert`, `warn`, `defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
 neighbour's alarm, until it has been gone for `threat_gone`. A threat that has
 come no nearer for that long ends it too (`Vigil`, #385): the animal goes about
 its day, and watches again once the threat is 2 blocks nearer (provisional) or

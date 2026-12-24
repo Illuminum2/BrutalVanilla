@@ -17,8 +17,8 @@ public final class WaterHunterSeenGameTest {
 	private static final Vec3 SEAL = new Vec3(17.5, TOP, 12.5);
 
 	/**
-	 * The hungry orca's chase is a threat from its flee's 10 blocks: it comes a few on as the seal reacts, but not to the
-	 * third of its range from which a stalk would be seen.
+	 * The hungry orca's chase is a threat from afar: the seal is up before it is within the third of its range from which a
+	 * stalk would be seen, and flees unhurt.
 	 */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 64)
 	public void aSealFleesAnOrcaThatComesAtIt(GameTestHelper helper) {
@@ -30,13 +30,13 @@ public final class WaterHunterSeenGameTest {
 		double[] from = {0};
 		helper.onEachTick(() -> {
 			seen.add(seal.behaviour() + ": " + seal.reason() + " | " + orca.behaviour());
-			if (from[0] == 0 && seal.behaviour().equals("flee")) {
+			if (from[0] == 0 && (seal.behaviour().equals("alert") || seal.behaviour().equals("flee"))) {
 				from[0] = seal.distanceTo(orca);
-				helper.assertTrue(orca.behaviour().equals("hunt") && seal.getHealth() == seal.getMaxHealth()
-						&& from[0] > 6, "fled at " + from[0] + ": " + seen);
+				helper.assertTrue(orca.behaviour().equals("hunt") && from[0] > 7, "up at " + from[0] + ": " + seen);
 			}
 		});
-		helper.succeedWhen(() -> helper.assertTrue(from[0] > 0, "did not flee: " + seen));
+		helper.succeedWhen(() -> helper.assertTrue(seal.behaviour().equals("flee")
+				&& seal.getHealth() == seal.getMaxHealth(), "did not flee unhurt: " + seen));
 	}
 
 	/** A fed orca as near as that is no threat to it. */
@@ -64,6 +64,49 @@ public final class WaterHunterSeenGameTest {
 		LabAnimal seal = animal(helper, Species.GREY_SEAL, new Vec3(22.5, TOP + 1, 17.5));
 		LabAnimal bear = animal(helper, Species.POLAR_BEAR, new Vec3(22.5, TOP + 1, 7.5));
 		staysCalm(helper, seal, bear);
+	}
+
+	/** Out in the pool, where a polar bear takes nothing: its kind in the tag frightens the seal no more than its diet. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void aSealInDeepWaterStaysCalmNearAFedPolarBear(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal seal = animal(helper, Species.GREY_SEAL, new Vec3(12.5, TOP, 12.5));
+		LabAnimal bear = animal(helper, Species.POLAR_BEAR, new Vec3(12.5, TOP + 1, 3.5));
+		staysCalm(helper, seal, bear);
+	}
+
+	/** A land animal that no orca takes, a few blocks from the water. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void aDeerOnTheShoreStaysCalmByAFedOrca(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal deer = animal(helper, Species.RED_DEER, new Vec3(22.5, TOP + 1, 12.5));
+		LabAnimal orca = animal(helper, Species.ORCA, SEAL);
+		staysCalm(helper, deer, orca);
+	}
+
+	/** At the water's edge the orca could snatch it. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void aDeerAtTheWatersEdgeFearsAFedOrca(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal deer = animal(helper, Species.RED_DEER, new Vec3(20.5, TOP + 1, 12.5));
+		LabAnimal orca = animal(helper, Species.ORCA, SEAL.add(-3, 0, 0));
+		getsUneasy(helper, deer, orca);
+	}
+
+	/** Nor is it safe from one that hunts it, wherever it stands. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void aDeerOnTheShoreFearsTheOrcaThatIsAfterIt(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal deer = animal(helper, Species.RED_DEER, new Vec3(22.5, TOP + 1, 12.5));
+		LabAnimal orca = animal(helper, Species.ORCA, SEAL);
+		helper.onEachTick(() -> orca.setTarget(deer));
+		getsUneasy(helper, deer, orca);
+	}
+
+	private static void getsUneasy(GameTestHelper helper, LabAnimal prey, LabAnimal hunter) {
+		hunter.drives(0, 0, false);
+		helper.succeedWhen(() -> helper.assertTrue(prey.behaviour().equals("flee") || prey.behaviour().equals("alert"),
+				prey.behaviour() + ": " + prey.reason()));
 	}
 
 	private static void staysCalm(GameTestHelper helper, LabAnimal seal, LabAnimal hunter) {

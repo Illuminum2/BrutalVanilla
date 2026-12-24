@@ -181,7 +181,7 @@ public final class WaterHuntDriver {
 		// or it would lose its surprise.
 		mob.showHunt(other -> phase == Phase.STALK && takes(other), other -> !routine.waits()
 				&& (phase == Phase.POUNCE || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
-				other -> false, this::takes);
+				other -> false, this::takes, other -> Wading.beside(mob, other.position(), routine.takesIn()));
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. */

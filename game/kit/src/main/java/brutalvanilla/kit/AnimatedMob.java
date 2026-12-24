@@ -192,6 +192,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable Predicate<LivingEntity> prey;
+	private @Nullable Predicate<LivingEntity> reached;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	/** Whom it left its last kill to, and which one that was. */
@@ -986,12 +987,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return prey != null && prey.test(other);
 	}
 
+	/**
+	 * Server: false for a hunter that takes nothing where {@code other} is nor right beside there, as an orca's prey is
+	 * never on land, and that does not hunt it either. One that does not hunt by a drive of the kit may.
+	 */
+	boolean mayGetAt(LivingEntity other) {
+		return reached == null || getTarget() == other || reached.test(other);
+	}
+
 	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm,
-			Predicate<LivingEntity> prey) {
+			Predicate<LivingEntity> prey, Predicate<LivingEntity> reached) {
 		this.stalking = stalking;
 		this.charging = charging;
 		this.calm = calm;
 		this.prey = prey;
+		this.reached = reached;
 	}
 
 	/** Server: whether {@code other} does not notice its stalk: it holds still, or {@code other} is the prey it freezes for. */
