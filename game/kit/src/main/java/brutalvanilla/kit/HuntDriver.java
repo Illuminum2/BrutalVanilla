@@ -310,7 +310,7 @@ public final class HuntDriver {
 	}
 
 	private void hit(LivingEntity target) {
-		if (target.isAlive() && mob.distanceTo(target) <= reach(target) + 1 && mob.hasLineOfSight(target)) {
+		if (target.isAlive() && mob.distanceTo(target) <= mob.reach(target) + 1 && mob.hasLineOfSight(target)) {
 			mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
 			if (killed) {
@@ -404,12 +404,12 @@ public final class HuntDriver {
 		playing &= mob.action() != null || mob.hasWaiting();
 		Prey seen = target.isAlive() ? sense(target) : null;
 		double distance = mob.distanceTo(target);
-		if (distance <= Math.max(reach(target), hunt.stalk() == null ? 0 : hunt.stalk().strikeWithin())
+		if (distance <= Math.max(mob.reach(target), hunt.stalk() == null ? 0 : hunt.stalk().strikeWithin())
 				&& !StraightWay.safe(mob, target.position())) {
 			// Near, but over a ledge or lava: too far to strike, so it goes on by its path.
 			distance = Double.POSITIVE_INFINITY;
 		}
-		boolean inReach = distance <= reach(target) && mob.hasLineOfSight(target);
+		boolean inReach = distance <= mob.reach(target) && mob.hasLineOfSight(target);
 		int since = mob.tickCount - began;
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, pathless >= NO_PATH,
 				// It runs on under prey that takes off, which may land in reach; with no path it gives up.
@@ -508,7 +508,7 @@ public final class HuntDriver {
 			face(target.position());
 			Vec3 way = target.position().subtract(mob.position()).multiply(1, 0, 1);
 			// Just within its strike: the long bodies would else end up in each other.
-			double gap = way.length() - reach(target) + 0.25;
+			double gap = way.length() - mob.reach(target) + 0.25;
 			leap = way.normalize().scale(Mth.clamp(gap, 0, routine.hunt().stalk().strikeWithin()) / (to - from));
 		}
 		if (leapTicks >= from && leapTicks < to) {
@@ -840,11 +840,6 @@ public final class HuntDriver {
 	private void halt() {
 		mob.getNavigation().stop();
 		mob.stopMove();
-	}
-
-	/** Centre to centre, where a strike meets the other's side, as {@link GroundRoutine}'s. */
-	private double reach(Entity target) {
-		return (mob.getBbWidth() + target.getBbWidth()) / 2 + 1.0;
 	}
 
 	private void face(Vec3 target) {

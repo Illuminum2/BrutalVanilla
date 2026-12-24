@@ -249,7 +249,7 @@ public final class ClimbDriver implements AnimalRoutine {
 
 	/** A mark of its clip: the strike's {@code hit} lands on who it turned on if that one is still in reach. */
 	public void mark(String mark) {
-		if (mark.equals("hit") && struck && foe != null && foe.isAlive() && mob.distanceTo(foe) <= reach(foe) + 1) {
+		if (mark.equals("hit") && struck && foe != null && foe.isAlive() && mob.distanceTo(foe) <= mob.reach(foe) + 1) {
 			mob.doHurtTarget((ServerLevel) mob.level(), foe);
 		}
 	}
@@ -290,7 +290,7 @@ public final class ClimbDriver implements AnimalRoutine {
 		foe = by;
 		if (busy) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
-		} else if (mob.distanceTo(foe) <= reach(foe)) {
+		} else if (mob.distanceTo(foe) <= mob.reach(foe)) {
 			mob.stopMove();
 			climb.face(foe.position().subtract(mob.position()));
 			mob.play(defend.strike());
@@ -299,11 +299,6 @@ public final class ClimbDriver implements AnimalRoutine {
 			mob.move(foe.position(), defend.speed());
 		}
 		return true;
-	}
-
-	/** Centre to centre, where the strike's travel meets the other's side: the ground routine's. */
-	private double reach(LivingEntity other) {
-		return (mob.getBbWidth() + other.getBbWidth()) / 2 + 1;
 	}
 
 	private void decide(long dayTime) {

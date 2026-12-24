@@ -127,6 +127,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** What carries it off the ground, a {@link Surface#pack packed} surface. */
 	private static final EntityDataAccessor<Byte> DATA_SURFACE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
+	/**
+	 * Blocks a strike goes into the side it meets, least room between two bodies for one to strike the other without
+	 * pushing against it, and how far above or below it still meets one.
+	 */
+	private static final double BITE = 0.1, ROOM = 0.25, STRIKE_HEIGHT = 1;
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
@@ -375,8 +380,28 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	}
 
 	/** Blocks from its hindmost to its foremost end, without the tail as on the card. */
-	final float bodyLength() {
+	public final float bodyLength() {
 		return shape.length() * bodyScale();
+	}
+
+	/**
+	 * Centre to centre, how near the other must be for this animal's strike to meet its side: as far as its jaws, horns or
+	 * paws go forward, and the other's own body between its middle and the side it turns to this one. The strike goes
+	 * level, and still meets what is up to {@link #STRIKE_HEIGHT} above or below.
+	 */
+	final double reach(Entity other) {
+		double level = shape.strike() * bodyScale() + extent(other, position().subtract(other.position())) - BITE;
+		level = Math.max(level, (getBbWidth() + other.getBbWidth()) / 2 + ROOM);
+		return Math.hypot(level, Math.min(STRIKE_HEIGHT, Math.abs(getY() - other.getY())));
+	}
+
+	/** Blocks from the middle of a body to its outside in this direction. */
+	private static double extent(Entity body, Vec3 towards) {
+		if (!(body instanceof AnimatedMob animal)) {
+			return body.getBbWidth() / 2;
+		}
+		double angle = Mth.atan2(-towards.x, towards.z) - Math.toRadians(animal.yBodyRot);
+		return Math.min(animal.bodyLength() / 2 / Math.abs(Math.cos(angle)), animal.getBbWidth() / 2 / Math.abs(Math.sin(angle)));
 	}
 
 	/** Blocks per second it moves off the ground at its slowest. */

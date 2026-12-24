@@ -45,6 +45,27 @@ in its alert or runs from it, or it still answers an alarm whose caller's
 ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and
 swimmers; fliers and vanilla animals never spot).
 
+## How far a strike goes
+
+Every strike, a hunter's finish, a defender's blow and a swimmer's or climber's, is made
+from where the jaws, horns or paws meet the other's side, whichever way
+the two stand (`AnimatedMob.reach`). Two lengths make it up, centre to
+centre:
+
+- **The hunter's own:** how far ahead of its middle its foremost part is
+  at the strike clip's `hit` mark, the clip's `travel` included.
+  `tools/body_heights.py` (`strike`) measures it on the model for the
+  generator (`BodyShape.striking`), so no plan and no card names a number.
+  A mob without a clip with a `hit` mark has half its length.
+- **The other's body in that direction:** half its width from the side,
+  half its length from the front or behind, between the two at an angle.
+  A vanilla animal is as long as it is wide.
+
+It goes 0.1 blocks into the side, never needs the two nearer than a
+quarter of a block between their boxes, and meets what stands up to a
+block higher or lower. All three are provisional. The `hit` mark still
+lands on one that has moved up to a block on.
+
 ## Stalking and being seen
 
 A game may have a hunting cat in the
@@ -160,7 +181,8 @@ a player) has a kill all the same.
   these numbers are provisional.
 - **In the jaws** of a hunter that carries or rolls it (`Carcass.hold`), the
   hunter's renderer draws it across the `head` part, no longer than the
-  hunter is tall. Set down, it lies before the mouth.
+  hunter is tall. Set down, it lies before the mouth, or
+  nearer where a bank or a wall leaves no room.
 - **In water** it sinks for a second as the game's dead do and then hangs,
   so its hunter finds it no deeper than the prey died.
 - **Drops:** vanilla prey drops what it always drops. What a player, a

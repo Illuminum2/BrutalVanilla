@@ -147,7 +147,7 @@ public final class DigOutDriver {
 	public void mark(String mark) {
 		LivingEntity target = prey;
 		if (mark.equals(HIT) && phase == Phase.FINISH && target != null && target.isAlive()
-				&& mob.distanceTo(target) <= reach(target) + 1) {
+				&& mob.distanceTo(target) <= mob.reach(target) + 1) {
 			mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
 			if (killed) {
@@ -223,7 +223,7 @@ public final class DigOutDriver {
 			dug++;
 		}
 		Prey seen = target.isAlive() ? sense(target) : null;
-		boolean atIt = Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= reach(target)
+		boolean atIt = Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= mob.reach(target)
 				&& Math.abs(target.getY() - mob.getY()) <= mob.maxUpStep() + 1;
 		var next = plan.next(new DigOut.Progress(phase, seen != null && !target.isRemoved(), killed,
 				seen == null ? null : phase == Phase.FINISH ? plan.refusesDugOut(seen) : plan.refuses(seen), pathless >= NO_PATH, atIt, playing, dug, hold,
@@ -390,11 +390,6 @@ public final class DigOutDriver {
 	private void halt() {
 		mob.getNavigation().stop();
 		mob.stopMove();
-	}
-
-	/** Centre to centre, where a strike meets the other's side, as {@link HuntDriver}'s. */
-	private double reach(Entity target) {
-		return (mob.getBbWidth() + target.getBbWidth()) / 2 + 1.0;
 	}
 
 	private void face(Entity target) {

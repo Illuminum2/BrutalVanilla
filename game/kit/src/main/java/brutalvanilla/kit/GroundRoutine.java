@@ -2444,9 +2444,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		mob.getNavigation().stop();
 	}
 
-	/** Centre to centre, where the strike's travel meets the other's side. */
+	/** Centre to centre, where its strike meets the other's side. */
 	private double reach(Entity target) {
-		return (mob.getBbWidth() + target.getBbWidth()) / 2 + 1.0;
+		return mob.reach(target);
 	}
 
 	/** Turns the body towards the target, unless a lying action holds it; true once facing it. */

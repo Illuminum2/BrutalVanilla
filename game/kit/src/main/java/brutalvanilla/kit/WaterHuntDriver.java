@@ -324,7 +324,7 @@ public final class WaterHuntDriver {
 	public void mark(String mark) {
 		LivingEntity target = prey;
 		if (mark.equals(HIT) && phase == Phase.FINISH && target != null && target.isAlive()
-				&& mob.distanceTo(target) <= reach(target) + 1 && mob.hasLineOfSight(target)) {
+				&& mob.distanceTo(target) <= mob.reach(target) + 1 && mob.hasLineOfSight(target)) {
 			mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
 			if (killed) {
@@ -539,7 +539,7 @@ public final class WaterHuntDriver {
 			return;
 		}
 		// A lurker strikes from its strike_within, which is further than its side.
-		double strikes = routine.waits() ? hunt.stalk().strikeWithin() : reach(target);
+		double strikes = routine.waits() ? hunt.stalk().strikeWithin() : mob.reach(target);
 		boolean inReach = mob.distanceTo(target) <= strikes && mob.hasLineOfSight(target);
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, false,
 				seen == null ? null : routine.refuses(seen), mob.distanceTo(target), inReach, playing, chased,
@@ -554,7 +554,7 @@ public final class WaterHuntDriver {
 		phase = next.phase();
 		switch (phase) {
 			case STALK, CHASE -> {
-				go(target.position(), hunt.chase().gait().speed(), reach(target) - 0.5);
+				go(target.position(), hunt.chase().gait().speed(), mob.reach(target) - 0.5);
 				if (routine.noisy() && mob.thinks()) {
 					near(NOISE_RANGE).forEach(o -> {
 						if (o instanceof AnimatedMob other) {
@@ -580,7 +580,7 @@ public final class WaterHuntDriver {
 					strike(target, hunt.finish());
 				}
 				if (hunt.finishOnTheRun() && !inReach) {
-					go(target.position(), hunt.chase().gait().speed(), reach(target) - 0.5);
+					go(target.position(), hunt.chase().gait().speed(), mob.reach(target) - 0.5);
 				} else {
 					go(target.position(), 0, 0);
 				}
@@ -612,7 +612,7 @@ public final class WaterHuntDriver {
 	private void newKill(Entity dead, boolean mates) {
 		kill = at(dead);
 		killTries = 0;
-		shoreReach = Math.max(PredatorFeed.AT_FOOD, reach(dead) + THROWN);
+		shoreReach = Math.max(PredatorFeed.AT_FOOD, mob.reach(dead) + THROWN);
 		eatLeft = routine.eatKill().hold().sample(random);
 		rolled = mates;
 		rolling = false;
@@ -1065,11 +1065,6 @@ public final class WaterHuntDriver {
 			Vec3 now = mob.getDeltaMovement();
 			mob.setDeltaMovement(0, now.y, 0);
 		}
-	}
-
-	/** Centre to centre, where a strike meets the other's side, as {@link HuntDriver}'s. */
-	private double reach(Entity target) {
-		return (mob.getBbWidth() + target.getBbWidth()) / 2 + 1.0;
 	}
 
 	private void face(Vec3 to) {
