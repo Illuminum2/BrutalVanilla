@@ -409,6 +409,19 @@ public final class GroundRoutine implements AnimalRoutine {
 				yielded = to;
 			}
 		}
+
+		@Override
+		public boolean comesTo(AnimatedMob holder) {
+			Seen kill = holder.kill();
+			return kill != null && kill.hunterAtIt() && plan.carrion() != null && plan.carrion().comes() != null
+					&& (scavenger.follows(kill.id()) || !scavenging() && hunger > plan.carrion().feed().hungerAbove())
+					&& !noWayTo(kill) && answer(holder, kill) == FoodSignal.Answer.COMES;
+		}
+
+		@Override
+		public boolean goesFor(int carcass) {
+			return scavenger != null && scavenger.follows(carcass);
+		}
 	}
 
 	/** What a rut fight asks of its two animals. */
@@ -2107,9 +2120,13 @@ public final class GroundRoutine implements AnimalRoutine {
 				: fears(mob, other) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
 	}
 
-	/** Whether the other's kind is in the tag. Its own never counts by being near or heavy, only by a hit. */
+	/**
+	 * Whether the other's kind is in the tag. Its own never counts by being near or heavy, only by a hit, nor does one it
+	 * meets at a kill ({@link FoodSignal#between}).
+	 */
 	static boolean fears(AnimatedMob mob, LivingEntity other) {
-		return other.getType() != mob.getType() && other.typeHolder().is(THREATS);
+		return other.getType() != mob.getType() && other.typeHolder().is(THREATS)
+				&& !(other instanceof AnimatedMob animal && FoodSignal.between(mob, animal));
 	}
 
 	/** What hit it, if it may not rest while that one is near: a member of its own kind goes on living beside it. */
@@ -2539,8 +2556,12 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** The carcasses it knows of, without those it just found no way to. */
 	private List<Seen> carcasses(double within) {
 		List<Seen> found = known(within);
-		found.removeIf(s -> mob.tickCount < noWayUntil.getOrDefault(BlockPos.containing(s.x(), s.y(), s.z()), 0));
+		found.removeIf(this::noWayTo);
 		return found;
+	}
+
+	private boolean noWayTo(Seen carcass) {
+		return mob.tickCount < noWayUntil.getOrDefault(BlockPos.containing(carcass.x(), carcass.y(), carcass.z()), 0);
 	}
 
 	/** Those its site reports, the kill it took, and, once hungry, the kills of others that it may go to. */
@@ -2559,15 +2580,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		Map<Integer, Seen> refused = new HashMap<>();
 		for (AnimatedMob other : holders(Math.max(within, comes.signal().range()))) {
 			Seen kill = other.kill();
-			boolean follows = scavenger.follows(kill.id());
 			if (!kill.hunterAtIt()) {
 				kills.putIfAbsent(kill.id(), kill);
 				continue;
 			}
-			// One it goes for already it does not lose out of sight; a heavier one that joins there still keeps it away.
-			var answer = FoodSignal.answer(comes, follows ? 0 : mob.distanceTo(other),
-					follows || mob.hasLineOfSight(other), heavierThan(other));
-			switch (answer) {
+			switch (answer(other, kill)) {
 				case UNAWARE -> { }
 				case STAYS_AWAY -> refused.put(kill.id(), kill);
 				case COMES -> kills.put(kill.id(), new Seen(kill.id(), kill.x(), kill.y(), kill.z(), kill.zone(), false,
@@ -2578,6 +2595,16 @@ public final class GroundRoutine implements AnimalRoutine {
 		kills.keySet().removeIf(id -> refused.containsKey(id) && scavenger.follows(id));
 		found.addAll(kills.values());
 		return found;
+	}
+
+	/**
+	 * What it does about the kill the other is at. One it goes for already it does not lose out of sight; a heavier one that
+	 * joins there still keeps it away.
+	 */
+	private FoodSignal.Answer answer(AnimatedMob holder, Seen kill) {
+		boolean follows = scavenger.follows(kill.id());
+		return FoodSignal.answer(plan.carrion().comes(), follows ? 0 : mob.distanceTo(holder),
+				follows || mob.hasLineOfSight(holder), heavierThan(holder));
 	}
 
 	/** The animals within so many blocks that have a kill. */

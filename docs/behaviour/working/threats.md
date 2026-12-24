@@ -10,7 +10,9 @@ player who can be hurt, or an entity type in the kit's tag
 `brutalvanilla-kit:threats` (the wolf, as a stand-in until the food web
 says who can take whom). A game may tag the kit's own animals too; one of
 its own type is never a threat to an animal by being near or heavy
-(`GroundRoutine.fears`, `OwnKindGameTest`), only by hitting it. The
+(`GroundRoutine.fears`, `OwnKindGameTest`), only by hitting it. Nor is
+one it meets at a kill, while one of them comes to it or eats there
+([the food signal](carrion-and-fishing.md)). The
 responses are the plan's `alert`, `warn`, `defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
 neighbour's alarm, until it has been gone for `threat_gone`. A threat that has
 come no nearer for that long ends it too (`Vigil`, #385): the animal goes about

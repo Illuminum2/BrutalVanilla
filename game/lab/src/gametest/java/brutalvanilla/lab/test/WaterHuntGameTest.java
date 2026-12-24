@@ -442,21 +442,19 @@ public final class WaterHuntGameTest {
 		helper.setBlock(new BlockPos(POOL_TO + 2, OPEN_TOP + 1, 12), Blocks.CARPET.cyan());
 		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
 		held(helper, Species.COMMON_FROG, new Vec3(14.5, OPEN_TOP, 12.5));
-		LabAnimal hyena = helper.spawn(Species.SPOTTED_HYENA, new Vec3(POOL_TO + 3.5, OPEN_TOP + 1, 3.5));
-		// Else it lives by itself from its first tick, and hungry by chance it is after the otter before its turn.
-		hyena.manual();
 		otter.automatic("day");
 		var seen = new LinkedHashSet<String>();
-		boolean[] came = {false};
+		// It comes at the meal: the otter would not hunt with a hyena, a threat to it, on its bank.
+		LabAnimal[] hyena = {null};
 		helper.onEachTick(() -> {
 			seen.add("otter " + otter.behaviour() + ": " + otter.reason());
-			if (came[0]) {
-				seen.add("hyena " + hyena.behaviour() + ": " + hyena.reason());
+			if (hyena[0] != null) {
+				seen.add("hyena " + hyena[0].behaviour() + ": " + hyena[0].reason());
 			} else if (otter.behaviour().equals("eat_kill") && otter.reason().equals("eating")) {
-				came[0] = true;
-				hyena.automatic("evening");
+				hyena[0] = helper.spawn(Species.SPOTTED_HYENA, new Vec3(POOL_TO + 3.5, OPEN_TOP + 1, 3.5));
+				hyena[0].automatic("evening");
 				// Hungry enough for a carcass, not for a hunt of its own: it would else go for the otter.
-				hyena.drives(0.45, 0, false);
+				hyena[0].drives(0.45, 0, false);
 			}
 		});
 		helper.succeedWhen(() -> {

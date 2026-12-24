@@ -47,8 +47,9 @@ swimmers; fliers and vanilla animals never spot).
 
 ## Stalking and being seen
 
-No hunting cat is in the
-`threats` tag, but while one stalks, every animal its diet takes counts it
+A game may have a hunting cat in the
+`threats` tag. One that takes an animal is still no threat to it by the tag
+(`GroundRoutine.isThreat`; a swimmer or flier does not go by this yet). While one stalks, every animal its diet takes counts it
 as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 #385): a third of the distance it senses other threats at, and not at all
 with its head down, eating or asleep. The third is provisional. While its

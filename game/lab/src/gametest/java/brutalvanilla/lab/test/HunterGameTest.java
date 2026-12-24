@@ -487,11 +487,16 @@ public final class HunterGameTest {
 	}
 
 	/** Hungry by its own generated routine, it kills {@code prey} that stands still, and eats until it is fed. */
-	/** A grey wolf is no threat to it by sight, so only the noise of the chase stops it. */
+	/** A wall hides the grey wolf, a threat to it, so only the noise of the chase stops it. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
 	public void anOcelotFreezesAtTheNoiseOfAChase(GameTestHelper helper) {
 		var wolf = new Hunter(helper, GreyWolfPlan.PLAN);
 		still(helper, Species.DOMESTIC_SHEEP, 12);
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int y = 2; y < 5; y++) {
+				helper.setBlock(x, y, 15, Blocks.STONE);
+			}
+		}
 		Grazer ocelot = helper.spawnWithNoFreeWill(Species.OCELOT, START.add(5, 0, 5));
 		ocelot.automatic("morning");
 		wolf.routine.drives(0.8, 0, false);

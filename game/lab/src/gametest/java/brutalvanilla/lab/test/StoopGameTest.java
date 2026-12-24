@@ -198,19 +198,20 @@ public final class StoopGameTest {
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 64, skyAccess = true)
 	public void itLeavesItsKillToAHyena(GameTestHelper helper) {
 		Hunt hunt = new Hunt(helper);
-		Grazer hyena = helper.spawn(Species.SPOTTED_HYENA, new Vec3(22.5, FLOOR_Y + 1.0, 12.5));
-		hyena.manual();
+		// It comes at the meal: the eagle would not stoop beside a hyena, a threat to it.
+		Grazer[] hyena = {null};
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(hunt.eats() && hunt.eagle.isHeld(), "does not eat: " + hunt.trace))
 				.thenExecute(() -> {
-					hyena.automatic("evening");
+					hyena[0] = helper.spawn(Species.SPOTTED_HYENA, new Vec3(22.5, FLOOR_Y + 1.0, 12.5));
+					hyena[0].automatic("evening");
 					// Hungry enough for a carcass, not for a hunt of its own.
-					hyena.drives(0.45, 0, false);
+					hyena[0].drives(0.45, 0, false);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(hunt.said("gave way to the spotted_hyena"),
-						"does not give way: " + hunt.trace + " hyena " + hyena.behaviour() + ": " + hyena.reason()))
-				.thenWaitUntil(() -> helper.assertTrue(hyena.action() != null && hyena.behaviour().equals("scavenge"),
-						"the hyena does not eat: " + hyena.behaviour() + ": " + hyena.reason()))
+						"does not give way: " + hunt.trace + " hyena " + hyena[0].behaviour() + ": " + hyena[0].reason()))
+				.thenWaitUntil(() -> helper.assertTrue(hyena[0].action() != null && hyena[0].behaviour().equals("scavenge"),
+						"the hyena does not eat: " + hyena[0].behaviour() + ": " + hyena[0].reason()))
 				.thenExecute(() -> helper.assertFalse(hunt.eats(), "eats on: " + hunt.trace))
 				.thenSucceed();
 	}
