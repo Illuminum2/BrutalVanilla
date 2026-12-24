@@ -64,7 +64,8 @@ centre:
 It goes 0.1 blocks into the side, never needs the two nearer than a
 quarter of a block between their boxes, and meets what stands up to a
 block higher or lower. All three are provisional. The `hit` mark still
-lands on one that has moved up to a block on.
+lands on one that has moved up to a block on, and a climber in its tree,
+which cannot come nearer, strikes at all that its hit would land on.
 
 ## Stalking and being seen
 
