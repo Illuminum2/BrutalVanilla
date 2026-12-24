@@ -95,7 +95,7 @@ public final class AirEscape {
 	/** A flight that has moved less than {@code HEADWAY} in {@code STALL} ticks is blocked. Provisional lab numbers. */
 	private static final int STALL = SECOND;
 	private static final double HEADWAY = 0.1;
-	/** Blocks above the higher end it crosses at, tried in this order. Provisional. */
+	/** Blocks above the higher end, or the highest thing between ({@link #wayOver}), tried in this order. Provisional. */
 	private static final double[] LIFTS = {FlightDriver.CLEAR, FlightDriver.CLEAR + 3, FlightDriver.CLEAR + 6};
 	/** Bearings off straight away from the threat, in degrees: the nearest to straight first. */
 	private static final double[] AWAY = {0, 22.5, -22.5, 45, -45, 67.5, -67.5, 90, -90};
@@ -514,7 +514,7 @@ public final class AirEscape {
 				int x = Mth.floor(from.x + Math.cos(angle) * d), z = Mth.floor(from.z + Math.sin(angle) * d);
 				int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
 				Vec3 to = Vec3.atBottomCenterOf(new BlockPos(x, y, z));
-				Way way = y > level.getMinY() && flight.zone.equals(zoneAt(to)) ? way(to, rises) : null;
+				Way way = y > level.getMinY() && flight.zone.equals(zoneAt(to)) ? wayOver(to, rises) : null;
 				if (way != null) {
 					return way;
 				}
@@ -529,9 +529,34 @@ public final class AirEscape {
 
 	/** The lowest clear way to a landing point, null with none. {@code rises}: the clear ways up found so far. */
 	private @Nullable Way way(Vec3 to, Map<Double, Boolean> rises) {
+		return way(to, Math.max(mob.getY(), to.y), rises);
+	}
+
+	/**
+	 * As {@link #way}, else over the highest thing between, such as a ridge or a wood: a hungry bird has the time to climb
+	 * as high as that, and from the same spot it would never find another way.
+	 */
+	private @Nullable Way wayOver(Vec3 to, Map<Double, Boolean> rises) {
+		Way low = way(to, rises);
+		Vec3 from = mob.position();
+		double ends = Math.max(from.y, to.y);
+		if (low != null || !rises.get(ends + LIFTS[0])) {
+			return low;	// with something right above it, it cannot climb any higher either
+		}
+		double top = ends;
+		int steps = (int) Math.ceil(across(from, to) * 2);
+		for (int i = 0; i <= steps; i++) {
+			Vec3 at = from.lerp(to, steps == 0 ? 0 : (double) i / steps);
+			top = Math.max(top, mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(at.x), Mth.floor(at.z)));
+		}
+		return top > ends ? way(to, top, rises) : null;
+	}
+
+	/** @param base the height it crosses above, by one of {@link #LIFTS} */
+	private @Nullable Way way(Vec3 to, double base, Map<Double, Boolean> rises) {
 		Vec3 from = mob.position();
 		for (double lift : LIFTS) {
-			double cruise = Math.max(from.y, to.y) + lift;
+			double cruise = base + lift;
 			Vec3 up = new Vec3(from.x, cruise, from.z), over = new Vec3(to.x, cruise, to.z);
 			if (rises.computeIfAbsent(cruise, height -> clear(from, up)) && clear(over, to) && clear(up, over)) {
 				return new Way(to, cruise);

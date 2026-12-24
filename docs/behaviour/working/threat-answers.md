@@ -37,7 +37,9 @@ A ground animal may also take short flights (`AirEscape`,
 capercaillie) and a `fly_to` that starts within `threat_within` (the
 chicken's `flutter_up`, before its run), `now_and_then` (`fly_about`) or
 hungry outside a zone (the heron's `fly_to_water`): that one lands in the
-zone, as near as it lies (provisional: no plan names the place).
+zone, as near as it lies (provisional: no plan names the place), and
+crosses above whatever ridge or wood lies between. The others cross at
+most 8 blocks above the higher end of their way.
 A `soar` that starts `hunger_above` with a `time_is` is a patrol (the gull's
 `patrol_shore`): where it would only walk about, it takes off, glides a ring
 of 16 blocks round its spawn point, `height` over the ground or water, for
