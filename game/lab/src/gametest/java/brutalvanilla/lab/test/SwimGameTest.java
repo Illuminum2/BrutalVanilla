@@ -408,6 +408,21 @@ public final class SwimGameTest {
 				.thenSucceed();
 	}
 
+	/** On dry land with a wolf at its side and no water in reach: it runs from it over land, into the water once near. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void fleesOverLandWithNoWaterInReach(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, new Vec3(2.5, FLOOR_Y + 1.0, 2.5), GroundSite.GRASS, 0, 0, LabAnimal.DAY,
+				ROUTINE, threats(8));
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(0.5, FLOOR_Y + 1.0, 0.5));
+		double from = horizontal(swimmer.mob.position(), wolf.position());
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(horizontal(swimmer.mob.position(), wolf.position()) > from + 3,
+						"came no farther from the wolf: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.zone().equals("water"),
+						"did not turn to the water: " + swimmer.trace))
+				.thenSucceed();
+	}
+
 	/** Tired in the pool with its bank in reach: it climbs out, sleeps on the bank and, rested, swims again. */
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
 	public void sleepsOnItsBankAndSwimsAgain(GameTestHelper helper) {
