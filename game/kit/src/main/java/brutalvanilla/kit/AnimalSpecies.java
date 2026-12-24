@@ -29,4 +29,10 @@ public record AnimalSpecies(String id, Kind kind, AnimRig rig, @Nullable AnimRig
 	public HuntRoutine.Profile prey(String form) {
 		return formPrey.getOrDefault(form, prey);
 	}
+
+	/** The form of a grown one of this sex: the form named after the sex, or the main one where it has none. */
+	public String grownForm(boolean female) {
+		String sex = female ? "female" : "male";
+		return formPrey.containsKey(sex) ? sex : AnimatedMob.MAIN;
+	}
 }

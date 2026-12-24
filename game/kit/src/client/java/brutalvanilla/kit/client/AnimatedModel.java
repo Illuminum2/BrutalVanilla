@@ -42,8 +42,9 @@ public class AnimatedModel extends EntityModel<AnimatedRenderState> {
 	 * @param root the generated layer's root part
 	 * @param rig the play data's rig
 	 * @param keyframes the generated keyframes of each clip, by name
+	 * @param main whether it is the main model, or another form's ({@link BakedRig})
 	 */
-	public AnimatedModel(ModelPart root, AnimRig rig, Map<String, AnimationDefinition> keyframes) {
+	public AnimatedModel(ModelPart root, AnimRig rig, Map<String, AnimationDefinition> keyframes, boolean main) {
 		super(root, RenderTypes::entityCutoutCull);
 		Function<String, @Nullable ModelPart> parts = root.createPartLookup();
 		head = parts.apply(HEAD);
@@ -52,7 +53,7 @@ public class AnimatedModel extends EntityModel<AnimatedRenderState> {
 		headIndex = rig.part(HEAD);
 		earRightIndex = rig.part(EAR_RIGHT);
 		earLeftIndex = rig.part(EAR_LEFT);
-		baked = new BakedRig(root, rig, keyframes);
+		baked = new BakedRig(root, rig, keyframes, main);
 	}
 
 	/** A part no clip animates (index -1) is fully driven. */

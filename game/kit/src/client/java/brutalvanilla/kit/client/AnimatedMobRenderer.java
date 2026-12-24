@@ -5,11 +5,10 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.MobAnimation.Phase;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.color.ColorLerper;
-import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -36,7 +35,8 @@ import org.jspecify.annotations.Nullable;
  * entity the server names, fading in and out over {@link #EAR_FADE} with its yaw eased on the entity (render states
  * are shared between entities); while it has weight it locks the ears for the player (no ear gesture starts, a
  * running one fades). With a blink texture the mob blinks ({@link #isBlinking}), and keeps its eyes shut while it
- * holds an action it sleeps in ({@link #eyesShut}).
+ * holds an action it sleeps in ({@link #eyesShut}). Each form has its own model, animations and textures
+ * ({@link FormModel}).
  *
  * <p>With {@link #showHitShapes} on, it outlines the mob's collision box and hit parts each frame, without the
  * debug key; off by default.
@@ -49,31 +49,47 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	private static final int COLLISION_BOX_COLOUR = 0xFF40E0FF;
 	private static final int HIT_PART_COLOUR = 0xFFFF9020;
 	private static boolean hitShapesShown;
-	private final Identifier texture;
-	private final @Nullable Identifier blinkTexture;
+	private final Map<String, Look> looks = new HashMap<>();
 	private final Set<String> sleepActions;
 	private final long earLocks;
 	private final EntityRenderDispatcher dispatcher;
 
+	/** One form's baked models; {@code wool} draws its dyed wool, null for one without. */
+	private record Look(FormModel form, AnimatedModel model, @Nullable AnimatedModel wool) {}
+
 	/**
-	 * @param layer the generated geometry's layer
 	 * @param rig the play data's rig
-	 * @param keyframes the generated keyframes of each clip, by name
-	 * @param blinkTexture the texture with the eyes shut, null for a mob that does not blink
+	 * @param forms what each form is drawn with, by name; a form that is not among them is drawn as the main one
 	 * @param sleepActions the actions whose hold is sleep, from the plan's rest behaviour; other low poses (wallow)
 	 *     blink as usual
 	 */
-	public AnimatedMobRenderer(EntityRendererProvider.Context context, ModelLayerLocation layer, AnimRig rig,
-			Map<String, AnimationDefinition> keyframes, Identifier texture, @Nullable Identifier blinkTexture,
+	public AnimatedMobRenderer(EntityRendererProvider.Context context, AnimRig rig, Map<String, FormModel> forms,
 			Set<String> sleepActions, float shadowRadius) {
-		super(context, new AnimatedModel(context.bakeLayer(layer), rig, keyframes), shadowRadius);
-		this.texture = texture;
-		this.blinkTexture = blinkTexture;
+		super(context, bake(context, rig, forms.get(AnimatedMob.MAIN), true), shadowRadius);
+		forms.forEach((name, form) -> {
+			boolean main = name.equals(AnimatedMob.MAIN);
+			AnimatedModel baked = main ? model : bake(context, rig, form, false);
+			looks.put(name, new Look(form, baked, DyedWoolLayer.hasWool(baked)
+					? DyedWoolLayer.onlyWool(bake(context, rig, form, main)) : null));
+		});
 		this.sleepActions = Set.copyOf(sleepActions);
 		addLayer(new CarriedPreyLayer(this));
-		addLayer(new DyedWoolLayer(this, new AnimatedModel(context.bakeLayer(layer), rig, keyframes)));
+		addLayer(new DyedWoolLayer(this));
 		dispatcher = context.getEntityRenderDispatcher();
 		earLocks = rig.mask(Set.of(AnimatedModel.EAR_RIGHT, AnimatedModel.EAR_LEFT));
+	}
+
+	private static AnimatedModel bake(EntityRendererProvider.Context context, AnimRig rig, FormModel form, boolean main) {
+		return new AnimatedModel(context.bakeLayer(form.layer()), rig, form.animations(), main);
+	}
+
+	private Look look(AnimatedRenderState state) {
+		return looks.getOrDefault(state.form, looks.get(AnimatedMob.MAIN));
+	}
+
+	/** The model that draws only its form's wool, null for a form without. */
+	@Nullable AnimatedModel wool(AnimatedRenderState state) {
+		return look(state).wool();
 	}
 
 	@Override
@@ -103,8 +119,9 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 				entity.walkSpeed(partialTicks),
 				state.earLock > 0 ? earLocks : 0L,
 				state.frame);
-		state.blinking = blinkTexture != null
-				&& eyesShut(sleepActions, entity.action(), entity.phase(), entity.getId(), entity.tickCount);
+		state.form = entity.form();
+		state.blinking = eyesShut(sleepActions, entity.action(), entity.phase(), entity.getId(),
+				entity.tickCount);
 		state.prey = prey(entity, partialTicks);
 		DyeColor dye = entity.dyeColor();
 		// The tints of the game's sheep, which the light grey wool is painted for.
@@ -118,7 +135,14 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	public void submit(AnimatedRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
 			CameraRenderState camera) {
 		state.camera = camera;
+		model = look(state).model();
 		super.submit(state, poseStack, collector, camera);
+	}
+
+	@Override
+	protected void scale(AnimatedRenderState state, PoseStack poseStack) {
+		float scale = look(state).form().scale();
+		poseStack.scale(scale, scale, scale);
 	}
 
 	/** The render state of the prey it carries, null for none or one that cannot be made or drawn here. */
@@ -170,7 +194,8 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 
 	@Override
 	public Identifier getTextureLocation(AnimatedRenderState state) {
-		return state.blinking && blinkTexture != null ? blinkTexture : texture;
+		FormModel form = look(state).form();
+		return state.blinking && form.blinkTexture() != null ? form.blinkTexture() : form.texture();
 	}
 
 	/**

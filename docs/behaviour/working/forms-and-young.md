@@ -14,9 +14,25 @@ With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
 (`behaviour_check.forms_of_sex`). `care = "carried"` runs for animals of the
 crowns (see [the sloth](climbers.md#carried-young)); the other compilers still defer it. Also
-deferred: the `follows` form of young that follow, following a parent in the
-crowns and the young's own model (#385). A young swimmer has its size and
+deferred: the `follows` form of young that follow and following a parent in the
+crowns. A young swimmer has its size and
 follows by the same rule, in the water only, at its wander's speed.
+
+The lab gives an
+animal the main form or the one it is summoned with; a game with sexes picks the
+form by `AnimalSpecies.grownForm(female)`.
+
+## How a form looks
+
+An animal is drawn with the model, textures and blink pair of its form,
+`<mob>_<form>.bbmodel`. `tools/lab_species.py` writes them for each form of the
+plan (`FormModels.java`, `FormModel`) and only those clips that differ from the
+main model's. A form without a model is drawn as the main one, a young one as the
+form it `follows` (the red deer's calf as a hind). The play data, so gaits, hit
+shapes and the times of a clip, is always the main model's: `BakedRig` skips the
+keys of parts a form lacks, such as antlers. A young model is first drawn as
+bulky as the main one, then the kit's scale by mass makes it small, so it is not
+shrunk twice. A carried animal is still drawn in its main form.
 
 ## Young fliers
 
@@ -48,7 +64,8 @@ as one never told does (`YoungGameTest`).
 The young grow up after the plan's `months` by the game's calendar, a year of
 64 days, so 5 1/3 days a month and never more than the 64
 (`AnimalSpecies.childhood`, in ticks). `AnimatedMob.growUp()` is the step: it
-gives one the main form and its full size at once, keeps its drives and ends
+gives one its grown form (`AnimatedMob.grownForm`, the main one unless the game
+tells the sexes apart) and its full size at once, keeps its drives and ends
 its following. Without room for the grown body it returns false and is tried
 again later. The class that owns the entity counts and saves the age: the
 lab's does on live time only, not in a scene.

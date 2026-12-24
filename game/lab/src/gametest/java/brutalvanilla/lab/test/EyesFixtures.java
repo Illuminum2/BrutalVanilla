@@ -4,6 +4,7 @@ import brutalvanilla.anim.AnimRig;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.client.AnimatedMobRenderer;
+import brutalvanilla.kit.client.FormModel;
 import brutalvanilla.lab.Bison;
 import brutalvanilla.lab.LabMod;
 import brutalvanilla.lab.client.gen.BisonAnimations;
@@ -81,8 +82,8 @@ public final class EyesFixtures implements ClientModInitializer {
 		FabricDefaultAttributeRegistry.register(type, Bison.createAttributes());
 		ModelLayerLocation layer = new ModelLayerLocation(id(name), "main");
 		ModelLayerRegistry.registerModelLayer(layer, model::get);
-		EntityRendererRegistry.register(type, context -> new AnimatedMobRenderer<>(context, layer, rig, keyframes,
-				texture, blink, sleepActions, shape.side() / 2));
+		EntityRendererRegistry.register(type, context -> new AnimatedMobRenderer<>(context, rig,
+				Map.of(AnimatedMob.MAIN, new FormModel(layer, model, keyframes, texture, blink, 1)), sleepActions, shape.side() / 2));
 		return type;
 	}
 }
