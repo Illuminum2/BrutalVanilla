@@ -170,6 +170,10 @@ public final class YoungFliersGameTest {
 		// Its first look for threats may come a think after the one for its parent.
 		helper.startSequence()
 				.thenIdle(20)
+				.thenExecute(() -> helper.assertTrue(young.behaviour().equals("flee"), "does not flee: "
+						+ state(young, parent)))
+				// A heavy bird crouches before it leaps.
+				.thenWaitUntil(() -> helper.assertTrue(young.isNoGravity(), "does not fly: " + state(young, parent)))
 				.thenExecuteFor(40, () -> helper.assertTrue(young.behaviour().equals("flee") && young.isNoGravity(),
 						"does not flee: " + state(young, parent)))
 				.thenExecute(() -> helper.assertTrue(young.distanceTo(parent) > 14, "flees past the wolf: "
@@ -188,8 +192,9 @@ public final class YoungFliersGameTest {
 						"does not follow: " + state(young, parent)))
 				.thenWaitUntil(() -> helper.assertTrue(young.distanceTo(parent) <= KEEP, "does not get there: "
 						+ state(young, parent)))
-				// It flits about its parent now, where it would go as far as 32 blocks from its roost.
-				.thenExecuteFor(600, () -> helper.assertTrue(young.distanceTo(parent) < BEYOND + 4,
+				// It flits about its parent now, where it would go as far as 32 blocks from its roost; it turns back in a
+				// curve of a few blocks.
+				.thenExecuteFor(600, () -> helper.assertTrue(young.distanceTo(parent) < BEYOND + 6,
 						"strays: " + state(young, parent)))
 				.thenSucceed();
 	}

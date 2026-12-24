@@ -78,7 +78,7 @@ sends = "alarm"
 [behaviours.flutter_up]
 template = "fly_to"
 move = { gait = "fly" }
-distance = [2, 5]
+distance = [5, 8]
 starts = { all = [{ threat_within = 3 }, { not = { threat_aerial = true } }] }
 sends = "alarm"
 
