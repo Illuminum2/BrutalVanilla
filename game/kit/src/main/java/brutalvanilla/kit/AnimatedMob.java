@@ -1137,8 +1137,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return entityData.get(DATA_FORM);
 	}
 
-	/** Server: set before its routine starts, which gives the young their size. */
-	public final void setForm(String form) {
+	/**
+	 * Server: set before its routine starts, which gives the young their size. Every change of form comes through here,
+	 * also growing up and loading, so a game overrides it for what else goes by the form, as an animal's strength.
+	 */
+	public void setForm(String form) {
 		entityData.set(DATA_FORM, form);
 	}
 

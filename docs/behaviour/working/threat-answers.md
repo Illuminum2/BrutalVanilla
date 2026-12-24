@@ -77,8 +77,10 @@ young animal on the ground, in the water or in the crowns warns and defends as i
 One that may not does what else its plan has: it flees, climbs a tree or
 watches (`YoungDefenceGameTest`). A `bold` above 0.1 is named as deferred, and
 so are both keys for fliers, whose young display over their food as the grown do
-(the eagle's and the vulture's, whose plans say they may). The rule ends when it is grown. A
-young one that does strike deals the damage of its species' grown.
+(the eagle's and the vulture's, whose plans say they may). The rule ends when it is grown.
+
+What a strike deals and how much one endures is the game's: AOA goes by the mass
+of the form it has now, so a cub is weak; the lab gives every animal the same.
 
 Sight angles, hearing, dulled senses while asleep,
 and the `threat` signal are not modelled either. A plan's `hurt`
