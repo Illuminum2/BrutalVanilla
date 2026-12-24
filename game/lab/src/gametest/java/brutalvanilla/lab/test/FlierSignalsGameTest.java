@@ -38,6 +38,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class FlierSignalsGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
+	/** An environment of its own, which runs its test while no others do. */
+	private static final String APART = "brutalvanilla-lab-test:apart_kill";
 	private static final int PAD_SIZE = 25, SECOND = 20;
 	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
 	private static final int AROUND = 40;
@@ -70,8 +72,11 @@ public final class FlierSignalsGameTest {
 				.thenSucceed();
 	}
 
-	/** In sight and near enough for the signal, but heavier than the bird: it waits until the lynx has left. */
-	@GameTest(structure = PAD, maxTicks = 2400, padding = 56, skyAccess = true)
+	/**
+	 * In sight and near enough for the signal, but heavier than the bird: it waits until the lynx has left. Apart from
+	 * the other tests: a vulture sees 96 blocks, and may go to a carcass in one of theirs.
+	 */
+	@GameTest(structure = PAD, environment = APART, maxTicks = 2400, padding = 56, skyAccess = true)
 	public void aVultureLeavesAHeavierHunterItsKill(GameTestHelper helper) {
 		Vec3 kill = stage(helper, false);
 		var lynx = new Hunter(helper, Species.EURASIAN_LYNX, EurasianLynxPlan.PLAN, kill);
