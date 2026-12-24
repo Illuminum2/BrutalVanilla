@@ -26,8 +26,9 @@ import org.jspecify.annotations.Nullable;
  * for every hunter. It then climbs on a wide circle round it, turns in from there and dives at where the prey
  * will be, and strikes with the game's own melee hit once it is near enough; its clip starts early enough for its feet to
  * come forward by then. It circles on while no line down is clear and wide enough for it. A dive that cannot get there is
- * broken off on the way ({@link Plan#breaksOff}). After every dive that did not kill, it climbs out and tries once more,
- * until its time since the last blow is up.
+ * broken off on the way ({@link Plan#breaksOff}). After every dive that did not kill, it climbs out and tries once more.
+ * It gives up after {@link #TRIES} misses in a row, once its time since the last blow is up, or when its prey has got away
+ * too far from where it was at the start.
  *
  * <p>{@link FlightDriver} owns it: it starts a hunt ({@link #look}), ticks it ({@link #fly}) while one is under way,
  * and lands on and eats {@link #kill} as it does a carcass. The animal needs an {@code ATTACK_DAMAGE} attribute.
@@ -124,7 +125,7 @@ public final class StoopDriver {
 	/** Prey up to so many times its own weight dies of it: an estimate, as golden eagles do kill marmots in a stoop. */
 	private static final double FELLS = 1.5;
 	/** Seconds ahead on its way that must be loaded. */
-	private static final double AHEAD = 1;
+	private static final double LOADED = 1;
 	private static final String HIT = "hit";
 
 	private final Plan plan;
@@ -344,7 +345,7 @@ public final class StoopDriver {
 			return giveUp(over);
 		}
 		Wings wings = mob.wings();
-		if (!mob.level().hasChunkAt(BlockPos.containing(mob.position().add(mob.getDeltaMovement().scale(AHEAD * SECOND))))) {
+		if (!mob.level().hasChunkAt(BlockPos.containing(mob.position().add(mob.getDeltaMovement().scale(LOADED * SECOND))))) {
 			return giveUp("nothing is loaded ahead");
 		}
 		double up = mob.getY() - target.getY();
