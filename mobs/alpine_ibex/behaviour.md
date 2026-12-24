@@ -12,6 +12,8 @@
 
 What the idea leaves open, or the real animal does differently:
 
+- In the wild females with their kids and males are in herds of their own,
+  about one in three of males (estimate).
 - The main model is the male. Its horns are boxes in steps and reach back
   to about the middle of the body.
 - Chewing: the lower jaw moves sideways in a small circle, so `jaw` is a

@@ -12,6 +12,8 @@
 
 What the idea leaves open, or the real animal does differently:
 
+- In the wild hinds with their calves and stags are in herds of their own,
+  about one in three of stags (estimate).
 - The main model is the stag: it carries the antlers and roars.
 - The neck is long and carried up; walk, trot and alert keep the muzzle
   above the withers. Unlike a moose it reaches the grass without

@@ -12,6 +12,8 @@
 
 What the idea leaves open:
 
+- In the wild a sounder is sows with their young; boars live alone, half of
+  them old (shares are estimates).
 - The real animal flicks its thin tail almost all the time and turns its
   ears independently: the walk swings them, standing has the gestures
   `ear_flick` and `tail_swish`, and the game turns the ears onto a sound.
