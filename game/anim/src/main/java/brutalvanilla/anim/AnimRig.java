@@ -120,6 +120,12 @@ public final class AnimRig {
 		return parts.indexOf(name);
 	}
 
+	/** Whether the part at this index is one of a pair, as a leg, foot or fin is and a body or tail is not. */
+	boolean paired(int part) {
+		String name = parts.get(part);
+		return name.endsWith("_left") || name.endsWith("_right");
+	}
+
 	/**
 	 * The gait for a speed in blocks per second without hysteresis: the band boundary between two gaits is the
 	 * geometric mean of their natural speeds. Null for a rig without gaits.

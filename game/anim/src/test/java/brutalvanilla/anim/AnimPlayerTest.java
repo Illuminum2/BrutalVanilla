@@ -375,16 +375,45 @@ final class AnimPlayerTest {
 		AnimPlayer player = new AnimPlayer(land, 1);
 		player.update(0, true, ActionState.NONE, 0, 3, 0, frame);
 		assertTrue(frame.weightOf(walks) == 1 && frame.weightOf(swims) == 0);
-		player.moveBy(water);
+		player.moveBy(water, false);
 		player.update(AnimPlayer.GAIT_FADE / 2, true, ActionState.NONE, 0.4, 3, 0, frame);
 		assertTrue(Math.abs(frame.weightOf(walks) - 0.5F) < EPS && Math.abs(frame.weightOf(swims) - 0.5F) < EPS,
 				"half way: walk " + frame.weightOf(walks) + ", swim " + frame.weightOf(swims));
 		player.update(AnimPlayer.GAIT_FADE + 0.01, true, ActionState.NONE, 0.8, 3, 0, frame);
 		assertTrue(frame.weightOf(walks) == 0 && frame.weightOf(swims) == 1);
-		player.moveBy(land);
+		player.moveBy(land, false);
 		player.update(1, true, ActionState.NONE, 3, 3, 0, frame);
 		assertTrue(frame.weightOf(walks) == 1 && frame.weightOf(swims) == 0);
-		assertThrows(IllegalArgumentException.class, () -> player.moveBy(AnimRig.of(List.of(WALK))));
+		assertThrows(IllegalArgumentException.class, () -> player.moveBy(AnimRig.of(List.of(WALK)), false));
+	}
+
+	/** Afloat the legs stay in the swim at rest and under an action that blocks it, but not under one that claims them. */
+	@Test
+	void limbsSwimOnWhileAfloat() {
+		Clip swim = Clip.gait("swim", 1, Float.NaN, List.of("body", "leg_left"), List.of("body", "leg_left"));
+		Clip bite = Clip.action("bite", 2, List.of("body", "leg_left"), List.of("body"));
+		Clip roll = Clip.action("roll", 2, List.of("body", "leg_left"), List.of("body", "leg_left"));
+		AnimRig rig = AnimRig.of(List.of(swim, bite, roll));
+		int swims = rig.indexOf(swim);
+		int leg = rig.part("leg_left");
+		int body = rig.part("body");
+		AnimFrame frame = new AnimFrame(8);
+		for (ActionState action : List.of(ActionState.NONE, held(bite, 0))) {
+			AnimPlayer player = new AnimPlayer(rig, 1);
+			player.moveBy(rig, true);
+			player.update(1, true, action, 0, 0, 0, frame);
+			assertTrue(frame.weight(swims, leg) == 1 && frame.weight(swims, body) == 0, "afloat, in " + action);
+			assertTrue(frame.free(leg) == 1, "the limb takes the leg from others in " + action);
+			player.moveBy(rig, false);
+			player.update(1 + AnimPlayer.GAIT_FADE / 2, true, action, 0, 0, 0, frame);
+			assertTrue(Math.abs(frame.weight(swims, leg) - 0.5F) < EPS, "touching ground, in " + action);
+			player.update(1.01 + AnimPlayer.GAIT_FADE, true, action, 0, 0, 0, frame);
+			assertTrue(frame.weight(swims, leg) == 0, "on the ground, in " + action);
+		}
+		AnimPlayer player = new AnimPlayer(rig, 1);
+		player.moveBy(rig, true);
+		player.update(1, true, held(roll, 0), 0, 0, 0, frame);
+		assertTrue(frame.weight(swims, leg) == 0, "in an action with a pose of its own for the legs");
 	}
 
 	/** Alone, a gait's phase advances by the distance over its stride. */

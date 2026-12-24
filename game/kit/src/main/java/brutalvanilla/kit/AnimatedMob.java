@@ -1135,7 +1135,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (animPlayer == null) {
 			animPlayer = new AnimPlayer(rig, getUUID().getLeastSignificantBits());
 		}
-		animPlayer.moveBy(movingRig());
+		AnimRig moves = movingRig();
+		animPlayer.moveBy(moves, moves == waterRig && !onGround());
 		return animPlayer;
 	}
 
