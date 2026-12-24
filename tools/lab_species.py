@@ -254,7 +254,7 @@ def airframe(profile):
     gaits = profile["moves"]["fly"]
     cruise = gaits.get("glide", gaits["fly"])
     return (f".flying(Airframe.of({profile['mass']}, {wings['span']}, {wings['area']}, {cruise}, "
-            f"Airframe.Style.{wings['style'].upper()}))")
+            f"{wings['burst']}, {wings['stamina']}, Airframe.Style.{wings['style'].upper()}))")
 
 
 def parent_form(young):

@@ -25,7 +25,15 @@ public final class Flyer {
 	/** Below this forward speed the heading turns no faster than at it. */
 	private static final double SLOW = 1;
 
+	/** The share of the reserve below which the strength fades. */
+	private static final double FADES = 0.25;
+	/** How many times as long as its burst a bird rests on its feet to win all of it back (estimate). */
+	private static final double RESTS = 10;
+
 	private final Airframe frame;
+
+	/** What is left of its burst, 1 rested to 0 spent. */
+	private double reserve = 1;
 
 	private double forward;
 	private double up;
@@ -88,7 +96,7 @@ public final class Flyer {
 			double risingAir, double dt) {
 		double ease = frame.ease();
 		roll(wantedBank, dt);
-		power += (wantedPower - power) * share(dt, 1.2 * ease);
+		beat(wantedPower, dt);
 		flare += (wantedFlare - flare) * share(dt, ease);
 		tuck += (wantedTuck - tuck) * share(dt, 1.5 * ease);
 		push = Math.max(0, push - dt / 0.4);
@@ -136,11 +144,30 @@ public final class Flyer {
 		strain = Math.min(2, lift / Math.max(0.1, mostLoad()));
 		// What the airspeed no longer carries, braking beats do.
 		double carried = square(speed() / frame.stall()) * (1 + FLARE_LIFT * flare);
-		power += (Math.clamp((lift - carried) / frame.beatLift(), 0, 0.7) - power) * share(dt, 1.2 * ease);
+		beat(Math.clamp((lift - carried) / frame.beatLift(), 0, 0.7), dt);
 		stall += -stall * share(dt, ease);
 
 		advance(Math.max(0, forward + alongPath * dt), up + upward * dt,
 				heading + aside / Math.max(SLOW, forward) * dt, 0, dt);
+	}
+
+	/** Eases its beats to a power, no more than it has strength for, and takes them out of its reserve. */
+	private void beat(double wanted, double dt) {
+		power += (Math.min(wanted, strength()) - power) * share(dt, 1.2 * frame.ease());
+		double sustained = frame.sustained();
+		if (sustained < 1) {
+			reserve = Math.clamp(reserve + (sustained - power) / (1 - sustained) * dt / frame.burst(), 0, 1);
+		}
+	}
+
+	/** Wins strength back on its feet. */
+	public void rest(double seconds) {
+		reserve = Math.min(1, reserve + seconds / (RESTS * frame.burst()));
+	}
+
+	/** The most power it has the strength for now, as a share of full power. */
+	public double strength() {
+		return frame.sustained() + (1 - frame.sustained()) * Math.min(1, reserve / FADES);
 	}
 
 	/** Something was in the way: goes on with the velocity it was left with. */

@@ -28,6 +28,8 @@ fly = 16                        # estimate: soaring; flapping is rare and slow
 [profile.wings]
 span = 2.55                        # m, estimate: 2.3 to 2.8 m
 area = 1.0                         # m2, both wings and the body between; estimate
+burst = 15                         # s at full power; estimate
+stamina = 1.4                      # times the power of level flight it can hold; estimate
 style = "soarer"
 
 [profile.young]

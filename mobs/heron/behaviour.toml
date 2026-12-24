@@ -26,6 +26,8 @@ fly = 10                        # estimate: slow wingbeats
 [profile.wings]
 span = 1.75                        # m, Wikipedia, grey heron: 1.55 to 1.95 m
 area = 0.36                        # m2, both wings and the body between; estimate: wing loading near 4 kg/m2
+burst = 30                         # s at full power; estimate
+stamina = 3.5                      # times the power of level flight it can hold; estimate
 style = "flapper"
 
 [profile.young]

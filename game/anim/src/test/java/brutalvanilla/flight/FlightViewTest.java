@@ -15,7 +15,7 @@ class FlightViewTest {
 	/** Ticks between two signals. */
 	private static final int EVERY = 3;
 	private static final int FRAMES_PER_TICK = 7;
-	private static final Airframe EAGLE = Airframe.of(4.5, 2.1, 0.6, 8.2, Airframe.Style.SOARER);
+	private static final Airframe EAGLE = Airframe.of(4.5, 2.1, 0.6, 8.2, 30, 2.7, Airframe.Style.SOARER);
 	private static final List<String> PARTS = List.of("body", "wing");
 	private static final Clip GLIDE = Clip.gait("glide", 4, Float.NaN, PARTS, PARTS);
 	private static final Clip FLY = Clip.gait("fly", 0.6F, Float.NaN, PARTS, PARTS);

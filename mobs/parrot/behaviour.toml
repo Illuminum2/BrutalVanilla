@@ -29,6 +29,8 @@ fly = 15.6                      # behaviour.md: up to about 56 km/h
 [profile.wings]
 span = 1.0                         # m, estimate: a large macaw
 area = 0.18                        # m2, both wings and the body between; estimate
+burst = 20                         # s at full power; estimate
+stamina = 3                        # times the power of level flight it can hold; estimate
 style = "flapper"
 
 [profile.young]

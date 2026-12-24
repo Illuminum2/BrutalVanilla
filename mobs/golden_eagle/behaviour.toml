@@ -28,6 +28,8 @@ fly = 14                        # behaviour.md: soaring about 45 to 52 km/h
 [profile.wings]
 span = 2.04                        # m, Wikipedia: 1.8 to 2.3 m, mean about 2.04
 area = 0.6                         # m2, both wings and the body between; Lish et al. 2016: wings alone 0.50 (male) and 0.59 (female)
+burst = 30                         # s at full power; estimate
+stamina = 2.7                      # times the power of level flight it can hold; estimate
 style = "soarer"
 
 [profile.young]

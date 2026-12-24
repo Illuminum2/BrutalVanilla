@@ -11,8 +11,9 @@ import org.junit.jupiter.api.Test;
 class FlightTest {
 	private static final double DT = 0.05;
 	private static final double NONE = Double.NEGATIVE_INFINITY;
-	private static final Airframe EAGLE = Airframe.of(4.5, 2.1, 0.6, 10.0, Airframe.Style.SOARER);
-	private static final Airframe HERON = Airframe.of(1.5, 1.75, 0.36, 7.7, Airframe.Style.FLAPPER);
+	private static final Airframe EAGLE = Airframe.of(4.5, 2.1, 0.6, 10.0, 30, 2.7, Airframe.Style.SOARER);
+	private static final Airframe CHICKEN = Airframe.of(2, 0.75, 0.12, 4.3, 3, 0.15, Airframe.Style.BURSTER);
+	private static final Airframe HERON = Airframe.of(1.5, 1.75, 0.36, 7.7, 30, 3.5, Airframe.Style.FLAPPER);
 	private static final Airframe[] BIRDS = {EAGLE, HERON};
 
 	/** A bird, its pilot and where it is. */
@@ -101,7 +102,7 @@ class FlightTest {
 	@Test
 	void theRealSpeedsOfAGoldenEagleComeOut() {
 		// Scaled to the speed it has in life, the numbers must be of a real eagle's size.
-		Airframe real = Airframe.of(4.5, 2.1, 0.6, 14, Airframe.Style.SOARER);
+		Airframe real = Airframe.of(4.5, 2.1, 0.6, 14, 30, 2.7, Airframe.Style.SOARER);
 		assertEquals(8.6, real.stall(), 0.5);
 		assertTrue(real.glideRatio() > 12 && real.glideRatio() < 20, "glide " + real.glideRatio());
 		assertTrue(real.beatRate() > 2 && real.beatRate() < 4, "beats " + real.beatRate());
@@ -399,5 +400,37 @@ class FlightTest {
 				heading = flight.flyer.heading();
 			}
 		}
+	}
+
+	/** Seconds of full beats straight on at its cruise, all else put into height: what it wins or loses. */
+	private static double climbs(Flyer flyer, int seconds) {
+		double height = 0;
+		for (int i = 0; i < seconds / DT; i++) {
+			flyer.fly(0, Math.clamp(flyer.speed() / CHICKEN.cruise(), 0.5, 1.5), 1, 0, 0, 0, DT);
+			height += flyer.dy();
+		}
+		return height;
+	}
+
+	@Test
+	void aChickensBurstIsSoonSpentAndComesBackWithRest() {
+		Flyer chicken = new Flyer(CHICKEN);
+		chicken.start(0, CHICKEN.cruise(), 0);
+		assertTrue(climbs(chicken, 3) > 2, "its burst does not lift it");
+		climbs(chicken, 5);
+		assertTrue(climbs(chicken, 5) < -1, "spent, it still climbs");
+		assertEquals(CHICKEN.sustained(), chicken.strength(), 0.05);
+		chicken.rest(30);
+		assertEquals(1, chicken.strength(), 1.0E-6);
+	}
+
+	@Test
+	void anEagleBeatsOnAtACalmEffortForEver() {
+		Flyer eagle = new Flyer(EAGLE);
+		eagle.start(0, EAGLE.cruise(), 0);
+		for (int i = 0; i < 300 / DT; i++) {
+			eagle.fly(0, 1, 0.6, 0, 0, 0, DT);
+		}
+		assertEquals(1, eagle.strength(), 1.0E-6);
 	}
 }

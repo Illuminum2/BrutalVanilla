@@ -141,13 +141,17 @@ push one another at all, since a push is no part of the model.
 [profile.wings]
 span = 2.04   # m, tip to tip
 area = 0.6    # m2, both wings and the body between them
-style = "soarer"   # or "flapper"
+burst = 30     # seconds it can give full power, rested
+stamina = 2.7  # the power it can hold after that, in times that of level flight
+style = "soarer"   # or "flapper", "burster"
 ```
 
 The mass is the plan's, the cruise the speed of its `fly` (or `glide`) move. The
 rest follows in `Airframe.of`: glide ratio, stalling speed, beat rate and climbing
 power. The game's cruise is slower than the real one, so the speeds are worked
-out for the real bird and scaled together. Golden eagle: stalls at 6.1 blocks/s,
+out for the real bird and scaled together; the beats are never slowed to less than 0.55 of
+their real rate, or a chicken, whose wings are made for five times its speed, would flap
+like a heron. Golden eagle: stalls at 6.1 blocks/s,
 glides 17 to 1, beats at most 2.1 times a second, climbs up to 2.2 blocks/s.
 Heron: 4.9, 19, 2.1 and 2.1.
 
@@ -155,6 +159,30 @@ The formulas are after Pennycuick (*Modelling the Flying Bird*, 2008; beat rates
 1990), Greenewalt (1962) for the share of flight muscle, and Pennycuick and
 Rezende (1984) for its work. They were written from memory and are to be checked
 against the papers. Values marked *estimate* in the code have no source.
+
+| Style | Beats | For |
+|---|---|---|
+| `flapper` | Steadily, only as strong as it needs | Heron, parrot, bat |
+| `soarer` | A few firm ones, then a glide; rides rising air | Eagle, vulture, gull |
+| `burster` | Hard ones, then a glide, at a speed at which it drags 1.8 times as much as in its flattest glide | Chicken, capercaillie |
+
+### Strength
+
+A bird has a reserve (`Flyer.strength`). Power above what it can hold draws on it, `burst`
+seconds of full power empty it, and power below fills it again, so beats and glides in turn
+come out at its lasting power. Spent, it has only that: with a `stamina` below 1 it comes down
+however it beats, with one a little above 1 it keeps its height. The pilot plans no climb it has
+no strength for. On its feet it is rested after ten times its burst.
+
+| | Burst, s | Stamina | So it |
+|---|---|---|---|
+| Chicken | 3 | 0.15 | Flutters up a few blocks and has to come down |
+| Capercaillie | 6 | 1.2 | Bursts up, then goes on low in bouts of beats and glides |
+| Griffon vulture | 15 | 1.4 | Climbs hard on beats, soars instead |
+| Gull, parrot | 20 | 3 | Fly for as long as they like |
+| Eagle, heron, bat | 30 | 2.7, 3.5, 8 | The same, and climb on beats |
+
+All of these are estimates.
 
 The cruise comes from the real speed by the `fly` exponent in `style/profile.toml`. It is
 0.75, above that of the other ways to move: a bird slowed as much as a runner would need

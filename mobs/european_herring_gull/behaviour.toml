@@ -28,8 +28,10 @@ swim = 1                        # estimate: paddling
 fly = 12                        # estimate: about 40 km/h
 
 [profile.wings]
-span = 1.4                         # m, estimate: 1.25 to 1.55 m
-area = 0.2                         # m2, both wings and the body between; estimate
+span = 1.4                         # m, 1.25 to 1.55 m; Pennycuick et al. 2013: 1.35
+area = 0.2                         # m2, both wings and the body between; Pennycuick et al. 2013: 0.200
+burst = 20                         # s at full power; estimate
+stamina = 3                        # times the power of level flight it can hold; estimate
 style = "soarer"
 
 [profile.young]

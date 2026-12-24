@@ -26,8 +26,10 @@ ground = 0.2                    # behaviour.md: the crawl, about 0.2
 fly = 6                         # behaviour.md: about 4 to 6 m/s
 
 [profile.wings]
-span = 0.21                        # m, estimate: 18 to 24 cm
-area = 0.008                       # m2, both wings and the body between; estimate
+span = 0.21                        # m; Norberg and Rayner 1987: 0.218
+area = 0.0063                      # m2, wings and tail membrane; Norberg and Rayner 1987
+burst = 30                         # s at full power; estimate
+stamina = 8                        # times the power of level flight it can hold; estimate
 style = "flapper"
 
 [profile.young]

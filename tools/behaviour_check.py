@@ -26,7 +26,9 @@ PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", 
              "interaction", "wish", "answer", "scenario", "owner"}
 PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
 PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings"}
-WING_STYLES = {"flapper", "soarer"}   # brutalvanilla.flight.Airframe.Style
+WING_STYLES = {"flapper", "soarer", "burster"}   # brutalvanilla.flight.Airframe.Style
+WING_NUMBERS = {"span": "metres", "area": "square metres", "burst": "seconds at full power",
+                "stamina": "the power it can hold, in times that of level flight"}
 FLIGHT_GAITS = {"fly", "glide", "brake", "dive"}  # a flight blends them by itself, whatever the plan's moves are
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
 YOUNG_KEYS = {"mass", "care", "follows", "months", "defence", "bold"}
@@ -305,11 +307,11 @@ class Checker:
             return
         if wings is None:
             return
-        for key in ("span", "area"):
+        for key, meaning in WING_NUMBERS.items():
             value = wings.get(key)
-            self.expect(isinstance(value, (int, float)) and value > 0, f"profile.wings.{key}", "metres, or square metres")
+            self.expect(isinstance(value, (int, float)) and value > 0, f"profile.wings.{key}", f"{meaning}, a positive number")
         self.expect(wings.get("style") in WING_STYLES, "profile.wings.style", " or ".join(sorted(WING_STYLES)))
-        for key in set(wings) - {"span", "area", "style"}:
+        for key in set(wings) - set(WING_NUMBERS) - {"style"}:
             self.error(f"profile.wings.{key}", "not a field of wings")
 
     def check_mass(self, key, mass):
