@@ -2106,7 +2106,7 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/**
 	 * Whether the other is a hunter that charges and could take this animal: a threat like any other while it does,
-	 * whichever prey it runs at. shortcut: ground hunters only, as a swimmer's lunge would lose its surprise.
+	 * whichever prey it runs at.
 	 */
 	static boolean charges(LivingEntity other, AnimatedMob mob) {
 		return other instanceof AnimatedMob hunter && hunter.charges(mob);
@@ -2117,7 +2117,12 @@ public final class GroundRoutine implements AnimalRoutine {
 		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
 				? !player.isCreative() && !player.isSpectator() && !tempts(player)
 						&& !(owned != null && owned.trusts(player) && !(distressed() && player == foe))
-				: fears(mob, other) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
+				: fears(mob, other) && !hunts(other, mob)));
+	}
+
+	/** Whether the other is a hunter that could take this animal, so that its kind in the tag says nothing. */
+	static boolean hunts(LivingEntity other, AnimatedMob mob) {
+		return other instanceof AnimatedMob hunter && hunter.preysOn(mob);
 	}
 
 	/**

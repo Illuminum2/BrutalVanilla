@@ -20,6 +20,8 @@ final class HitRecovery {
 	private final @Nullable Recovery plan;
 	/** Null for one no food in a player's hand draws. */
 	@Nullable Tempt tempt;
+	/** Set for a swimmer: a hunter that could take it counts by its hunt alone, as on the ground. */
+	boolean huntersByDeed;
 	/** Hits before this tick do not wake it: when it lay down, or the hit after the one that woke it. */
 	private int from;
 	private boolean recovering;
@@ -98,9 +100,12 @@ final class HitRecovery {
 		return other != null && other.isAlive() && mob.distanceTo(other) <= plan.within() && mob.hasLineOfSight(other);
 	}
 
-	/** What a swimmer or flier fears: a player who can be hurt, another type in the tag, or a hunter that charges. */
+	/**
+	 * What a swimmer or flier fears: a player who can be hurt, another type in the tag, or a hunter that charges. With
+	 * {@link #huntersByDeed}, a hunter that could take it is not feared for its type.
+	 */
 	boolean isThreat(LivingEntity other) {
 		return other != mob && (GroundRoutine.charges(other, mob) || (other instanceof Player player
-				? !player.isCreative() && !player.isSpectator() && (tempt == null || !tempt.offers(player)) : GroundRoutine.fears(mob, other)));
+				? !player.isCreative() && !player.isSpectator() && (tempt == null || !tempt.offers(player)) : GroundRoutine.fears(mob, other) && !(huntersByDeed && GroundRoutine.hunts(other, mob))));
 	}
 }

@@ -71,7 +71,9 @@ land, it goes back into the water.
 
 ## Threats
 
-An alert and a flee `into` the water
+What counts as a threat is [as on the ground](hunting.md#stalking-and-being-seen):
+a hunter that could take the swimmer counts only as it stalks, charges or, one
+on the ground, is seen about calm, not by its type. An alert and a flee `into` the water
 run together (`SwimThreats`), or wait together with the keys they wait
 for. A `warn` and a `defend` follow [the ground routine's choice](threats.md#warn-and-defend). The
 display plays on land, or in the water for one that never walks (the great

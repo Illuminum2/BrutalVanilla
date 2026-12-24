@@ -981,7 +981,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return calm != null && headUp() && calm.test(other);
 	}
 
-	/** Server: whether it is a ground hunter that could take {@code other}, whatever it does now. */
+	/** Server: whether it is a hunter that could take {@code other}, whatever it does now. */
 	boolean preysOn(LivingEntity other) {
 		return prey != null && prey.test(other);
 	}
