@@ -425,6 +425,9 @@ public final class Wings {
 			return;
 		}
 		goal = null;
+		// Known when it is broken off low: it pulls out at once.
+		room = below();
+		aside = 0;
 		pilot.surroundings(ease(0), Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 0);
 		round = null;
 		pilot.dive(at.x - mob.getX(), at.y - mob.getY(), at.z - mob.getZ(), speed);

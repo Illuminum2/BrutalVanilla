@@ -32,6 +32,8 @@ public final class Pilot {
 	/** Speed a bird touches down with, forward and down. */
 	private static final double TOUCH = 0.7;
 	private static final double SINK = 0.3;
+	/** Seconds in which it bends its path level where the ground is near. */
+	private static final double PULLS_OUT = 0.15;
 	/** Blocks over a spot it comes in at, and how far below it at most when it flares. */
 	private static final double OVER = 0.6, LEVEL = 0.2;
 	/** The same while it still has to turn round to it. */
@@ -472,6 +474,11 @@ public final class Pilot {
 		return Math.max(Math.min(leastClimb, mostClimb(1)), steepestFall());
 	}
 
+	/** Whether it falls more steeply than the ground below still allows. */
+	private boolean pullsOut() {
+		return flyer.climb() < steepestFall();
+	}
+
 	/** The load that bends the path to a climb angle, in a time. */
 	private double load(double climb, double time) {
 		double speed = Math.max(flyer.speed(), 1);
@@ -522,7 +529,7 @@ public final class Pilot {
 		}
 
 		climb = Math.max(climb, floor());
-		double load = load(climb, 0.45);
+		double load = load(climb, pullsOut() ? PULLS_OUT : 0.45);
 		if (falls || flyer.stall() > 0.3) {
 			load = Math.min(load, 0.8 * flyer.mostLoad());
 		}
@@ -535,7 +542,7 @@ public final class Pilot {
 		double drag = flyer.drag(1 / Math.cos(flyer.bank()));
 		double climb = -drag + 0.12 * (flyer.speed() - speed);
 		beating = false;
-		fly(bank, load(Math.max(Math.clamp(climb, -0.5, 0.3), floor()), 0.7), 0, 0, 0);
+		fly(bank, load(Math.max(Math.clamp(climb, -0.5, 0.3), floor()), pullsOut() ? PULLS_OUT : 0.7), 0, 0, 0);
 	}
 
 	/** The share of full power it beats with to climb and hold a speed, 0 in a glide. */
