@@ -61,6 +61,8 @@ def compile_squabble(plan, name, b):
 def compile_threats(root, plan, behaviours, kills=False):
     """The Java FlightThreats.Plan, the behaviours it runs and what is deferred; "null" where the flee cannot run.
     kills: whether it makes kills of its own to guard."""
+    wakes = next((a["wake_above"] for a in behaviours.values()
+                  if a.get("template") == "rest" and "wake_above" in a), 1)
     vocab = bc.Vocab(root)
     flies = plan["profile"].get("moves", {}).get("fly", {})
     flees = [n for n, b in behaviours.items() if b.get("template") == "flee"]
@@ -134,6 +136,9 @@ def compile_threats(root, plan, behaviours, kills=False):
     flee = (f"new FlightThreats.Flee({json.dumps(name)}, {flies[gait]}F, {within}, {str(heavier).lower()}, "
             f"{round(hurt * 20)}, {low}, {high}, new Duration({round(short * 20)}, {round(long * 20)}), "
             f"{str('arrive' in b).lower()})")
-    value = (f"new FlightThreats.Plan({plan['profile']['mass']}, {vocab.profile['player']['mass']}, {flee}, {alert}"
-             f"{f', {guard}' if guard else ''})")
+    if wakes < 1 and alert == "null":
+        deferred.append("sleep.wake_above (it has no alert whose threat_within tells how near)")
+        wakes = 1
+    rest = [guard or "null", str(wakes)] if wakes < 1 else [guard] if guard else []
+    value = (f"new FlightThreats.Plan({', '.join([str(plan['profile']['mass']), str(vocab.profile['player']['mass']), flee, alert, *rest])})")
     return value, used | guards, deferred + waits

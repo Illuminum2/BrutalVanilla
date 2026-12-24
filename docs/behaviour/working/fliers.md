@@ -116,6 +116,11 @@ then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
 feeding and flying meanwhile. A plan without an alert only wakes, and its
 compiler names the recovery as deferred.
 
+Otherwise a sleeping flier senses nothing, unless its rest has a
+`wake_above`: then a threat so near that `1 - distance /` the alert's
+`threat_within` passes it gets it up, and it does not rest while one stays
+that near. Only the pipistrelle has one: 0.8 of 20, so within 4 blocks.
+
 ## Flitting
 
 An animal that lives on the wing without soaring, the common pipistrelle

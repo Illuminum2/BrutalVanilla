@@ -82,6 +82,7 @@ lie = { action = "roost" }
 at = "roost"
 wake = "hurry"                  # a hit: it unwraps and drops, hurried; the night lets go at ease
 starts = { any = [{ tired_above = 0.6 }, { time_is = "day" }] }
+wake_above = 0.8                # something within 4 blocks of its 20 gets it up (behaviour.md: a player near)
 
 [sounds]
 call     = { how = "High twittering squeaks at the roost", loud = "quiet" }

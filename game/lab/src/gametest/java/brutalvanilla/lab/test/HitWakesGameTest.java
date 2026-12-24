@@ -85,6 +85,45 @@ public final class HitWakesGameTest {
 				.thenSucceed();
 	}
 
+	/** Its plan's {@code wake_above} 0.8 of an alert within 20: within 4 blocks, and it does not hang so near again. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	public void aThreatNearGetsASleepingBatUp(GameTestHelper helper) {
+		LabAnimal bat = sleepingBat(helper);
+		Mob[] wolf = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.action() != null && bat.phase() == Phase.HOLD, "not asleep"))
+				.thenExecute(() -> wolf[0] = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(12.5, 2, 13.5)))
+				.thenExecuteAfter(QUICK, () -> helper.assertTrue(bat.action() == null,
+						"still hanging: " + bat.behaviour() + ", " + bat.reason()))
+				.thenExecuteFor(400, () -> helper.assertTrue(bat.action() == null || bat.distanceTo(wolf[0]) > 4,
+						"hangs beside it: " + bat.reason() + " at " + bat.distanceTo(wolf[0])))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void aThreatFartherOffDoesNotWakeABat(GameTestHelper helper) {
+		LabAnimal bat = sleepingBat(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.action() != null && bat.phase() == Phase.HOLD, "not asleep"))
+				.thenExecute(() -> helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(18.5, 2, 12.5)))
+				.thenExecuteFor(200, () -> helper.assertTrue(bat.action() != null && bat.phase() == Phase.HOLD,
+						"woke: " + bat.reason()))
+				.thenSucceed();
+	}
+
+	/** A pipistrelle hanging by day two blocks above the floor. */
+	private static LabAnimal sleepingBat(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);
+			}
+		}
+		helper.setBlock(12, 5, 12, Blocks.STONE);
+		LabAnimal bat = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, new Vec3(12.5, 4, 12.5));
+		bat.automatic("day");
+		return bat;
+	}
+
 	/** Still tired at night, it would sleep for minutes without the hit. */
 	private static void hitWhile(GameTestHelper helper, Phase phase) {
 		Grazer cow = spawn(helper);

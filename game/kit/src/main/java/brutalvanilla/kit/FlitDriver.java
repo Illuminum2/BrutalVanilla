@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.FlitRoutine.Choice;
 import brutalvanilla.kit.FlitRoutine.Decision;
@@ -274,10 +275,7 @@ public final class FlitDriver implements AnimalRoutine {
 		}
 		if (current == Choice.REST) {
 			if (mob.action() != null) {
-				if (threats != null) {
-					threats.asleep();
-				}
-				hang(dayTime);
+				hang(dayTime, threats == null ? null : threats.asleep());
 				return;
 			}
 			// The clip ends as it began, in flight.
@@ -366,7 +364,7 @@ public final class FlitDriver implements AnimalRoutine {
 
 	private Decision decide(long dayTime) {
 		// Recovering from a hit it is as if it were neither tired nor its time to rest.
-		boolean may = recovery.noRest() == null;
+		boolean may = recovery.noRest() == null && (threats == null || !threats.tooAfraid());
 		Decision decision = routine.choose(new Now(where, hunger, may ? tired : 0, may && rest.openAt(dayTime),
 				avoidLeft == 0, airborneDue));
 		return ground == null ? decision
@@ -385,10 +383,15 @@ public final class FlitDriver implements AnimalRoutine {
 	}
 
 	/** Hanging: ended when its routine chooses otherwise, or at the end of its hold. */
-	private void hang(long dayTime) {
+	/** @param near why something near gets it up, as a hit does */
+	private void hang(long dayTime, @Nullable String near) {
 		boolean hurry = routine.rest().hurry();
 		if (mob.isHeld() || hurry) {
 			String woken = recovery.woken();
+			// Once: what has begun to get up is not told again.
+			if (woken == null && (mob.isHeld() || mob.phase() == Phase.IN)) {
+				woken = near;
+			}
 			if (woken != null) {
 				reason = woken;
 				if (hurry) {

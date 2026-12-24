@@ -53,6 +53,10 @@ fear would wake it, even if it answers with nothing; without a
 again until no threat was sensed for its alert's own `threat_gone`
 within the alert's `threat_within`. Its attacker counts as a threat,
 whatever it is. It may still feed and walk meanwhile (#385).
+A flier's fear is that of what it last sensed, `1 - distance /` its alert's
+`threat_within`, without the fading; with a `wake_above` it wakes to what it
+counts as a threat and does not rest while one is that near
+([fliers](fliers.md)).
 A tied animal flees within the 5 blocks round its lead's holder that the
 game leaves it (`TiedGameTest`).
 
