@@ -36,24 +36,24 @@ import org.jspecify.annotations.Nullable;
  * lands. On the ground it walks to food that lies near. Each think on its way to food it looks again: it keeps to its
  * carcass while that lies there, else it turns to the nearest.
  *
- * <p>A place it cannot land at, or a carcass it came down short of twice in a row, it gives up for a while and chooses again. A carcass
- * it gave up counts as none; with its ledge given up it comes down where it is and stays down. While the nearest of
- * {@link Carrion}'s is one it gave up, it does not see one of those farther off.
+ * <p>A place it cannot land at, or a carcass it came down short of twice in a row, it gives up for a while and chooses
+ * again. A carcass it gave up counts as none; with its ledge given up it comes down where it is and stays down. While
+ * the nearest of {@link Carrion}'s is one it gave up, it does not see one of those farther off.
  *
- * <p>Its rest place is given ({@code home}): finding one is deferred, as {@link FlightRoutine} says. A bird that
- * starts there rests there; one elsewhere flies there first. It plays {@code take_off} and {@code land} where its rig
- * has them. A hit wakes it, and it does not rest again until it has recovered ({@link HitRecovery}); with no alert in
- * its plan it may at once. A threat is answered by {@link FlightThreats}, over whatever it was doing.
+ * <p>Its rest place is given ({@code home}): finding one is deferred, as {@link FlightRoutine} says. A bird that starts
+ * there rests there; one elsewhere flies there first. A hit wakes it, and it does not rest again until it has recovered
+ * ({@link HitRecovery}); with no alert in its plan it may at once. A threat is answered by {@link FlightThreats}, over
+ * whatever it was doing.
  *
  * <p>A raptor that hunts from the air has a {@link StoopDriver}: with prey in reach a hunt takes the place of soaring,
  * and it lands on and eats its kill by the way it has to a carcass. A flight from a threat leaves the kill.
  *
  * <p>One with a {@link Squabble} has it out with another of its kind at a carcass, breaking off its meal.
  *
- * <p>Hungry, it also comes down to a kill its hunter has left ({@link AnimatedMob#kill}), and to one another is still at
- * by the rules of {@link FoodSignal}, as a ground animal does. It shows what it eats from to others in the same way, and
- * leaves it to a heavier one. Its own kind that it has a {@link Squabble} with shares a carcass with it. On the ground
- * another's warning drives it off.
+ * <p>Hungry, it also comes down to a kill its hunter has left ({@link AnimatedMob#kill}), and to one another is still
+ * at by the rules of {@link FoodSignal}, as a ground animal does. It shows what it eats from to others in the same way,
+ * and leaves it to a heavier one. Its own kind that it has a {@link Squabble} with shares a carcass with it. On the
+ * ground another's warning drives it off.
  *
  * <p>A young one keeps to its parent ({@link AirFollow}) where a grown one would soar, fly to its rest place or idle.
  *
@@ -120,28 +120,15 @@ public final class FlightDriver implements AnimalRoutine {
 			this(routine, times, soar, fly, walk, threats, pastime, stoop, squabble, null);
 		}
 
-		/** With no squabble at a carcass. */
-		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
-				FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime,
-				StoopDriver.@Nullable Plan stoop) {
-			this(routine, times, soar, fly, walk, threats, pastime, stoop, null);
-		}
-
-		/** With no threat responses. */
+		/** With no threat responses and no pastime either. */
 		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk) {
-			this(routine, times, soar, fly, walk, null);
+			this(routine, times, soar, fly, walk, null, null);
 		}
 
-		/** With no pastime on its perch. */
-		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
-				FlightThreats.@Nullable Plan threats) {
-			this(routine, times, soar, fly, walk, threats, null);
-		}
-
-		/** With no hunt from the air. */
+		/** With no hunt from the air and no squabble at a carcass either. */
 		public Plan(FlightRoutine routine, Times times, Gait soar, Gait fly, float walk,
 				FlightThreats.@Nullable Plan threats, PerchPastime.@Nullable Plan pastime) {
-			this(routine, times, soar, fly, walk, threats, pastime, null);
+			this(routine, times, soar, fly, walk, threats, pastime, null, null);
 		}
 
 		/** The place it rests at and flies to, such as {@code ledge}: its {@code fly_to}'s {@code to}. */

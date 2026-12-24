@@ -18,7 +18,7 @@ from rut_plan import state_waits
 from stoop_plan import compile_stoop
 from young_plan import compile_flying_young
 
-# The driver plays these by name round every flight (FlightDriver.TAKE_OFF, LAND).
+# The driver plays these by name round every flight (FlightClips).
 LEAVE, ARRIVE = "take_off", "land"
 # The compiled parts that are FlightDriver.Plan's arguments, in its order.
 PARTS = ("routine", "times", "soar", "fly", "walk", "threats", "pastime", "stoop", "squabble", "young")
@@ -241,7 +241,6 @@ def compile_plan(root, mob):
     }, deferred
 
 
-# Where each name the expressions use comes from, imported only when used.
 def comes(plan, vocab):
     """The Java FoodSignal.Comes of an eater of carrion: another's kill draws it by the signal's rule and its own."""
     food = vocab.signals["food"]
@@ -255,6 +254,7 @@ def comes(plan, vocab):
             f"{reactions(food['reactions'])}), {reactions(plan.get('reactions', {}).get('food', {}))})")
 
 
+# Where each name the expressions use comes from, imported only when used.
 IMPORTS = {
     "FlightDriver": "brutalvanilla.kit.FlightDriver",
     "FlightThreats": "brutalvanilla.kit.FlightThreats",

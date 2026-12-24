@@ -201,7 +201,7 @@ final class AirFollow {
 		return nearest;
 	}
 
-	/** Whether it can come straight down there, by its parent and on nobody. */
+	/** Whether it has room to come down there, by its parent and on nobody. */
 	private boolean lands(Vec3 to, AnimatedMob parent) {
 		AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(to);
 		return to.distanceTo(parent.position()) <= rule.keepWithin() - INSIDE

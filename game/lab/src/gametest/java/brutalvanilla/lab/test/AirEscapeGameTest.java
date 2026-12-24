@@ -36,23 +36,23 @@ public final class AirEscapeGameTest {
 	private static final int PAST = 16;
 	private static final Vec3 CENTRE = new Vec3(20.5, 2.0, 20.5);
 	private static final long NOON = 6000, NIGHT = 16000, MORNING = 1000;
-	private static final GroundPlan PARROT = ParrotPlan.PLAN.flying(List.of(new AirEscape.Flight("flee", "take_off",
-			"fly", 8.7F, "land", 8, 12, true, 6, 100, 0, false, false)));
+	private static final GroundPlan PARROT = ParrotPlan.PLAN.flying(List.of(
+			new AirEscape.Flight("flee", "fly", 8.7F, 8, 12, true, 6, 100, 0, false, false)));
 	/** The gull's patrol, lower and shorter, and its flee, shortened to fit the pad. */
 	private static final GroundPlan GULL = EuropeanHerringGullPlan.PLAN.flying(List.of(
-			new AirEscape.Flight("patrol_shore", "take_off", "glide", 6.5F, "land", 1, 16, false, 0, 0, 0, false, false)
+			new AirEscape.Flight("patrol_shore", "glide", 6.5F, 1, 16, false, 0, 0, 0, false, false)
 					.patrolling(8, 160, 160, 0.3, Gate.of(List.of("day"))),
-			new AirEscape.Flight("flee", "take_off", "fly", 7.6F, "land", 8, 12, false, 6, 100, 0, false, false)));
+			new AirEscape.Flight("flee", "fly", 7.6F, 8, 12, false, 6, 100, 0, false, false)));
 
 	/** Without the patrol, which would take it off its rock too. */
 	private static final GroundPlan GULL_FLEE = EuropeanHerringGullPlan.PLAN.flying(List.of(
-			new AirEscape.Flight("flee", "take_off", "fly", 7.6F, "land", 8, 12, false, 6, 100, 0, false, false)));
+			new AirEscape.Flight("flee", "fly", 7.6F, 8, 12, false, 6, 100, 0, false, false)));
 
 	/** Their flees too, shortened to fit the pad; the heron's plan flies into no tree, the capercaillie's does. */
 	private static final GroundPlan HERON = HeronPlan.PLAN.flying(List.of(
-			new AirEscape.Flight("flee", "take_off", "fly", 7.6F, "land", 8, 14, false, 6, 100, 0, false, false)));
+			new AirEscape.Flight("flee", "fly", 7.6F, 8, 14, false, 6, 100, 0, false, false)));
 	private static final GroundPlan CAPERCAILLIE = WesternCapercailliePlan.PLAN.flying(List.of(
-			new AirEscape.Flight("flee", "take_off", "fly", 7.6F, "land", 8, 14, true, 6, 100, 0, false, false)));
+			new AirEscape.Flight("flee", "fly", 7.6F, 8, 14, true, 6, 100, 0, false, false)));
 
 	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
 	public void aParrotFliesFromAWolfAndLandsFurtherOff(GameTestHelper helper) {

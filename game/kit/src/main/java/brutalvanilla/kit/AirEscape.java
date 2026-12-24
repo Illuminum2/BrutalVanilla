@@ -29,9 +29,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Server-side, the short flights of an animal that otherwise lives on the ground: away from a threat, to where it feeds,
  * now and then, or a patrol ({@code soar}): it glides a ring round its spawn point and lands again.
- * It plays {@code leave}, flies in its gait without gravity up, across and down ({@link FlightDriver}'s way) to a
- * landing point, plays {@code arrive} and hands the animal back to {@link GroundRoutine}. It starts only when the whole
- * way there is clear. No plan says how a bird that fled into a tree or onto a rock gets down again, and the ground
+ * It picks a landing point, has its {@link Wings} fly there and hands the animal back to {@link GroundRoutine}. It takes
+ * off only with open air out of where it stands, over to that point and down to it. No plan says how a bird that fled into a tree or onto a rock gets down again, and the ground
  * routine cannot walk off one, so once calm it flies back to the ground (provisional). One whose rest place is a roost
  * also flies up to it ({@link #toRoost}) and stays there while it wants its rest.
  */
@@ -50,27 +49,25 @@ public final class AirEscape {
 	 * @param zone       the zone it lands in, and never starts from, null for a flight to plain ground or a tree
 	 * @param patrol     it glides a ring before it lands, null for the others
 	 */
-	public record Flight(String name, @Nullable String leave, String gait, float speed, @Nullable String arrive,
-			double min, double max, boolean intoTree, double within, int hurtTicks, double minutes, boolean sendsAlarm,
-			boolean groundOnly, double hungerAbove, @Nullable String zone, @Nullable Patrol patrol) {
-		public Flight(String name, @Nullable String leave, String gait, float speed, @Nullable String arrive,
-				double min, double max, boolean intoTree, double within, int hurtTicks, double minutes,
-				boolean sendsAlarm, boolean groundOnly, double hungerAbove, @Nullable String zone) {
-			this(name, leave, gait, speed, arrive, min, max, intoTree, within, hurtTicks, minutes, sendsAlarm,
-					groundOnly, hungerAbove, zone, null);
+	public record Flight(String name, String gait, float speed, double min, double max, boolean intoTree, double within,
+			int hurtTicks, double minutes, boolean sendsAlarm, boolean groundOnly, double hungerAbove,
+			@Nullable String zone, @Nullable Patrol patrol) {
+		public Flight(String name, String gait, float speed, double min, double max, boolean intoTree, double within,
+				int hurtTicks, double minutes, boolean sendsAlarm, boolean groundOnly, double hungerAbove,
+				@Nullable String zone) {
+			this(name, gait, speed, min, max, intoTree, within, hurtTicks, minutes, sendsAlarm, groundOnly, hungerAbove,
+					zone, null);
 		}
 
-		public Flight(String name, @Nullable String leave, String gait, float speed, @Nullable String arrive, double min,
-				double max, boolean intoTree, double within, int hurtTicks, double minutes, boolean sendsAlarm,
-				boolean groundOnly) {
-			this(name, leave, gait, speed, arrive, min, max, intoTree, within, hurtTicks, minutes, sendsAlarm, groundOnly,
-					0, null);
+		public Flight(String name, String gait, float speed, double min, double max, boolean intoTree, double within,
+				int hurtTicks, double minutes, boolean sendsAlarm, boolean groundOnly) {
+			this(name, gait, speed, min, max, intoTree, within, hurtTicks, minutes, sendsAlarm, groundOnly, 0, null);
 		}
 
 		/** A plan's {@code soar}: this flight is then how it lands. */
 		public Flight patrolling(double height, int minTicks, int maxTicks, double hungerAbove, Gate when) {
-			return new Flight(name, leave, gait, speed, arrive, min, max, intoTree, within, hurtTicks, minutes,
-					sendsAlarm, groundOnly, this.hungerAbove, zone,
+			return new Flight(name, gait, speed, min, max, intoTree, within, hurtTicks, minutes, sendsAlarm, groundOnly,
+					this.hungerAbove, zone,
 					new Patrol(height, minTicks, maxTicks, hungerAbove, when));
 		}
 
@@ -94,7 +91,7 @@ public final class AirEscape {
 	/** Ticks between two looks for a zone to fly to: it looks far, so not often. Provisional. */
 	private static final int LOOK = 5 * SECOND;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
-	/** Blocks above the higher end it crosses at, tried in this order. Provisional. */
+	/** Blocks above the higher end at which there must be open air across, tried in this order. Provisional. */
 	private static final double[] LIFTS = {FlightDriver.CLEAR, FlightDriver.CLEAR + 3, FlightDriver.CLEAR + 6};
 	/** Bearings off straight away from the threat, in degrees: the nearest to straight first. */
 	private static final double[] AWAY = {0, 22.5, -22.5, 45, -45, 67.5, -67.5, 90, -90};
@@ -478,7 +475,7 @@ public final class AirEscape {
 		double step = Math.max(1, (max - flight.min) / STEPS);
 		int count = (int) ((max - flight.min) / step) + 1;
 		int first = random.nextInt(count);
-		// The way up is the same for every landing point with that crossing height.
+		// The air over it is the same for every landing point with that crossing height.
 		Map<Double, Boolean> rises = new HashMap<>();
 		for (boolean trees : flight.intoTree ? new boolean[] {true, false} : new boolean[] {false}) {
 			for (double turn : turns) {
@@ -546,7 +543,10 @@ public final class AirEscape {
 		return Wading.standingAt(mob, at, site);
 	}
 
-	/** The lowest clear way to a landing point, null with none. {@code rises}: the clear ways up found so far. */
+	/**
+	 * The landing point if there is open air up out of here, across and down to it, else null. Its {@link Wings} find
+	 * their own way through that air. {@code rises}: the heights above it already looked at.
+	 */
 	private @Nullable Vec3 way(Vec3 to, Map<Double, Boolean> rises) {
 		Vec3 from = mob.position();
 		for (double lift : LIFTS) {
@@ -655,8 +655,7 @@ public final class AirEscape {
 
 	/** This flight with nothing to flee from and no alarm: to its roost, or to the ground once it is calm. */
 	private static Flight unhurried(Flight flight) {
-		return new Flight(flight.name, flight.leave, flight.gait, flight.speed, flight.arrive, 1, flight.max, false, 0, 0, 0,
-				false, false);
+		return new Flight(flight.name, flight.gait, flight.speed, 1, flight.max, false, 0, 0, 0, false, false);
 	}
 
 	/**
