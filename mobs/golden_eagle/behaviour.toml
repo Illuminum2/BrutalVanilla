@@ -27,6 +27,7 @@ fly = 14                        # behaviour.md: soaring about 45 to 52 km/h
 
 [profile.young]
 mass = 3.5                      # estimate: leaves the nest near adult size
+defence = ["claws", "beak"]     # estimate: as armed as the grown by then, and mantles over its food
 follows = "main"
 months = 4                      # estimate
 

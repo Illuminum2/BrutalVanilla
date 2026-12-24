@@ -44,7 +44,7 @@ class FlightPlanTests(unittest.TestCase):
                        'Gate.of(List.of("dawn", "day")))',
             "stoop": "null",
             "squabble": 'new Squabble.Plan("squabble", 4, 0.4, "warn", "walk", 3)',
-            "young": 'new GroundPlan.Young(0.956, new GroundPlan.Follow("follow_parent", "glide", 8.8F, null, 6, 3, 96))',
+            "young": 'new GroundPlan.Young(0.956, new GroundPlan.Follow("follow_parent", "glide", 8.8F, null, 6, 3, 96), GroundPlan.Young.Stand.AS_GROWN)',
         })
         self.assertFalse(any(d.startswith("young.care") for d in deferred), deferred)
         self.assertEqual(["squabble.state (nothing shows a public state yet)",

@@ -80,7 +80,7 @@ public final class ClimbDriver implements AnimalRoutine {
 		this.routine = routine;
 		this.mob = mob;
 		this.site = site;
-		mob.sizeYoung(routine.young());
+		mob.sizeYoung(routine.young() == null ? 1 : routine.young().scale());
 		climb = new TreeClimb(mob, routine.wander().speed());
 		recovery = new HitRecovery(mob, routine.recovery());
 		crossing = routine.swim() == null ? null : new GroundCrossing(routine.swim(), mob,
@@ -257,7 +257,8 @@ public final class ClimbDriver implements AnimalRoutine {
 		Defend defend = routine.defend();
 		LivingEntity by = mob.getLastHurtByMob();
 		int at = mob.getLastHurtByMobTimestamp();
-		if (defend == null || foe == null && (by == null || at <= answered)) {
+		if (defend == null || foe == null && (by == null || at <= answered
+				|| !GroundRoutine.mayStand(mob, routine.young()))) {
 			return false;
 		}
 		boolean busy = mob.action() != null || mob.hasWaiting();

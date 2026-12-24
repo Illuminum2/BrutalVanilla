@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What a plan's {@code [profile.young]} says of the young's {@code defence} and {@code bold}: with no defence, or bold
- * as one that always runs, a young one never warns or strikes, and one whose defence is its group does so only with a
+ * What a plan's {@code [profile.young]} says of the young's {@code defence} and {@code bold}: with none, or bold as one
+ * that always runs, a young one never warns or strikes, and one whose defence is its group does so only with a
  * grown one by it. Rested and fed on stone, they do nothing by themselves.
  */
 public final class YoungDefenceGameTest {
@@ -108,6 +108,41 @@ public final class YoungDefenceGameTest {
 		helper.runAfterDelay(WATCHED, () -> {
 			neverStood(helper, calf, did);
 			helper.assertTrue(did.contains("alert"), "did not see the wolf: " + did);
+			helper.succeed();
+		});
+	}
+
+	/** Its plan says nothing of a cub's defence, so it has none; far from a den it does not run either. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aBadgerCubDoesNotStandItsGround(GameTestHelper helper) {
+		bittenAlone(helper, Species.BADGER, 5);
+	}
+
+	/** One in the crowns, whose mother is gone; a grown one strikes at what is that near. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aYoungSlothDoesNotStrikeBack(GameTestHelper helper) {
+		bittenAlone(helper, Species.BROWN_THROATED_SLOTH, 1.5);
+	}
+
+	/** Its plan gives it the spray of the grown. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aSkunkKitWarnsAndSprays(GameTestHelper helper) {
+		floor(helper);
+		Grazer kit = young(helper, Species.STRIPED_SKUNK, 12.5);
+		wolf(helper);
+		Set<String> did = watch(helper, kit);
+		helper.succeedWhen(() -> helper.assertTrue(did.containsAll(Set.of("warn", "spray")), "the kit only did " + did));
+	}
+
+	private static void bittenAlone(GameTestHelper helper, EntityType<Grazer> type, double blocks) {
+		floor(helper);
+		Grazer young = young(helper, type, 12.5);
+		Mob wolf = wolf(helper);
+		wolf.snapTo(young.position().add(0, 0, -blocks));
+		Set<String> did = watch(helper, young);
+		helper.runAfterDelay(WATCHED / 2, () -> bite(helper, wolf, young));
+		helper.runAfterDelay(WATCHED, () -> {
+			neverStood(helper, young, did);
 			helper.succeed();
 		});
 	}

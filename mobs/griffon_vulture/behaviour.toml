@@ -27,6 +27,7 @@ fly = 16                        # estimate: soaring; flapping is rare and slow
 
 [profile.young]
 mass = 7                        # estimate: leaves the ledge full-sized after about four months
+defence = ["size", "beak"]      # full-sized; the young squabble at a carcass too, below the grown (https://pmc.ncbi.nlm.nih.gov/articles/PMC7015885/)
 follows = "main"
 months = 4
 

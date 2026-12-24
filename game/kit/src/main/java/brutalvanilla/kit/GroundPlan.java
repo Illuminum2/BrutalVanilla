@@ -536,9 +536,9 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * @param stand  when one warns or defends where a grown one would ({@code defence} and {@code bold} of the young)
 	 */
 	public record Young(double scale, @Nullable Follow follow, Stand stand) {
-		/** Whose plan says nothing of the young's defence. */
+		/** One that never warns or defends, as where the plan says nothing of the young's defence. */
 		public Young(double scale, @Nullable Follow follow) {
-			this(scale, follow, Stand.AS_GROWN);
+			this(scale, follow, Stand.NEVER);
 		}
 
 		public enum Stand {

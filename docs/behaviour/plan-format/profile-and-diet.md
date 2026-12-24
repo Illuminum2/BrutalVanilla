@@ -23,7 +23,8 @@ What the animal is, what it eats, and the plan's own seasons.
 
 What the young's `defence` and `bold` say of a threat: with `defence = []`, or `bold` of 0.1 and less,
 one never warns or defends; with `defence = ["group"]` it does so only with a grown one of its kind in
-sight; with neither key it does as the grown. See [what the game reads](../working/threat-answers.md#boldness-and-defence).
+sight; with any other it does as the grown. A plan that says nothing means `defence = []` and `bold = 0.1`,
+here and in the food web, so state the defence of young that do fight back (a skunk kit sprays). See [what the game reads](../working/threat-answers.md#boldness-and-defence).
 
 The young are described here only. A card may list `young` under its
 forms for its looks; it gets no entry under `forms` in the plan. Give

@@ -23,6 +23,7 @@ ground = 4.5                    # estimate: about 16 km/h
 
 [profile.young]
 mass = 0.4                      # estimate: kits following the mother at about two months
+defence = ["spray"]             # sprays from 17 days, aimed from 32, and earlier in the display than the grown (Medill et al. 2011, doi:10.1080/03949370.2010.529826)
 follows = "main"
 months = 10                     # estimate
 
