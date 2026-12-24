@@ -25,7 +25,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -121,8 +120,6 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final int PLACE_CLIMBS = 2;
 	/** Every block of that reach by its layers as an offset, nearest first, so a search ends at the first that passes. */
 	private static final Map<Integer, List<Vec3i>> PLACE_REACH = new ConcurrentHashMap<>();
-	/** How many places, the nearest first, it looks for a way to when none leads to the nearest. Provisional, for its cost. */
-	private static final int PLACES = 100;
 	/** Walks to its rest place or food that may end short, as with another animal in the way, before it wanders instead. */
 	private static final int PLACE_TRIES = 6;
 	/** Strolls in a row that only a drop it could not climb back leads to, before it takes one rather than stay there. */
@@ -227,6 +224,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Its warning plays a clip without a hold loop, which warns once it has played out. */
 	private boolean warnsOnce;
 	private boolean struck;
+	/** What it charged of its own accord: being near that one does not frighten it, until it is hit or that one is gone. */
+	private @Nullable LivingEntity stoodUpTo;
 	/** Something stopped this charge: it goes by paths for the rest of it. */
 	private boolean chargesRound;
 	/** What hurt a member of its group it heard, and when. */
@@ -1412,8 +1411,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (water == null || !water.goes()) {
 			return false;
 		}
-		BlockPos found = nearest(water, water::surfaceAt, mob.blockPosition(), water.range());
-		if (found == null || !water.go(found, plan.wander().speed())) {
+		BlockPos here = mob.blockPosition();
+		if (nearest(water, water::surfaceAt, here, water.range()) == null
+				|| !water.go(places(water::surfaceAt, here, water.range()), plan.wander().speed())) {
 			return false;
 		}
 		nextWalk = SECOND;
@@ -1901,6 +1901,9 @@ public final class GroundRoutine implements AnimalRoutine {
 			}
 			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
 		}
+		if (sinceHurt < NEVER || distressed()) {
+			stoodUpTo = null;
+		}
 		ThreatStart.Facts facts = facts(sinceHurt);
 		Response next = plan.respond(facts, sinceSensed, alarm, response != null);
 		boolean usedTo = threats.alert() != null
@@ -1945,6 +1948,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			// One it is only used to is still the danger it has called about.
 			if (threats.alert() == null || sinceSensed >= threats.alert().goneTicks()) {
 				calls.calm();
+				stoodUpTo = null;
 			}
 		}
 		if (next == response) {
@@ -2005,6 +2009,11 @@ public final class GroundRoutine implements AnimalRoutine {
 			warned = false;
 			stayed = 0;
 		}
+		if (next == Response.FLEE) {
+			stoodUpTo = null;
+		} else if (next == Response.DEFEND && sinceHurt >= NEVER && !distressed()) {
+			stoodUpTo = threat;
+		}
 		boolean starting = response == null;
 		response = next;
 		if (next == null) {
@@ -2054,7 +2063,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (from == null) {
 			return new ThreatStart.Facts(distance, sinceHurt, warned, stayed).withMayStand(mayStand(mob, plan.young()));
 		}
-		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, nearestMember(), watching, distressed(),
+		double afraid = from == stoodUpTo ? 0 : fear;
+		return facts(mob, from, distance, sinceHurt, warned, stayed, afraid, nearestMember(), watching, distressed(),
 				this::nearPlace).withMayStand(mayStand(mob, plan.young()));
 	}
 
@@ -3522,8 +3532,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		Path path = mob.getNavigation().createPath(nearest, 0);
 		if (path == null || !path.canReach()) {
-			// One search for all of them, not one each.
-			path = mob.getNavigation().createPath(places(passes, home(), radius).limit(PLACES).collect(Collectors.toSet()), 0);
+			path = AimNavigation.toAny(mob, places(passes, home(), radius));
 		}
 		if (path == null || !path.canReach()) {
 			// With no path at all it could not search, in the air say: that is no answer.
