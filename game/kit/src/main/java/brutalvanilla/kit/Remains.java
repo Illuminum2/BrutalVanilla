@@ -102,6 +102,13 @@ final class Remains {
 		}
 	}
 
+	/** It takes its kill along under its feet as it skids. */
+	void drag() {
+		if (body instanceof Carcass carcass) {
+			carcass.dragTo(mob.position().add(mob.getDeltaMovement()));
+		}
+	}
+
 	/** It has it in its jaws now. */
 	void hold() {
 		if (body instanceof Carcass carcass) {

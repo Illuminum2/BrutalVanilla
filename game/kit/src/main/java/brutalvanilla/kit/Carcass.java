@@ -74,6 +74,8 @@ public final class Carcass extends Entity {
 	private static final int NO_HOLDER = 0;
 	/** Degrees it is turned to the hunter that has it in its jaws. */
 	private static final float ACROSS = 90;
+	/** Share of the way to where it is dragged that it comes nearer in a tick. */
+	private static final double FOLLOWS = 0.5;
 	/** Blocks it is taken back towards its holder at a time where it has no room to be set down. */
 	private static final double BACK = 0.25;
 
@@ -133,6 +135,8 @@ public final class Carcass extends Entity {
 	private boolean rests;
 	private int sunk;
 	private @Nullable AnimatedMob holder;
+	/** Server: where a hunter drags it to in this tick, null for none. */
+	private @Nullable Vec3 dragged;
 
 	/** Client: what it is drawn as, never in the level: the client's own prey as it stood, or one made from the synched body. */
 	public @Nullable LivingEntity standIn;
@@ -357,6 +361,12 @@ public final class Carcass extends Entity {
 		return rests;
 	}
 
+	/** Server: for its next tick it goes along over the ground to this place. */
+	void dragTo(Vec3 place) {
+		dragged = place;
+		rests = false;
+	}
+
 	private boolean inWater() {
 		return level().getFluidState(blockPosition()).is(FluidTags.WATER);
 	}
@@ -374,6 +384,10 @@ public final class Carcass extends Entity {
 		} else {
 			double drag = onGround() ? GROUND_DRAG : 0.91;
 			now = new Vec3(now.x * drag, (now.y - GRAVITY) * AIR_DRAG, now.z * drag);
+		}
+		if (dragged != null) {
+			now = new Vec3(FOLLOWS * (dragged.x - getX()), now.y, FOLLOWS * (dragged.z - getZ()));
+			dragged = null;
 		}
 		setDeltaMovement(now);
 		move(MoverType.SELF, now);

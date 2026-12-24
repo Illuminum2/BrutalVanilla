@@ -40,9 +40,12 @@ public final class Wings {
 	/** An effort for flying about, and one for its life. */
 	public static final double CALM = 0.6, HARD = 1;
 
-	private static final String TAKE_OFF = "take_off", LAND = "land";
+	private static final String TAKE_OFF = "take_off", LAND = "land", SKID = "skid";
 	/** The mark of {@code take_off} at which its feet leave the ground, and of {@code land} at which they touch it. */
 	private static final String LEAVE = "leave", TOUCH = "touch";
+	/** The mark of {@code skid} at which it has come to rest, and the seconds that takes it without that clip. */
+	private static final String STOP = "stop";
+	private static final float STOPS = 0.6F;
 	/** Seconds an alarmed bird takes from its fright to leaving the ground. Estimate. */
 	private static final float FLUSHES = 0.3F;
 	private static final double TICK = 1 / AnimatedMob.TICKS_PER_SECOND;
@@ -111,6 +114,17 @@ public final class Wings {
 	/** A bird that stalls at this speed or a faster one leaps with those; a slower and smaller one in proportion. */
 	private static final double FULL_LEAP = 4.4;
 
+	/** Blocks per second it skids at when its feet meet the ground, at most, and the seconds in which it slows to that. */
+	private static final double SKIDS = 7, SLOWS = 0.15;
+	/** Speed down that keeps it on the ground, and speed over it at which it stands, in blocks per second. */
+	private static final double PRESSES = 1, STANDS = 0.3;
+	/** Blocks of free fall under it from which it does not come down with what it struck but flies on. */
+	private static final double FALLS_WITH = 3;
+	/** Blocks between two looks along the way it skids. */
+	private static final double SLIDES = 0.5;
+	/** Ticks after which it no longer skids, whatever happens. */
+	private static final int SKIDDED = 2 * SECOND;
+
 	/** Cosine of the turn of its goal (45 degrees) after which it looks for a new way to leap. */
 	private static final double SAME_WAY = 0.7;
 	/** Ticks on its feet after which a flight that did not mean to land has. */
@@ -155,6 +169,9 @@ public final class Wings {
 
 	/** The place it first flies to, to come in to its landing from a free side. */
 	private @Nullable Vec3 gate;
+	/** How it slows on the ground after a strike, in blocks per second squared, 0 until its feet are there; and its ticks since. */
+	private double brakes;
+	private int skidded;
 
 	/** Where it last leapt off. */
 	private Vec3 perch = Vec3.ZERO;
@@ -434,6 +451,77 @@ public final class Wings {
 		step();
 	}
 
+	/** It struck its prey out of a dive: from the next {@link #skid} on it comes down with it. */
+	void struck() {
+		brakes = 0;
+		skidded = 0;
+	}
+
+	/**
+	 * Goes down with what it struck and over the ground on its feet to a stop, sooner short of a wall, an edge or water.
+	 *
+	 * @return whether it is still on its way; false too where it is too high for that and flies on
+	 */
+	boolean skid() {
+		if (!airborne) {
+			return false;
+		}
+		felt();
+		boolean down = mob.onGround() || mob.verticalCollisionBelow;
+		if (++skidded > SKIDDED || !down && brakes == 0 && (below() > FALLS_WITH || overWater())) {
+			coast();
+			return false;
+		}
+		double forward = flyer.forward();
+		if (down && brakes == 0) {
+			brakes = Math.max(1, Math.min(forward, SKIDS)) / touchesDown();
+		}
+		if (brakes > 0 && forward < STANDS) {
+			comeToRest();
+			return false;
+		}
+		double slows = Math.max(0, forward - SKIDS) / SLOWS;
+		if (brakes > 0) {
+			double free = slideway(forward * forward / (2 * brakes));
+			slows = Math.max((forward - SKIDS) / TICK, Math.max(brakes, forward * forward / (2 * free)));
+		}
+		pilot.skid(-Math.min(slows, forward / TICK), down ? (-PRESSES - flyer.up()) / TICK : -Airframe.GRAVITY);
+		step();
+		return true;
+	}
+
+	/** Plays its feet's meeting with the ground, and says how many seconds it slides from there. */
+	private float touchesDown() {
+		if (has(SKID)) {
+			mob.playFrom(SKID, 0);
+			return mob.rig().clip(SKID).marks().getOrDefault(STOP, STOPS);
+		}
+		playLanding();
+		return STOPS;
+	}
+
+	/** Blocks it can slide on the way it faces, at most so many: up to a wall, an edge, water or where nothing ticks. */
+	private double slideway(double far) {
+		double x = -Math.sin(flyer.heading()), z = Math.cos(flyer.heading());
+		double step = mob.maxUpStep(), down = 0;
+		for (double way = SLIDES; way < far + SLIDES; way += SLIDES) {
+			AABB at = mob.getBoundingBox().move(x * way, step - down, z * way);
+			if (!mob.level().noCollision(mob, at) || mob.level().noCollision(mob, at.move(0, -step - 1.1, 0))
+					|| mob.level().containsAnyLiquid(at.move(0, -step, 0)) || !ticks(mob.getX() + x * way, mob.getZ() + z * way)) {
+				return way - SLIDES + 0.01;
+			}
+			if (mob.level().noCollision(mob, at.move(0, -step - 1, 0))) {
+				down++;
+			}
+		}
+		return far;
+	}
+
+	private boolean overWater() {
+		BlockPos ground = BlockPos.containing(mob.getX(), height(mob.getX(), mob.getZ()) - 0.5, mob.getZ());
+		return !mob.level().getFluidState(ground).isEmpty();
+	}
+
 	/** Gives the flight up where it is: in the air it falls. */
 	public void stop() {
 		if (flying) {
@@ -569,9 +657,17 @@ public final class Wings {
 	}
 
 	private void touchDown() {
+		comeToRest();
+		playLanding();
+	}
+
+	private void comeToRest() {
 		mob.setNoGravity(false);
 		mob.setDeltaMovement(Vec3.ZERO);
 		letGo();
+	}
+
+	private void playLanding() {
 		if (has(LAND)) {
 			Clip land = mob.rig().clip(LAND);
 			mob.playFrom(LAND, land.marks().getOrDefault(TOUCH, 0F));

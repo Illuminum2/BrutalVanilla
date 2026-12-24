@@ -53,6 +53,73 @@ public final class StoopGameTest {
 				.thenSucceed();
 	}
 
+	/** It carries its speed through the prey and comes to rest over some blocks, with its kill under its feet. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void itSkidsOnWithItsKill(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		Skid skid = new Skid(helper, hunt);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(skid.ended, "no end: " + hunt.trace);
+			helper.assertTrue(skid.ticks >= 8 && skid.sharpest < 0.3 && skid.length > 2 && skid.length < 8,
+					"stops short or slides far: " + skid);
+			helper.assertTrue(hunt.eagle.onGround() && hunt.eagle.position().distanceTo(hunt.fell) < 1,
+					"left its kill: " + hunt.eagle.position() + " " + hunt.fell);
+		});
+	}
+
+	/** A low wall round the prey: it stops before it. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void itSkidsNoFurtherThanAWall(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		for (int x = -3; x <= 3; x++) {
+			for (int z = -3; z <= 3; z++) {
+				if (Math.max(Math.abs(x), Math.abs(z)) == 3) {
+					helper.setBlock(PREY.offset(x, 0, z), Blocks.COBBLESTONE_WALL);
+				}
+			}
+		}
+		Skid skid = new Skid(helper, hunt);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(skid.ended, "no end: " + hunt.trace);
+			Vec3 off = hunt.eagle.position().subtract(helper.absoluteVec(Vec3.atBottomCenterOf(PREY)));
+			helper.assertTrue(Math.max(Math.abs(off.x), Math.abs(off.z)) < 2.8 && Math.abs(off.y) < 0.1,
+					"through the wall, to " + off + ": " + skid);
+		});
+	}
+
+	/** Its way over the ground from the strike to its rest. */
+	private static final class Skid {
+		int ticks;
+		/** Blocks per tick it loses in one tick at most. */
+		double sharpest;
+		double length;
+		boolean ended;
+		private final List<String> speeds = new ArrayList<>();
+		private Vec3 at;
+		private double before;
+
+		Skid(GameTestHelper helper, Hunt hunt) {
+			at = hunt.eagle.position();
+			helper.onEachTick(() -> {
+				double now = hunt.eagle.position().subtract(at).horizontalDistance();
+				at = hunt.eagle.position();
+				if (!hunt.prey.isAlive() && !ended) {
+					ticks++;
+					sharpest = Math.max(sharpest, before - now);
+					length += now;
+					speeds.add(String.format(java.util.Locale.ROOT, "%.2f/%.2f", now, hunt.above()));
+					ended = !hunt.eagle.isNoGravity();
+				}
+				before = now;
+			});
+		}
+
+		@Override
+		public String toString() {
+			return ticks + " ticks, " + length + " blocks, sharpest " + sharpest + ", speeds/heights " + speeds;
+		}
+	}
+
 	/** Under a tree's crown, as after a dive that missed: it flies out from under it instead of pushing against it. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 64, skyAccess = true)
 	public void aHuntGetsOutFromUnderACrown(GameTestHelper helper) {

@@ -303,21 +303,31 @@ public final class StoopDriver {
 	boolean fly() {
 		LivingEntity target = prey;
 		if (killed) {
-			reason = "killed its prey";
-			phase = null;
-			prey = null;
-			mob.setTarget(null);
-			body.take(target);
-			kill = target.position();
-			eatsSince = -1;
-			finished = false;
-			return false;
+			boolean skids = mob.wings().skid();
+			body.drag();
+			if (!skids) {
+				toKill();
+			}
+			return skids;
 		}
 		boolean alive = target.isAlive() && !target.isRemoved() && mob.level().hasChunkAt(target.blockPosition());
 		Prey seen = alive ? sense(target) : null;
 		// Prey that flutters up for a moment is followed, as in a chase on the ground.
 		String refused = seen == null || seen.zone().equals(HuntDriver.AIR) ? null : routine.refuses(seen);
 		return phase == Phase.DIVE ? dive(target, seen != null, refused) : above(target, seen != null, refused);
+	}
+
+	/** The hunt is over, and what is left of it is its kill. */
+	private void toKill() {
+		reason = "killed its prey";
+		Entity lies = body.lying(prey.position());
+		kill = lies == null ? prey.position() : lies.position();
+		phase = null;
+		prey = null;
+		killed = false;
+		mob.setTarget(null);
+		eatsSince = -1;
+		finished = false;
 	}
 
 	/** Up to its height on a circle round its prey, then in towards it, and down once a dive may start. */
@@ -365,8 +375,8 @@ public final class StoopDriver {
 		if (alive && distance <= (mob.getBbWidth() + target.getBbWidth()) / 2 + 1 && mob.hasLineOfSight(target)) {
 			strike(target);
 			if (killed) {
-				mob.wings().coast();
-				return true;
+				reason = "skids on with its kill";
+				return fly();
 			}
 		}
 		nearest = Math.min(nearest, distance);
@@ -401,6 +411,8 @@ public final class StoopDriver {
 		killed = !target.isAlive();
 		if (killed) {
 			Carcass.of(target);
+			body.take(target);
+			mob.wings().struck();
 		}
 	}
 
@@ -426,6 +438,10 @@ public final class StoopDriver {
 		if (phase == null) {
 			return;
 		}
+		if (killed) {
+			toKill();
+			return;
+		}
 		if (phase == Phase.DIVE) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		}
@@ -433,7 +449,6 @@ public final class StoopDriver {
 		phase = null;
 		prey = null;
 		mob.setTarget(null);
-		killed = false;
 		reason = why;
 	}
 

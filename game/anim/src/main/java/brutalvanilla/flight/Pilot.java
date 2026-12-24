@@ -272,6 +272,17 @@ public final class Pilot {
 		fly(bank, Math.max(lift, 0) / GRAVITY, 0, flare, tuck);
 	}
 
+	/**
+	 * Skids on over the ground on its feet, with open wings that brake.
+	 *
+	 * @param along the change of its speed over the ground, in blocks per second squared
+	 * @param upward the same up
+	 */
+	public void skid(double along, double upward) {
+		anew();
+		flyer.settle(along, 0, upward, dt);
+	}
+
 	/** Whether it circles up to a goal above. */
 	public boolean ascending() {
 		return winding != 0 && !down;

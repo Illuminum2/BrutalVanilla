@@ -12,6 +12,8 @@ import static brutalvanilla.flight.Airframe.square;
  * {@link #dy} and {@link #dz} and says with {@link #bumped} when something was in the way.
  */
 public final class Flyer {
+	/** Blocks off its step from which on it was held up. */
+	private static final double FELT = 0.01;
 	/** Extra lift of wings thrown open in the flare (Carruthers et al. 2007 on perching eagles; the amount estimated). */
 	private static final double FLARE_LIFT = 0.6;
 	/** Drag of a full flare at stalling speed, as a share of the weight. */
@@ -188,10 +190,14 @@ public final class Flyer {
 		return frame.sustained() + (1 - frame.sustained()) * Math.min(1, reserve / FADES);
 	}
 
-	/** Something was in the way: goes on with the velocity it was left with. */
+	/** Something was in the way: goes on with the velocity it was left with, unchanged where it was not held up. */
 	public void bumped(double movedX, double movedY, double movedZ, double dt) {
-		forward = Math.max(0, (-Math.sin(heading) * movedX + Math.cos(heading) * movedZ) / dt);
-		up = movedY / dt;
+		if (square(movedX - dx) + square(movedZ - dz) > square(FELT)) {
+			forward = Math.max(0, (-Math.sin(heading) * movedX + Math.cos(heading) * movedZ) / dt);
+		}
+		if (Math.abs(movedY - dy) > FELT) {
+			up = movedY / dt;
+		}
 	}
 
 	private void roll(double wanted, double dt) {
