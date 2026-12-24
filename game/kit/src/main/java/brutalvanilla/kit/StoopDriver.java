@@ -232,6 +232,8 @@ public final class StoopDriver {
 			return false;
 		}
 		prey = (LivingEntity) mob.level().getEntity(decision.prey().id());
+		// Its target, as the other hunters': the game may take a strike on it for a bite on prey.
+		mob.setTarget(prey);
 		phase = Phase.ABOVE;
 		from = mob.position();
 		began = mob.tickCount;
@@ -263,6 +265,7 @@ public final class StoopDriver {
 			reason = "killed its prey";
 			phase = null;
 			prey = null;
+			mob.setTarget(null);
 			body = target;
 			kill = target.position();
 			finished = false;
@@ -357,6 +360,7 @@ public final class StoopDriver {
 		avoid.put(prey.getId(), mob.tickCount + AVOID);
 		phase = null;
 		prey = null;
+		mob.setTarget(null);
 		killed = false;
 		reason = why;
 	}

@@ -34,7 +34,11 @@ public final class StoopGameTest {
 	public void aGoldenEagleStoopsMantlesAndEats(GameTestHelper helper) {
 		Hunt hunt = new Hunt(helper);
 		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunt.stoops(), "no stoop: " + hunt.trace))
+				// Its target, so that the game takes its strike for a bite on prey.
+				.thenExecute(() -> helper.assertTrue(hunt.eagle.getTarget() == hunt.prey, "stoops at no target"))
 				.thenWaitUntil(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace))
+				.thenWaitUntil(() -> helper.assertTrue(hunt.eagle.getTarget() == null, "keeps its target after the kill"))
 				.thenExecute(() -> {
 					helper.assertTrue(hunt.prey.getLastHurtByMob() == hunt.eagle, "killed by something else");
 					helper.assertTrue(hunt.highest > 15, "stooped from " + hunt.highest + ": " + hunt.trace);
@@ -141,6 +145,7 @@ public final class StoopGameTest {
 				.thenIdle(5 * SECOND)
 				.thenExecute(() -> {
 					helper.assertTrue(hunt.prey.getHealth() == Hunt.HEALTH, "hurt in the water: " + hunt.trace);
+					helper.assertTrue(hunt.eagle.getTarget() == null, "keeps the prey it gave up as its target");
 					helper.assertFalse(hunt.landed, "came down: " + hunt.trace);
 				})
 				.thenSucceed();
