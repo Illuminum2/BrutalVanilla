@@ -22,8 +22,9 @@ seconds.
 How deep an animal lies in the water is measured on its model, not on its
 collision box, whose lower part may be legs. `tools/body_heights.py` takes
 the mean pose of the `swim` clip, or the rest pose without one, and finds
-the largest cube of the body and the front of the head. The water comes to
-where the nostrils and the top of the back just stay out; where the head
+the largest cube of the body and the frontmost part of the head, where the
+nostrils are (not a skull that begins just behind it). The water comes to
+where the nostrils and the top of the back stay a pixel out; where the head
 hangs low (the turtle, the platypus), half the body is under. A bird floats
 high, with a third of its body under. `tools/lab_species.py` writes the
 height above the feet into the species (`BodyShape.floating`), and
