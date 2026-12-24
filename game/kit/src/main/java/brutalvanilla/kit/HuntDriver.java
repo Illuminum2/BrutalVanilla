@@ -24,6 +24,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -55,6 +56,11 @@ public final class HuntDriver {
 	private static final String NO_NEARER = "no nearer for " + STALLED / 20 + " s";
 	/** Ticks after the crouch between which every {@code pounce} clip has the body in the air. */
 	private static final int LEAP_FROM = 4, LEAP_TO = 14;
+	/** Ticks it holds on to prey its leap landed on, of at most so many times its own weight. Provisional. */
+	private static final int HOLD = 100;
+	private static final float HOLDS = 3;
+	/** What is left of the held prey's speed. */
+	private static final Vec3 DRAG = new Vec3(0.1, 1, 0.1);
 	private static final int THINK = 10;
 	/** Blocks to the side within which a place is under it, and no way to face. */
 	private static final double UNDER_IT = 0.1;
@@ -113,9 +119,10 @@ public final class HuntDriver {
 	private boolean decided;
 	private @Nullable BlockPos destination;
 	private int carryTries;
-	/** Ticks since its pounce left the crouch, and how far it leaps in each. */
+	/** Ticks since its pounce left the crouch. */
 	private int leapTicks;
-	private Vec3 leap = Vec3.ZERO;
+	/** The age until which it holds on to the prey its leap landed on. */
+	private int heldUntil;
 	/** Meals it ate from this kill, and the kill it left and may come back to. */
 	private int meals;
 	private @Nullable Seen left;
@@ -323,15 +330,18 @@ public final class HuntDriver {
 		}
 	}
 
-	private void hit(LivingEntity target) {
+	/** Whether it struck and hurt it. */
+	private boolean hit(LivingEntity target) {
+		boolean hurt = false;
 		if (target.isAlive() && mob.distanceTo(target) <= mob.reach(target) + 1 && mob.hasLineOfSight(target)) {
 			shutOut.strikes(target);
-			mob.doHurtTarget((ServerLevel) mob.level(), target);
+			hurt = mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
 			if (killed) {
 				Carcass.of(target);
 			}
 		}
+		return hurt;
 	}
 
 	/** One tick at this hunger (0 to 1); returns the hunger to keep, which falls while it eats its kill. */
@@ -392,6 +402,7 @@ public final class HuntDriver {
 		prey = (LivingEntity) mob.level().getEntity(decision.prey().id());
 		mob.setTarget(prey);
 		phase = routine.first();
+		heldUntil = 0;
 		killed = false;
 		playing = false;
 		chased = 0;
@@ -427,6 +438,9 @@ public final class HuntDriver {
 			distance = Double.POSITIVE_INFINITY;
 		}
 		boolean inReach = distance <= mob.reach(target) && mob.hasLineOfSight(target);
+		if (mob.tickCount < heldUntil && target.isAlive()) {
+			target.makeStuckInBlock(Blocks.COBWEB.defaultBlockState(), DRAG);
+		}
 		int since = mob.tickCount - began;
 		boolean stalled = phase == Phase.STALK && stalls(target);
 		if (stalled && strikesOnTheRun()) {
@@ -530,8 +544,8 @@ public final class HuntDriver {
 	}
 
 	/**
-	 * The clip leaps on the spot after its crouch, the loop; the game carries it on to its prey meanwhile. It aims once,
-	 * as it takes off. A strike without a crouch has no leap ({@link #rushes}).
+	 * The clip leaps on the spot after its crouch, the loop; the game carries it on to its prey meanwhile, which
+	 * may run off under it: it steers after that as fast as its leap goes. A strike without a crouch has no leap ({@link #rushes}).
 	 */
 	private void leap(LivingEntity target) {
 		Clip clip = mob.action();
@@ -541,19 +555,17 @@ public final class HuntDriver {
 		// Played once, a clip runs straight on through its loop.
 		int from = takeOff(clip);
 		int to = from + LEAP_TO - LEAP_FROM;
-		if (leapTicks == from) {
+		if (leapTicks >= from && leapTicks < to) {
 			face(target.position());
 			Vec3 way = target.position().subtract(mob.position()).multiply(1, 0, 1);
 			// Just within its strike: the long bodies would else end up in each other.
-			double gap = way.length() - mob.reach(target) + 0.25;
-			leap = way.normalize().scale(Mth.clamp(gap, 0, routine.hunt().stalk().strikeWithin()) / (to - from));
-		}
-		if (leapTicks >= from && leapTicks < to) {
-			mob.move(MoverType.SELF, leap);
+			double gap = Math.max(0, way.length() - mob.reach(target) + 0.25);
+			double most = routine.hunt().stalk().strikeWithin() / (to - from);
+			mob.move(MoverType.SELF, way.normalize().scale(Math.min(gap / (to - leapTicks), most)));
 		} else if (leapTicks == to) {
 			// Down: one hit if it landed on prey it may still take, then the bite or the chase at once.
-			if (takes(target)) {
-				hit(target);
+			if (takes(target) && hit(target) && sense(target).profile().mass() <= HOLDS * routine.hunt().mass()) {
+				heldUntil = mob.tickCount + HOLD;
 			}
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		}
