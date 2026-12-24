@@ -30,7 +30,7 @@ formulas:
 - Per limb a reach in its own phase. For a one-limb-at-a-time climber use
   the walk's footfall table and a duty of 0.75: the limb only moves in the
   last quarter of its cycle (`sin(pi q)` over that quarter), so three
-  hold while one reaches. The sloth's cycle is 3 s.
+  hold while one reaches. The sloth's cycle is 1.28 s.
 - The body heaves a little twice per cycle, the head turns a little.
 
 ## What went wrong before
