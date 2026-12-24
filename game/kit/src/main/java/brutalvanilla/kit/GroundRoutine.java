@@ -25,7 +25,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -119,8 +118,6 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final int PLACE_CLIMBS = 2;
 	/** Every block of that reach by its layers as an offset, nearest first, so a search ends at the first that passes. */
 	private static final Map<Integer, List<Vec3i>> PLACE_REACH = new ConcurrentHashMap<>();
-	/** How many places, the nearest first, it looks for a way to when none leads to the nearest. Provisional, for its cost. */
-	private static final int PLACES = 100;
 	/** Walks to its rest place or food that may end short, as with another animal in the way, before it wanders instead. */
 	private static final int PLACE_TRIES = 6;
 	/** Strolls in a row that only a drop it could not climb back leads to, before it takes one rather than stay there. */
@@ -1410,8 +1407,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (water == null || !water.goes()) {
 			return false;
 		}
-		BlockPos found = nearest(water, water::surfaceAt, mob.blockPosition(), water.range());
-		if (found == null || !water.go(found, plan.wander().speed())) {
+		BlockPos here = mob.blockPosition();
+		if (nearest(water, water::surfaceAt, here, water.range()) == null
+				|| !water.go(places(water::surfaceAt, here, water.range()), plan.wander().speed())) {
 			return false;
 		}
 		nextWalk = SECOND;
@@ -3486,8 +3484,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		Path path = mob.getNavigation().createPath(nearest, 0);
 		if (path == null || !path.canReach()) {
-			// One search for all of them, not one each.
-			path = mob.getNavigation().createPath(places(passes, home(), radius).limit(PLACES).collect(Collectors.toSet()), 0);
+			path = AimNavigation.toAny(mob, places(passes, home(), radius));
 		}
 		if (path == null || !path.canReach()) {
 			// With no path at all it could not search, in the air say: that is no answer.

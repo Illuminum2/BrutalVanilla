@@ -179,7 +179,9 @@ reach comes first.
 With a refuge (`to` a burrow, den or cover, or `into` the cliff zone:
 marmot, fennec, ibex, chamois) it runs to the nearest such place within
 16 blocks that a whole path leads to and that is nearer to it than to the
-danger (`GroundRefuge`). A `leave` action comes first, an `arrive` action
+danger (`GroundRefuge`). One path search takes in the 100 nearest at once
+(`AimNavigation.toAny`): a body wider than a block cannot stand on every
+block, as at the west and north edge of a pool. A `leave` action comes first, an `arrive` action
 as it gets there (the beaver's `tail_slap`). It hides there for
 its `stay`, whatever goes on outside, and its group no longer sees it
 flee. If the threat is still close then, it hides again. A hit in the

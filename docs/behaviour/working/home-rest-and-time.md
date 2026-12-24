@@ -61,7 +61,7 @@ hours of a feed or of the one wander it walks as their `Gate`
 (`tools/ground_time.py`, #474). A wander kept to zones the routine never
 walks, as the hippo's `day_in_water`, does not count as that wander.
 Beside a `cross_water`, such a second wander with `stay_in` water and shallows
-swims (`GroundWaterWander`): at its hours the animal walks to water in reach
+swims (`GroundWaterWander`): at its hours the animal walks to the nearest water it can get to
 and swims about there, else its reason says none is near; outside them, or
 when rest with a place in reach or a due feed comes first, it swims to land.
 One that also starts `in_zone` water, as the gull's `float`, never goes to
