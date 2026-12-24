@@ -28,13 +28,13 @@ class FlitPlanTests(unittest.TestCase):
         parts, deferred = flit_plan.compile_flit(ROOT, "common_pipistrelle")
         self.assertEqual(parts, {
             "routine": 'new FlitRoutine(new Flit("wander", 32), new Hawk("hawk_insects", 0.3, new Duration(400, 1200)), '
-                       'new Rest(new Action("sleep", "roost", new Duration(1200, 6000)), 0.6, "roost", false, new GroundPlan.Recovery(20, 200)), '
+                       'new Rest(new Action("sleep", "roost", new Duration(1200, 6000)), 0.6, "roost", true, new GroundPlan.Recovery(20, 200)), '
                        'new Airborne("get_airborne", 1, 5, 20))',
             "rest": "Gate.is(Phase.DAY)",
             "fly": 'new Gait("fly", 5.2F)',
             "home": "roost",
             "threats": 'new FlightThreats.Plan(0.005, 70, new FlightThreats.Flee("flee", 5.2F, 12, false, 100, 20, 60, '
-                       'new Duration(200, 400), false), new GroundPlan.Alert("alert", null, 20, true, false, 200))',
+                       'new Duration(200, 400), false), new GroundPlan.Alert("alert", null, 20, true, false, 200), 0.8)',
             "ground": 'new FlitGround(new FlitGround.Crawl("crawl", 2, 0.17F), '
                       'new FlitGround.ComeDown("come_down", 0.85, 48, 3, 10))',
             "young": 'new GroundPlan.Young(0.843, new GroundPlan.Follow("follow_parent", "fly", 5.2F, null, 6, 3, 48))',
@@ -57,7 +57,7 @@ class FlitPlanTests(unittest.TestCase):
         with changed_bat(lambda b: b["sleep"].update(starts={"tired_above": 0.5})):
             parts, _ = flit_plan.compile_flit(ROOT, "common_pipistrelle")
         self.assertEqual(parts["rest"], "Gate.ANY.not()")
-        self.assertIn('0.5, "roost", false,', parts["routine"])
+        self.assertIn('0.5, "roost", true,', parts["routine"])
 
     def test_a_second_tiredness_for_a_time_of_day_is_refused(self):
         starts = {"any": [{"tired_above": 0.6}, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}]}
@@ -72,9 +72,9 @@ class FlitPlanTests(unittest.TestCase):
                          young_plan.compile_flying_young(plan, bc.Vocab(ROOT), "fly", 5.2)[1])
 
     def test_a_hit_wakes_it_as_its_plan_says(self):
-        with changed_bat(lambda b: b["sleep"].update(wake="hurry")):
+        with changed_bat(lambda b: b["sleep"].update(wake="release")):
             parts, _ = flit_plan.compile_flit(ROOT, "common_pipistrelle")
-        self.assertIn('0.6, "roost", true, new GroundPlan.Recovery(20, 200)),', parts["routine"])
+        self.assertIn('0.6, "roost", false, new GroundPlan.Recovery(20, 200)),', parts["routine"])
 
     def test_without_an_alert_recovery_is_deferred_by_name(self):
         merged = bc.merged_behaviours
@@ -82,7 +82,7 @@ class FlitPlanTests(unittest.TestCase):
         with patch.object(bc, "merged_behaviours",
                           lambda *a: {n: b for n, b in merged(*a).items() if b.get("template") != "alert"}):
             parts, deferred = flit_plan.compile_flit(ROOT, "common_pipistrelle")
-        self.assertIn('0.6, "roost", false, null),', parts["routine"])
+        self.assertIn('0.6, "roost", true, null),', parts["routine"])
         self.assertIn("recovery after a hit (expected one alert, found 0)", deferred)
 
     def test_what_it_does_not_play_is_named(self):
