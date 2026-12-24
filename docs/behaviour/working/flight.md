@@ -47,6 +47,7 @@ a clip:
 | `circle(centre, radius, speed, effort)` | climbs to a height round a place and circles there, by its own beats |
 | `toward(to, speed, effort)` | flies there and past |
 | `after(other, speed)` | follows another in the air, on the same rising air |
+| `along(place, goes, turns, fastest)` | keeps a place by another in the air: goes with it, bends with it and closes the gap in 3 s, leaning no more than 30 degrees or 5 more than its curve takes |
 | `land(place, speed, effort)` | glides in, flares and touches down: `FLYING`, `LANDED` or `BLOCKED` |
 | `dive(at, speed)` | folds its wings and stoops at a point, which the caller sets ahead of prey that runs |
 | `skid()` | runs out on its feet after a strike that kills |
