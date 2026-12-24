@@ -62,8 +62,25 @@ public final class StoopGameTest {
 			helper.assertTrue(skid.ended, "no end: " + hunt.trace);
 			helper.assertTrue(skid.ticks >= 8 && skid.sharpest < 0.3 && skid.length > 2 && skid.length < 8,
 					"stops short or slides far: " + skid);
-			helper.assertTrue(hunt.eagle.onGround() && hunt.eagle.position().distanceTo(hunt.fell) < 1,
+			helper.assertTrue(hunt.eagle.onGround() && hunt.eagle.position().distanceTo(hunt.fell) < 0.25,
 					"left its kill: " + hunt.eagle.position() + " " + hunt.fell);
+		});
+	}
+
+	/** Prey that runs as it is struck lies under its feet in the end just the same. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void itSkidsOnWithRunningPrey(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		Skid skid = new Skid(helper, hunt);
+		helper.onEachTick(() -> {
+			if (hunt.prey.isAlive() && hunt.eagle.reason().startsWith("stoops")) {
+				hunt.prey.setDeltaMovement(0.2, hunt.prey.getDeltaMovement().y, 0);
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(skid.ended, "no end: " + hunt.trace);
+			helper.assertTrue(hunt.eagle.position().distanceTo(hunt.fell) < 0.25,
+					"left its kill: " + hunt.eagle.position() + " " + hunt.fell + ": " + skid);
 		});
 	}
 
