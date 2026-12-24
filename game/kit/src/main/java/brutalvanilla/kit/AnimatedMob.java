@@ -429,6 +429,19 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return bodyTurn;
 	}
 
+	/**
+	 * Whether it has this player in sight. A game may let {@link #hasLineOfSight} and {@link #distanceTo} say how much of a
+	 * danger a player is to it; what it wants of its owner, or of one with its food, goes by this and {@link #blocksTo}.
+	 */
+	final boolean sees(Player player) {
+		return super.hasLineOfSight(player);
+	}
+
+	/** How far off this player is. */
+	final double blocksTo(Player player) {
+		return position().distanceTo(player.position());
+	}
+
 	/** Its scale against its kind's full grown standing size. */
 	float bodyScale() {
 		return getBbWidth() / shape.side();

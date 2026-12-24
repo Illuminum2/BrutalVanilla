@@ -105,8 +105,8 @@ final class Owned {
 	/** Idle: greets its owner when they are together again. True on the tick it starts to. */
 	boolean greets() {
 		Player owner = plan.greet() == null || greeted ? null : owner();
-		if (owner == null || !owner.isAlive() || owner.isSpectator() || mob.distanceTo(owner) > GREETS
-				|| !mob.hasLineOfSight(owner)) {
+		if (owner == null || !owner.isAlive() || owner.isSpectator() || mob.blocksTo(owner) > GREETS
+				|| !mob.sees(owner)) {
 			return false;
 		}
 		greeted = true;
@@ -148,7 +148,7 @@ final class Owned {
 	/** Idle: onto its owner's shoulder once they have stood close for a moment. True on the tick it gets on. */
 	boolean perches() {
 		Player owner = plan.shoulder() == null || mob.isSitting() || mob.tickCount < perchFrom ? null : owner();
-		if (owner == null || mob.distanceTo(owner) > GREETS || !carries(owner) || !mob.hasLineOfSight(owner)) {
+		if (owner == null || mob.blocksTo(owner) > GREETS || !carries(owner) || !mob.sees(owner)) {
 			ownerStood = null;
 			return false;
 		}
@@ -195,7 +195,7 @@ final class Owned {
 	/** What has just hurt its owner near it, null with none, for one that does not defend them or was told to sit. */
 	@Nullable LivingEntity attacker() {
 		Player owner = plan.defends() && !told() ? owner() : null;
-		LivingEntity by = owner == null || mob.distanceTo(owner) > DEFENDS ? null : owner.getLastHurtByMob();
+		LivingEntity by = owner == null || mob.blocksTo(owner) > DEFENDS ? null : owner.getLastHurtByMob();
 		return by == null || by == mob || !by.isAlive() || owner.tickCount - owner.getLastHurtByMobTimestamp() > HURT
 				// Nor another of its owner's own, whose bite was a mistake.
 				|| by instanceof AnimatedMob other && owner.getUUID().equals(other.ownerId()) ? null : by;
@@ -204,11 +204,11 @@ final class Owned {
 	/** Every tick: whom it is to go after, null while its owner is near, away or not one to follow. */
 	@Nullable Player look() {
 		Player owner = plan.follows() ? owner() : null;
-		if (owner == null || mob.distanceTo(owner) > FAR) {
+		if (owner == null || mob.blocksTo(owner) > FAR) {
 			greeted = false;
 		}
 		if (owner == null || mob.tickCount < retryFrom || !owner.isAlive() || owner.isSpectator()
-				|| mob.distanceTo(owner) <= (following == null ? FAR : NEAR)) {
+				|| mob.blocksTo(owner) <= (following == null ? FAR : NEAR)) {
 			owner = null;
 		}
 		if (following == null) {

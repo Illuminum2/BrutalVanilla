@@ -35,8 +35,8 @@ final class Tempt {
 		if (mob.thinks()) {
 			Player nearest = null;
 			for (Player other : mob.level().players()) {
-				if (mob.distanceTo(other) <= (nearest == null ? RANGE : mob.distanceTo(nearest)) && offers.test(other)
-						&& mob.hasLineOfSight(other)) {
+				if (mob.blocksTo(other) <= (nearest == null ? RANGE : mob.blocksTo(nearest)) && offers.test(other)
+						&& mob.sees(other)) {
 					nearest = other;
 				}
 			}
@@ -61,7 +61,7 @@ final class Tempt {
 
 	/** Whether it is as close as it comes. */
 	boolean near() {
-		return mob.distanceTo(player) <= STOP;
+		return mob.blocksTo(player) <= STOP;
 	}
 
 	@Nullable Player player() {
