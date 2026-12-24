@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,7 +26,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Server-side, moves one animal in a tree: up a trunk and about its crown, from block to block, straight and without
  * gravity. A trunk is a column of logs with a free column beside it, a crown the leaves and log tops it can stand on.
- * It passes through leaves, as the crown closes round the trunk, and bends over the edge onto the top of what it climbed.
+ * It passes through leaves, as the crown closes round the trunk, and bends over the edge onto the top of what it climbed
+ * and over the edge down from it.
  * An animal no longer than a block also goes along the underside of branches, back down, and round their inner and outer
  * corners ({@link #holds}). Whoever decides where it goes ({@link ClimbDriver}, {@link GroundClimb}) calls {@link #tick}
  * every tick.
@@ -75,11 +77,11 @@ final class TreeClimb {
 
 	/**
 	 * From one side of a tree round to the next: from {@code start} by {@code over} to {@code end}, on the {@code next}
-	 * side, in {@code ticks}, the last {@code rest} of them at the end.
+	 * side, in {@code ticks}, the last {@code rest} of them at the end. Below age 0 it waits at the start, on the side before.
 	 */
 	private record Corner(Surface before, Vec3 start, Vec3 over, Vec3 end, Surface next, int age, int ticks, int rest) {
 		Vec3 at() {
-			double done = Math.min(2, 2.0 * age / (ticks - rest));
+			double done = Mth.clamp(2.0 * age / (ticks - rest), 0, 2);
 			return done < 1 ? start.lerp(over, done) : over.lerp(end, done - 1);
 		}
 
@@ -174,7 +176,7 @@ final class TreeClimb {
 	void go(List<Place> to) {
 		way.clear();
 		corner = null;
-		way.addAll(to);
+		way.addAll(overEdges(to));
 		if (!moving()) {
 			return;
 		}
@@ -294,15 +296,16 @@ final class TreeClimb {
 
 	/**
 	 * The corner between the side it is on and the next place's, null with none: an inner one within its block, from a
-	 * trunk to the branch over it and back, and an outer one round the end of a branch. It starts where the front of its
+	 * trunk to the branch over it and back, and an outer one round the end of a branch or an edge of a top. It starts where the front of its
 	 * body is at the edge and ends where its rear is past it, as {@link BodyTurn} draws it.
 	 */
 	private @Nullable Corner corner(Place to) {
 		if (to.side == null) {
-			return overTop(to.feet);
+			Corner top = overTop(to.feet);
+			return top == null ? overRim(to.feet) : top;
 		}
 		Surface now = mob.surface();
-		if (now == null || to.side == null || (now.towards() == Direction.UP) == (to.side == Direction.UP)
+		if (now == null || (now.towards() == Direction.UP) == (to.side == Direction.UP)
 				|| now.towards().getAxis().isVertical() && to.side.getAxis().isVertical()) {
 			return null;
 		}
@@ -343,16 +346,52 @@ final class TreeClimb {
 				BodyTurn.ticks(mob, before, next), LAG);
 	}
 
+	/**
+	 * The corner from the top of the tree down its side by the {@code rim} beside it, null where it does not go down there.
+	 * The rim may be on leaves too, as it goes down through those.
+	 */
+	private @Nullable Corner overRim(BlockPos rim) {
+		BlockPos at = mob.blockPosition();
+		Direction out = Direction.Plane.HORIZONTAL.stream().filter(side -> at.relative(side).equals(rim)).findFirst().orElse(null);
+		if (out == null || !floor(at) || !carries(at.below())) {
+			return null;
+		}
+		int lowest = rim.getY();
+		for (Place stop : way) {
+			lowest = stop.feet.equals(rim.atY(lowest - 1)) ? lowest - 1 : lowest;
+		}
+		if (lowest == rim.getY()) {
+			return null;
+		}
+		double length = mob.bodyLength();
+		Vec3 ahead = out.getUnitVec3();
+		Vec3 edge = Vec3.atBottomCenterOf(at).add(ahead.scale(0.5));
+		// It does not back away from an edge its front is past already.
+		double behind = Math.min(length / 2, edge.subtract(mob.position()).dot(ahead));
+		Vec3 over = edge.add(ahead.scale(Math.min(0.5, mob.getBbWidth() / 2)));
+		Surface before = new Surface(Direction.DOWN, out), next = new Surface(out.getOpposite(), Direction.DOWN);
+		// It turns to the edge first.
+		return new Corner(before, edge.subtract(ahead.scale(behind)), over,
+				over.with(Direction.Axis.Y, Math.max(over.y - length, lowest)), next, -LAG,
+				Math.max(1, BodyTurn.ticks(mob, before, next) - LAG), 0);
+	}
+
 	/** One tick on round it. */
 	private void round(Corner now) {
-		mob.setSurface(now.next);
-		face(now.next);
+		Surface surface = now.age < 0 ? now.before : now.next;
+		mob.setSurface(surface);
+		face(surface);
 		Corner later = now.later();
 		Vec3 at = later.at();
 		mob.setPos(at.x, at.y, at.z);
 		corner = later.age < later.ticks ? later : null;
 		if (corner == null && way.peek().side == null) {
-			way.remove();
+			BlockPos done = way.remove().feet;
+			// Down over a rim it has passed the stops beside its body too.
+			while (!way.isEmpty() && way.peek().side == null && way.peek().feet.getY() >= mob.getY()
+					&& way.peek().feet.equals(done.atY(way.peek().feet.getY()))) {
+				way.remove();
+			}
 		}
 	}
 
@@ -676,7 +715,9 @@ final class TreeClimb {
 			while (up.size() < HIGHEST && fits(at.above())) {
 				BlockPos above = at.above(), top = above.relative(towards);
 				if (!carries(top) && carries(top.below()) && fits(top)) {
-					return overEdge(foot, top);
+					up.add(Place.at(above));
+					up.add(Place.at(top));
+					return up;
 				}
 				if (!carries(top) && !leaves(at) && !leaves(above)) {
 					break;
@@ -692,17 +733,24 @@ final class TreeClimb {
 	}
 
 	/**
-	 * The stops up beside a wall and over its edge onto its top: straight up until the front of its body is at the edge, from
-	 * where it bends over it.
+	 * This way without the stops from which the front of its body is past the edge of the top beside them: from there it
+	 * bends over that edge ({@link #overTop}).
 	 */
-	private List<Place> overEdge(BlockPos from, BlockPos top) {
-		int below = Mth.floor(top.getY() - from.getY() - mob.bodyLength());
-		List<Place> stops = new ArrayList<>();
-		for (int y = 1; y <= below; y++) {
-			stops.add(Place.at(from.above(y)));
+	private List<Place> overEdges(List<Place> way) {
+		List<Place> stops = new ArrayList<>(List.of(Place.at(mob.blockPosition())));
+		for (Place to : way) {
+			BlockPos top = to.feet, beside = stops.getLast().feet;
+			if (to.side == null && floor(top) && beside.getY() == top.getY() && beside.distManhattan(top) == 1) {
+				int kept = stops.size();
+				while (kept > 1 && stops.get(kept - 1).side == null && stops.get(kept - 1).feet.getY() > top.getY() - mob.bodyLength()
+						&& stops.get(kept - 2).feet.equals(stops.get(kept - 1).feet.below())) {
+					kept--;
+				}
+				stops.subList(kept, stops.size()).clear();
+			}
+			stops.add(to);
 		}
-		stops.add(Place.at(top));
-		return stops;
+		return stops.subList(1, stops.size());
 	}
 
 	/** Each place of the crown it can get to within {@code range} blocks across of {@code home}, with the way there. */
@@ -738,10 +786,13 @@ final class TreeClimb {
 			if (leaves(to) || !carries(to.below())) {
 				continue;
 			}
-			List<Place> stops = dy > 0 ? overEdge(from, to)
-					: IntStream.rangeClosed(0, -dy).mapToObj(y -> Place.at(from.relative(side).below(y))).toList();
-			boolean room = IntStream.rangeClosed(1, dy).allMatch(y -> fits(from.above(y)));
-			if (room && stops.stream().allMatch(stop -> fits(stop.feet))) {
+			List<Place> stops = IntStream.rangeClosed(dy > 0 ? 1 : 0, Math.abs(dy))
+					.mapToObj(y -> Place.at(to.getY() > from.getY() ? from.above(y) : from.relative(side).below(y)))
+					.collect(Collectors.toCollection(ArrayList::new));
+			if (dy > 0) {
+				stops.add(Place.at(to));
+			}
+			if (stops.stream().allMatch(stop -> fits(stop.feet))) {
 				steps.add(stops);
 			}
 		}
@@ -881,7 +932,7 @@ final class TreeClimb {
 		return carries(level(), pos);
 	}
 
-	private static boolean carries(Level level, BlockPos pos) {
+	static boolean carries(Level level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
 	}

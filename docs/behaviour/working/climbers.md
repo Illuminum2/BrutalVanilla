@@ -64,8 +64,8 @@ trunk grips it with its hind paws and leans out.
 
 An animal no longer than a block, as the sloth and the squirrel, also holds on
 to the sides and the undersides of logs and leaves and moves along them, upside
-down below. The bear is too long for these corners and only bends over the edge to
-a top. A place on the way is a free
+down below. The bear is too long for these corners and only bends over the edge of
+a top, up and down. A place on the way is a free
 block and the side of it that is held (`TreeClimb.Place`), so one block in the
 angle of trunk and branch is two places. A step goes one block along the same
 face, over an inner corner to another side of the same block, or round an outer
@@ -78,8 +78,13 @@ trunk.
 
 At a corner the box goes round in the time of a step, and `BodyTurn` bends the
 drawn body round the edge: its front is on the new face while its back is still
-on the old one. The edge to a top is such a corner, for every climber: `up` ends in
-one, so no body rises past what it holds. The animal keeps the surface until the
+on the old one. The edge of a top is such a corner, for every climber and every way over one.
+On the way up the body begins to tip as its front reaches the edge, a body length
+below the top, while the hind legs still climb, so it never rises past what it
+holds. On the way down it first turns to the edge on the top, then its front goes
+over and the hind half follows. The corner takes as long as the animal takes to
+climb its own length, so a long and a short body turn
+at the pace they climb. The animal keeps the surface until the
 drawn body lies there, and then stands on its feet. The hit parts turn at once, so they can be up to a block off the
 drawn body during a corner.
 

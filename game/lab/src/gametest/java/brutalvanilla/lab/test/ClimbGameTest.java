@@ -12,6 +12,7 @@ import brutalvanilla.lab.gen.BrownThroatedSlothClimb;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -627,7 +628,9 @@ public final class ClimbGameTest {
 		squirrel.automatic("tired");
 		var seen = new LinkedHashSet<Surface>();
 		Vec3[] before = {squirrel.position()};
+		List<Surface> sides = new ArrayList<>();
 		helper.onEachTick(() -> {
+			bends(helper, squirrel, sides);
 			Surface surface = squirrel.surface();
 			Vec3 step = squirrel.position().subtract(before[0]);
 			before[0] = squirrel.position();
@@ -696,25 +699,35 @@ public final class ClimbGameTest {
 	private static void bendsOverTheTop(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting) {
 		LabAnimal animal = helper.spawn(type, BESIDE);
 		animal.automatic(setting);
-		var sides = new LinkedHashSet<Surface>();
-		helper.onEachTick(() -> {
-			Surface surface = animal.surface();
-			if (surface == null) {
-				return;
-			}
-			sides.add(surface);
-			if (surface.heading() == Direction.UP) {
-				Vec3 front = animal.position().add(0, animal.bodyLength() - 0.1, 0);
-				helper.assertTrue(carries(helper, BlockPos.containing(front).relative(surface.towards())),
-						"stands up out of the tree at " + helper.relativeVec(animal.position()) + ": " + sides);
-			}
-		});
+		List<Surface> sides = new ArrayList<>();
+		helper.onEachTick(() -> bends(helper, animal, sides));
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(!sides.isEmpty() && animal.surface() == null && animal.onGround()
 						&& carries(helper, animal.blockPosition().below()), "not up: " + animal.reason() + ", " + sides))
-				.thenExecute(() -> helper.assertTrue(sides.stream().anyMatch(side -> side.towards() == Direction.DOWN),
+				.thenExecute(() -> helper.assertTrue(sides.stream().anyMatch(side -> side != null && side.towards() == Direction.DOWN),
 						"did not bend over the top: " + sides))
 				.thenSucceed();
+	}
+
+	/**
+	 * It goes over the edges of its tree bent round them: on its way up there is tree beside its upper end, and it only goes
+	 * down head first from lying on the top, its head to that edge. {@code sides} are those it was on, null on its feet.
+	 */
+	private static void bends(GameTestHelper helper, LabAnimal animal, List<Surface> sides) {
+		Surface surface = animal.surface(), before = sides.isEmpty() ? null : sides.getLast();
+		if (surface != null && surface.heading() == Direction.UP) {
+			Vec3 front = animal.position().add(0, animal.bodyLength() - 0.1, 0);
+			helper.assertTrue(carries(helper, BlockPos.containing(front).relative(surface.towards())),
+					"stands up out of the tree at " + helper.relativeVec(animal.position()) + ": " + sides);
+		}
+		if (Objects.equals(surface, before)) {
+			return;
+		}
+		sides.add(surface);
+		if (surface != null && surface.heading() == Direction.DOWN) {
+			helper.assertTrue(new Surface(Direction.DOWN, surface.towards().getOpposite()).equals(before),
+					"does not bend over the edge down from " + before + " to " + surface);
+		}
 	}
 
 	private static boolean carries(GameTestHelper helper, BlockPos at) {
@@ -740,8 +753,10 @@ public final class ClimbGameTest {
 		double foot = helper.absoluteVec(BESIDE).y;
 		LabAnimal[] copy = {null};
 		double[] held = {0};
+		List<Surface> sides = new ArrayList<>();
 		helper.onEachTick(() -> {
 			if (copy[0] != null) {
+				bends(helper, copy[0], sides);
 				helper.assertTrue(copy[0].getY() >= held[0] - 1.0E-3, "fell to " + (copy[0].getY() - foot));
 			}
 		});
@@ -926,7 +941,11 @@ public final class ClimbGameTest {
 		double foot = helper.absoluteVec(BESIDE).y;
 		Vec3 trunk = helper.absoluteVec(new Vec3(TRUNK + 0.5, FOOT, TRUNK + 0.5));
 		var seen = new LinkedHashSet<String>();
-		helper.onEachTick(() -> seen.add(bear.behaviour() + ": " + bear.reason()));
+		List<Surface> sides = new ArrayList<>();
+		helper.onEachTick(() -> {
+			seen.add(bear.behaviour() + ": " + bear.reason());
+			bends(helper, bear, sides);
+		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(bear.getY() > foot + 3 && onLeaves(helper, bear)
 						&& !bear.isNoGravity(), "not up the tree: " + seen))
