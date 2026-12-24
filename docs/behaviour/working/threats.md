@@ -13,7 +13,10 @@ says who can take whom). The responses are the plan's `alert`, `warn`,
 neighbour's alarm, until it has been gone for `threat_gone`. A threat that has
 come no nearer for that long ends it too (`Vigil`, #385): the animal goes about
 its day, and watches again once the threat is 2 blocks nearer (provisional) or
-an alarm is heard. It sends one
+an alarm is heard. An animal turns its body to the threat before its alert's
+clip, as before a warning. A clip that holds the body (an empty `with`) ends
+once the threat has gone round further than the head turns, and the animal
+faces it and starts the clip again. It sends one
 alarm when it first senses a threat itself and never answers its own. A
 heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
 in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once

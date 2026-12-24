@@ -25,7 +25,8 @@ import org.jspecify.annotations.Nullable;
  * It passes through leaves, as the crown closes round the trunk. Whoever decides where it goes ({@link ClimbDriver},
  * {@link GroundClimb}) calls {@link #tick} every tick.
  *
- * <p>It has gravity again as soon as something carries it, or when no log or leaf is left round it: then it falls. The
+ * <p>It has gravity on a level step from one floor to the next, where it moves in a gait of the ground, and only climbs
+ * the rest of its way. It has it for good as soon as something carries it at the end, or when no log or leaf is left round it: then it falls. The
  * way is not saved, only that it has no gravity: its owner calls {@link #resume} or gives it its gravity back.
  */
 final class TreeClimb {
@@ -41,6 +42,8 @@ final class TreeClimb {
 	private final Deque<BlockPos> way = new ArrayDeque<>();
 	/** Without gravity, on its way or holding on to the trunk. */
 	private boolean holding;
+	/** On its way along a floor, on its own feet. */
+	private boolean level;
 
 	/** @param speed blocks per second, its {@code profile.moves.climb} gait's */
 	TreeClimb(AnimatedMob mob, float speed) {
@@ -51,6 +54,11 @@ final class TreeClimb {
 	/** On its way up, down or across. */
 	boolean moving() {
 		return !way.isEmpty();
+	}
+
+	/** The gait it moves in: this one up, down and past what does not carry it, and one of the ground along a floor. */
+	String gait(String climbing) {
+		return level ? mob.rig().gaitFor(speed).name() : climbing;
 	}
 
 	/** In the {@code tree} zone: holding on to a trunk, or on leaves or a log. */
@@ -116,6 +124,7 @@ final class TreeClimb {
 	/** Lets go: in the air it falls. */
 	void stop() {
 		way.clear();
+		level = false;
 		if (holding) {
 			holding = false;
 			mob.setNoGravity(false);
@@ -140,11 +149,13 @@ final class TreeClimb {
 		mob.setDeltaMovement(Vec3.ZERO);
 		mob.resetFallDistance();
 		double left = speed / AnimatedMob.TICKS_PER_SECOND;
+		level &= moving();
 		while (goes && moving() && left > 0) {
 			BlockPos to = way.peek();
 			Vec3 step = place(to).subtract(mob.position());
 			double length = step.length();
 			face(to, step);
+			level = step.y == 0 && floor(mob.blockPosition()) && floor(to);
 			Vec3 at = length <= left ? place(to) : mob.position().add(step.scale(left / length));
 			mob.setPos(at.x, at.y, at.z);
 			left -= length;
@@ -152,6 +163,7 @@ final class TreeClimb {
 				way.remove();
 			}
 		}
+		mob.setNoGravity(!level);
 		if (!moving() && floor(mob.blockPosition())) {
 			stop();
 		}

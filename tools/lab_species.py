@@ -277,8 +277,7 @@ def write_species(server, client, textures, server_package, client_package):
         forms = write_forms(mob, name, blink, profiles, profile["young"].get("follows"), client, textures,
                             client_package)
         species.append(Species(mob, name, kind, forms, factory, rest_clip,
-                               # One that lives in the crowns moves in its climbing gaits, not its ground ones.
-                               rig=f"{play}.CLIMB_RIG" if kind == "Climb" else f"{play}.RIG",
+                               rig=f"{play}.RIG",
                                water_rig=f"{play}.SWIM_RIG" if "swim" in moves else "null",
                                air_rig=next((f"{play}.{m.upper()}_RIG" for m in ("fly", "climb") if m in moves), "null"),
                                prey=profiles.pop("main"), form_prey=profiles,
