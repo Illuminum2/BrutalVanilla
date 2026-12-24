@@ -42,7 +42,7 @@ import numpy as np
 from brutalvanilla import gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, scale, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
-from brutalvanilla.wingbeat import Beat, SideWing, side_wing_trims, still, strokes
+from brutalvanilla.wingbeat import Beat, SideWing, wing_trims, still, strokes
 
 import texture
 
@@ -367,7 +367,7 @@ def build():
     fly(mob)
     brake(mob)
     still(mob, "dive", DIVE)                           # falling: the game points it down its way
-    side_wing_trims(mob, Pose(tail=rot(-8)) | legs(rot(45) + pos(0.3, -1.4, 3.5)))
+    wing_trims(mob, Pose(tail=rot(-8)) | legs(rot(45) + pos(0.3, -1.4, 3.5)))
     stoop(mob)
     skid(mob)
     take_off(mob)

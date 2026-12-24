@@ -103,8 +103,8 @@ class SideWing:
                     curve(anim, part.replace("right", side), channel, x=x, y=y, z=z)
 
 
-def side_wing_trims(mob, push, hand: bool = True) -> None:
-    """What the flight lays on its gaits, for a bird with a `SideWing`. Turning, the tail twists and slides into the turn,
+def wing_trims(mob, push, hand: bool = True) -> None:
+    """What the flight lays on its gaits, for any bird. Turning, the tail twists and slides into the turn,
     the head stays more level than the body and looks into it, the inner hand is drawn in. In a stall one wing drops with
     its hand bent up, the other reaches out, and the body twists after it. Under load the wings bend up, the hands most;
     just off the ground the legs still hang from the push (the pose `push`)."""
