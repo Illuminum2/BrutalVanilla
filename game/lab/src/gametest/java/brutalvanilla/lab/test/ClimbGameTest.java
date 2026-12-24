@@ -484,11 +484,14 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
-	/** Every tick: off its feet it holds on to a log or leaves, and is never far out in the air. Collects the sides in order. */
+	/**
+	 * Every tick: off its feet it holds on to a log or leaves, and is never far out in the air. Collects the sides in order,
+	 * without the tops it bends over to.
+	 */
 	private static void watchHold(GameTestHelper helper, LabAnimal sloth, List<Direction> sides) {
 		helper.onEachTick(() -> {
 			Surface surface = sloth.surface();
-			if (surface == null) {
+			if (surface == null || surface.towards() == Direction.DOWN) {
 				return;
 			}
 			if (sides.isEmpty() || sides.getLast() != surface.towards()) {
@@ -630,7 +633,8 @@ public final class ClimbGameTest {
 			before[0] = squirrel.position();
 			if (!squirrel.isNoGravity()) {
 				helper.assertTrue(surface == null, "on its feet turned to " + surface);
-			} else if (step.y != 0 && step.horizontalDistanceSqr() == 0) {
+			} else if (step.y != 0 && step.horizontalDistanceSqr() == 0
+					&& (surface == null || surface.towards() != Direction.DOWN)) {
 				helper.assertTrue(surface != null && surface.heading() == (step.y > 0 ? Direction.UP : Direction.DOWN),
 						"moves " + step.y + " up turned to " + surface);
 				seen.add(surface);
@@ -647,6 +651,75 @@ public final class ClimbGameTest {
 				.thenExecute(() -> helper.assertTrue(seen.stream().anyMatch(s -> s.heading() == Direction.DOWN),
 						"never head first down: " + seen))
 				.thenSucceed();
+	}
+
+	/** At the top of a climb the body bends over the edge onto what it climbed and never stands up out of the tree. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSlothBendsOverTheTopOfAnOak(GameTestHelper helper) {
+		tree(helper);
+		bendsOverTheTop(helper, Species.BROWN_THROATED_SLOTH, "day");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSquirrelBendsOverTheTopOfAnOak(GameTestHelper helper) {
+		tree(helper);
+		bendsOverTheTop(helper, Species.RED_SQUIRREL, "tired");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theBearBendsOverTheTopOfAnOak(GameTestHelper helper) {
+		tree(helper);
+		bendsOverTheTop(helper, Species.BEAR, "idle");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSlothBendsOverTheTopOfABareTrunk(GameTestHelper helper) {
+		ground(helper);
+		trunk(helper, LOGS);
+		bendsOverTheTop(helper, Species.BROWN_THROATED_SLOTH, "day");
+	}
+
+	/** Two logs wide, under one layer of leaves. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSlothBendsOverTheTopOfAWideTrunk(GameTestHelper helper) {
+		flatTree(helper);
+		for (int dx = -1; dx <= 0; dx++) {
+			for (int dz = 0; dz <= 1; dz++) {
+				for (int y = FOOT; y < FOOT + LOGS; y++) {
+					helper.setBlock(TRUNK + dx, y, TRUNK + dz, Blocks.OAK_LOG);
+				}
+			}
+		}
+		bendsOverTheTop(helper, Species.BROWN_THROATED_SLOTH, "day");
+	}
+
+	private static void bendsOverTheTop(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting) {
+		LabAnimal animal = helper.spawn(type, BESIDE);
+		animal.automatic(setting);
+		var sides = new LinkedHashSet<Surface>();
+		helper.onEachTick(() -> {
+			Surface surface = animal.surface();
+			if (surface == null) {
+				return;
+			}
+			sides.add(surface);
+			if (surface.heading() == Direction.UP) {
+				Vec3 front = animal.position().add(0, animal.bodyLength() - 0.1, 0);
+				helper.assertTrue(carries(helper, BlockPos.containing(front).relative(surface.towards())),
+						"stands up out of the tree at " + helper.relativeVec(animal.position()) + ": " + sides);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!sides.isEmpty() && animal.surface() == null && animal.onGround()
+						&& carries(helper, animal.blockPosition().below()), "not up: " + animal.reason() + ", " + sides))
+				.thenExecute(() -> helper.assertTrue(sides.stream().anyMatch(side -> side.towards() == Direction.DOWN),
+						"did not bend over the top: " + sides))
+				.thenSucceed();
+	}
+
+	private static boolean carries(GameTestHelper helper, BlockPos at) {
+		var state = helper.getLevel().getBlockState(at);
+		return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
 	}
 
 	/** Saved halfway up the trunk, a squirrel and a bear keep their hold after the load and climb on up. */
