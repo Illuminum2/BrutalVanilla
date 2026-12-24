@@ -62,8 +62,23 @@ runs to the most.
 
 ## Boldness and defence
 
-The profile's `bold` and `defence` do not change the response yet (design
-§14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
+The profile's `bold` and `defence` do not change a grown one's response yet
+(design §14 leaves `bold` open). Those of `[profile.young]` decide whether a
+young animal on the ground or in the water warns and defends as its plan's
+`warn` and `defend` say (`GroundPlan.Young.Stand`):
+
+- `defence = []`, or `bold` of 0.1 and less (animals that always run): never,
+  also when it is hit or its group calls in distress;
+- `defence = ["group"]`: while it sees a grown one of its kind within 32
+  blocks, since alone it has no group to stand with (provisional);
+- neither: as the grown.
+
+One that may not does what else its plan has: it flees, climbs a tree or
+watches (`YoungDefenceGameTest`). A `bold` above 0.1 is named as deferred, and
+so are both keys for fliers and climbers. The rule ends when it is grown. A
+young one that does strike deals the damage of its species' grown.
+
+Sight angles, hearing, dulled senses while asleep,
 and the `threat` signal are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 

@@ -21,6 +21,10 @@ What the animal is, what it eats, and the plan's own seasons.
 | `forms.<form>` | table | one per card form | what a form of the card (`[forms]` in `mob.toml`) differs in: `sex`, `mass`, `defence`, `bold`; `{}` when nothing | `[profile.forms.female]` |
 | `young` | table | yes | the young: `mass`, `months` until grown, `care` (`follow`, the default, `carried` or `none`), `follows` (`main` or a card form, the parent that cares for it; not with `care = "none"`); optional `defence`, `bold` | `{ mass = 15, follows = "female", months = 12 }` |
 
+What the young's `defence` and `bold` say of a threat: with `defence = []`, or `bold` of 0.1 and less,
+one never warns or defends; with `defence = ["group"]` it does so only with a grown one of its kind in
+sight; with neither key it does as the grown. See [what the game reads](../working/threat-answers.md#boldness-and-defence).
+
 The young are described here only. A card may list `young` under its
 forms for its looks; it gets no entry under `forms` in the plan. Give
 the young's mass at an age it is seen following (a few weeks or months),
