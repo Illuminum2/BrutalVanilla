@@ -34,7 +34,9 @@ still take hurts it once, as the finish's hit does (the owner on #385). A
 strike without a crouch has no leap and no such hit. The rest of the clip is
 then hurried out, so the finish or the chase follows at once. A pursuit runs
 from the start. The finish lands at its `hit` mark as the game's own melee
-hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. The kill is a
+hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. Out of a full
+stoop, from 12 blocks a second, a bird's hit on prey up to 1.5 times its weight, never a player, says so
+(`AnimatedMob.strikesDown`), so that a game can let that one hit kill. The kill is a
 place, where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey is gone, out of reach,
 past `chase_max` or its time, and then leaves that animal alone for 30

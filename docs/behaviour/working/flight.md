@@ -77,9 +77,15 @@ from what it cannot, near a landing with something in front of it comes in from 
 It turns aside at 0.65 of its steepest bank where that clears the thing and at its steepest
 where not, and it changes sides when the other one clears and the first no longer does.
 Chunks that do not tick are a wall to it: it turns away to stay four blocks short of them,
-and picks no landing place nearer to them than that. Known fault: a bird that turns down
-fast, or has to roll out of a bank to the other side first, needs more room than the look
-ahead allows for. It can cross the edge by a hair, and hangs there until those chunks tick.
+and picks no landing place nearer to them than that. Near that edge it flies the turn
+ahead in its head every tick, with the roll it needs from its present bank and at its real
+speed, and turns at the last moment at which it still gets round, to the side it leans to
+where both will do.
+
+A landing that has taken a third of its time without a touchdown has missed. The bird then
+comes in again from an open side: three turning circles off, where nothing stands under a
+glide of 0.3. It gives up after the whole time and lands on the ground that was below it
+then; for a minute it does not try its ledge again.
 
 ### How high and how steep
 
@@ -112,11 +118,17 @@ near the ground: there the bird beats until the air carries it.
 
 `dive` folds the wings and points the lift, sideways and up together, to where the path
 has to bend: nose down there is little lift, and a bank alone would hardly turn it.
-A `StoopDriver` circles at 2 blocks across for each block of height over the prey and turns
-in from 1.7. The golden eagle's path runs down at 40 to 48 degrees and 15 blocks a second,
-measured in game. From nearer the wings cannot tip the path over in time. Near the ground
+A `StoopDriver` circles at 4 blocks across for each block of height over the prey and turns
+in once its turn, leant over by no more than 35 degrees, brings it round to face the prey
+from 2. It tips over from level wings. The golden eagle's path runs down at 40 to 48
+degrees and 15 blocks a second, measured in game. From nearer the wings cannot tip the path over in time. Near the ground
 the wings open again to pull out. Two dives in a row that miss end the hunt; passes that
 never became a dive do not count, the hunt's time limits those.
+
+After a strike that kills, `Wings.skid` takes it on: down to the ground at no more than 7
+blocks a second, then over the ground on its feet to a stop within the clip's `stop` mark,
+sooner short of a wall, an edge or water. The kill goes along under its feet. Where it
+struck more than 3 blocks up or over water it flies on instead.
 
 A bird that hunts while it soars must see its prey from up there: `tools/stoop_plan.py`
 refuses a `prey_within` that is no larger than the soaring height.
