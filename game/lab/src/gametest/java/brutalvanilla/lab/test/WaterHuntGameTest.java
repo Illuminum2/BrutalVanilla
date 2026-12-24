@@ -192,7 +192,7 @@ public final class WaterHuntGameTest {
 		helper.onEachTick(() -> {
 			if (hunter.action() != null && hunter.reason().equals("at the carcass")) {
 				double off = hunter.position().distanceTo(helper.absoluteVec(body));
-				helper.assertTrue(off <= 2, "bites " + off + " blocks from its kill");
+				helper.assertTrue(off <= hunter.bodyLength() / 2 + 0.1, "bites " + off + " blocks from its kill");
 			}
 		});
 	}
@@ -686,7 +686,7 @@ public final class WaterHuntGameTest {
 					// Not its finish, which plays out as the meal's first ticks begin.
 					&& bites.add(hunter.actionState().start())) {
 				double off = hunter.position().distanceTo(fell[0]);
-				helper.assertTrue(off <= 2, "bites " + off + " blocks from its kill: " + seen);
+				helper.assertTrue(off <= Math.max(2, hunter.bodyLength() / 2 + 0.1), "bites " + off + " blocks from its kill: " + seen);
 			}
 		});
 		helper.succeedWhen(() -> {

@@ -182,7 +182,8 @@ a player) has a kill all the same.
 - **In the jaws** of a hunter that carries or rolls it (`Carcass.hold`), the
   hunter's renderer draws it across the `head` part, no longer than the
   hunter is tall. Set down, it lies before the mouth, or
-  nearer where a bank or a wall leaves no room.
+  nearer where a bank or a wall leaves no room. A long hunter in water stops
+  where its mouth is at the kill, not over it (`WaterHuntDriver.atKill`).
 - **In water** it sinks for a second as the game's dead do and then hangs,
   so its hunter finds it no deeper than the prey died.
 - **Drops:** vanilla prey drops what it always drops. What a player, a

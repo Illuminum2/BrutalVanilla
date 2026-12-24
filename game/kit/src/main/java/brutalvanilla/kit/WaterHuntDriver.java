@@ -90,8 +90,10 @@ public final class WaterHuntDriver {
 	private static final int STUCK = 5 * SECOND, SAME_PLACE = 3;
 	/** Blocks from the place's centre that count as there. */
 	private static final double PLACED = 0.5;
-	/** The horizontal blocks to its kill at which it stops, as {@link SwimDriver}'s. */
+	/** The horizontal blocks to its kill at which a short one stops, as {@link SwimDriver}'s; a long one see {@link #ahead}. */
 	private static final double AT_KILL = 0.6;
+	/** Provisional: blocks per second a long one drifts back from a kill it floats over. */
+	private static final double BACKWARDS = 2;
 	/** Provisional: blocks its last blow throws its prey on, from as far as it strikes. */
 	private static final double THROWN = 0.75;
 	/** How near a block must be before its body to stop it. */
@@ -708,10 +710,28 @@ public final class WaterHuntDriver {
 
 	// --- Its kill --------------------------------------------------------------------------------------------
 
+	/** Whether it has its kill at its mouth: a long animal in water stops before it, not over it. */
+	private boolean atKill(Vec3 kill) {
+		return mob.position().distanceTo(kill) <= PredatorFeed.AT_FOOD || mob.isInWater()
+				&& kill.subtract(mob.position()).horizontalDistance() <= ahead() && Math.abs(kill.y - mob.getY()) <= PredatorFeed.AT_FOOD;
+	}
+
+	/** Whether it floats so far over its kill, as after a bite that travels, that its mouth is past it, with room behind it. */
+	private boolean overKill(Vec3 kill) {
+		return mob.isInWater() && kill.subtract(mob.position()).horizontalDistance() < ahead() - PLACED
+				&& mob.level().noCollision(mob, mob.getBoundingBox()
+						.move(Vec3.directionFromRotation(0, mob.getYRot()).scale(-BACKWARDS / SECOND)));
+	}
+
+	/** Blocks from its middle to its mouth. */
+	private double ahead() {
+		return mob.bodyLength() / 2;
+	}
+
 	private double eat(Seen at, double hunger) {
 		// Also just before its first bite, which may come between two thinks: else it eats beside the one it drives off.
 		if (drawn && (mob.thinks()
-				|| meal.phase() != PredatorFeedDriver.Phase.EATING && distance(at) <= PredatorFeed.AT_FOOD)) {
+				|| meal.phase() != PredatorFeedDriver.Phase.EATING && atKill(new Vec3(at.x(), at.y(), at.z())))) {
 			if (!open(at.id(), true)) {
 				leaveKill("the kill that drew it is gone or a heavier one's");
 				return hunger;
@@ -750,7 +770,7 @@ public final class WaterHuntDriver {
 		// A bite's travel may carry it past its kill: it swims back between two bites, the meal under way.
 		// Its last blow may throw its prey ashore or into the shallows: one that never walks eats it from where it is stopped.
 		boolean stopped = plan.landSpeed() <= 0 && mob.isInWater() && mob.horizontalCollision && blocked(to);
-		if ((!eating || bites && free) && to.distanceTo(mob.position()) > (stopped ? shoreReach : PredatorFeed.AT_FOOD)) {
+		if ((!eating || bites && free) && (stopped ? to.distanceTo(mob.position()) > shoreReach : !atKill(to))) {
 			if (to.distanceTo(mob.position()) > (drawn ? 2 * plan.comes().signal().range() : routine.hunt().within())) {
 				leaveKill("left its kill");
 				return hunger;
@@ -764,7 +784,7 @@ public final class WaterHuntDriver {
 				}
 				float speed = routine.hunt().chase().gait().speed();
 				Vec3 next = round(to, speed);
-				go(next, speed, way.isEmpty() ? AT_KILL : 0);
+				go(next, speed, way.isEmpty() ? Math.max(AT_KILL, ahead() - PLACED) : 0);
 			} else if (plan.landSpeed() > 0 && edge.over(mob, to, routine.hunt().chase().gait().speed())) {
 				return hunger;
 			} else if (plan.landSpeed() > 0 && !mob.onGround()) {
@@ -777,6 +797,13 @@ public final class WaterHuntDriver {
 					&& (++killTries > KILL_TRIES || !setsOut(to))) {
 				leaveKill("left its kill");
 			}
+			return hunger;
+		}
+		if ((!eating || bites && free) && overKill(to)) {
+			reason = "backs off its kill";
+			face(to);
+			Vec3 back = Vec3.directionFromRotation(0, mob.getYRot()).scale(-BACKWARDS / SECOND);
+			mob.setDeltaMovement(back.x, mob.getDeltaMovement().y, back.z);
 			return hunger;
 		}
 		swimFrom = -1;
@@ -804,7 +831,7 @@ public final class WaterHuntDriver {
 			}
 		}
 		// In bites it is at its kill until the next one.
-		Vec3 from = bites && eating || stopped ? to : mob.position();
+		Vec3 from = bites && eating || stopped || atKill(to) ? to : mob.position();
 		var step = meal.tick(from.x, from.y, from.z, hunger, List.of(at));
 		reason = step.reason();
 		switch (step.phase()) {
