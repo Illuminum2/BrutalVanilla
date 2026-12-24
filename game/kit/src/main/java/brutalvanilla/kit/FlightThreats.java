@@ -23,6 +23,10 @@ import org.jspecify.annotations.Nullable;
  * alarm starts its alert, where its plan's does. A sleeper senses and hears nothing: only a hit wakes it
  * ({@link HitRecovery}).
  *
+ * <p>A sleeper senses nothing and only a hit wakes it, unless its rest has a {@code wake_above}: then what comes so near
+ * that the fear of it passes that gets it up, as on the ground, and it does not rest with something that near. Its fear
+ * is {@code 1 - distance / starts.threat_within} of its alert.
+ *
  * <p>{@code threat_heavier} compares kilograms: a player's is the plan's, any other animal's is
  * {@link GroundRoutine#mass}'s estimate.
  */
@@ -50,8 +54,15 @@ public final class FlightThreats {
 	/**
 	 * @param mass       its main form's, kilograms
 	 * @param playerMass the player's, kilograms
+	 * @param wakeAbove  its rest's {@code wake_above}, 1 without one
 	 */
-	public record Plan(double mass, double playerMass, Flee flee, GroundPlan.@Nullable Alert alert, @Nullable Guard guard) {
+	public record Plan(double mass, double playerMass, Flee flee, GroundPlan.@Nullable Alert alert, @Nullable Guard guard,
+			double wakeAbove) {
+		/** A sleeper only a hit wakes. */
+		public Plan(double mass, double playerMass, Flee flee, GroundPlan.@Nullable Alert alert, @Nullable Guard guard) {
+			this(mass, playerMass, flee, alert, guard, 1);
+		}
+
 		/** With nothing to guard. */
 		public Plan(double mass, double playerMass, Flee flee, GroundPlan.@Nullable Alert alert) {
 			this(mass, playerMass, flee, alert, null);
@@ -168,12 +179,32 @@ public final class FlightThreats {
 		mob.earTarget(null);
 	}
 
-	/** Instead of {@link #tick} while it sleeps: a hit is kept until it is up. */
-	void asleep() {
+	/**
+	 * Instead of {@link #tick} while it sleeps: a hit is kept until it is up.
+	 *
+	 * @return why something near gets it up on this tick, null with nothing that does
+	 */
+	@Nullable String asleep() {
 		heard = null;
 		if (sinceHurt() < NEVER) {
 			wokenBy = mob.getLastHurtByMob();
 		}
+		if (plan.wakeAbove >= 1 || !mob.thinks()) {
+			return null;
+		}
+		sense();
+		return tooAfraid()
+				? String.format(Locale.ROOT, "woken: fear %.2f above %s", fear(), plan.wakeAbove)
+				: null;
+	}
+
+	/** What it last sensed is so near that it would wake at once, so it does not lie down (#385). */
+	boolean tooAfraid() {
+		return plan.wakeAbove < 1 && threat != null && threat.isAlive() && fear() > plan.wakeAbove;
+	}
+
+	private double fear() {
+		return plan.alert == null || threat == null ? 0 : 1 - mob.distanceTo(threat) / plan.alert.within();
 	}
 
 	/**

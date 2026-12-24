@@ -135,7 +135,7 @@ def compile_plan(root, mob):
     require(len(rests) == 1, rests[-1] if rests else "rest", f"expected one rest, not {len(rests)}")
     name, b = rests[0], behaviours[rests[0]]
     key = f"behaviours.{name}"
-    only(b, ["template", "starts", "lie", "hold", "wake", "at"])
+    only(b, ["template", "starts", "lie", "hold", "wake", "wake_above", "at"])
     require(b.get("at") == home, "at", f"expected {home}, where its {fly_to} flies")
     starts = b.get("starts", {})
     tests = tests_of(starts, "starts")

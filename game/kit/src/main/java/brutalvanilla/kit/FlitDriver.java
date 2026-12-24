@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.FlitRoutine.Choice;
 import brutalvanilla.kit.FlitRoutine.Decision;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -22,6 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -43,6 +46,8 @@ public final class FlitDriver implements AnimalRoutine {
 	private static final int SECOND = 20;
 	/** Blocks from a point in the air, and from its roost, that count as there. */
 	private static final double NEAR = 1, AT_ROOST = 0.1;
+	/** The most it moves a tick as it draws up to its ceiling, in blocks. */
+	private static final double SETTLE = 0.06;
 	/**
 	 * A flight that has not come {@code HEADWAY} blocks nearer in {@code STALL} ticks is blocked; a roost it could not
 	 * get to is left alone for {@code AVOID} ticks. shortcut: provisional lab numbers, as {@link FlightDriver}'s.
@@ -256,7 +261,8 @@ public final class FlitDriver implements AnimalRoutine {
 			found = null;
 		}
 		if (where == null) {
-			boolean atRoost = roost().distanceTo(mob.position()) <= NEAR;
+			// Under a ceiling half a block higher, one in its home's block is further than NEAR from its roost.
+			boolean atRoost = roost().distanceTo(mob.position()) <= NEAR || mob.blockPosition().equals(home);
 			// One saved in the air, without gravity, flies on.
 			where = atRoost ? Where.ROOST : mob.isNoGravity() ? Where.AIR : Where.GROUND;
 			mob.setNoGravity(where != Where.GROUND);
@@ -264,15 +270,12 @@ public final class FlitDriver implements AnimalRoutine {
 		glance.tick();
 		switch (where) {
 			case AIR -> flyOn();
-			case ROOST -> mob.setDeltaMovement(Vec3.ZERO);
+			case ROOST -> settle();
 			case GROUND -> {}
 		}
 		if (current == Choice.REST) {
 			if (mob.action() != null) {
-				if (threats != null) {
-					threats.asleep();
-				}
-				hang(dayTime);
+				hang(dayTime, threats == null ? null : threats.asleep());
 				return;
 			}
 			// The clip ends as it began, in flight.
@@ -361,7 +364,7 @@ public final class FlitDriver implements AnimalRoutine {
 
 	private Decision decide(long dayTime) {
 		// Recovering from a hit it is as if it were neither tired nor its time to rest.
-		boolean may = recovery.noRest() == null;
+		boolean may = recovery.noRest() == null && (threats == null || !threats.tooAfraid());
 		Decision decision = routine.choose(new Now(where, hunger, may ? tired : 0, may && rest.openAt(dayTime),
 				avoidLeft == 0, airborneDue));
 		return ground == null ? decision
@@ -380,10 +383,15 @@ public final class FlitDriver implements AnimalRoutine {
 	}
 
 	/** Hanging: ended when its routine chooses otherwise, or at the end of its hold. */
-	private void hang(long dayTime) {
+	/** @param near why something near gets it up, as a hit does */
+	private void hang(long dayTime, @Nullable String near) {
 		boolean hurry = routine.rest().hurry();
 		if (mob.isHeld() || hurry) {
 			String woken = recovery.woken();
+			// Once: what has begun to get up is not told again.
+			if (woken == null && (mob.isHeld() || mob.phase() == Phase.IN)) {
+				woken = near;
+			}
 			if (woken != null) {
 				reason = woken;
 				if (hurry) {
@@ -648,12 +656,34 @@ public final class FlitDriver implements AnimalRoutine {
 		stalled = 0;
 	}
 
-	/** Where it hangs: its body just below a ceiling over its roost's block, else at the bottom of that block. */
+	/** Where it hangs: its body just below its ceiling, else at the bottom of its home's block. */
 	private Vec3 roost() {
-		Level level = mob.level();
-		BlockPos above = home.above();
 		Vec3 at = Vec3.atBottomCenterOf(home);
-		return level.getBlockState(above).getCollisionShape(level, above).isEmpty() ? at
-				: at.add(0, 1 - mob.getBbHeight(), 0);
+		double ceiling = ceiling();
+		return Double.isNaN(ceiling) ? at : at.add(0, ceiling - mob.getBbHeight(), 0);
+	}
+
+	/**
+	 * How far above the bottom of its home the underside of its ceiling is: that of a slab or the like in the upper
+	 * part of its home, else of the block above. NaN where there is neither.
+	 */
+	private double ceiling() {
+		Level level = mob.level();
+		for (int up = 0; up <= 1; up++) {
+			BlockPos pos = home.above(up);
+			VoxelShape shape = level.getBlockState(pos).getCollisionShape(level, pos);
+			// What starts at the bottom of its home is a floor.
+			if (!shape.isEmpty() && (up > 0 || shape.min(Direction.Axis.Y) > 0)) {
+				return up + shape.min(Direction.Axis.Y);
+			}
+		}
+		return Double.NaN;
+	}
+
+	/** Draws it up to where it hangs by its feet, in a moment from anywhere near: it may have started lower. */
+	private void settle() {
+		Vec3 way = Double.isNaN(ceiling()) ? Vec3.ZERO : roost().subtract(mob.position());
+		double length = way.length();
+		mob.setDeltaMovement(length <= SETTLE ? way : way.scale(SETTLE / length));
 	}
 }

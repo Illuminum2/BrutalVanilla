@@ -88,7 +88,7 @@ def compile_flit(root, mob):
     rests = [n for n, b in behaviours.items() if b.get("template") == "rest"]
     require(len(rests) == 1, "rest", f"expected one rest, found {len(rests)}")
     rest_name, rest = rests[0], behaviours[rests[0]]
-    only(rest_name, rest, ["template", "starts", "lie", "hold", "wake", "at"])
+    only(rest_name, rest, ["template", "starts", "lie", "hold", "wake", "wake_above", "at"])
     require("at" in rest, f"{rest_name}.at", "expected the place it hangs at")
     home = rest["at"]
     zone = vocab.places[home]["zone"]

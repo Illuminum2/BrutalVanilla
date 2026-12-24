@@ -21,6 +21,9 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -666,6 +669,49 @@ public final class FlightGameTest {
 	}
 
 	/** By day it hangs under the ceiling at its roost, longer than one hold; hungry at night it lets go and hawks. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aBatThatStartsLowDrawsUpToItsCeiling(GameTestHelper helper) {
+		drawsUp(helper, ROOST.above(), Blocks.STONE.defaultBlockState(), 1);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aBatDrawsUpIntoALeafCrown(GameTestHelper helper) {
+		drawsUp(helper, ROOST.above(), Blocks.OAK_LEAVES.defaultBlockState()
+				.setValue(LeavesBlock.PERSISTENT, true), 1);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aBatDrawsUpToACeilingHalfABlockHigher(GameTestHelper helper) {
+		drawsUp(helper, ROOST.above(), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP),
+				1.5);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aBatDrawsUpToACeilingHalfABlockLower(GameTestHelper helper) {
+		drawsUp(helper, ROOST, Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP), 0.5);
+	}
+
+	/** A bat starting at the bottom of its roost's block, under {@code ceiling} this far above, hangs from it. */
+	private static void drawsUp(GameTestHelper helper, BlockPos at, BlockState ceiling, double above) {
+		Bat bat = new Bat(helper, new Vec3(12.5, ROOST.getY(), 12.5), 0.9, 0, DAY);
+		helper.setBlock(ROOST.above(), Blocks.AIR);
+		helper.setBlock(at, ceiling);
+		double top = helper.absolutePos(ROOST).getY() + above;
+		double[] last = {bat.mob.getY()};
+		helper.onEachTick(() -> {
+			helper.assertTrue(Math.abs(bat.mob.getY() - last[0]) < 0.1, "jumped: " + bat.trace);
+			last[0] = bat.mob.getY();
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(Math.abs(bat.mob.getY() + bat.mob.getBbHeight() - top) < 0.01,
+						"does not hang at its ceiling: " + bat.mob.position() + " " + bat.trace))
+				.thenExecuteFor(5 * SECOND, () -> helper.assertTrue(
+						bat.driver.where() == FlitRoutine.Where.ROOST
+								&& Math.abs(bat.mob.getY() + bat.mob.getBbHeight() - top) < 0.01,
+						"left its ceiling: " + bat.mob.position() + " " + bat.trace))
+				.thenSucceed();
+	}
+
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 32, skyAccess = true)
 	public void aBatHangsAtItsRoostByDay(GameTestHelper helper) {
 		Bat bat = new Bat(helper, ON_GROUND, 0.9, 0, DAY);

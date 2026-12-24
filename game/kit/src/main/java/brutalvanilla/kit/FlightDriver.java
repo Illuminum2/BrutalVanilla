@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.FlightRoutine.Choice;
 import brutalvanilla.kit.FlightRoutine.Decision;
@@ -502,9 +503,10 @@ public final class FlightDriver implements AnimalRoutine {
 			ticked = true;
 			aloft |= mob.isNoGravity();
 		}
+		String near = null;
 		if (threats != null) {
 			if (current == Choice.REST && mob.action() != null) {
-				threats.asleep();
+				near = threats.asleep();
 			} else if (threats.tick(aloft, this::atFood)) {
 				glance.stop();
 				current = null;
@@ -553,7 +555,7 @@ public final class FlightDriver implements AnimalRoutine {
 		}
 		if (current == Choice.FEED || current == Choice.REST) {
 			if (mob.action() != null) {
-				hold(dayTime);
+				hold(dayTime, near);
 				return;
 			}
 			current = null;
@@ -720,7 +722,7 @@ public final class FlightDriver implements AnimalRoutine {
 		}
 		boolean window = times.flyTo.openAt(dayTime);
 		// Recovering from a hit it is as if it were neither tired nor its time to rest.
-		boolean may = recovery.noRest() == null;
+		boolean may = recovery.noRest() == null && (threats == null || !threats.tooAfraid());
 		now = new Now(where(), hunger, may ? tired : 0, times.soar.openAt(dayTime),
 				may && times.rest.openAt(dayTime), window || flyToDue, carcass);
 		Decision decision = (stoop == null || stoop.kill() == null ? routine
@@ -985,10 +987,14 @@ public final class FlightDriver implements AnimalRoutine {
 	}
 
 	/** A bout under way: ended when its routine chooses otherwise, or at the end of its hold. */
-	private void hold(long dayTime) {
+	private void hold(long dayTime, @Nullable String near) {
 		boolean hurry = routine.rest().hurry();
 		if (current == Choice.REST && (mob.isHeld() || hurry)) {
 			String woken = recovery.woken();
+			// Once: what has begun to get up is not told again.
+			if (woken == null && (mob.isHeld() || mob.phase() == Phase.IN)) {
+				woken = near;
+			}
 			if (woken != null) {
 				reason = woken;
 				if (hurry) {

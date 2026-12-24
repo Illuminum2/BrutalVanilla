@@ -116,6 +116,11 @@ then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
 feeding and flying meanwhile. A plan without an alert only wakes, and its
 compiler names the recovery as deferred.
 
+Otherwise a sleeping flier senses nothing, unless its rest has a
+`wake_above`: then a threat so near that `1 - distance /` the alert's
+`threat_within` passes it gets it up, and it does not rest while one stays
+that near. Only the pipistrelle has one: 0.8 of 20, so within 4 blocks.
+
 ## Flitting
 
 An animal that lives on the wing without soaring, the common pipistrelle
@@ -124,7 +129,13 @@ points 2 to 6 blocks up (provisional, no plan gives a height) within its
 wander's `range` of its roost. Hungry, it does the same as its
 `hawk_insects`, plain `steps` with the state `feeding`, and its hunger
 falls evenly meanwhile. Tired or at its rest's time of day it flies to
-its roost, hangs there just below the ceiling and lets go into flight. On
+its roost, hangs there just below the ceiling and lets go into flight. The
+ceiling is the underside of the block above its roost's block, or of a top
+slab in that block; one that starts below it, as a fresh spawn does, draws up
+to it within a few ticks. With nothing overhead it hangs at the bottom of its
+roost's block. Its
+rest's `wake` is `hurry`: hit as it hangs, it drops at once; a rest that ends
+of itself lets go at its clip's own pace. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
 point it cannot get to is dropped. Blocked on its way to its roost, it goes
 round by straight legs, so it can get under a ceiling from above or beside;
