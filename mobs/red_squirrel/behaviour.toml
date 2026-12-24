@@ -111,7 +111,7 @@ what = "The alarm flick (gesture tail_swish) should play with alert; it has `eve
 [[wish]]
 name = "head_first_down"
 with = { mob = "red_squirrel" }
-what = "Comes down a trunk head first and leaps from crown to crown; the climb template only goes up and has no jump"
+what = "Leaps from crown to crown; the climb template has no jump"
 
 [[wish]]
 name = "held_food"

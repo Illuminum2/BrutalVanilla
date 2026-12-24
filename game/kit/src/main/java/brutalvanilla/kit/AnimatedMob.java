@@ -124,6 +124,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** The wool's {@link DyeColor} as its id + 1; 0 for none, the coat as painted. */
 	private static final EntityDataAccessor<Byte> DATA_DYE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
+	/** What carries it off the ground, a {@link Surface#pack packed} surface. */
+	private static final EntityDataAccessor<Byte> DATA_SURFACE =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
@@ -136,6 +139,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private static final String TAG_FORM = "Form", TAG_BORN_TO = "BornTo";
 	private static final String TAG_OWNER = "Owner", TAG_SITTING = "Sitting", TAG_PATIENCE = "Patience";
 	private static final String TAG_DYE = "Dye";
+	private static final String TAG_SURFACE = "Surface";
 	/** The names of the forms every mob has ({@code form_is}); a card may have others. */
 	public static final String MAIN = "main", YOUNG = "young";
 	/** Blocks within which a young one that follows this mob counts for {@link #withYoung}. Provisional: no plan has one. */
@@ -154,12 +158,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private List<AABB> hitParts = List.of();
 	private @Nullable AABB partsBox;
 	private float partsYaw;
+	private byte partsSurface;
 	private byte partsAction;
 	private @Nullable AnimPlayer animPlayer;
 	/** The rigs with its gaits in the water and off the ground ({@link #movesBy}); null where it has none of its own. */
 	private @Nullable AnimRig waterRig;
 	private @Nullable AnimRig airRig;
 	private final Odometer odometer = new Odometer();
+	private final BodyTurn bodyTurn = new BodyTurn(this);
 	private float earLockWeight;
 	private float earYaw;
 	private double lastFrame = Double.NaN;
@@ -337,6 +343,37 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return waterRig != null && isInWater() ? waterRig : rig;
 	}
 
+	/** Both sides: what it holds on to with its paws, null on a floor, in water or in the air. */
+	public final @Nullable Surface surface() {
+		return Surface.unpack(entityData.get(DATA_SURFACE));
+	}
+
+	final void setSurface(@Nullable Surface surface) {
+		entityData.set(DATA_SURFACE, Surface.pack(surface));
+	}
+
+	/** Client: how it is drawn turned to its {@link #surface}. */
+	public final BodyTurn bodyTurn() {
+		return bodyTurn;
+	}
+
+	/** Its scale against its kind's full grown standing size. */
+	private float bodyScale() {
+		return getBbWidth() / shape.side();
+	}
+
+	/** Blocks from its hindmost to its foremost end, without the tail as on the card. */
+	final float bodyLength() {
+		return shape.length() * bodyScale();
+	}
+
+	/** Blocks per second it moves off the ground at its slowest. */
+	final float climbSpeed() {
+		AnimRig moving = airRig == null ? rig : airRig;
+		Clip slowest = moving.gaitFor(0);
+		return slowest == null ? 1.0F : moving.gaitSpeed(slowest);
+	}
+
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder entityData) {
 		super.defineSynchedData(entityData);
@@ -354,6 +391,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.define(DATA_GESTURE_START, 0L);
 		entityData.define(DATA_CARRIED, "");
 		entityData.define(DATA_DYE, (byte) 0);
+		entityData.define(DATA_SURFACE, (byte) 0);
 		entityData.define(DATA_FORM, MAIN);
 	}
 
@@ -367,6 +405,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		super.tick();
 		long now = level().getGameTime();
 		if (level().isClientSide()) {
+			bodyTurn.tick();
+			if (surface() != null) {
+				// Drawn by its surface: its own facing is ready for when it is on its feet again.
+				yBodyRot = yBodyRotO = getYRot();
+			}
 			animPlayer().tick(now / TICKS_PER_SECOND, actionState());
 			Clip gesture = lastGesture();
 			if (gesture != null) {
@@ -1309,6 +1352,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (dye != null) {
 			output.store(TAG_DYE, DyeColor.CODEC, dye);
 		}
+		output.storeNullable(TAG_SURFACE, Surface.CODEC, surface());
 	}
 
 	@Override
@@ -1325,6 +1369,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			pack.load(input);
 		}
 		setDyeColor(input.read(TAG_DYE, DyeColor.CODEC).orElse(null));
+		setSurface(input.read(TAG_SURFACE, Surface.CODEC).orElse(null));
 		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {
@@ -1385,8 +1430,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/**
 	 * The hit-only parts of the shape (none for a short body), placed along the body's facing at the box's scale and
-	 * height, where the action holding has them ({@link BodyShape#place}). Placed anew only when the box, the body's
-	 * facing or that action changed since the last call.
+	 * height, where the action holding has them ({@link BodyShape#place}); on a {@link #surface} along that. Placed anew
+	 * only when the box, the body's facing, that action or the surface changed since the last call.
 	 */
 	public final List<AABB> hitParts() {
 		if (!shape.hasParts()) {
@@ -1394,10 +1439,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		}
 		AABB box = getBoundingBox();
 		byte action = entityData.get(DATA_PARTS_ACTION);
-		if (box != partsBox || yBodyRot != partsYaw || action != partsAction) {
-			hitParts = shape.place((box.minX + box.maxX) / 2.0, box.minY, (box.minZ + box.maxZ) / 2.0, yBodyRot,
-					box.getXsize() / shape.side(), box.getYsize(),
-					action == 0 ? null : rig.clips().get(action - 1).name());
+		byte packed = entityData.get(DATA_SURFACE);
+		if (box != partsBox || yBodyRot != partsYaw || action != partsAction || packed != partsSurface) {
+			Surface surface = surface();
+			hitParts = surface != null
+					? shape.place(surface, surface.ground(position(), bodyLength(), getBbWidth()), bodyScale())
+					: shape.place((box.minX + box.maxX) / 2.0, box.minY, (box.minZ + box.maxZ) / 2.0, yBodyRot,
+							box.getXsize() / shape.side(), box.getYsize(),
+							action == 0 ? null : rig.clips().get(action - 1).name());
+			partsSurface = packed;
 			partsBox = box;
 			partsYaw = yBodyRot;
 			partsAction = action;

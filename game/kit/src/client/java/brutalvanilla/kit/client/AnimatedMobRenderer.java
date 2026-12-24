@@ -27,6 +27,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -100,13 +101,23 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	@Override
 	public void extractRenderState(T entity, AnimatedRenderState state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
+		state.turn = entity.bodyTurn().at(partialTicks);
+		if (state.turn != null) {
+			// Along a surface it looks ahead.
+			state.yRot *= 1.0F - state.turn.share();
+			state.xRot *= 1.0F - state.turn.share();
+		}
 		double now = (entity.level().getGameTime() + partialTicks) / AnimatedMob.TICKS_PER_SECOND;
 		Entity target = entity.level().getEntity(entity.earTargetId());
 		float targetYaw = Float.NaN;
 		if (target != null) {
-			double dx = target.getX() - entity.getX();
-			double dz = target.getZ() - entity.getZ();
-			targetYaw = Mth.wrapDegrees((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F - state.bodyRot);
+			Vec3 there = target.position().subtract(entity.position());
+			if (state.turn == null) {
+				targetYaw = Mth.wrapDegrees((float) (Mth.atan2(there.z, there.x) * Mth.RAD_TO_DEG) - 90.0F - state.bodyRot);
+			} else {
+				Vec3 seen = state.turn.inBody(there);
+				targetYaw = (float) (Mth.atan2(seen.x, -seen.z) * Mth.RAD_TO_DEG);
+			}
 		}
 		entity.updateEarLock(now, EAR_FADE, targetYaw);
 		state.earLock = entity.earLockWeight();
@@ -137,6 +148,17 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 		state.camera = camera;
 		model = look(state).model();
 		super.submit(state, poseStack, collector, camera);
+	}
+
+	/** Turned to what carries it about the middle of its ground, before anything the game turns itself. */
+	@Override
+	protected void setupRotations(AnimatedRenderState state, PoseStack poseStack, float bodyRot, float entityScale) {
+		if (state.turn != null) {
+			Vec3 offset = state.turn.offset().scale(1.0 / entityScale);
+			poseStack.translate(offset.x, offset.y, offset.z);
+			poseStack.rotate(new Quaternionf(state.turn.rotation()).rotateY((bodyRot - 180.0F) * Mth.DEG_TO_RAD));
+		}
+		super.setupRotations(state, poseStack, bodyRot, entityScale);
 	}
 
 	@Override

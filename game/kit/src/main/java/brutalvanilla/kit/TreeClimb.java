@@ -3,6 +3,7 @@ package brutalvanilla.kit;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -128,6 +129,7 @@ final class TreeClimb {
 		if (holding) {
 			holding = false;
 			mob.setNoGravity(false);
+			mob.setSurface(null);
 		}
 	}
 
@@ -155,6 +157,7 @@ final class TreeClimb {
 			Vec3 step = place(to).subtract(mob.position());
 			double length = step.length();
 			face(to, step);
+			mob.setSurface(surface(to, step));
 			level = step.y == 0 && floor(mob.blockPosition()) && floor(to);
 			Vec3 at = length <= left ? place(to) : mob.position().add(step.scale(left / length));
 			mob.setPos(at.x, at.y, at.z);
@@ -164,8 +167,12 @@ final class TreeClimb {
 			}
 		}
 		mob.setNoGravity(!level);
-		if (!moving() && floor(mob.blockPosition())) {
-			stop();
+		if (!moving()) {
+			if (floor(mob.blockPosition())) {
+				stop();
+			} else {
+				mob.setSurface(held(mob.blockPosition()));
+			}
 		}
 		return true;
 	}
@@ -380,14 +387,40 @@ final class TreeClimb {
 		return middle;
 	}
 
-	/** Turns to where it goes, or going up or down to the bark. */
+	/** Turns to where it goes, going up to the bark and going down away from it, as it steps off there. */
 	private void face(BlockPos to, Vec3 step) {
 		Vec3 ahead = step;
 		if (step.horizontalDistance() < Math.abs(step.y)) {
 			Direction bark = besideLog(to);
-			ahead = bark == null ? step : bark.getUnitVec3();
+			ahead = bark == null ? step : (step.y > 0 ? bark : bark.getOpposite()).getUnitVec3();
 		}
 		face(ahead);
+	}
+
+	/** What carries it on this step: the trunk's or crown's side it goes along, null on or over the rim of a floor. */
+	private @Nullable Surface surface(BlockPos to, Vec3 step) {
+		if (step.lengthSqr() < 1.0E-6) {
+			return mob.surface();
+		}
+		Direction heading = Direction.getApproximateNearest(step);
+		return heading.getAxis().isHorizontal() && floor(to) ? null : trunk(mob.blockPosition(), to, heading);
+	}
+
+	/** What it holds on to as it stays here: the trunk beside it, null with none, as under a branch. */
+	private @Nullable Surface held(BlockPos feet) {
+		Surface now = mob.surface();
+		Surface held = trunk(feet, feet, now == null ? Direction.UP : now.heading());
+		return held != null && log(feet.relative(held.towards())) ? held : null;
+	}
+
+	/** The side of either block it goes along: the one it is on already before others, a log before leaves; null with none. */
+	private @Nullable Surface trunk(BlockPos from, BlockPos to, Direction heading) {
+		Surface now = mob.surface();
+		return Direction.Plane.HORIZONTAL.stream().filter(side -> side.getAxis() != heading.getAxis())
+				.filter(side -> carries(from.relative(side)) || carries(to.relative(side)))
+				.min(Comparator.comparing((Direction side) -> !log(from.relative(side)) && !log(to.relative(side)))
+						.thenComparing(side -> now == null || side != now.towards()))
+				.map(side -> new Surface(side, heading)).orElse(null);
 	}
 
 	/** Turns this way, whatever its height. */

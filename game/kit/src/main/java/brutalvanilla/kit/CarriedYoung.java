@@ -101,8 +101,8 @@ final class CarriedYoung {
 
 	/**
 	 * Both sides: where on its parent a young one is, from the parent's feet. It is in the middle, so it never reaches
-	 * further out than its parent, and half its height into the parent's box: on the back of one that lies or walks,
-	 * before the belly of one upright on a trunk. In a hang the belly is up and higher, so there it is on that. It
+	 * further out than its parent, and half its height into the parent's box: on its back, on which {@link BodyTurn}
+	 * draws it on a trunk too. In a hang the belly is up and higher, so there it is on that. It
 	 * stays within the blocks its parent needs free. Provisional: no plan gives a place.
 	 */
 	static Vec3 seat(AnimatedMob parent, double height, double young) {

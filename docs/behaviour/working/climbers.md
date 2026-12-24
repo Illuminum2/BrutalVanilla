@@ -34,6 +34,28 @@ names what is deferred. A reloaded animal that hung or was on a trunk
 holds on there and climbs back to its crown. One pushed half over the edge of
 its crown is still in the tree and steps back. To see it, summon it on or beside a tree.
 
+## On the bark
+
+The climb clip is flat, and the game turns the animal. `TreeClimb` sets the
+mob's `Surface` every step: the side its bark is on and the way it heads along
+it, up or down. It is synched and saved. On its feet, in the air and in a
+hang it has none. Nothing in it is about trunks alone: any face of a block
+and any way along it can be a surface.
+
+On the client `BodyTurn` turns the drawn body, so that its ground lies on the
+block's border, whatever the width of the collision box, which stays upright
+beside the log. The middle of the body is half its length above its feet. From
+one surface to the next, on at the foot, off at the crown and round on the
+trunk, it eases for as long as the animal takes to climb its own length, 6 to
+20 ticks. An animal first seen on a trunk is on it at once. The hit parts lie along
+the surface as soon as it changes. What is drawn on the body, with a load or prey in
+the mouth, turns with it, and so does a young one on its back. On a surface
+the head does not turn to what the animal looks at, and its shadow stays
+under the box.
+
+An action plays on the bark as on the ground: a squirrel that watches from a
+trunk grips it with its hind paws and leans out.
+
 ## Carried young
 
 A young sloth (`care = "carried"`) rides on its parent (`CarriedYoung`), as the
@@ -43,8 +65,7 @@ nobody, from 2 blocks, and climbs over the crown to one within its wander's
 `range`. One parent carries one young. On it the young has no will of its own:
 it plays the feed and the sleep of its parent along with it, and either one stills its
 own drive. It sits in the middle of its parent, half its height into the
-parent's box: on its back while that lies or crawls, before its belly on a
-trunk. While the parent hangs, belly up, it lies on the belly. The parent acts as it
+parent's box: on its back, on a trunk as well, where it is turned with the parent. While the parent hangs, belly up, it lies on the belly. The parent acts as it
 does without a young. With the parent dead or gone, the young holds
 on to the tree where it is, climbs back to the crown and lives there by the
 plan's own rules, until another parent is free. With no tree beside it, it
