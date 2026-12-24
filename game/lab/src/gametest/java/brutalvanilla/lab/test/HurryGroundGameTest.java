@@ -20,7 +20,7 @@ public final class HurryGroundGameTest {
 	private static int top(String mode, int x) {
 		if (mode.equals("valley")) {
 			// Two flat heights with a dip of five blocks between them, a step every two blocks.
-			return x < 8 ? 8 : x < 18 ? 8 - (x - 6) / 2 + (x - 6) / 12 : Math.clamp(3 + (x - 14) / 2, 3, 8);
+			return x < 8 ? 8 : x < 18 ? 8 - (x - 6) / 2 + (x - 6) / 12 : Math.clamp(3 + (x - 16) / 2, 3, 8);
 		}
 		return mode.equals("slope") ? Math.clamp(3 + (x - 4) / 3, 3, 13) : 5;
 	}
