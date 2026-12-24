@@ -162,6 +162,21 @@ public final class Wings {
 		return flyer.bank();
 	}
 
+	/** Radians per second it turns to the right now. */
+	double turns() {
+		return airborne ? flyer.bend() * flyer.forward() : 0;
+	}
+
+	/** Radius of its tightest turn in an unhurried flight, at the speed it has. */
+	double turningCircle() {
+		return pilot.envelope().turningCircle(CALM);
+	}
+
+	/** Its wing span, in blocks. */
+	double span() {
+		return flyer.frame().span();
+	}
+
 	/** How far across a place is once it has turned to face it, leaning over by so much; 0 if it cannot from here. */
 	double facesFrom(Vec3 to, double bank) {
 		double across = Math.hypot(to.x - mob.getX(), to.z - mob.getZ());
@@ -210,6 +225,28 @@ public final class Wings {
 		double most = across > 4 * envelope.turningCircle(CALM) ? 0.7 * across * Math.tan(envelope.steepestClimb(HARD))
 				: Double.POSITIVE_INFINITY;
 		return toward(other.with(Direction.Axis.Y, Math.min(other.y, mob.getY() + most)), speed, HARD, true);
+	}
+
+	/**
+	 * Flies along at a place by another in the air, round its curves and on the same rising air. False once something
+	 * holds it still.
+	 *
+	 * @param goes the way the place moves in a second
+	 * @param turns radians per second that way turns to the right
+	 * @param fastest the most speed it comes up to it with
+	 */
+	boolean along(Vec3 place, Vec3 goes, double turns, double fastest) {
+		if (!ready(place)) {
+			return true;
+		}
+		round = null;
+		goal = null;
+		// Its way bends with that one's: it looks along its own curve, not straight to a goal.
+		look(null, rises(place.y - mob.getY()));
+		pilot.along(place.x - mob.getX(), place.y - mob.getY(), place.z - mob.getZ(), goes.x, goes.y, goes.z, turns,
+				fastest, HARD);
+		step();
+		return !held();
 	}
 
 	private boolean toward(Vec3 to, double speed, double effort, boolean soars) {
@@ -320,7 +357,9 @@ public final class Wings {
 		}
 		double across = Math.hypot(spot.x - mob.getX(), spot.z - mob.getZ());
 		double under = mob.getY() - spot.y;
-		if (across < 1 && under > -0.5 && under < 1 && onFeet() || across < 0.25 && Math.abs(under) < 0.2
+		// In the flare its feet may touch the ground late: past the spot it stands where it came down.
+		boolean there = across < 1 || pilot.settling() && Math.abs(space.off(spot, flyer.heading())) > Math.PI / 2;
+		if (there && under > -0.5 && under < 1 && onFeet() || across < 0.25 && Math.abs(under) < 0.2
 				|| grounded > GROUNDED) {
 			touchDown();
 			return Landing.LANDED;
@@ -473,6 +512,8 @@ public final class Wings {
 		grounded = 0;
 		goal = null;
 		round = null;
+		stuck = 0;
+		stuckAt = mob.position();
 		risingAir = 0;
 		approach.anew();
 	}
@@ -514,7 +555,8 @@ public final class Wings {
 
 	private void comeToRest() {
 		mob.setNoGravity(false);
-		mob.setDeltaMovement(Vec3.ZERO);
+		// As one that stands: with no way down the next move would find no ground under it.
+		mob.setDeltaMovement(0, -mob.getGravity(), 0);
 		letGo();
 	}
 
@@ -535,20 +577,20 @@ public final class Wings {
 			double higher = to.y - mob.getY();
 			allowed = (int) (SECOND * (3 * way / speed + Math.max(20 + 2 * Math.max(0, higher), -higher / CIRCLES_DOWN)));
 		}
-		goal = to;
-		if (++stuck > STUCK) {
-			if (stuckAt.distanceToSqr(mob.position()) < HARDLY * HARDLY) {
-				goal = null;
-				return false;
-			}
-			stuck = 0;
-			stuckAt = mob.position();
-		}
-		if (++spent > allowed) {
-			goal = null;
+		boolean may = !held() && ++spent <= allowed;
+		goal = may ? to : null;
+		return may;
+	}
+
+	/** Whether it has hardly moved for a while. */
+	private boolean held() {
+		if (++stuck <= STUCK) {
 			return false;
 		}
-		return true;
+		boolean held = stuckAt.distanceToSqr(mob.position()) < HARDLY * HARDLY;
+		stuck = 0;
+		stuckAt = mob.position();
+		return held;
 	}
 
 	/** Tells the pilot what lies round it on its way to a goal, null while it circles, where the air rises so fast. */

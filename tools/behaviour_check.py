@@ -32,6 +32,7 @@ WING_NUMBERS = {"span": "metres", "area": "square metres", "burst": "seconds at 
 ENDURANCE_NUMBERS = {"burst": (120, "seconds at its top speed, up to 120"),
                      "stamina": (0.99, "the share of its top speed it can hold, below 1")}
 FLIGHT_GAITS = {"fly", "glide", "brake", "dive"}  # a flight blends them by itself, whatever the plan's moves are
+FLIGHT_ACTIONS = {"take_off", "land", "skid"}   # what every flight plays itself, brutalvanilla.kit.FlightClips
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
 YOUNG_KEYS = {"mass", "care", "follows", "months", "defence", "bold"}
 # How a parent of its own species cares for the young; a player as owner is [owner] (#252).
@@ -700,7 +701,8 @@ class Checker:
     def check_coverage(self):
         winged = "wings" in self.plan.get("profile", {})
         for name, clip in sorted(self.card.clips.items()):
-            if clip["play"] in ("action", "gesture") and "every" not in clip and name not in self.played:
+            if (clip["play"] in ("action", "gesture") and "every" not in clip and name not in self.played
+                    and not (winged and name in FLIGHT_ACTIONS)):
                 self.warn(f"clip {name}", f"the card's {clip['play']} {name} is played by no behaviour")
             if clip["play"] == "gait" and name not in self.played and not (winged and name in FLIGHT_GAITS):
                 self.warn(f"clip {name}", f"the gait {name} is in no profile.moves")

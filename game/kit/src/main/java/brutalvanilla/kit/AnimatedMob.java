@@ -89,6 +89,10 @@ import org.jspecify.annotations.Nullable;
 public abstract class AnimatedMob extends PathfinderMob implements MobAnimation, PlayerRideableJumping {
 	/** Blocks per tick on an axis below which {@code LivingEntity.aiStep} drops a movement. */
 	private static final double DROPPED = 0.003;
+	/** Blocks one with wings falls before it beats them: more than a step down or the end of a hop. */
+	private static final double FLUTTERS_FROM = 1.5;
+	/** The share of its fall that its wings leave each tick, that of the game's chicken: about 2.3 blocks per second. */
+	private static final double FLUTTER = 0.6;
 	/** Ticks from one time a mob thinks to the next. */
 	private static final int THINK = 10;
 	/** Blocks a hurt animal is heard (style/signals.toml). */
@@ -493,9 +497,18 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Blocks per second it moves off the ground at its slowest. */
 	final float climbSpeed() {
+		return offGround(0);
+	}
+
+	/** The same at its fastest, as from danger. */
+	final float topClimbSpeed() {
+		return offGround(Float.MAX_VALUE);
+	}
+
+	private float offGround(float speed) {
 		AnimRig moving = airRig == null ? rig : airRig;
-		Clip slowest = moving.gaitFor(0);
-		return slowest == null ? 1.0F : moving.gaitSpeed(slowest);
+		Clip gait = moving.gaitFor(speed);
+		return gait == null ? 1.0F : moving.gaitSpeed(gait);
 	}
 
 	@Override
@@ -576,6 +589,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Vec3 carried;
 	/** The carcass in its jaws, null for none; on a client the last one it had, see {@link #inJaws}. */
 	@Nullable Carcass jaws;
+	/** Whether it beats its wings against a fall, see {@link #flutterDown}. */
+	private boolean fluttering;
 	/** Set while it lands the hit of a full stoop, see {@link #strikesDown()}. */
 	boolean strikesDown;
 	/** Client: the entity its carried catch is drawn as, never added to the level; kept here so it goes with the hunter. */
@@ -615,7 +630,30 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			setDeltaMovement(now.x == 0 && Math.abs(before.x) < DROPPED ? before.x : now.x, now.y,
 					now.z == 0 && Math.abs(before.z) < DROPPED ? before.z : now.z);
 		}
+		if (shape.wings() != null && !level().isClientSide()) {
+			flutterDown();
+		}
 		super.travel(input);
+	}
+
+	/**
+	 * One with wings that falls beats them, as the game's own chicken does: it comes down slowly and unhurt. In flight
+	 * gravity is off and {@link Wings} moves it.
+	 */
+	private void flutterDown() {
+		Vec3 now = getDeltaMovement();
+		boolean falls = isAlive() && !onGround() && !isInWater() && !isNoGravity() && !isPassenger() && now.y < 0;
+		if (falls && (fluttering || fallDistance > FLUTTERS_FROM)) {
+			fluttering = true;
+			setDeltaMovement(now.x, now.y * FLUTTER, now.z);
+			resetFallDistance();
+			flightSignal(FlightSignal.fluttering(getYRot() * Mth.DEG_TO_RAD));
+		} else if (fluttering) {
+			fluttering = false;
+			if (!isNoGravity()) {
+				flightSignal(FlightSignal.NONE);
+			}
+		}
 	}
 
 	/** Server, before the move control: carries out the move, hurrying out an action that does not allow its gait. */

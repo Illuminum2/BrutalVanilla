@@ -91,6 +91,7 @@ starts = { all = [{ sex_is = "female" }, { form_is = "main" }, { now_and_then = 
 [behaviours.sleep]
 lie = { action = "sleep" }
 at = "roost"
+or_ground = true
 starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [sounds]
@@ -110,11 +111,6 @@ breed = { items = ["minecraft:wheat_seeds", "minecraft:melon_seeds", "minecraft:
 name = "egg_from_the_game"
 with = { mob = "chicken" }
 what = "lay_egg should play when the game lays an egg; there is no condition for it, so the plan uses now_and_then"
-
-[[wish]]
-name = "take_off_and_land"
-with = { mob = "chicken" }
-what = "The planned take_off (a jump with hard wing beats onto a fence or roost) and land clips, for flutter_up and going to roost"
 
 [[wish]]
 name = "preen"

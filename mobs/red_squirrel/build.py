@@ -283,11 +283,11 @@ def bury(mob):
 
 
 # The climb's paws hold the bark: a gripping leg slides back along the body (z, towards the tail) as the
-# body climbs past it, CLIMB_REACH in CLIMB_DUTY * CLIMB_CYCLE: 27.2 texels a second, 1.7 blocks, the
+# body climbs past it, CLIMB_REACH in CLIMB_DUTY * CLIMB_CYCLE: 56 texels a second, 3.5 blocks, the
 # plan's climb (#253).
-CLIMB_CYCLE = 0.2       # five strides a second, in short bursts
-CLIMB_DUTY = 0.5
-CLIMB_REACH = 1.7 * 16 * CLIMB_DUTY * CLIMB_CYCLE
+CLIMB_CYCLE = 0.15      # between six and seven strides a second
+CLIMB_DUTY = 0.4        # shorter than half: a longer grip would slide the paws out from under it
+CLIMB_REACH = 3.5 * 16 * CLIMB_DUTY * CLIMB_CYCLE
 
 
 def climb(mob):

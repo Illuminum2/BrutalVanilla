@@ -12,6 +12,7 @@ import brutalvanilla.lab.gen.BrownThroatedSlothClimb;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -484,11 +485,14 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
-	/** Every tick: off its feet it holds on to a log or leaves, and is never far out in the air. Collects the sides in order. */
+	/**
+	 * Every tick: off its feet it holds on to a log or leaves, and is never far out in the air. Collects the sides in order,
+	 * without the tops it bends over to.
+	 */
 	private static void watchHold(GameTestHelper helper, LabAnimal sloth, List<Direction> sides) {
 		helper.onEachTick(() -> {
 			Surface surface = sloth.surface();
-			if (surface == null) {
+			if (surface == null || surface.towards() == Direction.DOWN) {
 				return;
 			}
 			if (sides.isEmpty() || sides.getLast() != surface.towards()) {
@@ -624,13 +628,16 @@ public final class ClimbGameTest {
 		squirrel.automatic("tired");
 		var seen = new LinkedHashSet<Surface>();
 		Vec3[] before = {squirrel.position()};
+		List<Surface> sides = new ArrayList<>();
 		helper.onEachTick(() -> {
+			bends(helper, squirrel, sides);
 			Surface surface = squirrel.surface();
 			Vec3 step = squirrel.position().subtract(before[0]);
 			before[0] = squirrel.position();
 			if (!squirrel.isNoGravity()) {
 				helper.assertTrue(surface == null, "on its feet turned to " + surface);
-			} else if (step.y != 0 && step.horizontalDistanceSqr() == 0) {
+			} else if (step.y != 0 && step.horizontalDistanceSqr() == 0
+					&& (surface == null || surface.towards() != Direction.DOWN)) {
 				helper.assertTrue(surface != null && surface.heading() == (step.y > 0 ? Direction.UP : Direction.DOWN),
 						"moves " + step.y + " up turned to " + surface);
 				seen.add(surface);
@@ -647,6 +654,85 @@ public final class ClimbGameTest {
 				.thenExecute(() -> helper.assertTrue(seen.stream().anyMatch(s -> s.heading() == Direction.DOWN),
 						"never head first down: " + seen))
 				.thenSucceed();
+	}
+
+	/** At the top of a climb the body bends over the edge onto what it climbed and never stands up out of the tree. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSlothBendsOverTheTopOfAnOak(GameTestHelper helper) {
+		tree(helper);
+		bendsOverTheTop(helper, Species.BROWN_THROATED_SLOTH, "day");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSquirrelBendsOverTheTopOfAnOak(GameTestHelper helper) {
+		tree(helper);
+		bendsOverTheTop(helper, Species.RED_SQUIRREL, "tired");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theBearBendsOverTheTopOfAnOak(GameTestHelper helper) {
+		tree(helper);
+		bendsOverTheTop(helper, Species.BEAR, "idle");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSlothBendsOverTheTopOfABareTrunk(GameTestHelper helper) {
+		ground(helper);
+		trunk(helper, LOGS);
+		bendsOverTheTop(helper, Species.BROWN_THROATED_SLOTH, "day");
+	}
+
+	/** Two logs wide, under one layer of leaves. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSlothBendsOverTheTopOfAWideTrunk(GameTestHelper helper) {
+		flatTree(helper);
+		for (int dx = -1; dx <= 0; dx++) {
+			for (int dz = 0; dz <= 1; dz++) {
+				for (int y = FOOT; y < FOOT + LOGS; y++) {
+					helper.setBlock(TRUNK + dx, y, TRUNK + dz, Blocks.OAK_LOG);
+				}
+			}
+		}
+		bendsOverTheTop(helper, Species.BROWN_THROATED_SLOTH, "day");
+	}
+
+	private static void bendsOverTheTop(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting) {
+		LabAnimal animal = helper.spawn(type, BESIDE);
+		animal.automatic(setting);
+		List<Surface> sides = new ArrayList<>();
+		helper.onEachTick(() -> bends(helper, animal, sides));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!sides.isEmpty() && animal.surface() == null && animal.onGround()
+						&& carries(helper, animal.blockPosition().below()), "not up: " + animal.reason() + ", " + sides))
+				.thenExecute(() -> helper.assertTrue(sides.stream().anyMatch(side -> side != null && side.towards() == Direction.DOWN),
+						"did not bend over the top: " + sides))
+				.thenSucceed();
+	}
+
+	/**
+	 * It goes over the edges of its tree bent round them: on its way up there is tree beside its upper end, and it only goes
+	 * down head first from lying on the top, its head to that edge. {@code sides} are those it was on, null on its feet.
+	 */
+	private static void bends(GameTestHelper helper, LabAnimal animal, List<Surface> sides) {
+		Surface surface = animal.surface(), before = sides.isEmpty() ? null : sides.getLast();
+		if (surface != null && surface.heading() == Direction.UP) {
+			Vec3 front = animal.position().add(0, animal.bodyLength() - 0.1, 0);
+			helper.assertTrue(carries(helper, BlockPos.containing(front).relative(surface.towards())),
+					"stands up out of the tree at " + helper.relativeVec(animal.position()) + ": " + sides);
+		}
+		if (Objects.equals(surface, before)) {
+			return;
+		}
+		sides.add(surface);
+		if (surface != null && surface.heading() == Direction.DOWN) {
+			helper.assertTrue(new Surface(Direction.DOWN, surface.towards().getOpposite()).equals(before),
+					"does not bend over the edge down from " + before + " to " + surface);
+		}
+	}
+
+	private static boolean carries(GameTestHelper helper, BlockPos at) {
+		var state = helper.getLevel().getBlockState(at);
+		return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
 	}
 
 	/** Saved halfway up the trunk, a squirrel and a bear keep their hold after the load and climb on up. */
@@ -667,8 +753,10 @@ public final class ClimbGameTest {
 		double foot = helper.absoluteVec(BESIDE).y;
 		LabAnimal[] copy = {null};
 		double[] held = {0};
+		List<Surface> sides = new ArrayList<>();
 		helper.onEachTick(() -> {
 			if (copy[0] != null) {
+				bends(helper, copy[0], sides);
 				helper.assertTrue(copy[0].getY() >= held[0] - 1.0E-3, "fell to " + (copy[0].getY() - foot));
 			}
 		});
@@ -853,7 +941,11 @@ public final class ClimbGameTest {
 		double foot = helper.absoluteVec(BESIDE).y;
 		Vec3 trunk = helper.absoluteVec(new Vec3(TRUNK + 0.5, FOOT, TRUNK + 0.5));
 		var seen = new LinkedHashSet<String>();
-		helper.onEachTick(() -> seen.add(bear.behaviour() + ": " + bear.reason()));
+		List<Surface> sides = new ArrayList<>();
+		helper.onEachTick(() -> {
+			seen.add(bear.behaviour() + ": " + bear.reason());
+			bends(helper, bear, sides);
+		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(bear.getY() > foot + 3 && onLeaves(helper, bear)
 						&& !bear.isNoGravity(), "not up the tree: " + seen))
@@ -866,6 +958,39 @@ public final class ClimbGameTest {
 							"landed with its body in the trunk, " + out);
 				})
 				.thenSucceed();
+	}
+
+	/** At its ease it climbs; a young one with a wolf near scrambles up, faster. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theBearClimbsAtItsEase(GameTestHelper helper) {
+		LabAnimal bear = helper.spawn(Species.BEAR, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		climbsAt(helper, bear, "idle", "climb", 1.3);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aYoungBearScramblesFromAWolf(GameTestHelper helper) {
+		LabAnimal bear = helper.spawn(Species.BEAR, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		bear.setForm(LabAnimal.YOUNG);
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TRUNK + 10.5, FOOT, TRUNK + 0.5));
+		climbsAt(helper, bear, "morning", "scramble", 2);
+	}
+
+	/** Once at the bark of a tall trunk, over ten ticks, it plays this clip at this speed, in blocks per second. */
+	private static void climbsAt(GameTestHelper helper, LabAnimal animal, String setting, String gait, double speed) {
+		ground(helper);
+		trunk(helper, 8);
+		animal.automatic(setting);
+		var heights = new ArrayList<Double>();
+		helper.onEachTick(() -> {
+			if (UP_THE_TRUNK.equals(animal.surface()) && animal.gait().equals(gait)) {
+				heights.add(animal.getY());
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(heights.size() > 25, "does not " + gait + ": " + animal.gait() + ", " + animal.reason());
+			double climbed = (heights.get(25) - heights.get(15)) * 2;
+			helper.assertTrue(Math.abs(climbed - speed) < 0.05, "climbs " + climbed + " blocks a second");
+		});
 	}
 
 	/** Up in a tree the bear neither rears at a wolf in sight nor charges it off the crown: it watches. */

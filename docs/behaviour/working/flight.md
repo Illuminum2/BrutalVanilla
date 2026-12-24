@@ -47,6 +47,7 @@ a clip:
 | `circle(centre, radius, speed, effort)` | climbs to a height round a place and circles there, by its own beats |
 | `toward(to, speed, effort)` | flies there and past |
 | `after(other, speed)` | follows another in the air, on the same rising air |
+| `along(place, goes, turns, fastest)` | keeps a place by another in the air: goes with it, bends with it and closes the gap in 3 s, leaning no more than 30 degrees or 5 more than its curve takes |
 | `land(place, speed, effort)` | glides in, flares and touches down: `FLYING`, `LANDED` or `BLOCKED` |
 | `dive(at, speed)` | folds its wings and stoops at a point, which the caller sets ahead of prey that runs |
 | `skid()` | runs out on its feet after a strike that kills |
@@ -159,6 +160,11 @@ down it goes beyond: with air enough to pull out in, the bird tips over the edge
 falls on still wings until it has its speed, and swings up or glides on. It lands by gliding down to just above the place, then opening wings and
 tail (`flare`) until it hangs just over it. A landing that gets too fast or too
 high is flown again; that is a go-round, not a failure.
+
+An animal with wings that falls without flying, pushed off a roof or with its flight
+given up in the air, beats them against the fall (`AnimatedMob.flutterDown`): after 1.5 blocks it comes
+down at about 2.3 blocks/s, as the game's own chicken does, and unhurt. It can
+still take wing on the way down.
 
 Two birds that want the same place do not push each other off it: the later one sees
 it taken from 24 blocks and lands within four blocks beside it. In the air birds do not

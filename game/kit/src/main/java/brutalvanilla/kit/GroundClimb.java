@@ -3,10 +3,13 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.GroundPlan.Duration;
 import brutalvanilla.kit.TreeClimb.Place;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -24,11 +27,14 @@ public final class GroundClimb {
 	private static final int TRIES = 6, AVOID = 30 * SECOND;
 	/** Ticks about the crown between its ways along the underside of a branch, up to twice as many. Provisional. */
 	private static final int UNDER = 60 * SECOND;
+	/** Blocks across the crown it goes at most to see what it fled from. Provisional. */
+	private static final int LOOKOUT = 4;
 
 	/**
 	 * The plan's climb row.
 	 *
-	 * @param speed  blocks per second on the trunk, its {@code profile.moves.climb} gait's
+	 * @param speed  blocks per second on the trunk, its {@code profile.moves.climb} gait's; from a threat it climbs in
+	 *               the fastest gait there
 	 * @param hurry  blocks per second on its way to the trunk from a threat, its fastest gait on the ground
 	 * @param walk   the same with no threat, its wander's
 	 * @param stay   how long its flee stays at the foot of a tree, its {@code to}; null for a flee that goes elsewhere
@@ -104,9 +110,11 @@ public final class GroundClimb {
 	private final AnimatedMob mob;
 	private final Random random;
 	private final TreeClimb climb;
-	/** The foot of the trunk it is on its way to, and whether from danger. */
+	/** The foot of the trunk it is on its way to, and whether it goes there and climbs from danger. */
 	private @Nullable BlockPos foot;
 	private boolean urgent;
+	/** What it climbs from, until it is up and has looked for it. */
+	private @Nullable LivingEntity danger;
 	private boolean down;
 	/** Holding on where its way ended or it was loaded, it has not looked yet for a way on to the crown. */
 	private boolean looks;
@@ -154,7 +162,7 @@ public final class GroundClimb {
 
 	String gait() {
 		if (climb.moving()) {
-			return climb.gait(plan.gait());
+			return climb.gait(urgent ? mob.movingRig().gaitFor(mob.topClimbSpeed()).name() : plan.gait());
 		}
 		var gait = mob.isMoving() || !mob.getNavigation().isDone() ? mob.rig().gaitFor(urgent ? plan.hurry() : plan.walk())
 				: null;
@@ -206,16 +214,26 @@ public final class GroundClimb {
 			}
 		}
 		if (climb.moving()) {
-			if (down && think && distance <= plan.threatWithin(mob.isYoung())) {
-				List<Place> up = climb.up(mob.blockPosition());
+			if (think && distance <= plan.threatWithin(mob.isYoung())) {
+				List<Place> up = down ? climb.up(mob.blockPosition()) : null;
 				if (up != null) {
+					danger = threat;
 					go(up, false, "a threat below, up again");
 				}
+				hurry(!down);
 			}
 			return true;
 		}
 		if (foot != null) {
 			return approach(threat != null);
+		}
+		if (danger != null && climb.inTree() && !climb.holding()) {
+			List<Place> lookout = lookout(danger);
+			danger = null;
+			if (lookout != null) {
+				go(lookout, false, "to where it sees the danger");
+				return true;
+			}
 		}
 		if (!think && !fled || climb.inTree()) {
 			fled &= !climb.inTree();
@@ -256,7 +274,8 @@ public final class GroundClimb {
 		}
 		foot = trunk;
 		home = null;
-		urgent = start.urgent();
+		hurry(start.urgent());
+		danger = urgent ? threat : null;
 		due = false;
 		tries = 0;
 		reason = start.afterFlee() ? "up the tree it fled to" : urgent ? "up a tree from a threat"
@@ -298,6 +317,21 @@ public final class GroundClimb {
 		return true;
 	}
 
+	/** The way to the nearest place of the crown from where it sees that one, null where it does already or cannot. */
+	private @Nullable List<Place> lookout(LivingEntity danger) {
+		if (!danger.isAlive() || danger.level() != mob.level() || mob.hasLineOfSight(danger)) {
+			return null;
+		}
+		return climb.crown(climb.feet(), LOOKOUT).entrySet().stream()
+				.filter(place -> sees(place.getKey(), danger)).map(Map.Entry::getValue).findFirst().orElse(null);
+	}
+
+	private boolean sees(BlockPos feet, LivingEntity other) {
+		Vec3 eye = Vec3.atBottomCenterOf(feet).add(0, mob.getEyeHeight(), 0);
+		return mob.level().clip(new ClipContext(eye, other.getEyePosition(), ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, mob)).getType() == HitResult.Type.MISS;
+	}
+
 	private boolean giveUp() {
 		reason = "gave up its climb";
 		foot = null;
@@ -330,6 +364,7 @@ public final class GroundClimb {
 		if (!ways.isEmpty()) {
 			go(ways.get(random.nextInt(ways.size())), false, "about the branches");
 			wanders = true;
+			hurry(false);
 		}
 	}
 
@@ -341,8 +376,15 @@ public final class GroundClimb {
 		}
 		if (way != null) {
 			go(way, true, why);
+			hurry(false);
 		}
 		return way != null;
+	}
+
+	/** Climbs at its fastest from danger, else at its ease. */
+	private void hurry(boolean urgent) {
+		this.urgent = urgent;
+		climb.pace(urgent ? mob.topClimbSpeed() : plan.speed());
 	}
 
 	private void go(List<Place> way, boolean down, String why) {

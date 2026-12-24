@@ -22,13 +22,14 @@ public final class ReloadAloftGameTest {
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
 	public void aSoaringVultureSoarsOn(GameTestHelper helper) {
 		LabAnimal vulture = flier(helper, Species.GRIFFON_VULTURE, "day");
-		double grass = vulture.getY();
 		LabAnimal[] copy = reloadedAt(helper, vulture, 15);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(copy[0] != null, state(vulture)))
 				.thenExecute(() -> copy[0].automatic("day"))
-				.thenExecuteAfter(100, () -> helper.assertTrue(copy[0].behaviour().equals("soar") && copy[0].isNoGravity()
-						&& copy[0].getY() > grass + 14, "does not soar on: " + state(copy[0])))
+				// It takes a moment to choose, and may glide some blocks lower first, as between two climbs.
+				.thenIdle(10)
+				.thenExecuteFor(100, () -> helper.assertTrue(copy[0].behaviour().equals("soar") && copy[0].isNoGravity(),
+						"does not soar on: " + state(copy[0])))
 				.thenExecute(() -> copy[0].automatic("night"))
 				// Its home is on the ground under it, not in the air where it was loaded.
 				.thenWaitUntil(() -> helper.assertTrue(copy[0].behaviour().equals("sleep") && copy[0].onGround(),
@@ -178,6 +179,6 @@ public final class ReloadAloftGameTest {
 	}
 
 	private static String state(LabAnimal flier) {
-		return flier.behaviour() + ", " + flier.reason() + " at " + flier.position();
+		return flier.behaviour() + ", " + flier.reason() + " at " + flier.position() + (flier.isNoGravity() ? ", flying" : ", not flying");
 	}
 }

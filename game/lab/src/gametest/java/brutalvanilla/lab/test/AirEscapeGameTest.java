@@ -4,6 +4,7 @@ import brutalvanilla.kit.AirEscape;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundTime.Gate;
+import brutalvanilla.kit.MobAnimation;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
@@ -113,6 +114,54 @@ public final class AirEscapeGameTest {
 			helper.assertTrue(bird.onGround() && !bird.isNoGravity() && bird.getY() < grass + 0.5,
 					"not down, at " + bird.position() + ": " + seen);
 			helper.assertTrue(flew[0], "did not fly: " + seen);
+		});
+	}
+
+	/** With nothing under it that it flies from, it beats its wings against the fall. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)
+	public void aFallingChickenFluttersDownUnhurt(GameTestHelper helper) {
+		fluttersDown(helper, Species.CHICKEN, ChickenPlan.PLAN);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 200, padding = 48, skyAccess = true)
+	public void aFallingGullFluttersDownUnhurt(GameTestHelper helper) {
+		fluttersDown(helper, Species.EUROPEAN_HERRING_GULL, GULL_FLEE);
+	}
+
+	private static void fluttersDown(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan) {
+		Grazer bird = bird(helper, type);
+		double grass = bird.getY();
+		bird.snapTo(helper.absoluteVec(CENTRE.add(0, 10, 0)));
+		run(helper, bird, plan);
+		double[] fastest = {0};
+		helper.onEachTick(() -> {
+			if (bird.getY() < grass + 5) {
+				fastest[0] = Math.min(fastest[0], bird.getY() - bird.yo);
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(bird.onGround(), "still falling");
+			helper.assertTrue(bird.getHealth() == bird.getMaxHealth(), "hurt, " + bird.getHealth() + " left");
+			helper.assertTrue(fastest[0] > -0.15, "fell " + -fastest[0] + " blocks a tick");
+		});
+	}
+
+	/** A wolf on a rock beside its fall: it takes wing before it is down. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 48, skyAccess = true)
+	public void aFallingChickenTakesWingFromAWolf(GameTestHelper helper) {
+		Grazer chicken = bird(helper, Species.CHICKEN);
+		rock(helper);
+		chicken.snapTo(helper.absoluteVec(CENTRE.add(2, 10, 0)));
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, CENTRE.add(0, 6, 0));
+		boolean[] down = {false};
+		var seen = new ArrayList<String>();
+		boolean[] flew = run(helper, chicken, ChickenPlan.PLAN, seen);
+		helper.onEachTick(() -> down[0] |= chicken.onGround() && !flew[0]);
+		helper.succeedWhen(() -> {
+			helper.assertFalse(down[0], "fell to the ground: " + seen);
+			helper.assertTrue(flew[0], "never flew: " + seen);
+			helper.assertTrue(chicken.onGround() && !chicken.isNoGravity(),
+					"not down, at " + helper.relativeVec(chicken.position()) + ": " + seen);
 		});
 	}
 
@@ -322,6 +371,27 @@ public final class AirEscapeGameTest {
 				})
 				.thenWaitUntil(() -> helper.assertTrue(hen.onGrass(), "not down: " + hen.seen))
 				.thenExecute(() -> helper.assertTrue(hen.flights == 0, "flew: " + hen.seen))
+				.thenSucceed();
+	}
+
+	/** Its plan makes do with the ground: on a flat field at night it sleeps where it is. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	public void aChickenWithNoRoostSleepsOnTheGround(GameTestHelper helper) {
+		Grazer chicken = bird(helper, Species.CHICKEN);
+		var routine = new GroundRoutine(ChickenPlan.PLAN, chicken, Marks.SITE, 1);
+		routine.drives(0, 1, false);
+		long[] time = {NIGHT};
+		helper.onEachTick(() -> routine.tick(time[0]));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue("sleep".equals(routine.behaviour())
+						&& chicken.phase() == MobAnimation.Phase.HOLD, "not asleep: " + routine.reason()))
+				.thenIdle(100)
+				.thenExecute(() -> {
+					helper.assertTrue("sleep".equals(routine.behaviour()), "got up: " + routine.reason());
+					routine.drives(0, 0, false);
+					time[0] = MORNING;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(chicken.action() == null, "still asleep in the morning"))
 				.thenSucceed();
 	}
 

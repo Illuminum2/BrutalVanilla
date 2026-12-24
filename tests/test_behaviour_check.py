@@ -317,6 +317,12 @@ class Merge(unittest.TestCase):
         self.assertEqual(merged["graze"]["template"], "feed")
 
 
+class CoverageTests(unittest.TestCase):
+    def test_what_a_flight_plays_itself_needs_no_behaviour(self):
+        warned = {key for _, _, key, _ in bc.check(ROOT, ["chicken", "golden_eagle"])}
+        self.assertFalse(warned & {"clip take_off", "clip land", "clip skid"})
+
+
 class SpeedsTests(unittest.TestCase):
     def test_flying_clips_are_exempt_and_ground_clips_keep_their_factor(self):
         """#253: a wingbeat or glide keeps its own pace; a ground gait still shows its natural speed and factor."""

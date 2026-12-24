@@ -5,9 +5,11 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Random;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Blocks;
@@ -28,15 +30,20 @@ public final class YoungFliersGameTest {
 	private static final Vec3 PARENT = new Vec3(18.5, 2, 12.5), YOUNG = new Vec3(14.5, 2, 12.5), FAR = new Vec3(4.5, 2, 12.5);
 
 	/**
-	 * Its parent soars: it goes up too and stays by it. Its parent comes down: it lands beside it and stays down. Apart
-	 * from the other tests: a carcass in one of theirs, within the 96 blocks a vulture sees, called the parent off.
+	 * Its parent soars: it goes up too and stays by it. Its parent comes down: it lands beside it and stays down. Where the
+	 * young one stands and which way both face differ from place to place, as the parent's id does. Apart from the other
+	 * tests: a carcass in one of theirs, within the 96 blocks a vulture sees, called the parent off.
 	 */
 	@GameTest(structure = PAD, environment = APART, maxTicks = 2400, padding = 48, skyAccess = true)
 	public void aYoungVultureGoesUpAndComesDownWithItsParent(GameTestHelper helper) {
 		Walls.open(helper);
 		pad(helper);
 		Grazer parent = grown(helper, Species.GRIFFON_VULTURE, PARENT);
-		Grazer young = young(helper, Species.GRIFFON_VULTURE, YOUNG, "morning");
+		Random starts = new Random(parent.getUUID().getLeastSignificantBits());
+		Vec3 aside = new Vec3(PARENT.x - YOUNG.x, 0, 0).yRot(starts.nextFloat() * Mth.TWO_PI);
+		Grazer young = young(helper, Species.GRIFFON_VULTURE, PARENT.add(aside), "morning");
+		parent.setYRot(starts.nextFloat() * 360);
+		young.setYRot(starts.nextFloat() * 360);
 		double grass = parent.getY();
 		helper.startSequence()
 				.thenExecuteFor(60, () -> helper.assertTrue(!young.isNoGravity() && !young.behaviour().equals(FOLLOW),
@@ -45,7 +52,7 @@ public final class YoungFliersGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(parent.getY() > grass + 30, "its parent does not soar: "
 						+ parent.behaviour()))
 				.thenIdle(200)
-				.thenExecuteFor(200, () -> {
+				.thenExecuteFor(400, () -> {
 					helper.assertTrue(young.behaviour().equals(FOLLOW) && young.isNoGravity(),
 							"does not follow: " + state(young, parent));
 					helper.assertTrue(young.distanceTo(parent) < 20 && young.distanceTo(parent) > 1.5,

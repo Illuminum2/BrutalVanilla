@@ -124,6 +124,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final int PLACE_TRIES = 6;
 	/** Strolls in a row that only a drop it could not climb back leads to, before it takes one rather than stay there. */
 	private static final int DROP_TRIES = 8;
+	/** Times it sets out for its rest place, or finds none, before the ground will do where its plan allows that. */
+	private static final int REST_TRIES = 3;
 	/**
 	 * Blocks a path brings it nearer to its group at least, else it gives up, and how long it then sees to its other
 	 * needs. Provisional.
@@ -144,6 +146,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** By the nearest block it looked for: until when a walk onto it that found no way is not searched again. */
 	private final Map<BlockPos, Integer> noWayUntil = new HashMap<>();
 	private int dropsRefused;
+	/** How often it looked for its rest place since rest was due. */
+	private int restTries;
 	/** Where it started: its home until it finds its plan's home place. */
 	private BlockPos spawn;
 	/** The wander of the walk it is on: a seasonal one while its season is open ({@link GroundPlan#wanderIn}). */
@@ -1273,6 +1277,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		GroundPlan.Feed meal = then != null ? then
 				: plan.feedFor(hunger, now, season, f -> due(f) && (food(f, mob.blockPosition()).eligible() || served(f)
 						|| beside(f) != null));
+		if (!plan.wantsRest(tired, now)) {
+			restTries = 0;
+		}
 		String noRest = noRestHere();
 		calls.roll(THINK, now, random);
 		boolean restElsewhere = noRest != null && !recovering && !tooAfraid() && plan.wantsRest(tired, now);
@@ -1358,6 +1365,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			endStep();
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && restsFirst;
+			restTries += restFirst ? 1 : 0;
 			// With no rest place to go to, it hunts rather than starve.
 			if (restFirst && (toRestPlace() || toRoost() || startsHunt() || startsDig()) || toFood(now)
 					|| restElsewhere && !restFirst && toRestPlace() || toGoing() || toWater()) {
@@ -3319,7 +3327,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (tooAfraid()) {
 			return "too afraid to lie down";
 		}
-		return plan.rest().at().refuses(site.place(mob.level(), mob.blockPosition()));
+		GroundRestPlace at = plan.rest().at();
+		return at.groundWillDo() && restTries >= REST_TRIES ? null
+				: at.refuses(site.place(mob.level(), mob.blockPosition()));
 	}
 
 	/**

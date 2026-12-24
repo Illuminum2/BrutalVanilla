@@ -49,11 +49,16 @@ sees its parent it does not soar or fly to its ledge without need. A young bat
 flies to its parent at its flying gait, also up from the ground, and goes on
 flitting about it; hungry, it feeds on the way. A young flier keeps its parent as
 far off as it sees or hears it, whichever is further (48 blocks for the bat,
-which sees 16); further off than that it is lost to it. Both fly to 2.5 blocks from the
-parent, no nearer. They aim at where the parent will be in 1.5 seconds,
-fly along with it at its speed and round its curves once by it, and
-one that has fallen behind over the ground hurries, up to 1.35 times its cruise; below
-its parent it keeps to its cruise, at which it climbs best. One that finds no place to land by its parent, or that
+which sees 16); further off than that it is lost to it. Far off, or
+where the parent hardly moves, both fly to 2.5 blocks from it, no nearer, and
+aim at where it will be in 1.5 seconds. One that has fallen behind over the
+ground hurries, up to 1.35 times its cruise; below its parent it keeps to its
+cruise, at which it climbs best. Within 4 of its own turning circles of a
+parent on its way it flies along with it (`Wings.along`): in a place two of the
+parent's wing spans behind, which drifts from side to side, at its speed and
+round its curves. That place lies 0.75 wing spans lower, so that their wings do
+not meet, and level where the parent goes down, so that the young one does not
+come down before it. As long as it moves it does not give up. One that finds no place to land by its parent, or that
 something in its way holds up (for 2 to 8 seconds), lives for 30 seconds as
 with none in sight. These numbers are provisional. The young rest at their own
 ledge or roost (`YoungFliersGameTest`).

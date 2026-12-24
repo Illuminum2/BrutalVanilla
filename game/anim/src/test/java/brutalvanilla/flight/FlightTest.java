@@ -1,5 +1,6 @@
 package brutalvanilla.flight;
 
+import static brutalvanilla.flight.Airframe.square;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -352,6 +353,56 @@ class FlightTest {
 			z = roaming.z();
 		}
 		assertTrue(patches >= 600 / 50 && patches <= 600 / 18, patches + " patches");
+	}
+
+	@Test
+	void keepsItsPlaceByAnotherThatSoars() {
+		for (Airframe frame : BIRDS) {
+			for (int seed = 0; seed < 24; seed++) {
+				Random random = new Random(seed);
+				double radius = square(frame.cruise()) / (Airframe.GRAVITY * Math.tan(Math.toRadians(27)));
+				Roaming roaming = new Roaming(random, radius);
+				Flight leads = new Flight(frame, 60), follows = new Flight(frame, 55 + 10 * random.nextDouble());
+				leads.flyer.start(6 * random.nextDouble(), frame.cruise(), 0);
+				follows.flyer.start(6 * random.nextDouble(), frame.cruise(), 0);
+				follows.x = 30 * (random.nextDouble() - 0.5);
+				follows.z = 30 * (random.nextDouble() - 0.5);
+				int side = seed % 2 == 0 ? 1 : -1;
+				int near = 0, steps = 0;
+				double bank = 0, rolling = 0;
+				String of = "seed " + seed + " of span " + frame.span();
+				for (double t = 0; t < 180; t += DT) {
+					if (roaming.step(-leads.x, -leads.z, DT)) {
+						side = -side;
+					}
+					double rises = roaming.inside(-leads.x, -leads.z) ? 1.2 : 0;
+					leads.look(rises);
+					double up = 60 - leads.y;
+					leads.pilot.circle(roaming.x() - leads.x, up + roaming.bottom(), up + roaming.top(),
+							roaming.z() - leads.z, roaming.radius(), side, frame.cruise(), 0.6);
+					leads.moved();
+					follows.look(rises);
+					follows.pilot.along(leads.x - follows.x, leads.y - follows.y, leads.z - follows.z,
+							leads.flyer.dx() / DT, leads.flyer.dy() / DT, leads.flyer.dz() / DT,
+							leads.flyer.bend() * leads.flyer.forward(), 1.35 * frame.cruise(), 1);
+					follows.moved();
+					if (t > 30) {
+						double off = Math.hypot(Math.hypot(leads.x - follows.x, leads.z - follows.z), leads.y - follows.y);
+						// Wider only for the moment in which the other rolls into a new circle.
+						assertTrue(off < 15, of + ": " + off + " off its place at " + t);
+						near += off < 4 ? 1 : 0;
+						steps++;
+						double roll = (follows.flyer.bank() - bank) / DT;
+						assertTrue(steps < 3 || Math.abs(roll - rolling) < 0.5, of + " jerks at " + t);
+						rolling = roll;
+						assertTrue(Math.abs(follows.flyer.bank()) < Math.toRadians(45),
+								of + " leans " + Math.toDegrees(follows.flyer.bank()) + " at " + t);
+					}
+					bank = follows.flyer.bank();
+				}
+				assertTrue(near > 0.75 * steps, of + ": by its place for " + near + " of " + steps);
+			}
+		}
 	}
 
 	@Test
