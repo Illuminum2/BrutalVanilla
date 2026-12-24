@@ -1,0 +1,131 @@
+package brutalvanilla.kit;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/** What there is round a flying animal: ground, crowns and roofs, free ways, and where the world stands still. */
+final class AirSpace {
+	/** Blocks round a goal that may be its own: the crown or the rock it lies on. */
+	static final double NEAR = 3;
+	/** Blocks it stays short of the chunks whose animals stand still. */
+	static final double SHORT_OF = 4;
+
+	private final AnimatedMob mob;
+
+	AirSpace(AnimatedMob mob) {
+		this.mob = mob;
+	}
+
+	/** Whether animals move there: past the edge of the ticking chunks it would hang still in the air. */
+	boolean ticks(double x, double z) {
+		return ((ServerLevel) mob.level()).isPositionEntityTicking(BlockPos.containing(x, mob.getY(), z));
+	}
+
+	/** Whether it can fly straight to that column: it turns off short of the ticking edge. */
+	boolean reaches(double x, double z) {
+		double way = Math.max(1, Math.hypot(x - mob.getX(), z - mob.getZ()));
+		return ticks(x + (x - mob.getX()) / way * SHORT_OF, z + (z - mob.getZ()) / way * SHORT_OF);
+	}
+
+	/** The top of the highest ground, water, tree or roof of a column. */
+	int height(double x, double z) {
+		return mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+	}
+
+	/** Blocks of free air under it. */
+	double below() {
+		double under = mob.getY() - height(mob.getX(), mob.getZ());
+		if (under > -0.5) {
+			return under;
+		}
+		Vec3 feet = mob.position().add(0, 0.1, 0);
+		HitResult hit = mob.level().clip(new ClipContext(feet, feet.add(0, -16, 0), ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.ANY, mob));
+		return feet.y - hit.getLocation().y;
+	}
+
+	boolean overWater() {
+		BlockPos ground = BlockPos.containing(mob.getX(), height(mob.getX(), mob.getZ()) - 0.5, mob.getZ());
+		return !mob.level().getFluidState(ground).isEmpty();
+	}
+
+	/** Whether it is under a roof or a crown, where the ground's height says nothing. */
+	boolean covered() {
+		return height(mob.getX(), mob.getZ()) > mob.getEyeY();
+	}
+
+	/** Whether something over a goal keeps it from being reached from above. */
+	boolean roofed(Vec3 to) {
+		int roof = height(to.x, to.z);
+		return roof > to.y + 1 && roof > mob.getY();
+	}
+
+	/** Whether its body, feet and head, has a free way from one place to another. */
+	boolean seen(Vec3 from, Vec3 to) {
+		return clear(from.add(0, 0.1, 0), to.add(0, 0.1, 0))
+				&& clear(from.add(0, mob.getBbHeight(), 0), to.add(0, mob.getBbHeight(), 0));
+	}
+
+	boolean clear(Vec3 from, Vec3 to) {
+		return mob.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob))
+				.getType() == HitResult.Type.MISS;
+	}
+
+	/** A place, or the top of the snow or slab that lies in its block. */
+	Vec3 onTop(Vec3 place) {
+		BlockPos in = BlockPos.containing(place);
+		double top = mob.level().getBlockState(in).getCollisionShape(mob.level(), in).max(Direction.Axis.Y);
+		return new Vec3(place.x, Math.max(place.y, in.getY() + top), place.z);
+	}
+
+	/** The highest ground, tree or roof a circle of that radius from here can lie over. */
+	double highestAround(double radius) {
+		double top = height(mob.getX(), mob.getZ());
+		for (int i = 0; i < 16; i++) {
+			double way = (i % 2 + 1) * radius;
+			double side = i * Math.PI / 8;
+			top = Math.max(top, height(mob.getX() + way * Math.cos(side), mob.getZ() + way * Math.sin(side)));
+		}
+		return top;
+	}
+
+	/** A free place on dry ground short of the ticking edge, as near to a heading as there is one; null with none. */
+	@Nullable Vec3 groundAhead(double heading) {
+		double way = Math.clamp(4 * below(), 6, 24);
+		for (int i = 0; i < 8; i++) {
+			double turned = heading + turn(i);
+			double x = mob.getX() - Math.sin(turned) * way, z = mob.getZ() + Math.cos(turned) * way;
+			BlockPos ground = BlockPos.containing(x, height(x, z) - 0.5, z);
+			Vec3 spot = Vec3.atBottomCenterOf(ground).add(0, mob.level().getBlockState(ground)
+					.getCollisionShape(mob.level(), ground).max(Direction.Axis.Y), 0);
+			if (reaches(x, z) && mob.level().getFluidState(ground).isEmpty() && Double.isFinite(spot.y)
+					&& mob.level().noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(spot.add(0, 0.1, 0)))) {
+				return spot;
+			}
+		}
+		return null;
+	}
+
+	/** The heading from it to a place, radians; the way it faces for one right above or below it. */
+	double headingTo(Vec3 to) {
+		double x = to.x - mob.getX(), z = to.z - mob.getZ();
+		return x * x + z * z < 1 ? mob.getYRot() * Mth.DEG_TO_RAD : Math.atan2(-x, z);
+	}
+
+	/** How far to the right of a heading a place lies from it, in radians; left is negative. */
+	double off(Vec3 to, double heading) {
+		return Math.IEEEremainder(headingTo(to) - heading, 2 * Math.PI);
+	}
+
+	/** The turns to try one after another, 0 to 7: none, then eighths to either side. */
+	static double turn(int i) {
+		return (i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * Math.PI / 4;
+	}
+}
