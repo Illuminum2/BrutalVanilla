@@ -306,7 +306,7 @@ public final class StoopDriver {
 		if (turnsIn) {
 			wings.toward(above, speed, Wings.HARD);
 		} else {
-			wings.soar(above, CIRCLE * height, speed);
+			wings.circle(above, CIRCLE * height, speed);
 		}
 		return true;
 	}

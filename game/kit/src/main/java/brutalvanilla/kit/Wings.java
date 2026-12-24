@@ -5,6 +5,8 @@ import brutalvanilla.flight.Airframe;
 import brutalvanilla.flight.FlightSignal;
 import brutalvanilla.flight.Flyer;
 import brutalvanilla.flight.Pilot;
+import brutalvanilla.flight.Roaming;
+import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -67,6 +69,11 @@ public final class Wings {
 	/** Blocks per second the air it soars in rises more than it sinks, at most; and how fast that sets in. */
 	private static final double LIFT = 2, SETS_IN = 1.5;
 
+	/** How much faster it glides from one patch of rising air to the next. */
+	private static final double GLIDES_ON = 1.2;
+	/** Radians of bank from which it is turning. */
+	private static final double LEANS = 0.05;
+
 	/** Ticks a take-off may wait for the animal to get out of what it does. */
 	private static final int READY = 3 * SECOND;
 	/** Blocks ahead that are free where it takes off to, if any way is. */
@@ -107,6 +114,8 @@ public final class Wings {
 	private int allowed;
 	/** Centre of the circle it flies while it has no goal. */
 	private @Nullable Vec3 round;
+	/** The patches of rising air it soars in, once it has soared. */
+	private @Nullable Roaming roaming;
 	private Vec3 stuckAt = Vec3.ZERO;
 	private int stuck;
 
@@ -190,27 +199,54 @@ public final class Wings {
 					-Math.sin(flyer.heading()) * radius * side);
 		}
 		look(null, 0);
-		pilot.circle(round.x - mob.getX(), round.y - mob.getY(), round.z - mob.getZ(), radius, side, cruise(), CALM);
+		pilot.circle(round.x - mob.getX(), round.y - mob.getY(), round.y - mob.getY(), round.z - mob.getZ(), radius, side, cruise(), CALM);
 		step();
 	}
 
-	/** Soars in a circle: on the air that rises by day under the open sky, else on beats. */
-	public void soar(Vec3 centre, double radius, double speed) {
-		if (!ready(centre)) {
+	/**
+	 * Soars about a place: on air that rises in patches by day under the open sky, else on beats. It circles in one patch
+	 * for a while and glides on to the next.
+	 *
+	 * @param area radius of its common circle; it strays up to three times as far from the place
+	 */
+	public void soar(Vec3 place, double area, double speed) {
+		if (!ready(place)) {
 			return;
 		}
+		if (roaming == null) {
+			roaming = new Roaming(new Random(mob.getUUID().getLeastSignificantBits()), area);
+		}
+		double dx = place.x - mob.getX(), dz = place.z - mob.getZ();
+		if (roaming.step(dx, dz, TICK)) {
+			side = 0;
+		}
+		boolean inside = roaming.inside(dx, dz);
+		double up = place.y - mob.getY();
+		// Faster through the air that does not carry it.
+		circle(dx + roaming.x(), up + roaming.bottom(), up + roaming.top(), dz + roaming.z(), roaming.radius(),
+				inside ? speed : GLIDES_ON * speed, inside);
+	}
+
+	/** Soars in a circle: on the air that rises by day under the open sky, else on beats. */
+	public void circle(Vec3 centre, double radius, double speed) {
+		if (ready(centre)) {
+			double up = centre.y - mob.getY();
+			circle(centre.x - mob.getX(), up, up, centre.z - mob.getZ(), radius, speed, true);
+		}
+	}
+
+	private void circle(double x, double low, double high, double z, double radius, double speed, boolean warm) {
 		goal = null;
 		round = null;
-		BlockPos here = mob.blockPosition();
-		boolean rises = mob.level().isBrightOutside() && mob.level().canSeeSky(here);
+		boolean rises = warm && mob.level().isBrightOutside() && mob.level().canSeeSky(mob.blockPosition());
 		double sinks = 1.15 * cruise() / flyer.frame().glideRatio();
-		double over = centre.y - mob.getY();
-		look(null, rises ? Mth.clamp(sinks + 0.25 * over, 0, sinks + LIFT) * Math.min(1, room / RISES_FROM) : 0);
-		if (Math.hypot(centre.x - mob.getX(), centre.z - mob.getZ()) < radius / 2) {
-			// Wherever it comes from, it goes round the way it is turning already.
-			side = flyer.bank() < 0 ? -1 : 1;
+		look(null, rises ? Mth.clamp(sinks + 0.25 * high, 0, sinks + LIFT) * Math.min(1, room / RISES_FROM) : 0);
+		if (side == 0 || Math.hypot(x, z) < radius / 2) {
+			// Wherever it comes from, it goes round the way that turns it least.
+			side = Math.abs(flyer.bank()) > LEANS ? flyer.bank() < 0 ? -1 : 1
+					: -Math.cos(flyer.heading()) * x - Math.sin(flyer.heading()) * z < 0 ? -1 : 1;
 		}
-		pilot.circle(centre.x - mob.getX(), over, centre.z - mob.getZ(), radius, side, speed, CALM);
+		pilot.circle(x, low, high, z, radius, side, speed, CALM);
 		step();
 	}
 
@@ -337,9 +373,9 @@ public final class Wings {
 		airborne = true;
 		start();
 		room = below();
-		double[] leap = room < 3 ? FROM_GROUND : to.y < mob.getY() - 1 ? TO_DROP : FROM_PERCH;
-		double share = Math.min(1, flyer.frame().stall() / FULL_LEAP);
 		pilot.surroundings(0, room, Double.NEGATIVE_INFINITY, 0);
+		double[] leap = room < 3 ? FROM_GROUND : pilot.drops() || to.y < mob.getY() - 1 ? TO_DROP : FROM_PERCH;
+		double share = Math.min(1, flyer.frame().stall() / FULL_LEAP);
 		pilot.leap(mob.getYRot() * Mth.DEG_TO_RAD, leap[0] * share, leap[1] * share, to.y - mob.getY());
 	}
 

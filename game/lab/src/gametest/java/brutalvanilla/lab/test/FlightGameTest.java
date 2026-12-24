@@ -75,10 +75,11 @@ public final class FlightGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "not at its ledge: " + flier.trace));
 	}
 
-	/** A wall too high for it keeps it from its ledge while it is over a pool: it does not come down in that to drown. */
+	/** Its ledge walled in behind a pool and a high wall: having given it up, it does not come down in the pool to drown. */
 	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
 	public void doesNotComeDownInAPoolShortOfItsLedge(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DUSK);
+		wallInLedge(helper);
 		pool(helper, 20);
 		neverDrowns(helper, flier);
 		helper.startSequence()
@@ -322,8 +323,8 @@ public final class FlightGameTest {
 	}
 
 	/**
-	 * Coming down to a carcass walled in under a roof: it gives the carcass up, says why, and soars again
-	 *; it does not try that carcass again at once.
+	 * Coming down to a carcass walled in under a roof: it gives the carcass up, says why, and soars
+	 * again; it does not try that carcass again at once.
 	 */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void givesUpACarcassUnderARoof(GameTestHelper helper) {
@@ -363,14 +364,7 @@ public final class FlightGameTest {
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void comesDownWhereItIsWhenItsLedgeIsRoofedOver(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DUSK);
-		for (int x = LEDGE.getX() - 1; x <= LEDGE.getX() + 1; x++) {
-			for (int z = LEDGE.getZ() - 1; z <= LEDGE.getZ() + 1; z++) {
-				boolean wall = x != LEDGE.getX() || z != LEDGE.getZ();
-				for (int y = LEDGE.getY() + (wall ? 0 : 2); y <= LEDGE.getY() + 5; y++) {
-					helper.setBlock(x, y, z, Blocks.STONE);
-				}
-			}
-		}
+		wallInLedge(helper);
 		neverInABlock(helper, flier);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("gave up"))
@@ -381,6 +375,17 @@ public final class FlightGameTest {
 					helper.assertTrue(flier.driver.reason().contains("out of reach"), "why: " + flier.trace);
 				})
 				.thenSucceed();
+	}
+
+	private static void wallInLedge(GameTestHelper helper) {
+		for (int x = LEDGE.getX() - 1; x <= LEDGE.getX() + 1; x++) {
+			for (int z = LEDGE.getZ() - 1; z <= LEDGE.getZ() + 1; z++) {
+				boolean wall = x != LEDGE.getX() || z != LEDGE.getZ();
+				for (int y = LEDGE.getY() + (wall ? 0 : 2); y <= LEDGE.getY() + 5; y++) {
+					helper.setBlock(x, y, z, Blocks.STONE);
+				}
+			}
+		}
 	}
 
 	/** On the ground at dusk, neither hungry nor tired: its {@code fly_to}'s own start takes it up to its ledge. */
