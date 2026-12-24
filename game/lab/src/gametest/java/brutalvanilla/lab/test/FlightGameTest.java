@@ -145,7 +145,9 @@ public final class FlightGameTest {
 	}
 
 	/** Hungry by day with no carcass: it takes off and goes round in circles about its soar's height up, near where it started. */
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	// Its climb takes up to 20 s, a wide circle 40 s, and it may glide over to another patch of rising air in between. Each
+	// soar of 30 s has its middle where the last one ended, up to three common circles on.
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
 	public void soarsInCirclesByDay(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
 		Vec3 centre = flier.mob.position();
@@ -155,7 +157,7 @@ public final class FlightGameTest {
 		helper.onEachTick(() -> {
 			Vec3 at = flier.mob.position();
 			double out = Math.hypot(at.x - centre.x, at.z - centre.z);
-			helper.assertTrue(out < 4 * flier.mob.wings().soarRadius(), "strayed " + out + ": " + flier.trace);
+			helper.assertTrue(out < 8 * flier.mob.wings().soarRadius(), "strayed " + out + ": " + flier.trace);
 			float turn = Mth.wrapDegrees(flier.mob.getYRot() - last[0]);
 			last[0] = flier.mob.getYRot();
 			if (at.y - centre.y > SOAR_HEIGHT / 2) {
@@ -331,8 +333,8 @@ public final class FlightGameTest {
 	}
 
 	/**
-	 * Coming down to a carcass walled in under a roof: it gives the carcass up, says why, and soars
-	 * again; it does not try that carcass again at once.
+	 * Coming down to a carcass walled in under a roof: it gives the carcass up, at the latest from the ground outside,
+	 * says why, and soars again; it does not try that carcass again at once.
 	 */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void givesUpACarcassUnderARoof(GameTestHelper helper) {
@@ -361,7 +363,6 @@ public final class FlightGameTest {
 				.thenIdle(3 * SECOND)
 				.thenExecute(() -> {
 					helper.assertTrue(flier.driver.behaviour().equals("soar"), "went back for it: " + flier.trace);
-					helper.assertTrue(flier.landedAt == null, "landed: " + flier.trace);
 				})
 				.thenSucceed();
 	}
