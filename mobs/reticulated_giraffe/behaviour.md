@@ -39,7 +39,7 @@ What the idea leaves open, or the real animal does differently:
 | `tail_swish` | now and then (gesture) | `tail` swings to the side, tuft late |
 | `run` | fleeing | four legs at a gallop, shins fold high; `neck` pumps strongly forward and back with the stride; `tail` curled up |
 | `browse` | eating | `neck` and `neck_upper` stretch up and forward, `head` tilts up; tugs, then `jaw` chews (the loop) |
-| `drink` | at water; at a low shrub when no tree fed it | front legs splay, `neck` and `neck_upper` lower in an arc, `head` dips (the loop); fast rise |
+| `drink` | at water; at a low shrub with no leaves overhead near | front legs splay, `neck` and `neck_upper` lower in an arc, `head` dips (the loop); fast rise |
 | `sleep` | going to sleep, asleep, waking | forelegs and shins fold, then hind; `body` down; `neck` upright; neck curls back, `head` on the rump (the loop); rump up first, stretch |
 
 ## Gait

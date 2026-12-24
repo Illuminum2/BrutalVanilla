@@ -101,8 +101,41 @@ public final class FoodReachGameTest {
 	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
 	public void theGiraffeSplaysItsLegsForAShrub(GameTestHelper helper) {
 		var giraffe = new Animal(helper, Species.RETICULATED_GIRAFFE, ReticulatedGiraffePlan.PLAN, LabAnimal.DAY);
-		giraffe.stand(Blocks.AZALEA.defaultBlockState(), START.south(6), 1);
+		giraffe.stand(Blocks.OAK_SAPLING.defaultBlockState(), START.south(6), 1);
 		giraffe.eats("browse_low");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theMooseTakesTheBushNearbyNotTheGrassFarOff(GameTestHelper helper) {
+		var moose = new Animal(helper, Species.MOOSE, MoosePlan.PLAN, LabAnimal.DAY);
+		moose.stand(Blocks.AZALEA.defaultBlockState(), START.south(4), 1);
+		moose.meadow(START.north(11));
+		moose.eatsFirst("graze", "graze_low");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theElephantTakesTheLeavesNearbyNotTheGrassFarOff(GameTestHelper helper) {
+		var elephant = new Animal(helper, Species.AFRICAN_BUSH_ELEPHANT, AfricanBushElephantPlan.PLAN, LabAnimal.DAY);
+		elephant.crown(START.south(5).above(3));
+		elephant.meadow(START.north(11));
+		elephant.eatsFirst("browse", "graze");
+	}
+
+	/** The food its plan puts first is worth a short walk past another. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theElephantGoesPastASaplingToTheGrass(GameTestHelper helper) {
+		var elephant = new Animal(helper, Species.AFRICAN_BUSH_ELEPHANT, AfricanBushElephantPlan.PLAN, LabAnimal.DAY);
+		elephant.crown(START.south(4).above(3));
+		elephant.meadow(START.north(7));
+		elephant.eatsFirst("graze", "browse");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void theElephantOnAMeadowGrazesBesideASapling(GameTestHelper helper) {
+		var elephant = new Animal(helper, Species.AFRICAN_BUSH_ELEPHANT, AfricanBushElephantPlan.PLAN, LabAnimal.DAY);
+		elephant.meadow(START);
+		elephant.stand(Blocks.OAK_SAPLING.defaultBlockState(), START.south(3), 1);
+		elephant.eatsFirst("graze", "browse");
 	}
 
 	/** Leaves over its reach are no food to it. */
@@ -164,6 +197,20 @@ public final class FoodReachGameTest {
 			for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-2, 0, -2), middle.offset(2, 1, 2))) {
 				helper.setBlock(pos, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
 			}
+		}
+
+		/** Grass three blocks across round there, under the feet. */
+		void meadow(BlockPos middle) {
+			for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-1, -1, -1), middle.offset(1, -1, 1))) {
+				helper.setBlock(pos, Blocks.GRASS_BLOCK);
+			}
+		}
+
+		/** It comes to eat this, and not the other before it. */
+		void eatsFirst(String behaviour, String other) {
+			helper.onEachTick(() -> helper.assertFalse(routine.behaviour().equals(other), state()));
+			helper.succeedWhen(() -> helper.assertTrue(routine.behaviour().equals(behaviour) && mob.action() != null
+					&& mob.phase() == Phase.HOLD, state()));
 		}
 
 		/** It comes to eat, and for a second of that its mouth is at its food. */

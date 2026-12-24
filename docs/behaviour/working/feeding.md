@@ -72,7 +72,11 @@ the gull is tall, so for a feed eaten afloat water one block deep is shallows.
 Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
-does not feed (#375). Only the food of the feed it chose ends its bout.
+does not feed (#375). That holds where it stands. When it has to walk, distance
+counts too: it leaves that feed's food for another's less than half as far
+away, unless it is within 8 blocks (`GroundRoutine.worthTheWay`). A step or
+two from the food it went to it no longer changes its mind.
+Only the food of the feed it chose ends its bout.
 The compiler emits every basic feed in plan order and refuses the plan
 by the key of one that cannot run. A feed with a `season` starts only then
 (`GroundSeason`, `tools/ground_season.py`): the routine asks for the season
