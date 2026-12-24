@@ -122,6 +122,7 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 		entity.updateEarLock(now, EAR_FADE, targetYaw);
 		state.earLock = entity.earLockWeight();
 		state.earYaw = entity.earYaw();
+		entity.showFlight(partialTicks);
 		entity.animPlayer().update(
 				now,
 				entity.isAlive(),

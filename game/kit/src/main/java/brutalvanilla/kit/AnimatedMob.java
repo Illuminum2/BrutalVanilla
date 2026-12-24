@@ -5,6 +5,10 @@ import brutalvanilla.anim.AnimPlayer;
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.anim.Odometer;
+import brutalvanilla.flight.FlightGaits;
+import brutalvanilla.flight.FlightPose;
+import brutalvanilla.flight.FlightSignal;
+import brutalvanilla.flight.FlightView;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -127,6 +131,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** What carries it off the ground, a {@link Surface#pack packed} surface. */
 	private static final EntityDataAccessor<Byte> DATA_SURFACE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
+	/** How it flies, a {@link FlightSignal}. */
+	private static final EntityDataAccessor<Long> DATA_FLIGHT =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
@@ -166,6 +173,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable AnimRig airRig;
 	private final Odometer odometer = new Odometer();
 	private final BodyTurn bodyTurn = new BodyTurn(this);
+	/** Server, made on its first flight; null for one that has not flown. */
+	private @Nullable Wings wings;
+	/** Client: how a flier is drawn in the air, made with its player; null for an animal without wings. */
+	private @Nullable FlightView flightView;
+	private @Nullable FlightGaits flightGaits;
 	private float earLockWeight;
 	private float earYaw;
 	private double lastFrame = Double.NaN;
@@ -348,6 +360,26 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return waterRig != null && isInWater() ? waterRig : rig;
 	}
 
+	/** Server: its flight, by the wings of its shape. */
+	public final Wings wings() {
+		if (wings == null) {
+			if (shape.wings() == null) {
+				throw new IllegalStateException(getType() + " has no wings: its plan has no [profile.wings]");
+			}
+			wings = new Wings(this, shape.wings());
+		}
+		return wings;
+	}
+
+	final void flightSignal(long signal) {
+		entityData.set(DATA_FLIGHT, signal);
+	}
+
+	/** Client: how it is drawn in flight this frame; null for one on its feet or without wings. */
+	public final @Nullable FlightPose flightPose(float partialTick) {
+		return flightView != null && flightView.active() ? flightView.at(partialTick) : null;
+	}
+
 	/** Both sides: what it holds on to with its paws, null on a floor, in water or in the air. */
 	public final @Nullable Surface surface() {
 		return Surface.unpack(entityData.get(DATA_SURFACE));
@@ -397,6 +429,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.define(DATA_CARRIED, "");
 		entityData.define(DATA_DYE, (byte) 0);
 		entityData.define(DATA_SURFACE, (byte) 0);
+		entityData.define(DATA_FLIGHT, FlightSignal.NONE);
 		entityData.define(DATA_FORM, MAIN);
 	}
 
@@ -411,9 +444,16 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		long now = level().getGameTime();
 		if (level().isClientSide()) {
 			bodyTurn.tick();
-			if (surface() != null) {
-				// Drawn by its surface: its own facing is ready for when it is on its feet again.
+			long flown = entityData.get(DATA_FLIGHT);
+			if (surface() != null || flown != FlightSignal.NONE) {
+				// Drawn by its surface or its flight: its own facing is ready for when it is on its feet again.
 				yBodyRot = yBodyRotO = getYRot();
+			}
+			if (shape.wings() != null) {
+				if (flightView == null) {
+					flightView = new FlightView(shape.wings());
+				}
+				flightView.tick(flown, yBodyRot * Mth.DEG_TO_RAD);
 			}
 			animPlayer().tick(now / TICKS_PER_SECOND, actionState());
 			Clip gesture = lastGesture();
@@ -651,6 +691,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.set(DATA_ACTION_RELEASE, NEVER);
 		entityData.set(DATA_ACTION_HURRY, NEVER);
 		markTime = Float.NaN;
+	}
+
+	/** Plays an action from a time in it on, with what comes before left out, in place of the one going on. */
+	void playFrom(String action, float seconds) {
+		if (action() != null) {
+			cut();
+		}
+		startAt(rig.clip(action), level().getGameTime() - ticks(seconds));
+		markTime = seconds;
+		entityData.set(DATA_ACTION_RELEASE, entityData.get(DATA_ACTION_START));
+		reportPhase(rig.clip(action), null);
 	}
 
 	@Override
@@ -1090,8 +1141,24 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (animPlayer == null) {
 			animPlayer = new AnimPlayer(rig, getUUID().getLeastSignificantBits());
 		}
-		animPlayer.moveBy(movingRig());
+		if (flightView != null && flightView.active()) {
+			if (flightGaits == null) {
+				flightGaits = new FlightGaits(airRig);
+			}
+			animPlayer.moveBy(flightGaits);
+		} else {
+			animPlayer.moveBy(movingRig());
+		}
 		return animPlayer;
+	}
+
+	/** Client, each frame before its player's update: its gaits in the air by how it flies. */
+	public void showFlight(float partialTick) {
+		FlightPose pose = flightPose(partialTick);
+		if (pose != null) {
+			animPlayer();
+			flightGaits.show(pose);
+		}
 	}
 
 	/** Client: blocks walked, for the gaits' distance clocks. */

@@ -14,6 +14,7 @@ The pages of [working.md](../working.md), which has the overview and every headi
 | [Escapes, distress and noise](threat-answers.md) | Other answers to a threat: into water, near a place, as steps, by a short flight; then death, distress and the noise of a hunt. |
 | [Swimmers](swimmers.md) | How an animal of the water runs: `SwimDriver`, its breath, rest ashore, threats, pastimes and calls. |
 | [Fliers](fliers.md) | How a soaring bird and a flitting animal run: `FlightDriver`, `FlitDriver`, the stoop, threats in the air. |
+| [Flight](flight.md) | How everything that flies moves: the flight model, how a driver flies a bird (`Wings`), what is sent, and the clips of a flight. |
 | [Climbers and carried young](climbers.md) | How an animal of the crowns runs (`ClimbDriver`), how a parent carries its young, and how a ground animal climbs. |
 | [Carrion, the food signal and fishing](carrion-and-fishing.md) | How an animal finds and shares a carcass, and how a heron, a pike or a bear fishes. |
 | [Rut fights and plan steps](rut-and-steps.md) | How rivals fight in the rut, and how a behaviour written as `steps` runs. |

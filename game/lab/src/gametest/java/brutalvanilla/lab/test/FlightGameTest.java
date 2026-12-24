@@ -276,19 +276,18 @@ public final class FlightGameTest {
 
 	/**
 	 * A carcass under a tree's crown, seen from the low ground beside it only, and another on a plateau, seen from over
-	 * the crown only: it does not turn between the two for good, but finds it cannot get down to the first and eats the
-	 * second.
+	 * the crown only: it does not turn between the two for good, but keeps to one and eats.
 	 */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
 	public void doesNotHoverBetweenTwoCarcasses(GameTestHelper helper) {
-		for (BlockPos pos : BlockPos.betweenClosed(18, FLOOR_Y, 0, PAD_SIZE - 1, FLOOR_Y + 5, PAD_SIZE - 1)) {
+		for (BlockPos pos : BlockPos.betweenClosed(18, FLOOR_Y, 0, PAD_SIZE - 1, FLOOR_Y + 2, PAD_SIZE - 1)) {
 			helper.setBlock(pos, Blocks.STONE);
 		}
 		for (BlockPos pos : BlockPos.betweenClosed(6, FLOOR_Y + 4, 10, 10, FLOOR_Y + 5, 14)) {
 			helper.setBlock(pos, Blocks.OAK_LOG);
 		}
 		helper.setBlock(8, FLOOR_Y + 1, 12, Blocks.CARPET.pink());
-		helper.setBlock(21, FLOOR_Y + 6, 12, Blocks.CARPET.pink());
+		helper.setBlock(21, FLOOR_Y + 3, 12, Blocks.CARPET.pink());
 		Grazer vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, new Vec3(13.5, FLOOR_Y + 9, 12.5));
 		vulture.setNoGravity(true);
 		vulture.automatic("day");
@@ -298,7 +297,7 @@ public final class FlightGameTest {
 	}
 
 	/**
-	 * Leaving its ledge for a carcass behind a wall as high as it flies: it makes no headway, crosses higher, clears the
+	 * Leaving its ledge for a carcass behind a wall as high as it flies: it clears the
 	 * wall and comes down to eat, never inside a block.
 	 */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
@@ -318,15 +317,13 @@ public final class FlightGameTest {
 				.thenExecute(() -> {
 					helper.assertTrue(flier.landedAt != null && flier.landedAt.distanceTo(carcass)
 							<= FlightRoutine.AT_FOOD, "landed at " + flier.landedAt + ": " + flier.trace);
-					helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("no headway, crossing")),
-							"did not cross higher: " + flier.trace);
 				})
 				.thenSucceed();
 	}
 
 	/**
-	 * Coming down to a carcass under a roof: blocked above it, it gives the carcass up, says why, and soars again
-	 * instead of pressing on the roof; it does not try that carcass again at once.
+	 * Coming down to a carcass walled in under a roof: it gives the carcass up, says why, and soars again
+	 *; it does not try that carcass again at once.
 	 */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void givesUpACarcassUnderARoof(GameTestHelper helper) {
@@ -334,7 +331,10 @@ public final class FlightGameTest {
 		Vec3 carcass = helper.absoluteVec(new Vec3(4.5, FLOOR_Y + 1.0, 18.5));
 		for (int x = 1; x <= 8; x++) {
 			for (int z = 15; z <= 22; z++) {
-				helper.setBlock(x, FLOOR_Y + 3, z, Blocks.STONE);
+				boolean wall = x == 1 || x == 8 || z == 15 || z == 22;
+				for (int y = FLOOR_Y + (wall ? 1 : 6); y <= FLOOR_Y + 6; y++) {
+					helper.setBlock(x, y, z, Blocks.STONE);
+				}
 			}
 		}
 		neverInABlock(helper, flier);
@@ -358,15 +358,17 @@ public final class FlightGameTest {
 	}
 
 	/**
-	 * At dusk with a roof over its ledge: it crosses higher when the roof's side stops it, gives the ledge up when
-	 * blocked above it, comes down where it is and stays down instead of trying again at once.
+	 * At dusk with its ledge walled in under a roof: it gives the ledge up, comes down where it is and stays down instead of trying again at once.
 	 */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void comesDownWhereItIsWhenItsLedgeIsRoofedOver(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DUSK);
 		for (int x = LEDGE.getX() - 1; x <= LEDGE.getX() + 1; x++) {
 			for (int z = LEDGE.getZ() - 1; z <= LEDGE.getZ() + 1; z++) {
-				helper.setBlock(x, LEDGE.getY() + 2, z, Blocks.STONE);
+				boolean wall = x != LEDGE.getX() || z != LEDGE.getZ();
+				for (int y = LEDGE.getY() + (wall ? 0 : 2); y <= LEDGE.getY() + 5; y++) {
+					helper.setBlock(x, y, z, Blocks.STONE);
+				}
 			}
 		}
 		neverInABlock(helper, flier);

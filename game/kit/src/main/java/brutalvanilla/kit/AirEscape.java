@@ -86,15 +86,10 @@ public final class AirEscape {
 	private static final int SECOND = 20;
 	/** Ticks after any flight before a patrol may start. Provisional: no plan or template gives a pause. */
 	private static final int PAUSE = 120 * SECOND;
-	/** Points of a patrol's ring. */
-	private static final int LEGS = 8;
 	private static final int THINK = 10;
 	/** Ticks between two looks for a zone to fly to: it looks far, so not often. Provisional. */
 	private static final int LOOK = 5 * SECOND;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
-	/** A flight that has moved less than {@code HEADWAY} in {@code STALL} ticks is blocked. Provisional lab numbers. */
-	private static final int STALL = SECOND;
-	private static final double HEADWAY = 0.1;
 	/** Blocks above the higher end it crosses at, tried in this order. Provisional. */
 	private static final double[] LIFTS = {FlightDriver.CLEAR, FlightDriver.CLEAR + 3, FlightDriver.CLEAR + 6};
 	/** Bearings off straight away from the threat, in degrees: the nearest to straight first. */
@@ -112,18 +107,15 @@ public final class AirEscape {
 	private static final int SMALL = 24;
 	private static final double NO_FOOT = Double.MAX_VALUE;
 
-	private record Way(Vec3 to, double cruise) {}
-
 	private final List<Flight> flights;
 	private final AnimatedMob mob;
 	private final GroundSite site;
 	private final Random random;
 	private final double alarmRange;
 	private @Nullable Flight flying;
-	private @Nullable Way way;
-	private Vec3 mark = Vec3.ZERO;
-	private int ticks;
-	private boolean comingDown;
+	/** Where it lands, null while it soars or has yet to find a place. */
+	private @Nullable Vec3 landing;
+	private boolean fleeing;
 	private int wait;
 	private int nextLook;
 	private int answeredHit = -1;
@@ -132,10 +124,8 @@ public final class AirEscape {
 	/** The centre of a patrol's ring, its spawn point. */
 	private final Vec3 home;
 	private int nextPatrol;
-	/** Ticks of the patrol left to glide, its bearing on the ring, and which way round. */
+	/** Ticks of the patrol left to glide. */
 	private int patrolLeft;
-	private double bearing;
-	private int round;
 	private @Nullable String reason;
 
 	public AirEscape(List<Flight> flights, AnimatedMob mob, GroundSite site, Random random, double alarmRange) {
@@ -144,12 +134,12 @@ public final class AirEscape {
 		this.site = site;
 		this.random = random;
 		this.alarmRange = alarmRange;
-		home = mob.position();
+		home = mob.isNoGravity() ? below() : mob.position();
 		// The flight is not saved, but that it had no gravity is: one loaded aloft comes down where it is.
 		if (mob.isNoGravity() && !flights.isEmpty()) {
 			flying = flights.getFirst();
 			reason = flying.name + ": coming down after a reload";
-			comeDown();
+			mob.wings().takeOff();
 		}
 	}
 
@@ -174,11 +164,14 @@ public final class AirEscape {
 
 	/** Ends a flight at once: it falls. */
 	public void stop() {
+		mob.wings().stop();
+		landed();
+	}
+
+	private void landed() {
 		flying = null;
 		reason = null;
 		landed = true;
-		mob.setNoGravity(false);
-		mob.resetFallDistance();
 		nextPatrol = mob.tickCount + PAUSE;
 	}
 
@@ -198,38 +191,15 @@ public final class AirEscape {
 		if (due == null) {
 			return false;
 		}
-		bearing = Math.atan2(mob.getZ() - home.z, mob.getX() - home.x);
-		round = random.nextBoolean() ? 1 : -1;
-		Way first = leg(due);
-		if (first == null) {
+		if (!mob.level().canSeeSky(mob.blockPosition())) {
 			wait = THINK;
 			return false;
 		}
 		patrolLeft = due.patrol.minTicks + random.nextInt(due.patrol.maxTicks - due.patrol.minTicks + 1);
 		makeWay.run();
-		takeOff(due, first);
+		takeOff(due, null, false);
 		reason = due.name + ": hungry, looking about";
 		return true;
-	}
-
-	/** The next point of the ring with a clear way to it, null if none of them has one. */
-	private @Nullable Way leg(Flight flight) {
-		Level level = mob.level();
-		Vec3 from = mob.position();
-		for (int i = 0; i < LEGS; i++) {
-			bearing += round * 2 * Math.PI / LEGS;
-			// The ring is as wide as a soaring bird's circle.
-			double x = home.x + Math.cos(bearing) * FlightRoutine.SOAR_RADIUS;
-			double z = home.z + Math.sin(bearing) * FlightRoutine.SOAR_RADIUS;
-			Vec3 to = new Vec3(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z))
-					+ flight.patrol.height, z);
-			double cruise = Math.max(from.y, to.y);
-			Vec3 up = new Vec3(from.x, cruise, from.z), over = new Vec3(x, cruise, z);
-			if (clear(from, up) && clear(up, over) && clear(over, to)) {
-				return new Way(to, cruise);
-			}
-		}
-		return null;
 	}
 
 	/**
@@ -294,7 +264,7 @@ public final class AirEscape {
 			}
 			why = flight.name + ": now and then";
 		}
-		Way found = flight.zone != null ? findZone(flight) : danger == null ? findPlanned(flight, null, below)
+		Vec3 found = flight.zone != null ? findZone(flight) : danger == null ? findPlanned(flight, null, below)
 				: find(flight, danger);
 		if (found == null) {
 			reason = why + ", but no landing point";
@@ -307,7 +277,7 @@ public final class AirEscape {
 			reason = why;
 			return true;
 		}
-		takeOff(flight, found);
+		takeOff(flight, found, danger != null);
 		reason = why;
 		return true;
 	}
@@ -318,85 +288,54 @@ public final class AirEscape {
 			return false;
 		}
 		Flight flight = due(flights, mob.distanceTo(threat), GroundRoutine.aerial(threat), sinceHurt());
-		Way found = flight == null ? null : find(flight, threat.position());
+		Vec3 found = flight == null ? null : find(flight, threat.position());
 		if (found == null) {
 			return false;
 		}
-		takeOff(flight, found);
+		takeOff(flight, found, true);
 		reason = flight.name + ": " + EntityType.getKey(threat.getType()).getPath() + " while patrolling";
 		return true;
 	}
 
-	private void takeOff(Flight flight, Way to) {
+	private void takeOff(Flight flight, @Nullable Vec3 to, boolean flees) {
 		answeredHit = mob.getLastHurtByMobTimestamp();
 		flying = flight;
-		way = to;
-		mark = mob.position();
-		ticks = 0;
-		comingDown = false;
-		mob.getNavigation().stop();
-		mob.stopMove();
-		mob.setNoGravity(true);
-		play(flight.leave);
+		landing = to;
+		fleeing = flees;
+		mob.wings().takeOff();
 		if (flight.sendsAlarm) {
 			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(alarmRange), o -> o != mob)
 					.forEach(o -> o.hear(GroundRoutine.ALARM, mob));
 		}
 	}
 
-	/** From here on straight down. */
-	private void comeDown() {
-		comingDown = true;
-		way = new Way(below(), mob.getY());
-		mark = Vec3.ZERO;
-	}
-
-	/** Where it lands coming straight down. */
+	/** The ground under it. */
 	Vec3 below() {
 		int ground = mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, mob.getBlockX(), mob.getBlockZ());
 		return new Vec3(mob.getX(), Math.min(ground, mob.getY()), mob.getZ());
 	}
 
 	private void flyOn() {
-		mob.resetFallDistance();
-		patrolLeft--;
-		Vec3 velocity = FlightDriver.landingStep(mob.position(), way.to, way.cruise, flying.speed / SECOND);
-		if (velocity != null && ++ticks % STALL == 0) {
-			if (mob.position().distanceTo(mark) >= HEADWAY) {
-				mark = mob.position();
-			} else if (!comingDown) {
-				// Something came in its way: it comes down where it is.
-				comeDown();
-				return;
-			} else {
-				velocity = null;
+		Wings wings = mob.wings();
+		boolean soars = patrolling() && --patrolLeft > 0;
+		if (!soars && landing == null && mob.thinks()) {
+			landing = find(flying, null);
+			if (landing == null) {
+				landing = wings.groundAhead();
 			}
 		}
-		if (velocity == null && patrolling() && !comingDown && way.to.y > mob.level()
-				.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(way.to.x), Mth.floor(way.to.z)) + 1) {
-			// At a point of its ring: on to the next, or down once its time is up.
-			Way next = patrolLeft > 0 ? leg(flying) : find(flying, null);
-			if (next == null) {
-				next = patrolLeft > 0 ? find(flying, null) : leg(flying);
+		if (soars) {
+			wings.soar(home.add(0, flying.patrol.height, 0), FlightRoutine.SOAR_RADIUS, flying.speed);
+		} else if (landing == null) {
+			wings.coast();
+		} else {
+			switch (wings.land(landing, flying.speed, fleeing ? Wings.HARD : Wings.CALM)) {
+				case LANDED -> landed();
+				// Something came in its way: it looks for another place.
+				case BLOCKED -> landing = null;
+				case FLYING -> {
+				}
 			}
-			if (next != null) {
-				way = next;
-				return;
-			}
-		}
-		if (velocity == null) {
-			String arrive = flying.arrive;
-			stop();
-			mob.setDeltaMovement(Vec3.ZERO);
-			play(arrive);
-			return;
-		}
-		mob.setDeltaMovement(velocity);
-		if (velocity.horizontalDistanceSqr() > 1.0E-6) {
-			float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90.0F;
-			mob.setYRot(yaw);
-			mob.setYBodyRot(yaw);
-			mob.setYHeadRot(yaw);
 		}
 	}
 
@@ -406,8 +345,8 @@ public final class AirEscape {
 	 * From a threat, one nearer than {@code min} is better than none ({@link #findNearer}).
 	 * shortcut: samples bearings and distances rather than every block, so a lone small tree may be missed.
 	 */
-	private @Nullable Way find(Flight flight, @Nullable Vec3 danger) {
-		Way planned = findPlanned(flight, danger, NO_FOOT);
+	private @Nullable Vec3 find(Flight flight, @Nullable Vec3 danger) {
+		Vec3 planned = findPlanned(flight, danger, NO_FOOT);
 		return planned == null && danger != null ? findNearer(flight, danger) : planned;
 	}
 
@@ -415,7 +354,7 @@ public final class AirEscape {
 	 * On a small island, in a clearing or below a closed canopy: the farthest landing point short of {@code min}, further
 	 * from the threat than the animal is now. Under a canopy that is the ground below it.
 	 */
-	private @Nullable Way findNearer(Flight flight, Vec3 danger) {
+	private @Nullable Vec3 findNearer(Flight flight, Vec3 danger) {
 		Vec3 from = mob.position();
 		double away = Math.atan2(from.z - danger.z, from.x - danger.x);
 		Map<Double, Boolean> rises = new HashMap<>();
@@ -427,7 +366,7 @@ public final class AirEscape {
 				if (to == null) {
 					to = landingAt(x, z, false);
 				}
-				Way way = to == null ? null : away(to, danger, rises);
+				Vec3 way = to == null ? null : away(to, danger, rises);
 				if (way == null && (to = under(x, z)) != null) {
 					way = away(to, danger, rises);
 				}
@@ -440,12 +379,12 @@ public final class AirEscape {
 	}
 
 	/** The way there if it leads further from the threat, else null. */
-	private @Nullable Way away(Vec3 to, Vec3 danger, Map<Double, Boolean> rises) {
+	private @Nullable Vec3 away(Vec3 to, Vec3 danger, Map<Double, Boolean> rises) {
 		return across(to, danger) <= across(mob.position(), danger) ? null : way(to, rises);
 	}
 
 	/** @param below its landing point lies lower than this */
-	private @Nullable Way findPlanned(Flight flight, @Nullable Vec3 danger, double below) {
+	private @Nullable Vec3 findPlanned(Flight flight, @Nullable Vec3 danger, double below) {
 		Vec3 from = mob.position();
 		double away = danger == null ? random.nextDouble() * 360
 				: Math.toDegrees(Math.atan2(from.z - danger.z, from.x - danger.x));
@@ -475,7 +414,7 @@ public final class AirEscape {
 					if (off < flight.min - 0.75 || off > flight.max + 0.75) {
 						continue;
 					}
-					Way way = way(to, rises);
+					Vec3 way = way(to, rises);
 					if (way != null) {
 						return way;
 					}
@@ -503,7 +442,7 @@ public final class AirEscape {
 	 * The nearest landing point in the flight's zone with a clear way to it, null with none.
 	 * shortcut: samples bearings, turned anew at each look, so it may find a small far pond only after some looks.
 	 */
-	private @Nullable Way findZone(Flight flight) {
+	private @Nullable Vec3 findZone(Flight flight) {
 		Vec3 from = mob.position();
 		Level level = mob.level();
 		double turn = random.nextDouble() * Math.PI / 8;
@@ -514,7 +453,7 @@ public final class AirEscape {
 				int x = Mth.floor(from.x + Math.cos(angle) * d), z = Mth.floor(from.z + Math.sin(angle) * d);
 				int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
 				Vec3 to = Vec3.atBottomCenterOf(new BlockPos(x, y, z));
-				Way way = y > level.getMinY() && flight.zone.equals(zoneAt(to)) ? way(to, rises) : null;
+				Vec3 way = y > level.getMinY() && flight.zone.equals(zoneAt(to)) ? way(to, rises) : null;
 				if (way != null) {
 					return way;
 				}
@@ -528,13 +467,13 @@ public final class AirEscape {
 	}
 
 	/** The lowest clear way to a landing point, null with none. {@code rises}: the clear ways up found so far. */
-	private @Nullable Way way(Vec3 to, Map<Double, Boolean> rises) {
+	private @Nullable Vec3 way(Vec3 to, Map<Double, Boolean> rises) {
 		Vec3 from = mob.position();
 		for (double lift : LIFTS) {
 			double cruise = Math.max(from.y, to.y) + lift;
 			Vec3 up = new Vec3(from.x, cruise, from.z), over = new Vec3(to.x, cruise, to.z);
 			if (rises.computeIfAbsent(cruise, height -> clear(from, up)) && clear(over, to) && clear(up, over)) {
-				return new Way(to, cruise);
+				return to;
 			}
 		}
 		return null;
@@ -658,11 +597,5 @@ public final class AirEscape {
 	private int sinceHurt() {
 		int at = mob.getLastHurtByMobTimestamp();
 		return mob.getLastHurtByMob() == null || at <= answeredHit ? NEVER : mob.tickCount - at;
-	}
-
-	private void play(@Nullable String clip) {
-		if (clip != null && mob.rig().clips().stream().anyMatch(c -> c.name().equals(clip))) {
-			mob.play(clip);
-		}
 	}
 }

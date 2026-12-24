@@ -103,8 +103,9 @@ public final class AnimalRoutines {
 	 */
 	private static @Nullable Vec3 carcass(GroundSite site, Level level, Vec3 from, double within) {
 		BlockPos under = BlockPos.containing(from);
-		Vec3 ground = new Vec3(from.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, under.getX(), under.getZ()),
-				from.z);
+		int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, under.getX(), under.getZ());
+		// Below a crown or a roof, from where it is.
+		Vec3 ground = new Vec3(from.x, Math.min(top, from.y), from.z);
 		return site.carcasses(level, ground, within).stream().map(seen -> new Vec3(seen.x(), seen.y(), seen.z()))
 				.min(Comparator.comparingDouble(from::distanceToSqr)).orElse(null);
 	}

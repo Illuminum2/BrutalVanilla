@@ -12,17 +12,21 @@ import static brutalvanilla.flight.Airframe.square;
  * coming round again.
  */
 public final class Pilot {
-	/** Steepest descent before it circles down instead, and in a landing's last stretch. */
-	private static final double STEEP = Math.toRadians(35);
+	/** Steepest descent before it circles down instead, and in a landing's last stretch, on braking beats. */
+	private static final double STEEP = Math.toRadians(35), DROP = Math.toRadians(55);
 	/** Speed a bird touches down with, forward and down. */
 	private static final double TOUCH = 0.7;
 	private static final double SINK = 0.3;
+	/** Blocks over a spot it comes in at, and how far below it at most when it flares. */
+	private static final double OVER = 0.6, LEVEL = 0.2;
 	/** A landing's braking, blocks per second squared. */
 	private static final double BRAKING = 0.45 * GRAVITY;
 	/** How far off its heading a spot may lie for it to flare onto it. */
 	private static final double FACING = Math.toRadians(35);
 	/** Seconds it takes to turn onto a circle's course. */
 	private static final double TURN_IN = 1.4;
+	/** How much further than a circle takes it leans to come onto it. */
+	private static final double EASE = Math.toRadians(10);
 	/** The load above its weight it reckons to pull out of a fall with. */
 	private static final double PULL = 0.7;
 	/** A stoop's angle against the ground, at most. */
@@ -34,12 +38,15 @@ public final class Pilot {
 	private double risingAir;
 	private double room = Double.POSITIVE_INFINITY;
 	private double leastClimb = Double.NEGATIVE_INFINITY;
-	private int aside;
+	private double aside;
 
 	/** Whether it may give up height for speed: not on the way to something higher. */
 	private boolean mayFall;
 	private boolean beating;
 	private int winding;
+	/** Whether it winds down rather than up. */
+	private boolean down;
+	private boolean soaring;
 	private boolean goingOn;
 	private boolean settling;
 
@@ -54,10 +61,12 @@ public final class Pilot {
 	 *
 	 * @param risingAir blocks per second the air rises here
 	 * @param room blocks of free air below it
-	 * @param leastClimb the climb angle that clears what stands ahead; negative infinity with nothing there
-	 * @param aside 1 to turn right or -1 to turn left out of the way of something it cannot climb over, else 0
+	 * @param leastClimb the climb angle that clears what stands before it on its way to the goal; negative infinity
+	 *     with nothing there. One it cannot climb at it wins in circles
+	 * @param aside how hard to turn, now, out of the way of something it cannot get over, as a share of its steepest
+	 *     bank: to the right positive, else 0
 	 */
-	public void surroundings(double risingAir, double room, double leastClimb, int aside) {
+	public void surroundings(double risingAir, double room, double leastClimb, double aside) {
 		this.risingAir = risingAir;
 		this.room = room;
 		this.leastClimb = leastClimb;
@@ -69,6 +78,7 @@ public final class Pilot {
 		winding = 0;
 		goingOn = false;
 		settling = false;
+		soaring = false;
 	}
 
 	/**
@@ -101,17 +111,20 @@ public final class Pilot {
 	 */
 	public void circle(double x, double y, double z, double radius, int side, double speed, double effort) {
 		settling = false;
-		winding = 0;
 		goingOn = false;
-		double distance = Math.sqrt(square(x) + square(z));
-		double most = mostBank(effort);
-		// Along the circle, slanting in or out to it; on it, the turn is the circle's own.
-		double slant = Math.clamp(2 * (distance - radius) / radius, -1, 1);
-		double off = Math.IEEEremainder(turnTo(x, z) - side * (Math.PI / 2 - slant), 2 * Math.PI);
-		double turn = side * (1 - Math.abs(slant)) * flyer.forward() / radius + Math.clamp(off, -1.5, 1.5) / TURN_IN;
-		double bank = aside != 0 ? aside * most
-				: Math.clamp(Math.atan(flyer.forward() * turn / GRAVITY), -most, most);
-		if (risingAir > 0 && y > -2) {
+		if (aside != 0) {
+			// Too little room for that circle: it wins its height in a narrower one of its own first.
+			winding = (int) Math.signum(aside);
+			down = false;
+		} else if (y < 1.5) {
+			winding = 0;
+		}
+		double bank = winding != 0 ? steer(0, 0, effort)
+				: round(turnTo(x, z), Math.sqrt(square(x) + square(z)), radius, side, effort);
+		// Still wings only where the air rises as fast as it sinks through it: not yet just above the ground.
+		double sinks = flyer.speed() * flyer.drag(1 / Math.cos(flyer.bank()));
+		soaring = y > -2 && risingAir > (soaring ? 0.6 : 1) * sinks && flyer.speed() > 0.9 * safeSpeed();
+		if (soaring) {
 			soar(bank, speed);
 		} else {
 			mayFall = y < 0;
@@ -129,16 +142,21 @@ public final class Pilot {
 		double off = turnTo(x, z);
 		double slow = 1.15 * flyer.frame().stall();
 		double stretch = stretch(Math.max(flyer.forward(), 0.6 * slow));
-		boolean inReach = distance < stretch && Math.abs(Math.atan2(y, distance)) < STEEP;
+		// From above or level only: from below it would come up against the edge of what it lands on.
+		boolean inReach = distance < stretch && y < LEVEL && Math.atan2(-y, distance) < DROP;
 		if (settling || inReach && Math.abs(off) < FACING && flyer.forward() < 1.4 * slow) {
 			settling = true;
 			settle(x, y, z, distance, off);
 			return true;
 		}
 
-		// Comes down to the slow speed over the way that is left before the flare.
-		double braked = Math.sqrt(square(slow) + 2 * 0.12 * GRAVITY * Math.max(0, distance - stretch(slow)));
-		double climb = climbTo(y, distance, off, effort);
+		// Comes down to the slow speed over the way that is left before the flare; at once where it has to turn back to
+		// the spot or away from something, as the turn is the tighter for it.
+		boolean turns = aside != 0 || Math.abs(off) > FACING && distance < 4 * turningCircle(effort);
+		double left = turns ? 0 : Math.max(0, distance - stretch(slow));
+		double braked = Math.sqrt(square(slow) + 2 * 0.12 * GRAVITY * left);
+		double over = Math.min(OVER, 0.3 * Math.max(0, distance - 1));
+		double climb = climbTo(y + over, distance, off, effort);
 		hold(steer(off, distance, effort), climb, Math.min(speed, braked), effort, 0);
 		return false;
 	}
@@ -154,6 +172,11 @@ public final class Pilot {
 		fly(steer(turnTo(x, z), distance, 1), load(climb, 0.35), 0, flare, tuck);
 	}
 
+	/** Whether it circles down to a goal below. */
+	public boolean descending() {
+		return winding != 0 && down;
+	}
+
 	/** Whether the last landing step was in the flare. */
 	public boolean settling() {
 		return settling;
@@ -166,7 +189,13 @@ public final class Pilot {
 
 	/** Radius of the tightest turn it takes at an effort and its speed. */
 	public double turningCircle(double effort) {
-		return square(Math.max(flyer.forward(), flyer.frame().stall())) / (GRAVITY * Math.tan(mostBank(effort)));
+		return turningCircle(effort, 1);
+	}
+
+	/** Radius of a turn at a share of its steepest bank. */
+	public double turningCircle(double effort, double share) {
+		return square(Math.max(flyer.forward(), flyer.frame().stall()))
+				/ (GRAVITY * Math.tan(share * mostBank(effort)));
 	}
 
 	private void settle(double x, double y, double z, double distance, double off) {
@@ -194,10 +223,29 @@ public final class Pilot {
 		return Math.toRadians(35 + 30 * effort);
 	}
 
+	/** The bank that takes it onto a circle round a point and keeps it there. */
+	private double round(double off, double distance, double radius, int side, double effort) {
+		if (aside != 0) {
+			return aside * mostBank(effort);
+		}
+		// It eases onto the circle, leaning little more than the circle itself takes.
+		double most = Math.min(mostBank(effort), Math.atan(square(flyer.forward()) / (GRAVITY * radius)) + EASE);
+		// Along the circle, slanting in or out to it; on it, the turn is the circle's own.
+		double slant = Math.clamp(2 * (distance - radius) / radius, -1, 1);
+		double astray = Math.IEEEremainder(off - side * (Math.PI / 2 - slant), 2 * Math.PI);
+		double turn = side * (1 - Math.abs(slant)) * flyer.forward() / radius + Math.clamp(astray, -1.5, 1.5) / TURN_IN;
+		return Math.clamp(Math.atan(flyer.forward() * turn / GRAVITY), -most, most);
+	}
+
 	private double steer(double off, double distance, double effort) {
 		double most = mostBank(effort);
 		if (aside != 0) {
+			winding = winding == 0 ? 0 : (int) Math.signum(aside);
 			return aside * most;
+		}
+		if (winding != 0 && down) {
+			// Down it comes in circles round the goal, so that it is over it all the way.
+			return round(off, distance, 1.3 * turningCircle(effort), winding, effort);
 		}
 		if (winding != 0) {
 			return winding * Math.min(most, Math.toRadians(35));
@@ -220,15 +268,24 @@ public final class Pilot {
 	/** The climb angle to a goal that much higher, and whether it winds up or down to it. */
 	private double climbTo(double y, double distance, double off, double effort) {
 		double most = mostClimb(effort);
-		double needed = Math.atan2(y, Math.max(distance, 0.1));
+		double needed = Math.max(leastClimb, Math.atan2(y, Math.max(distance, 0.1)));
 		mayFall = needed < 0.05;
-		boolean tooSteep = needed > 1.1 * most && y > 1.5 || needed < -STEEP && y < -1.5;
+		double steepest = steepestClimb(effort);
+		boolean tooSteep = needed > 1.1 * steepest && (y > 1.5 || leastClimb > steepest) || needed < -STEEP && y < -1.5;
 		if (tooSteep && winding == 0) {
 			winding = off < 0 ? -1 : 1;
-		} else if (needed < 0.8 * most && needed > -0.8 * STEEP) {
+			down = needed < 0;
+		} else if (needed < 0.8 * steepest && needed > -0.8 * STEEP) {
 			winding = 0;
 		}
 		return Math.clamp(needed, winding != 0 ? -0.35 : -STEEP, most);
+	}
+
+	/** The steepest climb it can hold at an effort, straight ahead at its slow speed. */
+	public double steepestClimb(double effort) {
+		Airframe frame = flyer.frame();
+		double speed = 1.2 * frame.stall();
+		return Math.asin(Math.clamp(frame.thrust(speed, effort) - frame.drag(speed, 1, effort), 0.02, 0.8));
 	}
 
 	/** The steepest climb a power holds at the speed it has. */
@@ -250,7 +307,12 @@ public final class Pilot {
 	private double steepestFall() {
 		double speed = Math.max(flyer.speed(), safeSpeed());
 		double bend = square(speed) / (PULL * GRAVITY);
-		return -Math.acos(Math.clamp(1 - Math.max(0, room - 0.5) / bend, -1, 1));
+		return -Math.acos(Math.clamp(1 - Math.max(0, room - 0.5 - 0.35 * Math.max(0, -flyer.up())) / bend, -1, 1));
+	}
+
+	/** The least climb angle that keeps it clear of the ground and of what stands ahead, as far as it can climb. */
+	private double floor() {
+		return Math.max(Math.min(leastClimb, mostClimb(1)), steepestFall());
 	}
 
 	/** The load that bends the path to a climb angle, in a time. */
@@ -277,7 +339,7 @@ public final class Pilot {
 			bank = 0;
 		}
 
-		climb = Math.max(climb, Math.max(leastClimb, steepestFall()));
+		climb = Math.max(climb, floor());
 		double load = load(climb, 0.45);
 		if (falls || flyer.stall() > 0.3) {
 			load = Math.min(load, 0.8 * flyer.mostLoad());
@@ -291,7 +353,7 @@ public final class Pilot {
 		double drag = flyer.drag(1 / Math.cos(flyer.bank()));
 		double climb = -drag + 0.12 * (flyer.speed() - speed);
 		beating = false;
-		fly(bank, load(Math.clamp(climb, -0.5, 0.3), 0.7), 0, 0, 0);
+		fly(bank, load(Math.max(Math.clamp(climb, -0.5, 0.3), floor()), 0.7), 0, 0, 0);
 	}
 
 	/** The share of full power it beats with to climb and hold a speed, 0 in a glide. */

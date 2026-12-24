@@ -1,0 +1,649 @@
+package brutalvanilla.kit;
+
+import brutalvanilla.anim.Clip;
+import brutalvanilla.flight.Airframe;
+import brutalvanilla.flight.FlightSignal;
+import brutalvanilla.flight.Flyer;
+import brutalvanilla.flight.Pilot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * How an animal flies: a behaviour says each tick where to and how, and this moves the bird there by the flight model
+ * ({@link Flyer}, {@link Pilot}), looks out for what stands in the way, takes off and lands. It alone sets a flying
+ * animal's velocity, facing and flight clips. Server only.
+ *
+ * <p>Call one of {@link #toward}, {@link #soar}, {@link #land}, {@link #dive} or {@link #coast} every tick while it is
+ * {@link #flying}; the first on the ground takes off. Speeds are blocks per second; an effort is the most power it
+ * gives, as a share of full power.
+ */
+public final class Wings {
+	/** How a landing goes. */
+	public enum Landing {
+		FLYING,
+		/** On its feet: at the spot, or short of it where the ground or something else was in the way. */
+		LANDED,
+		/** It found no way there; still in the air. */
+		BLOCKED
+	}
+
+	/** An effort for flying about, and one for its life. */
+	public static final double CALM = 0.6, HARD = 1;
+
+	private static final String TAKE_OFF = "take_off", LAND = "land";
+	/** The mark of {@code take_off} at which its feet leave the ground, and of {@code land} at which they touch it. */
+	private static final String LEAVE = "leave", TOUCH = "touch";
+	private static final double TICK = 1 / AnimatedMob.TICKS_PER_SECOND;
+	private static final int SECOND = (int) AnimatedMob.TICKS_PER_SECOND;
+
+	/** Ticks between two looks at what lies ahead, and between two signals to the clients. */
+	private static final int LOOK = 5, SIGNAL = 3;
+	/** Seconds it looks ahead. */
+	private static final double AHEAD = 2.5;
+	/** A look reads the ground at every block of the way, and at so many places at most. */
+	private static final int STEPS = 20;
+	/** Blocks it keeps over what it flies over. */
+	private static final double CLEARANCE = 1.5;
+	/** Blocks round its goal where only what is higher than the goal is in its way: the rest it may land on. */
+	private static final double NEAR = 3;
+	/** Seconds from seeing something in its way to being in the turn away from it. */
+	private static final double REACTS = 0.9;
+	/** The share of its steepest bank it turns away with where that is enough. */
+	private static final double GENTLE = 0.65;
+	/** Ticks it keeps turning to the side it once chose to get out of the way of something. */
+	private static final int KEEPS_SIDE = 3 * SECOND;
+	/** Blocks over the ground from which the air rises at its full speed: near it, it only gathers. */
+	private static final double RISES_FROM = 8;
+	/** Where it comes in to a spot from if something stands in the direct way: so far off, at one of these slopes. */
+	private static final double COMES_FROM = 6;
+	private static final double[] SLOPES = {0.5, 0.15, 1.2};
+	/** Blocks per second the air it soars in rises more than it sinks, at most; and how fast that sets in. */
+	private static final double LIFT = 2, SETS_IN = 1.5;
+
+	/** Ticks a take-off may wait for the animal to get out of what it does. */
+	private static final int READY = 3 * SECOND;
+	/** Blocks ahead that are free where it takes off to, if any way is. */
+	private static final int CLIMB_OUT = 7;
+	/** Degrees a tick it turns towards its goal before it leaps. */
+	private static final float TURN = 14;
+	/** Leaps in blocks per second, forward and up: from the ground, to a hop from a perch, and to drop off one. */
+	private static final double[] FROM_GROUND = {2.6, 3.1}, FROM_PERCH = {2.2, 1.5}, TO_DROP = {2.2, 0.8};
+	/** A bird that stalls at this speed or a faster one leaps with those; a slower and smaller one in proportion. */
+	private static final double FULL_LEAP = 4.4;
+
+	/** Ticks on its feet after which a flight that did not mean to land has. */
+	private static final int GROUNDED = 10;
+	/** Blocks moved in {@link #STUCK} ticks below which it does not get on. */
+	private static final double HARDLY = 1.5;
+	private static final int STUCK = 2 * SECOND;
+
+	private final AnimatedMob mob;
+	private final Flyer flyer;
+	private final Pilot pilot;
+
+	/** Between {@link #takeOff} and its landing, and between its leap and its landing. */
+	private boolean flying;
+	private boolean airborne;
+	/** Ticks since it was to take off. */
+	private int waited;
+	/** The heading it leaps in, degrees. */
+	private float faces;
+	private int age;
+	private int grounded;
+	/** Where it was at its last step, and the tick of it. */
+	private Vec3 before = Vec3.ZERO;
+	private int stepped;
+
+	private @Nullable Vec3 goal;
+	/** Ticks this goal has been flown for, and may be. */
+	private int spent;
+	private int allowed;
+	/** Centre of the circle it flies while it has no goal. */
+	private @Nullable Vec3 round;
+	private Vec3 stuckAt = Vec3.ZERO;
+	private int stuck;
+
+	/** The place it first flies to, to come in to its landing from a free side. */
+	private @Nullable Vec3 gate;
+
+	private double risingAir;
+	private double room;
+	private double leastClimb = Double.NEGATIVE_INFINITY;
+	private double aside;
+	private int asideLeft;
+	private int side = 1;
+
+	Wings(AnimatedMob mob, Airframe frame) {
+		this.mob = mob;
+		flyer = new Flyer(frame);
+		pilot = new Pilot(flyer, TICK);
+	}
+
+	/** Whether it is taking off or in the air. */
+	public boolean flying() {
+		return flying;
+	}
+
+	/** The speed it cruises at. */
+	public double cruise() {
+		return flyer.frame().cruise();
+	}
+
+	/** Its speed through the air now. */
+	double speed() {
+		return flyer.speed();
+	}
+
+	/** How far to the right of its heading a place lies, in radians; left is negative. */
+	double off(Vec3 to) {
+		return Math.IEEEremainder(headingTo(to) - flyer.heading(), 2 * Math.PI);
+	}
+
+	/** Sets out to fly: the next goal it is given it leaps towards. */
+	public void takeOff() {
+		if (flying) {
+			return;
+		}
+		flying = true;
+		if (mob.isNoGravity()) {
+			adopt();
+			return;
+		}
+		waited = 0;
+		mob.stopMove();
+		mob.getNavigation().stop();
+		if (has(TAKE_OFF)) {
+			mob.play(TAKE_OFF);
+		}
+	}
+
+	/** Flies towards a goal. False once it finds no way there; it flies on for whoever asks again. */
+	public boolean toward(Vec3 to, double speed, double effort) {
+		if (!ready(to)) {
+			return true;
+		}
+		round = null;
+		boolean way = headway(to, speed);
+		look(to, 0);
+		pilot.toward(to.x - mob.getX(), to.y - mob.getY(), to.z - mob.getZ(), speed, effort);
+		step();
+		return way;
+	}
+
+	/** Flies on in circles where it is, with no goal for now. */
+	public void coast() {
+		if (!ready(mob.position())) {
+			return;
+		}
+		goal = null;
+		double radius = 1.3 * pilot.turningCircle(CALM);
+		if (round == null) {
+			side = flyer.bank() < 0 ? -1 : 1;
+			round = mob.position().add(-Math.cos(flyer.heading()) * radius * side, 0,
+					-Math.sin(flyer.heading()) * radius * side);
+		}
+		look(null, 0);
+		pilot.circle(round.x - mob.getX(), round.y - mob.getY(), round.z - mob.getZ(), radius, side, cruise(), CALM);
+		step();
+	}
+
+	/** Soars in a circle: on the air that rises by day under the open sky, else on beats. */
+	public void soar(Vec3 centre, double radius, double speed) {
+		if (!ready(centre)) {
+			return;
+		}
+		goal = null;
+		round = null;
+		BlockPos here = mob.blockPosition();
+		boolean rises = mob.level().isBrightOutside() && mob.level().canSeeSky(here);
+		double sinks = 1.15 * cruise() / flyer.frame().glideRatio();
+		double over = centre.y - mob.getY();
+		look(null, rises ? Mth.clamp(sinks + 0.25 * over, 0, sinks + LIFT) * Math.min(1, room / RISES_FROM) : 0);
+		if (Math.hypot(centre.x - mob.getX(), centre.z - mob.getZ()) < radius / 2) {
+			// Wherever it comes from, it goes round the way it is turning already.
+			side = flyer.bank() < 0 ? -1 : 1;
+		}
+		pilot.circle(centre.x - mob.getX(), over, centre.z - mob.getZ(), radius, side, speed, CALM);
+		step();
+	}
+
+	/** Flies to a spot and lands on it with its feet. */
+	public Landing land(Vec3 place, double speed, double effort) {
+		Vec3 spot = onTop(place);
+		if (!ready(spot, true)) {
+			return Landing.FLYING;
+		}
+		boolean touches = mob.onGround() || mob.verticalCollisionBelow;
+		double across = Math.hypot(spot.x - mob.getX(), spot.z - mob.getZ());
+		double under = mob.getY() - spot.y;
+		if (across < 1 && under > -0.5 && under < 1 && touches || across < 0.25 && Math.abs(under) < 0.2
+				|| grounded > GROUNDED) {
+			touchDown();
+			return Landing.LANDED;
+		}
+		round = null;
+		if (!headway(spot, speed)) {
+			coast();
+			return Landing.BLOCKED;
+		}
+		if (!pilot.settling() && (age + mob.getId()) % LOOK == 0) {
+			if (across > 2 * COMES_FROM || seen(mob.position(), spot)) {
+				gate = null;
+			} else if (gate == null) {
+				gate = gate(spot);
+				if (gate == null) {
+					coast();
+					return Landing.BLOCKED;
+				}
+			}
+		}
+		if (gate != null) {
+			look(gate, 0);
+			pilot.toward(gate.x - mob.getX(), gate.y - mob.getY(), gate.z - mob.getZ(), speed, effort);
+			step();
+			return Landing.FLYING;
+		}
+		look(spot, 0);
+		pilot.land(spot.x - mob.getX(), spot.y - mob.getY(), spot.z - mob.getZ(), speed, effort);
+		step();
+		return Landing.FLYING;
+	}
+
+	/** Dives at a goal on folded wings, no faster than {@code speed}. It does not pull out by itself. */
+	public void dive(Vec3 at, double speed) {
+		if (!ready(at)) {
+			return;
+		}
+		goal = null;
+		pilot.surroundings(ease(0), Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 0);
+		round = null;
+		pilot.dive(at.x - mob.getX(), at.y - mob.getY(), at.z - mob.getZ(), speed);
+		step();
+	}
+
+	/** Gives the flight up where it is: in the air it falls. */
+	public void stop() {
+		if (flying) {
+			mob.setNoGravity(false);
+			letGo();
+		}
+	}
+
+	/** Leaves the animal in the air to another way of moving, which holds it up from now on. */
+	void letGo() {
+		flying = false;
+		airborne = false;
+		goal = null;
+		mob.flightSignal(FlightSignal.NONE);
+	}
+
+	/** Whether it is in the air this tick, to be flown; until then it gets ready to leap towards the goal. */
+	private boolean ready(Vec3 to) {
+		return ready(to, false);
+	}
+
+	/** @param landing whether it may stay on the ground it came to */
+	private boolean ready(Vec3 to, boolean landing) {
+		if (!flying) {
+			takeOff();
+		}
+		mob.resetFallDistance();
+		if (airborne) {
+			felt();
+			if (landing || grounded <= GROUNDED) {
+				return true;
+			}
+			// Something brought it down: it leaps again, the way that is free now.
+			airborne = false;
+			waited = 0;
+			mob.setNoGravity(false);
+			mob.flightSignal(FlightSignal.NONE);
+		}
+		if (waited == 0) {
+			faces = Mth.wrapDegrees((float) Math.toDegrees(free(headingTo(to))));
+		}
+		Clip action = mob.action();
+		boolean leaving = action != null && action.name().equals(TAKE_OFF);
+		boolean busy = action != null && !leaving;
+		mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
+		if (!busy) {
+			face(Mth.approachDegrees(mob.getYRot(), faces, TURN));
+		}
+		boolean faced = Math.abs(Mth.degreesDifference(mob.getYRot(), faces)) < 1;
+		if (++waited < READY && (busy || leaving && !done(action) || !faced)) {
+			return false;
+		}
+		if (leaving) {
+			mob.cut();
+		}
+		leap(to);
+		return true;
+	}
+
+	/** Whether the clip is at the mark where its feet leave the ground. */
+	private boolean done(Clip takeOff) {
+		return mob.actionState().playTime(mob.level().getGameTime() * TICK) >= takeOff.marks().getOrDefault(LEAVE, 0F);
+	}
+
+	private void leap(Vec3 to) {
+		mob.setNoGravity(true);
+		airborne = true;
+		start();
+		room = below();
+		double[] leap = room < 3 ? FROM_GROUND : to.y < mob.getY() - 1 ? TO_DROP : FROM_PERCH;
+		double share = Math.min(1, flyer.frame().stall() / FULL_LEAP);
+		pilot.surroundings(0, room, Double.NEGATIVE_INFINITY, 0);
+		pilot.leap(mob.getYRot() * Mth.DEG_TO_RAD, leap[0] * share, leap[1] * share, to.y - mob.getY());
+	}
+
+	/** Takes over one that is in the air already, from before a reload or from another way of moving. */
+	private void adopt() {
+		airborne = true;
+		start();
+		Vec3 way = mob.getDeltaMovement().scale(SECOND);
+		boolean goes = way.horizontalDistance() > 1;
+		double heading = goes ? Math.atan2(-way.x, way.z) : mob.getYRot() * Mth.DEG_TO_RAD;
+		pilot.anew();
+		flyer.start(heading, way.horizontalDistance(), way.y);
+	}
+
+	private void start() {
+		before = mob.position();
+		age = 0;
+		grounded = 0;
+		goal = null;
+		round = null;
+		risingAir = 0;
+		gate = null;
+		leastClimb = Double.NEGATIVE_INFINITY;
+		aside = 0;
+		asideLeft = 0;
+	}
+
+	/** What the last step came to: something may have stopped or pushed it. */
+	private void felt() {
+		Vec3 moved = mob.position().subtract(before);
+		// A change of what it does may leave a tick without a step.
+		int ticks = Math.max(1, mob.tickCount - stepped);
+		moved = moved.scale(1.0 / ticks);
+		if (age > 0 && moved.distanceToSqr(flyer.dx(), flyer.dy(), flyer.dz()) > 1.0E-4) {
+			flyer.bumped(moved.x, moved.y - risingAir * TICK, moved.z, TICK);
+		}
+		grounded = mob.onGround() ? grounded + 1 : 0;
+	}
+
+	private void step() {
+		before = mob.position();
+		stepped = mob.tickCount;
+		mob.setDeltaMovement(flyer.dx(), flyer.dy(), flyer.dz());
+		face((float) Math.toDegrees(flyer.heading()));
+		if (age % SIGNAL == 0) {
+			mob.flightSignal(FlightSignal.of(flyer));
+		}
+		age++;
+	}
+
+	private void face(float yaw) {
+		yaw = Mth.wrapDegrees(yaw);
+		mob.setYRot(yaw);
+		mob.setYBodyRot(yaw);
+	}
+
+	private void touchDown() {
+		mob.setNoGravity(false);
+		mob.setDeltaMovement(Vec3.ZERO);
+		letGo();
+		if (has(LAND)) {
+			Clip land = mob.rig().clip(LAND);
+			mob.playFrom(LAND, land.marks().getOrDefault(TOUCH, 0F));
+		}
+	}
+
+	private boolean has(String clip) {
+		return mob.rig().clips().stream().anyMatch(c -> c.name().equals(clip));
+	}
+
+	// --- Whether it gets there --------------------------------------------------------------------------------
+
+	/**
+	 * Whether it may still come to the goal: it has the time of a flight there with a turn, a climb and a second try, and
+	 * something that holds it still ends it sooner.
+	 */
+	private boolean headway(Vec3 to, double speed) {
+		if (goal == null || goal.distanceToSqr(to) > 4) {
+			if (goal == null || goal.distanceToSqr(to) > 64) {
+				pilot.anew();
+			}
+			spent = 0;
+			stuck = 0;
+			stuckAt = mob.position();
+			double way = to.distanceTo(mob.position());
+			allowed = (int) (SECOND * (20 + 3 * way / speed + 2 * Math.max(0, to.y - mob.getY())));
+		}
+		goal = to;
+		if (++stuck > STUCK) {
+			if (stuckAt.distanceToSqr(mob.position()) < HARDLY * HARDLY) {
+				goal = null;
+				return false;
+			}
+			stuck = 0;
+			stuckAt = mob.position();
+		}
+		if (++spent > allowed) {
+			goal = null;
+			return false;
+		}
+		return true;
+	}
+
+	// --- What lies ahead --------------------------------------------------------------------------------------
+
+	/**
+	 * Tells the pilot what lies round it, looking anew every few ticks.
+	 *
+	 * @param to its goal, null while it circles
+	 * @param rises blocks per second the air rises here
+	 */
+	private void look(@Nullable Vec3 to, double rises) {
+		if ((age + mob.getId()) % LOOK == 0 || age <= 1) {
+			room = below();
+			lookAhead(to);
+		}
+		if (asideLeft > 0) {
+			asideLeft--;
+		}
+		pilot.surroundings(ease(rises), room, leastClimb, aside);
+	}
+
+	private double ease(double rises) {
+		return risingAir += Math.clamp(rises - risingAir, -SETS_IN * TICK, SETS_IN * TICK);
+	}
+
+	private void lookAhead(@Nullable Vec3 to) {
+		double far = to == null ? Double.POSITIVE_INFINITY : Math.hypot(to.x - mob.getX(), to.z - mob.getZ());
+		double heading = flyer.heading();
+		double speed = Math.max(flyer.forward(), flyer.frame().stall());
+		boolean covered = height(mob.getX(), mob.getZ()) > mob.getEyeY() || to != null && roofed(to);
+		leastClimb = covered || to == null ? Double.NEGATIVE_INFINITY
+				: climbOver(to, headingTo(to), 0, 0, Math.min(AHEAD * speed, far));
+
+		// What it would run into on the curve it flies while it can still turn away.
+		aside = 0;
+		double turns = 1.5 * pilot.turningCircle(HARD) + REACTS * speed;
+		// Its way ends at the goal only if it gets there on this pass: too high, it flies on over it.
+		boolean arrives = to != null && Math.abs(off(to)) < 0.6 && mob.getY() - to.y < 0.5 * far + 0.5;
+		double way = arrives ? Math.min(turns, far) : turns;
+		double bent = flyer.bend();
+		if (pilot.settling() || way < 1) {
+			return;
+		}
+		double ahead = covered ? inside(heading, bent, way) : climbOver(to, heading, bent, bent, way);
+		// On its way down it goes over nothing: it stays in the free air it circles in.
+		double most = pilot.descending() ? 0 : pilot.steepestClimb(HARD);
+		if (ahead <= most) {
+			leastClimb = Math.max(leastClimb, ahead);
+			return;
+		}
+		if (asideLeft == 0) {
+			double right = around(to, 1, covered, turns), left = around(to, -1, covered, turns);
+			// Where neither side is better, the goal's.
+			side = Math.abs(right - left) > 0.05 ? right < left ? 1 : -1 : to != null && off(to) < 0 ? -1 : 1;
+		}
+		asideLeft = KEEPS_SIDE;
+		// No harder than it must: a steep bank costs it the height it could win meanwhile.
+		aside = around(to, side * GENTLE, covered, turns) <= most ? side * GENTLE : side;
+	}
+
+	/** The climb angle that clears a turn at a share of its steepest bank, right positive. */
+	private double around(@Nullable Vec3 to, double share, boolean covered, double far) {
+		double bent = 0.85 * Math.signum(share) / pilot.turningCircle(HARD, Math.abs(share));
+		return covered ? inside(flyer.heading(), bent, far) : climbOver(to, flyer.heading(), flyer.bend(), bent, far);
+	}
+
+	/**
+	 * The climb angle that clears the ground, trees and roofs on a way that bends by so many radians a block: by
+	 * {@code now} at first and, once it has rolled into the turn, by {@code then}.
+	 */
+	private double climbOver(@Nullable Vec3 to, double heading, double now, double then, double far) {
+		double most = Double.NEGATIVE_INFINITY;
+		double rolling = REACTS * Math.max(flyer.forward(), 1);
+		double course = heading;
+		double x = mob.getX(), z = mob.getZ();
+		int steps = Math.clamp((int) Math.ceil(far), 1, STEPS);
+		double step = far / steps;
+		for (int i = 1; i <= steps && far > 0; i++) {
+			double way = step * i;
+			double rolled = Math.min(1, way / rolling);
+			double bend = (now + (then - now) * rolled) * step;
+			x -= Math.sin(course + bend / 2) * step;
+			z += Math.cos(course + bend / 2) * step;
+			course += bend;
+			double top = height(x, z);
+			boolean at = to != null && Math.hypot(to.x - x, to.z - z) < NEAR;
+			if (!at || top > to.y + 0.2) {
+				double over = at ? 0.3 : Math.min(CLEARANCE, 0.15 * way);
+				most = Math.max(most, Math.atan2(top + over - mob.getY(), way));
+			}
+		}
+		return most;
+	}
+
+	/** Under a roof or a crown, where the ground's height says nothing: straight up with something ahead, else none. */
+	private double inside(double heading, double bent, double far) {
+		Vec3 from = mob.getBoundingBox().getCenter();
+		double climb = Math.clamp(flyer.climb(), -0.5, 0.5);
+		double course = heading + Math.clamp(bent * far / 2, -1.2, 1.2);
+		Vec3 on = from.add(-Math.sin(course) * far, Math.tan(climb) * far, Math.cos(course) * far);
+		return clear(from, on) ? Double.NEGATIVE_INFINITY : Math.PI / 2;
+	}
+
+	/** Whether something over a goal keeps it from being reached from above. */
+	private boolean roofed(Vec3 to) {
+		int roof = height(to.x, to.z);
+		return roof > to.y + 1 && roof > mob.getY();
+	}
+
+	/** Whether its body, feet and head, has a free way from one place to another. */
+	private boolean seen(Vec3 from, Vec3 to) {
+		return clear(from.add(0, 0.1, 0), to.add(0, 0.1, 0))
+				&& clear(from.add(0, mob.getBbHeight(), 0), to.add(0, mob.getBbHeight(), 0));
+	}
+
+	/** A place with a free way down to a spot, the one nearest to the side it is on; null with none. */
+	private @Nullable Vec3 gate(Vec3 spot) {
+		double from = headingTo(spot) + Math.PI;
+		for (double slope : SLOPES) {
+			for (int i = 0; i < 8; i++) {
+				double side = from + turn(i);
+				Vec3 place = spot.add(-Math.sin(side) * COMES_FROM, slope * COMES_FROM, Math.cos(side) * COMES_FROM);
+				if (seen(place, spot)) {
+					return place;
+				}
+			}
+		}
+		return null;
+	}
+
+	private boolean clear(Vec3 from, Vec3 to) {
+		return mob.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob))
+				.getType() == HitResult.Type.MISS;
+	}
+
+	private int height(double x, double z) {
+		return mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+	}
+
+	/** A free place on dry ground to come down on, ahead of it if there is one; null with none. */
+	@Nullable Vec3 groundAhead() {
+		double heading = airborne ? flyer.heading() : mob.getYRot() * Mth.DEG_TO_RAD;
+		double way = Math.clamp(4 * below(), 6, 24);
+		for (int i = 0; i < 8; i++) {
+			double turned = heading + turn(i);
+			double x = mob.getX() - Math.sin(turned) * way, z = mob.getZ() + Math.cos(turned) * way;
+			BlockPos ground = BlockPos.containing(x, height(x, z) - 0.5, z);
+			Vec3 spot = Vec3.atBottomCenterOf(ground).add(0, mob.level().getBlockState(ground)
+					.getCollisionShape(mob.level(), ground).max(Direction.Axis.Y), 0);
+			if (mob.level().getFluidState(ground).isEmpty() && Double.isFinite(spot.y)
+					&& mob.level().noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(spot.add(0, 0.1, 0)))) {
+				return spot;
+			}
+		}
+		return null;
+	}
+
+	/** The turns to try one after another, 0 to 7: none, then eighths to either side. */
+	private static double turn(int i) {
+		return (i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * Math.PI / 4;
+	}
+
+	/** Blocks of free air under it. */
+	private double below() {
+		double under = mob.getY() - height(mob.getX(), mob.getZ());
+		if (under > -0.5) {
+			return under;
+		}
+		Vec3 feet = mob.position().add(0, 0.1, 0);
+		HitResult hit = mob.level().clip(new ClipContext(feet, feet.add(0, -16, 0), ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.ANY, mob));
+		return feet.y - hit.getLocation().y;
+	}
+
+	/** A place, or the top of the snow or slab that lies in its block. */
+	private Vec3 onTop(Vec3 place) {
+		BlockPos in = BlockPos.containing(place);
+		double top = mob.level().getBlockState(in).getCollisionShape(mob.level(), in).max(Direction.Axis.Y);
+		return new Vec3(place.x, Math.max(place.y, in.getY() + top), place.z);
+	}
+
+	private double headingTo(Vec3 to) {
+		double x = to.x - mob.getX(), z = to.z - mob.getZ();
+		return x * x + z * z < 1 ? mob.getYRot() * Mth.DEG_TO_RAD : Math.atan2(-x, z);
+	}
+
+	/** The nearest heading to this one with air for its leap and its first beats; without one, that with the most. */
+	private double free(double heading) {
+		AABB body = mob.getBoundingBox();
+		double best = heading;
+		int most = 0;
+		for (int i = 0; i < 8; i++) {
+			double turned = heading + turn(i);
+			int way = 0;
+			while (way < CLIMB_OUT && mob.level().noCollision(mob, body.move(-Math.sin(turned) * (way + 1),
+					Math.min(0.6 + 0.2 * way, 2), Math.cos(turned) * (way + 1)))) {
+				way++;
+			}
+			if (way > most) {
+				most = way;
+				best = turned;
+			}
+		}
+		return best;
+	}
+}

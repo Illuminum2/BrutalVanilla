@@ -1,6 +1,7 @@
 # Fliers
 
 How a soaring bird and a flitting animal run: `FlightDriver`, `FlitDriver`, the stoop, threats in the air.
+How they move through the air is in [flight](flight.md): the drivers here only say where to.
 
 ## Soaring
 
@@ -11,13 +12,10 @@ hold (#447's `Gate`), and the distance to the nearest carcass. A
 `fly_to` that also starts `now_and_then` (the golden eagle's) counts as
 due once in that many minutes on average while the bird is away from its
 rest place, and stays due until it stands there. In the air
-it has no gravity. To soar it climbs straight up to its soar's `height`
-and circles there at its soar gait's speed. To land at its rest place or
-a carcass it climbs to just above the place, crosses at that height and
-comes straight down, so a ledge's side never stops it. Stopped from above
-on its way up, as under a tree's crown, it first flies level to the nearest
-place within 8 blocks with open air over it (`OpenAir`), and stays below
-with none. It plays
+the flight model carries it. To soar it climbs in circles to its soar's `height`
+and goes on circling there at its soar gait's speed. A place it cannot
+land at, or a carcass it came down short of, as on a roof over it, it leaves
+alone for a while. It plays
 `take_off` and `land` where its body has them. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. A flier saved in the air flies on after
@@ -39,7 +37,7 @@ one that soars at the vulture's 40.
 
 ## Compiler and lab
 
-Deferred: wing timing (#253). `tools/flight_plan.py` compiles a
+`tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
 `home()` is the place its `fly_to` goes to. The golden eagle and griffon
@@ -53,13 +51,12 @@ A soaring bird with a `stoop` (the golden eagle) hunts from the air
 (`StoopDriver`, #385). With prey its diet takes within its `prey_within`
 and in a clear line, a hunt takes the place of soaring; a due rest and
 carrion in reach come first. It gets about 20 blocks above the prey,
-circles there while no line down is clear and wide enough for its body,
-and dives with its `dive` clip,
-following prey that runs, so that it is there at the clip's `hit` mark
-(2.05 s in the eagle's `stoop`, when its feet have swung forward). It
+circles there while no line down is clear, wide enough for its body and
+flat enough to turn into, and dives with folded wings,
+following prey that runs. It strikes when its feet reach the prey. It
 breaks a dive off when the prey is gone, gets where its diet does not take
 it (water, a burrow, a tree), is under cover or too fast, or when something is in
-its way, and then climbs straight out. So it does after a hit that did not
+its way, and then pulls out and climbs away. So it does after a hit that did not
 kill, to stoop again. It gives the prey up for 30 seconds when its time is up (30 to 60
 seconds since it began or last hit) or when the prey is as far as its
 `prey_within` from where the hunt began. It lands on its kill as on a
@@ -136,9 +133,9 @@ to it within a few ticks. With nothing overhead it hangs at the bottom of its
 roost's block. Its
 rest's `wake` is `hurry`: hit as it hangs, it drops at once; a rest that ends
 of itself lets go at its clip's own pace. On
-the ground only its `fly_to` that starts there runs. It flies straight: a
-point it cannot get to is dropped. Blocked on its way to its roost, it goes
-round by straight legs, so it can get under a ceiling from above or beside;
+the ground only its `fly_to` that starts there runs. A
+point it cannot get to is dropped. Near its roost it comes in from a side
+with a free way, so it can get under a ceiling;
 a roost with no such way is left alone for a minute. In water it takes off
 at once, a threat to watch or not. It is given its roost and keeps it over a
 save and load; one that is gone by then gives way to another marked near where

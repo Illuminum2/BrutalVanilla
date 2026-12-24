@@ -116,7 +116,21 @@ final class AirFollow {
 		return going;
 	}
 
-	/** Each tick in the air: how it moves after its parent now; null when it gives up, as something is in its way. */
+	/** Each tick in the air: flies after its parent, or in circles once by it. False when it gives up. */
+	boolean fly() {
+		AnimatedMob parent = mob.parent();
+		if (parent == null || mob.distanceTo(parent) <= rule.keepWithin() - INSIDE) {
+			mob.wings().coast();
+			return true;
+		}
+		if (!mob.wings().toward(parent.position(), rule.speed(), Wings.HARD)) {
+			giveUp();
+			return false;
+		}
+		return true;
+	}
+
+	/** For one that moves by itself, a bat, each tick in the air: how it moves after its parent now; null when it gives up, as something is in its way. */
 	@Nullable Vec3 step() {
 		AnimatedMob parent = mob.parent();
 		if (parent == null) {

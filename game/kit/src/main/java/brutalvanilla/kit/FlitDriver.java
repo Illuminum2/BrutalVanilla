@@ -283,7 +283,7 @@ public final class FlitDriver implements AnimalRoutine {
 			where = Where.AIR;
 			choose(null, null);
 		}
-		if (threats != null && threats.tick(where != Where.GROUND)) {
+		if (threats != null && threats.tick()) {
 			glance.stop();
 			choose(null, null);
 			where = threats.aloft() ? Where.AIR : Where.GROUND;
@@ -291,6 +291,10 @@ public final class FlitDriver implements AnimalRoutine {
 				return;
 			}
 			// It would drown watching: up first.
+		}
+		if (mob.wings().flying()) {
+			// Its flight is over: from here it flits.
+			mob.wings().letGo();
 		}
 		if (mob.action() != null || --nextChoice > 0 || current == Choice.TAKE_OFF
 				|| current == Choice.COME_DOWN) {

@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.flight.FlightPose;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -67,6 +68,10 @@ public final class BodyTurn {
 		if (mob.getVehicle() instanceof AnimatedMob parent) {
 			return onBack(parent, partialTick);
 		}
+		FlightPose flight = mob.flightPose(partialTick);
+		if (flight != null) {
+			return inFlight(flight);
+		}
 		if (place == null || place.surface == null && age >= ticks) {
 			return null;
 		}
@@ -85,6 +90,16 @@ public final class BodyTurn {
 		float eased = Mth.smoothstep(done);
 		return new Turn(from.rotation.slerp(to.rotation, eased, new Quaternionf()), from.offset.lerp(to.offset, eased),
 				Mth.lerp(eased, from.share, to.share));
+	}
+
+	/** Along its flight, about the middle of its body; on its feet again it straightens up. */
+	private Turn inFlight(FlightPose flight) {
+		Quaternionf rotation = new Quaternionf().rotationY((float) (Math.PI - flight.heading()))
+				.rotateX((float) (flight.pitch() * flight.share()))
+				.rotateZ((float) (-flight.bank() * flight.share()));
+		Vector3f middle = new Vector3f(0, mob.getBbHeight() / 2, 0);
+		Vector3f turned = rotation.transform(new Vector3f(middle));
+		return new Turn(rotation, new Vec3(middle.sub(turned)), 0);
 	}
 
 	/** One carried lies on its parent's back however that is turned, as high over its ground as its seat is on its feet. */

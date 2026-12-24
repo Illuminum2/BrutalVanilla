@@ -222,6 +222,11 @@ public final class Flyer {
 		return load;
 	}
 
+	/** Radians its way bends by in a block, right positive, at the bank it has. */
+	public double bend() {
+		return GRAVITY * Math.tan(bank) / square(Math.max(forward(), frame.stall()));
+	}
+
 	/** Share of full power its beats give, 0 in a glide. */
 	public double power() {
 		return power;

@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.anim.PlayData;
+import brutalvanilla.flight.Airframe;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,9 +56,11 @@ public final class BodyShape {
 	private final Map<String, Map<String, PlayData.HitPart>> holdParts;
 	private final float waterline;
 	private final float belly;
+	private final @Nullable Airframe wings;
 
 	private BodyShape(float length, float side, float height, List<PlayData.HitPart> parts,
-			Map<String, Float> holdHeights, Map<String, Map<String, PlayData.HitPart>> holdParts, float waterline, float belly) {
+			Map<String, Float> holdHeights, Map<String, Map<String, PlayData.HitPart>> holdParts, float waterline, float belly,
+			@Nullable Airframe wings) {
 		this.length = length;
 		this.side = side;
 		this.height = height;
@@ -66,6 +69,7 @@ public final class BodyShape {
 		this.holdParts = holdParts;
 		this.waterline = waterline;
 		this.belly = belly;
+		this.wings = wings;
 	}
 
 	/**
@@ -88,17 +92,27 @@ public final class BodyShape {
 		}
 		List<PlayData.HitPart> parts = hit.isEmpty() ? derivedParts(size.length(), side, height) : List.copyOf(hit);
 		return new BodyShape(size.length(), side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts), height / 2,
-				Float.NaN);
+				Float.NaN, null);
 	}
 
 	/** This shape of a mob that floats with the water {@code waterline} above its feet; half its height without. */
 	public BodyShape floating(float waterline) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, wings);
 	}
 
 	/** This shape of a wader, which goes into water only up to its belly, {@code belly} above its feet. */
 	public BodyShape wading(float belly) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, wings);
+	}
+
+	/** This shape of a flier with these wings. */
+	public BodyShape flying(Airframe wings) {
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, wings);
+	}
+
+	/** What a flier's flight is worked out from; null for an animal that does not fly. */
+	public @Nullable Airframe wings() {
+		return wings;
 	}
 
 	/**

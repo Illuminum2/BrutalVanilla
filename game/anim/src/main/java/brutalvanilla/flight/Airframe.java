@@ -27,6 +27,8 @@ public record Airframe(double span, double cruise, double stall, double glideRat
 	private static final double AIR = 1.225;
 	/** Largest lift coefficient of a spread bird's wing in steady flight (Pennycuick 2008: about 1.6). */
 	private static final double MAX_LIFT = 1.6;
+	/** The most thrust of its beats, as a share of the weight (estimate). */
+	private static final double MOST_THRUST = 0.65;
 	/** Drag of the wings' own surface (Pennycuick 2008: 0.014). */
 	private static final double WING_DRAG = 0.014;
 	/** Drag coefficient of a streamlined body on its frontal area (Pennycuick 2008: 0.1). */
@@ -98,9 +100,12 @@ public record Airframe(double span, double cruise, double stall, double glideRat
 		return (profile + induced) / (2 * glideRatio);
 	}
 
-	/** Thrust as a share of the weight that a share of full power gives. */
+	/**
+	 * Thrust as a share of the weight that a share of full power gives. The slower the bird, the more of the beat goes into
+	 * holding it up, so there is a most that drives it on: no bird here climbs straight up on its wings.
+	 */
 	double thrust(double speed, double power) {
-		return power * climbPower / Math.max(speed, 0.6 * stall);
+		return power * climbPower / Math.max(speed, climbPower / MOST_THRUST);
 	}
 
 	/** Beats per second at a share of full power. */

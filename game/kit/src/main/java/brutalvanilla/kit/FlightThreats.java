@@ -11,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -105,9 +106,8 @@ public final class FlightThreats {
 
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
-	/** Blocks it climbs straight up before it flies off, clear of its ledge. shortcut: provisional lab number. */
-	private static final double LIFT = 3;
-	private static final String TAKE_OFF = "take_off", LAND = "land";
+	/** Blocks over the ground it flees at, at least, and how far ahead it aims. shortcut: provisional lab numbers. */
+	private static final double LIFT = 3, FAR = 24;
 
 	private final Plan plan;
 	private final AnimatedMob mob;
@@ -124,7 +124,9 @@ public final class FlightThreats {
 	private @Nullable LivingEntity wokenBy;
 	/** The signal it heard since its last think that starts its alert, null without one. */
 	private @Nullable String heard;
-	private boolean aloft, flying, descending;
+	private boolean flying, descending;
+	/** Where it comes down after its flight. */
+	private @Nullable Vec3 landing;
 	/** Its display ran its hold: not again while the threat stays that near, as on the ground. */
 	private boolean guarded;
 	private int guardLeft;
@@ -143,12 +145,12 @@ public final class FlightThreats {
 
 	/** It is answering a threat: what it does and why are this class's. */
 	boolean active() {
-		return response == Response.FLEE || response != null && !aloft;
+		return response == Response.FLEE || response != null && !aloft();
 	}
 
 	/** Where it left the animal after a tick that returned true. */
 	boolean aloft() {
-		return aloft;
+		return mob.isNoGravity() || mob.wings().flying();
 	}
 
 	String behaviour() {
@@ -213,13 +215,12 @@ public final class FlightThreats {
 	 *
 	 * @param inAir it is off the ground or hanging
 	 */
-	boolean tick(boolean inAir) {
-		return tick(inAir, () -> false);
+	boolean tick() {
+		return tick(() -> false);
 	}
 
 	/** @param atFood whether it stands at the food its guard asks for; asked only with a threat near enough */
-	boolean tick(boolean inAir, BooleanSupplier atFood) {
-		aloft = inAir;
+	boolean tick(BooleanSupplier atFood) {
 		sinceSensed = Math.min(sinceSensed + 1, NEVER);
 		// A flight under way ends by its own distance and time.
 		if (!flying && (wokenBy != null || mob.thinks())) {
@@ -229,7 +230,7 @@ public final class FlightThreats {
 			flee();
 			return true;
 		}
-		if (response == Response.ALERT && !aloft) {
+		if (response == Response.ALERT && !aloft()) {
 			watch();
 			return true;
 		}
@@ -252,7 +253,7 @@ public final class FlightThreats {
 		boolean alerted = response != null || signal != null;
 		boolean near = plan.guard != null && distance <= plan.guard.within;
 		guarded &= near;
-		Response next = near && !aloft && !guarded && atFood.getAsBoolean()
+		Response next = near && !aloft() && !guarded && atFood.getAsBoolean()
 				? plan.respondAtFood(distance, heavier, sinceSensed, hurt, alerted)
 				: plan.respond(distance, heavier, sinceSensed, hurt, alerted);
 		boolean usedTo = plan.alert != null
@@ -357,7 +358,7 @@ public final class FlightThreats {
 			mob.stopMove();
 			mob.getNavigation().stop();
 			// It gets out of what it was doing first; in the air there is nothing to get up from.
-			if (!aloft && mob.action() != null) {
+			if (!aloft() && mob.action() != null) {
 				mob.hurry(MobAnimation.DEFAULT_HURRY);
 				return;
 			}
@@ -367,15 +368,11 @@ public final class FlightThreats {
 			ran = 0;
 			limit = plan.flee.time.sample(random);
 			goal = plan.flee.least + random.nextDouble() * (plan.flee.most - plan.flee.least);
-			climbTo = aloft ? mob.getY() : mob.getY() + LIFT;
-			mob.setNoGravity(true);
-			if (!aloft) {
-				aloft = true;
-				play(TAKE_OFF);
-			}
+			away = facing();
+			climbTo = Math.max(mob.getY(), mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, mob.getBlockX(),
+					mob.getBlockZ()) + LIFT);
+			mob.wings().takeOff();
 		}
-		mob.resetFallDistance();
-		double step = plan.flee.fly / SECOND;
 		if (!descending && (++ran >= limit || threat == null || !threat.isAlive()
 				// Across the ground: it comes down again, so height gets it nowhere.
 				|| Math.hypot(mob.getX() - threat.getX(), mob.getZ() - threat.getZ()) >= goal)) {
@@ -384,30 +381,38 @@ public final class FlightThreats {
 				return;
 			}
 			descending = true;
-		} else if (descending && (mob.onGround() || mob.isInWater())) {
-			aloft = false;
-			mob.setNoGravity(false);
-			mob.setDeltaMovement(Vec3.ZERO);
-			play(LAND);
-			finish();
-			return;
+			landing = null;
 		}
 		if (descending) {
-			mob.setDeltaMovement(0, -step, 0);
+			comeDown();
 			return;
 		}
 		if (threat.distanceToSqr(mob.getX(), threat.getY(), mob.getZ()) > 1.0E-4) {
 			away = new Vec3(mob.getX() - threat.getX(), 0, mob.getZ() - threat.getZ()).normalize();
 		}
-		// Up and over what is in the way, and out from under a tree's crown as high as that lets it. shortcut: no path
-		// round; in a corner under an overhang the time ends the flight.
-		if (mob.horizontalCollision) {
-			climbTo = mob.getY() + 1;
-		} else if (mob.verticalCollision && !mob.verticalCollisionBelow) {
-			climbTo = mob.getY();
+		mob.wings().toward(new Vec3(mob.getX() + away.x * FAR, climbTo, mob.getZ() + away.z * FAR), plan.flee.fly,
+				Wings.HARD);
+	}
+
+	/** Down to the ground ahead; over water or trees it flies on until there is some. */
+	private void comeDown() {
+		if (landing == null) {
+			landing = mob.wings().groundAhead();
 		}
-		mob.setDeltaMovement(mob.getY() < climbTo - 0.1 ? new Vec3(0, step, 0) : away.scale(step));
-		face(away);
+		if (landing == null) {
+			mob.wings().coast();
+			return;
+		}
+		switch (mob.wings().land(landing, plan.flee.fly, Wings.CALM)) {
+			case LANDED -> finish();
+			case BLOCKED -> landing = null;
+			case FLYING -> {
+			}
+		}
+	}
+
+	private Vec3 facing() {
+		return Vec3.directionFromRotation(0, mob.getYRot());
 	}
 
 	private void finish() {
@@ -425,12 +430,6 @@ public final class FlightThreats {
 			mob.setYRot(yaw);
 			mob.setYBodyRot(yaw);
 			mob.setYHeadRot(yaw);
-		}
-	}
-
-	private void play(String clip) {
-		if (mob.rig().clips().stream().anyMatch(c -> c.name().equals(clip))) {
-			mob.play(clip);
 		}
 	}
 }

@@ -29,8 +29,6 @@ import org.junit.jupiter.api.Test;
 class StoopPlanTest {
 	// What tools/stoop_plan.py writes for mobs/golden_eagle, unchanged.
 	private static final StoopDriver.Plan EAGLE = new StoopDriver.Plan(new HuntRoutine(new Hunt("hunt", 0.5, 48, null, "golden_eagle", Set.of("air", "cliff", "ground", "perch"), List.of(new Diet(0.3, 10, Map.of("ground", 14F), How.STOOP, List.of(), List.of(new Selector("kind", "rodent")), false)), null, new Chase(new Gait("glide", 8.2F), 48), "stoop", false, new Duration(600, 1200)), new Action("eat_kill", "eat_ground", new Duration(400, 1200))), 14F, "mantle");
-	/** Its clip's hit mark, 2.05 s, in ticks. */
-	private static final int HIT = 41;
 	private static final Profile RABBIT = new Profile("european_rabbit", "burrower", 1.5, Set.of("mammal"), Set.of(), 20F, Set.of("burrow"));
 	private static final Profile MARMOT = new Profile("alpine_marmot", "burrower", 5, Set.of("mammal", "rodent"), Set.of(), 5F, Set.of("burrow"));
 
@@ -46,24 +44,23 @@ class StoopPlanTest {
 	}
 
 	@Test
-	void itDivesFromAboveWithRoomForPreyThatRuns() {
-		double height = EAGLE.height(HIT);
-		assertTrue(height < EAGLE.way(HIT), "no room to follow");
-		assertTrue(EAGLE.mayDive(height, 0, HIT));
-		assertTrue(EAGLE.mayDive(height, 0.2 * height, HIT), "from its circle");
-		assertFalse(EAGLE.mayDive(height, height, HIT), "too flat");
-		assertFalse(EAGLE.mayDive(3, 0, HIT), "too low");
-		assertFalse(EAGLE.mayDive(EAGLE.way(HIT), 0, HIT), "too high to be there in time");
+	void itDivesFromAboveAtPreyAheadOfIt() {
+		double height = EAGLE.height();
+		assertTrue(EAGLE.mayDive(height, 1.4 * height, 0));
+		assertFalse(EAGLE.mayDive(height, 0.2 * height, 0), "too steep to pitch over to");
+		assertFalse(EAGLE.mayDive(height, 3 * height, 0), "too flat");
+		assertFalse(EAGLE.mayDive(3, 4, 0), "too low");
+		assertFalse(EAGLE.mayDive(height, 1.4 * height, Math.PI / 2), "its prey lies to the side");
 	}
 
 	@Test
 	void aDiveIsBrokenOffWhenItCannotGetThere() {
-		assertNull(EAGLE.breaksOff(new Dive(true, null, true, false, 14, 20)));
-		assertEquals("its prey got away", EAGLE.breaksOff(new Dive(true, null, true, false, 16, 20)));
-		assertEquals("lost sight of its prey", EAGLE.breaksOff(new Dive(true, null, false, false, 10, 20)));
-		assertEquals("something in its way", EAGLE.breaksOff(new Dive(true, null, true, true, 10, 20)));
-		assertEquals("in water", EAGLE.breaksOff(new Dive(true, "in water", true, false, 10, 20)));
-		assertEquals("prey gone", EAGLE.breaksOff(new Dive(false, null, false, false, 10, 20)));
+		assertNull(EAGLE.breaksOff(new Dive(true, null, true, false, 14, 14)));
+		assertEquals("missed", EAGLE.breaksOff(new Dive(true, null, true, false, 4, 2)));
+		assertEquals("lost sight of its prey", EAGLE.breaksOff(new Dive(true, null, false, false, 10, 10)));
+		assertEquals("something in its way", EAGLE.breaksOff(new Dive(true, null, true, true, 10, 10)));
+		assertEquals("in water", EAGLE.breaksOff(new Dive(true, "in water", true, false, 10, 10)));
+		assertEquals("prey gone", EAGLE.breaksOff(new Dive(false, null, false, false, 10, 10)));
 		assertNull(EAGLE.breaksOff(new Dive(true, null, false, true, 1, 1)), "at its prey the ground under it is no obstacle");
 	}
 }

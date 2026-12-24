@@ -172,14 +172,8 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 		return new FlightRoutine(soar, new Feed(eatKill, -1, within), flyTo, rest);
 	}
 
-	/** The point on its circle at {@code angle} (radians) round a centre, {@code height} above {@code groundY}. */
-	public double[] soarTarget(double centreX, double groundY, double centreZ, double angle) {
-		return new double[] {centreX + Math.cos(angle) * SOAR_RADIUS, groundY + soar.height,
-				centreZ + Math.sin(angle) * SOAR_RADIUS};
-	}
-
-	/** The angle one tick later at {@code speed} blocks per tick, always the same way round. */
-	public double nextAngle(double angle, double speed) {
-		return angle + speed / SOAR_RADIUS;
+	/** Blocks over the ground it soars at. */
+	public double soarHeight() {
+		return soar.height;
 	}
 }

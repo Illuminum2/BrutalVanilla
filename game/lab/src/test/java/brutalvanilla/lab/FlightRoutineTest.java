@@ -67,22 +67,11 @@ class FlightRoutineTest {
 		assertNull(EAGLE.choose(dusk).choice());
 	}
 
-	/** Circling on its own: the targets go round its centre at the plan's height, with no food or target to follow. */
+	/** Its circles lie at the plan's height over its centre. */
 	@Test
-	void soaringCirclesAtThePlansHeight() {
-		double angle = 0;
-		double turned = 0;
-		for (int i = 0; i < 400; i++) {
-			double[] p = EAGLE.soarTarget(100, 64, -50, angle);
-			assertEquals(64 + 32, p[1], 1e-9);
-			assertEquals(FlightRoutine.SOAR_RADIUS, Math.hypot(p[0] - 100, p[2] + 50), 1e-9);
-			double next = EAGLE.nextAngle(angle, 8.2 / SECOND);
-			assertTrue(next > angle, "always the same way round");
-			turned += next - angle;
-			angle = next;
-		}
-		assertTrue(turned > 2 * Math.PI, "at least one full circle in 20 s, turned " + turned);
-		assertEquals(40, VULTURE.soarTarget(0, 0, 0, 0)[1], 1e-9);
+	void soarsAtThePlansHeight() {
+		assertEquals(32, EAGLE.soarHeight(), 1e-9);
+		assertEquals(40, VULTURE.soarHeight(), 1e-9);
 	}
 
 	/** The raptors' plans have no alert: a hit only wakes them, and nothing keeps them from resting again (#449). */
