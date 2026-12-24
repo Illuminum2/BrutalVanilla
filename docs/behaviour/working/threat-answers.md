@@ -53,7 +53,8 @@ else ground. It starts only when the whole way is clear. With no such point
 the farthest one it can reach short of that, at least 4 blocks off and also
 on the ground below the canopy (provisional); with none of those it stays
 and says there is no landing point. Once calm, a bird left in a tree (not
-on a roost) flies back down, and so does one on a rock or another small
+on a roost it wants to [rest on](home-rest-and-time.md#rest-and-waking)) flies
+back down, and so does one on a rock or another small
 height that it cannot walk or swim off, with none of its marked places on
 it; no plan says so yet. A flight by air comes
 before every other response, so a plan with a `warn` or `defend` beside it,

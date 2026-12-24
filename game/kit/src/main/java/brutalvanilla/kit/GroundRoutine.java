@@ -331,7 +331,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			flee.with(() -> middle(plan.threats().flee().sight()));
 		}
 		air = plan.flights().isEmpty() ? null : new AirEscape(plan.flights(), mob, site, random,
-				plan.threats() == null ? 0 : plan.threats().senses());
+				plan.threats() == null ? 0 : plan.threats().senses(), "roost".equals(plan.rest().at().place()));
 		if (air != null && air.behaviour() != null) {
 			// Loaded in the air: it lives where it lands.
 			spawn = BlockPos.containing(air.below());
@@ -1103,7 +1103,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
 		if (air != null && air.tick(threat, response == null && (rut == null || !rut.fighting()),
-				restsFirst(now) || hunting() ? 0 : hunger, this::makeWay)) {
+				restsFirst(now) || hunting() ? 0 : hunger, plan.restsFirst(hunger, tired, now), this::makeWay)) {
 			return;
 		}
 		LivingEntity hurtOwner = owned != null && mob.thinks() ? owned.attacker() : null;
@@ -1319,7 +1319,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && restsFirst;
 			// With no rest place to go to, it hunts rather than starve.
-			if (restFirst && (toRestPlace() || startsHunt() || startsDig()) || toFood(now)
+			if (restFirst && (toRestPlace() || toRoost() || startsHunt() || startsDig()) || toFood(now)
 					|| restElsewhere && !restFirst && toRestPlace() || toGoing() || toWater()) {
 				return;
 			}
@@ -3133,6 +3133,23 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	private boolean toRestPlace() {
 		return toPlace(plan.rest().at(), tired > plan.rest().tiredAbove() ? "tired" : "rest time");
+	}
+
+	/**
+	 * With no roost it can walk to, a bird that flies goes up to one, near its home and none that would leave it behind
+	 * its group. Only with its rest first, as only then does it stay up there.
+	 */
+	private boolean toRoost() {
+		if (air == null) {
+			return false;
+		}
+		GroundPlan.Follow follow = follow();
+		AnimatedMob mate = follow == null ? null
+				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight(), o -> true);
+		double radius = plan.wander().radius();
+		return air.toRoost(pos -> pos.distSqr(home()) <= radius * radius && !taken(pos)
+				&& (mate == null || !follow.leftBehind(Math.sqrt(mate.distanceToSqr(Vec3.atBottomCenterOf(pos))))),
+				tired > plan.rest().tiredAbove() ? "tired" : "rest time", this::makeWay);
 	}
 
 	private boolean preyWithin(double blocks) {
