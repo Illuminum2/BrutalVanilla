@@ -9,7 +9,7 @@ mass = 6000                     # the bull; estimate (bulls 5000 to 7000 kg)
 sex = "male"
 kinds = ["mammal"]              # not hoofed: it walks on padded feet
 zones = ["shallows"]            # drinks and bathes standing in water; estimate
-social = { form = "herd", size = [6, 20] }   # estimate; cows and calves under a matriarch, bulls apart
+social = { form = "herd", size = [6, 20], males = "apart" }   # estimate; cows and calves under a matriarch, bulls apart
 active = "any"                  # estimate: feeds day and night in bouts
 bold = 0.8                      # stands, warns with the mock charge, then charges
 defence = ["size", "tusks", "group"]

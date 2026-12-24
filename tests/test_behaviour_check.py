@@ -64,6 +64,11 @@ class OtherPlans(unittest.TestCase):
                            'strike = { gait = "swim" }\nstrike_within')
         self.assertIn("behaviours.hunt.strike", found)
 
+    def test_males_apart_only_in_a_group(self):
+        self.assertEqual(self.check("red_deer", 'males = "apart"', 'males = "apart"'), [])
+        self.assertIn("profile.social.males", self.check("red_deer", 'males = "apart"', 'males = "away"'))
+        self.assertIn("profile.social.males", self.check("tiger", 'form = "alone"', 'form = "alone", males = "apart"'))
+
     def test_flee_then_needs_into(self):
         self.assertEqual(self.check("capybara", 'then = { gait = "swim" }', 'then = { gait = "swim" }'), [])
         found = self.check("cattle", "[behaviours.flee]", '[behaviours.flee]\nthen = { gait = "walk" }')

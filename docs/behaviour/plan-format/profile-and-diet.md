@@ -15,12 +15,15 @@ What the animal is, what it eats, and the plan's own seasons.
 | `wings` | table | with `moves.fly` | what its flight is worked out from ([flight](../working/flight.md)): `span` in m and `area` in m2 (both wings and the body between) of the real animal, with their source or `# estimate`, and `style`, `flapper` (beats steadily) or `soarer` (a few beats, then a glide) | `[profile.wings]` `span = 2.04` `area = 0.6` `style = "soarer"` |
 | `escape` | list of modes | no | modes of `moves` it uses only for a short escape, such as a chicken's flapping hop: in the food web they neither put it out of a chasing hunter's reach nor count as a refuge; a `rush` or `pursuit` takes it one appeal grade lower, an `ambush` as usual | `["fly"]` |
 | `senses` | table | yes | `sight` (poor..raptor), `eyes` (front, side), `hearing` (poor..keen) | `{ sight = "good", eyes = "side", hearing = "good" }` |
-| `social` | table | yes | `form` (alone, pair, family, herd, colony) and, for family, herd and colony, `size = [least, most]` | `{ form = "herd", size = [3, 12] }` |
+| `social` | table | yes | `form` (alone, pair, family, herd, colony) and, for family, herd and colony, `size = [least, most]`; a species of these whose grown males live apart from the mothers says `males = "apart"` | `{ form = "herd", size = [3, 12] }` |
 | `active` | day, night, dusk, any | yes | when it is about | `"dusk"` |
 | `bold` | 0 to 1 | yes | 0 runs from everything, 1 stands its ground | `0.2` |
 | `defence` | list of defences | yes | what makes it costly to take; each lowers its appeal to hunters; may be `[]` | `["size", "antlers", "group"]` |
 | `forms.<form>` | table | one per card form | what a form of the card (`[forms]` in `mob.toml`) differs in: `sex`, `mass`, `defence`, `bold`; `{}` when nothing | `[profile.forms.female]` |
 | `young` | table | yes | the young: `mass`, `months` until grown, `care` (`follow`, the default, `carried` or `none`), `follows` (`main` or a card form, the parent that cares for it; not with `care = "none"`); optional `defence`, `bold` | `{ mass = 15, follows = "female", months = 12 }` |
+
+`social`, the young's `months` and an `old` form also decide who is in a
+[natural group](../working/forms-and-young.md#groups-in-the-wild).
 
 What the young's `defence` and `bold` say of a threat: with `defence = []`, or `bold` of 0.1 and less,
 one never warns or defends; with `defence = ["group"]` it does so only with a grown one of its kind in
