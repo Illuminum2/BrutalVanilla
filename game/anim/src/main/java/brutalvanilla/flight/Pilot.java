@@ -34,6 +34,8 @@ public final class Pilot {
 	private static final double SINK = 0.3;
 	/** Seconds in which it bends its path level where the ground is near. */
 	private static final double PULLS_OUT = 0.15;
+	/** Angle of its way down, in radians, at which it has come out of a dive. */
+	private static final double LEVELLED = 0.1;
 	/** Blocks over a spot it comes in at, and how far below it at most when it flares. */
 	private static final double OVER = 0.6, LEVEL = 0.2;
 	/** The same while it still has to turn round to it. */
@@ -71,6 +73,9 @@ public final class Pilot {
 	private double aside;
 	/** The steepest bank it takes in this step, unless it has to turn out of the way of something. */
 	private double lean = Double.POSITIVE_INFINITY;
+
+	/** Whether its way down is still that of a dive. */
+	private boolean dived;
 
 	/** Whether it may give up height for speed: not on the way to something higher. */
 	private boolean mayFall;
@@ -254,6 +259,7 @@ public final class Pilot {
 	/** Dives at a goal with folded wings, no faster than {@code speed}. */
 	public void dive(double x, double y, double z, double speed) {
 		anew();
+		dived = true;
 		double distance = Math.sqrt(square(x) + square(z));
 		double climb = Math.max(-PLUNGE, Math.atan2(y, distance));
 		double fast = flyer.speed() / speed;
@@ -485,9 +491,10 @@ public final class Pilot {
 		return Math.max(Math.min(leastClimb, mostClimb(1)), steepestFall());
 	}
 
-	/** Whether it falls more steeply than the ground below still allows. */
+	/** Whether it still falls out of a dive, and more steeply than the ground below allows. */
 	private boolean pullsOut() {
-		return flyer.climb() < steepestFall();
+		dived &= flyer.climb() < -LEVELLED;
+		return dived && flyer.climb() < steepestFall();
 	}
 
 	/** The load that bends the path to a climb angle, in a time. */
