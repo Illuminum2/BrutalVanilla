@@ -453,11 +453,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Its movement before the game drops what is left of a slow one; null outside {@link #aiStep}. */
 	private @Nullable Vec3 carried;
-	private @Nullable EntityType<?> lastKilled;
-	/** Its last kill's body, which the game still shows for a second; null once it carries it. */
-	private @Nullable LivingEntity killedBody;
-	/** Client: the entity its carried kill is drawn as, never added to the level; kept here so it goes with the hunter. */
-	public @Nullable Entity standIn;
+	/** The carcass in its jaws, null for none; on a client the last one it had, see {@link #inJaws}. */
+	@Nullable Carcass jaws;
+	/** Client: the entity its carried catch is drawn as, never added to the level; kept here so it goes with the hunter. */
+	public @Nullable LivingEntity standIn;
 
 	@Override
 	public void aiStep() {
@@ -941,6 +940,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return food != null && food.comesTo(holder);
 	}
 
+	/** Server: whether it goes to this carcass or eats there. */
+	boolean goesFor(int carcass) {
+		return food != null && food.goesFor(carcass);
+	}
+
 	/** Server: leaves its kill to a heavier one. */
 	void giveWay(AnimatedMob to) {
 		if (food != null) {
@@ -952,7 +956,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Server: whether {@code taker} goes for a kill this one left to it, or eats there. */
 	boolean gaveWayTo(AnimatedMob taker) {
-		return gaveWay != null && gaveWay.to == taker && taker.food != null && taker.food.goesFor(gaveWay.kill);
+		return gaveWay != null && gaveWay.to == taker && taker.goesFor(gaveWay.kill);
 	}
 
 	void showKill(FoodSignal.Holder food) {
@@ -1335,27 +1339,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	// --- Its carried kill -------------------------------------------------------------------------------------
 
-	/** Server: a kill leaves no entity, so what it was is noted as it is made. */
-	@Override
-	public boolean killedEntity(ServerLevel level, LivingEntity victim, DamageSource source) {
-		lastKilled = victim.getType();
-		killedBody = victim;
-		return super.killedEntity(level, victim, source);
-	}
-
-	/**
-	 * Server: whether it carries its last kill, for clients to draw. Not saved: after a reload a carried kill lies where
-	 * the hunter was.
-	 */
-	public void carry(boolean carrying) {
-		if (carrying && killedBody != null) {
-			// In its mouth now, so no longer on the ground too. A player's body is the player's.
-			if (!(killedBody instanceof Player)) {
-				killedBody.discard();
-			}
-			killedBody = null;
-		}
-		entityData.set(DATA_CARRIED, carrying && lastKilled != null ? EntityType.getKey(lastKilled).toString() : "");
+	/** The carcass it has in its jaws, null for none. */
+	public @Nullable Carcass inJaws() {
+		return jaws != null && !jaws.isRemoved() && jaws.holder() == this ? jaws : null;
 	}
 
 	/** Server: draws {@code type} in its mouth, a catch that never was an entity; null puts it down. */
@@ -1363,8 +1349,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.set(DATA_CARRIED, type == null ? "" : EntityType.getKey(type).toString());
 	}
 
-	/** What the kill it carries was, null while it carries none. */
+	/** What the kill or catch in its mouth was, null while it carries none. */
 	public @Nullable EntityType<?> carried() {
+		Carcass kill = inJaws();
+		if (kill != null) {
+			return kill.preyType();
+		}
 		String id = entityData.get(DATA_CARRIED);
 		return id.isEmpty() ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(id)).orElse(null);
 	}

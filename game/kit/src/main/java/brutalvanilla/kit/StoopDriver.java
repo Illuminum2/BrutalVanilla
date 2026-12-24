@@ -13,6 +13,7 @@ import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
@@ -126,8 +127,10 @@ public final class StoopDriver {
 	private boolean struck, killed;
 	private double climbTo;
 	private @Nullable Vec3 kill;
-	/** Its kill while the game still shows it: it falls or slides for a second. */
-	private @Nullable LivingEntity body;
+	/** What lies there. */
+	private final Remains body;
+	/** The tick it began to eat its kill, -1 before. */
+	private int eatsSince = -1;
 	private boolean finished;
 	private final Map<Integer, Integer> avoid = new HashMap<>();
 	private String reason = "settling";
@@ -141,6 +144,7 @@ public final class StoopDriver {
 		this.plan = plan;
 		routine = plan.routine();
 		this.mob = mob;
+		body = new Remains(mob);
 		openAir = new OpenAir(mob);
 		this.profiles = profiles;
 		this.site = site;
@@ -167,17 +171,28 @@ public final class StoopDriver {
 
 	/** Where its kill lies, null with none. One that ended up in water is lost to it. */
 	@Nullable Vec3 kill() {
-		if (body != null) {
-			// A removed one still says where it ended up: nothing may have asked since it slid there.
-			kill = body.position();
-			if (body.isRemoved()) {
-				body = null;
-			}
+		Entity lies = kill == null ? null : body.lying(kill);
+		if (lies != null) {
+			kill = lies.position();
+			eat();
 		}
 		if (kill != null && mob.level().getFluidState(BlockPos.containing(kill)).is(FluidTags.WATER)) {
 			leaveKill();
 		}
 		return kill;
+	}
+
+	/** Its carcass goes down while it plays its eating clip over it, by the shortest meal its plan gives. */
+	private void eat() {
+		if (mob.action() == null || !mob.action().name().equals(routine.eatKill().clip())) {
+			return;
+		}
+		eatsSince = eatsSince < 0 ? mob.tickCount : eatsSince;
+		body.eat(0, 0, mealLeft());
+	}
+
+	private int mealLeft() {
+		return eatsSince + routine.eatKill().hold().minTicks() - mob.tickCount;
 	}
 
 	/** The zone its kill lies in. */
@@ -195,14 +210,19 @@ public final class StoopDriver {
 	void restore(Needs.Kill saved) {
 		if (!hunting()) {
 			kill = new Vec3(saved.x(), saved.y(), saved.z());
-			body = null;
+			eatsSince = -1;
 			finished = true;
 		}
 	}
 
 	void leaveKill() {
 		kill = null;
-		body = null;
+		if (eatsSince >= 0 && mealLeft() <= 0) {
+			body.eatenUp();
+		} else {
+			body.forget();
+		}
+		eatsSince = -1;
 	}
 
 	/** Once at each kill: the clip it plays over it before it eats; null after that, or with none. */
@@ -266,8 +286,9 @@ public final class StoopDriver {
 			phase = null;
 			prey = null;
 			mob.setTarget(null);
-			body = target;
+			body.take(target);
 			kill = target.position();
+			eatsSince = -1;
 			finished = false;
 			return null;
 		}
@@ -374,6 +395,9 @@ public final class StoopDriver {
 			struck = true;
 			began = mob.tickCount;
 			killed = !target.isAlive();
+			if (killed) {
+				Carcass.of(target);
+			}
 		}
 	}
 

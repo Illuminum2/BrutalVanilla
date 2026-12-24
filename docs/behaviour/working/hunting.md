@@ -34,9 +34,9 @@ still take hurts it once, as the finish's hit does (the owner on #385). A
 strike without a crouch has no leap and no such hit. The rest of the clip is
 then hurried out, so the finish or the chase follows at once. A pursuit runs
 from the start. The finish lands at its `hit` mark as the game's own melee
-hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. The kill leaves no entity: it is a
-carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
-eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
+hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. The kill is a
+place, where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
+eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey is gone, out of reach,
 past `chase_max` or its time, and then leaves that animal alone for 30
 seconds; a hit ends the hunt too. The 30 seconds are provisional. A plan
 that `ends` by `spotted` also gives up its stalk (not its chase) once the
@@ -139,7 +139,33 @@ hunter away, and when the hunter is above the hunt's `hunger_above` again
 (provisional: `eat_kill` names no level) within the hunt's reach it goes back
 to it, up to n more meals. The kill and the meals eaten from it are saved with
 the animal, a water hunter's too; a carried kill then lies where it was saved.
-The otter's swim carry is [`WaterHuntDriver`'s](water-hunters.md#carry-a-kill-and-return-to-it). While a hunter carries,
-the client draws the prey in its mouth: that species' own model (a grown one of
-its usual form), on its side at the `head` part and no longer than the hunter is
-tall. `KillCarryGameTest` runs all four cases with a bear.
+The otter's swim carry is [`WaterHuntDriver`'s](water-hunters.md#carry-a-kill-and-return-to-it). While a hunter carries, it has the carcass in its jaws. `KillCarryGameTest` runs all four cases with a bear.
+
+## The carcass
+
+Prey that a hunter kills lies there on its side until it is eaten up: the
+entity `brutalvanilla-kit:carcass` (`Carcass`) takes the dead animal's place
+in the tick it dies, so the game's red fall and puff do not show. It has
+that animal's species, form, size and wool, and lies turned as it fell. It
+is only what is seen: whose kill it is, who shares it, how many meals it is
+good for and what is saved stay with the hunter's driver, which keeps its
+carcass through `Remains`. A driver without one (an old save, prey that was
+a player) has a kill all the same.
+
+- **Eaten:** it gets evenly smaller over all meals of the kill, down to 0.4
+  of its size, and shrinks away within a second after the last bite.
+- **Left:** it lies while the hunter that owns it lives within 64 blocks,
+  or an animal within 8 blocks goes for it as carrion. Such a comer eats it
+  up in 60 seconds. One that nobody keeps for 60 seconds shrinks away. All
+  these numbers are provisional.
+- **In the jaws** of a hunter that carries or rolls it (`Carcass.hold`), the
+  hunter's renderer draws it across the `head` part, no longer than the
+  hunter is tall. Set down, it lies before the mouth.
+- **In water** it sinks for a second as the game's dead do and then hangs,
+  so its hunter finds it no deeper than the prey died.
+- **Drops:** vanilla prey drops what it always drops. What a player, a
+  defender or a rival kills falls and puffs away as in vanilla.
+
+To another animal the kill is a `FoodSignal.Seen` with the carcass's entity
+id. An animal that answers `goesFor(id)` truthfully keeps the carcass lying;
+it draws nothing itself.

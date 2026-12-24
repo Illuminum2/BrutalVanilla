@@ -3,6 +3,7 @@ package brutalvanilla.kit.client;
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.MobAnimation.Phase;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.HashMap;
@@ -10,20 +11,15 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.color.ColorLerper;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -53,7 +49,6 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	private final Map<String, Look> looks = new HashMap<>();
 	private final Set<String> sleepActions;
 	private final long earLocks;
-	private final EntityRenderDispatcher dispatcher;
 
 	/** One form's baked models; {@code wool} draws its dyed wool, null for one without. */
 	private record Look(FormModel form, AnimatedModel model, @Nullable AnimatedModel wool) {}
@@ -76,7 +71,6 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 		this.sleepActions = Set.copyOf(sleepActions);
 		addLayer(new CarriedPreyLayer(this));
 		addLayer(new DyedWoolLayer(this));
-		dispatcher = context.getEntityRenderDispatcher();
 		earLocks = rig.mask(Set.of(AnimatedModel.EAR_RIGHT, AnimatedModel.EAR_LEFT));
 	}
 
@@ -133,7 +127,7 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 		state.form = entity.form();
 		state.blinking = eyesShut(sleepActions, entity.action(), entity.phase(), entity.getId(),
 				entity.tickCount);
-		state.prey = prey(entity, partialTicks);
+		extractPrey(entity, state, partialTicks);
 		DyeColor dye = entity.dyeColor();
 		// The tints of the game's sheep, which the light grey wool is painted for.
 		state.woolColor = dye == null ? 0 : ColorLerper.Type.SHEEP.getColor(dye);
@@ -167,33 +161,32 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 		poseStack.scale(scale, scale, scale);
 	}
 
-	/** The render state of the prey it carries, null for none or one that cannot be made or drawn here. */
-	private @Nullable EntityRenderState prey(T hunter, float partialTicks) {
+	/** What it has in its mouth: its kill at its size, or a catch, shrunk if it is longer than the hunter is tall. */
+	private static void extractPrey(AnimatedMob hunter, AnimatedRenderState state, float partialTicks) {
+		state.prey = null;
+		Carcass kill = hunter.inJaws();
+		if (kill != null) {
+			DeadPrey.Trunk trunk = kill.standIn == null ? null : DeadPrey.trunk(kill);
+			if (trunk != null) {
+				state.prey = DeadPrey.state(kill.standIn, partialTicks);
+				state.preyMiddle = trunk.middle();
+				state.preySize = kill.shownSize(partialTicks);
+			}
+			return;
+		}
 		EntityType<?> type = hunter.carried();
 		if (type == null) {
 			hunter.standIn = null;
-			return null;
+			return;
 		}
-		Entity prey = hunter.standIn;
-		if (prey == null || prey.getType() != type || prey.level() != hunter.level()) {
-			prey = type.create(hunter.level(), EntitySpawnReason.LOAD);
-			if (prey == null) {
-				return null;
-			}
-			// Dead to its renderer, so it plays no idle; never ticked, so it does not tip over or turn red.
-			if (prey instanceof LivingEntity living) {
-				living.setHealth(0);
-			}
-			// It never enters the level, which would give it one, and the game's renderer asks for it.
-			prey.setId(hunter.getId());
-			hunter.standIn = prey;
+		if (hunter.standIn == null || hunter.standIn.getType() != type || hunter.standIn.level() != hunter.level()) {
+			hunter.standIn = DeadPrey.make(type, hunter.level(), hunter.getId());
 		}
-		return renderState(dispatcher.getRenderer(prey), prey, partialTicks);
-	}
-
-	private static <E extends Entity> @Nullable EntityRenderState renderState(
-			@Nullable EntityRenderer<? super E, ?> renderer, E prey, float partialTicks) {
-		return renderer == null ? null : renderer.createRenderState(prey, partialTicks);
+		if (hunter.standIn != null) {
+			state.prey = DeadPrey.state(hunter.standIn, partialTicks);
+			state.preyMiddle = hunter.standIn.getBbHeight() / 2;
+			state.preySize = Math.min(1, hunter.getBbHeight() / Math.max(hunter.standIn.getBbWidth(), hunter.standIn.getBbHeight()));
+		}
 	}
 
 	/** Whether every animated mob's hit shapes are outlined. */

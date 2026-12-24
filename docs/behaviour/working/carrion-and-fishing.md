@@ -41,7 +41,8 @@ one at the kill as anywhere else. The masses are
 those the plans give each form, so a cub leaves a kill that its mother would
 take. A kill in the water draws only swimmers: a hungry crocodile
 with no prey near comes to another's by the same rules. The other water
-hunters have no carrion in their diet. Deferred: a carcass being eaten up.
+hunters have no carrion in their diet. A comer at a carcass whose hunter
+is gone eats it up ([the carcass](hunting.md#the-carcass)).
 Carrion in a diet with no feed on it draws nobody. Any other food in a
 `[[diet]]` that no behaviour eats, such as the ibex's `browse`, only
 describes the animal, and stays that way (owner).

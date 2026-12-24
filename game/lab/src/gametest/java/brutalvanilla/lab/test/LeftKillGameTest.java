@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.FlightDriver;
 import brutalvanilla.kit.FlightRoutine;
 import brutalvanilla.kit.GroundRoutine;
@@ -120,8 +121,8 @@ public final class LeftKillGameTest {
 					hunter.tick(LabAnimal.DAY);
 					note("wolf " + hunter.behaviour() + ": " + hunter.reason());
 				}
-				if (!sheep.isAlive() && !sheep.isRemoved()) {
-					kill = sheep.position();
+				if (Carcasses.of(sheep) instanceof Carcass carcass) {
+					kill = carcass.position();
 				}
 				if (flies) {
 					flier.tick(LabAnimal.DAY);

@@ -28,9 +28,7 @@ public final class CarriedKillClientGameTest implements FabricClientGameTest {
 				cat.snapTo(x, y, z, 0, 0);
 				cat.manual();
 				level.addFreshEntity(cat);
-				cat.killedEntity(level, Species.RED_SQUIRREL.create(level, EntitySpawnReason.COMMAND),
-						cat.damageSources().mobAttack(cat));
-				cat.carry(true);
+				cat.carryCatch(Species.RED_SQUIRREL);
 				return cat.getId();
 			});
 			LabClientGameTest.tpLooking(server, x + 1.5, y, z + 1.5, x, y + 0.3, z);

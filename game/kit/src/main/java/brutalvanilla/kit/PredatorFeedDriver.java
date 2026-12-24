@@ -60,6 +60,11 @@ public final class PredatorFeedDriver {
 		return phase != Phase.IDLE && targetId == id;
 	}
 
+	/** Ticks its meal still takes, 0 while it does not eat. */
+	int ticksLeft() {
+		return phase == Phase.EATING ? hold - held : 0;
+	}
+
 	/** Breaks off the feed (a threat, a rest); the hunger already eaten off stays with the caller. */
 	public void stop() {
 		phase = Phase.IDLE;
