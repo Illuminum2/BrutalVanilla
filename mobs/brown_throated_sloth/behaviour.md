@@ -36,9 +36,9 @@ What the idea leaves open, or the real animal does differently:
 | `sway` | always, on top (ambient) | `head` drifts 3 degrees to each side, very slowly |
 | `climb` | on a tree trunk | the limbs reach ahead one at a time, slowly; `body` flat on the bark, as in the crawl; `head` turns a little |
 | `hang` | in a tree, resting | way in: `body` sinks from the branch, the claws of all four legs hold; hanging (the loop): `head` turns slowly; way out: draws itself up |
-| `browse` | eating | one front leg reaches out and pulls back to the mouth; `head` chews in small nods (the loop: two pulls) |
+| `browse` | eating | one front leg reaches up and out and pulls back to the mouth; `head` looks up at the twig, turns to the claws and chews in small nods (the loop: two pulls) |
 | `swim` | in water | front legs crawl in turn, wide and slow; hind legs trail; `head` up |
-| `sleep` | tired | way in: `body` curls, `head` tucks down, front legs fold over it; asleep (the loop): slow breathing; way out: uncurls, stretches one arm |
+| `sleep` | tired | way in: `body` arches, `head` tucks down, hind legs draw in, then the front legs fold across each other over the head; asleep (the loop): slow breathing; way out: uncurls, stretches one arm |
 | `attack` | hurt or cornered | one front leg lifts and sweeps slowly across, the claws hooked; `head` raised |
 
 ## Gait
