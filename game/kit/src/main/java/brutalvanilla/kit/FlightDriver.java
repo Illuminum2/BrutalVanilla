@@ -1061,7 +1061,8 @@ public final class FlightDriver implements AnimalRoutine {
 		}
 		reason = "gave up " + (current == Choice.GO_TO_FOOD ? "the carcass" : "its " + routine.flyTo().to())
 				+ ": found no way to it";
-		avoid = current == Choice.GO_TO_FOOD ? at(food) : to;
+		// Food is null right after a stoop's kill, until it has chosen.
+		avoid = food != null && current == Choice.GO_TO_FOOD ? at(food) : to;
 		avoidLeft = AVOID;
 		chooseAfresh();
 	}

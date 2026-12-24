@@ -68,6 +68,7 @@ public final class StrikeDriver {
 	private int nextLook;
 	/** Where it carries its catch to. */
 	private @Nullable BlockPos bank;
+	private boolean carries;
 	private String reason = "settling";
 
 	/**
@@ -221,6 +222,7 @@ public final class StrikeDriver {
 
 	/** The catch in its mouth, to be carried to the nearest dry place it has a way to. */
 	private void takeCatch() {
+		carries = true;
 		mob.carryCatch(CATCH);
 		bank = KillCarry.nearest(mob.blockPosition(), Mth.ceil(range), BANK_LAYERS, pos -> Wading.stands(mob.level(), pos));
 		// Wading is slow: twice the time it has for a way on the ground.
@@ -230,8 +232,9 @@ public final class StrikeDriver {
 	}
 
 	private void dropCatch() {
-		if (bank != null) {
-			bank = null;
+		bank = null;
+		if (carries) {
+			carries = false;
 			mob.carryCatch(null);
 		}
 	}
