@@ -105,7 +105,7 @@ CROUCH = Pose(body=rot(-14), neck=rot(-16), neck_upper=rot(10), head=rot(18)) | 
 RAISED = CROUCH | legs(14) | wings(60, -20)      # opened and raised for the first downstroke
 ANKLE = (1.5, 3.5, -0.5)   # the middle of the texel the leg's two boxes share (right leg)
 TRAIL = 93   # degrees the legs trail back in flight: straight behind the tail
-TRAILING = Pose(leg_right=rot(-TRAIL) + pos(-0.1, 0, 3.5))
+TRAILING = Pose(leg_right=rot(-TRAIL) + pos(-0.1, 0, 3.5), foot_right=scale(1, 1, 0.5))   # the toes closed
 TRAILING = TRAILING | TRAILING.mirrored()
 # The neck folded in flight: the lower half forward, a keel before the breast, the upper half back over it, the head
 # on the shoulders.

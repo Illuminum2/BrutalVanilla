@@ -42,7 +42,7 @@ import numpy as np
 from brutalvanilla import gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, scale, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
-from brutalvanilla.wingbeat import Beat, still, strokes
+from brutalvanilla.wingbeat import Beat, SideWing, side_wing_trims, still, strokes
 
 import texture
 
@@ -79,7 +79,8 @@ TUCKED = legs(rot(TUCK, -2, 0) + pos(-0.3, 2.4, -4.5))   # the feet drawn up out
 LEVEL = (Pose(body=rot(-PERCH - DIP), head=rot(PERCH + DIP) + pos(0, 0, -1), tail=rot(TAIL + 4) + scale(1.15, 1, 1))
          | TUCKED)
 GLIDE = LEVEL | wings(rot(0, 92, -80), tip=rot(0, -6, 6))   # soaring: a shallow V, the hands bent up by the load
-STRETCHED = LEVEL | wings(rot(-7, 93, -84), tip=rot(0, -4, 9), span=1.39)   # fly at 0 s: the middle of the downstroke
+BEATING = SideWing(Beat(0.6, slow_down=0.12), span=SPAN)
+STRETCHED = LEVEL | BEATING.pose()   # fly at 0 s: the middle of the downstroke
 DIVE = (LEVEL | Pose(tail=rot(TAIL + 4) + scale(0.8, 1, 1))
         | wings(rot(0, 64, -78) + pos(2.6, 0, 0), tip=rot(0, -78, 0), span=1.1))   # arms drawn in, hands swept back
 REARED = 42           # degrees the body is tipped up above level as it brakes
@@ -177,50 +178,14 @@ def preen(mob):
 
 
 def fly(mob):
-    """Flapping flight, one deep, laboured beat. On the downstroke the wing is stretched, its leading edge down and the
-    hand bent up by the load; on the upstroke it is drawn in, the leading edge up, the hand hanging down and swept back.
-    The hand follows the arm late. The body is still: the way it flies is the game's."""
-    beat = Beat(0.6, slow_down=0.12)
-    late = 0.09
-    anim = mob.animation("fly", beat.length, "loop")
-    curve(anim, "body", "rotation", x=lambda t: -PERCH - DIP + beat.stroke(t))
-    curve(anim, "head", "rotation", x=lambda t: PERCH + DIP - beat.stroke(t))     # held level
-    curve(anim, "head", "position", z=-1)
-    curve(anim, "tail", "rotation", x=lambda t: TAIL + 4 + 2.5 * beat.stroke(t, late))
-    curve(anim, "tail", "scale", x=1.15)
-    for side, sign in (("right", 1), ("left", -1)):
-        curve(anim, f"wing_{side}", "scale", x=lambda t: SPAN * (1.03 - 0.13 * beat.up(t)))
-        curve(anim, f"wing_{side}", "rotation", x=lambda t: -7 + 19 * beat.up(t),
-              y=lambda t, s=sign: s * (93 + 7 * beat.stroke(t) - 4 * beat.up(t)),
-              z=lambda t, s=sign: s * (-84 - 38 * beat.stroke(t)))
-        curve(anim, f"wing_{side}", "position", x=lambda t, s=sign: s * 0.45 * beat.stroke(t) ** 2)   # the shoulder gives, so the wing sinks less into the body
-        curve(anim, f"wing_tip_{side}", "rotation", y=lambda t, s=sign: -s * (2 + 26 * beat.up(t, late)),
-              z=lambda t, s=sign: s * (12 - 44 * beat.up(t, late)))
-        curve(anim, f"leg_{side}", "rotation", *TUCKED.move(f"leg_{side}").rotation)
-        curve(anim, f"leg_{side}", "position", *TUCKED.move(f"leg_{side}").position)
+    """Flapping flight, one deep, laboured beat; the body is still: the way it flies is the game's."""
+    BEATING.fly(mob, LEVEL)
 
 
 def brake(mob):
     """Before a landing: reared up and still, the feet out, the tail fanned; the wings beat forward and down against the
     way and are drawn back up with the hands trailing, 0 s in the middle of the downstroke as in fly."""
     strokes(mob, "brake", Beat(0.6), FLARE, BACKBEAT, late={"wing_tip_right": 0.1, "wing_tip_left": 0.1, "tail": 0.1})
-
-
-def trims(mob):
-    """What the flight lays on its gaits, for the right side and mirrored. Turning, the tail twists and slides into the
-    turn, the head stays more level than the body and looks into it, and the inner hand is drawn in. In a stall one
-    wing drops with its hand bent up, the other reaches out, and the body twists after it. Under load the wings bend up,
-    the hands most; just off the ground the legs are still stretched from the push."""
-    turn = Pose(tail=rot(0, 7, -16) + scale(1.15, 1, 1), head=rot(0, -8, 14), wing_tip_right=rot(0, -12, 8),
-                wing_right=rot(5, 0, 0), wing_left=rot(-4, 0, 0), wing_tip_left=rot(0, -3, 5))
-    stall = Pose(body=rot(0, -3, 5), head=rot(0, 3, -5), tail=rot(-8, 6, -10) + scale(1.2, 1, 1),
-                 wing_right=rot(8, -8, -24), wing_tip_right=rot(0, -10, 24), wing_left=rot(-5, -4, -8))
-    for name, pose in (("trim_turn", turn), ("trim_stall", stall)):
-        still(mob, f"{name}_right", pose)
-        still(mob, f"{name}_left", pose.mirrored())
-    load = Pose(wing_right=rot(0, 3, 5), wing_tip_right=rot(0, 5, 13))
-    still(mob, "trim_strain", load | load.mirrored())
-    still(mob, "trim_push", Pose(tail=rot(-8)) | legs(rot(45) + pos(0.3, -1.4, 3.5)))
 
 
 def land(mob):
@@ -402,7 +367,7 @@ def build():
     fly(mob)
     brake(mob)
     still(mob, "dive", DIVE)                           # falling: the game points it down its way
-    trims(mob)
+    side_wing_trims(mob, Pose(tail=rot(-8)) | legs(rot(45) + pos(0.3, -1.4, 3.5)))
     stoop(mob)
     skid(mob)
     take_off(mob)
