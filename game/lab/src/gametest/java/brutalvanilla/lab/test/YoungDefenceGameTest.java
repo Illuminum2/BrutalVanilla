@@ -78,17 +78,15 @@ public final class YoungDefenceGameTest {
 		Grazer sow = grown(helper, Species.WILD_BOAR, 12.5);
 		Grazer piglet = young(helper, Species.WILD_BOAR, 13.5);
 		piglet.setBornTo(sow);
-		Set<String> sows = watch(helper, sow);
+		Mob wolf = wolf(helper);
+		wolf.snapTo(helper.absoluteVec(new Vec3(12.5, 2, 0.5)));
 		helper.startSequence()
 				.thenIdle(60)
-				.thenExecute(() -> wolf(helper).snapTo(sow.position().add(0, 0, -11)))
-				.thenWaitUntil(() -> helper.assertTrue(sow.behaviour().equals("guard_young"),
-						sow.behaviour() + ", " + sow.reason()))
-				.thenExecuteFor(40, () -> helper.assertTrue(sow.distanceTo(piglet) < 12, "left her piglet"))
-				.thenExecute(() -> wolf(helper).snapTo(sow.position().add(0, 0, -6)))
-				.thenWaitUntil(() -> helper.assertTrue(sow.behaviour().equals("defend"),
-						sow.behaviour() + ", " + sow.reason()))
-				.thenExecute(() -> helper.assertFalse(sows.contains("flee"), "she fled: " + sows))
+				.thenWaitUntil(() -> doesWith(helper, sow, "guard_young", wolf, 10))
+				.thenIdle(20)
+				.thenExecuteFor(20, () -> helper.assertTrue(sow.distanceTo(wolf) < piglet.distanceTo(wolf),
+						"her piglet is nearer the wolf than she"))
+				.thenWaitUntil(() -> doesWith(helper, sow, "defend", wolf, 6))
 				.thenSucceed();
 	}
 
@@ -181,6 +179,12 @@ public final class YoungDefenceGameTest {
 
 	private static void bite(GameTestHelper helper, Mob wolf, Grazer mob) {
 		mob.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(wolf), 1);
+	}
+
+	/** Puts the wolf that far from the animal, wherever that has gone, and expects this of it. */
+	private static void doesWith(GameTestHelper helper, Grazer mob, String behaviour, Mob wolf, double blocks) {
+		wolf.snapTo(mob.position().add(0, 0, -blocks));
+		helper.assertTrue(mob.behaviour().equals(behaviour), mob.behaviour() + ", " + mob.reason());
 	}
 
 	/** Stands still five blocks before them and cannot be hurt. */

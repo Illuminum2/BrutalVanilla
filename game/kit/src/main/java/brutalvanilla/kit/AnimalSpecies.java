@@ -16,10 +16,11 @@ import org.jspecify.annotations.Nullable;
  * @param prey what a hunter's diet asks of its main form (#450)
  * @param formPrey the same of its other forms, by form
  * @param childhood the ticks a young one takes until it is due to {@link AnimatedMob#growUp grow up}
+ * @param parent the form of the parent a young one keeps to, null where it goes its own way from birth
  */
 public record AnimalSpecies(String id, Kind kind, AnimRig rig, @Nullable AnimRig waterRig, @Nullable AnimRig airRig,
 		BodyShape shape, Ride.@Nullable Plan ride, boolean dye, AnimalRoutine.Factory routine, HuntRoutine.Profile prey,
-		Map<String, HuntRoutine.Profile> formPrey, int childhood) {
+		Map<String, HuntRoutine.Profile> formPrey, int childhood, @Nullable String parent) {
 	/** The driver that runs it. */
 	public enum Kind {
 		GROUND, SWIM, FLIGHT, FLIT, CLIMB
@@ -34,5 +35,13 @@ public record AnimalSpecies(String id, Kind kind, AnimRig rig, @Nullable AnimRig
 	public String grownForm(boolean female) {
 		String sex = female ? "female" : "male";
 		return formPrey.containsKey(sex) ? sex : AnimatedMob.MAIN;
+	}
+
+	/** Whom the young of these two keeps to: its mother, unless only its father has the {@link #parent} form; or nobody. */
+	public @Nullable AnimatedMob keepsTo(AnimatedMob mother, @Nullable AnimatedMob father) {
+		if (parent == null) {
+			return null;
+		}
+		return father != null && father.form().equals(parent) && !mother.form().equals(parent) ? father : mother;
 	}
 }

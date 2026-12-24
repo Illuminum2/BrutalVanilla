@@ -1266,7 +1266,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			answer = null;
 		}
 		boolean answers = choice == null && answer != null && mob.tickCount >= answerFrom;
-		if (plan.follow() != null && nearestMember(plan.follow().beyond(), o -> true) != null) {
+		if (plan.follow() != null && nearestMember(plan.follow().beyond()) != null) {
 			calls.together(mob.tickCount);
 		}
 		GroundCalls.Call call = answers ? answer
@@ -2945,7 +2945,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		// A call reaches further than its sight, so it goes to the caller, seen or not.
 		AnimatedMob mate = caller != null ? caller
-				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight(), o -> true);
+				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight());
 		String who = mob.parent() != null ? "parent" : "group";
 		double nearest = mate == null ? Double.POSITIVE_INFINITY : mob.distanceTo(mate);
 		if (following && caller == null && follow.regrouped(nearest)) {
@@ -3040,8 +3040,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * A young one's parent: its own, else the one it has while that is alive and in range, else the nearest grown one it
-	 * sees. shortcut: that is any grown one of its species, not the {@code follows} form.
+	 * A young one's parent: its own, else the one it has while that is alive and in range, else one it
+	 * {@link GroundPlan.Young#adopt adopts}.
 	 */
 	private @Nullable AnimatedMob parent() {
 		if (!mob.isYoung() || plan.young() == null || plan.young().follow() == null) {
@@ -3054,16 +3054,16 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		AnimatedMob parent = mob.parent();
 		return parent != null && parent.isAlive() && !parent.isYoung() && parent.level() == mob.level()
-				&& mob.distanceTo(parent) <= sight ? parent : nearestMember(sight, o -> !o.isYoung());
+				&& mob.distanceTo(parent) <= sight ? parent : plan.young().adopt(mob, members(sight));
 	}
 
-	/** The nearest such member of its group in sight, null with none. */
-	private @Nullable AnimatedMob nearestMember(double sight, Predicate<AnimatedMob> which) {
+	/** The nearest member of its group in sight, null with none. */
+	private @Nullable AnimatedMob nearestMember(double sight) {
 		AnimatedMob nearest = null;
 		double best = sight;
 		for (AnimatedMob other : members(sight)) {
 			double d = mob.distanceTo(other);
-			if (d <= best && which.test(other) && mob.hasLineOfSight(other)) {
+			if (d <= best && mob.hasLineOfSight(other)) {
 				nearest = other;
 				best = d;
 			}
@@ -3205,7 +3205,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		GroundPlan.Follow follow = follow();
 		AnimatedMob mate = follow == null ? null
-				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight(), o -> true);
+				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight());
 		double radius = plan.wander().radius();
 		return air.toRoost(pos -> pos.distSqr(home()) <= radius * radius && !taken(pos)
 				&& (mate == null || !follow.leftBehind(Math.sqrt(mate.distanceToSqr(Vec3.atBottomCenterOf(pos))))),

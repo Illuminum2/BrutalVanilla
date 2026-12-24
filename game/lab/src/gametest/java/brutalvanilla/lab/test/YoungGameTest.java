@@ -73,6 +73,22 @@ public final class YoungGameTest {
 				.thenSucceed();
 	}
 
+	/** Its plan follows the hind: with no parent of its own a fawn walks past the nearer stag, and goes to him once she is gone. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aFawnWithoutAMotherTakesAHindBeforeAStag(GameTestHelper helper) {
+		floor(helper);
+		Grazer stag = grown(helper, Species.RED_DEER, 5.5);
+		Grazer hind = grown(helper, Species.RED_DEER, 19.5);
+		hind.setForm("female");
+		Grazer fawn = young(helper, Species.RED_DEER, 9.5);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(fawn.parent() != null, "no parent: " + fawn.reason()))
+				.thenExecute(() -> helper.assertTrue(fawn.parent() == hind, "it took the stag"))
+				.thenExecute(hind::discard)
+				.thenWaitUntil(() -> helper.assertTrue(fawn.parent() == stag, "the stag will not do: " + fawn.reason()))
+				.thenSucceed();
+	}
+
 	/** The same in the water. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void anOtterCubKeepsToTheOneItWasBornTo(GameTestHelper helper) {

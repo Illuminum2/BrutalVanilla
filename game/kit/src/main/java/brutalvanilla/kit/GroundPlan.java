@@ -4,6 +4,7 @@ import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.ThreatStart.Facts;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -534,11 +535,34 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * @param follow how one goes after its parent, in place of the group's rule while it sees one; null for young that
 	 *               live on their own ({@code care = "none"})
 	 * @param stand  when one warns or defends where a grown one would ({@code defence} and {@code bold} of the young)
+	 * @param parent the form of the grown one it takes for its parent before any other ({@code follows})
 	 */
-	public record Young(double scale, @Nullable Follow follow, Stand stand) {
+	public record Young(double scale, @Nullable Follow follow, Stand stand, String parent) {
+		/** One that takes the main form for its parent first. */
+		public Young(double scale, @Nullable Follow follow, Stand stand) {
+			this(scale, follow, stand, AnimatedMob.MAIN);
+		}
+
 		/** One that never warns or defends, as where the plan says nothing of the young's defence. */
 		public Young(double scale, @Nullable Follow follow) {
 			this(scale, follow, Stand.NEVER);
+		}
+
+		/** The same with a parent of another form. */
+		public Young after(String form) {
+			return new Young(scale, follow, stand, form);
+		}
+
+		/**
+		 * Whom of its kind one without a parent takes for it: the nearest grown one of the {@code parent} form that it
+		 * sees, else the nearest grown one; null with none in sight.
+		 */
+		@Nullable AnimatedMob adopt(AnimatedMob young, List<AnimatedMob> kind) {
+			return kind.stream()
+					.filter(o -> !o.isYoung() && young.distanceTo(o) <= follow.sight() && young.hasLineOfSight(o))
+					.min(Comparator.comparing((AnimatedMob o) -> !o.form().equals(parent))
+							.thenComparingDouble(young::distanceToSqr))
+					.orElse(null);
 		}
 
 		public enum Stand {

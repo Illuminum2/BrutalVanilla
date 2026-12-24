@@ -1085,10 +1085,9 @@ class GroundPlanTests(unittest.TestCase):
             with self.subTest(mob=mob):
                 self.assertIn(", 0.6, Time.NIGHT, true, 0.4, ", ground_plan.compile_plan(ROOT, mob)[0]["rest"])
 
-    def test_young_that_would_follow_another_form_than_main_say_so(self):
-        waits = "young.follows (female: it follows the parent named at its birth, else the nearest grown one of any form)"
-        self.assertIn(waits, ground_plan.compile_plan(ROOT, "bison")[1])
-        self.assertFalse([d for d in ground_plan.compile_plan(ROOT, "cattle")[1] if d.startswith("young.")])
+    def test_young_name_the_form_they_follow(self):
+        self.assertTrue(ground_plan.compile_plan(ROOT, "bison")[0]["young"].endswith('.after("female")'))
+        self.assertNotIn(".after(", ground_plan.compile_plan(ROOT, "cattle")[0]["young"])
 
     def test_a_den_in_winter_names_its_state(self):
         _, deferred = self.compiled_with("bear", "den", {"state": "resting"})

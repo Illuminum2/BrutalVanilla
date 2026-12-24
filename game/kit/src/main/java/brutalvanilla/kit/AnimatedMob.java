@@ -1209,7 +1209,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/**
 	 * Server: names the parent of a young one, at its birth. It keeps to that one, wherever others are nearer, and is
-	 * saved with it. With that one dead, or out of its sight range, it follows the nearest grown one, as one never told does.
+	 * saved with it. With that one dead, or out of its sight range, it follows the nearest grown one
+	 * of the form its plan names, else of any, as one never told does.
 	 */
 	public final void setBornTo(AnimatedMob parent) {
 		bornTo = parent.getUUID();
@@ -1332,10 +1333,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return !young().isEmpty();
 	}
 
-	/** Server: the young that follow this mob now or ride on it. */
+	/** Server: the young that follow this mob now or ride on it, and its own that have not come to follow anyone yet. */
 	final List<AnimatedMob> young() {
 		return level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(YOUNG_NEAR),
-				o -> o.isAlive() && o.isYoung() && o.parent == this);
+				o -> o.isAlive() && o.isYoung()
+						&& (o.parent == null ? getUUID().equals(o.bornTo) : o.parent == this));
 	}
 
 	// --- Its carried kill -------------------------------------------------------------------------------------

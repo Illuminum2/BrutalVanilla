@@ -183,7 +183,7 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertIn('"bison", Kind.GROUND, BisonPlay.RIG, null, null,', animals)
         prey = hunt_plan.prey_profiles(ROOT, "bison")
         self.assertIn(prey["main"], animals)
-        self.assertIn(f'Map.entry("young", {prey["young"]})), 1536000)', animals)
+        self.assertIn(f'Map.entry("young", {prey["young"]})), 1536000, "female")', animals)
         self.assertRegex(models, r'BY_MOB\.get\("bison"\),\s+Set\.of\(BisonPlan\.PLAN\.rest\(\)\.action\(\)\.clip\(\)\)')
         self.assertLessEqual({mob + suffix for mob in mobs for suffix in (".png", "_blink.png")}, textures)
         for path, text in java.items():
