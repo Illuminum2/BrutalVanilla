@@ -935,7 +935,7 @@ public final class Wings {
 	 */
 	private @Nullable Vec3 openSide(Vec3 spot) {
 		double far = COMES_ROUND * pilot.turningCircle(0);
-		double high = Math.clamp(mob.getY() - spot.y, 1, GLIDES_IN * far);
+		double high = Math.max(1, Math.min(mob.getY() - spot.y, GLIDES_IN * far));
 		Vec3 best = null;
 		int open = 0;
 		for (int i = 0; i < 8; i++) {
