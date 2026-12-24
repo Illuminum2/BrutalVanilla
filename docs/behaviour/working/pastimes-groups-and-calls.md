@@ -51,9 +51,9 @@ member is within `keep_within`. It sees as far as its
 and stays. Once on its way it keeps to the one it set out for, also while
 a dip or a tree hides it, as long as that one is within that range. When
 a path brings it no nearer, as across a cliff or a river, it gives up
-and sees to its other needs for 30 seconds before it tries again. A member is, for now, any other animal of its species: the
-format does not say how a group forms, so kin from another herd count
-too. Once its group is further than 20 blocks, it goes in the plan's
+and sees to its other needs for 30 seconds before it tries again. A
+member is, for now, any other animal of its species: the format does not say
+how a group forms, so kin from another herd count too. Once its group is further than 20 blocks, it goes in the plan's
 `hurry` gait instead, and keeps to it until it is back. 20 is the owner's
 number for every species. One that sees no further than that (the white
 rhino) hurries only if its group can call it from there; else the compiler
