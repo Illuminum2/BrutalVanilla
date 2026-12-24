@@ -161,6 +161,11 @@ falls on still wings until it has its speed, and swings up or glides on. It land
 tail (`flare`) until it hangs just over it. A landing that gets too fast or too
 high is flown again; that is a go-round, not a failure.
 
+An animal with wings that falls without flying, pushed off a roof or with its flight
+given up in the air, beats them against the fall (`AnimatedMob.flutterDown`): after 1.5 blocks it comes
+down at about 2.3 blocks/s, as the game's own chicken does, and unhurt. It can
+still take wing on the way down.
+
 Two birds that want the same place do not push each other off it: the later one sees
 it taken from 24 blocks and lands within four blocks beside it. In the air birds do not
 push one another at all, since a push is no part of the model.
