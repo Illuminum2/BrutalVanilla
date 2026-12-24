@@ -626,7 +626,9 @@ public final class FlightDriver implements AnimalRoutine {
 				reason += ": cannot walk there";
 				return;
 			}
-			if (landing != null && to != null && to.distanceTo(landing) > ARRIVED) {
+			// While its ledge is out of reach it comes down where it first meant to: what lies below moves along with it.
+			boolean staysWithIt = choice == Choice.FLY_TO_LEDGE && avoided(ledge());
+			if (landing != null && to != null && !staysWithIt && to.distanceTo(landing) > ARRIVED) {
 				// Its carcass is gone and another is the nearest, or it may try its ledge again: there instead.
 				aim(to);
 				reason += choice == Choice.GO_TO_FOOD ? ": to the nearest carcass" : ": trying its "

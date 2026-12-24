@@ -76,6 +76,10 @@ public final class Wings {
 	/** Where it comes in to a spot from if something stands in the direct way: so far off, at one of these slopes. */
 	private static final double COMES_FROM = 6;
 	private static final double[] SLOPES = {0.5, 0.15, 1.2};
+	/** After a missed landing it comes in again from so many turning circles off, over open ground at this slope. */
+	private static final double COMES_ROUND = 3, GLIDES_IN = 0.3;
+	/** Of the time a landing may take, it comes round again after each of so many parts: a direct flight takes less. */
+	private static final int PARTS = 3;
 	/** Blocks per second the air it soars in rises more than it sinks, at most; and how fast that sets in. */
 	private static final double LIFT = 2, SETS_IN = 1.5;
 
@@ -169,6 +173,10 @@ public final class Wings {
 
 	/** The place it first flies to, to come in to its landing from a free side. */
 	private @Nullable Vec3 gate;
+	/** The place it comes round by after a missed landing, and how often it has done so. */
+	private @Nullable Vec3 again;
+	private int rounds;
+
 	/** How it slows on the ground after a strike, in blocks per second squared, 0 until its feet are there; and its ticks since. */
 	private double brakes;
 	private int skidded;
@@ -410,6 +418,18 @@ public final class Wings {
 			coast();
 			return Landing.BLOCKED;
 		}
+		if (!pilot.settling() && PARTS * spent > (rounds + 1) * allowed) {
+			rounds++;
+			again = openSide(spot);
+		}
+		if (again != null) {
+			if (Math.hypot(again.x - mob.getX(), again.z - mob.getZ()) < NEAR) {
+				again = null;
+			} else {
+				flyBy(again, speed, effort);
+				return Landing.FLYING;
+			}
+		}
 		if (!pilot.settling() && (age + mob.getId()) % LOOK == 0) {
 			if (across > 2 * COMES_FROM || seen(mob.position(), spot)) {
 				gate = null;
@@ -422,9 +442,7 @@ public final class Wings {
 			}
 		}
 		if (gate != null) {
-			look(gate, 0);
-			pilot.toward(gate.x - mob.getX(), gate.y - mob.getY(), gate.z - mob.getZ(), speed, effort);
-			step();
+			flyBy(gate, speed, effort);
 			return Landing.FLYING;
 		}
 		if (spent % SURVEYS == 1) {
@@ -434,6 +452,12 @@ public final class Wings {
 		pilot.land(spot.x - mob.getX(), spot.y - mob.getY(), spot.z - mob.getZ(), travels - mob.getY(), speed, effort);
 		step();
 		return Landing.FLYING;
+	}
+
+	private void flyBy(Vec3 place, double speed, double effort) {
+		look(place, 0);
+		pilot.toward(place.x - mob.getX(), place.y - mob.getY(), place.z - mob.getZ(), speed, effort);
+		step();
 	}
 
 	/** Dives at a goal on folded wings, no faster than {@code speed}. It does not pull out by itself. */
@@ -690,6 +714,8 @@ public final class Wings {
 				pilot.anew();
 			}
 			spent = 0;
+			again = null;
+			rounds = 0;
 			stuck = 0;
 			stuckAt = mob.position();
 			way = to.distanceTo(mob.position());
@@ -895,6 +921,24 @@ public final class Wings {
 				if (seen(place, spot)) {
 					return place;
 				}
+			}
+		}
+		return null;
+	}
+
+	/** A place to glide in to a spot from with nothing under the way, nearest to the side it is on; null with none. */
+	private @Nullable Vec3 openSide(Vec3 spot) {
+		double far = COMES_ROUND * pilot.turningCircle(0);
+		double from = headingTo(spot) + Math.PI;
+		for (int i = 0; i < 8; i++) {
+			double side = from + turn(i);
+			boolean open = true;
+			for (double way = 2; way <= far && open; way++) {
+				double x = spot.x - Math.sin(side) * way, z = spot.z + Math.cos(side) * way;
+				open = ticks(x, z) && height(x, z) < spot.y + GLIDES_IN * way;
+			}
+			if (open) {
+				return spot.add(-Math.sin(side) * far, GLIDES_IN * far, Math.cos(side) * far);
 			}
 		}
 		return null;
