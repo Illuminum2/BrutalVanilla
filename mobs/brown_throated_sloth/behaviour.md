@@ -15,9 +15,10 @@ What the idea leaves open, or the real animal does differently:
 - Its rest pose on the ground is a low sprawl: belly almost down, arms
   splayed forward and out, legs out to the sides. It cannot stand on its
   legs, so there is no run: hurrying is the crawl played a little faster.
-- Hanging is an action: it reaches up to a branch, swings under it back
-  down, hangs (the loop section, the head turning slowly) and climbs back.
-  The game puts the mob under the branch, as it puts the bat on a ceiling.
+- Hanging is an action: under a branch, it sinks from it back down until it
+  hangs by its claws (the loop section, the head turning slowly), and draws
+  itself up again. It gets there by `climb`, upside down along the branch.
+  Both clips are flat, and the game turns the mob to the branch.
 - No ears or tail as parts: both are tiny and hidden in the fur, so they
   are painted. Blinking is a texture swap.
 - Looking far round is the game's head turn; it may turn further than for
@@ -34,7 +35,7 @@ What the idea leaves open, or the real animal does differently:
 | `breathe` | always, on top (ambient) | `body` swells slowly, one breath in 3 s |
 | `sway` | always, on top (ambient) | `head` drifts 3 degrees to each side, very slowly |
 | `climb` | on a tree trunk | the limbs reach ahead one at a time, slowly; `body` flat on the bark, as in the crawl; `head` turns a little |
-| `hang` | in a tree, resting | way in: front legs reach up, `body` swings under; hanging (the loop): all four legs up, `body` back down, `head` turns slowly; way out: climbs back up |
+| `hang` | in a tree, resting | way in: `body` sinks from the branch, the claws of all four legs hold; hanging (the loop): `head` turns slowly; way out: draws itself up |
 | `browse` | eating | one front leg reaches out and pulls back to the mouth; `head` chews in small nods (the loop: two pulls) |
 | `swim` | in water | front legs crawl in turn, wide and slow; hind legs trail; `head` up |
 | `sleep` | tired | way in: `body` curls, `head` tucks down, front legs fold over it; asleep (the loop): slow breathing; way out: uncurls, stretches one arm |

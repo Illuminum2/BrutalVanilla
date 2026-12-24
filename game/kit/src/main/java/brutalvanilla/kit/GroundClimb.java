@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.kit.GroundPlan.Duration;
+import brutalvanilla.kit.TreeClimb.Place;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
@@ -21,6 +22,8 @@ public final class GroundClimb {
 	private static final int SEARCH = 16;
 	/** Walks to a trunk that may end short, and ticks it then leaves climbing be. Provisional, as the swimmer's. */
 	private static final int TRIES = 6, AVOID = 30 * SECOND;
+	/** Ticks about the crown between its ways along the underside of a branch, up to twice as many. Provisional. */
+	private static final int UNDER = 60 * SECOND;
 
 	/**
 	 * The plan's climb row.
@@ -110,6 +113,7 @@ public final class GroundClimb {
 	/** On its wander about the crown, and where it got up to; null until it wanders there. */
 	private boolean wanders;
 	private @Nullable BlockPos home;
+	private int nextUnder;
 	private boolean fled;
 	private boolean due;
 	private int tries;
@@ -195,7 +199,7 @@ public final class GroundClimb {
 		// Once for each place it stops at, as a branch over it or a load ends its climb on the trunk.
 		if (looks && climb.holding() && !climb.moving()) {
 			looks = false;
-			List<BlockPos> top = climb.toFloor();
+			List<Place> top = climb.toFloor();
 			if (top != null && !top.isEmpty()) {
 				go(top, false, "on to its crown");
 				return true;
@@ -203,7 +207,7 @@ public final class GroundClimb {
 		}
 		if (climb.moving()) {
 			if (down && think && distance <= plan.threatWithin(mob.isYoung())) {
-				List<BlockPos> up = climb.up(mob.blockPosition());
+				List<Place> up = climb.up(mob.blockPosition());
 				if (up != null) {
 					go(up, false, "a threat below, up again");
 				}
@@ -263,7 +267,7 @@ public final class GroundClimb {
 	/** To the foot of its trunk, once out of its action, and up it. */
 	private boolean approach(boolean threatened) {
 		BlockPos to = foot;
-		List<BlockPos> up = climb.up(to);
+		List<Place> up = climb.up(to);
 		if (up == null || threatened && !urgent || tries > TRIES) {
 			return giveUp();
 		}
@@ -303,15 +307,26 @@ public final class GroundClimb {
 		return false;
 	}
 
-	/** Idle up there: on to another place of the crown, if its plan wanders there and it can get to one. */
+	/**
+	 * Idle up there: on to another place of the crown, if its plan wanders there and it can get to one. Now and then that is
+	 * one under a branch, from where it climbs on to the crown at once.
+	 */
 	void about() {
 		if (plan.about() == null) {
 			return;
 		}
 		if (home == null) {
 			home = climb.feet();
+			nextUnder = mob.tickCount + UNDER + random.nextInt(UNDER);
 		}
-		List<List<BlockPos>> ways = List.copyOf(climb.crown(home, plan.about().range()).values());
+		List<List<Place>> ways = List.of();
+		if (mob.tickCount >= nextUnder) {
+			nextUnder = mob.tickCount + UNDER + random.nextInt(UNDER);
+			ways = climb.toBranches(home, plan.about().range());
+		}
+		if (ways.isEmpty()) {
+			ways = List.copyOf(climb.crown(home, plan.about().range()).values());
+		}
 		if (!ways.isEmpty()) {
 			go(ways.get(random.nextInt(ways.size())), false, "about the branches");
 			wanders = true;
@@ -320,7 +335,7 @@ public final class GroundClimb {
 
 	/** Starts down the nearest trunk, or round the branches over its foot; false with no way down. */
 	boolean down(String why) {
-		List<BlockPos> way = climb.down(SEARCH);
+		List<Place> way = climb.down(SEARCH);
 		if (way == null) {
 			way = climb.toGround();
 		}
@@ -330,7 +345,7 @@ public final class GroundClimb {
 		return way != null;
 	}
 
-	private void go(List<BlockPos> way, boolean down, String why) {
+	private void go(List<Place> way, boolean down, String why) {
 		this.down = down;
 		wanders = false;
 		looks = true;

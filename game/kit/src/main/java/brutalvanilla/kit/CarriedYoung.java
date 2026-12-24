@@ -2,6 +2,7 @@ package brutalvanilla.kit;
 
 import java.util.Comparator;
 import java.util.Set;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -18,8 +19,8 @@ final class CarriedYoung {
 	static final String NAME = "carried";
 	/** Blocks from which it gets onto its parent. Provisional: no plan gives one. */
 	static final double REACH = 2;
-	/** The clip with the parent's belly up. */
-	private static final String HANG = "hang";
+	/** How high on its parent's height its back is, into which it sinks a little. Provisional, by eye. */
+	private static final double BACK = 0.6;
 	private final AnimatedMob mob;
 	private final String form;
 	private final Set<String> together;
@@ -101,13 +102,32 @@ final class CarriedYoung {
 
 	/**
 	 * Both sides: where on its parent a young one is, from the parent's feet. It is in the middle, so it never reaches
-	 * further out than its parent, and half its height into the parent's box: on its back, on which {@link BodyTurn}
-	 * draws it on a trunk too. In a hang the belly is up and higher, so there it is on that. It
-	 * stays within the blocks its parent needs free. Provisional: no plan gives a place.
+	 * further out than its parent, and stays within the blocks its parent needs free. {@link BodyTurn} draws it on her
+	 * back on a trunk and under a branch too. Provisional: no plan gives a place.
 	 */
 	static Vec3 seat(AnimatedMob parent, double height, double young) {
-		boolean bellyUp = parent.phase() == MobAnimation.Phase.HOLD && parent.action().name().equals(HANG);
-		return new Vec3(0, Mth.clamp(height + (bellyUp ? young : -young) / 2, 0,
-				Math.max(0, Math.ceil(height) - young)), 0);
+		return new Vec3(0, onBelly(parent) ? belly(height, young) : back(height, young), 0);
+	}
+
+	/** Whether its parent hangs still under a branch, which has room for it there: then it lies on the belly. */
+	static boolean onBelly(AnimatedMob parent) {
+		Surface surface = parent.surface();
+		MobAnimation.Phase phase = parent.phase();
+		return surface != null && surface.towards() == Direction.UP
+				&& (phase == MobAnimation.Phase.IN || phase == MobAnimation.Phase.HOLD);
+	}
+
+	/** Its feet's height on the back of a parent this high. */
+	static double back(double height, double young) {
+		return Mth.clamp(height * BACK, 0, room(height, young));
+	}
+
+	/** Its feet's height on the belly of a parent that hangs, right under the branch. */
+	static double belly(double height, double young) {
+		return room(height, young);
+	}
+
+	private static double room(double height, double young) {
+		return Math.max(0, Math.ceil(height) - young);
 	}
 }

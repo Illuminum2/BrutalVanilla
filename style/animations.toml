@@ -446,7 +446,7 @@ means = "From flight up to a ceiling: braking, swinging up and gripping it by th
 [hang]
 kind = "motion"
 play = "action"
-means = "Reaching up to a branch overhead and swinging under it to hang back down by the claws; hanging, the loop section, the head turning slowly; then climbing back up. For sloths"
+means = "Under a branch, flat on it as in climb: the body sinks from it to hang back down by the claws; hanging, the loop section, the head turning slowly; then it draws itself up again. For sloths"
 
 [kneel]
 kind = "motion"
