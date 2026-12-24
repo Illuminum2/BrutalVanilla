@@ -4,6 +4,7 @@ import brutalvanilla.kit.AirEscape;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundTime.Gate;
+import brutalvanilla.kit.MobAnimation;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
@@ -370,6 +371,27 @@ public final class AirEscapeGameTest {
 				})
 				.thenWaitUntil(() -> helper.assertTrue(hen.onGrass(), "not down: " + hen.seen))
 				.thenExecute(() -> helper.assertTrue(hen.flights == 0, "flew: " + hen.seen))
+				.thenSucceed();
+	}
+
+	/** Its plan makes do with the ground: on a flat field at night it sleeps where it is. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	public void aChickenWithNoRoostSleepsOnTheGround(GameTestHelper helper) {
+		Grazer chicken = bird(helper, Species.CHICKEN);
+		var routine = new GroundRoutine(ChickenPlan.PLAN, chicken, Marks.SITE, 1);
+		routine.drives(0, 1, false);
+		long[] time = {NIGHT};
+		helper.onEachTick(() -> routine.tick(time[0]));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue("sleep".equals(routine.behaviour())
+						&& chicken.phase() == MobAnimation.Phase.HOLD, "not asleep: " + routine.reason()))
+				.thenIdle(100)
+				.thenExecute(() -> {
+					helper.assertTrue("sleep".equals(routine.behaviour()), "got up: " + routine.reason());
+					routine.drives(0, 0, false);
+					time[0] = MORNING;
+				})
+				.thenWaitUntil(() -> helper.assertTrue(chicken.action() == null, "still asleep in the morning"))
 				.thenSucceed();
 	}
 

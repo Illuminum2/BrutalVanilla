@@ -104,6 +104,11 @@ class GroundPlanTests(unittest.TestCase):
         self.assertFalse([d for d in deferred if d.startswith("sleep.at")])
         self.assertNotIn("Time.NIGHT, true, true", ground_plan.compile_plan(ROOT, "cattle")[0]["rest"])    # tired and night
 
+    def test_the_chicken_makes_do_with_the_ground(self):
+        rest = ground_plan.compile_plan(ROOT, "chicken")[0]["rest"]
+        self.assertIn('new GroundRestPlace("roost", "perch").orGround()', rest)
+        self.assertNotIn("orGround", ground_plan.compile_plan(ROOT, "parrot")[0]["rest"])
+
     def test_only_tired_or_one_time_of_day_is_either(self):
         tired, night = {"tired_above": 0.6}, {"time_is": "night"}
         for starts in ([tired], [night], [tired, night, {"idle": True}], [tired, {"time_is": "dusk"}], [tired, tired],

@@ -33,7 +33,8 @@ Then the template's own keys, listed in `style/templates.toml`:
 - **flags**: `true` or `false`, false unless given (a `chase` with
   `together = true` is hunted by its group as one; a `defend` with
   `behind = true` kicks out behind, one with `harmless = true` does no
-  damage).
+  damage; a `rest` with an `at` and `or_ground = true` makes do with the
+  ground when it gets to no such place).
 
 Clip names come from the play data: `play` says whether a clip is a gait,
 an action, a gesture or an ambient. Ambients (breathe, sway) and random
