@@ -2013,7 +2013,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			int stayed, double fear, double member, boolean alerted, boolean distress,
 			GroundPastimes.NearPlace near) {
 		return new ThreatStart.Facts(distance, sinceHurt, warned, stayed, fear, mass(from), aerial(from), mob.withYoung(),
-				member, alerted, GroundRefuge.deep(mob, mob.blockPosition()), distress, near, ownMass(mob, 0));
+				member, alerted, GroundRefuge.deep(mob), distress, near, ownMass(mob, 0));
 	}
 
 	/** Whether a threat is in the air ({@code threat_aerial}). */

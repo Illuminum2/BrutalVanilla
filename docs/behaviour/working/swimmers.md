@@ -10,11 +10,25 @@ its feet, whether water of its `stay_in` zones lies within its wander's
 `range`, whether its rest's time of day holds (#447's `Gate`) and, when
 rest is due, where its rest place on land (`at`) lies in that range. It
 swims to its wander targets at its `profile.moves.swim` speed and keeps
-afloat, half its height below the surface. Out of its zones it walks
+afloat at the depth its [body](#how-deep-it-floats) lies at. Out of its zones it walks
 back to the nearest water in reach, or stays and says there is none.
 Hungry with none of its food under it, it swims to the nearest within
 that range at its own level, and leaves food it cannot get to for 30
 seconds.
+
+## How deep it floats
+
+How deep an animal lies in the water is measured on its model, not on its
+collision box, whose lower part may be legs. `tools/body_heights.py` takes
+the mean pose of the `swim` clip, or the rest pose without one, and finds
+the largest cube of the body and the front of the head. The water comes to
+where the nostrils and the top of the back just stay out; where the head
+hangs low (the turtle, the platypus), half the body is under. A bird floats
+high, with a third of its body under. `tools/lab_species.py` writes the
+height above the feet into the species (`BodyShape.floating`), and
+`SwimDriver.draught` scales it to a young one and never lets the eyes go
+under. Swimmers, ground animals that cross water and one that waits for a
+catch afloat all use it (`FloatingGameTest`).
 
 ## Diving and breath
 

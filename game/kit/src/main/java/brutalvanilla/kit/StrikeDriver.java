@@ -43,8 +43,6 @@ public final class StrikeDriver {
 	private static final int TRIES = 3, NO_PATH = 2;
 	/** Blocks across within which it walks straight at its spot, as {@link GroundRoutine} does at a carcass. */
 	private static final double STEP_TO = 3;
-	/** How deep a swimmer floats, as {@link SwimDriver}: the share of its height below the surface. */
-	private static final double AFLOAT = 0.5;
 
 	/** A spot it gave up, and the age until which it leaves the water round it. */
 	private record Left(BlockPos at, int until) {}
@@ -296,7 +294,7 @@ public final class StrikeDriver {
 				face(to.x(), to.z());
 			}
 		}
-		double floatY = top.getY() + 1 - AFLOAT * mob.getBbHeight();
+		double floatY = top.getY() + 1 - SwimDriver.draught(mob);
 		mob.setDeltaMovement(velocity.x, Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1), velocity.z);
 	}
 

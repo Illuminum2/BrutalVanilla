@@ -29,7 +29,7 @@ public final class GroundCrossing {
 	/** Ticks between looks for land with none near. */
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
-	/** Blocks across, down and up from where it floats that it looks for land in; shortcut: farther is out of reach. */
+	/** Blocks across, and down and up from the water's top block, that it looks for land in; shortcut: farther is out of reach. */
 	private static final int REACH = 16, DOWN = 1, UP = 2;
 	/** With no land that near: blocks it looks over the water along each of its bearings; provisional. */
 	private static final int FAR = 64, BEARINGS = 16;
@@ -157,7 +157,7 @@ public final class GroundCrossing {
 		swimming = true;
 		Vec3 here = mob.position();
 		Vec3 now = mob.getDeltaMovement();
-		double rise = SwimDriver.surface(level, here) - SwimDriver.AFLOAT * mob.getBbHeight() - mob.getY();
+		double rise = SwimDriver.surface(level, here) - SwimDriver.draught(mob) - mob.getY();
 		if (!drive) {
 			mob.setDeltaMovement(now.x, velocity(0, 0, rise, false, false, 0).y, now.z);
 			return true;
@@ -222,12 +222,13 @@ public final class GroundCrossing {
 			}
 			this.goal = null;
 		}
-		BlockPos feet = mob.blockPosition();
+		// The feet of a tall one hang blocks below the water's top one.
+		BlockPos top = mob.blockPosition().atY(Mth.floor(SwimDriver.surface(level, mob.position())) - 1);
 		List<BlockPos> land = new ArrayList<>();
 		for (int dx = -REACH; dx <= REACH; dx++) {
 			for (int dz = -REACH; dz <= REACH; dz++) {
 				for (int dy = -DOWN; dy <= UP; dy++) {
-					BlockPos pos = feet.offset(dx, dy, dz);
+					BlockPos pos = top.offset(dx, dy, dz);
 					if (standable(level, pos)) {
 						land.add(pos);
 						break;
@@ -235,11 +236,11 @@ public final class GroundCrossing {
 				}
 			}
 		}
-		land.sort(Comparator.comparingDouble(pos -> flat(feet, pos)));
+		land.sort(Comparator.comparingDouble(pos -> flat(top, pos)));
 		BlockPos nearest = null;
 		boolean[] blocked = new boolean[LINES];
 		for (BlockPos pos : land) {
-			int line = Math.floorMod(Math.round(Math.atan2(pos.getZ() - feet.getZ(), pos.getX() - feet.getX())
+			int line = Math.floorMod(Math.round(Math.atan2(pos.getZ() - top.getZ(), pos.getX() - top.getX())
 					/ (2 * Math.PI) * LINES), LINES);
 			if (blocked[line] || nearsDanger(Vec3.atBottomCenterOf(pos)) || !clear(level, pos)) {
 				continue;
@@ -255,7 +256,7 @@ public final class GroundCrossing {
 		}
 		if (nearest == null) {
 			nextLook = mob.tickCount + THINK;
-			return danger == null ? farther(level, feet)
+			return danger == null ? farther(level, top)
 					: mob.position().add(mob.position().subtract(danger).horizontal().normalize().scale(REACH));
 		}
 		return Vec3.atBottomCenterOf(nearest);
@@ -286,8 +287,7 @@ public final class GroundCrossing {
 	}
 
 	/** The nearest shore straight over the water along its bearings, in loaded chunks; with none, on the way it faces. */
-	private Vec3 farther(Level level, BlockPos feet) {
-		BlockPos top = feet.atY(Mth.floor(SwimDriver.surface(level, mob.position())) - 1);
+	private Vec3 farther(Level level, BlockPos top) {
 		BlockPos best = null;
 		int near = FAR + 1;
 		for (int i = 0; i < BEARINGS; i++) {

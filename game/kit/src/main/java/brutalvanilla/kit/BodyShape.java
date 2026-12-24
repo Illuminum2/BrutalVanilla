@@ -24,6 +24,9 @@ import org.jspecify.annotations.Nullable;
  * <p>An action with a height ({@code height} in the card's {@code [play]}) lowers the box to it while it holds; the
  * parts come down with the body by as much, stopping at the ground ({@link #place}). An action can also give a part
  * its own place while it holds ({@code hit} in {@code [play]}: the head lowered to graze), as written.
+ *
+ * <p>Where the water comes to on it afloat is no share of the box, whose lower part may be legs: the generator measures
+ * it on the model ({@code tools/body_heights.py}, {@link #floating}).
  */
 public final class BodyShape {
 	/** The least side of a box: small and thin mobs get this, so they can be hit. */
@@ -47,14 +50,16 @@ public final class BodyShape {
 	private final Map<String, Float> holdHeights;
 	/** Per action, the places it gives parts while it holds, by the parts' names. */
 	private final Map<String, Map<String, PlayData.HitPart>> holdParts;
+	private final float waterline;
 
 	private BodyShape(float side, float height, List<PlayData.HitPart> parts, Map<String, Float> holdHeights,
-			Map<String, Map<String, PlayData.HitPart>> holdParts) {
+			Map<String, Map<String, PlayData.HitPart>> holdParts, float waterline) {
 		this.side = side;
 		this.height = height;
 		this.parts = parts;
 		this.holdHeights = holdHeights;
 		this.holdParts = holdParts;
+		this.waterline = waterline;
 	}
 
 	/**
@@ -76,7 +81,12 @@ public final class BodyShape {
 			}
 		}
 		List<PlayData.HitPart> parts = hit.isEmpty() ? derivedParts(size.length(), side, height) : List.copyOf(hit);
-		return new BodyShape(side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts));
+		return new BodyShape(side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts), height / 2);
+	}
+
+	/** This shape of a mob that floats with the water {@code waterline} above its feet; half its height without. */
+	public BodyShape floating(float waterline) {
+		return new BodyShape(side, height, parts, holdHeights, holdParts, waterline);
 	}
 
 	/**
@@ -103,6 +113,11 @@ public final class BodyShape {
 	/** The height standing, for the entity type's height. */
 	public float height() {
 		return height;
+	}
+
+	/** From the feet up to the water when it floats, standing at scale 1. */
+	public float waterline() {
+		return waterline;
 	}
 
 	/** The hit parts as the mob stands at scale 1, facing +z. */

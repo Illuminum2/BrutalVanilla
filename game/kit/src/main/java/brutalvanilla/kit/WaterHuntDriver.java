@@ -966,8 +966,7 @@ public final class WaterHuntDriver {
 			}
 			if (goal != null) {
 				way.addAll(WaterWay.find(mob, goal.equals(BlockPos.containing(to)) ? to : Vec3.atBottomCenterOf(goal), dives,
-						dives ? SwimDriver.IN_BLOCK : mob.getY() - mob.getBlockY(),
-						dives ? SwimDriver.draught(mob, plan.gills()) : 0));
+						SwimDriver.draught(mob, plan.gills())));
 			}
 			nextWay = mob.tickCount + (way.isEmpty() ? NO_WAY : LOOK_ROUND);
 			double length = 0;

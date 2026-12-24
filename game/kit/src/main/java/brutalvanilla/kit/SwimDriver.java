@@ -56,10 +56,12 @@ public final class SwimDriver implements AnimalRoutine {
 	 * plan or vocabulary entry gives a number.
 	 */
 	private static final double DEEP = 8;
-	/** How deep it floats: the share of its height below the surface. */
-	static final double AFLOAT = 0.5;
-	/** How far below the surface a fish keeps its back: still water is drawn a ninth of a block lower than its block's top. */
+	/** How far below the top of its block still water lies. */
+	private static final double LIP = 1 / 9.0;
+	/** How far below its block's top a fish keeps its back, just under the water. */
 	private static final double UNDER = 0.15;
+	/** How far the eyes of one that breathes stay above the water it floats in, or it would drown. */
+	private static final double EYES_OUT = 1 / 16.0;
 	/** Blocks from a target that count as there. */
 	private static final double ARRIVED = 0.6;
 	/** Blocks from where it wants to get into the water that a path there may end. */
@@ -1269,7 +1271,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Whether it is as far up as it gets and cannot breathe there: under a waterfall, or stopped by ice or a ledge. */
 	private boolean noAirAbove() {
-		return mob.verticalCollision && !mob.verticalCollisionBelow || afloat() && !breathesAt(mob.blockPosition());
+		return mob.verticalCollision && !mob.verticalCollisionBelow || afloat() && !breathesAt(atSurface(mob.blockPosition()));
 	}
 
 	/** Where to come up in the nearest open water, seen from the surface; first where its whole body has room. */
@@ -1288,14 +1290,20 @@ public final class SwimDriver implements AnimalRoutine {
 		return mob.getY() > floatY(mob, routine.gills()) - IN_BLOCK;
 	}
 
-	/** The highest it swims: half out of the water, or a fish just under it. */
+	/** The highest it swims: afloat, or a fish just under the surface. */
 	static double floatY(AnimatedMob mob, boolean gills) {
 		return surface(mob.level(), mob.position()) - draught(mob, gills);
 	}
 
 	/** How far below the surface its feet are where it swims highest. */
 	static double draught(AnimatedMob mob, boolean gills) {
-		return gills ? mob.getBbHeight() + UNDER : AFLOAT * mob.getBbHeight();
+		return gills ? mob.getBbHeight() + UNDER : draught(mob);
+	}
+
+	/** The same of one that breathes: the water comes to its waterline, lower by as much as its box is while it lies. */
+	static double draught(AnimatedMob mob) {
+		double waterline = mob.shape().waterline() * mob.getBbHeight() / mob.shape().height();
+		return LIP + Math.min(waterline, mob.getEyeHeight() - EYES_OUT);
 	}
 
 	/** Whether it feeds in bites: its feed's clip has no loop to hold and is played again for each bite. */
@@ -1453,8 +1461,7 @@ public final class SwimDriver implements AnimalRoutine {
 		boolean stopped = mob.horizontalCollision || routine.dives() && mob.verticalCollisionBelow && to.y < mob.getY() - 1;
 		if (way.isEmpty() && stopped && mob.tickCount >= nextWay) {
 			wayTo = to;
-			way.addAll(WaterWay.find(mob, to, routine.dives(), routine.dives() ? IN_BLOCK : mob.getY() - mob.getBlockY(),
-					routine.dives() ? draught(mob, routine.gills()) : 0));
+			way.addAll(WaterWay.find(mob, to, routine.dives(), draught(mob, routine.gills())));
 			nextWay = mob.tickCount + (way.isEmpty() ? NO_WAY : 1) * SECOND;
 			double length = 0;
 			Vec3 at = mob.position();

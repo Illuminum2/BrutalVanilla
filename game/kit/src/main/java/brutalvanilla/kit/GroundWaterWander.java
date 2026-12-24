@@ -129,7 +129,7 @@ public final class GroundWaterWander {
 		}
 		double dx = to == null ? 0 : to.x - here.x;
 		double dz = to == null ? 0 : to.z - here.z;
-		double rise = surface - SwimDriver.AFLOAT * mob.getBbHeight() - mob.getY();
+		double rise = surface - SwimDriver.draught(mob) - mob.getY();
 		mob.setDeltaMovement(GroundCrossing.velocity(dx, dz, rise, false, false, plan.speed()));
 		if (Math.hypot(dx, dz) > 1e-6) {
 			GroundCrossing.head(mob, dx, dz);
@@ -167,7 +167,7 @@ public final class GroundWaterWander {
 	 * edge it came in by has none at first: it may leave that, but not meet another.
 	 */
 	private boolean open(Level level, Vec3 from, Vec3 to, double surface) {
-		double feet = surface - SwimDriver.AFLOAT * mob.getBbHeight();
+		double feet = surface - SwimDriver.draught(mob);
 		if (mob.onGround()) {
 			feet = Math.max(feet, from.y);
 		}
