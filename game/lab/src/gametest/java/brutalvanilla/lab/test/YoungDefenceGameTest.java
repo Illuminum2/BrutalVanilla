@@ -71,6 +71,27 @@ public final class YoungDefenceGameTest {
 		}));
 	}
 
+	/** Alone she would run from a wolf at 11 blocks. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48)
+	public void aSowStaysByHerPigletAndDefendsItOnceTheWolfIsNear(GameTestHelper helper) {
+		floor(helper);
+		Grazer sow = grown(helper, Species.WILD_BOAR, 12.5);
+		Grazer piglet = young(helper, Species.WILD_BOAR, 13.5);
+		piglet.setBornTo(sow);
+		Set<String> sows = watch(helper, sow);
+		helper.startSequence()
+				.thenIdle(60)
+				.thenExecute(() -> wolf(helper).snapTo(sow.position().add(0, 0, -11)))
+				.thenWaitUntil(() -> helper.assertTrue(sow.behaviour().equals("guard_young"),
+						sow.behaviour() + ", " + sow.reason()))
+				.thenExecuteFor(40, () -> helper.assertTrue(sow.distanceTo(piglet) < 12, "left her piglet"))
+				.thenExecute(() -> wolf(helper).snapTo(sow.position().add(0, 0, -6)))
+				.thenWaitUntil(() -> helper.assertTrue(sow.behaviour().equals("defend"),
+						sow.behaviour() + ", " + sow.reason()))
+				.thenExecute(() -> helper.assertFalse(sows.contains("flee"), "she fled: " + sows))
+				.thenSucceed();
+	}
+
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aMuskOxCalfStandsWithItsCow(GameTestHelper helper) {
 		floor(helper);

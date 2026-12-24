@@ -35,7 +35,7 @@ What the idea leaves open:
 |---|---|---|
 | `walk` | moving | four legs; `body` bob; `head` nod; `ear_left`, `ear_right`, `tail` follow |
 | `run` | fleeing, chasing | gallop on the legs; `body` pitches; `tail` straight up; ears back; `head` level, `ridge` down (both differ from the charge) |
-| `charge` | crowded by a player | trot on the legs; `head` low; `ridge` up; `tail` up; ears back |
+| `charge` | hit, also as it flees; a sow whose piglets have a threat within 8 blocks | trot on the legs; `head` low; `ridge` up; `tail` up; ears back |
 | `breathe` | always (ambient) | `body` widens and settles, one breath in 2 s |
 | `sway` | always (ambient) | `head` drifts a little to each side and nods |
 | `ear_flick` | now and then (gesture) | one ear back and out, `ear_flick_right` and `ear_flick_left` |

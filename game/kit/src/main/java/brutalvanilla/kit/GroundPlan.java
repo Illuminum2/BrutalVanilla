@@ -682,7 +682,8 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			return Math.max(furthest, hide == null ? 0 : hide.starts.within());
 		}
 	}
-	public enum Response { ALERT, WARN, DEFEND, FLEE, HIDE }
+	/** {@code GUARD}: it holds between the threat and its young, where without them it would flee. */
+	public enum Response { ALERT, WARN, DEFEND, FLEE, HIDE, GUARD }
 
 	/** The feed for this hunger while the season is unknown, so none that waits for one. */
 	public @Nullable Feed feedFor(double hunger, Phase now, Predicate<Feed> here) {
@@ -784,7 +785,8 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/**
 	 * The response to a threat; null when there is nothing to answer. Between a flee and a warn or defend whose starts
-	 * both hold, the more specific one runs, and on a tie the flee (the owner on #385).
+	 * both hold, the more specific one runs, and on a tie the flee (the owner on #385). One that would stand its ground
+	 * for its young if the threat came nearer does not flee before that and leave them.
 	 *
 	 * @param sinceSensed ticks since a threat or an alarm was last sensed
 	 * @param alarm       a neighbour's alarm was just heard
@@ -799,7 +801,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		}
 		Flee flight = flight(facts);
 		if (flight != null && flight.starts.strength(facts) >= stands(facts)) {
-			return Response.FLEE;
+			return guards(facts) ? Response.GUARD : Response.FLEE;
 		}
 		if (defends(facts) > 0) {
 			return Response.DEFEND;
@@ -833,6 +835,18 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		int warns = facts.mayStand() && threats.warn != null && (!facts.warned() || threats.defend != null)
 				? threats.warn.starts.strength(facts) : 0;
 		return Math.max(defends(facts), warns);
+	}
+
+	/** Whether it would warn or defend rather than flee once the threat came as near as its plan says for one with young. */
+	private boolean guards(Facts facts) {
+		double near = Math.max(threats.warn == null ? 0 : threats.warn.starts.withinForYoung(),
+				threats.defend == null ? 0 : threats.defend.starts.withinForYoung());
+		if (!facts.withYoung() || near == 0) {
+			return false;
+		}
+		Facts nearer = facts.at(Math.min(facts.distance(), near));
+		Flee flight = flight(nearer);
+		return stands(nearer) > (flight == null ? 0 : flight.starts.strength(nearer));
 	}
 
 	private int defends(Facts facts) {
