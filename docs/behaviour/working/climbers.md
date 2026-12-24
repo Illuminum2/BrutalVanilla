@@ -79,6 +79,9 @@ drawn body round the edge: its front is on the new face while its back is still
 on the old one. The hit parts turn at once, so they can be up to a block off the
 drawn body during a corner.
 
+Nobody pushes an animal off what it holds on to, as on a ladder, so two on the
+same branch pass each other.
+
 When the next block to hold on to is gone, the animal looks for a new way from
 where it is. With nothing left to hold on to it falls. A hang ends early when its
 branch is gone.

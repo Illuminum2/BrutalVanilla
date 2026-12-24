@@ -357,6 +357,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.set(DATA_SURFACE, Surface.pack(surface));
 	}
 
+	/** Nobody pushes one off what it holds on to, as nobody pushes one off a ladder: two on the same branch pass. */
+	@Override
+	public boolean isPushable() {
+		return super.isPushable() && surface() == null;
+	}
+
 	/** Client: how it is drawn turned to its {@link #surface}. */
 	public final BodyTurn bodyTurn() {
 		return bodyTurn;

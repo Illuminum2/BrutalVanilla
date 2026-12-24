@@ -414,6 +414,31 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** Two at the same place on the bark climb on; here, with leaves on one side only, they used to push each other for ever. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void twoSlothsClimbRoundABranchTogether(GameTestHelper helper) {
+		ground(helper);
+		for (int dx = -1; dx <= 4; dx++) {
+			for (int dz = -2; dz <= 0; dz++) {
+				helper.setBlock(TRUNK + dx, ON_BRANCH - 1, TRUNK + dz,
+						Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+			}
+		}
+		trunk(helper, 6);
+		for (int dx = 1; dx <= 3; dx++) {
+			helper.setBlock(TRUNK + dx, ON_BRANCH - 2, TRUNK, Blocks.OAK_LOG);
+		}
+		Vec3 at = new Vec3(TRUNK + 1.25, FOOT + 1, TRUNK + 0.5);
+		List<LabAnimal> sloths = List.of(holding(helper, at, Direction.WEST, Direction.UP),
+				holding(helper, at, Direction.WEST, Direction.UP));
+		sloths.getFirst().setForm("male");
+		sloths.getLast().setForm(LabAnimal.YOUNG);
+		helper.startSequence()
+				.thenWaitUntil(() -> sloths.forEach(sloth -> helper.assertTrue(onLeaves(helper, sloth) && !sloth.isNoGravity(),
+						"not up: " + sloth.reason())))
+				.thenSucceed();
+	}
+
 	/** Loaded under a branch on its way, it holds on and climbs on up. */
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
 	public void aSlothReloadedUnderABranchClimbsOn(GameTestHelper helper) {
