@@ -105,6 +105,27 @@ box. `with_young` holds while a
 young one follows it. A plan's `bluff` is the share of charges that stop
 short of the threat without a strike.
 
+### Turning in a flight
+
+A flight goes on asking which response wins. Once that is the defence, as
+for a boar hit while it runs from a near wolf, the animal turns and strikes,
+and only then may run again. Until its strike a flight cannot take over
+again, unless the threat goes beyond the defence's distance or another
+threat comes. Where the flight wins the tie (a lone grey wolf, a tiger
+before something heavier) a hit does not turn it. A flight into or
+hidden in a refuge, by air or up a tree, is not broken off.
+
+### Staying by the young
+
+An animal whose `warn` or `defend` has an alternative with `with_young` and
+`threat_within` (the wild sow within 8 blocks, the ostrich within 10) does
+not leave its young when its `flee` starts farther off. It holds in between
+(`Response.GUARD`, the behaviour `guard_young`): it takes a place 3 blocks
+before the young one nearest the threat, faces the threat, falls back at
+the young's pace while they run, and warns or defends once the threat is
+near enough. If its flight sends an alarm, so does this. The 3 blocks are an
+estimate.
+
 ## Hurrying out an action
 
 A response hurries out the action it interrupts. An alert gives it 0.6 s,

@@ -3,7 +3,6 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.FlightRoutine.Choice;
 import brutalvanilla.kit.FlightRoutine.Decision;
 import brutalvanilla.kit.FlightRoutine.Where;
-import java.util.Comparator;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -14,9 +13,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Server-side, a young flier after its parent (#385), by the rule of the ground routine ({@link GroundPlan.Follow}): the
- * nearest grown one of its species it sees within the rule's range (for a flier the
- * further of its sight and hearing), once that is {@code beyond} blocks off, until within {@code keepWithin}. It
+ * Server-side, a young flier after its parent (#385), by the rule of the ground routine ({@link GroundPlan.Follow}): within
+ * the rule's range (for a flier the further of its sight and hearing), once that is {@code beyond} blocks off, until within {@code keepWithin}. It
  * stays that much short of its parent, never on it. {@link FlightDriver} and {@link FlitDriver} move it, and ask only
  * when no threat, rest that is due or food in reach comes first.
  *
@@ -35,6 +33,7 @@ final class AirFollow {
 	/** Blocks nearer than {@code keepWithin} it flies to, so that it gets within it. */
 	private static final double INSIDE = 0.5;
 
+	private final GroundPlan.Young young;
 	private final GroundPlan.Follow rule;
 	private final AnimatedMob mob;
 	private boolean going;
@@ -46,8 +45,9 @@ final class AirFollow {
 	private @Nullable Vec3 spot;
 	private String reason = "";
 
-	private AirFollow(GroundPlan.Follow rule, AnimatedMob mob) {
-		this.rule = rule;
+	private AirFollow(GroundPlan.Young young, AnimatedMob mob) {
+		this.young = young;
+		this.rule = young.follow();
 		this.mob = mob;
 	}
 
@@ -57,7 +57,7 @@ final class AirFollow {
 			return null;
 		}
 		mob.sizeYoung(young.scale());
-		return young.follow() == null ? null : new AirFollow(young.follow(), mob);
+		return young.follow() == null ? null : new AirFollow(young, mob);
 	}
 
 	GroundPlan.Follow rule() {
@@ -153,8 +153,8 @@ final class AirFollow {
 	}
 
 	/**
-	 * Its parent, as the ground routine picks it: its own, else the one it has while that is alive and in range, else the nearest grown
-	 * one it sees. shortcut: any grown one of its species, not the {@code follows} form (#385).
+	 * Its parent, as the ground routine picks it: its own, else the one it has while that is alive and in
+	 * range, else one it {@link GroundPlan.Young#adopt adopts}.
 	 */
 	private @Nullable AnimatedMob parent() {
 		if (!mob.isYoung()) {
@@ -168,10 +168,9 @@ final class AirFollow {
 		AnimatedMob parent = mob.parent();
 		if (parent == null || !parent.isAlive() || parent.isYoung() || parent.level() != mob.level()
 				|| mob.distanceTo(parent) > rule.sight()) {
-			parent = mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(rule.sight()),
-					o -> o != mob && o.isAlive() && !o.isYoung() && o.getType() == mob.getType()
-							&& mob.distanceTo(o) <= rule.sight() && mob.hasLineOfSight(o)).stream()
-					.min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
+			parent = young.adopt(mob, mob.level().getEntitiesOfClass(AnimatedMob.class,
+					mob.getBoundingBox().inflate(rule.sight()),
+					o -> o != mob && o.isAlive() && o.getType() == mob.getType()));
 			mob.parent(parent);
 		}
 		return parent;

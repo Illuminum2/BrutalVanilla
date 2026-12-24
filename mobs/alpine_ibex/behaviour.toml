@@ -9,7 +9,7 @@ mass = 90                       # the male; estimate (males 65 to 115 kg)
 sex = "male"
 kinds = ["mammal", "hoofed"]
 zones = ["cliff"]               # stands on ledges, hops between rocks
-social = { form = "herd", size = [4, 20] }   # estimate; males and females apart outside the rut
+social = { form = "herd", size = [4, 20], males = "apart" }   # estimate; males and females apart outside the rut
 active = "day"                  # estimate
 bold = 0.2                      # trusts the rock rather than its legs
 defence = ["horns", "group"]

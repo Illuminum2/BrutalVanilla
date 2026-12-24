@@ -71,6 +71,25 @@ public final class YoungDefenceGameTest {
 		}));
 	}
 
+	/** Alone she would run from a wolf at 11 blocks. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48)
+	public void aSowStaysByHerPigletAndDefendsItOnceTheWolfIsNear(GameTestHelper helper) {
+		floor(helper);
+		Grazer sow = grown(helper, Species.WILD_BOAR, 12.5);
+		Grazer piglet = young(helper, Species.WILD_BOAR, 13.5);
+		piglet.setBornTo(sow);
+		Mob wolf = wolf(helper);
+		wolf.snapTo(helper.absoluteVec(new Vec3(12.5, 2, 0.5)));
+		helper.startSequence()
+				.thenIdle(60)
+				.thenWaitUntil(() -> doesWith(helper, sow, "guard_young", wolf, 10))
+				.thenIdle(20)
+				.thenExecuteFor(20, () -> helper.assertTrue(sow.distanceTo(wolf) < piglet.distanceTo(wolf),
+						"her piglet is nearer the wolf than she"))
+				.thenWaitUntil(() -> doesWith(helper, sow, "defend", wolf, 6))
+				.thenSucceed();
+	}
+
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aMuskOxCalfStandsWithItsCow(GameTestHelper helper) {
 		floor(helper);
@@ -160,6 +179,12 @@ public final class YoungDefenceGameTest {
 
 	private static void bite(GameTestHelper helper, Mob wolf, Grazer mob) {
 		mob.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(wolf), 1);
+	}
+
+	/** Puts the wolf that far from the animal, wherever that has gone, and expects this of it. */
+	private static void doesWith(GameTestHelper helper, Grazer mob, String behaviour, Mob wolf, double blocks) {
+		wolf.snapTo(mob.position().add(0, 0, -blocks));
+		helper.assertTrue(mob.behaviour().equals(behaviour), mob.behaviour() + ", " + mob.reason());
 	}
 
 	/** Stands still five blocks before them and cannot be hurt. */

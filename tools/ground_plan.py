@@ -41,14 +41,6 @@ GATES = {"season", "time_is", "after"}
 YOUNG_BEYOND, YOUNG_KEEP = 6, 3
 
 
-def other_parent(young):
-    """What is deferred of the `follows` of young that follow: the kit asks for no form (GroundRoutine.parent)."""
-    form = young.get("follows", "main")
-    if young.get("care", "follow") != "follow" or form == "main":
-        return []
-    return [f"young.follows ({form}: it follows the parent named at its birth, else the nearest grown one of any form)"]
-
-
 # `bold` of animals that always run (docs/behaviour/plan-format/numbers-and-checker.md).
 ALWAYS_RUNS = 0.1
 
@@ -66,10 +58,13 @@ def young_stand(young):
 
 
 def young_java(young, scale, follow, record):
-    """The Java Young, in the short form where it never warns or defends, and what waits."""
+    """The Java Young, in the short form where it never warns or defends or takes the main form for its parent, and what
+    waits."""
     stand, waits = young_stand(young)
     last = f", {record}.Stand.{stand}" if stand != "NEVER" else ""
-    return f"new {record}({scale:.3f}, {follow}{last})", waits
+    form = young.get("follows", "main")
+    after = f'.after("{form}")' if form != "main" and follow != "null" else ""
+    return f"new {record}({scale:.3f}, {follow}{last}){after}", waits
 
 
 def unread_stand(young):
@@ -910,7 +905,6 @@ def compile_plan(root, mob):
     care = young.get("care", "follow")
     if care == "carried":
         deferred.append("young.care (carried: riding on its parent waits)")
-    deferred += other_parent(young)
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
     routines["young"], unread = young_java(young, (young["mass"] / plan["profile"]["mass"]) ** (1 / 3), follow, "Young")

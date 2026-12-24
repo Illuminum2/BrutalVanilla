@@ -8,14 +8,16 @@ A mob knows which form of its card it is (`AnimatedMob.form()`: `main`,
 `young` or another), saved with it; `/summon brutalvanilla-lab:cattle ~ ~ ~
 {Form:"young"}` makes a calf. The young live by the same plan at their
 own size, from the plan's two masses. With `care = "follow"` one walks
-after the nearest grown one of its species it sees once that is 6 blocks
+after its parent once that is 6 blocks
 off, until it is within 3 (provisional), also where the grown live alone.
+The parent is the one named at its [birth](#birth), else the nearest grown one it sees
+of the form the plan's `follows` names (a piglet takes a sow before a boar), else the
+nearest grown one of any form (`GroundPlan.Young.adopt`).
 With none in sight it keeps to its group. `AnimatedMob.withYoung()` is
 the source of `with_young`, and `sex_is` is a matter of forms
 (`behaviour_check.forms_of_sex`). `care = "carried"` runs for animals of the
 crowns (see [the sloth](climbers.md#carried-young)); the other compilers still defer it. Also
-deferred: the `follows` form of young that follow and following a parent in the
-crowns. A young swimmer has its size and
+deferred: following a parent in the crowns. A young swimmer has its size and
 follows by the same rule, in the water only, at its wander's speed.
 
 What only one sex does follows from the form: a behaviour's `sex_is` names the
@@ -56,10 +58,30 @@ ledge or roost (`YoungFliersGameTest`).
 ## Birth
 
 A game that lets young be born names each one's parent with
-`young.setBornTo(mother)`, before or after it is in the world. The young one
+`young.setBornTo(parent)`, before or after it is in the world. Whom of a pair that is
+`AnimalSpecies.keepsTo(mother, father)` says: the mother, but the father where only he has the
+form the plan `follows` (the ostrich's cock), and nobody with `care = "none"`. The young one
 then keeps to that one, also when another grown one is nearer, and is saved with it.
-With that one dead or out of range (its sight; a flier also hears it) it follows the nearest grown one,
+With that one dead or out of range (its sight; a flier also hears it) it follows another grown one,
 as one never told does (`YoungGameTest`).
+
+## Groups in the wild
+
+`GroupMakeup` (`AnimalSpecies.group`) says who is in a group of the size the game asks
+for. `GroupMakeup.draw` lists the members with each young one after its mother, so that
+a game can name her at its [birth](#birth). The shares are estimates.
+
+| The plan says | The group |
+|---|---|
+| `form = "alone"` | One grown animal of either sex; of two or more a mother, her young and other single ones |
+| `form = "pair"` | A female and a male, with a young one from three on |
+| `form = "family"` | One male, the others mothers and their young |
+| `form = "herd"` or `"colony"` | Mothers and their young with one male to three mothers |
+| `males = "apart"` | Mothers and their young without a male. One herd in three is of males only; one family in four is instead a male alone, half of them of the `old` form if the species has it |
+| `young.months` | The share of mothers with a young one: `months` of the twelve, all of them from a year on; outside a family half of that |
+| `young.care = "none"` | No young |
+
+A plan gives no size of a litter, so each mother has one young.
 
 ## Growing up
 

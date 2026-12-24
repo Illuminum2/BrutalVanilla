@@ -88,6 +88,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final float FACING = 20.0F;
 	/** Blocks short of its reach that a bluffed charge stops. Provisional: no plan gives one. */
 	private static final double STOP_SHORT = 1.5;
+	/** Blocks before its young that a guarding one takes its place, and how near to that place is near enough; estimates. */
+	private static final double GUARD_BEFORE = 3;
+	private static final double GUARD_NEAR = 1;
 	/**
 	 * Kilograms per cubic block of a threat's box, from a player (70 kg) and a wolf (40 kg): the estimate for all but a
 	 * mob that says its own mass ({@link AnimatedMob#kilograms}).
@@ -194,6 +197,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean stepping;
 	private String reason = "settling";
 	private @Nullable Response response;
+	/** What it began to defend against. */
+	private @Nullable LivingEntity turnedOn;
+	/** Blocks a second at which it goes to its place before its young. */
+	private float guardSpeed;
 	private @Nullable LivingEntity threat;
 	private double distance = Double.POSITIVE_INFINITY;
 	private int sinceSensed = NEVER;
@@ -555,6 +562,7 @@ public final class GroundRoutine implements AnimalRoutine {
 				case WARN -> threats.warn().action().name();
 				case DEFEND -> threats.defend().name();
 				case HIDE -> threats.hide().name();
+				case GUARD -> "guard_young";
 				case FLEE -> flee.fleeing() ? flee.plan().name() : flight.run().name();
 			};
 		}
@@ -670,8 +678,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (stepping && mob.isMoving()) {
 			return plan.wander().gait();
 		}
-		if (response == Response.DEFEND && (mob.isMoving() || walking()) || mob.isMoving() && feed != null) {
-			var gait = mob.rig().gaitFor(response == Response.DEFEND ? plan.threats().defend().speed()
+		boolean charges = response == Response.DEFEND, guards = response == Response.GUARD;
+		if ((charges || guards) && (mob.isMoving() || walking()) || mob.isMoving() && feed != null) {
+			var gait = mob.rig().gaitFor(charges ? plan.threats().defend().speed() : guards ? guardSpeed
 					: feed.stepSpeed());
 			return gait == null ? "stand" : gait.name();
 		}
@@ -1257,7 +1266,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			answer = null;
 		}
 		boolean answers = choice == null && answer != null && mob.tickCount >= answerFrom;
-		if (plan.follow() != null && nearestMember(plan.follow().beyond(), o -> true) != null) {
+		if (plan.follow() != null && nearestMember(plan.follow().beyond()) != null) {
 			calls.together(mob.tickCount);
 		}
 		GroundCalls.Call call = answers ? answer
@@ -1812,21 +1821,26 @@ public final class GroundRoutine implements AnimalRoutine {
 				new HerdEscape.Rule(threats.flee().run(), threats.flee().groupState()), flee.flight(), distance,
 				threat == null ? NEVER : sinceHurt, fleeingMembers(threats.flee()), flee.answered());
 		if (flee != null && flee.fleeing()) {
-			if (escape.start() == Start.RUNNING) {
+			ThreatStart.Facts facts = facts(sinceHurt);
+			Response now = threat == null ? null : plan.respond(facts, sinceSensed, false, true);
+			if (escape.start() == Start.RUNNING && now != Response.DEFEND && now != Response.GUARD) {
 				if (threat != null && flee.flight() == Flight.DIRECT) {
 					flee.sensed(threat);
-					GroundPlan.Flee pressed = plan.flight(facts(sinceHurt));
+					GroundPlan.Flee pressed = plan.flight(facts);
 					if (pressed != null && pressed.run().speed() > flee.plan().speed()) {
 						flight = pressed;
-						answeredHit = mob.getLastHurtByMobTimestamp();
 						flee.hasten(pressed.run());
 					}
+				}
+				if (now == Response.FLEE) {
+					// The flight it is on is its answer to a hit too, so that hit does not turn it later.
+					answeredHit = mob.getLastHurtByMobTimestamp();
 				}
 				// It runs its distance or time; an alarm meanwhile tells it nothing new.
 				heard = null;
 				return;
 			}
-			// What it now senses itself comes before what its group showed it.
+			// What it now senses itself comes before what its group showed it, and it turns where its plan has it stand.
 			flee.stop();
 			response = null;
 		}
@@ -1874,12 +1888,18 @@ public final class GroundRoutine implements AnimalRoutine {
 		} else if (shown != null) {
 			joining = shown;
 		}
-		if (plan.stands(facts) > ThreatStart.GROUP_STATE) {
+		if (plan.stands(facts) > ThreatStart.GROUP_STATE || next == Response.GUARD) {
 			// A more specific reason to stand its ground than that its group runs (the owner on #385).
 			joining = null;
 		}
 		if (joining != null) {
 			next = Response.FLEE;
+		}
+		if (response == Response.DEFEND && next == Response.FLEE && threat != null && threat == turnedOn
+				&& distance <= threats.defend().beyond()) {
+			// Once turned it strikes before it runs again, unless the threat has backed off.
+			next = Response.DEFEND;
+			joining = null;
 		}
 		if (threat != null && threat == forOwner && distressed() && threats.defend() != null && facts.mayStand()) {
 			next = Response.DEFEND;
@@ -1890,7 +1910,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			next = Response.ALERT;
 			joining = null;
 		}
-		if (next == Response.FLEE && !opened) {
+		if ((next == Response.FLEE || next == Response.GUARD) && !opened) {
 			flight = joining != null ? threats.flee() : plan.flight(facts);
 		}
 		if (next == null) {
@@ -1949,6 +1969,15 @@ public final class GroundRoutine implements AnimalRoutine {
 			struck = false;
 			bluffing = null;
 		}
+		if (response == Response.GUARD) {
+			endCharge();
+		}
+		turnedOn = next == Response.DEFEND ? threat : null;
+		if (next == Response.FLEE) {
+			// It gave way, so its warning is over: that the threat stays is no reason to turn on it later.
+			warned = false;
+			stayed = 0;
+		}
 		boolean starting = response == null;
 		response = next;
 		if (next == null) {
@@ -1975,12 +2004,14 @@ public final class GroundRoutine implements AnimalRoutine {
 			case WARN -> String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.warn().within());
 			case DEFEND -> sinceHurt < threats.defend().hurtTicks() ? "hit by " + what
 					: distressed() ? "one of its group was hurt by " + what
+					: !warned ? String.format(Locale.ROOT, "%s at %.1f, too near", what, distance)
 					: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND);
 			case HIDE -> String.format(Locale.ROOT, "%s at %.1f, hides where it is", what, distance);
+			case GUARD -> String.format(Locale.ROOT, "%s at %.1f, stays by its young", what, distance);
 			case FLEE -> joining == null ? "getting away from " + what : joining == shown ? heard(signal) + RUNS_AT_ONCE : escape.reason();
 		};
 		// A flight its group started is not passed on (#381).
-		if (next == Response.FLEE && joining == null && flight.sendsAlarm()
+		if ((next == Response.FLEE || next == Response.GUARD) && joining == null && flight.sendsAlarm()
 				|| starting && !alarm && threats.alert() != null && distance <= threats.senses()
 				&& threats.alert().sendsAlarm()) {
 			// The alert's once, when it first senses the threat itself: a passed-on alarm is not passed on again.
@@ -2301,6 +2332,7 @@ public final class GroundRoutine implements AnimalRoutine {
 					think(threats);
 				}
 			}
+			case GUARD -> guard(threats.flee().run().speed(), target, action);
 			case HIDE -> {
 				if (action == null && !mob.hasWaiting()) {
 					mob.start(threats.hide().clip());
@@ -2410,7 +2442,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			}
 			mob.play(defend.strike());
 			struck = true;
-		} else if ((!mob.isMoving() && !walking() || mob.thinks()) && !charge(target, defend.speed())) {
+		} else if ((!mob.isMoving() && !walking() || mob.thinks()) && !charge(target.position(), defend.speed())) {
 			endCharge();
 			reason = "stopped: no safe way to the threat";
 			struck = true;
@@ -2419,13 +2451,41 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * At the threat: straight, and once something has stopped it or the ground ahead is unsafe, by a path round that
-	 * where there is one. False where only the unsafe way is left.
+	 * Out of any other action, it takes its place between the threat and the one of its young nearest to that, and faces
+	 * the threat there. While they run it falls back with them at their pace, and otherwise it hurries.
 	 */
-	private boolean charge(LivingEntity target, float speed) {
-		boolean safe = StraightWay.safe(mob, target.position());
+	private void guard(float run, @Nullable LivingEntity target, @Nullable Clip action) {
+		if (action != null) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			return;
+		}
+		AnimatedMob young = target == null ? null
+				: mob.young().stream().min(Comparator.comparingDouble(target::distanceTo)).orElse(null);
+		if (young == null) {
+			return;	// lost from sight or gone; the next decision deals with it
+		}
+		Vec3 between = target.position().subtract(young.position());
+		Vec3 place = young.position().add(between.normalize().scale(Math.min(GUARD_BEFORE, between.length() / 2)));
+		double off = mob.position().distanceTo(place);
+		boolean going = mob.isMoving() || walking();
+		if (off <= (going ? GUARD_NEAR : GUARD_BEFORE)) {
+			endCharge();
+			face(target);
+		} else if (!going || mob.thinks()) {
+			double pace = young.getKnownSpeed().horizontalDistance() * AnimatedMob.TICKS_PER_SECOND;
+			guardSpeed = pace < plan.wander().speed() || off > 2 * GUARD_BEFORE ? run : (float) Math.min(pace, run);
+			charge(place, guardSpeed);
+		}
+	}
+
+	/**
+	 * To there: straight, and once something has stopped it or the ground ahead is unsafe, by a path round that where
+	 * there is one. False where only the unsafe way is left.
+	 */
+	private boolean charge(Vec3 target, float speed) {
+		boolean safe = StraightWay.safe(mob, target);
 		chargesRound |= mob.horizontalCollision || !safe;
-		Path path = chargesRound ? mob.getNavigation().createPath(target, 1) : null;
+		Path path = chargesRound ? mob.getNavigation().createPath(target.x, target.y, target.z, 1) : null;
 		if (path != null && path.canReach()) {
 			mob.stopMove();
 			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
@@ -2433,7 +2493,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (safe) {
 			mob.getNavigation().stop();
-			mob.move(target.position(), speed);
+			mob.move(target, speed);
 		}
 		return safe;
 	}
@@ -2885,7 +2945,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		// A call reaches further than its sight, so it goes to the caller, seen or not.
 		AnimatedMob mate = caller != null ? caller
-				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight(), o -> true);
+				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight());
 		String who = mob.parent() != null ? "parent" : "group";
 		double nearest = mate == null ? Double.POSITIVE_INFINITY : mob.distanceTo(mate);
 		if (following && caller == null && follow.regrouped(nearest)) {
@@ -2980,8 +3040,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * A young one's parent: its own, else the one it has while that is alive and in range, else the nearest grown one it
-	 * sees. shortcut: that is any grown one of its species, not the {@code follows} form.
+	 * A young one's parent: its own, else the one it has while that is alive and in range, else one it
+	 * {@link GroundPlan.Young#adopt adopts}.
 	 */
 	private @Nullable AnimatedMob parent() {
 		if (!mob.isYoung() || plan.young() == null || plan.young().follow() == null) {
@@ -2994,16 +3054,16 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		AnimatedMob parent = mob.parent();
 		return parent != null && parent.isAlive() && !parent.isYoung() && parent.level() == mob.level()
-				&& mob.distanceTo(parent) <= sight ? parent : nearestMember(sight, o -> !o.isYoung());
+				&& mob.distanceTo(parent) <= sight ? parent : plan.young().adopt(mob, members(sight));
 	}
 
-	/** The nearest such member of its group in sight, null with none. */
-	private @Nullable AnimatedMob nearestMember(double sight, Predicate<AnimatedMob> which) {
+	/** The nearest member of its group in sight, null with none. */
+	private @Nullable AnimatedMob nearestMember(double sight) {
 		AnimatedMob nearest = null;
 		double best = sight;
 		for (AnimatedMob other : members(sight)) {
 			double d = mob.distanceTo(other);
-			if (d <= best && which.test(other) && mob.hasLineOfSight(other)) {
+			if (d <= best && mob.hasLineOfSight(other)) {
 				nearest = other;
 				best = d;
 			}
@@ -3145,7 +3205,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		GroundPlan.Follow follow = follow();
 		AnimatedMob mate = follow == null ? null
-				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight(), o -> true);
+				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight());
 		double radius = plan.wander().radius();
 		return air.toRoost(pos -> pos.distSqr(home()) <= radius * radius && !taken(pos)
 				&& (mate == null || !follow.leftBehind(Math.sqrt(mate.distanceToSqr(Vec3.atBottomCenterOf(pos))))),

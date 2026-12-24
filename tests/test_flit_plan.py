@@ -65,11 +65,12 @@ class FlitPlanTests(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, "behaviours.sleep.starts: expected tired_above"):
             flit_plan.compile_flit(ROOT, "common_pipistrelle")
 
-    def test_young_that_follow_another_form_than_main_say_so(self):
+    def test_young_name_the_form_they_follow(self):
         plan = bc.load_toml(BAT)
         plan["profile"]["young"]["follows"] = "female"
-        self.assertEqual(["young.follows (female: it follows the parent named at its birth, else the nearest grown one of any form)"],
-                         young_plan.compile_flying_young(plan, bc.Vocab(ROOT), "fly", 5.2)[1])
+        java, waits = young_plan.compile_flying_young(plan, bc.Vocab(ROOT), "fly", 5.2)
+        self.assertTrue(java.endswith('.after("female")'), java)
+        self.assertEqual([], waits)
 
     def test_a_hit_wakes_it_as_its_plan_says(self):
         with changed_bat(lambda b: b["sleep"].update(wake="release")):

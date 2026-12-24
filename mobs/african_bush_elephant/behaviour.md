@@ -12,6 +12,8 @@
 
 What the idea leaves open, or the real animal does differently:
 
+- In the wild cows with their calves and bulls are in herds of their own,
+  about one in three of bulls (estimate).
 - The main model is the adult bull, with the largest tusks.
 - Feeding is done by the trunk, not the head. On the ground it wraps
   the trunk round a tuft of grass, pulls (or loosens it with a kick of a
