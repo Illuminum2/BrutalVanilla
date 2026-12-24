@@ -2198,11 +2198,15 @@ public final class GroundRoutine implements AnimalRoutine {
 		switch (response) {
 			case ALERT -> {
 				watching = true;
-				if (target != null) {
-					face(target);
-				}
+				boolean faces = target == null || face(target);
 				watched++;
-				if (action == null && !mob.hasWaiting()) {
+				String clip = threats.alert() == null ? null : threats.alert().clip();
+				if (target != null && action != null && action.name().equals(clip) && action.with().isEmpty()
+						&& Math.abs(turnTo(target)) > mob.getMaxHeadYRot()) {
+					mob.release();	// gone round further than its head turns: out of the pose that holds its body, and round
+					break;
+				}
+				if (faces && action == null && !mob.hasWaiting()) {
 					GroundCalls.Call call = calls.atAlert(distance, alarmCalled, mob.isInWater(), watched, mob.tickCount,
 							caller(), random);
 					if (call != null) {
@@ -2212,8 +2216,7 @@ public final class GroundRoutine implements AnimalRoutine {
 						break;
 					}
 				}
-				String clip = threats.alert() == null ? null : threats.alert().clip();
-				if (clip != null && action == null && !mob.hasWaiting()) {
+				if (faces && clip != null && action == null && !mob.hasWaiting()) {
 					mob.start(clip);
 				}
 			}
@@ -2399,9 +2402,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Turns the body towards the target, unless a lying action holds it; true once facing it. */
 	private boolean face(Entity target) {
 		mob.getLookControl().setLookAt(target);
-		float want = (float) (Mth.atan2(target.getZ() - mob.getZ(), target.getX() - mob.getX()) * Mth.RAD_TO_DEG)
-				- 90.0F;
-		float off = Mth.wrapDegrees(want - mob.getYRot());
+		float off = turnTo(target);
 		Clip action = mob.action();
 		if (action == null || !action.with().isEmpty()) {
 			float turn = Mth.clamp(off, -TURN, TURN);
@@ -2410,6 +2411,13 @@ public final class GroundRoutine implements AnimalRoutine {
 			off -= turn;
 		}
 		return Math.abs(off) <= FACING;
+	}
+
+	/** Degrees its body is turned away from the target, positive clockwise from above. */
+	private float turnTo(Entity target) {
+		float want = (float) (Mth.atan2(target.getZ() - mob.getZ(), target.getX() - mob.getX()) * Mth.RAD_TO_DEG)
+				- 90.0F;
+		return Mth.wrapDegrees(want - mob.getYRot());
 	}
 
 	// --- Trees -----------------------------------------------------------------------------------------------
