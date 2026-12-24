@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Water ({@code into = "water"}, the hippo, the frog) the game shows itself, so no {@link GroundSite} marks it: the
  * refuge is any water deeper than the animal stands, and only a plan with {@code cross_water} has it, which swims there.
+ * It goes in at the nearest, then swims out from the bank before it hides.
  */
 public final class GroundRefuge {
 	/** Blocks across and up or down from where it stands that it looks for a refuge in, as for a rest place. */
@@ -30,7 +31,14 @@ public final class GroundRefuge {
 	/** How high water stands in one block of it: an animal lower than that swims in it. */
 	private static final double ONE_DEEP = 8 / 9.0;
 
-	private enum State { NONE, LEAVING, GOING, HIDING }
+	/** Blocks of water it wants on every side where it hides; in smaller water it takes the middle. */
+	private static final int OUT = 4;
+
+	/** Blocks from there at which it has arrived, and the longest it swims for it. */
+	private static final double OUT_REACHED = 1;
+	private static final int OUT_TIME = 20 * SECOND;
+
+	private enum State { NONE, LEAVING, GOING, SWIMMING_OUT, HIDING }
 
 	/**
 	 * The plan's row.
@@ -68,6 +76,9 @@ public final class GroundRefuge {
 	boolean quiet;
 	private @Nullable BlockPos goal;
 	private int tries;
+	/** Whether this flight has looked for water farther out: once is enough. */
+	private boolean soughtOut;
+	private int arriveBy;
 	private int nextLook;
 	private int stayLeft;
 	private int stay;
@@ -103,6 +114,7 @@ public final class GroundRefuge {
 		avoid = flushed;
 		flushed = false;
 		tries = 0;
+		soughtOut = false;
 		nextLook = 0;
 		state = State.NONE;
 		if (plan.leave() != null && !here()) {
@@ -127,6 +139,11 @@ public final class GroundRefuge {
 				}
 				state = State.NONE;
 			}
+			case SWIMMING_OUT -> {
+				if (here() && mob.tickCount < arriveBy && !arrivedOut()) {
+					return true;
+				}
+			}
 			default -> {
 			}
 		}
@@ -134,7 +151,14 @@ public final class GroundRefuge {
 			return false;
 		}
 		if (here()) {
-			hide();
+			if (inWater() && !soughtOut && !mob.isInWater()) {
+				return true;    // the game counts it as in water a tick late, and till then plans its way from the bottom
+			}
+			if (inWater() && !soughtOut && setsOut(danger)) {
+				state = State.SWIMMING_OUT;
+			} else {
+				hide();
+			}
 			return true;
 		}
 		if (state == State.GOING && (mob.isMoving() || !mob.getNavigation().isDone())) {
@@ -164,6 +188,15 @@ public final class GroundRefuge {
 
 	void stop() {
 		state = State.NONE;
+	}
+
+	/** Whether it swims out from the bank, which its {@link GroundCrossing} steers to where its navigation leads. */
+	boolean swimsOut() {
+		return state == State.SWIMMING_OUT;
+	}
+
+	private boolean arrivedOut() {
+		return Vec3.atBottomCenterOf(goal).subtract(mob.position()).horizontalDistance() < OUT_REACHED;
 	}
 
 	private boolean here() {
@@ -238,7 +271,11 @@ public final class GroundRefuge {
 				return true;
 			}
 		}
-		Path path = mob.getNavigation().createPath(goal, 0);
+		return follows(goal);
+	}
+
+	private boolean follows(BlockPos to) {
+		Path path = mob.getNavigation().createPath(to, 0);
 		return path != null && path.canReach() && mob.getNavigation().moveTo(path, mob.speedModifier(speed));
 	}
 
@@ -251,5 +288,52 @@ public final class GroundRefuge {
 			}
 		}
 		return null;
+	}
+
+	/** Whether it sets out for water farther from the bank than where it swims, and nearer to it than to the danger. */
+	private boolean setsOut(Vec3 danger) {
+		soughtOut = true;
+		BlockPos surface = mob.blockPosition();
+		while (water(surface.above())) {
+			surface = surface.above();
+		}
+		int most = fromBank(surface);
+		BlockPos farthest = null;
+		for (BlockPos pos : BlockPos.withinBoxByManhattanDistance(surface, SEARCH, 0, SEARCH)) {
+			if (most >= OUT) {
+				break;
+			}
+			if (deep(mob, pos) && pos.distToCenterSqr(mob.position()) < pos.distToCenterSqr(danger)) {
+				int blocks = fromBank(pos);
+				if (blocks > most) {
+					most = blocks;
+					farthest = pos.immutable();
+				}
+			}
+		}
+		if (farthest == null || !follows(farthest)) {
+			return false;
+		}
+		goal = farthest;
+		arriveBy = mob.tickCount + OUT_TIME;
+		return true;
+	}
+
+	/** Blocks of water on every side of this one, at most {@link #OUT}. */
+	private int fromBank(BlockPos pos) {
+		for (int blocks = 1; blocks <= OUT; blocks++) {
+			for (int x = -1; x <= 1; x++) {
+				for (int z = -1; z <= 1; z++) {
+					if (!water(pos.offset(x * blocks, 0, z * blocks))) {
+						return blocks - 1;
+					}
+				}
+			}
+		}
+		return OUT;
+	}
+
+	private boolean water(BlockPos pos) {
+		return mob.level().getFluidState(pos).is(FluidTags.WATER);
 	}
 }

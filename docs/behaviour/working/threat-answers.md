@@ -7,8 +7,11 @@ Other answers to a threat: into water, near a place, as steps, by a short flight
 An animal that also crosses water (`cross_water`: the hippo, capybara,
 beaver and frog) may flee `into = "water"`: its refuge is then any water
 deeper than it stands (one block for an animal lower than the water in it),
-which the game shows without a mark. It swims there and stays afloat for
-its `stay`; a `then` must name the gait of its `cross_water`. Of the zones
+which the game shows without a mark. It goes in at the nearest, then swims
+out until it has four blocks of water on every side, or to the middle of
+smaller water, always to a place nearer to it than to the danger. There its
+`arrive` action plays, and it stays afloat for its `stay`: no ground animal
+dives yet. A `then` must name the gait of its `cross_water`. Of the zones
 a threat response's `starts` tests only `in_zone = "water"`, so the hippo
 runs for the water only while on land.
 A flight into water by an animal that does not swim stays deferred.
