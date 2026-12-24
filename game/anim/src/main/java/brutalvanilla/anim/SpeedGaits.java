@@ -17,8 +17,8 @@ final class SpeedGaits implements GaitSource {
 	private int gait = -1;
 	/** Per clip, a gait's share before normalising (0 to 1). */
 	private final float[] shares;
-	/** Per clip, a gait's weight this frame. */
-	private final float[] weights;
+	/** Per clip, a gait's weight this frame at full speed, and at the speed it has. */
+	private final float[] fullWeights, weights;
 	/** Shared phase of the strided gaits, 0 to 1. */
 	private double phase;
 	private double lastDistance = Double.NaN;
@@ -28,6 +28,7 @@ final class SpeedGaits implements GaitSource {
 		this.rig = rig;
 		mode = rig;
 		shares = new float[rig.clips().size()];
+		fullWeights = new float[rig.clips().size()];
 		weights = new float[rig.clips().size()];
 	}
 
@@ -47,6 +48,7 @@ final class SpeedGaits implements GaitSource {
 	public void advance(double now, float dt, double distance, float speed) {
 		this.now = now;
 		if (mode.gaits().length == 0) {
+			Arrays.fill(fullWeights, 0);
 			Arrays.fill(weights, 0);
 			return;
 		}
@@ -75,8 +77,14 @@ final class SpeedGaits implements GaitSource {
 
 		float moving = Math.clamp(speed / (AnimPlayer.MOVING_FULL * naturalSpeed(0)), 0.0F, 1.0F);
 		for (int c = 0; c < shares.length; c++) {
+			fullWeights[c] = shares[c] / sum;
 			weights[c] = moving * shares[c] / sum;
 		}
+	}
+
+	/** Weight of a gait whatever the speed. */
+	float fullWeight(int clip) {
+		return fullWeights[clip];
 	}
 
 	@Override

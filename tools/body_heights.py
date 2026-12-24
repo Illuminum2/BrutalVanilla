@@ -1,8 +1,9 @@
-"""How deep an animal floats and wades, measured on its model so that no number is typed in per mob.
+"""How deep an animal floats and wades and how far it strikes, measured on its model so that no number is typed in per mob.
 
 The box of an animal says nothing about its body: half of an otter's box is legs. So the heights are taken from the
 cubes of its `swim` clip's mean pose, or as it stands without one.
 """
+import json
 import math
 from pathlib import Path
 from typing import NamedTuple
@@ -46,9 +47,17 @@ def mean_pose(clip):
     pose = {}
     for channel in clip.channels:
         values = [key.pre for key in channel.keyframes]
-        mean = (sum(axis) / len(values) for axis in zip(*values))
-        pose[channel.bone, channel.target] = tuple(m * s for m, s in zip(mean, MIRRORED.get(channel.target, (1, 1, 1))))
+        pose[channel.bone, channel.target] = mirrored(channel, (sum(axis) / len(values) for axis in zip(*values)))
     return pose
+
+
+def pose_at(clip, time):
+    """The clip's pose at that second, turned as the model's own values are."""
+    return {(c.bone, c.target): mirrored(c, java.channel_value(c, time)) for c in clip.channels}
+
+
+def mirrored(channel, value):
+    return tuple(v * s for v, s in zip(value, MIRRORED.get(channel.target, (1, 1, 1))))
 
 
 def boxes(model, pose):
@@ -129,3 +138,18 @@ def belly(mob):
     if not is_bird(profile) or "shallows" not in profile.get("zones", []):
         return None
     return torso(boxes(load(mob), {})).low[1] / PIXELS
+
+
+def strike(mob):
+    """Blocks from where a grown one starts its strike to what that strike meets, None for one without.
+
+    The jaws, horns, tusks or paws are what is foremost in the clip's pose at its `hit` mark, and its travel up to then
+    carries them on.
+    """
+    model = load(mob)
+    play = json.loads(java.play_path(bc.ROOT / "mobs" / mob / f"{mob}.bbmodel").read_text())["clips"]
+    clips = {clip.name.split(".")[-1]: clip for clip in model.animations}
+    reaches = [clip.get("travel", {}).get("forward", 0)
+               - min(cube.low[2] for cube in boxes(model, pose_at(clips[name], clip["marks"]["hit"]))) / PIXELS
+               for name, clip in play.items() if "hit" in clip.get("marks", {})]
+    return max(reaches, default=None)

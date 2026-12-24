@@ -45,12 +45,13 @@ public final class SwimUpBankGameTest {
 		crocodile.automatic("day");
 		Vec3 held = helper.absoluteVec(new Vec3(17.5, WATER, 12.5)), lies = helper.absoluteVec(new Vec3(TO + 3, BANK + 1, 12.5));
 		var seen = new LinkedHashSet<String>();
+		boolean[] laid = {false};
 		helper.onEachTick(() -> {
 			seen.add(crocodile.behaviour() + ": " + crocodile.reason());
-			if (!prey.isRemoved()) {
-				Vec3 at = prey.isAlive() ? held : lies;
-				prey.snapTo(at.x, at.y, at.z);
+			if (prey.isAlive()) {
+				prey.snapTo(held.x, held.y, held.z);
 			}
+			laid[0] = laid[0] || Carcasses.layAt(prey, lies);
 		});
 		helper.succeedWhen(() -> helper.assertTrue(seen.contains("eat_kill: eating") && up(helper, crocodile),
 				"does not eat, at " + helper.relativeVec(crocodile.position()) + ": " + seen));

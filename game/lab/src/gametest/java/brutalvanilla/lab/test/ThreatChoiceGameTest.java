@@ -123,6 +123,8 @@ public final class ThreatChoiceGameTest {
 	public void aHorseBitesBackThenRuns(GameTestHelper helper) {
 		Grazer horse = spawn(helper, Species.HORSE);
 		Mob wolf = wolf(helper, 1.5, 1);
+		// The bite would knock it far enough off to bluff instead.
+		horse.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
 		horse.hurtServer(helper.getLevel(), horse.damageSources().mobAttack(wolf), 1.0F);
 		helper.startSequence()
 				.thenWaitUntil(() -> becomes(helper, horse, "buck"))

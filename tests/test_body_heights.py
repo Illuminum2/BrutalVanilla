@@ -51,6 +51,21 @@ class WaterlineTests(unittest.TestCase):
         self.assertIsNone(body_heights.belly("golden_eagle"))
         self.assertIsNone(body_heights.belly("bear"))
 
+    def test_a_strike_reaches_as_far_as_its_lunge(self):
+        # The snout is 1.5 blocks ahead of the middle at rest, and the bite lunges.
+        self.assertAlmostEqual(body_heights.strike("crocodile"), 1.76, delta=0.02)
+
+    def test_what_is_foremost_strikes(self):
+        # Tusks, not the head behind them.
+        self.assertAlmostEqual(body_heights.strike("african_bush_elephant"), 3.55, delta=0.02)
+
+    def test_a_strike_goes_on_with_its_travel(self):
+        # 3.20 blocks to the snout, and 1.5 forward.
+        self.assertAlmostEqual(body_heights.strike("orca"), 4.70, delta=0.02)
+
+    def test_one_without_a_strike_has_none(self):
+        self.assertIsNone(body_heights.strike("alpine_marmot"))
+
 
 if __name__ == "__main__":
     unittest.main()

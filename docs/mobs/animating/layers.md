@@ -94,6 +94,14 @@ Claim only what carries the mob: every claimed part loses its gestures
 while the mob moves. `check` warns about a gait that claims nothing (a
 fish without the line).
 
+In the water nothing stands on the claimed limbs. So while the mob is
+afloat, the claimed parts that come in pairs (`_left`, `_right`: legs,
+feet, fins) go on in the `swim`, also at rest and in an action that stops
+the mob; without this a crocodile's bite would let its legs hang down in
+their standing pose. Only an action that claims the limbs itself takes
+them out of it, as the crocodile's `death_roll` tucks its legs. What an
+action keys on a limb it does not claim is added to the swim.
+
 A fish's body stays unclaimed so that it can strike: an `attack` that
 keys the body and the head, claims them (so the swim's own wave of the
 body is quiet meanwhile) and leaves the fins alone plays over `swim` and

@@ -2,6 +2,7 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.GroundCalls;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
@@ -73,7 +74,7 @@ public final class HunterGameTest {
 		int[] held = {0};
 		helper.onEachTick(() -> {
 			if (wolf.behaviour().equals("eat_kill") && held[0] < 18) {
-				helper.getLevel().getEntitiesOfClass(Grazer.class, wolf.getBoundingBox().inflate(6), o -> !o.isAlive())
+				helper.getLevel().getEntitiesOfClass(Carcass.class, wolf.getBoundingBox().inflate(6))
 						.forEach(body -> {
 							lies[0] = lies[0] == null ? body.position() : lies[0];
 							body.setPos(++held[0] < 18 ? lies[0].add(0, 2.5, 0) : lies[0]);

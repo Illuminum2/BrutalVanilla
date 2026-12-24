@@ -235,9 +235,11 @@ class Species(NamedTuple):
     @property
     def shape(self):
         belly = body_heights.belly(self.mob)
+        strike = body_heights.strike(self.mob)
         return (f"BodyShape.of({self.name}Play.SIZE, {self.name}Play.HIT, {self.name}Play.CLIPS)"
                 f".floating({body_heights.afloat(self.mob):.3f}F)"
                 + (f".wading({belly:.3f}F)" if belly else "")
+                + (f".striking({strike:.3f}F)" if strike else "")
                 + airframe(bc.load_toml(bc.ROOT / "mobs" / self.mob / "behaviour.toml")["profile"]))
 
 

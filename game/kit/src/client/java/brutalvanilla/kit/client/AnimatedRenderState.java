@@ -26,7 +26,9 @@ public class AnimatedRenderState extends LivingEntityRenderState {
 	public float earLock;
 	/** Degrees from the body's heading to the ear lock's target, eased; kept while the lock fades out. */
 	public float earYaw;
-	/** The prey it carries in its mouth, null while it carries none. */
+	/** The prey it has in its mouth, null while it has none; blocks from that one's feet to what the mouth holds, and its size. */
 	public @Nullable EntityRenderState prey;
+	public float preyMiddle;
+	public float preySize;
 	public @Nullable CameraRenderState camera;
 }

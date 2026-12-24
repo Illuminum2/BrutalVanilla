@@ -9,6 +9,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -346,8 +347,9 @@ public final class StoopGameTest {
 				highest = Math.max(highest, above());
 				flew |= above() > 3;
 				landed |= flew && prey.isAlive() && eagle.onGround();
-				if (!prey.isRemoved()) {
-					fell = prey.position();
+				Entity lies = prey.isRemoved() ? Carcasses.of(prey) : prey;
+				if (lies != null) {
+					fell = lies.position();
 				}
 				String now = eagle.behaviour() + ": " + eagle.reason();
 				if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {

@@ -134,6 +134,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** How it flies, a {@link FlightSignal}. */
 	private static final EntityDataAccessor<Long> DATA_FLIGHT =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
+	/**
+	 * Blocks a strike goes into the side it meets, least room between two bodies for one to strike the other without
+	 * pushing against it, and how far above or below it still meets one.
+	 */
+	private static final double BITE = 0.1, ROOM = 0.25, STRIKE_HEIGHT = 1;
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
@@ -417,8 +422,28 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	}
 
 	/** Blocks from its hindmost to its foremost end, without the tail as on the card. */
-	final float bodyLength() {
+	public final float bodyLength() {
 		return shape.length() * bodyScale();
+	}
+
+	/**
+	 * Centre to centre, how near the other must be for this animal's strike to meet its side: as far as its jaws, horns or
+	 * paws go forward, and the other's own body between its middle and the side it turns to this one. The strike goes
+	 * level, and still meets what is up to {@link #STRIKE_HEIGHT} above or below.
+	 */
+	final double reach(Entity other) {
+		double level = shape.strike() * bodyScale() + extent(other, position().subtract(other.position())) - BITE;
+		level = Math.max(level, (getBbWidth() + other.getBbWidth()) / 2 + ROOM);
+		return Math.hypot(level, Math.min(STRIKE_HEIGHT, Math.abs(getY() - other.getY())));
+	}
+
+	/** Blocks from the middle of a body to its outside in this direction. */
+	private static double extent(Entity body, Vec3 towards) {
+		if (!(body instanceof AnimatedMob animal)) {
+			return body.getBbWidth() / 2;
+		}
+		double angle = Mth.atan2(-towards.x, towards.z) - Math.toRadians(animal.yBodyRot);
+		return Math.min(animal.bodyLength() / 2 / Math.abs(Math.cos(angle)), animal.getBbWidth() / 2 / Math.abs(Math.sin(angle)));
 	}
 
 	/** Blocks per second it moves off the ground at its slowest. */
@@ -503,11 +528,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Its movement before the game drops what is left of a slow one; null outside {@link #aiStep}. */
 	private @Nullable Vec3 carried;
-	private @Nullable EntityType<?> lastKilled;
-	/** Its last kill's body, which the game still shows for a second; null once it carries it. */
-	private @Nullable LivingEntity killedBody;
-	/** Client: the entity its carried kill is drawn as, never added to the level; kept here so it goes with the hunter. */
-	public @Nullable Entity standIn;
+	/** The carcass in its jaws, null for none; on a client the last one it had, see {@link #inJaws}. */
+	@Nullable Carcass jaws;
+	/** Client: the entity its carried catch is drawn as, never added to the level; kept here so it goes with the hunter. */
+	public @Nullable LivingEntity standIn;
 
 	@Override
 	public void aiStep() {
@@ -1002,6 +1026,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return food != null && food.comesTo(holder);
 	}
 
+	/** Server: whether it goes to this carcass or eats there. */
+	boolean goesFor(int carcass) {
+		return food != null && food.goesFor(carcass);
+	}
+
 	/** Server: leaves its kill to a heavier one. */
 	void giveWay(AnimatedMob to) {
 		if (food != null) {
@@ -1013,7 +1042,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Server: whether {@code taker} goes for a kill this one left to it, or eats there. */
 	boolean gaveWayTo(AnimatedMob taker) {
-		return gaveWay != null && gaveWay.to == taker && taker.food != null && taker.food.goesFor(gaveWay.kill);
+		return gaveWay != null && gaveWay.to == taker && taker.goesFor(gaveWay.kill);
 	}
 
 	void showKill(FoodSignal.Holder food) {
@@ -1173,7 +1202,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			}
 			animPlayer.moveBy(flightGaits);
 		} else {
-			animPlayer.moveBy(movingRig());
+			AnimRig moves = movingRig();
+			animPlayer.moveBy(moves, moves == waterRig && !onGround());
 		}
 		return animPlayer;
 	}
@@ -1426,27 +1456,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	// --- Its carried kill -------------------------------------------------------------------------------------
 
-	/** Server: a kill leaves no entity, so what it was is noted as it is made. */
-	@Override
-	public boolean killedEntity(ServerLevel level, LivingEntity victim, DamageSource source) {
-		lastKilled = victim.getType();
-		killedBody = victim;
-		return super.killedEntity(level, victim, source);
-	}
-
-	/**
-	 * Server: whether it carries its last kill, for clients to draw. Not saved: after a reload a carried kill lies where
-	 * the hunter was.
-	 */
-	public void carry(boolean carrying) {
-		if (carrying && killedBody != null) {
-			// In its mouth now, so no longer on the ground too. A player's body is the player's.
-			if (!(killedBody instanceof Player)) {
-				killedBody.discard();
-			}
-			killedBody = null;
-		}
-		entityData.set(DATA_CARRIED, carrying && lastKilled != null ? EntityType.getKey(lastKilled).toString() : "");
+	/** The carcass it has in its jaws, null for none. */
+	public @Nullable Carcass inJaws() {
+		return jaws != null && !jaws.isRemoved() && jaws.holder() == this ? jaws : null;
 	}
 
 	/** Server: draws {@code type} in its mouth, a catch that never was an entity; null puts it down. */
@@ -1454,8 +1466,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.set(DATA_CARRIED, type == null ? "" : EntityType.getKey(type).toString());
 	}
 
-	/** What the kill it carries was, null while it carries none. */
+	/** What the kill or catch in its mouth was, null while it carries none. */
 	public @Nullable EntityType<?> carried() {
+		Carcass kill = inJaws();
+		if (kill != null) {
+			return kill.preyType();
+		}
 		String id = entityData.get(DATA_CARRIED);
 		return id.isEmpty() ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(id)).orElse(null);
 	}

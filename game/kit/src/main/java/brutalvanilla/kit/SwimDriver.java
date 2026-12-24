@@ -375,7 +375,7 @@ public final class SwimDriver implements AnimalRoutine {
 		calls.mark(mark);
 		LivingEntity threat = charging() ? threats.threat() : null;
 		if (mark.equals("hit") && struck && threat != null && threat.isAlive()
-				&& mob.distanceTo(threat) <= reach(threat) + 1) {
+				&& mob.distanceTo(threat) <= mob.reach(threat) + 1) {
 			mob.doHurtTarget((ServerLevel) mob.level(), threat);
 		}
 	}
@@ -1114,7 +1114,7 @@ public final class SwimDriver implements AnimalRoutine {
 		} else if (struck || threat != null && defend.speed() == 0 && !threat.isInWater()) {
 			halt();
 			threats.charged();
-		} else if (threat != null && mob.distanceTo(threat) <= reach(threat)) {
+		} else if (threat != null && mob.distanceTo(threat) <= mob.reach(threat)) {
 			target = null;
 			mob.stopMove();
 			if (face(threat)) {
@@ -1133,11 +1133,6 @@ public final class SwimDriver implements AnimalRoutine {
 			target = null;
 			mob.move(threat.position(), landSpeed());
 		}
-	}
-
-	/** Centre to centre, where the strike's travel meets the other's side: the ground routine's. */
-	private double reach(LivingEntity threat) {
-		return (mob.getBbWidth() + threat.getBbWidth()) / 2 + 1;
 	}
 
 	/**

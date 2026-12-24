@@ -78,7 +78,9 @@ public final class DeepPreyGameTest {
 			Vec3 put = prey.position();
 			hunter.automatic("day");
 			helper.onEachTick(() -> {
-				prey.snapTo(put.x, put.y, put.z);
+				if (!Carcasses.layAt(prey, put)) {
+					prey.snapTo(put.x, put.y, put.z);
+				}
 				if (hunter.behaviour().equals("hunt")) {
 					lowest = Math.min(lowest, helper.relativeVec(hunter.position()).y);
 				}

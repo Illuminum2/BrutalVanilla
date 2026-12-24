@@ -44,6 +44,8 @@ public final class ClimbDriver implements AnimalRoutine {
 	private static final int LAYERS = 7;
 	/** Ticks before it looks again for a branch to hang under after it found none. Provisional. */
 	private static final int NO_BRANCH = 60 * SECOND;
+	/** Blocks one may have moved off beyond its reach and still take its strike's hit. Provisional. */
+	private static final double HIT_ROOM = 1;
 	private final ClimbRoutine routine;
 	private final AnimatedMob mob;
 	private final GroundSite site;
@@ -249,7 +251,7 @@ public final class ClimbDriver implements AnimalRoutine {
 
 	/** A mark of its clip: the strike's {@code hit} lands on who it turned on if that one is still in reach. */
 	public void mark(String mark) {
-		if (mark.equals("hit") && struck && foe != null && foe.isAlive() && mob.distanceTo(foe) <= reach(foe) + 1) {
+		if (mark.equals("hit") && struck && foe != null && foe.isAlive() && mob.distanceTo(foe) <= mob.reach(foe) + HIT_ROOM) {
 			mob.doHurtTarget((ServerLevel) mob.level(), foe);
 		}
 	}
@@ -290,7 +292,8 @@ public final class ClimbDriver implements AnimalRoutine {
 		foe = by;
 		if (busy) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
-		} else if (mob.distanceTo(foe) <= reach(foe)) {
+		} else if (mob.distanceTo(foe) <= mob.reach(foe) + (climb.inTree() ? HIT_ROOM : 0)) {
+			// In its tree it goes no nearer, so it strikes at all its hit would land on.
 			mob.stopMove();
 			climb.face(foe.position().subtract(mob.position()));
 			mob.play(defend.strike());
@@ -299,11 +302,6 @@ public final class ClimbDriver implements AnimalRoutine {
 			mob.move(foe.position(), defend.speed());
 		}
 		return true;
-	}
-
-	/** Centre to centre, where the strike's travel meets the other's side: the ground routine's. */
-	private double reach(LivingEntity other) {
-		return (mob.getBbWidth() + other.getBbWidth()) / 2 + 1;
 	}
 
 	private void decide(long dayTime) {

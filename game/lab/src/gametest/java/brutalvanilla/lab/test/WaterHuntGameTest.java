@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.FlightDriver.Gait;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.HuntRoutine;
@@ -191,7 +192,7 @@ public final class WaterHuntGameTest {
 		helper.onEachTick(() -> {
 			if (hunter.action() != null && hunter.reason().equals("at the carcass")) {
 				double off = hunter.position().distanceTo(helper.absoluteVec(body));
-				helper.assertTrue(off <= 2, "bites " + off + " blocks from its kill");
+				helper.assertTrue(off <= hunter.bodyLength() / 2 + 0.1, "bites " + off + " blocks from its kill");
 			}
 		});
 	}
@@ -209,12 +210,13 @@ public final class WaterHuntGameTest {
 		hunter.automatic("day");
 		Vec3 lies = helper.absoluteVec(body), held = helper.absoluteVec(prey);
 		var seen = new LinkedHashSet<String>();
+		boolean[] laid = {false};
 		helper.onEachTick(() -> {
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
-			if (!seal.isRemoved()) {
-				Vec3 at = seal.isAlive() ? held : lies;
-				seal.snapTo(at.x, at.y, at.z);
+			if (seal.isAlive()) {
+				seal.snapTo(held.x, held.y, held.z);
 			}
+			laid[0] = laid[0] || Carcasses.layAt(seal, lies);
 			helper.assertFalse(hunter.behaviour().equals("fish"), "left its kill and fishes: " + seen);
 		});
 		helper.succeedWhen(() -> helper.assertTrue(seen.contains("eat_kill: eating") && hunter.needs().hunger() < 0.1
@@ -269,11 +271,10 @@ public final class WaterHuntGameTest {
 		var seen = new LinkedHashSet<String>();
 		Mob[] wolf = {null};
 		int[] came = {0};
+		boolean[] laid = {false};
 		helper.onEachTick(() -> {
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
-			if (!prey.isAlive() && !prey.isRemoved()) {
-				prey.snapTo(lies.x, lies.y, lies.z);
-			}
+			laid[0] = laid[0] || Carcasses.layAt(prey, lies);
 			helper.assertTrue(wolf[0] == null || hunter.tickCount - came[0] <= 8 * SECOND, "does not get away or at it, at "
 					+ helper.relativeVec(hunter.position()) + ": " + seen);
 		});
@@ -320,10 +321,9 @@ public final class WaterHuntGameTest {
 		LabAnimal hunter = helper.spawn(species, new Vec3(12.5, OPEN_TOP, 12.5));
 		hunter.automatic("day");
 		Vec3 lies = helper.absoluteVec(new Vec3(POOL_TO + 4.5, OPEN_TOP + 1, 12.5));
+		boolean[] laid = {false};
 		helper.onEachTick(() -> {
-			if (!prey.isAlive() && !prey.isRemoved()) {
-				prey.snapTo(lies.x, lies.y, lies.z);
-			}
+			laid[0] = laid[0] || Carcasses.layAt(prey, lies);
 			helper.assertTrue(!hunter.isInLava() && hunter.isAlive(), "in the lava: " + told(helper, hunter));
 		});
 		return hunter;
@@ -677,8 +677,8 @@ public final class WaterHuntGameTest {
 			}
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
 			// Its body is knocked on for a moment: the kill is where it comes to lie.
-			if (!seal.isAlive() && !seal.isRemoved()) {
-				fell[0] = seal.position();
+			if (Carcasses.of(seal) instanceof Carcass carcass) {
+				fell[0] = carcass.position();
 			}
 			if (fell[0] == null) {
 				helper.assertFalse(hunter.behaviour().equals("fish"), "fishes beside its prey: " + seen);
@@ -686,7 +686,7 @@ public final class WaterHuntGameTest {
 					// Not its finish, which plays out as the meal's first ticks begin.
 					&& bites.add(hunter.actionState().start())) {
 				double off = hunter.position().distanceTo(fell[0]);
-				helper.assertTrue(off <= 2, "bites " + off + " blocks from its kill: " + seen);
+				helper.assertTrue(off <= Math.max(2, hunter.bodyLength() / 2 + 0.1), "bites " + off + " blocks from its kill: " + seen);
 			}
 		});
 		helper.succeedWhen(() -> {
