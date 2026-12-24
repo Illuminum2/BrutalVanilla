@@ -9,7 +9,9 @@ import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.ChickenPlan;
 import brutalvanilla.lab.gen.EuropeanHerringGullPlan;
+import brutalvanilla.lab.gen.HeronPlan;
 import brutalvanilla.lab.gen.ParrotPlan;
+import brutalvanilla.lab.gen.WesternCapercailliePlan;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -33,7 +35,7 @@ public final class AirEscapeGameTest {
 	/** Blocks past the pad that a flight of its plan's 30 blocks from the middle may end. */
 	private static final int PAST = 16;
 	private static final Vec3 CENTRE = new Vec3(20.5, 2.0, 20.5);
-	private static final long NOON = 6000;
+	private static final long NOON = 6000, NIGHT = 16000, MORNING = 1000;
 	private static final GroundPlan PARROT = ParrotPlan.PLAN.flying(List.of(new AirEscape.Flight("flee", "take_off",
 			"fly", 8.7F, "land", 8, 12, true, 6, 100, 0, false, false)));
 	/** The gull's patrol, lower and shorter, and its flee, shortened to fit the pad. */
@@ -45,6 +47,12 @@ public final class AirEscapeGameTest {
 	/** Without the patrol, which would take it off its rock too. */
 	private static final GroundPlan GULL_FLEE = EuropeanHerringGullPlan.PLAN.flying(List.of(
 			new AirEscape.Flight("flee", "take_off", "fly", 7.6F, "land", 8, 12, false, 6, 100, 0, false, false)));
+
+	/** Their flees too, shortened to fit the pad; the heron's plan flies into no tree, the capercaillie's does. */
+	private static final GroundPlan HERON = HeronPlan.PLAN.flying(List.of(
+			new AirEscape.Flight("flee", "take_off", "fly", 7.6F, "land", 8, 14, false, 6, 100, 0, false, false)));
+	private static final GroundPlan CAPERCAILLIE = WesternCapercailliePlan.PLAN.flying(List.of(
+			new AirEscape.Flight("flee", "take_off", "fly", 7.6F, "land", 8, 14, true, 6, 100, 0, false, false)));
 
 	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
 	public void aParrotFliesFromAWolfAndLandsFurtherOff(GameTestHelper helper) {
@@ -289,6 +297,157 @@ public final class AirEscapeGameTest {
 						helper.getLevel().damageSources().mobAttack(wolf(helper, 4)), 1))
 				.thenWaitUntil(() -> helper.assertTrue("flee".equals(routine.behaviour()), routine.reason()))
 				.thenSucceed();
+	}
+
+	/** It rests at any hour, so its sleep ends by itself (up to five minutes), still by night. */
+	@GameTest(structure = PAD, maxTicks = 7000, padding = 48, skyAccess = true)
+	public void aTiredHeronSleepsInATreeAndComesDownHungry(GameTestHelper helper) {
+		sleepsUpAndComesDown(helper, new Roosting(helper, Species.HERON, HERON, 7, 5), NIGHT, 0.9);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void aCapercaillieSleepsInATreeAndComesDownInTheMorning(GameTestHelper helper) {
+		sleepsUpAndComesDown(helper, new Roosting(helper, Species.WESTERN_CAPERCAILLIE, CAPERCAILLIE, 7, 5), MORNING, 0);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void aCapercaillieWalksToALowRoostAndDownAgain(GameTestHelper helper) {
+		Roosting hen = new Roosting(helper, Species.WESTERN_CAPERCAILLIE, CAPERCAILLIE, 7, 1);
+		helper.startSequence()
+				.thenWaitUntil(hen::assertAsleepUp)
+				.thenExecute(() -> {
+					hen.time = MORNING;
+					hen.routine.drives(0, 0, false);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(hen.onGrass(), "not down: " + hen.seen))
+				.thenExecute(() -> helper.assertTrue(hen.flights == 0, "flew: " + hen.seen))
+				.thenSucceed();
+	}
+
+	/** Its plan's own flutter takes it no further than five blocks. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void aChickenFluttersUpToARoostBesideIt(GameTestHelper helper) {
+		sleepsUpAndComesDown(helper, new Roosting(helper, Species.CHICKEN, ChickenPlan.PLAN, 3, 3), MORNING, 0);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 500, padding = 48, skyAccess = true)
+	public void aChickenLeavesARoostBeyondItsFlutterAlone(GameTestHelper helper) {
+		Roosting chicken = new Roosting(helper, Species.CHICKEN, ChickenPlan.PLAN, 14, 8);
+		helper.runAfterDelay(480, () -> {
+			helper.assertTrue(chicken.flights == 0, "flew: " + chicken.seen);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void aHeronAsleepInATreeFliesFromAHit(GameTestHelper helper) {
+		Roosting heron = new Roosting(helper, Species.HERON, HERON, 7, 5);
+		leavesItsRoost(helper, heron, () -> heron.bird.hurtServer(helper.getLevel(), helper.getLevel().damageSources()
+				.mobAttack(helper.spawnWithNoFreeWill(EntityTypes.WOLF, CENTRE.add(8, 0, 0))), 1));
+	}
+
+	/** No roosting bird's plan has a {@code wake_above}, so only a hit wakes it, as on the ground. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	public void aHeronAsleepInATreeSleepsOnBesideAWolf(GameTestHelper helper) {
+		Roosting heron = new Roosting(helper, Species.HERON, HERON, 7, 5);
+		helper.startSequence()
+				.thenWaitUntil(heron::assertAsleepUp)
+				.thenExecute(() -> helper.spawnWithNoFreeWill(EntityTypes.WOLF,
+						helper.relativeVec(heron.bird.position()).add(-1, 0, 0)))
+				.thenExecuteFor(200, heron::assertAsleepUp)
+				.thenSucceed();
+	}
+
+	/** Both choose in the same tick from the same place, and neither pushes the other out of the tree. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void twoCapercailliesSleepInOneTree(GameTestHelper helper) {
+		Roosting one = new Roosting(helper, Species.WESTERN_CAPERCAILLIE, CAPERCAILLIE, 7, 5);
+		Roosting other = new Roosting(helper, Species.WESTERN_CAPERCAILLIE, CAPERCAILLIE, 7, 5);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					one.assertAsleepUp();
+					other.assertAsleepUp();
+				})
+				.thenExecuteFor(300, () -> {
+					one.assertAsleepUp();
+					other.assertAsleepUp();
+				})
+				.thenExecute(() -> helper.assertTrue(one.flights == 1 && other.flights == 1,
+						"hopped: " + one.seen + other.seen))
+				.thenSucceed();
+	}
+
+	private static void leavesItsRoost(GameTestHelper helper, Roosting bird, Runnable danger) {
+		helper.startSequence()
+				.thenWaitUntil(bird::assertAsleepUp)
+				.thenExecute(danger)
+				.thenWaitUntil(() -> helper.assertTrue(bird.flights == 2 && bird.onGrass(), "stayed: " + bird.seen))
+				.thenSucceed();
+	}
+
+	/** One flight up and one down, with a wait after each that would show it hopping between tree and ground. */
+	private static void sleepsUpAndComesDown(GameTestHelper helper, Roosting bird, long wakes, double hunger) {
+		helper.startSequence()
+				.thenWaitUntil(bird::assertAsleepUp)
+				.thenExecuteFor(300, bird::assertAsleepUp)
+				.thenExecute(() -> {
+					helper.assertTrue(bird.flights == 1, "flew more than once: " + bird.seen);
+					bird.time = wakes;
+					bird.routine.drives(hunger, 0, false);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bird.onGrass(), "not down: " + bird.seen))
+				.thenIdle(300)
+				.thenExecute(() -> helper.assertTrue(bird.flights == 2, "did not stay down: " + bird.seen))
+				.thenSucceed();
+	}
+
+	/** A tired bird at night on the pad, some blocks from a small tree whose crown is a roost it cannot walk up to. */
+	private static final class Roosting {
+		private final GameTestHelper helper;
+		private final Grazer bird;
+		private final GroundRoutine routine;
+		private final double grass;
+		private final int up;
+		private final List<String> seen = new ArrayList<>();
+		private long time = NIGHT;
+		private int flights;
+
+		Roosting(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan, int away, int up) {
+			this.helper = helper;
+			this.up = up;
+			bird = bird(helper, type);
+			grass = bird.getY();
+			int x = (int) CENTRE.x - away, z = (int) CENTRE.z;
+			for (int y = FLOOR_Y + 1; y < FLOOR_Y + up; y++) {
+				helper.setBlock(x, y, z, Blocks.OAK_LOG);
+			}
+			for (BlockPos crown : BlockPos.betweenClosed(x - 1, FLOOR_Y + up, z - 1, x + 1, FLOOR_Y + up, z + 1)) {
+				helper.setBlock(crown, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+				helper.setBlock(crown.above(), Blocks.CARPET.purple());
+			}
+			routine = new GroundRoutine(plan, bird, Marks.SITE, 1);
+			routine.drives(0, 1, false);
+			helper.onEachTick(this::tick);
+		}
+
+		private void tick() {
+			boolean flew = bird.isNoGravity();
+			routine.tick(time);
+			flights += !flew && bird.isNoGravity() ? 1 : 0;
+			String does = routine.behaviour() + ": " + routine.reason();
+			if (seen.isEmpty() || !seen.getLast().startsWith(does)) {
+				seen.add(does + " at " + helper.relativeVec(bird.position()));
+			}
+		}
+
+		private void assertAsleepUp() {
+			helper.assertTrue("sleep".equals(routine.behaviour()) && bird.onGround() && !bird.isNoGravity()
+					&& bird.getY() > grass + up - 0.5, "not asleep in the tree: " + seen);
+		}
+
+		private boolean onGrass() {
+			return bird.onGround() && !bird.isNoGravity() && bird.getY() < grass + 0.5;
+		}
 	}
 
 	/** Runs the bird's routine each tick; whether it has been in the air. */
