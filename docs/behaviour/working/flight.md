@@ -131,13 +131,16 @@ near the ground: there the bird beats until the air carries it.
 
 `dive` folds the wings and points the lift, sideways and up together, to where the path
 has to bend: nose down there is little lift, and a bank alone would hardly turn it.
-A `StoopDriver` circles at 4 blocks across for each block of height over the prey and turns
-in once its turn, leant over by no more than 35 degrees, brings it round to face the prey
-from 2. It tips over from level wings, and
-leans again, up to 42 degrees in the films, while it turns the path onto the prey. The golden eagle's path runs down at 40 to 48
-degrees and 15 blocks a second, measured in game. From nearer the wings cannot tip the path over in time. Near the ground
-the wings open again to pull out. Two dives in a row that miss end the hunt; passes that
-never became a dive do not count, the hunt's time limits those.
+A `StoopDriver` circles at 4 blocks across for each block of height over the prey and turns in once
+its turn, leant over by no more than 35 degrees, brings it round to face the prey from 2.5. All of
+this goes by where the dive will meet the prey, not by where the prey is: one that runs would
+otherwise always lie too far off the line. The hunt ends when the prey is `chase.max` from where the
+prey was at the start; how far out the bird circles does not count. It tips over from level wings,
+and leans again, up to 42 degrees in the films, while it turns the path onto the prey. The golden
+eagle's path runs down at 40 to 48 degrees and 15 blocks a second, measured in game. From nearer the
+wings cannot tip the path over in time. Near the ground the wings open again to pull out. Two dives
+in a row that miss end the hunt; passes that never became a dive do not count, the hunt's time
+limits those.
 
 After a strike that kills, `Wings.skid` takes it on: down to the ground at no more than 7
 blocks a second, then over the ground on its feet to a stop within the clip's `stop` mark,
