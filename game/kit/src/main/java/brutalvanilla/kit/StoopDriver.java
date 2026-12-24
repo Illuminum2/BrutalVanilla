@@ -110,13 +110,13 @@ public final class StoopDriver {
 	private static final double AT_PREY = 1.5;
 	/** Blocks further from its prey than it was at which a dive has gone past it. */
 	private static final double PASSED = 1;
-	/** The most seconds it looks ahead to where its prey runs. */
-	private static final double LEADS = 1.5;
+	/** The most seconds it looks ahead to where its prey runs: as long as a dive takes, or it falls behind the prey. */
+	private static final double LEADS = 2.5;
 	/**
 	 * Radius of its circle round its prey, and how far off it is to face its prey when it turns in to dive, as shares of
 	 * its height: so far that its wings are level again before it is too near for a dive ({@link Plan#mayDive}).
 	 */
-	private static final double CIRCLE = 4, FACES = 2;
+	private static final double CIRCLE = 4, FACES = 2.5;
 	/** The steepest it leans over on the way there: with its prey below, it has the time for a wide turn. */
 	private static final double LEANS = Math.toRadians(35);
 	/** Blocks per second from which a strike is that of a full stoop. */
@@ -136,6 +136,7 @@ public final class StoopDriver {
 	private final int hitTicks;
 	private @Nullable Phase phase;
 	private @Nullable LivingEntity prey;
+	/** Where its prey was when it started. */
 	private Vec3 from = Vec3.ZERO;
 	/** The tick its time began: that of its start, then of its last blow. */
 	private int began;
@@ -276,7 +277,7 @@ public final class StoopDriver {
 		// Its target, as the other hunters': the game may take a strike on it for a bite on prey.
 		mob.setTarget(prey);
 		phase = Phase.ABOVE;
-		from = mob.position();
+		from = prey.position();
 		began = mob.tickCount;
 		limit = hunt.time().sample(random);
 		killed = false;
@@ -347,8 +348,9 @@ public final class StoopDriver {
 			return giveUp("nothing is loaded ahead");
 		}
 		double up = mob.getY() - target.getY();
-		double across = Math.hypot(mob.getX() - target.getX(), mob.getZ() - target.getZ());
-		if (mob.action() == null && !mob.hasWaiting() && plan.mayDive(up, across, wings.off(meets(target)), wings.bank())
+		Vec3 meets = meets(target);
+		double across = Math.hypot(mob.getX() - meets.x, mob.getZ() - meets.z);
+		if (mob.action() == null && !mob.hasWaiting() && plan.mayDive(up, across, wings.off(meets), wings.bank())
 				&& clear(target) && fits(target)) {
 			phase = Phase.DIVE;
 			dived = true;
@@ -359,13 +361,15 @@ public final class StoopDriver {
 		}
 		double height = plan.height();
 		float speed = hunt.chase().gait().speed();
-		turnsIn = turnsIn ? across > up : up > Plan.HIGH * height && wings.facesFrom(target.position(), LEANS) > FACES * up;
-		Vec3 above = target.position().add(0, height, 0);
-		wings.leanAtMost(LEANS);
+		turnsIn = turnsIn ? across > up : up > Plan.HIGH * height && wings.facesFrom(meets, LEANS) > FACES * up;
+		// Just before a dive may start it only levels its wings: prey that runs would have it turn after it all the way.
+		boolean levels = turnsIn && across <= FACES * up && Math.abs(wings.off(meets)) <= Plan.AHEAD;
+		wings.leanAtMost(levels ? Plan.LEVEL / 2 : LEANS);
 		if (turnsIn) {
-			wings.toward(above, speed, Wings.HARD);
+			// Where a dive would go, so that it faces that when it may start.
+			wings.toward(meets.add(0, height, 0), speed, Wings.HARD);
 		} else {
-			wings.circle(above, CIRCLE * height, speed, Wings.HARD);
+			wings.circle(target.position().add(0, height, 0), CIRCLE * height, speed, Wings.HARD);
 		}
 		return true;
 	}
@@ -428,7 +432,7 @@ public final class StoopDriver {
 	/** Where a dive meets it, if it runs on as it does now. */
 	private Vec3 meets(LivingEntity target) {
 		Vec3 aim = aim(target);
-		double time = Math.min(LEADS, aim.distanceTo(mob.position()) / Math.max(plan.dive / 2, mob.wings().speed()));
+		double time = Math.min(LEADS, 2 * aim.distanceTo(mob.position()) / (plan.dive + mob.wings().speed()));
 		return aim.add(new Vec3(target.getX() - target.xo, 0, target.getZ() - target.zo).scale(time * SECOND));
 	}
 
