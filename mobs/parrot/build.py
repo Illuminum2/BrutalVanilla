@@ -126,25 +126,22 @@ def breathe(mob):
 
 def fly(mob):
     """Flapping flight: fast, shallow beats, 4 a second (BEAT), a quick downstroke and a slightly slower
-    upstroke; the body rises a little on each downstroke, the head held level, the tail steering. At
-    0 s every part is in SPREAD, so take_off ends and land starts there."""
-    length = 1.0
+    upstroke; the head is held level. At 0 s every part is in SPREAD.
+    One beat, the body still: the flight itself is the game's."""
+    length = BEAT
     anim = mob.animation("fly", length, "loop")
     angle = lambda t: 2 * np.pi * np.asarray(t) / BEAT
     stroke = lambda t: np.sin(angle(t) + 0.25 * np.sin(angle(t)))           # +1 bottom, -1 top
     up = lambda t: (1 - np.cos(angle(t))) / 2
-    rise = lambda t: 0.4 * up(t)
-    curve(anim, "body", "rotation", x=lambda t: -PERCH - 5 + 1.5 * np.sin(angle(t)), z=wave(2, length))
-    curve(anim, "body", "position", y=rise)
-    curve(anim, "head", "rotation", x=lambda t: PERCH + 5 - 1.5 * np.sin(angle(t)), z=wave(-1.6, length))
-    curve(anim, "head", "position", y=lambda t: -0.5 * rise(t), z=-0.5)
-    curve(anim, "tail", "rotation", x=lambda t: -TAIL - 5 + 2 * np.sin(angle(t)), y=wave(4, length))
+    curve(anim, "body", "rotation", x=lambda t: -PERCH - 5 + 1.5 * np.sin(angle(t)))
+    curve(anim, "head", "rotation", x=lambda t: PERCH + 5 - 1.5 * np.sin(angle(t)))
+    curve(anim, "head", "position", z=-0.5)
+    curve(anim, "tail", "rotation", x=lambda t: -TAIL - 5 + 2 * np.sin(angle(t)))
     for side, sign in (("right", 1), ("left", -1)):
         curve(anim, f"wing_{side}", "rotation", x=lambda t: 8 * up(t), y=sign * 90,
               z=lambda t, s=sign: s * (-90 - 32 * stroke(t)))
         curve(anim, f"wing_{side}", "position", x=lambda t, s=sign: s * 0.4 * np.sin(angle(t)) ** 2)   # the shoulder gives
         curve(anim, f"leg_{side}", "rotation", x=-80, y=10 * sign, z=5 * sign)
-        curve(anim, f"leg_{side}", "position", y=rise)                    # the legs are at the root: they go with the body
 
 
 def take_off(mob):

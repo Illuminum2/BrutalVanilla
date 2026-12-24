@@ -14,6 +14,7 @@ which layer a name belongs to:
 | `base` | loop | The old way to stand, one clip for breathing and sway together. Not for a new mob: use the ambients | `idle` |
 | `ambient` | loop | A small motion on top of anything, standing included: quiet where a gait or an action claims the part it hangs from (its anchor) | `breathe`, `sway` |
 | `gait` | loop | Moving. Claims the legs, the parts between them and the root, and what the card adds ([below](#what-a-gait-claims)); keys no scale (walk, trot, run) | `walk`, `trot`, `run`, `swim`, `fly`, `climb`, `charge` |
+| `trim` | loop | A held pose on top of the gaits of a flight, weighted by the game: steering, a wing dropping. Offsets only, never a beat; claims nothing ([flight](../../behaviour/working/flight.md#the-clips-of-a-flight)) | `trim_turn`, `trim_stall` |
 | `action` | once | One thing the mob does, from rest back to rest. One at a time; the game decides which and for how long | `graze`, `sleep`, `wallow`, `warn`, `attack` |
 | `gesture` | once | A short motion of a part or two, which the game starts on top of anything: at random, or when something happens. Claims the parts it moves against other gestures: two never move one part at once | `ear_flick`, `tail_swish`, `whistle` |
 

@@ -17,6 +17,10 @@ walk = "Slow walk with high-lifted feet and a head bob"
 breathe = "The body widens and narrows, one breath in 1.2 s"
 strike = "Slow lean, waiting over the water (the loop), a flash strike down and forward, a head toss to swallow"
 fly = "Slow deep wingbeats, neck folded back, legs trailing"
+glide = "The same with the wings held out"
+brake = "Tipped up with the legs forward, the wings beating against the way"
+trim_turn = "The tail twisted into the turn"
+trim_stall = "The wing of that side drops"
 take_off = "Crouch, the wings unfold and raise, two deep strokes up into flight"
 land = "Tips up and brakes with two wing strokes, the legs swing forward, touch down ahead and take the body over them; the wings fold"
 eat_ground = "Picks a fish up from the ground, turns it head first with two head tosses (the loop) and gulps it down whole"
@@ -25,8 +29,10 @@ preen = "Combs the breast, the left wing, the breast and the right wing in turn 
 
 [play]
 fly = { claims = ["wing_right", "wing_left"] }
-take_off = { claims = ["body", "wing_right", "wing_left"], marks = { sound = 0.75 } }
-land = { claims = ["body", "wing_right", "wing_left"] }
+glide = { claims = ["wing_right", "wing_left"] }
+brake = { claims = ["wing_right", "wing_left"] }
+take_off = { claims = ["body", "wing_right", "wing_left"], marks = { sound = 0.75, leave = 0.8 } }
+land = { claims = ["body", "wing_right", "wing_left"], marks = { touch = 1.0 } }
 strike = { loop = [1.0, 2.0], claims = ["head"], marks = { sound = 2.1, hit = 2.1 } }
 eat_ground = { loop = [2.2, 4.2], claims = ["head"] }
 sleep = { loop = [3.4, 11.4], hurry = { from = 14.3, to = 16.35, least = 0.6 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }

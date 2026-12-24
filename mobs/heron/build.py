@@ -197,6 +197,9 @@ def build(variant=None):
     breathe(mob)
     strike(mob)
     fly(mob)
+    glide(mob)
+    brake(mob)
+    trims(mob)
     take_off(mob)
     land(mob)
     eat_ground(mob)
@@ -287,16 +290,15 @@ FLAP = 0.8   # seconds per wingbeat: slow and deep
 # fly's motion on top of FLYING, per part and channel: take_off fades it in towards its end and land
 # fades it out from its start, so both meet fly in its first pose and moving as it moves there.
 FLY_MOTION = (
-    ("wing_right", "rotation", {"z": wave(28, FLAP)}),
-    ("wing_left", "rotation", {"z": wave(-28, FLAP)}),
-    ("wing_tip_right", "rotation", {"y": wave(14, FLAP, 0.2)}),   # +y bends the tip down
-    ("wing_tip_left", "rotation", {"y": wave(-14, FLAP, 0.2)}),
-    ("body", "position", {"y": wave(0.4, FLAP, 0.4)}),
-    ("head", "rotation", {"x": wave(2, FLAP, 0.5)}),
-    ("leg_right", "rotation", {"x": wave(2, FLAP, 0.3)}),
-    ("leg_left", "rotation", {"x": wave(2, FLAP, 0.3)}),
-    ("plume", "rotation", {"x": wave(4, FLAP, 0.1)}),
-    ("plume_tip", "rotation", {"x": wave(5, FLAP, 0.0)}),
+    ("wing_right", "rotation", {"z": wave(-28, FLAP)}),            # 0 s is the middle of the downstroke
+    ("wing_left", "rotation", {"z": wave(28, FLAP)}),
+    ("wing_tip_right", "rotation", {"y": wave(-14, FLAP, 0.2)}),   # +y bends the tip down
+    ("wing_tip_left", "rotation", {"y": wave(14, FLAP, 0.2)}),
+    ("head", "rotation", {"x": wave(-2, FLAP, 0.5)}),
+    ("leg_right", "rotation", {"x": wave(-2, FLAP, 0.3)}),
+    ("leg_left", "rotation", {"x": wave(-2, FLAP, 0.3)}),
+    ("plume", "rotation", {"x": wave(-4, FLAP, 0.1)}),
+    ("plume_tip", "rotation", {"x": wave(-5, FLAP, 0.0)}),
 )
 FIT = {"rotation": 0.1, "position": 0.01}   # a loop section's ends, and the joins to fly, meet within 0.2 deg
 
@@ -311,13 +313,49 @@ def fly_motion(t, share=lambda tt: 1, shift=0.0):
 
 def fly(mob):
     """Flight: wings spread and beating slow and deep (28 degrees each way), the wing tips
-    following late; the neck folded back onto the shoulders, the legs trailing; the body
-    rises a little on each downstroke."""
+    following late; the neck folded back onto the shoulders, the legs trailing. The way it
+    flies is the game's (docs/behaviour/working/flight.md)."""
     anim = mob.animation("fly", FLAP, "loop")
     t = Timeline(anim, tolerance=FIT)
     t.at(0, FLYING).hold(until=FLAP)
     fly_motion(t)
     return t.write()
+
+
+def glide(mob):
+    """Between beats and coming down: the wings held out a little raised, the tips giving."""
+    length = 4.0
+    anim = mob.animation("glide", length, "loop")
+    t = Timeline(anim, tolerance=FIT)
+    t.at(0, FLYING | wings(6, 6)).hold(until=length)
+    t.add("wing_tip_right", "rotation", y=wave(2, 2))
+    t.add("wing_tip_left", "rotation", y=wave(-2, 2))
+    return t.write()
+
+
+def brake(mob):
+    """Before a landing: tipped up, the neck coming out, the legs forward, one braking stroke down and up,
+    0 s in the middle of the downstroke as in fly."""
+    beat = 0.7
+    neck = lambda n, h: Pose(neck=rot(n), neck_upper=rot(-4), head=rot(h))
+    high = Pose(body=rot(26)) | wings(50, -14) | neck(16, -34) | legs(-14)
+    low = Pose(body=rot(32)) | wings(-18, 10) | neck(6, -34) | legs(-20)
+    anim = mob.animation("brake", beat, "loop")
+    t = Timeline(anim, tolerance=FIT)
+    middle = high.blend(low, 0.5)
+    t.at(0, middle, ease="linear").at(beat / 4, low, ease="out").at(3 * beat / 4, high).at(beat, middle, ease="in")
+    return t.write()
+
+
+def trims(mob):
+    """What the flight lays on its gaits, provisional until the flight clips are made anew: the tail twisted into
+    a turn, the wing that drops in a stall."""
+    for side, sign in (("right", 1), ("left", -1)):
+        for name, pose in (("turn", Pose(tail=rot(0, 6 * sign, -14 * sign))),
+                           ("stall", Pose(**{f"wing_{side}": rot(0, 0, -25 * sign)}))):
+            t = Timeline(mob.animation(f"trim_{name}_{side}", 1.0, "loop"), tolerance=FIT)
+            t.at(0, pose).hold(until=1.0)
+            t.write()
 
 
 def take_off(mob):

@@ -20,7 +20,11 @@
 #                            <name>_left
 #                 "ambient"  a small looping motion the game plays on top of anything, quieted where
 #                            a gait or an action claims the part it hangs from: breathing, a sway
-#               `check` wants a base, gait or ambient to loop and an action or gesture to play once
+#                 "trim"     a still pose the game lays on the gaits of a flight, by a weight from 0 to 1
+#                            that the flight itself gives: the tail that steers a turn, the wing that
+#                            drops in a stall (docs/behaviour/working/flight.md#the-clips-of-a-flight).
+#                            Sides are named as a gesture's
+#               `check` wants a base, gait, ambient or trim to loop and an action or gesture to play once
 #   by_distance gaits only: played by distance walked, not by time; the play data reads the stride
 #               from the clip's keys (docs/mobs/layout.md#the-play-data-file)
 #   from, to    actions only: the clip whose pose (at its start) this one starts from or ends in,
@@ -89,13 +93,48 @@ replaces = ["takeoff"]
 [fly]
 kind = "core"
 play = "gait"
-means = "Flapping flight"
+means = "Flapping flight: one whole beat, 0 s in the middle of the downstroke"
 
 [glide]
 kind = "core"
 play = "gait"
-means = "Flight on held wings, soaring or gliding; optional"
+means = "Flight on held wings, soaring or gliding, without a beat"
 replaces = ["soar"]
+
+[brake]
+kind = "core"
+play = "gait"
+means = "Braking before a landing: the body reared up, the feet forward, the wings beating against the way; one whole beat, 0 s in the middle of the downstroke"
+
+[dive]
+kind = "core"
+play = "gait"
+means = "Falling with the wings half closed; for a bird that stoops or drops from a height"
+
+[trim_turn]
+kind = "core"
+play = "trim"
+means = "Steering into a turn to its side, at its hardest: the tail twisted, the wing tips set"
+
+[trim_stall]
+kind = "core"
+play = "trim"
+means = "The wing of its side dropping in a stall"
+
+[trim_strain]
+kind = "core"
+play = "trim"
+means = "The wings near the most they can carry: slow flight, a steep turn, pulling out of a dive"
+
+[trim_flare]
+kind = "core"
+play = "trim"
+means = "The tail spread and the wings twisted against the way before a landing, on top of brake"
+
+[trim_push]
+kind = "core"
+play = "trim"
+means = "The first moment off the ground: the legs still stretched from the push"
 
 [land]
 kind = "core"
@@ -243,9 +282,7 @@ means = "Low and slow: bent legs, body and head low, placed steps with pauses"
 [stoop]
 kind = "motion"
 play = "action"
-from = "fly"
-to = "fly"
-means = "A dive from the air with wings half folded"
+means = "The strike at the end of a dive, over the flight's gaits: the head goes with the feet to the prey"
 
 [strike]
 kind = "motion"

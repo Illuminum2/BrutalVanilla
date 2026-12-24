@@ -122,7 +122,7 @@
     },
     "fly": {
       "play": "gait",
-      "length": 0.6,
+      "length": 0.3,
       "loops": true,
       "parts": [
         "body",

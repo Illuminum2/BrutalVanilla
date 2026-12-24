@@ -164,42 +164,40 @@ def swim(mob):
 
 def fly(mob):
     """Flapping flight: easy, even beats, about three a second. The downstroke is a little quicker, the
-    hand folds down and back on the upstroke. At 0 s every part is in GLIDE, so take_off and glide join it."""
-    beat, length = 0.36, 0.72
+    hand folds down and back on the upstroke. At 0 s every part is in GLIDE.
+    One beat, the body still: the flight itself is the game's."""
+    length = 0.36
     anim = mob.animation("fly", length, "loop")
-    angle = lambda t: 2 * np.pi * np.asarray(t) / beat
+    angle = lambda t: 2 * np.pi * np.asarray(t) / length
     stroke = lambda t: np.sin(angle(t) + 0.2 * np.sin(angle(t)))          # +1 bottom, -1 top; fastest going down
     up = lambda t: (1 - np.cos(angle(t))) / 2                             # 0 mid downstroke, 1 mid upstroke
-    rise = lambda t: 0.5 * up(t)
     curve(anim, "body", "rotation", x=lambda t: -PERCH + 1.5 * np.sin(angle(t)))
-    curve(anim, "body", "position", y=rise)
     curve(anim, "head", "rotation", x=lambda t: PERCH - 1.5 * np.sin(angle(t)))
-    curve(anim, "head", "position", y=lambda t: -0.5 * rise(t), z=-0.5)
+    curve(anim, "head", "position", z=-0.5)
     curve(anim, "tail", "rotation", x=lambda t: 2 * np.sin(angle(t)))
     for side, sign in (("right", 1), ("left", -1)):
         curve(anim, f"wing_{side}", "scale", x=SPAN)
         curve(anim, f"wing_{side}", "rotation", x=lambda t: 8 * up(t),
               y=lambda t, s=sign: s * (90 - 8 * up(t)), z=lambda t, s=sign: s * (-82 - 30 * stroke(t)))
+        curve(anim, f"wing_{side}", "position", x=lambda t, s=sign: s * 0.6 * up(t))   # the shoulder gives
         curve(anim, f"wing_tip_{side}", "rotation", y=lambda t, s=sign: s * (-8 - 14 * up(t)),
               z=lambda t, s=sign: s * (-8 - 18 * up(t)))
         curve(anim, f"leg_{side}", "rotation", x=TUCK, y=15 * sign, z=6 * sign)
-        curve(anim, f"leg_{side}", "position", y=rise)
 
 
 def glide(mob):
-    """Gliding on stiff, slightly bent wings along the shore: no beats, small corrections of the hands
-    and a slow bank, the tail steering."""
+    """Gliding on stiff, slightly bent wings along the shore: no beats, only the hands
+    giving a little: the game banks the bird."""
     length = 4.0
     anim = mob.animation("glide", length, "loop")
-    bank = wave(6, length)
-    curve(anim, "body", "rotation", x=-PERCH, z=bank)
-    curve(anim, "head", "rotation", x=PERCH, z=-0.8 * bank)
+    curve(anim, "body", "rotation", x=-PERCH)
+    curve(anim, "head", "rotation", x=PERCH)
     curve(anim, "head", "position", z=-0.5)
-    curve(anim, "tail", "rotation", y=wave(4, length, 0.1), x=wave(2, length / 2))
+    curve(anim, "tail", "rotation", x=wave(2, length / 2))
     for side, sign in (("right", 1), ("left", -1)):
         curve(anim, f"wing_{side}", "scale", x=SPAN)
-        curve(anim, f"wing_{side}", "rotation", y=90 * sign, z=sign * (-82 + wave(2, length / 2, 0.1 if sign > 0 else 0.35)))
-        curve(anim, f"wing_tip_{side}", "rotation", y=-8 * sign, z=sign * (-8 + wave(3, 1.0, 0.2 if sign > 0 else 0.6)))
+        curve(anim, f"wing_{side}", "rotation", y=90 * sign, z=sign * (-82 + wave(2, length / 2, 0.1)))
+        curve(anim, f"wing_tip_{side}", "rotation", y=-8 * sign, z=sign * (-8 + wave(3, 1.0, 0.2)))
         curve(anim, f"leg_{side}", "rotation", x=TUCK, y=15 * sign, z=6 * sign)
 
 

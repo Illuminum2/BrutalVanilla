@@ -20,9 +20,10 @@ each frame:  player.update(now, alive, action, distance, speed, locks, frame)
 | `PlayData` | The records the generator writes: see [below](#play-data) |
 | `Clip` | One clip as the player uses it: length, play mode, claims, loop, stride, marks, hurry, travel |
 | `AnimRig` | A mob's clips and parts, numbered; `forGaits(speeds)` picks and re-speeds the gaits of one mode; `checkKeyframes` compares the play data with the real keys |
+| `GaitSource` | Who says how strongly each gait shows, and at what time of its clip: `SpeedGaits` from the speed on land and in water, `FlightGaits` from a [flight](../../behaviour/working/flight.md) |
 | `ActionState` | One action over time: start, release, hurry, cut; `sample` gives the clip times and weights at a moment. Synced from server to client |
 | `Odometer` | Distance walked and speed, the clock of the strided gaits |
-| `AnimPlayer` | Gait choice, claims, ambients, gestures, blends |
+| `AnimPlayer` | Gaits as its source weighs them, claims, trims, ambients, gestures, blends |
 | `AnimFrame` | The output of one update, reused every frame |
 
 ## Play data

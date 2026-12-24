@@ -869,10 +869,11 @@ def clip_name(animation: str) -> str:
 # --------------------------------------------------------------------------------------------
 
 PLAY_FORMAT = 3
-PLAY_KINDS = ("gait", "action", "gesture", "ambient")
+PLAY_KINDS = ("gait", "action", "gesture", "ambient", "trim")
 PLAY_KEYS = {"of", "play", "length", "loops", "parts", "claims", "anchor", "stride", "loop", "with", "marks",
              "travel", "every", "hurry", "height", "from", "to", "hit"}
-PLAY_REQUIRED = {"gait": set(), "action": {"with"}, "gesture": {"claims", "anchor"}, "ambient": {"anchor"}}
+PLAY_REQUIRED = {"gait": set(), "action": {"with"}, "gesture": {"claims", "anchor"}, "ambient": {"anchor"},
+                 "trim": set()}
 PLAY_ONLY = {"stride": "gait", "loop": "action", "with": "action", "travel": "action", "every": "gesture",
              "hurry": "action", "height": "action", "from": "action", "to": "action", "hit": "action"}
 SIZE_KEYS = ("length", "height", "width")  # blocks, standing, from the card

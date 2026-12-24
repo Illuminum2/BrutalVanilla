@@ -299,20 +299,20 @@ FLAP = 0.16   # one wing beat in fly, seconds: fast and wide, as a chicken flaps
 
 
 def fly_wing(t):
-    return 50 + 38 * np.sin(2 * np.pi * np.asarray(t, dtype=float) / FLAP)
+    return 50 - 38 * np.sin(2 * np.pi * np.asarray(t, dtype=float) / FLAP)
 
 
 def fly(mob):
     """Flapping to slow a fall or a short hop up: the wings beat fast and wide, the body tipped up,
     the legs hanging forward, the tail spread down."""
-    anim = mob.animation("fly", 2 * FLAP, "loop")
+    anim = mob.animation("fly", FLAP, "loop")
     curve(anim, "wing_right", "rotation", z=fly_wing)
     curve(anim, "wing_left", "rotation", z=lambda t: -fly_wing(t))
-    curve(anim, "body", "rotation", x=18 + wave(3, FLAP, 0.1))
-    curve(anim, "head", "rotation", x=-14 + wave(2, FLAP, 0.2))
+    curve(anim, "body", "rotation", x=18 + wave(-3, FLAP, 0.1))
+    curve(anim, "head", "rotation", x=-14 + wave(-2, FLAP, 0.2))
     curve(anim, "leg_right", "rotation", x=-8)
     curve(anim, "leg_left", "rotation", x=-8)
-    curve(anim, "tail", "rotation", x=12 + wave(4, FLAP, 0.15))
+    curve(anim, "tail", "rotation", x=12 + wave(-4, FLAP, 0.15))
 
 
 def body_drop(mob):

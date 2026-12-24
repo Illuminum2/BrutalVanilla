@@ -179,28 +179,21 @@ def sway(mob):
     curve(anim, "head", "rotation", x=wave(1, 4.0, 0.0), y=wave(1.5, 8.0, -0.05))
 
 
-def flap(amount, period, start, end, delay=0.0):
-    """Slow deep wing beats between start and end, faded in and out: + up, - down."""
-    return between(wave(amount, period, -delay / period), start, end, fade=0.2)
-
-
 def glide(mob):
-    """Soaring: wings spread with a slight upward bend, held long, one slow beat; the body banks slowly
-    in the wide circles, the head stays level, the tail steers, the fingers flex."""
+    """Soaring: wings spread with a slight upward bend, held still, the
+    fingers flexing: the game banks the bird."""
     length = 6.0
     anim = mob.animation("glide", length, "loop")
-    bank = wave(10, length)
-    beat, tip_beat = flap(26, 1.0, 0.3, 1.3), flap(14, 1.0, 0.3, 1.3, delay=0.1)
-    curve(anim, "body", "rotation", x=-PERCH - DIP + flap(3, 1.0, 0.3, 1.3, delay=0.2), z=bank)
+    curve(anim, "body", "rotation", x=-PERCH - DIP)
     curve(anim, "neck", "rotation", x=8)
-    curve(anim, "head", "rotation", x=PERCH + DIP - 8, z=-0.8 * bank)
-    curve(anim, "tail", "rotation", x=TAIL - 10 + wave(3, length, 0.25), y=wave(5, length, 0.1))
+    curve(anim, "head", "rotation", x=PERCH + DIP - 8)
+    curve(anim, "tail", "rotation", x=TAIL - 10 + wave(3, length, 0.25))
     for side in ("right", "left"):
         curve(anim, f"wing_{side}", "scale", x=SPAN)
-    curve(anim, "wing_right", "rotation", y=90, z=-84 + beat)
-    curve(anim, "wing_left", "rotation", y=-90, z=84 - beat)
-    curve(anim, "wing_tip_right", "rotation", z=tip_beat + wave(3, 2))
-    curve(anim, "wing_tip_left", "rotation", z=-tip_beat - wave(3, 2, 0.3))
+    curve(anim, "wing_right", "rotation", y=90, z=-84)
+    curve(anim, "wing_left", "rotation", y=-90, z=84)
+    curve(anim, "wing_tip_right", "rotation", z=wave(3, 2))
+    curve(anim, "wing_tip_left", "rotation", z=-wave(3, 2))
     for side, sign in (("right", 1), ("left", -1)):
         curve(anim, f"leg_{side}", "rotation", x=TUCK, y=20 * sign, z=8 * sign)
 
@@ -208,22 +201,18 @@ def glide(mob):
 def fly(mob):
     """Heavy flapping flight: slow deep beats, 0.7 s each (the real bird about 2-3 a second; slowed to
     read as heavy). A quick downstroke with the wing flat and stretched, a slower upstroke with the hand
-    bent down and back. At 0 s every part is exactly in GLIDE, so take_off and glide join it."""
-    beat, length = 0.7, 1.4
+    bent down and back. At 0 s every part is in GLIDE. One beat, the body still: the flight itself is the game's."""
+    length = 0.7
     anim = mob.animation("fly", length, "loop")
-    angle = lambda t: 2 * np.pi * np.asarray(t) / beat
+    angle = lambda t: 2 * np.pi * np.asarray(t) / length
     stroke = lambda t: np.sin(angle(t) + 0.2 * np.sin(angle(t)))          # +1 bottom, -1 top; fastest going down
     reach = lambda t: 6 * stroke(t) * (1 + stroke(t))                     # the wing sweeps forward at the bottom
     out = lambda t: 0.25 * np.sin(angle(t)) ** 2
     up = lambda t: (1 - np.cos(angle(t))) / 2                             # 0 mid downstroke, 1 mid upstroke
-    rise = lambda t: 0.9 * up(t)
-    bank = wave(1.5, length)
-    curve(anim, "body", "rotation", x=lambda t: -PERCH - DIP + 2 * np.sin(angle(t)), z=bank)
-    curve(anim, "body", "position", y=rise)
+    curve(anim, "body", "rotation", x=lambda t: -PERCH - DIP + 2 * np.sin(angle(t)))
     curve(anim, "neck", "rotation", x=lambda t: 8 - 2 * np.sin(angle(t)))
-    curve(anim, "head", "rotation", x=PERCH + DIP - 8, z=-0.8 * bank)
-    curve(anim, "head", "position", y=lambda t: -0.4 * rise(t))
-    curve(anim, "tail", "rotation", x=lambda t: TAIL - 10 + 3 * np.sin(angle(t)), y=wave(4, length))
+    curve(anim, "head", "rotation", x=PERCH + DIP - 8)
+    curve(anim, "tail", "rotation", x=lambda t: TAIL - 10 + 3 * np.sin(angle(t)))
     for side, sign in (("right", 1), ("left", -1)):
         curve(anim, f"wing_{side}", "scale", x=SPAN)
         curve(anim, f"wing_{side}", "rotation", x=lambda t: 12 * up(t),
@@ -231,7 +220,6 @@ def fly(mob):
         curve(anim, f"wing_{side}", "position", x=lambda t, s=sign: s * out(t))
         curve(anim, f"wing_tip_{side}", "rotation", y=lambda t, s=sign: -18 * s * up(t), z=lambda t, s=sign: -26 * s * up(t))
         curve(anim, f"leg_{side}", "rotation", x=TUCK, y=20 * sign, z=8 * sign)
-        curve(anim, f"leg_{side}", "position", y=rise)
 
 
 def take_off(mob):

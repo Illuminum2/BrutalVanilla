@@ -209,19 +209,19 @@ FLAP = 0.3   # one wing beat in fly, seconds
 
 
 def fly_wing(t):
-    return 30 + 25 * np.sin(2 * np.pi * np.asarray(t, dtype=float) / FLAP)
+    return 30 - 25 * np.sin(2 * np.pi * np.asarray(t, dtype=float) / FLAP)
 
 
 def fly_body(t):
-    return 4 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.1))
+    return -4 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.1))
 
 
 def fly_head(t):
-    return -6 + 3 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.2))
+    return -6 - 3 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.2))
 
 
 def fly_tail(t):
-    return -20 + 4 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.1))
+    return -20 - 4 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.1))
 
 
 FLY_LEGS = -35
@@ -346,7 +346,7 @@ def take_off(mob):
 
 def fly(mob):
     """A short heavy flight: the wings whirring, legs tucked, the fan flared."""
-    anim = mob.animation("fly", 2 * FLAP, "loop")
+    anim = mob.animation("fly", FLAP, "loop")
     curve(anim, "wing_right", "rotation", z=fly_wing)
     curve(anim, "wing_left", "rotation", z=lambda t: -fly_wing(t))
     curve(anim, "body", "rotation", x=fly_body)

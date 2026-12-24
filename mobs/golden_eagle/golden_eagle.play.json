@@ -81,7 +81,7 @@
     },
     "fly": {
       "play": "gait",
-      "length": 1.2,
+      "length": 0.6,
       "loops": true,
       "parts": [
         "body",
@@ -102,10 +102,31 @@
         "wing_right"
       ]
     },
-    "stoop": {
-      "play": "action",
-      "length": 3.0,
-      "loops": false,
+    "brake": {
+      "play": "gait",
+      "length": 0.6,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "dive": {
+      "play": "gait",
+      "length": 1.0,
+      "loops": true,
       "parts": [
         "body",
         "head",
@@ -117,14 +138,71 @@
         "wing_tip_left",
         "wing_tip_right"
       ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "trim_turn_right": {
+      "of": "trim_turn",
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "tail"
+      ]
+    },
+    "trim_stall_right": {
+      "of": "trim_stall",
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "tail",
+        "wing_right"
+      ]
+    },
+    "trim_turn_left": {
+      "of": "trim_turn",
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "tail"
+      ]
+    },
+    "trim_stall_left": {
+      "of": "trim_stall",
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "tail",
+        "wing_left"
+      ]
+    },
+    "stoop": {
+      "play": "action",
+      "length": 2.6,
+      "loops": false,
+      "parts": [
+        "head"
+      ],
       "claims": [],
-      "with": [],
+      "with": [
+        "walk",
+        "glide",
+        "fly",
+        "brake",
+        "dive"
+      ],
       "marks": {
         "sound": 1.8,
         "hit": 2.05
-      },
-      "from": "fly",
-      "to": "fly"
+      }
     },
     "take_off": {
       "play": "action",
@@ -141,6 +219,9 @@
       ],
       "claims": [],
       "with": [],
+      "marks": {
+        "leave": 0.45
+      },
       "to": "fly"
     },
     "land": {
@@ -158,6 +239,9 @@
       ],
       "claims": [],
       "with": [],
+      "marks": {
+        "touch": 1.0
+      },
       "from": "fly"
     },
     "mantle": {
