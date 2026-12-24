@@ -30,6 +30,8 @@ public final class AirEscapeGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int FLOOR = 41;
 	private static final int FLOOR_Y = 1;
+	/** Blocks past the pad that a flight of its plan's 30 blocks from the middle may end. */
+	private static final int PAST = 16;
 	private static final Vec3 CENTRE = new Vec3(20.5, 2.0, 20.5);
 	private static final long NOON = 6000;
 	private static final GroundPlan PARROT = ParrotPlan.PLAN.flying(List.of(new AirEscape.Flight("flee", "take_off",
@@ -316,8 +318,9 @@ public final class AirEscapeGameTest {
 				helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);
 			}
 		}
-		// One that lands on the pad's wall may be over a chunk that does not tick, where it would hang in the air.
-		BlockPos low = helper.absolutePos(new BlockPos(-1, 0, -1)), high = helper.absolutePos(new BlockPos(FLOOR, 0, FLOOR));
+		// One that lands on the pad's wall or past it may be over a chunk that does not tick, where it would hang in the air.
+		BlockPos low = helper.absolutePos(new BlockPos(-PAST, 0, -PAST));
+		BlockPos high = helper.absolutePos(new BlockPos(FLOOR + PAST, 0, FLOOR + PAST));
 		for (int x = Math.min(low.getX(), high.getX()) >> 4; x <= Math.max(low.getX(), high.getX()) >> 4; x++) {
 			for (int z = Math.min(low.getZ(), high.getZ()) >> 4; z <= Math.max(low.getZ(), high.getZ()) >> 4; z++) {
 				helper.getLevel().setChunkForced(x, z, true);
