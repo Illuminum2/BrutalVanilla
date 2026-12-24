@@ -34,9 +34,11 @@ catch afloat all use it (`FloatingGameTest`).
 ## Diving and breath
 
 A plan with a `surface` dives: it wanders below the surface too
-and finds food down to 8 blocks under it. Below its `air_below` it comes
-up until it has all its breath back; the breath is the game's own air
-supply, as no plan gives one. Under ice, a ledge or a waterfall it swims
+and finds food down to 8 blocks under it. Below its `air_below`, or far down
+as soon as its breath only just lasts the way up (and across to open water
+where something is over it), it comes up, whatever it does, and stays until
+it has all its breath back; the breath is the game's own air supply, as no
+plan gives one. Under ice, a ledge or a waterfall it swims
 straight to the nearest open water, first where its body has room, and leaves
 a place it does not get on to for 2 seconds (provisional) for another one.
 With `surface = false` it is a fish: it
