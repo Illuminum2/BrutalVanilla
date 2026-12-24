@@ -25,13 +25,12 @@ final class AirFollow {
 	private static final int SECOND = 20;
 	/** How long it leaves a parent it cannot get to alone, as the ground routine does. Provisional. */
 	private static final int PAUSE = 30 * SECOND;
-	/**
-	 * A tick on which something is in its way counts 2, a free one takes 1 back, so climbing along a wall counts half of
-	 * being held: at this much it gives up. Provisional.
-	 */
-	private static final int BLOCKED = 4 * SECOND;
 	/** Blocks nearer than {@code keepWithin} it flies to, so that it gets within it. */
 	private static final double INSIDE = 0.5;
+	/** Seconds in which it closes a gap, and how much faster than it cruises it flies for that at most (estimates). */
+	private static final double CLOSES = 4, HURRIES = 1.35;
+	/** Seconds of its parent's way it flies ahead at most: to where that will be, not to where it is. */
+	private static final double LEADS = 1.5;
 
 	private final GroundPlan.Young young;
 	private final GroundPlan.Follow rule;
@@ -39,8 +38,6 @@ final class AirFollow {
 	private boolean going;
 	/** The tick from which it may follow again. */
 	private int from;
-	private int blocked;
-	private @Nullable Vec3 last;
 	/** Where it lands by its parent, null while that is in the air. */
 	private @Nullable Vec3 spot;
 	private String reason = "";
@@ -119,37 +116,22 @@ final class AirFollow {
 	/** Each tick in the air: flies after its parent, or in circles once by it. False when it gives up. */
 	boolean fly() {
 		AnimatedMob parent = mob.parent();
-		if (parent == null || mob.distanceTo(parent) <= rule.keepWithin() - INSIDE) {
+		double gap = parent == null ? 0 : mob.distanceTo(parent) - (rule.keepWithin() - INSIDE);
+		if (gap <= 0) {
 			mob.wings().coast();
 			return true;
 		}
-		if (!mob.wings().after(parent.position(), rule.speed())) {
+		Vec3 flies = parent.isNoGravity() ? parent.getDeltaMovement().scale(SECOND) : Vec3.ZERO;
+		double fastest = Math.max(rule.speed(), HURRIES * mob.wings().cruise());
+		// Height is not won by haste: only what lies ahead beyond the climb hurries it.
+		double ahead = Math.hypot(parent.getX() - mob.getX(), parent.getZ() - mob.getZ())
+				- Math.abs(parent.getY() - mob.getY());
+		double speed = Math.clamp(flies.horizontalDistance() + ahead / CLOSES, rule.speed(), fastest);
+		if (!mob.wings().after(parent.position().add(flies.scale(Math.min(LEADS, gap / speed))), speed)) {
 			giveUp();
 			return false;
 		}
 		return true;
-	}
-
-	/** For one that moves by itself, a bat, each tick in the air: how it moves after its parent now; null when it gives up, as something is in its way. */
-	@Nullable Vec3 step() {
-		AnimatedMob parent = mob.parent();
-		if (parent == null) {
-			return Vec3.ZERO;
-		}
-		double step = rule.speed() / SECOND;
-		Vec3 way = parent.position().subtract(mob.position());
-		double left = way.length() - (rule.keepWithin() - INSIDE);
-		boolean held = last != null && last.distanceTo(mob.position()) < step / 4;
-		last = left > step ? mob.position() : null;
-		blocked = mob.horizontalCollision || held ? blocked + 2 : Math.max(0, blocked - 1);
-		if (blocked >= BLOCKED) {
-			giveUp();
-			return null;
-		}
-		if (mob.horizontalCollision) {
-			return new Vec3(0, step, 0);    // over what stands in its way
-		}
-		return left <= 0 ? Vec3.ZERO : way.normalize().scale(Math.min(left, step));
 	}
 
 	/** It cannot get to its parent: for a while it lives as with none in sight. */
@@ -157,8 +139,6 @@ final class AirFollow {
 		reason = "gets no nearer to its parent";
 		going = false;
 		from = mob.tickCount + PAUSE;
-		blocked = 0;
-		last = null;
 		spot = null;
 	}
 

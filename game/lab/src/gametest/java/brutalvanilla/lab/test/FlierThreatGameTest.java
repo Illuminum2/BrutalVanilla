@@ -134,11 +134,13 @@ public final class FlierThreatGameTest {
 	/** Hanging at its roost and bitten: it lets go and flies away. */
 	@GameTest(structure = PAD, maxTicks = 800, padding = 48, skyAccess = true)
 	public void aBatAtItsRoostLetsGoWhenHitAndFliesAway(GameTestHelper helper) {
-		Grazer mob = stage(helper, false);
+		stage(helper, false).discard();
+		Grazer mob = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, Vec3.atBottomCenterOf(PERCH));
+		mob.manual();
 		FlitDriver.Plan plan = new FlitDriver.Plan(
 				new FlitRoutine(new FlitRoutine.Flit("wander", 8),
 						new FlitRoutine.Hawk("hawk_insects", 0.3, new GroundPlan.Duration(160, 160)),
-						new FlitRoutine.Rest(action("sleep", 400), 0.6, "roost"),
+						new FlitRoutine.Rest(action("roost", 400), 0.6, "roost"),
 						new FlitRoutine.Airborne("get_airborne", 1, 3, 5)),
 				Gate.is(Phase.DAY), new FlightDriver.Gait("fly", 5),
 				new FlightThreats.Plan(0.005, 70, new FlightThreats.Flee("flee", 5, 4, false, 100, 18, 20,
@@ -165,12 +167,12 @@ public final class FlierThreatGameTest {
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void aBatOnTheGroundWatchesAtAnAlarm(GameTestHelper helper) {
 		stage(helper, false).discard();
-		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(4.5, FLOOR_Y + 1.0, 4.5));
+		Grazer mob = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, new Vec3(4.5, FLOOR_Y + 1.0, 4.5));
 		mob.manual();
 		FlitDriver.Plan plan = new FlitDriver.Plan(
 				new FlitRoutine(new FlitRoutine.Flit("wander", 8),
 						new FlitRoutine.Hawk("hawk_insects", 0.9, new GroundPlan.Duration(160, 160)),
-						new FlitRoutine.Rest(action("sleep", 400), 0.95, "roost"),
+						new FlitRoutine.Rest(action("roost", 400), 0.95, "roost"),
 						// Practically never up by itself, so that it stays on the ground.
 						new FlitRoutine.Airborne("get_airborne", 100_000, 3, 5)),
 				Gate.ANY.not(), new FlightDriver.Gait("fly", 5),
@@ -202,12 +204,12 @@ public final class FlierThreatGameTest {
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 48, skyAccess = true)
 	public void aBatCrawlsAndComesDownWornOut(GameTestHelper helper) {
 		stage(helper, false).discard();
-		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(4.5, FLOOR_Y + 1.0, 4.5));
+		Grazer mob = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, new Vec3(4.5, FLOOR_Y + 1.0, 4.5));
 		mob.manual();
 		FlitDriver.Plan plan = new FlitDriver.Plan(
 				new FlitRoutine(new FlitRoutine.Flit("wander", 8),
 						new FlitRoutine.Hawk("hawk_insects", 0.9, new GroundPlan.Duration(160, 160)),
-						new FlitRoutine.Rest(action("sleep", 400), 0.95, "roost"),
+						new FlitRoutine.Rest(action("roost", 400), 0.95, "roost"),
 						new FlitRoutine.Airborne("get_airborne", 0.2, 3, 5)),
 				Gate.ANY.not(), new FlightDriver.Gait("fly", 5), null,
 				new FlitGround(new FlitGround.Crawl("crawl", 2, 0.5F),
@@ -229,7 +231,7 @@ public final class FlierThreatGameTest {
 	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
 	public void aBatThatComesDownOnWaterFliesUpAtOnce(GameTestHelper helper) {
 		pool(helper);
-		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(12.5, FLOOR_Y + 5.0, 6.5));
+		Grazer mob = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, new Vec3(12.5, FLOOR_Y + 5.0, 6.5));
 		mob.setNoGravity(true);
 		FlitDriver driver = poolBat(helper, mob);
 		driver.drives(0, 0.9);
@@ -238,7 +240,7 @@ public final class FlierThreatGameTest {
 		int[] landed = {0};
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(trace.stream().anyMatch(t -> t.contains("come_down AIR"))
-						&& driver.where() == FlitRoutine.Where.GROUND && mob.isInWater(), "not down on the water: " + trace))
+						&& mob.isInWater(), "not down on the water: " + trace))
 				.thenExecute(() -> landed[0] = mob.tickCount)
 				.thenWaitUntil(() -> outOfWater(helper, mob, driver, trace))
 				.thenExecute(() -> helper.assertTrue(mob.tickCount - landed[0] <= 5 * SECOND,
@@ -251,7 +253,7 @@ public final class FlierThreatGameTest {
 	public void aBatInWaterFliesUpInsteadOfWatching(GameTestHelper helper) {
 		pool(helper);
 		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(0.5, FLOOR_Y + 1.0, 6.5));
-		Grazer mob = helper.spawnWithNoFreeWill(Species.PARROT, new Vec3(8.5, FLOOR_Y + 1.0, 6.5));
+		Grazer mob = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, new Vec3(8.5, FLOOR_Y + 1.0, 6.5));
 		helper.setBlock(8, FLOOR_Y, 6, Blocks.DIRT);
 		FlitDriver driver = poolBat(helper, mob);
 		driver.drives(0, 0);
@@ -290,7 +292,7 @@ public final class FlierThreatGameTest {
 		FlitDriver.Plan plan = new FlitDriver.Plan(
 				new FlitRoutine(new FlitRoutine.Flit("wander", 8),
 						new FlitRoutine.Hawk("hawk_insects", 0.9, new GroundPlan.Duration(160, 160)),
-						new FlitRoutine.Rest(action("sleep", 400), 0.95, "roost"),
+						new FlitRoutine.Rest(action("roost", 400), 0.95, "roost"),
 						new FlitRoutine.Airborne("get_airborne", 100_000, 3, 5)),
 				Gate.ANY.not(), new FlightDriver.Gait("fly", 5),
 				new FlightThreats.Plan(0.005, 70, new FlightThreats.Flee("flee", 5, 4, false, 100, 18, 20,

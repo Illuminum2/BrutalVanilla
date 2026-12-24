@@ -125,7 +125,12 @@ An animal that lives on the wing without soaring, the common pipistrelle
 points 2 to 6 blocks up (provisional, no plan gives a height) within its
 wander's `range` of its roost. Hungry, it does the same as its
 `hawk_insects`, plain `steps` with the state `feeding`, and its hunger
-falls evenly meanwhile. Tired or at its rest's time of day it flies to
+falls evenly meanwhile. It flies on the flight model at full effort and jinks:
+every 5 to 13 ticks it picks a new way up to 65 degrees aside of its point and a
+little above or below it, so it never flies straight for a second and rolls from
+one steep turn into the next (estimates, tuned on films). A point counts as
+reached from 2 blocks off. The last 2.5 blocks to its roost, and the way round to
+one it cannot see, it is led straight along, off its wings. Tired or at its rest's time of day it flies to
 its roost, hangs there just below the ceiling and lets go into flight. The
 ceiling is the underside of the block above its roost's block, or of a top
 slab in that block; one that starts below it, as a fresh spawn does, draws up
