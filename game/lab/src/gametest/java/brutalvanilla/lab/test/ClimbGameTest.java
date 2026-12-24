@@ -562,6 +562,38 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** Tired at night near a tree, a squirrel climbs it before it sleeps. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aTiredSquirrelSleepsUpInItsTree(GameTestHelper helper) {
+		sleepsInTheTree(helper, 0);
+	}
+
+	/** Hungry too, it still sleeps up there. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aHungryTiredSquirrelSleepsUpInItsTree(GameTestHelper helper) {
+		sleepsInTheTree(helper, 0.8);
+	}
+
+	private static void sleepsInTheTree(GameTestHelper helper, double hunger) {
+		tree(helper);
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, new Vec3(TRUNK + 3.5, FOOT, TRUNK + 0.5));
+		squirrel.automatic("night");
+		squirrel.drives(hunger, 0.9, false);
+		helper.onEachTick(() -> helper.assertFalse(squirrel.behaviour().equals("sleep") && !onLeaves(helper, squirrel),
+				"sleeps on the ground: " + squirrel.reason()));
+		helper.succeedWhen(() -> helper.assertTrue(holds(squirrel, "sleep"),
+				"does not sleep: " + squirrel.behaviour() + ", " + squirrel.reason()));
+	}
+
+	/** With no tree in reach it sleeps where it is. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aTiredSquirrelWithNoTreeSleepsOnTheGround(GameTestHelper helper) {
+		ground(helper);
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, BESIDE);
+		squirrel.automatic("night");
+		helper.succeedWhen(() -> helper.assertTrue(holds(squirrel, "sleep"), "does not sleep: " + squirrel.reason()));
+	}
+
 	/** With nothing else to do, the bear now and then walks to a tree and climbs it, and comes down hungry. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
 	public void theBearClimbsNowAndThen(GameTestHelper helper) {

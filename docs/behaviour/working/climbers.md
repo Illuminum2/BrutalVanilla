@@ -68,7 +68,9 @@ defends, and rests where it stands. The format has no word for coming
 down. Provisionally it climbs down the nearest trunk when it is hungry,
 its rest place is on the ground, its season to sleep has come or its
 parent is far off, and up again from a threat below. The red squirrel
-flees up a tree this way and climbs one when tired. With nothing to do up
+flees up a tree this way and climbs one when tired. An animal about to rest
+on the ground asks such a `tired_above` start first, whatever its hunger, and
+sleeps where it is only with no trunk it can get to. With nothing to do up
 there it goes about the crown (`scamper`, a wander at the climb's speed that
 stays in the tree) within its `range`. The bear climbs one
 now and then; its young do so from a threat. One loaded on a trunk holds on

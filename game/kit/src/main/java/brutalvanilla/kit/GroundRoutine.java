@@ -1232,6 +1232,11 @@ public final class GroundRoutine implements AnimalRoutine {
 				|| digger != null && hunger > plan.dig().dig().hungerAbove());
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastime);
+		if (choice == plan.rest().action() && climb != null && climb.beforeRest(tired)) {
+			dropForClimb();
+			reason = climb.reason();
+			return;
+		}
 		ended = null;
 		if (answer != null && mob.tickCount > answerUntil) {
 			answer = null;
@@ -2423,32 +2428,37 @@ public final class GroundRoutine implements AnimalRoutine {
 				&& !wintering(seasons.apply(mob.blockPosition()));
 		boolean owns = climb.tick(threat, tired, calm);
 		if (owns && !busy) {
-			if (flee != null) {
-				flee.stop();
-			}
-			if (hunter != null) {
-				hunter.stop("a climb");
-			}
-			if (fisher != null) {
-				fisher.stop("a climb");
-			}
-			if (digger != null) {
-				digger.stop("a climb");
-			}
-			steps.forEach(own -> own.stop("a climb"));
-			endStep();
-			leave(true, MobAnimation.DEFAULT_HURRY);
-			mob.earTarget(null);
-			response = null;
-			joining = null;
-			opened = false;
-			watching = false;
-			following = false;
+			dropForClimb();
 		}
 		if (owns || busy) {
 			reason = climb.reason();
 		}
 		return owns;
+	}
+
+	/** Ends what it does, as its climb now owns the mob. */
+	private void dropForClimb() {
+		if (flee != null) {
+			flee.stop();
+		}
+		if (hunter != null) {
+			hunter.stop("a climb");
+		}
+		if (fisher != null) {
+			fisher.stop("a climb");
+		}
+		if (digger != null) {
+			digger.stop("a climb");
+		}
+		steps.forEach(own -> own.stop("a climb"));
+		endStep();
+		leave(true, MobAnimation.DEFAULT_HURRY);
+		mob.earTarget(null);
+		response = null;
+		joining = null;
+		opened = false;
+		watching = false;
+		following = false;
 	}
 
 	/**
