@@ -391,7 +391,7 @@ public final class Wings {
 
 	/** How fast the air goes up where a bird soars that has {@code high} blocks left to climb, in blocks per second. */
 	private double rises(double high) {
-		if (!mob.level().isBrightOutside() || !mob.level().canSeeSky(mob.blockPosition())) {
+		if (!mob.level().isBrightOutside() || mob.level().isRaining() || !mob.level().canSeeSky(mob.blockPosition())) {
 			return 0;
 		}
 		double sinks = 1.15 * cruise() / flyer.frame().glideRatio();

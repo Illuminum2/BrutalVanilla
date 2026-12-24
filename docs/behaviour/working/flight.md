@@ -111,7 +111,7 @@ patch slowly grows, narrows and lets it climb and sink, by at most 0.3 of its he
 over the ground. The patches come from the
 animal's own id, so they are the same after a look away; the motion between them is the
 model's alone. A bird that has to wind up to its soaring height
-finds rising air on the way. Otherwise it blows only in a patch, by day, under open sky, and weakly
+finds rising air on the way. Otherwise it blows only in a patch, by day and not in rain, under open sky, and weakly
 near the ground: there the bird beats until the air carries it.
 
 ### A dive
