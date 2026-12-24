@@ -114,6 +114,13 @@ class GroundPlanTests(unittest.TestCase):
             with self.subTest(mob=mob):
                 self.assertNotIn("orGround", ground_plan.compile_plan(ROOT, mob)[0]["rest"])
 
+    def test_the_marmot_keeps_to_its_colony_and_no_other_burrower_is_herded(self):
+        follows = 'new Follow("follow_colony"'
+        self.assertIn(follows, str(ground_plan.compile_plan(ROOT, "alpine_marmot")[0]))
+        for mob in ("badger", "fennec_fox", "bear", "striped_skunk", "three_banded_armadillo"):
+            with self.subTest(mob=mob):
+                self.assertNotIn("follow_group", ground_plan.compile_plan(ROOT, mob)[0])
+
     def test_only_tired_or_one_time_of_day_is_either(self):
         tired, night = {"tired_above": 0.6}, {"time_is": "night"}
         for starts in ([tired], [night], [tired, night, {"idle": True}], [tired, {"time_is": "dusk"}], [tired, tired],
