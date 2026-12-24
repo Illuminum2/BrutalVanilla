@@ -120,6 +120,33 @@ public final class ThreatChoiceGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * The hippo runs for the water once a threat is near enough to frighten it, but not from one it has just charged
+	 * itself. A hit from that one still drives it off.
+	 */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void aHippoStandsItsGroundAfterItsBite(GameTestHelper helper) {
+		Grazer hippo = spawn(helper, Species.COMMON_HIPPOPOTAMUS);
+		hippo.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+		Mob wolf = wolf(helper, 6, 1);
+		Vec3 at = wolf.position();
+		boolean[] hit = {false};
+		helper.onEachTick(() -> {
+			wolf.snapTo(at.x, at.y, at.z);
+			helper.assertTrue(hit[0] || !hippo.behaviour().equals("back_to_water"), "ran unhurt: " + hippo.reason());
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hippo.action() != null && hippo.action().name().equals("attack"),
+						"does not bite: " + hippo.behaviour() + ", " + hippo.reason()))
+				.thenIdle(600)
+				.thenExecute(() -> {
+					hit[0] = true;
+					hippo.hurtServer(helper.getLevel(), hippo.damageSources().mobAttack(wolf), 1.0F);
+				})
+				.thenWaitUntil(() -> becomes(helper, hippo, "back_to_water"))
+				.thenSucceed();
+	}
+
 	/** Bitten from beside it, the horse rears and kicks once, then runs. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void aHorseBitesBackThenRuns(GameTestHelper helper) {

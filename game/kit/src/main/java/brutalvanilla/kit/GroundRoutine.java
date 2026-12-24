@@ -222,6 +222,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Its warning plays a clip without a hold loop, which warns once it has played out. */
 	private boolean warnsOnce;
 	private boolean struck;
+	/** What it charged of its own accord: being near that one does not frighten it, until it is hit or that one is gone. */
+	private @Nullable LivingEntity stoodUpTo;
 	/** Something stopped this charge: it goes by paths for the rest of it. */
 	private boolean chargesRound;
 	/** What hurt a member of its group it heard, and when. */
@@ -1897,6 +1899,9 @@ public final class GroundRoutine implements AnimalRoutine {
 			}
 			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
 		}
+		if (sinceHurt < NEVER || distressed()) {
+			stoodUpTo = null;
+		}
 		ThreatStart.Facts facts = facts(sinceHurt);
 		Response next = plan.respond(facts, sinceSensed, alarm, response != null);
 		boolean usedTo = threats.alert() != null
@@ -1941,6 +1946,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			// One it is only used to is still the danger it has called about.
 			if (threats.alert() == null || sinceSensed >= threats.alert().goneTicks()) {
 				calls.calm();
+				stoodUpTo = null;
 			}
 		}
 		if (next == response) {
@@ -2001,6 +2007,11 @@ public final class GroundRoutine implements AnimalRoutine {
 			warned = false;
 			stayed = 0;
 		}
+		if (next == Response.FLEE) {
+			stoodUpTo = null;
+		} else if (next == Response.DEFEND && sinceHurt >= NEVER && !distressed()) {
+			stoodUpTo = threat;
+		}
 		boolean starting = response == null;
 		response = next;
 		if (next == null) {
@@ -2050,7 +2061,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (from == null) {
 			return new ThreatStart.Facts(distance, sinceHurt, warned, stayed).withMayStand(mayStand(mob, plan.young()));
 		}
-		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, nearestMember(), watching, distressed(),
+		double afraid = from == stoodUpTo ? 0 : fear;
+		return facts(mob, from, distance, sinceHurt, warned, stayed, afraid, nearestMember(), watching, distressed(),
 				this::nearPlace).withMayStand(mayStand(mob, plan.young()));
 	}
 

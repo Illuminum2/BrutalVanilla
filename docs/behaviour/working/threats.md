@@ -68,7 +68,10 @@ gives up beyond `beyond`.
 ## Fear and waking
 
 Fear rises with nearness (1 on a hit) and fades
-in 10 seconds. A sleeper gets up by its `wake` once fear passes
+in 10 seconds. What an animal charged of its own accord does not frighten
+it by being near (`fear_above`), until that one hits it or a member of its
+group, or is gone: the hippo that has bitten on land stands its ground or
+charges again, where it would run for the water. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit, and it does not lie down again while its
 fear would wake it, even if it answers with nothing; without a
 `wake_above` it sleeps on and only a hit counts. Woken by a hit, it does not choose rest
