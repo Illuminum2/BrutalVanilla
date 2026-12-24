@@ -1233,6 +1233,11 @@ public final class GroundRoutine implements AnimalRoutine {
 				|| digger != null && hunger > plan.dig().dig().hungerAbove());
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastime);
+		if (choice == plan.rest().action() && climb != null && climb.beforeRest(tired)) {
+			dropForClimb();
+			reason = climb.reason();
+			return;
+		}
 		ended = null;
 		if (answer != null && mob.tickCount > answerUntil) {
 			answer = null;
@@ -2099,21 +2104,32 @@ public final class GroundRoutine implements AnimalRoutine {
 		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
 				? !player.isCreative() && !player.isSpectator() && !tempts(player)
 						&& !(owned != null && owned.trusts(player) && !(distressed() && player == foe))
-				: other.typeHolder().is(THREATS) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
+				: fears(mob, other) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
+	}
+
+	/** Whether the other's kind is in the tag. Its own never counts by being near or heavy, only by a hit. */
+	static boolean fears(AnimatedMob mob, LivingEntity other) {
+		return other.getType() != mob.getType() && other.typeHolder().is(THREATS);
+	}
+
+	/** What hit it, if it may not rest while that one is near: a member of its own kind goes on living beside it. */
+	static @Nullable LivingEntity keepsUp(AnimatedMob mob) {
+		LivingEntity by = mob.getLastHurtByMob();
+		return by == null || by.getType() == mob.getType() ? null : by;
 	}
 
 	/** A hit got it up from its rest: it may not rest again until it has recovered, if its plan says how. */
 	private void wokenByHit() {
 		if (plan.recovery() != null) {
 			recovering = true;
-			attacker = mob.getLastHurtByMob();
+			attacker = keepsUp(mob);
 			sinceThreat = 0;
 		}
 	}
 
 	/**
-	 * Counts the time since it last sensed a threat within its recovery's distance, in sight: its attacker, whatever it
-	 * is, or anything it takes for a threat. Once that is its plan's {@code threat_gone}, it may rest again.
+	 * Counts the time since it last sensed a threat within its recovery's distance, in sight: its attacker, unless of its
+	 * own kind, or anything it takes for a threat. Once that is its plan's {@code threat_gone}, it may rest again.
 	 */
 	private void recover(GroundPlan.Recovery recovery) {
 		sinceThreat = Math.min(sinceThreat + 1, NEVER);
@@ -2194,11 +2210,15 @@ public final class GroundRoutine implements AnimalRoutine {
 		switch (response) {
 			case ALERT -> {
 				watching = true;
-				if (target != null) {
-					face(target);
-				}
+				boolean faces = target == null || face(target);
 				watched++;
-				if (action == null && !mob.hasWaiting()) {
+				String clip = threats.alert() == null ? null : threats.alert().clip();
+				if (target != null && action != null && action.name().equals(clip) && action.with().isEmpty()
+						&& Math.abs(turnTo(target)) > mob.getMaxHeadYRot()) {
+					mob.release();	// gone round further than its head turns: out of the pose that holds its body, and round
+					break;
+				}
+				if (faces && action == null && !mob.hasWaiting()) {
 					GroundCalls.Call call = calls.atAlert(distance, alarmCalled, mob.isInWater(), watched, mob.tickCount,
 							caller(), random);
 					if (call != null) {
@@ -2208,8 +2228,7 @@ public final class GroundRoutine implements AnimalRoutine {
 						break;
 					}
 				}
-				String clip = threats.alert() == null ? null : threats.alert().clip();
-				if (clip != null && action == null && !mob.hasWaiting()) {
+				if (faces && clip != null && action == null && !mob.hasWaiting()) {
 					mob.start(clip);
 				}
 			}
@@ -2395,9 +2414,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Turns the body towards the target, unless a lying action holds it; true once facing it. */
 	private boolean face(Entity target) {
 		mob.getLookControl().setLookAt(target);
-		float want = (float) (Mth.atan2(target.getZ() - mob.getZ(), target.getX() - mob.getX()) * Mth.RAD_TO_DEG)
-				- 90.0F;
-		float off = Mth.wrapDegrees(want - mob.getYRot());
+		float off = turnTo(target);
 		Clip action = mob.action();
 		if (action == null || !action.with().isEmpty()) {
 			float turn = Mth.clamp(off, -TURN, TURN);
@@ -2406,6 +2423,13 @@ public final class GroundRoutine implements AnimalRoutine {
 			off -= turn;
 		}
 		return Math.abs(off) <= FACING;
+	}
+
+	/** Degrees its body is turned away from the target, positive clockwise from above. */
+	private float turnTo(Entity target) {
+		float want = (float) (Mth.atan2(target.getZ() - mob.getZ(), target.getX() - mob.getX()) * Mth.RAD_TO_DEG)
+				- 90.0F;
+		return Mth.wrapDegrees(want - mob.getYRot());
 	}
 
 	// --- Trees -----------------------------------------------------------------------------------------------
@@ -2424,32 +2448,37 @@ public final class GroundRoutine implements AnimalRoutine {
 				&& !wintering(seasons.apply(mob.blockPosition()));
 		boolean owns = climb.tick(threat, tired, calm);
 		if (owns && !busy) {
-			if (flee != null) {
-				flee.stop();
-			}
-			if (hunter != null) {
-				hunter.stop("a climb");
-			}
-			if (fisher != null) {
-				fisher.stop("a climb");
-			}
-			if (digger != null) {
-				digger.stop("a climb");
-			}
-			steps.forEach(own -> own.stop("a climb"));
-			endStep();
-			leave(true, MobAnimation.DEFAULT_HURRY);
-			mob.earTarget(null);
-			response = null;
-			joining = null;
-			opened = false;
-			watching = false;
-			following = false;
+			dropForClimb();
 		}
 		if (owns || busy) {
 			reason = climb.reason();
 		}
 		return owns;
+	}
+
+	/** Ends what it does, as its climb now owns the mob. */
+	private void dropForClimb() {
+		if (flee != null) {
+			flee.stop();
+		}
+		if (hunter != null) {
+			hunter.stop("a climb");
+		}
+		if (fisher != null) {
+			fisher.stop("a climb");
+		}
+		if (digger != null) {
+			digger.stop("a climb");
+		}
+		steps.forEach(own -> own.stop("a climb"));
+		endStep();
+		leave(true, MobAnimation.DEFAULT_HURRY);
+		mob.earTarget(null);
+		response = null;
+		joining = null;
+		opened = false;
+		watching = false;
+		following = false;
 	}
 
 	/**

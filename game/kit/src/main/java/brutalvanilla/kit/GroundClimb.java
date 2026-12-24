@@ -150,7 +150,7 @@ public final class GroundClimb {
 
 	String gait() {
 		if (climb.moving()) {
-			return plan.gait();
+			return climb.gait(plan.gait());
 		}
 		var gait = mob.isMoving() || !mob.getNavigation().isDone() ? mob.rig().gaitFor(urgent ? plan.hurry() : plan.walk())
 				: null;
@@ -228,7 +228,18 @@ public final class GroundClimb {
 		if (mob.tickCount < nextStart || !mob.onGround() || mob.isInWater()) {
 			return false;
 		}
-		Start start = plan.starts(new Now(after, distance, tired, due, mob.isYoung(), calm));
+		return start(new Now(after, distance, tired, due, mob.isYoung(), calm), threat);
+	}
+
+	/** About to rest where it is: up a tree first, if it climbs one when this tired and finds one. */
+	boolean beforeRest(double tired) {
+		return !climb.inTree() && mob.tickCount >= nextStart
+				&& start(new Now(false, Double.POSITIVE_INFINITY, tired, false, mob.isYoung(), true), null);
+	}
+
+	/** Off to a trunk if one of its starts holds. */
+	private boolean start(Now now, @Nullable LivingEntity threat) {
+		Start start = plan.starts(now);
 		if (start == null) {
 			return false;
 		}

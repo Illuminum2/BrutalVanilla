@@ -129,7 +129,7 @@ public final class ClimbDriver implements AnimalRoutine {
 			var gait = mob.isMoving() ? mob.rig().gaitFor(routine.defend().speed()) : null;
 			return gait == null ? "stand" : gait.name();
 		}
-		return swimming() ? crossing.gait() : climb.moving() ? routine.wander().gait() : crawlTo != null && walking() ? routine.crawl().gait() : "stand";
+		return swimming() ? crossing.gait() : climb.moving() ? climb.gait(routine.wander().gait()) : crawlTo != null && walking() ? routine.crawl().gait() : "stand";
 	}
 
 	/** Whether it is in the {@code tree} zone. */
