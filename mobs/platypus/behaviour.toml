@@ -13,6 +13,7 @@ zones = ["shallows", "burrow"]  # sleeps in its burrow in the bank
 social = { form = "alone" }
 active = "night"                # estimate: dusk and night
 bold = 0.1                      # shy: runs to the water and dives (behaviour.md)
+dive = 35                       # behaviour.md: about 35 s, with about 13 s at the surface between
 defence = []                    # the male's venom spur has no defence name (see the report)
 senses = { sight = "poor", eyes = "side", hearing = "fair" }   # eyes and ears shut under water
 

@@ -129,6 +129,7 @@ public final class WaterHuntDriver {
 	/** Its way up a bank above the water, with its kill or to one. */
 	private final SwimDriver.Edge edge = new SwimDriver.Edge();
 	private int limit;
+	private final ShutOut shutOut = new ShutOut();
 	/** The tick it began to lurk beside its prey. */
 	private int lurkFrom;
 	private @Nullable Seen kill;
@@ -329,6 +330,7 @@ public final class WaterHuntDriver {
 		LivingEntity target = prey;
 		if (mark.equals(HIT) && phase == Phase.FINISH && target != null && target.isAlive()
 				&& mob.distanceTo(target) <= mob.reach(target) + 1 && mob.hasLineOfSight(target)) {
+			shutOut.strikes(target);
 			mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
 			if (killed) {
@@ -403,6 +405,7 @@ public final class WaterHuntDriver {
 		last = mob.position();
 		began = mob.tickCount;
 		limit = hunt.time().sample(random);
+		shutOut.reset();
 		halt();
 	}
 
@@ -546,7 +549,8 @@ public final class WaterHuntDriver {
 		double strikes = routine.waits() ? hunt.stalk().strikeWithin() : mob.reach(target);
 		boolean inReach = mob.distanceTo(target) <= strikes && mob.hasLineOfSight(target);
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, false,
-				seen == null ? null : routine.refuses(seen), mob.distanceTo(target), inReach, playing, chased,
+				shutOut.refuses() != null ? shutOut.refuses() : seen == null ? null : routine.refuses(seen),
+				mob.distanceTo(target), inReach, playing, chased,
 				mob.tickCount - began, limit));
 		// It does not swim after what its strike missed.
 		if (routine.waits() && next.phase() == Phase.CHASE) {

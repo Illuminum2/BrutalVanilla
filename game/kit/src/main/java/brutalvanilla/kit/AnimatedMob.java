@@ -12,6 +12,7 @@ import brutalvanilla.flight.FlightView;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
@@ -39,8 +40,11 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -94,6 +98,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Blocks per tick up to which it goes into water without a splash to hear: provisional, above any walk or trot. */
 	private static final double QUIET_ENTRY = 0.2;
 	private static final String TAKE_OFF = "take_off";
+	/** The word of a plan's {@code defence} for a hide, carapace or shell. */
+	private static final String ARMOUR = "armour";
+	private static final Identifier ARMOUR_ID = Identifier.fromNamespaceAndPath("brutalvanilla-kit", ARMOUR);
+	/** Armour points of an armoured animal: the game's for armadillo scutes on a wolf, and for a closed shulker. */
+	private static final double HIDE = 11, SHUT = 20;
 	private static final EntityDataAccessor<String> DATA_FORM =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.STRING);
 	private static final EntityDataAccessor<String> DATA_CARRIED =
@@ -168,6 +177,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Null for one that carries no chest. */
 	private @Nullable Pack pack;
 	private boolean dyeable;
+	/** The action that closes its armour round it; null for one that cannot close. */
+	private @Nullable String closing;
 	/** The hit parts as last placed, and the box and body facing they were placed for. */
 	private List<AABB> hitParts = List.of();
 	private @Nullable AABB partsBox;
@@ -228,6 +239,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		super(type, level);
 		this.rig = rig;
 		this.shape = shape;
+		// The entity took its first breath before it had a shape.
+		setAirSupply(getMaxAirSupply());
 		getNavigation().setRequiredPathLength(PATH_LENGTH);
 		if (!is(EntityTypeTags.POWDER_SNOW_WALKABLE_MOBS)) {
 			// The game leads paths over powder snow, where an animal sinks in and freezes (#385).
@@ -417,7 +430,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	}
 
 	/** Its scale against its kind's full grown standing size. */
-	private float bodyScale() {
+	float bodyScale() {
 		return getBbWidth() / shape.side();
 	}
 
@@ -531,6 +544,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			}
 		}
 		gestureMarks(now);
+		wearArmour();
 		if (reportedPhase != Phase.HOLD) {
 			standUp();
 		}
@@ -962,6 +976,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 */
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		if (isShut() && isBite(source)) {
+			playSound(SoundEvents.SHIELD_BLOCK.value());
+			return false;
+		}
 		boolean hurt = super.hurtServer(level, source, amount);
 		if (hurt && source.getEntity() instanceof LivingEntity by && by.getType() != getType()) {
 			level.getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(DISTRESS_RANGE),
@@ -971,6 +989,32 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			setLastHurtByMob(null);
 		}
 		return hurt;
+	}
+
+	/** Whether an animal strikes it with its own body. */
+	private static boolean isBite(DamageSource source) {
+		return source.isDirect() && (source.getEntity() instanceof AnimatedMob || source.getEntity() instanceof Animal);
+	}
+
+	/** Server: this action, while it holds, closes its armour round it, if its plan gives it any. */
+	final void closesBy(String action) {
+		closing = action;
+	}
+
+	/** Server: whether its armour is closed round it, so that no animal's strike gets in. */
+	final boolean isShut() {
+		Clip action = action();
+		return action != null && action.name().equals(closing) && phase() == Phase.HOLD && defences().contains(ARMOUR);
+	}
+
+	/** The game's armour attribute follows its plan, its form and whether it is closed. */
+	private void wearArmour() {
+		double points = isShut() ? SHUT : defences().contains(ARMOUR) ? HIDE : 0;
+		AttributeInstance armour = getAttribute(Attributes.ARMOR);
+		AttributeModifier worn = armour.getModifier(ARMOUR_ID);
+		if (points != (worn == null ? 0 : worn.amount())) {
+			armour.addOrUpdateTransientModifier(new AttributeModifier(ARMOUR_ID, points, AttributeModifier.Operation.ADD_VALUE));
+		}
 	}
 
 	/** It stops where it is, and its action is cut: no mark of it lands any more (design.md). */
@@ -1331,6 +1375,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return null;
 	}
 
+	/** Server: how its plan says it defends itself in the form it has ({@code defence}); empty where that is not known. */
+	protected Set<String> defences() {
+		return Set.of();
+	}
+
 	/**
 	 * Server: whether the hit it lands now, in {@link #doHurtTarget}, is that of a full stoop on an animal
 	 * that is not too heavy for it. A game whose hits take a share of the prey's health can let that one kill.
@@ -1563,6 +1612,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** The mob's hit shape. */
 	public final BodyShape shape() {
 		return shape;
+	}
+
+	/** Its kind's own breath; the game's until the constructor has given it a shape. */
+	@Override
+	public int getMaxAirSupply() {
+		return shape == null ? super.getMaxAirSupply() : shape.breath();
 	}
 
 	@Override

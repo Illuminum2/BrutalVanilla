@@ -39,7 +39,7 @@ stoop, from 12 blocks a second, a bird's hit on prey up to 1.5 times its weight,
 (`AnimatedMob.strikesDown`), so that a game can let that one hit kill. The kill is a
 place, where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey is gone, out of reach,
-past `chase_max` or its time, and then leaves that animal alone for 30
+[closed in its armour](threat-answers.md#armour), past `chase_max` or its time, and then leaves that animal alone for 30
 seconds; a hit ends the hunt too. The 30 seconds are provisional. A plan
 that `ends` by `spotted` also gives up its stalk (not its chase) once the
 prey has spotted it, also from strike range: the prey looks at the hunter

@@ -12,6 +12,7 @@ import brutalvanilla.kit.Needs;
 import brutalvanilla.lab.gen.Childhoods;
 import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.Objects;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -130,6 +131,12 @@ public abstract class LabAnimal extends AnimatedMob {
 	public @Nullable Double kilograms() {
 		HuntRoutine.Profile profile = PreyProfiles.of(name(), form());
 		return profile == null ? null : profile.mass();
+	}
+
+	@Override
+	protected Set<String> defences() {
+		HuntRoutine.Profile profile = PreyProfiles.of(name(), form());
+		return profile == null ? Set.of() : profile.defences();
 	}
 
 	@Override

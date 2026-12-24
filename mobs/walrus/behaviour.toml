@@ -14,6 +14,7 @@ zones = ["shallows"]
 social = { form = "colony", size = [10, 60] }   # estimate: a haul-out
 active = "any"
 bold = 0.6
+dive = 430                      # Jay et al. 2001, Bristol Bay: foraging dives of 7.2 minutes on average
 defence = ["size", "tusks", "group"]
 senses = { sight = "poor", eyes = "side", hearing = "fair" }   # estimate
 
