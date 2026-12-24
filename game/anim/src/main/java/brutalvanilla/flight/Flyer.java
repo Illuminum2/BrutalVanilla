@@ -74,6 +74,24 @@ public final class Flyer {
 		push = 0;
 	}
 
+	/** One that flies on from here apart from this one, to see where a way of flying would take it. */
+	Flyer copy() {
+		var copy = new Flyer(frame);
+		copy.start(heading, forward, up);
+		copy.bank = bank;
+		copy.bankRate = bankRate;
+		copy.load = load;
+		copy.power = power;
+		copy.flare = flare;
+		copy.tuck = tuck;
+		copy.torn = torn;
+		copy.stall = stall;
+		copy.strain = strain;
+		copy.push = push;
+		copy.reserve = reserve;
+		return copy;
+	}
+
 	/** Leaps from its feet, with its first beat at a power already under way: 0 to fall into a glide. */
 	public void leap(double heading, double forward, double up, double firstBeat) {
 		start(heading, forward, up);

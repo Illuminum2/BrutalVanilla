@@ -433,4 +433,46 @@ class FlightTest {
 		}
 		assertEquals(1, eagle.strength(), 1.0E-6);
 	}
+
+	/** Turning away from a line ahead, a bird needs less room to the side it leans to, and never more than was reckoned. */
+	@Test
+	void aTurnAwayIsReckonedWithTheRollItTakes() {
+		for (Airframe frame : BIRDS) {
+			double right = roomToTurn(frame, 1);
+			double left = roomToTurn(frame, -1);
+			assertTrue(right + 2 < left, "right " + right + ", left " + left);
+			for (int side : new int[]{1, -1}) {
+				Flight flight = leaning(frame);
+				double farthest = 0;
+				while (flight.time < 6) {
+					flight.pilot.surroundings(0, flight.y, NONE, side);
+					flight.pilot.toward(0, 0, 100, frame.cruise(), 1);
+					flight.moved();
+					farthest = Math.max(farthest, flight.z);
+				}
+				double room = side > 0 ? right : left;
+				assertTrue(farthest < room && farthest > room - 3, "side " + side + ": " + farthest + " of " + room);
+			}
+		}
+	}
+
+	private static double roomToTurn(Airframe frame, int side) {
+		double room = 0;
+		while (true) {
+			double line = room += 0.25;
+			if (leaning(frame).pilot.turnsAway(side, 0, 0, (x, z) -> z < line) == Integer.MAX_VALUE) {
+				return room;
+			}
+		}
+	}
+
+	/** Heading south in a turn to the right. */
+	private static Flight leaning(Airframe frame) {
+		var flight = new Flight(frame, 60);
+		flight.flyer.start(0, frame.cruise(), 0);
+		while (flight.flyer.bank() < 0.6) {
+			flight.flyer.fly(0.8, 1.2, 0.5, 0, 0, 0, DT);
+		}
+		return flight;
+	}
 }

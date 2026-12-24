@@ -57,6 +57,9 @@ public final class Pilot {
 	/** Seconds in which a dive bends its path to its goal, and the steepest bank it does so in. */
 	private static final double HOMES = 0.35, DIVE_BANK = Math.toRadians(70);
 
+	/** Seconds after which a turn away has gone round, however slowly it turns. */
+	private static final double TURNS_FOR = 8;
+
 	private final Flyer flyer;
 	private final double dt;
 
@@ -292,8 +295,40 @@ public final class Pilot {
 
 	/** Radius of a turn at a share of its steepest bank. */
 	public double turningCircle(double effort, double share) {
-		return square(Math.max(flyer.forward(), flyer.frame().stall()))
-				/ (GRAVITY * Math.tan(share * mostBank(effort)));
+		return circleAt(share * mostBank(effort));
+	}
+
+	/** Whether a place so far from the bird across the ground is one it may fly over. */
+	public interface Open {
+		boolean at(double x, double z);
+	}
+
+	/**
+	 * Whether it gets round in the open where it flies on for so many steps, leaning by {@code meanwhile}, and then
+	 * turns away as hard as it can, right for 1 and left for -1: with the roll that takes and the speed and lift it has.
+	 *
+	 * @return the steps it stays in the open, {@link Integer#MAX_VALUE} where it gets round
+	 */
+	public int turnsAway(int side, int later, double meanwhile, Open open) {
+		Flyer ahead = flyer.copy();
+		double x = 0, z = 0, turned = 0;
+		for (int i = 0; turned < Math.PI && i * dt < TURNS_FOR; i++) {
+			double bank = i < later ? meanwhile : side * mostBank(1);
+			double before = ahead.heading();
+			ahead.fly(bank, 1 / Math.cos(ahead.bank()), 1, 0, 0, 0, dt);
+			turned += i < later ? 0 : side * (ahead.heading() - before);
+			x += ahead.dx();
+			z += ahead.dz();
+			if (!open.at(x, z)) {
+				return i;
+			}
+		}
+		return Integer.MAX_VALUE;
+	}
+
+	/** Radius of its turn at its present speed, leaning over by so much. */
+	public double circleAt(double bank) {
+		return square(Math.max(flyer.forward(), flyer.frame().stall())) / (GRAVITY * Math.tan(bank));
 	}
 
 	private void settle(double x, double y, double z, double distance, double off) {

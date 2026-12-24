@@ -100,6 +100,8 @@ public final class Wings {
 	private static final int CLIMB_OUT = 12;
 	/** Blocks it stays short of the chunks whose animals stand still. */
 	private static final double SHORT_OF = 4;
+	/** Ticks it must be able to fly straight on before it ends a turn away from that edge. */
+	private static final int OFF_EDGE = 15;
 	/** Blocks round a goal that may be its own: the crown or the rock it lies on. */
 	private static final double SPOT = 3;
 	/** Degrees a tick it turns towards its goal before it leaps. */
@@ -165,6 +167,8 @@ public final class Wings {
 	private double aside;
 	private int asideLeft;
 	private int side = 1;
+	/** Whether it turns away from the ticking edge, see {@link #turnFromEdge}. */
+	private boolean edging;
 
 	Wings(AnimatedMob mob, Airframe frame) {
 		this.mob = mob;
@@ -512,6 +516,7 @@ public final class Wings {
 		leastClimb = Double.NEGATIVE_INFINITY;
 		aside = 0;
 		asideLeft = 0;
+		edging = false;
 	}
 
 	/** What the last step came to: something may have stopped or pushed it. */
@@ -600,7 +605,7 @@ public final class Wings {
 	 */
 	private void look(@Nullable Vec3 to, double rises) {
 		if ((age + mob.getId()) % LOOK == 0 || age <= 1) {
-			boolean gone = mob.position().subtract(perch).horizontalDistance() > edge + FOOT;
+			boolean gone = goneFrom();
 			if (gone) {
 				room = below();
 			}
@@ -608,10 +613,16 @@ public final class Wings {
 				lookAhead(to);
 			}
 		}
+		boolean turnsBack = (goneFrom() || room < LEDGE) && turnFromEdge();
 		if (asideLeft > 0) {
 			asideLeft--;
 		}
-		pilot.surroundings(ease(rises), room, leastClimb, aside);
+		pilot.surroundings(ease(rises), room, leastClimb, turnsBack ? side : aside);
+	}
+
+	/** Whether it is off the place it stood on. */
+	private boolean goneFrom() {
+		return mob.position().subtract(perch).horizontalDistance() > edge + FOOT;
 	}
 
 	/** The height to travel at to a place: the farther, the higher over the highest thing on its way. */
@@ -668,6 +679,38 @@ public final class Wings {
 		asideLeft = KEEPS_SIDE;
 		// No harder than it must: a steep bank costs it the height it could win meanwhile.
 		aside = around(to, side * GENTLE, covered, turns) <= most ? side * GENTLE : side;
+	}
+
+	/**
+	 * At the last moment at which it still gets round short of the ticking edge it turns away, at its steepest: to the
+	 * side on which it does, and from two of them to the one it leans to.
+	 */
+	private boolean turnFromEdge() {
+		double reach = 2 * pilot.turningCircle(HARD) + 2 * REACTS * flyer.forward() + SHORT_OF;
+		if (ticks(mob.getX() + reach, mob.getZ() + reach) && ticks(mob.getX() + reach, mob.getZ() - reach)
+				&& ticks(mob.getX() - reach, mob.getZ() + reach) && ticks(mob.getX() - reach, mob.getZ() - reach)) {
+			return edging = false;
+		}
+		// Once it turns away it goes on until it could fly straight on for a while.
+		int later = edging ? OFF_EDGE : LOOK;
+		double meanwhile = edging ? 0 : flyer.bank();
+		int right = pilot.turnsAway(1, later, meanwhile, this::lives);
+		int left = pilot.turnsAway(-1, later, meanwhile, this::lives);
+		int turning = (int) Math.signum(aside);
+		edging = !(turning == 0 ? Math.max(right, left) == Integer.MAX_VALUE
+				: (turning > 0 ? right : left) == Integer.MAX_VALUE);
+		if (!edging) {
+			return false;
+		}
+		right = pilot.turnsAway(1, 0, 0, this::lives);
+		left = pilot.turnsAway(-1, 0, 0, this::lives);
+		side = right != left ? right > left ? 1 : -1 : flyer.bank() < 0 ? -1 : 1;
+		asideLeft = KEEPS_SIDE;
+		return true;
+	}
+
+	private boolean lives(double x, double z) {
+		return ticks(mob.getX() + x, mob.getZ() + z);
 	}
 
 	/** The climb angle that clears a turn at a share of its steepest bank, right positive. */
