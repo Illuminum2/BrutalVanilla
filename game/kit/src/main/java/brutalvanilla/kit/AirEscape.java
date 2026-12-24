@@ -559,13 +559,13 @@ public final class AirEscape {
 		return null;
 	}
 
-	/** Where it would stand in this column: on a tree or roost, or on plain ground; null if not that. */
+	/** Where it would stand in this column: on a tree or roost, or on plain ground; null if not that or out of reach. */
 	private @Nullable Vec3 landingAt(double x, double z, boolean tree) {
 		Level level = mob.level();
 		int bx = Mth.floor(x), bz = Mth.floor(z);
 		int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
 		BlockPos feet = new BlockPos(bx, y, bz);
-		if (y <= level.getMinY() || !level.getFluidState(feet).isEmpty()) {
+		if (y <= level.getMinY() || !level.getFluidState(feet).isEmpty() || !mob.wings().reaches(x, z)) {
 			return null;
 		}
 		BlockState below = level.getBlockState(feet.below());

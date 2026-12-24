@@ -746,11 +746,17 @@ public final class Wings {
 		return ((ServerLevel) mob.level()).isPositionEntityTicking(BlockPos.containing(x, mob.getY(), z));
 	}
 
+	/** Whether it can fly straight to that column: it turns off short of the ticking edge. */
+	boolean reaches(double x, double z) {
+		double way = Math.max(1, Math.hypot(x - mob.getX(), z - mob.getZ()));
+		return ticks(x + (x - mob.getX()) / way * SHORT_OF, z + (z - mob.getZ()) / way * SHORT_OF);
+	}
+
 	private int height(double x, double z) {
 		return mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
 	}
 
-	/** A free place on dry ground to come down on, ahead of it if there is one; null with none. */
+	/** A free place on dry ground short of the ticking edge, ahead of it if there is one; null with none. */
 	@Nullable Vec3 groundAhead() {
 		double heading = airborne ? flyer.heading() : mob.getYRot() * Mth.DEG_TO_RAD;
 		double way = Math.clamp(4 * below(), 6, 24);
@@ -760,7 +766,7 @@ public final class Wings {
 			BlockPos ground = BlockPos.containing(x, height(x, z) - 0.5, z);
 			Vec3 spot = Vec3.atBottomCenterOf(ground).add(0, mob.level().getBlockState(ground)
 					.getCollisionShape(mob.level(), ground).max(Direction.Axis.Y), 0);
-			if (mob.level().getFluidState(ground).isEmpty() && Double.isFinite(spot.y)
+			if (reaches(x, z) && mob.level().getFluidState(ground).isEmpty() && Double.isFinite(spot.y)
 					&& mob.level().noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(spot.add(0, 0.1, 0)))) {
 				return spot;
 			}

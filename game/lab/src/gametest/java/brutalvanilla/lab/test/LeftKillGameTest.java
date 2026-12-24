@@ -127,7 +127,7 @@ public final class LeftKillGameTest {
 				if (flies) {
 					flier.tick(LabAnimal.DAY);
 					note("vulture " + flier.behaviour() + " " + flier.where() + ": " + flier.reason());
-					helper.assertFalse(hunts && flier.behaviour().equals("feed"), "came with the wolf at it: " + trace);
+					helper.assertFalse(hunter.behaviour().equals("eat_kill") && flier.behaviour().equals("feed"), "came with the wolf at it: " + trace);
 				}
 			});
 			return helper.startSequence()

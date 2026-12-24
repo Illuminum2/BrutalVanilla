@@ -5,6 +5,7 @@ import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
@@ -59,9 +60,16 @@ public final class DeathGameTest {
 	}
 
 	/** A vulture that dies in the air falls. */
-	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 1800, padding = 48, skyAccess = true)
 	public void aDeadFlierFalls(GameTestHelper helper) {
 		Walls.open(helper);
+		// It gets away from the lion before it soars, and needs country for both.
+		BlockPos middle = helper.absolutePos(BlockPos.containing(PREY));
+		for (int x = (middle.getX() >> 4) - 5; x <= (middle.getX() >> 4) + 5; x++) {
+			for (int z = (middle.getZ() >> 4) - 5; z <= (middle.getZ() >> 4) + 5; z++) {
+				helper.getLevel().setChunkForced(x, z, true);
+			}
+		}
 		Grazer vulture = spawn(helper, Species.GRIFFON_VULTURE, PREY);
 		vulture.automatic("day");
 		Grazer lion = spawn(helper, Species.LION, HUNTER);

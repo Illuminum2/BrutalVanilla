@@ -19,7 +19,7 @@ public final class ReloadAloftGameTest {
 	/** Blocks a tick no flier here comes down as fast as, but one that falls does within a second. */
 	private static final double FALL = 0.6;
 
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
 	public void aSoaringVultureSoarsOn(GameTestHelper helper) {
 		LabAnimal vulture = flier(helper, Species.GRIFFON_VULTURE, "day");
 		double grass = vulture.getY();
@@ -135,6 +135,7 @@ public final class ReloadAloftGameTest {
 	}
 
 	private static LabAnimal flier(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting) {
+		Walls.open(helper);
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);

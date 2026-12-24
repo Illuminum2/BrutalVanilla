@@ -72,9 +72,26 @@ Onto a circle it eases: from outside along a line that touches it, from inside o
 one arc that does, so it rolls in once and stays.
 
 `Wings` looks ahead every fifth tick: a height-map read for every block along the curve it
-flies, and more only when something stands there. It climbs over what it can,
-turns aside from what it cannot, gently if that clears it, and near a landing
-with something in front of it comes in from a free side.
+flies, and more only when something stands there. It climbs over what it can, turns aside
+from what it cannot, near a landing with something in front of it comes in from a free side.
+It turns aside at 0.65 of its steepest bank where that clears the thing and at its steepest
+where not, and it changes sides when the other one clears and the first no longer does.
+Chunks that do not tick are a wall to it: it wheels round four blocks short of them.
+
+### How high and how steep
+
+| Rule | Value |
+|---|---|
+| Bank at most | 35° and 30° more by effort: 53° when calm, 65° at full effort |
+| Bank while it winds up or down in circles | 22°, and no steeper while it is low and slow after a start |
+| Straight ahead after a start | 2 s |
+| Height for a way of some length | 0.12 of the way, 3 to 15 blocks over what lies between |
+| Soaring circle's radius | `cruise² / (g · tan 27°)`: 20 blocks for the golden eagle |
+| Soaring height | the plan's `height` over the highest ground, tree or roof of its first circle |
+| Turning in to land | 2.5 blocks over the place, so that it never has to climb back to it |
+
+The constants stand at the top of `Pilot` and `Wings`; all are estimates tuned on plotted
+paths and films.
 
 ### Soaring
 
@@ -84,20 +101,28 @@ faster, and circles anew, round the way that turns it least. While it circles, t
 patch slowly grows, narrows and lets it climb and sink, by at most 0.3 of its height
 over the ground. The patches come from the
 animal's own id, so they are the same after a look away; the motion between them is the
-model's alone. Rising air blows only in a patch, by day, under open sky, and weakly
+model's alone. A bird that has to wind up to its soaring height
+finds rising air on the way. Otherwise it blows only in a patch, by day, under open sky, and weakly
 near the ground: there the bird beats until the air carries it.
 
 ### A dive
 
 `dive` folds the wings and points the lift, sideways and up together, to where the path
 has to bend: nose down there is little lift, and a bank alone would hardly turn it.
-A `StoopDriver` starts one between 1.2 and 1.9 blocks across for each block down and at
-most 15 degrees off its heading. From nearer the wings cannot tip the path over in time.
+A `StoopDriver` circles at 2 blocks across for each block of height over the prey and turns
+in from 1.7. The golden eagle's path runs down at 40 to 48 degrees and 15 blocks a second,
+measured in game. From nearer the wings cannot tip the path over in time. Near the ground
+the wings open again to pull out. Two dives in a row that miss end the hunt; passes that
+never became a dive do not count, the hunt's time limits those.
+
+A bird that hunts while it soars must see its prey from up there: `tools/stoop_plan.py`
+refuses a `prey_within` that is no larger than the soaring height.
 
 ### Take-off and landing
 
 From the ground a bird leaps and beats hard, and climbs away at the shallow
-angle its power allows. From a height, `Wings` looks for the edge ahead and how far
+angle its power allows. It uses all its strength only when the goal is not below it.
+A flushed bird springs up for the first 0.3 seconds. From a height, `Wings` looks for the edge ahead and how far
 down it goes beyond: with air enough to pull out in, the bird tips over the edge,
 falls on still wings until it has its speed, and swings up or glides on. It lands by gliding down to just above the place, then opening wings and
 tail (`flare`) until it hangs just over it. A landing that gets too fast or too
@@ -119,14 +144,21 @@ style = "soarer"   # or "flapper"
 The mass is the plan's, the cruise the speed of its `fly` (or `glide`) move. The
 rest follows in `Airframe.of`: glide ratio, stalling speed, beat rate and climbing
 power. The game's cruise is slower than the real one, so the speeds are worked
-out for the real bird and scaled together. Golden eagle: stalls at 5.1 blocks/s,
-glides 17 to 1, beats at most 1.7 times a second, climbs up to 2.5 blocks/s.
-Heron: 4.4, 19, 1.9 and 2.3.
+out for the real bird and scaled together. Golden eagle: stalls at 6.1 blocks/s,
+glides 17 to 1, beats at most 2.1 times a second, climbs up to 2.2 blocks/s.
+Heron: 4.9, 19, 2.1 and 2.1.
 
 The formulas are after Pennycuick (*Modelling the Flying Bird*, 2008; beat rates,
 1990), Greenewalt (1962) for the share of flight muscle, and Pennycuick and
 Rezende (1984) for its work. They were written from memory and are to be checked
 against the papers. Values marked *estimate* in the code have no source.
+
+The cruise comes from the real speed by the `fly` exponent in `style/profile.toml`. It is
+0.75, above that of the other ways to move: a bird slowed as much as a runner would need
+circles too small for its weight.
+
+A bird is drawn from as far as 64 blocks for each metre of its span, so a soaring eagle does not
+vanish overhead.
 
 A hoverer needs no new system: beats that carry it at no airspeed are a larger
 `beatLift`, and a goal to stay at is one more call beside `soar`.
@@ -156,7 +188,7 @@ walking keeps its bands and could take a source of its own later.
 | `glide` | wings spread and still, a pose | the rest |
 
 The weights add up to 1, so half `fly` and half `glide` is a beat half as deep. A
-gait that is missing leaves its share to `fly`.
+gait that is missing leaves its share to `fly`, without a warning.
 
 Additions lie on top, each a `trim` clip, each optional:
 
@@ -180,7 +212,7 @@ large a turn to blend joint by joint.
 ### Rules for these clips
 
 - Every gait starts from the same rest and moves the same joints.
-- One loop is one beat. Phase 0 is the middle of the downstroke in each.
+- `fly` and `brake` hold exactly one beat. Phase 0 is the middle of the downstroke in each.
 - A beat moves the wings and never lifts the body: the model does that. Up to half a
   texel of counter-movement is allowed.
 - `glide` and `dive` hold still.

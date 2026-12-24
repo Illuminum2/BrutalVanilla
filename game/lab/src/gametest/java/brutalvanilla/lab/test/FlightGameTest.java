@@ -149,7 +149,8 @@ public final class FlightGameTest {
 	public void soarsInCirclesByDay(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
 		Vec3 centre = flier.mob.position();
-		double[] turned = {0};
+		// how far it has turned, and the least and the most of it: a circle the other way does not undo one flown
+		double[] turned = {0, 0, 0};
 		float[] last = {flier.mob.getYRot()};
 		helper.onEachTick(() -> {
 			Vec3 at = flier.mob.position();
@@ -159,11 +160,13 @@ public final class FlightGameTest {
 			last[0] = flier.mob.getYRot();
 			if (at.y - centre.y > SOAR_HEIGHT / 2) {
 				turned[0] += turn;
+				turned[1] = Math.min(turned[1], turned[0]);
+				turned[2] = Math.max(turned[2], turned[0]);
 			}
 		});
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(Math.abs(turned[0]) > 360,
-						"not once round a circle (" + turned[0] + " degrees): " + flier.trace))
+				.thenWaitUntil(() -> helper.assertTrue(turned[2] - turned[1] > 360,
+						"not once round a circle (" + (turned[2] - turned[1]) + " degrees): " + flier.trace))
 				.thenExecute(() -> {
 					helper.assertTrue(flier.driver.where() == Where.AIR, "not in the air: " + flier.trace);
 					helper.assertTrue(flier.driver.behaviour().equals("soar"), "chose " + flier.trace);
