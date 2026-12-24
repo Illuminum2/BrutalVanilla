@@ -415,7 +415,7 @@ public final class StoopDriver {
 		mob.doHurtTarget((ServerLevel) mob.level(), target);
 		mob.strikesDown = false;
 		struck = true;
-		misses = 0;
+		misses = ShutOut.shuts(target) ? misses + 1 : 0;
 		began = mob.tickCount;
 		killed = !target.isAlive();
 		if (killed) {

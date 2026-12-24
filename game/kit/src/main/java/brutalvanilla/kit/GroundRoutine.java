@@ -343,6 +343,9 @@ public final class GroundRoutine implements AnimalRoutine {
 			// Loaded in the air: it lives where it lands.
 			spawn = BlockPos.containing(air.below());
 		}
+		if (plan.threats() != null && plan.threats().hide() != null) {
+			mob.closesBy(plan.threats().hide().clip());
+		}
 		calls = new GroundCalls(plan.calls());
 		tempt = plan.tempt().isEmpty() ? null : new Tempt(mob, plan.tempt());
 		owned = plan.owner() == null ? null : new Owned(mob, plan.owner(), plan.wander().speed(),
