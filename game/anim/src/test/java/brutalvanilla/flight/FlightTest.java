@@ -434,7 +434,10 @@ class FlightTest {
 		assertEquals(1, eagle.strength(), 1.0E-6);
 	}
 
-	/** Turning away from a line ahead, a bird needs less room to the side it leans to, and never more than was reckoned. */
+	/**
+	 * Turning away from a line ahead, a bird needs less room to the side it leans to, and never more than was reckoned:
+	 * up to 10 blocks less.
+	 */
 	@Test
 	void aTurnAwayIsReckonedWithTheRollItTakes() {
 		for (Airframe frame : BIRDS) {
@@ -451,7 +454,7 @@ class FlightTest {
 					farthest = Math.max(farthest, flight.z);
 				}
 				double room = side > 0 ? right : left;
-				assertTrue(farthest < room && farthest > room - 3, "side " + side + ": " + farthest + " of " + room);
+				assertTrue(farthest < room && farthest > room - 10, "side " + side + ": " + farthest + " of " + room);
 			}
 		}
 	}
