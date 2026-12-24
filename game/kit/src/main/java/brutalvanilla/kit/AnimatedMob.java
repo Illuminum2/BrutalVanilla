@@ -374,11 +374,6 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return wings;
 	}
 
-	/** Whether its wings carry it now, from its leap to its touch-down. */
-	public final boolean onWings() {
-		return wings != null && wings.aloft();
-	}
-
 	final void flightSignal(long signal) {
 		entityData.set(DATA_FLIGHT, signal);
 	}
@@ -1185,22 +1180,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Client, each frame before its player's update: its gaits in the air by how it flies. */
 	public void showFlight(float partialTick) {
-		long from = System.nanoTime();
 		FlightPose pose = flightPose(partialTick);
 		if (pose != null) {
 			animPlayer();
 			flightGaits.show(pose);
-			tmpSum += System.nanoTime() - from;
-			if (++tmpCount == 3000) { System.out.printf(java.util.Locale.ROOT, "CLIENTCOST %.3f us%n", tmpSum / 3e6); tmpSum = 0; tmpCount = 0; }
-			if (tmpId == 0 || !(level().getEntity(tmpId) instanceof AnimatedMob)) tmpId = getId();
-			if (tmpId == getId()) {
-				net.minecraft.world.phys.Vec3 p = getPosition(partialTick);
-				System.out.printf(java.util.Locale.ROOT, "BEAT %.2f,%.4f,%.4f,%.4f,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,%.2f,%.3f,%.2f,%.2f,%.2f%n", (tickCount + partialTick) * 50, p.x, p.y, p.z, Math.toDegrees(pose.heading()), Math.toDegrees(pose.pitch()), Math.toDegrees(pose.bank()), pose.beatPhase(), pose.beatDepth(), pose.beatRate(), pose.speed(), pose.flare(), pose.stall(), pose.climb(), System.nanoTime() / 1e6);
-			}
 		}
 	}
-	private static long tmpSum, tmpCount;
-	private static int tmpId;
 
 	/** Client: blocks walked, for the gaits' distance clocks. */
 	public double walkedDistance(float partialTick) {

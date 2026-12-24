@@ -351,7 +351,11 @@ public final class AirEscape {
 		flying = flight;
 		landing = to;
 		fleeing = flees;
-		mob.wings().takeOff();
+		if (flees) {
+			mob.wings().flush();
+		} else {
+			mob.wings().takeOff();
+		}
 		if (flight.sendsAlarm) {
 			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(alarmRange), o -> o != mob)
 					.forEach(o -> o.hear(GroundRoutine.ALARM, mob));

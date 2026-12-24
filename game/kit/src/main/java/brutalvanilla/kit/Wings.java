@@ -43,6 +43,8 @@ public final class Wings {
 	private static final String TAKE_OFF = "take_off", LAND = "land";
 	/** The mark of {@code take_off} at which its feet leave the ground, and of {@code land} at which they touch it. */
 	private static final String LEAVE = "leave", TOUCH = "touch";
+	/** Seconds an alarmed bird takes from its fright to leaving the ground. Estimate. */
+	private static final float FLUSHES = 0.3F;
 	private static final double TICK = 1 / AnimatedMob.TICKS_PER_SECOND;
 	private static final int SECOND = (int) AnimatedMob.TICKS_PER_SECOND;
 
@@ -214,6 +216,16 @@ public final class Wings {
 
 	/** Sets out to fly: the next goal it is given it leaps towards. */
 	public void takeOff() {
+		takeOff(Float.POSITIVE_INFINITY);
+	}
+
+	/** As {@link #takeOff}, in alarm: only the last of the crouch and push are left before it is off the ground. */
+	public void flush() {
+		takeOff(FLUSHES);
+	}
+
+	/** @param push at most how many seconds it takes to leave the ground */
+	private void takeOff(float push) {
 		if (flying) {
 			return;
 		}
@@ -226,7 +238,12 @@ public final class Wings {
 		mob.stopMove();
 		mob.getNavigation().stop();
 		if (has(TAKE_OFF)) {
-			mob.play(TAKE_OFF);
+			float leaves = mob.rig().clip(TAKE_OFF).marks().getOrDefault(LEAVE, 0F);
+			if (leaves > push) {
+				mob.playFrom(TAKE_OFF, leaves - push);
+			} else {
+				mob.play(TAKE_OFF);
+			}
 		}
 	}
 
@@ -408,7 +425,6 @@ public final class Wings {
 
 	/** @param landing whether it may stay on the ground it came to */
 	private boolean ready(Vec3 to, boolean landing) {
-		tmpFrom = System.nanoTime();
 		if (!flying) {
 			takeOff();
 		}
@@ -510,10 +526,7 @@ public final class Wings {
 			mob.flightSignal(FlightSignal.of(flyer));
 		}
 		age++;
-		tmpSum += System.nanoTime() - tmpFrom;
-		if (++tmpCount == 2000) { System.out.printf(java.util.Locale.ROOT, "SERVERCOST %.2f us%n", tmpSum / 2e6); tmpSum = 0; tmpCount = 0; }
 	}
-	private static long tmpFrom, tmpSum, tmpCount;
 
 	private void face(float yaw) {
 		yaw = Mth.wrapDegrees(yaw);
