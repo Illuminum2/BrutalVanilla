@@ -29,21 +29,21 @@ ground animal with `cross_water` does. It answers no threats but a hit, which
 starts its `defend`, one strike at who hit it, on a trunk and in the crown
 only from where it is. After a hit in its sleep, and awake with a threat within 8
 blocks, it stays awake until 10 seconds pass with no threat that near (its `alert`, the
-owner on #385); it does nothing else about the threat. Idle in its tree, it hangs (`hang`): the clip grips the
-underside of the block above the animal, so it climbs to a free block right
-under leaves or a log, in the crown or just under it one block out from the
-trunk, hangs there for the pastime's `hold` and climbs back up. Finding no
-such place, it looks again after a minute (provisional). `tools/climb_plan.py`
-names what is deferred. A reloaded animal that hung or was on a trunk
-holds on there and climbs back to its crown. One pushed half over the edge of
+owner on #385); it does nothing else about the threat. Idle in its tree, it hangs (`hang`): it
+climbs along the bark and the leaves to the underside of a log or leaves
+([below](#along-undersides)), one of the eight nearest of its crown
+(provisional), hangs there for the pastime's `hold` and climbs back up.
+Finding no such place, it looks again after a minute (provisional). `tools/climb_plan.py`
+names what is deferred. A reloaded animal that hung or was on a trunk or under
+a branch holds on there and climbs back to its crown. One pushed half over the edge of
 its crown is still in the tree and steps back. To see it, summon it on or beside a tree.
 
 ## On the bark
 
 The climb clip is flat, and the game turns the animal. `TreeClimb` sets the
 mob's `Surface` every step: the side its bark is on and the way it heads along
-it, up or down. It is synched and saved. On its feet, in the air and in a
-hang it has none. Nothing in it is about trunks alone: any face of a block
+it. It is synched and saved, and stays while the animal hangs. On its feet and
+in the air it has none. Nothing in it is about trunks alone: any face of a block
 and any way along it can be a surface.
 
 On the client `BodyTurn` turns the drawn body, so that its ground lies on the
@@ -60,6 +60,29 @@ under the box.
 An action plays on the bark as on the ground: a squirrel that watches from a
 trunk grips it with its hind paws and leans out.
 
+## Along undersides
+
+An animal no longer than a block, the sloth, also holds on to the sides and the
+undersides of logs and leaves and moves along them, upside down below. The bear
+is too long for the corners. A place on the way is a free block and the side of
+it that is held (`TreeClimb.Place`), so one block in the angle of trunk and
+branch is two places. A step goes one block along the same face, over an inner
+corner to another side of the same block, or round an outer corner, past the
+edge of the held block to its next face. `TreeClimb` searches these places
+breadth first, 2048 at most, and only when an animal sets out: 1.3 ms for a
+crown 16 blocks wide. Down through leaves it only follows logs. Every way to a
+hanging place and back holds on all along, and never leads through open air. An
+animal already on its feet starts over the rim of its crown or from a trunk.
+
+At a corner the box goes round in the time of a step, and `BodyTurn` bends the
+drawn body round the edge: its front is on the new face while its back is still
+on the old one. The hit parts turn at once, so they can be up to a block off the
+drawn body during a corner.
+
+When the next block to hold on to is gone, the animal looks for a new way from
+where it is. With nothing left to hold on to it falls. A hang ends early when its
+branch is gone.
+
 ## Carried young
 
 A young sloth (`care = "carried"`) rides on its parent (`CarriedYoung`), as the
@@ -68,15 +91,15 @@ gets onto the nearest grown one of the form its plan `follows` that carries
 nobody, from 2 blocks, and climbs over the crown to one within its wander's
 `range`. One parent carries one young. On it the young has no will of its own:
 it plays the feed and the sleep of its parent along with it, and either one stills its
-own drive. It sits in the middle of its parent, half its height into the
-parent's box: on its back, on a trunk as well, where it is turned with the parent. While the parent hangs, belly up, it lies on the belly. The parent acts as it
+own drive. It lies on its parent's back, on a trunk and under a branch as well,
+where it is turned with the parent. While the parent hangs, belly up, it lies on
+the belly: it climbs round the parent's side as the hang begins, and back as it ends. The parent acts as it
 does without a young. With the parent dead or gone, the young holds
 on to the tree where it is, climbs back to the crown and lives there by the
 plan's own rules, until another parent is free. With no tree beside it, it
 falls. One that grows up on its parent gets off in the same way. No plan gives the 2 blocks, the one young, the place or how it is fed:
 all four are provisional. To see it, summon a sloth on a tree and one with
-`{Form:"young"}` beside it. How it looks nobody has seen yet, least of all the
-step onto the belly when a hang begins.
+`{Form:"young"}` beside it.
 
 ## Ground animals that climb
 

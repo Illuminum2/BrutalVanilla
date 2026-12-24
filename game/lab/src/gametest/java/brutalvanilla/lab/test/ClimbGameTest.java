@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -34,6 +35,8 @@ public final class ClimbGameTest {
 	/** The grass, the lowest log over it and the trunk's column. */
 	private static final int GRASS = 1, FOOT = 2, TRUNK = 12;
 	private static final int LOGS = 4;
+	/** Over the leaves on the {@link #branch}. */
+	private static final int ON_BRANCH = FOOT + 6;
 	/** The bear's length on its card, in blocks. */
 	private static final double BEAR_LENGTH = 2.1;
 	/** Beside the trunk at {@link #BESIDE}, head up. */
@@ -357,6 +360,132 @@ public final class ClimbGameTest {
 				.thenExecuteFor(200, () -> helper.assertTrue(sloth.action() == null && sloth.position().distanceTo(at) < 0.1,
 						sloth.behaviour() + ": " + sloth.reason()))
 				.thenSucceed();
+	}
+
+	/** From the crown it climbs over its rim and round it onto the underside, and along that to where it hangs. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theSlothGoesToHangAlongTheUnderside(GameTestHelper helper) {
+		branch(helper);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, new Vec3(TRUNK + 2.5, ON_BRANCH, TRUNK + 0.5));
+		sloth.automatic("morning");
+		var sides = new ArrayList<Direction>();
+		watchHold(helper, sloth, sides);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "hang"),
+						"does not hang: " + sloth.behaviour() + ", " + sloth.reason() + ", " + sides))
+				.thenExecute(() -> helper.assertTrue(sides.size() > 1 && sides.getLast() == Direction.UP
+						&& sides.get(sides.size() - 2).getAxis().isHorizontal(), "not down a side and round it: " + sides))
+				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, sloth) && !sloth.isNoGravity(), "not back up: " + sides))
+				.thenExecute(() -> helper.assertTrue(sides.getLast().getAxis().isHorizontal(), "not up a side: " + sides))
+				.thenSucceed();
+	}
+
+	/** In a big closed crown with no branch near its rim it still finds the way, down along the trunk. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theSlothFindsItsBranchFromTheTopOfABigCrown(GameTestHelper helper) {
+		ground(helper);
+		BlockPos middle = new BlockPos(TRUNK, FOOT + 12, TRUNK);
+		for (BlockPos at : BlockPos.betweenClosed(middle.offset(-8, -6, -8), middle.offset(8, 6, 8))) {
+			BlockPos from = at.subtract(middle);
+			if (Math.hypot(Math.hypot(from.getX(), from.getZ()), 1.3 * from.getY()) < 8) {
+				helper.setBlock(at, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+			}
+		}
+		trunk(helper, 17);
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, Vec3.atBottomCenterOf(middle.above(7)));
+		sloth.automatic("morning");
+		helper.succeedWhen(() -> helper.assertTrue(holds(sloth, "hang"),
+				"does not hang: " + sloth.behaviour() + ", " + sloth.reason() + " at " + helper.relativeVec(sloth.position())));
+	}
+
+	/** Up its trunk, over the corner to the underside of a branch and round its edge up onto the leaves. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSlothClimbsRoundTheCornersOfABranch(GameTestHelper helper) {
+		branch(helper);
+		LabAnimal sloth = holding(helper, new Vec3(TRUNK + 1.25, FOOT + 1, TRUNK + 0.5), Direction.WEST, Direction.UP);
+		var sides = new ArrayList<Direction>();
+		watchHold(helper, sloth, sides);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, sloth) && !sloth.isNoGravity(),
+						"not up: " + sloth.reason() + ", " + sides))
+				.thenExecute(() -> helper.assertTrue(sides.size() >= 3 && sides.subList(0, 2).equals(
+						List.of(Direction.WEST, Direction.UP)) && sides.get(2).getAxis().isHorizontal(), "held on to " + sides))
+				.thenExecute(() -> helper.assertTrue(sloth.getHealth() == sloth.getMaxHealth(), "was hurt: " + sides))
+				.thenSucceed();
+	}
+
+	/** Loaded under a branch on its way, it holds on and climbs on up. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void aSlothReloadedUnderABranchClimbsOn(GameTestHelper helper) {
+		branch(helper);
+		LabAnimal first = holding(helper, new Vec3(TRUNK + 3.5, FOOT + 3, TRUNK + 0.5), Direction.UP, Direction.WEST);
+		Vec3 start = first.position();
+		LabAnimal[] copy = {null};
+		helper.onEachTick(() -> {
+			if (copy[0] != null) {
+				helper.assertTrue(copy[0].getY() >= helper.absoluteVec(BESIDE).y + 1, "fell to " + copy[0].position());
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(first.position().distanceTo(start) > 0.5, "not along the branch"))
+				.thenExecute(() -> {
+					Surface under = first.surface();
+					helper.assertTrue(under != null && under.towards() == Direction.UP, "not under it any more: " + under);
+					copy[0] = NeedsGameTest.reload(helper, first);
+					helper.assertTrue(under.equals(copy[0].surface()), "loaded turned to " + copy[0].surface());
+				})
+				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, copy[0]) && !copy[0].isNoGravity(),
+						"not up: " + copy[0].reason()))
+				.thenSucceed();
+	}
+
+	/** The branch over it gone with all it could reach, it falls. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aSlothFallsWithItsBranch(GameTestHelper helper) {
+		branch(helper);
+		LabAnimal sloth = holding(helper, new Vec3(TRUNK + 3.5, FOOT + 3, TRUNK + 0.5), Direction.UP, Direction.WEST);
+		helper.startSequence()
+				.thenExecuteFor(20, () -> helper.assertTrue(sloth.isNoGravity(), "does not hold on"))
+				.thenExecute(() -> {
+					for (int dx = 1; dx <= 4; dx++) {
+						for (int dz = -1; dz <= 1; dz++) {
+							helper.setBlock(TRUNK + dx, FOOT + 4, TRUNK + dz, Blocks.AIR);
+							helper.setBlock(TRUNK + dx, FOOT + 5, TRUNK + dz, Blocks.AIR);
+						}
+					}
+				})
+				.thenWaitUntil(() -> helper.assertTrue(!sloth.isNoGravity() && sloth.onGround() && sloth.surface() == null,
+						"did not fall: " + sloth.reason()))
+				.thenSucceed();
+	}
+
+	/** Every tick: off its feet it holds on to a log or leaves, and is never far out in the air. Collects the sides in order. */
+	private static void watchHold(GameTestHelper helper, LabAnimal sloth, List<Direction> sides) {
+		helper.onEachTick(() -> {
+			Surface surface = sloth.surface();
+			if (surface == null) {
+				return;
+			}
+			if (sides.isEmpty() || sides.getLast() != surface.towards()) {
+				sides.add(surface.towards());
+			}
+			helper.assertTrue(BlockPos.betweenClosedStream(sloth.getBoundingBox().inflate(0.5)).anyMatch(at ->
+					helper.getLevel().getBlockState(at).is(BlockTags.LOGS)
+							|| helper.getLevel().getBlockState(at).is(BlockTags.LEAVES)), "in the air at " + sloth.position());
+		});
+	}
+
+	/** A sloth as if loaded while it held on to this side. */
+	private static LabAnimal holding(GameTestHelper helper, Vec3 at, Direction towards, Direction heading) {
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, at);
+		sloth.automatic("morning");
+		return NeedsGameTest.reload(helper, sloth, tag -> {
+			CompoundTag surface = new CompoundTag();
+			surface.putString("towards", towards.getSerializedName());
+			surface.putString("heading", heading.getSerializedName());
+			tag.put("Surface", surface);
+			tag.putBoolean("NoGravity", true);
+		});
 	}
 
 	/** Its trunk felled under it, a climber falls and has its gravity back. */
@@ -807,6 +936,23 @@ public final class ClimbGameTest {
 							Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
 				}
 			}
+		}
+	}
+
+	/** A trunk with a side branch of three logs to the east, leaves over it, beside its outer end and before it. */
+	private static void branch(GameTestHelper helper) {
+		ground(helper);
+		for (int dx = -1; dx <= 4; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				for (int y = dx < 2 ? ON_BRANCH - 1 : ON_BRANCH - 2; y < ON_BRANCH; y++) {
+					helper.setBlock(TRUNK + dx, y, TRUNK + dz,
+							Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+				}
+			}
+		}
+		trunk(helper, 6);
+		for (int dx = 1; dx <= 3; dx++) {
+			helper.setBlock(TRUNK + dx, ON_BRANCH - 2, TRUNK, Blocks.OAK_LOG);
 		}
 	}
 

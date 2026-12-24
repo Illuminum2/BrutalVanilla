@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.kit.GroundPlan.Duration;
+import brutalvanilla.kit.TreeClimb.Place;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
@@ -195,7 +196,7 @@ public final class GroundClimb {
 		// Once for each place it stops at, as a branch over it or a load ends its climb on the trunk.
 		if (looks && climb.holding() && !climb.moving()) {
 			looks = false;
-			List<BlockPos> top = climb.toFloor();
+			List<Place> top = climb.toFloor();
 			if (top != null && !top.isEmpty()) {
 				go(top, false, "on to its crown");
 				return true;
@@ -203,7 +204,7 @@ public final class GroundClimb {
 		}
 		if (climb.moving()) {
 			if (down && think && distance <= plan.threatWithin(mob.isYoung())) {
-				List<BlockPos> up = climb.up(mob.blockPosition());
+				List<Place> up = climb.up(mob.blockPosition());
 				if (up != null) {
 					go(up, false, "a threat below, up again");
 				}
@@ -263,7 +264,7 @@ public final class GroundClimb {
 	/** To the foot of its trunk, once out of its action, and up it. */
 	private boolean approach(boolean threatened) {
 		BlockPos to = foot;
-		List<BlockPos> up = climb.up(to);
+		List<Place> up = climb.up(to);
 		if (up == null || threatened && !urgent || tries > TRIES) {
 			return giveUp();
 		}
@@ -311,7 +312,7 @@ public final class GroundClimb {
 		if (home == null) {
 			home = climb.feet();
 		}
-		List<List<BlockPos>> ways = List.copyOf(climb.crown(home, plan.about().range()).values());
+		List<List<Place>> ways = List.copyOf(climb.crown(home, plan.about().range()).values());
 		if (!ways.isEmpty()) {
 			go(ways.get(random.nextInt(ways.size())), false, "about the branches");
 			wanders = true;
@@ -320,7 +321,7 @@ public final class GroundClimb {
 
 	/** Starts down the nearest trunk, or round the branches over its foot; false with no way down. */
 	boolean down(String why) {
-		List<BlockPos> way = climb.down(SEARCH);
+		List<Place> way = climb.down(SEARCH);
 		if (way == null) {
 			way = climb.toGround();
 		}
@@ -330,7 +331,7 @@ public final class GroundClimb {
 		return way != null;
 	}
 
-	private void go(List<BlockPos> way, boolean down, String why) {
+	private void go(List<Place> way, boolean down, String why) {
 		this.down = down;
 		wanders = false;
 		looks = true;
