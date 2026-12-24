@@ -83,7 +83,7 @@ public final class ShoulderGameTest {
 					parrot.setOwner(stranger);
 					move(helper, stranger, (int) Math.floor(helper.relativeVec(parrot.position()).x) + 1);
 				})
-				.thenWaitUntil(() -> helper.assertTrue(perches(parrot, stranger), state(parrot, stranger)))
+				.thenWaitUntil(() -> comesUp(helper, parrot, stranger))
 				.thenExecute(() -> remove(helper, stranger))
 				.thenSucceed();
 	}

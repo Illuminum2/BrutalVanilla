@@ -76,7 +76,10 @@ flies, and more only when something stands there. It climbs over what it can, tu
 from what it cannot, near a landing with something in front of it comes in from a free side.
 It turns aside at 0.65 of its steepest bank where that clears the thing and at its steepest
 where not, and it changes sides when the other one clears and the first no longer does.
-Chunks that do not tick are a wall to it: it wheels round four blocks short of them.
+Chunks that do not tick are a wall to it: it turns away to stay four blocks short of them,
+and picks no landing place nearer to them than that. Known fault: a bird that turns down
+fast, or has to roll out of a bank to the other side first, needs more room than the look
+ahead allows for. It can cross the edge by a hair, and hangs there until those chunks tick.
 
 ### How high and how steep
 
