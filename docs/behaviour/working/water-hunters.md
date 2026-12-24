@@ -40,7 +40,7 @@ hunts, and all that were on it eat from the one kill (#385). One that was up
 for air when the prey died gets no share. An orca returns
 to its kill, but not to one too deep to reach on one breath, and leaves the
 prey of a broken-off hunt for 30 seconds, as one it gave up. So strong prey far
-down may outlast it: at 10 blocks a breath is not enough for a whole grey seal. The orca's
+down may outlast it. The orca's
 `sends = "noise"` is heard round its chase.
 
 ## Carry a kill and return to it

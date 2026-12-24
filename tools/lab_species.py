@@ -234,6 +234,7 @@ class Species(NamedTuple):
 
     @property
     def shape(self):
+        plan = bc.load_toml(bc.ROOT / "mobs" / self.mob / "behaviour.toml")
         belly = body_heights.belly(self.mob)
         strike = body_heights.strike(self.mob)
         mouth = body_heights.mouth(self.mob) if self.kind == "Swim" else None
@@ -242,7 +243,20 @@ class Species(NamedTuple):
                 + (f".wading({belly:.3f}F)" if belly else "")
                 + (f".striking({strike:.3f}F)" if strike else "")
                 + (f".grubbing({mouth:.3f}F)" if mouth is not None else "")
-                + airframe(bc.load_toml(bc.ROOT / "mobs" / self.mob / "behaviour.toml")["profile"]))
+                + breath(plan)
+                + airframe(plan["profile"]))
+
+
+def breath(plan):
+    """The breath of a diver whose plan says how long a dive lasts, empty for any other animal.
+
+    The dive ends when it turns up for air, so what it holds below that share comes on top.
+    """
+    vocab = bc.Vocab(bc.ROOT)
+    dive = plan["profile"].get("dive")
+    if dive is None:
+        return ""
+    return f".breathing({round(vocab.game_dive(dive) * 20 / (1 - bc.air_below(plan, vocab)))})"
 
 
 def airframe(profile):

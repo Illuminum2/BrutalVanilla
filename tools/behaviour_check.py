@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", "reactions",
              "interaction", "wish", "answer", "scenario", "owner"}
 PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
-PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings"}
+PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings", "dive"}
 WING_STYLES = {"flapper", "soarer", "burster"}   # brutalvanilla.flight.Airframe.Style
 WING_NUMBERS = {"span": "metres", "area": "square metres", "burst": "seconds at full power",
                 "stamina": "the power it can hold, in times that of level flight"}
@@ -87,6 +87,7 @@ class Vocab:
         self.owner = load_toml(style / "owner.toml")
         self.mode_zone = {m: v["zone"] for m, v in self.profile["mode"].items()}
         self.speed = self.profile["speed"]
+        self.dive = self.profile["dive"]
 
     def names(self, part):
         return set(self.profile[part])
@@ -97,6 +98,11 @@ class Vocab:
         ratio = real / self.speed["reference"]
         game = sprint * (ratio if ratio <= 1 else ratio ** self.speed["exponent"][mode])
         return min(game, self.speed["cap"][mode])
+
+    def game_dive(self, real):
+        """A real dive's length in seconds as the game's, by the [dive] rule."""
+        ratio = real / self.dive["reference"]
+        return self.dive["reference"] * (ratio if ratio <= 1 else ratio ** self.dive["exponent"])
 
 
 class Card:
@@ -131,6 +137,12 @@ class Card:
 
 def plan_ids(root):
     return sorted(p.parent.name for p in (root / "mobs").glob("*/behaviour.toml"))
+
+
+def air_below(plan, vocab):
+    """The share of its breath below which it comes up for air, None for one that does not."""
+    starts = [b.get("starts", {}) for b in merged_behaviours(plan, vocab).values() if b.get("template") == "surface"]
+    return next((s["air_below"] for s in starts if "air_below" in s), None)
 
 
 def merged_behaviours(plan, vocab):
@@ -239,6 +251,10 @@ class Checker:
                 self.error(f"profile.senses.{key}", "not a sense (smell comes with scent, later)")
         self.check_moves(p.get("moves", {}), p.get("top", {}))
         self.check_wings(p.get("wings"), "fly" in p.get("moves", {}))
+        if "dive" in p:
+            self.expect(isinstance(p["dive"], (int, float)) and p["dive"] > 0, "profile.dive", "the length of a real dive in seconds")
+            self.expect(air_below(self.plan, self.vocab) is not None, "profile.dive",
+                        "for an animal that comes up for air: a surface behaviour that starts on air_below")
         for mode in p.get("escape", []):
             self.expect(mode in p.get("moves", {}), f"profile.escape.{mode}", "not a mode of profile.moves")
         forms = p.get("forms", {})

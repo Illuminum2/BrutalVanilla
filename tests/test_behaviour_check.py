@@ -54,6 +54,10 @@ class OtherPlans(unittest.TestCase):
         self.addCleanup(shutil.rmtree, root)
         return [k for k, _ in errors(bc.check(root, [mob]))]
 
+    def test_dive(self):
+        self.assertIn("profile.dive", self.check("platypus", "dive = 35", "dive = -1"))
+        self.assertIn("profile.dive", self.check("bison", "[profile.moves", "dive = 35\n\n[profile.moves"))
+
     def test_wings(self):
         self.assertIn("profile.wings.span", self.check("heron", "span = ", "span = -"))
         self.assertIn("profile.wings.style", self.check("heron", 'style = "flapper"', 'style = "hoverer"'))
@@ -256,6 +260,18 @@ class SpeedRule(unittest.TestCase):
     def test_capped_per_mode(self):
         self.assertEqual(self.vocab.game_speed(70, "fly"), 16)
         self.assertEqual(self.vocab.game_speed(70, "ground"), 12)
+
+
+class DiveRule(unittest.TestCase):
+    def setUp(self):
+        self.vocab = bc.Vocab(ROOT)
+
+    def test_a_short_dive_lasts_as_long_as_the_real_one(self):
+        self.assertAlmostEqual(self.vocab.game_dive(35), 35)
+
+    def test_a_long_dive_is_compressed(self):
+        self.assertAlmostEqual(self.vocab.game_dive(300), 89.55, places=1)
+        self.assertLess(self.vocab.game_dive(3600), 300)
 
 
 class EscapeFlier(unittest.TestCase):
