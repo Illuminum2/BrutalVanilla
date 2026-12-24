@@ -76,10 +76,10 @@ public final class Wings {
 	/** Where it comes in to a spot from if something stands in the direct way: so far off, at one of these slopes. */
 	private static final double COMES_FROM = 6;
 	private static final double[] SLOPES = {0.5, 0.15, 1.2};
-	/** After a missed landing it comes in again from so many turning circles off, over open ground at this slope. */
+	/** Between things that stand round its landing place it comes in from so many turning circles off, at this slope. */
 	private static final double COMES_ROUND = 3, GLIDES_IN = 0.3;
-	/** Of the time a landing may take, it comes round again after each of so many parts: a direct flight takes less. */
-	private static final int PARTS = 3;
+	/** Blocks per second it comes down at in circles, at least. */
+	private static final double CIRCLES_DOWN = 3;
 	/** Blocks per second the air it soars in rises more than it sinks, at most; and how fast that sets in. */
 	private static final double LIFT = 2, SETS_IN = 1.5;
 
@@ -173,9 +173,8 @@ public final class Wings {
 
 	/** The place it first flies to, to come in to its landing from a free side. */
 	private @Nullable Vec3 gate;
-	/** The place it comes round by after a missed landing, and how often it has done so. */
+	/** The place it comes round by to its landing, from the side that is open. */
 	private @Nullable Vec3 again;
-	private int rounds;
 
 	/** How it slows on the ground after a strike, in blocks per second squared, 0 until its feet are there; and its ticks since. */
 	private double brakes;
@@ -418,10 +417,6 @@ public final class Wings {
 			coast();
 			return Landing.BLOCKED;
 		}
-		if (!pilot.settling() && PARTS * spent > (rounds + 1) * allowed) {
-			rounds++;
-			again = openSide(spot);
-		}
 		if (again != null) {
 			if (Math.hypot(again.x - mob.getX(), again.z - mob.getZ()) < NEAR) {
 				again = null;
@@ -449,7 +444,12 @@ public final class Wings {
 			travels = travels(spot);
 		}
 		look(spot, winds() ? rises(spot.y - mob.getY()) : 0);
+		boolean down = pilot.descending(), up = pilot.ascending();
 		pilot.land(spot.x - mob.getX(), spot.y - mob.getY(), spot.z - mob.getZ(), travels - mob.getY(), speed, effort);
+		if (down && !pilot.descending() || !up && pilot.ascending() && across < COMES_ROUND * pilot.turningCircle(0)) {
+			// Down from its circles, or too low by now: on from here it may run into what stands round the place.
+			again = openSide(spot);
+		}
 		step();
 		return Landing.FLYING;
 	}
@@ -715,11 +715,11 @@ public final class Wings {
 			}
 			spent = 0;
 			again = null;
-			rounds = 0;
 			stuck = 0;
 			stuckAt = mob.position();
 			way = to.distanceTo(mob.position());
-			allowed = (int) (SECOND * (20 + 3 * way / speed + 2 * Math.max(0, to.y - mob.getY())));
+			double higher = to.y - mob.getY();
+			allowed = (int) (SECOND * (20 + 3 * way / speed + Math.max(2 * higher, -higher / CIRCLES_DOWN)));
 		}
 		goal = to;
 		if (++stuck > STUCK) {
@@ -926,22 +926,34 @@ public final class Wings {
 		return null;
 	}
 
-	/** A place to glide in to a spot from with nothing under the way, nearest to the side it is on; null with none. */
+	/**
+	 * A place to glide in to a spot from with nothing under the way, of several the one most nearly ahead; null with
+	 * none, and where every side is open.
+	 */
 	private @Nullable Vec3 openSide(Vec3 spot) {
 		double far = COMES_ROUND * pilot.turningCircle(0);
-		double from = headingTo(spot) + Math.PI;
+		double high = Math.clamp(mob.getY() - spot.y, 1, GLIDES_IN * far);
+		Vec3 best = null;
+		int open = 0;
 		for (int i = 0; i < 8; i++) {
-			double side = from + turn(i);
-			boolean open = true;
-			for (double way = 2; way <= far && open; way++) {
-				double x = spot.x - Math.sin(side) * way, z = spot.z + Math.cos(side) * way;
-				open = ticks(x, z) && height(x, z) < spot.y + GLIDES_IN * way;
-			}
-			if (open) {
-				return spot.add(-Math.sin(side) * far, GLIDES_IN * far, Math.cos(side) * far);
+			double side = i * Math.PI / 4;
+			if (opens(spot, side, far)) {
+				open++;
+				Vec3 place = spot.add(-Math.sin(side) * far, high, Math.cos(side) * far);
+				best = best == null || Math.abs(off(place)) < Math.abs(off(best)) ? place : best;
 			}
 		}
-		return null;
+		return open < 8 ? best : null;
+	}
+
+	private boolean opens(Vec3 spot, double side, double far) {
+		for (double way = 2; way <= far; way++) {
+			double x = spot.x - Math.sin(side) * way, z = spot.z + Math.cos(side) * way;
+			if (!ticks(x, z) || height(x, z) >= spot.y + GLIDES_IN * way) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private boolean clear(Vec3 from, Vec3 to) {
