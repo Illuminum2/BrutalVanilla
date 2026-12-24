@@ -140,6 +140,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private boolean following;
 	/** Where it gets into the water, and the tick from which it may look for another path there. */
 	private @Nullable Vec3 landing;
+	/** Whether it flees over land, with no water in reach to flee to. */
+	private boolean inland;
 	private int nextPath;
 	private final Edge edge = new Edge();
 	private @Nullable Vec3 target;
@@ -1173,23 +1175,34 @@ public final class SwimDriver implements AnimalRoutine {
 		current = null;
 		going = null;
 		target = null;
+		inland = false;
 		mob.stopMove();
 		mob.getNavigation().stop();
 	}
 
-	/** On land to the nearest water, in it from one point to the next, each farther from the threat. */
+	/**
+	 * On land to the nearest water, or with none in reach away from the threat over land until it finds some; in the water
+	 * from one point to the next, each farther from the threat. One that never walks stays out of the water where it is.
+	 */
 	private void flee() {
 		Vec3 danger = threats.danger();
 		if (!mob.isInWater()) {
 			target = null;
-			if (!walksToWater() && mob.thinks()) {
+			if ((inland || !walksToWater()) && mob.thinks()) {
 				Vec3 water = nearestWater();
 				if (water != null) {
+					if (inland) {
+						inland = false;
+						mob.getNavigation().stop();
+					}
 					toWater(water);
+				} else if (threats.plan().flee().run() > 0) {
+					runInland(danger);
 				}
 			}
 			return;
 		}
+		inland = false;
 		mob.stopMove();
 		if (target != null && horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
 			return;
@@ -1203,6 +1216,18 @@ public final class SwimDriver implements AnimalRoutine {
 		if (to != null) {
 			target = new Vec3(to[0], to[1], to[2]);
 			targetUntil = mob.tickCount + (int) (2 * horizontal(target) / swimSpeed() * SECOND) + SECOND;
+		}
+	}
+
+	/** Away from the threat over land, as a ground animal finds its way, to one point after the next. */
+	private void runInland(@Nullable Vec3 danger) {
+		if (danger == null || inland && !mob.getNavigation().isDone()) {
+			return;
+		}
+		Vec3 to = GroundFlee.wayFrom(mob, threats.plan().flee().distance(), danger);
+		if (to != null) {
+			mob.stopMove();
+			inland = mob.getNavigation().moveTo(to.x, to.y, to.z, 1, mob.speedModifier(landSpeed()));
 		}
 	}
 

@@ -11,7 +11,8 @@ its feet, whether water of its `stay_in` zones lies within its wander's
 rest is due, where its rest place on land (`at`) lies in that range. It
 swims to its wander targets at its `profile.moves.swim` speed and keeps
 afloat, half its height below the surface. Out of its zones it walks
-back to the nearest water in reach, or stays and says there is none.
+back to the nearest water in reach, or stays and says there is none;
+only a flight moves it on from there ([Threats](#threats)).
 Hungry with none of its food under it, it swims to the nearest within
 that range at its own level, and leaves food it cannot get to for 30
 seconds.
@@ -70,7 +71,10 @@ once the threat was gone for `threat_gone`. A plan without an alert (the
 pike) only flees. Within the flee's `threat_within`, or within `hurt` of
 a hit, it goes to the nearest water at its `move` gait and then swims from
 point to point away from the threat, at its `then` gait or without one at
-its wander's, for the flee's `distance` or `time`. Cornered, it stays. A
+its wander's, for the flee's `distance` or `time`. Cornered, it stays.
+On land with no water in reach, one whose `move` gait walks runs from the
+threat over land instead, finding its way as a ground animal does
+(`GroundFlee`), and turns to water as soon as some is in reach. A
 threat or an alarm wakes a sleeper by its rest's `wake_above`, as on the
 ground, while its threat responses run. With a `group_state` of `fleeing`
 (the grey seal) it also flees what another of its species in sight fled
