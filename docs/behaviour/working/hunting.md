@@ -58,7 +58,9 @@ centre:
   at the strike clip's `hit` mark, the clip's `travel` included.
   `tools/body_heights.py` (`strike`) measures it on the model for the
   generator (`BodyShape.striking`), so no plan and no card names a number.
-  A mob without a clip with a `hit` mark has half its length.
+  A mob without a clip with a `hit` mark has half its length. A strike
+  behind it (`behind` in the plan) is measured the other way, to its
+  hindmost part (`kick`, `BodyShape.kicking`).
 - **The other's body in that direction:** half its width from the side,
   half its length from the front or behind, between the two at an angle.
   A vanilla animal is as long as it is wide.

@@ -65,6 +65,13 @@ class OtherPlans(unittest.TestCase):
                            'strike = { gait = "swim" }\nstrike_within')
         self.assertIn("behaviours.hunt.strike", found)
 
+    def test_a_blow_lands_at_its_mark(self):
+        rears = 'strike = { action = "rear" }\nbehind = true'
+        self.assertEqual(self.check("horse", rears, rears), [])
+        self.assertIn("behaviours.buck.strike.action", self.check("horse", rears, 'strike = { action = "graze" }'))
+        self.assertIn("behaviours.buck.strike.action", self.check("horse", rears, rears + "\nharmless = true"))
+        self.assertIn("behaviours.spray.strike.action", self.check("striped_skunk", "harmless = true", "harmless = false"))
+
     def test_males_apart_only_in_a_group(self):
         self.assertEqual(self.check("red_deer", 'males = "apart"', 'males = "apart"'), [])
         self.assertIn("profile.social.males", self.check("red_deer", 'males = "apart"', 'males = "away"'))

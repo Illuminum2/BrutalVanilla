@@ -432,7 +432,16 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * level, and still meets what is up to {@link #STRIKE_HEIGHT} above or below.
 	 */
 	final double reach(Entity other) {
-		double level = shape.strike() * bodyScale() + extent(other, position().subtract(other.position())) - BITE;
+		return reach(other, shape.strike());
+	}
+
+	/** The same for its strike behind it, with its hindquarters to the other. */
+	final double reachBehind(Entity other) {
+		return reach(other, shape.kick());
+	}
+
+	private double reach(Entity other, float strike) {
+		double level = strike * bodyScale() + extent(other, position().subtract(other.position())) - BITE;
 		level = Math.max(level, (getBbWidth() + other.getBbWidth()) / 2 + ROOM);
 		return Math.hypot(level, Math.min(STRIKE_HEIGHT, Math.abs(getY() - other.getY())));
 	}

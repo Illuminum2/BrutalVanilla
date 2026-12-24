@@ -86,6 +86,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Degrees a tick the body turns to face a threat, and how near it must face before a display. */
 	private static final float TURN = 15.0F;
 	private static final float FACING = 20.0F;
+	/** Blocks past its reach at which a strike under way still lands. */
+	private static final double HIT_ROOM = 1;
 	/** Blocks short of its reach that a bluffed charge stops. Provisional: no plan gives one. */
 	private static final double STOP_SHORT = 1.5;
 	/** Blocks before its young that a guarding one takes its place, and how near to that place is near enough; estimates. */
@@ -993,7 +995,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			mob.stopMove();	// the end of a charge it struck in
 		}
 		if (mark.equals("hit") && response == Response.DEFEND && target != null && target.isAlive()
-				&& mob.distanceTo(target) <= reach(target) + 1) {
+				&& inReach(plan.threats().defend(), target)) {
 			mob.doHurtTarget((ServerLevel) mob.level(), target);
 		}
 		if (mark.equals(GroundCalls.SOUND)) {
@@ -2392,7 +2394,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (action != null && action.name().equals(defend.strike())) {
 			// Stopped by its hit, it does not run on.
 			if (defend.running() && mob.isMoving()) {
-				if (target == null || mob.distanceTo(target) <= reach(target)) {
+				if (target == null || mob.distanceTo(target) <= mob.reach(target)) {
 					mob.stopMove();
 				} else if (mob.thinks()) {
 					if (StraightWay.safe(mob, target.position())) {
@@ -2421,8 +2423,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (target == null) {
 			return false;
 		}
-		double shortOf = reach(target) + STOP_SHORT;
-		double strikeAt = reach(target)
+		double reach = reach(defend, target);
+		double shortOf = reach + STOP_SHORT;
+		double strikeAt = reach
 				+ (defend.running() ? defend.speed() * mob.rig().clip(defend.strike()).marks().get("hit") : 0);
 		if (bluffing == null) {
 			// With no room to stop short, it strikes.
@@ -2432,12 +2435,15 @@ public final class GroundRoutine implements AnimalRoutine {
 			endCharge();
 			reason = "bluffed: stopped short";
 			struck = true;
-		} else if (!bluffing && mob.distanceTo(target) <= strikeAt) {
+		} else if (!bluffing && (mob.distanceTo(target) <= strikeAt || defend.behind() && inReach(defend, target))) {
 			endCharge();
-			if (defend.running() && mob.distanceTo(target) > reach(target)
+			if (defend.behind() && !turnTail(target)) {
+				return false;
+			}
+			if (defend.running() && mob.distanceTo(target) > reach
 					&& StraightWay.safe(mob, target.position())) {
 				mob.move(target.position(), defend.speed());
-			} else {
+			} else if (!defend.behind()) {
 				face(target);
 			}
 			mob.play(defend.strike());
@@ -2480,13 +2486,14 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/**
 	 * To there: straight, and once something has stopped it or the ground ahead is unsafe, by a path round that where
-	 * there is one. False where only the unsafe way is left.
+	 * there is one. A path ends a block short, so from there it goes straight again. False where only the unsafe way is
+	 * left.
 	 */
 	private boolean charge(Vec3 target, float speed) {
 		boolean safe = StraightWay.safe(mob, target);
 		chargesRound |= mob.horizontalCollision || !safe;
 		Path path = chargesRound ? mob.getNavigation().createPath(target.x, target.y, target.z, 1) : null;
-		if (path != null && path.canReach()) {
+		if (path != null && path.canReach() && path.getNodeCount() > 1) {
 			mob.stopMove();
 			mob.getNavigation().moveTo(path, mob.speedModifier(speed));
 			return true;
@@ -2504,15 +2511,30 @@ public final class GroundRoutine implements AnimalRoutine {
 		mob.getNavigation().stop();
 	}
 
-	/** Centre to centre, where its strike meets the other's side. */
-	private double reach(Entity target) {
-		return mob.reach(target);
+	/** Centre to centre, where this strike meets the other's side. */
+	private double reach(GroundPlan.Defend defend, Entity target) {
+		return defend.behind() ? mob.reachBehind(target) : mob.reach(target);
+	}
+
+	/** Whether this strike lands on the target where the two are now; one behind it only on what is behind its middle. */
+	private boolean inReach(GroundPlan.Defend defend, Entity target) {
+		return mob.distanceTo(target) <= reach(defend, target) + HIT_ROOM
+				&& (!defend.behind() || Math.abs(turnTo(target)) > 90);
 	}
 
 	/** Turns the body towards the target, unless a lying action holds it; true once facing it. */
 	private boolean face(Entity target) {
+		return turn(target, turnTo(target));
+	}
+
+	/** Turns its hindquarters towards the target likewise, looking back at it; true once they are. */
+	private boolean turnTail(Entity target) {
+		return turn(target, Mth.wrapDegrees(turnTo(target) + 180));
+	}
+
+	/** Turns the body by up to {@link #TURN} of these degrees, its eyes on the target; true once little is left. */
+	private boolean turn(Entity target, float off) {
 		mob.getLookControl().setLookAt(target);
-		float off = turnTo(target);
 		Clip action = mob.action();
 		if (action == null || !action.with().isEmpty()) {
 			float turn = Mth.clamp(off, -TURN, TURN);

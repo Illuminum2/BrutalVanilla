@@ -63,6 +63,12 @@ class WaterlineTests(unittest.TestCase):
         # 3.20 blocks to the snout, and 1.5 forward.
         self.assertAlmostEqual(body_heights.strike("orca"), 4.70, delta=0.02)
 
+    def test_a_kick_behind_reaches_back_to_the_hooves(self):
+        # The hind hooves flung out, past the tail; the horse has no strike forward.
+        self.assertAlmostEqual(body_heights.kick("horse"), 1.42, delta=0.02)
+        self.assertIsNone(body_heights.strike("horse"))
+        self.assertIsNone(body_heights.kick("crocodile"))
+
     def test_one_without_a_strike_has_none(self):
         self.assertIsNone(body_heights.strike("alpine_marmot"))
 

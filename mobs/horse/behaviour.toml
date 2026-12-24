@@ -43,6 +43,7 @@ hold = [30, 120]
 template = "defend"             # cornered: rears, drops back and kicks out behind
 move = { gait = "walk" }
 strike = { action = "rear" }
+behind = true
 starts = { all = [{ hurt = 3 }, { threat_within = 3 }] }
 ends = { beyond = 6 }
 bluff = 0.5

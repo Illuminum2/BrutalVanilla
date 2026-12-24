@@ -42,9 +42,12 @@ The horse's times for a 3.4 s clip:
 
 ```toml
 [play]
-rear = { loop = [0.8, 2.0], claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "...legs"] }
+rear = { loop = [0.8, 2.0], claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "...legs"], marks = { hit = 2.7 } }
 ```
 
+- The mark `hit` is on the buck, where the hind legs are furthest back. A
+  plan that defends itself with this clip says `behind = true`
+  ([threats](../../behaviour/working/threats.md)).
 - Put the strike as `PAW` and back to `REARED` inside the loop, so the
   seam is the reared pose (kink about 27 degrees per second on the
   forearm: a strike, acceptable).

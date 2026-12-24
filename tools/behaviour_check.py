@@ -388,6 +388,8 @@ class Checker:
         for slot, spec in slots.items():
             if slot in b:
                 self.check_slot(f"{key}.{slot}", b[slot], spec["takes"])
+                if "mark" in spec:
+                    self.check_mark(f"{key}.{slot}", b[slot], spec["mark"], b.get("harmless") is True)
                 for n in spec.get("needs", []):
                     self.expect(n in b, f"{key}.{n}", f"needed with the slot {slot}")
             elif spec["required"]:
@@ -442,6 +444,18 @@ class Checker:
                 self.expect(value["gait"] in allowed, f"{key}.gait", f"{value['action']} allows only {allowed or 'no gait'}")
         if "until" in value:
             self.check_condition(f"{key}.until", value["until"])
+
+    def check_mark(self, key, slot, mark, harmless):
+        """A blow lands at a mark of its clip: without one it would do nothing, unseen."""
+        name = slot.get("action") if isinstance(slot, dict) else None
+        if name not in self.card.clips:
+            return
+        marked = mark in self.card.clips[name].get("marks", {})
+        if harmless:
+            self.expect(not marked, f"{key}.action", f"{name!r} has a mark {mark!r}, so it does damage: not harmless")
+        else:
+            self.expect(marked, f"{key}.action", f"{name!r} has no mark {mark!r}, so its blow would do no damage: give the "
+                        f"clip marks = {{ {mark} = <seconds> }} in [play] of mob.toml, or say harmless = true")
 
     def check_number(self, key, value, default):
         if isinstance(value, list):

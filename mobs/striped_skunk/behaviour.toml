@@ -75,6 +75,7 @@ starts = { all = [{ threat_within = 8 }, { not = { threat_aerial = true } }] }
 template = "defend"
 move = { gait = "run" }
 strike = { action = "spray" }
+harmless = true                 # the spray does not wound; what it does do waits (the wish spray_hit)
 bluff = 0.5                     # many charges stop short
 give_up_beyond = 6
 starts = { any = [{ threat_stays = 4 }, { hurt = 5 }] }

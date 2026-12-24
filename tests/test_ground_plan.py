@@ -621,8 +621,18 @@ class GroundPlanTests(unittest.TestCase):
         self.assertNotIn("defend", deferred)
         routines, deferred = ground_plan.compile_plan(ROOT, "horse")   # beside its flee, by its own starts (#385)
         self.assertIn('new Defend("buck", "rear", 1.0F, 60, 6, 0.5, ThreatStart.any(ThreatStart.all('
-                      'ThreatStart.hurt(60), ThreatStart.within(3))))', routines["threats"])
+                      'ThreatStart.hurt(60), ThreatStart.within(3)))).hindFirst()', routines["threats"])
         self.assertEqual([], deferred)
+
+    def test_only_a_strike_behind_turns_the_hindquarters(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "common_ostrich")   # it kicks forward
+        self.assertNotIn("hindFirst", routines["threats"])
+        with self.assertRaisesRegex(ValueError, "behaviours.defend.strike.gait: a blow behind it"):
+            self.compiled_with("woolly_rhinoceros", "defend", {"behind": True})
+
+    def test_a_strike_without_its_hit_mark_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "striped_skunk.*behaviours.spray.strike.action: 'spray' has no mark 'hit'"):
+            self.compiled_with("striped_skunk", "spray", {"harmless": False})
 
     def test_of_two_flees_the_slower_comes_first_and_only_it_follows_the_group(self):
         routines, _ = ground_plan.compile_plan(ROOT, "cattle")

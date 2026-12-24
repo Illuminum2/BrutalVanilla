@@ -24,13 +24,16 @@ Then the template's own keys, listed in `style/templates.toml`:
   `{ gait = ... }`, as the slot `takes`. An action may add the gait it is
   played on, `{ action = "graze", gait = "walk" }`, if the clip's `with`
   allows that gait. A slot may have `until` (a condition). Slots marked
-  `required` must be filled, by the plan or the archetype.
+  `required` must be filled, by the plan or the archetype. A slot with a
+  `mark` (the `hit` of a `defend`'s strike) needs it on its clip.
 - **numbers**: a number or `[least, most]`, overriding the template's
   default (distances in blocks, times in seconds).
 - **names**: a source, place, zone or interaction, as the template says.
   `needs` lists those that must be given.
 - **flags**: `true` or `false`, false unless given (a `chase` with
-  `together = true` is hunted by its group as one).
+  `together = true` is hunted by its group as one; a `defend` with
+  `behind = true` kicks out behind, one with `harmless = true` does no
+  damage).
 
 Clip names come from the play data: `play` says whether a clip is a gait,
 an action, a gesture or an ambient. Ambients (breathe, sway) and random

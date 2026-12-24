@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Where the water comes to on it afloat is no share of the box, whose lower part may be legs: the generator measures
  * it on the model ({@code tools/body_heights.py}, {@link #floating}), and likewise how high a wader's belly is
- * ({@link #wading}) and how far its strike goes ({@link #striking}).
+ * ({@link #wading}) and how far its strike goes, forward ({@link #striking}) or back ({@link #kicking}).
  */
 public final class BodyShape {
 	/** The least side of a box: small and thin mobs get this, so they can be hit. */
@@ -57,11 +57,12 @@ public final class BodyShape {
 	private final float waterline;
 	private final float belly;
 	private final float strike;
+	private final float kick;
 	private final @Nullable Airframe wings;
 
 	private BodyShape(float length, float side, float height, List<PlayData.HitPart> parts,
 			Map<String, Float> holdHeights, Map<String, Map<String, PlayData.HitPart>> holdParts, float waterline, float belly,
-			float strike, @Nullable Airframe wings) {
+			float strike, float kick, @Nullable Airframe wings) {
 		this.length = length;
 		this.side = side;
 		this.height = height;
@@ -71,6 +72,7 @@ public final class BodyShape {
 		this.waterline = waterline;
 		this.belly = belly;
 		this.strike = strike;
+		this.kick = kick;
 		this.wings = wings;
 	}
 
@@ -94,22 +96,22 @@ public final class BodyShape {
 		}
 		List<PlayData.HitPart> parts = hit.isEmpty() ? derivedParts(size.length(), side, height) : List.copyOf(hit);
 		return new BodyShape(size.length(), side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts), height / 2,
-				Float.NaN, size.length() / 2, null);
+				Float.NaN, size.length() / 2, size.length() / 2, null);
 	}
 
 	/** This shape of a mob that floats with the water {@code waterline} above its feet; half its height without. */
 	public BodyShape floating(float waterline) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings);
 	}
 
 	/** This shape of a wader, which goes into water only up to its belly, {@code belly} above its feet. */
 	public BodyShape wading(float belly) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings);
 	}
 
 	/** This shape of a flier with these wings. */
 	public BodyShape flying(Airframe wings) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings);
 	}
 
 	/** What a flier's flight is worked out from; null for an animal that does not fly. */
@@ -119,7 +121,12 @@ public final class BodyShape {
 
 	/** This shape of an animal whose strike meets what is {@code strike} ahead of its middle; half its length without. */
 	public BodyShape striking(float strike) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings);
+	}
+
+	/** This shape of an animal whose strike behind it meets what is {@code kick} behind its middle; half its length without. */
+	public BodyShape kicking(float kick) {
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings);
 	}
 
 	/**
@@ -166,6 +173,11 @@ public final class BodyShape {
 	/** From its middle to what its strike meets, its travel included, at scale 1. */
 	public float strike() {
 		return strike;
+	}
+
+	/** From its middle back to what its strike behind it meets, at scale 1. */
+	public float kick() {
+		return kick;
 	}
 
 	/** The hit parts as the mob stands at scale 1, facing +z. */

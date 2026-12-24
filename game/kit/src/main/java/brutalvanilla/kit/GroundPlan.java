@@ -605,19 +605,24 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	/**
 	 * Charges when its {@code starts} hold; gives up beyond. {@code bluff}: the share of charges that stop short and
 	 * strike nothing. {@code running}: it strikes in its charge, whose end the strike's {@code hit} mark is; else it
-	 * stops to strike.
+	 * stops to strike. {@code behind}: it strikes behind itself, so it turns its hindquarters to the threat first.
 	 */
 	public record Defend(String name, String strike, float speed, int hurtTicks, double beyond, double bluff,
-			ThreatStart starts, double groupBeyond, boolean running) {
+			ThreatStart starts, double groupBeyond, boolean running, boolean behind) {
 		/** One that stops to strike. */
 		public Defend(String name, String strike, float speed, int hurtTicks, double beyond, double bluff,
 				ThreatStart starts, double groupBeyond) {
-			this(name, strike, speed, hurtTicks, beyond, bluff, starts, groupBeyond, false);
+			this(name, strike, speed, hurtTicks, beyond, bluff, starts, groupBeyond, false, false);
 		}
 
 		/** This one, striking as it runs. */
 		public Defend onTheRun() {
-			return new Defend(name, strike, speed, hurtTicks, beyond, bluff, starts, groupBeyond, true);
+			return new Defend(name, strike, speed, hurtTicks, beyond, bluff, starts, groupBeyond, true, false);
+		}
+
+		/** This one, turning its hindquarters to the threat to strike. */
+		public Defend hindFirst() {
+			return new Defend(name, strike, speed, hurtTicks, beyond, bluff, starts, groupBeyond, false, true);
 		}
 
 		/** Whether its group is near or not. */

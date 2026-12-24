@@ -484,7 +484,7 @@ def compile_plan(root, mob):
                     f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()}{group}"
                     f"{f', {custom}' if custom else ''}){refuge}")))
             else:
-                only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
+                only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff", "behind", "harmless"])
                 bluff = b.get("bluff", 0)
                 own, custom, _, _, hurt = threat_starts(kind, 0)
                 ends = any_of(b.get("ends", {"beyond": b.get("give_up_beyond", defaults["give_up_beyond"])}),
@@ -497,21 +497,22 @@ def compile_plan(root, mob):
                 only(b["strike"], ["action", "gait"], "strike.")
                 strike = b["strike"]["action"]
                 require(clips[strike].get("play") == "action", "strike.action", f"{strike} is not an action")
-                running = ""
+                way = ".hindFirst()" if b.get("behind") else ""
+                require(not (way and "gait" in b["strike"]), "strike.gait", "a blow behind it is not struck on the run")
                 if gait := b["strike"].get("gait"):
                     # It strikes in its charge if the clip plays over that gait and says when it hits.
                     if (gait == b["move"]["gait"] and gait in clips[strike].get("with", [])
                             and "hit" in clips[strike].get("marks", {})):
-                        running = ".onTheRun()"
+                        way = ".onTheRun()"
                     else:
                         deferred.append(f"{name}.strike.gait (it stops to strike)")
                 charge = f"{quote(name)}, {quote(strike)}, {speed(b['move']['gait'], 'move.gait')}"
                 if custom:
-                    threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom}{f', {alone}' if alone else ''}){running}"
+                    threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom}{f', {alone}' if alone else ''}){way}"
                 else:
                     found = {k: v for tests in own for k, v, _ in tests}
                     stays = round(found["threat_stays"] * 20) if "threat_stays" in found else "Integer.MAX_VALUE"
-                    threat[kind] = f"new Defend({charge}, {stays}, {hurt}, {beyond}{f', {bluff}' if bluff else ''}){running}"
+                    threat[kind] = f"new Defend({charge}, {stays}, {hurt}, {beyond}{f', {bluff}' if bluff else ''}){way}"
             continue
         if kind == "follow_group" and plan["profile"].get("social", {}).get("form") == "alone":
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).

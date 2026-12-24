@@ -3,7 +3,9 @@ package brutalvanilla.lab.test;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -131,6 +133,64 @@ public final class ThreatChoiceGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(horse.action() != null && horse.action().name().equals("rear"),
 						"did not rear: " + horse.reason()))
 				.thenWaitUntil(() -> becomes(helper, horse, "flee"))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aHorseKicksAWolfBehindIt(GameTestHelper helper) {
+		kicksWithItsHindLegs(helper, 1.5, false);
+	}
+
+	/** Its kick goes out behind, so it turns its hindquarters to the wolf first, no faster than any other turn. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aHorseTurnsRoundToKickAWolfBeforeIt(GameTestHelper helper) {
+		kicksWithItsHindLegs(helper, -1.5, false);
+	}
+
+	/** Pressed against a wall it goes at the wolf by a path, which ends a block short: it goes on to where its kick lands. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aCorneredHorseComesCloseEnoughToKick(GameTestHelper helper) {
+		kicksWithItsHindLegs(helper, -1.75, true);
+	}
+
+	/** Bitten by a wolf that stays where it is, {@code behind} blocks behind it. */
+	private static void kicksWithItsHindLegs(GameTestHelper helper, double behind, boolean pressed) {
+		Grazer horse = spawn(helper, Species.HORSE);
+		// Off the middle of its block, so that the wolf stands in the next one, and too little for the path to lead it there.
+		double back = pressed ? 0.3 : 0;
+		horse.snapTo(horse.getX() + (pressed ? 0.15 : 0), horse.getY(), horse.getZ() - back);
+		for (int z = -2; z <= 3 && pressed; z++) {
+			helper.setBlock(BlockPos.containing(EDGE.add(1, 0, z)), Blocks.STONE);
+		}
+		Mob wolf = wolf(helper, behind + back, 1);
+		wolf.setPermanentlyInvulnerable(false);
+		Vec3 at = wolf.position();
+		float health = wolf.getHealth();
+		horse.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+		horse.setYRot(0);
+		horse.setYBodyRot(0);
+		horse.setYHeadRot(0);
+		horse.hurtServer(helper.getLevel(), horse.damageSources().mobAttack(wolf), 1.0F);
+		float[] last = {0};
+		helper.onEachTick(() -> {
+			if (pressed) {
+				horse.push(0.05, 0, 0);
+			}
+			wolf.snapTo(at.x, at.y, at.z);
+			float turned = Mth.degreesDifferenceAbs(last[0], horse.yBodyRot);
+			last[0] = horse.yBodyRot;
+			helper.assertTrue(!horse.behaviour().equals("buck") || turned < 16, "snapped round by " + turned);
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(horse.action() != null && horse.action().name().equals("rear"),
+						"did not rear: " + horse.reason()))
+				.thenExecute(() -> {
+					Vec3 to = at.subtract(horse.position()).normalize();
+					double ahead = to.dot(Vec3.directionFromRotation(0, horse.yBodyRot));
+					helper.assertTrue(ahead < -0.9, "its hindquarters are not turned to the wolf: " + ahead);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(horse.action() == null, "still kicks"))
+				.thenExecute(() -> helper.assertTrue(wolf.getHealth() < health, "missed, at " + horse.distanceTo(wolf)))
 				.thenSucceed();
 	}
 

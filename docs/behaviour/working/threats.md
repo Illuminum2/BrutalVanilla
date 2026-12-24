@@ -46,6 +46,17 @@ charges at the `defend` gait and strikes once. A `strike` that names the
 same gait (the woolly rhinoceros's) is made on the run: it starts early
 enough that its `hit` falls as the animal arrives, and there it stops. The
 hit lands at the strike's `hit` mark, and another warning comes before the next charge.
+A strike whose clip has no such mark is refused, unless the plan says
+`harmless = true` (the skunk's spray, whose effect waits).
+
+With `behind = true` (the horse's kick) the strike goes out behind. The
+animal walks up like any other, stops within reach, turns its hindquarters
+to the threat at the pace of any other turn, looking back at it, and only then strikes.
+Its reach is measured from its middle back to the hooves, and the hit
+lands only on what is behind its middle at the mark: a threat that has
+got round to its front is missed. It turns no further once the strike has begun.
+A kick that goes forward (the ostrich's) needs no `behind`.
+
 A charge that something stops goes on by a path round it, also while the threat is
 out of sight. So does one with a deep drop, lava or the like on its straight way; with
 no way round, the animal stays on its side and warns again. A swimmer charging on land

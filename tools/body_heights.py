@@ -140,16 +140,32 @@ def belly(mob):
     return torso(boxes(load(mob), {})).low[1] / PIXELS
 
 
+def strikes_behind(mob):
+    """The clips with which its plan strikes behind it."""
+    plan = bc.load_toml(bc.ROOT / "mobs" / mob / "behaviour.toml")
+    return {b["strike"]["action"] for b in bc.merged_behaviours(plan, bc.Vocab(bc.ROOT)).values() if b.get("behind")}
+
+
+def hit_cubes(mob, behind):
+    """Per clip that strikes behind it, or per clip that strikes forward, its play data and the cubes at its `hit` mark."""
+    model = load(mob)
+    play = json.loads(java.play_path(bc.ROOT / "mobs" / mob / f"{mob}.bbmodel").read_text())["clips"]
+    clips = {clip.name.split(".")[-1]: clip for clip in model.animations}
+    kicks = strikes_behind(mob)
+    return [(clip, boxes(model, pose_at(clips[name], clip["marks"]["hit"]))) for name, clip in play.items()
+            if "hit" in clip.get("marks", {}) and (name in kicks) == behind]
+
+
+def kick(mob):
+    """Blocks from the middle of a grown one back to what its strike behind it meets, None for one without."""
+    return max((max(cube.high[2] for cube in cubes) / PIXELS for _, cubes in hit_cubes(mob, behind=True)), default=None)
+
+
 def strike(mob):
-    """Blocks from where a grown one starts its strike to what that strike meets, None for one without.
+    """Blocks from where a grown one starts its forward strike to what that strike meets, None for one without.
 
     The jaws, horns, tusks or paws are what is foremost in the clip's pose at its `hit` mark, and its travel up to then
     carries them on.
     """
-    model = load(mob)
-    play = json.loads(java.play_path(bc.ROOT / "mobs" / mob / f"{mob}.bbmodel").read_text())["clips"]
-    clips = {clip.name.split(".")[-1]: clip for clip in model.animations}
-    reaches = [clip.get("travel", {}).get("forward", 0)
-               - min(cube.low[2] for cube in boxes(model, pose_at(clips[name], clip["marks"]["hit"]))) / PIXELS
-               for name, clip in play.items() if "hit" in clip.get("marks", {})]
-    return max(reaches, default=None)
+    return max((clip.get("travel", {}).get("forward", 0) - min(cube.low[2] for cube in cubes) / PIXELS
+                for clip, cubes in hit_cubes(mob, behind=False)), default=None)
