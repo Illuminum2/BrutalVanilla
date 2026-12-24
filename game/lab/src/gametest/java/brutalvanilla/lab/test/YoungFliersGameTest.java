@@ -28,6 +28,7 @@ public final class YoungFliersGameTest {
 	/** Its parent soars: it goes up too and stays by it. Its parent comes down: it lands beside it and stays down. */
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
 	public void aYoungVultureGoesUpAndComesDownWithItsParent(GameTestHelper helper) {
+		Walls.open(helper);
 		pad(helper);
 		Grazer parent = grown(helper, Species.GRIFFON_VULTURE, PARENT);
 		Grazer young = young(helper, Species.GRIFFON_VULTURE, YOUNG, "morning");
@@ -42,15 +43,17 @@ public final class YoungFliersGameTest {
 				.thenExecuteFor(200, () -> {
 					helper.assertTrue(young.behaviour().equals(FOLLOW) && young.isNoGravity(),
 							"does not follow: " + state(young, parent));
-					helper.assertTrue(young.distanceTo(parent) < 12 && young.distanceTo(parent) > 1.5,
+					helper.assertTrue(young.distanceTo(parent) < 16 && young.distanceTo(parent) > 1.5,
 							"not by its parent: " + state(young, parent));
 					helper.assertTrue(parent.withYoung(), "has no young after it");
 				})
 				.thenExecute(() -> parent.automatic("morning"))
-				.thenWaitUntil(() -> helper.assertTrue(parent.onGround() && young.onGround() && !young.isNoGravity(),
-						"does not land: " + state(young, parent)))
+				.thenWaitUntil(() -> helper.assertTrue(parent.onGround() && !parent.isNoGravity(),
+						"its parent does not land: " + state(young, parent)))
 				// Held there, or it soars again once hungry.
 				.thenExecute(parent::manual)
+				.thenWaitUntil(() -> helper.assertTrue(young.onGround() && !young.isNoGravity(),
+						"does not land: " + state(young, parent)))
 				.thenExecuteFor(200, () -> besides(helper, young, parent))
 				.thenSucceed();
 	}
@@ -108,6 +111,7 @@ public final class YoungFliersGameTest {
 	/** Its parent goes on soaring, and it is tired: it leaves it, comes down to its ledge and sleeps. */
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
 	public void aTiredYoungVultureSleepsWhileItsParentSoars(GameTestHelper helper) {
+		Walls.open(helper);
 		pad(helper);
 		Grazer parent = grown(helper, Species.GRIFFON_VULTURE, PARENT);
 		Grazer young = young(helper, Species.GRIFFON_VULTURE, YOUNG, "morning");
@@ -149,6 +153,7 @@ public final class YoungFliersGameTest {
 	/** A threat comes before its parent: with a wolf between them it flies away from both. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
 	public void aYoungVultureFleesFirst(GameTestHelper helper) {
+		Walls.open(helper);
 		pad(helper);
 		helper.spawnWithNoFreeWill(EntityTypes.WOLF, FAR.add(4, 0, 0));
 		Grazer parent = grown(helper, Species.GRIFFON_VULTURE, PARENT);

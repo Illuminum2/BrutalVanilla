@@ -18,6 +18,10 @@ over the legs and the wings fold.
 
 ## Shape
 
+A mark `touch` names the second at which the feet are down. The way there is the
+[flight model's](../../behaviour/working/flight.md#take-off-and-landing), with its own
+flare; the game plays the clip from the mark on: the feet settling and the wings folding.
+
 The golden eagle's land, shorter (1.8 s) and with one braking stroke for a lighter bird: GLIDE, FLARE 0.3, BACKBEAT 0.5, TOUCH 0.8, GIVE 1.0, UNFOLD 1.25, REST 1.55. The body and legs come down the last texel before the touchdown so the feet swing clear of the ground.
 
 From the glide pose: flare, a braking stroke, flare again, the feet

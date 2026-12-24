@@ -390,10 +390,18 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.set(DATA_SURFACE, Surface.pack(surface));
 	}
 
-	/** Nobody pushes one off what it holds on to, as nobody pushes one off a ladder: two on the same branch pass. */
+	/**
+	 * Nobody pushes one off what it holds on to, as nobody pushes one off a ladder: two on the same branch pass. Nor does
+	 * one in flight lose its speed to another that takes off beside it.
+	 */
 	@Override
 	public boolean isPushable() {
-		return super.isPushable() && surface() == null;
+		return super.isPushable() && surface() == null && (wings == null || !wings.aloft());
+	}
+
+	/** Whether it is on its way through the air to that place. */
+	final boolean landsAt(Vec3 at) {
+		return wings != null && wings.landsAt(at);
 	}
 
 	/** Client: how it is drawn turned to its {@link #surface}. */

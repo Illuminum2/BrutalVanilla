@@ -33,14 +33,14 @@ class FlightViewTest {
 		Flyer flyer = new Flyer(EAGLE);
 		Pilot pilot = new Pilot(flyer, DT);
 		FlightView view = new FlightView(EAGLE);
-		pilot.leap(0, 2.6, 3.1, 20);
+		pilot.leap(0, 2.6, 3.1, 20, 0);
 		FlightPose before = null;
 		long signal = FlightSignal.of(flyer);
 		view.tick(from == 0 ? FlightSignal.NONE : signal, 0);
 		for (int tick = 0; tick < 700; tick++) {
 			pilot.surroundings(0, 30, Double.NEGATIVE_INFINITY, 0);
 			if (tick < 300) {
-				pilot.circle(16, 5, 0, 12, 1, 8, 0.8);
+				pilot.circle(16, 5, 5, 0, 12, 1, 8, 0.8);
 			} else if (tick < 360) {
 				pilot.dive(20, -30, 0, 25);
 			} else {

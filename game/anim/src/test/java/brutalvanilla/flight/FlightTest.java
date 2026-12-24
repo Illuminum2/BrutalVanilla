@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.function.DoubleBinaryOperator;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /** The laws a flight keeps whatever is asked of it, and that the pilot gets birds of two kinds where they want to go. */
@@ -143,7 +144,7 @@ class FlightTest {
 			if (radius == 0) {
 				flight.pilot.toward(0, 50 - flight.y, 1000, frame.cruise(), 1);
 			} else {
-				flight.pilot.circle(radius - flight.x, 50 - flight.y, -flight.z, radius, -1, frame.cruise(), 1);
+				flight.pilot.circle(radius - flight.x, 50 - flight.y, 50 - flight.y, -flight.z, radius, -1, frame.cruise(), 1);
 			}
 			flight.moved();
 			if (i >= 400) {
@@ -172,7 +173,7 @@ class FlightTest {
 		double steepestBank = 0;
 		for (int i = 0; i < 1200; i++) {
 			flight.look(1.15 * EAGLE.cruise() / EAGLE.glideRatio());
-			flight.pilot.circle(16 - flight.x, 30 - flight.y, -flight.z, 16, -1, EAGLE.cruise(), 0.6);
+			flight.pilot.circle(16 - flight.x, 28 - flight.y, 32 - flight.y, -flight.z, 16, -1, EAGLE.cruise(), 0.6);
 			flight.moved();
 			steepestBank = Math.max(steepestBank, Math.abs(flight.flyer.bank()));
 		}
@@ -186,9 +187,9 @@ class FlightTest {
 	void fromACliffItGlidesFromTheGroundItBeats() {
 		for (Airframe frame : BIRDS) {
 			Flight cliff = new Flight(frame, 30);
-			cliff.pilot.leap(0, 2.2, 0.8, -10);
+			cliff.pilot.leap(0, 2.2, 0.8, -10, 0);
 			Flight ground = new Flight(frame, 0);
-			ground.pilot.leap(0, 2.6, 3.1, 10);
+			ground.pilot.leap(0, 2.6, 3.1, 10, 0);
 			for (int i = 0; i < 50; i++) {
 				cliff.look(0);
 				cliff.pilot.toward(0, -10, 60 - cliff.z, frame.cruise(), 0.8);
@@ -202,6 +203,70 @@ class FlightTest {
 			assertTrue(ground.beats > 2, "beats " + ground.beats);
 			assertTrue(ground.lowest >= 0 && ground.y > 1, "height " + ground.y + ", lowest " + ground.lowest);
 		}
+	}
+
+	@Test
+	void dropsOffACliffForSpeedBeforeItClimbs() {
+		for (Airframe frame : BIRDS) {
+			Flight flight = new Flight(frame, 20);
+			flight.pilot.leap(0, 2.2, 0.8, 10, 1);
+			double fastest = 0;
+			for (int i = 0; i < 120; i++) {
+				flight.look(0);
+				flight.pilot.toward(0, 30 - flight.y, 80 - flight.z, frame.cruise(), 0.8);
+				flight.moved();
+				if (flight.y == flight.lowest) {
+					fastest = flight.flyer.speed();
+				}
+			}
+			assertTrue(flight.lowest < 18, "fell to " + flight.lowest);
+			assertTrue(flight.lowest > 1, "pulled out at " + flight.lowest);
+			assertTrue(fastest > 0.9 * frame.cruise(), "came out of it at " + fastest);
+			assertTrue(flight.y > flight.lowest + 1, "and up again, " + flight.y);
+		}
+	}
+
+	@Test
+	void rollsOntoACircleOnceAndStays() {
+		for (Airframe frame : BIRDS) {
+			for (double out : new double[] {2, 16, 50}) {
+				Flight flight = new Flight(frame, 30);
+				flight.flyer.start(0, frame.cruise(), 0);
+				double steepest = 0;
+				for (int i = 0; i < 800; i++) {
+					flight.look(2);
+					flight.pilot.circle(out - flight.x, -5, 5, -flight.z, 16, -1, frame.cruise(), 0.6);
+					flight.moved();
+					double bank = -flight.flyer.bank();
+					steepest = Math.max(steepest, bank);
+					assertTrue(bank > Math.toRadians(-12), "leans the wrong way by " + Math.toDegrees(-bank) + " from " + out);
+				}
+				double held = -flight.flyer.bank();
+				assertEquals(16, Math.hypot(out - flight.x, flight.z), 1.5);
+				assertTrue(steepest < held + Math.toRadians(16), "swings to " + Math.toDegrees(steepest) + " from " + out);
+			}
+		}
+	}
+
+	@Test
+	void roamsFromPatchToPatchNearItsPlace() {
+		Roaming roaming = new Roaming(new Random(7), 16);
+		int patches = 0;
+		double x = 0;
+		double z = 0;
+		for (double t = 0; t < 600; t += DT) {
+			double oldX = roaming.x();
+			double oldRadius = roaming.radius();
+			// It always gets to the patch it is sent to.
+			boolean another = roaming.step(-x, -z, DT);
+			patches += another ? 1 : 0;
+			assertTrue(another || oldX == roaming.x() && Math.abs(roaming.radius() - oldRadius) < 0.1, "wanders in between");
+			assertTrue(Math.hypot(roaming.x(), roaming.z()) < 1.5 * 16 && roaming.radius() > 8 && roaming.radius() < 28);
+			assertTrue(roaming.bottom() < roaming.top());
+			x = roaming.x();
+			z = roaming.z();
+		}
+		assertTrue(patches >= 600 / 50 && patches <= 600 / 18, patches + " patches");
 	}
 
 	@Test
@@ -224,7 +289,7 @@ class FlightTest {
 		DoubleBinaryOperator turned = (from, to) -> Math.abs(Math.IEEEremainder(to - from, 2 * Math.PI));
 		for (Airframe frame : BIRDS) {
 			Flight flight = new Flight(frame, 25);
-			flight.pilot.leap(0, 2.2, 0.8, 1);
+			flight.pilot.leap(0, 2.2, 0.8, 1, 0);
 			double bank = 0;
 			double rolling = 0;
 			double heading = 0;

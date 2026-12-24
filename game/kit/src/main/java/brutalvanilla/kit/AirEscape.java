@@ -113,6 +113,10 @@ public final class AirEscape {
 	private static final double NEAR = 16;
 	/** Roosts a look tries for a clear way. */
 	private static final int ROOSTS = 24;
+	/** Blocks round a landing point in which it notices who else comes down to it. */
+	private static final double SEES_LANDING = 24;
+	/** Blocks from a taken landing point to the furthest it moves aside to. */
+	private static final double BESIDE = 4;
 	/** The columns a look for a roost goes through, the nearest first. */
 	private static final List<BlockPos> COLUMNS = BlockPos.betweenClosedStream(-(int) NEAR, 0, -(int) NEAR, (int) NEAR, 0,
 			(int) NEAR).map(BlockPos::immutable).sorted(Comparator.comparingDouble(at -> at.distSqr(BlockPos.ZERO))).toList();
@@ -368,6 +372,8 @@ public final class AirEscape {
 			if (landing == null) {
 				landing = wings.groundAhead();
 			}
+		} else if (landing != null && mob.thinks() && taken(landing)) {
+			landing = beside(landing);
 		}
 		if (soars) {
 			wings.soar(home.add(0, flying.patrol.height, 0), FlightRoutine.SOAR_RADIUS, flying.speed);
@@ -382,6 +388,21 @@ public final class AirEscape {
 				}
 			}
 		}
+	}
+
+	/** Whether another stands where it would land, or one that has the first claim comes down there. */
+	private boolean taken(Vec3 at) {
+		var body = mob.getBoundingBox().move(at.subtract(mob.position()));
+		return !mob.level().getEntitiesOfClass(AnimatedMob.class, body.inflate(SEES_LANDING), o -> o != mob && o.isAlive()
+				&& (o.isNoGravity() ? o.getId() < mob.getId() && o.landsAt(at) : o.getBoundingBox().intersects(body))).isEmpty();
+	}
+
+	/** The nearest free landing point next to a taken one, on the same crown or ground; null with none. */
+	private @Nullable Vec3 beside(Vec3 taken) {
+		boolean tree = roost(BlockPos.containing(taken));
+		return COLUMNS.stream().filter(at -> at.distSqr(BlockPos.ZERO) <= BESIDE * BESIDE)
+				.map(at -> landingAt(taken.x + at.getX(), taken.z + at.getZ(), tree))
+				.filter(to -> to != null && Math.abs(to.y - taken.y) <= 1 && !taken(to)).findFirst().orElse(null);
 	}
 
 	/**

@@ -16,11 +16,12 @@ FlightGaits <──FlightPose, each frame── FlightView <──FlightSignal�
 | `Airframe` | `:anim` | a bird's numbers, from its mass, wings and cruise |
 | `Flyer` | `:anim` | the physics of one step |
 | `Pilot` | `:anim` | picks bank, load and power to reach a goal |
+| `Roaming` | `:anim` | where a soaring bird circles next |
 | `Wings` | `:kit` | the one adapter to Minecraft: probes, moves the mob, sends |
 | `FlightView`, `FlightPose` | `:anim` | the client's smooth picture of the flight |
 | `FlightGaits` | `:anim` | weights and phase of the clips |
 
-The first three hold no Minecraft class, so unit tests fly a bird for a minute
+The first four hold no Minecraft class, so unit tests fly a bird for a minute
 in a millisecond.
 
 ## Using it
@@ -30,7 +31,8 @@ a clip:
 
 | `mob.wings()` | Does |
 |---|---|
-| `soar(centre, radius, speed)` | circles wide round a place, at its height |
+| `soar(place, area, speed)` | drifts about over a place at its height, on air that rises by day |
+| `circle(centre, radius, speed, effort)` | climbs to a height round a place and circles there, by its own beats |
 | `toward(to, speed, effort)` | flies there and past |
 | `land(place, speed, effort)` | glides in, flares and touches down: `FLYING`, `LANDED` or `BLOCKED` |
 | `dive(at, speed)` | folds its wings and stoops |
@@ -65,16 +67,30 @@ arrive, and circles down when it is too high. A `SOARER` lets its speed sag and
 then gives a few firm beats; a `FLAPPER` beats steadily and no deeper than it
 must. There is no random number in any of it.
 
+Onto a circle it eases: from outside along a line that touches it, from inside on the
+one arc that does, so it rolls in once and stays.
+
 `Wings` looks ahead every fifth tick: a height-map read for every block along the curve it
 flies, and more only when something stands there. It climbs over what it can,
 turns aside from what it cannot, gently if that clears it, and near a landing
 with something in front of it comes in from a free side.
 
+### Soaring
+
+A soaring bird does not keep to one circle. `Roaming` gives it a patch of rising air
+over the area, for 20 to 45 seconds, then another: it glides on there, a little
+faster, and circles anew, round the way that turns it least. While it circles, the
+patch slowly grows, narrows and lets it climb and sink. The patches come from the
+animal's own id, so they are the same after a look away; the motion between them is the
+model's alone. Rising air blows only in a patch, by day, under open sky, and weakly
+near the ground: there the bird beats until the air carries it.
+
 ### Take-off and landing
 
 From the ground a bird leaps and beats hard, and climbs away at the shallow
-angle its power allows. From a height with nothing before it it drops off and
-glides. It lands by gliding down to just above the place, then opening wings and
+angle its power allows. From a height, `Wings` looks for the edge ahead and how far
+down it goes beyond: with air enough to pull out in, the bird tips over the edge,
+falls on still wings until it has its speed, and swings up or glides on. It lands by gliding down to just above the place, then opening wings and
 tail (`flare`) until it hangs just over it. A landing that gets too fast or too
 high is flown again; that is a go-round, not a failure.
 

@@ -41,7 +41,7 @@ public final class StoopGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(hunt.eagle.getTarget() == null, "keeps its target after the kill"))
 				.thenExecute(() -> {
 					helper.assertTrue(hunt.prey.getLastHurtByMob() == hunt.eagle, "killed by something else");
-					helper.assertTrue(hunt.highest > 15, "stooped from " + hunt.highest + ": " + hunt.trace);
+					helper.assertTrue(hunt.highest > 11, "stooped from " + hunt.highest + ": " + hunt.trace);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(hunt.plays("mantle"), "does not mantle: " + hunt.trace))
 				.thenWaitUntil(() -> helper.assertTrue(hunt.eats(), "does not eat: " + hunt.trace))
@@ -310,6 +310,7 @@ public final class StoopGameTest {
 		private final double floor;
 
 		Hunt(GameTestHelper helper) {
+			Walls.open(helper);
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
 					helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);

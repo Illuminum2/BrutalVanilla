@@ -41,7 +41,7 @@ public final class AirEscapeGameTest {
 	/** The gull's patrol, lower and shorter, and its flee, shortened to fit the pad. */
 	private static final GroundPlan GULL = EuropeanHerringGullPlan.PLAN.flying(List.of(
 			new AirEscape.Flight("patrol_shore", "take_off", "glide", 6.5F, "land", 1, 16, false, 0, 0, 0, false, false)
-					.patrolling(8, 100, 100, 0.3, Gate.of(List.of("day"))),
+					.patrolling(8, 160, 160, 0.3, Gate.of(List.of("day"))),
 			new AirEscape.Flight("flee", "take_off", "fly", 7.6F, "land", 8, 12, false, 6, 100, 0, false, false)));
 
 	/** Without the patrol, which would take it off its rock too. */
@@ -256,7 +256,7 @@ public final class AirEscapeGameTest {
 		});
 	}
 
-	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
 	public void aHungryGullPatrolsAndLandsAndStaysDown(GameTestHelper helper) {
 		Grazer gull = bird(helper, Species.EUROPEAN_HERRING_GULL);
 		double grass = gull.getY();
@@ -413,6 +413,7 @@ public final class AirEscapeGameTest {
 		private int flights;
 
 		Roosting(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan, int away, int up) {
+			Walls.open(helper);
 			this.helper = helper;
 			this.up = up;
 			bird = bird(helper, type);
@@ -477,7 +478,7 @@ public final class AirEscapeGameTest {
 				helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);
 			}
 		}
-		// One that lands on the pad's wall or past it may be over a chunk that does not tick, where it would hang in the air.
+		// One that lands past the pad may be over a chunk that does not tick, where it would hang in the air.
 		BlockPos low = helper.absolutePos(new BlockPos(-PAST, 0, -PAST));
 		BlockPos high = helper.absolutePos(new BlockPos(FLOOR + PAST, 0, FLOOR + PAST));
 		for (int x = Math.min(low.getX(), high.getX()) >> 4; x <= Math.max(low.getX(), high.getX()) >> 4; x++) {

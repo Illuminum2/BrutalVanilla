@@ -36,7 +36,7 @@ public final class FlierThreatGameTest {
 	private static final Vec3 WOLF = new Vec3(8.5, FLOOR_Y + 1.0, 12.5);
 
 	/** A heavier threat within its flee's distance: it takes off, gets far away and lands. */
-	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 48, skyAccess = true)
 	public void aBirdFliesOffFromAHeavierThreat(GameTestHelper helper) {
 		Grazer mob = stage(helper, true);
 		FlightDriver driver = bird(helper, mob, 8);

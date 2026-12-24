@@ -17,6 +17,7 @@ import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -143,22 +144,26 @@ public final class FlightGameTest {
 				+ " off: " + flier.trace));
 	}
 
-	/** Hungry by day with no carcass: it takes off and circles its soar's height up, round where it started. */
+	/** Hungry by day with no carcass: it takes off and goes round in circles about its soar's height up, near where it started. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void soarsInCirclesByDay(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
 		Vec3 centre = flier.mob.position();
-		Set<Integer> quarters = new HashSet<>();
+		double[] turned = {0};
+		float[] last = {flier.mob.getYRot()};
 		helper.onEachTick(() -> {
 			Vec3 at = flier.mob.position();
 			double out = Math.hypot(at.x - centre.x, at.z - centre.z);
-			if (at.y - centre.y > SOAR_HEIGHT - 1.5 && Math.abs(out - FlightRoutine.SOAR_RADIUS) < 3) {
-				quarters.add((at.x > centre.x ? 1 : 0) + (at.z > centre.z ? 2 : 0));
+			helper.assertTrue(out < 4 * FlightRoutine.SOAR_RADIUS, "strayed " + out + ": " + flier.trace);
+			float turn = Mth.wrapDegrees(flier.mob.getYRot() - last[0]);
+			last[0] = flier.mob.getYRot();
+			if (at.y - centre.y > SOAR_HEIGHT / 2) {
+				turned[0] += turn;
 			}
 		});
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(quarters.size() == 4,
-						"not once round its circle (" + quarters + "): " + flier.trace))
+				.thenWaitUntil(() -> helper.assertTrue(Math.abs(turned[0]) > 360,
+						"not once round a circle (" + turned[0] + " degrees): " + flier.trace))
 				.thenExecute(() -> {
 					helper.assertTrue(flier.driver.where() == Where.AIR, "not in the air: " + flier.trace);
 					helper.assertTrue(flier.driver.behaviour().equals("soar"), "chose " + flier.trace);

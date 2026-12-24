@@ -123,7 +123,7 @@ final class AirFollow {
 			mob.wings().coast();
 			return true;
 		}
-		if (!mob.wings().toward(parent.position(), rule.speed(), Wings.HARD)) {
+		if (!mob.wings().after(parent.position(), rule.speed())) {
 			giveUp();
 			return false;
 		}
@@ -211,7 +211,7 @@ final class AirFollow {
 	/** Whether it can come straight down there, by its parent and on nobody. */
 	private boolean lands(Vec3 to, AnimatedMob parent) {
 		AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(to);
-		return to.distanceTo(parent.position()) <= rule.keepWithin()
+		return to.distanceTo(parent.position()) <= rule.keepWithin() - INSIDE
 				&& mob.level().getFluidState(BlockPos.containing(to)).isEmpty()
 				&& mob.level().noCollision(mob, body.expandTowards(0, FlightDriver.CLEAR, 0).deflate(1.0E-3))
 				&& mob.level().getEntitiesOfClass(LivingEntity.class, body, o -> o != mob && o.isAlive()).isEmpty();

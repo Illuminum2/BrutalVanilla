@@ -61,6 +61,8 @@ public final class Wings {
 	private static final double GENTLE = 0.65;
 	/** Ticks it keeps turning to the side it once chose to get out of the way of something. */
 	private static final int KEEPS_SIDE = 3 * SECOND;
+	/** The share of its height over the ground that a soaring bird lets go again before it climbs. */
+	private static final double SINKS_TO = 0.3;
 	/** Blocks over the ground from which the air rises at its full speed: near it, it only gathers. */
 	private static final double RISES_FROM = 8;
 	/** Where it comes in to a spot from if something stands in the direct way: so far off, at one of these slopes. */
@@ -74,8 +76,12 @@ public final class Wings {
 	/** Radians of bank from which it is turning. */
 	private static final double LEANS = 0.05;
 
-	/** Blocks ahead at which it is clear of its perch, and over which it falls for its first speed. */
-	private static final double CLEARS = 2, DROPS_OVER = 9.5;
+	/** Blocks ahead at which it looks for an edge to drop from, and from there on over which it falls for its first speed. */
+	private static final double EDGE = 2.5, DROPS_OVER = 8;
+	/** Blocks of free air ahead from which on it leaves a perch rather than the ground. */
+	private static final double LEDGE = 3;
+	/** Blocks past an edge at which it no longer stands on it. */
+	private static final double FOOT = 0.4;
 
 	/** Ticks a take-off may wait for the animal to get out of what it does. */
 	private static final int READY = 3 * SECOND;
@@ -88,6 +94,8 @@ public final class Wings {
 	/** A bird that stalls at this speed or a faster one leaps with those; a slower and smaller one in proportion. */
 	private static final double FULL_LEAP = 4.4;
 
+	/** Cosine of the turn of its goal (45 degrees) after which it looks for a new way to leap. */
+	private static final double SAME_WAY = 0.7;
 	/** Ticks on its feet after which a flight that did not mean to land has. */
 	private static final int GROUNDED = 10;
 	/** Blocks moved in {@link #STUCK} ticks below which it does not get on. */
@@ -104,6 +112,8 @@ public final class Wings {
 	/** Ticks since it was to take off. */
 	private int waited;
 	/** The heading it leaps in, degrees. */
+	/** The heading to its goal for which it chose {@link #faces}. */
+	private double bound;
 	private float faces;
 	private int age;
 	private int grounded;
@@ -127,6 +137,8 @@ public final class Wings {
 
 	/** Where it last leapt off. */
 	private Vec3 perch = Vec3.ZERO;
+	/** Blocks from there to the edge it dropped from. */
+	private double edge;
 
 	private double risingAir;
 	private double room;
@@ -139,6 +151,16 @@ public final class Wings {
 		this.mob = mob;
 		flyer = new Flyer(frame);
 		pilot = new Pilot(flyer, TICK);
+	}
+
+	/** Whether it is on its way down to that place. */
+	boolean landsAt(Vec3 at) {
+		return airborne && goal != null && goal.distanceToSqr(at) < 1;
+	}
+
+	/** Whether its wings carry it now, from its leap to its touch-down. */
+	boolean aloft() {
+		return airborne;
 	}
 
 	/** Whether it is taking off or in the air. */
@@ -181,12 +203,21 @@ public final class Wings {
 
 	/** Flies towards a goal. False once it finds no way there; it flies on for whoever asks again. */
 	public boolean toward(Vec3 to, double speed, double effort) {
+		return toward(to, speed, effort, false);
+	}
+
+	/** As {@link #toward}, after another in the air: up on the same rising air that carries that one. */
+	public boolean after(Vec3 other, double speed) {
+		return toward(other, speed, HARD, true);
+	}
+
+	private boolean toward(Vec3 to, double speed, double effort, boolean soars) {
 		if (!ready(to)) {
 			return true;
 		}
 		round = null;
 		boolean way = headway(to, speed);
-		look(to, 0);
+		look(to, soars ? rises(to.y - mob.getY()) : 0);
 		pilot.toward(to.x - mob.getX(), to.y - mob.getY(), to.z - mob.getZ(), speed, effort);
 		step();
 		return way;
@@ -228,32 +259,41 @@ public final class Wings {
 		}
 		boolean inside = roaming.inside(dx, dz);
 		double up = place.y - mob.getY();
+		double low = up + Math.max(roaming.bottom(), -SINKS_TO * (room + up));
 		// Faster through the air that does not carry it.
-		circle(dx + roaming.x(), up + roaming.bottom(), up + roaming.top(), dz + roaming.z(), roaming.radius(),
-				inside ? speed : GLIDES_ON * speed, inside);
+		circle(dx + roaming.x(), low, up + roaming.top(), dz + roaming.z(), roaming.radius(),
+				inside ? speed : GLIDES_ON * speed, CALM, inside);
 	}
 
-	/** Soars in a circle: on the air that rises by day under the open sky, else on beats. */
-	public void circle(Vec3 centre, double radius, double speed) {
+	/** Flies in a circle by its own strength, for one that wants to be up there soon. */
+	public void circle(Vec3 centre, double radius, double speed, double effort) {
 		if (ready(centre)) {
 			double up = centre.y - mob.getY();
-			circle(centre.x - mob.getX(), up, up, centre.z - mob.getZ(), radius, speed, true);
+			circle(centre.x - mob.getX(), up, up, centre.z - mob.getZ(), radius, speed, effort, false);
 		}
 	}
 
-	private void circle(double x, double low, double high, double z, double radius, double speed, boolean warm) {
+	private void circle(double x, double low, double high, double z, double radius, double speed, double effort,
+			boolean warm) {
 		goal = null;
 		round = null;
-		boolean rises = warm && mob.level().isBrightOutside() && mob.level().canSeeSky(mob.blockPosition());
-		double sinks = 1.15 * cruise() / flyer.frame().glideRatio();
-		look(null, rises ? Mth.clamp(sinks + 0.25 * high, 0, sinks + LIFT) * Math.min(1, room / RISES_FROM) : 0);
+		look(null, warm ? rises(high) : 0);
 		if (side == 0 || Math.hypot(x, z) < radius / 2) {
 			// Wherever it comes from, it goes round the way that turns it least.
 			side = Math.abs(flyer.bank()) > LEANS ? flyer.bank() < 0 ? -1 : 1
 					: -Math.cos(flyer.heading()) * x - Math.sin(flyer.heading()) * z < 0 ? -1 : 1;
 		}
-		pilot.circle(x, low, high, z, radius, side, speed, CALM);
+		pilot.circle(x, low, high, z, radius, side, speed, effort);
 		step();
+	}
+
+	/** How fast the air goes up where a bird soars that has {@code high} blocks left to climb, in blocks per second. */
+	private double rises(double high) {
+		if (!mob.level().isBrightOutside() || !mob.level().canSeeSky(mob.blockPosition())) {
+			return 0;
+		}
+		double sinks = 1.15 * cruise() / flyer.frame().glideRatio();
+		return Mth.clamp(sinks + 0.25 * high, 0, sinks + LIFT) * Math.min(1, room / RISES_FROM);
 	}
 
 	/** Flies to a spot and lands on it with its feet. */
@@ -348,8 +388,10 @@ public final class Wings {
 			mob.setNoGravity(false);
 			mob.flightSignal(FlightSignal.NONE);
 		}
-		if (waited == 0) {
-			faces = Mth.wrapDegrees((float) Math.toDegrees(free(headingTo(to))));
+		double way = headingTo(to);
+		if (waited == 0 || Math.cos(way - bound) < SAME_WAY) {
+			bound = way;
+			faces = Mth.wrapDegrees((float) Math.toDegrees(free(way)));
 		}
 		Clip action = mob.action();
 		boolean leaving = action != null && action.name().equals(TAKE_OFF);
@@ -379,11 +421,11 @@ public final class Wings {
 		airborne = true;
 		start();
 		perch = mob.position();
-		room = beyond();
+		lookOverEdge();
 		pilot.surroundings(0, room, Double.NEGATIVE_INFINITY, 0);
-		double[] leap = room < 3 ? FROM_GROUND : pilot.drops() || to.y < mob.getY() - 1 ? TO_DROP : FROM_PERCH;
+		double[] leap = room < LEDGE ? FROM_GROUND : pilot.drops() || to.y < mob.getY() - 1 ? TO_DROP : FROM_PERCH;
 		double share = Math.min(1, flyer.frame().stall() / FULL_LEAP);
-		pilot.leap(mob.getYRot() * Mth.DEG_TO_RAD, leap[0] * share, leap[1] * share, to.y - mob.getY());
+		pilot.leap(mob.getYRot() * Mth.DEG_TO_RAD, leap[0] * share, leap[1] * share, to.y - mob.getY(), edge);
 	}
 
 	/** Takes over one that is in the air already, from before a reload or from another way of moving. */
@@ -497,10 +539,13 @@ public final class Wings {
 	 */
 	private void look(@Nullable Vec3 to, double rises) {
 		if ((age + mob.getId()) % LOOK == 0 || age <= 1) {
-			if (mob.position().subtract(perch).horizontalDistance() > CLEARS) {
+			boolean gone = mob.position().subtract(perch).horizontalDistance() > edge + FOOT;
+			if (gone) {
 				room = below();
 			}
-			lookAhead(to);
+			if (gone || room < LEDGE) {
+				lookAhead(to);
+			}
 		}
 		if (asideLeft > 0) {
 			asideLeft--;
@@ -649,15 +694,21 @@ public final class Wings {
 		return (i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * Math.PI / 4;
 	}
 
-	/** Blocks of free air below the way it leaps off, beyond the edge of what it stands on. */
-	private double beyond() {
+	/** Finds the edge ahead of what it stands on and how far down it goes over the way on from there. */
+	private void lookOverEdge() {
 		double heading = mob.getYRot() * Mth.DEG_TO_RAD;
-		double least = Double.POSITIVE_INFINITY;
-		for (double far = CLEARS; far <= DROPS_OVER; far += 1.5) {
-			least = Math.min(least, mob.getY() - height(mob.getX() - Math.sin(heading) * far,
-					mob.getZ() + Math.cos(heading) * far));
+		edge = 0;
+		while (edge < EDGE && depth(heading, edge + FOOT) < 1) {
+			edge += 0.5;
 		}
-		return least;
+		room = Double.POSITIVE_INFINITY;
+		for (double far = edge + FOOT; far <= edge + DROPS_OVER; far += 1.5) {
+			room = Math.min(room, depth(heading, far));
+		}
+	}
+
+	private double depth(double heading, double far) {
+		return mob.getY() - height(mob.getX() - Math.sin(heading) * far, mob.getZ() + Math.cos(heading) * far);
 	}
 
 	/** Blocks of free air under it. */

@@ -27,12 +27,16 @@ public final class Pilot {
 	private static final double TURN_IN = 1.6;
 	/** Seconds in which it closes on a circle's line: well over {@link #TURN_IN}, or it would swing across. */
 	private static final double JOINS = 4;
+	/** How much faster than it sinks the air must rise before it stops beating to climb, in blocks per second. */
+	private static final double CARRIES = 1;
 	/** How much further than a circle takes it leans to come onto it. */
 	private static final double EASE = Math.toRadians(10);
 	/** The load above its weight it reckons to pull out of a fall with. */
 	private static final double PULL = 0.7;
 	/** A stoop's angle against the ground, at most. */
 	private static final double PLUNGE = Math.toRadians(75);
+	/** Seconds in which a dive bends its path to its goal, and the steepest bank it does so in. */
+	private static final double HOMES = 0.35, DIVE_BANK = Math.toRadians(70);
 
 	private final Flyer flyer;
 	private final double dt;
@@ -53,6 +57,8 @@ public final class Pilot {
 	private boolean settling;
 	/** It has leapt off a height and falls for its first speed. */
 	private boolean dropping;
+	/** Blocks it still has to go to the edge of what it leapt off. */
+	private double edge;
 
 	/** @param dt seconds a step takes */
 	public Pilot(Flyer flyer, double dt) {
@@ -87,12 +93,15 @@ public final class Pilot {
 
 	/**
 	 * Leaps off its feet for a goal: from a height into a drop, which gives it its speed, else into its first beat.
+	 *
+	 * @param edge blocks to the edge it drops from
 	 */
-	public void leap(double heading, double forward, double up, double goalY) {
+	public void leap(double heading, double forward, double up, double goalY, double edge) {
+		this.edge = edge;
 		anew();
 		flyer.start(heading, forward, up);
 		dropping = drops();
-		beating = !dropping && (goalY > 0 || room < pullOut());
+		beating = dropping ? edge > 0 : goalY > 0 || room < pullOut();
 		flyer.leap(heading, forward, up, beating ? 1 : 0);
 	}
 
@@ -140,9 +149,9 @@ public final class Pilot {
 		}
 		double bank = winding != 0 ? steer(0, 0, effort)
 				: round(turnTo(x, z), Math.sqrt(square(x) + square(z)), radius, side, speed, effort);
-		// Below its least height, still wings only where the air rises as fast as it sinks through it.
+		// Below its least height, still wings only once the air carries it up well; it beats up to where it does.
 		double sinks = flyer.speed() * flyer.drag(1 / Math.cos(flyer.bank()));
-		boolean carried = low < (soaring ? 0 : -1) || risingAir > (soaring ? 0.6 : 1) * sinks;
+		boolean carried = low < (soaring ? 0 : -1) || risingAir > (soaring ? 0.6 * sinks : sinks + CARRIES);
 		soaring = high > -2 && carried && !stillDrops(speed) && flyer.speed() > 0.9 * safeSpeed();
 		if (soaring) {
 			soar(bank, speed);
@@ -190,7 +199,15 @@ public final class Pilot {
 		double fast = flyer.speed() / speed;
 		double tuck = climb < -0.3 ? Math.clamp(4 * (1.05 - fast), 0, 1) : 0;
 		double flare = Math.clamp(3 * (fast - 1), 0, 0.6);
-		fly(steer(turnTo(x, z), distance, 1), load(climb, 0.35), 0, flare, tuck);
+		// The lift points to where the path has to bend, sideways and up together: tipping over takes nearly all lift away,
+		// and a bank alone would then turn it no more.
+		double now = Math.max(flyer.speed(), 1);
+		double turn = now * Math.cos(flyer.climb()) * turnTo(x, z) / HOMES;
+		double rise = GRAVITY * Math.cos(flyer.climb()) + now * (climb - flyer.climb()) / HOMES;
+		double bank = Math.clamp(Math.atan2(turn, Math.max(rise, 0)), -DIVE_BANK, DIVE_BANK);
+		// Until it has rolled there, only as much as points the right way.
+		double lift = turn * Math.sin(flyer.bank()) + rise * Math.cos(flyer.bank());
+		fly(bank, Math.max(lift, 0) / GRAVITY, 0, flare, tuck);
 	}
 
 	/** Whether it circles down to a goal below. */
@@ -357,7 +374,15 @@ public final class Pilot {
 		double now = flyer.speed();
 		double safe = safeSpeed();
 		double wanted = Math.max(speed, safe);
-		double enough = stillDrops(wanted) ? wanted : safe;
+		boolean drops = stillDrops(wanted);
+		if (drops && edge > 0) {
+			// A few beats take it over the edge.
+			edge -= flyer.forward() * dt;
+			beating = edge > 0;
+			fly(0, load(0.1, 0.45), beating ? 1 : 0, 0, 0);
+			return;
+		}
+		double enough = drops ? wanted : safe;
 		boolean slow = now < enough;
 		boolean falls = slow && !beating && (mayFall || dropping) && room > pullOut();
 		if (slow) {
