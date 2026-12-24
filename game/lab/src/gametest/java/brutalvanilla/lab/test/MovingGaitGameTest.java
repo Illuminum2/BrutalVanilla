@@ -36,8 +36,8 @@ public final class MovingGaitGameTest {
 
 	@GameTest(structure = PAD, padding = 32)
 	public void birdsFlyOffTheGround(GameTestHelper helper) {
-		aloft(helper, Species.GOLDEN_EAGLE, 7.0F, "fly");
-		aloft(helper, Species.GOLDEN_EAGLE, 8.2F, "glide");
+		aloft(helper, Species.GOLDEN_EAGLE, 8.5F, "fly");
+		aloft(helper, Species.GOLDEN_EAGLE, 10, "glide");
 		aloft(helper, Species.PARROT, 9, "fly");
 		aloft(helper, Species.COMMON_PIPISTRELLE, 6, "fly");
 		helper.succeed();
