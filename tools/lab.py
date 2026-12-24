@@ -125,7 +125,7 @@ def food(mob: str) -> list[dict]:
     """The stage it needs to feed: its food around it unless that is grass."""
     source = basics(mob)[0]["source"]
     if source in FISHED:
-        # The pad is smaller than its flight to other water, so it stands in the shallows from the start.
+        # The pad is smaller than its flight to other water, so it has the water at its feet from the start.
         return [{"piece": "pool", "size": 5, "depth": 1}, {"piece": source, "size": 5}]
     if source in CARCASSES:
         # It walks to it, or eats where it stands (see walks_to_food), so its carcass lies under it.

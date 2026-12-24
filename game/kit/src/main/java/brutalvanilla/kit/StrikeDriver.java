@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, one animal that fishes (#450): finds water in the zones of its {@link StrikeFeed} plan, walks or swims
- * there and carries out the feed. A spot is the top block of water in one of those zones ({@link SwimDriver#zoneAt})
+ * there and carries out the feed. A spot is the top block of water in one of those zones ({@link Wading#catchAt})
  * where its {@link GroundSite#food} has the plan's source, as for a swimmer's food; the kit's own site has none.
  *
  * <p>It owns the animal only while {@link #active()}. The caller ticks it every tick in which nothing more urgent runs,
@@ -63,7 +63,7 @@ public final class StrikeDriver {
 
 	/**
 	 * @param range blocks around it in which it looks for a spot, at most 16: its wander's range, as no feed gives one
-	 * @param swims whether it gets to its spot by swimming, else on foot, wading where the water is shallow
+	 * @param swims whether it gets to its spot by swimming, else on foot, wading where the water is shallow, a wader from the bank where it is not
 	 */
 	public StrikeDriver(StrikeFeed.Plan plan, AnimatedMob mob, GroundSite site, double range, boolean swims, long seed) {
 		this.plan = plan;
@@ -148,7 +148,7 @@ public final class StrikeDriver {
 		nextLook = mob.tickCount + THINK;
 		Spot found = null;
 		// Looking costs a pass over the blocks round it: not while its feed would not start.
-		if (hunger > plan.hungerAbove() && (plan.startZone() == null || plan.startZone().equals(zone(mob.position())))) {
+		if (hunger > plan.hungerAbove() && (plan.startZone() == null || plan.startZone().equals(Wading.standingAt(mob, mob.position(), site)))) {
 			left.removeIf(l -> l.until() <= mob.tickCount);
 			found = nearest();
 			if (found == null) {
@@ -166,7 +166,7 @@ public final class StrikeDriver {
 		Phase before = feed.phase();
 		int actionTicks = mob.action() == null && !mob.hasWaiting() ? 0
 				: Math.max(1, Mth.ceil(mob.secondsLeftIfReleased() * SECOND));
-		Step step = feed.tick(mob.getX(), mob.getY(), mob.getZ(), zone(mob.position()), hunger, actionTicks,
+		Step step = feed.tick(mob.getX(), mob.getY(), mob.getZ(), Wading.standingAt(mob, mob.position(), site), hunger, actionTicks,
 				sensed == null || !usable(sensed) ? List.of() : List.of(sensed));
 		reason = step.reason();
 		spot = step.target();
@@ -219,7 +219,7 @@ public final class StrikeDriver {
 		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-r, -2, -r), feet.offset(r, 1, r))) {
 			double dx = pos.getX() - feet.getX(), dz = pos.getZ() - feet.getZ();
 			if (dx * dx + dz * dz <= range * range && fishable(pos) && (plan.waitZone() == null || room(pos))
-					&& plan.source().where().contains(zone(Vec3.atBottomCenterOf(pos)))) {
+					&& plan.source().where().contains(Wading.catchAt(mob, Vec3.atBottomCenterOf(pos), site))) {
 				found.add(pos.immutable());
 			}
 		}
@@ -232,7 +232,7 @@ public final class StrikeDriver {
 			Vec3 at = Vec3.atBottomCenterOf(pos);
 			boolean near = mob.position().distanceTo(at) <= plan.strikeWithin();
 			if (near ? sees(pos) : plan.speed() > 0 && (swims || path(pos) != null)) {
-				return new Spot(pos.hashCode(), plan.source().name(), at.x, at.y, at.z, zone(at));
+				return new Spot(pos.hashCode(), plan.source().name(), at.x, at.y, at.z, Wading.catchAt(mob, at, site));
 			}
 			leave(pos);
 			if (++tries >= TRIES) {
@@ -246,13 +246,15 @@ public final class StrikeDriver {
 		left.add(new Left(pos, mob.tickCount + AVOID));
 	}
 
+	/** Whether nothing solid stands between its eyes and the water's surface there, over the bank's edge too. */
 	private boolean sees(BlockPos pos) {
-		return mob.level().clip(new ClipContext(mob.getEyePosition(), Vec3.atCenterOf(pos), ClipContext.Block.COLLIDER,
+		return mob.level().clip(new ClipContext(mob.getEyePosition(), Vec3.upFromBottomCenterOf(pos, 0.9), ClipContext.Block.COLLIDER,
 				ClipContext.Fluid.NONE, mob)).getType() == HitResult.Type.MISS;
 	}
 
 	private @Nullable Path path(BlockPos pos) {
-		Path path = mob.getNavigation().createPath(pos, 1);
+		BlockPos bank = Wading.bank(mob, pos);
+		Path path = bank == null ? mob.getNavigation().createPath(pos, 1) : mob.getNavigation().createPath(bank, 0);
 		return path != null && path.canReach() ? path : null;
 	}
 
@@ -316,10 +318,6 @@ public final class StrikeDriver {
 
 	private static boolean water(Level level, BlockPos pos) {
 		return level.getFluidState(pos).is(FluidTags.WATER);
-	}
-
-	private String zone(Vec3 at) {
-		return SwimDriver.zoneAt(mob.level(), at, mob.getBbHeight(), site);
 	}
 
 	private boolean ours(String clip) {

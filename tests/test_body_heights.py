@@ -34,6 +34,12 @@ class WaterlineTests(unittest.TestCase):
         # Its box is 7 pixels high and its legs 2.
         self.assertAlmostEqual(body_heights.afloat("eurasian_otter") * 16, 5.2, delta=0.3)
 
+    def test_only_a_bird_of_the_shallows_wades_to_its_belly(self):
+        # Its back is 10.6 pixels up and its box 17.6.
+        self.assertAlmostEqual(body_heights.belly("heron") * 16, 4.8, delta=0.3)
+        self.assertIsNone(body_heights.belly("golden_eagle"))
+        self.assertIsNone(body_heights.belly("bear"))
+
 
 if __name__ == "__main__":
     unittest.main()

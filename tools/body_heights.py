@@ -1,4 +1,4 @@
-"""How deep an animal lies in the water, measured on its model so that no number is typed in per mob.
+"""How deep an animal floats and wades, measured on its model so that no number is typed in per mob.
 
 The box of an animal says nothing about its body: half of an otter's box is legs. So the heights are taken from the
 cubes of its `swim` clip's mean pose, or as it stands without one.
@@ -97,9 +97,32 @@ def waterline(cubes, bird):
     return max(min(muzzle - NOSTRILS, back - BACK), (under + back) / 2)
 
 
+def plan_profile(mob):
+    return bc.load_toml(bc.ROOT / "mobs" / mob / "behaviour.toml")["profile"]
+
+
+def load(mob):
+    return java.load_bbmodel(bc.ROOT / "mobs" / mob / f"{mob}.bbmodel", java.Log(quiet=True))
+
+
+def is_bird(profile):
+    return "bird" in profile.get("kinds", [])
+
+
 def afloat(mob):
     """Blocks from the feet of a grown one up to the water when it floats."""
-    model = java.load_bbmodel(bc.ROOT / "mobs" / mob / f"{mob}.bbmodel", java.Log(quiet=True))
+    model = load(mob)
     swim = next((clip for clip in model.animations if clip.name.split(".")[-1] == "swim"), None)
-    bird = "bird" in bc.load_toml(bc.ROOT / "mobs" / mob / "behaviour.toml")["profile"].get("kinds", [])
-    return waterline(boxes(model, mean_pose(swim) if swim else {}), bird) / PIXELS
+    cubes = boxes(model, mean_pose(swim) if swim else {})
+    return waterline(cubes, is_bird(plan_profile(mob))) / PIXELS
+
+
+def belly(mob):
+    """Blocks from the feet of a grown wader up to its belly, which it keeps dry: a bird that lives in the shallows.
+
+    None for any other animal: a bear or a moose goes in deeper.
+    """
+    profile = plan_profile(mob)
+    if not is_bird(profile) or "shallows" not in profile.get("zones", []):
+        return None
+    return torso(boxes(load(mob), {})).low[1] / PIXELS

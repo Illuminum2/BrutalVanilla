@@ -94,7 +94,12 @@ first-hand, from where that was last seen (`HerdEscape`, #381).
 
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
-(a provisional number), otherwise `water`. To a water hunter, prey in a hop
+(a provisional number), otherwise `water`. A wading bird (the heron and the
+gull, whose plans name `shallows`) has a stricter measure, `Wading`: its
+belly stays dry, at the height `tools/body_heights.py` takes from the model.
+A whole block of water is then too deep for a heron, and only the thin end of
+flowing water is not; from the bank's edge it
+[fishes as from the shallows](carrion-and-fishing.md#wait-and-strike). To a water hunter, prey in a hop
 with water right under it is still in that water, unless it flies
 (`HoppingPreyGameTest`).
 

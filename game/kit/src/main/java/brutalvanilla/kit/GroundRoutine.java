@@ -1458,7 +1458,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (mob.tickCount < leavesUntil) {
 			return false;
 		}
-		String zone = SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site);
+		String zone = Wading.zoneAt(mob, mob.position(), site);
 		return fishingSeason() && plan.strike().source().where().contains(zone)
 				|| plan.feeds().stream().anyMatch(GroundPlan.Feed::wades) && wadingZone(mob.position()).equals("shallows");
 	}
@@ -2751,7 +2751,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			boolean eats = hunger > plan.hunt().hunt().hungerAbove();
 			// Its feet above the water, as in a hop up the bank, is no depth.
 			if (mob.isInWater() && Set.of("water", "deep")
-					.contains(SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site))) {
+					.contains(Wading.zoneAt(mob, mob.position(), site))) {
 				hunter.quit("water");
 			} else if (noRestHere() == null && plan.wantsRest(tired, now) && (!eats || tired >= hunger)) {
 				hunter.rest("time to rest");
@@ -2796,7 +2796,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		String did = digger.behaviour();
 		if (mob.thinks()) {
 			boolean eats = hunger > plan.dig().dig().hungerAbove();
-			if (mob.isInWater() && !SwimDriver.zoneAt(mob.level(), mob.position(), mob.getBbHeight(), site)
+			if (mob.isInWater() && !Wading.zoneAt(mob, mob.position(), site)
 					.equals("shallows")) {
 				digger.quit("water");
 			} else if (noRestHere() == null && plan.wantsRest(tired, now) && (!eats || tired >= hunger)) {
@@ -3008,7 +3008,7 @@ public final class GroundRoutine implements AnimalRoutine {
 				? "shallows"
 				: mob.level().getFluidState(feet).is(FluidTags.WATER)
 				? feed.wades() ? wadingZone(Vec3.atBottomCenterOf(feet))
-				: SwimDriver.zoneAt(mob.level(), Vec3.atBottomCenterOf(feet), mob.getBbHeight(), site)
+				: Wading.zoneAt(mob, Vec3.atBottomCenterOf(feet), site)
 				: at != null ? at.zone() : climb != null && climb.inTree(feet) ? ClimbRoutine.TREE : GroundSite.GROUND;
 		List<GroundFood.Observation> seen = sources(feed, feet).stream()
 				.map(source -> new GroundFood.Observation(source, zone)).toList();

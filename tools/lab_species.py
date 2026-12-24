@@ -232,8 +232,10 @@ class Species(NamedTuple):
 
     @property
     def shape(self):
+        belly = body_heights.belly(self.mob)
         return (f"BodyShape.of({self.name}Play.SIZE, {self.name}Play.HIT, {self.name}Play.CLIPS)"
-                f".floating({body_heights.afloat(self.mob):.3f}F)")
+                f".floating({body_heights.afloat(self.mob):.3f}F)"
+                + (f".wading({belly:.3f}F)" if belly else ""))
 
 
 def ride_plan(owner, kind):

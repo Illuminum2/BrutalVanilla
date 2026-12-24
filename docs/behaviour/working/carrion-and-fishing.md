@@ -49,8 +49,11 @@ A `wait_and_strike` feed on `water_catch` (heron, northern pike) has
 which finds water with that catch in its zones and runs it on a walker or
 a swimmer. The heron runs it in its ground routine as its only feed. It
 starts between two actions, and a stronger wish to rest ends it until it
-strikes. In the shallows it fishes in, it also preens, rests and wanders
-as on land. Hungry elsewhere, it flies to the nearest shallows it finds
+strikes. It stands on the bank beside water that would wet its belly and
+strikes into it from there, and wades only where the water is
+[thin enough](swimmers.md#depth-of-the-zones) (`Wading`). There it also
+preens, rests and wanders as on land. Hungry elsewhere, it flies to the
+nearest bank or shallows it finds
 (`fly_to_water`, on [`AirEscape`](threat-answers.md#short-flights)). Its hunt for live prey is in [hunting](hunting.md#strike-at-prey-beside-a-feed).
 
 ## The bear's fishing

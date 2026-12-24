@@ -562,9 +562,9 @@ public final class HuntDriver {
 	 * counts only for prey that uses such places: a zebra that walks over a burrow is not in it.
 	 */
 	static String zoneOf(AnimatedMob hunter, LivingEntity other, Profile profile, GroundSite site) {
-		String zone = SwimDriver.zoneAt(hunter.level(), other.position(), hunter.getBbHeight(), site);
+		String zone = Wading.zoneAt(hunter, other.position(), site);
 		if (!profile.places().contains(zone)) {
-			zone = SwimDriver.zoneAt(hunter.level(), other.position(), hunter.getBbHeight(), GroundSite.GRASS);
+			zone = Wading.zoneAt(hunter, other.position(), GroundSite.GRASS);
 		}
 		if (!zone.equals(GroundSite.GROUND)) {
 			return zone;
@@ -573,7 +573,7 @@ public final class HuntDriver {
 	}
 
 	private String zone(Entity other) {
-		return SwimDriver.zoneAt(mob.level(), other.position(), mob.getBbHeight(), GroundSite.GRASS);
+		return Wading.zoneAt(mob, other.position(), GroundSite.GRASS);
 	}
 
 	/**
