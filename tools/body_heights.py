@@ -1,4 +1,5 @@
-"""How deep an animal floats and wades and how far it strikes, measured on its model so that no number is typed in per mob.
+"""How deep an animal floats and wades, how far it strikes and where its mouth is as it eats, measured on its model so that
+no number is typed in per mob.
 
 The box of an animal says nothing about its body: half of an otter's box is legs. So the heights are taken from the
 cubes of its `swim` clip's mean pose, or as it stands without one.
@@ -18,6 +19,10 @@ LIMBS = ("leg", "head", "neck", "tail", "wing", "flipper", "foot", "fin", "arm")
 MUZZLE = 0.5
 # Pixels that stay above the water: of the muzzle, for the nostrils, and of the back.
 NOSTRILS, BACK = 1, 1
+# Parts of a head that eat nothing.
+CROWN = ("ear", "horn", "antler", "tusk", "crest", "comb", "mane")
+# Seconds between the poses a feeding clip is measured at.
+STEP = 0.05
 # A clip holds the values the game gets, mirrored against the model's own in these (bb2java).
 MIRRORED = {"rotation": (-1, -1, 1), "position": (-1, 1, 1)}
 # The share of a bird's body under water: its plumage carries it high.
@@ -169,3 +174,36 @@ def strike(mob):
     """
     return max((clip.get("travel", {}).get("forward", 0) - min(cube.low[2] for cube in cubes) / PIXELS
                 for clip, cubes in hit_cubes(mob, behind=False)), default=None)
+
+
+class Mouthful(NamedTuple):
+    """Where the mouth is at one moment of a feeding clip: blocks ahead of the middle and above the feet."""
+    ahead: float
+    height: float
+
+
+def mouth(cubes):
+    """The index of the cube it takes its food with: the end of a trunk, else the foremost of its head."""
+    trunk = [i for i, c in enumerate(cubes) if any("trunk" in bone for bone in c.bones)]
+    if trunk:
+        return trunk[-1]
+    head = [i for i, c in enumerate(cubes) if "head" in c.bones and not any(part in bone for bone in c.bones for part in CROWN)]
+    return min(head, key=lambda i: (cubes[i].low[2], cubes[i].low[1]), default=None)
+
+
+def eating(mob, actions):
+    """Per clip of these its mouth at its lowest and at its highest while the clip holds."""
+    model = load(mob)
+    at = mouth(boxes(model, {}))
+    if at is None:
+        return {}
+    play = json.loads(java.play_path(bc.ROOT / "mobs" / mob / f"{mob}.bbmodel").read_text())["clips"]
+    clips = {clip.name.split(".")[-1]: clip for clip in model.animations}
+    found = {}
+    for action in actions:
+        start, end = play[action].get("loop") or (0, clips[action].length)
+        cubes = [boxes(model, pose_at(clips[action], start + i * STEP))[at] for i in range(int((end - start) / STEP) + 1)]
+        low, high = min(cubes, key=lambda c: c.low[1]), max(cubes, key=lambda c: c.high[1])
+        found[action] = (Mouthful(-low.low[2] / PIXELS, max(0, low.low[1] / PIXELS)),
+                         Mouthful(-high.low[2] / PIXELS, high.high[1] / PIXELS))
+    return found

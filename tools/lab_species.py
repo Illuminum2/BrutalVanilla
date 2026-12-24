@@ -241,7 +241,16 @@ class Species(NamedTuple):
                 + (f".wading({belly:.3f}F)" if belly else "")
                 + (f".striking({strike:.3f}F)" if strike else "")
                 + (f".kicking({kick:.3f}F)" if kick else "")
+                + mouths(self.mob)
                 + airframe(bc.load_toml(bc.ROOT / "mobs" / self.mob / "behaviour.toml")["profile"]))
+
+
+def mouths(mob):
+    """Where the mouth of an animal is in each clip its plan feeds with, as the kit takes it."""
+    plan = bc.load_toml(bc.ROOT / "mobs" / mob / "behaviour.toml")
+    clips = sorted({b["feed"]["action"] for b in bc.merged_behaviours(plan, bc.Vocab(bc.ROOT)).values() if "action" in b.get("feed", {})})
+    return "".join(f'.eating("{clip}", {low.height:.3f}F, {low.ahead:.3f}F, {high.height:.3f}F, {high.ahead:.3f}F)'
+                   for clip, (low, high) in body_heights.eating(mob, clips).items())
 
 
 def airframe(profile):

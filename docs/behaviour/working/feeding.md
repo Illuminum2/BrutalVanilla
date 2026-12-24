@@ -11,7 +11,8 @@ only. The lab adds marks: a green carpet stands for browse, a red one
 for fruit, a yellow one for roots, a black one for insects, an orange
 one for seeds, a gray one for a ledge, a blue one for cover, a brown one
 for a burrow, a white one for a den and a purple one, on logs one block
-above the grass, for a roost, and a light gray one for the foot of a tree. They are stand-ins and settle
+above the grass, for a roost, and a light gray one for the foot of a tree. Leaves count as browse and logs as wood for an
+animal whose mouth gets to them. They are stand-ins and settle
 nothing about the game's blocks. A marked place also gives its zone, so
 an ibex on a ledge is in the cliff zone and finds no grass there. A
 burrow or den is only its entrance: the animal sleeps visibly on the
@@ -24,6 +25,30 @@ which an animal would sink into, unless it can walk on it.
 With both due, a rest in its sleep time comes first,
 otherwise the stronger drive (#385). With none in reach, or no whole path
 to the nearest, it wanders on and its `reason` says what it lacks.
+
+## Where its mouth gets
+
+An animal eats with its mouth at its food (`FoodReach`). How high and how far
+ahead that is comes from its feeding clip: `tools/body_heights.py` (`eating`)
+measures the mouth over the clip's loop and the generator writes it into
+`BodyShape` (`Mouth`), scaled with the body, so nothing is set per species. A
+site says what food a single block is (`GroundSite.foodAt`) and what the
+animal has under it (`underfoot`).
+
+- **Under it**, the ground it stands on: it grazes at once, with no turn or step.
+- **In front, beside or overhead**, a trunk, a plant or leaves: it stands so
+  that its mouth is in the plant or on the side of the solid block, from the
+  side it comes from if there is room, and turns to it before the clip starts:
+  "turns to its wood". It needs dry ground, room for its body and nothing
+  solid between mouth and food.
+- **Out of reach**, a shrub far below the lowest point of the mouth or leaves
+  over its highest: no food to it. A giraffe takes leaves four blocks up and
+  leaves the shrub at its feet.
+
+A search reads about 10,900 blocks where nothing is found, and some 1,100 more
+for each layer over two that the mouth gets to (one for an elephant, two or
+three for a giraffe). It tries to stand at no more than 24 blocks. Food eaten
+in or on the water and what a climber eats in its tree go by the feet as before.
 
 ## Food in water and shallows
 

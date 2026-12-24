@@ -121,6 +121,11 @@ public final class GroundFlee {
 		return fleeing && (refuge == null || !refuge.used()) ? danger() : null;
 	}
 
+	/** Whether it is swimming to the middle of the water that is its refuge. */
+	boolean swimsOut() {
+		return fleeing && refuge != null && refuge.swimsOut();
+	}
+
 	public Plan plan() {
 		return plan;
 	}

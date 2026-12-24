@@ -383,6 +383,37 @@ public final class CrossWaterGameTest {
 				.thenSucceed();
 	}
 
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void beaverSwimsOutFromTheBankToHide(GameTestHelper helper) {
+		hidesAwayFromTheBank(helper, Species.EURASIAN_BEAVER, "flee", 1.5);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void hippoSwimsOutFromTheBankToHide(GameTestHelper helper) {
+		hidesAwayFromTheBank(helper, Species.COMMON_HIPPOPOTAMUS, "back_to_water", 5.5);
+	}
+
+	/** In water wide enough it hides with some three blocks of it on every side, not at the edge it came in by. */
+	private static void hidesAwayFromTheBank(GameTestHelper helper, EntityType<Grazer> type, String flee, double wolf) {
+		int bank = 10, end = PAD_SIZE - 1;
+		Grazer animal = spawn(helper, type, 7.5, Blocks.AIR);
+		for (int x = bank; x < end; x++) {
+			for (int z = 1; z < end; z++) {
+				water(helper, x, z);
+			}
+		}
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(wolf, GRASS_Y + 1, 12.5));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hiding(animal, flee), "not hiding: " + animal.behaviour() + ", "
+						+ animal.reason() + " at " + helper.relativeVec(animal.position())))
+				.thenExecuteFor(100, () -> {
+					Vec3 at = helper.relativeVec(animal.position());
+					helper.assertTrue(at.x > bank + 3 && at.x < end - 3 && at.z > 4 && at.z < end - 3,
+							"hides by the bank, at " + at);
+				})
+				.thenSucceed();
+	}
+
 	/** With a wolf at {@code wolf} on its side it flees into the channel and stays there. */
 	private static GameTestSequence staysInTheWater(GameTestHelper helper, Grazer animal, double wolf) {
 		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(wolf, GRASS_Y + 1, 12.5));
