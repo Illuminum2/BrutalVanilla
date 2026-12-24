@@ -112,11 +112,6 @@ with = { mob = "chicken" }
 what = "lay_egg should play when the game lays an egg; there is no condition for it, so the plan uses now_and_then"
 
 [[wish]]
-name = "take_off_and_land"
-with = { mob = "chicken" }
-what = "The planned take_off (a jump with hard wing beats onto a fence or roost) and land clips, for flutter_up and going to roost"
-
-[[wish]]
 name = "preen"
 with = { mob = "chicken" }
 what = "The planned preen clip, for a pastime while idle"
