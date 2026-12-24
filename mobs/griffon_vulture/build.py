@@ -50,6 +50,7 @@ import numpy as np
 from brutalvanilla import gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, scale, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
+from brutalvanilla.wingbeat import Beat, SideWing, wing_trims, still, strokes
 
 import texture
 
@@ -100,12 +101,14 @@ def stretched(amount=1.0):
 # the hand lifted z degrees (+z up); the body's rest is PERCH, so rot(-PERCH) lays it level.
 # In flight the neck is drawn in and the head carried a little below the shoulders, level.
 LEVEL = (Pose(body=rot(-PERCH - DIP), neck=rot(8), head=rot(PERCH + DIP - 8), tail=rot(TAIL - 10))
-         | legs(rot(TUCK, 20, 8)))
-GLIDE = LEVEL | wings(rot(0, 90, -84))                      # spread, a slight upward bend
-FLARE = (Pose(body=rot(-PERCH + 35), neck=rot(-10), head=rot(PERCH - 25), tail=rot(TAIL - 20)) | legs(rot(50))
-         | wings(rot(0, 100, -70)))                         # braking: body up, wings forward and up, feet forward
-BACKBEAT = (Pose(body=rot(-PERCH + 45), neck=rot(-10), head=rot(PERCH - 35), tail=rot(TAIL - 35)) | legs(rot(40))
-            | wings(rot(0, 115, -105)))                     # the braking stroke: wings forward and down
+         | legs(rot(TUCK, -2, 0) + pos(-0.4, 2.4, -3.5)))
+GLIDE = LEVEL | wings(rot(0, 91, -85), tip=rot(0, -3, 5))   # soaring: broad and almost flat, the fingers bent up by the load
+BEATING = SideWing(Beat(0.7, slow_down=0.12), span=SPAN, raised=7, depth=33, sweep=92)
+STRETCHED = LEVEL | BEATING.pose()                          # fly at 0 s: the middle of the downstroke
+BRAKING = (Pose(body=rot(-PERCH + 40), neck=rot(-10), head=rot(PERCH - 30), tail=rot(TAIL - 30) + scale(1.3, 1, 1))
+           | legs(rot(45)))                                 # braking: body up and still, feet forward, tail fanned
+FLARE = BRAKING | wings(rot(0, 100, -52), tip=rot(0, -12, -20))      # wings up and forward, the hands trailing
+BACKBEAT = BRAKING | wings(rot(0, 114, -108), tip=rot(0, -2, 16))    # the braking stroke: forward and down
 TOUCH = Pose(body=rot(5), head=rot(-5), tail=rot(-5)) | wings(rot(0, 95, -50))       # feet down, wings held up
 GIVE = (Pose(body=rot(-18) + pos(0, -0.8, 0), neck=rot(-5), head=rot(20), tail=rot(-8))
         | wings(rot(0, 88, -35), span=1.2))
@@ -179,47 +182,10 @@ def sway(mob):
     curve(anim, "head", "rotation", x=wave(1, 4.0, 0.0), y=wave(1.5, 8.0, -0.05))
 
 
-def glide(mob):
-    """Soaring: wings spread with a slight upward bend, held still, the
-    fingers flexing: the game banks the bird."""
-    length = 6.0
-    anim = mob.animation("glide", length, "loop")
-    curve(anim, "body", "rotation", x=-PERCH - DIP)
-    curve(anim, "neck", "rotation", x=8)
-    curve(anim, "head", "rotation", x=PERCH + DIP - 8)
-    curve(anim, "tail", "rotation", x=TAIL - 10 + wave(3, length, 0.25))
-    for side in ("right", "left"):
-        curve(anim, f"wing_{side}", "scale", x=SPAN)
-    curve(anim, "wing_right", "rotation", y=90, z=-84)
-    curve(anim, "wing_left", "rotation", y=-90, z=84)
-    curve(anim, "wing_tip_right", "rotation", z=wave(3, 2))
-    curve(anim, "wing_tip_left", "rotation", z=-wave(3, 2))
-    for side, sign in (("right", 1), ("left", -1)):
-        curve(anim, f"leg_{side}", "rotation", x=TUCK, y=20 * sign, z=8 * sign)
-
-
 def fly(mob):
     """Heavy flapping flight: slow deep beats, 0.7 s each (the real bird about 2-3 a second; slowed to
-    read as heavy). A quick downstroke with the wing flat and stretched, a slower upstroke with the hand
-    bent down and back. At 0 s every part is in GLIDE. One beat, the body still: the flight itself is the game's."""
-    length = 0.7
-    anim = mob.animation("fly", length, "loop")
-    angle = lambda t: 2 * np.pi * np.asarray(t) / length
-    stroke = lambda t: np.sin(angle(t) + 0.2 * np.sin(angle(t)))          # +1 bottom, -1 top; fastest going down
-    reach = lambda t: 6 * stroke(t) * (1 + stroke(t))                     # the wing sweeps forward at the bottom
-    out = lambda t: 0.25 * np.sin(angle(t)) ** 2
-    up = lambda t: (1 - np.cos(angle(t))) / 2                             # 0 mid downstroke, 1 mid upstroke
-    curve(anim, "body", "rotation", x=lambda t: -PERCH - DIP + 2 * np.sin(angle(t)))
-    curve(anim, "neck", "rotation", x=lambda t: 8 - 2 * np.sin(angle(t)))
-    curve(anim, "head", "rotation", x=PERCH + DIP - 8)
-    curve(anim, "tail", "rotation", x=lambda t: TAIL - 10 + 3 * np.sin(angle(t)))
-    for side, sign in (("right", 1), ("left", -1)):
-        curve(anim, f"wing_{side}", "scale", x=SPAN)
-        curve(anim, f"wing_{side}", "rotation", x=lambda t: 12 * up(t),
-              y=lambda t, s=sign: s * (90 + reach(t)), z=lambda t, s=sign: s * (-84 - 38 * stroke(t) + 10 * up(t)))
-        curve(anim, f"wing_{side}", "position", x=lambda t, s=sign: s * out(t))
-        curve(anim, f"wing_tip_{side}", "rotation", y=lambda t, s=sign: -18 * s * up(t), z=lambda t, s=sign: -26 * s * up(t))
-        curve(anim, f"leg_{side}", "rotation", x=TUCK, y=20 * sign, z=8 * sign)
+    read as heavy). The body is still: the way it flies is the game's."""
+    BEATING.fly(mob, LEVEL)
 
 
 def take_off(mob):
@@ -233,7 +199,7 @@ def take_off(mob):
     t.at(1.05, PUSH, ease="in", lag=tips)
     t.at(1.4, LIFT, lag=tips)
     t.at(1.7, BEAT, ease="in", lag=tips)
-    t.at(2.1, GLIDE, lag=tips).hold(until=2.2, lag={})
+    t.at(2.1, STRETCHED, lag=tips).hold(until=2.2, lag={})
     hops = lambda t: 1.5 * (np.sin(np.pi * np.clip((t - 0.55) / 0.3, 0, 1)) + np.sin(np.pi * np.clip((t - 1.0) / 0.3, 0, 1)))
     for part in ("body", "leg_right", "leg_left"):        # the whole bird leaves the ground on each downbeat
         t.add(part, "position", y=hops)
@@ -246,7 +212,7 @@ def land(mob):
     anim = mob.animation("land", 2.2, "once")
     t = Timeline(anim)
     tips = {"wing_tip_right": 0.05, "wing_tip_left": 0.05, "tail": 0.06}
-    t.at(0, GLIDE).at(0.35, FLARE, lag=tips).at(0.55, BACKBEAT, ease="in", lag=tips)
+    t.at(0, STRETCHED).at(0.35, FLARE, lag=tips).at(0.55, BACKBEAT, ease="in", lag=tips)
     t.at(0.78, FLARE, lag=tips)
     t.at(1.0, TOUCH, ease="in", lag=tips)
     t.at(1.2, GIVE, ease="out", lag=tips)
@@ -388,7 +354,9 @@ def build():
     walk(mob)
     breathe(mob)
     sway(mob)
-    glide(mob)
+    still(mob, "glide", GLIDE)
+    strokes(mob, "brake", Beat(0.7), FLARE, BACKBEAT, late={"wing_tip_right": 0.1, "wing_tip_left": 0.1})
+    wing_trims(mob, Pose(tail=rot(-8)) | legs(rot(42)))
     fly(mob)
     take_off(mob)
     land(mob)

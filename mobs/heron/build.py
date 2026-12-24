@@ -47,6 +47,7 @@ import numpy as np
 from brutalvanilla import gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, scale, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
+from brutalvanilla.wingbeat import Beat, still, strokes
 
 import texture
 
@@ -102,9 +103,20 @@ def wings(up=0, tip=0):
 
 CROUCH = Pose(body=rot(-14), neck=rot(-16), neck_upper=rot(10), head=rot(18)) | legs(14)   # the soles flat
 RAISED = CROUCH | legs(14) | wings(60, -20)      # opened and raised for the first downstroke
-TRAIL = 76   # degrees the legs trail back in flight: under the tail, clear of it
-FLYING = Pose(neck=rot(35), neck_upper=rot(-10), head=rot(-25)) | wings() | legs(-TRAIL)
 ANKLE = (1.5, 3.5, -0.5)   # the middle of the texel the leg's two boxes share (right leg)
+TRAIL = 93   # degrees the legs trail back in flight: straight behind the tail
+TRAILING = Pose(leg_right=rot(-TRAIL) + pos(-0.1, 0, 3.5), foot_right=scale(1, 1, 0.5))   # the toes closed
+TRAILING = TRAILING | TRAILING.mirrored()
+# The neck folded in flight: the lower half forward, a keel before the breast, the upper half back over it, the head
+# on the shoulders.
+FOLDED = Pose(neck=rot(-38) + pos(0, -2, 1.5), neck_upper=rot(92), head=rot(-54))
+FLYING = FOLDED | wings() | TRAILING
+GLIDE = FOLDED | wings(9, 13) | TRAILING      # bowed: the arm raised, the hand hanging
+REARED = 30   # degrees the body is tipped up as it brakes
+BRAKING = (Pose(body=rot(REARED), neck=rot(-2), neck_upper=rot(4), head=rot(-REARED - 2), tail=rot(-14) + scale(1.35, 1, 1))
+           | legs(4))
+FLARE = BRAKING | wings(50, 16)                # brake: the wings drawn up, the hands trailing
+BACKBEAT = BRAKING | wings(-16, -14)           # brake: beaten down against the way, the hands bent up
 # Eating: the beak's tip at the ground ahead, the legs upright; the fish lifted; a toss that
 # turns it head first; the throat stretched up while it slides down.
 PICK = Pose(body=rot(-32), neck=rot(-64), neck_upper=rot(8), head=rot(21), leg_right=rot(32), leg_left=rot(32))
@@ -131,7 +143,7 @@ CHEST = Pose(neck=rot(20), neck_upper=rot(-67), head=rot(-43))    # drawn back a
 WING_OUT = 15
 FLANK = Pose(neck=rot(7, 20, 0), neck_upper=rot(-16, 64, 0), head=rot(-43, 58, 0), wing_left=rot(0, 0, -WING_OUT))
 FLANK_RIGHT = FLANK.mirrored()
-POSES = {"stalk": STALK, "strike": STRIKE, "swallow": SWALLOW, "flying": FLYING, "crouch": CROUCH,
+POSES = {"stalk": STALK, "strike": STRIKE, "swallow": SWALLOW, "flying": FLYING, "glide": GLIDE, "flare": FLARE, "backbeat": BACKBEAT, "crouch": CROUCH,
          "raised": RAISED, "pick": PICK, "lift": LIFT, "toss": TOSS, "gulp": GULP, "shifted": SHIFTED,
          "sleeping": SLEEPING, "stretched": STRETCHED, "chest": CHEST, "flank": FLANK, "flank_right": FLANK_RIGHT}
 
@@ -197,7 +209,7 @@ def build(variant=None):
     breathe(mob)
     strike(mob)
     fly(mob)
-    glide(mob)
+    still(mob, "glide", GLIDE)
     brake(mob)
     trims(mob)
     take_off(mob)
@@ -286,20 +298,28 @@ def strike(mob):
     return t.write()
 
 
-FLAP = 0.8   # seconds per wingbeat: slow and deep
+BEAT = Beat(0.8, slow_down=0.15)   # one wing beat: slow and deep
+HAND = 0.1                         # of a beat the hand follows the arm late
+
+
+def fly_wing(sign):
+    """The beat of one wing on top of FLYING (`sign` 1 right, -1 left). On the downstroke it is stretched, its leading
+    edge down and the hand bent up by the load; on the upstroke it is drawn in, the leading edge up, the hand hanging."""
+    side = "right" if sign > 0 else "left"
+    lift = lambda t: -36 * BEAT.stroke(t)
+    return (
+        (f"wing_{side}", "rotation", {"y": lambda t: sign * (5 - 15 * BEAT.up(t)), "z": lambda t: sign * lift(t)}),
+        (f"wing_{side}", "position", {"x": lambda t: sign * ROOT * SPAN * (np.cos(np.radians(np.maximum(lift(t), 0))) - 1)}),
+        (f"wing_{side}", "scale", {"z": lambda t: 0.03 - 0.17 * BEAT.up(t)}),
+        (f"wing_tip_{side}", "rotation", {"y": lambda t: sign * (-10 + 42 * BEAT.up(t, HAND))}),
+        (f"leg_{side}", "rotation", {"x": lambda t: 1.5 * BEAT.stroke(t, 0.2)}))
+
+
 # fly's motion on top of FLYING, per part and channel: take_off fades it in towards its end and land
 # fades it out from its start, so both meet fly in its first pose and moving as it moves there.
-FLY_MOTION = (
-    ("wing_right", "rotation", {"z": wave(-28, FLAP)}),            # 0 s is the middle of the downstroke
-    ("wing_left", "rotation", {"z": wave(28, FLAP)}),
-    ("wing_tip_right", "rotation", {"y": wave(-14, FLAP, 0.2)}),   # +y bends the tip down
-    ("wing_tip_left", "rotation", {"y": wave(14, FLAP, 0.2)}),
-    ("head", "rotation", {"x": wave(-2, FLAP, 0.5)}),
-    ("leg_right", "rotation", {"x": wave(-2, FLAP, 0.3)}),
-    ("leg_left", "rotation", {"x": wave(-2, FLAP, 0.3)}),
-    ("plume", "rotation", {"x": wave(-4, FLAP, 0.1)}),
-    ("plume_tip", "rotation", {"x": wave(-5, FLAP, 0.0)}),
-)
+FLY_MOTION = (*fly_wing(1), *fly_wing(-1),
+              ("plume", "rotation", {"x": lambda t: 4 * BEAT.stroke(t, 0.1)}),
+              ("plume_tip", "rotation", {"x": lambda t: 5 * BEAT.stroke(t, 0.2)}))
 FIT = {"rotation": 0.1, "position": 0.01}   # a loop section's ends, and the joins to fly, meet within 0.2 deg
 
 
@@ -312,50 +332,35 @@ def fly_motion(t, share=lambda tt: 1, shift=0.0):
 
 
 def fly(mob):
-    """Flight: wings spread and beating slow and deep (28 degrees each way), the wing tips
-    following late; the neck folded back onto the shoulders, the legs trailing. The way it
-    flies is the game's (docs/behaviour/working/flight.md)."""
-    anim = mob.animation("fly", FLAP, "loop")
-    t = Timeline(anim, tolerance=FIT)
-    t.at(0, FLYING).hold(until=FLAP)
+    """Flight: the wings beat slow and deep, the hands following late; the neck folded onto the shoulders, the legs
+    trailing. The body is still: the way it flies is the game's (docs/behaviour/working/flight.md)."""
+    t = Timeline(mob.animation("fly", BEAT.length, "loop"), tolerance=FIT)
+    t.at(0, FLYING).hold(until=BEAT.length)
     fly_motion(t)
     return t.write()
 
 
-def glide(mob):
-    """Between beats and coming down: the wings held out a little raised, the tips giving."""
-    length = 4.0
-    anim = mob.animation("glide", length, "loop")
-    t = Timeline(anim, tolerance=FIT)
-    t.at(0, FLYING | wings(6, 6)).hold(until=length)
-    t.add("wing_tip_right", "rotation", y=wave(2, 2))
-    t.add("wing_tip_left", "rotation", y=wave(-2, 2))
-    return t.write()
-
-
 def brake(mob):
-    """Before a landing: tipped up, the neck coming out, the legs forward, one braking stroke down and up,
-    0 s in the middle of the downstroke as in fly."""
-    beat = 0.7
-    neck = lambda n, h: Pose(neck=rot(n), neck_upper=rot(-4), head=rot(h))
-    high = Pose(body=rot(26)) | wings(50, -14) | neck(16, -34) | legs(-14)
-    low = Pose(body=rot(32)) | wings(-18, 10) | neck(6, -34) | legs(-20)
-    anim = mob.animation("brake", beat, "loop")
-    t = Timeline(anim, tolerance=FIT)
-    middle = high.blend(low, 0.5)
-    t.at(0, middle, ease="linear").at(beat / 4, low, ease="out").at(3 * beat / 4, high).at(beat, middle, ease="in")
-    return t.write()
+    """Before a landing: tipped up and still, the neck coming out, the legs reaching down, the tail fanned; the wings
+    beat against the way, 0 s in the middle of the downstroke as in fly."""
+    strokes(mob, "brake", Beat(0.7), FLARE, BACKBEAT, late={"wing_tip_right": 0.1, "wing_tip_left": 0.1})
 
 
 def trims(mob):
-    """What the flight lays on its gaits, provisional until the flight clips are made anew: the tail twisted into
-    a turn, the wing that drops in a stall."""
-    for side, sign in (("right", 1), ("left", -1)):
-        for name, pose in (("turn", Pose(tail=rot(0, 6 * sign, -14 * sign))),
-                           ("stall", Pose(**{f"wing_{side}": rot(0, 0, -25 * sign)}))):
-            t = Timeline(mob.animation(f"trim_{name}_{side}", 1.0, "loop"), tolerance=FIT)
-            t.at(0, pose).hold(until=1.0)
-            t.write()
+    """What the flight lays on its gaits, for the right side and mirrored. Turning, the tail twists into the turn and the
+    trailing legs swing out of it, the head looks into it and stays more level, the inner hand is drawn in. In a stall
+    one wing drops with its hand bent up, the other reaches out, and the body twists after it. Under load the wings bend
+    up, the hands most; just off the ground the legs still hang from the push."""
+    turn = Pose(tail=rot(0, 7, -14) + scale(1.15, 1, 1), head=rot(0, -8, 12), wing_tip_right=rot(0, 9, 0),
+                wing_right=rot(0, -4, 0), wing_left=rot(0, -4, 0), leg_right=rot(0, 5, 0), leg_left=rot(0, 5, 0))
+    stall = Pose(body=rot(0, -3, 5), head=rot(0, 3, -5), tail=rot(-8, 6, -10) + scale(1.2, 1, 1),
+                 wing_right=rot(0, -8, -22), wing_tip_right=rot(0, -20, 0), wing_left=rot(0, -5, -8))
+    for name, pose in (("trim_turn", turn), ("trim_stall", stall)):
+        still(mob, f"{name}_right", pose)
+        still(mob, f"{name}_left", pose.mirrored())
+    load = Pose(wing_right=rot(0, 0, 5), wing_tip_right=rot(0, -11, 0))
+    still(mob, "trim_strain", load | load.mirrored())
+    still(mob, "trim_push", legs(32))
 
 
 def take_off(mob):
@@ -370,8 +375,8 @@ def take_off(mob):
             "wing_tip_right": 0.05, "wing_tip_left": 0.05}
     t.at(0, REST).at(0.3, CROUCH, lag=late)
     t.at(0.55, RAISED, ease="out", lag=late)                       # unfold and raise
-    t.at(0.8, FLYING | wings(-30), ease="in", lag=late)
-    t.at(1.05, RAISED | Pose(neck=rot(20), neck_upper=rot(-5), head=rot(-15)) | legs(-60), lag=late)
+    t.at(0.8, CROUCH.blend(FOLDED, 0.35) | wings(-30, -10) | legs(-32), ease="in", lag=late)   # the push: off the ground
+    t.at(1.05, CROUCH.blend(FOLDED, 0.7) | wings(50, 18) | legs(-62), lag=late)
     t.at(1.6, FLYING, lag={})                                       # the second stroke into fly
     t.add("body", "position", y=between(lambda tt: 1.7 * np.sin(np.pi * np.clip((tt - 0.55) / 1.05, 0, 1)),
                                         0.5, 1.6, fade=0.05))
@@ -400,7 +405,7 @@ def land(mob):
     behind = float(np.interp(REACH, sole.stance_angle(np.linspace(0, -6, 601)), np.linspace(0, 6, 601)))
     upright = lambda pitch: Pose(body=rot(pitch)) | legs(-pitch)
     t = Timeline(anim, tolerance=FIT)
-    t.at(0, FLYING | legs(0))
+    t.at(0, FLYING | Pose(**{leg: rot(0) + pos(*TRAILING.move(leg).position) for leg in LEGS}))
     t.at(0.4, upright(26) | wings(50, -14) | Pose(neck=rot(16), neck_upper=rot(-4), head=rot(-34)))
     t.at(0.65, upright(32) | wings(-18, 10) | Pose(neck=rot(6), head=rot(-34)), ease="in")
     t.at(0.9, upright(28) | wings(52, -14) | Pose(neck=rot(0), head=rot(-28)))

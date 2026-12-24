@@ -366,8 +366,9 @@ public final class StoopGameTest {
 			return eagle.action() != null && eagle.action().name().equals(clip);
 		}
 
+		/** It is in its dive; the clip {@code stoop} comes only just before the hit. */
 		boolean stoops() {
-			return plays("stoop");
+			return eagle.reason().startsWith("stoops at the");
 		}
 
 		boolean eats() {

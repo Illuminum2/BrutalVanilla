@@ -282,7 +282,15 @@ means = "Low and slow: bent legs, body and head low, placed steps with pauses"
 [stoop]
 kind = "motion"
 play = "action"
-means = "The strike at the end of a dive, over the flight's gaits: the head goes with the feet to the prey"
+from = "dive"
+to = "glide"
+means = "The strike at the end of a dive: the feet swing forward to the prey, the wings thrown open"
+
+[skid]
+kind = "motion"
+play = "action"
+from = "brake"
+means = "A prey taken at full speed on the ground: sliding on with it, thrown back on the heels with the wings up, until the mark `stop`; then upright, the wings folded"
 
 [strike]
 kind = "motion"

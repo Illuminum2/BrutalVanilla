@@ -225,11 +225,11 @@ Additions lie on top, each a `trim` clip, each optional:
 
 | Trim | Holds, at full weight | Weight |
 |---|---|---|
-| `trim_turn_right`, `trim_turn_left` | tail and wing tips steering | turn rate / 80° a second |
-| `trim_stall_right`, `trim_stall_left` | that wing dropped and twisted | `stall`, shared by the bank |
+| `trim_turn_right`, `trim_turn_left` | tail twisted into the turn, head more level, inner hand drawn in | turn rate / 80° a second |
+| `trim_stall_right`, `trim_stall_left` | that wing dropped, the body twisted after it | `stall`, shared by the bank |
 | `trim_strain` | wings at a steep angle to the air, tips bent up | `strain` |
-| `trim_flare` | wings twisted back, tail fanned, legs forward | `flare` |
-| `trim_push` | legs stretched behind | `push` |
+| `trim_flare` | the same for a bird without `brake`; both have the same weight, so a bird with `brake` needs none | `flare` |
+| `trim_push` | legs still hanging from the push | `push` |
 
 Bank, pitch and heading turn the whole body and are never in a clip. What else a
 source may use is in `FlightPose`: beat phase, rate and depth, climb, airspeed over
@@ -249,6 +249,37 @@ large a turn to blend joint by joint.
 - `glide` and `dive` hold still.
 - A trim holds an offset, never a beat.
 - The left side mirrors the right.
+- `take_off` ends and `land` starts in the first frame of `fly`, the wings in the middle of
+  the downstroke, or the wings jump at the change.
+- The feet are out of sight in `fly` and `glide`, turned back and drawn into the belly. A
+  heron's trail straight behind the tail instead, and a chicken's hang.
+- The body is held in one pose in `brake` too; only the wings beat.
+
+`tools/brutalvanilla/wingbeat.py` has what the birds share. `Beat` is the course of one
+beat, with a downstroke a little longer than the upstroke for a large bird. `strokes`
+beats between two poses, `still` holds one. `SideWing` is the wing of a bird whose wing
+rests folded along the flank and spreads to the side (eagle, vulture, gull, parrot):
+stretched on the downstroke, drawn in on the upstroke, the hand late. `wing_trims` makes
+the trims. A new bird needs its poses and a few numbers:
+
+| Bird | Beat | Reads as |
+|---|---|---|
+| Golden eagle | 0.6 s | powerful, soars with raised wings and spread fingers |
+| Griffon vulture | 0.7 s | heavy, soars broad and almost flat |
+| Heron | 0.8 s | slow and deep on bowed wings, neck folded, legs trailing |
+| Gull | 0.36 s | easy, the wrist always bent |
+| Parrot | 0.25 s | fast and shallow, the long tail straight |
+| Capercaillie | 0.3 s | whirring, glides on stiff, slightly bowed wings |
+| Chicken | 0.16 s | flapping wide with the legs hanging |
+
+The length is that of the clip alone; in the game the beat's rate is the flight's.
+
+### The end of a stoop
+
+`stoop` is the strike: from the dive the feet swing forward and the wings open, and the
+prey is hit at the mark `hit`. `skid` follows when the feet meet the ground after a kill:
+leaning back behind the feet, wings up and wide; at the mark `stop` the body tips over
+them with a small hop. The mover brings the speed evenly to 0 at that mark.
 
 `tools/brutalvanilla/flight.py` holds the clips to this in `assets.py check`. It
 samples the blends of `glide`, `fly` and `brake` over 24 phases and weights in

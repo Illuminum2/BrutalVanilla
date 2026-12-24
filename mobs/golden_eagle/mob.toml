@@ -16,12 +16,15 @@ tools = "build.py with a coding agent"
 walk = "Slow rolling stride on alternating feet, the body rolling over the planted foot"
 breathe = "The body widens and narrows, one breath in 1.2 s"
 preen = "Beak through the chest feathers, along the wing feathers and back to the chest (the loop), then a whole-body rouse shake"
-glide = "Soaring on spread wings with flexing finger feathers"
-brake = "Reared up with the feet forward, the wings beating against the way"
+glide = "Soaring on spread wings in a shallow V, held still"
+brake = "Reared up with the feet out and the tail fanned, the wings beating forward against the way"
 dive = "Falling with the wings swept back, half closed"
-trim_turn = "The tail twisted into the turn"
-trim_stall = "The wing of that side drops"
-stoop = "The strike at the end of a dive: the head bends down to the feet"
+trim_turn = "The tail twisted into the turn, the head level, the inner hand drawn in"
+trim_stall = "The wing of that side drops, the body twists after it"
+trim_strain = "The wings bent up by the load, the hands most"
+trim_push = "The legs still stretched from the push off the ground"
+stoop = "The strike at the end of a dive: the feet swing forward, the wings are thrown open, the head bends to the prey"
+skid = "Slides on over the ground on its prey, thrown back on its heels with the wings up, tips forward with a hop and folds its wings"
 take_off = "A deep crouch and heavy first wing beats"
 fly = "Flapping flight: deep, laboured beats, the hands folding on the upstroke"
 land = "Rears up with two braking strokes, feet swung forward; touches down and folds its wings"
@@ -41,7 +44,8 @@ preen = { loop = [0.625, 3.875], claims = ["head"] }
 eat_ground = { loop = [0.72, 3.12], claims = ["head"], marks = { sound = 1.15 } }
 mantle = { loop = [1.4, 5.4], claims = ["body", "wing_right", "wing_left"] }
 sleep = { loop = [3.6, 9.6], hurry = { from = 12.5, to = 13.3, least = 0.4 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
-stoop = { marks = { sound = 1.8, hit = 2.05 } }
+stoop = { marks = { sound = 0.45, hit = 0.6 } }
+skid = { marks = { stop = 0.7 } }
 
 [planned]
 run = "Two-footed hops with a half-opened wing flap, the walk's fast form"
