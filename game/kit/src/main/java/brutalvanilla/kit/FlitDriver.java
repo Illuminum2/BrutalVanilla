@@ -52,6 +52,11 @@ public final class FlitDriver implements AnimalRoutine {
 	private static final double PASSES = 2;
 	/** Blocks from its roost at which it leaves its wings for the straight way in. */
 	private static final double DOCKS = 2.5;
+	/**
+	 * Blocks from its roost within which it aims at the roost itself, no longer jinking: too near to turn in, its wings
+	 * then carry it past and round again, where an aim ahead of it would keep it circling about the roost.
+	 */
+	private static final double LINES_UP = 8;
 	/** Ticks between two jinks, from and up to; how far off its way one leads, in degrees, and up or down (estimates). */
 	private static final int JINKS_FROM = 5, JINKS_TO = 13;
 	private static final double JINKS_ASIDE = 65, JINKS_UP = 0.3;
@@ -71,6 +76,14 @@ public final class FlitDriver implements AnimalRoutine {
 	 */
 	private static final int STALL = 2 * SECOND, AVOID = 60 * SECOND;
 	private static final double HEADWAY = 0.1;
+	/** As {@code STALL}, on its wings to its roost: it may first have to turn about, and once past it come round again. */
+	private static final int COMES_ROUND = 6 * SECOND;
+	/**
+	 * Blocked further than {@code FAR} blocks from its roost, what lies between is not at the roost: it flits on and
+	 * tries again after {@code RETRY} ticks, from somewhere else.
+	 */
+	private static final double FAR = 12;
+	private static final int RETRY = 8 * SECOND;
 	/** Blocks beside, and above or below, its roost of the points a way round may go by. Provisional lab numbers. */
 	private static final int[] BESIDE = {-4, -2, 0, 2, 4}, UPWARD = {-2, -1, 0, 2, 4};
 	/**
@@ -379,7 +392,9 @@ public final class FlitDriver implements AnimalRoutine {
 					mob.setNoGravity(true);
 				}
 				mob.wings().takeOff();
-				aim(aboveGround(routine.airborneTarget(random, mob.getX(), mob.getZ())));
+				aim(aboveGround(tired > routine.rest().tiredAbove()
+						? routine.homewardTarget(random, mob.getX(), mob.getZ(), home.getX() + 0.5, home.getZ() + 0.5)
+						: routine.airborneTarget(random, mob.getX(), mob.getZ())));
 			}
 		}
 	}
@@ -517,14 +532,17 @@ public final class FlitDriver implements AnimalRoutine {
 			onward();
 			return;
 		}
+		boolean straight = current == Choice.TO_ROOST && (left < DOCKS || wentRound);
 		if (left < best - HEADWAY) {
 			best = left;
 			stalled = 0;
-		} else if (++stalled >= STALL) {
+		} else if (++stalled >= (current == Choice.TO_ROOST && !straight ? COMES_ROUND : STALL)) {
 			if (current != Choice.TO_ROOST) {
 				onward();
+			} else if (left > FAR) {
+				giveUpRoost(RETRY);
 			} else if (wentRound) {
-				giveUpRoost();
+				giveUpRoost(AVOID);
 			} else {
 				wentRound = true;
 				search = new Search();
@@ -532,8 +550,13 @@ public final class FlitDriver implements AnimalRoutine {
 			}
 			return;
 		}
-		if (current == Choice.TO_ROOST && (left < DOCKS || wentRound)) {
-			head(way.scale(Math.min(left, fly.speed() / SECOND) / left));
+		if (straight) {
+			double step = fly.speed() / SECOND;
+			Vec3 along = way.scale(Math.min(left, step) / left);
+			// Hardly lower than its goal it is up at once, or it would hang at the edge of a carpet it roosts on.
+			head(way.y > 0 && way.y <= step ? along.with(Direction.Axis.Y, way.y) : along);
+		} else if (current == Choice.TO_ROOST && left < LINES_UP) {
+			mob.wings().toward(target, fly.speed(), Wings.HARD);
 		} else {
 			mob.wings().toward(mob.position().add(jink(way, left)), fly.speed(), Wings.HARD);
 		}
@@ -597,13 +620,14 @@ public final class FlitDriver implements AnimalRoutine {
 			reason = "blocked: going round to its " + routine.rest().at();
 			aim(legs.poll());
 		} else {
-			giveUpRoost();
+			giveUpRoost(AVOID);
 		}
 	}
 
-	private void giveUpRoost() {
+	/** @param ticks how long it leaves its roost alone */
+	private void giveUpRoost(int ticks) {
 		reason = "gave up its " + routine.rest().at() + " for now";
-		avoidLeft = AVOID;
+		avoidLeft = ticks;
 		choose(null, null);
 	}
 
@@ -723,11 +747,15 @@ public final class FlitDriver implements AnimalRoutine {
 		stalled = 0;
 	}
 
-	/** Where it hangs: its body just below its ceiling, else at the bottom of its home's block. */
+	/** Where it hangs: its body just below its ceiling, else at the bottom of its home's block, on a carpet or the like. */
 	private Vec3 roost() {
 		Vec3 at = Vec3.atBottomCenterOf(home);
 		double ceiling = ceiling();
-		return Double.isNaN(ceiling) ? at : at.add(0, ceiling - mob.getBbHeight(), 0);
+		if (!Double.isNaN(ceiling)) {
+			return at.add(0, ceiling - mob.getBbHeight(), 0);
+		}
+		VoxelShape floor = mob.level().getBlockState(home).getCollisionShape(mob.level(), home);
+		return floor.isEmpty() ? at : at.add(0, floor.max(Direction.Axis.Y), 0);
 	}
 
 	/**

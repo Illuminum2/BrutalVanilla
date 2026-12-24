@@ -129,17 +129,20 @@ falls evenly meanwhile. It flies on the flight model at full effort and jinks:
 every 5 to 13 ticks it picks a new way up to 65 degrees aside of its point and a
 little above or below it, so it never flies straight for a second and rolls from
 one steep turn into the next (estimates, tuned on films). A point counts as
-reached from 2 blocks off. The last 2.5 blocks to its roost, and the way round to
-one it cannot see, it is led straight along, off its wings. Tired or at its rest's time of day it flies to
+reached from 2 blocks off. Within 8 blocks of its roost it stops jinking and lines
+up with it. The last 2.5 blocks to its roost, and the way round to one it cannot
+see, it is led straight along, off its wings. Tired or at its rest's time of day it flies to
 its roost, hangs there just below the ceiling and lets go into flight. The
 ceiling is the underside of the block above its roost's block, or of a top
 slab in that block; one that starts below it, as a fresh spawn does, draws up
 to it within a few ticks. With nothing overhead it hangs at the bottom of its
-roost's block. Its
+roost's block, or on what covers that, such as a carpet. Its
 rest's `wake` is `hurry`: hit as it hangs, it drops at once; a rest that ends
 of itself lets go at its clip's own pace. On
-the ground only its `fly_to` that starts there runs. A
-point it cannot get to is dropped. Near its roost it comes in from a side
+the ground only its `fly_to` that starts there runs, towards its roost if it is
+tired. A point it stops coming nearer to for 2 seconds is dropped, its roost only
+after 6, as it may have to turn about first. Blocked more than 12 blocks from its
+roost it flits on and tries again after 8 seconds. Near its roost it comes in from a side
 with a free way, so it can get under a ceiling;
 a roost with no such way is left alone for a minute. In water it takes off
 at once, a threat to watch or not. It is given its roost and keeps it over a
