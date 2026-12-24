@@ -15,6 +15,7 @@ from typing import NamedTuple
 import bb2java as java
 import behaviour_check as bc
 import body_heights
+import endurance
 import flight_plan
 from climb_plan import compile_climb
 from flit_plan import compile_flit
@@ -247,6 +248,7 @@ class Species(NamedTuple):
                 + (f".grubbing({grub:.3f}F)" if grub is not None else "")
                 + breath(plan)
                 + grip(self.mob)
+                + endurance.java(plan, bc.Vocab(bc.ROOT))
                 + airframe(plan["profile"]))
 
 
@@ -428,6 +430,7 @@ package brutalvanilla.lab;
 
 import brutalvanilla.flight.Airframe;
 import brutalvanilla.kit.BodyShape;
+import brutalvanilla.kit.Endurance;
 import brutalvanilla.kit.Grip;
 import brutalvanilla.kit.Ride;
 import brutalvanilla.lab.gen.*;
@@ -487,6 +490,7 @@ import brutalvanilla.kit.AnimalRoutines;
 import brutalvanilla.kit.AnimalSpecies;
 import brutalvanilla.kit.AnimalSpecies.Kind;
 import brutalvanilla.kit.BodyShape;
+import brutalvanilla.kit.Endurance;
 import brutalvanilla.kit.Grip;
 import brutalvanilla.kit.GroupMakeup;
 import brutalvanilla.kit.HuntRoutine.Profile;

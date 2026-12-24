@@ -147,6 +147,7 @@ public final class SwimThreats {
 	private final AnimatedMob mob;
 	private final HitRecovery threats;
 	private final Random random;
+	private final HeadTurns turns;
 	private @Nullable Response response;
 	/** The nearest threat at the last think. */
 	private @Nullable LivingEntity threat;
@@ -180,16 +181,18 @@ public final class SwimThreats {
 	private boolean asleep;
 	private String reason = "calm";
 
-	/** @param threats tells what counts as a threat */
-	SwimThreats(Plan plan, GroundPlan.@Nullable Young young, AnimatedMob mob, HitRecovery threats, Random random) {
+	/** @param threats tells what counts as a threat; {@code turns}: its head while it is awake */
+	SwimThreats(Plan plan, GroundPlan.@Nullable Young young, AnimatedMob mob, HitRecovery threats, Random random,
+			HeadTurns turns) {
 		this.plan = plan;
 		this.young = young;
 		this.mob = mob;
 		this.threats = threats;
 		threats.huntersByDeed = true;
 		this.random = random;
+		this.turns = turns;
 		mob.showWary(this::spotted);
-		mob.showHead(() -> asleep);
+		mob.showHead(() -> asleep, turns);
 	}
 
 	/** {@code spotted}, as {@link GroundRoutine}'s. */
@@ -451,14 +454,15 @@ public final class SwimThreats {
 	 */
 	private void sense(boolean asleep) {
 		this.asleep = asleep;
+		boolean headDown = asleep || turns.down();
 		LivingEntity attacker = mob.getLastHurtByMob();
 		threat = null;
 		double best = plan.senses();
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(best),
 				o -> GroundRoutine.stalks(o, mob) || o.isAlive() && threats.isThreat(o)
-						|| GroundRoutine.wary(o, mob, plan.senses(), asleep))) {
+						|| GroundRoutine.wary(o, mob, plan.senses(), headDown))) {
 			double d = mob.distanceTo(other);
-			if (d <= Math.min(GroundRoutine.seenFrom(other, mob, plan.senses(), asleep), best) && mob.hasLineOfSight(other)) {
+			if (d <= Math.min(GroundRoutine.seenFrom(other, mob, plan.senses(), headDown), best) && mob.hasLineOfSight(other)) {
 				threat = other;
 				best = d;
 			}

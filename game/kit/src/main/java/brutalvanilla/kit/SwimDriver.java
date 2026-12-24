@@ -74,6 +74,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final double AT_TURN = 0.005;
 	/** Provisional: seconds until it looks for a way round again after it found none. */
 	private static final int NO_WAY = 10;
+	/** Ticks a pastime has to last for the animal to doze in it: the seal's bask, not a wallow. */
+	private static final int DOZES_FROM = 60 * SECOND;
 	/** Blocks a tick it goes up or down at most, and blocks above a dive's block its feet stay, to be inside it. */
 	static final double CLIMB = 0.1, IN_BLOCK = 0.25;
 	/** Blocks its mouth goes into the bed as it feeds off it: a pixel. */
@@ -112,6 +114,7 @@ public final class SwimDriver implements AnimalRoutine {
 	private final SwimCalls calls;
 	private final HitRecovery recovery;
 	private final Glance glance;
+	private final HeadTurns turns;
 	/** Null for one no food in a player's hand draws. */
 	private final @Nullable Tempt tempt;
 	private final @Nullable SwimThreats threats;
@@ -224,9 +227,10 @@ public final class SwimDriver implements AnimalRoutine {
 		calls = new SwimCalls(routine.calls(), mob, random);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		glance = new Glance(mob);
+		turns = new HeadTurns(mob, routine.rest().action().clip(), seed);
 		tempt = routine.tempt().isEmpty() ? null : new Tempt(mob, routine.tempt());
 		recovery.tempt = tempt;
-		this.threats = threats == null ? null : new SwimThreats(threats, routine.young(), mob, recovery, random);
+		this.threats = threats == null ? null : new SwimThreats(threats, routine.young(), mob, recovery, random, turns);
 		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed, site);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
@@ -577,11 +581,13 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		if (hunts(answers, surfaces)) {
 			glance.stop();
+			turns.tick(false);
 			return;
 		}
 		if (answers) {
 			glance.stop();
 		}
+		turns.tick(!answers && !glance.on());
 		glance.tick();
 		swim();
 		if (answers || surfaces) {
@@ -1355,6 +1361,12 @@ public final class SwimDriver implements AnimalRoutine {
 		hunger *= Math.max(0, holdLeft) / (double) holdTotal;
 	}
 
+	/** Whether it dozes off in a long pastime on land that holds its head, or looks up from such a doze. */
+	private boolean dozes() {
+		return holdTotal >= DOZES_FROM && !mob.isInWater() && mob.isHeld() && !mob.hasWaiting() && !turns.headFree()
+				&& turns.turn() == mob.action().name().equals(action.clip());
+	}
+
 	/** A bout under way: ended when its routine says so, or at the end of its hold. */
 	private void hold(double tired, boolean open, String zone) {
 		if (current == Choice.PASTIME) {
@@ -1363,6 +1375,8 @@ public final class SwimDriver implements AnimalRoutine {
 				if (routine.urged() != null && routine.urged().pastime().action() == action) {
 					urge = 0;
 				}
+			} else if (dozes()) {
+				mob.start(turns.turn() ? routine.rest().action().clip() : action.clip());
 			}
 			return;
 		}

@@ -22,6 +22,7 @@ public final class RealisticHuntGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
 	private static final int SECOND = 20;
+	private static final Vec3 MIDDLE = new Vec3(12.5, 2.0, 12.5);
 	private static final Vec3 HUNTER = new Vec3(5.5, 2.0, 12.5);
 	private static final Vec3 PREY = new Vec3(16.5, 2.0, 12.5);
 
@@ -79,6 +80,27 @@ public final class RealisticHuntGameTest {
 				// Under the 30 s it leaves that animal alone, though it is as hungry as before and near.
 				.thenExecuteFor(20 * SECOND, () -> helper.assertTrue(
 						!lion.mob.behaviour().equals("hunt"), "hunts again: " + lion.trace))
+				.thenSucceed();
+	}
+
+	/** It wakes and would run, from wherever the lion came. */
+	@GameTest(structure = PAD, maxTicks = 4800, padding = 40)
+	public void aLionHoldsOnToADeerItLeapsOn(GameTestHelper helper) {
+		grass(helper);
+		double angle = helper.getLevel().getRandom().nextDouble() * 2 * Math.PI;
+		var lion = new Animal(helper, Species.LION, MIDDLE.add(10 * Math.cos(angle), 0, 10 * Math.sin(angle)), "day");
+		var deer = new Animal(helper, Species.RED_DEER, MIDDLE, "morning");
+		deer.outlasts();
+		deer.mob.drives(0, 1, false);
+		Vec3[] hit = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(deer.hits > 0, "not hit: " + lion.trace + deer.trace))
+				.thenExecute(() -> {
+					helper.assertTrue(lion.said("close enough to strike"), "no pounce: " + lion.trace);
+					hit[0] = deer.mob.position();
+				})
+				.thenExecuteFor(4 * SECOND, () -> helper.assertTrue(deer.mob.position().distanceTo(hit[0]) < 2,
+						"ran off: " + lion.trace + deer.trace))
 				.thenSucceed();
 	}
 

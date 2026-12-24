@@ -282,6 +282,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private @Nullable AnimatedMob caller;
 	/** Whom it glances at, for {@code lookTicks} more; and the hurt animal it comes to until {@code comeUntil}. */
 	private @Nullable Entity lookAt, comeTo;
+	private final HeadTurns turns;
 	private int lookTicks, comeUntil;
 	/** Up after a hit woke it ({@link GroundPlan.Recovery}): who hit it, and ticks since a threat was last sensed. */
 	private boolean recovering;
@@ -290,6 +291,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Its carrion feed's choice and its walk to the carcass and meal there; null without one in its plan (#450). */
 	private final @Nullable PredatorFeed carrion;
 	private final @Nullable PredatorFeedDriver scavenger;
+	private final MealPlace mealPlace;
 	/** Its fishing; null without it in its plan (#450). */
 	private final @Nullable StrikeDriver fisher;
 	/** The behaviours its plan writes as its own steps (#385); one runs at a time. */
@@ -334,12 +336,13 @@ public final class GroundRoutine implements AnimalRoutine {
 		// Animals that come together do not all choose in one tick.
 		nextChoice = mob.getId() % THINK;
 		due = new boolean[plan.pastimes().size()];
+		turns = new HeadTurns(mob, plan.rest().action().clip(), seed);
 		mob.showDoing(() -> new GroundPastimes.Doing(behaviour(), feeding()));
 		this.site = site;
 		profiles = prey;
 		mob.showKill(new Kill());
 		mob.showWary(this::spotted);
-		mob.showHead(this::headDown);
+		mob.showHead(this::headDown, turns);
 		spawn = mob.blockPosition();
 		stroll = plan.wander();
 		random = new Random(seed);
@@ -374,6 +377,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		carrion = feed == null ? null : new PredatorFeed(feed.feed(), null);
 		fisher = plan.strike() == null ? null
 				: new StrikeDriver(plan.strike(), mob, site, plan.wander().radius(), false, seed);
+		mealPlace = new MealPlace(mob);
 		scavenger = carrion == null ? null : new PredatorFeedDriver(carrion, behaviour -> feed.action().hold()
 				.sample(random));
 		steps = plan.steps().stream().map(own -> new PlanSteps(own, mob, seed)).toList();
@@ -1055,6 +1059,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (lookTicks > 0 && lookTicks-- > 0 && response == null && !hunting() && lookAt.isAlive()) {
 			mob.getLookControl().setLookAt(lookAt);
 		}
+		turns.tick(lookTicks == 0 && response == null && !hunting() && !headDown());
 		hunger = clock.hunger(hunger);
 		tired = clock.tired(tired, current == plan.rest().action() && mob.isHeld()
 				&& mob.phase() == MobAnimation.Phase.HOLD, holdLeft);
@@ -2142,12 +2147,13 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */
 	private void sense(double range) {
+		boolean down = headDown() || turns.down();
 		LivingEntity nearest = null;
 		double best = range;
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class,
-				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o) || wary(o, mob, range, headDown()))) {
+				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o) || wary(o, mob, range, down))) {
 			double d = mob.distanceTo(other);
-			if (d <= Math.min(seenFrom(other, mob, range, headDown()), best) && mob.hasLineOfSight(other)) {
+			if (d <= Math.min(seenFrom(other, mob, range, down), best) && mob.hasLineOfSight(other)) {
 				nearest = other;
 				best = d;
 			}
@@ -2817,6 +2823,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (eating || --lookLeft <= 0) {
 			seen = carcasses(feed.reach() + KEEP_TRACK);
 			lookLeft = THINK;
+		}
+		Seen carcass = eating ? null : seen.stream().filter(s -> scavenger.follows(s.id())).findFirst().orElse(null);
+		if (carcass != null && mealPlace.goesRound(new Vec3(carcass.x(), carcass.y(), carcass.z()), carrionSpeed())) {
+			reason = "going round the carcass to a free side";
+			return;
 		}
 		Step step = scavenger.tick(mob.getX(), mob.getY(), mob.getZ(), hunger, seen);
 		hunger = step.hunger();

@@ -7,7 +7,7 @@ The pages of [working.md](../working.md), which has the overview and every headi
 | [Owners and the player](owner-and-player.md) | How a ground animal answers a player: tempting, owning, the shoulder, greeting, riding, a chest, dye. |
 | [Feeding](feeding.md) | What a feed eats and where, the lab's coloured marks, food in water, and which of several feeds, rests and wanders runs. |
 | [Home, rest and time of day](home-rest-and-time.md) | How far an animal goes from its home, when it sleeps and wakes, and the four phases of the day. |
-| [Ground, water and changing mode](ground-and-water.md) | Which ground a walk may use, how a ground animal crosses water, and `change_mode`. |
+| [Ground, water and changing mode](ground-and-water.md) | Which ground a walk may use, how running tires an animal, how a ground animal crosses water, and `change_mode`. |
 | [Pastimes, groups, calls and hibernation](pastimes-groups-and-calls.md) | What an idle animal does: pastimes, regrouping, calls, and the winter sleep. |
 | [Forms and young](forms-and-young.md) | Which form an animal is, how the young follow, are born and grow up. |
 | [Threats](threats.md) | How a ground animal senses a threat, alerts, warns, defends, flees or takes refuge, and what fear does to its sleep. |
