@@ -25,7 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", "reactions",
              "interaction", "wish", "answer", "scenario", "owner"}
 PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
-PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape"}
+PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings"}
+WING_STYLES = {"flapper", "soarer"}   # brutalvanilla.flight.Airframe.Style
+FLIGHT_GAITS = {"fly", "glide", "brake", "dive"}  # a flight blends them by itself, whatever the plan's moves are
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
 YOUNG_KEYS = {"mass", "care", "follows", "months", "defence", "bold"}
 # How a parent of its own species cares for the young; a player as owner is [owner] (#252).
@@ -232,6 +234,7 @@ class Checker:
             for key in set(senses) - {"sight", "eyes", "hearing"}:
                 self.error(f"profile.senses.{key}", "not a sense (smell comes with scent, later)")
         self.check_moves(p.get("moves", {}), p.get("top", {}))
+        self.check_wings(p.get("wings"), "fly" in p.get("moves", {}))
         for mode in p.get("escape", []):
             self.expect(mode in p.get("moves", {}), f"profile.escape.{mode}", "not a mode of profile.moves")
         forms = p.get("forms", {})
@@ -293,6 +296,19 @@ class Checker:
             expected = self.vocab.game_speed(real, mode)
             self.expect(abs(speed - expected) <= self.vocab.speed["tolerance"] * expected, f"{key}.{gait}",
                         f"the top gait is {speed}; {real} m/s scales to {expected:.2f}")
+
+    def check_wings(self, wings, flies):
+        """What a flier's flight is worked out from, with its mass (docs/behaviour/working/flight.md)."""
+        if not self.expect(flies == (wings is not None), "profile.wings", "for an animal with profile.moves.fly, and only for it"):
+            return
+        if wings is None:
+            return
+        for key in ("span", "area"):
+            value = wings.get(key)
+            self.expect(isinstance(value, (int, float)) and value > 0, f"profile.wings.{key}", "metres, or square metres")
+        self.expect(wings.get("style") in WING_STYLES, "profile.wings.style", " or ".join(sorted(WING_STYLES)))
+        for key in set(wings) - {"span", "area", "style"}:
+            self.error(f"profile.wings.{key}", "not a field of wings")
 
     def check_mass(self, key, mass):
         self.expect(isinstance(mass, (int, float)) and mass > 0, key, "kilograms, a positive number")
@@ -637,10 +653,11 @@ class Checker:
             self.error(key, f"{k!r}: one of mob, kind, archetype")
 
     def check_coverage(self):
+        winged = "wings" in self.plan.get("profile", {})
         for name, clip in sorted(self.card.clips.items()):
             if clip["play"] in ("action", "gesture") and "every" not in clip and name not in self.played:
                 self.warn(f"clip {name}", f"the card's {clip['play']} {name} is played by no behaviour")
-            if clip["play"] == "gait" and name not in self.played:
+            if clip["play"] == "gait" and name not in self.played and not (winged and name in FLIGHT_GAITS):
                 self.warn(f"clip {name}", f"the gait {name} is in no profile.moves")
 
 

@@ -54,6 +54,11 @@ class OtherPlans(unittest.TestCase):
         self.addCleanup(shutil.rmtree, root)
         return [k for k, _ in errors(bc.check(root, [mob]))]
 
+    def test_wings(self):
+        self.assertIn("profile.wings.span", self.check("heron", "span = ", "span = -"))
+        self.assertIn("profile.wings.style", self.check("heron", 'style = "flapper"', 'style = "hoverer"'))
+        self.assertIn("profile.wings", self.check("bison", "[profile.moves", "[profile.wings]\nspan = 1.0\n\n[profile.moves"))
+
     def test_strike_slot(self):
         found = self.check("northern_pike", 'strike = { action = "attack", gait = "swim" }\nstrike_within',
                            'strike = { gait = "swim" }\nstrike_within')

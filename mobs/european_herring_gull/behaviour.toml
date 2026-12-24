@@ -27,6 +27,11 @@ ground = 1                      # behaviour.md: walks 0.5 to 1
 swim = 1                        # estimate: paddling
 fly = 12                        # estimate: about 40 km/h
 
+[profile.wings]
+span = 1.4                         # m, estimate: 1.25 to 1.55 m
+area = 0.2                         # m2, both wings and the body between; estimate
+style = "soarer"
+
 [profile.young]
 mass = 0.3                      # estimate: a downy chick walking about the colony
 follows = "main"

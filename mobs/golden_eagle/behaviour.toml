@@ -25,6 +25,11 @@ fly = { fly = 7.0, glide = 8.2 }   # glide from profile.top; glide is the top; f
 ground = 0.5                    # estimate: a walk; the hop (run) is planned
 fly = 14                        # behaviour.md: soaring about 45 to 52 km/h
 
+[profile.wings]
+span = 2.04                        # m, Wikipedia: 1.8 to 2.3 m, mean about 2.04
+area = 0.6                         # m2, both wings and the body between; estimate: wing loading near 7 kg/m2
+style = "soarer"
+
 [profile.young]
 mass = 3.5                      # estimate: leaves the nest near adult size
 follows = "main"

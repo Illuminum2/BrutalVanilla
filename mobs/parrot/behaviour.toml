@@ -26,6 +26,11 @@ fly = { fly = 8.7 }             # fly from profile.top
 ground = 0.35                   # behaviour.md: a waddle, about 0.3
 fly = 15.6                      # behaviour.md: up to about 56 km/h
 
+[profile.wings]
+span = 1.0                         # m, estimate: a large macaw
+area = 0.18                        # m2, both wings and the body between; estimate
+style = "flapper"
+
 [profile.young]
 mass = 0.9                      # estimate: chicks leave the nest hole at adult size
 follows = "main"

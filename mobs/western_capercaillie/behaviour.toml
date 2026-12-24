@@ -31,6 +31,11 @@ sex = "female"
 mass = 2.0                      # behaviour.md: half the cock's weight
 bold = 0.15
 
+[profile.wings]
+span = 1.15                        # m, estimate: 0.9 to 1.25 m
+area = 0.19                        # m2, both wings and the body between; estimate: short, broad wings under a heavy body
+style = "flapper"
+
 [profile.young]
 mass = 0.3                      # estimate: a chick of a few weeks
 follows = "female"

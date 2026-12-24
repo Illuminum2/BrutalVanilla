@@ -30,6 +30,11 @@ sex = "male"
 mass = 2.8                      # estimate
 bold = 0.4                      # estimate: a rooster faces down small threats
 
+[profile.wings]
+span = 0.75                        # m, estimate
+area = 0.12                        # m2, both wings and the body between; estimate
+style = "flapper"
+
 [profile.young]
 mass = 0.1                      # estimate: a chick of a few weeks
 follows = "main"
