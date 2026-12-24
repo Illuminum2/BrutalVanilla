@@ -20,14 +20,14 @@ class AirEscapePlanTests(unittest.TestCase):
 
     def test_a_flutter_beside_a_run(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "chicken")
-        self.assertIn('new AirEscape.Flight("flutter_up", null, "fly", 4.3F, null, 2, 5, false, 3, 0, 0, true, true)',
+        self.assertIn('new AirEscape.Flight("flutter_up", null, "fly", 4.3F, null, 5, 8, false, 3, 0, 0, true, true)',
                       routines["air"])
         self.assertIn('new GroundFlee.Plan("flee", "run", 3.4F, 12, 100, 12,', routines["threats"])
         self.assertFalse([d for d in deferred if d in ("alert", "flee", "flutter_up") or d.startswith("threat")])
 
     def test_a_burst_into_a_tree(self):
         routines, _ = ground_plan.compile_plan(ROOT, "western_capercaillie")
-        self.assertIn('8, 30, true, 12, 100, 0, true, false)', routines["air"])
+        self.assertIn('40, 80, true, 12, 100, 0, true, false)', routines["air"])
         self.assertNotIn("recovery", routines)
 
     def test_a_flight_to_the_zone_it_feeds_in(self):
