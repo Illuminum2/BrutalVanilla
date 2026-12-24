@@ -244,6 +244,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private boolean following;
 	/** Whether it went after its group in its hurry when it last set out; counts only while {@link #following}. */
 	private boolean hurrying;
+	/** The one it set out for; counts only while {@link #following}. */
+	private @Nullable AnimatedMob goesTo;
 	/** How far its group was where its last path ended, and the tick from which it may follow it again. */
 	private double pathFrom;
 	private int regroupFrom;
@@ -2788,7 +2790,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	/**
 	 * Once idle, before a new feed, rest or wander: walks back to its group when left behind, until a member is
 	 * within keep_within. True while it does, and on the think it stops, so the routine chooses nothing else. One that
-	 * gets no nearer, as across a cliff or a river, gives up and sees to its other needs for a while.
+	 * gets no nearer, as across a cliff or a river, gives up and sees to its other needs for a while. On its way it
+	 * keeps to the one it set out for also when a dip or a tree hides it, as a young one does to its parent.
 	 */
 	private boolean regroup() {
 		mob.parent(parent());
@@ -2808,6 +2811,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		// A call reaches further than its sight, so it goes to the caller, seen or not.
 		AnimatedMob mate = caller != null ? caller
 				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight(), o -> true);
+		if (mate == null && following && goesTo != null && goesTo.isAlive() && goesTo.level() == mob.level()
+				&& mob.distanceTo(goesTo) <= follow.sight()) {
+			mate = goesTo;
+		}
+		goesTo = mate;
 		String who = mob.parent() != null ? "parent" : "group";
 		double nearest = mate == null ? Double.POSITIVE_INFINITY : mob.distanceTo(mate);
 		if (following && caller == null && follow.regrouped(nearest)) {
