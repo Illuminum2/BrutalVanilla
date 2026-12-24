@@ -177,13 +177,11 @@ public final class WaterHuntDriver {
 		random = new Random(seed);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, swallows() ? "" : routine.eatKill().name()),
 				behaviour -> eatLeft);
-		mob.showHunt(this::closesInOn, other -> false, other -> false, other -> false);
-	}
-
-	/** Whether it swims at its prey and could take this animal too, which then sees it from near; lurking still it is not seen. */
-	private boolean closesInOn(LivingEntity other) {
-		Prey seen = phase == Phase.STALK || phase == Phase.CHASE ? sense(other) : null;
-		return seen != null && routine.refuses(seen) == null;
+		// Calm, it is not wary of at all: one that lies in wait is not to be noticed. Nor is a lurker's strike a charge,
+		// or it would lose its surprise.
+		mob.showHunt(other -> phase == Phase.STALK && takes(other), other -> !routine.waits()
+				&& (phase == Phase.POUNCE || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
+				other -> false, this::takes);
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. */

@@ -182,6 +182,7 @@ public final class SwimThreats {
 		this.plan = plan;
 		this.mob = mob;
 		this.threats = threats;
+		threats.huntersByDeed = true;
 		this.random = random;
 		mob.showWary(this::spotted);
 		mob.showHead(() -> asleep);
@@ -437,7 +438,8 @@ public final class SwimThreats {
 
 	/**
 	 * The nearest threat in sight within its alert's distance, a hunter that stalks it only from near
-	 * ({@link HuntRoutine#stalkSeen}), or the mob whose hit it has not answered.
+	 * ({@link HuntRoutine#stalkSeen}), or the mob whose hit it has not answered. A hunter that could take it is none by
+	 * its type: only as it stalks, charges or, on the ground, is seen about.
 	 */
 	private void sense(boolean asleep) {
 		this.asleep = asleep;

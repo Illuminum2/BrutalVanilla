@@ -49,7 +49,8 @@ swimmers; fliers and vanilla animals never spot).
 
 A game may have a hunting cat in the
 `threats` tag. One that takes an animal is still no threat to it by the tag
-(`GroundRoutine.isThreat`; a swimmer or flier does not go by this yet). While one stalks, every animal its diet takes counts it
+(`GroundRoutine.isThreat`, `HitRecovery.isThreat` for a swimmer; a flier does
+not go by this yet). While one stalks, every animal its diet takes counts it
 as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 #385): a third of the distance it senses other threats at, and not at all
 with its head down, eating or asleep. The third is provisional. While its
@@ -63,8 +64,9 @@ that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
 animals never spot, so nothing holds still for them. The crouch before a pounce
 is still the stalk, and unseen as it holds still, until its feet leave the ground.
 Once a ground hunter leaps or runs, it is a threat like any other to every animal its diet takes, not
-only to the one it runs at (`AnimatedMob.charges`). A swimmer's lunge is not:
-its prey sees it by the stalk's rule while it swims at it, but not while it lurks.
+only to the one it runs at (`AnimatedMob.charges`). So is a hunter in the water
+that swims at its prey, silent or not. A lurker is none: not while it lurks, nor
+as it strikes, and it is seen by the stalk's rule only as it glides up.
 A calm ground hunter, awake, with no hunt on and not eating, counts as a threat to what its diet takes by the stalk's
 rule, from a third of the distance and not with its head down (`GroundRoutine.wary`, the owner on #385); fliers do not mind it yet. A possible later step is the full
 distance: the owner wants to look at it again once hunts succeed more often, as prey would then keep clear of every
