@@ -34,8 +34,9 @@ a clip:
 | `soar(place, area, speed)` | drifts about over a place at its height, on air that rises by day |
 | `circle(centre, radius, speed, effort)` | climbs to a height round a place and circles there, by its own beats |
 | `toward(to, speed, effort)` | flies there and past |
+| `after(other, speed)` | follows another in the air, on the same rising air |
 | `land(place, speed, effort)` | glides in, flares and touches down: `FLYING`, `LANDED` or `BLOCKED` |
-| `dive(at, speed)` | folds its wings and stoops |
+| `dive(at, speed)` | folds its wings and stoops at a point, which the caller sets ahead of prey that runs |
 | `coast()` | flies on with no goal |
 | `stop()`, `letGo()` | ends the flight here; drops out of the air's hold |
 
@@ -80,10 +81,18 @@ with something in front of it comes in from a free side.
 A soaring bird does not keep to one circle. `Roaming` gives it a patch of rising air
 over the area, for 20 to 45 seconds, then another: it glides on there, a little
 faster, and circles anew, round the way that turns it least. While it circles, the
-patch slowly grows, narrows and lets it climb and sink. The patches come from the
+patch slowly grows, narrows and lets it climb and sink, by at most 0.3 of its height
+over the ground. The patches come from the
 animal's own id, so they are the same after a look away; the motion between them is the
 model's alone. Rising air blows only in a patch, by day, under open sky, and weakly
 near the ground: there the bird beats until the air carries it.
+
+### A dive
+
+`dive` folds the wings and points the lift, sideways and up together, to where the path
+has to bend: nose down there is little lift, and a bank alone would hardly turn it.
+A `StoopDriver` starts one between 1.2 and 1.9 blocks across for each block down and at
+most 15 degrees off its heading. From nearer the wings cannot tip the path over in time.
 
 ### Take-off and landing
 
@@ -93,6 +102,10 @@ down it goes beyond: with air enough to pull out in, the bird tips over the edge
 falls on still wings until it has its speed, and swings up or glides on. It lands by gliding down to just above the place, then opening wings and
 tail (`flare`) until it hangs just over it. A landing that gets too fast or too
 high is flown again; that is a go-round, not a failure.
+
+Two birds that want the same place do not push each other off it: the later one sees
+it taken from 24 blocks and lands within four blocks beside it. In the air birds do not
+push one another at all, since a push is no part of the model.
 
 ## Data of a species
 
@@ -183,12 +196,12 @@ no wing passes through the body.
 
 | | Budget | Measured |
 |---|---|---|
-| Physics and pilot, per bird and tick | 1 µs | BUDGET_PHYSICS |
-| Whole flight on the server, with probes, per bird and tick | 10 µs | BUDGET_SERVER |
-| `FlightView` and weights, per bird and frame | 2 µs | BUDGET_CLIENT |
+| Physics and pilot, per bird and tick | 1 µs | 0.20 µs for one bird, 0.24 for a hundred |
+| Whole flight on the server, with probes, per bird and tick | 10 µs | 1.0 to 1.2 µs with a hundred eagles; 28 to 56 with a single one, before the JVM has compiled it |
+| `FlightView` and weights, per bird and frame | 2 µs | 0.4 to 0.8 µs with a hundred eagles, 1.6 to 1.9 with one |
 | Sent | 60 bytes a second | one long every 3 ticks |
 
-Nothing is allocated in the physics.
+Measured on the owner's Mac. Nothing is allocated in the physics.
 
 ## What it replaced
 

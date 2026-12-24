@@ -36,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  * lands. On the ground it walks to food that lies near. Each think on its way to food it looks again: it keeps to its
  * carcass while that lies there, else it turns to the nearest.
  *
- * <p>A place it cannot land at, or a carcass it came down short of, it gives up for a while and chooses again. A carcass
+ * <p>A place it cannot land at, or a carcass it came down short of twice in a row, it gives up for a while and chooses again. A carcass
  * it gave up counts as none; with its ledge given up it comes down where it is and stays down. While the nearest of
  * {@link Carrion}'s is one it gave up, it does not see one of those farther off.
  *
@@ -57,7 +57,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>A young one keeps to its parent ({@link AirFollow}) where a grown one would soar, fly to its rest place or idle.
  *
- * <p>One saved in the air flies on after the load and chooses afresh. Deferred: wing timing (#253).
+ * <p>One saved in the air flies on after the load and chooses afresh.
  */
 public final class FlightDriver implements AnimalRoutine {
 	private static final int THINK = 10;

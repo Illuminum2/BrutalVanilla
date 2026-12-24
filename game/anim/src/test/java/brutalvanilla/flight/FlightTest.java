@@ -249,6 +249,38 @@ class FlightTest {
 	}
 
 	@Test
+	void divesOntoStandingAndRunningPrey() {
+		double reach = 1.4;
+		double dive = 24;
+		for (double above : new double[] {9, 13, 20}) {
+			for (double slope : new double[] {1.2, 1.5, 1.9}) {
+				for (double off : new double[] {-15, 0, 15}) {
+					for (double runs : new double[] {0, 5}) {
+						Flight flight = new Flight(EAGLE, above);
+						double preyX = 0;
+						double preyZ = slope * above;
+						double lead = Math.min(1.5, Math.hypot(above, preyZ) / (dive / 2));
+						flight.flyer.start(Math.atan2(-runs * lead, preyZ) + Math.toRadians(off), 8, 0.3);
+						double nearest = above;
+						while (nearest > reach && flight.y > 0 && flight.time < 6) {
+							double away = Math.hypot(Math.hypot(preyX - flight.x, preyZ - flight.z), flight.y);
+							lead = Math.min(1.5, away / Math.max(dive / 2, flight.flyer.speed()));
+							flight.look(0);
+							flight.pilot.dive(preyX + runs * lead - flight.x, -flight.y, preyZ - flight.z, dive);
+							flight.moved();
+							preyX += runs * DT;
+							nearest = Math.min(nearest,
+									Math.hypot(Math.hypot(preyX - flight.x, preyZ - flight.z), flight.y));
+						}
+						assertTrue(nearest <= reach, "passes " + nearest + " from its prey, from " + above + " up, "
+								+ preyZ + " across, " + off + " degrees off, at one that runs " + runs);
+					}
+				}
+			}
+		}
+	}
+
+	@Test
 	void roamsFromPatchToPatchNearItsPlace() {
 		Roaming roaming = new Roaming(new Random(7), 16);
 		int patches = 0;

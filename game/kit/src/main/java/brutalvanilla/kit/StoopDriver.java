@@ -21,13 +21,14 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, one raptor's hunt from the air (#385, #450): its {@code stoop}. {@link HuntRoutine} chooses the prey, as
- * for every hunter. It then gets above it, circling there while no line down is clear and wide enough for it, and dives
- * with its clip so that it is at the prey, wherever that has run, when the clip's {@code hit} mark lands as the game's
- * own melee hit. A dive that cannot get there is broken off on the way ({@link Plan#breaksOff}). After every dive that did
- * not kill, it climbs straight up again and tries once more, until its time since the last blow is up.
+ * for every hunter. It then climbs on a wide circle round it, turns in from there and dives at where the prey
+ * will be, and strikes with the game's own melee hit once it is near enough; its clip starts early enough for its feet to
+ * come forward by then. It circles on while no line down is clear and wide enough for it. A dive that cannot get there is
+ * broken off on the way ({@link Plan#breaksOff}). After every dive that did not kill, it climbs out and tries once more,
+ * until its time since the last blow is up.
  *
- * <p>{@link FlightDriver} owns it: it starts a hunt ({@link #look}), ticks it ({@link #fly}) while one is under way, and lands on and eats {@link #kill} as it does a carcass. The animal needs an {@code ATTACK_DAMAGE}
- * attribute, and its owner must pass the marks of its clips to {@link #mark}.
+ * <p>{@link FlightDriver} owns it: it starts a hunt ({@link #look}), ticks it ({@link #fly}) while one is under way,
+ * and lands on and eats {@link #kill} as it does a carcass. The animal needs an {@code ATTACK_DAMAGE} attribute.
  *
  * <p>shortcut: it does not look for a way under a roof; one under a wide roof gives up by its time.
  */
@@ -48,7 +49,7 @@ public final class StoopDriver {
 		 * Blocks across for each block down at the start of a dive, and how far off its heading its prey may lie. From
 		 * nearer it would have to pitch over faster than its wings can turn it: measured on the flight model.
 		 */
-		private static final double LEAST = 1, MOST = 1.9, AHEAD = Math.toRadians(15);
+		private static final double LEAST = 1.2, MOST = 1.9, AHEAD = Math.toRadians(15);
 
 		/** Blocks above its prey it stoops from. */
 		public double height() {
