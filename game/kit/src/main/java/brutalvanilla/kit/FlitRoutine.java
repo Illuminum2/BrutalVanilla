@@ -111,8 +111,17 @@ public record FlitRoutine(Flit flit, Hawk hawk, Rest rest, Airborne airborne) {
 		return point(random, x, z, airborne.low + random.nextDouble() * (airborne.high - airborne.low));
 	}
 
+	/** As {@link #airborneTarget}, tired: towards its roost, or worn out far from it, it would only come down again. */
+	public double[] homewardTarget(Random random, double x, double z, double roostX, double roostZ) {
+		return point(random, x, z, airborne.low + random.nextDouble() * (airborne.high - airborne.low),
+				Math.atan2(roostZ - z, roostX - x));
+	}
+
 	private static double[] point(Random random, double x, double z, double distance) {
-		double angle = random.nextDouble() * 2 * Math.PI;
+		return point(random, x, z, distance, random.nextDouble() * 2 * Math.PI);
+	}
+
+	private static double[] point(Random random, double x, double z, double distance, double angle) {
 		return new double[] {x + Math.cos(angle) * distance, LOW + random.nextDouble() * (HIGH - LOW),
 				z + Math.sin(angle) * distance};
 	}

@@ -52,6 +52,11 @@ public final class FlitDriver implements AnimalRoutine {
 	private static final double PASSES = 2;
 	/** Blocks from its roost at which it leaves its wings for the straight way in. */
 	private static final double DOCKS = 2.5;
+	/**
+	 * Blocks from its roost within which it aims at the roost itself, no longer jinking: too near to turn in, its wings
+	 * then carry it past and round again, where an aim ahead of it would keep it circling about the roost.
+	 */
+	private static final double LINES_UP = 8;
 	/** Ticks between two jinks, from and up to; how far off its way one leads, in degrees, and up or down (estimates). */
 	private static final int JINKS_FROM = 5, JINKS_TO = 13;
 	private static final double JINKS_ASIDE = 65, JINKS_UP = 0.3;
@@ -71,6 +76,19 @@ public final class FlitDriver implements AnimalRoutine {
 	 */
 	private static final int STALL = 2 * SECOND, AVOID = 60 * SECOND;
 	private static final double HEADWAY = 0.1;
+	/** As {@code STALL}, on its wings to its roost: it may first have to turn about, and once past it come round again. */
+	private static final int COMES_ROUND = 6 * SECOND;
+	/**
+	 * With no way in from where it is, it flits on and tries again after {@code RETRY} ticks from somewhere else, and
+	 * only after {@code TRIES} at the roost in a row leaves it alone. Blocked further than {@code FAR} blocks from it,
+	 * what lies between is not at the roost, and that does not count.
+	 */
+	private static final double FAR = 12;
+	private static final int RETRY = 8 * SECOND, TRIES = 4;
+	/** The most ticks it hovers over its search for a way round on all but the last of those tries. */
+	private static final int HOVERS = SECOND;
+	/** Ticks between two looks whether the way to its roost is free, as it lines up with it. */
+	private static final int LOOKS = 5;
 	/** Blocks beside, and above or below, its roost of the points a way round may go by. Provisional lab numbers. */
 	private static final int[] BESIDE = {-4, -2, 0, 2, 4}, UPWARD = {-2, -1, 0, 2, 4};
 	/**
@@ -148,6 +166,8 @@ public final class FlitDriver implements AnimalRoutine {
 	private double jinkUp;
 	private int jinkLeft;
 	private int avoidLeft;
+	/** Its tries at the roost in a row that found no way in. */
+	private int failed;
 	private int hawkLeft;
 	/** How much its hunger falls each tick of this bout, which outweighs how it grows. */
 	private double hawkFeeds;
@@ -379,7 +399,9 @@ public final class FlitDriver implements AnimalRoutine {
 					mob.setNoGravity(true);
 				}
 				mob.wings().takeOff();
-				aim(aboveGround(routine.airborneTarget(random, mob.getX(), mob.getZ())));
+				aim(aboveGround(tired > routine.rest().tiredAbove()
+						? routine.homewardTarget(random, mob.getX(), mob.getZ(), home.getX() + 0.5, home.getZ() + 0.5)
+						: routine.airborneTarget(random, mob.getX(), mob.getZ())));
 			}
 		}
 	}
@@ -509,6 +531,7 @@ public final class FlitDriver implements AnimalRoutine {
 					return;
 				}
 				where = Where.ROOST;
+				failed = 0;
 				mob.wings().letGo();
 				mob.setDeltaMovement(Vec3.ZERO);
 				choose(null, null);
@@ -517,23 +540,34 @@ public final class FlitDriver implements AnimalRoutine {
 			onward();
 			return;
 		}
+		boolean straight = current == Choice.TO_ROOST && (left < DOCKS || wentRound);
 		if (left < best - HEADWAY) {
 			best = left;
 			stalled = 0;
-		} else if (++stalled >= STALL) {
+		} else if (++stalled >= (current == Choice.TO_ROOST && !straight ? COMES_ROUND : STALL)) {
 			if (current != Choice.TO_ROOST) {
 				onward();
+			} else if (left > FAR) {
+				leaveRoost(RETRY);
 			} else if (wentRound) {
 				giveUpRoost();
 			} else {
-				wentRound = true;
-				search = new Search();
-				lookRound(search);
+				goRound();
 			}
 			return;
 		}
-		if (current == Choice.TO_ROOST && (left < DOCKS || wentRound)) {
-			head(way.scale(Math.min(left, fly.speed() / SECOND) / left));
+		if (current == Choice.TO_ROOST && !wentRound && left < LINES_UP && mob.tickCount % LOOKS == 0
+				&& !clear(mob.position(), target)) {
+			goRound();
+			return;
+		}
+		if (straight) {
+			double step = fly.speed() / SECOND;
+			Vec3 along = way.scale(Math.min(left, step) / left);
+			// Hardly lower than its goal it is up at once, or it would hang at the edge of a carpet it roosts on.
+			head(way.y > 0 && way.y <= step ? along.with(Direction.Axis.Y, way.y) : along);
+		} else if (current == Choice.TO_ROOST && left < LINES_UP) {
+			mob.wings().toward(target, fly.speed(), Wings.HARD);
 		} else {
 			mob.wings().toward(mob.position().add(jink(way, left)), fly.speed(), Wings.HARD);
 		}
@@ -584,16 +618,23 @@ public final class FlitDriver implements AnimalRoutine {
 		}
 	}
 
+	/** Off its wings, on by a way round to its roost, once it has found one. */
+	private void goRound() {
+		wentRound = true;
+		search = new Search();
+		lookRound(search);
+	}
+
 	/** Hovers while it searches: a tick's share of the lines, then sets out, or gives the roost up with no way. */
 	private void lookRound(Search under) {
 		mob.wings().letGo();
-		mob.setDeltaMovement(Vec3.ZERO);
 		Boolean found = under.go(STEPS_A_TICK);
-		if (found == null) {
+		if (found == null && (++under.ticks < HOVERS || failed == TRIES - 1)) {
+			mob.setDeltaMovement(Vec3.ZERO);
 			return;
 		}
 		search = null;
-		if (found) {
+		if (found != null && found) {
 			reason = "blocked: going round to its " + routine.rest().at();
 			aim(legs.poll());
 		} else {
@@ -601,9 +642,16 @@ public final class FlitDriver implements AnimalRoutine {
 		}
 	}
 
+	/** One try at its roost less: soon another, or after the last a long time none. */
 	private void giveUpRoost() {
+		failed = (failed + 1) % TRIES;
+		leaveRoost(failed == 0 ? AVOID : RETRY);
+	}
+
+	/** @param ticks how long it leaves its roost alone */
+	private void leaveRoost(int ticks) {
 		reason = "gave up its " + routine.rest().at() + " for now";
-		avoidLeft = AVOID;
+		avoidLeft = ticks;
 		choose(null, null);
 	}
 
@@ -617,6 +665,8 @@ public final class FlitDriver implements AnimalRoutine {
 		private final Map<Vec3, Vec3> via = new IdentityHashMap<>();
 		/** The point of {@link #reached} it tries lines from, and the one of {@link #open} it tries next. */
 		private int from, to;
+		/** How long it has gone on. */
+		private int ticks;
 
 		Search() {
 			for (int x : BESIDE) {
@@ -723,11 +773,15 @@ public final class FlitDriver implements AnimalRoutine {
 		stalled = 0;
 	}
 
-	/** Where it hangs: its body just below its ceiling, else at the bottom of its home's block. */
+	/** Where it hangs: its body just below its ceiling, else at the bottom of its home's block, on a carpet or the like. */
 	private Vec3 roost() {
 		Vec3 at = Vec3.atBottomCenterOf(home);
 		double ceiling = ceiling();
-		return Double.isNaN(ceiling) ? at : at.add(0, ceiling - mob.getBbHeight(), 0);
+		if (!Double.isNaN(ceiling)) {
+			return at.add(0, ceiling - mob.getBbHeight(), 0);
+		}
+		VoxelShape floor = mob.level().getBlockState(home).getCollisionShape(mob.level(), home);
+		return floor.isEmpty() ? at : at.add(0, floor.max(Direction.Axis.Y), 0);
 	}
 
 	/**
