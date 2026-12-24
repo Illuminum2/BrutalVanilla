@@ -6,22 +6,26 @@ How a crocodile, orca, shark, otter, seal or pike hunts: `WaterHuntDriver`.
 
 A hunter that takes its prey from the water, the crocodile, has the same
 `HuntRoutine` run by `WaterHuntDriver` (#450, #448). Its chase moves in a
-`profile.moves.swim` gait, and it starts a hunt only from the water. It
-swims straight at prey that its diet takes in `water` or `shallows`, afloat
-at the surface. A `death_roll`-shaped behaviour (one step played to its
-end, with food, `in_zone`, `not after` itself) becomes its `Roll`: over a
-kill in those zones it plays the clip once and then eats; elsewhere it
-eats at once. It eats within `PredatorFeed.AT_FOOD`, so a kill on a shelf
-or bank where its body cannot float counts. One that cannot go on land (the
-orca, the great white shark) eats a kill its last blow threw ashore or into the
-shallows from where it is stopped, as far as that blow throws it
-(0.75 blocks past its strike, provisional). On its way to its
-kill, and with it to a place, it swims round what stops it (`WaterWay`), also
-a shelf with less water over it than it floats in. It
-leaves a kill it cannot get to within 10 seconds, the way round not counted.
-One that hunts at the surface (the crocodile) goes down to a kill that sank, no
-deeper than it must to eat, and one that walks climbs out to a kill ashore. `tools/water_hunt_plan.py` compiles it and
-returns None for a hunt that does not swim.
+`profile.moves.swim` gait, and it starts a hunt only from the water. It swims
+straight at prey that its diet takes in `water` or `shallows`, afloat at the
+surface, unless its `how` is `pursuit`: the grey seal and the otter follow
+their prey down to its depth (`DeepPreyGameTest`). A `death_roll`-shaped
+behaviour (one step played to its end, with food, `in_zone`, `not after`
+itself) becomes its `Roll`: over a kill in those zones it plays the clip once
+and then eats; elsewhere it eats at once. It eats within
+`PredatorFeed.AT_FOOD`, so a kill on a shelf or bank where its body cannot
+float counts. One that cannot go on land (the orca, the great white shark)
+eats a kill its last blow threw ashore or into the shallows from where it is
+stopped, as far as that blow throws it (0.75 blocks past its strike,
+provisional). On its way to its kill, and with it to a place, it swims round
+what stops it (`WaterWay`), also a shelf with less water over it than it
+floats in. It leaves a kill it cannot get to within 10 seconds, the way round
+not counted. One whose zones do not take in `deep` (the crocodile, the seal,
+the otter) goes down to a kill that sank, no deeper than it must to eat, so it
+eats one close under the surface afloat and its meal is not broken off for
+breath, and one that walks climbs out to a kill ashore.
+`tools/water_hunt_plan.py` compiles it and returns None for a hunt that does
+not swim.
 
 ## Sharks and orcas
 

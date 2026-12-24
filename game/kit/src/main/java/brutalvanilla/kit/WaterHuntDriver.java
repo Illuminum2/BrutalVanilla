@@ -37,7 +37,8 @@ import org.jspecify.annotations.Nullable;
  * has no loop to hold. A hunt whose prey it takes by {@link HuntRoutine.How#STRIKE} (the pike's) lurks instead: it
  * glides to within its {@code strike_within}, holds the stalk's clip still and strikes once its way in is over and the
  * prey is that near, swallowing what it kills. A miss or the hold's end gives the hunt up. In water it keeps afloat at the surface as {@link SwimDriver} does, and one whose zones take in
- * {@code deep} goes down to prey and kill below it; out of it the ground move control walks it at its {@code landSpeed}.
+ * {@code deep} goes down to prey and kill below it, one that takes prey by {@link HuntRoutine.How#PURSUIT} (the seal, the
+ * otter) to its prey; out of it the ground move control walks it at its {@code landSpeed}.
  *
  * <p>It owns the animal only while {@link #active()}. The caller ticks it every tick in which nothing more urgent runs,
  * and calls {@link #stop} when a threat or another drive takes over. A hit ends a hunt or a meal by itself. The animal
@@ -92,8 +93,11 @@ public final class WaterHuntDriver {
 	private static final double AT_KILL = 0.6;
 	/** Provisional: blocks its last blow throws its prey on, from as far as it strikes. */
 	private static final double THROWN = 0.75;
-	/** Blocks above its sunk kill to which a hunter of the surface goes down: near enough to eat, no deeper than it must. */
-	private static final double OVER_KILL = 1;
+	/**
+	 * Blocks above its sunk kill to which a hunter that does not go {@code deep} goes down: no deeper than it must, which
+	 * at {@link #AT_KILL} is just within {@link PredatorFeed#AT_FOOD}.
+	 */
+	private static final double OVER_KILL = 1.3;
 	/** Blocks to a turn of its way round at which it takes the next, ticks between two looks for one, and after a vain one. */
 	private static final double AT_TURN = 0.3;
 	private static final int LOOK_ROUND = SECOND, NO_WAY = 10 * SECOND;
@@ -955,7 +959,7 @@ public final class WaterHuntDriver {
 			nextWay = 0;
 		}
 		if (way.isEmpty() && mob.horizontalCollision && mob.tickCount >= nextWay) {
-			boolean dives = plan.gills() || routine.hunt().zones().contains("deep");
+			boolean dives = dives();
 			BlockPos goal = BlockPos.containing(to);
 			if (!water(goal)) {
 				goal = KillCarry.nearest(BlockPos.containing(to.x, mob.getY(), to.z), SHORE, 0, this::water);
@@ -988,9 +992,18 @@ public final class WaterHuntDriver {
 	}
 
 	/**
+	 * Whether it goes all the way down to what it is after: a fish and one of the {@code deep} always, one that pursues its
+	 * prey while it hunts. One that ambushes it stays at the surface.
+	 */
+	private boolean dives() {
+		return plan.gills() || routine.hunt().zones().contains("deep")
+				|| phase != null && routine.hunt().diet().stream().anyMatch(diet -> diet.how() == HuntRoutine.How.PURSUIT);
+	}
+
+	/**
 	 * One tick of its body in water: towards a point at this many blocks per second until it is within {@code stopAt}
-	 * blocks across, afloat at the surface or down at a point below that where it goes {@code deep} or has gills, with none to
-	 * stay where it is. Out of water it walks there on its own.
+	 * blocks across, afloat at the surface or down at a point below that where it goes {@code deep}, has gills or pursues its
+	 * prey, with none to stay where it is. Out of water it walks there on its own.
 	 */
 	private void go(@Nullable Vec3 to, float blocksPerSecond, double stopAt) {
 		if (!mob.isInWater()) {
@@ -1014,7 +1027,7 @@ public final class WaterHuntDriver {
 		}
 		boolean toKill = kill != null && phase == null && !carrying();
 		double floatY = SwimDriver.floatY(mob, plan.gills());
-		if (to != null && (plan.gills() || routine.hunt().zones().contains("deep"))) {
+		if (to != null && dives()) {
 			floatY = Math.min(floatY, to.y);
 		} else if (to != null && toKill) {
 			floatY = Math.min(floatY, to.y + OVER_KILL);
