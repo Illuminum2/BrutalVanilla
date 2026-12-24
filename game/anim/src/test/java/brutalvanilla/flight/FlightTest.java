@@ -1,0 +1,253 @@
+package brutalvanilla.flight;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.function.DoubleBinaryOperator;
+import org.junit.jupiter.api.Test;
+
+/** The laws a flight keeps whatever is asked of it, and that the pilot gets birds of two kinds where they want to go. */
+class FlightTest {
+	private static final double DT = 0.05;
+	private static final double NONE = Double.NEGATIVE_INFINITY;
+	private static final Airframe EAGLE = Airframe.of(4.5, 2.1, 0.6, 8.2, Airframe.Style.SOARER);
+	private static final Airframe HERON = Airframe.of(1.5, 1.75, 0.36, 6.9, Airframe.Style.FLAPPER);
+	private static final Airframe[] BIRDS = {EAGLE, HERON};
+
+	/** A bird, its pilot and where it is. */
+	private static final class Flight {
+		final Flyer flyer;
+		final Pilot pilot;
+		double x;
+		double y;
+		double z;
+		double time;
+		double beats;
+		double lowest;
+
+		Flight(Airframe frame, double height) {
+			flyer = new Flyer(frame);
+			pilot = new Pilot(flyer, DT);
+			y = height;
+			lowest = height;
+			look(0);
+		}
+
+		void look(double risingAir) {
+			pilot.surroundings(risingAir, y, NONE, 0);
+		}
+
+		void moved() {
+			x += flyer.dx();
+			y += flyer.dy();
+			z += flyer.dz();
+			time += DT;
+			beats += flyer.power() > 0.05 ? flyer.beatRate() * DT : 0;
+			lowest = Math.min(lowest, y);
+		}
+
+		/** Flies to land there; whether its feet reached the spot. */
+		boolean land(double toX, double toY, double toZ) {
+			for (double end = time + 60; time < end; ) {
+				look(0);
+				pilot.land(toX - x, toY - y, toZ - z, flyer.frame().cruise(), 0.8);
+				moved();
+				if (Math.hypot(toX - x, toZ - z) < 0.25 && Math.abs(toY - y) < 0.25) {
+					return true;
+				}
+			}
+			return false;
+		}
+	}
+
+	@Test
+	void withoutBeatsTheEnergyNeverRises() {
+		for (Airframe frame : BIRDS) {
+			Flyer flyer = new Flyer(frame);
+			flyer.start(0, frame.cruise(), 0);
+			double height = 0;
+			double energy = flyer.speedHeight();
+			for (int i = 0; i < 2000; i++) {
+				double t = i * DT;
+				flyer.fly(Math.sin(t), 1 + 1.5 * Math.sin(0.7 * t), 0, Math.max(0, Math.sin(0.3 * t)),
+						Math.max(0, Math.cos(0.4 * t)), 0, DT);
+				height += flyer.dy();
+				double now = height + flyer.speedHeight();
+				// A thousandth of a block for the step's own error.
+				assertTrue(now <= energy + 1.0E-3, "gained " + (now - energy) + " at " + t);
+				energy = now;
+			}
+		}
+	}
+
+	@Test
+	void glidesAsFlatAsItsWingsAllow() {
+		for (Airframe frame : BIRDS) {
+			Flight flight = new Flight(frame, 0);
+			flight.flyer.start(0, frame.cruise(), 0);
+			for (int i = 0; i < 1200; i++) {
+				// Holds the angle of its flattest glide.
+				double off = -Math.atan(1 / frame.glideRatio()) - flight.flyer.climb();
+				flight.flyer.fly(0, 1 + 2 * off, 0, 0, 0, 0, DT);
+				flight.moved();
+			}
+			double lost = -flight.y + frame.cruise() * frame.cruise() / (2 * Airframe.GRAVITY)
+					- flight.flyer.speedHeight();
+			assertEquals(frame.glideRatio(), flight.z / lost, 0.12 * frame.glideRatio());
+		}
+	}
+
+	@Test
+	void theRealSpeedsOfAGoldenEagleComeOut() {
+		// Scaled to the speed it has in life, the numbers must be of a real eagle's size.
+		Airframe real = Airframe.of(4.5, 2.1, 0.6, 14, Airframe.Style.SOARER);
+		assertEquals(8.6, real.stall(), 0.5);
+		assertTrue(real.glideRatio() > 12 && real.glideRatio() < 20, "glide " + real.glideRatio());
+		assertTrue(real.beatRate() > 2 && real.beatRate() < 4, "beats " + real.beatRate());
+	}
+
+	@Test
+	void tooSlowItStallsDropsItsNoseAndFliesAgain() {
+		for (Airframe frame : BIRDS) {
+			Flight flight = new Flight(frame, 30);
+			flight.flyer.start(0, 0.7 * frame.stall(), 0);
+			double stalled = 0;
+			for (int i = 0; i < 10; i++) {
+				// Pulls up although it is too slow.
+				flight.flyer.fly(0, 1.5, 0, 0, 0, 0, DT);
+				flight.moved();
+				stalled = Math.max(stalled, flight.flyer.stall());
+			}
+			assertTrue(stalled > 0.3, "stall " + stalled);
+			double steepest = 0;
+			for (int i = 0; i < 80; i++) {
+				flight.look(0);
+				flight.pilot.toward(0, 0, 100, frame.cruise(), 0);
+				flight.moved();
+				steepest = Math.min(steepest, flight.flyer.climb());
+			}
+			assertTrue(steepest < Math.toRadians(-20), "nose " + Math.toDegrees(steepest));
+			assertTrue(flight.flyer.stall() < 0.05 && flight.flyer.speed() > frame.stall());
+			assertTrue(flight.lowest > 20, "fell to " + flight.lowest);
+		}
+	}
+
+	/** Power it needs to hold its height and speed: straight on, or round a circle. */
+	private static double powerFor(Airframe frame, double radius) {
+		Flight flight = new Flight(frame, 50);
+		flight.flyer.start(0, frame.cruise(), 0);
+		double power = 0;
+		int counted = 0;
+		for (int i = 0; i < 1600; i++) {
+			flight.look(0);
+			if (radius == 0) {
+				flight.pilot.toward(0, 50 - flight.y, 1000, frame.cruise(), 1);
+			} else {
+				flight.pilot.circle(radius - flight.x, 50 - flight.y, -flight.z, radius, -1, frame.cruise(), 1);
+			}
+			flight.moved();
+			if (i >= 400) {
+				power += flight.flyer.power();
+				counted++;
+			}
+		}
+		assertEquals(50, flight.y, 2.5);
+		return power / counted;
+	}
+
+	@Test
+	void tighterCirclesCostMoreBeats() {
+		for (Airframe frame : BIRDS) {
+			double level = powerFor(frame, 0);
+			double wide = powerFor(frame, 20);
+			double tight = powerFor(frame, 7);
+			assertTrue(level > 0 && level < wide && wide < tight, level + " " + wide + " " + tight);
+		}
+	}
+
+	@Test
+	void risingAirCarriesACircleWithoutBeats() {
+		Flight flight = new Flight(EAGLE, 30);
+		flight.flyer.start(0, EAGLE.cruise(), 0);
+		double steepestBank = 0;
+		for (int i = 0; i < 1200; i++) {
+			flight.look(1.15 * EAGLE.cruise() / EAGLE.glideRatio());
+			flight.pilot.circle(16 - flight.x, 30 - flight.y, -flight.z, 16, -1, EAGLE.cruise(), 0.6);
+			flight.moved();
+			steepestBank = Math.max(steepestBank, Math.abs(flight.flyer.bank()));
+		}
+		assertEquals(0, flight.beats);
+		assertEquals(30, flight.y, 4);
+		assertEquals(16, Math.hypot(16 - flight.x, flight.z), 1);
+		assertTrue(steepestBank > Math.toRadians(15), "leans into the turn");
+	}
+
+	@Test
+	void fromACliffItGlidesFromTheGroundItBeats() {
+		for (Airframe frame : BIRDS) {
+			Flight cliff = new Flight(frame, 30);
+			cliff.pilot.leap(0, 2.2, 0.8, -10);
+			Flight ground = new Flight(frame, 0);
+			ground.pilot.leap(0, 2.6, 3.1, 10);
+			for (int i = 0; i < 50; i++) {
+				cliff.look(0);
+				cliff.pilot.toward(0, -10, 60 - cliff.z, frame.cruise(), 0.8);
+				cliff.moved();
+				ground.look(0);
+				ground.pilot.toward(0, 10 - ground.y, 60 - ground.z, frame.cruise(), 0.8);
+				ground.moved();
+			}
+			assertEquals(0, cliff.beats);
+			assertTrue(cliff.y < 30 && cliff.flyer.speed() > frame.stall());
+			assertTrue(ground.beats > 2, "beats " + ground.beats);
+			assertTrue(ground.lowest >= 0 && ground.y > 1, "height " + ground.y + ", lowest " + ground.lowest);
+		}
+	}
+
+	@Test
+	void landsOnTheSpotSlowlyFromWhereverItComes() {
+		double[][] spots = {{22, 8, 30}, {0, 1, 45}, {3, 6, -5}, {6, 25, 12}, {-14, 0, 2}};
+		for (Airframe frame : BIRDS) {
+			for (double[] spot : spots) {
+				Flight flight = new Flight(frame, 3);
+				flight.flyer.start(0, frame.cruise(), 0);
+				assertTrue(flight.land(spot[0], spot[1], spot[2]), "reached " + spot[1]);
+				assertTrue(flight.flyer.speed() < 2.2, "speed " + flight.flyer.speed());
+				assertTrue(flight.lowest > -0.3, "lowest " + flight.lowest);
+			}
+		}
+	}
+
+	@Test
+	void noAngleEverJumps() {
+		// Goals thrown about at random moments, landings among them; the worst a pilot can be asked.
+		DoubleBinaryOperator turned = (from, to) -> Math.abs(Math.IEEEremainder(to - from, 2 * Math.PI));
+		for (Airframe frame : BIRDS) {
+			Flight flight = new Flight(frame, 25);
+			flight.pilot.leap(0, 2.2, 0.8, 1);
+			double bank = 0;
+			double rolling = 0;
+			double heading = 0;
+			for (int i = 0; i < 4000; i++) {
+				double part = Math.floor(i / 70.0);
+				double toX = 25 * Math.sin(part * 2.4);
+				double toZ = 25 * Math.cos(part * 1.7);
+				double toY = 25 + 8 * Math.sin(part);
+				flight.look(0);
+				if (part % 3 == 0) {
+					flight.pilot.land(toX - flight.x, toY - flight.y, toZ - flight.z, frame.cruise(), 1);
+				} else {
+					flight.pilot.toward(toX - flight.x, toY - flight.y, toZ - flight.z, frame.cruise(), 1);
+				}
+				flight.moved();
+				double roll = (flight.flyer.bank() - bank) / DT;
+				assertTrue(Math.abs(roll) < 1.7, "rolls at " + roll);
+				assertTrue(Math.abs(roll - rolling) < 0.5, "roll jerks by " + (roll - rolling));
+				assertTrue(turned.applyAsDouble(heading, flight.flyer.heading()) / DT < 6, "heading at " + i);
+				bank = flight.flyer.bank();
+				rolling = roll;
+				heading = flight.flyer.heading();
+			}
+		}
+	}
+}
