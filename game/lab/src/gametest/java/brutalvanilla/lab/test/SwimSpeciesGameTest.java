@@ -464,6 +464,7 @@ public final class SwimSpeciesGameTest {
 	public void theMaleTurtleDoesNotNest(GameTestHelper helper) {
 		LabAnimal male = nester(helper, Season.SUMMER, "night");
 		male.setForm("male");
+		helper.runAfterDelay(100, () -> helper.assertTrue(male.needs().urge() == 0, "urge " + male.needs().urge()));
 		staysInTheWater(helper, male);
 	}
 

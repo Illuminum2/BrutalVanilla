@@ -18,7 +18,9 @@ deferred: the `follows` form of young that follow and following a parent in the
 crowns. A young swimmer has its size and
 follows by the same rule, in the water only, at its wander's speed.
 
-The lab gives an
+What only one sex does follows from the form: a behaviour's `sex_is` names the
+forms that may start it, and the seasonal urge rises only in an animal whose form
+has a use for it (`RutRoutineGameTest.hindsTakeNoPartInTheRut`). The lab gives an
 animal the main form or the one it is summoned with; a game with sexes picks the
 form by `AnimalSpecies.grownForm(female)`.
 

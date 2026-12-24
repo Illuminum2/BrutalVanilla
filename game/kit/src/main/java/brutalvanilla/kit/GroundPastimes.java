@@ -158,6 +158,16 @@ public final class GroundPastimes {
 		};
 	}
 
+	/** Whether the condition can hold for an animal of this form at all. */
+	static boolean openTo(String form, Cond cond) {
+		return switch (cond) {
+			case FormIs f -> f.forms.contains(form);
+			case Any any -> any.of.stream().anyMatch(c -> openTo(form, c));
+			case All all -> all.of.stream().allMatch(c -> openTo(form, c));
+			default -> true;
+		};
+	}
+
 	/** Sets the due flag of each pastime with a {@code now_and_then} by its rate, once per {@code thinkTicks}. */
 	public static void roll(List<Pastime> pastimes, boolean[] due, int thinkTicks, int ticksPerSecond, Random random) {
 		for (int i = 0; i < due.length; i++) {
