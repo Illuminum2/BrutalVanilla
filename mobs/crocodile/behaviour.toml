@@ -12,6 +12,7 @@ zones = ["shallows"]
 social = { form = "alone" }     # tolerates others at a kill or a bank, hunts alone
 active = "any"                  # basks by day, hunts mostly at night
 bold = 0.8
+dive = 600                      # estimate: a usual dive of about 10 minutes
 defence = ["size", "armour", "claws"]
 senses = { sight = "good", eyes = "front", hearing = "fair" }   # estimate
 

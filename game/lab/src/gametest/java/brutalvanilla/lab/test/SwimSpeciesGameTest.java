@@ -234,7 +234,7 @@ public final class SwimSpeciesGameTest {
 	}
 
 	/** Low on breath it comes up, blows once and has all its breath back. */
-	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
 	public void theOrcaBreathes(GameTestHelper helper) {
 		pool(helper);
 		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(12.5, BOTTOM, 12.5));
@@ -816,12 +816,12 @@ public final class SwimSpeciesGameTest {
 	}
 
 	/** A shaft of water 25 blocks deep, and breath hardly longer than the way up it: it turns up at once. */
-	@GameTest(structure = DEEP_SHAFT, maxTicks = 400, padding = 32)
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 1000, padding = 32)
 	public void theOrcaComesUpFromDeepInTime(GameTestHelper helper) {
 		comesUpFromDeep(helper, Species.ORCA);
 	}
 
-	@GameTest(structure = DEEP_SHAFT, maxTicks = 400, padding = 32)
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 1000, padding = 32)
 	public void theWalrusComesUpFromDeepInTime(GameTestHelper helper) {
 		comesUpFromDeep(helper, Species.WALRUS);
 	}

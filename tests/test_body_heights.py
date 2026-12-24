@@ -84,5 +84,17 @@ class WaterlineTests(unittest.TestCase):
         self.assertIsNone(body_heights.strike("alpine_marmot"))
 
 
+class MouthTests(unittest.TestCase):
+    def test_a_bill_swept_over_the_bed_hangs_below_the_feet(self):
+        self.assertAlmostEqual(body_heights.grub("platypus") * 16, 2.2, delta=0.1)
+
+    def test_the_tusks_of_a_walrus_touch_the_bed_by_its_belly(self):
+        self.assertAlmostEqual(body_heights.grub("walrus") * 16, 1.0, delta=0.1)
+
+    def test_one_that_snaps_or_waits_in_open_water_has_none(self):
+        for mob in ("orca", "great_white_shark", "northern_pike", "crocodile"):
+            self.assertIsNone(body_heights.grub(mob), mob)
+
+
 if __name__ == "__main__":
     unittest.main()

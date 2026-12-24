@@ -239,6 +239,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		super(type, level);
 		this.rig = rig;
 		this.shape = shape;
+		// The entity took its first breath before it had a shape.
+		setAirSupply(getMaxAirSupply());
 		getNavigation().setRequiredPathLength(PATH_LENGTH);
 		if (!is(EntityTypeTags.POWDER_SNOW_WALKABLE_MOBS)) {
 			// The game leads paths over powder snow, where an animal sinks in and freezes (#385).
@@ -428,7 +430,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	}
 
 	/** Its scale against its kind's full grown standing size. */
-	private float bodyScale() {
+	float bodyScale() {
 		return getBbWidth() / shape.side();
 	}
 
@@ -1610,6 +1612,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** The mob's hit shape. */
 	public final BodyShape shape() {
 		return shape;
+	}
+
+	/** Its kind's own breath; the game's until the constructor has given it a shape. */
+	@Override
+	public int getMaxAirSupply() {
+		return shape == null ? super.getMaxAirSupply() : shape.breath();
 	}
 
 	@Override

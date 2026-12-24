@@ -14,6 +14,7 @@ zones = ["shallows"]
 social = { form = "alone" }
 active = "day"                  # estimate: grazes by day, sleeps on the sea floor at night
 bold = 0.3
+dive = 360                      # Ballorain et al. 2013, Mayotte: foraging dives of 6 minutes on average
 defence = ["armour"]
 senses = { sight = "fair", eyes = "side", hearing = "poor" }   # estimate
 
