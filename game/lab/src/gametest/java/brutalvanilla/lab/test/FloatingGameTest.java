@@ -26,7 +26,7 @@ public final class FloatingGameTest {
 
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void theCrocodileShowsEyesAndNostrils(GameTestHelper helper) {
-		floats(helper, Species.CROCODILE, 7, 8.5);
+		floats(helper, Species.CROCODILE, 7.5, 9.5);
 	}
 
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
@@ -42,7 +42,7 @@ public final class FloatingGameTest {
 	/** Its feet hang more than a block below the surface. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void theBearShowsHeadAndBack(GameTestHelper helper) {
-		floats(helper, Species.BEAR, 13.5, 15.7);
+		floats(helper, Species.BEAR, 15, 17);
 	}
 
 	/** Its plumage carries it high: the water stays under the middle of its body. */

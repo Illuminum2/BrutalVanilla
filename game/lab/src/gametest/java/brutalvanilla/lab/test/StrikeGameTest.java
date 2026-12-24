@@ -11,7 +11,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -75,6 +77,33 @@ public final class StrikeGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(fish.hunger == 0 && !fish.driver.active(),
 						"not fed: " + fish.trace))
 				.thenWaitUntil(() -> helper.assertTrue(fish.mob.action() == null, "still acting: " + fish.trace))
+				.thenSucceed();
+	}
+
+	/** One that waits standing in the water takes the catch in its mouth and eats it on dry ground. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theBearCarriesItsCatchToTheBank(GameTestHelper helper) {
+		var bear = Fisher.bear(helper, new StrikeFeed.Plan("fish", 0.3, null,
+				new GroundFood.Source("water_catch", Set.of("shallows")), "walk", 0.5F, 2, hold(2 * SECOND), "pounce",
+				null, "eat_ground").in("shallows"), IN_POOL);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bear.acts("pounce") && bear.mob.isInWater(),
+						"not waiting in the water: " + bear.trace))
+				.thenWaitUntil(() -> helper.assertTrue(bear.mob.carried() == EntityTypes.SALMON,
+						"carries nothing: " + bear.trace))
+				.thenWaitUntil(() -> helper.assertTrue(bear.acts("eat_ground"), "does not eat: " + bear.trace))
+				.thenExecute(() -> {
+					BlockPos under = bear.mob.blockPosition().below();
+					helper.assertTrue(!bear.mob.isInWater() && !helper.getLevel().getFluidState(under).is(FluidTags.WATER),
+							"eats at or over the water: " + helper.relativeVec(bear.mob.position()) + " " + bear.trace);
+					Vec3 ahead = bear.mob.position().add(Vec3.directionFromRotation(0, bear.mob.getYRot()));
+					Vec3 pool = helper.absoluteVec(IN_POOL);
+					helper.assertTrue(ahead.distanceTo(pool) > bear.mob.position().distanceTo(pool),
+							"eats turned back to the water: " + bear.trace);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bear.hunger == 0 && !bear.driver.active(),
+						"not fed: " + bear.trace))
+				.thenExecute(() -> helper.assertTrue(bear.mob.carried() == null, "still holds it"))
 				.thenSucceed();
 	}
 
@@ -265,6 +294,10 @@ public final class StrikeGameTest {
 
 		static Fisher swimmer(GameTestHelper helper, StrikeFeed.Plan plan, Vec3 at, double hunger) {
 			return new Fisher(helper, Species.CAPYBARA, plan, at, hunger, 3, true);
+		}
+
+		static Fisher bear(GameTestHelper helper, StrikeFeed.Plan plan, Vec3 at) {
+			return new Fisher(helper, Species.BEAR, plan, at, 1, 1, false);
 		}
 
 		/** A swimming cow on a shelf one block deep, west of the deep pool. */

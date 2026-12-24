@@ -35,7 +35,7 @@ class ClimbPlanTests(unittest.TestCase):
                        'new Crossing("swim", "swim", 0.43F), '
                        'new Defend("defend", "attack", 0.06F, 100, 2, 0, '
                        'ThreatStart.any(ThreatStart.all(ThreatStart.hurt(100), ThreatStart.within(2)))), '
-                       'new Action("hang", "hang", new Duration(600, 2400)), 0.511, "main")'})
+                       'new Action("hang", "hang", new Duration(600, 2400)), new GroundPlan.Young(0.511, null), "main")'})
         self.assertEqual([], deferred)
 
     def test_an_alert_that_does_more_than_stay_awake_says_what_waits(self):
@@ -56,7 +56,7 @@ class ClimbPlanTests(unittest.TestCase):
                                        ({"care": "none"}, "null", [])):
             with self.subTest(change), changed_sloth(lambda plan: plan["profile"]["young"].update(change)):
                 parts, deferred = climb_plan.compile_climb(ROOT, "brown_throated_sloth")
-                self.assertTrue(parts["routine"].endswith(f", 0.511, {carrier})"), parts["routine"])
+                self.assertTrue(parts["routine"].endswith(f", new GroundPlan.Young(0.511, null), {carrier})"), parts["routine"])
                 self.assertEqual([d for d in deferred if d.startswith("young.care")],
                                  [f"young.care ({care}: following a parent in the crowns waits)" for care in waits])
 
@@ -87,7 +87,7 @@ class ClimbPlanTests(unittest.TestCase):
                        {"act": {"action": "browse"}}, {"at": "tree_trunk"}):
             with self.subTest(change), changed_sloth(lambda plan: plan["behaviours"]["hang"].update(change)):
                 parts, deferred = climb_plan.compile_climb(ROOT, "brown_throated_sloth")
-                self.assertTrue(parts["routine"].endswith(', null, 0.511, "main")'), parts["routine"])
+                self.assertTrue(parts["routine"].endswith(', null, new GroundPlan.Young(0.511, null), "main")'), parts["routine"])
                 self.assertIn("hang", deferred)
 
     def test_what_it_does_not_play_is_named(self):

@@ -29,8 +29,18 @@ A ledge lost before the sleep starts gets the animal up.
 Lost later it sleeps on, as no plan says otherwise. An animal that falls
 or is pushed more than a step below where it lay down gets up as its
 plan's `wake` says, so `hurry` cuts the sleep clip short (#385). A
-bird starts on its roost and sleeps there off the ground; it never flies
-to one. A rest starts tired at the plan's time of day or, when the plan
+bird sleeps on its roost off the ground. It walks to one it can reach on
+foot; with none, one whose plan has a flight flies up to the nearest
+(`AirEscape.toRoost`), in the gait of that flight and no further in a
+straight line than its `distance` allows, so a chicken only gets to one
+beside it. It looks every 5 seconds, at most 16 blocks across, at the tops
+of the trees only (provisional), near its home and its group, for one with
+room for its body, a clear way and nobody on it. It flies only while its
+rest comes before its food and stays up as long, so it does not go back and
+forth; then it flies down to the ground near by, or walks down from a low
+roost. A ledge is still only walked to.
+
+A rest starts tired at the plan's time of day or, when the plan
 says `any`, tired or at that time; it then ends when neither holds (#385).
 Such a plan may ask for less tiredness at that time than at others (the
 lion and tiger: above 0.6 at any time, above 0.3 by day).

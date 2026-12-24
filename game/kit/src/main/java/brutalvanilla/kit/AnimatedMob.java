@@ -204,6 +204,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable Predicate<LivingEntity> prey;
+	private @Nullable Predicate<LivingEntity> reached;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	/** Whom it left its last kill to, and which one that was. */
@@ -387,6 +388,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	final void setSurface(@Nullable Surface surface) {
 		entityData.set(DATA_SURFACE, Surface.pack(surface));
+	}
+
+	/** Nobody pushes one off what it holds on to, as nobody pushes one off a ladder: two on the same branch pass. */
+	@Override
+	public boolean isPushable() {
+		return super.isPushable() && surface() == null;
 	}
 
 	/** Client: how it is drawn turned to its {@link #surface}. */
@@ -1032,17 +1039,26 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return calm != null && headUp() && calm.test(other);
 	}
 
-	/** Server: whether it is a ground hunter that could take {@code other}, whatever it does now. */
+	/** Server: whether it is a hunter that could take {@code other}, whatever it does now. */
 	boolean preysOn(LivingEntity other) {
 		return prey != null && prey.test(other);
 	}
 
+	/**
+	 * Server: false for a hunter that takes nothing where {@code other} is nor right beside there, as an orca's prey is
+	 * never on land, and that does not hunt it either. One that does not hunt by a drive of the kit may.
+	 */
+	boolean mayGetAt(LivingEntity other) {
+		return reached == null || getTarget() == other || reached.test(other);
+	}
+
 	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm,
-			Predicate<LivingEntity> prey) {
+			Predicate<LivingEntity> prey, Predicate<LivingEntity> reached) {
 		this.stalking = stalking;
 		this.charging = charging;
 		this.calm = calm;
 		this.prey = prey;
+		this.reached = reached;
 	}
 
 	/** Server: whether {@code other} does not notice its stalk: it holds still, or {@code other} is the prey it freezes for. */
@@ -1204,8 +1220,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return entityData.get(DATA_FORM);
 	}
 
-	/** Server: set before its routine starts, which gives the young their size. */
-	public final void setForm(String form) {
+	/**
+	 * Server: set before its routine starts, which gives the young their size. Every change of form comes through here,
+	 * also growing up and loading, so a game overrides it for what else goes by the form, as an animal's strength.
+	 */
+	public void setForm(String form) {
 		entityData.set(DATA_FORM, form);
 	}
 
@@ -1404,6 +1423,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			killedBody = null;
 		}
 		entityData.set(DATA_CARRIED, carrying && lastKilled != null ? EntityType.getKey(lastKilled).toString() : "");
+	}
+
+	/** Server: draws {@code type} in its mouth, a catch that never was an entity; null puts it down. */
+	public void carryCatch(@Nullable EntityType<?> type) {
+		entityData.set(DATA_CARRIED, type == null ? "" : EntityType.getKey(type).toString());
 	}
 
 	/** What the kill it carries was, null while it carries none. */

@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What carries an animal that holds on to something else than a floor: the face it is on and the way it heads along it.
- * It holds for any face of a block, but only trunks use it so far.
+ * It holds for any face of a block: {@link TreeClimb} uses the sides of trunks and leaves and the underside of branches.
  *
  * @param towards from the animal to the block it holds on to
  * @param heading where its head points, at right angles to {@code towards}

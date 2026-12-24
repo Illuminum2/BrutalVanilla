@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
@@ -16,6 +17,9 @@ import org.jspecify.annotations.Nullable;
 final class Wading {
 	/** What may lie on the ground it stands on, in blocks, such as snow. */
 	private static final double COVER = 0.5;
+
+	/** Provisional: blocks from one zone within which a hunter bound to it still gets at what is in the next. */
+	private static final int BESIDE = 2;
 
 	private Wading() {
 	}
@@ -64,6 +68,17 @@ final class Wading {
 		return !Float.isNaN(mob.shape().belly());
 	}
 
+	/** Whether a point is in one of these zones for this animal, or so near to one that it could snatch what is there. */
+	static boolean beside(AnimatedMob mob, Vec3 at, Set<String> zones) {
+		if (zones.contains(zoneAt(mob, at, GroundSite.GRASS))) {
+			return true;
+		}
+		BlockPos pos = BlockPos.containing(at);
+		return BlockPos.betweenClosedStream(pos.offset(-BESIDE, -1, -BESIDE), pos.offset(BESIDE, 1, BESIDE))
+				.anyMatch(near -> (water(mob.level(), near) || stands(mob.level(), near))
+						&& zones.contains(zoneAt(mob, Vec3.atBottomCenterOf(near), GroundSite.GRASS)));
+	}
+
 	/** Water one block deep or less that leaves its belly dry. */
 	private static boolean thin(AnimatedMob mob, BlockPos pos) {
 		Level level = mob.level();
@@ -79,7 +94,7 @@ final class Wading {
 	}
 
 	/** Dry feet on something solid. */
-	private static boolean stands(Level level, BlockPos feet) {
+	static boolean stands(Level level, BlockPos feet) {
 		return !water(level, feet) && top(level, feet) <= COVER && top(level, feet.below()) > COVER;
 	}
 

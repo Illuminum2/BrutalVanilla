@@ -99,7 +99,7 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final float ALERT_HURRY = 0.6F, TURN = 15;
 	/** Ticks until it looks again for a rest place or food it found none of, and for one it did not get to. */
 	private static final int LOOK_AGAIN = 5 * SECOND, TRY_AGAIN = 30 * SECOND;
-	/** Longest search for water, a rest place and a column's surface and floor, in blocks. */
+	/** Longest search for water, a rest place and a column's floor, in blocks. */
 	private static final int SEARCH = 16;
 	private final SwimRoutine routine;
 	private final Gate window;
@@ -138,6 +138,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private boolean surfacing;
 	/** Whether it has taken its breath since it came up. */
 	private boolean breathed;
+	/** Ticks across to open water, as last looked while something was over it. */
+	private double across;
 	/** Swimming after its group, until a member is near enough again. */
 	private boolean following;
 	/** Where it gets into the water, and the tick from which it may look for another path there. */
@@ -222,7 +224,7 @@ public final class SwimDriver implements AnimalRoutine {
 		glance = new Glance(mob);
 		tempt = routine.tempt().isEmpty() ? null : new Tempt(mob, routine.tempt());
 		recovery.tempt = tempt;
-		this.threats = threats == null ? null : new SwimThreats(threats, mob, recovery, random);
+		this.threats = threats == null ? null : new SwimThreats(threats, routine.young(), mob, recovery, random);
 		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed, site);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
@@ -1259,8 +1261,8 @@ public final class SwimDriver implements AnimalRoutine {
 			surfacing = false;
 			nextChoice = 0;
 		} else if (!surfacing && (air < routine.airBelow()
-				// A hunt may take it far down: it turns up while its breath still lasts the way.
-				|| hunting() && mob.getAirSupply() <= (surface(mob.level(), mob.position()) - mob.getY()) / CLIMB + SECOND)) {
+				// Far down, whatever it does there, it turns up while its breath still lasts the way.
+				|| air < 1 && mob.getAirSupply() <= wayToBreath())) {
 			if (current == Choice.FEED) {
 				breakOffMeal();
 				ended = action.name();
@@ -1292,6 +1294,15 @@ public final class SwimDriver implements AnimalRoutine {
 			}
 		}
 		return surfacing;
+	}
+
+	/** Ticks its way to a breath takes: up, and with something over it also across to open water; a second to spare. */
+	private double wayToBreath() {
+		if (mob.thinks()) {
+			Vec3 open = mob.isInWater() && !breathesAt(atSurface(mob.blockPosition())) ? nearestAir() : null;
+			across = open == null ? 0 : horizontal(open) / (swimSpeed() / SECOND);
+		}
+		return (surface(mob.level(), mob.position()) - mob.getY()) / CLIMB + across + SECOND;
 	}
 
 	/** Whether it is as far up as it gets and cannot breathe there: under a waterfall, or stopped by ice or a ledge. */
@@ -1851,7 +1862,7 @@ public final class SwimDriver implements AnimalRoutine {
 	static double surface(Level level, Vec3 at) {
 		BlockPos pos = BlockPos.containing(at);
 		int top = pos.getY();
-		for (int i = 0; i < SEARCH && water(level, pos.atY(top + 1)) && !falling(level, pos.atY(top + 1)); i++) {
+		while (water(level, pos.atY(top + 1)) && !falling(level, pos.atY(top + 1))) {
 			top++;
 		}
 		return top + 1;

@@ -32,6 +32,7 @@ style = "soarer"
 
 [profile.young]
 mass = 3.5                      # estimate: leaves the nest near adult size
+defence = ["claws", "beak"]     # estimate: as armed as the grown by then, and mantles over its food
 follows = "main"
 months = 4                      # estimate
 

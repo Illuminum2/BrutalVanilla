@@ -533,8 +533,21 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * @param scale  their size against the main form's, from the two masses
 	 * @param follow how one goes after its parent, in place of the group's rule while it sees one; null for young that
 	 *               live on their own ({@code care = "none"})
+	 * @param stand  when one warns or defends where a grown one would ({@code defence} and {@code bold} of the young)
 	 */
-	public record Young(double scale, @Nullable Follow follow) {}
+	public record Young(double scale, @Nullable Follow follow, Stand stand) {
+		/** One that never warns or defends, as where the plan says nothing of the young's defence. */
+		public Young(double scale, @Nullable Follow follow) {
+			this(scale, follow, Stand.NEVER);
+		}
+
+		public enum Stand {
+			AS_GROWN,
+			/** Only with a grown one of its kind in sight ({@code defence = ["group"]}). */
+			WITH_GROUP,
+			NEVER
+		}
+	}
 
 	/**
 	 * Whose alarm it runs from at once, without looking first ({@code [reactions.alarm]}); it only watches at others'.
@@ -791,7 +804,7 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		if (defends(facts) > 0) {
 			return Response.DEFEND;
 		}
-		if (!facts.warned() && threats.warn != null && threats.warn.starts.strength(facts) > 0) {
+		if (facts.mayStand() && !facts.warned() && threats.warn != null && threats.warn.starts.strength(facts) > 0) {
 			return Response.WARN;
 		}
 		Alert alert = threats.alert;
@@ -817,13 +830,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 * may follow: the animal waits there to see whether the threat stays.
 	 */
 	public int stands(Facts facts) {
-		int warns = threats.warn != null && (!facts.warned() || threats.defend != null)
+		int warns = facts.mayStand() && threats.warn != null && (!facts.warned() || threats.defend != null)
 				? threats.warn.starts.strength(facts) : 0;
 		return Math.max(defends(facts), warns);
 	}
 
 	private int defends(Facts facts) {
-		return threats.defend != null && facts.distance() <= threats.defend.beyond
+		return facts.mayStand() && threats.defend != null && facts.distance() <= threats.defend.beyond
 				&& (threats.defend.groupBeyond == Double.POSITIVE_INFINITY || facts.member() <= threats.defend.groupBeyond)
 				? threats.defend.starts.strength(facts) : 0;
 	}

@@ -53,7 +53,8 @@ else ground. It starts only when the whole way is clear. With no such point
 the farthest one it can reach short of that, at least 4 blocks off and also
 on the ground below the canopy (provisional); with none of those it stays
 and says there is no landing point. Once calm, a bird left in a tree (not
-on a roost) flies back down, and so does one on a rock or another small
+on a roost it wants to [rest on](home-rest-and-time.md#rest-and-waking)) flies
+back down, and so does one on a rock or another small
 height that it cannot walk or swim off, with none of its marked places on
 it; no plan says so yet. A flight by air comes
 before every other response, so a plan with a `warn` or `defend` beside it,
@@ -62,8 +63,26 @@ runs to the most.
 
 ## Boldness and defence
 
-The profile's `bold` and `defence` do not change the response yet (design
-§14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
+The profile's `bold` and `defence` do not change a grown one's response yet
+(design §14 leaves `bold` open). Those of `[profile.young]` decide whether a
+young animal on the ground, in the water or in the crowns warns and defends as its plan's
+`warn` and `defend` say (`GroundPlan.Young.Stand`):
+
+- `defence = []`, no `defence` at all, or `bold` of 0.1 and less (animals that always run): never,
+  also when it is hit or its group calls in distress;
+- `defence = ["group"]`: while it sees a grown one of its kind within 32
+  blocks, since alone it has no group to stand with (provisional);
+- any other `defence`: as the grown.
+
+One that may not does what else its plan has: it flees, climbs a tree or
+watches (`YoungDefenceGameTest`). A `bold` above 0.1 is named as deferred, and
+so are both keys for fliers, whose young display over their food as the grown do
+(the eagle's and the vulture's, whose plans say they may). The rule ends when it is grown.
+
+What a strike deals and how much one endures is the game's: AOA goes by the mass
+of the form it has now, so a cub is weak; the lab gives every animal the same.
+
+Sight angles, hearing, dulled senses while asleep,
 and the `threat` signal are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 

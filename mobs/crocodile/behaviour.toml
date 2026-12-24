@@ -28,6 +28,7 @@ old = { mass = 600, bold = 0.9 }     # estimate: the big old male
 
 [profile.young]
 mass = 1                        # estimate: a hatchling in its first months
+defence = ["claws"]             # its teeth; estimate: it snaps at what seizes it
 follows = "main"
 months = 60                     # estimate
 

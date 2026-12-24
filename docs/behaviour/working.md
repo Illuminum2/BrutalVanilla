@@ -44,14 +44,23 @@ id is its class and method in snake case, and `*` and `?` are wildcards:
 
 ```sh
 (cd game && ./gradlew :lab:runGameTest -PgtFilter='*otter*')
+(cd game && ./gradlew :lab:runGameTest -PgtFilter='*otter_dives*' -PgtRepeat=100)
 gh workflow run check --ref <branch> -f filter='*otter*' -f repeat=10
 ```
 
-The second runs them on CI, ten times over, and nothing else. Its summary
-says how many runs passed and what failed in the others. Use it for anything
-that depends on chance, and to compare two branches. Never commit a filter,
-and never start the full check to see one test. A filter that matches no
-test fails.
+The second runs each a hundred times in one server, the third on CI, ten times
+over, and nothing else. Its summary says how many failed and how. Use them for
+anything that depends on chance, and to compare two branches.
+
+The seeds and ids of the animals a test's code spawns go by its name and the
+repeat, and it always lies the same way across its chunks, which tick out to its
+`padding`. So a failure on some repeats should come again in the next run: find
+its cause, in the test or in the animal, before you widen a bound. Not seeded are
+the level's own `random`, animals born or spawned while the world ticks, and the
+place in the world, which goes by the tests that run beside it.
+
+Never commit a filter, and never start the full check to see one test. A filter
+that matches no test fails.
 
 ## What runs today
 

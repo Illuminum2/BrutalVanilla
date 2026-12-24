@@ -331,7 +331,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			flee.with(() -> middle(plan.threats().flee().sight()));
 		}
 		air = plan.flights().isEmpty() ? null : new AirEscape(plan.flights(), mob, site, random,
-				plan.threats() == null ? 0 : plan.threats().senses());
+				plan.threats() == null ? 0 : plan.threats().senses(), "roost".equals(plan.rest().at().place()));
 		if (air != null && air.behaviour() != null) {
 			// Loaded in the air: it lives where it lands.
 			spawn = BlockPos.containing(air.below());
@@ -907,7 +907,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		GroundPlan.Alert alert = plan.threats() == null ? null : plan.threats().alert();
 		// A pack that defends its own does so instead, below.
 		boolean defends = signal.equals(DISTRESS) && from.getType() == mob.getType() && plan.threats() != null
-				&& plan.threats().defend() != null && plan.threats().defend().starts().hearsDistress();
+				&& plan.threats().defend() != null && plan.threats().defend().starts().hearsDistress()
+				&& mayStand(mob, plan.young());
 		if (alert != null && !defends && hears(alert, signal, mob, from)
 				&& !ofPrey(signal, from, from instanceof LivingEntity sender && hunter != null && hunter.takes(sender))) {
 			if (ALARM.equals(signal) && from instanceof AnimatedMob alarmer) {
@@ -1102,7 +1103,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
 		if (air != null && air.tick(threat, response == null && (rut == null || !rut.fighting()),
-				restsFirst(now) || hunting() ? 0 : hunger, this::makeWay)) {
+				restsFirst(now) || hunting() ? 0 : hunger, plan.restsFirst(hunger, tired, now), this::makeWay)) {
 			return;
 		}
 		LivingEntity hurtOwner = owned != null && mob.thinks() ? owned.attacker() : null;
@@ -1318,7 +1319,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && restsFirst;
 			// With no rest place to go to, it hunts rather than starve.
-			if (restFirst && (toRestPlace() || startsHunt() || startsDig()) || toFood(now)
+			if (restFirst && (toRestPlace() || toRoost() || startsHunt() || startsDig()) || toFood(now)
 					|| restElsewhere && !restFirst && toRestPlace() || toGoing() || toWater()) {
 				return;
 			}
@@ -1880,7 +1881,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (joining != null) {
 			next = Response.FLEE;
 		}
-		if (threat != null && threat == forOwner && distressed() && threats.defend() != null) {
+		if (threat != null && threat == forOwner && distressed() && threats.defend() != null && facts.mayStand()) {
 			next = Response.DEFEND;
 			joining = null;
 		}
@@ -1993,10 +1994,24 @@ public final class GroundRoutine implements AnimalRoutine {
 	private ThreatStart.Facts facts(int sinceHurt) {
 		LivingEntity from = threat;
 		if (from == null) {
-			return new ThreatStart.Facts(distance, sinceHurt, warned, stayed);
+			return new ThreatStart.Facts(distance, sinceHurt, warned, stayed).withMayStand(mayStand(mob, plan.young()));
 		}
 		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, nearestMember(), watching, distressed(),
-				this::nearPlace);
+				this::nearPlace).withMayStand(mayStand(mob, plan.young()));
+	}
+
+	/** Whether it may warn and defend: a grown one always, a young one as its plan says; the swimmers' too. */
+	static boolean mayStand(AnimatedMob mob, GroundPlan.@Nullable Young young) {
+		if (young == null || !mob.isYoung()) {
+			return true;
+		}
+		return switch (young.stand()) {
+			case AS_GROWN -> true;
+			case NEVER -> false;
+			case WITH_GROUP -> !mob.level().getEntitiesOfClass(AnimatedMob.class,
+					mob.getBoundingBox().inflate(GROUP_SEARCH), other -> other.getType() == mob.getType()
+							&& other.isAlive() && !other.isYoung() && mob.hasLineOfSight(other)).isEmpty();
+		};
 	}
 
 	/** Where a search for a place near it found none, how far it looked and until when that holds. */
@@ -2106,7 +2121,7 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/**
 	 * Whether the other is a hunter that charges and could take this animal: a threat like any other while it does,
-	 * whichever prey it runs at. shortcut: ground hunters only, as a swimmer's lunge would lose its surprise.
+	 * whichever prey it runs at.
 	 */
 	static boolean charges(LivingEntity other, AnimatedMob mob) {
 		return other instanceof AnimatedMob hunter && hunter.charges(mob);
@@ -2117,16 +2132,21 @@ public final class GroundRoutine implements AnimalRoutine {
 		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
 				? !player.isCreative() && !player.isSpectator() && !tempts(player)
 						&& !(owned != null && owned.trusts(player) && !(distressed() && player == foe))
-				: fears(mob, other) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
+				: fears(mob, other) && !hunts(other, mob)));
+	}
+
+	/** Whether the other is a hunter that could take this animal, so that its kind in the tag says nothing. */
+	static boolean hunts(LivingEntity other, AnimatedMob mob) {
+		return other instanceof AnimatedMob hunter && hunter.preysOn(mob);
 	}
 
 	/**
 	 * Whether the other's kind is in the tag. Its own never counts by being near or heavy, only by a hit, nor does one it
-	 * meets at a kill ({@link FoodSignal#between}).
+	 * meets at a kill ({@link FoodSignal#between}), nor a hunter that cannot get at it ({@link AnimatedMob#mayGetAt}).
 	 */
 	static boolean fears(AnimatedMob mob, LivingEntity other) {
 		return other.getType() != mob.getType() && other.typeHolder().is(THREATS)
-				&& !(other instanceof AnimatedMob animal && FoodSignal.between(mob, animal));
+				&& !(other instanceof AnimatedMob animal && (FoodSignal.between(mob, animal) || !animal.mayGetAt(mob)));
 	}
 
 	/** What hit it, if it may not rest while that one is near: a member of its own kind goes on living beside it. */
@@ -3113,6 +3133,23 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	private boolean toRestPlace() {
 		return toPlace(plan.rest().at(), tired > plan.rest().tiredAbove() ? "tired" : "rest time");
+	}
+
+	/**
+	 * With no roost it can walk to, a bird that flies goes up to one, near its home and none that would leave it behind
+	 * its group. Only with its rest first, as only then does it stay up there.
+	 */
+	private boolean toRoost() {
+		if (air == null) {
+			return false;
+		}
+		GroundPlan.Follow follow = follow();
+		AnimatedMob mate = follow == null ? null
+				: mob.parent() != null ? mob.parent() : nearestMember(follow.sight(), o -> true);
+		double radius = plan.wander().radius();
+		return air.toRoost(pos -> pos.distSqr(home()) <= radius * radius && !taken(pos)
+				&& (mate == null || !follow.leftBehind(Math.sqrt(mate.distanceToSqr(Vec3.atBottomCenterOf(pos))))),
+				tired > plan.rest().tiredAbove() ? "tired" : "rest time", this::makeWay);
 	}
 
 	private boolean preyWithin(double blocks) {
