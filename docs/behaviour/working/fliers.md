@@ -124,7 +124,11 @@ points 2 to 6 blocks up (provisional, no plan gives a height) within its
 wander's `range` of its roost. Hungry, it does the same as its
 `hawk_insects`, plain `steps` with the state `feeding`, and its hunger
 falls evenly meanwhile. Tired or at its rest's time of day it flies to
-its roost, hangs there just below the ceiling and lets go into flight. On
+its roost, hangs there just below the ceiling and lets go into flight. The
+ceiling is the underside of the block above its roost's block, or of a top
+slab in that block; one that starts below it, as a fresh spawn does, draws up
+to it within a few ticks. With nothing overhead it hangs at the bottom of its
+roost's block. On
 the ground only its `fly_to` that starts there runs. It flies straight: a
 point it cannot get to is dropped. Blocked on its way to its roost, it goes
 round by straight legs, so it can get under a ceiling from above or beside;
