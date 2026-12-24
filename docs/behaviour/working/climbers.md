@@ -83,7 +83,7 @@ On the way up the body begins to tip as its front reaches the edge, a body lengt
 below the top, while the hind legs still climb, so it never rises past what it
 holds. On the way down it first turns to the edge on the top, then its front goes
 over and the hind half follows. The corner takes as long as the animal takes to
-climb its own length, so a long and a short body turn
+climb its own length at its ease, also in flight, so a long and a short body turn
 at the pace they climb. The animal keeps the surface until the
 drawn body lies there, and then stands on its feet. The hit parts turn at once, so they can be up to a block off the
 drawn body during a corner.
@@ -116,7 +116,9 @@ all four are provisional. To see it, summon a sloth on a tree and one with
 ## Ground animals that climb
 
 A ground animal climbs by `GroundClimb`, compiled by
-`tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts
+`tools/ground_climb.py`, and moved by the same `TreeClimb`. It climbs in the gait
+its climb names, and from a threat in the fastest gait of `profile.moves.climb`:
+the bear's `scramble`, the squirrel's one `climb`. A climb starts
 `after` its flee, from a threat within `threat_within`, `tired_above` or
 `now_and_then`, each alone or with `place_within` a tree, `form_is` young,
 idle and not `in_zone` tree. Any other start waits by its key. It goes to

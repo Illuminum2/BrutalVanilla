@@ -8,7 +8,9 @@ bear, the red squirrel and the brown-throated sloth.
 
 - **Squirrels** cling head up, body flat to the bark, and grip in short
   bursts.
-- **Bears** hug the trunk, the forelegs reaching up in turn.
+- **Bears** hug the trunk, the forelegs reaching up in turn. From danger
+  they go up in bounds, both forelegs and then both hind legs
+  ([scramble](scramble.md)).
 - **Sloths** move one limb at a time, very slowly; three limbs always
   hold.
 
@@ -39,6 +41,11 @@ formulas:
   went tail first with its head up, and the paws missed the bark by as much
   as the collision box is wider than the animal: a gap on the squirrel, paws
   inside the log on the bear.
+
+- **It was far too slow** (the owner, 2026-12-24): the bear at 0.43 and the
+  squirrel at 1.7 blocks a second. They climb at 1.3 and 3.5 now, and 2 for the
+  bear in danger. A faster climb is a shorter cycle and a wider swing of the
+  legs; a longer grip alone slides the paws out from under the body.
 
 ## Examples
 

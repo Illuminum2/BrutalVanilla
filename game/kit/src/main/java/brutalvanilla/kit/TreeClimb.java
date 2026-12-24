@@ -95,7 +95,7 @@ final class TreeClimb {
 	}
 
 	private final AnimatedMob mob;
-	private final float speed;
+	private float speed;
 	/** The places it still goes to, in order. */
 	private final Deque<Place> way = new ArrayDeque<>();
 	/** Without gravity, on its way or holding on to the trunk. */
@@ -109,6 +109,11 @@ final class TreeClimb {
 	/** @param speed blocks per second, its {@code profile.moves.climb} gait's */
 	TreeClimb(AnimatedMob mob, float speed) {
 		this.mob = mob;
+		this.speed = speed;
+	}
+
+	/** From now on at this speed. */
+	void pace(float speed) {
 		this.speed = speed;
 	}
 

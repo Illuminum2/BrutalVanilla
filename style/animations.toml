@@ -327,6 +327,11 @@ kind = "motion"
 play = "gait"
 means = "Clinging to a tree trunk and moving up it"
 
+[scramble]
+kind = "motion"
+play = "gait"
+means = "Climbing a tree trunk as fast as it can, from danger"
+
 [dig]
 kind = "motion"
 play = "action"

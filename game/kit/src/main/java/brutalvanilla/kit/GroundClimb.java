@@ -33,7 +33,8 @@ public final class GroundClimb {
 	/**
 	 * The plan's climb row.
 	 *
-	 * @param speed  blocks per second on the trunk, its {@code profile.moves.climb} gait's
+	 * @param speed  blocks per second on the trunk, its {@code profile.moves.climb} gait's; from a threat it climbs in
+	 *               the fastest gait there
 	 * @param hurry  blocks per second on its way to the trunk from a threat, its fastest gait on the ground
 	 * @param walk   the same with no threat, its wander's
 	 * @param stay   how long its flee stays at the foot of a tree, its {@code to}; null for a flee that goes elsewhere
@@ -109,7 +110,7 @@ public final class GroundClimb {
 	private final AnimatedMob mob;
 	private final Random random;
 	private final TreeClimb climb;
-	/** The foot of the trunk it is on its way to, and whether from danger. */
+	/** The foot of the trunk it is on its way to, and whether it goes there and climbs from danger. */
 	private @Nullable BlockPos foot;
 	private boolean urgent;
 	/** What it climbs from, until it is up and has looked for it. */
@@ -161,7 +162,7 @@ public final class GroundClimb {
 
 	String gait() {
 		if (climb.moving()) {
-			return climb.gait(plan.gait());
+			return climb.gait(urgent ? mob.movingRig().gaitFor(mob.topClimbSpeed()).name() : plan.gait());
 		}
 		var gait = mob.isMoving() || !mob.getNavigation().isDone() ? mob.rig().gaitFor(urgent ? plan.hurry() : plan.walk())
 				: null;
@@ -213,12 +214,13 @@ public final class GroundClimb {
 			}
 		}
 		if (climb.moving()) {
-			if (down && think && distance <= plan.threatWithin(mob.isYoung())) {
-				List<Place> up = climb.up(mob.blockPosition());
+			if (think && distance <= plan.threatWithin(mob.isYoung())) {
+				List<Place> up = down ? climb.up(mob.blockPosition()) : null;
 				if (up != null) {
 					danger = threat;
 					go(up, false, "a threat below, up again");
 				}
+				hurry(!down);
 			}
 			return true;
 		}
@@ -272,7 +274,7 @@ public final class GroundClimb {
 		}
 		foot = trunk;
 		home = null;
-		urgent = start.urgent();
+		hurry(start.urgent());
 		danger = urgent ? threat : null;
 		due = false;
 		tries = 0;
@@ -362,6 +364,7 @@ public final class GroundClimb {
 		if (!ways.isEmpty()) {
 			go(ways.get(random.nextInt(ways.size())), false, "about the branches");
 			wanders = true;
+			hurry(false);
 		}
 	}
 
@@ -373,8 +376,15 @@ public final class GroundClimb {
 		}
 		if (way != null) {
 			go(way, true, why);
+			hurry(false);
 		}
 		return way != null;
+	}
+
+	/** Climbs at its fastest from danger, else at its ease. */
+	private void hurry(boolean urgent) {
+		this.urgent = urgent;
+		climb.pace(urgent ? mob.topClimbSpeed() : plan.speed());
 	}
 
 	private void go(List<Place> way, boolean down, String why) {

@@ -25,6 +25,7 @@ attack = "A swipe of the right front paw from four legs: half up onto the hind l
 eat_ground = "Tearing at food held down between the front paws, with chewing nods (the loop)"
 rub = "Up on the hind legs with its back to a tree trunk, rubbing it side to side and up and down (the loop)"
 climb = "Up or head first down a tree trunk, flat on it and hugging it: the forelegs reach ahead in turn, the hind legs push"
+scramble = "Up a tree trunk from danger, in bounds: both forelegs reach and pull, then both hind legs push"
 sleep = "Lies down on its belly, the head on the forepaws; sleeps breathing slowly (the loop); wakes, looks round, gets up front first, a long stretch of the forelegs with a yawn, a shake"
 ear_flick = "An ear flicks back"
 swim = "A dog paddle, the front a little up, head held up, all four legs paddling in walk order; the ruff trails"

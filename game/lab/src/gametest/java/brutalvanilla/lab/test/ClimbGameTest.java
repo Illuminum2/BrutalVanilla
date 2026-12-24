@@ -960,6 +960,39 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** At its ease it climbs; a young one with a wolf near scrambles up, faster. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theBearClimbsAtItsEase(GameTestHelper helper) {
+		LabAnimal bear = helper.spawn(Species.BEAR, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		climbsAt(helper, bear, "idle", "climb", 1.3);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aYoungBearScramblesFromAWolf(GameTestHelper helper) {
+		LabAnimal bear = helper.spawn(Species.BEAR, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		bear.setForm(LabAnimal.YOUNG);
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TRUNK + 10.5, FOOT, TRUNK + 0.5));
+		climbsAt(helper, bear, "morning", "scramble", 2);
+	}
+
+	/** Once at the bark of a tall trunk, over ten ticks, it plays this clip at this speed, in blocks per second. */
+	private static void climbsAt(GameTestHelper helper, LabAnimal animal, String setting, String gait, double speed) {
+		ground(helper);
+		trunk(helper, 8);
+		animal.automatic(setting);
+		var heights = new ArrayList<Double>();
+		helper.onEachTick(() -> {
+			if (UP_THE_TRUNK.equals(animal.surface()) && animal.gait().equals(gait)) {
+				heights.add(animal.getY());
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(heights.size() > 25, "does not " + gait + ": " + animal.gait() + ", " + animal.reason());
+			double climbed = (heights.get(25) - heights.get(15)) * 2;
+			helper.assertTrue(Math.abs(climbed - speed) < 0.05, "climbs " + climbed + " blocks a second");
+		});
+	}
+
 	/** Up in a tree the bear neither rears at a wolf in sight nor charges it off the crown: it watches. */
 	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
 	public void theBearInItsTreeOnlyWatches(GameTestHelper helper) {
