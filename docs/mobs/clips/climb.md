@@ -8,7 +8,7 @@ bear, the red squirrel and the brown-throated sloth.
 
 - **Squirrels** cling head up, body flat to the bark, and grip in short
   bursts.
-- **Bears** hug the trunk upright, the forelegs reaching up in turn.
+- **Bears** hug the trunk, the forelegs reaching up in turn.
 - **Sloths** move one limb at a time, very slowly; three limbs always
   hold.
 
@@ -20,7 +20,8 @@ its ground lies on the bark, head up or head down
 pose held for the whole loop, with the limbs' reaching keyed on top as
 formulas:
 
-- The body level and low, belly to the ground. No pitch and no lift.
+- The body level and low, belly to the ground. No pitch and no lift. A
+  hug is legs splayed out from the low body (the bear), not a body reared up.
 - A gripping paw stands at y 0, as on the ground, and moves back at the
   plan's climb speed. Nothing goes below y 0, that is into the bark.
   `tests/test_climb_clip.py` checks both.

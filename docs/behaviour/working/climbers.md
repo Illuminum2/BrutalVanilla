@@ -10,10 +10,14 @@ block at its `profile.moves.climb` speed and without gravity. On a level
 step from one leaf or log top to the next it keeps its gravity and moves in
 the ground gait nearest that speed: the squirrel runs, the bear walks and the
 sloth crawls, there four times as fast as on the ground, as its plan has only
-the climb's speed for its crown (provisional). A trunk is a
+the climb's speed for its crown (provisional). Onto a leaf or log top one
+block higher or lower beside it, it hops, in 10 ticks (provisional) and in
+the same gait; two blocks it climbs. An animal faster on a trunk than on the
+ground, as the sloth, does not hop and climbs one block too. A trunk is a
 column of logs, two or more high, with free blocks or leaves beside it. The
 animal goes straight up beside it, through the leaves, until it stands on
-them or on the top of a bare trunk. Under something solid it holds on.
+them or on the top of a bare trunk. It comes down as far out from the foot
+as its body behind it is long, where there is room. Under something solid it holds on.
 There it has gravity again, feeds with leaves in reach as its `browse`,
 sleeps, and `now_and_then` climbs to another place of the crown within its
 wander's `range`. It is in the `tree` zone on a trunk, on leaves and on

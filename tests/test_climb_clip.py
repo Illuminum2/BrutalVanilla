@@ -6,7 +6,7 @@ from helpers import ROOT
 
 from brutalvanilla import bbmodel, geometry
 
-MOBS = ["red_squirrel"]
+MOBS = ["bear", "red_squirrel"]
 GROUND = 0.05                                  # texels a paw may miss the bark by
 PITCH = 5.0                                    # degrees the body may sway
 

@@ -26,8 +26,8 @@ import org.jspecify.annotations.Nullable;
  * It passes through leaves, as the crown closes round the trunk. Whoever decides where it goes ({@link ClimbDriver},
  * {@link GroundClimb}) calls {@link #tick} every tick.
  *
- * <p>It has gravity on a level step from one floor to the next, where it moves in a gait of the ground, and only climbs
- * the rest of its way. It has it for good as soon as something carries it at the end, or when no log or leaf is left round it: then it falls. The
+ * <p>It has gravity on a level step from one floor to the next, where it moves in a gait of the ground. Onto a floor one
+ * block higher or lower next to it it hops, and only climbs the rest of its way. It has it for good as soon as something carries it at the end, or when no log or leaf is left round it: then it falls. The
  * way is not saved, only that it has no gravity: its owner calls {@link #resume} or gives it its gravity back.
  */
 final class TreeClimb {
@@ -37,14 +37,23 @@ final class TreeClimb {
 	private static final int HIGHEST = 64, CROWN = 256, AROUND = 2048;
 	/** Blocks up or down between two neighbouring places of a crown it still climbs. Provisional: no plan gives one. */
 	private static final int STEP = 2;
+	/** Ticks of a hop and how high in blocks it arches, about a jump up one block. Provisional, by eye. */
+	private static final int HOP_TICKS = 10;
+	private static final double HOP_ARCH = 0.4;
+
+	/** A hop from one floor to the next. */
+	private record Hop(Vec3 from, BlockPos to, int age) {
+	}
+
 	private final AnimatedMob mob;
 	private final float speed;
 	/** The blocks its feet still go to, in order. */
 	private final Deque<BlockPos> way = new ArrayDeque<>();
 	/** Without gravity, on its way or holding on to the trunk. */
 	private boolean holding;
-	/** On its way along a floor, on its own feet. */
+	/** On its way along a floor or hopping to the next, on its own feet. */
 	private boolean level;
+	private @Nullable Hop hop;
 
 	/** @param speed blocks per second, its {@code profile.moves.climb} gait's */
 	TreeClimb(AnimatedMob mob, float speed) {
@@ -54,7 +63,7 @@ final class TreeClimb {
 
 	/** On its way up, down or across. */
 	boolean moving() {
-		return !way.isEmpty();
+		return hop != null || !way.isEmpty();
 	}
 
 	/** The gait it moves in: this one up, down and past what does not carry it, and one of the ground along a floor. */
@@ -119,12 +128,22 @@ final class TreeClimb {
 		mob.getNavigation().stop();
 		mob.stopMove();
 		holding = true;
-		mob.setNoGravity(true);
+		// Known before the first tick, or it would show the climb for one.
+		hop = hop == null ? nextHop() : hop;
+		level = hop != null || along(way.peek());
+		mob.setNoGravity(!level);
+	}
+
+	/** Whether a floor goes on from its own to that place. */
+	private boolean along(BlockPos to) {
+		BlockPos at = mob.blockPosition();
+		return to.getY() == at.getY() && floor(at) && floor(to);
 	}
 
 	/** Lets go: in the air it falls. */
 	void stop() {
 		way.clear();
+		hop = null;
 		level = false;
 		if (holding) {
 			holding = false;
@@ -143,7 +162,7 @@ final class TreeClimb {
 		if (!holding) {
 			return true;
 		}
-		BlockPos next = way.isEmpty() ? mob.blockPosition() : way.peek();
+		BlockPos next = hop != null ? hop.to : way.isEmpty() ? mob.blockPosition() : way.peek();
 		if (!mob.isAlive() || !touchesTree(next) || !fits(next)) {
 			stop();
 			return false;
@@ -152,6 +171,13 @@ final class TreeClimb {
 		mob.resetFallDistance();
 		double left = speed / AnimatedMob.TICKS_PER_SECOND;
 		level &= moving();
+		if (hop == null && goes) {
+			hop = nextHop();
+		}
+		if (hop != null) {
+			hop(hop);
+			left = 0;
+		}
 		while (goes && moving() && left > 0) {
 			BlockPos to = way.peek();
 			Vec3 step = place(to).subtract(mob.position());
@@ -164,6 +190,10 @@ final class TreeClimb {
 			left -= length;
 			if (left >= 0) {
 				way.remove();
+				hop = nextHop();
+				if (hop != null) {
+					break;
+				}
 			}
 		}
 		mob.setNoGravity(!level);
@@ -175,6 +205,39 @@ final class TreeClimb {
 			}
 		}
 		return true;
+	}
+
+	/** Whether it is faster on the ground than on a trunk: one that is not only crawls there, and climbs even one block. */
+	private boolean hops() {
+		return mob.rig().gaitSpeed(mob.rig().gaitFor(Float.MAX_VALUE)) > speed;
+	}
+
+	/** The hop its way goes on with, taken off the way; null where it goes on otherwise. */
+	private @Nullable Hop nextHop() {
+		if (way.size() < 2 || !hops() || !floor(mob.blockPosition())) {
+			return null;
+		}
+		BlockPos from = mob.blockPosition();
+		BlockPos over = way.remove(), to = way.peek();
+		BlockPos step = to.subtract(from);
+		if (Math.abs(step.getY()) == 1 && Math.abs(step.getX()) + Math.abs(step.getZ()) == 1 && floor(to)) {
+			way.remove();
+			return new Hop(mob.position(), to, 0);
+		}
+		way.addFirst(over);
+		return null;
+	}
+
+	/** One tick on through the air, and down on the other floor at the end. */
+	private void hop(Hop now) {
+		Vec3 to = place(now.to);
+		double done = (now.age + 1.0) / HOP_TICKS;
+		Vec3 at = now.from.lerp(to, done).add(0, 4 * HOP_ARCH * done * (1 - done), 0);
+		face(to.subtract(now.from));
+		mob.setSurface(null);
+		mob.setPos(at.x, at.y, at.z);
+		level = true;
+		hop = now.age + 1 < HOP_TICKS ? new Hop(now.from, now.to, now.age + 1) : null;
 	}
 
 	/**
@@ -375,16 +438,23 @@ final class TreeClimb {
 		return !leaves(feet) && !level().getBlockState(under).getCollisionShape(level(), under).isEmpty();
 	}
 
-	/** Where its feet are in a block: in the middle on a floor, against the bark on a trunk. */
+	/**
+	 * Where its feet are in a block: in the middle on a floor, against the bark on a trunk. At the foot of one it comes
+	 * down as far out as its body behind it needs, where there is room.
+	 */
 	private Vec3 place(BlockPos feet) {
 		Vec3 middle = Vec3.atBottomCenterOf(feet);
-		if (!floor(feet)) {
-			Direction bark = besideLog(feet);
-			if (bark != null) {
-				return middle.add(bark.getUnitVec3().scale(Math.max(0, 0.5 - mob.getBbWidth() / 2)));
-			}
+		Direction bark = besideLog(feet);
+		if (bark == null) {
+			return middle;
 		}
-		return middle;
+		if (!floor(feet)) {
+			return middle.add(bark.getUnitVec3().scale(Math.max(0, 0.5 - mob.getBbWidth() / 2)));
+		}
+		Vec3 out = middle.add(bark.getOpposite().getUnitVec3().scale(Math.max(0, (mob.bodyLength() - 1) / 2)));
+		boolean room = !inTree(feet) && floor(BlockPos.containing(out))
+				&& level().noCollision(mob, mob.getBoundingBox().move(out.subtract(mob.position())));
+		return room ? out : middle;
 	}
 
 	/** Turns to where it goes, going up to the bark and going down away from it, as it steps off there. */

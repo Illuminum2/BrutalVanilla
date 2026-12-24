@@ -9,7 +9,9 @@ import brutalvanilla.kit.Surface;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.BrownThroatedSlothClimb;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -32,6 +34,8 @@ public final class ClimbGameTest {
 	/** The grass, the lowest log over it and the trunk's column. */
 	private static final int GRASS = 1, FOOT = 2, TRUNK = 12;
 	private static final int LOGS = 4;
+	/** The bear's length on its card, in blocks. */
+	private static final double BEAR_LENGTH = 2.1;
 	/** Beside the trunk at {@link #BESIDE}, head up. */
 	private static final Surface UP_THE_TRUNK = new Surface(Direction.WEST, Direction.UP);
 	/** On the grass beside the trunk, and on top of the crown. */
@@ -568,17 +572,8 @@ public final class ClimbGameTest {
 	}
 
 	private static void goesLevel(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting) {
-		ground(helper);
-		trunk(helper, LOGS);
 		int top = FOOT + LOGS;
-		for (int dx = -4; dx <= 4; dx++) {
-			for (int dz = -4; dz <= 4; dz++) {
-				if (dx != 0 || dz != 0) {
-					helper.setBlock(TRUNK + dx, top - 1, TRUNK + dz,
-							Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
-				}
-			}
-		}
+		flatTree(helper);
 		LabAnimal animal = helper.spawn(type, new Vec3(TRUNK + 4.5, top, TRUNK + 0.5));
 		animal.automatic(setting);
 		double crown = helper.absoluteVec(TOP).y - 2;
@@ -601,6 +596,46 @@ public final class ClimbGameTest {
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(level[0] > 10, "went nowhere: " + animal.reason()))
 				.thenSucceed();
+	}
+
+	/** Onto leaves one block higher or lower an animal hops on its feet, it does not climb. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theSquirrelHopsUpAndDownALeaf(GameTestHelper helper) {
+		hops(helper, Species.RED_SQUIRREL, "morning", new Vec3(TRUNK - 0.5, FOOT + LOGS, TRUNK + 0.5), 2);
+	}
+
+	/** Hungry, on its way to the trunk. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theBearHopsDownALeaf(GameTestHelper helper) {
+		hops(helper, Species.BEAR, "day", new Vec3(TRUNK + 3.5, FOOT + LOGS + 1, TRUNK + 0.5), 1);
+	}
+
+	/** Over a crown one leaf higher from two blocks east of the trunk on, until it has changed floors so many times. */
+	private static void hops(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting, Vec3 from, int changes) {
+		int top = FOOT + LOGS;
+		flatTree(helper);
+		for (int dx = 2; dx <= 4; dx++) {
+			for (int dz = -4; dz <= 4; dz++) {
+				helper.setBlock(TRUNK + dx, top, TRUNK + dz,
+						Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+			}
+		}
+		LabAnimal animal = helper.spawn(type, from);
+		animal.automatic(setting);
+		double low = helper.absoluteVec(new Vec3(0, top, 0)).y;
+		var floors = new ArrayList<Double>(List.of(animal.getY()));
+		helper.onEachTick(() -> {
+			if (floors.size() > changes) {
+				return;
+			}
+			animal.automatic(setting);
+			helper.assertTrue(animal.surface() == null && !animal.gait().equals("climb"),
+					"climbs on " + animal.surface() + ": " + animal.reason());
+			if ((animal.getY() == low || animal.getY() == low + 1) && animal.getY() != floors.getLast()) {
+				floors.add(animal.getY());
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue(floors.size() > changes, "was on " + floors + ": " + animal.reason()));
 	}
 
 	/** Tired at night near a tree, a squirrel climbs it before it sleeps. */
@@ -635,13 +670,17 @@ public final class ClimbGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(holds(squirrel, "sleep"), "does not sleep: " + squirrel.reason()));
 	}
 
-	/** With nothing else to do, the bear now and then walks to a tree and climbs it, and comes down hungry. */
+	/**
+	 * With nothing else to do, the bear now and then walks to a tree and climbs it, and comes down hungry, far enough
+	 * out for its hind half beside the trunk.
+	 */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
 	public void theBearClimbsNowAndThen(GameTestHelper helper) {
 		tree(helper);
 		LabAnimal bear = helper.spawn(Species.BEAR, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
 		bear.automatic("idle");
 		double foot = helper.absoluteVec(BESIDE).y;
+		Vec3 trunk = helper.absoluteVec(new Vec3(TRUNK + 0.5, FOOT, TRUNK + 0.5));
 		var seen = new LinkedHashSet<String>();
 		helper.onEachTick(() -> seen.add(bear.behaviour() + ": " + bear.reason()));
 		helper.startSequence()
@@ -650,6 +689,11 @@ public final class ClimbGameTest {
 				.thenExecute(() -> bear.automatic("day"))
 				.thenWaitUntil(() -> helper.assertTrue(bear.getY() == foot && bear.onGround() && !bear.isNoGravity(),
 						"did not come down: " + seen))
+				.thenExecute(() -> {
+					Vec3 out = bear.position().subtract(trunk);
+					helper.assertTrue(Math.max(Math.abs(out.x), Math.abs(out.z)) >= 0.5 + BEAR_LENGTH / 2 - 1.0E-3,
+							"landed with its body in the trunk, " + out);
+				})
 				.thenSucceed();
 	}
 
@@ -749,6 +793,20 @@ public final class ClimbGameTest {
 	private static void trunk(GameTestHelper helper, int height) {
 		for (int y = 0; y < height; y++) {
 			helper.setBlock(TRUNK, FOOT + y, TRUNK, Blocks.OAK_LOG);
+		}
+	}
+
+	/** A trunk with one wide layer of leaves level with its top log. */
+	private static void flatTree(GameTestHelper helper) {
+		ground(helper);
+		trunk(helper, LOGS);
+		for (int dx = -4; dx <= 4; dx++) {
+			for (int dz = -4; dz <= 4; dz++) {
+				if (dx != 0 || dz != 0) {
+					helper.setBlock(TRUNK + dx, FOOT + LOGS - 1, TRUNK + dz,
+							Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+				}
+			}
 		}
 	}
 
