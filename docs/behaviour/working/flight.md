@@ -17,12 +17,23 @@ FlightGaits <──FlightPose, each frame── FlightView <──FlightSignal�
 | `Flyer` | `:anim` | the physics of one step |
 | `Pilot` | `:anim` | picks bank, load and power to reach a goal |
 | `Roaming` | `:anim` | where a soaring bird circles next |
-| `Wings` | `:kit` | the one adapter to Minecraft: probes, moves the mob, sends |
+| `Envelope` | `:anim` | how fast, steep and tight a bird can fly |
+| `Departure` | `:anim` | the first seconds of a flight: straight ahead, or winding up |
+| `Wings` | `:kit` | the one adapter to Minecraft: takes the calls, moves the mob, sends |
 | `FlightView`, `FlightPose` | `:anim` | the client's smooth picture of the flight |
 | `FlightGaits` | `:anim` | weights and phase of the clips |
 
-The first four hold no Minecraft class, so unit tests fly a bird for a minute
-in a millisecond.
+The classes in `:anim` that fly hold no Minecraft class, so unit tests fly a bird for a
+minute in a millisecond. `Wings` leaves its separate tasks to small classes of its package:
+
+| Class | Does |
+|---|---|
+| `AirSpace` | reads the world round the bird: heights, free ways, which chunks tick |
+| `Lookout` | what lies ahead: the climb over it, which way to turn aside, the edge |
+| `Approach` | the free side to land from |
+| `TakeOff` | the leap, or the way over an edge |
+| `Skid` | over the ground on its feet after a strike that kills |
+| `FlightClips` | the names of the clips it plays round a flight |
 
 ## Using it
 
@@ -31,12 +42,14 @@ a clip:
 
 | `mob.wings()` | Does |
 |---|---|
-| `soar(place, area, speed)` | drifts about over a place at its height, on air that rises by day |
+| `takeOff()`, `flush()` | leaps into the air; the same in alarm, with hardly a crouch |
+| `soar(place, speed)` | drifts about over a place at its height, on air that rises by day |
 | `circle(centre, radius, speed, effort)` | climbs to a height round a place and circles there, by its own beats |
 | `toward(to, speed, effort)` | flies there and past |
 | `after(other, speed)` | follows another in the air, on the same rising air |
 | `land(place, speed, effort)` | glides in, flares and touches down: `FLYING`, `LANDED` or `BLOCKED` |
 | `dive(at, speed)` | folds its wings and stoops at a point, which the caller sets ahead of prey that runs |
+| `skid()` | runs out on its feet after a strike that kills |
 | `coast()` | flies on with no goal |
 | `stop()`, `letGo()` | ends the flight here; drops out of the air's hold |
 
@@ -99,7 +112,7 @@ time it gives up and lands on the ground that was below it then; for a minute it
 | Soaring height | the plan's `height` over the highest ground, tree or roof of its first circle |
 | Turning in to land | 2.5 blocks over the place, so that it never has to climb back to it |
 
-The constants stand at the top of `Pilot` and `Wings`; all are estimates tuned on plotted
+The constants stand at the top of the class whose task they belong to; all are estimates tuned on plotted
 paths and films.
 
 ### Soaring
@@ -309,10 +322,3 @@ no wing passes through the body.
 | Sent | 60 bytes a second | one long every 3 ticks |
 
 Measured on the owner's Mac. Nothing is allocated in the physics.
-
-## What it replaced
-
-Soaring, escapes, following, stoops and flitting each moved the animal their own
-way: straight up, level at a set height, straight down, at one speed, with the yaw
-turned to the goal. Their drivers keep their decisions and call `Wings`. `OpenAir`,
-which looked for open sky to rise through, is gone.

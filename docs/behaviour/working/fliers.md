@@ -15,8 +15,7 @@ rest place, and stays due until it stands there. In the air
 the flight model carries it. To soar it climbs in circles to its soar's `height`
 and goes on circling there at its soar gait's speed. A place it cannot
 land at, or a carcass it came down short of, as on a roof over it, it leaves
-alone for a while. It plays
-`take_off` and `land` where its body has them. It is given its rest
+alone for a while. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. A flier saved in the air flies on after
 the load and chooses afresh, with its home searched round the ground under it;
