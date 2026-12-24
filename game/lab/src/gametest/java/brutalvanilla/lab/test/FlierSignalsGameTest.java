@@ -179,24 +179,24 @@ public final class FlierSignalsGameTest {
 		Vec3 beside = Vec3.atBottomCenterOf(CARCASS.west(3));
 		Grazer cat = helper.spawnWithNoFreeWill(Species.DOMESTIC_CAT, beside);
 		cat.manual();
-		// Further than the 10 blocks at which it flees one so heavy unwarned.
-		Grazer lion = helper.spawnWithNoFreeWill(Species.LION, Vec3.atBottomCenterOf(CARCASS.east(12)));
-		lion.manual();
+		// Heavier, but no predator: from one of those this near it flees unwarned.
+		Grazer boar = helper.spawnWithNoFreeWill(Species.WILD_BOAR, beside);
+		boar.manual();
 		Vec3[] stood = {null};
 		helper.startSequence()
 				.thenIdle(2 * SECOND)
 				.thenExecute(() -> {
 					helper.assertTrue(vulture.driver.behaviour().equals("idle"), "not idle: " + vulture.trace);
 					warn(cat, vulture);
-					lion.earTarget(cat);
-					vulture.driver.hear(WARNING, lion);
+					boar.earTarget(cat);
+					vulture.driver.hear(WARNING, boar);
 				})
 				.thenExecuteFor(2 * SECOND, () -> helper.assertFalse(vulture.said("warned off"), "gave way: " + vulture.trace))
 				.thenExecute(() -> {
 					stood[0] = vulture.mob.position();
-					warn(lion, vulture);
+					warn(boar, vulture);
 				})
-				.thenWaitUntil(() -> helper.assertTrue(vulture.said("warned off by the lion"), "stays: " + vulture.trace))
+				.thenWaitUntil(() -> helper.assertTrue(vulture.said("warned off by the wild_boar"), "stays: " + vulture.trace))
 				.thenWaitUntil(() -> helper.assertTrue(vulture.mob.position().distanceTo(stood[0]) > 2
 						&& vulture.driver.gait().equals("walk"), "does not walk off: " + vulture.trace))
 				.thenSucceed();
