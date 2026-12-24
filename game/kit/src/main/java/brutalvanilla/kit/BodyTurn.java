@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Client: how one animal is drawn turned to the {@link Surface} that carries it. From one surface to the next, and from
  * and to its feet, it eases from the way it was just drawn; the first time it is seen it is there already. At the
- * corner of a trunk and a branch or round a branch's end, its body bends round the edge at the speed it climbs.
+ * corner of a trunk and a branch or round a branch's end it goes round the edge at the speed it climbs. Out over an edge
+ * its underside slides along it, from its chest to its hips, and its legs reach for the bark on either side ({@link Grip}).
  */
 public final class BodyTurn {
 	/**
@@ -22,8 +23,14 @@ public final class BodyTurn {
 	 * @param rotation from a body that heads to -z with its back up
 	 * @param offset   blocks from its feet to the middle of the ground under it
 	 * @param share    0 on its feet, 1 on a surface
+	 * @param front    radians its front legs reach further ahead than their clip has them
+	 * @param hind     radians its hind legs reach further back
 	 */
-	public record Turn(Quaternionf rotation, Vec3 offset, float share) {
+	public record Turn(Quaternionf rotation, Vec3 offset, float share, float front, float hind) {
+		Turn(Quaternionf rotation, Vec3 offset, float share) {
+			this(rotation, offset, share, 0, 0);
+		}
+
 		/** A direction in the world as the body has it. */
 		public Vec3 inBody(Vec3 direction) {
 			Vector3f turned = rotation.conjugate(new Quaternionf()).transform(direction.toVector3f());
@@ -36,21 +43,30 @@ public final class BodyTurn {
 	}
 
 	/** An edge of the blocks it turns about: into the angle between two faces, or out over their end. */
-	private record Corner(Surface before, Vec3 edge, double length, boolean inner) {
+	private record Corner(Surface before, Vec3 edge, double length, @Nullable Grip over) {
 		/** The turn as far as {@code done}, with the target's ground as far past the edge as it may already be. */
 		Turn at(Surface after, Vec3 ground, Vec3 feet, double done) {
 			Vec3 in = before.heading().getUnitVec3(), on = after.heading().getUnitVec3();
-			Quaternionf rotation = before.turn().slerp(after.turn(), (float) done);
 			double past = Math.max(length / 2, ground.subtract(edge).dot(on));
 			double angle = done * Math.PI / 2;
-			Vec3 along = inner
-					? on.scale(past * Math.sin(angle)).subtract(in.scale(length / 2 * Math.cos(angle)))
-					: new Vec3(rotation.transform(new Vector3f(0, 0, -1))).scale(Mth.lerp(done, -length / 2, past));
+			Vec3 along = on.scale(past * Math.sin(angle)).subtract(in.scale(length / 2 * Math.cos(angle)));
+			float front = 0, hind = 0;
+			if (over != null) {
+				double ahead = Mth.lerp(done, length / 2, -past);
+				Grip.Over now = over.over(ahead, length / 2);
+				angle = now.turned();
+				// Its ahead is `in` turned to `on`, its up the way back from `on` turned to `in`.
+				along = in.scale(-ahead * Math.cos(angle) - now.sunk() * Math.sin(angle))
+						.add(on.scale(-ahead * Math.sin(angle) + now.sunk() * Math.cos(angle)));
+				front = (float) now.front();
+				hind = (float) now.hind();
+			}
+			Quaternionf rotation = before.turn().slerp(after.turn(), (float) (angle / (Math.PI / 2)));
 			// Along the edge it is where its feet are.
 			Direction.Axis edgeways = Direction.Axis.values()[3 - before.towards().getAxis().ordinal()
 					- after.towards().getAxis().ordinal()];
 			Vec3 middle = edge.add(along).with(edgeways, ground.get(edgeways));
-			return new Turn(rotation, middle.subtract(feet), 1);
+			return new Turn(rotation, middle.subtract(feet), 1, front, hind);
 		}
 	}
 
@@ -72,12 +88,12 @@ public final class BodyTurn {
 	/** Carried: ticks of {@link #ROUND} it is from its parent's back to its belly; below 0 before its first. */
 	private int onBelly = -1;
 
-	BodyTurn(AnimatedMob mob) {
+	public BodyTurn(AnimatedMob mob) {
 		this.mob = mob;
 	}
 
 	/** Every tick, after it moved. */
-	void tick() {
+	public void tick() {
 		if (mob.getVehicle() instanceof AnimatedMob parent) {
 			boolean belly = CarriedYoung.onBelly(parent);
 			onBelly = onBelly < 0 ? belly ? ROUND : 0 : Mth.clamp(onBelly + (belly ? 1 : -1), 0, ROUND);
@@ -97,7 +113,7 @@ public final class BodyTurn {
 		} else {
 			eases = place.surface == null || age < ticks;
 			from = at(place.surface, mob.getPosition(0), mob.yBodyRotO, 0);
-			ticks = ticks(mob, place.surface, surface);
+			ticks = ticks(mob, place.surface, surface, mob.climbSpeed());
 			corner = place.surface != null && surface != null && isCorner(place.surface, surface)
 					? corner(place.surface, surface) : null;
 		}
@@ -105,10 +121,19 @@ public final class BodyTurn {
 		age = 0;
 	}
 
-	/** Ticks of the turn between two surfaces: the way it climbs while its body swings round is about its own length. */
-	static int ticks(AnimatedMob mob, @Nullable Surface before, @Nullable Surface after) {
+	/** Client: blocks its drawn body goes on along the bark in this tick, NaN while it does not go round a corner. */
+	float cornering() {
+		return corner == null || age >= ticks ? Float.NaN : mob.bodyLength() / ticks;
+	}
+
+	/**
+	 * Ticks of the turn between two surfaces: the way it climbs while its body swings round is about its own length.
+	 *
+	 * @param speed blocks per second it climbs at
+	 */
+	static int ticks(AnimatedMob mob, @Nullable Surface before, @Nullable Surface after, float speed) {
 		boolean corner = before != null && after != null && isCorner(before, after);
-		return Mth.clamp(Math.round(mob.bodyLength() / mob.climbSpeed() * (float) AnimatedMob.TICKS_PER_SECOND),
+		return Mth.clamp(Math.round(mob.bodyLength() / speed * (float) AnimatedMob.TICKS_PER_SECOND),
 				SHORTEST, corner ? CORNER : LONGEST);
 	}
 
@@ -136,11 +161,16 @@ public final class BodyTurn {
 			for (int back = 0; back <= mob.bodyLength(); back++) {
 				Vec3 at = ground.with(axis, edge).subtract(ahead.scale(back));
 				if (TreeClimb.carries(mob.level(), BlockPos.containing(at.add(into)))) {
-					return new Corner(before, at, mob.bodyLength(), false);
+					return new Corner(before, at, mob.bodyLength(), grip());
 				}
 			}
 		}
-		return new Corner(before, ground.with(axis, edge), mob.bodyLength(), !outer);
+		return new Corner(before, ground.with(axis, edge), mob.bodyLength(), outer ? grip() : null);
+	}
+
+	private Grip grip() {
+		return Objects.requireNonNull(mob.shape().grip(), () -> mob.getType() + " climbs but its shape has no grip")
+				.scaled(mob.bodyScale());
 	}
 
 	/** This frame's turn; null on its own feet. */
@@ -177,7 +207,7 @@ public final class BodyTurn {
 	private static Turn between(Turn from, Turn to, float done) {
 		float eased = Mth.smoothstep(done);
 		return new Turn(from.rotation.slerp(to.rotation, eased, new Quaternionf()), from.offset.lerp(to.offset, eased),
-				Mth.lerp(eased, from.share, to.share));
+				Mth.lerp(eased, from.share, to.share), Mth.lerp(eased, from.front, to.front), Mth.lerp(eased, from.hind, to.hind));
 	}
 
 	/** Along its flight, about the middle of its body; on its feet again it straightens up. */

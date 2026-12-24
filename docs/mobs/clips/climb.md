@@ -35,7 +35,16 @@ formulas:
   hold while one reaches. The sloth's cycle is 1.28 s.
 - The body heaves a little twice per cycle, the head turns a little.
 
+- Over the edge of a top the clip plays on. The game lays the body on the edge and
+  turns the legs in reach of the wood, whole parts at the shoulder and hip
+  ([climbers](../../behaviour/working/climbers.md#along-undersides)), so the clip
+  needs nothing for it.
+
 ## What went wrong before
+
+- **The bear hung in the air over the edge of a top** (2026-12-25). It turned
+  round the edge on the length of its legs, half a block off it, with all paws
+  free. The underside lies on the edge now and the legs reach for the wood.
 
 - **The clip pitched the body upright itself.** Coming down, the animal
   went tail first with its head up, and the paws missed the bark by as much

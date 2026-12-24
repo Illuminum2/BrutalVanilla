@@ -141,6 +141,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** The wool's {@link DyeColor} as its id + 1; 0 for none, the coat as painted. */
 	private static final EntityDataAccessor<Byte> DATA_DYE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
+	/** Beside the {@link Surface} in its byte: it climbs at its fastest. */
+	private static final byte IN_HASTE = 64;
 	/** What carries it off the ground, a {@link Surface#pack packed} surface. */
 	private static final EntityDataAccessor<Byte> DATA_SURFACE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
@@ -407,11 +409,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Both sides: what it holds on to with its paws, null on a floor, in water or in the air. */
 	public final @Nullable Surface surface() {
-		return Surface.unpack(entityData.get(DATA_SURFACE));
+		return Surface.unpack((byte) (entityData.get(DATA_SURFACE) & ~IN_HASTE));
 	}
 
-	final void setSurface(@Nullable Surface surface) {
-		entityData.set(DATA_SURFACE, Surface.pack(surface));
+	/** @param speed blocks per second it climbs at, its ease or its fastest */
+	final void setSurface(@Nullable Surface surface, float speed) {
+		byte haste = surface != null && speed > offGround(0) ? IN_HASTE : 0;
+		entityData.set(DATA_SURFACE, (byte) (Surface.pack(surface) | haste));
 	}
 
 	/**
@@ -491,12 +495,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return Math.min(animal.bodyLength() / 2 / Math.abs(Math.cos(angle)), animal.getBbWidth() / 2 / Math.abs(Math.sin(angle)));
 	}
 
-	/** Blocks per second it moves off the ground at its slowest. */
+	/** Both sides: blocks per second it climbs at now, at its fastest or at its ease. */
 	final float climbSpeed() {
-		return offGround(0);
+		return (entityData.get(DATA_SURFACE) & IN_HASTE) == 0 ? offGround(0) : topClimbSpeed();
 	}
 
-	/** The same at its fastest, as from danger. */
+	/** Blocks per second it moves off the ground at its fastest, as from danger. */
 	final float topClimbSpeed() {
 		return offGround(Float.MAX_VALUE);
 	}
@@ -710,11 +714,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return mark > before && mark <= action.loopEnd() || mark >= action.loopStart() && mark <= after;
 	}
 
-	/** Client: feeds the odometer the gaits are played by; vanilla's walk animation is updated as before. */
+	/**
+	 * Client: feeds the odometer the gaits are played by; vanilla's walk animation is updated as before. Round a corner its
+	 * body goes another way than its feet, and its legs keep to that.
+	 */
 	@Override
 	protected void updateWalkAnimation(float distance) {
 		super.updateWalkAnimation(distance);
-		odometer.step(distance);
+		float cornering = bodyTurn.cornering();
+		odometer.step(Float.isNaN(cornering) ? distance : cornering);
 	}
 
 	/**
@@ -1647,7 +1655,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			pack.load(input);
 		}
 		setDyeColor(input.read(TAG_DYE, DyeColor.CODEC).orElse(null));
-		setSurface(input.read(TAG_SURFACE, Surface.CODEC).orElse(null));
+		setSurface(input.read(TAG_SURFACE, Surface.CODEC).orElse(null), 0);
 		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {
