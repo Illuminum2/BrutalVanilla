@@ -408,11 +408,22 @@ public final class SwimGameTest {
 				.thenSucceed();
 	}
 
-	/** On dry land with a wolf at its side and no water in reach: it runs from it over land, into the water once near. */
+	/**
+	 * On dry land with a wolf at its side and no water in reach: it runs from it over land, into the water once near. Walls
+	 * along the pad's edges keep it from a way that passes the pool out of its reach, on which its flight's time runs out.
+	 */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void fleesOverLandWithNoWaterInReach(GameTestHelper helper) {
 		Swimmer swimmer = new Swimmer(helper, new Vec3(2.5, FLOOR_Y + 1.0, 2.5), GroundSite.GRASS, 0, 0, LabAnimal.DAY,
 				ROUTINE, threats(8));
+		for (int along = 4; along < PAD_SIZE; along++) {
+			for (int edge = 0; edge < 2; edge++) {
+				for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) {
+					helper.setBlock(along, y, edge, Blocks.STONE);
+					helper.setBlock(edge, y, along, Blocks.STONE);
+				}
+			}
+		}
 		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(0.5, FLOOR_Y + 1.0, 0.5));
 		double from = horizontal(swimmer.mob.position(), wolf.position());
 		helper.startSequence()
