@@ -463,7 +463,7 @@ class FlightTest {
 		double room = 0;
 		while (true) {
 			double line = room += 0.25;
-			if (leaning(frame).pilot.turnsAway(side, 0, 0, (x, z) -> z < line) == Integer.MAX_VALUE) {
+			if (leaning(frame).pilot.envelope().turnsAway(side, 0, 0, (x, z) -> z < line) == Integer.MAX_VALUE) {
 				return room;
 			}
 		}

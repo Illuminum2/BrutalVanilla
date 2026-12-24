@@ -250,7 +250,7 @@ public final class Wings {
 	double facesFrom(Vec3 to, double bank) {
 		double across = Math.hypot(to.x - mob.getX(), to.z - mob.getZ());
 		double aside = across * Math.abs(Math.sin(off(to)));
-		return Math.sqrt(Math.max(0, across * across - 2 * pilot.circleAt(bank) * aside));
+		return Math.sqrt(Math.max(0, across * across - 2 * pilot.envelope().circleAt(bank) * aside));
 	}
 
 	/** How far to the right of its heading a place lies, in radians; left is negative. */
@@ -300,7 +300,7 @@ public final class Wings {
 	public boolean after(Vec3 other, double speed) {
 		double across = Math.hypot(other.x - mob.getX(), other.z - mob.getZ());
 		// Far behind it climbs straight after it: circles to win height would leave it further behind.
-		double most = across > 4 * pilot.turningCircle(CALM) ? 0.7 * across * Math.tan(pilot.steepestClimb(HARD))
+		double most = across > 4 * pilot.envelope().turningCircle(CALM) ? 0.7 * across * Math.tan(pilot.envelope().steepestClimb(HARD))
 				: Double.POSITIVE_INFINITY;
 		return toward(other.with(Direction.Axis.Y, Math.min(other.y, mob.getY() + most)), speed, HARD, true);
 	}
@@ -323,7 +323,7 @@ public final class Wings {
 			return;
 		}
 		goal = null;
-		double radius = 1.3 * pilot.turningCircle(CALM);
+		double radius = 1.3 * pilot.envelope().turningCircle(CALM);
 		if (round == null) {
 			side = flyer.bank() < 0 ? -1 : 1;
 			round = mob.position().add(-Math.cos(flyer.heading()) * radius * side, 0,
@@ -446,7 +446,7 @@ public final class Wings {
 		look(spot, winds() ? rises(spot.y - mob.getY()) : 0);
 		boolean down = pilot.descending(), up = pilot.ascending();
 		pilot.land(spot.x - mob.getX(), spot.y - mob.getY(), spot.z - mob.getZ(), travels - mob.getY(), speed, effort);
-		if (down && !pilot.descending() || !up && pilot.ascending() && across < COMES_ROUND * pilot.turningCircle(0)) {
+		if (down && !pilot.descending() || !up && pilot.ascending() && across < COMES_ROUND * pilot.envelope().turningCircle(0)) {
 			// Down from its circles, or too low by now: on from here it may run into what stands round the place.
 			again = openSide(spot);
 		}
@@ -799,7 +799,7 @@ public final class Wings {
 
 		// What it would run into on the curve it flies while it can still turn away.
 		aside = 0;
-		double turns = 1.5 * pilot.turningCircle(HARD) + REACTS * speed;
+		double turns = 1.5 * pilot.envelope().turningCircle(HARD) + REACTS * speed;
 		// Its way ends at the goal only if it gets there on this pass: too high, it flies on over it.
 		boolean arrives = to != null && Math.abs(off(to)) < 0.6 && mob.getY() - to.y < 0.5 * far + 0.5;
 		double way = arrives ? Math.min(turns, far) : turns;
@@ -809,7 +809,7 @@ public final class Wings {
 		}
 		double ahead = covered ? inside(heading, bent, way) : climbOver(to, heading, bent, bent, way);
 		// On its way down it goes over nothing: it stays in the free air it circles in.
-		double most = pilot.descending() ? 0 : pilot.steepestClimb(HARD);
+		double most = pilot.descending() ? 0 : pilot.envelope().steepestClimb(HARD);
 		if (ahead <= most) {
 			leastClimb = Math.max(leastClimb, ahead);
 			return;
@@ -831,7 +831,7 @@ public final class Wings {
 	 * side on which it does, and from two of them to the one it leans to.
 	 */
 	private boolean turnFromEdge() {
-		double reach = 2 * pilot.turningCircle(HARD) + 2 * REACTS * flyer.forward() + SHORT_OF;
+		double reach = 2 * pilot.envelope().turningCircle(HARD) + 2 * REACTS * flyer.forward() + SHORT_OF;
 		if (ticks(mob.getX() + reach, mob.getZ() + reach) && ticks(mob.getX() + reach, mob.getZ() - reach)
 				&& ticks(mob.getX() - reach, mob.getZ() + reach) && ticks(mob.getX() - reach, mob.getZ() - reach)) {
 			return edging = false;
@@ -839,16 +839,16 @@ public final class Wings {
 		// Once it turns away it goes on until it could fly straight on for a while.
 		int later = edging ? OFF_EDGE : LOOK;
 		double meanwhile = edging ? 0 : flyer.bank();
-		int right = pilot.turnsAway(1, later, meanwhile, this::lives);
-		int left = pilot.turnsAway(-1, later, meanwhile, this::lives);
+		int right = pilot.envelope().turnsAway(1, later, meanwhile, this::lives);
+		int left = pilot.envelope().turnsAway(-1, later, meanwhile, this::lives);
 		int turning = (int) Math.signum(aside);
 		edging = !(turning == 0 ? Math.max(right, left) == Integer.MAX_VALUE
 				: (turning > 0 ? right : left) == Integer.MAX_VALUE);
 		if (!edging) {
 			return false;
 		}
-		right = pilot.turnsAway(1, 0, 0, this::lives);
-		left = pilot.turnsAway(-1, 0, 0, this::lives);
+		right = pilot.envelope().turnsAway(1, 0, 0, this::lives);
+		left = pilot.envelope().turnsAway(-1, 0, 0, this::lives);
 		side = right != left ? right > left ? 1 : -1 : flyer.bank() < 0 ? -1 : 1;
 		asideLeft = KEEPS_SIDE;
 		return true;
@@ -860,7 +860,7 @@ public final class Wings {
 
 	/** The climb angle that clears a turn at a share of its steepest bank, right positive. */
 	private double around(@Nullable Vec3 to, double share, boolean covered, double far) {
-		double bent = 0.85 * Math.signum(share) / pilot.turningCircle(HARD, Math.abs(share));
+		double bent = 0.85 * Math.signum(share) / pilot.envelope().turningCircle(HARD, Math.abs(share));
 		return covered ? inside(flyer.heading(), bent, far) : climbOver(to, flyer.heading(), flyer.bend(), bent, far);
 	}
 
@@ -934,7 +934,7 @@ public final class Wings {
 	 * none, and where every side is open.
 	 */
 	private @Nullable Vec3 openSide(Vec3 spot) {
-		double far = COMES_ROUND * pilot.turningCircle(0);
+		double far = COMES_ROUND * pilot.envelope().turningCircle(0);
 		double high = Math.max(1, Math.min(mob.getY() - spot.y, GLIDES_IN * far));
 		Vec3 best = null;
 		int open = 0;
