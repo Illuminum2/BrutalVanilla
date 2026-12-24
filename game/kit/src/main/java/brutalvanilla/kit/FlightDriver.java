@@ -674,8 +674,7 @@ public final class FlightDriver implements AnimalRoutine {
 				}
 			}
 			case SOAR -> {
-				centre = new Vec3(mob.getX(), mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING,
-						mob.getBlockX(), mob.getBlockZ()) + routine.soarHeight(), mob.getZ());
+				centre = new Vec3(mob.getX(), mob.wings().highestAround() + routine.soarHeight(), mob.getZ());
 				soarLeft = routine.soar().time().sample(random);
 			}
 			case FLY_TO_LEDGE, GO_TO_FOOD -> {
@@ -1036,7 +1035,7 @@ public final class FlightDriver implements AnimalRoutine {
 			if (--soarLeft <= 0) {
 				nextChoice = 0;
 			}
-			wings.soar(centre, FlightRoutine.SOAR_RADIUS, soar.speed);
+			wings.soar(centre, soar.speed);
 		} else if (landing != null) {
 			switch (wings.land(landing, fly.speed, Wings.CALM)) {
 				case LANDED -> {

@@ -17,7 +17,7 @@ senses = { sight = "keen", eyes = "side", hearing = "fair" }
 
 [profile.moves]
 ground = { walk = 0.52 }        # walk from profile.top
-fly = { fly = 6.9 }             # fly from profile.top
+fly = { fly = 7.7 }             # fly from profile.top
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 0.6                    # estimate: a slow wading walk

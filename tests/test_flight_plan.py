@@ -25,7 +25,7 @@ class FlightPlanTests(unittest.TestCase):
     def test_griffon_vulture(self):
         parts, deferred = flight_plan.compile_plan(ROOT, "griffon_vulture")
         self.assertEqual(parts, {
-            "routine": 'new FlightRoutine(new Soar("soar", 40, new Duration(1200, 6000), 0.3), '
+            "routine": 'new FlightRoutine(new Soar("soar", 60, new Duration(1200, 6000), 0.3), '
                        'new Feed(new Action("feed", "eat_ground", new Duration(80, 400)), 0.3, 96, Set.of("ground"), '
                        'new FoodSignal.Comes(new GroundCalls.Sends("food", Set.of(SignalDelivery.Channel.SEEN), 16, '
                        'Map.of(SignalDelivery.Relation.EATS_IT, "come_if_heavier")), Map.of())), '
@@ -33,18 +33,18 @@ class FlightPlanTests(unittest.TestCase):
                        'new Rest(new Action("sleep", "sleep", new Duration(1200, 6000)), 0.6, true, false, '
                        'new GroundPlan.Recovery(10, 200)))',
             "times": 'new Times(Gate.of(List.of("day")), Gate.of(List.of("night")), Gate.of(List.of("dusk")))',
-            "soar": 'new Gait("glide", 8.8F)',
-            "fly": 'new Gait("fly", 7.0F)',
+            "soar": 'new Gait("glide", 11.0F)',
+            "fly": 'new Gait("fly", 8.5F)',
             "walk": "0.43F",
             "home": "ledge",
-            "threats": 'new FlightThreats.Plan(8.0, 70, new FlightThreats.Flee("flee", 7.0F, 10, true, 100, 30, 100, '
+            "threats": 'new FlightThreats.Plan(8.0, 70, new FlightThreats.Flee("flee", 8.5F, 10, true, 100, 30, 100, '
                        'new Duration(200, 400), true), new GroundPlan.Alert("alert", null, 10, false, false, 200), '
                        'new FlightThreats.Guard(new Action("guard_carcass", "warn", new Duration(40, 120)), 8, true, 4.0))',
             "pastime": 'new PerchPastime.Plan(new Action("bask", "bask", new Duration(100, 600)), '
                        'Gate.of(List.of("dawn", "day")))',
             "stoop": "null",
             "squabble": 'new Squabble.Plan("squabble", 4, 0.4, "warn", "walk", 3)',
-            "young": 'new GroundPlan.Young(0.956, new GroundPlan.Follow("follow_parent", "glide", 8.8F, null, 6, 3, 96), GroundPlan.Young.Stand.AS_GROWN)',
+            "young": 'new GroundPlan.Young(0.956, new GroundPlan.Follow("follow_parent", "glide", 11.0F, null, 6, 3, 96), GroundPlan.Young.Stand.AS_GROWN)',
         })
         self.assertFalse(any(d.startswith("young.care") for d in deferred), deferred)
         self.assertEqual(["squabble.state (nothing shows a public state yet)",
@@ -66,11 +66,11 @@ class FlightPlanTests(unittest.TestCase):
     def test_golden_eagle_flies_to_its_perch_now_and_then_and_hunts(self):
         parts, deferred = flight_plan.compile_plan(ROOT, "golden_eagle")
         # No soar time in the plan: the template's 30 to 120 s.
-        self.assertIn('new Soar("soar", 32, new Duration(600, 2400), 0.3)', parts["routine"])
+        self.assertIn('new Soar("soar", 50, new Duration(600, 2400), 0.3)', parts["routine"])
         # any [tired_above 0.5, now_and_then 5]: the driver draws the 5 minutes itself, with no time of day.
         self.assertIn('new FlyTo("fly_to_perch", "ledge", 0.5, 5)', parts["routine"])
         self.assertTrue(parts["times"].endswith("Gate.ANY.not())"))
-        self.assertIn('new Gait("glide", 8.2F)', parts["soar"])
+        self.assertIn('new Gait("glide", 10.0F)', parts["soar"])
         self.assertFalse(any(d.startswith("fly_to_perch") for d in deferred), deferred)
         self.assertTrue(parts["stoop"].startswith('new StoopDriver.Plan(new HuntRoutine(new Hunt("hunt", '))
         self.assertIn('new FlightThreats.Guard(new Action("guard_kill", "mantle", new Duration(40, 120)), 10, false, null)',

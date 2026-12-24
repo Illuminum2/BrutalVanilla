@@ -19,7 +19,7 @@ senses = { sight = "raptor", eyes = "front", hearing = "fair" }
 
 [profile.moves]
 ground = { walk = 0.43 }        # walk from profile.top
-fly = { fly = 7.0, glide = 8.8 }   # glide from profile.top; glide is the top
+fly = { fly = 8.5, glide = 11.0 }   # glide from profile.top; glide is the top
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 0.5                    # estimate: a walk; the hop (run) is planned
@@ -46,7 +46,7 @@ eat_kill = false
 
 [behaviours.soar]
 move = { gait = "glide" }
-height = 40
+height = 60                     # over the highest ground below; estimate, low for a soaring bird so that a player makes it out
 time = [60, 300]                # soars for hours
 
 # Down to a carcass it spotted, or to one where others have come down. Sends food, which draws

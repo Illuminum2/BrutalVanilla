@@ -2,6 +2,7 @@ package brutalvanilla.kit.client;
 
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
+import brutalvanilla.flight.Airframe;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.MobAnimation.Phase;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -91,6 +92,14 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	/** The model that draws only its form's wool, null for a form without. */
 	@Nullable AnimatedModel wool(AnimatedRenderState state) {
 		return look(state).wool();
+	}
+
+	/** With the wings, which reach far out of the body's box. */
+	@Override
+	protected AABB getBoundingBoxForCulling(T entity, float partialTicks) {
+		AABB box = super.getBoundingBoxForCulling(entity, partialTicks);
+		Airframe wings = entity.shape().wings();
+		return wings == null ? box : box.inflate(wings.span() / 2);
 	}
 
 	@Override

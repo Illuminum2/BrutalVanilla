@@ -49,7 +49,7 @@ public final class StoopDriver {
 		 * Blocks across for each block down at the start of a dive, and how far off its heading its prey may lie. From
 		 * nearer it would have to pitch over faster than its wings can turn it: measured on the flight model.
 		 */
-		private static final double LEAST = 1.2, MOST = 1.9, AHEAD = Math.toRadians(15);
+		private static final double LEAST = 1.3, MOST = 1.7, AHEAD = Math.toRadians(15);
 
 		/** Blocks above its prey it stoops from. */
 		public double height() {
@@ -96,6 +96,8 @@ public final class StoopDriver {
 	private static final int SECOND = 20;
 	/** As {@link HuntDriver}: ticks it leaves prey alone after giving it up. */
 	private static final int AVOID = 30 * SECOND;
+	/** Misses after which it gives a prey up. */
+	private static final int TRIES = 2;
 	/** Blocks to its prey at which nothing stops a dive any more. */
 	private static final double AT_PREY = 1.5;
 	/** Blocks further from its prey than it was at which a dive has gone past it. */
@@ -125,6 +127,8 @@ public final class StoopDriver {
 	private boolean dived;
 	/** High enough and on its way in to where a dive starts. */
 	private boolean turnsIn;
+	/** Times it came down on its prey, or turned in to, and had to go round again. */
+	private int misses;
 	private double nearest;
 	private boolean struck, killed;
 	private @Nullable Vec3 kill;
@@ -242,6 +246,7 @@ public final class StoopDriver {
 		killed = false;
 		dived = false;
 		turnsIn = false;
+		misses = 0;
 		reason = decision.reason();
 		return true;
 	}
@@ -283,6 +288,7 @@ public final class StoopDriver {
 	private boolean above(LivingEntity target, boolean alive, @Nullable String refused) {
 		Hunt hunt = routine.hunt();
 		String over = !alive ? "prey gone" : refused != null ? refused
+				: misses >= TRIES ? "missed it " + TRIES + " times"
 				: mob.tickCount - began >= limit ? "hunted for " + limit / SECOND + " s"
 				: from.distanceTo(target.position()) > hunt.chase().max() ? "its prey is " + hunt.chase().max()
 						+ " blocks away from where it started" : null;
@@ -306,7 +312,11 @@ public final class StoopDriver {
 		}
 		double height = plan.height();
 		float speed = hunt.chase().gait().speed();
+		boolean turned = turnsIn;
 		turnsIn = turnsIn ? across > up : up > Plan.HIGH * height && across > CIRCLE * Plan.HIGH * height;
+		if (turned && !turnsIn) {
+			misses++;
+		}
 		Vec3 above = target.position().add(0, height, 0);
 		if (turnsIn) {
 			wings.toward(above, speed, Wings.HARD);
@@ -339,6 +349,9 @@ public final class StoopDriver {
 		}
 		if (mob.action() != null) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		}
+		if (!struck) {
+			misses++;
 		}
 		phase = Phase.ABOVE;
 		turnsIn = false;

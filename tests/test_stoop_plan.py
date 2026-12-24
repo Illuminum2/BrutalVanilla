@@ -15,7 +15,7 @@ EAGLE_JAVA = (
     'new StoopDriver.Plan(new HuntRoutine(new Hunt("hunt", 0.5, 48, null, "golden_eagle", '
     'Set.of("air", "cliff", "ground", "perch"), List.of(new Diet(0.3, 10, Map.of("ground", 14F), How.STOOP, '
     'List.of(new Selector("archetype", "raptor")), '
-    'List.of(new Selector("kind", "rodent")), false)), null, new Chase(new Gait("glide", 8.2F), 48), "stoop", false, '
+    'List.of(new Selector("kind", "rodent")), false)), null, new Chase(new Gait("glide", 10.0F), 48), "stoop", false, '
     'new Duration(600, 1200)), new Action("eat_kill", "eat_ground", new Duration(400, 1200))).weighs(4.5), 14F, "mantle")')
 
 

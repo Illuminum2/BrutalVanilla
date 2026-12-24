@@ -10,9 +10,9 @@ import ground_plan
 class AirEscapePlanTests(unittest.TestCase):
     def test_a_flee_in_a_flying_gait_and_a_fly_about(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "parrot")
-        self.assertIn('new AirEscape.Flight("flee", "take_off", "fly", 8.7F, "land", 30, 100, true, 6, 100, 0, true, false)',
+        self.assertIn('new AirEscape.Flight("flee", "take_off", "fly", 10.8F, "land", 30, 100, true, 6, 100, 0, true, false)',
                       routines["air"])
-        self.assertIn('new AirEscape.Flight("fly_about", "take_off", "fly", 8.7F, "land", 15, 50, false, 0, 0, 2, false, false)',
+        self.assertIn('new AirEscape.Flight("fly_about", "take_off", "fly", 10.8F, "land", 15, 50, false, 0, 0, 2, false, false)',
                       routines["air"])
         self.assertIn('new Alert("alert"', routines["threats"])
         self.assertIn(", null, null, null)", routines["threats"])    # it never runs
@@ -32,15 +32,15 @@ class AirEscapePlanTests(unittest.TestCase):
 
     def test_a_flight_to_the_zone_it_feeds_in(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "heron")
-        self.assertIn('new AirEscape.Flight("fly_to_water", "take_off", "fly", 6.9F, "land", 1, 100, false, 0, 0, 0, '
+        self.assertIn('new AirEscape.Flight("fly_to_water", "take_off", "fly", 7.7F, "land", 1, 100, false, 0, 0, 0, '
                       'false, false, 0.4, "shallows")', routines["air"])
-        self.assertIn('new AirEscape.Flight("flee", "take_off", "fly", 6.9F, "land", 30, 100, false, 12, 100, 0, true, false)',
+        self.assertIn('new AirEscape.Flight("flee", "take_off", "fly", 7.7F, "land", 30, 100, false, 12, 100, 0, true, false)',
                       routines["air"])
         self.assertNotIn("hunt", deferred)
 
     def test_a_soar_is_a_patrol(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "european_herring_gull")
-        self.assertIn('new AirEscape.Flight("patrol_shore", "take_off", "glide", 6.5F, "land", 1, 16, false, 0, 0, 0, '
+        self.assertIn('new AirEscape.Flight("patrol_shore", "take_off", "glide", 7.6F, "land", 1, 16, false, 0, 0, 0, '
                       'false, false).patrolling(12, 600, 2400, 0.3, Gate.of(List.of("day")))', routines["air"])
         self.assertNotIn("patrol_shore", deferred)
 

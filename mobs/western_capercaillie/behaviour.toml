@@ -20,7 +20,7 @@ senses = { sight = "good", eyes = "side", hearing = "good" }
 
 [profile.moves]
 ground = { walk = 0.43 }        # walk from profile.top
-fly = { fly = 9.8 }             # fly from profile.top
+fly = { fly = 13.0 }             # fly from profile.top
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 0.5                    # behaviour.md: 0.2 to 0.5 m/s feeding

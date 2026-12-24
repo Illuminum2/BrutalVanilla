@@ -376,7 +376,7 @@ public final class AirEscape {
 			landing = beside(landing);
 		}
 		if (soars) {
-			wings.soar(home.add(0, flying.patrol.height, 0), FlightRoutine.SOAR_RADIUS, flying.speed);
+			wings.soar(home.add(0, flying.patrol.height, 0), flying.speed);
 		} else if (landing == null) {
 			wings.coast();
 		} else {

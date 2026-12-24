@@ -137,6 +137,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
+	/** Blocks at which a thing is drawn per block of its size, as in {@link net.minecraft.world.entity.Entity}. */
+	private static final double SEEN = 64;
 	public static final double TICKS_PER_SECOND = 20.0;
 	/** Blocks per second per squared speed on flat ground: 20 * 0.98 / (1 - 0.6 * 0.91). */
 	public static final double GROUND_SPEED = 20.0 * 0.98 / (1.0 - 0.6 * 0.91);
@@ -370,6 +372,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			wings = new Wings(this, shape.wings());
 		}
 		return wings;
+	}
+
+	/** Whether its wings carry it now, from its leap to its touch-down. */
+	public final boolean onWings() {
+		return wings != null && wings.aloft();
 	}
 
 	final void flightSignal(long signal) {
@@ -1178,12 +1185,22 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Client, each frame before its player's update: its gaits in the air by how it flies. */
 	public void showFlight(float partialTick) {
+		long from = System.nanoTime();
 		FlightPose pose = flightPose(partialTick);
 		if (pose != null) {
 			animPlayer();
 			flightGaits.show(pose);
+			tmpSum += System.nanoTime() - from;
+			if (++tmpCount == 3000) { System.out.printf(java.util.Locale.ROOT, "CLIENTCOST %.3f us%n", tmpSum / 3e6); tmpSum = 0; tmpCount = 0; }
+			if (tmpId == 0 || !(level().getEntity(tmpId) instanceof AnimatedMob)) tmpId = getId();
+			if (tmpId == getId()) {
+				net.minecraft.world.phys.Vec3 p = getPosition(partialTick);
+				System.out.printf(java.util.Locale.ROOT, "BEAT %.2f,%.4f,%.4f,%.4f,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,%.2f,%.3f,%.2f,%.2f,%.2f%n", (tickCount + partialTick) * 50, p.x, p.y, p.z, Math.toDegrees(pose.heading()), Math.toDegrees(pose.pitch()), Math.toDegrees(pose.bank()), pose.beatPhase(), pose.beatDepth(), pose.beatRate(), pose.speed(), pose.flare(), pose.stall(), pose.climb(), System.nanoTime() / 1e6);
+			}
 		}
 	}
+	private static long tmpSum, tmpCount;
+	private static int tmpId;
 
 	/** Client: blocks walked, for the gaits' distance clocks. */
 	public double walkedDistance(float partialTick) {
@@ -1389,6 +1406,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	public boolean shouldRender(double x, double y, double z) {
 		return !(getVehicle() instanceof Player owner && owner.isLocalPlayer()
 				&& owner.getEyePosition().distanceToSqr(x, y, z) < 1) && super.shouldRender(x, y, z);
+	}
+
+	/** Client: as the game's own, which goes by the size of the body's box; a flier is seen as far as its wings are wide. */
+	@Override
+	public boolean shouldRenderAtSqrDistance(double distance) {
+		double seen = shape.wings() == null ? 0 : shape.wings().span() * SEEN * getViewScale();
+		return distance < seen * seen || super.shouldRenderAtSqrDistance(distance);
 	}
 
 	/** A passenger is left out of its chunk's save and a player has no chunk to be in, so it saves itself. */

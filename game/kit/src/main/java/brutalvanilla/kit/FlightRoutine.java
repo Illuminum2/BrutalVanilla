@@ -21,11 +21,6 @@ import org.jspecify.annotations.Nullable;
  */
 public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 	/**
-	 * Blocks from the centre of a soaring circle. shortcut: no plan or template gives one; a vulture's thermal is some
-	 * tens of metres across, so this is a provisional lab number.
-	 */
-	public static final double SOAR_RADIUS = 16;
-	/**
 	 * Blocks within which it stands at the food: also at a corner beside it, 1.41 off, where another is on it, as a walk
 	 * ends up to 0.2 short of its goal.
 	 */

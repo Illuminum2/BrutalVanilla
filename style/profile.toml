@@ -272,7 +272,9 @@ means = "Winter"
 # mode never exceeds its cap. Slower gaits are authored freely below the top.
 [speed]
 reference = 6.5                 # m/s that map to the player's sprint
-exponent = 0.5                  # compression above the reference: game = sprint * (real / reference) ** exponent
+# compression above the reference: game = sprint * (real / reference) ** exponent; less in the air, where birds
+# with the wings and weight of real ones stall and circle by their speed (docs/behaviour/working/flight.md)
+exponent = { ground = 0.5, swim = 0.5, fly = 0.75, climb = 0.5 }
 cap = { ground = 12, swim = 10, fly = 16, climb = 4 }   # the most any mob gets per mode
 tolerance = 0.05                # a top gait may be this fraction off the scaled value
 rising = ["walk", "trot", "run"]   # where a mode has these gaits, their speeds rise in this order

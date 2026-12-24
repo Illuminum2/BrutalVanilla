@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 /** The golden eagle's hunt from the air (#385), as tools/stoop_plan.py writes it, and what its dive decides. */
 class StoopPlanTest {
 	// What tools/stoop_plan.py writes for mobs/golden_eagle, unchanged.
-	private static final StoopDriver.Plan EAGLE = new StoopDriver.Plan(new HuntRoutine(new Hunt("hunt", 0.5, 48, null, "golden_eagle", Set.of("air", "cliff", "ground", "perch"), List.of(new Diet(0.3, 10, Map.of("ground", 14F), How.STOOP, List.of(), List.of(new Selector("kind", "rodent")), false)), null, new Chase(new Gait("glide", 8.2F), 48), "stoop", false, new Duration(600, 1200)), new Action("eat_kill", "eat_ground", new Duration(400, 1200))), 14F, "mantle");
+	private static final StoopDriver.Plan EAGLE = new StoopDriver.Plan(new HuntRoutine(new Hunt("hunt", 0.5, 48, null, "golden_eagle", Set.of("air", "cliff", "ground", "perch"), List.of(new Diet(0.3, 10, Map.of("ground", 14F), How.STOOP, List.of(), List.of(new Selector("kind", "rodent")), false)), null, new Chase(new Gait("glide", 10.0F), 48), "stoop", false, new Duration(600, 1200)), new Action("eat_kill", "eat_ground", new Duration(400, 1200))), 14F, "mantle");
 	private static final Profile RABBIT = new Profile("european_rabbit", "burrower", 1.5, Set.of("mammal"), Set.of(), 20F, Set.of("burrow"));
 	private static final Profile MARMOT = new Profile("alpine_marmot", "burrower", 5, Set.of("mammal", "rodent"), Set.of(), 5F, Set.of("burrow"));
 

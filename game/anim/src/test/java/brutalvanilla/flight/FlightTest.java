@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 class FlightTest {
 	private static final double DT = 0.05;
 	private static final double NONE = Double.NEGATIVE_INFINITY;
-	private static final Airframe EAGLE = Airframe.of(4.5, 2.1, 0.6, 8.2, Airframe.Style.SOARER);
-	private static final Airframe HERON = Airframe.of(1.5, 1.75, 0.36, 6.9, Airframe.Style.FLAPPER);
+	private static final Airframe EAGLE = Airframe.of(4.5, 2.1, 0.6, 10.0, Airframe.Style.SOARER);
+	private static final Airframe HERON = Airframe.of(1.5, 1.75, 0.36, 7.7, Airframe.Style.FLAPPER);
 	private static final Airframe[] BIRDS = {EAGLE, HERON};
 
 	/** A bird, its pilot and where it is. */
@@ -51,7 +51,7 @@ class FlightTest {
 		boolean land(double toX, double toY, double toZ) {
 			for (double end = time + 60; time < end; ) {
 				look(0);
-				pilot.land(toX - x, toY - y, toZ - z, flyer.frame().cruise(), 0.8);
+				pilot.land(toX - x, toY - y, toZ - z, Double.NEGATIVE_INFINITY, flyer.frame().cruise(), 0.8);
 				moved();
 				if (Math.hypot(toX - x, toZ - z) < 0.25 && Math.abs(toY - y) < 0.25) {
 					return true;
@@ -252,15 +252,15 @@ class FlightTest {
 	void divesOntoStandingAndRunningPrey() {
 		double reach = 1.4;
 		double dive = 24;
-		for (double above : new double[] {9, 13, 20}) {
-			for (double slope : new double[] {1.2, 1.5, 1.9}) {
+		for (double above : new double[] {17, 19, 22}) {
+			for (double slope : new double[] {1.3, 1.5, 1.7}) {
 				for (double off : new double[] {-15, 0, 15}) {
 					for (double runs : new double[] {0, 5}) {
 						Flight flight = new Flight(EAGLE, above);
 						double preyX = 0;
 						double preyZ = slope * above;
 						double lead = Math.min(1.5, Math.hypot(above, preyZ) / (dive / 2));
-						flight.flyer.start(Math.atan2(-runs * lead, preyZ) + Math.toRadians(off), 8, 0.3);
+						flight.flyer.start(Math.atan2(-runs * lead, preyZ) + Math.toRadians(off), EAGLE.cruise(), 0.3);
 						double nearest = above;
 						while (nearest > reach && flight.y > 0 && flight.time < 6) {
 							double away = Math.hypot(Math.hypot(preyX - flight.x, preyZ - flight.z), flight.y);
@@ -332,7 +332,8 @@ class FlightTest {
 				double toY = 25 + 8 * Math.sin(part);
 				flight.look(0);
 				if (part % 3 == 0) {
-					flight.pilot.land(toX - flight.x, toY - flight.y, toZ - flight.z, frame.cruise(), 1);
+					flight.pilot.land(toX - flight.x, toY - flight.y, toZ - flight.z,
+							Double.NEGATIVE_INFINITY, frame.cruise(), 1);
 				} else {
 					flight.pilot.toward(toX - flight.x, toY - flight.y, toZ - flight.z, frame.cruise(), 1);
 				}

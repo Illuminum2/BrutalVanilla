@@ -20,7 +20,7 @@ senses = { sight = "keen", eyes = "side", hearing = "fair" }
 [profile.moves]
 ground = { walk = 0.86 }        # walk from profile.top
 swim = { swim = 0.86 }          # swim from profile.top
-fly = { fly = 7.6, glide = 6.5 }   # fly from profile.top; glide an estimate
+fly = { fly = 8.9, glide = 7.6 }   # fly from profile.top; glide an estimate
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 1                      # behaviour.md: walks 0.5 to 1

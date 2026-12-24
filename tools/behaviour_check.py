@@ -93,7 +93,7 @@ class Vocab:
         """A real top speed in m/s as the game's in blocks a second, by the [speed] rule."""
         sprint = self.profile["player"]["moves"]["ground"]["run"]
         ratio = real / self.speed["reference"]
-        game = sprint * (ratio if ratio <= 1 else ratio ** self.speed["exponent"])
+        game = sprint * (ratio if ratio <= 1 else ratio ** self.speed["exponent"][mode])
         return min(game, self.speed["cap"][mode])
 
 

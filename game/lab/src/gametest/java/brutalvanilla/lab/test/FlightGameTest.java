@@ -154,7 +154,7 @@ public final class FlightGameTest {
 		helper.onEachTick(() -> {
 			Vec3 at = flier.mob.position();
 			double out = Math.hypot(at.x - centre.x, at.z - centre.z);
-			helper.assertTrue(out < 4 * FlightRoutine.SOAR_RADIUS, "strayed " + out + ": " + flier.trace);
+			helper.assertTrue(out < 4 * flier.mob.wings().soarRadius(), "strayed " + out + ": " + flier.trace);
 			float turn = Mth.wrapDegrees(flier.mob.getYRot() - last[0]);
 			last[0] = flier.mob.getYRot();
 			if (at.y - centre.y > SOAR_HEIGHT / 2) {
