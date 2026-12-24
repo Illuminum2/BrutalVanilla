@@ -133,9 +133,14 @@ public final class Squabble implements RutDriver.Inputs {
 		met.leave();
 	}
 
+	/** What it weighs itself, else its plan's mass by its size. */
+	private double weight() {
+		return GroundRoutine.ownMass(mob, mass * mob.getAttributeValue(Attributes.SCALE));
+	}
+
 	@Override
 	public RutDriver.@Nullable Traits traits() {
-		return there ? new RutDriver.Traits(mob.form(), mass * mob.getAttributeValue(Attributes.SCALE), hunger) : null;
+		return there ? new RutDriver.Traits(mob.form(), weight(), hunger) : null;
 	}
 
 	@Override
