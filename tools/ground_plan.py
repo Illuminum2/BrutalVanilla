@@ -54,25 +54,27 @@ ALWAYS_RUNS = 0.1
 
 
 def young_stand(young):
-    """When a young one warns or defends, the constant of GroundPlan.Young.Stand, and what of its `bold` waits."""
+    """When a young one warns or defends, the constant of GroundPlan.Young.Stand, and what of its `bold` waits. A plan that
+    says nothing of its defence says there is none."""
     bold = young.get("bold", 0)
     waits = ([f"young.bold ({bold}: only {ALWAYS_RUNS} and less, one that always runs, is read)"]
              if bold > ALWAYS_RUNS else [])
-    if young.get("defence") == [] or "bold" in young and not waits:
+    defence = young.get("defence", [])
+    if not defence or "bold" in young and not waits:
         return "NEVER", waits
-    return "WITH_GROUP" if young.get("defence") == ["group"] else "AS_GROWN", waits
+    return "WITH_GROUP" if defence == ["group"] else "AS_GROWN", waits
 
 
 def young_java(young, scale, follow, record):
-    """The Java Young, in the short form where the plan says nothing of its defence, and what waits."""
+    """The Java Young, in the short form where it never warns or defends, and what waits."""
     stand, waits = young_stand(young)
-    last = f", {record}.Stand.{stand}" if stand != "AS_GROWN" else ""
+    last = f", {record}.Stand.{stand}" if stand != "NEVER" else ""
     return f"new {record}({scale:.3f}, {follow}{last})", waits
 
 
 def unread_stand(young):
-    """What waits of the young's `defence` and `bold` for a driver that reads neither."""
-    return [f"young.{key} (only animals on the ground and in the water read it)" for key in ("defence", "bold")
+    """What waits of a young flier's `defence` and `bold`: FlightThreats reads neither."""
+    return [f"young.{key} (no flier reads it)" for key in ("defence", "bold")
             if key in young]
 
 

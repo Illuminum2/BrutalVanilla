@@ -1137,12 +1137,13 @@ class GroundPlanTests(unittest.TestCase):
 
     def test_the_young_stand_their_ground_as_their_plan_says(self):
         for young, stand, waits in (
-                ({}, "AS_GROWN", []),
+                ({}, "NEVER", []),
                 ({"defence": []}, "NEVER", []),
                 ({"defence": ["group"]}, "WITH_GROUP", []),
                 ({"defence": ["group"], "bold": 0.1}, "NEVER", []),
                 ({"bold": 0.1}, "NEVER", []),
                 ({"defence": ["group", "horns"]}, "AS_GROWN", []),
+                ({"bold": 0.2}, "NEVER", ["young.bold (0.2: "]),
                 ({"defence": [], "bold": 0.2}, "NEVER", ["young.bold (0.2: "]),
                 ({"defence": ["group"], "bold": 0.2}, "WITH_GROUP", ["young.bold (0.2: "])):
             with self.subTest(young=young):
@@ -1151,8 +1152,9 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertEqual(len(waits), len(deferred))
                 self.assertTrue(all(d.startswith(w) for d, w in zip(deferred, waits)))
 
-    def test_a_plan_silent_on_the_youngs_defence_keeps_the_short_form(self):
+    def test_only_young_that_may_stand_say_so(self):
         self.assertNotIn("Stand", ground_plan.compile_plan(ROOT, "lion")[0]["young"])
+        self.assertIn("Stand.AS_GROWN", ground_plan.compile_plan(ROOT, "striped_skunk")[0]["young"])
 
     def test_a_driver_that_reads_no_defence_of_the_young_says_so(self):
         self.assertEqual([], ground_plan.unread_stand({"mass": 1}))

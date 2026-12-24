@@ -65,19 +65,22 @@ runs to the most.
 
 The profile's `bold` and `defence` do not change a grown one's response yet
 (design §14 leaves `bold` open). Those of `[profile.young]` decide whether a
-young animal on the ground or in the water warns and defends as its plan's
+young animal on the ground, in the water or in the crowns warns and defends as its plan's
 `warn` and `defend` say (`GroundPlan.Young.Stand`):
 
-- `defence = []`, or `bold` of 0.1 and less (animals that always run): never,
+- `defence = []`, no `defence` at all, or `bold` of 0.1 and less (animals that always run): never,
   also when it is hit or its group calls in distress;
 - `defence = ["group"]`: while it sees a grown one of its kind within 32
   blocks, since alone it has no group to stand with (provisional);
-- neither: as the grown.
+- any other `defence`: as the grown.
 
 One that may not does what else its plan has: it flees, climbs a tree or
 watches (`YoungDefenceGameTest`). A `bold` above 0.1 is named as deferred, and
-so are both keys for fliers and climbers. The rule ends when it is grown. A
-young one that does strike deals the damage of its species' grown.
+so are both keys for fliers, whose young display over their food as the grown do
+(the eagle's and the vulture's, whose plans say they may). The rule ends when it is grown.
+
+What a strike deals and how much one endures is the game's: AOA goes by the mass
+of the form it has now, so a cub is weak; the lab gives every animal the same.
 
 Sight angles, hearing, dulled senses while asleep,
 and the `threat` signal are not modelled either. A plan's `hurt`

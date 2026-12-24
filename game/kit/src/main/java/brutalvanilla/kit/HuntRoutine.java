@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -291,6 +292,11 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			best = grade.compareTo(best) < 0 ? grade : best;
 		}
 		return best;
+	}
+
+	/** The zones in which it takes any prey at all. */
+	Set<String> takesIn() {
+		return hunt.diet().stream().flatMap(diet -> diet.where().keySet().stream()).collect(Collectors.toSet());
 	}
 
 	/** Why its diet does not allow this prey where it is, null when it does. */

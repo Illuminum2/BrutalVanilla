@@ -162,7 +162,7 @@ public final class YoungGameTest {
 		floor(helper);
 		var scales = Map.of(Species.GOLDEN_EAGLE, GoldenEagleFlight.PLAN.young().scale(), Species.GRIFFON_VULTURE,
 				GriffonVultureFlight.PLAN.young().scale(), Species.COMMON_PIPISTRELLE, CommonPipistrelleFlit.PLAN.young().scale(),
-				Species.BROWN_THROATED_SLOTH, BrownThroatedSlothClimb.ROUTINE.young());
+				Species.BROWN_THROATED_SLOTH, BrownThroatedSlothClimb.ROUTINE.young().scale());
 		Map<Grazer, Grazer> pairs = new HashMap<>();
 		scales.keySet().forEach(type -> pairs.put(young(helper, type, 4.5), grown(helper, type, 14.5)));
 		// The game fits the box to the size a tick later.

@@ -375,7 +375,7 @@ class SwimPlanTests(unittest.TestCase):
                     young.pop("follows", None)
             with self.subTest(care), changed_plan(otter, change):
                 fields, deferred = swim_plan.compile_swim(ROOT, "eurasian_otter")
-                self.assertTrue(fields["SWIM"].endswith(f".with(new GroundPlan.Young(0.721, {follow}, GroundPlan.Young.Stand.NEVER))"), fields["SWIM"])
+                self.assertTrue(fields["SWIM"].endswith(f".with(new GroundPlan.Young(0.721, {follow}))"), fields["SWIM"])
                 self.assertEqual("young.care (carried: riding on its parent waits)" in deferred, waits)
 
     def test_pastimes(self):

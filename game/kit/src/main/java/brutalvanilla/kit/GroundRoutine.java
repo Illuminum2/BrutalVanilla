@@ -2142,11 +2142,11 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/**
 	 * Whether the other's kind is in the tag. Its own never counts by being near or heavy, only by a hit, nor does one it
-	 * meets at a kill ({@link FoodSignal#between}).
+	 * meets at a kill ({@link FoodSignal#between}), nor a hunter that cannot get at it ({@link AnimatedMob#mayGetAt}).
 	 */
 	static boolean fears(AnimatedMob mob, LivingEntity other) {
 		return other.getType() != mob.getType() && other.typeHolder().is(THREATS)
-				&& !(other instanceof AnimatedMob animal && FoodSignal.between(mob, animal));
+				&& !(other instanceof AnimatedMob animal && (FoodSignal.between(mob, animal) || !animal.mayGetAt(mob)));
 	}
 
 	/** What hit it, if it may not rest while that one is near: a member of its own kind goes on living beside it. */
