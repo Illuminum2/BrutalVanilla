@@ -68,6 +68,23 @@ public final class HitWakesGameTest {
 				.thenSucceed();
 	}
 
+	/** The bat's own plan: hanging by day, it lets go in a hurry rather than sleep its clip's loop out. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void aHitBatLetsGoAtOnce(GameTestHelper helper) {
+		helper.setBlock(12, 7, 12, Blocks.STONE);
+		LabAnimal bat = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, new Vec3(12.5, 6, 12.5));
+		bat.automatic("day");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.action() != null && bat.phase() == Phase.HOLD, "not asleep"))
+				.thenExecute(() -> {
+					Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(3.5, 2, 3.5));
+					bat.hurtServer(helper.getLevel(), bat.damageSources().mobAttack(wolf), 0.5F);
+				})
+				.thenExecuteAfter(QUICK, () -> helper.assertTrue(bat.action() == null,
+						"still hanging: " + bat.behaviour() + ", " + bat.reason()))
+				.thenSucceed();
+	}
+
 	/** Still tired at night, it would sleep for minutes without the hit. */
 	private static void hitWhile(GameTestHelper helper, Phase phase) {
 		Grazer cow = spawn(helper);

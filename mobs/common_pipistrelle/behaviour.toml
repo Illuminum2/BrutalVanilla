@@ -80,7 +80,7 @@ starts = { all = [{ tired_above = 0.85 }, { place_beyond = { place = "roost", bl
 [behaviours.sleep]
 lie = { action = "roost" }
 at = "roost"
-wake = "release"                # the roost clip has no hurried way out: it lets go and drops
+wake = "hurry"                  # a hit: it unwraps and drops, hurried; the night lets go at ease
 starts = { any = [{ tired_above = 0.6 }, { time_is = "day" }] }
 
 [sounds]
