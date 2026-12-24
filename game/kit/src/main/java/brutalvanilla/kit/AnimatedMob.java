@@ -178,6 +178,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** The rigs with its gaits in the water and off the ground ({@link #movesBy}); null where it has none of its own. */
 	private @Nullable AnimRig waterRig;
 	private @Nullable AnimRig airRig;
+	/** Server; null for an animal that does not tire on the ground. */
+	private final @Nullable Exertion exertion;
 	private final Odometer odometer = new Odometer();
 	private final BodyTurn bodyTurn = new BodyTurn(this);
 	/** Server, made on its first flight; null for one that has not flown. */
@@ -228,6 +230,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		super(type, level);
 		this.rig = rig;
 		this.shape = shape;
+		exertion = shape.endurance() == null ? null : new Exertion(shape.endurance());
 		getNavigation().setRequiredPathLength(PATH_LENGTH);
 		if (!is(EntityTypeTags.POWDER_SNOW_WALKABLE_MOBS)) {
 			// The game leads paths over powder snow, where an animal sinks in and freezes (#385).
@@ -555,6 +558,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		carried = getDeltaMovement();
 		super.aiStep();
 		carried = null;
+		if (exertion != null && !level().isClientSide() && runs()) {
+			exertion.tick(this, Math.hypot(getX() - xo, getZ() - zo) * TICKS_PER_SECOND);
+		}
+	}
+
+	/** Whether what it does counts for its strength to run: on its own feet, not in the water, the air or a tree, nor ridden. */
+	private boolean runs() {
+		return !isInWater() && !isNoGravity() && !isPassenger() && getControllingPassenger() == null;
+	}
+
+	/** However fast it is asked to go, a tired animal runs no faster than it still can. */
+	@Override
+	public void setSpeed(float speed) {
+		super.setSpeed(exertion == null || !runs() ? speed
+				: Math.min(speed, (float) (speedModifier(exertion.top()) * getAttributeValue(Attributes.MOVEMENT_SPEED))));
 	}
 
 	/**

@@ -25,10 +25,12 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", "reactions",
              "interaction", "wish", "answer", "scenario", "owner"}
 PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
-PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings"}
+PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings", "endurance"}
 WING_STYLES = {"flapper", "soarer", "burster"}   # brutalvanilla.flight.Airframe.Style
 WING_NUMBERS = {"span": "metres", "area": "square metres", "burst": "seconds at full power",
                 "stamina": "the power it can hold, in times that of level flight"}
+ENDURANCE_NUMBERS = {"burst": (120, "seconds at its top speed, up to 120"),
+                     "stamina": (0.99, "the share of its top speed it can hold, below 1")}
 FLIGHT_GAITS = {"fly", "glide", "brake", "dive"}  # a flight blends them by itself, whatever the plan's moves are
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
 YOUNG_KEYS = {"mass", "care", "follows", "months", "defence", "bold"}
@@ -239,6 +241,7 @@ class Checker:
                 self.error(f"profile.senses.{key}", "not a sense (smell comes with scent, later)")
         self.check_moves(p.get("moves", {}), p.get("top", {}))
         self.check_wings(p.get("wings"), "fly" in p.get("moves", {}))
+        self.check_endurance(p.get("endurance", {}), "run" in p.get("moves", {}).get("ground", {}))
         for mode in p.get("escape", []):
             self.expect(mode in p.get("moves", {}), f"profile.escape.{mode}", "not a mode of profile.moves")
         forms = p.get("forms", {})
@@ -313,6 +316,14 @@ class Checker:
         self.expect(wings.get("style") in WING_STYLES, "profile.wings.style", " or ".join(sorted(WING_STYLES)))
         for key in set(wings) - set(WING_NUMBERS) - {"style"}:
             self.error(f"profile.wings.{key}", "not a field of wings")
+
+    def check_endurance(self, endurance, runs):
+        """Its own figures where the usual ones do not fit (style/profile.toml, [endurance.*])."""
+        self.expect(runs or not endurance, "profile.endurance", "only for an animal with profile.moves.ground.run")
+        for key, value in endurance.items():
+            if self.expect(key in ENDURANCE_NUMBERS, f"profile.endurance.{key}", "not a field of endurance"):
+                most, meaning = ENDURANCE_NUMBERS[key]
+                self.expect(isinstance(value, (int, float)) and 0 < value <= most, f"profile.endurance.{key}", meaning)
 
     def check_mass(self, key, mass):
         self.expect(isinstance(mass, (int, float)) and mass > 0, key, "kilograms, a positive number")

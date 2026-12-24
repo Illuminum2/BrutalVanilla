@@ -15,6 +15,7 @@ from typing import NamedTuple
 import bb2java as java
 import behaviour_check as bc
 import body_heights
+import endurance
 import flight_plan
 from climb_plan import compile_climb
 from flit_plan import compile_flit
@@ -236,13 +237,15 @@ class Species(NamedTuple):
     def shape(self):
         belly = body_heights.belly(self.mob)
         strike, kick = body_heights.strike(self.mob), body_heights.kick(self.mob)
+        plan = bc.load_toml(bc.ROOT / "mobs" / self.mob / "behaviour.toml")
         return (f"BodyShape.of({self.name}Play.SIZE, {self.name}Play.HIT, {self.name}Play.CLIPS)"
                 f".floating({body_heights.afloat(self.mob):.3f}F)"
                 + (f".wading({belly:.3f}F)" if belly else "")
                 + (f".striking({strike:.3f}F)" if strike else "")
                 + (f".kicking({kick:.3f}F)" if kick else "")
                 + mouths(self.mob)
-                + airframe(bc.load_toml(bc.ROOT / "mobs" / self.mob / "behaviour.toml")["profile"]))
+                + endurance.java(plan, bc.Vocab(bc.ROOT))
+                + airframe(plan["profile"]))
 
 
 def mouths(mob):
@@ -402,6 +405,7 @@ package brutalvanilla.lab;
 
 import brutalvanilla.flight.Airframe;
 import brutalvanilla.kit.BodyShape;
+import brutalvanilla.kit.Endurance;
 import brutalvanilla.kit.Ride;
 import brutalvanilla.lab.gen.*;
 import net.minecraft.world.entity.EntityType;
@@ -460,6 +464,7 @@ import brutalvanilla.kit.AnimalRoutines;
 import brutalvanilla.kit.AnimalSpecies;
 import brutalvanilla.kit.AnimalSpecies.Kind;
 import brutalvanilla.kit.BodyShape;
+import brutalvanilla.kit.Endurance;
 import brutalvanilla.kit.GroupMakeup;
 import brutalvanilla.kit.HuntRoutine.Profile;
 import brutalvanilla.kit.Ride;

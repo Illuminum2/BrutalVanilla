@@ -100,6 +100,17 @@ hunter in sight. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
 hunt.
 
+## Who wins a chase
+
+[Running tires](ground-and-water.md#running-tires) both. One that hunts by
+pursuit keeps up with prey as fast as itself and wins if that prey is spent
+before `chase_max`: a weak, young or wounded one, or one with little
+strength by nature. Rested prey with a good start gets away. One that hunts
+by ambush has only its first seconds, so its leap decides. Of 32 hunts each
+from different starts, one hyena took a zebra as fast as itself in 9 and
+three did in 14, one wolf a deer in 13 and three in 24, after 100 to 200 blocks;
+without tiring it was one in ten or fewer.
+
 ## Giving way to a warning
 
 A warning (`warn`, sent as `threat` within 12 blocks) drives the one it is aimed at off, by `give_way_or_answer`: the

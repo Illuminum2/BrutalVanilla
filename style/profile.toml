@@ -279,6 +279,31 @@ cap = { ground = 12, swim = 10, fly = 16, climb = 4 }   # the most any mob gets 
 tolerance = 0.05                # a top gait may be this fraction off the scaled value
 rising = ["walk", "trot", "run"]   # where a mode has these gaits, their speeds rise in this order
 
+# How long an animal that runs on the ground holds that run (docs/behaviour/working/ground-and-water.md#running-tires).
+# It takes the first of these that fits its plan, unless it has its own [profile.endurance]:
+#   burst    seconds from rested to spent at its top speed, for a middling grown one of 100 kg
+#   stamina  the share of its top speed it holds after that
+# The figures are estimates, set by how many hunts succeed and how far they go.
+[endurance.pursuit]
+means = "Hunts by pursuit: made to run long at nearly full speed"
+burst = 25
+stamina = 0.9
+
+[endurance.ambush]
+means = "Hunts by ambush only: a sprinter, spent soon"
+burst = 5
+stamina = 0.6
+
+[endurance.hoofed]
+means = "Hoofed, and hunts neither way: fast and lasting, but not for as long as what runs it down"
+burst = 14
+stamina = 0.75
+
+[endurance.other]
+means = "Any other that runs"
+burst = 8
+stamina = 0.7
+
 # The player, seen by every mob as a mob is (design.md#2). Its gaits are the game's: walk,
 # sprint and swim. It can take anything, from any distance, which makes it a threat to every mob
 # by the general rules; a mob's bold says how near it lets the player come.
