@@ -40,7 +40,8 @@ public final class ReloadAloftGameTest {
 	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
 	public void aFlittingBatFlitsOn(GameTestHelper helper) {
 		LabAnimal bat = flier(helper, Species.COMMON_PIPISTRELLE, "dusk");
-		LabAnimal[] copy = reloadedAt(helper, bat, 2);
+		// No higher: many of its points lie over the ground far below the pad.
+		LabAnimal[] copy = reloadedAt(helper, bat, 1);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(copy[0] != null, state(bat)))
 				.thenExecute(() -> copy[0].automatic("dusk"))

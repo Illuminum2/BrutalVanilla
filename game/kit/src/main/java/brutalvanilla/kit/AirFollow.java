@@ -29,8 +29,10 @@ final class AirFollow {
 	private static final double INSIDE = 0.5;
 	/** Seconds in which it closes a gap, and how much faster than it cruises it flies for that at most (estimates). */
 	private static final double CLOSES = 4, HURRIES = 1.35;
-	/** Seconds of its parent's way it flies ahead at most: to where that will be, not to where it is. */
+	/** Seconds of its parent's way it flies ahead: to where that will be, not to where it is. */
 	private static final double LEADS = 1.5;
+	/** The same by its parent, where a nearer goal would lie inside its turning circle and it would fly on past it. */
+	private static final double BESIDE = 4;
 
 	private final GroundPlan.Young young;
 	private final GroundPlan.Follow rule;
@@ -113,21 +115,33 @@ final class AirFollow {
 		return going;
 	}
 
-	/** Each tick in the air: flies after its parent, or in circles once by it. False when it gives up. */
+	/** Where a bat's young flits about: its parent, null while it has none by it. */
+	@Nullable Vec3 about() {
+		AnimatedMob parent = parent();
+		return parent == null || mob.tickCount < from ? null : parent.position();
+	}
+
+	/** Each tick in the air: flies after its parent, or along with it once by it. False when it gives up. */
 	boolean fly() {
 		AnimatedMob parent = mob.parent();
 		double gap = parent == null ? 0 : mob.distanceTo(parent) - (rule.keepWithin() - INSIDE);
+		Vec3 flies = parent != null && parent.isNoGravity() ? parent.getDeltaMovement().scale(SECOND) : Vec3.ZERO;
 		if (gap <= 0) {
-			mob.wings().coast();
+			if (flies.horizontalDistance() < rule.speed() / 2) {
+				mob.wings().coast();
+				return true;
+			}
+			// Beside it the same way, round its curves too: straight on it would lose it at once.
+			Vec3 along = mob.position().add(flies.scale(BESIDE));
+			mob.wings().after(new Vec3(along.x, parent.getY(), along.z), flies.horizontalDistance());
 			return true;
 		}
-		Vec3 flies = parent.isNoGravity() ? parent.getDeltaMovement().scale(SECOND) : Vec3.ZERO;
 		double fastest = Math.max(rule.speed(), HURRIES * mob.wings().cruise());
 		// Height is not won by haste: only what lies ahead beyond the climb hurries it.
 		double ahead = Math.hypot(parent.getX() - mob.getX(), parent.getZ() - mob.getZ())
 				- Math.abs(parent.getY() - mob.getY());
 		double speed = Math.clamp(flies.horizontalDistance() + ahead / CLOSES, rule.speed(), fastest);
-		if (!mob.wings().after(parent.position().add(flies.scale(Math.min(LEADS, gap / speed))), speed)) {
+		if (!mob.wings().after(parent.position().add(flies.scale(Math.max(LEADS, BESIDE - gap / speed))), speed)) {
 			giveUp();
 			return false;
 		}

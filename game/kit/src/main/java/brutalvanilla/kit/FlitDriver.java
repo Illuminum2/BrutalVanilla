@@ -57,6 +57,8 @@ public final class FlitDriver implements AnimalRoutine {
 	private static final double JINKS_ASIDE = 65, JINKS_UP = 0.3;
 	/** The steepest way it aims up or down, as a slope: up a steeper one it would wind in even circles. */
 	private static final double STEEPEST = 0.35;
+	/** Blocks above the ground under which it jinks up only. */
+	private static final double LOW = 2;
 	/** Blocks from its point within which its jinks get smaller. */
 	private static final double SETTLES = 4;
 	/** Seconds of its way ahead that it aims at: a point inside its turning circle it could not turn to. */
@@ -287,10 +289,8 @@ public final class FlitDriver implements AnimalRoutine {
 			mob.setNoGravity(where != Where.GROUND);
 		}
 		glance.tick();
-		switch (where) {
-			case AIR -> flyOn();
-			case ROOST -> settle();
-			case GROUND -> {}
+		if (where == Where.ROOST) {
+			settle();
 		}
 		if (current == Choice.REST) {
 			if (mob.action() != null) {
@@ -310,6 +310,10 @@ public final class FlitDriver implements AnimalRoutine {
 				return;
 			}
 			// It would drown watching: up first.
+		}
+		// Only now: fleeing flies it too, and two steps in a tick stop each other.
+		if (where == Where.AIR) {
+			flyOn();
 		}
 		if (mob.action() != null || --nextChoice > 0 || current == Choice.TAKE_OFF
 				|| current == Choice.COME_DOWN) {
@@ -545,8 +549,10 @@ public final class FlitDriver implements AnimalRoutine {
 		double share = Math.min(1, left / SETTLES);
 		double ahead = AHEAD * fly.speed();
 		double across = Math.max(way.horizontalDistance(), 1.0E-3);
+		int ground = mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, mob.getBlockX(), mob.getBlockZ());
+		double up = mob.getY() - ground < LOW ? Math.abs(jinkUp) : jinkUp;
 		Vec3 aside = way.multiply(ahead / across, 0, ahead / across).yRot((float) (share * jinkAside));
-		return aside.add(0, Math.clamp(way.y / across + share * jinkUp, -STEEPEST, STEEPEST) * ahead, 0);
+		return aside.add(0, Math.clamp(way.y / across + share * up, -STEEPEST, STEEPEST) * ahead, 0);
 	}
 
 	/** Up into the air first if its way led through water, or it would drown there. */
@@ -694,7 +700,14 @@ public final class FlitDriver implements AnimalRoutine {
 		return new double[] {from.x + Math.cos(angle) * distance, from.z + Math.sin(angle) * distance};
 	}
 
+	/** The next point it flits to, about its roost or, a young one, about its parent. */
 	private void nextPoint() {
+		Vec3 parent = follow == null ? null : follow.about();
+		if (parent != null) {
+			double[] to = around(parent, 0, follow.rule().keepWithin());
+			aim(new Vec3(to[0], parent.y, to[1]));
+			return;
+		}
 		aim(aboveGround(routine.flitTarget(random, home.getX() + 0.5, home.getZ() + 0.5)));
 	}
 

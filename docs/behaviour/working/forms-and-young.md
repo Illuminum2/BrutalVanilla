@@ -47,10 +47,11 @@ up behind its parent as long as that flies. Once its parent is down it lands
 on a free place within 3 blocks of it, never on it, and stays there. While it
 sees its parent it does not soar or fly to its ledge without need. A young bat
 flies to its parent at its flying gait, also up from the ground, and goes on
-flitting there; hungry, it feeds on the way. A young flier keeps its parent as
+flitting about it; hungry, it feeds on the way. A young flier keeps its parent as
 far off as it sees or hears it, whichever is further (48 blocks for the bat,
 which sees 16); further off than that it is lost to it. Both fly to 2.5 blocks from the
-parent, no nearer. They aim at where the parent will be in up to 1.5 seconds, and
+parent, no nearer. They aim at where the parent will be in 1.5 seconds,
+fly along with it at its speed and round its curves once by it, and
 one that has fallen behind over the ground hurries, up to 1.35 times its cruise; below
 its parent it keeps to its cruise, at which it climbs best. One that finds no place to land by its parent, or that
 something in its way holds up (for 2 to 8 seconds), lives for 30 seconds as
