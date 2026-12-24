@@ -51,15 +51,21 @@ public final class StoopDriver {
 		 * nearer it would have to pitch over faster than its wings can turn it: measured on the flight model.
 		 */
 		private static final double LEAST = 1.3, MOST = 1.7, AHEAD = Math.toRadians(15);
+		/** The most it still leans over when it tips over. */
+		private static final double LEVEL = Math.toRadians(10);
 
 		/** Blocks above its prey it stoops from. */
 		public double height() {
 			return FROM * dive;
 		}
 
-		/** Whether it may dive from {@code above} blocks over its prey, {@code across} from it and {@code off} its heading. */
-		public boolean mayDive(double above, double across, double off) {
-			return above >= HIGH * height() && across >= LEAST * above && across <= MOST * above && Math.abs(off) <= AHEAD;
+		/**
+		 * Whether it may dive from {@code above} blocks over its prey, {@code across} from it and {@code off} its heading,
+		 * with its wings leant over by {@code bank}: it tips over from level wings.
+		 */
+		public boolean mayDive(double above, double across, double off, double bank) {
+			return above >= HIGH * height() && across >= LEAST * above && across <= MOST * above && Math.abs(off) <= AHEAD
+					&& Math.abs(bank) <= LEVEL;
 		}
 
 		/** Why a dive under way is broken off now, null while it goes on. */
@@ -106,10 +112,16 @@ public final class StoopDriver {
 	/** The most seconds it looks ahead to where its prey runs. */
 	private static final double LEADS = 1.5;
 	/**
-	 * Radius of its circle round its prey, and how far out it turns in to dive, as shares of its height: so far that it
-	 * has come round to face its prey before it is too near for a dive ({@link Plan#mayDive}).
+	 * Radius of its circle round its prey, and how far off it is to face its prey when it turns in to dive, as shares of
+	 * its height: so far that its wings are level again before it is too near for a dive ({@link Plan#mayDive}).
 	 */
-	private static final double CIRCLE = 2, TURNS_IN = 1.7;
+	private static final double CIRCLE = 4, FACES = 2;
+	/** The steepest it leans over on the way there: with its prey below, it has the time for a wide turn. */
+	private static final double LEANS = Math.toRadians(35);
+	/** Blocks per second from which a strike is that of a full stoop. */
+	private static final double FULL = 12;
+	/** Prey up to so many times its own weight dies of it: an estimate, as golden eagles do kill marmots in a stoop. */
+	private static final double FELLS = 1.5;
 	/** Seconds ahead on its way that must be loaded. */
 	private static final double AHEAD = 1;
 	private static final String HIT = "hit";
@@ -325,7 +337,7 @@ public final class StoopDriver {
 		}
 		double up = mob.getY() - target.getY();
 		double across = Math.hypot(mob.getX() - target.getX(), mob.getZ() - target.getZ());
-		if (mob.action() == null && !mob.hasWaiting() && plan.mayDive(up, across, wings.off(meets(target)))
+		if (mob.action() == null && !mob.hasWaiting() && plan.mayDive(up, across, wings.off(meets(target)), wings.bank())
 				&& clear(target) && fits(target)) {
 			phase = Phase.DIVE;
 			dived = true;
@@ -336,8 +348,9 @@ public final class StoopDriver {
 		}
 		double height = plan.height();
 		float speed = hunt.chase().gait().speed();
-		turnsIn = turnsIn ? across > up : up > Plan.HIGH * height && across > TURNS_IN * up;
+		turnsIn = turnsIn ? across > up : up > Plan.HIGH * height && wings.facesFrom(target.position(), LEANS) > FACES * up;
 		Vec3 above = target.position().add(0, height, 0);
+		wings.leanAtMost(LEANS);
 		if (turnsIn) {
 			wings.toward(above, speed, Wings.HARD);
 		} else {

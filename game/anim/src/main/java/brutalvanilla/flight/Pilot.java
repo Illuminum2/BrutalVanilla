@@ -67,6 +67,8 @@ public final class Pilot {
 	private double room = Double.POSITIVE_INFINITY;
 	private double leastClimb = Double.NEGATIVE_INFINITY;
 	private double aside;
+	/** The steepest bank it takes in this step, unless it has to turn out of the way of something. */
+	private double lean = Double.POSITIVE_INFINITY;
 
 	/** Whether it may give up height for speed: not on the way to something higher. */
 	private boolean mayFall;
@@ -288,6 +290,11 @@ public final class Pilot {
 		return (square(forward) - square(TOUCH)) / (2 * BRAKING);
 	}
 
+	/** For the next step: it banks no steeper than this, however hard it beats, unless something is in its way. */
+	public void leanAtMost(double bank) {
+		lean = bank;
+	}
+
 	/** Radius of the tightest turn it takes at an effort and its speed. */
 	public double turningCircle(double effort) {
 		return turningCircle(effort, 1);
@@ -356,6 +363,11 @@ public final class Pilot {
 		return Math.toRadians(35 + 30 * effort);
 	}
 
+	/** The steepest bank it takes towards its goal. */
+	private double leans(double effort) {
+		return Math.min(lean, mostBank(effort));
+	}
+
 	/** The bank that takes it onto a circle round a point and keeps it there. */
 	private double round(double off, double distance, double radius, int side, double speed, double effort) {
 		if (aside != 0) {
@@ -363,7 +375,7 @@ public final class Pilot {
 		}
 		// It eases onto the circle, leaning little more than the circle itself takes.
 		// Reckoned with the speed it means to hold: a bank that followed every beat's gain in speed would rock.
-		double most = Math.min(mostBank(effort), Math.atan(square(speed) / (GRAVITY * radius)) + EASE);
+		double most = Math.min(leans(effort), Math.atan(square(speed) / (GRAVITY * radius)) + EASE);
 		// Along the circle, slanting in or out to it, from far off along the line that touches it. The gain is the one
 		// that brings it there without swinging across.
 		double slant = Math.clamp((distance - radius) / (JOINS * speed), -1,
@@ -379,7 +391,7 @@ public final class Pilot {
 	}
 
 	private double steer(double off, double distance, double effort) {
-		double most = mostBank(effort);
+		double most = leans(effort);
 		if (aside != 0) {
 			winding = winding == 0 ? 0 : (int) Math.signum(aside);
 			return aside * mostBank(1);
@@ -394,7 +406,7 @@ public final class Pilot {
 		}
 
 		// Inside its turning circle it can only go round and round the goal: it flies on until it can turn onto it.
-		double needed = 2 * turningCircle(effort) * Math.abs(Math.sin(off));
+		double needed = 2 * circleAt(most) * Math.abs(Math.sin(off));
 		boolean beside = Math.abs(off) > FACING;
 		goingOn = beside && distance < (goingOn ? 1.5 : 1.1) * needed;
 		if (goingOn) {
@@ -554,5 +566,6 @@ public final class Pilot {
 
 	private void fly(double bank, double load, double power, double flare, double tuck) {
 		flyer.fly(bank, load, power, flare, tuck, risingAir, dt);
+		lean = Double.POSITIVE_INFINITY;
 	}
 }

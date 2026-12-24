@@ -46,11 +46,12 @@ class StoopPlanTest {
 	@Test
 	void itDivesFromAboveAtPreyAheadOfIt() {
 		double height = EAGLE.height();
-		assertTrue(EAGLE.mayDive(height, 1.4 * height, 0));
-		assertFalse(EAGLE.mayDive(height, 0.2 * height, 0), "too steep to pitch over to");
-		assertFalse(EAGLE.mayDive(height, 3 * height, 0), "too flat");
-		assertFalse(EAGLE.mayDive(3, 4, 0), "too low");
-		assertFalse(EAGLE.mayDive(height, 1.4 * height, Math.PI / 2), "its prey lies to the side");
+		assertTrue(EAGLE.mayDive(height, 1.4 * height, 0, 0));
+		assertFalse(EAGLE.mayDive(height, 0.2 * height, 0, 0), "too steep to pitch over to");
+		assertFalse(EAGLE.mayDive(height, 3 * height, 0, 0), "too flat");
+		assertFalse(EAGLE.mayDive(3, 4, 0, 0), "too low");
+		assertFalse(EAGLE.mayDive(height, 1.4 * height, Math.PI / 2, 0), "its prey lies to the side");
+		assertFalse(EAGLE.mayDive(height, 1.4 * height, 0, Math.toRadians(35)), "still in its turn");
 	}
 
 	@Test

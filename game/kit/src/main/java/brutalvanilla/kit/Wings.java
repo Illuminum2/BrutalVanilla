@@ -217,6 +217,18 @@ public final class Wings {
 		return flyer.speed();
 	}
 
+	/** Radians it leans to the side now. */
+	double bank() {
+		return flyer.bank();
+	}
+
+	/** How far across a place is once it has turned to face it, leaning over by so much; 0 if it cannot from here. */
+	double facesFrom(Vec3 to, double bank) {
+		double across = Math.hypot(to.x - mob.getX(), to.z - mob.getZ());
+		double aside = across * Math.abs(Math.sin(off(to)));
+		return Math.sqrt(Math.max(0, across * across - 2 * pilot.circleAt(bank) * aside));
+	}
+
 	/** How far to the right of its heading a place lies, in radians; left is negative. */
 	double off(Vec3 to) {
 		return Math.IEEEremainder(headingTo(to) - flyer.heading(), 2 * Math.PI);
@@ -319,6 +331,11 @@ public final class Wings {
 		// Faster through the air that does not carry it.
 		circle(dx + roaming.x(), low, up + roaming.top(), dz + roaming.z(), roaming.radius(),
 				inside ? speed : GLIDES_ON * speed, CALM, inside);
+	}
+
+	/** For the next step it leans no more than so many radians towards its goal, however hard it beats. */
+	void leanAtMost(double bank) {
+		pilot.leanAtMost(bank);
 	}
 
 	/** Flies in a circle by its own strength, for one that wants to be up there soon. */
