@@ -23,6 +23,11 @@ How to turn real figures into game values, and which command checks a plan.
   travelled, so a game speed far from the clip's natural speed (`stride`
   over `length`) is no error: `speeds` lists the clips that need
   re-timing. The young run at 0.7 of the top.
+- **Dives** follow one rule too, `[dive]` of the same file: state the real
+  length of an ordinary feeding dive in `profile.dive`, not the record. Up
+  to 40 s it lasts as long in the game; longer ones are compressed
+  (`game = 40 * (real / 40) ** 0.4`, so 5 minutes are 90 s and an hour
+  would be 4 minutes).
 - **Senses**: pick classes, not ranges. Eyes `side` for prey with eyes on
   the side of the head, `front` for hunters and owls.
 - **Bold**: about 0.1 for animals that always run, 0.5 for those that hold

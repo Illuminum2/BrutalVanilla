@@ -32,14 +32,33 @@ height above the feet into the species (`BodyShape.floating`), and
 under. Swimmers, ground animals that cross water and one that waits for a
 catch afloat all use it (`FloatingGameTest`).
 
+## How it feeds off the bed
+
+Food on the bed counts in the block above it, but a mouth reaches it at a
+height of its own. `tools/body_heights.py` measures how low the head comes
+over the loop of the clip its `feed` plays, `tools/lab_species.py` writes it
+into the species (`BodyShape.grubbing`), and `SwimDriver` holds the feet
+where that mouth, scaled to a young one, is a pixel inside the bed. An
+animal whose head comes no lower than its feet lies on the bed. In open
+water with no bed within a block (an otter among fish) it eats where it
+came to its food; one that snaps in a clip with no loop has no such height
+(`SwimFoodGameTest`).
+
 ## Diving and breath
 
 A plan with a `surface` dives: it wanders below the surface too
 and finds food down to 8 blocks under it. Below its `air_below`, or far down
 as soon as its breath only just lasts the way up (and across to open water
 where something is over it), it comes up, whatever it does, and stays until
-it has all its breath back; the breath is the game's own air supply, as no
-plan gives one. Under ice, a ledge or a waterfall it swims
+it has all its breath back, which takes a quarter of the dive. How long a
+breath lasts follows from the plan's `profile.dive`, a real feeding dive in
+seconds, by the `[dive]` rule of `style/profile.toml`: up to 40 s as it is,
+longer ones compressed, so in the game a platypus stays down 35 s, an otter
+30 s, a grey seal or orca 90 s, a turtle 96 s, a walrus 103 s and a
+crocodile 118 s. What it holds below `air_below` comes on top as its reserve
+(`tools/lab_species.py`, `BodyShape.breathing`, `AnimatedMob.getMaxAirSupply`;
+`BreathGameTest`). Without a `dive` it has the game's own 15 s. It drowns as
+any animal does, once all of it is gone. Under ice, a ledge or a waterfall it swims
 straight to the nearest open water, first where its body has room, and leaves
 a place it does not get on to for 2 seconds (provisional) for another one.
 With `surface = false` it is a fish: it

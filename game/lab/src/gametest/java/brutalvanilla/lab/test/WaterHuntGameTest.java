@@ -365,9 +365,8 @@ public final class WaterHuntGameTest {
 	}
 
 	/**
-	 * 11 blocks down, more than its {@code air_below} leaves it to come up from. It starts down there with a full breath,
-	 * as the way down takes too much of one to kill a seal too.
-	 * The seal is a weakened one: a whole one takes 7 strikes, one more than a breath down there leaves.
+	 * 11 blocks down, with a breath that lasts for the kill and the start of the meal only, so it comes up and returns.
+	 * The seal is a weakened one: a whole one takes 7 strikes, one more than that breath leaves.
 	 */
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void theOrcaEatsDeepDownOverSeveralBreaths(GameTestHelper helper) {
@@ -375,6 +374,7 @@ public final class WaterHuntGameTest {
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(16.5, OPEN_BOTTOM, 12.5));
 		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(8.5, OPEN_BOTTOM, 12.5));
 		orca.automatic("day");
+		shortOfBreath(orca);
 		var seen = new LinkedHashSet<String>();
 		seal.setHealth(12);
 		// Held on the floor: left to itself its body may come up, and the meal with it.
@@ -652,6 +652,11 @@ public final class WaterHuntGameTest {
 		return prey;
 	}
 
+	/** 12 seconds before it has to come up: a whole breath of an orca's lasts for a kill and all of its meal. */
+	private static void shortOfBreath(LabAnimal hunter) {
+		hunter.setAirSupply(hunter.getMaxAirSupply() / 5 + 12 * 20);
+	}
+
 	private static void huntsAndEats(GameTestHelper helper, EntityType<Grazer> species, boolean breathes) {
 		openWater(helper, OPEN_TOP);
 		// A rim round the pool: a blow near the surface could throw the seal ashore, out of the hunter's reach.
@@ -666,6 +671,9 @@ public final class WaterHuntGameTest {
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(16.5, OPEN_BOTTOM, 12.5));
 		LabAnimal hunter = helper.spawn(species, new Vec3(8.5, OPEN_TOP, 12.5));
 		hunter.automatic("day");
+		if (breathes) {
+			shortOfBreath(hunter);
+		}
 		var seen = new LinkedHashSet<String>();
 		var bites = new TreeSet<Double>();
 		Vec3[] fell = new Vec3[1];

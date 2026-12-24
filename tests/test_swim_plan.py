@@ -57,7 +57,7 @@ class SwimPlanTests(unittest.TestCase):
             self.assertFalse([d for d in deferred if d.startswith(("sleep.wake ", "recovery"))], mob)
 
     def test_a_plan_without_a_surface_does_not_dive(self):
-        with changed_turtle(lambda plan: plan["behaviours"].pop("surface")):
+        with changed_turtle(lambda plan: (plan["behaviours"].pop("surface"), plan["profile"].pop("dive"))):
             fields, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
         self.assertIn("new GroundPlan.Recovery(12, 200))).with(", fields["SWIM"])
         self.assertIn("diving (no surface to say when it comes up to breathe)", deferred)

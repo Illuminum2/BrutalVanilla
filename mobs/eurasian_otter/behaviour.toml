@@ -12,6 +12,7 @@ zones = ["shallows", "burrow"]  # its den is a holt
 social = { form = "alone" }     # a mother with her cubs
 active = "dusk"                 # estimate: mostly at dusk and by night
 bold = 0.3
+dive = 30                       # estimate: most dives are under half a minute
 defence = ["claws"]
 senses = { sight = "fair", eyes = "front", hearing = "good" }   # estimate
 

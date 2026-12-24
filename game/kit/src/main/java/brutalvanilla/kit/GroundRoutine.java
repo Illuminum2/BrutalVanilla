@@ -109,6 +109,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final double STEP_TO = 3;
 	/** Blocks of food a search looks for a stand at, at most: leaves over ground it cannot reach them from are many. */
 	private static final int SERVINGS = 24;
+	/** Times as far as another food it goes for the food its plan puts first, and blocks it goes for that anyway. By eye. */
+	private static final double FURTHER = 2, ANYWAY = 8;
 	/**
 	 * Blocks across and up or down from where it stands that it looks for its rest place or food in. Its wander's range of
 	 * its home bounds the search too; this only caps the cost of looking (the template's range is 32 blocks).
@@ -3177,9 +3179,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		return decision;
 	}
 
-	/** Whether it has food of this feed's source at its mouth, beside or above it. */
+	/** Whether it has food of this feed at its mouth, beside or above it; another clip has its mouth elsewhere. */
 	private boolean served(GroundPlan.Feed feed) {
-		return serving != null && serving.feed().source().equals(feed.source()) && reach.at(serving) && serves(feed, serving);
+		return serving != null && serving.feed().source().equals(feed.source())
+				&& serving.feed().action().clip().equals(feed.action().clip()) && reach.at(serving) && serves(feed, serving);
 	}
 
 	/** Whether that block is still food it may eat from there. */
@@ -3400,7 +3403,7 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/**
 	 * Hungry with none of its food under it: it walks to the nearest that a feed whose hunger and time of day passed may
-	 * eat, of several such feeds the one {@link GroundPlan#feedFor} takes, and eats on arrival. With no way to any food of
+	 * eat, of several such feeds the one {@link #worthTheWay} takes, and eats on arrival. With no way to any food of
 	 * that feed it goes for the next feed's. False as for its rest place. {@link #carcass} looks for carrion (#450).
 	 * A feed with a range looks that far from its home, one without as far as its wander does.
 	 */
@@ -3408,8 +3411,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		Map<GroundPlan.Feed, Optional<BlockPos>> places = new HashMap<>();
 		Set<GroundPlan.Feed> tried = new HashSet<>();
 		while (true) {
-			GroundPlan.Feed meal = plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), f -> !tried.contains(f)
-					&& due(f) && places.computeIfAbsent(f, k -> Optional.ofNullable(nearestFood(k))).isPresent());
+			GroundPlan.Feed meal = worthTheWay(now, f -> tried.contains(f) || !due(f) ? Optional.empty()
+					: places.computeIfAbsent(f, k -> Optional.ofNullable(nearestFood(k))));
 			if (meal == null) {
 				return false;
 			}
@@ -3421,6 +3424,39 @@ public final class GroundRoutine implements AnimalRoutine {
 			}
 			tried.add(meal);
 		}
+	}
+
+	/**
+	 * Of the feeds with a place for it the one {@link GroundPlan#feedFor} takes, unless another's is less than half as far
+	 * and that one's is no short walk; null with none. A step or two from the food it went to it stays with that: the
+	 * step back from it may bring the other within the short walk.
+	 */
+	private GroundPlan.@Nullable Feed worthTheWay(Phase now, Function<GroundPlan.Feed, Optional<BlockPos>> places) {
+		Season season = seasons.apply(mob.blockPosition());
+		GroundPlan.Feed meal = serving == null || serving.stand().distanceTo(mob.position()) > STEP_TO ? null
+				: plan.feedFor(hunger, now, season, f -> f == serving.feed() && places.apply(f).isPresent());
+		if (meal != null) {
+			return meal;
+		}
+		double limit = Double.POSITIVE_INFINITY;
+		while (true) {
+			double below = limit;
+			GroundPlan.Feed next = plan.feedFor(hunger, now, season,
+					f -> places.apply(f).filter(place -> away(place) < below).isPresent());
+			if (next == null) {
+				return meal;
+			}
+			meal = next;
+			double away = away(places.apply(next).orElseThrow());
+			if (away <= ANYWAY) {
+				return meal;
+			}
+			limit = away / FURTHER;
+		}
+	}
+
+	private double away(BlockPos place) {
+		return Math.sqrt(place.distSqr(mob.blockPosition()));
 	}
 
 	/**
