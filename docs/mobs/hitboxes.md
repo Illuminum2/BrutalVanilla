@@ -15,7 +15,9 @@ one collision box and up to two hit parts. The game builds them from the card
 The collision box is square and centred on the mob: its side is the card's
 `width`, its height the card's `height`. You do not shape it; the card's
 `size` does. The hit parts cover what sticks out of it on a long body: the
-head in front, the rump behind.
+head in front, the rump behind. On a trunk the box stays upright and the
+parts lie along the bark with the body
+([climbers](../behaviour/working/climbers.md#on-the-bark)).
 
 ## How many boxes
 

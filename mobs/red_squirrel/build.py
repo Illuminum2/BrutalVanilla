@@ -91,12 +91,12 @@ DIG = Pose(
     tail=rot(-10), tail_mid=rot(-10),
 )
 REST_HEAD = rot(0)   # any pitch here turns the skull's buried back out through the torso's top
-CLING = Pose(
-    body=rot(85, about=(0, 2, 0)) + pos(0, 9, 0),   # belly to the trunk in front, nose up, kept above the ground
-    head=REST_HEAD,                     # note 9: in line with the body, looking up the trunk
-    front_leg_right=rot(-40, 0, 25), front_leg_left=rot(-40, 0, -25),
-    hind_leg_right=rot(-30, 0, 20), hind_leg_left=rot(-30, 0, -20),
-    # hangs down the trunk; notes 20 to 24: the first section turned 8 degrees clockwise seen from the
+CLING = Pose(   # flat on the bark, which the game turns under it: the belly a texel lower, the paws out beside it
+    body=pos(0, -1, 0),
+    head=REST_HEAD,                     # note 9: in line with the body, looking along the trunk
+    front_leg_right=rot(0, 0, 15) + pos(0.5, 1.16, 0), front_leg_left=rot(0, 0, -15) + pos(-0.5, 1.16, 0),
+    hind_leg_right=rot(0, 0, 15) + pos(0.5, 1.16, 0), hind_leg_left=rot(0, 0, -15) + pos(-0.5, 1.16, 0),
+    # straight out behind; notes 20 to 24: the first section turned 8 degrees clockwise seen from the
     # mob's right; tail_mid turned back by as much, so it and tail_tip keep their angle and move back
     # a little with the first section's end
     tail=rot(61), tail_mid=rot(29), tail_tip=rot(-35),
@@ -282,25 +282,27 @@ def bury(mob):
     t.write()
 
 
-# The climb's paws hold the bark: a gripping leg slides down along the body (z, towards the tail) as the
+# The climb's paws hold the bark: a gripping leg slides back along the body (z, towards the tail) as the
 # body climbs past it, CLIMB_REACH in CLIMB_DUTY * CLIMB_CYCLE: 27.2 texels a second, 1.7 blocks, the
-# plan's climb (#253). The body is pitched 85 degrees, so the slide is a little longer than the paw's fall.
+# plan's climb (#253).
 CLIMB_CYCLE = 0.2       # five strides a second, in short bursts
 CLIMB_DUTY = 0.5
-CLIMB_REACH = 1.7 * 16 * CLIMB_DUTY * CLIMB_CYCLE / math.cos(math.radians(5))
+CLIMB_REACH = 1.7 * 16 * CLIMB_DUTY * CLIMB_CYCLE
 
 
 def climb(mob):
-    """On the trunk: legs gripping in short quick strides, a gripping paw sliding down along the body as the
-    game moves the squirrel up, so it holds the bark at the plan's climb; the tail hangs down. Played by time;
-    the game turns the head. The body no longer rolls: that moved the gripping paws on the bark."""
+    """Up or head first down a trunk, flat as on the ground: the game turns the whole squirrel to the bark. Legs
+    gripping in short quick strides, a gripping paw sliding back along the body as the game moves the squirrel on,
+    so it holds the bark at the plan's climb; the tail straight out behind. Played by time. The body does not roll:
+    that moved the gripping paws on the bark."""
     anim = mob.animation("climb", 1.2, "loop")
     t = Timeline(anim)
     t.at(0, CLING).hold(until=1.2)
     for part, td in (("front_leg_right", 0), ("hind_leg_left", 0.1), ("front_leg_left", 0.5),
                      ("hind_leg_right", 0.6)):
-        t.add(part, "rotation", x=lambda x, td=td: 14 * np.sin(np.pi * _climb_reach(x, td)))   # reaches up
-        t.add(part, "position", z=lambda x, td=td: _climb_slide(x, td))
+        t.add(part, "rotation", x=lambda x, td=td: 14 * np.sin(np.pi * _climb_reach(x, td)))   # reaches ahead
+        t.add(part, "position", y=lambda x, td=td: 0.8 * np.sin(np.pi * _climb_reach(x, td)),   # off the bark
+              z=lambda x, td=td: _climb_slide(x, td))
     t.add("tail_tip", "rotation", x=wave(5, 1.2, -0.1))
     t.write()
 
@@ -312,7 +314,7 @@ def _climb_reach(x, td):
 
 
 def _climb_slide(x, td):
-    """A paw's position along the body: steady down while it grips, eased back up over the reach."""
+    """A paw's position along the body: steady back while it grips, eased forward again over the reach."""
     ph = np.mod(np.asarray(x) / CLIMB_CYCLE - td, 1.0)
     back = (1 - np.cos(np.pi * _climb_reach(x, td))) / 2
     return np.where(ph < CLIMB_DUTY, -CLIMB_REACH / 2 + CLIMB_REACH * ph / CLIMB_DUTY,

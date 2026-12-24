@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -41,6 +42,7 @@ public final class BodyShape {
 	 */
 	public static final float REACH = 2.9F;
 
+	private final float length;
 	private final float side;
 	private final float height;
 	private final List<PlayData.HitPart> parts;
@@ -48,8 +50,9 @@ public final class BodyShape {
 	/** Per action, the places it gives parts while it holds, by the parts' names. */
 	private final Map<String, Map<String, PlayData.HitPart>> holdParts;
 
-	private BodyShape(float side, float height, List<PlayData.HitPart> parts, Map<String, Float> holdHeights,
+	private BodyShape(float length, float side, float height, List<PlayData.HitPart> parts, Map<String, Float> holdHeights,
 			Map<String, Map<String, PlayData.HitPart>> holdParts) {
+		this.length = length;
 		this.side = side;
 		this.height = height;
 		this.parts = parts;
@@ -76,7 +79,7 @@ public final class BodyShape {
 			}
 		}
 		List<PlayData.HitPart> parts = hit.isEmpty() ? derivedParts(size.length(), side, height) : List.copyOf(hit);
-		return new BodyShape(side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts));
+		return new BodyShape(size.length(), side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts));
 	}
 
 	/**
@@ -93,6 +96,11 @@ public final class BodyShape {
 		float along = (length - partLength) / 2.0F;
 		return List.of(new PlayData.HitPart("head", along, 0.0F, height, side, partLength),
 				new PlayData.HitPart("rump", -along, 0.0F, height, side, partLength));
+	}
+
+	/** The body's length on the card. */
+	float length() {
+		return length;
 	}
 
 	/** The side of the collision box, for the entity type's width. */
@@ -129,6 +137,17 @@ public final class BodyShape {
 	/** Whether {@code action} gives any part its own place while it holds. */
 	public boolean movesParts(String action) {
 		return holdParts.containsKey(action);
+	}
+
+	/** The parts, as they lie standing, of a mob on a surface whose ground there has its middle at {@code ground}. */
+	List<AABB> place(Surface surface, Vec3 ground, double scale) {
+		Vec3 ahead = surface.heading().getUnitVec3(), up = surface.out().getUnitVec3(), across = ahead.cross(up);
+		return parts.stream().map(part -> {
+			Vec3 middle = ground.add(ahead.scale(part.along() * scale));
+			Vec3 half = ahead.scale(part.length() * scale / 2).add(across.scale(part.width() * scale / 2));
+			return new AABB(middle.subtract(half).add(up.scale(part.bottom() * scale)),
+					middle.add(half).add(up.scale(part.top() * scale)));
+		}).toList();
 	}
 
 	/** {@code place(x, y, z, yaw, scale, boxHeight, null)}: the parts with no action holding that moves one. */

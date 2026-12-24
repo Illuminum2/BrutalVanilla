@@ -33,7 +33,7 @@ What the idea leaves open, or the real animal does differently:
 | `walk` | moving on land | front legs hook forward and pull in turn, hind legs push weakly; `body` drags low and rolls a little; `head` swings with each pull |
 | `breathe` | always, on top (ambient) | `body` swells slowly, one breath in 3 s |
 | `sway` | always, on top (ambient) | `head` drifts 3 degrees to each side, very slowly |
-| `climb` | on a tree trunk | the limbs reach up one at a time, slowly; `body` hugs the trunk; `head` up |
+| `climb` | on a tree trunk | the limbs reach ahead one at a time, slowly; `body` flat on the bark, as in the crawl; `head` turns a little |
 | `hang` | in a tree, resting | way in: front legs reach up, `body` swings under; hanging (the loop): all four legs up, `body` back down, `head` turns slowly; way out: climbs back up |
 | `browse` | eating | one front leg reaches out and pulls back to the mouth; `head` chews in small nods (the loop: two pulls) |
 | `swim` | in water | front legs crawl in turn, wide and slow; hind legs trail; `head` up |
@@ -55,7 +55,7 @@ What the idea leaves open, or the real animal does differently:
 | `front_leg_right` | 0.75 | 0.75 |
 
 - Climb: the walk's footfall order and duty, 1.28 s a cycle; a gripping
-  limb slides 4 texels down along the body, so the claws hold still on
+  limb slides 4 texels back along the body, so the claws hold still on
   the bark at 0.26 blocks per second, the plan's climb (the young's
   shorter slide: 0.17). The game plays the climb by time, so the claws
   match the bark only at that speed.

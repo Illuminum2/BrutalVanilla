@@ -5,10 +5,14 @@ import brutalvanilla.kit.ClimbRoutine;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.MobAnimation.Phase;
+import brutalvanilla.kit.Surface;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.BrownThroatedSlothClimb;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -20,6 +24,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Climbing up a trunk and living in the crown, by the species' own plans. */
@@ -29,6 +34,10 @@ public final class ClimbGameTest {
 	/** The grass, the lowest log over it and the trunk's column. */
 	private static final int GRASS = 1, FOOT = 2, TRUNK = 12;
 	private static final int LOGS = 4;
+	/** The bear's length on its card, in blocks. */
+	private static final double BEAR_LENGTH = 2.1;
+	/** Beside the trunk at {@link #BESIDE}, head up. */
+	private static final Surface UP_THE_TRUNK = new Surface(Direction.WEST, Direction.UP);
 	/** On the grass beside the trunk, and on top of the crown. */
 	private static final Vec3 BESIDE = new Vec3(TRUNK + 1.5, FOOT, TRUNK + 0.5);
 	private static final Vec3 TOP = new Vec3(TRUNK + 0.5, FOOT + LOGS + 2, TRUNK + 0.5);
@@ -453,6 +462,39 @@ public final class ClimbGameTest {
 		helper.assertTrue(squirrel.getHealth() == squirrel.getMaxHealth(), "was hurt: " + seen);
 	}
 
+	/** The client draws it by its surface: the bark, head up and head down, and none at the foot, in the crown or on the ground. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSquirrelIsTurnedToItsTrunk(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, new Vec3(TRUNK + 3.5, FOOT, TRUNK + 0.5));
+		squirrel.automatic("tired");
+		var seen = new LinkedHashSet<Surface>();
+		Vec3[] before = {squirrel.position()};
+		helper.onEachTick(() -> {
+			Surface surface = squirrel.surface();
+			Vec3 step = squirrel.position().subtract(before[0]);
+			before[0] = squirrel.position();
+			if (!squirrel.isNoGravity()) {
+				helper.assertTrue(surface == null, "on its feet turned to " + surface);
+			} else if (step.y != 0 && step.horizontalDistanceSqr() == 0) {
+				helper.assertTrue(surface != null && surface.heading() == (step.y > 0 ? Direction.UP : Direction.DOWN),
+						"moves " + step.y + " up turned to " + surface);
+				seen.add(surface);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, squirrel) && !squirrel.isNoGravity(), "not up: " + seen))
+				.thenExecute(() -> {
+					helper.assertTrue(seen.equals(Set.of(UP_THE_TRUNK)), "went up on " + seen);
+					squirrel.automatic("day");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(squirrel.getY() == helper.absoluteVec(BESIDE).y && squirrel.onGround()
+						&& !squirrel.isNoGravity(), "did not come down: " + seen))
+				.thenExecute(() -> helper.assertTrue(seen.stream().anyMatch(s -> s.heading() == Direction.DOWN),
+						"never head first down: " + seen))
+				.thenSucceed();
+	}
+
 	/** Saved halfway up the trunk, a squirrel and a bear keep their hold after the load and climb on up. */
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
 	public void aSquirrelReloadedOnATrunkClimbsOn(GameTestHelper helper) {
@@ -481,7 +523,10 @@ public final class ClimbGameTest {
 						"not up the trunk: " + animal.behaviour() + ", " + animal.reason()))
 				.thenExecute(() -> {
 					held[0] = animal.getY();
+					helper.assertTrue(UP_THE_TRUNK.equals(animal.surface()), "turned to " + animal.surface());
+					onTheBark(helper, animal);
 					copy[0] = NeedsGameTest.reload(helper, animal);
+					helper.assertTrue(UP_THE_TRUNK.equals(copy[0].surface()), "loaded turned to " + copy[0].surface());
 				})
 				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, copy[0]) && !copy[0].isNoGravity(),
 						"not up: " + copy[0].behaviour() + ", " + copy[0].reason()))
@@ -527,17 +572,8 @@ public final class ClimbGameTest {
 	}
 
 	private static void goesLevel(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting) {
-		ground(helper);
-		trunk(helper, LOGS);
 		int top = FOOT + LOGS;
-		for (int dx = -4; dx <= 4; dx++) {
-			for (int dz = -4; dz <= 4; dz++) {
-				if (dx != 0 || dz != 0) {
-					helper.setBlock(TRUNK + dx, top - 1, TRUNK + dz,
-							Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
-				}
-			}
-		}
+		flatTree(helper);
 		LabAnimal animal = helper.spawn(type, new Vec3(TRUNK + 4.5, top, TRUNK + 0.5));
 		animal.automatic(setting);
 		double crown = helper.absoluteVec(TOP).y - 2;
@@ -560,6 +596,46 @@ public final class ClimbGameTest {
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(level[0] > 10, "went nowhere: " + animal.reason()))
 				.thenSucceed();
+	}
+
+	/** Onto leaves one block higher or lower an animal hops on its feet, it does not climb. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theSquirrelHopsUpAndDownALeaf(GameTestHelper helper) {
+		hops(helper, Species.RED_SQUIRREL, "morning", new Vec3(TRUNK - 0.5, FOOT + LOGS, TRUNK + 0.5), 2);
+	}
+
+	/** Hungry, on its way to the trunk. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theBearHopsDownALeaf(GameTestHelper helper) {
+		hops(helper, Species.BEAR, "day", new Vec3(TRUNK + 3.5, FOOT + LOGS + 1, TRUNK + 0.5), 1);
+	}
+
+	/** Over a crown one leaf higher from two blocks east of the trunk on, until it has changed floors so many times. */
+	private static void hops(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting, Vec3 from, int changes) {
+		int top = FOOT + LOGS;
+		flatTree(helper);
+		for (int dx = 2; dx <= 4; dx++) {
+			for (int dz = -4; dz <= 4; dz++) {
+				helper.setBlock(TRUNK + dx, top, TRUNK + dz,
+						Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+			}
+		}
+		LabAnimal animal = helper.spawn(type, from);
+		animal.automatic(setting);
+		double low = helper.absoluteVec(new Vec3(0, top, 0)).y;
+		var floors = new ArrayList<Double>(List.of(animal.getY()));
+		helper.onEachTick(() -> {
+			if (floors.size() > changes) {
+				return;
+			}
+			animal.automatic(setting);
+			helper.assertTrue(animal.surface() == null && !animal.gait().equals("climb"),
+					"climbs on " + animal.surface() + ": " + animal.reason());
+			if ((animal.getY() == low || animal.getY() == low + 1) && animal.getY() != floors.getLast()) {
+				floors.add(animal.getY());
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue(floors.size() > changes, "was on " + floors + ": " + animal.reason()));
 	}
 
 	/** Tired at night near a tree, a squirrel climbs it before it sleeps. */
@@ -594,13 +670,17 @@ public final class ClimbGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(holds(squirrel, "sleep"), "does not sleep: " + squirrel.reason()));
 	}
 
-	/** With nothing else to do, the bear now and then walks to a tree and climbs it, and comes down hungry. */
+	/**
+	 * With nothing else to do, the bear now and then walks to a tree and climbs it, and comes down hungry, far enough
+	 * out for its hind half beside the trunk.
+	 */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
 	public void theBearClimbsNowAndThen(GameTestHelper helper) {
 		tree(helper);
 		LabAnimal bear = helper.spawn(Species.BEAR, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
 		bear.automatic("idle");
 		double foot = helper.absoluteVec(BESIDE).y;
+		Vec3 trunk = helper.absoluteVec(new Vec3(TRUNK + 0.5, FOOT, TRUNK + 0.5));
 		var seen = new LinkedHashSet<String>();
 		helper.onEachTick(() -> seen.add(bear.behaviour() + ": " + bear.reason()));
 		helper.startSequence()
@@ -609,6 +689,11 @@ public final class ClimbGameTest {
 				.thenExecute(() -> bear.automatic("day"))
 				.thenWaitUntil(() -> helper.assertTrue(bear.getY() == foot && bear.onGround() && !bear.isNoGravity(),
 						"did not come down: " + seen))
+				.thenExecute(() -> {
+					Vec3 out = bear.position().subtract(trunk);
+					helper.assertTrue(Math.max(Math.abs(out.x), Math.abs(out.z)) >= 0.5 + BEAR_LENGTH / 2 - 1.0E-3,
+							"landed with its body in the trunk, " + out);
+				})
 				.thenSucceed();
 	}
 
@@ -682,6 +767,17 @@ public final class ClimbGameTest {
 		return animal.action() != null && animal.action().name().equals(clip) && animal.phase() == Phase.HOLD;
 	}
 
+	/** Its hit parts lie along the trunk with the body: out from the bark, the head over the middle of the box. */
+	private static void onTheBark(GameTestHelper helper, LabAnimal animal) {
+		double bark = helper.absoluteVec(new Vec3(TRUNK + 1, 0, 0)).x;
+		for (AABB part : animal.hitParts()) {
+			helper.assertTrue(part.minX >= bark - 1.0E-6, "a hit part is in the trunk: " + part);
+		}
+		helper.assertTrue(animal.hitParts().isEmpty()
+				|| animal.hitParts().getFirst().getCenter().y > animal.getBoundingBox().getCenter().y,
+				"its head part is not up the trunk");
+	}
+
 	private static boolean onLeaves(GameTestHelper helper, LabAnimal animal) {
 		return helper.getLevel().getBlockState(animal.blockPosition().below()).is(BlockTags.LEAVES);
 	}
@@ -697,6 +793,20 @@ public final class ClimbGameTest {
 	private static void trunk(GameTestHelper helper, int height) {
 		for (int y = 0; y < height; y++) {
 			helper.setBlock(TRUNK, FOOT + y, TRUNK, Blocks.OAK_LOG);
+		}
+	}
+
+	/** A trunk with one wide layer of leaves level with its top log. */
+	private static void flatTree(GameTestHelper helper) {
+		ground(helper);
+		trunk(helper, LOGS);
+		for (int dx = -4; dx <= 4; dx++) {
+			for (int dz = -4; dz <= 4; dz++) {
+				if (dx != 0 || dz != 0) {
+					helper.setBlock(TRUNK + dx, FOOT + LOGS - 1, TRUNK + dz,
+							Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+				}
+			}
 		}
 	}
 
