@@ -236,10 +236,12 @@ class Species(NamedTuple):
     def shape(self):
         belly = body_heights.belly(self.mob)
         strike = body_heights.strike(self.mob)
+        mouth = body_heights.mouth(self.mob) if self.kind == "Swim" else None
         return (f"BodyShape.of({self.name}Play.SIZE, {self.name}Play.HIT, {self.name}Play.CLIPS)"
                 f".floating({body_heights.afloat(self.mob):.3f}F)"
                 + (f".wading({belly:.3f}F)" if belly else "")
                 + (f".striking({strike:.3f}F)" if strike else "")
+                + (f".grubbing({mouth:.3f}F)" if mouth is not None else "")
                 + airframe(bc.load_toml(bc.ROOT / "mobs" / self.mob / "behaviour.toml")["profile"]))
 
 

@@ -1,4 +1,4 @@
-"""How deep an animal floats and wades and how far it strikes, measured on its model so that no number is typed in per mob.
+"""How deep an animal floats, wades and feeds and how far it strikes, measured on its model so that no number is typed in per mob.
 
 The box of an animal says nothing about its body: half of an otter's box is legs. So the heights are taken from the
 cubes of its `swim` clip's mean pose, or as it stands without one.
@@ -22,6 +22,8 @@ NOSTRILS, BACK = 1, 1
 MIRRORED = {"rotation": (-1, -1, 1), "position": (-1, 1, 1)}
 # The share of a bird's body under water: its plumage carries it high.
 BIRD = 1 / 3
+# How many poses of a clip's loop are looked at for the lowest its mouth comes.
+LOOP_POSES = 16
 
 
 class Box(NamedTuple):
@@ -138,6 +140,26 @@ def belly(mob):
     if not is_bird(profile) or "shallows" not in profile.get("zones", []):
         return None
     return torso(boxes(load(mob), {})).low[1] / PIXELS
+
+
+def mouth(mob):
+    """Blocks from the feet of a grown swimmer down to its mouth as it feeds off the bed; negative above them.
+
+    The lowest its head comes while the clip of its `feed` loops. None for one that takes its food in open water: it waits
+    and strikes, or snaps in a clip without a loop.
+    """
+    folder = bc.ROOT / "mobs" / mob
+    feeds = [b["feed"]["action"] for b in bc.merged_behaviours(bc.load_toml(folder / "behaviour.toml"), bc.Vocab(bc.ROOT)).values()
+             if b.get("template") == "feed"]
+    play = json.loads(java.play_path(folder / f"{mob}.bbmodel").read_text())["clips"]
+    looping = [name for name in feeds if "loop" in play[name]]
+    if not looping:
+        return None
+    model = load(mob)
+    clip = next(clip for clip in model.animations if clip.name.split(".")[-1] == looping[0])
+    start, end = play[looping[0]]["loop"]
+    poses = (pose_at(clip, start + (end - start) * i / LOOP_POSES) for i in range(LOOP_POSES))
+    return -min(cube.low[1] for pose in poses for cube in boxes(model, pose) if "head" in cube.bones) / PIXELS
 
 
 def strike(mob):

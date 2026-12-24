@@ -417,7 +417,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	}
 
 	/** Its scale against its kind's full grown standing size. */
-	private float bodyScale() {
+	float bodyScale() {
 		return getBbWidth() / shape.side();
 	}
 

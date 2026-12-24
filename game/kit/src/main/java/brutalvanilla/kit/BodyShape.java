@@ -29,7 +29,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Where the water comes to on it afloat is no share of the box, whose lower part may be legs: the generator measures
  * it on the model ({@code tools/body_heights.py}, {@link #floating}), and likewise how high a wader's belly is
- * ({@link #wading}) and how far its strike goes ({@link #striking}).
+ * ({@link #wading}), how far its strike goes ({@link #striking}) and how low a swimmer's mouth goes as it feeds
+ * ({@link #grubbing}).
  */
 public final class BodyShape {
 	/** The least side of a box: small and thin mobs get this, so they can be hit. */
@@ -58,10 +59,11 @@ public final class BodyShape {
 	private final float belly;
 	private final float strike;
 	private final @Nullable Airframe wings;
+	private final float mouth;
 
 	private BodyShape(float length, float side, float height, List<PlayData.HitPart> parts,
 			Map<String, Float> holdHeights, Map<String, Map<String, PlayData.HitPart>> holdParts, float waterline, float belly,
-			float strike, @Nullable Airframe wings) {
+			float strike, @Nullable Airframe wings, float mouth) {
 		this.length = length;
 		this.side = side;
 		this.height = height;
@@ -72,6 +74,7 @@ public final class BodyShape {
 		this.belly = belly;
 		this.strike = strike;
 		this.wings = wings;
+		this.mouth = mouth;
 	}
 
 	/**
@@ -94,22 +97,22 @@ public final class BodyShape {
 		}
 		List<PlayData.HitPart> parts = hit.isEmpty() ? derivedParts(size.length(), side, height) : List.copyOf(hit);
 		return new BodyShape(size.length(), side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts), height / 2,
-				Float.NaN, size.length() / 2, null);
+				Float.NaN, size.length() / 2, null, Float.NaN);
 	}
 
 	/** This shape of a mob that floats with the water {@code waterline} above its feet; half its height without. */
 	public BodyShape floating(float waterline) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings, mouth);
 	}
 
 	/** This shape of a wader, which goes into water only up to its belly, {@code belly} above its feet. */
 	public BodyShape wading(float belly) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings, mouth);
 	}
 
 	/** This shape of a flier with these wings. */
 	public BodyShape flying(Airframe wings) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings, mouth);
 	}
 
 	/** What a flier's flight is worked out from; null for an animal that does not fly. */
@@ -117,9 +120,14 @@ public final class BodyShape {
 		return wings;
 	}
 
+	/** This shape of a swimmer that feeds off the bed, with its mouth {@code mouth} below its feet; above them if negative. */
+	public BodyShape grubbing(float mouth) {
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings, mouth);
+	}
+
 	/** This shape of an animal whose strike meets what is {@code strike} ahead of its middle; half its length without. */
 	public BodyShape striking(float strike) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings);
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, wings, mouth);
 	}
 
 	/**
@@ -166,6 +174,11 @@ public final class BodyShape {
 	/** From its middle to what its strike meets, its travel included, at scale 1. */
 	public float strike() {
 		return strike;
+	}
+
+	/** From the feet of a swimmer down to its mouth as it feeds off the bed, at scale 1; NaN for any other animal. */
+	public float mouth() {
+		return mouth;
 	}
 
 	/** The hit parts as the mob stands at scale 1, facing +z. */

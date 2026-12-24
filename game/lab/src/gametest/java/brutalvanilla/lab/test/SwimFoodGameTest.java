@@ -1,5 +1,6 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
@@ -24,6 +25,8 @@ public final class SwimFoodGameTest {
 	private static final int POOL_FROM = 6, POOL_TO = 18, POOL_DEPTH = 2;
 	/** The food: from here to the pool's far corner. */
 	private static final int FOOD_FROM = 15;
+	/** Ticks of a meal after which its body has come to rest at the bed. */
+	private static final int SETTLED = 40;
 	private static final Vec3 START = new Vec3(8.5, FLOOR_Y, 8.5);
 
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
@@ -51,6 +54,12 @@ public final class SwimFoodGameTest {
 		eats(helper, Species.WALRUS, Blocks.WOOL.magenta(), "shellfish", "eat_ground");
 	}
 
+	/** A young one is smaller, so its mouth reaches less far down. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theYoungPlatypusFeedsOffTheBed(GameTestHelper helper) {
+		eats(helper, Species.PLATYPUS, "young", Blocks.WOOL.black(), "insects", "graze");
+	}
+
 	/** Food of another kind is not eaten: the turtle takes seagrass only. */
 	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
 	public void theGreenSeaTurtleLeavesShellfish(GameTestHelper helper) {
@@ -61,19 +70,30 @@ public final class SwimFoodGameTest {
 		helper.runAfterDelay(600, helper::succeed);
 	}
 
-	private static void eats(GameTestHelper helper, EntityType<Grazer> species, Block floor, String food,
+	private static void eats(GameTestHelper helper, EntityType<Grazer> species, Block floor, String food, String clip) {
+		eats(helper, species, AnimatedMob.MAIN, floor, food, clip);
+	}
+
+	/** It goes to the marked food and eats with its mouth at the bed: at most 2 pixels in it, and not above. */
+	private static void eats(GameTestHelper helper, EntityType<Grazer> species, String form, Block floor, String food,
 			String clip) {
 		pool(helper, floor);
 		BlockPos over = helper.absolutePos(new BlockPos(FOOD_FROM + 1, FLOOR_Y - POOL_DEPTH + 1, FOOD_FROM + 1));
 		helper.assertTrue(Marks.SITE.food(helper.getLevel(), over).equals(Set.of(food)), "marked food is "
 				+ Marks.SITE.food(helper.getLevel(), over));
 		Grazer swimmer = helper.spawnWithNoFreeWill(species, START);
+		swimmer.setForm(form);
 		swimmer.automatic("day");
+		double bed = helper.absoluteVec(new Vec3(0, FLOOR_Y - POOL_DEPTH + 1, 0)).y;
+		int[] eating = {0};
 		helper.succeedWhen(() -> {
 			helper.assertTrue(swimmer.action() != null && swimmer.action().name().equals(clip),
 					"does not eat: " + swimmer.behaviour() + ", " + swimmer.reason() + " at " + swimmer.position());
 			helper.assertTrue(swimmer.isInWater() && Marks.SITE.food(helper.getLevel(), swimmer.blockPosition())
 					.contains(food), "eats away from its food at " + swimmer.position());
+			helper.assertTrue(++eating[0] > SETTLED, "just began");
+			double mouth = swimmer.getY() - swimmer.shape().mouth() * swimmer.getBbWidth() / swimmer.shape().side() - bed;
+			helper.assertTrue(mouth <= 0 && mouth >= -2 / 16.0, "its mouth is " + mouth + " over the bed");
 		});
 	}
 

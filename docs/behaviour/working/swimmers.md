@@ -32,6 +32,18 @@ height above the feet into the species (`BodyShape.floating`), and
 under. Swimmers, ground animals that cross water and one that waits for a
 catch afloat all use it (`FloatingGameTest`).
 
+## How it feeds off the bed
+
+Food on the bed counts in the block above it, but a mouth reaches it at a
+height of its own. `tools/body_heights.py` measures how low the head comes
+over the loop of the clip its `feed` plays, `tools/lab_species.py` writes it
+into the species (`BodyShape.grubbing`), and `SwimDriver` holds the feet
+where that mouth, scaled to a young one, is a pixel inside the bed. An
+animal whose head comes no lower than its feet lies on the bed. In open
+water with no bed within a block (an otter among fish) it eats where it
+came to its food; one that snaps in a clip with no loop has no such height
+(`SwimFoodGameTest`).
+
 ## Diving and breath
 
 A plan with a `surface` dives: it wanders below the surface too
