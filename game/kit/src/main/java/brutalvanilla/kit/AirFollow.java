@@ -31,13 +31,24 @@ final class AirFollow {
 	private static final double CLOSES = 4, HURRIES = 1.35;
 	/** Seconds of its parent's way it flies ahead: to where that will be, not to where it is. */
 	private static final double LEADS = 1.5;
-	/** The same by its parent, where a nearer goal would lie inside its turning circle and it would fly on past it. */
-	private static final double BESIDE = 4;
+	/** Its own turning circles within which it flies along with its parent, and beyond which it chases it again. */
+	private static final double JOINS = 4, LOSES = 6;
+	/**
+	 * Its place by its parent, in that one's wing spans: so far behind, or further where the rule keeps it further, and so
+	 * much lower, so that their wings do not meet where the parent turns across its way.
+	 */
+	private static final double SPANS = 2, LOWER = 0.75;
+	/** Behind one that goes down this fast, blocks per second, it is no lower, so as not to come down before it. */
+	private static final double SINKS = 1;
+	/** Behind its parent it drifts from side to side: so far round it, once in so many seconds (estimates). */
+	private static final double DRIFTS = Math.toRadians(50), DRIFT = 25;
 
 	private final GroundPlan.Young young;
 	private final GroundPlan.Follow rule;
 	private final AnimatedMob mob;
 	private boolean going;
+	/** Whether it flies along with its parent rather than after it. */
+	private boolean along;
 	/** The tick from which it may follow again. */
 	private int from;
 	/** Where it lands by its parent, null while that is in the air. */
@@ -124,28 +135,48 @@ final class AirFollow {
 	/** Each tick in the air: flies after its parent, or along with it once by it. False when it gives up. */
 	boolean fly() {
 		AnimatedMob parent = mob.parent();
-		double gap = parent == null ? 0 : mob.distanceTo(parent) - (rule.keepWithin() - INSIDE);
-		Vec3 flies = parent != null && parent.isNoGravity() ? parent.getDeltaMovement().scale(SECOND) : Vec3.ZERO;
-		if (gap <= 0) {
-			if (flies.horizontalDistance() < rule.speed() / 2) {
-				mob.wings().coast();
-				return true;
-			}
-			// Beside it the same way, round its curves too: straight on it would lose it at once.
-			Vec3 along = mob.position().add(flies.scale(BESIDE));
-			mob.wings().after(new Vec3(along.x, parent.getY(), along.z), flies.horizontalDistance());
+		if (parent == null) {
+			mob.wings().coast();
 			return true;
 		}
-		double fastest = Math.max(rule.speed(), HURRIES * mob.wings().cruise());
-		// Height is not won by haste: only what lies ahead beyond the climb hurries it.
-		double ahead = Math.hypot(parent.getX() - mob.getX(), parent.getZ() - mob.getZ())
-				- Math.abs(parent.getY() - mob.getY());
-		double speed = Math.clamp(flies.horizontalDistance() + ahead / CLOSES, rule.speed(), fastest);
-		if (!mob.wings().after(parent.position().add(flies.scale(Math.max(LEADS, BESIDE - gap / speed))), speed)) {
+		Vec3 flies = parent.isNoGravity() ? parent.getDeltaMovement().scale(SECOND) : Vec3.ZERO;
+		double across = Math.hypot(parent.getX() - mob.getX(), parent.getZ() - mob.getZ());
+		boolean slow = flies.horizontalDistance() < rule.speed() / 2;
+		along = !slow && across < Math.max(rule.keepWithin(), (along ? LOSES : JOINS) * mob.wings().turningCircle());
+		boolean gets = along ? along(parent, flies) : after(parent, flies, across, slow);
+		if (!gets) {
 			giveUp();
-			return false;
 		}
-		return true;
+		return gets;
+	}
+
+	/** In a loose place behind its parent, at its speed and round the same curves. */
+	private boolean along(AnimatedMob parent, Vec3 flies) {
+		double span = parent.wings().span();
+		double off = Math.max(rule.keepWithin() - INSIDE, SPANS * span);
+		double seconds = (mob.tickCount + mob.getId()) / (double) SECOND;
+		float drift = (float) (DRIFTS * Math.sin(2 * Math.PI * seconds / DRIFT));
+		Vec3 behind = new Vec3(-flies.x, 0, -flies.z).normalize().scale(off).yRot(drift);
+		// In a curve the outer place goes faster than the inner one.
+		double turns = parent.wings().turns();
+		double lower = LOWER * span * Math.clamp(1 + flies.y / SINKS, 0, 1);
+		Vec3 goes = flies.add(-behind.z * turns, 0, behind.x * turns);
+		return mob.wings().along(parent.position().add(behind.x, -lower, behind.z), goes, turns, fastest());
+	}
+
+	private boolean after(AnimatedMob parent, Vec3 flies, double across, boolean slow) {
+		if (slow && mob.distanceTo(parent) <= rule.keepWithin() - INSIDE) {
+			mob.wings().coast();
+			return true;
+		}
+		// Height is not won by haste: only what lies ahead beyond the climb hurries it.
+		double ahead = across - Math.abs(parent.getY() - mob.getY());
+		double speed = Math.clamp(flies.horizontalDistance() + ahead / CLOSES, rule.speed(), fastest());
+		return mob.wings().after(parent.position().add(flies.scale(LEADS)), speed);
+	}
+
+	private double fastest() {
+		return Math.max(rule.speed(), HURRIES * mob.wings().cruise());
 	}
 
 	/** It cannot get to its parent: for a while it lives as with none in sight. */

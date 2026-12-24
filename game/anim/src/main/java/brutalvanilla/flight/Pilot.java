@@ -48,6 +48,8 @@ public final class Pilot {
 	private static final double CARRIES = 1;
 	/** How much further than a circle takes it leans to come onto it. */
 	private static final double EASE = Math.toRadians(5);
+	/** Seconds in which it closes on its place by another, and the steepest bank it needs for that in a wide curve. */
+	private static final double CLOSES = 3, COMES_UP = Math.toRadians(30);
 	/** A stoop's angle against the ground, at most. */
 	private static final double PLUNGE = Math.toRadians(75);
 	/** Radians its path falls below the line to its goal at which a diving bird's wings are open. */
@@ -152,6 +154,43 @@ public final class Pilot {
 		double off = turnTo(x, z);
 		double climb = climbTo(y, distance, off, effort);
 		go(steer(off, distance, effort), climb, speed, effort);
+	}
+
+	/**
+	 * Flies along with another, at a place by it that moves as that one does: at its speed and round its curves, closing
+	 * slowly on the place. Ahead of it, it lets itself fall back rather than turn round.
+	 *
+	 * @param x offset to that place, as {@code y} and {@code z}
+	 * @param goesX blocks per second the place moves, as {@code goesY} and {@code goesZ}
+	 * @param turns radians per second its way turns to the right
+	 * @param fastest the most airspeed it takes to come to it
+	 */
+	public void along(double x, double y, double z, double goesX, double goesY, double goesZ, double turns,
+			double fastest, double effort) {
+		winding = 0;
+		goingOn = false;
+		settling = false;
+		soaring = false;
+		effort = departure.strive(effort);
+		double wayX = goesX + x / CLOSES, wayZ = goesZ + z / CLOSES;
+		double way = Math.hypot(wayX, wayZ);
+		double speed = Math.clamp(way, envelope.safeSpeed(), Math.max(fastest, envelope.safeSpeed()));
+
+		// It goes round with the place as far as its own way is that one's, and not yet while it still comes up to it.
+		double with = way < 1 ? 0 : Math.clamp((goesX * wayX + goesZ * wayZ) / square(way), 0, 1);
+		double most = Math.min(leans(effort), Math.max(COMES_UP, Math.atan(speed * Math.abs(turns) / GRAVITY) + EASE));
+		double turn = with * turns + Math.clamp(turnTo(wayX, wayZ), -1.5, 1.5) / TURN_IN;
+		double bank = aside != 0 ? aside * Envelope.mostBank(1)
+				: departure.straight() ? 0
+				: Math.clamp(Math.atan(speed * turn / GRAVITY), -most, most);
+		if (departure.climbing() && aside == 0) {
+			bank = Math.clamp(bank, -WINDS, WINDS);
+		}
+
+		// The rising air takes it along; only the rest is its own to climb or to sink.
+		double climb = Math.max(leastClimb, Math.atan2(goesY + y / LEVELS - risingAir, speed));
+		mayFall = climb < 0.05;
+		hold(bank, Math.clamp(climb, -STEEP, envelope.mostClimb(effort)), speed, effort);
 	}
 
 	/**
