@@ -80,10 +80,11 @@ public final class AirEscapeGameTest {
 		}
 		Mob wolf = wolf(helper, 4);
 		double grass = parrot.getY();
-		run(helper, parrot, PARROT);
+		var seen = new ArrayList<String>();
+		run(helper, parrot, PARROT, seen);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(parrot.onGround() && !parrot.isNoGravity()
-						&& parrot.getY() > grass + 2, "not up the tree, at " + parrot.position()))
+						&& parrot.getY() > grass + 2, "not up the tree, at " + parrot.position() + ": " + seen))
 				.thenExecute(wolf::discard)
 				.thenWaitUntil(() -> helper.assertTrue(parrot.onGround() && !parrot.isNoGravity()
 						&& parrot.getY() < grass + 0.5, "not down, at " + parrot.position()))

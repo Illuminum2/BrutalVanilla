@@ -61,6 +61,7 @@ public final class DeathGameTest {
 	/** A vulture that dies in the air falls. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
 	public void aDeadFlierFalls(GameTestHelper helper) {
+		Walls.open(helper);
 		Grazer vulture = spawn(helper, Species.GRIFFON_VULTURE, PREY);
 		vulture.automatic("day");
 		Grazer lion = spawn(helper, Species.LION, HUNTER);

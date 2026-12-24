@@ -313,6 +313,7 @@ public final class YoungFliersGameTest {
 	}
 
 	private static void eatApart(GameTestHelper helper, int lies, Vec3... from) {
+		Walls.open(helper);
 		pad(helper);
 		Vec3 carcass = helper.absoluteVec(new Vec3(12.5, 2, 12.5));
 		var birds = new ArrayList<Grazer>();

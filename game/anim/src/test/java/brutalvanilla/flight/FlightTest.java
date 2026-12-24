@@ -227,6 +227,58 @@ class FlightTest {
 	}
 
 	@Test
+	void startsHardAndStraightAndTurnsGentlyWhileItIsLow() {
+		for (Airframe frame : BIRDS) {
+			Flight flight = new Flight(frame, 0);
+			flight.pilot.leap(0, 2.6, 3.1, 30, 0);
+			double steepest = 0;
+			for (int i = 0; i < 1200 && flight.y < 6; i++) {
+				flight.look(0);
+				flight.pilot.circle(16 - flight.x, 30 - flight.y, 40 - flight.y, -flight.z, 16, -1, frame.cruise(), 0.5);
+				flight.moved();
+				steepest = Math.max(steepest, Math.abs(flight.flyer.bank()));
+				if (i == 38) {
+					assertEquals(0, flight.x, 0.1);
+					assertTrue(flight.flyer.power() > 0.9, "power " + flight.flyer.power());
+				}
+			}
+			assertTrue(flight.y >= 6 && flight.time < 8, "at " + flight.y + " after " + flight.time + " s");
+			assertTrue(steepest < Math.toRadians(25), "leans " + Math.toDegrees(steepest));
+		}
+	}
+
+	@Test
+	void travelsAtAHeightOnALongWay() {
+		Flight flight = new Flight(HERON, 0);
+		flight.pilot.leap(0, 2.6, 3.1, 0, 0);
+		double highest = 0;
+		double high = 0;
+		while (flight.time < 60 && Math.hypot(flight.x, 120 - flight.z) > 0.25) {
+			flight.look(0);
+			flight.pilot.land(-flight.x, -flight.y, 120 - flight.z, 12 - flight.y, HERON.cruise(), 0.8);
+			flight.moved();
+			highest = Math.max(highest, flight.y);
+			high += flight.y > 9 ? DT : 0;
+		}
+		assertTrue(flight.time < 25, "took " + flight.time + " s");
+		assertEquals(12, highest, 1.5);
+		assertTrue(high > 4, "up there for " + high + " s");
+	}
+
+	@Test
+	void aSoarerWindsUpOnRisingAirWithoutBeats() {
+		Flight flight = new Flight(EAGLE, 20);
+		flight.flyer.start(0, EAGLE.cruise(), 0);
+		while (flight.time < 60 && flight.y < 50) {
+			flight.look(EAGLE.cruise() / EAGLE.glideRatio() + 2);
+			flight.pilot.toward(-flight.x, 55 - flight.y, 30 - flight.z, EAGLE.cruise(), 0.8);
+			flight.moved();
+		}
+		assertTrue(flight.y >= 50, "came to " + flight.y);
+		assertTrue(flight.beats < 6, "beats " + flight.beats);
+	}
+
+	@Test
 	void rollsOntoACircleOnceAndStays() {
 		for (Airframe frame : BIRDS) {
 			for (double out : new double[] {2, 16, 50}) {

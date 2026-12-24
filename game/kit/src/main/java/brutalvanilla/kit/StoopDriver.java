@@ -96,7 +96,7 @@ public final class StoopDriver {
 	private static final int SECOND = 20;
 	/** As {@link HuntDriver}: ticks it leaves prey alone after giving it up. */
 	private static final int AVOID = 30 * SECOND;
-	/** Misses after which it gives a prey up. */
+	/** Misses in a row after which it gives a prey up. */
 	private static final int TRIES = 2;
 	/** Blocks to its prey at which nothing stops a dive any more. */
 	private static final double AT_PREY = 1.5;
@@ -104,8 +104,11 @@ public final class StoopDriver {
 	private static final double PASSED = 1;
 	/** The most seconds it looks ahead to where its prey runs. */
 	private static final double LEADS = 1.5;
-	/** Radius of its circle round its prey, as a share of its height: from out there it turns in to dive. */
-	private static final double CIRCLE = 1.7;
+	/**
+	 * Radius of its circle round its prey, and how far out it turns in to dive, as shares of its height: so far that it
+	 * has come round to face its prey before it is too near for a dive ({@link Plan#mayDive}).
+	 */
+	private static final double CIRCLE = 2, TURNS_IN = 1.7;
 	/** Seconds ahead on its way that must be loaded. */
 	private static final double AHEAD = 1;
 	private static final String HIT = "hit";
@@ -127,7 +130,7 @@ public final class StoopDriver {
 	private boolean dived;
 	/** High enough and on its way in to where a dive starts. */
 	private boolean turnsIn;
-	/** Times it came down on its prey, or turned in to, and had to go round again. */
+	/** Times since its last blow that it came down on its prey, or turned in to, and had to go round again. */
 	private int misses;
 	private double nearest;
 	private boolean struck, killed;
@@ -313,7 +316,7 @@ public final class StoopDriver {
 		double height = plan.height();
 		float speed = hunt.chase().gait().speed();
 		boolean turned = turnsIn;
-		turnsIn = turnsIn ? across > up : up > Plan.HIGH * height && across > CIRCLE * Plan.HIGH * height;
+		turnsIn = turnsIn ? across > up : up > Plan.HIGH * height && across > TURNS_IN * up;
 		if (turned && !turnsIn) {
 			misses++;
 		}
@@ -363,6 +366,7 @@ public final class StoopDriver {
 	private void strike(LivingEntity target) {
 		mob.doHurtTarget((ServerLevel) mob.level(), target);
 		struck = true;
+		misses = 0;
 		began = mob.tickCount;
 		killed = !target.isAlive();
 	}

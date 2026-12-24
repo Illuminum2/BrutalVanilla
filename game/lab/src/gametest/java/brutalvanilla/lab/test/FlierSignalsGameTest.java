@@ -213,6 +213,7 @@ public final class FlierSignalsGameTest {
 
 	/** Grass and its ledge; where the carcass lies, marked for all or not. */
 	private static Vec3 stage(GameTestHelper helper, boolean marked) {
+		Walls.open(helper);
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);

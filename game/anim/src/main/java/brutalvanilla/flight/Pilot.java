@@ -120,8 +120,10 @@ public final class Pilot {
 		anew();
 		flyer.start(heading, forward, up);
 		dropping = drops();
-		beating = dropping ? edge > 0 : goalY > 0 || room < pullOut();
-		starting = !dropping;
+		// Up to the edge it needs its wings, or it comes down again on what it stands on.
+		beating = edge > 0 || !dropping && (goalY > 0 || room < pullOut());
+		// Down to something below it, the fall gives it its speed.
+		starting = !dropping && goalY > -1;
 		since = 0;
 		won = 0;
 		flyer.leap(heading, forward, up, beating ? 1 : 0);
@@ -183,6 +185,10 @@ public final class Pilot {
 				: winding != 0 ? winding * NARROW
 				: starting && since < STRAIGHT ? 0
 				: round(turnTo(x, z), Math.sqrt(square(x) + square(z)), radius, side, speed, effort);
+		if (starting && aside == 0) {
+			// Low and slow after its leap, it has neither the height nor the lift for a steep turn.
+			bank = Math.clamp(bank, -WINDS, WINDS);
+		}
 		// Below its least height, still wings only once the air carries it up well; it beats up to where it does.
 		boolean carried = low < (soaring ? 0 : -1) || lifted();
 		soaring = high > -2 && carried && !stillDrops(speed) && flyer.speed() > 0.9 * safeSpeed();

@@ -83,6 +83,7 @@ public final class LeftKillGameTest {
 
 		/** The wolf kills and eats, with the hungry vulture above it; then it is fed and away, and the kill lies there. */
 		GameTestSequence fed(GameTestHelper helper, FlightDriver.Plan plan) {
+			Walls.open(helper);
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
 					helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);

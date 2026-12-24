@@ -98,6 +98,8 @@ public final class Wings {
 	private static final int READY = 3 * SECOND;
 	/** Blocks ahead that are free where it takes off to, if any way is. */
 	private static final int CLIMB_OUT = 12;
+	/** Blocks round a goal that may be its own: the crown or the rock it lies on. */
+	private static final double SPOT = 3;
 	/** Degrees a tick it turns towards its goal before it leaps. */
 	private static final float TURN = 14;
 	/** Leaps in blocks per second, forward and up: from the ground, to a hop from a perch, and to drop off one. */
@@ -443,7 +445,7 @@ public final class Wings {
 		double way = headingTo(to);
 		if (waited == 0 || Math.cos(way - bound) < SAME_WAY) {
 			bound = way;
-			faces = Mth.wrapDegrees((float) Math.toDegrees(free(way)));
+			faces = Mth.wrapDegrees((float) Math.toDegrees(free(way, to)));
 		}
 		Clip action = mob.action();
 		boolean leaving = action != null && action.name().equals(TAKE_OFF);
@@ -807,15 +809,19 @@ public final class Wings {
 		return x * x + z * z < 1 ? mob.getYRot() * Mth.DEG_TO_RAD : Math.atan2(-x, z);
 	}
 
-	/** The nearest heading to this one with air for its leap and its first beats; without one, that with the most. */
-	private double free(double heading) {
+	/**
+	 * The nearest heading to this one with air for its leap and its first beats, up to what a near goal stands on;
+	 * without one, that with the most.
+	 */
+	private double free(double heading, Vec3 to) {
 		AABB body = mob.getBoundingBox();
+		double needed = Math.min(CLIMB_OUT, Math.hypot(to.x - mob.getX(), to.z - mob.getZ()) - SPOT);
 		double best = heading;
 		int most = 0;
 		for (int i = 0; i < 8; i++) {
 			double turned = heading + turn(i);
 			int way = 0;
-			while (way < CLIMB_OUT && mob.level().noCollision(mob, body.move(-Math.sin(turned) * (way + 1),
+			while (way < needed && mob.level().noCollision(mob, body.move(-Math.sin(turned) * (way + 1),
 					Math.min(0.6 + 0.2 * way, 3), Math.cos(turned) * (way + 1)))) {
 				way++;
 			}

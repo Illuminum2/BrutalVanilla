@@ -66,6 +66,7 @@ public final class GlanceGameTest {
 
 	@GameTest(structure = PAD, maxTicks = 2000, padding = 48, skyAccess = true)
 	public void aSoaringBirdLooksAtAThreatsNoise(GameTestHelper helper) {
+		Walls.open(helper);
 		ground(helper);
 		LabAnimal vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, new Vec3(3.5, 2, 3.5));
 		vulture.automatic("day");
