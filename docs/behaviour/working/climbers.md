@@ -6,7 +6,11 @@ How an animal of the crowns runs (`ClimbDriver`), how a parent carries its young
 
 An animal that lives in the crowns of trees, the brown-throated sloth, has
 `ClimbDriver` with `ClimbRoutine`. `TreeClimb` moves it, from block to
-block at its `profile.moves.climb` speed and without gravity. A trunk is a
+block at its `profile.moves.climb` speed and without gravity. On a level
+step from one leaf or log top to the next it keeps its gravity and moves in
+the ground gait nearest that speed: the squirrel runs, the bear walks and the
+sloth crawls, there four times as fast as on the ground, as its plan has only
+the climb's speed for its crown (provisional). A trunk is a
 column of logs, two or more high, with free blocks or leaves beside it. The
 animal goes straight up beside it, through the leaves, until it stands on
 them or on the top of a bare trunk. Under something solid it holds on.
@@ -65,7 +69,7 @@ down. Provisionally it climbs down the nearest trunk when it is hungry,
 its rest place is on the ground, its season to sleep has come or its
 parent is far off, and up again from a threat below. The red squirrel
 flees up a tree this way and climbs one when tired. With nothing to do up
-there it goes about the crown (`scamper`, a wander in the climb's gait that
+there it goes about the crown (`scamper`, a wander at the climb's speed that
 stays in the tree) within its `range`. The bear climbs one
 now and then; its young do so from a threat. One loaded on a trunk holds on
 and climbs up to the crown. So does one that a branch over it stops on its

@@ -501,12 +501,64 @@ public final class ClimbGameTest {
 			seen.add(squirrel.behaviour() + ": " + squirrel.reason());
 			if (squirrel.behaviour().equals("scamper")) {
 				places.add(squirrel.blockPosition());
-				helper.assertTrue(squirrel.gait().equals("climb") && squirrel.getY() > foot + 2, "scampers down: " + seen);
+				helper.assertTrue(squirrel.getY() > foot + 2, "scampers down: " + seen);
 			}
 		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(places.size() > 4, "was at " + places.size() + " places: " + seen))
 				.thenExecute(() -> helper.assertTrue(squirrel.getHealth() == squirrel.getMaxHealth(), "was hurt: " + seen))
+				.thenSucceed();
+	}
+
+	/** On the level over its crown an animal moves in a gait of the ground, up and down a trunk in its climb. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theSquirrelRunsOverTheLeaves(GameTestHelper helper) {
+		goesLevel(helper, Species.RED_SQUIRREL, "morning");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theSlothCrawlsOverTheLeaves(GameTestHelper helper) {
+		goesLevel(helper, Species.BROWN_THROATED_SLOTH, "idle");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theBearWalksOverTheLeaves(GameTestHelper helper) {
+		goesLevel(helper, Species.BEAR, "day");
+	}
+
+	private static void goesLevel(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting) {
+		ground(helper);
+		trunk(helper, LOGS);
+		int top = FOOT + LOGS;
+		for (int dx = -4; dx <= 4; dx++) {
+			for (int dz = -4; dz <= 4; dz++) {
+				if (dx != 0 || dz != 0) {
+					helper.setBlock(TRUNK + dx, top - 1, TRUNK + dz,
+							Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+				}
+			}
+		}
+		LabAnimal animal = helper.spawn(type, new Vec3(TRUNK + 4.5, top, TRUNK + 0.5));
+		animal.automatic(setting);
+		double crown = helper.absoluteVec(TOP).y - 2;
+		int[] level = {0};
+		Vec3[] last = {animal.position()};
+		helper.onEachTick(() -> {
+			Vec3 step = animal.position().subtract(last[0]);
+			last[0] = animal.position();
+			if (step.horizontalDistance() < 0.005 || step.y != 0 || animal.getY() != crown || !onLeaves(helper, animal)) {
+				level[0] = 0;
+				return;
+			}
+			// The first step after a climb may still end one.
+			if (++level[0] > 2) {
+				String shown = animal.movingRig().gaitFor((float) step.horizontalDistance() * 20).name();
+				helper.assertFalse(shown.equals("climb") || animal.gait().equals("climb"),
+						"shows " + shown + " and reports " + animal.gait() + " on the level: " + animal.reason());
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(level[0] > 10, "went nowhere: " + animal.reason()))
 				.thenSucceed();
 	}
 

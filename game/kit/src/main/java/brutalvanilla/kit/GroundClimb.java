@@ -150,7 +150,7 @@ public final class GroundClimb {
 
 	String gait() {
 		if (climb.moving()) {
-			return plan.gait();
+			return climb.gait(plan.gait());
 		}
 		var gait = mob.isMoving() || !mob.getNavigation().isDone() ? mob.rig().gaitFor(urgent ? plan.hurry() : plan.walk())
 				: null;
