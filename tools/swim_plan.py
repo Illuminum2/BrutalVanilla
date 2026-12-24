@@ -24,7 +24,7 @@ import ground_season
 import pastime_plan
 import threat_start
 from call_plan import compile_swim_call
-from ground_plan import YOUNG_BEYOND, YOUNG_KEEP, hurry_waits, other_parent, rest_tests
+from ground_plan import YOUNG_BEYOND, YOUNG_KEEP, hurry_waits, other_parent, rest_tests, young_java
 from hunt_plan import hunts_in
 from recovery_plan import compile_recovery
 from rut_plan import state_waits
@@ -199,8 +199,9 @@ def compile_young(plan, vocab, gait, speed):
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     follow = (f'new GroundPlan.Follow("follow_parent", {json.dumps(gait)}, {speed}F, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, '
               f'{sight})' if care == "follow" else "null")
-    return (f"new GroundPlan.Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})",
-            ["young.care (carried: riding on its parent waits)"] if care == "carried" else other_parent(young))
+    java, waits = young_java(young, (young["mass"] / plan["profile"]["mass"]) ** (1 / 3), follow, "GroundPlan.Young")
+    return java, waits + (["young.care (carried: riding on its parent waits)"] if care == "carried"
+                          else other_parent(young))
 
 
 def compile_urged(plan, name, b, action, at, zone, require):

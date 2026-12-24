@@ -220,7 +220,7 @@ public final class SwimDriver implements AnimalRoutine {
 		glance = new Glance(mob);
 		tempt = routine.tempt().isEmpty() ? null : new Tempt(mob, routine.tempt());
 		recovery.tempt = tempt;
-		this.threats = threats == null ? null : new SwimThreats(threats, mob, recovery, random);
+		this.threats = threats == null ? null : new SwimThreats(threats, routine.young(), mob, recovery, random);
 		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed, site);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();

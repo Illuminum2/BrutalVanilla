@@ -894,7 +894,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		GroundPlan.Alert alert = plan.threats() == null ? null : plan.threats().alert();
 		// A pack that defends its own does so instead, below.
 		boolean defends = signal.equals(DISTRESS) && from.getType() == mob.getType() && plan.threats() != null
-				&& plan.threats().defend() != null && plan.threats().defend().starts().hearsDistress();
+				&& plan.threats().defend() != null && plan.threats().defend().starts().hearsDistress()
+				&& mayStand(mob, plan.young());
 		if (alert != null && !defends && hears(alert, signal, mob, from)
 				&& !ofPrey(signal, from, from instanceof LivingEntity sender && hunter != null && hunter.takes(sender))) {
 			if (ALARM.equals(signal) && from instanceof AnimatedMob alarmer) {
@@ -1867,7 +1868,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (joining != null) {
 			next = Response.FLEE;
 		}
-		if (threat != null && threat == forOwner && distressed() && threats.defend() != null) {
+		if (threat != null && threat == forOwner && distressed() && threats.defend() != null && facts.mayStand()) {
 			next = Response.DEFEND;
 			joining = null;
 		}
@@ -1980,10 +1981,24 @@ public final class GroundRoutine implements AnimalRoutine {
 	private ThreatStart.Facts facts(int sinceHurt) {
 		LivingEntity from = threat;
 		if (from == null) {
-			return new ThreatStart.Facts(distance, sinceHurt, warned, stayed);
+			return new ThreatStart.Facts(distance, sinceHurt, warned, stayed).withMayStand(mayStand(mob, plan.young()));
 		}
 		return facts(mob, from, distance, sinceHurt, warned, stayed, fear, nearestMember(), watching, distressed(),
-				this::nearPlace);
+				this::nearPlace).withMayStand(mayStand(mob, plan.young()));
+	}
+
+	/** Whether it may warn and defend: a grown one always, a young one as its plan says; the swimmers' too. */
+	static boolean mayStand(AnimatedMob mob, GroundPlan.@Nullable Young young) {
+		if (young == null || !mob.isYoung()) {
+			return true;
+		}
+		return switch (young.stand()) {
+			case AS_GROWN -> true;
+			case NEVER -> false;
+			case WITH_GROUP -> !mob.level().getEntitiesOfClass(AnimatedMob.class,
+					mob.getBoundingBox().inflate(GROUP_SEARCH), other -> other.getType() == mob.getType()
+							&& other.isAlive() && !other.isYoung() && mob.hasLineOfSight(other)).isEmpty();
+		};
 	}
 
 	/** Where a search for a place near it found none, how far it looked and until when that holds. */

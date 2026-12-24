@@ -58,11 +58,12 @@ public final class SwimThreats {
 		/** How specific its reason to stand its ground is ({@link GroundPlan#stands}). */
 		int stands(Facts facts) {
 			int warns = warn != null && (!facts.warned() || defend != null) ? warn.starts().strength(facts) : 0;
-			return Math.max(defends(facts), warns);
+			return facts.mayStand() ? Math.max(defends(facts), warns) : 0;
 		}
 
 		private int defends(Facts facts) {
-			return defend != null && facts.distance() <= defend.beyond() ? defend.starts().strength(facts) : 0;
+			return facts.mayStand() && defend != null && facts.distance() <= defend.beyond()
+					? defend.starts().strength(facts) : 0;
 		}
 
 		/**
@@ -90,7 +91,8 @@ public final class SwimThreats {
 				return Response.DEFEND;
 			}
 			// With no alert to watch by, it goes on facing the threat it has warned until that leaves or has stayed.
-			if (warn != null && (!facts.warned() || alert == null && defend != null) && warn.starts().strength(facts) > 0) {
+			if (facts.mayStand() && warn != null && (!facts.warned() || alert == null && defend != null)
+					&& warn.starts().strength(facts) > 0) {
 				return Response.WARN;
 			}
 			if (alert == null) {
@@ -141,6 +143,7 @@ public final class SwimThreats {
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	private final Plan plan;
+	private final GroundPlan.@Nullable Young young;
 	private final AnimatedMob mob;
 	private final HitRecovery threats;
 	private final Random random;
@@ -178,8 +181,9 @@ public final class SwimThreats {
 	private String reason = "calm";
 
 	/** @param threats tells what counts as a threat */
-	SwimThreats(Plan plan, AnimatedMob mob, HitRecovery threats, Random random) {
+	SwimThreats(Plan plan, GroundPlan.@Nullable Young young, AnimatedMob mob, HitRecovery threats, Random random) {
 		this.plan = plan;
+		this.young = young;
 		this.mob = mob;
 		this.threats = threats;
 		this.random = random;
@@ -411,9 +415,11 @@ public final class SwimThreats {
 	private Facts facts() {
 		int hurt = sinceHurt();
 		double distance = distance();
-		return threat == null ? new Facts(distance, hurt, warned, stayed) : GroundRoutine.facts(mob, threat, distance, hurt,
-				warned, stayed, hurt < plan.hurtTicks() ? 1 : 1 - Math.min(1, distance / Math.max(1, plan.senses())),
-				Double.POSITIVE_INFINITY, response == Response.ALERT, false, (place, blocks) -> false);
+		Facts facts = threat == null ? new Facts(distance, hurt, warned, stayed)
+				: GroundRoutine.facts(mob, threat, distance, hurt, warned, stayed,
+						hurt < plan.hurtTicks() ? 1 : 1 - Math.min(1, distance / Math.max(1, plan.senses())),
+						Double.POSITIVE_INFINITY, response == Response.ALERT, false, (place, blocks) -> false);
+		return facts.withMayStand(GroundRoutine.mayStand(mob, young));
 	}
 
 	private double distance() {

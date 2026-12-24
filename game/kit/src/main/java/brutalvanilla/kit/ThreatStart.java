@@ -36,10 +36,19 @@ public record ThreatStart(List<List<Test>> any) {
 	 * @param distress   the threat hurt a member of its group a moment ago
 	 * @param near       whether a place of a kind is within some blocks
 	 * @param ownMass    its own kilograms in the form it has, 0 where only its plan's grown main form is known
+	 * @param mayStand   it may warn and defend at all, which some young may not ({@link GroundPlan.Young.Stand})
 	 */
 	public record Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
 			boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater, boolean distress,
-			NearPlace near, double ownMass) {
+			NearPlace near, double ownMass, boolean mayStand) {
+		/** For an animal that may stand its ground. */
+		public Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
+				boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater, boolean distress,
+				NearPlace near, double ownMass) {
+			this(distance, sinceHurt, warned, stayed, fear, threatMass, aerial, withYoung, member, alerted, inWater,
+					distress, near, ownMass, true);
+		}
+
 		/** For an animal that weighs what its plan's main form does. */
 		public Facts(double distance, int sinceHurt, boolean warned, int stayed, double fear, double threatMass,
 				boolean aerial, boolean withYoung, double member, boolean alerted, boolean inWater, boolean distress,
@@ -70,6 +79,11 @@ public record ThreatStart(List<List<Test>> any) {
 		/** What the plans that test only distance, hits and staying need. */
 		public Facts(double distance, int sinceHurt, boolean warned, int stayed) {
 			this(distance, sinceHurt, warned, stayed, 0, 0, false, false, Double.POSITIVE_INFINITY);
+		}
+
+		public Facts withMayStand(boolean may) {
+			return new Facts(distance, sinceHurt, warned, stayed, fear, threatMass, aerial, withYoung, member, alerted,
+					inWater, distress, near, ownMass, may);
 		}
 	}
 
