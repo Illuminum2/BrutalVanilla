@@ -50,6 +50,9 @@ public final class HuntDriver {
 	private static final double NOISE_RANGE = 8;
 	/** Ticks after which a stalk ends, holding still included: prey that never feeds never lowers its head. Provisional. */
 	private static final int MAX_STALK = 180 * 20;
+	/** Ticks a stalk goes on without coming a block nearer; shortcut: provisional. */
+	private static final int STALLED = 25 * 20;
+	private static final String NO_NEARER = "no nearer for " + STALLED / 20 + " s";
 	/** Ticks after the crouch between which every {@code pounce} clip has the body in the air. */
 	private static final int LEAP_FROM = 4, LEAP_TO = 14;
 	private static final int THINK = 10;
@@ -96,6 +99,9 @@ public final class HuntDriver {
 	private int limit;
 	/** Ticks of its stalk that it held still for its prey, which its hunt's time does not count. */
 	private int held;
+	/** The farthest off its prey was since its stalk last came a block nearer, and the age it was at then. */
+	private double farthest;
+	private int nearerAt;
 	private int pathless;
 	private final ShutOut shutOut = new ShutOut();
 	/** Its kill, and what lies there. */
@@ -156,10 +162,15 @@ public final class HuntDriver {
 		return active() && prey == other;
 	}
 
-	/** Whether the strike it plays has no crouch to leap from (the polar bear's): it runs the last blocks and hits by its mark. */
+	/** Whether the strike it plays {@link #strikesOnTheRun}: it runs the last blocks and hits by its mark. */
 	private boolean rushes() {
 		Clip clip = mob.action();
-		return clip != null && !clip.hasLoop() && clip.name().equals(routine.hunt().stalk().strike());
+		return clip != null && clip.name().equals(routine.hunt().stalk().strike()) && strikesOnTheRun();
+	}
+
+	/** Whether its stalk's strike has no crouch to leap from (the polar bear's). */
+	private boolean strikesOnTheRun() {
+		return !mob.rig().clip(routine.hunt().stalk().strike()).hasLoop();
 	}
 
 	/** Whether its pounce has left the ground. Until then it is still part of the stalk, as is a rush: it is that short. */
@@ -387,6 +398,7 @@ public final class HuntDriver {
 		last = mob.position();
 		began = mob.tickCount;
 		held = 0;
+		farthest = Double.POSITIVE_INFINITY;
 		limit = hunt.time().sample(random);
 		pathless = 0;
 		shutOut.reset();
@@ -416,9 +428,17 @@ public final class HuntDriver {
 		}
 		boolean inReach = distance <= mob.reach(target) && mob.hasLineOfSight(target);
 		int since = mob.tickCount - began;
+		boolean stalled = phase == Phase.STALK && stalls(target);
+		if (stalled && strikesOnTheRun()) {
+			// From where it is it runs at it, as in its last blocks.
+			phase = Phase.CHASE;
+			reason = NO_NEARER + ": rushes the " + name(target);
+			stalled = false;
+		}
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, pathless >= NO_PATH,
 				// It runs on under prey that takes off, which may land in reach; with no path it gives up.
 				phase == Phase.STALK && since >= MAX_STALK ? "stalked for " + MAX_STALK / 20 + " s"
+						: stalled ? NO_NEARER
 						: shutOut.refuses() != null ? shutOut.refuses()
 						: seen == null || seen.zone().equals(AIR) ? null : routine.refuses(seen), distance, inReach,
 				playing, chased,
@@ -491,6 +511,17 @@ public final class HuntDriver {
 		}
 	}
 
+	/** Whether its stalk has come no block nearer for too long, as with prey that keeps its head up or walks on. */
+	private boolean stalls(LivingEntity target) {
+		double off = mob.distanceTo(target);
+		if (off <= farthest - 1) {
+			farthest = off;
+			nearerAt = mob.tickCount;
+		}
+		farthest = Math.max(farthest, off);
+		return mob.tickCount - nearerAt >= STALLED;
+	}
+
 	private void strike(LivingEntity target, String clip) {
 		halt();
 		face(target.position());
@@ -550,6 +581,10 @@ public final class HuntDriver {
 		}
 		mob.stopMove();
 		Path path = mob.getNavigation().createPath(target, 1);
+		if (path != null && path.canReach() && path.getNodeCount() == 1) {
+			// Beside its prey already and yet out of reach, as below one that hangs over the edge of a step: right up to it.
+			path = mob.getNavigation().createPath(target, 0);
+		}
 		if (path != null && path.canReach()) {
 			pathless = 0;
 			mob.getNavigation().moveTo(path, mob.speedModifier(speed));

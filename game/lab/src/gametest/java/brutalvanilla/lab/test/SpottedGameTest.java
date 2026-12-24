@@ -17,6 +17,8 @@ import brutalvanilla.lab.gen.SpottedHyenaPlan;
 import brutalvanilla.lab.gen.TigerPlan;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
+import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -35,35 +37,32 @@ public final class SpottedGameTest {
 	private static final int SECOND = 20;
 	private static final Vec3 START = new Vec3(6.5, 2.0, 12.5);
 
-	/** With its head up it does not notice the tiger, which stands still (beyond the 8 blocks from which it minds a calm one); once it grazes, the tiger creeps on. */
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
-	public void aTigerFreezesWhileADeerHasItsHeadUp(GameTestHelper helper) {
+	/**
+	 * It never moves while the deer has its head up, beyond the 8 blocks from which that minds a calm one, and gets nearer in
+	 * steps while a deer that only stands about lowers it.
+	 */
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aTigerCreepsOnlyWhileAnIdleDeerHasItsHeadDown(GameTestHelper helper) {
 		grass(helper);
 		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
 		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(10, 0, 0));
-		var grazes = new boolean[1];
-		tiger.routine.drives(0.8, 0, false);
+		int[] up = {0};
+		Vec3[] last = {null};
 		helper.onEachTick(() -> {
-			deer.routine.drives(grazes[0] ? 1 : 0, 0, false);
-			if (!grazes[0]) {
-				// It would else walk about.
-				deer.mob.getNavigation().stop();
+			tiger.routine.drives(0.8, 0, false);
+			deer.routine.drives(0, 0, false);
+			// It would else walk about.
+			deer.mob.getNavigation().stop();
+			boolean stalks = tiger.routine.behaviour().equals("hunt") && !tiger.said("close enough to strike");
+			up[0] = stalks && deer.mob.headUp() ? up[0] + 1 : 0;
+			if (up[0] > SECOND) {
+				helper.assertTrue(tiger.mob.position().distanceTo(last[0]) < 0.01, "crept: " + tiger.trace);
+				helper.assertFalse(deer.said("tiger at "), "seen: " + deer.trace);
 			}
+			last[0] = tiger.mob.position();
 		});
-		var from = new Vec3[1];
-		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(tiger.routine.behaviour().equals("hunt"), "no hunt: " + tiger.trace))
-				.thenIdle(SECOND)
-				.thenExecute(() -> from[0] = tiger.mob.position())
-				.thenIdle(10 * SECOND)
-				.thenExecute(() -> {
-					helper.assertTrue(tiger.routine.behaviour().equals("hunt"), "gave up: " + tiger.trace);
-					helper.assertTrue(tiger.mob.position().distanceTo(from[0]) < 0.1, "crept: " + tiger.trace);
-					helper.assertFalse(deer.said("tiger at "), "seen: " + deer.trace);
-					grazes[0] = true;
-				})
-				.thenWaitUntil(() -> helper.assertTrue(tiger.said("close enough to strike"), "no strike: " + tiger.trace))
-				.thenSucceed();
+		helper.succeedWhen(() -> helper.assertTrue(tiger.said("close enough to strike"), "no strike at "
+				+ tiger.mob.distanceTo(deer.mob) + ": " + tiger.trace));
 	}
 
 	/** It freezes for its prey only: another deer with its head up sees it creep, from a third of its alert's 24 blocks. */
@@ -79,6 +78,7 @@ public final class SpottedGameTest {
 			if (!sentry.said("tiger at ")) {
 				sentry.routine.drives(0, 0, false);
 				sentry.mob.getNavigation().stop();
+				keepHeadUp(sentry.mob, "clash");
 				helper.assertTrue(tiger[0] == null || tiger[0].mob.distanceTo(sentry.mob) > 7.5, "not seen: " + sentry.trace);
 			} else if (sentry.seenAt == 0) {
 				sentry.seenAt = tiger[0].mob.distanceTo(sentry.mob);
@@ -156,20 +156,88 @@ public final class SpottedGameTest {
 		});
 	}
 
-	/** A swimmer ashore is stalked by the same rule. It never lowers its head here: holding still does not count as hunting, but the stalk ends after 3 minutes. */
-	@GameTest(structure = PAD, maxTicks = 4400, padding = 40)
-	public void aPolarBearRunsOutOfTimeOnAWakefulSeal(GameTestHelper helper) {
+	/** A swimmer ashore is stalked by the same rule: basking, it dozes off and looks round in turns. */
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
+	public void aPolarBearGetsAtABaskingSeal(GameTestHelper helper) {
+		grass(helper);
+		for (int z = 8; z <= 16; z++) {
+			helper.setBlock(20, 1, z, Blocks.WATER);
+			helper.setBlock(21, 1, z, Blocks.WATER);
+		}
+		for (int z = 11; z <= 13; z++) {
+			helper.setBlock(18, 2, z, Blocks.CARPET.cyan());
+			helper.setBlock(19, 2, z, Blocks.CARPET.cyan());
+		}
+		var seal = helper.spawnWithNoFreeWill(Species.GREY_SEAL, new Vec3(18.5, 2.1, 12.5));
+		seal.automatic("idle");
+		seal.drives(0, 0, true);
+		Animal[] bear = {null};
+		helper.onEachTick(() -> {
+			if (bear[0] != null) {
+				seal.drives(0, 0, false);
+				bear[0].routine.drives(0.8, 0, false);
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(seal.behaviour().equals("bask") && seal.isHeld(),
+						"does not bask: " + seal.behaviour() + ": " + seal.reason()))
+				.thenExecute(() -> {
+					var random = new Random(helper.getLevel().getRandom().nextLong());
+					bear[0] = new Animal(helper, Species.POLAR_BEAR, PolarBearPlan.PLAN,
+							new Vec3(2 + 6 * random.nextDouble(), 2, 5 + 15 * random.nextDouble()));
+				})
+				.thenWaitUntil(() -> helper.assertTrue(seal.getHealth() < seal.getMaxHealth(), "not reached, %.1f off: %s, seal %s: %s"
+						.formatted(bear[0].mob.distanceTo(seal), bear[0].trace, seal.behaviour(), seal.reason())))
+				.thenExecute(() -> helper.assertFalse(bear[0].said("no nearer"), "did not creep up: " + bear[0].trace))
+				.thenSucceed();
+	}
+
+	/** Its clip holds this deer's head up, so the tiger gets no nearer: it lets it be, and does not begin again at once. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 40)
+	public void aTigerGivesUpOnADeerThatKeepsItsHeadUp(GameTestHelper helper) {
+		watched(helper, Species.TIGER, TigerPlan.PLAN, (tiger, deer) -> givesUp(helper, tiger, deer,
+				"no nearer for 25 s: gave up the red_deer", () -> {}));
+	}
+
+	/** A strike that is a run takes the bear there from where it stands. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 40)
+	public void aPolarBearRushesASealThatKeepsItsHeadUp(GameTestHelper helper) {
 		grass(helper);
 		var bear = new Animal(helper, Species.POLAR_BEAR, PolarBearPlan.PLAN, START);
-		var seal = helper.spawnWithNoFreeWill(Species.GREY_SEAL, START.add(8, 0, 0));
+		var seal = helper.spawnWithNoFreeWill(Species.GREY_SEAL, START.add(10, 0, 0));
 		seal.automatic("morning");
 		helper.onEachTick(() -> {
 			seal.drives(0, 0, false);
-			helper.assertFalse(seal.reason().contains("polar_bear at "), "seen: " + bear.trace + ", seal " + seal.reason());
+			if (!bear.said("rushes")) {
+				keepHeadUp(seal, "bask");
+			}
+			bear.routine.drives(0.8, 0, false);
 		});
-		bear.routine.drives(0.8, 0, false);
-		helper.succeedWhen(() -> helper.assertTrue(bear.said("stalked for 180 s: gave up the grey_seal"),
-				"not given up: " + bear.trace + ", seal " + seal.behaviour() + ": " + seal.reason()));
+		helper.succeedWhen(() -> {
+			helper.assertTrue(bear.said("no nearer for 25 s: rushes the grey_seal"), "no rush: " + bear.trace);
+			helper.assertTrue(seal.getHealth() < seal.getMaxHealth(), "not reached: " + bear.trace + ", seal " + seal.reason());
+		});
+	}
+
+	private static void watched(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan,
+			BiConsumer<Animal, Animal> then) {
+		grass(helper);
+		var hunter = new Animal(helper, type, plan, START);
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(11, 0, 0));
+		hunter.routine.drives(0.8, 0, false);
+		helper.onEachTick(() -> {
+			deer.routine.drives(0, 0, false);
+			deer.mob.getNavigation().stop();
+			keepHeadUp(deer.mob, "clash");
+		});
+		then.accept(hunter, deer);
+	}
+
+	/** By a clip that claims the head, which its routine did not start and leaves alone. */
+	private static void keepHeadUp(Grazer mob, String clip) {
+		if (mob.action() == null) {
+			mob.start(clip);
+		}
 	}
 
 	/** From 12 blocks the zebra does not see the lion creep, but the alarm of one of its herd is about it. */

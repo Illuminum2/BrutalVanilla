@@ -221,6 +221,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Predicate<LivingEntity> stalking;
 	private @Nullable Predicate<LivingEntity> unseenBy;
 	private @Nullable BooleanSupplier headDown;
+	private @Nullable HeadTurns turns;
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable Predicate<LivingEntity> prey;
@@ -1167,7 +1168,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Server: whether it is a hunter up and about that does not hunt now, nor eat, and could take {@code other} some time. */
 	boolean mayHunt(LivingEntity other) {
-		return calm != null && headUp() && calm.test(other);
+		return calm != null && upAndAbout() && calm.test(other);
 	}
 
 	/** Server: whether it is a hunter that could take {@code other}, whatever it does now. */
@@ -1201,13 +1202,23 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		this.unseenBy = unseenBy;
 	}
 
-	/** Server: whether it has its head up and would see a hunter creep. False for one that never spots a stalk. */
+	/**
+	 * Server: whether it has its head up and would see a hunter creep. False for one that never spots a stalk, and for one
+	 * shut up in its armour.
+	 */
 	public boolean headUp() {
+		return upAndAbout() && !turns.down() && !isShut();
+	}
+
+	/** Whether it neither eats nor sleeps. */
+	private boolean upAndAbout() {
 		return headDown != null && !headDown.getAsBoolean();
 	}
 
-	void showHead(BooleanSupplier headDown) {
+	/** @param headDown while it eats or sleeps; {@code turns}: while it does neither */
+	void showHead(BooleanSupplier headDown, HeadTurns turns) {
 		this.headDown = headDown;
+		this.turns = turns;
 	}
 
 	/** Whether its head is turned to the other, as close as it turns before a display. */

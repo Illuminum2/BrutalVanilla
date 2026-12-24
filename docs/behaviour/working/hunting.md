@@ -21,7 +21,8 @@ hunter whose `where` does not name the zone, and a chase that ends there is
 given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
 two high, is in the `tree` zone (`TreeClimb.up`). No hunt starts on prey in
 the air, but a chase runs on under prey that takes off, until it lands or no
-path leads to it.
+path leads to it. Beside its prey and still too far off to strike, as below one over the edge of a step, a hunter
+goes on right up to it.
 
 ## Ambush, pursuit and kill
 
@@ -81,12 +82,17 @@ as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 #385): a third of the distance it senses other threats at, and not at all
 with its head down, eating or asleep. The third is provisional. While its
 own prey has its head up, the hunter holds still, and nobody sees it then
-(`HuntDriver`, the owner on #385). It creeps on once the prey eats or
-sleeps, and strikes at once if the prey comes within 4 blocks. Holding still
-does not count toward the hunt's time, but the whole stalk ends after 3 minutes
-(provisional, decided on #385). So its prey spots it only through another animal
+(`HuntDriver`, the owner on #385). It creeps on once the prey lowers its head, eats or
+sleeps, and strikes at once if the prey comes within 4 blocks. An animal that rests its head in no work and minds
+nothing looks about and lowers its head in turns (`HeadTurns`: up 4 to 8 s, down 8 to 20 s, estimates after
+hauled-out seals), so the stalk gets on in steps; what makes it start or flee puts the head up at once. An animal
+shut in its shell or ball looks at nothing.
+Holding still does not count toward the hunt's time, but a stalk that comes no block nearer for 25 s (its prey may have strolled off meanwhile) ends, and the hunter
+leaves that prey alone for 30 s; one whose strike is a run (the polar bear's) rushes the prey instead. The whole stalk ends after 3 minutes
+(both provisional). So its prey spots it only through another animal
 that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
-(32) from 10. A swimmer lowers its head only to sleep; fliers and vanilla
+(32) from 10. A swimmer ashore that lies for a minute and more in a clip that holds its head, such as the seal's basking, dozes in its
+sleep's clip for the turns its head is down; fliers and vanilla
 animals never spot, so nothing holds still for them. The crouch before a pounce
 is still the stalk, and unseen as it holds still, until its feet leave the ground.
 Once a ground hunter leaps or runs, it is a threat like any other to every animal its diet takes, not
