@@ -18,7 +18,7 @@ What the animal is, what it eats, and the plan's own seasons.
 | `social` | table | yes | `form` (alone, pair, family, herd, colony) and, for family, herd and colony, `size = [least, most]`; a species of these whose grown males live apart from the mothers says `males = "apart"` | `{ form = "herd", size = [3, 12] }` |
 | `active` | day, night, dusk, any | yes | when it is about | `"dusk"` |
 | `bold` | 0 to 1 | yes | 0 runs from everything, 1 stands its ground | `0.2` |
-| `defence` | list of defences | yes | what makes it costly to take; each lowers its appeal to hunters; may be `[]` | `["size", "antlers", "group"]` |
+| `defence` | list of defences | yes | what makes it costly to take; each lowers its appeal to hunters, and `armour` also [weakens blows](../working/threat-answers.md#armour); may be `[]` | `["size", "antlers", "group"]` |
 | `forms.<form>` | table | one per card form | what a form of the card (`[forms]` in `mob.toml`) differs in: `sex`, `mass`, `defence`, `bold`; `{}` when nothing | `[profile.forms.female]` |
 | `young` | table | yes | the young: `mass`, `months` until grown, `care` (`follow`, the default, `carried` or `none`), `follows` (`main` or a card form, the parent that cares for it; not with `care = "none"`); optional `defence`, `bold` | `{ mass = 15, follows = "female", months = 12 }` |
 

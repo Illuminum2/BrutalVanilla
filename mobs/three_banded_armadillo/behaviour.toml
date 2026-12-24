@@ -89,7 +89,7 @@ by = "minecraft:brush"
 [[wish]]
 name = "ball_not_opened"
 with = { kind = "carnivore" }
-what = "A hunter that reaches a rolled armadillo paws at the ball and gives up after a time; it cannot bite into it"
+what = "A hunter that reaches a rolled armadillo paws at the ball; so far it bites at it without effect and gives up"
 
 [[wish]]
 name = "borrowed_burrow"
