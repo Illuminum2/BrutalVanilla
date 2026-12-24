@@ -258,7 +258,11 @@ public final class Wings {
 
 	/** As {@link #toward}, after another in the air: up on the same rising air that carries that one. */
 	public boolean after(Vec3 other, double speed) {
-		return toward(other, speed, HARD, true);
+		double across = Math.hypot(other.x - mob.getX(), other.z - mob.getZ());
+		// Far behind it climbs straight after it: circles to win height would leave it further behind.
+		double most = across > 4 * pilot.turningCircle(CALM) ? 0.7 * across * Math.tan(pilot.steepestClimb(HARD))
+				: Double.POSITIVE_INFINITY;
+		return toward(other.with(Direction.Axis.Y, Math.min(other.y, mob.getY() + most)), speed, HARD, true);
 	}
 
 	private boolean toward(Vec3 to, double speed, double effort, boolean soars) {
@@ -473,6 +477,7 @@ public final class Wings {
 	}
 
 	private void leap(Vec3 to) {
+		flyer.rest((mob.tickCount - stepped) * TICK);
 		mob.setNoGravity(true);
 		airborne = true;
 		start();

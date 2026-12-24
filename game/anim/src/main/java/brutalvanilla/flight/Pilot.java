@@ -27,6 +27,8 @@ public final class Pilot {
 	private static final double LEVELS = 2;
 	/** Steepest descent before it circles down instead, and in a landing's last stretch, on braking beats. */
 	private static final double STEEP = Math.toRadians(35), DROP = Math.toRadians(55);
+	/** The least climb angle that is worth circling for, radians. */
+	private static final double LEAST_CLIMB = 0.03;
 	/** Speed a bird touches down with, forward and down. */
 	private static final double TOUCH = 0.7;
 	private static final double SINK = 0.3;
@@ -136,12 +138,12 @@ public final class Pilot {
 		return room > 1.3 * pullOut();
 	}
 
-	/** The effort it makes: all it has while it gets away from the ground. */
+	/** The effort it makes, as far as its strength goes: all it has while it gets away from the ground. */
 	private double strive(double effort) {
 		since += dt;
 		won += flyer.up() * dt;
 		starting &= won < GETS_UP || flyer.speed() < GETS_FAST * flyer.frame().stall();
-		return starting ? 1 : effort;
+		return Math.min(starting ? 1 : effort, flyer.strength());
 	}
 
 	/** Falls off its perch until it has the speed it wants, or must pull out. */
@@ -377,7 +379,10 @@ public final class Pilot {
 		mayFall = needed < 0.05;
 		double steepest = steepestClimb(effort);
 		boolean tooSteep = needed > 1.1 * steepest && (y > 1.5 || leastClimb > steepest) || needed < -STEEP && y < -1.5;
-		if (tooSteep && winding == 0) {
+		if (needed > 0 && steepest < LEAST_CLIMB) {
+			// Its strength is spent: circles would not take it up either.
+			winding = 0;
+		} else if (tooSteep && winding == 0) {
 			winding = off < 0 ? -1 : 1;
 			down = needed < 0;
 		} else if (needed < 0.8 * steepest && needed > -0.8 * STEEP) {
@@ -496,13 +501,13 @@ public final class Pilot {
 		}
 		double now = flyer.speed();
 		double gain = (square(speed) - square(now)) / (2 * GRAVITY) / 1.2;
-		double needed = (now * (flyer.drag(flyer.load()) + Math.sin(climb)) + gain) / frame.climbPower();
+		double needed = (flyer.drag(flyer.load()) + Math.sin(climb) + gain / Math.max(now, 1)) / frame.thrust(now, 1);
 
 		double slack = frame.style().slack;
 		if (beating) {
-			beating = needed > 0.03 && (slack == 0 || now < (1 + slack / 2) * speed || climb > 0.1);
+			beating = needed > 0.15 * frame.levelPower() && (slack == 0 || now < (1 + slack / 2) * speed || climb > 0.1);
 		} else {
-			beating = needed > 0.06 && (slack == 0 || now < (1 - slack) * speed || climb > 0.1);
+			beating = needed > 0.3 * frame.levelPower() && (slack == 0 || now < (1 - slack) * speed || climb > 0.1);
 		}
 		return beating ? Math.clamp(needed, Math.min(effort, frame.style().leastBeat), effort) : 0;
 	}
