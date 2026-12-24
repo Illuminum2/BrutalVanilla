@@ -320,7 +320,9 @@ public final class Wings {
 		}
 		double across = Math.hypot(spot.x - mob.getX(), spot.z - mob.getZ());
 		double under = mob.getY() - spot.y;
-		if (across < 1 && under > -0.5 && under < 1 && onFeet() || across < 0.25 && Math.abs(under) < 0.2
+		// In the flare its feet may touch the ground late: past the spot it stands where it came down.
+		boolean there = across < 1 || pilot.settling() && Math.abs(space.off(spot, flyer.heading())) > Math.PI / 2;
+		if (there && under > -0.5 && under < 1 && onFeet() || across < 0.25 && Math.abs(under) < 0.2
 				|| grounded > GROUNDED) {
 			touchDown();
 			return Landing.LANDED;
@@ -514,7 +516,8 @@ public final class Wings {
 
 	private void comeToRest() {
 		mob.setNoGravity(false);
-		mob.setDeltaMovement(Vec3.ZERO);
+		// As one that stands: with no way down the next move would find no ground under it.
+		mob.setDeltaMovement(0, -mob.getGravity(), 0);
 		letGo();
 	}
 
