@@ -1,5 +1,6 @@
 package brutalvanilla.anim;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -385,6 +386,92 @@ final class AnimPlayerTest {
 		player.update(1, true, ActionState.NONE, 3, 3, 0, frame);
 		assertTrue(frame.weightOf(walks) == 1 && frame.weightOf(swims) == 0);
 		assertThrows(IllegalArgumentException.class, () -> player.moveBy(AnimRig.of(List.of(WALK))));
+	}
+
+	/**
+	 * Land and water keep the weights and phases they had when speed alone chose the gait: the digest is of the frames
+	 * the player gave before its gaits had a source ({@link GaitSource}).
+	 */
+	@Test
+	void gaitsBySpeedAreAsBeforeTheyHadASource() {
+		Clip swim = Clip.gait("swim", 1, Float.NaN, List.of("body", "tail"), List.of("body"));
+		Clip dive = Clip.gait("dive", 0.7F, 2.0F, List.of("body", "head"), List.of("body", "head"));
+		AnimRig rig = AnimRig.of(List.of(WALK, TROT, RUN, swim, dive, GRAZE, WARN, ATTACK, BREATHE, TAIL_SWISH));
+		AnimRig land = rig.forGaits(Map.of("walk", 1.0F, "trot", 1.0F, "run", 1.0F));
+		AnimRig water = rig.forGaits(Map.of("swim", 1.0F, "dive", 1.0F));
+		AnimPlayer player = new AnimPlayer(land, 7);
+		AnimFrame frame = new AnimFrame(256);
+		long digest = 0;
+		double distance = 0;
+		double now = 0;
+		double began = 0;
+		for (int i = 0; i < 6000; i++) {
+			// Irregular frames, some of them long, some at the same moment.
+			double dt = i % 97 == 0 ? 0.4 : i % 31 == 0 ? 0 : 0.004 + 0.02 * (i % 7) / 7;
+			now += dt;
+			began = i % 400 == 0 ? now : began;
+			float speed = (float) Math.max(0, 3 + 4 * Math.sin(i / 170.0) + Math.sin(i / 11.0));
+			distance += speed * dt;
+			player.moveBy(i / 700 % 3 == 2 ? water : land);
+			ActionState action = i / 400 % 4 == 1 ? held(GRAZE, began)
+					: i / 400 % 4 == 3 ? held(WARN, began) : ActionState.NONE;
+			player.update(now, true, action, distance, speed, 0, frame);
+			for (int e = 0; e < frame.size(); e++) {
+				long hash = rig.clips().get(frame.clip(e)).name().hashCode();
+				hash = hash * 31 + rig.parts().get(frame.part(e)).hashCode();
+				hash = hash * 31 + frame.millis(e);
+				hash = hash * 31 + Float.floatToIntBits(frame.weight(e));
+				// A sum: the order of a rig's parts is another in every run.
+				digest += (hash * 31 + i) * 0x9E3779B97F4A7C15L;
+			}
+		}
+		assertEquals(-5739102171935316204L, digest);
+	}
+
+	/** A source of its own takes over from the speed in the fade, and hands back in it. */
+	@Test
+	void aSourceTakesOverFromTheSpeedAndHandsBack() {
+		AnimPlayer player = new AnimPlayer(RIG, 1);
+		AnimFrame frame = new AnimFrame(256);
+		int run = RIG.indexOf(RUN);
+		GaitSource half = new GaitSource() {
+			@Override
+			public void advance(double now, float dt, double distance, float speed) {
+			}
+
+			@Override
+			public float weight(int clip) {
+				return clip == run ? 0.5F : 0;
+			}
+
+			@Override
+			public float time(int clip) {
+				return 0.25F;
+			}
+		};
+		float walk = 1;
+		float ran = 0;
+		for (int i = 0; i < 80; i++) {
+			if (i == 20) {
+				player.moveBy(half);
+			} else if (i == 50) {
+				player.moveBy(RIG);
+			}
+			player.update(i * 0.05, true, ActionState.NONE, i * 0.05 * WALK.naturalSpeed(), WALK.naturalSpeed(), 0, frame);
+			float most = 0.05F / AnimPlayer.GAIT_FADE + 1.0E-4F;
+			float walkNow = frame.weight(RIG.indexOf(WALK), LEG);
+			float runNow = frame.weight(run, LEG);
+			assertTrue(Math.abs(walkNow - walk) <= most && Math.abs(runNow - ran) <= most, "a jump at " + i);
+			walk = walkNow;
+			ran = runNow;
+			if (i == 49) {
+				assertEquals(0, walk);
+				assertEquals(0.5F, ran);
+				assertEquals(250, frame.millisOf(run));
+			}
+		}
+		assertEquals(1, walk);
+		assertEquals(0, ran);
 	}
 
 	/** Alone, a gait's phase advances by the distance over its stride. */

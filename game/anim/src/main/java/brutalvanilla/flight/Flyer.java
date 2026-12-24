@@ -252,7 +252,7 @@ public final class Flyer {
 
 	/** Beats per second. */
 	public double beatRate() {
-		return frame.beatRate() * (0.85 + 0.15 * power);
+		return frame.beatRate(power);
 	}
 
 	/** Energy as a height: how high it would rise if it spent its speed. */

@@ -103,6 +103,11 @@ public record Airframe(double span, double cruise, double stall, double glideRat
 		return power * climbPower / Math.max(speed, 0.6 * stall);
 	}
 
+	/** Beats per second at a share of full power. */
+	double beatRate(double power) {
+		return beatRate * (0.85 + 0.15 * power);
+	}
+
 	/** Seconds a roll or a pitch takes to follow the bird's will: the bigger, the slower (estimate). */
 	double ease() {
 		return 0.16 * Math.sqrt(span);

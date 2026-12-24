@@ -58,7 +58,7 @@ public final class AnimRig {
 				}
 				case GESTURE -> gestureList.add(c);
 				case AMBIENT -> ambientList.add(c);
-				case ACTION -> {
+				case ACTION, TRIM -> {
 				}
 			}
 		}

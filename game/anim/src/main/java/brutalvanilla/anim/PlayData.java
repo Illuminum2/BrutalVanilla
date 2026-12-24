@@ -17,7 +17,7 @@ public final class PlayData {
 
 	/**
 	 * One clip's play data, as the play file has it. Seconds and blocks; absent values are null, NaN or empty.
-	 * {@code play} is gait, action, gesture or ambient; {@code height} is an action's height while it holds (lying),
+	 * {@code play} is gait, action, gesture, ambient or trim; {@code height} is an action's height while it holds (lying),
 	 * {@code hit} the places it gives hit parts while it holds (a head lowered to graze), by the parts' names.
 	 */
 	public record Clip(String name, String play, float length, boolean loops, List<String> parts,
