@@ -73,3 +73,10 @@ and strikes standing in it.
 With nothing to catch in reach, too little hunger or out of its season, it
 forages. In its season it stands in the water it fishes in and walks out from
 it; it never rests there.
+
+The bear's height makes its shallows water one block deep at most, and its
+`pounce` waits with the head held high, so nose, eyes and back stay out. One
+that waits standing in the water takes its catch in its mouth (drawn as a
+salmon, as the water gives no species), walks by a path to the nearest dry
+place and plays the `finish` there, facing as it arrived. With no way to
+one, or none in time, it eats where it is.

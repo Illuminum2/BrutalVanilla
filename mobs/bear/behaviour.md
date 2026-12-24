@@ -42,9 +42,10 @@ What the idea leaves open:
   `coastal_bear`, fitted to this bear's 10-texel legs and 25-texel body
   (its were 12 and 29): leg offsets 5/6 of its, the lunge 4 texels (its
   5). Most brown bears that reach salmon fish this way: they wait in the
-  current, then plunge, both front paws pinning the fish, the head
-  following to bite. The fish is drawn by the game; the bear eats it on
-  the bank with `eat_ground`. Swimming is a dog paddle with only the head
+  current, the head held out of the water, then plunge, both front paws
+  pinning the fish, the head following to bite. The game draws the fish in
+  its mouth; the bear carries it to the bank and eats it there with
+  `eat_ground`. Swimming is a dog paddle with only the head
   and the top of the back above water.
 
 ## Animations
@@ -62,7 +63,7 @@ What the idea leaves open:
 | `rub` | at a tree trunk | up on the hind legs; `body` rubs side to side and up and down; forelegs and head follow |
 | `climb` | on a tree trunk | `body` flat and low, turned to the bark by the game; legs splayed round the trunk reach and push in turn; `head` looks ahead |
 | `swim` | in deep water (a gait played by time, about 1 m/s) | four legs paddle in walk order; `body` front a little up, a small roll; `head` up; `ruff` streams forward clear of the forelegs; fringes waver |
-| `pounce` | standing in a stream with fish | `body` front low, watching with small head turns (the loop); a leap forward, forelegs reaching; paws pin, `head` plunges and tugs; hind legs planted |
+| `pounce` | standing in a stream with fish | `body` front a little low, `head` held high, watching with small turns (the loop); a leap forward, forelegs reaching; paws pin, `head` plunges and tugs; hind legs planted |
 | `sleep` | resting | lies on the belly (all legs, `body`, `head`, planes); breathes slowly; gets up front first, stretches and yawns, shakes |
 
 ## Gait
