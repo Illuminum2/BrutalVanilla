@@ -183,7 +183,7 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertIn('"bison", Kind.GROUND, BisonPlay.RIG, null, null,', animals)
         prey = hunt_plan.prey_profiles(ROOT, "bison")
         self.assertIn(prey["main"], animals)
-        self.assertIn(f'Map.entry("young", {prey["young"]})), 1536000, "female")', animals)
+        self.assertIn(f'Map.entry("young", {prey["young"]})), 1536000, "female", new GroupMakeup(', animals)
         self.assertRegex(models, r'BY_MOB\.get\("bison"\),\s+Set\.of\(BisonPlan\.PLAN\.rest\(\)\.action\(\)\.clip\(\)\)')
         self.assertLessEqual({mob + suffix for mob in mobs for suffix in (".png", "_blink.png")}, textures)
         for path, text in java.items():
@@ -199,6 +199,10 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertEqual("new Ride.Plan(1, true, null, true, null, true)", java)
         self.assertEqual("null", lab_species.ride_plan({"ride": ride}, "Swim")[0])
         self.assertEqual(("null", []), lab_species.ride_plan({}, "Plan"))
+
+    def test_a_group_is_made_up_by_the_social_form_the_young_and_the_forms(self):
+        self.assertEqual("new GroupMakeup(GroupMakeup.Form.HERD, true, 1.000, true)",
+                         lab_species.group_makeup(bc.load_toml(ROOT / "mobs/red_deer/behaviour.toml")["profile"]))
 
     def test_the_young_grow_up_after_their_months_a_year_at_most(self):
         """A month is 5 1/3 days of the 64-day year: the pipistrelle takes one, the sloth 6, the bison's 36 are a year."""

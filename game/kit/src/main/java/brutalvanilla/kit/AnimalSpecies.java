@@ -17,10 +17,11 @@ import org.jspecify.annotations.Nullable;
  * @param formPrey the same of its other forms, by form
  * @param childhood the ticks a young one takes until it is due to {@link AnimatedMob#growUp grow up}
  * @param parent the form of the parent a young one keeps to, null where it goes its own way from birth
+ * @param group who is in its groups in the wild
  */
 public record AnimalSpecies(String id, Kind kind, AnimRig rig, @Nullable AnimRig waterRig, @Nullable AnimRig airRig,
 		BodyShape shape, Ride.@Nullable Plan ride, boolean dye, AnimalRoutine.Factory routine, HuntRoutine.Profile prey,
-		Map<String, HuntRoutine.Profile> formPrey, int childhood, @Nullable String parent) {
+		Map<String, HuntRoutine.Profile> formPrey, int childhood, @Nullable String parent, GroupMakeup group) {
 	/** The driver that runs it. */
 	public enum Kind {
 		GROUND, SWIM, FLIGHT, FLIT, CLIMB

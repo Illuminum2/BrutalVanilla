@@ -65,6 +65,24 @@ then keeps to that one, also when another grown one is nearer, and is saved with
 With that one dead or out of range (its sight; a flier also hears it) it follows another grown one,
 as one never told does (`YoungGameTest`).
 
+## Groups in the wild
+
+`GroupMakeup` (`AnimalSpecies.group`) says who is in a group of the size the game asks
+for. `GroupMakeup.draw` lists the members with each young one after its mother, so that
+a game can name her at its [birth](#birth). The shares are estimates.
+
+| The plan says | The group |
+|---|---|
+| `form = "alone"` | One grown animal of either sex; of two or more a mother, her young and other single ones |
+| `form = "pair"` | A female and a male, with a young one from three on |
+| `form = "family"` | One male, the others mothers and their young |
+| `form = "herd"` or `"colony"` | Mothers and their young with one male to three mothers |
+| `males = "apart"` | Mothers and their young without a male. One herd in three is of males only; one family in four is instead a male alone, half of them of the `old` form if the species has it |
+| `young.months` | The share of mothers with a young one: `months` of the twelve, all of them from a year on; outside a family half of that |
+| `young.care = "none"` | No young |
+
+A plan gives no size of a litter, so each mother has one young.
+
 ## Growing up
 
 The young grow up after the plan's `months` by the game's calendar, a year of
