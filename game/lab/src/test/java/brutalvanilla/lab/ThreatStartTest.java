@@ -145,6 +145,19 @@ class ThreatStartTest {
 		assertEquals(Response.FLEE, WildBoarPlan.PLAN.respond(hit.withMayStand(false), 0, false, false));
 	}
 
+	/** Where the flight starts farther off than what it does for its young, one with young holds in between. */
+	@Test
+	void oneThatStandsByItsYoungDoesNotFleeFromFartherOff() {
+		for (GroundPlan plan : List.of(WildBoarPlan.PLAN, CommonOstrichPlan.PLAN)) {
+			assertEquals(Response.FLEE, respond(plan, facts(11, NEVER, WOLF, false)));
+			assertEquals(Response.GUARD, respond(plan, facts(11, NEVER, WOLF, true)));
+			assertEquals(Response.FLEE, respond(plan, facts(11, NEVER, WOLF, true).withMayStand(false)), "itself young");
+		}
+		assertEquals(Response.DEFEND, respond(WildBoarPlan.PLAN, facts(8, NEVER, WOLF, true)));
+		assertEquals(Response.WARN, respond(CommonOstrichPlan.PLAN, facts(9, NEVER, WOLF, true)));
+		assertEquals(Response.FLEE, respond(HorsePlan.PLAN, facts(11, NEVER, WOLF, true)), "its plan names no young");
+	}
+
 	private static Facts wolfTo(double own) {
 		return new Facts(5, NEVER, false, 0, 0, WOLF, false, false, NONE, false, false, false, (kind, blocks) -> false, own);
 	}

@@ -12,6 +12,8 @@
 
 What the idea leaves open, or what the real animal does differently:
 
+- In the wild cows are together with their calves; bulls live alone, half
+  of them old (shares are estimates).
 - Ears: each ear turns on its own towards a sound, one forward while
   the other points back; in the alert both swing forward to the noise.
 - The tail curls up over the rump when the rhino is alarmed, trots or

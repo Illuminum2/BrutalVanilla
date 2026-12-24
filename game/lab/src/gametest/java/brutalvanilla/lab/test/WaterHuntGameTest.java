@@ -183,13 +183,27 @@ public final class WaterHuntGameTest {
 				new Vec3(POOL_TO + 2.65, OPEN_TOP + 0.1, 12.5));
 	}
 
+	/** Its kill lies along the pool's wall, which it touches some 2 blocks before: it swims on up to it, for nothing stops it. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theSharkSwimsAlongTheWallUpToItsKill(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		Vec3 body = new Vec3(17.5, OPEN_BOTTOM, POOL_FROM + 0.36);
+		LabAnimal hunter = eatsWhereItLies(helper, Species.GREAT_WHITE_SHARK, new Vec3(11.5, OPEN_BOTTOM, POOL_FROM + 0.45), body);
+		helper.onEachTick(() -> {
+			if (hunter.action() != null && hunter.reason().equals("at the carcass")) {
+				double off = hunter.position().distanceTo(helper.absoluteVec(body));
+				helper.assertTrue(off <= 2, "bites " + off + " blocks from its kill");
+			}
+		});
+	}
+
 	/** A seal it kills with one blow lies at this height a block and more beyond the pool's edge. */
 	private static void eatsFromTheEdge(GameTestHelper helper, EntityType<Grazer> species, double y) {
 		eatsWhereItLies(helper, species, new Vec3(17.5, OPEN_BOTTOM, 12.5), new Vec3(POOL_TO + 2.1, y, 12.5));
 	}
 
-	/** It kills a weak seal, held where it is, and eats it at the point where its body is put. */
-	private static void eatsWhereItLies(GameTestHelper helper, EntityType<Grazer> species, Vec3 prey, Vec3 body) {
+	/** It kills a weak seal, held where it is, and eats it at the point where its body is put. Returns the hunter. */
+	private static LabAnimal eatsWhereItLies(GameTestHelper helper, EntityType<Grazer> species, Vec3 prey, Vec3 body) {
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, prey);
 		LabAnimal hunter = helper.spawn(species, new Vec3(prey.x - 5, OPEN_TOP, prey.z));
 		seal.setHealth(1);
@@ -207,6 +221,7 @@ public final class WaterHuntGameTest {
 		});
 		helper.succeedWhen(() -> helper.assertTrue(seen.contains("eat_kill: eating") && hunter.needs().hunger() < 0.1
 				&& !hunter.behaviour().equals("eat_kill"), "hunger " + hunter.needs().hunger() + ": " + seen));
+		return hunter;
 	}
 
 	/** Its kill lies behind a wall in the water: it swims round by the gap at its end. */

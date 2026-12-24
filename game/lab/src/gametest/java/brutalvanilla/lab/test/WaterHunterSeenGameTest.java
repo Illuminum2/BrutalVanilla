@@ -14,11 +14,13 @@ import net.minecraft.world.phys.Vec3;
 public final class WaterHunterSeenGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25, POOL_FROM = 5, POOL_TO = 19, TOP = 5;
+	/** Its plan's {@code flee.starts}, and the ticks from one think to the next. */
+	private static final int FLEES_WITHIN = 10, THINK = 10;
 	private static final Vec3 SEAL = new Vec3(17.5, TOP, 12.5);
 
 	/**
-	 * The hungry orca's chase is a threat from afar: the seal is up before it is within the third of its range from which a
-	 * stalk would be seen, and flees unhurt.
+	 * The hungry orca's chase is a threat from the 10 blocks of the seal's flee: it flees at its next think, by when the
+	 * orca is up to 4 blocks nearer.
 	 */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 64)
 	public void aSealFleesAnOrcaThatComesAtIt(GameTestHelper helper) {
@@ -27,15 +29,16 @@ public final class WaterHunterSeenGameTest {
 		LabAnimal orca = animal(helper, Species.ORCA, new Vec3(6.5, TOP, 12.5));
 		orca.drives(0.9, 0, false);
 		var seen = new LinkedHashSet<String>();
-		double[] from = {0};
+		int[] comes = {0};
 		helper.onEachTick(() -> {
 			seen.add(seal.behaviour() + ": " + seal.reason() + " | " + orca.behaviour());
-			if (from[0] == 0 && (seal.behaviour().equals("alert") || seal.behaviour().equals("flee"))) {
-				from[0] = seal.distanceTo(orca);
-				helper.assertTrue(orca.behaviour().equals("hunt") && from[0] > 7, "up at " + from[0] + ": " + seen);
+			if (!seal.behaviour().equals("flee") && (comes[0] > 0
+					|| orca.behaviour().equals("hunt") && seal.distanceTo(orca) <= FLEES_WITHIN)) {
+				comes[0]++;
+				helper.assertTrue(comes[0] <= THINK, "did not flee: " + seen);
 			}
 		});
-		helper.succeedWhen(() -> helper.assertTrue(seal.behaviour().equals("flee")
+		helper.succeedWhen(() -> helper.assertTrue(comes[0] > 0 && seal.behaviour().equals("flee")
 				&& seal.getHealth() == seal.getMaxHealth(), "did not flee unhurt: " + seen));
 	}
 

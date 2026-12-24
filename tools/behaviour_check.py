@@ -225,6 +225,8 @@ class Checker:
             sized = self.vocab.profile["social"][social["form"]]["sized"]
             if sized != ("size" in social):
                 self.error("profile.social.size", "needed for family, herd and colony" if sized else "only for family, herd and colony")
+            if "males" in social and (social["males"] != "apart" or not sized):
+                self.error("profile.social.males", 'only "apart", and only for family, herd and colony')
         senses = p.get("senses", {})
         if "senses" in p:
             for sense in ("sight", "eyes", "hearing"):

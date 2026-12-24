@@ -9,7 +9,7 @@ behaviours.warn = false         # no threat display clip: see the wish warn_disp
 mass = 100                      # the boar; estimate (boars 75 to 150 kg in Europe)
 sex = "male"
 kinds = ["mammal", "hoofed"]
-social = { form = "family", size = [4, 20] }   # estimate: a sounder of sows and young; boars mostly alone
+social = { form = "family", size = [4, 20], males = "apart" }   # estimate: a sounder of sows and young; boars mostly alone
 active = "night"                # estimate: dusk and night where hunted
 bold = 0.6                      # flees, but charges when crowded or cornered
 defence = ["size", "tusks", "group"]

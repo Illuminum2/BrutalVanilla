@@ -968,7 +968,7 @@ public final class SwimDriver implements AnimalRoutine {
 			following = false;
 			return false;
 		}
-		AnimatedMob mate = mob.parent() != null ? mob.parent() : nearestMember(follow.sight(), land, o -> true);
+		AnimatedMob mate = mob.parent() != null ? mob.parent() : nearestMember(follow.sight(), land);
 		double nearest = mate == null ? Double.POSITIVE_INFINITY : mob.distanceTo(mate);
 		following = following ? !follow.regrouped(nearest) : follow.leftBehind(nearest);
 		if (following) {
@@ -989,7 +989,8 @@ public final class SwimDriver implements AnimalRoutine {
 	}
 
 	/**
-	 * A young one's parent, as the ground routine picks it, but only in the water: its own, else the one it has, else the nearest grown one it sees there.
+	 * A young one's parent, as the ground routine picks it, but only in the water: its own, else the one it has, else one
+	 * it {@link GroundPlan.Young#adopt adopts} there.
 	 */
 	private @Nullable AnimatedMob parent() {
 		if (!mob.isYoung() || routine.young() == null || routine.young().follow() == null) {
@@ -1002,17 +1003,22 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		AnimatedMob parent = mob.parent();
 		return parent != null && parent.isAlive() && !parent.isYoung() && parent.isInWater() && parent.level() == mob.level()
-				&& mob.distanceTo(parent) <= sight ? parent : nearestMember(sight, false, o -> !o.isYoung());
+				&& mob.distanceTo(parent) <= sight ? parent : routine.young().adopt(mob, kind(sight, false));
 	}
 
-	/** The nearest such member of its species it sees in the water, or {@code anywhere}; null with none. */
-	private @Nullable AnimatedMob nearestMember(double sight, boolean anywhere, Predicate<AnimatedMob> which) {
+	/** The others of its species about it in the water, or {@code anywhere}, seen or not. */
+	private List<AnimatedMob> kind(double sight, boolean anywhere) {
+		return mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(sight),
+				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && (anywhere || o.isInWater()));
+	}
+
+	/** The nearest member of its species it sees in the water, or {@code anywhere}; null with none. */
+	private @Nullable AnimatedMob nearestMember(double sight, boolean anywhere) {
 		AnimatedMob mate = null;
 		double nearest = Double.POSITIVE_INFINITY;
-		for (AnimatedMob other : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(sight),
-				o -> o != mob && o.isAlive() && o.getType() == mob.getType() && (anywhere || o.isInWater()))) {
+		for (AnimatedMob other : kind(sight, anywhere)) {
 			double d = mob.distanceTo(other);
-			if (d < nearest && which.test(other) && mob.hasLineOfSight(other)) {
+			if (d < nearest && mob.hasLineOfSight(other)) {
 				mate = other;
 				nearest = d;
 			}

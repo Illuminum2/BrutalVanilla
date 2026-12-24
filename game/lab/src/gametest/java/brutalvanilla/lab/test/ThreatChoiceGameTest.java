@@ -132,6 +132,38 @@ public final class ThreatChoiceGameTest {
 				.thenSucceed();
 	}
 
+	/** Its plan has it charge what hit it, and that holds while it runs from the wolf's nearness too. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48)
+	public void aBoarBittenAsItRunsTurnsAndStrikes(GameTestHelper helper) {
+		Grazer boar = spawn(helper, Species.WILD_BOAR);
+		Mob wolf = wolf(helper, 10, 1);
+		wolf.setPermanentlyInvulnerable(false);
+		helper.startSequence()
+				.thenWaitUntil(() -> becomes(helper, boar, "flee"))
+				.thenExecuteAfter(10, () -> biteFromBehind(helper, wolf, boar))
+				.thenWaitUntil(() -> becomes(helper, boar, "defend"))
+				.thenWaitUntil(() -> {
+					boolean struck = wolf.getHealth() < wolf.getMaxHealth();
+					if (!struck && !boar.behaviour().equals("defend")) {
+						helper.fail("turned away before its strike: " + boar.behaviour() + ", " + boar.reason());
+					}
+					helper.assertTrue(struck, "has not struck yet");
+				})
+				.thenSucceed();
+	}
+
+	/** Its flight weighs as much as its defence, and then its plan has it run. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48)
+	public void aLoneGreyWolfBittenAsItRunsKeepsRunning(GameTestHelper helper) {
+		Grazer lone = spawn(helper, Species.GREY_WOLF);
+		Mob other = wolf(helper, 10, 1);
+		helper.startSequence()
+				.thenWaitUntil(() -> becomes(helper, lone, "flee"))
+				.thenExecuteAfter(10, () -> biteFromBehind(helper, other, lone))
+				.thenExecuteFor(60, () -> becomes(helper, lone, "flee"))
+				.thenSucceed();
+	}
+
 	/** It trots off from a wolf 10 blocks away, and gallops once the wolf is at its heels. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void cattleTrotOffAndGallopWhenPressed(GameTestHelper helper) {
@@ -325,6 +357,11 @@ public final class ThreatChoiceGameTest {
 		sheep.hurtServer(helper.getLevel(), sheep.damageSources().mobAttack(cow), 1.0F);
 		helper.onEachTick(() -> helper.assertFalse(grey.behaviour().equals("defend"), grey.reason()));
 		helper.runAfterDelay(100, helper::succeed);
+	}
+
+	private static void biteFromBehind(GameTestHelper helper, Mob wolf, Grazer mob) {
+		wolf.snapTo(mob.position().add(0, 0, -2));
+		mob.hurtServer(helper.getLevel(), mob.damageSources().mobAttack(wolf), 1.0F);
 	}
 
 	private static void becomes(GameTestHelper helper, Grazer mob, String behaviour) {

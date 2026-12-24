@@ -81,6 +81,12 @@ public record ThreatStart(List<List<Test>> any) {
 			this(distance, sinceHurt, warned, stayed, 0, 0, false, false, Double.POSITIVE_INFINITY);
 		}
 
+		/** The same with the threat this near. */
+		Facts at(double blocks) {
+			return new Facts(blocks, sinceHurt, warned, stayed, fear, threatMass, aerial, withYoung, member, alerted,
+					inWater, distress, near, ownMass, mayStand);
+		}
+
 		public Facts withMayStand(boolean may) {
 			return new Facts(distance, sinceHurt, warned, stayed, fear, threatMass, aerial, withYoung, member, alerted,
 					inWater, distress, near, ownMass, may);
@@ -189,6 +195,13 @@ public record ThreatStart(List<List<Test>> any) {
 	/** The furthest any alternative reaches, in blocks; 0 without a distance. */
 	public double within() {
 		return any.stream().flatMap(List::stream).filter(t -> t.kind == Kind.WITHIN && !t.negated)
+				.mapToDouble(Test::value).max().orElse(0);
+	}
+
+	/** The furthest any alternative that needs young by the animal reaches, in blocks; 0 without one. */
+	public double withinForYoung() {
+		return any.stream().filter(tests -> tests.stream().anyMatch(t -> t.kind == Kind.WITH_YOUNG && !t.negated))
+				.flatMap(List::stream).filter(t -> t.kind == Kind.WITHIN && !t.negated)
 				.mapToDouble(Test::value).max().orElse(0);
 	}
 

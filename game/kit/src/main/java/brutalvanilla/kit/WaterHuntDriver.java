@@ -94,6 +94,8 @@ public final class WaterHuntDriver {
 	private static final double AT_KILL = 0.6;
 	/** Provisional: blocks its last blow throws its prey on, from as far as it strikes. */
 	private static final double THROWN = 0.75;
+	/** How near a block must be before its body to stop it. */
+	private static final double TOUCH = 0.05;
 	/**
 	 * Blocks above its sunk kill to which a hunter that does not go {@code deep} goes down: no deeper than it must, which
 	 * at {@link #AT_KILL} is just within {@link PredatorFeed#AT_FOOD}.
@@ -747,7 +749,7 @@ public final class WaterHuntDriver {
 		// At it within the feed's reach: a kill on a shelf or a bank may lie where its body cannot float.
 		// A bite's travel may carry it past its kill: it swims back between two bites, the meal under way.
 		// Its last blow may throw its prey ashore or into the shallows: one that never walks eats it from where it is stopped.
-		boolean stopped = plan.landSpeed() <= 0 && mob.isInWater() && mob.horizontalCollision;
+		boolean stopped = plan.landSpeed() <= 0 && mob.isInWater() && mob.horizontalCollision && blocked(to);
 		if ((!eating || bites && free) && to.distanceTo(mob.position()) > (stopped ? shoreReach : PredatorFeed.AT_FOOD)) {
 			if (to.distanceTo(mob.position()) > (drawn ? 2 * plan.comes().signal().range() : routine.hunt().within())) {
 				leaveKill("left its kill");
@@ -1001,6 +1003,14 @@ public final class WaterHuntDriver {
 			way.poll();
 		}
 		return way.isEmpty() ? to : way.peek();
+	}
+
+	/** Whether what it touches stands in its way to {@code to}, not beside it like a wall it swims along. */
+	private boolean blocked(Vec3 to) {
+		double x = to.x - mob.getX(), z = to.z - mob.getZ();
+		boolean alongX = Math.abs(x) > Math.abs(z);
+		return !mob.level().noCollision(mob, mob.getBoundingBox().move(
+				alongX ? Math.copySign(TOUCH, x) : 0, 0, alongX ? 0 : Math.copySign(TOUCH, z)));
 	}
 
 	private boolean water(BlockPos pos) {

@@ -323,8 +323,10 @@ public final class SwimThreats {
 		if (flight != Flight.NONE) {
 			double off = danger == null ? Double.POSITIVE_INFINITY : danger.distanceTo(mob.position());
 			// A threat of its own takes over from one its group showed it.
-			boolean own = flight == Flight.GROUP && plan.respond(facts(), sinceSensed, false, false) == Response.FLEE;
-			if (!own && !plan.flee.ends(off, ran, limit)) {
+			Response now = plan.respond(facts(), sinceSensed, false, false);
+			boolean own = flight == Flight.GROUP && now == Response.FLEE;
+			// It turns where its plan has it defend rather than flee, as the ground routine does.
+			if (!own && now != Response.DEFEND && !plan.flee.ends(off, ran, limit)) {
 				if (flight == Flight.DIRECT) {
 					threat = fled;
 				}
