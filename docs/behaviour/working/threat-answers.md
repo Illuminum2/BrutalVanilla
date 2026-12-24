@@ -7,8 +7,11 @@ Other answers to a threat: into water, near a place, as steps, by a short flight
 An animal that also crosses water (`cross_water`: the hippo, capybara,
 beaver and frog) may flee `into = "water"`: its refuge is then any water
 deeper than it stands (one block for an animal lower than the water in it),
-which the game shows without a mark. It swims there and stays afloat for
-its `stay`; a `then` must name the gait of its `cross_water`. Of the zones
+which the game shows without a mark. It goes in at the nearest it can get to, then swims
+out until it has four blocks of water on every side, or to the middle of
+smaller water, always to a place nearer to it than to the danger. There its
+`arrive` action plays, and it stays afloat for its `stay`: no ground animal
+dives yet. A `then` must name the gait of its `cross_water`. Of the zones
 a threat response's `starts` tests only `in_zone = "water"`, so the hippo
 runs for the water only while on land.
 A flight into water by an animal that does not swim stays deferred.
@@ -37,7 +40,7 @@ A ground animal may also take short flights (`AirEscape`,
 capercaillie) and a `fly_to` that starts within `threat_within` (the
 chicken's `flutter_up`, before its run), `now_and_then` (`fly_about`) or
 hungry outside a zone (the heron's `fly_to_water`): that one lands in the
-zone, as near as it lies (provisional: no plan names the place).
+zone or on the bank beside it, as near as it lies (provisional: no plan names the place).
 A `soar` that starts `hunger_above` with a `time_is` is a patrol (the gull's
 `patrol_shore`): where it would only walk about, it takes off, glides a ring
 of 16 blocks round its spawn point, `height` over the ground or water, for
@@ -53,7 +56,8 @@ else ground. It starts only when the whole way is clear. With no such point
 the farthest one it can reach short of that, at least 4 blocks off and also
 on the ground below the canopy (provisional); with none of those it stays
 and says there is no landing point. Once calm, a bird left in a tree (not
-on a roost) flies back down, and so does one on a rock or another small
+on a roost it wants to [rest on](home-rest-and-time.md#rest-and-waking)) flies
+back down, and so does one on a rock or another small
 height that it cannot walk or swim off, with none of its marked places on
 it; no plan says so yet. A flight by air comes
 before every other response, so a plan with a `warn` or `defend` beside it,
@@ -62,10 +66,52 @@ runs to the most.
 
 ## Boldness and defence
 
-The profile's `bold` and `defence` do not change the response yet (design
-§14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
+The profile's `bold` and `defence` do not change which response a grown one chooses yet
+(design §14 leaves `bold` open); of the defences, only [armour](#armour) keeps off a blow. Those of `[profile.young]` decide whether a
+young animal on the ground, in the water or in the crowns warns and defends as its plan's
+`warn` and `defend` say (`GroundPlan.Young.Stand`):
+
+- `defence = []`, no `defence` at all, or `bold` of 0.1 and less (animals that always run): never,
+  also when it is hit or its group calls in distress;
+- `defence = ["group"]`: while it sees a grown one of its kind within 32
+  blocks, since alone it has no group to stand with (provisional);
+- any other `defence`: as the grown.
+
+One that may not does what else its plan has: it flees, climbs a tree or
+watches (`YoungDefenceGameTest`). A `bold` above 0.1 is named as deferred, and
+so are both keys for fliers, whose young display over their food as the grown do
+(the eagle's and the vulture's, whose plans say they may). The rule ends when it is grown.
+
+What a strike deals and how much health one has is the game's: AOA goes by the mass
+of the form it has now, so a cub is weak; the lab gives every animal the same.
+
+## Armour
+
+An animal whose plan has `armour` in the `defence` of the form it has now wears the game's own armour
+(`AnimatedMob.wearArmour`), so the game weighs each blow: what passes a player's armour passes this too (a fall,
+drowning, magic, burning). Every other defence only lowers the appeal to hunters.
+
+| | Armour points | An iron sword's 6 becomes |
+|---|---|---|
+| A hide, a carapace, or an open shell | 11, the game's for armadillo scutes on a wolf | 4.1 |
+| Closed, while the action of its `hiding` steps holds | 20, the game's for a closed shulker | 1.9 |
+
+While it is closed, an animal's own strike does nothing at all, also a vanilla one's: no damage, no push, no lameness,
+only the thud on a shield. Its hunter leaves it after three strikes in a row on the closed shell (`ShutOut`, provisional) for the
+30 seconds of any [prey it gave up](hunting.md#ambush-pursuit-and-kill). While it closes or opens it is not closed yet, and a young one whose
+`defence` is `[]` has no armour. Tests: `ArmourGameTest`.
+
+Sight angles, hearing, dulled senses while asleep,
 and the `threat` signal are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
+
+## A hit by its own kind
+
+It is answered as the plan's `hurt` says, but calls nobody: `distress` is
+sent only for another species. A hit that is itself such an answer is
+forgotten by the one it strikes (`AnimatedMob.hurtServer`), so an accident
+in a pride costs one blow back and no fight (`OwnKindGameTest`). Rut and
+squabble are pastimes and hurt nobody.
 
 ## Death
 

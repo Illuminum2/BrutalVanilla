@@ -20,12 +20,19 @@ senses = { sight = "keen", eyes = "side", hearing = "fair" }
 [profile.moves]
 ground = { walk = 0.86 }        # walk from profile.top
 swim = { swim = 0.86 }          # swim from profile.top
-fly = { fly = 7.6, glide = 6.5 }   # fly from profile.top; glide an estimate
+fly = { fly = 8.9, glide = 7.6 }   # fly from profile.top; glide an estimate
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 1                      # behaviour.md: walks 0.5 to 1
 swim = 1                        # estimate: paddling
 fly = 12                        # estimate: about 40 km/h
+
+[profile.wings]
+span = 1.4                         # m, 1.25 to 1.55 m; Pennycuick et al. 2013: 1.35
+area = 0.2                         # m2, both wings and the body between; Pennycuick et al. 2013: 0.200
+burst = 20                         # s at full power; estimate
+stamina = 3                        # times the power of level flight it can hold; estimate
+style = "soarer"
 
 [profile.young]
 mass = 0.3                      # estimate: a downy chick walking about the colony

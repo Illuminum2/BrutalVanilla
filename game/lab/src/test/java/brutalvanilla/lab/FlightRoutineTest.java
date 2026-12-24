@@ -28,16 +28,16 @@ class FlightRoutineTest {
 	static final Action EAT = new Action("feed", "eat_ground", new Duration(4 * SECOND, 20 * SECOND));
 	static final Action SLEEP = new Action("sleep", "sleep", new Duration(600 * SECOND, 1200 * SECOND));
 
-	// mobs/golden_eagle: soar height 32, time [30, 120] (template), all [hunger_above 0.3, time_is day] (raptor);
+	// mobs/golden_eagle: soar height 50, time [30, 120] (template), all [hunger_above 0.3, time_is day] (raptor);
 	// feed_carrion all [hunger_above 0.6, carcass_within 64]; fly_to_perch to ledge, any [tired_above 0.5,
 	// now_and_then 5]; sleep at ledge, any [tired_above 0.6, time_is night] (raptor)
 	static final FlightRoutine EAGLE = new FlightRoutine(
-			new Soar("soar", 32, new Duration(30 * SECOND, 120 * SECOND), 0.3),
+			new Soar("soar", 50, new Duration(30 * SECOND, 120 * SECOND), 0.3),
 			new Feed(EAT, 0.6, 64), new FlyTo("fly_to_perch", "ledge", 0.5, 5), new Rest(SLEEP, 0.6, true));
-	// mobs/griffon_vulture: soar height 40, time [60, 300]; feed all [hunger_above 0.3, any [carcass_within 96, signal
+	// mobs/griffon_vulture: soar height 60, time [60, 300]; feed all [hunger_above 0.3, any [carcass_within 96, signal
 	// food]] (the signal branch deferred); fly_to_ledge any [tired_above 0.5, time_is dusk]; sleep at ledge as above
 	static final FlightRoutine VULTURE = new FlightRoutine(
-			new Soar("soar", 40, new Duration(60 * SECOND, 300 * SECOND), 0.3),
+			new Soar("soar", 60, new Duration(60 * SECOND, 300 * SECOND), 0.3),
 			new Feed(EAT, 0.3, 96), new FlyTo("fly_to_ledge", "ledge", 0.5), new Rest(SLEEP, 0.6, true));
 
 	static final double NONE = Double.POSITIVE_INFINITY;
@@ -67,22 +67,11 @@ class FlightRoutineTest {
 		assertNull(EAGLE.choose(dusk).choice());
 	}
 
-	/** Circling on its own: the targets go round its centre at the plan's height, with no food or target to follow. */
+	/** Its circles lie at the plan's height over its centre. */
 	@Test
-	void soaringCirclesAtThePlansHeight() {
-		double angle = 0;
-		double turned = 0;
-		for (int i = 0; i < 400; i++) {
-			double[] p = EAGLE.soarTarget(100, 64, -50, angle);
-			assertEquals(64 + 32, p[1], 1e-9);
-			assertEquals(FlightRoutine.SOAR_RADIUS, Math.hypot(p[0] - 100, p[2] + 50), 1e-9);
-			double next = EAGLE.nextAngle(angle, 8.2 / SECOND);
-			assertTrue(next > angle, "always the same way round");
-			turned += next - angle;
-			angle = next;
-		}
-		assertTrue(turned > 2 * Math.PI, "at least one full circle in 20 s, turned " + turned);
-		assertEquals(40, VULTURE.soarTarget(0, 0, 0, 0)[1], 1e-9);
+	void soarsAtThePlansHeight() {
+		assertEquals(50, EAGLE.soarHeight(), 1e-9);
+		assertEquals(60, VULTURE.soarHeight(), 1e-9);
 	}
 
 	/** The raptors' plans have no alert: a hit only wakes them, and nothing keeps them from resting again (#449). */

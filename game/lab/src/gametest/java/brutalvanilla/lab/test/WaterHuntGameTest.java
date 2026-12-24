@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.FlightDriver.Gait;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.HuntRoutine;
@@ -182,29 +183,45 @@ public final class WaterHuntGameTest {
 				new Vec3(POOL_TO + 2.65, OPEN_TOP + 0.1, 12.5));
 	}
 
+	/** Its kill lies along the pool's wall, which it touches some 2 blocks before: it swims on up to it, for nothing stops it. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theSharkSwimsAlongTheWallUpToItsKill(GameTestHelper helper) {
+		openWater(helper, OPEN_TOP);
+		Vec3 body = new Vec3(17.5, OPEN_BOTTOM, POOL_FROM + 0.36);
+		LabAnimal hunter = eatsWhereItLies(helper, Species.GREAT_WHITE_SHARK, new Vec3(11.5, OPEN_BOTTOM, POOL_FROM + 0.45), body);
+		helper.onEachTick(() -> {
+			if (hunter.action() != null && hunter.reason().equals("at the carcass")) {
+				double off = hunter.position().distanceTo(helper.absoluteVec(body));
+				helper.assertTrue(off <= hunter.bodyLength() / 2 + 0.1, "bites " + off + " blocks from its kill");
+			}
+		});
+	}
+
 	/** A seal it kills with one blow lies at this height a block and more beyond the pool's edge. */
 	private static void eatsFromTheEdge(GameTestHelper helper, EntityType<Grazer> species, double y) {
 		eatsWhereItLies(helper, species, new Vec3(17.5, OPEN_BOTTOM, 12.5), new Vec3(POOL_TO + 2.1, y, 12.5));
 	}
 
-	/** It kills a weak seal, held where it is, and eats it at the point where its body is put. */
-	private static void eatsWhereItLies(GameTestHelper helper, EntityType<Grazer> species, Vec3 prey, Vec3 body) {
+	/** It kills a weak seal, held where it is, and eats it at the point where its body is put. Returns the hunter. */
+	private static LabAnimal eatsWhereItLies(GameTestHelper helper, EntityType<Grazer> species, Vec3 prey, Vec3 body) {
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, prey);
 		LabAnimal hunter = helper.spawn(species, new Vec3(prey.x - 5, OPEN_TOP, prey.z));
 		seal.setHealth(1);
 		hunter.automatic("day");
 		Vec3 lies = helper.absoluteVec(body), held = helper.absoluteVec(prey);
 		var seen = new LinkedHashSet<String>();
+		boolean[] laid = {false};
 		helper.onEachTick(() -> {
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
-			if (!seal.isRemoved()) {
-				Vec3 at = seal.isAlive() ? held : lies;
-				seal.snapTo(at.x, at.y, at.z);
+			if (seal.isAlive()) {
+				seal.snapTo(held.x, held.y, held.z);
 			}
+			laid[0] = laid[0] || Carcasses.layAt(seal, lies);
 			helper.assertFalse(hunter.behaviour().equals("fish"), "left its kill and fishes: " + seen);
 		});
 		helper.succeedWhen(() -> helper.assertTrue(seen.contains("eat_kill: eating") && hunter.needs().hunger() < 0.1
 				&& !hunter.behaviour().equals("eat_kill"), "hunger " + hunter.needs().hunger() + ": " + seen));
+		return hunter;
 	}
 
 	/** Its kill lies behind a wall in the water: it swims round by the gap at its end. */
@@ -254,11 +271,10 @@ public final class WaterHuntGameTest {
 		var seen = new LinkedHashSet<String>();
 		Mob[] wolf = {null};
 		int[] came = {0};
+		boolean[] laid = {false};
 		helper.onEachTick(() -> {
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
-			if (!prey.isAlive() && !prey.isRemoved()) {
-				prey.snapTo(lies.x, lies.y, lies.z);
-			}
+			laid[0] = laid[0] || Carcasses.layAt(prey, lies);
 			helper.assertTrue(wolf[0] == null || hunter.tickCount - came[0] <= 8 * SECOND, "does not get away or at it, at "
 					+ helper.relativeVec(hunter.position()) + ": " + seen);
 		});
@@ -305,10 +321,9 @@ public final class WaterHuntGameTest {
 		LabAnimal hunter = helper.spawn(species, new Vec3(12.5, OPEN_TOP, 12.5));
 		hunter.automatic("day");
 		Vec3 lies = helper.absoluteVec(new Vec3(POOL_TO + 4.5, OPEN_TOP + 1, 12.5));
+		boolean[] laid = {false};
 		helper.onEachTick(() -> {
-			if (!prey.isAlive() && !prey.isRemoved()) {
-				prey.snapTo(lies.x, lies.y, lies.z);
-			}
+			laid[0] = laid[0] || Carcasses.layAt(prey, lies);
 			helper.assertTrue(!hunter.isInLava() && hunter.isAlive(), "in the lava: " + told(helper, hunter));
 		});
 		return hunter;
@@ -350,9 +365,8 @@ public final class WaterHuntGameTest {
 	}
 
 	/**
-	 * 11 blocks down, more than its {@code air_below} leaves it to come up from. It starts down there with a full breath,
-	 * as the way down takes too much of one to kill a seal too.
-	 * The seal is a weakened one: a whole one takes 7 strikes, one more than a breath down there leaves.
+	 * 11 blocks down, with a breath that lasts for the kill and the start of the meal only, so it comes up and returns.
+	 * The seal is a weakened one: a whole one takes 7 strikes, one more than that breath leaves.
 	 */
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void theOrcaEatsDeepDownOverSeveralBreaths(GameTestHelper helper) {
@@ -360,6 +374,7 @@ public final class WaterHuntGameTest {
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(16.5, OPEN_BOTTOM, 12.5));
 		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(8.5, OPEN_BOTTOM, 12.5));
 		orca.automatic("day");
+		shortOfBreath(orca);
 		var seen = new LinkedHashSet<String>();
 		seal.setHealth(12);
 		// Held on the floor: left to itself its body may come up, and the meal with it.
@@ -442,21 +457,19 @@ public final class WaterHuntGameTest {
 		helper.setBlock(new BlockPos(POOL_TO + 2, OPEN_TOP + 1, 12), Blocks.CARPET.cyan());
 		LabAnimal otter = helper.spawn(Species.EURASIAN_OTTER, new Vec3(8.5, OPEN_TOP, 12.5));
 		held(helper, Species.COMMON_FROG, new Vec3(14.5, OPEN_TOP, 12.5));
-		LabAnimal hyena = helper.spawn(Species.SPOTTED_HYENA, new Vec3(POOL_TO + 3.5, OPEN_TOP + 1, 3.5));
-		// Else it lives by itself from its first tick, and hungry by chance it is after the otter before its turn.
-		hyena.manual();
 		otter.automatic("day");
 		var seen = new LinkedHashSet<String>();
-		boolean[] came = {false};
+		// It comes at the meal: the otter would not hunt with a hyena, a threat to it, on its bank.
+		LabAnimal[] hyena = {null};
 		helper.onEachTick(() -> {
 			seen.add("otter " + otter.behaviour() + ": " + otter.reason());
-			if (came[0]) {
-				seen.add("hyena " + hyena.behaviour() + ": " + hyena.reason());
+			if (hyena[0] != null) {
+				seen.add("hyena " + hyena[0].behaviour() + ": " + hyena[0].reason());
 			} else if (otter.behaviour().equals("eat_kill") && otter.reason().equals("eating")) {
-				came[0] = true;
-				hyena.automatic("evening");
+				hyena[0] = helper.spawn(Species.SPOTTED_HYENA, new Vec3(POOL_TO + 3.5, OPEN_TOP + 1, 3.5));
+				hyena[0].automatic("evening");
 				// Hungry enough for a carcass, not for a hunt of its own: it would else go for the otter.
-				hyena.drives(0.45, 0, false);
+				hyena[0].drives(0.45, 0, false);
 			}
 		});
 		helper.succeedWhen(() -> {
@@ -639,6 +652,11 @@ public final class WaterHuntGameTest {
 		return prey;
 	}
 
+	/** 12 seconds before it has to come up: a whole breath of an orca's lasts for a kill and all of its meal. */
+	private static void shortOfBreath(LabAnimal hunter) {
+		hunter.setAirSupply(hunter.getMaxAirSupply() / 5 + 12 * 20);
+	}
+
 	private static void huntsAndEats(GameTestHelper helper, EntityType<Grazer> species, boolean breathes) {
 		openWater(helper, OPEN_TOP);
 		// A rim round the pool: a blow near the surface could throw the seal ashore, out of the hunter's reach.
@@ -653,6 +671,9 @@ public final class WaterHuntGameTest {
 		LabAnimal seal = helper.spawn(Species.GREY_SEAL, new Vec3(16.5, OPEN_BOTTOM, 12.5));
 		LabAnimal hunter = helper.spawn(species, new Vec3(8.5, OPEN_TOP, 12.5));
 		hunter.automatic("day");
+		if (breathes) {
+			shortOfBreath(hunter);
+		}
 		var seen = new LinkedHashSet<String>();
 		var bites = new TreeSet<Double>();
 		Vec3[] fell = new Vec3[1];
@@ -664,8 +685,8 @@ public final class WaterHuntGameTest {
 			}
 			seen.add(hunter.behaviour() + ": " + hunter.reason());
 			// Its body is knocked on for a moment: the kill is where it comes to lie.
-			if (!seal.isAlive() && !seal.isRemoved()) {
-				fell[0] = seal.position();
+			if (Carcasses.of(seal) instanceof Carcass carcass) {
+				fell[0] = carcass.position();
 			}
 			if (fell[0] == null) {
 				helper.assertFalse(hunter.behaviour().equals("fish"), "fishes beside its prey: " + seen);
@@ -673,7 +694,7 @@ public final class WaterHuntGameTest {
 					// Not its finish, which plays out as the meal's first ticks begin.
 					&& bites.add(hunter.actionState().start())) {
 				double off = hunter.position().distanceTo(fell[0]);
-				helper.assertTrue(off <= 2, "bites " + off + " blocks from its kill: " + seen);
+				helper.assertTrue(off <= Math.max(2, hunter.bodyLength() / 2 + 0.1), "bites " + off + " blocks from its kill: " + seen);
 			}
 		});
 		helper.succeedWhen(() -> {

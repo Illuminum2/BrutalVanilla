@@ -135,33 +135,28 @@ RUBBING = Pose(
     front_leg_right=rot(-RUB_ANGLE + 40, 0, 6), front_leg_left=rot(-RUB_ANGLE + 40, 0, -6),
     tail=rot(-30), ruff=rot(-60),
 )
-# Climbing: the body upright against the trunk in front of it, the forelegs hugging it above,
-# the hind legs gripping below; lifted clear of the ground.
-CLIMB_ANGLE = 90                                                         # upright against the trunk
-# The climb's paws hold the bark: while a paw grips, its leg swings down from the shoulder and slides a
-# little down along the body, so the paw moves down past the body at one speed, CLIMB_TRAVEL in
-# CLIMB_DUTY * CLIMB_CYCLE = 6.88 texels a second, 0.43 blocks, the plan's climb (#253).
+# Climbing: flat on the bark, which the game turns under it: the belly low, the forelegs reaching ahead and
+# out round the trunk, the hind legs gripping out beside the rump (_climb_paw sets their paws on the bark).
+CLINGING = Pose(
+    body=pos(0, -3, 0), head=rot(4),
+    front_leg_right=rot(16, 0, 24), front_leg_left=rot(16, 0, -24),
+    hind_leg_right=rot(-6, 0, 18), hind_leg_left=rot(-6, 0, -18),
+    tail=rot(-10),
+)
 CLIMB_CYCLE = 1.0                                                        # two pulls a cycle
 CLIMB_DUTY = 0.65                                                        # the walk's: each paw grips 0.65 s
-CLIMB_TRAVEL = 0.43 * 16 * CLIMB_DUTY * CLIMB_CYCLE                     # texels a paw moves down while it grips
-CLIMB_SWEEP = 13                                                         # degrees either side of the cling pose
-CLIMB_PAW = 10                                                           # texels from the shoulder or hip to the paw
-CLINGING = Pose(
-    body=rot(CLIMB_ANGLE, about=HIND_HIPS) + pos(0, -1, 0),
-    head=rot(-6),                                                       # the nose up the trunk
-    front_leg_right=rot(18, 0, -4), front_leg_left=rot(18, 0, 4),
-    hind_leg_right=rot(-12, 0, -3), hind_leg_left=rot(-12, 0, 3),
-    tail=rot(-10), ruff=rot(150),                                       # the ruff up against the chest, clear of the forelegs
-)
+CLIMB_TRAVEL = 0.43 * 16 * CLIMB_DUTY * CLIMB_CYCLE                     # texels a gripping paw moves back: the plan's climb (#253)
+CLIMB_LIFT = 1.5                                                         # texels off the bark as a paw reaches ahead
 # Fishing (pounce), from the former coastal_bear, fitted to this bear's 10-texel legs (its were
 # 12: leg offsets 5/6 of its) and 25-texel body (its 29): watching the water, the front low;
 # gathering back onto the hind legs; up and forward with the forelegs reaching; down onto the fish,
 # the paws pinning it ahead and the head plunging in. The ruff swings forward-up clear of the
-# reaching forelegs, as in the run.
-WATCH = Pose(body=rot(-6, about=HIND_HIPS), head=rot(-16), ear_right=rot(-8), ear_left=rot(-8),   # ears forward
-             front_leg_right=rot(6) + pos(0, 1.7, 0), front_leg_left=rot(6) + pos(0, 1.7, 0),   # elbows give
+# reaching forelegs, as in the run. It waits standing in water a block deep: the head is held
+# high until the plunge, so that nose and eyes stay out of it.
+WATCH = Pose(body=rot(-3, about=HIND_HIPS), head=rot(10) + pos(0, 1.5, 0), ear_right=rot(-8), ear_left=rot(-8),   # ears forward
+             front_leg_right=rot(3) + pos(0, 0.8, 0), front_leg_left=rot(3) + pos(0, 0.8, 0),   # elbows give
              ruff=rot(10))
-GATHER = Pose(body=rot(4, about=HIND_HIPS) + pos(0, -0.5, 1), head=rot(-14), ear_right=rot(-10), ear_left=rot(-10),
+GATHER = Pose(body=rot(4, about=HIND_HIPS) + pos(0, -0.5, 1), head=rot(0) + pos(0, 1, 0), ear_right=rot(-10), ear_left=rot(-10),
               front_leg_right=rot(-4), front_leg_left=rot(-4))
 LEAP_LUNGE = 4   # texels forward at the plunge
 LEAP = Pose(body=rot(18, about=HIND_HIPS) + pos(0, 1, -LEAP_LUNGE / 2), head=rot(-22),
@@ -389,44 +384,45 @@ def rub(mob):
 
 
 def climb(mob):
-    """Up a trunk, hugging it: the forelegs reach up in turn and pull, the hind legs push up after
-    them. A gripping paw holds the bark at the plan's climb: its leg swings down and slides a little
-    down along the body as the body climbs past it (the body no longer heaves or rolls: either moved
-    the gripping paws on the bark). The head looks up the trunk."""
+    """Up or head first down a trunk, flat as on the ground and hugging it: the game turns the whole bear to the
+    bark. The forelegs reach ahead in turn and pull, the hind legs push after them; a gripping paw moves back
+    along the body at the plan's climb, so it holds the bark. The body does not heave or roll: either moved the
+    gripping paws."""
     c = CLIMB_CYCLE
     anim = mob.animation("climb", c, "loop")
     t = Timeline(anim)
     t.at(0, CLINGING).hold(until=c)
     for leg, td in (("front_leg_right", 0.0), ("front_leg_left", 0.5), ("hind_leg_left", 0.15),
                     ("hind_leg_right", 0.65)):
-        rest = CLINGING.move(leg).rotation[0]
-        pitch, slide = _climb_paw(td, rest)
+        pitch, height, slide = _climb_paw(td, CLINGING.move(leg).rotation)
         t.add(leg, "rotation", x=pitch)
-        t.add(leg, "position", z=slide)
+        t.add(leg, "position", y=height, z=slide)
     t.add("head", "rotation", x=wave(2, c / 2, -0.2))
     t.write()
 
 
-def _climb_paw(td, rest):
-    """(pitch, slide) of a leg over the climb, as functions of time: while the paw grips, the leg
-    pitches from CLIMB_SWEEP up to CLIMB_SWEEP down of its cling pose (rest), the paw's height following
-    the sine so that it falls evenly, and slides down along the body (z, towards the rump) by the rest of
-    CLIMB_TRAVEL; over the reach up it eases back (no lift off the bark: drawn in, the leg would sink into
-    the chest)."""
-    up, down = (math.sin(math.radians(rest + s * CLIMB_SWEEP)) for s in (1, -1))
-    slide = CLIMB_TRAVEL - CLIMB_PAW * (up - down)
-    def phase(x):
-        ph = np.mod(np.asarray(x) / CLIMB_CYCLE - td, 1.0)
-        grip = np.clip(ph / CLIMB_DUTY, 0, 1)
-        reach = np.clip((ph - CLIMB_DUTY) / (1 - CLIMB_DUTY), 0, 1)
-        k = np.where(ph < CLIMB_DUTY, grip, 1 - (1 - np.cos(np.pi * reach)) / 2)   # 0 up to 1 down, eased back
-        return k
+def _climb_paw(td, rest, sweep=10, size=(6, 10, 6)):
+    """(pitch, height, slide) of a leg over the climb, as functions of time: it swings `sweep` degrees either side
+    of its cling pose `rest`, its lowest edge on the bark while it grips and CLIMB_LIFT off it halfway through the
+    reach, the middle of its paw moving CLIMB_TRAVEL back at one speed and eased forward again."""
+    width, length, depth = size
+    splay = math.radians(abs(rest[2]))
+    def reach(x):
+        return np.clip((np.mod(np.asarray(x) / CLIMB_CYCLE - td, 1.0) - CLIMB_DUTY) / (1 - CLIMB_DUTY), 0, 1)
+    def back(x):    # 0 as the paw takes hold, 1 as it lets go
+        grip = np.clip(np.mod(np.asarray(x) / CLIMB_CYCLE - td, 1.0) / CLIMB_DUTY, 0, 1)
+        return np.where(grip < 1, grip, (1 + np.cos(np.pi * reach(x))) / 2)
     def pitch(x):
-        k = phase(x)
-        return np.degrees(np.arcsin(up - (up - down) * k)) - rest
-    def slide_z(x):
-        return slide * (phase(x) - 0.5)
-    return pitch, slide_z
+        return sweep * (1 - 2 * back(x))
+    def turned(x):
+        return np.radians(rest[0] + pitch(x))
+    def height(x):
+        a = turned(x)
+        lowest = (length * np.cos(a) + depth / 2 * np.abs(np.sin(a))) * math.cos(splay) + width / 2 * math.sin(splay)
+        return lowest - HIND_HIPS[1] - CLINGING.move("body").position[1] + CLIMB_LIFT * np.sin(np.pi * reach(x))
+    def slide(x):   # the pitch about the shoulder moves the paw too
+        return CLIMB_TRAVEL * (back(x) - 0.5) + length * (np.sin(turned(x)) - math.sin(math.radians(rest[0])))
+    return pitch, height, slide
 
 
 def sleep(mob):
@@ -491,8 +487,8 @@ def swim(mob):
 
 
 def pounce(mob):
-    """Fishing in the current (from the former coastal_bear): watching the water with small head
-    turns (the loop section, 0.75 to 1.85 s, one turn each way), gathering, the plunge forward with
+    """Fishing in the current (from the former coastal_bear): watching the water, head up, with small
+    head turns (the loop section, 0.75 to 1.85 s, one turn each way), gathering, the plunge forward with
     the forelegs reaching, the paws pinning the fish and the head plunging in, a few tugs, then back."""
     anim = mob.animation("pounce", 4.3, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"), ground=True, tolerance=CLOSE)

@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
@@ -20,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side, one animal that fishes (#450): finds water in the zones of its {@link StrikeFeed} plan, walks or swims
- * there and carries out the feed. A spot is the top block of water in one of those zones ({@link SwimDriver#zoneAt})
+ * there and carries out the feed. A spot is the top block of water in one of those zones ({@link Wading#catchAt})
  * where its {@link GroundSite#food} has the plan's source, as for a swimmer's food; the kit's own site has none.
  *
  * <p>It owns the animal only while {@link #active()}. The caller ticks it every tick in which nothing more urgent runs,
@@ -43,8 +44,12 @@ public final class StrikeDriver {
 	private static final int TRIES = 3, NO_PATH = 2;
 	/** Blocks across within which it walks straight at its spot, as {@link GroundRoutine} does at a carcass. */
 	private static final double STEP_TO = 3;
-	/** How deep a swimmer floats, as {@link SwimDriver}: the share of its height below the surface. */
-	private static final double AFLOAT = 0.5;
+
+	/** Blocks up and down it looks for a bank, and blocks from it at which it is there. */
+	private static final int BANK_LAYERS = 2;
+	private static final double ON_BANK = 1;
+	/** What a catch looks like in its mouth: the water gives no species. */
+	private static final EntityType<?> CATCH = EntityTypes.SALMON;
 
 	/** A spot it gave up, and the age until which it leaves the water round it. */
 	private record Left(BlockPos at, int until) {}
@@ -61,11 +66,14 @@ public final class StrikeDriver {
 	private int targetUntil;
 	private int pathless;
 	private int nextLook;
+	/** Where it carries its catch to. */
+	private @Nullable BlockPos bank;
+	private boolean carries;
 	private String reason = "settling";
 
 	/**
 	 * @param range blocks around it in which it looks for a spot, at most 16: its wander's range, as no feed gives one
-	 * @param swims whether it gets to its spot by swimming, else on foot, wading where the water is shallow
+	 * @param swims whether it gets to its spot by swimming, else on foot, wading where the water is shallow, a wader from the bank where it is not
 	 */
 	public StrikeDriver(StrikeFeed.Plan plan, AnimatedMob mob, GroundSite site, double range, boolean swims, long seed) {
 		this.plan = plan;
@@ -96,7 +104,7 @@ public final class StrikeDriver {
 
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
-		boolean moving = feed.phase() == Phase.GOING && (swims || mob.isMoving() || !mob.getNavigation().isDone());
+		boolean moving = (feed.phase() == Phase.GOING || feed.phase() == Phase.CARRYING) && (swims || mob.isMoving() || !mob.getNavigation().isDone());
 		return moving && plan.gait() != null ? plan.gait() : "stand";
 	}
 
@@ -109,6 +117,7 @@ public final class StrikeDriver {
 		boolean waiting = feed.phase() == Phase.WAITING || mob.hasWaiting();
 		feed.stop();
 		spot = null;
+		dropCatch();
 		halt();
 		if (mob.action() != null && ours(mob.action().name()) || mob.hasWaiting()) {
 			if (waiting) {
@@ -138,6 +147,9 @@ public final class StrikeDriver {
 			stop("gave up the spot: did not get there");
 			return hunger;
 		}
+		if (feed.phase() == Phase.CARRYING) {
+			carry();
+		}
 		return carryOut(hunger, spot);
 	}
 
@@ -150,7 +162,7 @@ public final class StrikeDriver {
 		nextLook = mob.tickCount + THINK;
 		Spot found = null;
 		// Looking costs a pass over the blocks round it: not while its feed would not start.
-		if (hunger > plan.hungerAbove() && (plan.startZone() == null || plan.startZone().equals(zone(mob.position())))) {
+		if (hunger > plan.hungerAbove() && (plan.startZone() == null || plan.startZone().equals(Wading.standingAt(mob, mob.position(), site)))) {
 			left.removeIf(l -> l.until() <= mob.tickCount);
 			found = nearest();
 			if (found == null) {
@@ -168,15 +180,22 @@ public final class StrikeDriver {
 		Phase before = feed.phase();
 		int actionTicks = mob.action() == null && !mob.hasWaiting() ? 0
 				: Math.max(1, Mth.ceil(mob.secondsLeftIfReleased() * SECOND));
-		Step step = feed.tick(mob.getX(), mob.getY(), mob.getZ(), zone(mob.position()), hunger, actionTicks,
+		Step step = feed.tick(mob.getX(), mob.getY(), mob.getZ(), Wading.standingAt(mob, mob.position(), site), hunger, actionTicks,
 				sensed == null || !usable(sensed) ? List.of() : List.of(sensed));
 		reason = step.reason();
 		spot = step.target();
 		if (step.phase() != before || step.cue() == StrikeFeed.Cue.START) {
 			halt();
 		}
-		if (spot != null && (step.cue() == StrikeFeed.Cue.START || step.cue() == StrikeFeed.Cue.PLAY)) {
+		// A catch carried out is eaten as it stands: turned to the spot, its head would be back over the water.
+		boolean carried = step.phase() == Phase.FINISHING && bank != null;
+		if (spot != null && !carried && (step.cue() == StrikeFeed.Cue.START || step.cue() == StrikeFeed.Cue.PLAY)) {
 			face(spot.x(), spot.z());
+		}
+		if (step.phase() == Phase.CARRYING && before != Phase.CARRYING) {
+			takeCatch();
+		} else if (step.phase() == Phase.IDLE && before != Phase.IDLE) {
+			dropCatch();
 		}
 		switch (step.cue()) {
 			case START -> mob.start(step.clip());
@@ -201,6 +220,43 @@ public final class StrikeDriver {
 		return step.hunger();
 	}
 
+	/** The catch in its mouth, to be carried to the nearest dry place it has a way to. */
+	private void takeCatch() {
+		carries = true;
+		mob.carryCatch(CATCH);
+		bank = KillCarry.nearest(mob.blockPosition(), Mth.ceil(range), BANK_LAYERS, pos -> Wading.stands(mob.level(), pos));
+		// Wading is slow: twice the time it has for a way on the ground.
+		double far = bank == null ? 0 : mob.position().distanceTo(Vec3.atBottomCenterOf(bank));
+		targetUntil = mob.tickCount + (int) (4 * far / plan.speed() * SECOND) + 10 * SECOND;
+		pathless = 0;
+	}
+
+	private void dropCatch() {
+		bank = null;
+		if (carries) {
+			carries = false;
+			mob.carryCatch(null);
+		}
+	}
+
+	/** On to the bank; there, or with no way on to one, it eats where it is. */
+	private void carry() {
+		if (bank == null || mob.tickCount >= targetUntil || pathless >= NO_PATH
+				|| !mob.isInWater() && mob.getNavigation().isDone()
+						&& Vec3.atBottomCenterOf(bank).closerThan(mob.position(), ON_BANK)) {
+			feed.ashore();
+		} else if (mob.thinks() || mob.getNavigation().isDone()) {
+			// Always by a path: only that climbs out over the edge.
+			Path path = mob.getNavigation().createPath(bank, 0);
+			if (path != null && path.canReach()) {
+				pathless = 0;
+				mob.getNavigation().moveTo(path, mob.speedModifier(plan.speed()));
+			} else {
+				pathless++;
+			}
+		}
+	}
+
 	/**
 	 * A spot it may still use: its water still there, and once within reach nothing solid between it and the spot.
 	 */
@@ -221,7 +277,7 @@ public final class StrikeDriver {
 		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-r, -2, -r), feet.offset(r, 1, r))) {
 			double dx = pos.getX() - feet.getX(), dz = pos.getZ() - feet.getZ();
 			if (dx * dx + dz * dz <= range * range && fishable(pos) && (plan.waitZone() == null || room(pos))
-					&& plan.source().where().contains(zone(Vec3.atBottomCenterOf(pos)))) {
+					&& plan.source().where().contains(Wading.catchAt(mob, Vec3.atBottomCenterOf(pos), site))) {
 				found.add(pos.immutable());
 			}
 		}
@@ -234,7 +290,7 @@ public final class StrikeDriver {
 			Vec3 at = Vec3.atBottomCenterOf(pos);
 			boolean near = mob.position().distanceTo(at) <= plan.strikeWithin();
 			if (near ? sees(pos) : plan.speed() > 0 && (swims || path(pos) != null)) {
-				return new Spot(pos.hashCode(), plan.source().name(), at.x, at.y, at.z, zone(at));
+				return new Spot(pos.hashCode(), plan.source().name(), at.x, at.y, at.z, Wading.catchAt(mob, at, site));
 			}
 			leave(pos);
 			if (++tries >= TRIES) {
@@ -248,13 +304,15 @@ public final class StrikeDriver {
 		left.add(new Left(pos, mob.tickCount + AVOID));
 	}
 
+	/** Whether nothing solid stands between its eyes and the water's surface there, over the bank's edge too. */
 	private boolean sees(BlockPos pos) {
-		return mob.level().clip(new ClipContext(mob.getEyePosition(), Vec3.atCenterOf(pos), ClipContext.Block.COLLIDER,
+		return mob.level().clip(new ClipContext(mob.getEyePosition(), Vec3.upFromBottomCenterOf(pos, 0.9), ClipContext.Block.COLLIDER,
 				ClipContext.Fluid.NONE, mob)).getType() == HitResult.Type.MISS;
 	}
 
 	private @Nullable Path path(BlockPos pos) {
-		Path path = mob.getNavigation().createPath(pos, 1);
+		BlockPos bank = Wading.bank(mob, pos);
+		Path path = bank == null ? mob.getNavigation().createPath(pos, 1) : mob.getNavigation().createPath(bank, 0);
 		return path != null && path.canReach() ? path : null;
 	}
 
@@ -296,7 +354,7 @@ public final class StrikeDriver {
 				face(to.x(), to.z());
 			}
 		}
-		double floatY = top.getY() + 1 - AFLOAT * mob.getBbHeight();
+		double floatY = top.getY() + 1 - SwimDriver.draught(mob);
 		mob.setDeltaMovement(velocity.x, Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1), velocity.z);
 	}
 
@@ -318,10 +376,6 @@ public final class StrikeDriver {
 
 	private static boolean water(Level level, BlockPos pos) {
 		return level.getFluidState(pos).is(FluidTags.WATER);
-	}
-
-	private String zone(Vec3 at) {
-		return SwimDriver.zoneAt(mob.level(), at, mob.getBbHeight(), site);
 	}
 
 	private boolean ours(String clip) {

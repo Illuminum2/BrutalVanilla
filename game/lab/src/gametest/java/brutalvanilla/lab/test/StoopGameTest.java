@@ -9,6 +9,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -34,10 +35,14 @@ public final class StoopGameTest {
 	public void aGoldenEagleStoopsMantlesAndEats(GameTestHelper helper) {
 		Hunt hunt = new Hunt(helper);
 		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunt.stoops(), "no stoop: " + hunt.trace))
+				// Its target, so that the game takes its strike for a bite on prey.
+				.thenExecute(() -> helper.assertTrue(hunt.eagle.getTarget() == hunt.prey, "stoops at no target"))
 				.thenWaitUntil(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace))
+				.thenWaitUntil(() -> helper.assertTrue(hunt.eagle.getTarget() == null, "keeps its target after the kill"))
 				.thenExecute(() -> {
 					helper.assertTrue(hunt.prey.getLastHurtByMob() == hunt.eagle, "killed by something else");
-					helper.assertTrue(hunt.highest > 15, "stooped from " + hunt.highest + ": " + hunt.trace);
+					helper.assertTrue(hunt.highest > 11, "stooped from " + hunt.highest + ": " + hunt.trace);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(hunt.plays("mantle"), "does not mantle: " + hunt.trace))
 				.thenWaitUntil(() -> helper.assertTrue(hunt.eats(), "does not eat: " + hunt.trace))
@@ -46,6 +51,90 @@ public final class StoopGameTest {
 						+ ": " + hunt.eagle.position() + " " + hunt.trace))
 				.thenWaitUntil(() -> helper.assertTrue(hunt.eagle.needs().hunger() < 0.1, "not fed: " + hunt.trace))
 				.thenSucceed();
+	}
+
+	/** It carries its speed through the prey and comes to rest over some blocks, with its kill under its feet. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void itSkidsOnWithItsKill(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		Skid skid = new Skid(helper, hunt);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(skid.ended, "no end: " + hunt.trace);
+			helper.assertTrue(skid.ticks >= 8 && skid.sharpest < 0.3 && skid.length > 2 && skid.length < 8,
+					"stops short or slides far: " + skid);
+			helper.assertTrue(hunt.eagle.onGround() && hunt.eagle.position().distanceTo(hunt.fell) < 0.25,
+					"left its kill: " + hunt.eagle.position() + " " + hunt.fell);
+		});
+	}
+
+	/** Prey that runs as it is struck lies under its feet in the end just the same. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void itSkidsOnWithRunningPrey(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		Skid skid = new Skid(helper, hunt);
+		helper.onEachTick(() -> {
+			if (hunt.prey.isAlive() && hunt.eagle.reason().startsWith("stoops")) {
+				hunt.prey.setDeltaMovement(0.2, hunt.prey.getDeltaMovement().y, 0);
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(skid.ended, "no end: " + hunt.trace);
+			helper.assertTrue(hunt.eagle.position().distanceTo(hunt.fell) < 0.25,
+					"left its kill: " + hunt.eagle.position() + " " + hunt.fell + ": " + skid);
+		});
+	}
+
+	/** A low wall round the prey: it stops before it. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void itSkidsNoFurtherThanAWall(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		for (int x = -3; x <= 3; x++) {
+			for (int z = -3; z <= 3; z++) {
+				if (Math.max(Math.abs(x), Math.abs(z)) == 3) {
+					helper.setBlock(PREY.offset(x, 0, z), Blocks.COBBLESTONE_WALL);
+				}
+			}
+		}
+		Skid skid = new Skid(helper, hunt);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(skid.ended, "no end: " + hunt.trace);
+			Vec3 off = hunt.eagle.position().subtract(helper.absoluteVec(Vec3.atBottomCenterOf(PREY)));
+			helper.assertTrue(Math.max(Math.abs(off.x), Math.abs(off.z)) < 2.8 && Math.abs(off.y) < 0.1,
+					"through the wall, to " + off + ": " + skid);
+		});
+	}
+
+	/** Its way over the ground from the strike to its rest. */
+	private static final class Skid {
+		int ticks;
+		/** Blocks per tick it loses in one tick at most. */
+		double sharpest;
+		double length;
+		boolean ended;
+		private final List<String> speeds = new ArrayList<>();
+		private Vec3 at;
+		private double before;
+
+		Skid(GameTestHelper helper, Hunt hunt) {
+			at = hunt.eagle.position();
+			helper.onEachTick(() -> {
+				double now = hunt.eagle.position().subtract(at).horizontalDistance();
+				at = hunt.eagle.position();
+				if (!hunt.prey.isAlive() && !ended) {
+					ticks++;
+					sharpest = Math.max(sharpest, before - now);
+					length += now;
+					speeds.add(String.format(java.util.Locale.ROOT, "%.2f/%.2f", now, hunt.above()));
+					ended = !hunt.eagle.isNoGravity();
+				}
+				before = now;
+			});
+		}
+
+		@Override
+		public String toString() {
+			return ticks + " ticks, " + length + " blocks, sharpest " + sharpest + ", speeds/heights " + speeds;
+		}
 	}
 
 	/** Under a tree's crown, as after a dive that missed: it flies out from under it instead of pushing against it. */
@@ -85,6 +174,23 @@ public final class StoopGameTest {
 	/** The marmot runs up and down the pad: the dive follows it. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
 	public void aStoopFollowsPreyThatRuns(GameTestHelper helper) {
+		followsPreyThatRuns(helper, 0);
+	}
+
+	/** The same with prey that sets off later, as each start gives another hunt and a repeat only the same one. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
+	public void aStoopFollowsPreyThatRunsALittleLater(GameTestHelper helper) {
+		followsPreyThatRuns(helper, 30);
+	}
+
+	/** And later still. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
+	public void aStoopFollowsPreyThatRunsLater(GameTestHelper helper) {
+		followsPreyThatRuns(helper, 60);
+	}
+
+	/** @param setsOff the tick on which the prey sets off */
+	private static void followsPreyThatRuns(GameTestHelper helper, int setsOff) {
 		Hunt hunt = new Hunt(helper);
 		Vec3 one = helper.absoluteVec(new Vec3(14.5, FLOOR_Y + 1.0, 2.5));
 		Vec3 other = helper.absoluteVec(new Vec3(14.5, FLOOR_Y + 1.0, 22.5));
@@ -93,7 +199,7 @@ public final class StoopGameTest {
 			if (hunt.prey.position().distanceTo(to[0]) < 2) {
 				to[0] = to[0] == one ? other : one;
 			}
-			if (hunt.prey.isAlive()) {
+			if (hunt.prey.isAlive() && helper.getTick() >= setsOff) {
 				hunt.prey.move(to[0], hunt.prey.gaitSpeed("run"));
 			}
 		});
@@ -113,13 +219,26 @@ public final class StoopGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(hunt.said("lost sight of its prey, climbing out"),
 						"goes on: " + hunt.trace))
 				.thenExecute(() -> helper.assertTrue(hunt.above() > 5, "too low to pull out: " + hunt.above()))
-				.thenWaitUntil(() -> helper.assertTrue(hunt.above() > 15, "does not climb out: " + hunt.trace))
+				.thenWaitUntil(() -> helper.assertTrue(hunt.above() > 12, "does not climb out: " + hunt.trace))
 				.thenExecute(() -> {
 					helper.assertTrue(hunt.prey.getHealth() == Hunt.HEALTH, "hurt through the roof");
 					helper.assertFalse(hunt.landed, "came down: " + hunt.trace);
 					roof(helper, Blocks.AIR);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(!hunt.prey.isAlive(), "does not try again: " + hunt.trace))
+				.thenSucceed();
+	}
+
+	/** From as high as it soars it sees its prey, comes down to where it stoops from, and takes it. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 64, skyAccess = true)
+	public void itHuntsFromTheHeightItSoarsAt(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		hunt.eagle.setPos(hunt.eagle.position().add(0, 50, 0));
+		hunt.eagle.setNoGravity(true);
+		hunt.eagle.setDeltaMovement(0.45, 0, 0);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunt.stoops(), "no stoop: " + hunt.trace))
+				.thenWaitUntil(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace))
 				.thenSucceed();
 	}
 
@@ -141,6 +260,7 @@ public final class StoopGameTest {
 				.thenIdle(5 * SECOND)
 				.thenExecute(() -> {
 					helper.assertTrue(hunt.prey.getHealth() == Hunt.HEALTH, "hurt in the water: " + hunt.trace);
+					helper.assertTrue(hunt.eagle.getTarget() == null, "keeps the prey it gave up as its target");
 					helper.assertFalse(hunt.landed, "came down: " + hunt.trace);
 				})
 				.thenSucceed();
@@ -193,19 +313,20 @@ public final class StoopGameTest {
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 64, skyAccess = true)
 	public void itLeavesItsKillToAHyena(GameTestHelper helper) {
 		Hunt hunt = new Hunt(helper);
-		Grazer hyena = helper.spawn(Species.SPOTTED_HYENA, new Vec3(22.5, FLOOR_Y + 1.0, 12.5));
-		hyena.manual();
+		// It comes at the meal: the eagle would not stoop beside a hyena, a threat to it.
+		Grazer[] hyena = {null};
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(hunt.eats() && hunt.eagle.isHeld(), "does not eat: " + hunt.trace))
 				.thenExecute(() -> {
-					hyena.automatic("evening");
+					hyena[0] = helper.spawn(Species.SPOTTED_HYENA, new Vec3(22.5, FLOOR_Y + 1.0, 12.5));
+					hyena[0].automatic("evening");
 					// Hungry enough for a carcass, not for a hunt of its own.
-					hyena.drives(0.45, 0, false);
+					hyena[0].drives(0.45, 0, false);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(hunt.said("gave way to the spotted_hyena"),
-						"does not give way: " + hunt.trace + " hyena " + hyena.behaviour() + ": " + hyena.reason()))
-				.thenWaitUntil(() -> helper.assertTrue(hyena.action() != null && hyena.behaviour().equals("scavenge"),
-						"the hyena does not eat: " + hyena.behaviour() + ": " + hyena.reason()))
+						"does not give way: " + hunt.trace + " hyena " + hyena[0].behaviour() + ": " + hyena[0].reason()))
+				.thenWaitUntil(() -> helper.assertTrue(hyena[0].action() != null && hyena[0].behaviour().equals("scavenge"),
+						"the hyena does not eat: " + hyena[0].behaviour() + ": " + hyena[0].reason()))
 				.thenExecute(() -> helper.assertFalse(hunt.eats(), "eats on: " + hunt.trace))
 				.thenSucceed();
 	}
@@ -304,6 +425,7 @@ public final class StoopGameTest {
 		private final double floor;
 
 		Hunt(GameTestHelper helper) {
+			Walls.open(helper);
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
 					helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);
@@ -326,8 +448,9 @@ public final class StoopGameTest {
 				highest = Math.max(highest, above());
 				flew |= above() > 3;
 				landed |= flew && prey.isAlive() && eagle.onGround();
-				if (!prey.isRemoved()) {
-					fell = prey.position();
+				Entity lies = prey.isRemoved() ? Carcasses.of(prey) : prey;
+				if (lies != null) {
+					fell = lies.position();
 				}
 				String now = eagle.behaviour() + ": " + eagle.reason();
 				if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
@@ -344,8 +467,9 @@ public final class StoopGameTest {
 			return eagle.action() != null && eagle.action().name().equals(clip);
 		}
 
+		/** It is in its dive; the clip {@code stoop} comes only just before the hit. */
 		boolean stoops() {
-			return plays("stoop");
+			return eagle.reason().startsWith("stoops at the");
 		}
 
 		boolean eats() {

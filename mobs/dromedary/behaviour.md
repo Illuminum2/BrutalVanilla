@@ -3,7 +3,7 @@
 ## Summary
 
 - A calm, tall desert mount that replaces vanilla's camel: one hump, a long S-curved neck, long legs on broad pads, ridden by two.
-- Animations: walk, run, kneel and sleep, browse, dash; breathe and sway; the gestures ear_flick and tail_swish.
+- Animations: walk, run, kneel and sleep, browse, graze, dash; breathe and sway; the gestures ear_flick and tail_swish.
 - Kneeling is its mark: front knees down first, then the hind legs, onto the chest pad; up again hind end first, then the front.
 - It chews almost all the time it is not moving, with the jaw grinding sideways, in browse and while kneeling.
 - Walk: a pace-like walk, the two legs of one side close together so the body rolls, about 1.2 blocks per second; it paces faster to run.
@@ -45,6 +45,7 @@ What the idea leaves open, or the real animal does differently:
 | `ear_flick` | at random (gesture) | one ear back and out |
 | `tail_swish` | at random (gesture) | `tail` to one side and back |
 | `browse` | at shrubs, leaves | `neck` up and out; `head` tips; `jaw` grinds sideways (the loop) |
+| `graze` | at low shrubs, grass | `neck` and `neck_upper` hang down in front of the forelegs; `head` tears off mouthfuls; `jaw` grinds sideways (the loop) |
 | `kneel` | told to sit, or resting awake | front legs kneel (`front_shin_*` fold back), hind legs fold (`hind_shin_*` forward), `body` sinks onto the chest; held: `jaw` chews (the loop); up: hind end first, then front |
 | `sleep` | night | as `kneel` down, then `neck` and `head` laid forward on the ground; slow breathing (the loop); up as `kneel` |
 | `dash` | ridden, the game's dash | `body` crouches on the hind legs, then one long bound: front legs reach, hind legs push; `neck` forward |

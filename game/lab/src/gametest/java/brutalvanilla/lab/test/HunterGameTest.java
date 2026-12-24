@@ -2,6 +2,7 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.GroundCalls;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
@@ -73,7 +74,7 @@ public final class HunterGameTest {
 		int[] held = {0};
 		helper.onEachTick(() -> {
 			if (wolf.behaviour().equals("eat_kill") && held[0] < 18) {
-				helper.getLevel().getEntitiesOfClass(Grazer.class, wolf.getBoundingBox().inflate(6), o -> !o.isAlive())
+				helper.getLevel().getEntitiesOfClass(Carcass.class, wolf.getBoundingBox().inflate(6))
 						.forEach(body -> {
 							lies[0] = lies[0] == null ? body.position() : lies[0];
 							body.setPos(++held[0] < 18 ? lies[0].add(0, 2.5, 0) : lies[0]);
@@ -487,11 +488,16 @@ public final class HunterGameTest {
 	}
 
 	/** Hungry by its own generated routine, it kills {@code prey} that stands still, and eats until it is fed. */
-	/** A grey wolf is no threat to it by sight, so only the noise of the chase stops it. */
+	/** A wall hides the grey wolf, a threat to it, so only the noise of the chase stops it. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
 	public void anOcelotFreezesAtTheNoiseOfAChase(GameTestHelper helper) {
 		var wolf = new Hunter(helper, GreyWolfPlan.PLAN);
 		still(helper, Species.DOMESTIC_SHEEP, 12);
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int y = 2; y < 5; y++) {
+				helper.setBlock(x, y, 15, Blocks.STONE);
+			}
+		}
 		Grazer ocelot = helper.spawnWithNoFreeWill(Species.OCELOT, START.add(5, 0, 5));
 		ocelot.automatic("morning");
 		wolf.routine.drives(0.8, 0, false);

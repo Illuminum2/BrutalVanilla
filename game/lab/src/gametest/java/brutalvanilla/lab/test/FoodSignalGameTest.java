@@ -42,7 +42,9 @@ public final class FoodSignalGameTest {
 	private static final Vec3 PREY = new Vec3(8.5, 2.0, 12.5);
 	/** 10 blocks from the prey: within the signal's 16. */
 	private static final Vec3 COMER = new Vec3(18.5, 2.0, 12.5);
-	/** Where a fed hunter goes: 18 blocks from the prey. */
+	/** Within the signal's 16 too, but further than the 12 at which a hunter answers one that stays away. */
+	private static final Vec3 ONLOOKER = new Vec3(22, 2.0, 12.5);
+	/** Where a fed hunter goes and the others wait: 18 blocks from the prey, where none of them is a threat yet. */
 	private static final Vec3 AWAY = new Vec3(23.5, 2.0, 2.5);
 
 	/** 450 kg against 38: it comes, though its own feed eats only where it stands, and the wolf leaves it the kill. */
@@ -86,7 +88,7 @@ public final class FoodSignalGameTest {
 		// Without its hunt, which would take the wolf for prey.
 		GroundPlan plan = PolarBearPlan.PLAN;
 		var cub = new Animal(helper, Species.POLAR_BEAR, new GroundPlan(plan.wander(), plan.feeds(), plan.rest(),
-				null, null, null, null, plan.carrion()), COMER, LabAnimal.DAY);
+				null, null, null, null, plan.carrion()), ONLOOKER, LabAnimal.DAY);
 		cub.mob.setForm(AnimatedMob.YOUNG);
 		kills(helper, Species.DOMESTIC_SHEEP, wolf)
 				.thenExecute(() -> cub.comes(0.8))
@@ -148,6 +150,17 @@ public final class FoodSignalGameTest {
 				.thenSucceed();
 	}
 
+	/** One that is not hungry comes to no kill: the eating lion is the threat to it that it is anywhere else. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 40)
+	public void aFedHyenaFleesAnEatingLion(GameTestHelper helper) {
+		var lion = new Animal(helper, Species.LION, LionPlan.PLAN, HUNTER, LabAnimal.NIGHT);
+		var hyena = new Animal(helper, Species.SPOTTED_HYENA, SpottedHyenaPlan.PLAN, PREY.add(0, 0, 8), LabAnimal.NIGHT);
+		kills(helper, Species.PLAINS_ZEBRA, lion)
+				.thenExecute(() -> hyena.comes(0))
+				.thenWaitUntil(() -> helper.assertTrue(hyena.said("flee: lion at "), "stays: " + hyena.trace))
+				.thenSucceed();
+	}
+
 	/** The same hyena without its plan's own reaction (and no hunt): the signal's default keeps the lighter one away. */
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 40)
 	public void aLighterOneStaysAway(GameTestHelper helper) {
@@ -155,7 +168,7 @@ public final class FoodSignalGameTest {
 		var shy = plan.carrion().with(new FoodSignal.Comes(plan.carrion().comes().signal(), Map.of()));
 		var lion = new Animal(helper, Species.LION, LionPlan.PLAN, HUNTER, LabAnimal.NIGHT);
 		var hyena = new Animal(helper, Species.SPOTTED_HYENA, new GroundPlan(plan.wander(), plan.feeds(), plan.rest(),
-				null, null, null, null, shy), COMER, LabAnimal.NIGHT);
+				null, null, null, null, shy), ONLOOKER, LabAnimal.NIGHT);
 		kills(helper, Species.PLAINS_ZEBRA, lion)
 				.thenExecute(() -> hyena.comes(0.8))
 				.thenWaitUntil(() -> helper.assertTrue(hyena.said("its hunter is still at the kill"),
@@ -186,7 +199,6 @@ public final class FoodSignalGameTest {
 				.thenSucceed();
 	}
 
-	/** The hunter kills weak prey in front of it and eats; the others stand where they are until they come. */
 	/** 2.5 kg against 22: it keeps off while the lynx is there, and eats what the lynx leaves. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
 	public void aSkunkEatsWhatALynxLeaves(GameTestHelper helper) {
@@ -207,6 +219,7 @@ public final class FoodSignalGameTest {
 				.thenSucceed();
 	}
 
+	/** The hunter kills weak prey in front of it and eats; the others wait out of its way until they come. */
 	private static GameTestSequence kills(GameTestHelper helper, EntityType<Grazer> takes, Animal hunter) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
@@ -226,10 +239,12 @@ public final class FoodSignalGameTest {
 		final Grazer mob;
 		final GroundRoutine routine;
 		final List<String> trace = new ArrayList<>();
+		private final Vec3 starts;
 		private boolean runs;
 
 		Animal(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan, Vec3 at, long time) {
-			mob = helper.spawnWithNoFreeWill(type, at);
+			starts = helper.absoluteVec(at);
+			mob = helper.spawnWithNoFreeWill(type, AWAY);
 			mob.manual();
 			routine = new GroundRoutine(plan, mob, GroundSite.GRASS,
 					other -> other instanceof LabAnimal animal ? PreyProfiles.of(animal.name(), animal.form()) : null, 1);
@@ -251,8 +266,11 @@ public final class FoodSignalGameTest {
 			});
 		}
 
-		/** Its routine runs from now on, this hungry and rested. */
+		/** Its routine runs from now on and from its place, this hungry and rested. */
 		void comes(double hunger) {
+			if (!runs) {
+				mob.teleportTo(starts.x, starts.y, starts.z);
+			}
 			routine.drives(hunger, 0, false);
 			runs = true;
 		}

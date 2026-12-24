@@ -6,10 +6,18 @@ How an animal of the crowns runs (`ClimbDriver`), how a parent carries its young
 
 An animal that lives in the crowns of trees, the brown-throated sloth, has
 `ClimbDriver` with `ClimbRoutine`. `TreeClimb` moves it, from block to
-block at its `profile.moves.climb` speed and without gravity. A trunk is a
+block at its `profile.moves.climb` speed and without gravity. On a level
+step from one leaf or log top to the next it keeps its gravity and moves in
+the ground gait nearest that speed: the squirrel runs, the bear walks and the
+sloth crawls, there four times as fast as on the ground, as its plan has only
+the climb's speed for its crown (provisional). Onto a leaf or log top one
+block higher or lower beside it, it hops, in 10 ticks (provisional) and in
+the same gait; two blocks it climbs. An animal faster on a trunk than on the
+ground, as the sloth, does not hop and climbs one block too. A trunk is a
 column of logs, two or more high, with free blocks or leaves beside it. The
 animal goes straight up beside it, through the leaves, until it stands on
-them or on the top of a bare trunk. Under something solid it holds on.
+them or on the top of a bare trunk. It comes down as far out from the foot
+as its body behind it is long, where there is room. Under something solid it holds on.
 There it has gravity again, feeds with leaves in reach as its `browse`,
 sleeps, and `now_and_then` climbs to another place of the crown within its
 wander's `range`. It is in the `tree` zone on a trunk, on leaves and on
@@ -21,14 +29,63 @@ ground animal with `cross_water` does. It answers no threats but a hit, which
 starts its `defend`, one strike at who hit it, on a trunk and in the crown
 only from where it is. After a hit in its sleep, and awake with a threat within 8
 blocks, it stays awake until 10 seconds pass with no threat that near (its `alert`, the
-owner on #385); it does nothing else about the threat. Idle in its tree, it hangs (`hang`): the clip grips the
-underside of the block above the animal, so it climbs to a free block right
-under leaves or a log, in the crown or just under it one block out from the
-trunk, hangs there for the pastime's `hold` and climbs back up. Finding no
-such place, it looks again after a minute (provisional). `tools/climb_plan.py`
-names what is deferred. A reloaded animal that hung or was on a trunk
-holds on there and climbs back to its crown. One pushed half over the edge of
+owner on #385); it does nothing else about the threat. Idle in its tree, it hangs (`hang`): it
+climbs along the bark and the leaves to the underside of a log or leaves
+([below](#along-undersides)), one of the eight nearest of its crown
+(provisional), hangs there for the pastime's `hold` and climbs back up.
+Finding no such place, it looks again after a minute (provisional). `tools/climb_plan.py`
+names what is deferred. A reloaded animal that hung or was on a trunk or under
+a branch holds on there and climbs back to its crown. One pushed half over the edge of
 its crown is still in the tree and steps back. To see it, summon it on or beside a tree.
+
+## On the bark
+
+The climb clip is flat, and the game turns the animal. `TreeClimb` sets the
+mob's `Surface` every step: the side its bark is on and the way it heads along
+it. It is synched and saved, and stays while the animal hangs. On its feet and
+in the air it has none. Nothing in it is about trunks alone: any face of a block
+and any way along it can be a surface.
+
+On the client `BodyTurn` turns the drawn body, so that its ground lies on the
+block's border, whatever the width of the collision box, which stays upright
+beside the log. The middle of the body is half its length above its feet. From
+one surface to the next, on at the foot, off at the crown and round on the
+trunk, it eases for as long as the animal takes to climb its own length, 6 to
+20 ticks. An animal first seen on a trunk is on it at once. The hit parts lie along
+the surface as soon as it changes. What is drawn on the body, with a load or prey in
+the mouth, turns with it, and so does a young one on its back. On a surface
+the head does not turn to what the animal looks at, and its shadow stays
+under the box.
+
+An action plays on the bark as on the ground: a squirrel that watches from a
+trunk grips it with its hind paws and leans out.
+
+## Along undersides
+
+An animal no longer than a block, as the sloth and the squirrel, also holds on
+to the sides and the undersides of logs and leaves and moves along them, upside
+down below. The bear is too long for the corners. A place on the way is a free
+block and the side of it that is held (`TreeClimb.Place`), so one block in the
+angle of trunk and branch is two places. A step goes one block along the same
+face, over an inner corner to another side of the same block, or round an outer
+corner, past the edge of the held block to its next face. `TreeClimb` searches
+these places breadth first, 2048 at most, and only when an animal sets out: 1.3
+ms for a crown 16 blocks wide. Down through leaves it only follows logs. Every
+way to a hanging place and back holds on all along, and never leads through open
+air. An animal already on its feet starts over the rim of its crown or from a
+trunk.
+
+At a corner the box goes round in the time of a step, and `BodyTurn` bends the
+drawn body round the edge: its front is on the new face while its back is still
+on the old one. The hit parts turn at once, so they can be up to a block off the
+drawn body during a corner.
+
+Nobody pushes an animal off what it holds on to, as on a ladder, so two on the
+same branch pass each other.
+
+When the next block to hold on to is gone, the animal looks for a new way from
+where it is. With nothing left to hold on to it falls. A hang ends early when its
+branch is gone.
 
 ## Carried young
 
@@ -38,16 +95,15 @@ gets onto the nearest grown one of the form its plan `follows` that carries
 nobody, from 2 blocks, and climbs over the crown to one within its wander's
 `range`. One parent carries one young. On it the young has no will of its own:
 it plays the feed and the sleep of its parent along with it, and either one stills its
-own drive. It sits in the middle of its parent, half its height into the
-parent's box: on its back while that lies or crawls, before its belly on a
-trunk. While the parent hangs, belly up, it lies on the belly. The parent acts as it
+own drive. It lies on its parent's back, on a trunk and under a branch as well,
+where it is turned with the parent. While the parent hangs, belly up, it lies on
+the belly: it climbs round the parent's side as the hang begins, and back as it ends. The parent acts as it
 does without a young. With the parent dead or gone, the young holds
 on to the tree where it is, climbs back to the crown and lives there by the
 plan's own rules, until another parent is free. With no tree beside it, it
 falls. One that grows up on its parent gets off in the same way. No plan gives the 2 blocks, the one young, the place or how it is fed:
 all four are provisional. To see it, summon a sloth on a tree and one with
-`{Form:"young"}` beside it. How it looks nobody has seen yet, least of all the
-step onto the belly when a hang begins.
+`{Form:"young"}` beside it.
 
 ## Ground animals that climb
 
@@ -64,9 +120,13 @@ defends, and rests where it stands. The format has no word for coming
 down. Provisionally it climbs down the nearest trunk when it is hungry,
 its rest place is on the ground, its season to sleep has come or its
 parent is far off, and up again from a threat below. The red squirrel
-flees up a tree this way and climbs one when tired. With nothing to do up
-there it goes about the crown (`scamper`, a wander in the climb's gait that
-stays in the tree) within its `range`. The bear climbs one
+flees up a tree this way and climbs one when tired. An animal about to rest
+on the ground asks such a `tired_above` start first, whatever its hunger, and
+sleeps where it is only with no trunk it can get to. With nothing to do up
+there it goes about the crown (`scamper`, a wander at the climb's speed that
+stays in the tree) within its `range`. Every one or two minutes that way goes
+[along the underside](#along-undersides) of a branch instead, and on to the crown
+at once, for an animal no longer than a block. The bear climbs one
 now and then; its young do so from a threat. One loaded on a trunk holds on
 and climbs up to the crown. So does one that a branch over it stops on its
 way up: it climbs round it, and round it again where no side of a trunk is

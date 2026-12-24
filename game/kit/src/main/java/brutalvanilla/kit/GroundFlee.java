@@ -121,6 +121,11 @@ public final class GroundFlee {
 		return fleeing && (refuge == null || !refuge.used()) ? danger() : null;
 	}
 
+	/** Whether it is swimming to the middle of the water that is its refuge. */
+	boolean swimsOut() {
+		return fleeing && refuge != null && refuge.swimsOut();
+	}
+
 	public Plan plan() {
 		return plan;
 	}
@@ -319,12 +324,18 @@ public final class GroundFlee {
 			run(path);
 			return;
 		}
+		Vec3 to = wayFrom(mob, plan.distance(), danger());
+		run(to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1));
+	}
+
+	/** A point on land away from {@code danger}, up to {@code distance} blocks off or nearer; null with none. */
+	static @Nullable Vec3 wayFrom(AnimatedMob mob, double distance, Vec3 danger) {
 		Vec3 to = null;
 		// The points are random: in a pen or on an island the far ones nearly all miss, so then nearer ones.
-		for (int range = (int) Math.ceil(plan.distance()); to == null && range >= NEAREST; range /= 2) {
-			to = LandRandomPos.getPosAway(mob, range, CLIMB, danger());
+		for (int range = (int) Math.ceil(distance); to == null && range >= NEAREST; range /= 2) {
+			to = LandRandomPos.getPosAway(mob, range, CLIMB, danger);
 		}
-		run(to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1));
+		return to;
 	}
 
 	private void run(@Nullable Path path) {

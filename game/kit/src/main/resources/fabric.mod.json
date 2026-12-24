@@ -6,10 +6,15 @@
   "description": "The generic game side of BrutalVanilla's animated mobs: the layered animation player, action sync, moves, and a model and renderer over generated classes.",
   "license": "MIT",
   "environment": "*",
+  "entrypoints": {
+    "main": ["brutalvanilla.kit.KitMod"],
+    "client": ["brutalvanilla.kit.client.KitClient"]
+  },
   "mixins": ["brutalvanilla-kit.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.3",
-    "java": ">=25"
+    "java": ">=25",
+    "fabric-api": "*"
   }
 }

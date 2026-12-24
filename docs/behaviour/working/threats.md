@@ -8,12 +8,26 @@ Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
 player who can be hurt, or an entity type in the kit's tag
 `brutalvanilla-kit:threats` (the wolf, as a stand-in until the food web
-says who can take whom). The responses are the plan's `alert`, `warn`,
-`defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
+says who can take whom). A game may tag the kit's own animals too; one of
+its own type is never a threat to an animal by being near or heavy
+(`GroundRoutine.fears`, `OwnKindGameTest`), only by hitting it. Nor is
+one it meets at a kill, while one of them comes to it or eats there
+([the food signal](carrion-and-fishing.md)), nor a hunter that could not get at
+it: one that takes no prey in the zone the animal is in, nor within 2 blocks of
+it (provisional), and does not hunt it (`AnimatedMob.mayGetAt`,
+`WaterHunterSeenGameTest`). So a deer grazes by an idle orca, but not at the
+water's edge, and a seal far out does not mind a calm polar bear. Only land and
+kinds of water count as zones here: in its burrow or up a tree an animal goes on
+fearing what it fled from.
+
+The responses are the plan's `alert`, `warn`, `defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
 neighbour's alarm, until it has been gone for `threat_gone`. A threat that has
 come no nearer for that long ends it too (`Vigil`, #385): the animal goes about
 its day, and watches again once the threat is 2 blocks nearer (provisional) or
-an alarm is heard. It sends one
+an alarm is heard. An animal turns its body to the threat before its alert's
+clip, as before a warning. A clip that holds the body (an empty `with`) ends
+once the threat has gone round further than the head turns, and the animal
+faces it and starts the clip again. It sends one
 alarm when it first senses a threat itself and never answers its own. A
 heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
 in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once
@@ -32,6 +46,17 @@ charges at the `defend` gait and strikes once. A `strike` that names the
 same gait (the woolly rhinoceros's) is made on the run: it starts early
 enough that its `hit` falls as the animal arrives, and there it stops. The
 hit lands at the strike's `hit` mark, and another warning comes before the next charge.
+A strike whose clip has no such mark is refused, unless the plan says
+`harmless = true` (the skunk's spray, whose effect waits).
+
+With `behind = true` (the horse's kick) the strike goes out behind. The
+animal walks up like any other, stops within reach, turns its hindquarters
+to the threat at the pace of any other turn, looking back at it, and only then strikes.
+Its reach is measured from its middle back to the hooves, and the hit
+lands only on what is behind its middle at the mark: a threat that has
+got round to its front is missed. It turns no further once the strike has begun.
+A kick that goes forward (the ostrich's) needs no `behind`.
+
 A charge that something stops goes on by a path round it, also while the threat is
 out of sight. So does one with a deep drop, lava or the like on its straight way; with
 no way round, the animal stays on its side and warns again. A swimmer charging on land
@@ -43,13 +68,21 @@ gives up beyond `beyond`.
 ## Fear and waking
 
 Fear rises with nearness (1 on a hit) and fades
-in 10 seconds. A sleeper gets up by its `wake` once fear passes
+in 10 seconds. What an animal charged of its own accord does not frighten
+it by being near (`fear_above`), until that one hits it or a member of its
+group, or is gone: the hippo that has bitten on land stands its ground or
+charges again, where it would run for the water. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit, and it does not lie down again while its
 fear would wake it, even if it answers with nothing; without a
 `wake_above` it sleeps on and only a hit counts. Woken by a hit, it does not choose rest
 again until no threat was sensed for its alert's own `threat_gone`
 within the alert's `threat_within`. Its attacker counts as a threat,
-whatever it is. It may still feed and walk meanwhile (#385).
+whatever it is, unless it is of its own type: that one goes on living beside
+it. It may still feed and walk meanwhile (#385).
+A flier's fear is that of what it last sensed, `1 - distance /` its alert's
+`threat_within`, without the fading; with a `wake_above` it wakes to what it
+counts as a threat and does not rest while one is that near
+([fliers](fliers.md)).
 A tied animal flees within the 5 blocks round its lead's holder that the
 game leaves it (`TiedGameTest`).
 
@@ -85,6 +118,27 @@ form's own, so a calf weighs what a calf does, for others and for itself), and f
 box. `with_young` holds while a
 young one follows it. A plan's `bluff` is the share of charges that stop
 short of the threat without a strike.
+
+### Turning in a flight
+
+A flight goes on asking which response wins. Once that is the defence, as
+for a boar hit while it runs from a near wolf, the animal turns and strikes,
+and only then may run again. Until its strike a flight cannot take over
+again, unless the threat goes beyond the defence's distance or another
+threat comes. Where the flight wins the tie (a lone grey wolf, a tiger
+before something heavier) a hit does not turn it. A flight into or
+hidden in a refuge, by air or up a tree, is not broken off.
+
+### Staying by the young
+
+An animal whose `warn` or `defend` has an alternative with `with_young` and
+`threat_within` (the wild sow within 8 blocks, the ostrich within 10) does
+not leave its young when its `flee` starts farther off. It holds in between
+(`Response.GUARD`, the behaviour `guard_young`): it takes a place 3 blocks
+before the young one nearest the threat, faces the threat, falls back at
+the young's pace while they run, and warns or defends once the threat is
+near enough. If its flight sends an alarm, so does this. The 3 blocks are an
+estimate.
 
 ## Hurrying out an action
 
@@ -128,7 +182,9 @@ reach comes first.
 With a refuge (`to` a burrow, den or cover, or `into` the cliff zone:
 marmot, fennec, ibex, chamois) it runs to the nearest such place within
 16 blocks that a whole path leads to and that is nearer to it than to the
-danger (`GroundRefuge`). A `leave` action comes first, an `arrive` action
+danger (`GroundRefuge`). One path search takes in the 100 nearest at once
+(`AimNavigation.toAny`): a body wider than a block cannot stand on every
+block, as at the west and north edge of a pool. A `leave` action comes first, an `arrive` action
 as it gets there (the beaver's `tail_slap`). It hides there for
 its `stay`, whatever goes on outside, and its group no longer sees it
 flee. If the threat is still close then, it hides again. A hit in the

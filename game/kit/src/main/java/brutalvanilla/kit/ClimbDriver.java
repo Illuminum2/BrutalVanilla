@@ -6,6 +6,7 @@ import brutalvanilla.kit.ClimbRoutine.Decision;
 import brutalvanilla.kit.ClimbRoutine.Now;
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Defend;
+import brutalvanilla.kit.TreeClimb.Place;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -23,7 +24,8 @@ import org.jspecify.annotations.Nullable;
  * Server-side, one animal that lives in the crowns of trees: tells its {@link ClimbRoutine} where it is, its drives and
  * what is in reach, and carries out the choice by {@link TreeClimb}. Real leaves in reach count as its {@code browse}.
  * It wanders from place to place of the crown it can climb to, and never comes down by itself. For its {@code hang} it
- * climbs to a place with a branch right overhead, often just under the crown, and back up afterwards. On the ground it
+ * climbs along the tree to a place with a branch right overhead, the last blocks back down along its underside, and
+ * back up afterwards. On the ground it
  * crawls to the nearest trunk within its crawl's range and climbs it; with none there it crawls about. In water it swims on to
  * where it crawls, or to the nearest land ({@link GroundCrossing}). A hit wakes it ({@link HitRecovery}); after one, and
  * awake with a threat near, its alert keeps it from resting until no threat is near for a while. With a
@@ -42,6 +44,8 @@ public final class ClimbDriver implements AnimalRoutine {
 	private static final int LAYERS = 7;
 	/** Ticks before it looks again for a branch to hang under after it found none. Provisional. */
 	private static final int NO_BRANCH = 60 * SECOND;
+	/** Blocks one may have moved off beyond its reach and still take its strike's hit. Provisional. */
+	private static final double HIT_ROOM = 1;
 	private final ClimbRoutine routine;
 	private final AnimatedMob mob;
 	private final GroundSite site;
@@ -80,7 +84,7 @@ public final class ClimbDriver implements AnimalRoutine {
 		this.routine = routine;
 		this.mob = mob;
 		this.site = site;
-		mob.sizeYoung(routine.young());
+		mob.sizeYoung(routine.young() == null ? 1 : routine.young().scale());
 		climb = new TreeClimb(mob, routine.wander().speed());
 		recovery = new HitRecovery(mob, routine.recovery());
 		crossing = routine.swim() == null ? null : new GroundCrossing(routine.swim(), mob,
@@ -129,7 +133,7 @@ public final class ClimbDriver implements AnimalRoutine {
 			var gait = mob.isMoving() ? mob.rig().gaitFor(routine.defend().speed()) : null;
 			return gait == null ? "stand" : gait.name();
 		}
-		return swimming() ? crossing.gait() : climb.moving() ? routine.wander().gait() : crawlTo != null && walking() ? routine.crawl().gait() : "stand";
+		return swimming() ? crossing.gait() : climb.moving() ? climb.gait(routine.wander().gait()) : crawlTo != null && walking() ? routine.crawl().gait() : "stand";
 	}
 
 	/** Whether it is in the {@code tree} zone. */
@@ -190,8 +194,11 @@ public final class ClimbDriver implements AnimalRoutine {
 		}
 		if (toHang) {
 			toHang = false;
-			start(routine.hang());
-			return;
+			if (climb.underBranch(mob.blockPosition())) {
+				start(routine.hang());
+				return;
+			}
+			reason = "its branch is gone";
 		}
 		if (current != null) {
 			choose(null, null);
@@ -237,14 +244,14 @@ public final class ClimbDriver implements AnimalRoutine {
 	}
 
 	/** The way over the crown to a parent up there that carries no young yet, null with none to go to. */
-	private @Nullable List<BlockPos> toParent() {
+	private @Nullable List<Place> toParent() {
 		AnimatedMob parent = carried == null ? null : carried.nearest(routine.wander().radius());
 		return parent == null ? null : climb.crown(home, routine.wander().radius()).get(parent.blockPosition());
 	}
 
 	/** A mark of its clip: the strike's {@code hit} lands on who it turned on if that one is still in reach. */
 	public void mark(String mark) {
-		if (mark.equals("hit") && struck && foe != null && foe.isAlive() && mob.distanceTo(foe) <= reach(foe) + 1) {
+		if (mark.equals("hit") && struck && foe != null && foe.isAlive() && mob.distanceTo(foe) <= mob.reach(foe) + HIT_ROOM) {
 			mob.doHurtTarget((ServerLevel) mob.level(), foe);
 		}
 	}
@@ -257,7 +264,8 @@ public final class ClimbDriver implements AnimalRoutine {
 		Defend defend = routine.defend();
 		LivingEntity by = mob.getLastHurtByMob();
 		int at = mob.getLastHurtByMobTimestamp();
-		if (defend == null || foe == null && (by == null || at <= answered)) {
+		if (defend == null || foe == null && (by == null || at <= answered
+				|| !GroundRoutine.mayStand(mob, routine.young()))) {
 			return false;
 		}
 		boolean busy = mob.action() != null || mob.hasWaiting();
@@ -284,7 +292,8 @@ public final class ClimbDriver implements AnimalRoutine {
 		foe = by;
 		if (busy) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
-		} else if (mob.distanceTo(foe) <= reach(foe)) {
+		} else if (mob.distanceTo(foe) <= mob.reach(foe) + (climb.inTree() ? HIT_ROOM : 0)) {
+			// In its tree it goes no nearer, so it strikes at all its hit would land on.
 			mob.stopMove();
 			climb.face(foe.position().subtract(mob.position()));
 			mob.play(defend.strike());
@@ -293,11 +302,6 @@ public final class ClimbDriver implements AnimalRoutine {
 			mob.move(foe.position(), defend.speed());
 		}
 		return true;
-	}
-
-	/** Centre to centre, where the strike's travel meets the other's side: the ground routine's. */
-	private double reach(LivingEntity other) {
-		return (mob.getBbWidth() + other.getBbWidth()) / 2 + 1;
 	}
 
 	private void decide(long dayTime) {
@@ -310,18 +314,18 @@ public final class ClimbDriver implements AnimalRoutine {
 		if (inTree && !climb.feet().equals(mob.blockPosition())) {
 			reason = "back from the rim of its crown";
 			choose(Choice.CLIMB, routine.climb());
-			climb.go(List.of(climb.feet()));
+			climb.go(List.of(Place.at(climb.feet())));
 			return;
 		}
 		// Under its crown or on a trunk it can neither sleep nor wander.
-		List<BlockPos> top = climb.holding() ? climb.toFloor() : null;
+		List<Place> top = climb.holding() ? climb.toFloor() : null;
 		if (top != null) {
 			reason = "back up to its crown";
 			choose(Choice.CLIMB, routine.climb());
 			climb.go(top);
 			return;
 		}
-		List<BlockPos> toParent = inTree ? toParent() : null;
+		List<Place> toParent = inTree ? toParent() : null;
 		if (toParent != null) {
 			reason = "to its parent";
 			choose(Choice.WANDER, "follow_parent");
@@ -329,7 +333,7 @@ public final class ClimbDriver implements AnimalRoutine {
 			return;
 		}
 		wanderDue |= inTree && random.nextDouble() < THINK / (routine.minutes() * 60 * SECOND);
-		List<BlockPos> up = inTree ? null : climb.up(mob.blockPosition());
+		List<Place> up = inTree ? null : climb.up(mob.blockPosition());
 		// Else it could lie down before its first look.
 		recovery.watch();
 		String noRest = recovery.noRest();
@@ -364,15 +368,15 @@ public final class ClimbDriver implements AnimalRoutine {
 
 	/** To a place under a branch, where {@link #tick} starts its clip once it is there. */
 	private void goHang() {
-		List<BlockPos> way = climb.toBranch(home, routine.wander().radius());
-		if (way == null) {
+		List<List<Place>> ways = climb.toBranches(home, routine.wander().radius());
+		if (ways.isEmpty()) {
 			reason += ", no branch to hang under";
 			nextHang = mob.tickCount + NO_BRANCH;
 			choose(null, null);
 			return;
 		}
 		toHang = true;
-		climb.go(way);
+		climb.go(ways.get(random.nextInt(ways.size())));
 	}
 
 	/** To the nearest trunk, or anywhere on the ground with none in range or no way to it. */
@@ -470,7 +474,7 @@ public final class ClimbDriver implements AnimalRoutine {
 			mob.release();
 		} else if (current == Choice.HANG && !climb.underBranch(mob.blockPosition())) {
 			reason = "its branch is gone";
-			mob.release();
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		} else if (--holdLeft <= 0) {
 			if (current == Choice.FEED) {
 				hunger = 0;

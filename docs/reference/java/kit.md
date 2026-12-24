@@ -28,7 +28,7 @@ each kind of plan the [compilers](../../tools/plan-compilers.md) write.
 |---|---|---|
 | Ground | `AnimalRoutines.ground` | `GroundPlan`, `GroundRoutine`, `GroundFood`, `GroundFlee`, `GroundRefuge`, `GroundRestPlace`, `GroundCalls`, `GroundClimb`, `GroundPastimes`, `GroundCrossing`, `GroundWaterWander`, `GroundSeason`, `GroundTime` |
 | Water | `.swim` | `SwimRoutine`, `SwimDriver`, `SwimThreats`, `SwimCalls`, `WaterWay`, `WaterHuntDriver` |
-| Soaring | `.flight` | `FlightRoutine`, `FlightDriver`, `FlightThreats`, `StoopDriver`, `PerchPastime`, `OpenAir`, `AirFollow` |
+| Soaring | `.flight` | `FlightRoutine`, `FlightDriver`, `FlightThreats`, `StoopDriver`, `PerchPastime`, `AirFollow`, `Wings` with `AirSpace`, `Lookout`, `Approach`, `TakeOff`, `Skid`, `FlightClips` |
 | On the wing | `.flit` | `FlitRoutine`, `FlitDriver`, `FlitGround` |
 | In the crowns | `.climb` | `ClimbRoutine`, `ClimbDriver`, `TreeClimb` |
 

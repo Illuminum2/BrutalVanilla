@@ -21,11 +21,6 @@ import org.jspecify.annotations.Nullable;
  */
 public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 	/**
-	 * Blocks from the centre of a soaring circle. shortcut: no plan or template gives one; a vulture's thermal is some
-	 * tens of metres across, so this is a provisional lab number.
-	 */
-	public static final double SOAR_RADIUS = 16;
-	/**
 	 * Blocks within which it stands at the food: also at a corner beside it, 1.41 off, where another is on it, as a walk
 	 * ends up to 0.2 short of its goal.
 	 */
@@ -172,14 +167,8 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 		return new FlightRoutine(soar, new Feed(eatKill, -1, within), flyTo, rest);
 	}
 
-	/** The point on its circle at {@code angle} (radians) round a centre, {@code height} above {@code groundY}. */
-	public double[] soarTarget(double centreX, double groundY, double centreZ, double angle) {
-		return new double[] {centreX + Math.cos(angle) * SOAR_RADIUS, groundY + soar.height,
-				centreZ + Math.sin(angle) * SOAR_RADIUS};
-	}
-
-	/** The angle one tick later at {@code speed} blocks per tick, always the same way round. */
-	public double nextAngle(double angle, double speed) {
-		return angle + speed / SOAR_RADIUS;
+	/** Blocks over the ground it soars at. */
+	public double soarHeight() {
+		return soar.height;
 	}
 }

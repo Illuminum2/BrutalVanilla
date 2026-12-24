@@ -20,7 +20,7 @@ senses = { sight = "good", eyes = "side", hearing = "good" }
 
 [profile.moves]
 ground = { walk = 0.43 }        # walk from profile.top
-fly = { fly = 9.8 }             # fly from profile.top
+fly = { fly = 13.0 }             # fly from profile.top
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 0.5                    # behaviour.md: 0.2 to 0.5 m/s feeding
@@ -30,6 +30,13 @@ fly = 20                        # behaviour.md: short bursts of 10 to 20 m/s
 sex = "female"
 mass = 2.0                      # behaviour.md: half the cock's weight
 bold = 0.15
+
+[profile.wings]
+span = 1.15                        # m, estimate: 0.9 to 1.25 m
+area = 0.19                        # m2, both wings and the body between; estimate: short, broad wings under a heavy body
+burst = 6                          # s at full power; estimate
+stamina = 1.2                      # times the power of level flight it can hold; estimate
+style = "burster"
 
 [profile.young]
 mass = 0.3                      # estimate: a chick of a few weeks
@@ -67,7 +74,7 @@ starts = { all = [{ hunger_above = 0.3 }, { season = "summer" }] }
 leave = { action = "take_off" }
 move = { gait = "fly" }
 arrive = { action = "land" }
-distance = [8, 30]
+distance = [40, 80]             # a burst up and a long low glide; estimate, the real one goes further
 into = "tree"
 
 # The cock's display: tail fanned, neck up, at dawn in spring.

@@ -19,6 +19,7 @@
 #   [hearing.<name>]    sense classes for profile.senses.hearing: range in blocks
 #   [season.<name>]     the calendar's seasons, which a plan's [seasons] names map to
 #   [speed]             the rule that turns a real top speed into a game speed
+#   [dive]              the rule that turns a real dive's length into a game dive's
 #   [player]            the player's profile, a row of the food web like any mob's
 #
 # To add a name, look for an existing one first; a new name needs the owner's word.
@@ -272,10 +273,20 @@ means = "Winter"
 # mode never exceeds its cap. Slower gaits are authored freely below the top.
 [speed]
 reference = 6.5                 # m/s that map to the player's sprint
-exponent = 0.5                  # compression above the reference: game = sprint * (real / reference) ** exponent
+# compression above the reference: game = sprint * (real / reference) ** exponent; less in the air, where birds
+# with the wings and weight of real ones stall and circle by their speed (docs/behaviour/working/flight.md)
+exponent = { ground = 0.5, swim = 0.5, fly = 0.75, climb = 0.5 }
 cap = { ground = 12, swim = 10, fly = 16, climb = 4 }   # the most any mob gets per mode
 tolerance = 0.05                # a top gait may be this fraction off the scaled value
 rising = ["walk", "trot", "run"]   # where a mode has these gaits, their speeds rise in this order
+
+# The dive rule (docs/behaviour/plan-format/numbers-and-checker.md#choosing-numbers). A plan states how long
+# the real animal's ordinary feeding dive lasts, in seconds (profile.dive). Up to the reference it lasts as
+# long in the game; above it, it grows with the real time to the power `exponent`, so a seal stays down far
+# longer than a platypus and nothing for an hour.
+[dive]
+reference = 40                  # seconds that last as long in the game
+exponent = 0.4
 
 # The player, seen by every mob as a mob is (design.md#2). Its gaits are the game's: walk,
 # sprint and swim. It can take anything, from any distance, which makes it a threat to every mob

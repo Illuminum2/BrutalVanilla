@@ -12,6 +12,7 @@ zones = ["shallows"]
 social = { form = "colony", size = [5, 60] }   # estimate: hauls out together, hunts alone
 active = "any"
 bold = 0.3                      # curious in water, shy on land
+dive = 300                      # estimate: about 5 minutes, at most far longer
 defence = ["size", "claws"]
 senses = { sight = "good", eyes = "front", hearing = "good" }   # estimate
 

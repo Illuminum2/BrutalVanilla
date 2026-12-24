@@ -37,13 +37,14 @@ What the idea leaves open, or the real animal does differently:
 - Sleeping: curled up in a low ball on its belly, the nose tucked down
   to the paws, the tail over back, ears and head like a blanket; on
   waking it stretches long before it moves off.
-- Climbing: the game moves it up the trunk; the animation turns it head
-  up, body flat to the bark, legs spread and gripping in short bursts,
-  tail hanging down as a counterweight. Five quick strides a second
-  (duty 0.5, the old footfall order); a gripping paw slides 2.7 texels
-  down along the body, so it holds still on the bark at 1.7 blocks per
-  second, the plan's climb (#253). The game plays the climb by time, so
+- Climbing: the game moves it along the trunk, up and head first down,
+  and turns the whole animal to the bark; the animation is flat as a gait
+  of the ground, legs spread and gripping in short bursts, tail straight
+  out behind. Five quick strides a second (duty 0.5, the old footfall
+  order); a gripping paw slides 2.7 texels back along the body, so it
+  holds still on the bark at 1.7 blocks per second, the plan's climb (#253). The game plays the climb by time, so
   the paws match the bark only at that speed.
+  Now and then it scampers along the underside of a branch the same way, upside down.
 
 ## Animations
 
@@ -51,7 +52,7 @@ What the idea leaves open, or the real animal does differently:
 |---|---|---|
 | `walk` | moving | four legs; `body` arcs and pitches with each hop; `head` steadies; `tail`, `tail_mid`, `tail_tip`, ears follow late |
 | `run` | fleeing a player | full bound on the legs; `body` stretches and bunches; `tail` streams out behind |
-| `climb` | on a tree trunk | `body` pitched head up; legs spread, gripping in bursts; `tail` hangs down |
+| `climb` | on a tree trunk | `body` low and level; legs spread, gripping in bursts; `tail` straight out behind |
 | `breathe` | always (ambient) | `body` widens and narrows, one breath in 0.8 s |
 | `eat_held` | foraging | `body` sits up; front legs at the mouth, turning; `head` quick bites (the loop); down again |
 | `bury` | burying food | `body` pitched forward; front legs scrape in turn, `head` pushes the food in, the paws pat it down (the loop); `tail` up |

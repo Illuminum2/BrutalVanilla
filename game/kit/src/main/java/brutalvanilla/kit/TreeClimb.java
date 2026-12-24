@@ -2,7 +2,9 @@ package brutalvanilla.kit;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -22,25 +24,77 @@ import org.jspecify.annotations.Nullable;
 /**
  * Server-side, moves one animal in a tree: up a trunk and about its crown, from block to block, straight and without
  * gravity. A trunk is a column of logs with a free column beside it, a crown the leaves and log tops it can stand on.
- * It passes through leaves, as the crown closes round the trunk. Whoever decides where it goes ({@link ClimbDriver},
+ * It passes through leaves, as the crown closes round the trunk. An animal no longer than a block also goes along the
+ * underside of branches, back down, and round their inner and outer corners ({@link #holds}). Whoever decides where it goes ({@link ClimbDriver},
  * {@link GroundClimb}) calls {@link #tick} every tick.
  *
- * <p>It has gravity again as soon as something carries it, or when no log or leaf is left round it: then it falls. The
- * way is not saved, only that it has no gravity: its owner calls {@link #resume} or gives it its gravity back.
+ * <p>It has gravity on a level step from one floor to the next, where it moves in a gait of the ground. Onto a floor one
+ * block higher or lower next to it it hops, and only climbs the rest of its way. It has it for good as soon as something
+ * carries it at the end, or when no log or leaf is left round it or in reach of its claws: then it falls. The way is
+ * not saved, only that it has no gravity and its {@link Surface}: its owner calls {@link #resume} or gives it its gravity back.
  */
 final class TreeClimb {
 	/** Blocks up or down that it looks for the foot of a trunk in, as the ground routine for food. */
 	private static final int LAYERS = 2;
 	/** Highest climb in blocks, and the most blocks of a crown, and in and round one, looked at for a way: they only bound the cost of looking. */
 	private static final int HIGHEST = 64, CROWN = 256, AROUND = 2048;
+	/** The most places of a tree looked at for one to hang at, and how many of the nearest it may choose from. The first bounds the cost, the second is provisional. */
+	private static final int HOLDS = 2048, BRANCHES = 8;
+	/** Ticks a client sees it move later than its surface change, so that it is round a corner as its drawn turn ends. */
+	private static final int LAG = 3;
 	/** Blocks up or down between two neighbouring places of a crown it still climbs. Provisional: no plan gives one. */
 	private static final int STEP = 2;
+	/** Ticks of a hop and how high in blocks it arches, about a jump up one block. Provisional, by eye. */
+	private static final int HOP_TICKS = 10;
+	private static final double HOP_ARCH = 0.4;
+
+	/** What it can hold on to: anything beside or over it. */
+	private static final Direction[] SIDES = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.UP};
+
+	/** A hop from one floor to the next. */
+	private record Hop(Vec3 from, BlockPos to, int age) {
+	}
+
+	/**
+	 * A stop on a way.
+	 *
+	 * @param feet the block its feet are in
+	 * @param side the side of that block it holds on to; null on a floor, and for a way up or down through a crown or
+	 *             beside a trunk, which finds its bark as it goes
+	 */
+	record Place(BlockPos feet, @Nullable Direction side) {
+		static Place at(BlockPos feet) {
+			return new Place(feet, null);
+		}
+	}
+
+	/** From one side of a tree round to the next: from {@code start} by {@code over} to {@code end}, on the {@code next} side. */
+	private record Corner(Surface before, Vec3 start, Vec3 over, Vec3 end, Surface next, int age, int ticks) {
+		Vec3 at() {
+			double done = 2.0 * age / ticks;
+			return done < 1 ? start.lerp(over, done) : over.lerp(end, done - 1);
+		}
+
+		Corner later() {
+			return new Corner(before, start, over, end, next, age + 1, ticks);
+		}
+	}
+
+	/** How a search got to a place: from where, and over which stops, the place itself last. */
+	private record Step(Place from, List<Place> stops) {
+	}
+
 	private final AnimatedMob mob;
 	private final float speed;
-	/** The blocks its feet still go to, in order. */
-	private final Deque<BlockPos> way = new ArrayDeque<>();
+	/** The places it still goes to, in order. */
+	private final Deque<Place> way = new ArrayDeque<>();
 	/** Without gravity, on its way or holding on to the trunk. */
 	private boolean holding;
+	/** On its way along a floor or hopping to the next, on its own feet. */
+	private boolean level;
+	private @Nullable Hop hop;
+	/** The corner before the next place, from when it heads for it. */
+	private @Nullable Corner corner;
 
 	/** @param speed blocks per second, its {@code profile.moves.climb} gait's */
 	TreeClimb(AnimatedMob mob, float speed) {
@@ -50,7 +104,12 @@ final class TreeClimb {
 
 	/** On its way up, down or across. */
 	boolean moving() {
-		return !way.isEmpty();
+		return hop != null || !way.isEmpty();
+	}
+
+	/** The gait it moves in: this one up, down and past what does not carry it, and one of the ground along a floor. */
+	String gait(String climbing) {
+		return level ? mob.rig().gaitFor(speed).name() : climbing;
 	}
 
 	/** In the {@code tree} zone: holding on to a trunk, or on leaves or a log. */
@@ -78,6 +137,9 @@ final class TreeClimb {
 	/** The first tick after a reload: one saved without gravity holds on where it is, and falls if no tree is left there. */
 	void resume() {
 		holding |= mob.isNoGravity();
+		if (holding && mob.surface() == null && underBranch(mob.blockPosition())) {
+			mob.setSurface(new Surface(Direction.UP, mob.getDirection()));
+		}
 	}
 
 	/**
@@ -101,8 +163,9 @@ final class TreeClimb {
 		return holding;
 	}
 
-	void go(List<BlockPos> to) {
+	void go(List<Place> to) {
 		way.clear();
+		corner = null;
 		way.addAll(to);
 		if (!moving()) {
 			return;
@@ -110,15 +173,28 @@ final class TreeClimb {
 		mob.getNavigation().stop();
 		mob.stopMove();
 		holding = true;
-		mob.setNoGravity(true);
+		// Known before the first tick, or it would show the climb for one.
+		hop = hop == null ? nextHop() : hop;
+		level = hop != null || along(way.peek());
+		mob.setNoGravity(!level);
+	}
+
+	/** Whether it goes to that place over a floor, as far as the rim of its own where there is none. */
+	private boolean along(Place to) {
+		BlockPos at = mob.blockPosition();
+		return to.side == null && to.feet.getY() == at.getY() && floor(at);
 	}
 
 	/** Lets go: in the air it falls. */
 	void stop() {
 		way.clear();
+		hop = null;
+		corner = null;
+		level = false;
 		if (holding) {
 			holding = false;
 			mob.setNoGravity(false);
+			mob.setSurface(null);
 		}
 	}
 
@@ -132,30 +208,152 @@ final class TreeClimb {
 		if (!holding) {
 			return true;
 		}
-		BlockPos next = way.isEmpty() ? mob.blockPosition() : way.peek();
+		BlockPos next = hop != null ? hop.to : way.isEmpty() ? mob.blockPosition() : way.peek().feet;
 		if (!mob.isAlive() || !touchesTree(next) || !fits(next)) {
+			stop();
+			return false;
+		}
+		if (!way.isEmpty() && way.peek().side != null && !holds(way.peek())) {
+			// What it was about to hold on to is gone: whoever decides finds another way.
+			way.clear();
+			corner = null;
+		}
+		if (!moving() && hangs() && !carries(mob.blockPosition().above()) && steps(here()).isEmpty()) {
 			stop();
 			return false;
 		}
 		mob.setDeltaMovement(Vec3.ZERO);
 		mob.resetFallDistance();
 		double left = speed / AnimatedMob.TICKS_PER_SECOND;
+		level &= moving();
+		if (hop == null && goes) {
+			hop = nextHop();
+		}
+		if (hop != null) {
+			hop(hop);
+			left = 0;
+		}
 		while (goes && moving() && left > 0) {
-			BlockPos to = way.peek();
-			Vec3 step = place(to).subtract(mob.position());
+			Place to = way.peek();
+			corner = corner == null ? corner(to) : corner;
+			if (corner != null && corner.age > 0) {
+				round(corner);
+				break;
+			}
+			Vec3 target = corner == null ? place(to) : corner.start;
+			Vec3 step = target.subtract(mob.position());
 			double length = step.length();
-			face(to, step);
-			Vec3 at = length <= left ? place(to) : mob.position().add(step.scale(left / length));
+			level = to.side == null && step.y == 0 && floor(mob.blockPosition());
+			Surface surface = level ? null : corner != null ? corner.before
+					: to.side != null ? along(to.side, step) : surface(to.feet, step);
+			if (to.side == null) {
+				face(to.feet, step);
+			} else {
+				face(surface);
+			}
+			mob.setSurface(surface);
+			Vec3 at = length <= left ? target : mob.position().add(step.scale(left / length));
 			mob.setPos(at.x, at.y, at.z);
 			left -= length;
+			if (left >= 0 && corner != null) {
+				round(corner);
+				break;
+			}
 			if (left >= 0) {
 				way.remove();
+				hop = nextHop();
+				if (hop != null) {
+					break;
+				}
 			}
 		}
-		if (!moving() && floor(mob.blockPosition())) {
-			stop();
+		mob.setNoGravity(!level);
+		if (!moving() && !hangs()) {
+			if (floor(mob.blockPosition())) {
+				stop();
+			} else {
+				mob.setSurface(held(mob.blockPosition()));
+			}
 		}
 		return true;
+	}
+
+	/** On the underside of a branch, back down. */
+	private boolean hangs() {
+		Surface surface = mob.surface();
+		return surface != null && surface.towards() == Direction.UP;
+	}
+
+	/**
+	 * The corner between the side it is on and the next place's, null with none: an inner one within its block, from a
+	 * trunk to the branch over it and back, and an outer one round the end of a branch. It starts where the front of its
+	 * body is at the edge and ends where its rear is past it, as {@link BodyTurn} draws it.
+	 */
+	private @Nullable Corner corner(Place to) {
+		Surface now = mob.surface();
+		if (now == null || to.side == null || (now.towards() == Direction.UP) == (to.side == Direction.UP)
+				|| now.towards().getAxis().isVertical() && to.side.getAxis().isVertical()) {
+			return null;
+		}
+		boolean fromUnder = now.towards() == Direction.UP;
+		Direction wall = fromUnder ? to.side : now.towards();
+		boolean inner = to.feet.equals(mob.blockPosition());
+		double length = mob.bodyLength(), width = mob.getBbWidth();
+		Vec3 out = wall.getOpposite().getUnitVec3();
+		// The branch's edge at the bottom of the block under it.
+		Vec3 edge = Vec3.atBottomCenterOf(inner || !fromUnder ? to.feet : mob.blockPosition()).add(out.scale(inner ? -0.5 : 0.5));
+		Vec3 under = edge.add(out.scale(inner ? length / 2 : -length / 2));
+		Vec3 beside = edge.add(out.scale(width / 2)).add(0, inner ? 1 - length : 1, 0);
+		Vec3 over = inner ? under.lerp(beside, 0.5) : beside.add(0, -1, 0);
+		Direction heading = fromUnder ? inner ? Direction.DOWN : Direction.UP : inner ? wall.getOpposite() : wall;
+		Surface next = new Surface(to.side, heading);
+		Surface before = new Surface(now.towards(), inner ? to.side : next.out());
+		return new Corner(before, fromUnder ? under : beside, over, fromUnder ? beside : under, next, 0,
+				Math.max(1, BodyTurn.ticks(mob, before, next) - LAG));
+	}
+
+	/** One tick on round it. */
+	private void round(Corner now) {
+		mob.setSurface(now.next);
+		face(now.next);
+		Corner later = now.later();
+		Vec3 at = later.at();
+		mob.setPos(at.x, at.y, at.z);
+		corner = later.age < later.ticks ? later : null;
+	}
+
+	/** Whether it is faster on the ground than on a trunk: one that is not only crawls there, and climbs even one block. */
+	private boolean hops() {
+		return mob.rig().gaitSpeed(mob.rig().gaitFor(Float.MAX_VALUE)) > speed;
+	}
+
+	/** The hop its way goes on with, taken off the way; null where it goes on otherwise. */
+	private @Nullable Hop nextHop() {
+		if (way.size() < 2 || !hops() || !floor(mob.blockPosition())) {
+			return null;
+		}
+		BlockPos from = mob.blockPosition();
+		Place over = way.remove();
+		BlockPos to = way.peek().feet;
+		BlockPos step = to.subtract(from);
+		if (Math.abs(step.getY()) == 1 && Math.abs(step.getX()) + Math.abs(step.getZ()) == 1 && way.peek().side == null && floor(to)) {
+			way.remove();
+			return new Hop(mob.position(), to, 0);
+		}
+		way.addFirst(over);
+		return null;
+	}
+
+	/** One tick on through the air, and down on the other floor at the end. */
+	private void hop(Hop now) {
+		Vec3 to = place(Place.at(now.to));
+		double done = (now.age + 1.0) / HOP_TICKS;
+		Vec3 at = now.from.lerp(to, done).add(0, 4 * HOP_ARCH * done * (1 - done), 0);
+		face(to.subtract(now.from));
+		mob.setSurface(null);
+		mob.setPos(at.x, at.y, at.z);
+		level = true;
+		hop = now.age + 1 < HOP_TICKS ? new Hop(now.from, now.to, now.age + 1) : null;
 	}
 
 	/**
@@ -185,19 +383,19 @@ final class TreeClimb {
 	}
 
 	/** The way to the ground down the nearest trunk of its crown within these blocks, null with none. */
-	@Nullable List<BlockPos> down(double range) {
+	@Nullable List<Place> down(double range) {
 		BlockPos start = feet();
-		Map<BlockPos, List<BlockPos>> places = new LinkedHashMap<>();
+		Map<BlockPos, List<Place>> places = new LinkedHashMap<>();
 		places.put(start, List.of());
 		places.putAll(crown(start, range));
 		for (var place : places.entrySet()) {
 			List<BlockPos> tops = new ArrayList<>(List.of(place.getKey()));
 			Direction.Plane.HORIZONTAL.forEach(side -> tops.add(place.getKey().relative(side)));
 			for (BlockPos top : tops) {
-				List<BlockPos> way = new ArrayList<>(place.getValue());
+				List<Place> way = new ArrayList<>(place.getValue());
 				BlockPos at = top;
 				while (fits(at) && way.size() < HIGHEST + CROWN) {
-					way.add(at);
+					way.add(Place.at(at));
 					if (floor(at) && !inTree(at)) {
 						return way;
 					}
@@ -212,43 +410,185 @@ final class TreeClimb {
 	}
 
 	/**
-	 * The way to a place to hang under a branch, null with none: the nearest place of its crown with one right overhead,
-	 * else out from the trunk just under the crown. Empty when it is at one.
+	 * The ways to places to hang under a branch, back down along the tree all the way: the nearest within {@code range}
+	 * blocks across of {@code home}. Only an empty one when it is at such a place, none with no such place.
 	 */
-	@Nullable List<BlockPos> toBranch(BlockPos home, double range) {
-		if (underBranch(mob.blockPosition())) {
-			return List.of();
-		}
-		for (var place : crown(home, range).entrySet()) {
-			if (underBranch(place.getKey())) {
-				return place.getValue();
-			}
-		}
-		List<BlockPos> down = down(range);
-		for (int i = 0; down != null && i < down.size(); i++) {
-			for (Direction side : Direction.Plane.HORIZONTAL) {
-				BlockPos out = down.get(i).relative(side);
-				if (carries(down.get(i).above()) && underBranch(out)) {
-					List<BlockPos> way = new ArrayList<>(down.subList(0, i + 1));
-					way.add(out);
-					return way;
-				}
-			}
-		}
-		return null;
+	List<List<Place>> toBranches(BlockPos home, double range) {
+		return along(at -> at.side == Direction.UP && underBranch(at.feet), BRANCHES,
+				at -> Math.hypot(at.feet.getX() - home.getX(), at.feet.getZ() - home.getZ()) <= range);
 	}
 
-	/** The shortest way through free blocks and leaves to a place of the tree that carries it, null with none. */
-	@Nullable List<BlockPos> toFloor() {
+	/**
+	 * The way to a place of the tree that carries it, null with none: along the tree for one that {@link #holds} on to
+	 * every side, else the shortest through free blocks and leaves.
+	 */
+	@Nullable List<Place> toFloor() {
+		if (!mob.position().equals(place(Place.at(feet()))) || !floor(feet())) {
+			List<List<Place>> ways = along(at -> at.side == null && inTree(at.feet) && floor(at.feet), 1, at -> true);
+			if (!ways.isEmpty()) {
+				return ways.getFirst();
+			}
+		}
 		return round(at -> inTree(at) && floor(at));
 	}
 
 	/** The shortest such way to the ground, null with none: round the branches where {@link #down} finds none straight down. */
-	@Nullable List<BlockPos> toGround() {
+	@Nullable List<Place> toGround() {
 		return round(at -> !inTree(at) && floor(at));
 	}
 
-	private @Nullable List<BlockPos> round(Predicate<BlockPos> there) {
+	/** The ways along the tree to the nearest places that are {@code there}, so many at most, over places {@code within}. */
+	private List<List<Place>> along(Predicate<Place> there, int most, Predicate<Place> within) {
+		List<List<Place>> ways = new ArrayList<>();
+		if (mob.bodyLength() > 1) {
+			return ways;
+		}
+		Place start = here();
+		if (there.test(start)) {
+			return List.of(List.of());
+		}
+		Map<Place, Step> cameFrom = new HashMap<>();
+		cameFrom.put(start, new Step(start, List.of()));
+		Deque<Place> open = new ArrayDeque<>(List.of(start));
+		while (!open.isEmpty() && cameFrom.size() < HOLDS && ways.size() < most) {
+			Place at = open.remove();
+			if (there.test(at)) {
+				Deque<Place> way = new ArrayDeque<>();
+				for (Place stop = at; !stop.equals(start); stop = cameFrom.get(stop).from) {
+					cameFrom.get(stop).stops.reversed().forEach(way::push);
+				}
+				ways.add(List.copyOf(way));
+			}
+			for (List<Place> stops : steps(at)) {
+				Place next = stops.getLast();
+				if (!cameFrom.containsKey(next) && within.test(next)) {
+					cameFrom.put(next, new Step(at, stops));
+					open.add(next);
+				}
+			}
+		}
+		return ways;
+	}
+
+	/** Where it holds on: the side it is on or, with none yet, one beside or over it, a log before leaves; none on a floor. */
+	private Place here() {
+		BlockPos feet = feet();
+		Surface surface = mob.surface();
+		if (surface != null) {
+			return new Place(feet, surface.towards());
+		}
+		if (floor(feet)) {
+			return Place.at(feet);
+		}
+		return Arrays.stream(SIDES).map(side -> new Place(feet, side)).filter(this::holds)
+				.min(Comparator.comparing(at -> !log(at.feet.relative(at.side)))).orElse(Place.at(feet));
+	}
+
+	/**
+	 * Whether it can hold on there: to a log or leaves beside it, among leaves too, or over it in a free block. An animal
+	 * longer than a block has no room to turn at the corners between them.
+	 */
+	private boolean holds(Place at) {
+		return carries(at.feet.relative(at.side)) && fits(at.feet) && (at.side != Direction.UP || !leaves(at.feet));
+	}
+
+	/** Whether its body has room here in the open. */
+	private boolean free(BlockPos feet) {
+		return fits(feet) && !leaves(feet);
+	}
+
+	/** Each next place along the tree from one of its places, with the stops on the way there. */
+	private List<List<Place>> steps(Place from) {
+		List<List<Place>> steps = new ArrayList<>();
+		BlockPos feet = from.feet;
+		if (from.side != null && !carries(feet.relative(from.side)) || from.side == null && !floor(feet)) {
+			reachOver(feet, steps);
+		} else if (from.side == null) {
+			fromFloor(feet, steps);
+		} else if (from.side == Direction.UP) {
+			fromUnder(feet, steps);
+		} else {
+			fromBark(feet, from.side, steps);
+		}
+		return steps;
+	}
+
+	/** What it held on to is gone: whatever it can hold on to or stand on from the next blocks. */
+	private void reachOver(BlockPos feet, List<List<Place>> steps) {
+		for (Direction to : Direction.values()) {
+			BlockPos next = feet.relative(to);
+			addFloor(steps, next);
+			for (Direction side : SIDES) {
+				addHold(steps, new Place(next, side));
+			}
+		}
+	}
+
+	/** Over the crown, down among its leaves along a log, and over its rim down the side of what it stands on. */
+	private void fromFloor(BlockPos feet, List<List<Place>> steps) {
+		BlockPos below = feet.below();
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			steps.addAll(overCrown(feet, side));
+			if (logBelow(below, side)) {
+				addHold(steps, new Place(below, side));
+			}
+			BlockPos rim = feet.relative(side);
+			if (carries(below) && free(rim) && free(rim.below())) {
+				steps.add(List.of(Place.at(rim), new Place(rim.below(), side.getOpposite())));
+			}
+		}
+	}
+
+	/** Whether these leaves lead down to a log on that side: a search of each way through a big crown would never end. */
+	private boolean logBelow(BlockPos leaves, Direction side) {
+		BlockPos at = leaves;
+		while (leaves(at) && !log(at.relative(side))) {
+			at = at.below();
+		}
+		return leaves(at);
+	}
+
+	/** On under the branch, round its end up its side, and onto the trunk or branch beside it. */
+	private void fromUnder(BlockPos feet, List<List<Place>> steps) {
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			BlockPos next = feet.relative(side);
+			addHold(steps, new Place(next, Direction.UP));
+			addHold(steps, new Place(feet, side));
+			if (free(next) && free(next.above())) {
+				addHold(steps, new Place(next.above(), side.getOpposite()));
+			}
+		}
+	}
+
+	/** Up and down, onto a floor over it, onto the underside of a branch over it, and round the lower end of its own. */
+	private void fromBark(BlockPos feet, Direction side, List<List<Place>> steps) {
+		BlockPos above = feet.above(), below = feet.below(), top = above.relative(side);
+		addFloor(steps, feet);
+		addFloor(steps, above);
+		if (fits(above) && inTree(top) && floor(top) && fits(top)) {
+			steps.add(List.of(Place.at(above), Place.at(top)));
+		}
+		addHold(steps, new Place(above, side));
+		addHold(steps, new Place(feet, Direction.UP));
+		addHold(steps, new Place(below, side));
+		if (free(feet) && free(below)) {
+			addHold(steps, new Place(below.relative(side), Direction.UP));
+		}
+	}
+
+	private void addHold(List<List<Place>> steps, Place to) {
+		if (holds(to)) {
+			steps.add(List.of(to));
+		}
+	}
+
+	private void addFloor(List<List<Place>> steps, BlockPos to) {
+		if (inTree(to) && floor(to) && fits(to)) {
+			steps.add(List.of(Place.at(to)));
+		}
+	}
+
+	private @Nullable List<Place> round(Predicate<BlockPos> there) {
 		BlockPos start = feet();
 		Map<BlockPos, BlockPos> cameFrom = new HashMap<>();
 		cameFrom.put(start, start);
@@ -256,9 +596,9 @@ final class TreeClimb {
 		while (!open.isEmpty() && cameFrom.size() < AROUND) {
 			BlockPos at = open.remove();
 			if (there.test(at)) {
-				Deque<BlockPos> way = new ArrayDeque<>();
+				Deque<Place> way = new ArrayDeque<>();
 				for (BlockPos step = at; !step.equals(start); step = cameFrom.get(step)) {
-					way.push(step);
+					way.push(Place.at(step));
 				}
 				return List.copyOf(way);
 			}
@@ -283,25 +623,25 @@ final class TreeClimb {
 	 * The way up the trunk beside these feet, null with none: up along the logs, on through the leaves over it to the top of
 	 * them, or onto the trunk's own top when it is bare. Under something solid it ends there, holding on.
 	 */
-	@Nullable List<BlockPos> up(BlockPos foot) {
+	@Nullable List<Place> up(BlockPos foot) {
 		for (Direction towards : Direction.Plane.HORIZONTAL) {
 			if (!log(foot.relative(towards)) || !log(foot.above().relative(towards))) {
 				// A stump or a fallen log is no trunk.
 				continue;
 			}
-			List<BlockPos> up = new ArrayList<>();
+			List<Place> up = new ArrayList<>();
 			BlockPos at = foot;
 			while (up.size() < HIGHEST && fits(at.above())) {
 				BlockPos above = at.above();
 				boolean trunk = log(above.relative(towards));
 				if (!trunk && !leaves(at) && !leaves(above)) {
 					if (!carries(at.below()) && fits(above.relative(towards))) {
-						up.add(above);
-						up.add(above.relative(towards));
+						up.add(Place.at(above));
+						up.add(Place.at(above.relative(towards)));
 					}
 					break;
 				}
-				up.add(above);
+				up.add(Place.at(above));
 				at = above;
 			}
 			if (!up.isEmpty()) {
@@ -312,37 +652,50 @@ final class TreeClimb {
 	}
 
 	/** Each place of the crown it can get to within {@code range} blocks across of {@code home}, with the way there. */
-	Map<BlockPos, List<BlockPos>> crown(BlockPos home, double range) {
+	Map<BlockPos, List<Place>> crown(BlockPos home, double range) {
 		BlockPos start = feet();
-		Map<BlockPos, List<BlockPos>> ways = new LinkedHashMap<>();
+		Map<BlockPos, List<Place>> ways = new LinkedHashMap<>();
 		ways.put(start, List.of());
 		Deque<BlockPos> open = new ArrayDeque<>(ways.keySet());
 		while (!open.isEmpty() && ways.size() < CROWN) {
 			BlockPos from = open.remove();
 			for (Direction side : Direction.Plane.HORIZONTAL) {
-				for (int dy = -STEP; dy <= STEP; dy++) {
-					BlockPos to = from.relative(side).above(dy);
-					if (ways.containsKey(to) || Math.hypot(to.getX() - home.getX(), to.getZ() - home.getZ()) > range
-							|| leaves(to) || !carries(to.below())) {
+				for (List<Place> stops : overCrown(from, side)) {
+					BlockPos to = stops.getLast().feet;
+					if (ways.containsKey(to) || Math.hypot(to.getX() - home.getX(), to.getZ() - home.getZ()) > range) {
 						continue;
 					}
-					// Up its own column and across, or across and down the other one.
-					List<BlockPos> way = new ArrayList<>(ways.get(from));
-					for (int y = 1; y <= dy; y++) {
-						way.add(from.above(y));
-					}
-					for (int y = Math.max(dy, 0); y >= dy; y--) {
-						way.add(from.relative(side).above(y));
-					}
-					if (way.subList(ways.get(from).size(), way.size()).stream().allMatch(this::fits)) {
-						ways.put(to, way);
-						open.add(to);
-					}
+					List<Place> way = new ArrayList<>(ways.get(from));
+					way.addAll(stops);
+					ways.put(to, way);
+					open.add(to);
 				}
 			}
 		}
 		ways.remove(start);
 		return Collections.unmodifiableMap(ways);
+	}
+
+	/** To the places of the crown on that side of one: up its own column and across, or across and down the other one. */
+	private List<List<Place>> overCrown(BlockPos from, Direction side) {
+		List<List<Place>> steps = new ArrayList<>();
+		for (int dy = -STEP; dy <= STEP; dy++) {
+			BlockPos to = from.relative(side).above(dy);
+			if (leaves(to) || !carries(to.below())) {
+				continue;
+			}
+			List<Place> stops = new ArrayList<>();
+			for (int y = 1; y <= dy; y++) {
+				stops.add(Place.at(from.above(y)));
+			}
+			for (int y = Math.max(dy, 0); y >= dy; y--) {
+				stops.add(Place.at(from.relative(side).above(y)));
+			}
+			if (stops.stream().allMatch(stop -> fits(stop.feet))) {
+				steps.add(stops);
+			}
+		}
+		return steps;
 	}
 
 	/** Leaves on the block it is in or next to it, which it can reach to eat. */
@@ -356,26 +709,82 @@ final class TreeClimb {
 		return !leaves(feet) && !level().getBlockState(under).getCollisionShape(level(), under).isEmpty();
 	}
 
-	/** Where its feet are in a block: in the middle on a floor, against the bark on a trunk. */
-	private Vec3 place(BlockPos feet) {
+	/**
+	 * Where its feet are in a block: in the middle on a floor and under a branch, against the bark on a trunk. At the foot of one it comes
+	 * down as far out as its body behind it needs, where there is room.
+	 */
+	private Vec3 place(Place at) {
+		BlockPos feet = at.feet;
 		Vec3 middle = Vec3.atBottomCenterOf(feet);
-		if (!floor(feet)) {
-			Direction bark = besideLog(feet);
-			if (bark != null) {
-				return middle.add(bark.getUnitVec3().scale(Math.max(0, 0.5 - mob.getBbWidth() / 2)));
-			}
+		Direction bark = at.side == null ? besideLog(feet) : at.side;
+		if (bark == null || bark == Direction.UP) {
+			return middle;
 		}
-		return middle;
+		if (at.side != null || !floor(feet)) {
+			return middle.add(bark.getUnitVec3().scale(Math.max(0, 0.5 - mob.getBbWidth() / 2)));
+		}
+		Vec3 out = middle.add(bark.getOpposite().getUnitVec3().scale(Math.max(0, (mob.bodyLength() - 1) / 2)));
+		boolean room = !inTree(feet) && floor(BlockPos.containing(out))
+				&& level().noCollision(mob, mob.getBoundingBox().move(out.subtract(mob.position())));
+		return room ? out : middle;
 	}
 
-	/** Turns to where it goes, or going up or down to the bark. */
+	/** Turns to where it goes, going up to the bark and going down away from it, as it steps off there. */
 	private void face(BlockPos to, Vec3 step) {
 		Vec3 ahead = step;
 		if (step.horizontalDistance() < Math.abs(step.y)) {
 			Direction bark = besideLog(to);
-			ahead = bark == null ? step : bark.getUnitVec3();
+			ahead = bark == null ? step : (step.y > 0 ? bark : bark.getOpposite()).getUnitVec3();
 		}
 		face(ahead);
+	}
+
+	/** Turns as it lies on this side: up to the bark and down away from it, as above. */
+	private void face(Surface surface) {
+		Direction ahead = switch (surface.heading()) {
+			case UP -> surface.towards();
+			case DOWN -> surface.out();
+			default -> surface.heading();
+		};
+		face(ahead.getUnitVec3());
+	}
+
+	/** This side with its head the way of the step along it; as it was, or head up or ahead, on a step onto it. */
+	private Surface along(Direction side, Vec3 step) {
+		Vec3 on = step.with(side.getAxis(), 0);
+		Surface now = mob.surface();
+		if (on.lengthSqr() > 1.0E-6) {
+			return new Surface(side, Direction.getApproximateNearest(on));
+		}
+		return now != null && now.towards() == side ? now
+				: new Surface(side, side.getAxis().isVertical() ? mob.getDirection() : Direction.UP);
+	}
+
+	/** What carries it on this step: the trunk's or crown's side it goes along, null on or over the rim of a floor. */
+	private @Nullable Surface surface(BlockPos to, Vec3 step) {
+		if (step.lengthSqr() < 1.0E-6) {
+			return mob.surface();
+		}
+		Direction heading = Direction.getApproximateNearest(step);
+		return heading.getAxis().isHorizontal() && floor(to) ? null : trunk(mob.blockPosition(), to, heading);
+	}
+
+	/** What it holds on to as it stays here: the trunk beside it or the leaves it was on, null with none. */
+	private @Nullable Surface held(BlockPos feet) {
+		Surface now = mob.surface();
+		Surface held = trunk(feet, feet, now == null ? Direction.UP : now.heading());
+		return held != null && log(feet.relative(held.towards())) ? held
+				: now != null && carries(feet.relative(now.towards())) ? now : null;
+	}
+
+	/** The side of either block it goes along: the one it is on already before others, a log before leaves; null with none. */
+	private @Nullable Surface trunk(BlockPos from, BlockPos to, Direction heading) {
+		Surface now = mob.surface();
+		return Direction.Plane.HORIZONTAL.stream().filter(side -> side.getAxis() != heading.getAxis())
+				.filter(side -> carries(from.relative(side)) || carries(to.relative(side)))
+				.min(Comparator.comparing((Direction side) -> !log(from.relative(side)) && !log(to.relative(side)))
+						.thenComparing(side -> now == null || side != now.towards()))
+				.map(side -> new Surface(side, heading)).orElse(null);
 	}
 
 	/** Turns this way, whatever its height. */

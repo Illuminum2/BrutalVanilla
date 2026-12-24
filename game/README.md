@@ -70,6 +70,8 @@ same clip indices. Strided gaits advance by distance. Other gaits use
 elapsed seconds and their plan speeds for selection. Given the other rigs
 (`AnimatedMob.movesBy`), a mob moves in its swim gaits in water and in its
 fly or climb gaits without gravity. They fade in like any other gait.
+On a trunk the climb gait is flat too, and `BodyTurn` turns the animal to it
+([climbers](../docs/behaviour/working/climbers.md#on-the-bark)).
 Navigation in air and water remains the controller's responsibility.
 
 ## Body shape

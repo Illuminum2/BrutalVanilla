@@ -44,14 +44,23 @@ id is its class and method in snake case, and `*` and `?` are wildcards:
 
 ```sh
 (cd game && ./gradlew :lab:runGameTest -PgtFilter='*otter*')
+(cd game && ./gradlew :lab:runGameTest -PgtFilter='*otter_dives*' -PgtRepeat=100)
 gh workflow run check --ref <branch> -f filter='*otter*' -f repeat=10
 ```
 
-The second runs them on CI, ten times over, and nothing else. Its summary
-says how many runs passed and what failed in the others. Use it for anything
-that depends on chance, and to compare two branches. Never commit a filter,
-and never start the full check to see one test. A filter that matches no
-test fails.
+The second runs each a hundred times in one server, the third on CI, ten times
+over, and nothing else. Its summary says how many failed and how. Use them for
+anything that depends on chance, and to compare two branches.
+
+The seeds and ids of the animals a test's code spawns go by its name and the
+repeat, and it always lies the same way across its chunks, which tick out to its
+`padding`. So a failure on some repeats should come again in the next run: find
+its cause, in the test or in the animal, before you widen a bound. Not seeded are
+the level's own `random`, animals born or spawned while the world ticks, and the
+place in the world, which goes by the tests that run beside it.
+
+Never commit a filter, and never start the full check to see one test. A filter
+that matches no test fails.
 
 ## What runs today
 
@@ -79,9 +88,10 @@ leaving poses come from play data. Drive rates are provisional.
 | [Pastimes, groups, calls and hibernation](working/pastimes-groups-and-calls.md) | pastimes, follow the group, calls, hibernate |
 | [Forms and young](working/forms-and-young.md) | forms, young fliers, birth, growing up |
 | [Threats](working/threats.md) | sensing, alert and alarm, warn and defend, fear and waking, deferred responses, flee beside warn or defend, hurrying out an action, flee, flee with the group, refuge |
-| [Escapes, distress and noise](working/threat-answers.md) | into the water, near or far from a place, answers as steps, short flights, boldness and defence, death, distress, hunters come to distress, the noise of a hunt |
+| [Escapes, distress and noise](working/threat-answers.md) | into the water, near or far from a place, answers as steps, short flights, boldness and defence, armour, death, distress, hunters come to distress, the noise of a hunt |
 | [Swimmers](working/swimmers.md) | zones, food and wandering, diving and breath, rest ashore, threats, depth of the zones, groups, pastimes and nesting, walk on the bank, calls, in the lab |
 | [Fliers](working/fliers.md) | soaring, carrion from the air, compiler and lab, stoop, threats in the air, at the rest place, flitting |
+| [Flight](working/flight.md) | using it, the model, take-off and landing, data of a species, what is sent, the clips of a flight, budget |
 | [Climbers and carried young](working/climbers.md) | animals of the crowns, carried young, ground animals that climb |
 | [Carrion, the food signal and fishing](working/carrion-and-fishing.md) | carrion, the food signal, wait and strike, the bear's fishing |
 | [Rut fights and plan steps](working/rut-and-steps.md) | rut fights, a second interaction, the last blocks of a charge, plan steps |

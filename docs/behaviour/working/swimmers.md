@@ -10,18 +10,55 @@ its feet, whether water of its `stay_in` zones lies within its wander's
 `range`, whether its rest's time of day holds (#447's `Gate`) and, when
 rest is due, where its rest place on land (`at`) lies in that range. It
 swims to its wander targets at its `profile.moves.swim` speed and keeps
-afloat, half its height below the surface. Out of its zones it walks
-back to the nearest water in reach, or stays and says there is none.
+afloat at the depth its [body](#how-deep-it-floats) lies at. Out of its zones it walks
+back to the nearest water in reach, or stays and says there is none;
+only a flight moves it on from there ([Threats](#threats)).
 Hungry with none of its food under it, it swims to the nearest within
 that range at its own level, and leaves food it cannot get to for 30
 seconds.
 
+## How deep it floats
+
+How deep an animal lies in the water is measured on its model, not on its
+collision box, whose lower part may be legs. `tools/body_heights.py` takes
+the mean pose of the `swim` clip, or the rest pose without one, and finds
+the largest cube of the body and the frontmost part of the head, where the
+nostrils are (not a skull that begins just behind it). The water comes to
+where the nostrils and the top of the back stay a pixel out; where the head
+hangs low (the turtle, the platypus), half the body is under. A bird floats
+high, with a third of its body under. `tools/lab_species.py` writes the
+height above the feet into the species (`BodyShape.floating`), and
+`SwimDriver.draught` scales it to a young one and never lets the eyes go
+under. Swimmers, ground animals that cross water and one that waits for a
+catch afloat all use it (`FloatingGameTest`).
+
+## How it feeds off the bed
+
+Food on the bed counts in the block above it, but a mouth reaches it at a
+height of its own. `tools/body_heights.py` measures how low the head comes
+over the loop of the clip its `feed` plays, `tools/lab_species.py` writes it
+into the species (`BodyShape.grubbing`), and `SwimDriver` holds the feet
+where that mouth, scaled to a young one, is a pixel inside the bed. An
+animal whose head comes no lower than its feet lies on the bed. In open
+water with no bed within a block (an otter among fish) it eats where it
+came to its food; one that snaps in a clip with no loop has no such height
+(`SwimFoodGameTest`).
+
 ## Diving and breath
 
 A plan with a `surface` dives: it wanders below the surface too
-and finds food down to 8 blocks under it. Below its `air_below` it comes
-up until it has all its breath back; the breath is the game's own air
-supply, as no plan gives one. Under ice, a ledge or a waterfall it swims
+and finds food down to 8 blocks under it. Below its `air_below`, or far down
+as soon as its breath only just lasts the way up (and across to open water
+where something is over it), it comes up, whatever it does, and stays until
+it has all its breath back, which takes a quarter of the dive. How long a
+breath lasts follows from the plan's `profile.dive`, a real feeding dive in
+seconds, by the `[dive]` rule of `style/profile.toml`: up to 40 s as it is,
+longer ones compressed, so in the game a platypus stays down 35 s, an otter
+30 s, a grey seal or orca 90 s, a turtle 96 s, a walrus 103 s and a
+crocodile 118 s. What it holds below `air_below` comes on top as its reserve
+(`tools/lab_species.py`, `BodyShape.breathing`, `AnimatedMob.getMaxAirSupply`;
+`BreathGameTest`). Without a `dive` it has the game's own 15 s. It drowns as
+any animal does, once all of it is gone. Under ice, a ledge or a waterfall it swims
 straight to the nearest open water, first where its body has room, and leaves
 a place it does not get on to for 2 seconds (provisional) for another one.
 With `surface = false` it is a fish: it
@@ -56,7 +93,9 @@ land, it goes back into the water.
 
 ## Threats
 
-An alert and a flee `into` the water
+What counts as a threat is [as on the ground](hunting.md#stalking-and-being-seen):
+a hunter that could take the swimmer counts only as it stalks, charges or, one
+on the ground, is seen about calm, not by its type. An alert and a flee `into` the water
 run together (`SwimThreats`), or wait together with the keys they wait
 for. A `warn` and a `defend` follow [the ground routine's choice](threats.md#warn-and-defend). The
 display plays on land, or in the water for one that never walks (the great
@@ -70,7 +109,10 @@ once the threat was gone for `threat_gone`. A plan without an alert (the
 pike) only flees. Within the flee's `threat_within`, or within `hurt` of
 a hit, it goes to the nearest water at its `move` gait and then swims from
 point to point away from the threat, at its `then` gait or without one at
-its wander's, for the flee's `distance` or `time`. Cornered, it stays. A
+its wander's, for the flee's `distance` or `time`. Cornered, it stays.
+On land with no water in reach, one whose `move` gait walks runs from the
+threat over land instead, finding its way as a ground animal does
+(`GroundFlee`), and turns to water as soon as some is in reach. A
 threat or an alarm wakes a sleeper by its rest's `wake_above`, as on the
 ground, while its threat responses run. With a `group_state` of `fleeing`
 (the grey seal) it also flees what another of its species in sight fled
@@ -80,7 +122,12 @@ first-hand, from where that was last seen (`HerdEscape`, #381).
 
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
-(a provisional number), otherwise `water`. To a water hunter, prey in a hop
+(a provisional number), otherwise `water`. A wading bird (the heron and the
+gull, whose plans name `shallows`) has a stricter measure, `Wading`: its
+belly stays dry, at the height `tools/body_heights.py` takes from the model.
+A whole block of water is then too deep for a heron, and only the thin end of
+flowing water is not; from the bank's edge it
+[fishes as from the shallows](carrion-and-fishing.md#wait-and-strike). To a water hunter, prey in a hop
 with water right under it is still in that water, unless it flies
 (`HoppingPreyGameTest`).
 

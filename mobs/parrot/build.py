@@ -43,8 +43,9 @@ face, F bare face, K bill, 2 wide, the skull's bottom 2 rows, H the hook in fron
 import numpy as np
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, scale, twitch, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, own_scale, pos, rot, scale, wave
 from brutalvanilla.build import Box, Model, Part, mirror
+from brutalvanilla.wingbeat import Beat, SideWing, wing_trims, still, strokes
 
 import texture
 
@@ -55,7 +56,6 @@ COATS = (None, "indigo", "green", "cyan", "grey")
 
 WALK_SWING = 25       # degrees each way: a short-legged bird's waddling step
 STRIDE = {"left": (0.0, 0.70), "right": (0.5, 0.70)}   # behaviour.md, Gait: alternating, each foot down 70 %
-BEAT = 0.25           # s per wing beat: fast and shallow, 4 a second
 WAKE = 7.0            # sleep: the way out begins
 
 
@@ -75,14 +75,15 @@ def legs(move):
 # the hand lifted z degrees (+z up); the body's rest is PERCH, so rot(-PERCH) lays it level. In
 # flight the legs (at the root) swing back under the tail; the tail lines up with the body.
 LEVEL = Pose(body=rot(-PERCH - 5), head=rot(PERCH + 5) + pos(0, 0, -0.5), tail=rot(-TAIL - 5)) | legs(rot(-80, 10, 5))
-SPREAD = LEVEL | wings(rot(0, 90, -90))                      # fly's first frame: wings level, mid-stroke
+BEATING = SideWing(Beat(0.25, slow_down=0.1), raised=2, depth=27, sweep=90, hand=None, give=0.4)   # shallow, 4 a second
+SPREAD = LEVEL | BEATING.pose()                              # fly's first frame: the middle of the downstroke
+GLIDE = LEVEL | wings(rot(0, 84, -86))                       # held out, a little raised and swept back
 CROUCH = Pose(body=rot(-12) + pos(0, -0.6, 0), head=rot(8), tail=rot(-6)) | wings(rot(0, 30, 0))     # take-off: down, wings lifting off the flank
 RAISED = Pose(body=rot(-25) + pos(0, -0.3, 0), head=rot(20)) | wings(rot(0, 90, -40))            # take-off: springing, wings high
 PUSH = Pose(body=rot(-38) + pos(0, 0.8, 0), head=rot(33), tail=rot(-TAIL - 20)) | legs(rot(-30)) | wings(rot(0, 90, -125))
-FLARE = (Pose(body=rot(10), head=rot(-10), tail=rot(-15) + scale(1.8, 1, 1)) | legs(rot(45))
-         | wings(rot(0, 100, -70)))                          # land: body up, tail fanned, wings forward, feet forward
-BRAKE = (Pose(body=rot(15), head=rot(-15), tail=rot(-20) + scale(1.8, 1, 1)) | legs(rot(35))
-         | wings(rot(0, 110, -115)))                         # land: the braking stroke
+BRAKING = Pose(body=rot(12), head=rot(-12), tail=rot(-18) + scale(1.8, 1, 1)) | legs(rot(40))   # body up, tail fanned, feet forward
+FLARE = BRAKING | wings(rot(0, 100, -60))                    # brake and land: wings up and forward
+BRAKE = BRAKING | wings(rot(0, 110, -115))                   # brake and land: the braking stroke
 TOUCH = Pose(body=rot(4), head=rot(-4), tail=rot(-8) + scale(1.4, 1, 1)) | wings(rot(0, 80, -50))
 GIVE = Pose(body=rot(-10) + pos(0, -0.5, 0), head=rot(8), tail=rot(3)) | wings(rot(0, 40, 0))
 # Eating: on the right foot, the left foot holding the food up to the bill, the head down to it.
@@ -125,26 +126,9 @@ def breathe(mob):
 
 
 def fly(mob):
-    """Flapping flight: fast, shallow beats, 4 a second (BEAT), a quick downstroke and a slightly slower
-    upstroke; the body rises a little on each downstroke, the head held level, the tail steering. At
-    0 s every part is in SPREAD, so take_off ends and land starts there."""
-    length = 1.0
-    anim = mob.animation("fly", length, "loop")
-    angle = lambda t: 2 * np.pi * np.asarray(t) / BEAT
-    stroke = lambda t: np.sin(angle(t) + 0.25 * np.sin(angle(t)))           # +1 bottom, -1 top
-    up = lambda t: (1 - np.cos(angle(t))) / 2
-    rise = lambda t: 0.4 * up(t)
-    curve(anim, "body", "rotation", x=lambda t: -PERCH - 5 + 1.5 * np.sin(angle(t)), z=wave(2, length))
-    curve(anim, "body", "position", y=rise)
-    curve(anim, "head", "rotation", x=lambda t: PERCH + 5 - 1.5 * np.sin(angle(t)), z=wave(-1.6, length))
-    curve(anim, "head", "position", y=lambda t: -0.5 * rise(t), z=-0.5)
-    curve(anim, "tail", "rotation", x=lambda t: -TAIL - 5 + 2 * np.sin(angle(t)), y=wave(4, length))
-    for side, sign in (("right", 1), ("left", -1)):
-        curve(anim, f"wing_{side}", "rotation", x=lambda t: 8 * up(t), y=sign * 90,
-              z=lambda t, s=sign: s * (-90 - 32 * stroke(t)))
-        curve(anim, f"wing_{side}", "position", x=lambda t, s=sign: s * 0.4 * np.sin(angle(t)) ** 2)   # the shoulder gives
-        curve(anim, f"leg_{side}", "rotation", x=-80, y=10 * sign, z=5 * sign)
-        curve(anim, f"leg_{side}", "position", y=rise)                    # the legs are at the root: they go with the body
+    """Flapping flight: fast, shallow beats, 4 a second, the head level, the long tail straight behind.
+    The body is still: the way it flies is the game's."""
+    BEATING.fly(mob, LEVEL)
 
 
 def take_off(mob):
@@ -301,6 +285,9 @@ def build():
     walk(mob)
     breathe(mob)
     fly(mob)
+    still(mob, "glide", GLIDE)
+    strokes(mob, "brake", Beat(0.25), FLARE, BRAKE)
+    wing_trims(mob, Pose(tail=rot(-6)) | legs(rot(40)), hand=False)
     take_off(mob)
     land(mob)
     eat_held(mob)

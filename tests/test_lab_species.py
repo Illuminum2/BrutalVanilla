@@ -2,6 +2,7 @@
 runs on the driver that takes it."""
 import io
 import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -10,6 +11,7 @@ from unittest.mock import patch
 
 from helpers import ROOT
 
+import bb2java
 import behaviour_check as bc
 import hunt_plan
 import lab_species
@@ -42,22 +44,52 @@ class LabSpeciesTests(unittest.TestCase):
             lab_species.generate(out)
         renderers = (out / "client/brutalvanilla/lab/client/SpeciesRenderers.java").read_text(encoding="utf-8")
         call = renderers[renderers.index("Species.DONKEY"):].split(";")[0]
+        self.models = (out / "client/brutalvanilla/lab/client/gen/FormModels.java").read_text(encoding="utf-8")
+        self.classes = {p.name: p.read_text(encoding="utf-8") for p in out.rglob("Bison*.java")}
         plan = (out / "main/brutalvanilla/lab/gen/DonkeyPlan.java").read_text(encoding="utf-8")
         self.prey = (out / "main/brutalvanilla/lab/gen/PreyProfiles.java").read_text(encoding="utf-8")
         self.childhoods = (out / "main/brutalvanilla/lab/gen/Childhoods.java").read_text(encoding="utf-8")
         return call, plan, {p.name for p in out.rglob("*.png")}
 
     def test_a_pair_is_extracted_and_named(self):
-        call, _, textures = self.generate()
-        self.assertIn('LabMod.id("textures/entity/donkey_blink.png")', call)
+        _, _, textures = self.generate()
+        self.assertIn('FormModel.of(id("donkey"), "main", "donkey", true, ', self.models)
         self.assertLessEqual({"donkey.png", "donkey_blink.png"}, textures)
 
-    def test_a_missing_pair_passes_null(self):
-        call, _, textures = self.generate(blink=False)
-        self.assertNotIn("blink", call)
-        self.assertIn("null, Set.of(", call)
+    def test_a_missing_pair_is_not_named(self):
+        _, _, textures = self.generate(blink=False)
+        self.assertIn('FormModel.of(id("donkey"), "main", "donkey", false, ', self.models)
         self.assertIn("donkey.png", textures)
         self.assertNotIn("donkey_blink.png", textures)
+
+    def test_a_form_is_drawn_with_its_own_model_textures_and_differing_clips(self):
+        """The bison: its bull is main, its cow and calf move some parts about other points, its old bull does not."""
+        _, _, textures = self.generate()
+        self.assertLessEqual({f"bison_{form}{blink}.png" for form in ("female", "old", "young") for blink in ("", "_blink")},
+                             textures)
+        self.assertIn('FormModel.of(id("bison"), "female", "bison_female", true, BisonFemaleModel::createBodyLayer, '
+                      'FormModel.clips(BisonAnimations.BY_NAME, BisonFemaleAnimations.BY_NAME), 1.0F)', self.models)
+        self.assertIn("BisonOldModel::createBodyLayer, BisonAnimations.BY_NAME, 1.0F)", self.models)
+        self.assertNotIn("BisonOldAnimations.java", self.classes)
+        self.assertLess(self.classes["BisonFemaleAnimations.java"].count("withLength"),
+                        self.classes["BisonAnimations.java"].count("withLength"))
+
+    def test_a_young_model_is_drawn_at_the_main_ones_bulk(self):
+        """The kit's scale by mass is then the only one that makes it small."""
+        self.generate()
+        scale = float(re.search(r"BisonYoungAnimations.BY_NAME\), ([\d.]+)F", self.models)[1])
+        main, young = (lab_species.bulk(bb2java.load(ROOT / f"mobs/bison/{name}.bbmodel", None, bb2java.Log(quiet=True), False))
+                       for name in ("bison", "bison_young"))
+        self.assertAlmostEqual(main, young * scale ** 3, delta=main / 1000)
+
+    def test_a_young_one_without_a_model_is_drawn_as_the_form_it_follows(self):
+        """The red deer's calf as a hind, not as a stag."""
+        with tempfile.TemporaryDirectory() as folder:
+            forms = lab_species.write_forms("red_deer", "RedDeer", True, ["female", "young"], "female", Path(folder),
+                                            Path(folder), "example")
+            self.assertIn('"red_deer_female", true, RedDeerFemaleModel::', forms["young"])
+            self.assertNotIn("young", lab_species.write_forms("red_deer", "RedDeer", True, ["young"], "main", Path(folder),
+                                                              Path(folder), "example"))
 
     def test_prey_is_judged_by_its_form(self):
         self.generate()
@@ -151,8 +183,8 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertIn('"bison", Kind.GROUND, BisonPlay.RIG, null, null,', animals)
         prey = hunt_plan.prey_profiles(ROOT, "bison")
         self.assertIn(prey["main"], animals)
-        self.assertIn(f'Map.entry("young", {prey["young"]})), 1536000)', animals)
-        self.assertIn("BisonAnimations.BY_NAME, true, Set.of(BisonPlan.PLAN.rest().action().clip())", models)
+        self.assertIn(f'Map.entry("young", {prey["young"]})), 1536000, "female", new GroupMakeup(', animals)
+        self.assertRegex(models, r'BY_MOB\.get\("bison"\),\s+Set\.of\(BisonPlan\.PLAN\.rest\(\)\.action\(\)\.clip\(\)\)')
         self.assertLessEqual({mob + suffix for mob in mobs for suffix in (".png", "_blink.png")}, textures)
         for path, text in java.items():
             package = "com.example.animals" + (".client" if path.startswith("client") else "")
@@ -167,6 +199,10 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertEqual("new Ride.Plan(1, true, null, true, null, true)", java)
         self.assertEqual("null", lab_species.ride_plan({"ride": ride}, "Swim")[0])
         self.assertEqual(("null", []), lab_species.ride_plan({}, "Plan"))
+
+    def test_a_group_is_made_up_by_the_social_form_the_young_and_the_forms(self):
+        self.assertEqual("new GroupMakeup(GroupMakeup.Form.HERD, true, 1.000, true)",
+                         lab_species.group_makeup(bc.load_toml(ROOT / "mobs/red_deer/behaviour.toml")["profile"]))
 
     def test_the_young_grow_up_after_their_months_a_year_at_most(self):
         """A month is 5 1/3 days of the 64-day year: the pipistrelle takes one, the sloth 6, the bison's 36 are a year."""

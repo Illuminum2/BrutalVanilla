@@ -56,7 +56,7 @@ public final class SwimCalls {
 
 	/** Whether one its form makes waits for an urge that rises in this season. */
 	boolean urges(GroundSeason.@Nullable Season season) {
-		return paced.urges(season) && own.stream().anyMatch(o -> o.call().only().urgeAbove() >= 0 && makes(o));
+		return paced.urges(season, mob.form()) && own.stream().anyMatch(o -> o.call().only().urgeAbove() >= 0 && makes(o));
 	}
 
 	/** Makes its paced calls due, or none: a scene's controlled input. */

@@ -38,7 +38,7 @@ model, and warns about a mob from before it that has none.
 - `claims`: a gait's are generated: every leg (the outermost part with
   `leg` in its name and the parts inside it) and every part between a leg
   and the root, plus what `[play]` adds for that gait. An action's come
-  from `[play]`, a gesture's are its `parts`; an ambient claims nothing.
+  from `[play]`, a gesture's are its `parts`; an ambient and a trim claim nothing.
 - `stride`: blocks per cycle of a gait played by distance, read from the
   keys: while a foot is down its lowest corner moves back under the body
   as fast as the ground goes by (`gait.read_stride`). Its natural speed is

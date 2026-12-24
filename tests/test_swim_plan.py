@@ -57,7 +57,7 @@ class SwimPlanTests(unittest.TestCase):
             self.assertFalse([d for d in deferred if d.startswith(("sleep.wake ", "recovery"))], mob)
 
     def test_a_plan_without_a_surface_does_not_dive(self):
-        with changed_turtle(lambda plan: plan["behaviours"].pop("surface")):
+        with changed_turtle(lambda plan: (plan["behaviours"].pop("surface"), plan["profile"].pop("dive"))):
             fields, deferred = swim_plan.compile_swim(ROOT, "green_sea_turtle")
         self.assertIn("new GroundPlan.Recovery(12, 200))).with(", fields["SWIM"])
         self.assertIn("diving (no surface to say when it comes up to breathe)", deferred)
@@ -324,8 +324,7 @@ class SwimPlanTests(unittest.TestCase):
         self.assertIn(", Set.of(), null)))", fields["SWIM"])
         self.assertEqual([f"{name}.state (nothing shows a public state yet)" for name in ("breach", "tail_slap")],
                          [d for d in deferred if d.startswith(("breach", "tail_slap"))])
-        self.assertIn("young.follows (female: it follows the parent named at its birth, else the nearest grown one of any form)",
-                      deferred)
+        self.assertIn('.after("female")', fields["SWIM"])
         fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
         self.assertIn('new GroundCalls.Call("bellow", "roar", 0, Gate.ANY, new GroundCalls.Sends("courting", ', fields["SWIM"])
         self.assertIn(', Set.of("main"), "threat")))', fields["SWIM"])

@@ -52,14 +52,6 @@ def both(**parts):
 
 # Poses: offsets from rest. +x lifts a front limb's hand (it lies forward) and lowers a hind foot.
 CENTRE = (0, 2, 0)    # the middle of the torso
-GRIP = 16             # hanging: the claws grip the underside of the block above the mob
-REACH = Pose(front_leg_right=rot(70, 10, 0), front_leg_left=rot(70, -10, 0), head=rot(15))
-# Hanging back down: the body rolled over and lifted, every limb turned up towards the branch.
-HANG = Pose(body=rot(0, 0, 180, about=CENTRE) + pos(0, 6, 0)) | both(
-    front_leg_right=rot(-80, 15, 0), hind_leg_right=rot(80, -15, 0))
-# On a trunk, nose up, belly to the bark in front; the limbs wrap round it.
-CLING = Pose(body=rot(80, about=(0, 0, 4)) + pos(0, 2, 2), head=rot(-50)) | both(
-    front_leg_right=rot(-20, -25, 0), hind_leg_right=rot(20, 25, 0))
 # Asleep on the ground: curled, head tucked to the chest, the arms folded over it.
 CURLED = Pose(head=rot(30) + pos(0, -0.5, 0.5)) | both(
     front_leg_right=rot(54, 26, 0), hind_leg_right=rot(0, -30, 0))
@@ -68,7 +60,7 @@ FLOAT = Pose(body=rot(10, about=CENTRE) + pos(0, 1, 0), head=rot(-10))
 SWIPE_UP = Pose(front_leg_right=rot(45, 20, 0), head=rot(-12))
 SWIPE_DONE = Pose(front_leg_right=rot(52, 35, 0), head=rot(-16, 12, 0))   # the head back out of the claw's way
 PULL = Pose(front_leg_right=rot(68, 30, 0), head=rot(-12, 10, 0))      # the arm hooked back to the mouth
-POSES = {"reach": REACH, "hang": HANG, "cling": CLING, "curled": CURLED, "float": FLOAT, "swipe_up": SWIPE_UP,
+POSES = {"curled": CURLED, "float": FLOAT, "swipe_up": SWIPE_UP,
          "swipe_done": SWIPE_DONE, "pull": PULL}
 
 
@@ -110,7 +102,7 @@ def build(form=None):
     body.add(leg)
     body.add(mirror(leg))
 
-    for make in (walk, breathe, sway, lambda m: climb(m, shape["arm"][0]), hang, browse, swim, sleep, attack):
+    for make in (walk, breathe, sway, lambda m: climb(m, shape["arm"][0]), lambda m: hang(m, shape), browse, swim, sleep, attack):
         make(mob)
 
     base = f"brown_throated_sloth_{form}" if form else "brown_throated_sloth"
@@ -143,10 +135,10 @@ def _limb(touchdown, axis, cycle=CYCLE, reach=REACH_Z):
     return f
 
 
-def _lift(touchdown, angle):
+def _lift(touchdown, angle, cycle=CYCLE):
     """A limb's pitch while it reaches forward: up off the ground and down again."""
     def f(t):
-        ph = np.mod(np.asarray(t) / CYCLE - touchdown, 1.0)
+        ph = np.mod(np.asarray(t) / cycle - touchdown, 1.0)
         q = np.clip((ph - DUTY) / (1 - DUTY), 0, 1)
         return np.where(ph < DUTY, 0.0, angle * np.sin(np.pi * q))
     return f
@@ -175,26 +167,23 @@ def sway(mob):
     curve(anim, "head", "rotation", x=wave(1, 6.0, 0.2), y=wave(3, 12.0) + wave(0.8, 4.0, 0.3))
 
 
-# The climb's claws slide down along the body while they grip, so they hold still on the bark at one speed:
+# The climb's claws slide back along the body while they grip, so they hold still on the bark at one speed:
 # CLIMB_REACH / (DUTY * CLIMB_CYCLE) = 4.17 texels, 0.26 blocks a second, the plan's climb (#253).
 CLIMB_CYCLE = 1.28
 CLIMB_REACH = 4.0
 
 
 def climb(mob, arm=ARM):
-    """On a trunk, nose up: one limb at a time lets go, reaches up and grips again; a gripping limb slides
-    down along the body as the body climbs past it, as far as the arm is long (the young's short limbs
-    would part from the head and each other, so it climbs slower: 0.17 blocks a second)."""
+    """On a trunk, up or down it, flat as on the ground: the game lays the ground plane on the bark. One limb at a
+    time lets go, reaches ahead and grips again; a gripping limb slides back along the body as the body climbs past
+    it, as far as the arm is long (the young's short limbs would part from the head and each other, so it climbs
+    slower: 0.17 blocks a second)."""
     anim = mob.animation("climb", CLIMB_CYCLE, "loop")
-    t = Timeline(anim)
-    t.at(0, CLING).hold(until=CLIMB_CYCLE)
+    reach = CLIMB_REACH * arm / ARM
     for leg, td in CRAWL.items():
-        sign = 1 if leg.startswith("front") else -1
-        t.add(leg, "rotation", x=lambda x, td=td, sign=sign: sign * 18 * np.sin(np.pi * np.clip(
-            (np.mod(x / CLIMB_CYCLE - td, 1.0) - DUTY) / (1 - DUTY), 0, 1)))
-        t.add(leg, "position", z=_limb(td, "z", CLIMB_CYCLE, CLIMB_REACH * arm / ARM))
-    t.add("head", "rotation", y=wave(3, CLIMB_CYCLE, 0.1))
-    t.write()
+        curve(anim, leg, "position", y=_limb(td, "y", CLIMB_CYCLE), z=_limb(td, "z", CLIMB_CYCLE, reach))
+        curve(anim, leg, "rotation", x=_lift(td, 18 if leg.startswith("front") else -18, CLIMB_CYCLE))
+    curve(anim, "head", "rotation", y=wave(3, CLIMB_CYCLE, 0.1))
 
 
 HANG_LOOP = (3.4, 11.4)
@@ -206,16 +195,51 @@ def _look_round(t):
     return 65 * np.sin(2 * np.pi * u) * np.sin(np.pi * u)
 
 
-def hang(mob):
-    """Reaches up to the branch, swings under it back down; hangs, the head turning slowly to look round
-    (the loop: once to each side); then climbs back up and lets itself down to rest."""
+HANG_OFF, HANG_PITCH = 4.0, 20.0     # how far the grown one's body sinks from the branch, and the front further
+
+
+def _grip(height, reach):
+    """The angle, degrees, at which a limb this long puts its claws on the ground from a shoulder this high. The
+    claws' lower edge is a texel below the limb's middle, as the shoulder is over the ground at rest."""
+    return np.degrees(np.arcsin(np.clip(height / np.hypot(reach, 1), -1, 1)) - np.arctan(1 / reach))
+
+
+def hang(mob, shape):
+    """Under a branch, flat as in climb: the game lays the ground plane on the underside, so its up is down. The slack
+    body sinks from the branch at the ends of its limbs while the claws hold; hangs, the head turning slowly to look
+    round (the loop: once to each side); then draws itself up again."""
     anim = mob.animation("hang", 14.4, "once")
-    t = Timeline(anim, tolerance={"rotation": 0.15})    # so the long loop section closes
-    t.at(0, REST).at(1.2, REACH, ease="in_out", lag={"head": 0.2})
-    t.at(3.0, HANG, ease="in_out", lag={"head": 0.3}).hold(until=11.8, lag={})
-    t.at(13.0, REACH, ease="in_out", lag={"head": 0.2}).at(14.4, REST, ease="in_out", lag={})
-    t.add("head", "rotation", y=_look_round)
-    t.write()
+    arm, shoulder, _ = shape["arm"]
+    leg, hip, _ = shape["leg"]
+    off = HANG_OFF * arm / ARM
+
+    def sunk(t):
+        u = np.interp(t, (0.2, 3.2, 11.6, 14.2), (0, 1, 1, 0))
+        return u * u * (3 - 2 * u)
+
+    def joint(t, at):
+        """Height of a limb's joint over the ground."""
+        pitch = np.radians(HANG_PITCH * sunk(t))
+        return CENTRE[1] + off * sunk(t) + (at[1] - CENTRE[1]) * np.cos(pitch) - at[2] * np.sin(pitch)
+
+    def slide(t):
+        """How far the short hind legs slide out of the fur to reach."""
+        return np.minimum(0, 0.97 * np.hypot(leg - 1, 1) - joint(t, hip)) / np.cos(np.radians(HANG_PITCH * sunk(t)))
+
+    def turned(t):
+        """How much of the body's pitch a limb turned out from it takes up."""
+        return HANG_PITCH * np.cos(np.radians(SPLAY)) * sunk(t)
+
+    fine = {"tolerance": 0.05}      # so the claws keep hold between the keys, and the long loop section closes
+    curve(anim, "body", "position", y=lambda t: off * sunk(t), **fine)
+    curve(anim, "body", "rotation", x=lambda t: HANG_PITCH * sunk(t), **fine)
+    for side in ("right", "left"):
+        curve(anim, f"front_leg_{side}", "rotation",
+              x=lambda t: -_grip(joint(t, shoulder), arm + 1) - turned(t), **fine)
+        curve(anim, f"hind_leg_{side}", "position", y=slide, **fine)
+        curve(anim, f"hind_leg_{side}", "rotation",
+              x=lambda t: _grip(np.minimum(joint(t, hip), 0.97 * np.hypot(leg - 1, 1)), leg - 1) - turned(t), **fine)
+    curve(anim, "head", "rotation", x=lambda t: -HANG_PITCH / 2 * sunk(t), y=_look_round, **fine)
 
 
 BROWSE_LOOP = (1.6, 7.6)

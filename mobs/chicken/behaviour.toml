@@ -30,6 +30,13 @@ sex = "male"
 mass = 2.8                      # estimate
 bold = 0.4                      # estimate: a rooster faces down small threats
 
+[profile.wings]
+span = 0.75                        # m, estimate
+area = 0.12                        # m2, both wings and the body between; estimate
+burst = 3                          # s at full power; estimate
+stamina = 0.15                     # times the power of level flight it can hold; estimate
+style = "burster"
+
 [profile.young]
 mass = 0.1                      # estimate: a chick of a few weeks
 follows = "main"
@@ -71,7 +78,7 @@ sends = "alarm"
 [behaviours.flutter_up]
 template = "fly_to"
 move = { gait = "fly" }
-distance = [2, 5]
+distance = [5, 8]
 starts = { all = [{ threat_within = 3 }, { not = { threat_aerial = true } }] }
 sends = "alarm"
 
@@ -103,11 +110,6 @@ breed = { items = ["minecraft:wheat_seeds", "minecraft:melon_seeds", "minecraft:
 name = "egg_from_the_game"
 with = { mob = "chicken" }
 what = "lay_egg should play when the game lays an egg; there is no condition for it, so the plan uses now_and_then"
-
-[[wish]]
-name = "take_off_and_land"
-with = { mob = "chicken" }
-what = "The planned take_off (a jump with hard wing beats onto a fence or roost) and land clips, for flutter_up and going to roost"
 
 [[wish]]
 name = "preen"

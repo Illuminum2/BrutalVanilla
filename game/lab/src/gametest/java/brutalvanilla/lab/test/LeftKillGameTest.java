@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.FlightDriver;
 import brutalvanilla.kit.FlightRoutine;
 import brutalvanilla.kit.GroundRoutine;
@@ -83,6 +84,7 @@ public final class LeftKillGameTest {
 
 		/** The wolf kills and eats, with the hungry vulture above it; then it is fed and away, and the kill lies there. */
 		GameTestSequence fed(GameTestHelper helper, FlightDriver.Plan plan) {
+			Walls.open(helper);
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
 					helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
@@ -120,13 +122,13 @@ public final class LeftKillGameTest {
 					hunter.tick(LabAnimal.DAY);
 					note("wolf " + hunter.behaviour() + ": " + hunter.reason());
 				}
-				if (!sheep.isAlive() && !sheep.isRemoved()) {
-					kill = sheep.position();
+				if (Carcasses.of(sheep) instanceof Carcass carcass) {
+					kill = carcass.position();
 				}
 				if (flies) {
 					flier.tick(LabAnimal.DAY);
 					note("vulture " + flier.behaviour() + " " + flier.where() + ": " + flier.reason());
-					helper.assertFalse(hunts && flier.behaviour().equals("feed"), "came with the wolf at it: " + trace);
+					helper.assertFalse(hunter.behaviour().equals("eat_kill") && flier.behaviour().equals("feed"), "came with the wolf at it: " + trace);
 				}
 			});
 			return helper.startSequence()

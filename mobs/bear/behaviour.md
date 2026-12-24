@@ -42,9 +42,10 @@ What the idea leaves open:
   `coastal_bear`, fitted to this bear's 10-texel legs and 25-texel body
   (its were 12 and 29): leg offsets 5/6 of its, the lunge 4 texels (its
   5). Most brown bears that reach salmon fish this way: they wait in the
-  current, then plunge, both front paws pinning the fish, the head
-  following to bite. The fish is drawn by the game; the bear eats it on
-  the bank with `eat_ground`. Swimming is a dog paddle with only the head
+  current, the head held out of the water, then plunge, both front paws
+  pinning the fish, the head following to bite. The game draws the fish in
+  its mouth; the bear carries it to the bank and eats it there with
+  `eat_ground`. Swimming is a dog paddle with only the head
   and the top of the back above water.
 
 ## Animations
@@ -60,9 +61,9 @@ What the idea leaves open:
 | `attack` | player stays | `body` half up and down hard and forward; `front_leg_right` swipes; hind legs planted; ears back |
 | `eat_ground` | at food on the ground | front low, forepaws forward; `head` down, tearing and chewing |
 | `rub` | at a tree trunk | up on the hind legs; `body` rubs side to side and up and down; forelegs and head follow |
-| `climb` | on a tree trunk | `body` upright; legs reach and push in turn; `head` looks up the trunk |
+| `climb` | on a tree trunk | `body` flat and low, turned to the bark by the game; legs splayed round the trunk reach and push in turn; `head` looks ahead |
 | `swim` | in deep water (a gait played by time, about 1 m/s) | four legs paddle in walk order; `body` front a little up, a small roll; `head` up; `ruff` streams forward clear of the forelegs; fringes waver |
-| `pounce` | standing in a stream with fish | `body` front low, watching with small head turns (the loop); a leap forward, forelegs reaching; paws pin, `head` plunges and tugs; hind legs planted |
+| `pounce` | standing in a stream with fish | `body` front a little low, `head` held high, watching with small turns (the loop); a leap forward, forelegs reaching; paws pin, `head` plunges and tugs; hind legs planted |
 | `sleep` | resting | lies on the belly (all legs, `body`, `head`, planes); breathes slowly; gets up front first, stretches and yawns, shakes |
 
 ## Gait
@@ -76,10 +77,10 @@ What the idea leaves open:
   stride of 2.4 blocks (swing 30), so it matches the plan's 7.9 blocks per
   second at about 3.3 strides a second (#253).
 - Climbing is played by time: each 1.0 s cycle has two pulls, the walk's
-  footfall order and duty (0.65). A gripping leg swings down 26 degrees
-  from the shoulder or hip and slides a little down along the body, so
-  its paw holds still on the bark at 0.43 blocks per second, the plan's
-  climb (#253). The game plays the climb by time, so the paws match the
+  footfall order and duty (0.65). A gripping leg swings back 20 degrees
+  from the shoulder or hip and slides a little along the body, its lowest
+  edge on the ground the game lays on the bark, so its paw holds still
+  there at 0.43 blocks per second, the plan's climb (#253). The game plays the climb by time, so the paws match the
   bark only at that speed.
 - Swimming: a paddle at about 1 m/s, the legs in walk order, 1.5 s a
   cycle; played by time. At the plan's 0.86 blocks/s the paddling feet

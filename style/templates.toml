@@ -13,8 +13,9 @@
 #             table keyed by slot (the state while that slot plays) or by phase of a held action
 #             ("in", "hold", "out")
 #   slots     the steps, each { takes, required, means } and optionally `needs`, the names a
-#             behaviour must give when it fills that slot. `takes` lists what may fill it:
-#             "action", "gesture" or "gait" (style/animations.toml `play`). A plan fills a slot
+#             behaviour must give when it fills that slot, and `mark`, the mark its clip must
+#             have. `takes` lists what may fill it: "action", "gesture" or "gait"
+#             (style/animations.toml `play`). A plan fills a slot
 #             with { action = "..." }, { gesture = "..." } or { gait = "..." }; an action slot may
 #             add a gait the action allows (its `with` in the play data) and any slot an `until`
 #   numbers   numbers and their defaults; [a, b] is a range the library picks in. Seconds unless
@@ -114,8 +115,10 @@ slice = "threat"
 does = "Charges a threat that stayed after a warning or hurt it, and strikes; with bluff, may stop short"
 state = "attacking"
 slots.move = { takes = ["gait"], required = true, means = "The charge" }
-slots.strike = { takes = ["action"], required = true, means = "The blow; the hit lands at its mark hit" }
+slots.strike = { takes = ["action"], required = true, mark = "hit", means = "The blow; the hit lands at its mark hit" }
 numbers = { give_up_beyond = 16, bluff = 0.0 }
+flags.behind = "The blow goes out behind, a kick of the hind legs: it turns its hindquarters to the threat to strike"
+flags.harmless = "The blow does no damage, and its clip has no mark hit"
 
 [sentry]
 slice = "threat"

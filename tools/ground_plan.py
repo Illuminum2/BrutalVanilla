@@ -41,12 +41,36 @@ GATES = {"season", "time_is", "after"}
 YOUNG_BEYOND, YOUNG_KEEP = 6, 3
 
 
-def other_parent(young):
-    """What is deferred of the `follows` of young that follow: the kit asks for no form (GroundRoutine.parent)."""
+# `bold` of animals that always run (docs/behaviour/plan-format/numbers-and-checker.md).
+ALWAYS_RUNS = 0.1
+
+
+def young_stand(young):
+    """When a young one warns or defends, the constant of GroundPlan.Young.Stand, and what of its `bold` waits. A plan that
+    says nothing of its defence says there is none."""
+    bold = young.get("bold", 0)
+    waits = ([f"young.bold ({bold}: only {ALWAYS_RUNS} and less, one that always runs, is read)"]
+             if bold > ALWAYS_RUNS else [])
+    defence = young.get("defence", [])
+    if not defence or "bold" in young and not waits:
+        return "NEVER", waits
+    return "WITH_GROUP" if defence == ["group"] else "AS_GROWN", waits
+
+
+def young_java(young, scale, follow, record):
+    """The Java Young, in the short form where it never warns or defends or takes the main form for its parent, and what
+    waits."""
+    stand, waits = young_stand(young)
+    last = f", {record}.Stand.{stand}" if stand != "NEVER" else ""
     form = young.get("follows", "main")
-    if young.get("care", "follow") != "follow" or form == "main":
-        return []
-    return [f"young.follows ({form}: it follows the parent named at its birth, else the nearest grown one of any form)"]
+    after = f'.after("{form}")' if form != "main" and follow != "null" else ""
+    return f"new {record}({scale:.3f}, {follow}{last}){after}", waits
+
+
+def unread_stand(young):
+    """What waits of a young flier's `defence` and `bold`: FlightThreats reads neither."""
+    return [f"young.{key} (no flier reads it)" for key in ("defence", "bold")
+            if key in young]
 
 
 # GroundPlan.Follow.HURRY_BEYOND: blocks from its group beyond which an animal hurries back (owner).
@@ -460,7 +484,7 @@ def compile_plan(root, mob):
                     f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()}{group}"
                     f"{f', {custom}' if custom else ''}){refuge}")))
             else:
-                only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
+                only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff", "behind", "harmless"])
                 bluff = b.get("bluff", 0)
                 own, custom, _, _, hurt = threat_starts(kind, 0)
                 ends = any_of(b.get("ends", {"beyond": b.get("give_up_beyond", defaults["give_up_beyond"])}),
@@ -473,21 +497,22 @@ def compile_plan(root, mob):
                 only(b["strike"], ["action", "gait"], "strike.")
                 strike = b["strike"]["action"]
                 require(clips[strike].get("play") == "action", "strike.action", f"{strike} is not an action")
-                running = ""
+                way = ".hindFirst()" if b.get("behind") else ""
+                require(not (way and "gait" in b["strike"]), "strike.gait", "a blow behind it is not struck on the run")
                 if gait := b["strike"].get("gait"):
                     # It strikes in its charge if the clip plays over that gait and says when it hits.
                     if (gait == b["move"]["gait"] and gait in clips[strike].get("with", [])
                             and "hit" in clips[strike].get("marks", {})):
-                        running = ".onTheRun()"
+                        way = ".onTheRun()"
                     else:
                         deferred.append(f"{name}.strike.gait (it stops to strike)")
                 charge = f"{quote(name)}, {quote(strike)}, {speed(b['move']['gait'], 'move.gait')}"
                 if custom:
-                    threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom}{f', {alone}' if alone else ''}){running}"
+                    threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom}{f', {alone}' if alone else ''}){way}"
                 else:
                     found = {k: v for tests in own for k, v, _ in tests}
                     stays = round(found["threat_stays"] * 20) if "threat_stays" in found else "Integer.MAX_VALUE"
-                    threat[kind] = f"new Defend({charge}, {stays}, {hurt}, {beyond}{f', {bluff}' if bluff else ''}){running}"
+                    threat[kind] = f"new Defend({charge}, {stays}, {hurt}, {beyond}{f', {bluff}' if bluff else ''}){way}"
             continue
         if kind == "follow_group" and plan["profile"].get("social", {}).get("form") == "alone":
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).
@@ -881,10 +906,10 @@ def compile_plan(root, mob):
     care = young.get("care", "follow")
     if care == "carried":
         deferred.append("young.care (carried: riding on its parent waits)")
-    deferred += other_parent(young)
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
-    routines["young"] = f"new Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})"
+    routines["young"], unread = young_java(young, (young["mass"] / plan["profile"]["mass"]) ** (1 / 3), follow, "Young")
+    deferred += unread
     if "feed" in routines:
         routines["feed"] = f"List.of({', '.join(routines['feed'])})"
     else:

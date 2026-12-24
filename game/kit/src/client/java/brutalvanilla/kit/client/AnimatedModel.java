@@ -42,8 +42,9 @@ public class AnimatedModel extends EntityModel<AnimatedRenderState> {
 	 * @param root the generated layer's root part
 	 * @param rig the play data's rig
 	 * @param keyframes the generated keyframes of each clip, by name
+	 * @param main whether it is the main model, or another form's ({@link BakedRig})
 	 */
-	public AnimatedModel(ModelPart root, AnimRig rig, Map<String, AnimationDefinition> keyframes) {
+	public AnimatedModel(ModelPart root, AnimRig rig, Map<String, AnimationDefinition> keyframes, boolean main) {
 		super(root, RenderTypes::entityCutoutCull);
 		Function<String, @Nullable ModelPart> parts = root.createPartLookup();
 		head = parts.apply(HEAD);
@@ -52,7 +53,7 @@ public class AnimatedModel extends EntityModel<AnimatedRenderState> {
 		headIndex = rig.part(HEAD);
 		earRightIndex = rig.part(EAR_RIGHT);
 		earLeftIndex = rig.part(EAR_LEFT);
-		baked = new BakedRig(root, rig, keyframes);
+		baked = new BakedRig(root, rig, keyframes, main);
 	}
 
 	/** A part no clip animates (index -1) is fully driven. */
@@ -67,9 +68,10 @@ public class AnimatedModel extends EntityModel<AnimatedRenderState> {
 		float headYaw = 0.0F;
 		if (look != null) {
 			float weight = driven(state.frame, headIndex) * Mth.DEG_TO_RAD;
-			look.yRot = Mth.clamp(state.yRot, -MAX_HEAD_YAW, MAX_HEAD_YAW) * weight;
-			look.xRot = Mth.clamp(state.xRot, -MAX_HEAD_PITCH, MAX_HEAD_PITCH) * weight;
-			headYaw = look.yRot;
+			// On top of the tilt its model gives the head.
+			headYaw = Mth.clamp(state.yRot, -MAX_HEAD_YAW, MAX_HEAD_YAW) * weight;
+			look.yRot += headYaw;
+			look.xRot += Mth.clamp(state.xRot, -MAX_HEAD_PITCH, MAX_HEAD_PITCH) * weight;
 		}
 		if (state.earLock > 0) {
 			float yaw = Mth.clamp(state.earYaw - headYaw * Mth.RAD_TO_DEG, -MAX_EAR_YAW, MAX_EAR_YAW) * Mth.DEG_TO_RAD;

@@ -8,7 +8,7 @@ archetype = "bold_grazer"
 mass = 2000                     # estimate (cows about 1700 kg, bulls 2000 to 2300 kg)
 sex = "any"                     # the card has no sex forms
 kinds = ["mammal", "hoofed"]
-social = { form = "family", size = [2, 6] }   # estimate: cows with calves and subadults; bulls alone
+social = { form = "family", size = [2, 6], males = "apart" }   # estimate: cows with calves and subadults; bulls alone
 active = "any"                  # estimate: grazes by day and night, rests in the heat
 bold = 0.6                      # charges when startled or cornered; many charges are bluffs
 defence = ["size", "horns"]

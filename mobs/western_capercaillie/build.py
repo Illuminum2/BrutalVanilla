@@ -53,8 +53,9 @@ K beak; the eyes sit on the side faces, 1 texel behind the front edge):
 import numpy as np
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, scale, wave
 from brutalvanilla.build import Box, Model, Part, mirror
+from brutalvanilla.wingbeat import Beat, still, strokes, wing_trims
 
 import texture
 
@@ -130,6 +131,9 @@ def build(form=None):
     display(mob)
     take_off(mob)
     fly(mob)
+    glide(mob)
+    brake(mob)
+    wing_trims(mob, both(legs(rot(45))), hand=False)
     land(mob)
     sleep(mob)
 
@@ -157,6 +161,11 @@ def legs(move):
 
 def wings(roll):
     return {"wing_right": rot(0, 0, roll)}
+
+
+def flying_wings(roll, sweep=0, twist=0):
+    """The wings spread: roll 0 hangs down the flank, 90 is straight out."""
+    return {"wing_right": rot(sweep, twist, roll) + scale(1, SPAN, 1)}
 
 
 def fan_of(mob):
@@ -205,30 +214,15 @@ PECKING = FORAGE | Pose(head=rot(FORAGE_HEAD + PECK) + pos(0, 0, NUDGE))   # the
 # it, the head drawn into the shoulders and the fan lowered.
 ROOST = both(legs(pos(0, 2, 0)), body=pos(0, -2, 0), head=rot(-6) + pos(0, -0.8, 0.6), tail=rot(14))
 
-FLAP = 0.3   # one wing beat in fly, seconds
-
-
-def fly_wing(t):
-    return 30 + 25 * np.sin(2 * np.pi * np.asarray(t, dtype=float) / FLAP)
-
-
-def fly_body(t):
-    return 4 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.1))
-
-
-def fly_head(t):
-    return -6 + 3 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.2))
-
-
-def fly_tail(t):
-    return -20 + 4 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.1))
-
-
-FLY_LEGS = -35
-# fly's first frame: take_off ends in it, land starts from it.
-FLYING = both(legs(rot(FLY_LEGS)) | wings(float(fly_wing(0))), body=rot(float(fly_body(0))),
-              head=rot(float(fly_head(0))), tail=rot(float(fly_tail(0))))
-FLIGHT = {"body": fly_body, "head": fly_head, "tail": fly_tail}   # the parts fly moves besides wings and legs
+FLAP = 0.3     # one wing beat in fly, seconds
+SPAN = 1.45    # the wing is this much longer spread than folded
+STROKE = 88    # the roll of the wings in the middle of a beat
+DEPTH = 40     # and how far they go up and down from there
+# In the air: the neck stretched, the tail in line, the feet up in the belly.
+LEVEL = both(legs(rot(-80) + pos(0, 1.8, 0)), head=rot(-4), tail=rot(TILT - 6))
+FLYING = LEVEL | both(flying_wings(STROKE))      # fly's first frame: take_off ends in it, land starts from it
+GLIDE = LEVEL | both(flying_wings(80, 0, -3))    # stiff, slightly bowed
+BRAKING = both(legs(rot(25)), body=rot(30), head=rot(-26), tail=rot(20))   # body up, feet forward
 
 POSES = {"crouch": CROUCH, "display": DISPLAY, "low": LOW, "forage": FORAGE, "peck": PECKING, "roost": ROOST,
          "flying": FLYING}
@@ -323,37 +317,41 @@ def display(mob):
     t.write()
 
 
+def beating(t, size):
+    """Lays fly's beat on a Timeline, `size(s)` degrees deep at time s; one beat ends at the clip's end."""
+    t.add("wing_right", "rotation", z=lambda s: -size(s) * np.sin(2 * np.pi * np.asarray(s, dtype=float) / FLAP))
+    t.add("wing_left", "rotation", z=lambda s: size(s) * np.sin(2 * np.pi * np.asarray(s, dtype=float) / FLAP))
+
+
 def take_off(mob):
     """Off the ground: a crouch, the legs push off as the wings come up, then a burst of whirring
     beats bigger than fly's that settles into fly's own; it ends in fly's first frame, moving as
     fly moves there. The game lifts the mob; the body's rise is the push."""
-    length = 1.25
-    anim = mob.animation("take_off", length, "once")
-    t = Timeline(anim)
-    t.at(0, REST).at(0.3, LOW)
-    t.at(0.5, both(legs(rot(-10)) | wings(40), body=rot(-2) + pos(0, 1.0, 0), head=rot(0), tail=rot(-10)),
+    length = 4 * FLAP
+    t = Timeline(mob.animation("take_off", length, "once"))
+    t.at(0, REST).at(0.28, LOW)
+    t.at(0.45, both(legs(rot(-12)) | flying_wings(STROKE), body=rot(8) + pos(0, 1.0, 0), head=rot(-6), tail=rot(6)),
          ease="out")
-    t.at(0.95, FLYING | Pose(body=rot(float(fly_body(0))) + pos(0, 0.6, 0)))
     t.at(length, FLYING)
-    beat = lambda s: np.sin(2 * np.pi * (np.asarray(s, dtype=float) - length) / FLAP)
-    size = lambda s: 38 * smooth(s, 0.3, 0.5) - 13 * smooth(s, 0.6, 0.95)   # 25 from 0.95 s, as fly
-    t.add("wing_right", "rotation", z=lambda s: size(s) * beat(s))
-    t.add("wing_left", "rotation", z=lambda s: -size(s) * beat(s))
-    for part, f in FLIGHT.items():
-        t.add(part, "rotation", x=lambda s, f=f: smooth(s, 0.7, length) * (f(s - length) - f(0)))
+    beating(t, lambda s: 55 * smooth(s, 0.3, 0.5) - (55 - DEPTH) * smooth(s, 0.6, 1.0))
     t.write()
 
 
 def fly(mob):
-    """A short heavy flight: the wings whirring, legs tucked, the fan flared."""
-    anim = mob.animation("fly", 2 * FLAP, "loop")
-    curve(anim, "wing_right", "rotation", z=fly_wing)
-    curve(anim, "wing_left", "rotation", z=lambda t: -fly_wing(t))
-    curve(anim, "body", "rotation", x=fly_body)
-    curve(anim, "head", "rotation", x=fly_head)
-    curve(anim, "leg_right", "rotation", x=FLY_LEGS)
-    curve(anim, "leg_left", "rotation", x=FLY_LEGS)
-    curve(anim, "tail", "rotation", x=fly_tail)
+    """A heavy whirring flight. The body is still: the way it flies is the game's."""
+    strokes(mob, "fly", Beat(FLAP), LEVEL | both(flying_wings(STROKE + DEPTH, 0, 9)),
+            LEVEL | both(flying_wings(STROKE - DEPTH, 0, -9)))
+
+
+def glide(mob):
+    still(mob, "glide", GLIDE)
+
+
+def brake(mob):
+    """Big strokes against the way, the body up and still, the feet forward, the fan spread half."""
+    held = BRAKING | spread(fan_of(mob)[1], 0.5)
+    strokes(mob, "brake", Beat(FLAP), held | both(flying_wings(STROKE + 45, -12, 14)),
+            held | both(flying_wings(STROKE - 35, -20, -4)))
 
 
 def land(mob):
@@ -365,19 +363,13 @@ def land(mob):
     anim = mob.animation("land", length, "once")
     t = Timeline(anim)
     t.at(0, FLYING)
-    t.at(0.35, both(legs(rot(0)) | wings(50), body=rot(25) + pos(0, 1.5, 0), head=rot(-20), tail=rot(18))
-         | spread(fan, 0.5))
+    t.at(0.35, BRAKING | both(flying_wings(STROKE + 5, -14, 4)) | spread(fan, 0.5))
     t.hold(until=0.6)
-    t.at(0.8, both(legs(rot(-10)) | wings(35), body=rot(10), head=rot(-8), tail=rot(10)) | spread(fan, 0.3))
+    t.at(0.8, both(legs(rot(-10)) | flying_wings(60, -8), body=rot(10), head=rot(-8), tail=rot(10)) | spread(fan, 0.3))
     t.at(1.0, both(legs(rot(3) + pos(0, 0.8, 0)) | wings(8), body=rot(-3) + pos(0, -0.8, 0), head=rot(4),
                    tail=rot(-4)), ease="out")
     t.at(1.4, REST, lag={"tail": 0.08})
-    beat = lambda s: np.sin(2 * np.pi * np.asarray(s, dtype=float) / FLAP)
-    size = lambda s: 25 + 15 * smooth(s, 0.05, 0.3) - 40 * smooth(s, 0.6, 0.85)   # fly's 25 at the start
-    t.add("wing_right", "rotation", z=lambda s: size(s) * beat(s))
-    t.add("wing_left", "rotation", z=lambda s: -size(s) * beat(s))
-    for part, f in FLIGHT.items():
-        t.add(part, "rotation", x=lambda s, f=f: (1 - smooth(s, 0, 0.3)) * (f(s) - f(0)))
+    beating(t, lambda s: DEPTH * (1 - smooth(s, 0.6, 0.85)))
     t.write()
 
 

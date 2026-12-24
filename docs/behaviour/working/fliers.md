@@ -1,6 +1,7 @@
 # Fliers
 
 How a soaring bird and a flitting animal run: `FlightDriver`, `FlitDriver`, the stoop, threats in the air.
+How they move through the air is in [flight](flight.md): the drivers here only say where to.
 
 ## Soaring
 
@@ -11,14 +12,10 @@ hold (#447's `Gate`), and the distance to the nearest carcass. A
 `fly_to` that also starts `now_and_then` (the golden eagle's) counts as
 due once in that many minutes on average while the bird is away from its
 rest place, and stays due until it stands there. In the air
-it has no gravity. To soar it climbs straight up to its soar's `height`
-and circles there at its soar gait's speed. To land at its rest place or
-a carcass it climbs to just above the place, crosses at that height and
-comes straight down, so a ledge's side never stops it. Stopped from above
-on its way up, as under a tree's crown, it first flies level to the nearest
-place within 8 blocks with open air over it (`OpenAir`), and stays below
-with none. It plays
-`take_off` and `land` where its body has them. It is given its rest
+the flight model carries it. To soar it climbs in circles to its soar's `height`
+and goes on circling there at its soar gait's speed. A place it cannot
+land at, or a carcass it came down short of, as on a roof over it, it leaves
+alone for a while. It is given its rest
 place, as finding one is deferred. A bird that starts there rests there,
 and one elsewhere flies there first. A flier saved in the air flies on after
 the load and chooses afresh, with its home searched round the ground under it;
@@ -39,7 +36,7 @@ one that soars at the vulture's 40.
 
 ## Compiler and lab
 
-Deferred: wing timing (#253). `tools/flight_plan.py` compiles a
+`tools/flight_plan.py` compiles a
 soaring plan (the griffon vulture and the golden eagle) to a
 `FlightDriver.Plan` and `write_plan` writes it as a class's `PLAN`; its
 `home()` is the place its `fly_to` goes to. The golden eagle and griffon
@@ -53,13 +50,12 @@ A soaring bird with a `stoop` (the golden eagle) hunts from the air
 (`StoopDriver`, #385). With prey its diet takes within its `prey_within`
 and in a clear line, a hunt takes the place of soaring; a due rest and
 carrion in reach come first. It gets about 20 blocks above the prey,
-circles there while no line down is clear and wide enough for its body,
-and dives with its `dive` clip,
-following prey that runs, so that it is there at the clip's `hit` mark
-(2.05 s in the eagle's `stoop`, when its feet have swung forward). It
+circles there while no line down is clear, wide enough for its body and
+flat enough to turn into, and dives with folded wings,
+following prey that runs. It strikes when its feet reach the prey. It
 breaks a dive off when the prey is gone, gets where its diet does not take
 it (water, a burrow, a tree), is under cover or too fast, or when something is in
-its way, and then climbs straight out. So it does after a hit that did not
+its way, and then pulls out and climbs away. So it does after a hit that did not
 kill, to stoop again. It gives the prey up for 30 seconds when its time is up (30 to 60
 seconds since it began or last hit) or when the prey is as far as its
 `prey_within` from where the hunt began. It lands on its kill as on a
@@ -116,6 +112,11 @@ then keeps to its alert's recovery as a swimmer does (`HitRecovery`),
 feeding and flying meanwhile. A plan without an alert only wakes, and its
 compiler names the recovery as deferred.
 
+Otherwise a sleeping flier senses nothing, unless its rest has a
+`wake_above`: then a threat so near that `1 - distance /` the alert's
+`threat_within` passes it gets it up, and it does not rest while one stays
+that near. Only the pipistrelle has one: 0.8 of 20, so within 4 blocks.
+
 ## Flitting
 
 An animal that lives on the wing without soaring, the common pipistrelle
@@ -123,12 +124,27 @@ An animal that lives on the wing without soaring, the common pipistrelle
 points 2 to 6 blocks up (provisional, no plan gives a height) within its
 wander's `range` of its roost. Hungry, it does the same as its
 `hawk_insects`, plain `steps` with the state `feeding`, and its hunger
-falls evenly meanwhile. Tired or at its rest's time of day it flies to
-its roost, hangs there just below the ceiling and lets go into flight. On
-the ground only its `fly_to` that starts there runs. It flies straight: a
-point it cannot get to is dropped. Blocked on its way to its roost, it goes
-round by straight legs, so it can get under a ceiling from above or beside;
-a roost with no such way is left alone for a minute. In water it takes off
+falls evenly meanwhile. It flies on the flight model at full effort and jinks:
+every 5 to 13 ticks it picks a new way up to 65 degrees aside of its point and a
+little above or below it, so it never flies straight for a second and rolls from
+one steep turn into the next (estimates, tuned on films). A point counts as
+reached from 2 blocks off. Within 8 blocks of its roost it stops jinking and lines
+up with it. The last 2.5 blocks to its roost, and the way round to one it cannot
+see, it is led straight along, off its wings. Tired or at its rest's time of day it flies to
+its roost, hangs there just below the ceiling and lets go into flight. The
+ceiling is the underside of the block above its roost's block, or of a top
+slab in that block; one that starts below it, as a fresh spawn does, draws up
+to it within a few ticks. With nothing overhead it hangs at the bottom of its
+roost's block, or on what covers that, such as a carpet. Its
+rest's `wake` is `hurry`: hit as it hangs, it drops at once; a rest that ends
+of itself lets go at its clip's own pace. On
+the ground only its `fly_to` that starts there runs, towards its roost if it is
+tired. A point it stops coming nearer to for 2 seconds is dropped, its roost only
+after 6, as it may have to turn about first. Blocked more than 12 blocks from its
+roost it flits on and tries again after 8 seconds. Near its roost it comes in from a side
+with a free way, so it can get under a ceiling;
+with no such way it flits on for 8 seconds and tries from elsewhere, and after
+four such tries leaves its roost alone for a minute. In water it takes off
 at once, a threat to watch or not. It is given its roost and keeps it over a
 save and load; one that is gone by then gives way to another marked near where
 it was loaded. `tools/flit_plan.py` compiles the plan and names what is deferred.

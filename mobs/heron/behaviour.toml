@@ -17,11 +17,18 @@ senses = { sight = "keen", eyes = "side", hearing = "fair" }
 
 [profile.moves]
 ground = { walk = 0.52 }        # walk from profile.top
-fly = { fly = 6.9 }             # fly from profile.top
+fly = { fly = 7.7 }             # fly from profile.top
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 0.6                    # estimate: a slow wading walk
 fly = 10                        # estimate: slow wingbeats
+
+[profile.wings]
+span = 1.75                        # m, Wikipedia, grey heron: 1.55 to 1.95 m
+area = 0.36                        # m2, both wings and the body between; estimate: wing loading near 4 kg/m2
+burst = 30                         # s at full power; estimate
+stamina = 3.5                      # times the power of level flight it can hold; estimate
+style = "flapper"
 
 [profile.young]
 mass = 1                        # estimate: fledgling

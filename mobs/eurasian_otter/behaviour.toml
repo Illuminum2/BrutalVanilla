@@ -12,6 +12,7 @@ zones = ["shallows", "burrow"]  # its den is a holt
 social = { form = "alone" }     # a mother with her cubs
 active = "dusk"                 # estimate: mostly at dusk and by night
 bold = 0.3
+dive = 30                       # estimate: most dives are under half a minute
 defence = ["claws"]
 senses = { sight = "fair", eyes = "front", hearing = "good" }   # estimate
 
@@ -49,14 +50,14 @@ stay_in = ["water", "shallows"]
 
 [behaviours.fish]
 template = "feed"
-feed = { action = "eat_ground" }    # small prey is eaten in the water; eat_ground allows no swim gait
+feed = { action = "eat_ground" }    # small prey is eaten in the water
 source = "water_catch"
 starts = { all = [{ hunger_above = 0.3 }, { in_zone = "water" }] }
 
 # No clip catches or bites: the kill is the first bite of eating (see the wish catch_bite).
 [behaviours.hunt]
 move = { gait = "swim" }
-finish = { action = "eat_ground" }
+finish = { action = "eat_ground", gait = "swim" }   # the strike goes on swimming, with the prey
 starts = { all = [{ hunger_above = 0.6 }, { prey_within = 12 }] }
 
 [behaviours.carry]

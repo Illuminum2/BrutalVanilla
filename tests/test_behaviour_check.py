@@ -54,10 +54,32 @@ class OtherPlans(unittest.TestCase):
         self.addCleanup(shutil.rmtree, root)
         return [k for k, _ in errors(bc.check(root, [mob]))]
 
+    def test_dive(self):
+        self.assertIn("profile.dive", self.check("platypus", "dive = 35", "dive = -1"))
+        self.assertIn("profile.dive", self.check("bison", "[profile.moves", "dive = 35\n\n[profile.moves"))
+
+    def test_wings(self):
+        self.assertIn("profile.wings.span", self.check("heron", "span = ", "span = -"))
+        self.assertIn("profile.wings.style", self.check("heron", 'style = "flapper"', 'style = "hoverer"'))
+        self.assertIn("profile.wings.burst", self.check("heron", "burst = ", "burst = -"))
+        self.assertIn("profile.wings", self.check("bison", "[profile.moves", "[profile.wings]\nspan = 1.0\n\n[profile.moves"))
+
     def test_strike_slot(self):
         found = self.check("northern_pike", 'strike = { action = "attack", gait = "swim" }\nstrike_within',
                            'strike = { gait = "swim" }\nstrike_within')
         self.assertIn("behaviours.hunt.strike", found)
+
+    def test_a_blow_lands_at_its_mark(self):
+        rears = 'strike = { action = "rear" }\nbehind = true'
+        self.assertEqual(self.check("horse", rears, rears), [])
+        self.assertIn("behaviours.buck.strike.action", self.check("horse", rears, 'strike = { action = "graze" }'))
+        self.assertIn("behaviours.buck.strike.action", self.check("horse", rears, rears + "\nharmless = true"))
+        self.assertIn("behaviours.spray.strike.action", self.check("striped_skunk", "harmless = true", "harmless = false"))
+
+    def test_males_apart_only_in_a_group(self):
+        self.assertEqual(self.check("red_deer", 'males = "apart"', 'males = "apart"'), [])
+        self.assertIn("profile.social.males", self.check("red_deer", 'males = "apart"', 'males = "away"'))
+        self.assertIn("profile.social.males", self.check("tiger", 'form = "alone"', 'form = "alone", males = "apart"'))
 
     def test_flee_then_needs_into(self):
         self.assertEqual(self.check("capybara", 'then = { gait = "swim" }', 'then = { gait = "swim" }'), [])
@@ -247,6 +269,18 @@ class SpeedRule(unittest.TestCase):
         self.assertEqual(self.vocab.game_speed(70, "ground"), 12)
 
 
+class DiveRule(unittest.TestCase):
+    def setUp(self):
+        self.vocab = bc.Vocab(ROOT)
+
+    def test_a_short_dive_lasts_as_long_as_the_real_one(self):
+        self.assertAlmostEqual(self.vocab.game_dive(35), 35)
+
+    def test_a_long_dive_is_compressed(self):
+        self.assertAlmostEqual(self.vocab.game_dive(300), 89.55, places=1)
+        self.assertLess(self.vocab.game_dive(3600), 300)
+
+
 class EscapeFlier(unittest.TestCase):
     def setUp(self):
         self.vocab = bc.Vocab(ROOT)
@@ -273,6 +307,12 @@ class Merge(unittest.TestCase):
         self.assertNotIn("wander", merged)
         self.assertEqual(merged["flee"], {"template": "pastime"})
         self.assertEqual(merged["graze"]["template"], "feed")
+
+
+class CoverageTests(unittest.TestCase):
+    def test_what_a_flight_plays_itself_needs_no_behaviour(self):
+        warned = {key for _, _, key, _ in bc.check(ROOT, ["chicken", "golden_eagle"])}
+        self.assertFalse(warned & {"clip take_off", "clip land", "clip skid"})
 
 
 class SpeedsTests(unittest.TestCase):

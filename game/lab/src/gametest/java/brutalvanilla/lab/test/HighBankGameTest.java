@@ -35,6 +35,12 @@ public final class HighBankGameTest {
 		getsOut(helper, Species.COMMON_FROG);
 	}
 
+	/** One that lies so deep that its feet hang below the water's top block. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aBearGetsUpAHighBank(GameTestHelper helper) {
+		getsOut(helper, Species.BEAR);
+	}
+
 	/** In water one block deep it wades, and from its floor the bank is two blocks up. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void aMooseThatWadesGetsUpAHighBank(GameTestHelper helper) {

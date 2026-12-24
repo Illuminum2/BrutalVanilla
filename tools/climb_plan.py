@@ -13,7 +13,7 @@ import behaviour_check as bc
 import threat_start
 from ground_plan import rest_tests
 from recovery_plan import compile_recovery
-from young_plan import compile_carrier, compile_young
+from young_plan import care_waits, compile_carrier, compile_young
 
 TREE = "tree"
 
@@ -161,10 +161,9 @@ def compile_climb(root, mob):
         deferred.append(f"{climb_name} to a trunk that is not beside it (it does not crawl there)")
     if "wake_above" in rest:
         deferred.append(f"{rest_name}.wake_above (only a hit wakes a climber)")
-    young, no_young = compile_young(plan)
+    young, stand_waits = compile_young(plan)
     carrier = compile_carrier(plan)
-    if carrier == "null":
-        deferred += no_young
+    deferred += stand_waits + (care_waits(plan) if carrier == "null" else [])
     if no_recovery:
         deferred.append(f"recovery after a hit ({no_recovery})")
     time = conditions.get("time_is")

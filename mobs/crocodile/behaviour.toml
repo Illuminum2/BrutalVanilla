@@ -12,6 +12,7 @@ zones = ["shallows"]
 social = { form = "alone" }     # tolerates others at a kill or a bank, hunts alone
 active = "any"                  # basks by day, hunts mostly at night
 bold = 0.8
+dive = 600                      # estimate: a usual dive of about 10 minutes
 defence = ["size", "armour", "claws"]
 senses = { sight = "good", eyes = "front", hearing = "fair" }   # estimate
 
@@ -28,6 +29,7 @@ old = { mass = 600, bold = 0.9 }     # estimate: the big old male
 
 [profile.young]
 mass = 1                        # estimate: a hatchling in its first months
+defence = ["claws"]             # its teeth; estimate: it snaps at what seizes it
 follows = "main"
 months = 60                     # estimate
 

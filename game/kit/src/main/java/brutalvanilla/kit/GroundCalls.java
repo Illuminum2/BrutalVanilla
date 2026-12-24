@@ -55,6 +55,10 @@ public final class GroundCalls {
 	 */
 	public record Only(GroundSeason season, Set<String> forms, double urgeAbove, double companyAbove) {
 		public static final Only ANY = new Only(GroundSeason.ANY, Set.of(), -1, 1);
+
+		boolean madeBy(String form) {
+			return forms.isEmpty() || forms.contains(form);
+		}
 	}
 
 	/** What a call asks about the animal that makes it; {@code season} is null while unknown. */
@@ -104,7 +108,7 @@ public final class GroundCalls {
 		}
 
 		private boolean may(Me me) {
-			return only.season().open(me.season()) && (only.forms().isEmpty() || only.forms().contains(me.form()))
+			return only.season().open(me.season()) && only.madeBy(me.form())
 					&& me.urge() > only.urgeAbove();
 		}
 	}
@@ -256,9 +260,10 @@ public final class GroundCalls {
 		again[i] = tick + AGAIN;
 	}
 
-	/** Whether one of its calls waits for an urge that rises in this season. */
-	public boolean urges(@Nullable Season season) {
-		return calls.stream().anyMatch(c -> c.only().urgeAbove() >= 0 && c.only().season().open(season));
+	/** Whether one of the calls this form makes waits for an urge that rises in this season. */
+	public boolean urges(@Nullable Season season, String form) {
+		return calls.stream().anyMatch(c -> c.only().urgeAbove() >= 0 && c.only().season().open(season)
+				&& c.only().madeBy(form));
 	}
 
 	/** Its first call in plan order that answers one heard of this signal and that it may make; null with none. */

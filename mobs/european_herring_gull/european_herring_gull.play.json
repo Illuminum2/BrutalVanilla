@@ -70,20 +70,20 @@
       "claims": [],
       "with": [],
       "marks": {
-        "sound": 0.5
+        "sound": 0.5,
+        "leave": 0.55
       },
       "to": "fly"
     },
     "fly": {
       "play": "gait",
-      "length": 0.72,
+      "length": 0.36,
       "loops": true,
       "parts": [
         "body",
         "head",
         "leg_left",
         "leg_right",
-        "tail",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -102,7 +102,29 @@
     },
     "glide": {
       "play": "gait",
-      "length": 4.0,
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "brake": {
+      "play": "gait",
+      "length": 0.4,
       "loops": true,
       "parts": [
         "body",
@@ -123,6 +145,83 @@
         "wing_right"
       ]
     },
+    "trim_turn_right": {
+      "of": "trim_turn",
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "head",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ]
+    },
+    "trim_turn_left": {
+      "of": "trim_turn",
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "head",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ]
+    },
+    "trim_stall_right": {
+      "of": "trim_stall",
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_right"
+      ]
+    },
+    "trim_stall_left": {
+      "of": "trim_stall",
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left"
+      ]
+    },
+    "trim_strain": {
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ]
+    },
+    "trim_push": {
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "leg_left",
+        "leg_right",
+        "tail"
+      ]
+    },
     "land": {
       "play": "action",
       "length": 1.8,
@@ -132,6 +231,7 @@
         "head",
         "leg_left",
         "leg_right",
+        "tail",
         "wing_left",
         "wing_right",
         "wing_tip_left",
@@ -139,6 +239,9 @@
       ],
       "claims": [],
       "with": [],
+      "marks": {
+        "touch": 0.8
+      },
       "from": "fly"
     },
     "eat_ground": {

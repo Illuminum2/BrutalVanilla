@@ -3,7 +3,9 @@ package brutalvanilla.lab.test;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -118,17 +120,136 @@ public final class ThreatChoiceGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * The hippo runs for the water once a threat is near enough to frighten it, but not from one it has just charged
+	 * itself. A hit from that one still drives it off.
+	 */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void aHippoStandsItsGroundAfterItsBite(GameTestHelper helper) {
+		Grazer hippo = spawn(helper, Species.COMMON_HIPPOPOTAMUS);
+		hippo.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+		Mob wolf = wolf(helper, 6, 1);
+		Vec3 at = wolf.position();
+		boolean[] hit = {false};
+		helper.onEachTick(() -> {
+			wolf.snapTo(at.x, at.y, at.z);
+			helper.assertTrue(hit[0] || !hippo.behaviour().equals("back_to_water"), "ran unhurt: " + hippo.reason());
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hippo.action() != null && hippo.action().name().equals("attack"),
+						"does not bite: " + hippo.behaviour() + ", " + hippo.reason()))
+				.thenIdle(600)
+				.thenExecute(() -> {
+					hit[0] = true;
+					hippo.hurtServer(helper.getLevel(), hippo.damageSources().mobAttack(wolf), 1.0F);
+				})
+				.thenWaitUntil(() -> becomes(helper, hippo, "back_to_water"))
+				.thenSucceed();
+	}
+
 	/** Bitten from beside it, the horse rears and kicks once, then runs. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void aHorseBitesBackThenRuns(GameTestHelper helper) {
 		Grazer horse = spawn(helper, Species.HORSE);
 		Mob wolf = wolf(helper, 1.5, 1);
+		// The bite would knock it far enough off to bluff instead.
+		horse.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
 		horse.hurtServer(helper.getLevel(), horse.damageSources().mobAttack(wolf), 1.0F);
 		helper.startSequence()
 				.thenWaitUntil(() -> becomes(helper, horse, "buck"))
 				.thenWaitUntil(() -> helper.assertTrue(horse.action() != null && horse.action().name().equals("rear"),
 						"did not rear: " + horse.reason()))
 				.thenWaitUntil(() -> becomes(helper, horse, "flee"))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aHorseKicksAWolfBehindIt(GameTestHelper helper) {
+		kicksWithItsHindLegs(helper, 1.5, false);
+	}
+
+	/** Its kick goes out behind, so it turns its hindquarters to the wolf first, no faster than any other turn. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aHorseTurnsRoundToKickAWolfBeforeIt(GameTestHelper helper) {
+		kicksWithItsHindLegs(helper, -1.5, false);
+	}
+
+	/** Pressed against a wall it goes at the wolf by a path, which ends a block short: it goes on to where its kick lands. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aCorneredHorseComesCloseEnoughToKick(GameTestHelper helper) {
+		kicksWithItsHindLegs(helper, -1.75, true);
+	}
+
+	/** Bitten by a wolf that stays where it is, {@code behind} blocks behind it. */
+	private static void kicksWithItsHindLegs(GameTestHelper helper, double behind, boolean pressed) {
+		Grazer horse = spawn(helper, Species.HORSE);
+		// Off the middle of its block, so that the wolf stands in the next one, and too little for the path to lead it there.
+		double back = pressed ? 0.3 : 0;
+		horse.snapTo(horse.getX() + (pressed ? 0.15 : 0), horse.getY(), horse.getZ() - back);
+		for (int z = -2; z <= 3 && pressed; z++) {
+			helper.setBlock(BlockPos.containing(EDGE.add(1, 0, z)), Blocks.STONE);
+		}
+		Mob wolf = wolf(helper, behind + back, 1);
+		wolf.setPermanentlyInvulnerable(false);
+		Vec3 at = wolf.position();
+		float health = wolf.getHealth();
+		horse.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+		horse.setYRot(0);
+		horse.setYBodyRot(0);
+		horse.setYHeadRot(0);
+		horse.hurtServer(helper.getLevel(), horse.damageSources().mobAttack(wolf), 1.0F);
+		float[] last = {0};
+		helper.onEachTick(() -> {
+			if (pressed) {
+				horse.push(0.05, 0, 0);
+			}
+			wolf.snapTo(at.x, at.y, at.z);
+			float turned = Mth.degreesDifferenceAbs(last[0], horse.yBodyRot);
+			last[0] = horse.yBodyRot;
+			helper.assertTrue(!horse.behaviour().equals("buck") || turned < 16, "snapped round by " + turned);
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(horse.action() != null && horse.action().name().equals("rear"),
+						"did not rear: " + horse.reason()))
+				.thenExecute(() -> {
+					Vec3 to = at.subtract(horse.position()).normalize();
+					double ahead = to.dot(Vec3.directionFromRotation(0, horse.yBodyRot));
+					helper.assertTrue(ahead < -0.9, "its hindquarters are not turned to the wolf: " + ahead);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(horse.action() == null, "still kicks"))
+				.thenExecute(() -> helper.assertTrue(wolf.getHealth() < health, "missed, at " + horse.distanceTo(wolf)))
+				.thenSucceed();
+	}
+
+	/** Its plan has it charge what hit it, and that holds while it runs from the wolf's nearness too. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48)
+	public void aBoarBittenAsItRunsTurnsAndStrikes(GameTestHelper helper) {
+		Grazer boar = spawn(helper, Species.WILD_BOAR);
+		Mob wolf = wolf(helper, 10, 1);
+		wolf.setPermanentlyInvulnerable(false);
+		helper.startSequence()
+				.thenWaitUntil(() -> becomes(helper, boar, "flee"))
+				.thenExecuteAfter(10, () -> biteFromBehind(helper, wolf, boar))
+				.thenWaitUntil(() -> becomes(helper, boar, "defend"))
+				.thenWaitUntil(() -> {
+					boolean struck = wolf.getHealth() < wolf.getMaxHealth();
+					if (!struck && !boar.behaviour().equals("defend")) {
+						helper.fail("turned away before its strike: " + boar.behaviour() + ", " + boar.reason());
+					}
+					helper.assertTrue(struck, "has not struck yet");
+				})
+				.thenSucceed();
+	}
+
+	/** Its flight weighs as much as its defence, and then its plan has it run. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48)
+	public void aLoneGreyWolfBittenAsItRunsKeepsRunning(GameTestHelper helper) {
+		Grazer lone = spawn(helper, Species.GREY_WOLF);
+		Mob other = wolf(helper, 10, 1);
+		helper.startSequence()
+				.thenWaitUntil(() -> becomes(helper, lone, "flee"))
+				.thenExecuteAfter(10, () -> biteFromBehind(helper, other, lone))
+				.thenExecuteFor(60, () -> becomes(helper, lone, "flee"))
 				.thenSucceed();
 	}
 
@@ -325,6 +446,11 @@ public final class ThreatChoiceGameTest {
 		sheep.hurtServer(helper.getLevel(), sheep.damageSources().mobAttack(cow), 1.0F);
 		helper.onEachTick(() -> helper.assertFalse(grey.behaviour().equals("defend"), grey.reason()));
 		helper.runAfterDelay(100, helper::succeed);
+	}
+
+	private static void biteFromBehind(GameTestHelper helper, Mob wolf, Grazer mob) {
+		wolf.snapTo(mob.position().add(0, 0, -2));
+		mob.hurtServer(helper.getLevel(), mob.damageSources().mobAttack(wolf), 1.0F);
 	}
 
 	private static void becomes(GameTestHelper helper, Grazer mob, String behaviour) {

@@ -34,10 +34,12 @@ still take hurts it once, as the finish's hit does (the owner on #385). A
 strike without a crouch has no leap and no such hit. The rest of the clip is
 then hurried out, so the finish or the chase follows at once. A pursuit runs
 from the start. The finish lands at its `hit` mark as the game's own melee
-hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. The kill leaves no entity: it is a
-carcass where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
-eats it by `eat_kill`. It gives up when the prey is gone, out of reach,
-past `chase_max` or its time, and then leaves that animal alone for 30
+hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. Out of a full
+stoop, from 12 blocks a second, a bird's hit on prey up to 1.5 times its weight, never a player, says so
+(`AnimatedMob.strikesDown`), so that a game can let that one hit kill. The kill is a
+place, where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
+eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey is gone, out of reach,
+[closed in its armour](threat-answers.md#armour), past `chase_max` or its time, and then leaves that animal alone for 30
 seconds; a hit ends the hunt too. The 30 seconds are provisional. A plan
 that `ends` by `spotted` also gives up its stalk (not its chase) once the
 prey has spotted it, also from strike range: the prey looks at the hunter
@@ -45,10 +47,36 @@ in its alert or runs from it, or it still answers an alarm whose caller's
 ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and
 swimmers; fliers and vanilla animals never spot).
 
+## How far a strike goes
+
+Every strike, a hunter's finish, a defender's blow and a swimmer's or climber's, is made
+from where the jaws, horns or paws meet the other's side, whichever way
+the two stand (`AnimatedMob.reach`). Two lengths make it up, centre to
+centre:
+
+- **The hunter's own:** how far ahead of its middle its foremost part is
+  at the strike clip's `hit` mark, the clip's `travel` included.
+  `tools/body_heights.py` (`strike`) measures it on the model for the
+  generator (`BodyShape.striking`), so no plan and no card names a number.
+  A mob without a clip with a `hit` mark has half its length. A strike
+  behind it (`behind` in the plan) is measured the other way, to its
+  hindmost part (`kick`, `BodyShape.kicking`).
+- **The other's body in that direction:** half its width from the side,
+  half its length from the front or behind, between the two at an angle.
+  A vanilla animal is as long as it is wide.
+
+It goes 0.1 blocks into the side, never needs the two nearer than a
+quarter of a block between their boxes, and meets what stands up to a
+block higher or lower. All three are provisional. The `hit` mark still
+lands on one that has moved up to a block on, and a climber in its tree,
+which cannot come nearer, strikes at all that its hit would land on.
+
 ## Stalking and being seen
 
-No hunting cat is in the
-`threats` tag, but while one stalks, every animal its diet takes counts it
+A game may have a hunting cat in the
+`threats` tag. One that takes an animal is still no threat to it by the tag
+(`GroundRoutine.isThreat`, `HitRecovery.isThreat` for a swimmer; a flier does
+not go by this yet). While one stalks, every animal its diet takes counts it
 as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 #385): a third of the distance it senses other threats at, and not at all
 with its head down, eating or asleep. The third is provisional. While its
@@ -62,8 +90,9 @@ that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
 animals never spot, so nothing holds still for them. The crouch before a pounce
 is still the stalk, and unseen as it holds still, until its feet leave the ground.
 Once a ground hunter leaps or runs, it is a threat like any other to every animal its diet takes, not
-only to the one it runs at (`AnimatedMob.charges`). A swimmer's lunge is not:
-its prey sees it by the stalk's rule while it swims at it, but not while it lurks.
+only to the one it runs at (`AnimatedMob.charges`). So is a hunter in the water
+that swims at its prey, silent or not. A lurker is none: not while it lurks, nor
+as it strikes, and it is seen by the stalk's rule only as it glides up.
 A calm ground hunter, awake, with no hunt on and not eating, counts as a threat to what its diet takes by the stalk's
 rule, from a third of the distance and not with its head down (`GroundRoutine.wary`, the owner on #385); fliers do not mind it yet. A possible later step is the full
 distance: the owner wants to look at it again once hunts succeed more often, as prey would then keep clear of every
@@ -97,7 +126,7 @@ role, a side, a smallest group or prey that needs a group, so there are none.
 
 A `wait_and_strike` without a `source` (the heron's) is a hunt too: it takes
 prey by `how = "strike"` within its `prey_within` at once, also from the
-shallows, before it starts to fish or flies to the water, follows it no further than that, and
+shallows or the bank, before it starts to fish or flies to the water, follows it no further than that, and
 its `finish` is the meal. Prey that comes near during its fishing wait is
 left alone until that wait is over.
 
@@ -136,7 +165,35 @@ hunter away, and when the hunter is above the hunt's `hunger_above` again
 (provisional: `eat_kill` names no level) within the hunt's reach it goes back
 to it, up to n more meals. The kill and the meals eaten from it are saved with
 the animal, a water hunter's too; a carried kill then lies where it was saved.
-The otter's swim carry is [`WaterHuntDriver`'s](water-hunters.md#carry-a-kill-and-return-to-it). While a hunter carries,
-the client draws the prey in its mouth: that species' own model (a grown one of
-its usual form), on its side at the `head` part and no longer than the hunter is
-tall. `KillCarryGameTest` runs all four cases with a bear.
+The otter's swim carry is [`WaterHuntDriver`'s](water-hunters.md#carry-a-kill-and-return-to-it). While a hunter carries, it has the carcass in its jaws. `KillCarryGameTest` runs all four cases with a bear.
+
+## The carcass
+
+Prey that a hunter kills lies there on its side until it is eaten up: the
+entity `brutalvanilla-kit:carcass` (`Carcass`) takes the dead animal's place
+in the tick it dies, so the game's red fall and puff do not show. It has
+that animal's species, form, size and wool, and lies turned as it fell. It
+is only what is seen: whose kill it is, who shares it, how many meals it is
+good for and what is saved stay with the hunter's driver, which keeps its
+carcass through `Remains`. A driver without one (an old save, prey that was
+a player) has a kill all the same.
+
+- **Eaten:** it gets evenly smaller over all meals of the kill, down to 0.4
+  of its size, and shrinks away within a second after the last bite.
+- **Left:** it lies while the hunter that owns it lives within 64 blocks,
+  or an animal within 8 blocks goes for it as carrion. Such a comer eats it
+  up in 60 seconds. One that nobody keeps for 60 seconds shrinks away. All
+  these numbers are provisional.
+- **In the jaws** of a hunter that carries or rolls it (`Carcass.hold`), the
+  hunter's renderer draws it across the `head` part, no longer than the
+  hunter is tall. Set down, it lies before the mouth, or
+  nearer where a bank or a wall leaves no room. A long hunter in water stops
+  where its mouth is at the kill, not over it (`WaterHuntDriver.atKill`).
+- **In water** it sinks for a second as the game's dead do and then hangs,
+  so its hunter finds it no deeper than the prey died.
+- **Drops:** vanilla prey drops what it always drops. What a player, a
+  defender or a rival kills falls and puffs away as in vanilla.
+
+To another animal the kill is a `FoodSignal.Seen` with the carcass's entity
+id. An animal that answers `goesFor(id)` truthfully keeps the carcass lying;
+it draws nothing itself.

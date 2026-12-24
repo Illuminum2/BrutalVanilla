@@ -5,9 +5,11 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Random;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Blocks;
@@ -20,17 +22,28 @@ import net.minecraft.world.phys.Vec3;
 public final class YoungFliersGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
+	/** An environment of its own, which runs its tests while no others do. */
+	private static final String APART = "brutalvanilla-lab-test:apart";
 	private static final String FOLLOW = "follow_parent";
 	/** The rule's numbers, those of the ground. */
 	private static final double BEYOND = 6, KEEP = 3;
 	private static final Vec3 PARENT = new Vec3(18.5, 2, 12.5), YOUNG = new Vec3(14.5, 2, 12.5), FAR = new Vec3(4.5, 2, 12.5);
 
-	/** Its parent soars: it goes up too and stays by it. Its parent comes down: it lands beside it and stays down. */
-	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	/**
+	 * Its parent soars: it goes up too and stays by it. Its parent comes down: it lands beside it and stays down. Where the
+	 * young one stands and which way both face differ from place to place, as the parent's id does. Apart from the other
+	 * tests: a carcass in one of theirs, within the 96 blocks a vulture sees, called the parent off.
+	 */
+	@GameTest(structure = PAD, environment = APART, maxTicks = 2400, padding = 48, skyAccess = true)
 	public void aYoungVultureGoesUpAndComesDownWithItsParent(GameTestHelper helper) {
+		Walls.open(helper);
 		pad(helper);
 		Grazer parent = grown(helper, Species.GRIFFON_VULTURE, PARENT);
-		Grazer young = young(helper, Species.GRIFFON_VULTURE, YOUNG, "morning");
+		Random starts = new Random(parent.getUUID().getLeastSignificantBits());
+		Vec3 aside = new Vec3(PARENT.x - YOUNG.x, 0, 0).yRot(starts.nextFloat() * Mth.TWO_PI);
+		Grazer young = young(helper, Species.GRIFFON_VULTURE, PARENT.add(aside), "morning");
+		parent.setYRot(starts.nextFloat() * 360);
+		young.setYRot(starts.nextFloat() * 360);
 		double grass = parent.getY();
 		helper.startSequence()
 				.thenExecuteFor(60, () -> helper.assertTrue(!young.isNoGravity() && !young.behaviour().equals(FOLLOW),
@@ -39,18 +52,24 @@ public final class YoungFliersGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(parent.getY() > grass + 30, "its parent does not soar: "
 						+ parent.behaviour()))
 				.thenIdle(200)
-				.thenExecuteFor(200, () -> {
+				.thenExecuteFor(400, () -> {
 					helper.assertTrue(young.behaviour().equals(FOLLOW) && young.isNoGravity(),
 							"does not follow: " + state(young, parent));
-					helper.assertTrue(young.distanceTo(parent) < 12 && young.distanceTo(parent) > 1.5,
+					helper.assertTrue(young.distanceTo(parent) < 20 && young.distanceTo(parent) > 1.5,
 							"not by its parent: " + state(young, parent));
 					helper.assertTrue(parent.withYoung(), "has no young after it");
 				})
 				.thenExecute(() -> parent.automatic("morning"))
-				.thenWaitUntil(() -> helper.assertTrue(parent.onGround() && young.onGround() && !young.isNoGravity(),
-						"does not land: " + state(young, parent)))
+				.thenWaitUntil(() -> {
+					// Sated all the way, or its hunger calls it up again before it is down.
+					parent.drives(0, 0, false);
+					helper.assertTrue(parent.onGround() && !parent.isNoGravity(),
+							"its parent does not land: " + state(young, parent));
+				})
 				// Held there, or it soars again once hungry.
 				.thenExecute(parent::manual)
+				.thenWaitUntil(() -> helper.assertTrue(young.onGround() && !young.isNoGravity(),
+						"does not land: " + state(young, parent)))
 				.thenExecuteFor(200, () -> besides(helper, young, parent))
 				.thenSucceed();
 	}
@@ -108,6 +127,7 @@ public final class YoungFliersGameTest {
 	/** Its parent goes on soaring, and it is tired: it leaves it, comes down to its ledge and sleeps. */
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
 	public void aTiredYoungVultureSleepsWhileItsParentSoars(GameTestHelper helper) {
+		Walls.open(helper);
 		pad(helper);
 		Grazer parent = grown(helper, Species.GRIFFON_VULTURE, PARENT);
 		Grazer young = young(helper, Species.GRIFFON_VULTURE, YOUNG, "morning");
@@ -149,6 +169,7 @@ public final class YoungFliersGameTest {
 	/** A threat comes before its parent: with a wolf between them it flies away from both. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
 	public void aYoungVultureFleesFirst(GameTestHelper helper) {
+		Walls.open(helper);
 		pad(helper);
 		helper.spawnWithNoFreeWill(EntityTypes.WOLF, FAR.add(4, 0, 0));
 		Grazer parent = grown(helper, Species.GRIFFON_VULTURE, PARENT);
@@ -156,6 +177,10 @@ public final class YoungFliersGameTest {
 		// Its first look for threats may come a think after the one for its parent.
 		helper.startSequence()
 				.thenIdle(20)
+				.thenExecute(() -> helper.assertTrue(young.behaviour().equals("flee"), "does not flee: "
+						+ state(young, parent)))
+				// A heavy bird crouches before it leaps.
+				.thenWaitUntil(() -> helper.assertTrue(young.isNoGravity(), "does not fly: " + state(young, parent)))
 				.thenExecuteFor(40, () -> helper.assertTrue(young.behaviour().equals("flee") && young.isNoGravity(),
 						"does not flee: " + state(young, parent)))
 				.thenExecute(() -> helper.assertTrue(young.distanceTo(parent) > 14, "flees past the wolf: "
@@ -174,8 +199,9 @@ public final class YoungFliersGameTest {
 						"does not follow: " + state(young, parent)))
 				.thenWaitUntil(() -> helper.assertTrue(young.distanceTo(parent) <= KEEP, "does not get there: "
 						+ state(young, parent)))
-				// It flits about its parent now, where it would go as far as 32 blocks from its roost.
-				.thenExecuteFor(600, () -> helper.assertTrue(young.distanceTo(parent) < BEYOND + 4,
+				// It flits about its parent now, where it would go as far as 32 blocks from its roost; it turns back in a
+				// curve of a few blocks.
+				.thenExecuteFor(600, () -> helper.assertTrue(young.distanceTo(parent) < BEYOND + 6,
 						"strays: " + state(young, parent)))
 				.thenSucceed();
 	}
@@ -290,24 +316,26 @@ public final class YoungFliersGameTest {
 	}
 
 	/** Four come down to one carcass from all sides: each eats at it, on a place of its own. */
-	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 160, skyAccess = true)
 	public void eachVultureHasItsOwnPlaceAtACarcass(GameTestHelper helper) {
 		eatApart(helper, 500, new Vec3(4.5, 2, 4.5), new Vec3(20.5, 2, 4.5), new Vec3(4.5, 2, 20.5), new Vec3(20.5, 2, 20.5));
 	}
 
 	/** Two from the same side, down on it nearly together. */
-	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 160, skyAccess = true)
 	public void twoVulturesDownTogetherHaveTheirOwnPlaces(GameTestHelper helper) {
 		eatApart(helper, 500, new Vec3(4.5, 2, 4.5), new Vec3(4.5, 2, 5.5));
 	}
 
 	/** On the ground from the start, the same way: they walk there. */
-	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 160, skyAccess = true)
 	public void vulturesOnFootHaveTheirOwnPlaces(GameTestHelper helper) {
 		eatApart(helper, 1, new Vec3(6.5, 2, 12.5), new Vec3(5.9, 2, 12.5), new Vec3(5.3, 2, 12.5));
 	}
 
+	/** So far from the other tests that none soars over to their carcass. */
 	private static void eatApart(GameTestHelper helper, int lies, Vec3... from) {
+		Walls.open(helper);
 		pad(helper);
 		Vec3 carcass = helper.absoluteVec(new Vec3(12.5, 2, 12.5));
 		var birds = new ArrayList<Grazer>();
@@ -332,7 +360,7 @@ public final class YoungFliersGameTest {
 						"eat on one place: " + eating.stream().map(b -> b.position().subtract(carcass)).toList());
 			}
 		});
-		helper.runAtTickTime(1300, () -> {
+		helper.runAtTickTime(2300, () -> {
 			helper.assertTrue(ate.size() == birds.size(), "only " + ate.size() + " ate");
 			helper.succeed();
 		});

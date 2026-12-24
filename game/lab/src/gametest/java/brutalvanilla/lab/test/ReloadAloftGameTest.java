@@ -14,20 +14,22 @@ public final class ReloadAloftGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
 	private static final Vec3 CENTRE = new Vec3(12.5, 2, 12.5);
+	private static final BlockPos CENTRE_BLOCK = new BlockPos(12, 2, 12);
 	private static final BlockPos ROOST = new BlockPos(22, 3, 12);
 	/** Blocks a tick no flier here comes down as fast as, but one that falls does within a second. */
 	private static final double FALL = 0.6;
 
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
 	public void aSoaringVultureSoarsOn(GameTestHelper helper) {
 		LabAnimal vulture = flier(helper, Species.GRIFFON_VULTURE, "day");
-		double grass = vulture.getY();
 		LabAnimal[] copy = reloadedAt(helper, vulture, 15);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(copy[0] != null, state(vulture)))
 				.thenExecute(() -> copy[0].automatic("day"))
-				.thenExecuteAfter(100, () -> helper.assertTrue(copy[0].behaviour().equals("soar") && copy[0].isNoGravity()
-						&& copy[0].getY() > grass + 14, "does not soar on: " + state(copy[0])))
+				// It takes a moment to choose, and may glide some blocks lower first, as between two climbs.
+				.thenIdle(10)
+				.thenExecuteFor(100, () -> helper.assertTrue(copy[0].behaviour().equals("soar") && copy[0].isNoGravity(),
+						"does not soar on: " + state(copy[0])))
 				.thenExecute(() -> copy[0].automatic("night"))
 				// Its home is on the ground under it, not in the air where it was loaded.
 				.thenWaitUntil(() -> helper.assertTrue(copy[0].behaviour().equals("sleep") && copy[0].onGround(),
@@ -39,7 +41,8 @@ public final class ReloadAloftGameTest {
 	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
 	public void aFlittingBatFlitsOn(GameTestHelper helper) {
 		LabAnimal bat = flier(helper, Species.COMMON_PIPISTRELLE, "dusk");
-		LabAnimal[] copy = reloadedAt(helper, bat, 2);
+		// No higher: many of its points lie over the ground far below the pad.
+		LabAnimal[] copy = reloadedAt(helper, bat, 1);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(copy[0] != null, state(bat)))
 				.thenExecute(() -> copy[0].automatic("dusk"))
@@ -96,6 +99,28 @@ public final class ReloadAloftGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(bat.behaviour().equals("sleep"), "does not sleep: " + state(bat)));
 	}
 
+	/** With no roost marked, where it starts under a ceiling is its home, and it hangs up there, loaded again too. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
+	public void aBatSavedHangingHangsAtItsCeiling(GameTestHelper helper) {
+		helper.setBlock(CENTRE_BLOCK.above(5), Blocks.STONE);
+		BlockPos under = CENTRE_BLOCK.above(4);
+		LabAnimal bat = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, Vec3.atBottomCenterOf(under));
+		bat.automatic("day");
+		double top = helper.absolutePos(under).getY() + 1;
+		LabAnimal[] copy = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(Math.abs(bat.getY() + bat.getBbHeight() - top) < 0.01,
+						"does not hang at the ceiling: " + state(bat)))
+				.thenExecute(() -> {
+					copy[0] = NeedsGameTest.reload(helper, bat);
+					copy[0].automatic("day");
+				})
+				.thenExecuteFor(100, () -> helper.assertTrue(copy[0].isNoGravity()
+						&& Math.abs(copy[0].getY() + copy[0].getBbHeight() - top) < 0.01,
+						"left the ceiling: " + state(copy[0])))
+				.thenSucceed();
+	}
+
 	/** Its patrol is not saved: it comes down where it is, lands and lives there. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void aPatrollingGullComesDown(GameTestHelper helper) {
@@ -112,6 +137,7 @@ public final class ReloadAloftGameTest {
 	}
 
 	private static LabAnimal flier(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting) {
+		Walls.open(helper);
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
@@ -153,6 +179,6 @@ public final class ReloadAloftGameTest {
 	}
 
 	private static String state(LabAnimal flier) {
-		return flier.behaviour() + ", " + flier.reason() + " at " + flier.position();
+		return flier.behaviour() + ", " + flier.reason() + " at " + flier.position() + (flier.isNoGravity() ? ", flying" : ", not flying");
 	}
 }

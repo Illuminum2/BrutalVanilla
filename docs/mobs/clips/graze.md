@@ -173,6 +173,12 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
 
 - **A push that starts fast at the loop's start kinks the seam** (domestic pig, 2026-12): the shoves keyed with `ease="out"` right after the held pose gave a head speed jump of 66 degrees per second across the seam (`measure --animation graze`); `in_out` on the shove brought it to 15.
 
+- **A long neck folding into the chest** (dromedary, 2026-12): the lower
+  neck turned down 50 to 60 degrees went 1.1 to 1.6 texels into the chest,
+  and so did the upper neck below it. A texel down and a texel forward
+  with the turn (`rot(-55) + pos(0, -1, -1)`, upper neck -58, head +62)
+  cleared both and left the nose 2 texels over the ground.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,

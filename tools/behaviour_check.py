@@ -25,7 +25,12 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", "reactions",
              "interaction", "wish", "answer", "scenario", "owner"}
 PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
-PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape"}
+PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings", "dive"}
+WING_STYLES = {"flapper", "soarer", "burster"}   # brutalvanilla.flight.Airframe.Style
+WING_NUMBERS = {"span": "metres", "area": "square metres", "burst": "seconds at full power",
+                "stamina": "the power it can hold, in times that of level flight"}
+FLIGHT_GAITS = {"fly", "glide", "brake", "dive"}  # a flight blends them by itself, whatever the plan's moves are
+FLIGHT_ACTIONS = {"take_off", "land", "skid"}   # what every flight plays itself, brutalvanilla.kit.FlightClips
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
 YOUNG_KEYS = {"mass", "care", "follows", "months", "defence", "bold"}
 # How a parent of its own species cares for the young; a player as owner is [owner] (#252).
@@ -83,6 +88,7 @@ class Vocab:
         self.owner = load_toml(style / "owner.toml")
         self.mode_zone = {m: v["zone"] for m, v in self.profile["mode"].items()}
         self.speed = self.profile["speed"]
+        self.dive = self.profile["dive"]
 
     def names(self, part):
         return set(self.profile[part])
@@ -91,8 +97,13 @@ class Vocab:
         """A real top speed in m/s as the game's in blocks a second, by the [speed] rule."""
         sprint = self.profile["player"]["moves"]["ground"]["run"]
         ratio = real / self.speed["reference"]
-        game = sprint * (ratio if ratio <= 1 else ratio ** self.speed["exponent"])
+        game = sprint * (ratio if ratio <= 1 else ratio ** self.speed["exponent"][mode])
         return min(game, self.speed["cap"][mode])
+
+    def game_dive(self, real):
+        """A real dive's length in seconds as the game's, by the [dive] rule."""
+        ratio = real / self.dive["reference"]
+        return self.dive["reference"] * (ratio if ratio <= 1 else ratio ** self.dive["exponent"])
 
 
 class Card:
@@ -127,6 +138,12 @@ class Card:
 
 def plan_ids(root):
     return sorted(p.parent.name for p in (root / "mobs").glob("*/behaviour.toml"))
+
+
+def air_below(plan, vocab):
+    """The share of its breath below which it comes up for air, None for one that does not."""
+    starts = [b.get("starts", {}) for b in merged_behaviours(plan, vocab).values() if b.get("template") == "surface"]
+    return next((s["air_below"] for s in starts if "air_below" in s), None)
 
 
 def merged_behaviours(plan, vocab):
@@ -225,6 +242,8 @@ class Checker:
             sized = self.vocab.profile["social"][social["form"]]["sized"]
             if sized != ("size" in social):
                 self.error("profile.social.size", "needed for family, herd and colony" if sized else "only for family, herd and colony")
+            if "males" in social and (social["males"] != "apart" or not sized):
+                self.error("profile.social.males", 'only "apart", and only for family, herd and colony')
         senses = p.get("senses", {})
         if "senses" in p:
             for sense in ("sight", "eyes", "hearing"):
@@ -232,6 +251,11 @@ class Checker:
             for key in set(senses) - {"sight", "eyes", "hearing"}:
                 self.error(f"profile.senses.{key}", "not a sense (smell comes with scent, later)")
         self.check_moves(p.get("moves", {}), p.get("top", {}))
+        self.check_wings(p.get("wings"), "fly" in p.get("moves", {}))
+        if "dive" in p:
+            self.expect(isinstance(p["dive"], (int, float)) and p["dive"] > 0, "profile.dive", "the length of a real dive in seconds")
+            self.expect(air_below(self.plan, self.vocab) is not None, "profile.dive",
+                        "for an animal that comes up for air: a surface behaviour that starts on air_below")
         for mode in p.get("escape", []):
             self.expect(mode in p.get("moves", {}), f"profile.escape.{mode}", "not a mode of profile.moves")
         forms = p.get("forms", {})
@@ -293,6 +317,19 @@ class Checker:
             expected = self.vocab.game_speed(real, mode)
             self.expect(abs(speed - expected) <= self.vocab.speed["tolerance"] * expected, f"{key}.{gait}",
                         f"the top gait is {speed}; {real} m/s scales to {expected:.2f}")
+
+    def check_wings(self, wings, flies):
+        """What a flier's flight is worked out from, with its mass (docs/behaviour/working/flight.md)."""
+        if not self.expect(flies == (wings is not None), "profile.wings", "for an animal with profile.moves.fly, and only for it"):
+            return
+        if wings is None:
+            return
+        for key, meaning in WING_NUMBERS.items():
+            value = wings.get(key)
+            self.expect(isinstance(value, (int, float)) and value > 0, f"profile.wings.{key}", f"{meaning}, a positive number")
+        self.expect(wings.get("style") in WING_STYLES, "profile.wings.style", " or ".join(sorted(WING_STYLES)))
+        for key in set(wings) - set(WING_NUMBERS) - {"style"}:
+            self.error(f"profile.wings.{key}", "not a field of wings")
 
     def check_mass(self, key, mass):
         self.expect(isinstance(mass, (int, float)) and mass > 0, key, "kilograms, a positive number")
@@ -368,6 +405,8 @@ class Checker:
         for slot, spec in slots.items():
             if slot in b:
                 self.check_slot(f"{key}.{slot}", b[slot], spec["takes"])
+                if "mark" in spec:
+                    self.check_mark(f"{key}.{slot}", b[slot], spec["mark"], b.get("harmless") is True)
                 for n in spec.get("needs", []):
                     self.expect(n in b, f"{key}.{n}", f"needed with the slot {slot}")
             elif spec["required"]:
@@ -422,6 +461,18 @@ class Checker:
                 self.expect(value["gait"] in allowed, f"{key}.gait", f"{value['action']} allows only {allowed or 'no gait'}")
         if "until" in value:
             self.check_condition(f"{key}.until", value["until"])
+
+    def check_mark(self, key, slot, mark, harmless):
+        """A blow lands at a mark of its clip: without one it would do nothing, unseen."""
+        name = slot.get("action") if isinstance(slot, dict) else None
+        if name not in self.card.clips:
+            return
+        marked = mark in self.card.clips[name].get("marks", {})
+        if harmless:
+            self.expect(not marked, f"{key}.action", f"{name!r} has a mark {mark!r}, so it does damage: not harmless")
+        else:
+            self.expect(marked, f"{key}.action", f"{name!r} has no mark {mark!r}, so its blow would do no damage: give the "
+                        f"clip marks = {{ {mark} = <seconds> }} in [play] of mob.toml, or say harmless = true")
 
     def check_number(self, key, value, default):
         if isinstance(value, list):
@@ -637,10 +688,12 @@ class Checker:
             self.error(key, f"{k!r}: one of mob, kind, archetype")
 
     def check_coverage(self):
+        winged = "wings" in self.plan.get("profile", {})
         for name, clip in sorted(self.card.clips.items()):
-            if clip["play"] in ("action", "gesture") and "every" not in clip and name not in self.played:
+            if (clip["play"] in ("action", "gesture") and "every" not in clip and name not in self.played
+                    and not (winged and name in FLIGHT_ACTIONS)):
                 self.warn(f"clip {name}", f"the card's {clip['play']} {name} is played by no behaviour")
-            if clip["play"] == "gait" and name not in self.played:
+            if clip["play"] == "gait" and name not in self.played and not (winged and name in FLIGHT_GAITS):
                 self.warn(f"clip {name}", f"the gait {name} is in no profile.moves")
 
 

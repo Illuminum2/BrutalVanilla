@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "brutalvanilla.lab.test.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "GameTestInfoMixin",
+    "GameTestServerMixin",
+    "RandomSupportMixin",
+    "ServerLevelMixin",
+    "StructureGridSpawnerMixin",
+    "TestInstanceBlockEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "name": "BrutalVanilla lab tests",
   "environment": "*",
+  "mixins": ["brutalvanilla-lab-test.mixins.json"],
   "entrypoints": {
     "client": ["brutalvanilla.lab.test.EyesFixtures"],
     "fabric-client-gametest": [

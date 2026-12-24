@@ -12,10 +12,10 @@ import stoop_plan
 
 EAGLE = ROOT / "mobs/golden_eagle/behaviour.toml"
 EAGLE_JAVA = (
-    'new StoopDriver.Plan(new HuntRoutine(new Hunt("hunt", 0.5, 48, null, "golden_eagle", '
+    'new StoopDriver.Plan(new HuntRoutine(new Hunt("hunt", 0.5, 96, null, "golden_eagle", '
     'Set.of("air", "cliff", "ground", "perch"), List.of(new Diet(0.3, 10, Map.of("ground", 14F), How.STOOP, '
     'List.of(new Selector("archetype", "raptor")), '
-    'List.of(new Selector("kind", "rodent")), false)), null, new Chase(new Gait("glide", 8.2F), 48), "stoop", false, '
+    'List.of(new Selector("kind", "rodent")), false)), null, new Chase(new Gait("glide", 10.0F), 96), "stoop", false, '
     'new Duration(600, 1200)), new Action("eat_kill", "eat_ground", new Duration(400, 1200))).weighs(4.5), 14F, "mantle")')
 
 
@@ -48,12 +48,12 @@ class StoopPlanTests(unittest.TestCase):
 
     def test_the_plans_own_numbers_are_used(self):
         def change(plan):
-            plan["behaviours"]["hunt"]["start_within"] = 30
+            plan["behaviours"]["hunt"]["start_within"] = 70
             plan["behaviours"]["hunt"].pop("finish")
             plan["behaviours"]["eat_kill"]["hold"] = 10
         with changed_eagle(change):
             java = stoop_plan.compile_stoop(ROOT, "golden_eagle")[0]
-        self.assertIn('new Hunt("hunt", 0.5, 30, null', java)
+        self.assertIn('new Hunt("hunt", 0.5, 70, null', java)
         self.assertIn('new Duration(200, 200))).weighs(4.5), 14F, null)', java)
 
     def test_rejected_combinations(self):
@@ -69,6 +69,11 @@ class StoopPlanTests(unittest.TestCase):
         }
         for key, change in cases.items():
             with self.subTest(key), changed_eagle(change), self.assertRaisesRegex(ValueError, key):
+                stoop_plan.compile_stoop(ROOT, "golden_eagle")
+
+    def test_it_sees_its_prey_from_the_height_it_soars_at(self):
+        with changed_eagle(lambda plan: plan["behaviours"]["hunt"].update(start_within=50)):
+            with self.assertRaisesRegex(ValueError, "expected more than the 50 blocks it soars at"):
                 stoop_plan.compile_stoop(ROOT, "golden_eagle")
 
     def test_a_hunt_that_does_not_run_is_deferred_with_its_guard(self):

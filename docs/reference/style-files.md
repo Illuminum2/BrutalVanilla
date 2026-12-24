@@ -33,7 +33,7 @@ means = "Breathing: the body swells and settles slowly, ..."
 | Field | Value |
 |---|---|
 | `kind` | `core` (standing and moving) or `motion` |
-| `play` | `base`, `gait`, `action`, `gesture`, `ambient` ([what each means](../mobs/animating/layers.md#how-the-game-plays-a-clip)) |
+| `play` | `base`, `gait`, `trim`, `action`, `gesture`, `ambient` ([what each means](../mobs/animating/layers.md#how-the-game-plays-a-clip)) |
 | `by_distance` | A gait whose clip runs with the distance walked |
 | `from`, `to` | The state a change of state starts and ends in |
 | `means` | What the clip shows |

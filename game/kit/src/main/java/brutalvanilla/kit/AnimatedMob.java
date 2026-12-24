@@ -5,9 +5,14 @@ import brutalvanilla.anim.AnimPlayer;
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.anim.Odometer;
+import brutalvanilla.flight.FlightGaits;
+import brutalvanilla.flight.FlightPose;
+import brutalvanilla.flight.FlightSignal;
+import brutalvanilla.flight.FlightView;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
@@ -35,8 +40,11 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -90,6 +98,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Blocks per tick up to which it goes into water without a splash to hear: provisional, above any walk or trot. */
 	private static final double QUIET_ENTRY = 0.2;
 	private static final String TAKE_OFF = "take_off";
+	/** The word of a plan's {@code defence} for a hide, carapace or shell. */
+	private static final String ARMOUR = "armour";
+	private static final Identifier ARMOUR_ID = Identifier.fromNamespaceAndPath("brutalvanilla-kit", ARMOUR);
+	/** Armour points of an armoured animal: the game's for armadillo scutes on a wolf, and for a closed shulker. */
+	private static final double HIDE = 11, SHUT = 20;
+	private static final EntityDataAccessor<String> DATA_FORM =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.STRING);
 	private static final EntityDataAccessor<String> DATA_CARRIED =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.STRING);
 	private static final EntityDataAccessor<Byte> DATA_ACTION =
@@ -122,9 +137,22 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** The wool's {@link DyeColor} as its id + 1; 0 for none, the coat as painted. */
 	private static final EntityDataAccessor<Byte> DATA_DYE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
+	/** What carries it off the ground, a {@link Surface#pack packed} surface. */
+	private static final EntityDataAccessor<Byte> DATA_SURFACE =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
+	/** How it flies, a {@link FlightSignal}. */
+	private static final EntityDataAccessor<Long> DATA_FLIGHT =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
+	/**
+	 * Blocks a strike goes into the side it meets, least room between two bodies for one to strike the other without
+	 * pushing against it, and how far above or below it still meets one.
+	 */
+	private static final double BITE = 0.1, ROOM = 0.25, STRIKE_HEIGHT = 1;
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
+	/** Blocks at which a thing is drawn per block of its size, as in {@link net.minecraft.world.entity.Entity}. */
+	private static final double SEEN = 64;
 	public static final double TICKS_PER_SECOND = 20.0;
 	/** Blocks per second per squared speed on flat ground: 20 * 0.98 / (1 - 0.6 * 0.91). */
 	public static final double GROUND_SPEED = 20.0 * 0.98 / (1.0 - 0.6 * 0.91);
@@ -134,6 +162,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private static final String TAG_FORM = "Form", TAG_BORN_TO = "BornTo";
 	private static final String TAG_OWNER = "Owner", TAG_SITTING = "Sitting", TAG_PATIENCE = "Patience";
 	private static final String TAG_DYE = "Dye";
+	private static final String TAG_SURFACE = "Surface";
 	/** The names of the forms every mob has ({@code form_is}); a card may have others. */
 	public static final String MAIN = "main", YOUNG = "young";
 	/** Blocks within which a young one that follows this mob counts for {@link #withYoung}. Provisional: no plan has one. */
@@ -148,20 +177,28 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Null for one that carries no chest. */
 	private @Nullable Pack pack;
 	private boolean dyeable;
+	/** The action that closes its armour round it; null for one that cannot close. */
+	private @Nullable String closing;
 	/** The hit parts as last placed, and the box and body facing they were placed for. */
 	private List<AABB> hitParts = List.of();
 	private @Nullable AABB partsBox;
 	private float partsYaw;
+	private byte partsSurface;
 	private byte partsAction;
 	private @Nullable AnimPlayer animPlayer;
 	/** The rigs with its gaits in the water and off the ground ({@link #movesBy}); null where it has none of its own. */
 	private @Nullable AnimRig waterRig;
 	private @Nullable AnimRig airRig;
 	private final Odometer odometer = new Odometer();
+	private final BodyTurn bodyTurn = new BodyTurn(this);
+	/** Server, made on its first flight; null for one that has not flown. */
+	private @Nullable Wings wings;
+	/** Client: how a flier is drawn in the air, made with its player; null for an animal without wings. */
+	private @Nullable FlightView flightView;
+	private @Nullable FlightGaits flightGaits;
 	private float earLockWeight;
 	private float earYaw;
 	private double lastFrame = Double.NaN;
-	private String form = MAIN;
 	private @Nullable AnimatedMob parent;
 	private @Nullable UUID bornTo;
 	private @Nullable UUID ownerId;
@@ -185,8 +222,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable Predicate<LivingEntity> prey;
+	private @Nullable Predicate<LivingEntity> reached;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
+	/** Whom it left its last kill to, and which one that was. */
+	private @Nullable GaveWay gaveWay;
+
+	private record GaveWay(AnimatedMob to, int kill) {}
+
 	private @Nullable Vec3 moveTarget;
 	private float moveSpeed;
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
@@ -196,6 +239,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		super(type, level);
 		this.rig = rig;
 		this.shape = shape;
+		// The entity took its first breath before it had a shape.
+		setAirSupply(getMaxAirSupply());
 		getNavigation().setRequiredPathLength(PATH_LENGTH);
 		if (!is(EntityTypeTags.POWDER_SNOW_WALKABLE_MOBS)) {
 			// The game leads paths over powder snow, where an animal sinks in and freezes (#385).
@@ -336,6 +381,119 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return waterRig != null && isInWater() ? waterRig : rig;
 	}
 
+	/** Server: its flight, by the wings of its shape. */
+	public final Wings wings() {
+		if (wings == null) {
+			if (shape.wings() == null) {
+				throw new IllegalStateException(getType() + " has no wings: its plan has no [profile.wings]");
+			}
+			wings = new Wings(this, shape.wings());
+		}
+		return wings;
+	}
+
+	final void flightSignal(long signal) {
+		entityData.set(DATA_FLIGHT, signal);
+	}
+
+	/** Client: how it is drawn in flight this frame; null for one on its feet or without wings. */
+	public final @Nullable FlightPose flightPose(float partialTick) {
+		return flightView != null && flightView.active() ? flightView.at(partialTick) : null;
+	}
+
+	/** Both sides: what it holds on to with its paws, null on a floor, in water or in the air. */
+	public final @Nullable Surface surface() {
+		return Surface.unpack(entityData.get(DATA_SURFACE));
+	}
+
+	final void setSurface(@Nullable Surface surface) {
+		entityData.set(DATA_SURFACE, Surface.pack(surface));
+	}
+
+	/**
+	 * Nobody pushes one off what it holds on to, as nobody pushes one off a ladder: two on the same branch pass. Nor does
+	 * one in flight lose its speed to another that takes off beside it.
+	 */
+	@Override
+	public boolean isPushable() {
+		return super.isPushable() && surface() == null && (wings == null || !wings.aloft());
+	}
+
+	/** Whether it is on its way through the air to that place. */
+	final boolean landsAt(Vec3 at) {
+		return wings != null && wings.landsAt(at);
+	}
+
+	/** Client: how it is drawn turned to its {@link #surface}. */
+	public final BodyTurn bodyTurn() {
+		return bodyTurn;
+	}
+
+	/**
+	 * Whether it has this player in sight. A game may let {@link #hasLineOfSight} and {@link #distanceTo} say how much of a
+	 * danger a player is to it; what it wants of its owner, or of one with its food, goes by this and {@link #blocksTo}.
+	 */
+	final boolean sees(Player player) {
+		return super.hasLineOfSight(player);
+	}
+
+	/** How far off this player is. */
+	final double blocksTo(Player player) {
+		return position().distanceTo(player.position());
+	}
+
+	/** Its scale against its kind's full grown standing size. */
+	float bodyScale() {
+		return getBbWidth() / shape.side();
+	}
+
+	/** Where its mouth is while this feeding action holds, at its size; null for one that is not measured. */
+	final BodyShape.@Nullable Mouth mouth(String action) {
+		BodyShape.Mouth mouth = shape.mouth(action);
+		return mouth == null ? null : mouth.scaled(bodyScale());
+	}
+
+	/** Blocks from its hindmost to its foremost end, without the tail as on the card. */
+	public final float bodyLength() {
+		return shape.length() * bodyScale();
+	}
+
+	/**
+	 * Centre to centre, how near the other must be for this animal's strike to meet its side: as far as its jaws, horns or
+	 * paws go forward, and the other's own body between its middle and the side it turns to this one. The strike goes
+	 * level, and still meets what is up to {@link #STRIKE_HEIGHT} above or below.
+	 */
+	final double reach(Entity other) {
+		return reach(other, shape.strike());
+	}
+
+	/** The same for its strike behind it, with its hindquarters to the other. */
+	final double reachBehind(Entity other) {
+		return reach(other, shape.kick());
+	}
+
+	private double reach(Entity other, float strike) {
+		double level = strike * bodyScale() + extent(other, position().subtract(other.position())) - BITE;
+		level = Math.max(level, (getBbWidth() + other.getBbWidth()) / 2 + ROOM);
+		return Math.hypot(level, Math.min(STRIKE_HEIGHT, Math.abs(getY() - other.getY())));
+	}
+
+	/** Blocks from the middle of a body to its outside in this direction. */
+	private static double extent(Entity body, Vec3 towards) {
+		if (!(body instanceof AnimatedMob animal)) {
+			return body.getBbWidth() / 2;
+		}
+		double angle = Mth.atan2(-towards.x, towards.z) - Math.toRadians(animal.yBodyRot);
+		return Math.min(animal.bodyLength() / 2 / Math.abs(Math.cos(angle)), animal.getBbWidth() / 2 / Math.abs(Math.sin(angle)));
+	}
+
+	/** Blocks per second it moves off the ground at its slowest. */
+	final float climbSpeed() {
+		AnimRig moving = airRig == null ? rig : airRig;
+		Clip slowest = moving.gaitFor(0);
+		return slowest == null ? 1.0F : moving.gaitSpeed(slowest);
+	}
+
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder entityData) {
 		super.defineSynchedData(entityData);
@@ -353,6 +511,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.define(DATA_GESTURE_START, 0L);
 		entityData.define(DATA_CARRIED, "");
 		entityData.define(DATA_DYE, (byte) 0);
+		entityData.define(DATA_SURFACE, (byte) 0);
+		entityData.define(DATA_FLIGHT, FlightSignal.NONE);
+		entityData.define(DATA_FORM, MAIN);
 	}
 
 	/** Whether this is one of its ticks to think in; those of a herd that came together are spread by id. */
@@ -365,6 +526,18 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		super.tick();
 		long now = level().getGameTime();
 		if (level().isClientSide()) {
+			bodyTurn.tick();
+			long flown = entityData.get(DATA_FLIGHT);
+			if (surface() != null || flown != FlightSignal.NONE) {
+				// Drawn by its surface or its flight: its own facing is ready for when it is on its feet again.
+				yBodyRot = yBodyRotO = getYRot();
+			}
+			if (shape.wings() != null) {
+				if (flightView == null) {
+					flightView = new FlightView(shape.wings());
+				}
+				flightView.tick(flown, yBodyRot * Mth.DEG_TO_RAD);
+			}
 			animPlayer().tick(now / TICKS_PER_SECOND, actionState());
 			Clip gesture = lastGesture();
 			if (gesture != null) {
@@ -384,6 +557,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			}
 		}
 		gestureMarks(now);
+		wearArmour();
 		if (reportedPhase != Phase.HOLD) {
 			standUp();
 		}
@@ -396,11 +570,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Its movement before the game drops what is left of a slow one; null outside {@link #aiStep}. */
 	private @Nullable Vec3 carried;
-	private @Nullable EntityType<?> lastKilled;
-	/** Its last kill's body, which the game still shows for a second; null once it carries it. */
-	private @Nullable LivingEntity killedBody;
-	/** Client: the entity its carried kill is drawn as, never added to the level; kept here so it goes with the hunter. */
-	public @Nullable Entity standIn;
+	/** The carcass in its jaws, null for none; on a client the last one it had, see {@link #inJaws}. */
+	@Nullable Carcass jaws;
+	/** Set while it lands the hit of a full stoop, see {@link #strikesDown()}. */
+	boolean strikesDown;
+	/** Client: the entity its carried catch is drawn as, never added to the level; kept here so it goes with the hunter. */
+	public @Nullable LivingEntity standIn;
 
 	@Override
 	public void aiStep() {
@@ -516,12 +691,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		}
 	}
 
-	/** Both sides: no vanilla body turn while an action with an empty {@code with} plays (a lying body stays put). */
+	/**
+	 * Both sides: no vanilla body turn while an action with an empty {@code with} plays (a lying body stays put). The
+	 * server's own turns, such as to the prey it strikes at, reach the client in the yaw alone, so there the body follows it.
+	 */
 	@Override
 	protected void tickHeadTurn(float yBodyRotT) {
 		Clip action = action();
 		if (action == null || !action.with().isEmpty()) {
 			super.tickHeadTurn(yBodyRotT);
+		} else if (level().isClientSide() && getYRot() != yRotO) {
+			yBodyRot = getYRot();
 		}
 	}
 
@@ -596,6 +776,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.set(DATA_ACTION_RELEASE, NEVER);
 		entityData.set(DATA_ACTION_HURRY, NEVER);
 		markTime = Float.NaN;
+	}
+
+	/** Plays an action from a time in it on, with what comes before left out, in place of the one going on. */
+	void playFrom(String action, float seconds) {
+		if (action() != null) {
+			cut();
+		}
+		startAt(rig.clip(action), level().getGameTime() - ticks(seconds));
+		markTime = seconds;
+		entityData.set(DATA_ACTION_RELEASE, entityData.get(DATA_ACTION_START));
+		reportPhase(rig.clip(action), null);
 	}
 
 	@Override
@@ -792,16 +983,51 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
 	}
 
-	/** Every hit by another species is heard around it, whatever its plan says (style/signals.toml, distress). */
+	/**
+	 * Every hit by another species is heard around it, whatever its plan says (style/signals.toml, distress). One by its own
+	 * kind that only strikes back is not answered again, or two of a group would fight until one is dead.
+	 */
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		if (isShut() && isBite(source)) {
+			playSound(SoundEvents.SHIELD_BLOCK.value());
+			return false;
+		}
 		boolean hurt = super.hurtServer(level, source, amount);
 		if (hurt && source.getEntity() instanceof LivingEntity by && by.getType() != getType()) {
 			level.getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(DISTRESS_RANGE),
 					o -> o != this && o.isAlive() && distanceTo(o) <= DISTRESS_RANGE)
 					.forEach(o -> o.hear(GroundRoutine.DISTRESS, this));
+		} else if (hurt && source.getEntity() instanceof AnimatedMob kin && kin.getLastHurtByMob() == this) {
+			setLastHurtByMob(null);
 		}
 		return hurt;
+	}
+
+	/** Whether an animal strikes it with its own body. */
+	private static boolean isBite(DamageSource source) {
+		return source.isDirect() && (source.getEntity() instanceof AnimatedMob || source.getEntity() instanceof Animal);
+	}
+
+	/** Server: this action, while it holds, closes its armour round it, if its plan gives it any. */
+	final void closesBy(String action) {
+		closing = action;
+	}
+
+	/** Server: whether its armour is closed round it, so that no animal's strike gets in. */
+	final boolean isShut() {
+		Clip action = action();
+		return action != null && action.name().equals(closing) && phase() == Phase.HOLD && defences().contains(ARMOUR);
+	}
+
+	/** The game's armour attribute follows its plan, its form and whether it is closed. */
+	private void wearArmour() {
+		double points = isShut() ? SHUT : defences().contains(ARMOUR) ? HIDE : 0;
+		AttributeInstance armour = getAttribute(Attributes.ARMOR);
+		AttributeModifier worn = armour.getModifier(ARMOUR_ID);
+		if (points != (worn == null ? 0 : worn.amount())) {
+			armour.addOrUpdateTransientModifier(new AttributeModifier(ARMOUR_ID, points, AttributeModifier.Operation.ADD_VALUE));
+		}
 	}
 
 	/** It stops where it is, and its action is cut: no mark of it lands any more (design.md). */
@@ -869,11 +1095,28 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return food == null ? null : food.sunkKill();
 	}
 
+	/** Server: whether the food signal brings it to the kill {@code holder} is at. */
+	boolean comesTo(AnimatedMob holder) {
+		return food != null && food.comesTo(holder);
+	}
+
+	/** Server: whether it goes to this carcass or eats there. */
+	boolean goesFor(int carcass) {
+		return food != null && food.goesFor(carcass);
+	}
+
 	/** Server: leaves its kill to a heavier one. */
 	void giveWay(AnimatedMob to) {
 		if (food != null) {
+			PredatorFeedDriver.Seen left = food.kill();
 			food.giveWay(to);
+			gaveWay = left == null ? null : new GaveWay(to, left.id());
 		}
+	}
+
+	/** Server: whether {@code taker} goes for a kill this one left to it, or eats there. */
+	boolean gaveWayTo(AnimatedMob taker) {
+		return gaveWay != null && gaveWay.to == taker && taker.goesFor(gaveWay.kill);
 	}
 
 	void showKill(FoodSignal.Holder food) {
@@ -909,17 +1152,26 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return calm != null && headUp() && calm.test(other);
 	}
 
-	/** Server: whether it is a ground hunter that could take {@code other}, whatever it does now. */
+	/** Server: whether it is a hunter that could take {@code other}, whatever it does now. */
 	boolean preysOn(LivingEntity other) {
 		return prey != null && prey.test(other);
 	}
 
+	/**
+	 * Server: false for a hunter that takes nothing where {@code other} is nor right beside there, as an orca's prey is
+	 * never on land, and that does not hunt it either. One that does not hunt by a drive of the kit may.
+	 */
+	boolean mayGetAt(LivingEntity other) {
+		return reached == null || getTarget() == other || reached.test(other);
+	}
+
 	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm,
-			Predicate<LivingEntity> prey) {
+			Predicate<LivingEntity> prey, Predicate<LivingEntity> reached) {
 		this.stalking = stalking;
 		this.charging = charging;
 		this.calm = calm;
 		this.prey = prey;
+		this.reached = reached;
 	}
 
 	/** Server: whether {@code other} does not notice its stalk: it holds still, or {@code other} is the prey it freezes for. */
@@ -1018,8 +1270,25 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (animPlayer == null) {
 			animPlayer = new AnimPlayer(rig, getUUID().getLeastSignificantBits());
 		}
-		animPlayer.moveBy(movingRig());
+		if (flightView != null && flightView.active()) {
+			if (flightGaits == null) {
+				flightGaits = new FlightGaits(airRig);
+			}
+			animPlayer.moveBy(flightGaits);
+		} else {
+			AnimRig moves = movingRig();
+			animPlayer.moveBy(moves, moves == waterRig && !onGround());
+		}
 		return animPlayer;
+	}
+
+	/** Client, each frame before its player's update: its gaits in the air by how it flies. */
+	public void showFlight(float partialTick) {
+		FlightPose pose = flightPose(partialTick);
+		if (pose != null) {
+			animPlayer();
+			flightGaits.show(pose);
+		}
 	}
 
 	/** Client: blocks walked, for the gaits' distance clocks. */
@@ -1060,18 +1329,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	// --- Form -------------------------------------------------------------------------------------------------
 
-	/** Server: which form of its card it is: {@link #MAIN}, {@link #YOUNG} or another of the card's. */
+	/** Both sides: which form of its card it is: {@link #MAIN}, {@link #YOUNG} or another of the card's. */
 	public final String form() {
-		return form;
+		return entityData.get(DATA_FORM);
 	}
 
-	/** Server: set before its routine starts, which gives the young their size. */
-	public final void setForm(String form) {
-		this.form = form;
+	/**
+	 * Server: set before its routine starts, which gives the young their size. Every change of form comes through here,
+	 * also growing up and loading, so a game overrides it for what else goes by the form, as an animal's strength.
+	 */
+	public void setForm(String form) {
+		entityData.set(DATA_FORM, form);
 	}
 
 	public final boolean isYoung() {
-		return form.equals(YOUNG);
+		return form().equals(YOUNG);
 	}
 
 	/** Server: a young one gets this share of the grown one's size. */
@@ -1081,9 +1353,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		}
 	}
 
+	/** Server: the form a young one grows into; a game that tells the sexes apart names its sex's. */
+	protected String grownForm() {
+		return MAIN;
+	}
+
 	/**
-	 * Server: a young one becomes the main form at its full size. Beside a wall or under a ceiling it moves over by as
-	 * much as it gains, as the game's own growing bodies do. It keeps its drives and no longer follows its parent.
+	 * Server: a young one becomes its {@link #grownForm} at its full size. Beside a wall or under a ceiling it moves over
+	 * by as much as it gains, as the game's own growing bodies do. It keeps its drives and no longer follows its parent.
 	 * False where the grown body has no room: whoever counts its age tries again later.
 	 */
 	public final boolean growUp() {
@@ -1097,7 +1374,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (room.isEmpty()) {
 			return false;
 		}
-		form = MAIN;
+		setForm(grownForm());
 		parent = null;
 		bornTo = null;
 		getAttribute(Attributes.SCALE).setBaseValue(1);
@@ -1111,9 +1388,23 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return null;
 	}
 
+	/** Server: how its plan says it defends itself in the form it has ({@code defence}); empty where that is not known. */
+	protected Set<String> defences() {
+		return Set.of();
+	}
+
+	/**
+	 * Server: whether the hit it lands now, in {@link #doHurtTarget}, is that of a full stoop on an animal
+	 * that is not too heavy for it. A game whose hits take a share of the prey's health can let that one kill.
+	 */
+	public final boolean strikesDown() {
+		return strikesDown;
+	}
+
 	/**
 	 * Server: names the parent of a young one, at its birth. It keeps to that one, wherever others are nearer, and is
-	 * saved with it. With that one dead, or out of its sight range, it follows the nearest grown one, as one never told does.
+	 * saved with it. With that one dead, or out of its sight range, it follows the nearest grown one
+	 * of the form its plan names, else of any, as one never told does.
 	 */
 	public final void setBornTo(AnimatedMob parent) {
 		bornTo = parent.getUUID();
@@ -1220,6 +1511,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 				&& owner.getEyePosition().distanceToSqr(x, y, z) < 1) && super.shouldRender(x, y, z);
 	}
 
+	/** Client: as the game's own, which goes by the size of the body's box; a flier is seen as far as its wings are wide. */
+	@Override
+	public boolean shouldRenderAtSqrDistance(double distance) {
+		double seen = shape.wings() == null ? 0 : shape.wings().span() * SEEN * getViewScale();
+		return distance < seen * seen || super.shouldRenderAtSqrDistance(distance);
+	}
+
 	/** A passenger is left out of its chunk's save and a player has no chunk to be in, so it saves itself. */
 	@Override
 	public boolean shouldBeSaved() {
@@ -1233,37 +1531,34 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Server: whether young follow this mob now or ride on it ({@code with_young}). */
 	public final boolean withYoung() {
-		return !level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(YOUNG_NEAR),
-				o -> o.isAlive() && o.isYoung() && o.parent == this).isEmpty();
+		return !young().isEmpty();
+	}
+
+	/** Server: the young that follow this mob now or ride on it, and its own that have not come to follow anyone yet. */
+	final List<AnimatedMob> young() {
+		return level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(YOUNG_NEAR),
+				o -> o.isAlive() && o.isYoung()
+						&& (o.parent == null ? getUUID().equals(o.bornTo) : o.parent == this));
 	}
 
 	// --- Its carried kill -------------------------------------------------------------------------------------
 
-	/** Server: a kill leaves no entity, so what it was is noted as it is made. */
-	@Override
-	public boolean killedEntity(ServerLevel level, LivingEntity victim, DamageSource source) {
-		lastKilled = victim.getType();
-		killedBody = victim;
-		return super.killedEntity(level, victim, source);
+	/** The carcass it has in its jaws, null for none. */
+	public @Nullable Carcass inJaws() {
+		return jaws != null && !jaws.isRemoved() && jaws.holder() == this ? jaws : null;
 	}
 
-	/**
-	 * Server: whether it carries its last kill, for clients to draw. Not saved: after a reload a carried kill lies where
-	 * the hunter was.
-	 */
-	public void carry(boolean carrying) {
-		if (carrying && killedBody != null) {
-			// In its mouth now, so no longer on the ground too. A player's body is the player's.
-			if (!(killedBody instanceof Player)) {
-				killedBody.discard();
-			}
-			killedBody = null;
-		}
-		entityData.set(DATA_CARRIED, carrying && lastKilled != null ? EntityType.getKey(lastKilled).toString() : "");
+	/** Server: draws {@code type} in its mouth, a catch that never was an entity; null puts it down. */
+	public void carryCatch(@Nullable EntityType<?> type) {
+		entityData.set(DATA_CARRIED, type == null ? "" : EntityType.getKey(type).toString());
 	}
 
-	/** What the kill it carries was, null while it carries none. */
+	/** What the kill or catch in its mouth was, null while it carries none. */
 	public @Nullable EntityType<?> carried() {
+		Carcass kill = inJaws();
+		if (kill != null) {
+			return kill.preyType();
+		}
 		String id = entityData.get(DATA_CARRIED);
 		return id.isEmpty() ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(id)).orElse(null);
 	}
@@ -1277,8 +1572,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (action != null && action.hasLoop() && isHeld()) {
 			output.putString(TAG_HELD_ACTION, action.name());
 		}
-		if (!form.equals(MAIN)) {
-			output.putString(TAG_FORM, form);
+		if (!form().equals(MAIN)) {
+			output.putString(TAG_FORM, form());
 		}
 		if (bornTo != null) {
 			output.store(TAG_BORN_TO, UUIDUtil.CODEC, bornTo);
@@ -1297,12 +1592,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (dye != null) {
 			output.store(TAG_DYE, DyeColor.CODEC, dye);
 		}
+		output.storeNullable(TAG_SURFACE, Surface.CODEC, surface());
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
-		form = input.getString(TAG_FORM).orElse(MAIN);
+		setForm(input.getString(TAG_FORM).orElse(MAIN));
 		bornTo = input.read(TAG_BORN_TO, UUIDUtil.CODEC).orElse(null);
 		ownerId = input.read(TAG_OWNER, UUIDUtil.CODEC).orElse(null);
 		sitting = input.getBooleanOr(TAG_SITTING, false);
@@ -1313,6 +1609,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			pack.load(input);
 		}
 		setDyeColor(input.read(TAG_DYE, DyeColor.CODEC).orElse(null));
+		setSurface(input.read(TAG_SURFACE, Surface.CODEC).orElse(null));
 		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {
@@ -1328,6 +1625,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** The mob's hit shape. */
 	public final BodyShape shape() {
 		return shape;
+	}
+
+	/** Its kind's own breath; the game's until the constructor has given it a shape. */
+	@Override
+	public int getMaxAirSupply() {
+		return shape == null ? super.getMaxAirSupply() : shape.breath();
 	}
 
 	@Override
@@ -1373,8 +1676,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/**
 	 * The hit-only parts of the shape (none for a short body), placed along the body's facing at the box's scale and
-	 * height, where the action holding has them ({@link BodyShape#place}). Placed anew only when the box, the body's
-	 * facing or that action changed since the last call.
+	 * height, where the action holding has them ({@link BodyShape#place}); on a {@link #surface} along that. Placed anew
+	 * only when the box, the body's facing, that action or the surface changed since the last call.
 	 */
 	public final List<AABB> hitParts() {
 		if (!shape.hasParts()) {
@@ -1382,10 +1685,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		}
 		AABB box = getBoundingBox();
 		byte action = entityData.get(DATA_PARTS_ACTION);
-		if (box != partsBox || yBodyRot != partsYaw || action != partsAction) {
-			hitParts = shape.place((box.minX + box.maxX) / 2.0, box.minY, (box.minZ + box.maxZ) / 2.0, yBodyRot,
-					box.getXsize() / shape.side(), box.getYsize(),
-					action == 0 ? null : rig.clips().get(action - 1).name());
+		byte packed = entityData.get(DATA_SURFACE);
+		if (box != partsBox || yBodyRot != partsYaw || action != partsAction || packed != partsSurface) {
+			Surface surface = surface();
+			hitParts = surface != null
+					? shape.place(surface, surface.ground(position(), bodyLength(), getBbWidth()), bodyScale())
+					: shape.place((box.minX + box.maxX) / 2.0, box.minY, (box.minZ + box.maxZ) / 2.0, yBodyRot,
+							box.getXsize() / shape.side(), box.getYsize(),
+							action == 0 ? null : rig.clips().get(action - 1).name());
+			partsSurface = packed;
 			partsBox = box;
 			partsYaw = yBodyRot;
 			partsAction = action;

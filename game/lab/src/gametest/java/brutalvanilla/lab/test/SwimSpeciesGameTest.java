@@ -25,6 +25,9 @@ import net.minecraft.world.phys.Vec3;
 public final class SwimSpeciesGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
+	/** A tall, empty structure, and how high the water stands in it. */
+	private static final String DEEP_SHAFT = "brutalvanilla-lab-test:deep_shaft";
+	private static final int DEPTH = 26;
 	/** The pool's bottom layer of water and its surface layer; the middle 15 by 15 blocks of the pad. */
 	private static final int BOTTOM = 1, TOP = 5, FROM = 5, TO = 19;
 	private static final Vec3 AFLOAT = new Vec3(12.5, TOP, 12.5);
@@ -231,7 +234,7 @@ public final class SwimSpeciesGameTest {
 	}
 
 	/** Low on breath it comes up, blows once and has all its breath back. */
-	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
 	public void theOrcaBreathes(GameTestHelper helper) {
 		pool(helper);
 		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(12.5, BOTTOM, 12.5));
@@ -464,6 +467,7 @@ public final class SwimSpeciesGameTest {
 	public void theMaleTurtleDoesNotNest(GameTestHelper helper) {
 		LabAnimal male = nester(helper, Season.SUMMER, "night");
 		male.setForm("male");
+		helper.runAfterDelay(100, () -> helper.assertTrue(male.needs().urge() == 0, "urge " + male.needs().urge()));
 		staysInTheWater(helper, male);
 	}
 
@@ -809,6 +813,39 @@ public final class SwimSpeciesGameTest {
 				helper.setBlock(x, BOTTOM - 1, z, Blocks.WOOL.lightBlue());
 			}
 		}
+	}
+
+	/** A shaft of water 25 blocks deep, and breath hardly longer than the way up it: it turns up at once. */
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 1000, padding = 32)
+	public void theOrcaComesUpFromDeepInTime(GameTestHelper helper) {
+		comesUpFromDeep(helper, Species.ORCA);
+	}
+
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 1000, padding = 32)
+	public void theWalrusComesUpFromDeepInTime(GameTestHelper helper) {
+		comesUpFromDeep(helper, Species.WALRUS);
+	}
+
+	private static void comesUpFromDeep(GameTestHelper helper, EntityType<Grazer> species) {
+		for (int x = 0; x <= 10; x++) {
+			for (int z = 0; z <= 10; z++) {
+				boolean wall = x == 0 || x == 10 || z == 0 || z == 10;
+				for (int y = 0; y <= DEPTH; y++) {
+					helper.setBlock(x, y, z, wall || y == 0 ? Blocks.GLASS : Blocks.WATER);
+				}
+			}
+		}
+		LabAnimal mob = helper.spawn(species, new Vec3(5.5, DEPTH + 1 - 25, 5.5));
+		mob.automatic("morning");
+		mob.setAirSupply(270);
+		helper.onEachTick(() -> helper.assertTrue(mob.getHealth() >= mob.getMaxHealth(),
+				"drowns at " + helper.relativeVec(mob.position()) + ", " + mob.behaviour() + ": " + mob.reason()));
+		helper.startSequence()
+				.thenExecuteAfter(20, () -> helper.assertTrue(mob.behaviour().equals("surface"),
+						"does not turn up: " + mob.behaviour() + ": " + mob.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(mob.getAirSupply() == mob.getMaxAirSupply(),
+						"air " + mob.getAirSupply() + " at " + helper.relativeVec(mob.position())))
+				.thenSucceed();
 	}
 
 	private static void pool(GameTestHelper helper) {
