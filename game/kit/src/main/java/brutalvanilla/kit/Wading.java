@@ -94,7 +94,7 @@ final class Wading {
 	}
 
 	/** Dry feet on something solid. */
-	private static boolean stands(Level level, BlockPos feet) {
+	static boolean stands(Level level, BlockPos feet) {
 		return !water(level, feet) && top(level, feet) <= COVER && top(level, feet.below()) > COVER;
 	}
 

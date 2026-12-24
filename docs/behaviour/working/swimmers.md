@@ -22,8 +22,9 @@ seconds.
 How deep an animal lies in the water is measured on its model, not on its
 collision box, whose lower part may be legs. `tools/body_heights.py` takes
 the mean pose of the `swim` clip, or the rest pose without one, and finds
-the largest cube of the body and the front of the head. The water comes to
-where the nostrils and the top of the back just stay out; where the head
+the largest cube of the body and the frontmost part of the head, where the
+nostrils are (not a skull that begins just behind it). The water comes to
+where the nostrils and the top of the back stay a pixel out; where the head
 hangs low (the turtle, the platypus), half the body is under. A bird floats
 high, with a third of its body under. `tools/lab_species.py` writes the
 height above the feet into the species (`BodyShape.floating`), and
@@ -34,9 +35,11 @@ catch afloat all use it (`FloatingGameTest`).
 ## Diving and breath
 
 A plan with a `surface` dives: it wanders below the surface too
-and finds food down to 8 blocks under it. Below its `air_below` it comes
-up until it has all its breath back; the breath is the game's own air
-supply, as no plan gives one. Under ice, a ledge or a waterfall it swims
+and finds food down to 8 blocks under it. Below its `air_below`, or far down
+as soon as its breath only just lasts the way up (and across to open water
+where something is over it), it comes up, whatever it does, and stays until
+it has all its breath back; the breath is the game's own air supply, as no
+plan gives one. Under ice, a ledge or a waterfall it swims
 straight to the nearest open water, first where its body has room, and leaves
 a place it does not get on to for 2 seconds (provisional) for another one.
 With `surface = false` it is a fish: it

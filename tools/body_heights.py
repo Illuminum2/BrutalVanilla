@@ -13,10 +13,12 @@ import behaviour_check as bc
 PIXELS = 16
 # Bones that are no part of the body itself.
 LIMBS = ("leg", "head", "neck", "tail", "wing", "flipper", "foot", "fin", "arm")
-# The cubes that begin within this many pixels of the head's front are its muzzle.
-MUZZLE = 2.5
+# The nostrils are at the very front of the head: the muzzle is what begins within this many pixels of it.
+MUZZLE = 0.5
 # Pixels that stay above the water: of the muzzle, for the nostrils, and of the back.
-NOSTRILS, BACK = 0.5, 1
+NOSTRILS, BACK = 1, 1
+# A clip holds the values the game gets, mirrored against the model's own in these (bb2java).
+MIRRORED = {"rotation": (-1, -1, 1), "position": (-1, 1, 1)}
 # The share of a bird's body under water: its plumage carries it high.
 BIRD = 1 / 3
 
@@ -40,11 +42,12 @@ def turned(point, origin, rotation):
 
 
 def mean_pose(clip):
-    """The mean of each channel's keyframes, by bone and target."""
+    """The mean of each channel's keyframes, by bone and target, turned as the model's own values are."""
     pose = {}
     for channel in clip.channels:
         values = [key.pre for key in channel.keyframes]
-        pose[channel.bone, channel.target] = tuple(sum(axis) / len(values) for axis in zip(*values))
+        mean = (sum(axis) / len(values) for axis in zip(*values))
+        pose[channel.bone, channel.target] = tuple(m * s for m, s in zip(mean, MIRRORED.get(channel.target, (1, 1, 1))))
     return pose
 
 

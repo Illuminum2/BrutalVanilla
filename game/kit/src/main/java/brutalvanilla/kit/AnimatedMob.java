@@ -1358,6 +1358,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.set(DATA_CARRIED, carrying && lastKilled != null ? EntityType.getKey(lastKilled).toString() : "");
 	}
 
+	/** Server: draws {@code type} in its mouth, a catch that never was an entity; null puts it down. */
+	public void carryCatch(@Nullable EntityType<?> type) {
+		entityData.set(DATA_CARRIED, type == null ? "" : EntityType.getKey(type).toString());
+	}
+
 	/** What the kill it carries was, null while it carries none. */
 	public @Nullable EntityType<?> carried() {
 		String id = entityData.get(DATA_CARRIED);

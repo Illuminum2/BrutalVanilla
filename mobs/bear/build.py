@@ -151,11 +151,12 @@ CLIMB_LIFT = 1.5                                                         # texel
 # 12: leg offsets 5/6 of its) and 25-texel body (its 29): watching the water, the front low;
 # gathering back onto the hind legs; up and forward with the forelegs reaching; down onto the fish,
 # the paws pinning it ahead and the head plunging in. The ruff swings forward-up clear of the
-# reaching forelegs, as in the run.
-WATCH = Pose(body=rot(-6, about=HIND_HIPS), head=rot(-16), ear_right=rot(-8), ear_left=rot(-8),   # ears forward
-             front_leg_right=rot(6) + pos(0, 1.7, 0), front_leg_left=rot(6) + pos(0, 1.7, 0),   # elbows give
+# reaching forelegs, as in the run. It waits standing in water a block deep: the head is held
+# high until the plunge, so that nose and eyes stay out of it.
+WATCH = Pose(body=rot(-3, about=HIND_HIPS), head=rot(10) + pos(0, 1.5, 0), ear_right=rot(-8), ear_left=rot(-8),   # ears forward
+             front_leg_right=rot(3) + pos(0, 0.8, 0), front_leg_left=rot(3) + pos(0, 0.8, 0),   # elbows give
              ruff=rot(10))
-GATHER = Pose(body=rot(4, about=HIND_HIPS) + pos(0, -0.5, 1), head=rot(-14), ear_right=rot(-10), ear_left=rot(-10),
+GATHER = Pose(body=rot(4, about=HIND_HIPS) + pos(0, -0.5, 1), head=rot(0) + pos(0, 1, 0), ear_right=rot(-10), ear_left=rot(-10),
               front_leg_right=rot(-4), front_leg_left=rot(-4))
 LEAP_LUNGE = 4   # texels forward at the plunge
 LEAP = Pose(body=rot(18, about=HIND_HIPS) + pos(0, 1, -LEAP_LUNGE / 2), head=rot(-22),
@@ -486,8 +487,8 @@ def swim(mob):
 
 
 def pounce(mob):
-    """Fishing in the current (from the former coastal_bear): watching the water with small head
-    turns (the loop section, 0.75 to 1.85 s, one turn each way), gathering, the plunge forward with
+    """Fishing in the current (from the former coastal_bear): watching the water, head up, with small
+    head turns (the loop section, 0.75 to 1.85 s, one turn each way), gathering, the plunge forward with
     the forelegs reaching, the paws pinning the fish and the head plunging in, a few tugs, then back."""
     anim = mob.animation("pounce", 4.3, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"), ground=True, tolerance=CLOSE)

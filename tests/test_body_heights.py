@@ -4,6 +4,7 @@ import unittest
 import helpers  # noqa: F401  (puts tools/ on the path)
 
 import body_heights
+from bb2java import KF, Animation, Channel
 from body_heights import Box
 
 
@@ -19,7 +20,17 @@ class WaterlineTests(unittest.TestCase):
         return box("body", "head", low=(0, top - 3, -6), high=(0, top, 0))
 
     def test_nostrils_stay_out(self):
-        self.assertEqual(body_heights.waterline([self.LEG, self.BODY, self.head(10)], False), 9.5)
+        self.assertEqual(body_heights.waterline([self.LEG, self.BODY, self.head(10)], False), 9)
+
+    def test_the_nostrils_are_at_the_very_front(self):
+        # A skull that begins close behind the muzzle and stands higher.
+        skull = box("body", "head", low=(0, 9, -5), high=(0, 16, 0))
+        self.assertEqual(body_heights.waterline([self.LEG, self.BODY, self.head(10), skull], False), 9)
+
+    def test_a_clip_turns_the_head_as_the_game_does(self):
+        # The game gets the clip's values; round x and y they run against the model's own.
+        head = Channel("head", "rotation", [KF(0, (10, 4, 2), (10, 4, 2), "linear", None)])
+        self.assertEqual(body_heights.mean_pose(Animation("swim", 1, "loop", [head])), {("head", "rotation"): (-10, -4, 2)})
 
     def test_the_back_stays_out_under_a_high_head(self):
         self.assertEqual(body_heights.waterline([self.LEG, self.BODY, self.head(20)], False), 11)
@@ -32,7 +43,7 @@ class WaterlineTests(unittest.TestCase):
 
     def test_an_otter_has_more_than_its_legs_under(self):
         # Its box is 7 pixels high and its legs 2.
-        self.assertAlmostEqual(body_heights.afloat("eurasian_otter") * 16, 5.2, delta=0.3)
+        self.assertAlmostEqual(body_heights.afloat("eurasian_otter") * 16, 4.8, delta=0.3)
 
     def test_only_a_bird_of_the_shallows_wades_to_its_belly(self):
         # Its back is 10.6 pixels up and its box 17.6.
