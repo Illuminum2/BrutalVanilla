@@ -792,7 +792,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
 	}
 
-	/** Every hit by another species is heard around it, whatever its plan says (style/signals.toml, distress). */
+	/**
+	 * Every hit by another species is heard around it, whatever its plan says (style/signals.toml, distress). One by its own
+	 * kind that only strikes back is not answered again, or two of a group would fight until one is dead.
+	 */
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		boolean hurt = super.hurtServer(level, source, amount);
@@ -800,6 +803,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			level.getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(DISTRESS_RANGE),
 					o -> o != this && o.isAlive() && distanceTo(o) <= DISTRESS_RANGE)
 					.forEach(o -> o.hear(GroundRoutine.DISTRESS, this));
+		} else if (hurt && source.getEntity() instanceof AnimatedMob kin && kin.getLastHurtByMob() == this) {
+			setLastHurtByMob(null);
 		}
 		return hurt;
 	}

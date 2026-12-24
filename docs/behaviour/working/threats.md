@@ -8,8 +8,10 @@ Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
 player who can be hurt, or an entity type in the kit's tag
 `brutalvanilla-kit:threats` (the wolf, as a stand-in until the food web
-says who can take whom). The responses are the plan's `alert`, `warn`,
-`defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
+says who can take whom). A game may tag the kit's own animals too; one of
+its own type is never a threat to an animal by being near or heavy
+(`GroundRoutine.fears`, `OwnKindGameTest`), only by hitting it. The
+responses are the plan's `alert`, `warn`, `defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
 neighbour's alarm, until it has been gone for `threat_gone`. A threat that has
 come no nearer for that long ends it too (`Vigil`, #385): the animal goes about
 its day, and watches again once the threat is 2 blocks nearer (provisional) or
@@ -49,7 +51,8 @@ fear would wake it, even if it answers with nothing; without a
 `wake_above` it sleeps on and only a hit counts. Woken by a hit, it does not choose rest
 again until no threat was sensed for its alert's own `threat_gone`
 within the alert's `threat_within`. Its attacker counts as a threat,
-whatever it is. It may still feed and walk meanwhile (#385).
+whatever it is, unless it is of its own type: that one goes on living beside
+it. It may still feed and walk meanwhile (#385).
 A tied animal flees within the 5 blocks round its lead's holder that the
 game leaves it (`TiedGameTest`).
 
