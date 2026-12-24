@@ -99,7 +99,7 @@
     },
     "glide": {
       "play": "gait",
-      "length": 4.0,
+      "length": 1.0,
       "loops": true,
       "parts": [
         "head",
@@ -134,6 +134,7 @@
         "leg_right",
         "neck",
         "neck_upper",
+        "tail",
         "torso",
         "wing_left",
         "wing_right",
@@ -156,16 +157,13 @@
       "length": 1.0,
       "loops": true,
       "parts": [
-        "tail"
-      ]
-    },
-    "trim_stall_right": {
-      "of": "trim_stall",
-      "play": "trim",
-      "length": 1.0,
-      "loops": true,
-      "parts": [
-        "wing_right"
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_right"
       ]
     },
     "trim_turn_left": {
@@ -174,7 +172,27 @@
       "length": 1.0,
       "loops": true,
       "parts": [
-        "tail"
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left"
+      ]
+    },
+    "trim_stall_right": {
+      "of": "trim_stall",
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_right"
       ]
     },
     "trim_stall_left": {
@@ -183,7 +201,32 @@
       "length": 1.0,
       "loops": true,
       "parts": [
-        "wing_left"
+        "body",
+        "head",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left"
+      ]
+    },
+    "trim_strain": {
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ]
+    },
+    "trim_push": {
+      "play": "trim",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "leg_left",
+        "leg_right"
       ]
     },
     "take_off": {
