@@ -114,9 +114,9 @@ hunt.
 pursuit keeps up with prey as fast as itself and wins if that prey is spent
 before `chase_max`: a weak, young or wounded one, or one with little
 strength by nature. Rested prey with a good start gets away. One that hunts
-by ambush has only its first seconds, so its leap decides. Of 32 hunts each
-from different starts, one hyena took a zebra as fast as itself in 9 and
-three did in 14, one wolf a deer in 13 and three in 24, after 100 to 200 blocks;
+by ambush has only its first seconds, so its leap decides: a lion that lands on a zebra or a deer mostly has it.
+Of 32 hunts each from different starts, one hyena took a zebra as fast as itself in 5 to 7 and
+three did in 19, one wolf a deer in 13 and three in 26, after 100 to 200 blocks;
 without tiring it was one in ten or fewer.
 
 ## Giving way to a warning
@@ -138,8 +138,10 @@ when it may take that prey itself, else choose as a lone hunter does, so a
 lone member simply hunts alone. A member shows its prey as its target, which
 the others read; the lowest id of several mates is followed, and a hunt
 already under way is not changed. The one that lands the blow makes the kill;
-the mates that were on that prey eat from the same carcass. No plan names a
-role, a side, a smallest group or prey that needs a group, so there are none.
+the mates that were on that prey eat from the same carcass. Each runs to a
+place of its own beside the prey, one and a half bodies' widths from the next, in the order in which they
+run, so that they do not run in each other. No plan names a
+role, a smallest group or prey that needs a group, so there are none.
 
 ## Strike at prey beside a feed
 
