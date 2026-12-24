@@ -144,7 +144,8 @@ tired. A point it stops coming nearer to for 2 seconds is dropped, its roost onl
 after 6, as it may have to turn about first. Blocked more than 12 blocks from its
 roost it flits on and tries again after 8 seconds. Near its roost it comes in from a side
 with a free way, so it can get under a ceiling;
-a roost with no such way is left alone for a minute. In water it takes off
+with no such way it flits on for 8 seconds and tries from elsewhere, and after
+four such tries leaves its roost alone for a minute. In water it takes off
 at once, a threat to watch or not. It is given its roost and keeps it over a
 save and load; one that is gone by then gives way to another marked near where
 it was loaded. `tools/flit_plan.py` compiles the plan and names what is deferred.

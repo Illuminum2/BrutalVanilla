@@ -79,11 +79,16 @@ public final class FlitDriver implements AnimalRoutine {
 	/** As {@code STALL}, on its wings to its roost: it may first have to turn about, and once past it come round again. */
 	private static final int COMES_ROUND = 6 * SECOND;
 	/**
-	 * Blocked further than {@code FAR} blocks from its roost, what lies between is not at the roost: it flits on and
-	 * tries again after {@code RETRY} ticks, from somewhere else.
+	 * With no way in from where it is, it flits on and tries again after {@code RETRY} ticks from somewhere else, and
+	 * only after {@code TRIES} at the roost in a row leaves it alone. Blocked further than {@code FAR} blocks from it,
+	 * what lies between is not at the roost, and that does not count.
 	 */
 	private static final double FAR = 12;
-	private static final int RETRY = 8 * SECOND;
+	private static final int RETRY = 8 * SECOND, TRIES = 4;
+	/** The most ticks it hovers over its search for a way round on all but the last of those tries. */
+	private static final int HOVERS = SECOND;
+	/** Ticks between two looks whether the way to its roost is free, as it lines up with it. */
+	private static final int LOOKS = 5;
 	/** Blocks beside, and above or below, its roost of the points a way round may go by. Provisional lab numbers. */
 	private static final int[] BESIDE = {-4, -2, 0, 2, 4}, UPWARD = {-2, -1, 0, 2, 4};
 	/**
@@ -161,6 +166,8 @@ public final class FlitDriver implements AnimalRoutine {
 	private double jinkUp;
 	private int jinkLeft;
 	private int avoidLeft;
+	/** Its tries at the roost in a row that found no way in. */
+	private int failed;
 	private int hawkLeft;
 	/** How much its hunger falls each tick of this bout, which outweighs how it grows. */
 	private double hawkFeeds;
@@ -524,6 +531,7 @@ public final class FlitDriver implements AnimalRoutine {
 					return;
 				}
 				where = Where.ROOST;
+				failed = 0;
 				mob.wings().letGo();
 				mob.setDeltaMovement(Vec3.ZERO);
 				choose(null, null);
@@ -540,14 +548,17 @@ public final class FlitDriver implements AnimalRoutine {
 			if (current != Choice.TO_ROOST) {
 				onward();
 			} else if (left > FAR) {
-				giveUpRoost(RETRY);
+				leaveRoost(RETRY);
 			} else if (wentRound) {
-				giveUpRoost(AVOID);
+				giveUpRoost();
 			} else {
-				wentRound = true;
-				search = new Search();
-				lookRound(search);
+				goRound();
 			}
+			return;
+		}
+		if (current == Choice.TO_ROOST && !wentRound && left < LINES_UP && mob.tickCount % LOOKS == 0
+				&& !clear(mob.position(), target)) {
+			goRound();
 			return;
 		}
 		if (straight) {
@@ -607,25 +618,38 @@ public final class FlitDriver implements AnimalRoutine {
 		}
 	}
 
+	/** Off its wings, on by a way round to its roost, once it has found one. */
+	private void goRound() {
+		wentRound = true;
+		search = new Search();
+		lookRound(search);
+	}
+
 	/** Hovers while it searches: a tick's share of the lines, then sets out, or gives the roost up with no way. */
 	private void lookRound(Search under) {
 		mob.wings().letGo();
-		mob.setDeltaMovement(Vec3.ZERO);
 		Boolean found = under.go(STEPS_A_TICK);
-		if (found == null) {
+		if (found == null && (++under.ticks < HOVERS || failed == TRIES - 1)) {
+			mob.setDeltaMovement(Vec3.ZERO);
 			return;
 		}
 		search = null;
-		if (found) {
+		if (found != null && found) {
 			reason = "blocked: going round to its " + routine.rest().at();
 			aim(legs.poll());
 		} else {
-			giveUpRoost(AVOID);
+			giveUpRoost();
 		}
 	}
 
+	/** One try at its roost less: soon another, or after the last a long time none. */
+	private void giveUpRoost() {
+		failed = (failed + 1) % TRIES;
+		leaveRoost(failed == 0 ? AVOID : RETRY);
+	}
+
 	/** @param ticks how long it leaves its roost alone */
-	private void giveUpRoost(int ticks) {
+	private void leaveRoost(int ticks) {
 		reason = "gave up its " + routine.rest().at() + " for now";
 		avoidLeft = ticks;
 		choose(null, null);
@@ -641,6 +665,8 @@ public final class FlitDriver implements AnimalRoutine {
 		private final Map<Vec3, Vec3> via = new IdentityHashMap<>();
 		/** The point of {@link #reached} it tries lines from, and the one of {@link #open} it tries next. */
 		private int from, to;
+		/** How long it has gone on. */
+		private int ticks;
 
 		Search() {
 			for (int x : BESIDE) {
