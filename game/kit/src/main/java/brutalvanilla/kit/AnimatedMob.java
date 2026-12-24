@@ -90,6 +90,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Blocks per tick up to which it goes into water without a splash to hear: provisional, above any walk or trot. */
 	private static final double QUIET_ENTRY = 0.2;
 	private static final String TAKE_OFF = "take_off";
+	private static final EntityDataAccessor<String> DATA_FORM =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.STRING);
 	private static final EntityDataAccessor<String> DATA_CARRIED =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.STRING);
 	private static final EntityDataAccessor<Byte> DATA_ACTION =
@@ -161,7 +163,6 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private float earLockWeight;
 	private float earYaw;
 	private double lastFrame = Double.NaN;
-	private String form = MAIN;
 	private @Nullable AnimatedMob parent;
 	private @Nullable UUID bornTo;
 	private @Nullable UUID ownerId;
@@ -353,6 +354,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.define(DATA_GESTURE_START, 0L);
 		entityData.define(DATA_CARRIED, "");
 		entityData.define(DATA_DYE, (byte) 0);
+		entityData.define(DATA_FORM, MAIN);
 	}
 
 	/** Whether this is one of its ticks to think in; those of a herd that came together are spread by id. */
@@ -1060,18 +1062,18 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	// --- Form -------------------------------------------------------------------------------------------------
 
-	/** Server: which form of its card it is: {@link #MAIN}, {@link #YOUNG} or another of the card's. */
+	/** Both sides: which form of its card it is: {@link #MAIN}, {@link #YOUNG} or another of the card's. */
 	public final String form() {
-		return form;
+		return entityData.get(DATA_FORM);
 	}
 
 	/** Server: set before its routine starts, which gives the young their size. */
 	public final void setForm(String form) {
-		this.form = form;
+		entityData.set(DATA_FORM, form);
 	}
 
 	public final boolean isYoung() {
-		return form.equals(YOUNG);
+		return form().equals(YOUNG);
 	}
 
 	/** Server: a young one gets this share of the grown one's size. */
@@ -1081,9 +1083,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		}
 	}
 
+	/** Server: the form a young one grows into; a game that tells the sexes apart names its sex's. */
+	protected String grownForm() {
+		return MAIN;
+	}
+
 	/**
-	 * Server: a young one becomes the main form at its full size. Beside a wall or under a ceiling it moves over by as
-	 * much as it gains, as the game's own growing bodies do. It keeps its drives and no longer follows its parent.
+	 * Server: a young one becomes its {@link #grownForm} at its full size. Beside a wall or under a ceiling it moves over
+	 * by as much as it gains, as the game's own growing bodies do. It keeps its drives and no longer follows its parent.
 	 * False where the grown body has no room: whoever counts its age tries again later.
 	 */
 	public final boolean growUp() {
@@ -1097,7 +1104,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (room.isEmpty()) {
 			return false;
 		}
-		form = MAIN;
+		setForm(grownForm());
 		parent = null;
 		bornTo = null;
 		getAttribute(Attributes.SCALE).setBaseValue(1);
@@ -1277,8 +1284,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (action != null && action.hasLoop() && isHeld()) {
 			output.putString(TAG_HELD_ACTION, action.name());
 		}
-		if (!form.equals(MAIN)) {
-			output.putString(TAG_FORM, form);
+		if (!form().equals(MAIN)) {
+			output.putString(TAG_FORM, form());
 		}
 		if (bornTo != null) {
 			output.store(TAG_BORN_TO, UUIDUtil.CODEC, bornTo);
@@ -1302,7 +1309,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
-		form = input.getString(TAG_FORM).orElse(MAIN);
+		setForm(input.getString(TAG_FORM).orElse(MAIN));
 		bornTo = input.read(TAG_BORN_TO, UUIDUtil.CODEC).orElse(null);
 		ownerId = input.read(TAG_OWNER, UUIDUtil.CODEC).orElse(null);
 		sitting = input.getBooleanOr(TAG_SITTING, false);

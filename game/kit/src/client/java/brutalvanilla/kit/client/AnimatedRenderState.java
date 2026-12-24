@@ -1,6 +1,7 @@
 package brutalvanilla.kit.client;
 
 import brutalvanilla.anim.AnimFrame;
+import brutalvanilla.kit.AnimatedMob;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -13,6 +14,8 @@ public class AnimatedRenderState extends LivingEntityRenderState {
 
 	/** The animation player's frame. */
 	public final AnimFrame frame = new AnimFrame(FRAME_CAPACITY);
+	/** The mob's form, which chooses its model. */
+	public String form = AnimatedMob.MAIN;
 	public boolean blinking;
 	/** The tint of its dyed wool, 0 for the coat as painted. */
 	public int woolColor;

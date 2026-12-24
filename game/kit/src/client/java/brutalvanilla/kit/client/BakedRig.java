@@ -3,6 +3,7 @@ package brutalvanilla.kit.client;
 import brutalvanilla.anim.AnimFrame;
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -18,6 +19,9 @@ import org.jspecify.annotations.Nullable;
  * is a sub-{@link AnimationDefinition} holding the clip's channels of that part. Scale channels are baked apart, as
  * they take their own weight ({@link AnimFrame#scaleWeight}). Baking checks every clip's keyframes against its play
  * data ({@link AnimRig#checkKeyframes}).
+ *
+ * <p>The play data describes the main model. Another form's may lack some of its parts (a hind has no antlers), whose
+ * keys are left out, and may key others (a tadpole's tail), which move with the clip's first part.
  */
 public final class BakedRig {
 	/** {@code animations[clip][part]}: rotation and position keys, null where the clip has none on the part. */
@@ -29,8 +33,9 @@ public final class BakedRig {
 	 * @param root the model's root part
 	 * @param rig the clips and their play data
 	 * @param definitions keyframes of each clip, by {@link Clip#name()}
+	 * @param main whether this is the main model, so that its keyframes must agree with the play data
 	 */
-	public BakedRig(ModelPart root, AnimRig rig, Map<String, AnimationDefinition> definitions) {
+	public BakedRig(ModelPart root, AnimRig rig, Map<String, AnimationDefinition> definitions, boolean main) {
 		Function<String, ModelPart> parts = root.createPartLookup();
 		List<String> names = rig.parts();
 		animations = new KeyframeAnimation[rig.clips().size()][names.size()];
@@ -41,26 +46,39 @@ public final class BakedRig {
 			if (definition == null) {
 				throw new IllegalArgumentException("no keyframes for clip " + clip.name());
 			}
-			AnimRig.checkKeyframes(clip, definition.lengthInSeconds(), definition.boneAnimations().keySet(),
-					part -> parts.apply(part) != null);
-			for (Map.Entry<String, List<AnimationChannel>> bone : definition.boneAnimations().entrySet()) {
-				int part = rig.part(bone.getKey());
-				List<AnimationChannel> scale = bone.getValue().stream()
-						.filter(channel -> channel.target() == AnimationChannel.Targets.SCALE).toList();
-				List<AnimationChannel> rest = bone.getValue().stream()
-						.filter(channel -> channel.target() != AnimationChannel.Targets.SCALE).toList();
-				animations[c][part] = bake(root, definition, bone.getKey(), rest);
-				scales[c][part] = bake(root, definition, bone.getKey(), scale);
+			if (main) {
+				AnimRig.checkKeyframes(clip, definition.lengthInSeconds(), definition.boneAnimations().keySet(),
+						part -> parts.apply(part) != null);
+			}
+			String first = names.stream().filter(clip.parts()::contains).findFirst().orElseThrow();
+			Map<String, Map<String, List<AnimationChannel>>> moved = new HashMap<>();
+			definition.boneAnimations().forEach((bone, channels) -> {
+				if (parts.apply(bone) != null) {
+					moved.computeIfAbsent(clip.parts().contains(bone) ? bone : first, part -> new HashMap<>())
+							.put(bone, channels);
+				}
+			});
+			for (Map.Entry<String, Map<String, List<AnimationChannel>>> bones : moved.entrySet()) {
+				int part = rig.part(bones.getKey());
+				animations[c][part] = bake(root, definition, bones.getValue(), false);
+				scales[c][part] = bake(root, definition, bones.getValue(), true);
 			}
 		}
 	}
 
-	private static @Nullable KeyframeAnimation bake(ModelPart root, AnimationDefinition clip, String part,
-			List<AnimationChannel> channels) {
-		if (channels.isEmpty()) {
-			return null;
-		}
-		return new AnimationDefinition(clip.lengthInSeconds(), clip.looping(), Map.of(part, channels)).bake(root);
+	/** The scale channels of these bones, or the others; null where they have none. */
+	private static @Nullable KeyframeAnimation bake(ModelPart root, AnimationDefinition clip,
+			Map<String, List<AnimationChannel>> bones, boolean scale) {
+		Map<String, List<AnimationChannel>> kept = new HashMap<>();
+		bones.forEach((bone, channels) -> {
+			List<AnimationChannel> own = channels.stream()
+					.filter(channel -> (channel.target() == AnimationChannel.Targets.SCALE) == scale).toList();
+			if (!own.isEmpty()) {
+				kept.put(bone, own);
+			}
+		});
+		return kept.isEmpty() ? null
+				: new AnimationDefinition(clip.lengthInSeconds(), clip.looping(), kept).bake(root);
 	}
 
 	/** Applies the frame's entries; each adds its weighted offsets to its part. */

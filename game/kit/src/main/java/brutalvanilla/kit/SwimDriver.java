@@ -550,7 +550,10 @@ public final class SwimDriver implements AnimalRoutine {
 		tired = clock.tired(tired, current == Choice.REST && mob.isHeld(), holdLeft);
 		if ((routine.urged() != null || calls.waitsForUrge()) && mob.thinks()) {
 			GroundSeason.Season season = seasons.apply(mob.blockPosition());
-			urge = routine.urged() != null && routine.urged().season().open(season) || calls.urges(season)
+			SwimRoutine.Urged urged = routine.urged();
+			boolean nests = urged != null && urged.season().open(season)
+					&& GroundPastimes.openTo(mob.form(), urged.pastime().starts());
+			urge = nests || calls.urges(season)
 					? Math.min(1, urge + (double) THINK / GroundRoutine.URGE) : 0;
 		}
 		recovery.tick();

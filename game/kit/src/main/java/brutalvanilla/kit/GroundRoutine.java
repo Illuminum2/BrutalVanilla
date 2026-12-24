@@ -432,14 +432,15 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * Its seasonal urge rises in the season of its fights or of a call that waits for it, and is gone outside it and after
-	 * a fight it finished.
+	 * Its seasonal urge rises in the season of its fights or of a call that waits for it, if its form fights or calls so,
+	 * and is gone outside it and after a fight it finished.
 	 * True while it fights, which then owns the animal.
 	 */
 	private boolean fights() {
 		if (mob.thinks()) {
 			Season season = seasons.apply(mob.blockPosition());
-			boolean rising = calls.urges(season) || rut != null && season != null
+			boolean rising = calls.urges(season, mob.form()) || rut != null && season != null
+					&& plan.rut().fight().encounter().starts().forms().contains(mob.form())
 					&& plan.rut().fight().encounter().starts().seasons().contains(season.name().toLowerCase(Locale.ROOT));
 			urge = rising ? Math.min(1, urge + (double) THINK / URGE) : 0;
 		}
