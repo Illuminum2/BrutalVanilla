@@ -637,7 +637,7 @@ public final class FlightGameTest {
 	private static final FlitDriver.Plan BAT = new FlitDriver.Plan(
 			new FlitRoutine(new FlitRoutine.Flit("wander", 8),
 					new FlitRoutine.Hawk("hawk_insects", 0.3, new GroundPlan.Duration(8 * SECOND, 8 * SECOND)),
-					new FlitRoutine.Rest(action("sleep", 100), 0.6, "roost"),
+					new FlitRoutine.Rest(action("roost", 100), 0.6, "roost"),
 					new FlitRoutine.Airborne("get_airborne", 0.02, 3, 5)),
 			Gate.is(Phase.DAY), new FlightDriver.Gait("fly", 5.2F));
 
@@ -732,7 +732,7 @@ public final class FlightGameTest {
 		Bat bat = new Bat(helper, ON_GROUND, 0.9, 0, DAY);
 		double top = helper.absolutePos(ROOST).getY() + 1;
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("sleep") && bat.mob.isHeld(),
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("roost") && bat.mob.isHeld(),
 						"does not roost: " + bat.trace))
 				.thenExecuteFor(15 * SECOND, () -> {
 					helper.assertTrue(bat.driver.where() == FlitRoutine.Where.ROOST
@@ -855,7 +855,7 @@ public final class FlightGameTest {
 		long dayTime;
 
 		boolean sleeps() {
-			return mob.action() != null && mob.action().name().equals("sleep");
+			return mob.action() != null && mob.action().name().equals("roost");
 		}
 
 		Bat(GameTestHelper helper, Vec3 at, double hunger, double tired, long dayTime) {
@@ -870,7 +870,7 @@ public final class FlightGameTest {
 				}
 			}
 			helper.setBlock(ROOST.above(), Blocks.STONE);
-			mob = helper.spawnWithNoFreeWill(Species.PARROT, at);
+			mob = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, at);
 			mob.manual();
 			driver = new FlitDriver(plan, mob, helper.absolutePos(ROOST), 1);
 			driver.drives(hunger, tired);
