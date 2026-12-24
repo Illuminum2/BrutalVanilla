@@ -66,6 +66,18 @@ public final class FlightSignal {
 				| Field.STALL.of(flyer.stall());
 	}
 
+	/**
+	 * Of a winged animal that falls and beats its wings as hard as it can to slow down, its body tipped up. No
+	 * {@link Flyer} moves it.
+	 *
+	 * @param heading radians as Minecraft's yaw
+	 */
+	public static long fluttering(double heading) {
+		double turns = heading / FULL_CIRCLE;
+		return FLYING | Field.HEADING.of(turns - Math.floor(turns)) | Field.BANK.of(0.5) | Field.CLIMB.of(0.5)
+				| Field.POWER.of(1) | Field.STRAIN.of(1 / STEEPEST_STRAIN);
+	}
+
 	/** Radians, 0 to a full circle. */
 	static double heading(long signal) {
 		return Field.HEADING.in(signal) * FULL_CIRCLE;
