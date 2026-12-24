@@ -2104,21 +2104,32 @@ public final class GroundRoutine implements AnimalRoutine {
 		return other != mob && other.isAlive() && (charges(other, mob) || (other instanceof Player player
 				? !player.isCreative() && !player.isSpectator() && !tempts(player)
 						&& !(owned != null && owned.trusts(player) && !(distressed() && player == foe))
-				: other.typeHolder().is(THREATS) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
+				: fears(mob, other) && !(other instanceof AnimatedMob hunter && hunter.preysOn(mob))));
+	}
+
+	/** Whether the other's kind is in the tag. Its own never counts by being near or heavy, only by a hit. */
+	static boolean fears(AnimatedMob mob, LivingEntity other) {
+		return other.getType() != mob.getType() && other.typeHolder().is(THREATS);
+	}
+
+	/** What hit it, if it may not rest while that one is near: a member of its own kind goes on living beside it. */
+	static @Nullable LivingEntity keepsUp(AnimatedMob mob) {
+		LivingEntity by = mob.getLastHurtByMob();
+		return by == null || by.getType() == mob.getType() ? null : by;
 	}
 
 	/** A hit got it up from its rest: it may not rest again until it has recovered, if its plan says how. */
 	private void wokenByHit() {
 		if (plan.recovery() != null) {
 			recovering = true;
-			attacker = mob.getLastHurtByMob();
+			attacker = keepsUp(mob);
 			sinceThreat = 0;
 		}
 	}
 
 	/**
-	 * Counts the time since it last sensed a threat within its recovery's distance, in sight: its attacker, whatever it
-	 * is, or anything it takes for a threat. Once that is its plan's {@code threat_gone}, it may rest again.
+	 * Counts the time since it last sensed a threat within its recovery's distance, in sight: its attacker, unless of its
+	 * own kind, or anything it takes for a threat. Once that is its plan's {@code threat_gone}, it may rest again.
 	 */
 	private void recover(GroundPlan.Recovery recovery) {
 		sinceThreat = Math.min(sinceThreat + 1, NEVER);

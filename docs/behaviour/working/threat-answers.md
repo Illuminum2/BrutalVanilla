@@ -67,6 +67,14 @@ The profile's `bold` and `defence` do not change the response yet (design
 and the `threat` signal are not modelled either. A plan's `hurt`
 may be at most 5 seconds, because the game forgets the attacker then.
 
+## A hit by its own kind
+
+It is answered as the plan's `hurt` says, but calls nobody: `distress` is
+sent only for another species. A hit that is itself such an answer is
+forgotten by the one it strikes (`AnimatedMob.hurtServer`), so an accident
+in a pride costs one blow back and no fight (`OwnKindGameTest`). Rut and
+squabble are pastimes and hurt nobody.
+
 ## Death
 
 An animal that dies stops where it is: its action is cut and its routine ends

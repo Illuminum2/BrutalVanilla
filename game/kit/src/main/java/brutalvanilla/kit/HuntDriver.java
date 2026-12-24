@@ -754,14 +754,13 @@ public final class HuntDriver {
 
 	/**
 	 * Blocks to the nearest threat within the carry's {@code threat_within}, infinite with none or when the plan has none.
-	 * shortcut: a threat is a player who can be hurt or a type in {@link GroundRoutine#THREATS}, as that routine's own
-	 * (private) test has it.
+	 * shortcut: a threat is a player who can be hurt or what {@link GroundRoutine#fears} says.
 	 */
 	private double threat(Carry carry) {
 		Double within = carry.threatWithin();
 		return within == null ? Double.POSITIVE_INFINITY : near(LivingEntity.class, within).stream()
 				.filter(o -> o instanceof Player player ? !player.isCreative() && !player.isSpectator()
-						: o.typeHolder().is(GroundRoutine.THREATS))
+						: GroundRoutine.fears(mob, o))
 				.mapToDouble(mob::distanceTo).min().orElse(Double.POSITIVE_INFINITY);
 	}
 
