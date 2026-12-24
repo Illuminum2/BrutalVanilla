@@ -72,6 +72,7 @@ sends = ""
 [behaviours.sleep]              # rolls into a loose ball in thick scrub
 lie = { action = "sleep" }
 at = "cover"
+or_ground = true                # estimate: its shell guards it anywhere
 
 [sounds]
 dig  = { how = "Claws scratching dry soil", clip = "dig" }
