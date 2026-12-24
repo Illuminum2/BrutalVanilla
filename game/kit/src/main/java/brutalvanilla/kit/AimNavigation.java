@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -37,12 +38,28 @@ final class AimNavigation extends GroundPathNavigation {
 	/** Blocks a body that ends at a block's edge stays short of the next one. */
 	private static final double EDGE = 1.0E-4;
 
+	/**
+	 * Places, the nearest first, that one search looks for a way to at once: enough for the edge of a pool where a wide
+	 * body has no room and for the water behind it. Provisional, for its cost.
+	 */
+	private static final int PLACES = 100;
+
 	/** Where it goes before the next node, and on which path; null with nothing between. */
 	private @Nullable Vec3 via;
 	private @Nullable Path viaOn;
 
 	AimNavigation(Mob mob, Level level) {
 		super(mob, level);
+	}
+
+	/**
+	 * The way to the one of the first {@link #PLACES} of these it gets to at least cost, {@link Path#getTarget} says which;
+	 * where that cannot be reached, as near as it gets, and null with no places. The nearest place alone may have none: a
+	 * path's node covers the blocks a wide body needs to the east and south of it, so along the west and north of what it
+	 * goes to that body has room only a block further in. One search for all of them, not one each.
+	 */
+	static @Nullable Path toAny(Mob mob, Stream<BlockPos> places) {
+		return mob.getNavigation().createPath(places.limit(PLACES).map(BlockPos::immutable).collect(Collectors.toSet()), 0);
 	}
 
 	@Override

@@ -3,6 +3,8 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.GroundPlan.Duration;
 import java.util.Locale;
 import java.util.Random;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
@@ -254,40 +256,32 @@ public final class GroundRefuge {
 		}
 	}
 
-	/** The way to the refuge it goes to, or to the nearest; false with none, or none a whole path leads to. */
+	/** The way to the refuge it goes to, or to one near; false with none, or none a whole path leads to. */
 	private boolean go(Vec3 danger) {
 		if (state != State.GOING) {
-			goal = nearest(danger);
 			nextLook = SECOND;
+			Path path = AimNavigation.toAny(mob, near(danger));
+			goal = path == null ? null : path.getTarget();
+			return follows(path);
 		}
-		if (goal == null) {
-			return false;
+		tries++;
+		Vec3 onto = Vec3.atBottomCenterOf(goal);
+		if (onto.closerThan(mob.position(), STEP)) {
+			mob.move(onto, speed);
+			return true;
 		}
-		if (state == State.GOING) {
-			tries++;
-			Vec3 onto = Vec3.atBottomCenterOf(goal);
-			if (onto.closerThan(mob.position(), STEP)) {
-				mob.move(onto, speed);
-				return true;
-			}
-		}
-		return follows(goal);
+		return follows(mob.getNavigation().createPath(goal, 0));
 	}
 
-	private boolean follows(BlockPos to) {
-		Path path = mob.getNavigation().createPath(to, 0);
+	private boolean follows(@Nullable Path path) {
 		return path != null && path.canReach() && mob.getNavigation().moveTo(path, mob.speedModifier(speed));
 	}
 
-	/** The nearest refuge it is closer to than the danger is, null with none. */
-	private @Nullable BlockPos nearest(Vec3 danger) {
-		for (BlockPos pos : BlockPos.withinBoxByManhattanDistance(mob.blockPosition(), SEARCH, LAYERS, SEARCH)) {
-			if (pos.distToCenterSqr(mob.position()) < pos.distToCenterSqr(danger)
-					&& refuge(pos)) {
-				return pos.immutable();
-			}
-		}
-		return null;
+	/** The refuges it is closer to than the danger is, the nearest first. */
+	private Stream<BlockPos> near(Vec3 danger) {
+		var around = BlockPos.withinBoxByManhattanDistance(mob.blockPosition(), SEARCH, LAYERS, SEARCH);
+		return StreamSupport.stream(around.spliterator(), false)
+				.filter(pos -> pos.distToCenterSqr(mob.position()) < pos.distToCenterSqr(danger) && refuge(pos));
 	}
 
 	/** Whether it sets out for water farther from the bank than where it swims, and nearer to it than to the danger. */
@@ -311,7 +305,7 @@ public final class GroundRefuge {
 				}
 			}
 		}
-		if (farthest == null || !follows(farthest)) {
+		if (farthest == null || !follows(mob.getNavigation().createPath(farthest, 0))) {
 			return false;
 		}
 		goal = farthest;

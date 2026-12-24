@@ -235,17 +235,32 @@ class Species(NamedTuple):
 
     @property
     def shape(self):
+        plan = bc.load_toml(bc.ROOT / "mobs" / self.mob / "behaviour.toml")
         belly = body_heights.belly(self.mob)
         strike, kick = body_heights.strike(self.mob), body_heights.kick(self.mob)
-        plan = bc.load_toml(bc.ROOT / "mobs" / self.mob / "behaviour.toml")
+        grub = body_heights.grub(self.mob) if self.kind == "Swim" else None
         return (f"BodyShape.of({self.name}Play.SIZE, {self.name}Play.HIT, {self.name}Play.CLIPS)"
                 f".floating({body_heights.afloat(self.mob):.3f}F)"
                 + (f".wading({belly:.3f}F)" if belly else "")
                 + (f".striking({strike:.3f}F)" if strike else "")
                 + (f".kicking({kick:.3f}F)" if kick else "")
                 + mouths(self.mob)
+                + (f".grubbing({grub:.3f}F)" if grub is not None else "")
+                + breath(plan)
                 + endurance.java(plan, bc.Vocab(bc.ROOT))
                 + airframe(plan["profile"]))
+
+
+def breath(plan):
+    """The breath of a diver whose plan says how long a dive lasts, empty for any other animal.
+
+    The dive ends when it turns up for air, so what it holds below that share comes on top.
+    """
+    vocab = bc.Vocab(bc.ROOT)
+    dive = plan["profile"].get("dive")
+    if dive is None:
+        return ""
+    return f".breathing({round(vocab.game_dive(dive) * 20 / (1 - bc.air_below(plan, vocab)))})"
 
 
 def mouths(mob):

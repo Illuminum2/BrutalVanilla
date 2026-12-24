@@ -10,6 +10,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.AfricanBushElephantPlan;
+import brutalvanilla.lab.gen.DromedaryPlan;
 import brutalvanilla.lab.gen.EurasianBeaverPlan;
 import brutalvanilla.lab.gen.EuropeanRabbitPlan;
 import brutalvanilla.lab.gen.MoosePlan;
@@ -80,6 +81,63 @@ public final class FoodReachGameTest {
 		giraffe.eats("graze");
 	}
 
+	/** In a sand desert this is all it finds, far under where it browses. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void theDromedaryBendsDownToADeadBush(GameTestHelper helper) {
+		var dromedary = new Animal(helper, Species.DROMEDARY, DromedaryPlan.PLAN, LabAnimal.DAY);
+		dromedary.stand(Blocks.STONE.defaultBlockState(), START.south(6).below(2), 1);	// sand falls
+		dromedary.stand(Blocks.SAND.defaultBlockState(), START.south(6).below(), 1);
+		dromedary.stand(Blocks.DEAD_BUSH.defaultBlockState(), START.south(6), 1);
+		dromedary.eats("browse_low");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void theDromedaryStretchesToLeavesAbove(GameTestHelper helper) {
+		var dromedary = new Animal(helper, Species.DROMEDARY, DromedaryPlan.PLAN, LabAnimal.DAY);
+		dromedary.crown(START.south(7).above(2));
+		dromedary.eats("graze");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
+	public void theGiraffeSplaysItsLegsForAShrub(GameTestHelper helper) {
+		var giraffe = new Animal(helper, Species.RETICULATED_GIRAFFE, ReticulatedGiraffePlan.PLAN, LabAnimal.DAY);
+		giraffe.stand(Blocks.OAK_SAPLING.defaultBlockState(), START.south(6), 1);
+		giraffe.eats("browse_low");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theMooseTakesTheBushNearbyNotTheGrassFarOff(GameTestHelper helper) {
+		var moose = new Animal(helper, Species.MOOSE, MoosePlan.PLAN, LabAnimal.DAY);
+		moose.stand(Blocks.AZALEA.defaultBlockState(), START.south(4), 1);
+		moose.meadow(START.north(11));
+		moose.eatsFirst("graze", "graze_low");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theElephantTakesTheLeavesNearbyNotTheGrassFarOff(GameTestHelper helper) {
+		var elephant = new Animal(helper, Species.AFRICAN_BUSH_ELEPHANT, AfricanBushElephantPlan.PLAN, LabAnimal.DAY);
+		elephant.crown(START.south(5).above(3));
+		elephant.meadow(START.north(11));
+		elephant.eatsFirst("browse", "graze");
+	}
+
+	/** The food its plan puts first is worth a short walk past another. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theElephantGoesPastASaplingToTheGrass(GameTestHelper helper) {
+		var elephant = new Animal(helper, Species.AFRICAN_BUSH_ELEPHANT, AfricanBushElephantPlan.PLAN, LabAnimal.DAY);
+		elephant.crown(START.south(4).above(3));
+		elephant.meadow(START.north(7));
+		elephant.eatsFirst("graze", "browse");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void theElephantOnAMeadowGrazesBesideASapling(GameTestHelper helper) {
+		var elephant = new Animal(helper, Species.AFRICAN_BUSH_ELEPHANT, AfricanBushElephantPlan.PLAN, LabAnimal.DAY);
+		elephant.meadow(START);
+		elephant.stand(Blocks.OAK_SAPLING.defaultBlockState(), START.south(3), 1);
+		elephant.eatsFirst("graze", "browse");
+	}
+
 	/** Leaves over its reach are no food to it. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void theElephantLeavesWhatIsTooHigh(GameTestHelper helper) {
@@ -141,6 +199,20 @@ public final class FoodReachGameTest {
 			}
 		}
 
+		/** Grass three blocks across round there, under the feet. */
+		void meadow(BlockPos middle) {
+			for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-1, -1, -1), middle.offset(1, -1, 1))) {
+				helper.setBlock(pos, Blocks.GRASS_BLOCK);
+			}
+		}
+
+		/** It comes to eat this, and not the other before it. */
+		void eatsFirst(String behaviour, String other) {
+			helper.onEachTick(() -> helper.assertFalse(routine.behaviour().equals(other), state()));
+			helper.succeedWhen(() -> helper.assertTrue(routine.behaviour().equals(behaviour) && mob.action() != null
+					&& mob.phase() == Phase.HOLD, state()));
+		}
+
 		/** It comes to eat, and for a second of that its mouth is at its food. */
 		void eats(String behaviour) {
 			int[] ticks = {0};
@@ -171,7 +243,8 @@ public final class FoodReachGameTest {
 
 		private static Set<String> source(Level level, BlockPos pos) {
 			BlockState state = level.getBlockState(pos);
-			return state.is(BlockTags.LEAVES) || state.is(BlockTags.SAPLINGS) || state.is(Blocks.AZALEA) ? Set.of("browse")
+			return state.is(BlockTags.LEAVES) || state.is(BlockTags.SAPLINGS) || state.is(Blocks.AZALEA)
+					|| state.is(Blocks.DEAD_BUSH) ? Set.of("browse")
 					: state.is(BlockTags.LOGS) ? Set.of("wood") : state.is(Blocks.GRASS_BLOCK) ? Set.of("grass") : Set.of();
 		}
 

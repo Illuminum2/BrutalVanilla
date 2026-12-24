@@ -324,4 +324,5 @@ no wing passes through the body.
 | `FlightView` and weights, per bird and frame | 2 µs | 0.4 to 0.8 µs with a hundred eagles, 1.6 to 1.9 with one |
 | Sent | 60 bytes a second | one long every 3 ticks |
 
-Measured on the owner's Mac. Nothing is allocated in the physics.
+Measured on an Apple M2 Pro. The physics allocates nothing, but for one copy of the bird for each look ahead near the edge of
+the ticking chunks.

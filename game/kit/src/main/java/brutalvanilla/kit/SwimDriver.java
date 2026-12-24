@@ -76,6 +76,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final int NO_WAY = 10;
 	/** Blocks a tick it goes up or down at most, and blocks above a dive's block its feet stay, to be inside it. */
 	static final double CLIMB = 0.1, IN_BLOCK = 0.25;
+	/** Blocks its mouth goes into the bed as it feeds off it: a pixel. */
+	private static final double DIG = 1 / 16.0;
 	/**
 	 * Provisional: ticks without getting half a block on after which it gives its place ashore up, and blocks round the
 	 * place that count as the same one.
@@ -132,7 +134,7 @@ public final class SwimDriver implements AnimalRoutine {
 	private @Nullable Choice current;
 	private GroundPlan.@Nullable Action action;
 	private int holdLeft, holdTotal;
-	/** The height it feeds at below the surface. */
+	/** The height of its feet while it feeds below the surface. */
 	private double feedY;
 	/** Coming up for air until it has its breath back. */
 	private boolean surfacing;
@@ -735,7 +737,7 @@ public final class SwimDriver implements AnimalRoutine {
 				current = decision.choice();
 				action = decision.action();
 				holdLeft = holdTotal = action.hold().sample(random);
-				feedY = mob.getY();
+				feedY = feedY();
 				if (bites()) {
 					mob.play(action.clip());
 				} else {
@@ -1612,6 +1614,26 @@ public final class SwimDriver implements AnimalRoutine {
 
 	private boolean atFood(Vec3 to) {
 		return horizontal(to) <= AT_FOOD && (!routine.dives() || Math.abs(to.y - mob.getY()) < IN_BLOCK);
+	}
+
+	/**
+	 * The height of its feet for this meal: its mouth in the bed, where there is one with its food within a block of it.
+	 * Else it stays where it is, as among fish in open water.
+	 */
+	private double feedY() {
+		Level level = mob.level();
+		float mouth = mob.shape().grub();
+		if (!routine.dives() || Float.isNaN(mouth)) {
+			return mob.getY();
+		}
+		BlockPos pos = mob.blockPosition();
+		for (int down = 0; down <= 1; down++, pos = pos.below()) {
+			if (level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty()) {
+				continue;
+			}
+			return water(level, pos) && eatsAt(pos) ? pos.getY() + Math.max(0, mouth * mob.bodyScale() - DIG) : mob.getY();
+		}
+		return mob.getY();
 	}
 
 	private boolean eatsAt(BlockPos pos) {

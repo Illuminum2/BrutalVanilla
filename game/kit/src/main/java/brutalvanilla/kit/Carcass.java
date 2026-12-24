@@ -353,6 +353,7 @@ public final class Carcass extends Entity {
 				eat((double) SECOND / EATEN_BY_COMER);
 			}
 		}
+		over = left == 0;
 		return !comers.isEmpty();
 	}
 

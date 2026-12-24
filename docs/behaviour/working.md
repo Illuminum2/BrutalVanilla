@@ -88,7 +88,7 @@ leaving poses come from play data. Drive rates are provisional.
 | [Pastimes, groups, calls and hibernation](working/pastimes-groups-and-calls.md) | pastimes, follow the group, calls, hibernate |
 | [Forms and young](working/forms-and-young.md) | forms, young fliers, birth, growing up |
 | [Threats](working/threats.md) | sensing, alert and alarm, warn and defend, fear and waking, deferred responses, flee beside warn or defend, hurrying out an action, flee, flee with the group, refuge |
-| [Escapes, distress and noise](working/threat-answers.md) | into the water, near or far from a place, answers as steps, short flights, boldness and defence, death, distress, hunters come to distress, the noise of a hunt |
+| [Escapes, distress and noise](working/threat-answers.md) | into the water, near or far from a place, answers as steps, short flights, boldness and defence, armour, death, distress, hunters come to distress, the noise of a hunt |
 | [Swimmers](working/swimmers.md) | zones, food and wandering, diving and breath, rest ashore, threats, depth of the zones, groups, pastimes and nesting, walk on the bank, calls, in the lab |
 | [Fliers](working/fliers.md) | soaring, carrion from the air, compiler and lab, stoop, threats in the air, at the rest place, flitting |
 | [Flight](working/flight.md) | using it, the model, take-off and landing, data of a species, what is sent, the clips of a flight, budget |

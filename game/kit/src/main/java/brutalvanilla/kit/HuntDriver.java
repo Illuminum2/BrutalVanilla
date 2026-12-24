@@ -97,6 +97,7 @@ public final class HuntDriver {
 	/** Ticks of its stalk that it held still for its prey, which its hunt's time does not count. */
 	private int held;
 	private int pathless;
+	private final ShutOut shutOut = new ShutOut();
 	/** Its kill, and what lies there. */
 	private @Nullable Seen kill;
 	private final Remains body;
@@ -313,6 +314,7 @@ public final class HuntDriver {
 
 	private void hit(LivingEntity target) {
 		if (target.isAlive() && mob.distanceTo(target) <= mob.reach(target) + 1 && mob.hasLineOfSight(target)) {
+			shutOut.strikes(target);
 			mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
 			if (killed) {
@@ -387,6 +389,7 @@ public final class HuntDriver {
 		held = 0;
 		limit = hunt.time().sample(random);
 		pathless = 0;
+		shutOut.reset();
 		halt();
 	}
 
@@ -416,6 +419,7 @@ public final class HuntDriver {
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, pathless >= NO_PATH,
 				// It runs on under prey that takes off, which may land in reach; with no path it gives up.
 				phase == Phase.STALK && since >= MAX_STALK ? "stalked for " + MAX_STALK / 20 + " s"
+						: shutOut.refuses() != null ? shutOut.refuses()
 						: seen == null || seen.zone().equals(AIR) ? null : routine.refuses(seen), distance, inReach,
 				playing, chased,
 				since - held, limit,

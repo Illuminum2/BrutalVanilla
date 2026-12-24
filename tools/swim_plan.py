@@ -395,7 +395,7 @@ def compile_swim(root, mob):
     threats, answered, waiting = compile_threats(plan, vocab, clips, behaviours, stay_in, swim[gait],
                                                  # Without one only a hit wakes it (fear 1).
                                                  rest.get("wake_above", 1.0))
-    # Its breath is the game's own; a plan without a surface stays afloat, one with `surface = false` is a fish.
+    # How long its breath lasts is profile.dive's (lab_species.breath); a plan without a surface stays afloat, one with `surface = false` is a fish.
     gills = plan["behaviours"].get("surface") is False
     dives = [(n, b) for n, b in behaviours.items() if b.get("template") == "surface"
              and set(b.get("starts", {})) == {"air_below"}]

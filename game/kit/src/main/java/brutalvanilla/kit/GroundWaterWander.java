@@ -3,6 +3,7 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import java.util.Random;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
@@ -143,9 +144,9 @@ public final class GroundWaterWander {
 		return water(level, pos) && level.getBlockState(pos.above()).isAir();
 	}
 
-	/** From land: walks to {@code water} at {@code walk} blocks per second; false when no whole path leads there. */
-	boolean go(BlockPos water, float walk) {
-		Path path = mob.getNavigation().createPath(water, 0);
+	/** From land: walks to one of these {@code waters} at {@code walk} blocks per second; false when no whole path leads to any. */
+	boolean go(Stream<BlockPos> waters, float walk) {
+		Path path = AimNavigation.toAny(mob, waters);
 		going = path != null && path.canReach() && mob.getNavigation().moveTo(path, mob.speedModifier(walk));
 		return going;
 	}

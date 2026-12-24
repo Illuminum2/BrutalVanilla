@@ -64,6 +64,7 @@ public final class DigOutDriver {
 	private int hold;
 	private int began;
 	private int limit;
+	private final ShutOut shutOut = new ShutOut();
 	private int pathless;
 	private @Nullable Seen kill;
 	private final Remains body;
@@ -148,6 +149,7 @@ public final class DigOutDriver {
 		LivingEntity target = prey;
 		if (mark.equals(HIT) && phase == Phase.FINISH && target != null && target.isAlive()
 				&& mob.distanceTo(target) <= mob.reach(target) + 1) {
+			shutOut.strikes(target);
 			mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
 			if (killed) {
@@ -212,6 +214,7 @@ public final class DigOutDriver {
 		hold = plan.dig().dig().hold().sample(random);
 		began = mob.tickCount;
 		limit = plan.dig().dig().hold().maxTicks() + TO_BURROW;
+		shutOut.reset();
 		pathless = 0;
 		halt();
 	}
@@ -226,7 +229,9 @@ public final class DigOutDriver {
 		boolean atIt = Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= mob.reach(target)
 				&& Math.abs(target.getY() - mob.getY()) <= mob.maxUpStep() + 1;
 		var next = plan.next(new DigOut.Progress(phase, seen != null && !target.isRemoved(), killed,
-				seen == null ? null : phase == Phase.FINISH ? plan.refusesDugOut(seen) : plan.refuses(seen), pathless >= NO_PATH, atIt, playing, dug, hold,
+				shutOut.refuses() != null ? shutOut.refuses()
+						: seen == null ? null : phase == Phase.FINISH ? plan.refusesDugOut(seen) : plan.refuses(seen),
+				pathless >= NO_PATH, atIt, playing, dug, hold,
 				mob.tickCount - began, limit));
 		if (next.reason() != null) {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");

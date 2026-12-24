@@ -42,8 +42,10 @@ animal has under it (`underfoot`).
   "turns to its wood". It needs dry ground, room for its body and nothing
   solid between mouth and food.
 - **Out of reach**, a shrub far below the lowest point of the mouth or leaves
-  over its highest: no food to it. A giraffe takes leaves four blocks up and
-  leaves the shrub at its feet.
+  over its highest: no food to it with that clip. A plan gives an animal a
+  second reach by a second feed on the same source with another clip: the
+  dromedary's `browse` takes leaves two blocks up and its `browse_low`
+  (`graze`) the dead bush at its feet.
 
 A search reads about 10,900 blocks where nothing is found, and some 1,100 more
 for each layer over two that the mouth gets to (one for an elephant, two or
@@ -70,7 +72,11 @@ the gull is tall, so for a feed eaten afloat water one block deep is shallows.
 Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it
-does not feed (#375). Only the food of the feed it chose ends its bout.
+does not feed (#375). That holds where it stands. When it has to walk, distance
+counts too: it leaves that feed's food for another's less than half as far
+away, unless it is within 8 blocks (`GroundRoutine.worthTheWay`). A step or
+two from the food it went to it no longer changes its mind.
+Only the food of the feed it chose ends its bout.
 The compiler emits every basic feed in plan order and refuses the plan
 by the key of one that cannot run. A feed with a `season` starts only then
 (`GroundSeason`, `tools/ground_season.py`): the routine asks for the season

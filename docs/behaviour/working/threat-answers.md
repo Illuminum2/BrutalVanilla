@@ -7,7 +7,7 @@ Other answers to a threat: into water, near a place, as steps, by a short flight
 An animal that also crosses water (`cross_water`: the hippo, capybara,
 beaver and frog) may flee `into = "water"`: its refuge is then any water
 deeper than it stands (one block for an animal lower than the water in it),
-which the game shows without a mark. It goes in at the nearest, then swims
+which the game shows without a mark. It goes in at the nearest it can get to, then swims
 out until it has four blocks of water on every side, or to the middle of
 smaller water, always to a place nearer to it than to the danger. There its
 `arrive` action plays, and it stays afloat for its `stay`: no ground animal
@@ -66,8 +66,8 @@ runs to the most.
 
 ## Boldness and defence
 
-The profile's `bold` and `defence` do not change a grown one's response yet
-(design §14 leaves `bold` open). Those of `[profile.young]` decide whether a
+The profile's `bold` and `defence` do not change which response a grown one chooses yet
+(design §14 leaves `bold` open); of the defences, only [armour](#armour) keeps off a blow. Those of `[profile.young]` decide whether a
 young animal on the ground, in the water or in the crowns warns and defends as its plan's
 `warn` and `defend` say (`GroundPlan.Young.Stand`):
 
@@ -82,8 +82,24 @@ watches (`YoungDefenceGameTest`). A `bold` above 0.1 is named as deferred, and
 so are both keys for fliers, whose young display over their food as the grown do
 (the eagle's and the vulture's, whose plans say they may). The rule ends when it is grown.
 
-What a strike deals and how much one endures is the game's: AOA goes by the mass
+What a strike deals and how much health one has is the game's: AOA goes by the mass
 of the form it has now, so a cub is weak; the lab gives every animal the same.
+
+## Armour
+
+An animal whose plan has `armour` in the `defence` of the form it has now wears the game's own armour
+(`AnimatedMob.wearArmour`), so the game weighs each blow: what passes a player's armour passes this too (a fall,
+drowning, magic, burning). Every other defence only lowers the appeal to hunters.
+
+| | Armour points | An iron sword's 6 becomes |
+|---|---|---|
+| A hide, a carapace, or an open shell | 11, the game's for armadillo scutes on a wolf | 4.1 |
+| Closed, while the action of its `hiding` steps holds | 20, the game's for a closed shulker | 1.9 |
+
+While it is closed, an animal's own strike does nothing at all, also a vanilla one's: no damage, no push, no lameness,
+only the thud on a shield. Its hunter leaves it after three strikes in a row on the closed shell (`ShutOut`, provisional) for the
+30 seconds of any [prey it gave up](hunting.md#ambush-pursuit-and-kill). While it closes or opens it is not closed yet, and a young one whose
+`defence` is `[]` has no armour. Tests: `ArmourGameTest`.
 
 Sight angles, hearing, dulled senses while asleep,
 and the `threat` signal are not modelled either. A plan's `hurt`

@@ -157,24 +157,24 @@ public final class SwimGameTest {
 	}
 
 	/** Under ice its body floats too low to count as afloat: it finds the hole all the same, one block above its feet's. */
-	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
 	public void theWalrusFindsAHoleUnderIce(GameTestHelper helper) {
 		breathesUnderIce(helper, Species.WALRUS, 8.5, 0, () -> hole(helper, 13, 15, 11, 13));
 	}
 
-	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
 	public void theOrcaFindsAHoleUnderIce(GameTestHelper helper) {
 		breathesUnderIce(helper, Species.ORCA, 8.5, 0, () -> hole(helper, 13, 15, 11, 13));
 	}
 
 	/** A hole one block wide has room for it only in its middle. */
-	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
 	public void theGreySealFindsANarrowHoleUnderIce(GameTestHelper helper) {
 		breathesUnderIce(helper, Species.GREY_SEAL, 8.5, 0, () -> hole(helper, 13, 13, 12, 12));
 	}
 
 	/** The nearest hole lies behind a wall: it soon leaves that one for the other. */
-	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
 	public void theWalrusTakesAnotherHoleUnderIceWhenStuck(GameTestHelper helper) {
 		breathesUnderIce(helper, Species.WALRUS, 11.5, 6, () -> {
 			hole(helper, 15, 16, 12, 13);

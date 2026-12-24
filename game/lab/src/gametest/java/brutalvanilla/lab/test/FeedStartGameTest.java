@@ -129,6 +129,31 @@ public final class FeedStartGameTest {
 				.thenSucceed();
 	}
 
+	/** With shallow water all round and no bank to carry its catch to, it eats where it stands, and its mouth is empty after. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theBearEatsItsFishFarFromAnyBank(GameTestHelper helper) {
+		var bear = bear(helper, GroundSeason.Season.AUTUMN);
+		bear.food = Set.of(); // with fruit it may forage first and be fed
+		helper.startSequence()
+				.thenWaitUntil(() -> bear.assertActs("fish", "pounce"))
+				.thenExecute(() -> {
+					for (int x = -5; x < 31; x++) {
+						for (int z = -5; z < 31; z++) {
+							if (!helper.getBlockState(new BlockPos(x, 1, z)).is(Blocks.WATER)) {
+								helper.setBlock(x, 0, z, Blocks.STONE);
+								helper.setBlock(x, 1, z, Blocks.WATER);
+							}
+						}
+					}
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bear.mob.carried() != null, bear.state()))
+				.thenWaitUntil(() -> bear.assertActs("fish", "eat_ground"))
+				.thenExecute(() -> helper.assertTrue(bear.mob.isInWater(), "eats on a bank: " + bear.state()))
+				.thenWaitUntil(() -> helper.assertFalse(bear.routine.behaviour().equals("fish"), bear.state()))
+				.thenExecute(() -> helper.assertTrue(bear.mob.carried() == null, "still has it in its mouth: " + bear.state()))
+				.thenSucceed();
+	}
+
 	/** In summer the same bear forages beside the same water. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void theBearForagesOutOfItsFishingSeason(GameTestHelper helper) {
