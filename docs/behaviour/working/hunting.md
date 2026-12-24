@@ -98,7 +98,7 @@ role, a side, a smallest group or prey that needs a group, so there are none.
 
 A `wait_and_strike` without a `source` (the heron's) is a hunt too: it takes
 prey by `how = "strike"` within its `prey_within` at once, also from the
-shallows, before it starts to fish or flies to the water, follows it no further than that, and
+shallows or the bank, before it starts to fish or flies to the water, follows it no further than that, and
 its `finish` is the meal. Prey that comes near during its fishing wait is
 left alone until that wait is over.
 

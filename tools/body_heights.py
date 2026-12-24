@@ -1,0 +1,128 @@
+"""How deep an animal floats and wades, measured on its model so that no number is typed in per mob.
+
+The box of an animal says nothing about its body: half of an otter's box is legs. So the heights are taken from the
+cubes of its `swim` clip's mean pose, or as it stands without one.
+"""
+import math
+from pathlib import Path
+from typing import NamedTuple
+
+import bb2java as java
+import behaviour_check as bc
+
+PIXELS = 16
+# Bones that are no part of the body itself.
+LIMBS = ("leg", "head", "neck", "tail", "wing", "flipper", "foot", "fin", "arm")
+# The cubes that begin within this many pixels of the head's front are its muzzle.
+MUZZLE = 2.5
+# Pixels that stay above the water: of the muzzle, for the nostrils, and of the back.
+NOSTRILS, BACK = 0.5, 1
+# The share of a bird's body under water: its plumage carries it high.
+BIRD = 1 / 3
+
+
+class Box(NamedTuple):
+    """One cube in a pose: the bones it hangs from, its own volume and its lowest and highest corner in pixels."""
+    bones: list[str]
+    volume: float
+    low: tuple[float, float, float]
+    high: tuple[float, float, float]
+
+
+def turned(point, origin, rotation):
+    """A point turned about an origin by degrees round x, then y, then z, as the game's models are."""
+    x, y, z = (p - o for p, o in zip(point, origin))
+    rx, ry, rz = map(math.radians, rotation)
+    y, z = y * math.cos(rx) - z * math.sin(rx), y * math.sin(rx) + z * math.cos(rx)
+    x, z = x * math.cos(ry) + z * math.sin(ry), -x * math.sin(ry) + z * math.cos(ry)
+    x, y = x * math.cos(rz) - y * math.sin(rz), x * math.sin(rz) + y * math.cos(rz)
+    return x + origin[0], y + origin[1], z + origin[2]
+
+
+def mean_pose(clip):
+    """The mean of each channel's keyframes, by bone and target."""
+    pose = {}
+    for channel in clip.channels:
+        values = [key.pre for key in channel.keyframes]
+        pose[channel.bone, channel.target] = tuple(sum(axis) / len(values) for axis in zip(*values))
+    return pose
+
+
+def boxes(model, pose):
+    """Every cube of the model in that pose."""
+    found = []
+
+    def walk(group, joints, bones):
+        bones = [*bones, group.name]
+        still = (0, 0, 0)
+        turn = tuple(a + b for a, b in zip(group.rotation, pose.get((group.name, "rotation"), still)))
+        joints = [(group.origin, turn, pose.get((group.name, "position"), still)), *joints]
+        for cube in group.cubes:
+            corners = []
+            for corner in ((x, y, z) for x in (cube.frm[0], cube.to[0]) for y in (cube.frm[1], cube.to[1])
+                           for z in (cube.frm[2], cube.to[2])):
+                point = turned(corner, cube.origin, cube.rotation)
+                for origin, rotation, moved in joints:
+                    point = tuple(a + b for a, b in zip(turned(point, origin, rotation), moved))
+                corners.append(point)
+            found.append(Box(bones, math.prod(b - a for a, b in zip(cube.frm, cube.to)),
+                             tuple(map(min, zip(*corners))), tuple(map(max, zip(*corners)))))
+        for child in group.children:
+            walk(child, joints, bones)
+
+    for root in model.roots:
+        walk(root, [], [])
+    return found
+
+
+def torso(cubes):
+    """The largest cube of the body without its limbs, head and tail."""
+    return max((c for c in cubes if not any(limb in bone for bone in c.bones for limb in LIMBS)),
+               key=lambda c: c.volume)
+
+
+def waterline(cubes, bird):
+    """Pixels from its feet up to the water when it floats.
+
+    Its nostrils and the top of its back stay out, but at least half its body is under where the head hangs low (a
+    turtle, a platypus). A bird floats high.
+    """
+    body = torso(cubes)
+    under, back = body.low[1], body.high[1]
+    if bird:
+        return under + BIRD * (back - under)
+    head = [c for c in cubes if "head" in c.bones]
+    front = min((c.low[2] for c in head), default=0)
+    muzzle = max((c.high[1] for c in head if c.low[2] < front + MUZZLE), default=back)
+    return max(min(muzzle - NOSTRILS, back - BACK), (under + back) / 2)
+
+
+def plan_profile(mob):
+    return bc.load_toml(bc.ROOT / "mobs" / mob / "behaviour.toml")["profile"]
+
+
+def load(mob):
+    return java.load_bbmodel(bc.ROOT / "mobs" / mob / f"{mob}.bbmodel", java.Log(quiet=True))
+
+
+def is_bird(profile):
+    return "bird" in profile.get("kinds", [])
+
+
+def afloat(mob):
+    """Blocks from the feet of a grown one up to the water when it floats."""
+    model = load(mob)
+    swim = next((clip for clip in model.animations if clip.name.split(".")[-1] == "swim"), None)
+    cubes = boxes(model, mean_pose(swim) if swim else {})
+    return waterline(cubes, is_bird(plan_profile(mob))) / PIXELS
+
+
+def belly(mob):
+    """Blocks from the feet of a grown wader up to its belly, which it keeps dry: a bird that lives in the shallows.
+
+    None for any other animal: a bear or a moose goes in deeper.
+    """
+    profile = plan_profile(mob)
+    if not is_bird(profile) or "shallows" not in profile.get("zones", []):
+        return None
+    return torso(boxes(load(mob), {})).low[1] / PIXELS

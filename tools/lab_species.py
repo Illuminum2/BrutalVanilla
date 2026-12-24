@@ -14,6 +14,7 @@ from typing import NamedTuple
 
 import bb2java as java
 import behaviour_check as bc
+import body_heights
 import flight_plan
 from climb_plan import compile_climb
 from flit_plan import compile_flit
@@ -231,7 +232,10 @@ class Species(NamedTuple):
 
     @property
     def shape(self):
-        return f"BodyShape.of({self.name}Play.SIZE, {self.name}Play.HIT, {self.name}Play.CLIPS)"
+        belly = body_heights.belly(self.mob)
+        return (f"BodyShape.of({self.name}Play.SIZE, {self.name}Play.HIT, {self.name}Play.CLIPS)"
+                f".floating({body_heights.afloat(self.mob):.3f}F)"
+                + (f".wading({belly:.3f}F)" if belly else ""))
 
 
 def ride_plan(owner, kind):

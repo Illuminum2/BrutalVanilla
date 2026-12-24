@@ -34,7 +34,7 @@ class FlitPlanTests(unittest.TestCase):
             "fly": 'new Gait("fly", 5.2F)',
             "home": "roost",
             "threats": 'new FlightThreats.Plan(0.005, 70, new FlightThreats.Flee("flee", 5.2F, 12, false, 100, 20, 60, '
-                       'new Duration(200, 400), false), new GroundPlan.Alert("alert", null, 20, true, false, 200), 0.8)',
+                       'new Duration(200, 400), false), new GroundPlan.Alert("alert", null, 20, true, false, 200), null, 0.8)',
             "ground": 'new FlitGround(new FlitGround.Crawl("crawl", 2, 0.17F), '
                       'new FlitGround.ComeDown("come_down", 0.85, 48, 3, 10))',
             "young": 'new GroundPlan.Young(0.843, new GroundPlan.Follow("follow_parent", "fly", 5.2F, null, 6, 3, 48))',

@@ -566,12 +566,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		}
 	}
 
-	/** Both sides: no vanilla body turn while an action with an empty {@code with} plays (a lying body stays put). */
+	/**
+	 * Both sides: no vanilla body turn while an action with an empty {@code with} plays (a lying body stays put). The
+	 * server's own turns, such as to the prey it strikes at, reach the client in the yaw alone, so there the body follows it.
+	 */
 	@Override
 	protected void tickHeadTurn(float yBodyRotT) {
 		Clip action = action();
 		if (action == null || !action.with().isEmpty()) {
 			super.tickHeadTurn(yBodyRotT);
+		} else if (level().isClientSide() && getYRot() != yRotO) {
+			yBodyRot = getYRot();
 		}
 	}
 

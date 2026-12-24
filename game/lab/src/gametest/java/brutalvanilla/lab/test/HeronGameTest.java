@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,15 +9,16 @@ import java.util.Locale;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The heron's own plan in its ground routine (#450): it fishes from the shallows as its only feed, and stands in them as
- * on land. The pool is one block deep, with the lab's {@code water_catch} mark on its floor. {@link StrikeGameTest} has
- * the fishing itself.
+ * The heron's own plan in its ground routine (#450): it fishes as its only feed, with its belly dry. The pool is one block
+ * deep, over its back, with the lab's {@code water_catch} mark on its floor, so it fishes that from the bank; in thinner
+ * water it stands as on land. {@link StrikeGameTest} has the fishing itself.
  */
 public final class HeronGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -25,13 +27,49 @@ public final class HeronGameTest {
 	private static final int POOL_FROM = 10, POOL_TO = 14;
 	private static final Vec3 IN_POOL = new Vec3(12.5, FLOOR_Y, 12.5);
 	private static final Vec3 ON_LAND = new Vec3(5.5, FLOOR_Y + 1.0, 12.5);
+	private static final Vec3 ON_BANK = new Vec3(9.5, FLOOR_Y + 1.0, 12.5);
 	private static final int HILL_X = 8;
 	private static final BlockPos ROOST = new BlockPos(18, FLOOR_Y + 2, 12);
 
-	/** Hungry in the shallows: it waits over the water, strikes, eats its catch and is no longer hungry. */
+	/** Hungry on the bank: it waits over the water, strikes, eats its catch and is fed, all with dry feet. */
 	@GameTest(structure = PAD, maxTicks = 2000, padding = 32)
-	public void fishesInTheShallows(GameTestHelper helper) {
+	public void fishesFromTheBank(GameTestHelper helper) {
+		fishesDry(helper, heron(helper, ON_BANK, "day"));
+	}
+
+	/** A young one too, which is a little lower than the water is deep. */
+	@GameTest(structure = PAD, maxTicks = 2000, padding = 32)
+	public void aYoungOneFishesFromTheBank(GameTestHelper helper) {
+		Grazer young = heron(helper, ON_BANK, "day");
+		young.setForm(LabAnimal.YOUNG);
+		fishesDry(helper, young);
+	}
+
+	private static void fishesDry(GameTestHelper helper, Grazer heron) {
+		helper.onEachTick(() -> helper.assertFalse(heron.isInWater(), "in the water: " + state(heron)));
+		feeds(helper, heron);
+	}
+
+	/** In water over its back it does not stay to fish: it gets out and fishes from the bank. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32, skyAccess = true)
+	public void leavesDeepWaterToFish(GameTestHelper helper) {
 		Grazer heron = heron(helper, IN_POOL, "day");
+		helper.onEachTick(() -> helper.assertFalse(heron.isInWater() && acts(heron, "strike"), state(heron)));
+		feeds(helper, heron);
+	}
+
+	/** Wherever it came from, its bill is over the water while it waits and strikes, not over the grass. */
+	private static void strikesIntoWater(GameTestHelper helper, Grazer heron) {
+		helper.onEachTick(() -> {
+			Vec3 ahead = heron.position().add(Vec3.directionFromRotation(0, heron.yBodyRot)).add(0, -0.5, 0);
+			helper.assertTrue(!acts(heron, "strike") || !heron.behaviour().equals("feed")
+					|| heron.level().getFluidState(BlockPos.containing(ahead)).is(FluidTags.WATER),
+					"faces " + heron.yBodyRot + ", away from the water: " + state(heron));
+		});
+	}
+
+	private static void feeds(GameTestHelper helper, Grazer heron) {
+		strikesIntoWater(helper, heron);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(acts(heron, "strike") && heron.behaviour().equals("feed"),
 						state(heron)))
@@ -41,15 +79,17 @@ public final class HeronGameTest {
 				.thenSucceed();
 	}
 
-	/** Hungry on land: it takes off, flies to the shallows, lands in them and fishes there. */
+	/** Hungry on land: it takes off, flies to the water, lands dry beside it and fishes there. */
 	@GameTest(structure = PAD, maxTicks = 2200, padding = 32, skyAccess = true)
-	public void fliesToTheShallowsToFish(GameTestHelper helper) {
+	public void fliesToTheWaterToFish(GameTestHelper helper) {
 		Grazer heron = heron(helper, ON_LAND, "day");
+		strikesIntoWater(helper, heron);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(heron.behaviour().equals("fly_to_water") && !heron.onGround(),
 						state(heron)))
-				.thenWaitUntil(() -> helper.assertTrue(heron.isInWater() && !heron.behaviour().equals("fly_to_water"),
+				.thenWaitUntil(() -> helper.assertTrue(heron.onGround() && !heron.behaviour().equals("fly_to_water"),
 						state(heron)))
+				.thenExecute(() -> helper.assertFalse(heron.isInWater(), "landed in the water"))
 				.thenWaitUntil(() -> helper.assertTrue(acts(heron, "strike"), state(heron)))
 				.thenSucceed();
 	}
@@ -87,7 +127,8 @@ public final class HeronGameTest {
 						heron.isNoGravity() ? "aloft " : "", heron.reason()));
 			}
 		});
-		helper.succeedWhen(() -> helper.assertTrue(heron.isInWater() && !heron.isNoGravity(), trace.toString()));
+		helper.succeedWhen(() -> helper.assertTrue(heron.onGround() && !heron.isNoGravity()
+				&& helper.relativeVec(heron.position()).x > HILL_X + 1, trace.toString()));
 	}
 
 	/** Fed on land, it does not fly to the water. */
@@ -98,20 +139,30 @@ public final class HeronGameTest {
 		helper.runAfterDelay(200, helper::succeed);
 	}
 
-	/** Fed, it stands in the shallows as on land: it preens there and is not broken off by the water. */
+	/** Fed, it stands in thin water as on land: it preens there and is not broken off by the water. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void preensInTheShallows(GameTestHelper helper) {
-		Grazer heron = heron(helper, IN_POOL, "idle");
+		Grazer heron = heron(helper, ON_LAND, "idle");
+		// A brook from its source, thinner by a ninth of a block with every block.
+		for (int x = 2; x < 10; x++) {
+			helper.setBlock(x, FLOOR_Y, 5, x == 2 ? Blocks.WATER : Blocks.AIR);
+		}
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(acts(heron, "preen"), state(heron)))
+				.thenIdle(60)
+				.thenExecute(() -> {
+					Vec3 brook = helper.absoluteVec(new Vec3(8.5, FLOOR_Y, 5.5));
+					heron.cut();
+					heron.snapTo(brook.x, brook.y, brook.z);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(acts(heron, "preen") && heron.isInWater(), state(heron)))
 				.thenExecuteFor(60, () -> helper.assertTrue(acts(heron, "preen") && heron.isInWater(), state(heron)))
 				.thenSucceed();
 	}
 
-	/** Tired while it waits for a catch, it leaves the water for its roost and sleeps there. */
+	/** Tired while it waits for a catch, it leaves the bank for its roost and sleeps there. */
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 32)
 	public void leavesTheWaterForItsRoost(GameTestHelper helper) {
-		Grazer heron = heron(helper, IN_POOL, "day");
+		Grazer heron = heron(helper, ON_BANK, "day");
 		for (int x = -1; x <= 1; x++) {
 			for (int z = -1; z <= 1; z++) {
 				helper.setBlock(ROOST.offset(x, -1, z), Blocks.OAK_LOG);
@@ -130,8 +181,8 @@ public final class HeronGameTest {
 	/** Very hungry with a frog beside it: it takes that before it waits for a catch, and eats it. */
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
 	public void takesAFrogBesideIt(GameTestHelper helper) {
-		Grazer heron = heron(helper, IN_POOL, "morning");
-		Grazer frog = frog(helper, IN_POOL.add(1.2, 0, 0));
+		Grazer heron = heron(helper, ON_BANK, "morning");
+		Grazer frog = frog(helper, ON_BANK.add(0, 0, 1.2));
 		List<String> trace = new ArrayList<>();
 		helper.onEachTick(() -> {
 			String now = heron.behaviour() + ": " + heron.reason() + " / frog " + (frog.isAlive() ? "alive" : "dead");
@@ -165,8 +216,8 @@ public final class HeronGameTest {
 	/** One further off than it can strike does not draw it from its fishing. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void leavesAFrogOutOfItsStrike(GameTestHelper helper) {
-		Grazer heron = heron(helper, IN_POOL.add(-1.5, 0, 0), "day");
-		Grazer frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, IN_POOL.add(2, 0, 0));
+		Grazer heron = heron(helper, ON_BANK, "day");
+		Grazer frog = helper.spawnWithNoFreeWill(Species.COMMON_FROG, ON_BANK.add(0, 0, -3.5));
 		frog.manual();
 		helper.onEachTick(() -> helper.assertFalse(heron.behaviour().equals("hunt"), state(heron)));
 		helper.startSequence()

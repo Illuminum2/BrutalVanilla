@@ -524,7 +524,7 @@ public final class AirEscape {
 	}
 
 	private String zoneAt(Vec3 at) {
-		return SwimDriver.zoneAt(mob.level(), at, mob.getBbHeight(), site);
+		return Wading.standingAt(mob, at, site);
 	}
 
 	/** The lowest clear way to a landing point, null with none. {@code rises}: the clear ways up found so far. */

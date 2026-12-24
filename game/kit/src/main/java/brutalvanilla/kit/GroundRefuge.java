@@ -167,16 +167,27 @@ public final class GroundRefuge {
 	}
 
 	private boolean here() {
-		return refuge(mob.blockPosition());
+		return inWater() ? deep(mob) : refuge(mob.blockPosition());
 	}
 
 	private boolean refuge(BlockPos pos) {
-		return plan.place() == null && plan.zone().equals(Plan.WATER) ? deep(mob, pos)
-				: plan.passes(site.place(mob.level(), pos));
+		return inWater() ? deep(mob, pos) : plan.passes(site.place(mob.level(), pos));
+	}
+
+	private boolean inWater() {
+		return plan.place() == null && plan.zone().equals(Plan.WATER);
+	}
+
+	/** Whether it is in water deeper than it stands. Afloat, the feet of a tall one hang below the water's top block. */
+	static boolean deep(AnimatedMob mob) {
+		BlockPos feet = mob.blockPosition();
+		Level level = mob.level();
+		return deep(mob, feet) || level.getFluidState(feet).is(FluidTags.WATER)
+				&& level.getFluidState(feet.above()).is(FluidTags.WATER);
 	}
 
 	/** Water at these feet deeper than this animal stands, so it swims: for all but a low one with more water under it. */
-	static boolean deep(AnimatedMob mob, BlockPos feet) {
+	private static boolean deep(AnimatedMob mob, BlockPos feet) {
 		Level level = mob.level();
 		return level.getFluidState(feet).is(FluidTags.WATER)
 				&& (mob.getBbHeight() < ONE_DEEP || level.getFluidState(feet.below()).is(FluidTags.WATER));

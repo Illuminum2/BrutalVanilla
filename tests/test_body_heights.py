@@ -1,0 +1,45 @@
+"""How deep an animal floats comes from its model, not from its box."""
+import unittest
+
+import helpers  # noqa: F401  (puts tools/ on the path)
+
+import body_heights
+from body_heights import Box
+
+
+def box(*bones, low, high):
+    return Box(list(bones), (high[1] - low[1]) * (high[2] - low[2]), (0, low[1], low[2]), (0, high[1], high[2]))
+
+
+class WaterlineTests(unittest.TestCase):
+    LEG = box("body", "leg_left", low=(0, 0, 4), high=(0, 4, 6))
+    BODY = box("body", low=(0, 4, 0), high=(0, 12, 16))
+
+    def head(self, top):
+        return box("body", "head", low=(0, top - 3, -6), high=(0, top, 0))
+
+    def test_nostrils_stay_out(self):
+        self.assertEqual(body_heights.waterline([self.LEG, self.BODY, self.head(10)], False), 9.5)
+
+    def test_the_back_stays_out_under_a_high_head(self):
+        self.assertEqual(body_heights.waterline([self.LEG, self.BODY, self.head(20)], False), 11)
+
+    def test_half_the_body_is_under_with_a_low_head(self):
+        self.assertEqual(body_heights.waterline([self.LEG, self.BODY, self.head(5)], False), 8)
+
+    def test_a_bird_floats_high(self):
+        self.assertAlmostEqual(body_heights.waterline([self.LEG, self.BODY, self.head(20)], True), 4 + 8 / 3)
+
+    def test_an_otter_has_more_than_its_legs_under(self):
+        # Its box is 7 pixels high and its legs 2.
+        self.assertAlmostEqual(body_heights.afloat("eurasian_otter") * 16, 5.2, delta=0.3)
+
+    def test_only_a_bird_of_the_shallows_wades_to_its_belly(self):
+        # Its back is 10.6 pixels up and its box 17.6.
+        self.assertAlmostEqual(body_heights.belly("heron") * 16, 4.8, delta=0.3)
+        self.assertIsNone(body_heights.belly("golden_eagle"))
+        self.assertIsNone(body_heights.belly("bear"))
+
+
+if __name__ == "__main__":
+    unittest.main()
