@@ -174,6 +174,23 @@ public final class StoopGameTest {
 	/** The marmot runs up and down the pad: the dive follows it. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
 	public void aStoopFollowsPreyThatRuns(GameTestHelper helper) {
+		followsPreyThatRuns(helper, 0);
+	}
+
+	/** The same with prey that sets off later, as each start gives another hunt and a repeat only the same one. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
+	public void aStoopFollowsPreyThatRunsALittleLater(GameTestHelper helper) {
+		followsPreyThatRuns(helper, 30);
+	}
+
+	/** And later still. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
+	public void aStoopFollowsPreyThatRunsLater(GameTestHelper helper) {
+		followsPreyThatRuns(helper, 60);
+	}
+
+	/** @param setsOff the tick on which the prey sets off */
+	private static void followsPreyThatRuns(GameTestHelper helper, int setsOff) {
 		Hunt hunt = new Hunt(helper);
 		Vec3 one = helper.absoluteVec(new Vec3(14.5, FLOOR_Y + 1.0, 2.5));
 		Vec3 other = helper.absoluteVec(new Vec3(14.5, FLOOR_Y + 1.0, 22.5));
@@ -182,7 +199,7 @@ public final class StoopGameTest {
 			if (hunt.prey.position().distanceTo(to[0]) < 2) {
 				to[0] = to[0] == one ? other : one;
 			}
-			if (hunt.prey.isAlive()) {
+			if (hunt.prey.isAlive() && helper.getTick() >= setsOff) {
 				hunt.prey.move(to[0], hunt.prey.gaitSpeed("run"));
 			}
 		});
