@@ -179,10 +179,10 @@ final class TreeClimb {
 		mob.setNoGravity(!level);
 	}
 
-	/** Whether a floor goes on from its own to that place. */
+	/** Whether it goes to that place over a floor, as far as the rim of its own where there is none. */
 	private boolean along(Place to) {
 		BlockPos at = mob.blockPosition();
-		return to.side == null && to.feet.getY() == at.getY() && floor(at) && floor(to.feet);
+		return to.side == null && to.feet.getY() == at.getY() && floor(at);
 	}
 
 	/** Lets go: in the air it falls. */
@@ -243,7 +243,8 @@ final class TreeClimb {
 			Vec3 target = corner == null ? place(to) : corner.start;
 			Vec3 step = target.subtract(mob.position());
 			double length = step.length();
-			Surface surface = corner != null ? corner.before
+			level = to.side == null && step.y == 0 && floor(mob.blockPosition());
+			Surface surface = level ? null : corner != null ? corner.before
 					: to.side != null ? along(to.side, step) : surface(to.feet, step);
 			if (to.side == null) {
 				face(to.feet, step);
@@ -251,7 +252,6 @@ final class TreeClimb {
 				face(surface);
 			}
 			mob.setSurface(surface);
-			level = to.side == null && step.y == 0 && floor(mob.blockPosition()) && floor(to.feet);
 			Vec3 at = length <= left ? target : mob.position().add(step.scale(left / length));
 			mob.setPos(at.x, at.y, at.z);
 			left -= length;

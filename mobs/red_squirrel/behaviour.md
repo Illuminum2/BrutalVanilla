@@ -44,6 +44,7 @@ What the idea leaves open, or the real animal does differently:
   order); a gripping paw slides 2.7 texels back along the body, so it
   holds still on the bark at 1.7 blocks per second, the plan's climb (#253). The game plays the climb by time, so
   the paws match the bark only at that speed.
+  Now and then it scampers along the underside of a branch the same way, upside down.
 
 ## Animations
 

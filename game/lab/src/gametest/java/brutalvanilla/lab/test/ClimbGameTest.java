@@ -709,6 +709,23 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** Now and then it goes along the underside of a branch, holding on all the way, and is back on the crown. */
+	@GameTest(structure = PAD, maxTicks = 6000, padding = 32)
+	public void theSquirrelScampersUnderABranch(GameTestHelper helper) {
+		branch(helper);
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, new Vec3(TRUNK + 2.5, ON_BRANCH, TRUNK + 0.5));
+		squirrel.automatic("morning");
+		var sides = new ArrayList<Direction>();
+		watchHold(helper, squirrel, sides);
+		helper.onEachTick(() -> squirrel.drives(0, 0, false));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(sides.contains(Direction.UP), "not under it: " + squirrel.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, squirrel) && !squirrel.isNoGravity(),
+						"not back up: " + squirrel.reason() + ", " + sides))
+				.thenExecute(() -> helper.assertTrue(squirrel.getHealth() == squirrel.getMaxHealth(), "was hurt: " + sides))
+				.thenSucceed();
+	}
+
 	/** On the level over its crown an animal moves in a gait of the ground, up and down a trunk in its climb. */
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
 	public void theSquirrelRunsOverTheLeaves(GameTestHelper helper) {

@@ -22,6 +22,8 @@ public final class GroundClimb {
 	private static final int SEARCH = 16;
 	/** Walks to a trunk that may end short, and ticks it then leaves climbing be. Provisional, as the swimmer's. */
 	private static final int TRIES = 6, AVOID = 30 * SECOND;
+	/** Ticks about the crown between its ways along the underside of a branch, up to twice as many. Provisional. */
+	private static final int UNDER = 60 * SECOND;
 
 	/**
 	 * The plan's climb row.
@@ -111,6 +113,7 @@ public final class GroundClimb {
 	/** On its wander about the crown, and where it got up to; null until it wanders there. */
 	private boolean wanders;
 	private @Nullable BlockPos home;
+	private int nextUnder;
 	private boolean fled;
 	private boolean due;
 	private int tries;
@@ -304,15 +307,26 @@ public final class GroundClimb {
 		return false;
 	}
 
-	/** Idle up there: on to another place of the crown, if its plan wanders there and it can get to one. */
+	/**
+	 * Idle up there: on to another place of the crown, if its plan wanders there and it can get to one. Now and then that is
+	 * one under a branch, from where it climbs on to the crown at once.
+	 */
 	void about() {
 		if (plan.about() == null) {
 			return;
 		}
 		if (home == null) {
 			home = climb.feet();
+			nextUnder = mob.tickCount + UNDER + random.nextInt(UNDER);
 		}
-		List<List<Place>> ways = List.copyOf(climb.crown(home, plan.about().range()).values());
+		List<List<Place>> ways = List.of();
+		if (mob.tickCount >= nextUnder) {
+			nextUnder = mob.tickCount + UNDER + random.nextInt(UNDER);
+			ways = climb.toBranches(home, plan.about().range());
+		}
+		if (ways.isEmpty()) {
+			ways = List.copyOf(climb.crown(home, plan.about().range()).values());
+		}
 		if (!ways.isEmpty()) {
 			go(ways.get(random.nextInt(ways.size())), false, "about the branches");
 			wanders = true;

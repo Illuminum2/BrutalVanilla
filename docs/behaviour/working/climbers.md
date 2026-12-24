@@ -62,17 +62,18 @@ trunk grips it with its hind paws and leans out.
 
 ## Along undersides
 
-An animal no longer than a block, the sloth, also holds on to the sides and the
-undersides of logs and leaves and moves along them, upside down below. The bear
-is too long for the corners. A place on the way is a free block and the side of
-it that is held (`TreeClimb.Place`), so one block in the angle of trunk and
-branch is two places. A step goes one block along the same face, over an inner
-corner to another side of the same block, or round an outer corner, past the
-edge of the held block to its next face. `TreeClimb` searches these places
-breadth first, 2048 at most, and only when an animal sets out: 1.3 ms for a
-crown 16 blocks wide. Down through leaves it only follows logs. Every way to a
-hanging place and back holds on all along, and never leads through open air. An
-animal already on its feet starts over the rim of its crown or from a trunk.
+An animal no longer than a block, as the sloth and the squirrel, also holds on
+to the sides and the undersides of logs and leaves and moves along them, upside
+down below. The bear is too long for the corners. A place on the way is a free
+block and the side of it that is held (`TreeClimb.Place`), so one block in the
+angle of trunk and branch is two places. A step goes one block along the same
+face, over an inner corner to another side of the same block, or round an outer
+corner, past the edge of the held block to its next face. `TreeClimb` searches
+these places breadth first, 2048 at most, and only when an animal sets out: 1.3
+ms for a crown 16 blocks wide. Down through leaves it only follows logs. Every
+way to a hanging place and back holds on all along, and never leads through open
+air. An animal already on its feet starts over the rim of its crown or from a
+trunk.
 
 At a corner the box goes round in the time of a step, and `BodyTurn` bends the
 drawn body round the edge: its front is on the new face while its back is still
@@ -123,7 +124,9 @@ flees up a tree this way and climbs one when tired. An animal about to rest
 on the ground asks such a `tired_above` start first, whatever its hunger, and
 sleeps where it is only with no trunk it can get to. With nothing to do up
 there it goes about the crown (`scamper`, a wander at the climb's speed that
-stays in the tree) within its `range`. The bear climbs one
+stays in the tree) within its `range`. Every one or two minutes that way goes
+[along the underside](#along-undersides) of a branch instead, and on to the crown
+at once, for an animal no longer than a block. The bear climbs one
 now and then; its young do so from a threat. One loaded on a trunk holds on
 and climbs up to the crown. So does one that a branch over it stops on its
 way up: it climbs round it, and round it again where no side of a trunk is
