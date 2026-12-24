@@ -530,6 +530,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Vec3 carried;
 	/** The carcass in its jaws, null for none; on a client the last one it had, see {@link #inJaws}. */
 	@Nullable Carcass jaws;
+	/** Set while it lands the hit of a full stoop, see {@link #strikesDown()}. */
+	boolean strikesDown;
 	/** Client: the entity its carried catch is drawn as, never added to the level; kept here so it goes with the hunter. */
 	public @Nullable LivingEntity standIn;
 
@@ -1312,6 +1314,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Server: its mass in kilograms by its plan, null where that is not known: others then judge it by its box. */
 	public @Nullable Double kilograms() {
 		return null;
+	}
+
+	/**
+	 * Server: whether the hit it lands now, in {@link #doHurtTarget}, is that of a full stoop on an animal
+	 * that is not too heavy for it. A game whose hits take a share of the prey's health can let that one kill.
+	 */
+	public final boolean strikesDown() {
+		return strikesDown;
 	}
 
 	/**

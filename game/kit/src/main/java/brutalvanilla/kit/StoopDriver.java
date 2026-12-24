@@ -16,6 +16,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -404,7 +405,10 @@ public final class StoopDriver {
 	}
 
 	private void strike(LivingEntity target) {
+		mob.strikesDown = mob.wings().speed() >= FULL && !(target instanceof Player)
+				&& profiles.apply(target).mass() <= FELLS * GroundRoutine.ownMass(mob, 0);
 		mob.doHurtTarget((ServerLevel) mob.level(), target);
+		mob.strikesDown = false;
 		struck = true;
 		misses = 0;
 		began = mob.tickCount;
