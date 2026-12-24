@@ -490,8 +490,11 @@ public final class Wings {
 		if (!airborne) {
 			return false;
 		}
-		felt();
 		boolean down = mob.onGround() || mob.verticalCollisionBelow;
+		// The ground under its feet does not hold it up: it brakes by itself.
+		if (!down || mob.horizontalCollision) {
+			felt();
+		}
 		if (++skidded > SKIDDED || !down && brakes == 0 && (below() > FALLS_WITH || overWater())) {
 			coast();
 			return false;
