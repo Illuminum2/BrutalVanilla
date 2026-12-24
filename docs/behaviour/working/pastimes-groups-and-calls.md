@@ -62,6 +62,12 @@ equal to `group_beyond` (cattle, sheep), a wander step out again starts
 another regrouping at once, so the `herd-regroup` scene shows a second,
 short one ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)).
 
+## Places at a meal
+
+Animals that eat of one kill or carcass stand round it (`MealPlace`): one
+that comes within 5 blocks and finds its side taken goes round to the
+nearest free side, and eats where it is if there is none.
+
 ## Calls
 
 A `call` runs on the ground (`GroundCalls`), started `now_and_then`, by

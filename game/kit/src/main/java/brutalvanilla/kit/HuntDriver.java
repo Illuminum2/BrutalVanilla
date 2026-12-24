@@ -100,6 +100,7 @@ public final class HuntDriver {
 	/** Its kill, and what lies there. */
 	private @Nullable Seen kill;
 	private final Remains body;
+	private final MealPlace place;
 	private int killTries;
 	/** Whether it chose where to eat this kill, the place it carries it to, and the walks it made there. */
 	private boolean decided;
@@ -134,6 +135,7 @@ public final class HuntDriver {
 		this.profiles = profiles;
 		random = new Random(seed);
 		body = new Remains(mob);
+		place = new MealPlace(mob);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, routine.eatKill().name()),
 				behaviour -> routine.eatKill().hold().sample(random));
 		mob.showHunt(other -> (phase == Phase.STALK || phase == Phase.POUNCE && !leaps()) && takes(other),
@@ -634,6 +636,10 @@ public final class HuntDriver {
 		}
 		if (!eating && !mob.onGround()) {
 			// In a hop up to it: stopped now to eat, it would fall back.
+			return hunger;
+		}
+		if (!eating && place.goesRound(to, routine.hunt().chase().gait().speed())) {
+			reason = "going round its kill to a free side";
 			return hunger;
 		}
 		if (!eating && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
