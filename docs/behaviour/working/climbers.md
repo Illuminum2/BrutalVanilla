@@ -15,8 +15,8 @@ block higher or lower beside it, it hops, in 10 ticks (provisional) and in
 the same gait; two blocks it climbs. An animal faster on a trunk than on the
 ground, as the sloth, does not hop and climbs one block too. A trunk is a
 column of logs, two or more high, with free blocks or leaves beside it. The
-animal goes straight up beside it, through the leaves, until it stands on
-them or on the top of a bare trunk. It comes down as far out from the foot
+animal goes straight up beside it, through the leaves, and bends over the
+edge onto the top of the trunk or of the leaves on it. It comes down as far out from the foot
 as its body behind it is long, where there is room. Under something solid it holds on.
 There it has gravity again, feeds with leaves in reach as its `browse`,
 sleeps, and `now_and_then` climbs to another place of the crown within its
@@ -49,7 +49,7 @@ and any way along it can be a surface.
 On the client `BodyTurn` turns the drawn body, so that its ground lies on the
 block's border, whatever the width of the collision box, which stays upright
 beside the log. The middle of the body is half its length above its feet. From
-one surface to the next, on at the foot, off at the crown and round on the
+one surface to the next, on at the foot, off on the top and round on the
 trunk, it eases for as long as the animal takes to climb its own length, 6 to
 20 ticks. An animal first seen on a trunk is on it at once. The hit parts lie along
 the surface as soon as it changes. What is drawn on the body, with a load or prey in
@@ -64,7 +64,8 @@ trunk grips it with its hind paws and leans out.
 
 An animal no longer than a block, as the sloth and the squirrel, also holds on
 to the sides and the undersides of logs and leaves and moves along them, upside
-down below. The bear is too long for the corners. A place on the way is a free
+down below. The bear is too long for these corners and only bends over the edge of
+a top, up and down. A place on the way is a free
 block and the side of it that is held (`TreeClimb.Place`), so one block in the
 angle of trunk and branch is two places. A step goes one block along the same
 face, over an inner corner to another side of the same block, or round an outer
@@ -77,7 +78,14 @@ trunk.
 
 At a corner the box goes round in the time of a step, and `BodyTurn` bends the
 drawn body round the edge: its front is on the new face while its back is still
-on the old one. The hit parts turn at once, so they can be up to a block off the
+on the old one. The edge of a top is such a corner, for every climber and every way over one.
+On the way up the body begins to tip as its front reaches the edge, a body length
+below the top, while the hind legs still climb, so it never rises past what it
+holds. On the way down it first turns to the edge on the top, then its front goes
+over and the hind half follows. The corner takes as long as the animal takes to
+climb its own length at its ease, also in flight, so a long and a short body turn
+at the pace they climb. The animal keeps the surface until the
+drawn body lies there, and then stands on its feet. The hit parts turn at once, so they can be up to a block off the
 drawn body during a corner.
 
 Nobody pushes an animal off what it holds on to, as on a ladder, so two on the
@@ -108,14 +116,17 @@ all four are provisional. To see it, summon a sloth on a tree and one with
 ## Ground animals that climb
 
 A ground animal climbs by `GroundClimb`, compiled by
-`tools/ground_climb.py`, and moved by the same `TreeClimb`. A climb starts
+`tools/ground_climb.py`, and moved by the same `TreeClimb`. It climbs in the gait
+its climb names, and from a threat in the fastest gait of `profile.moves.climb`:
+the bear's `scramble`, the squirrel's one `climb`. A climb starts
 `after` its flee, from a threat within `threat_within`, `tired_above` or
 `now_and_then`, each alone or with `place_within` a tree, `form_is` young,
 idle and not `in_zone` tree. Any other start waits by its key. It goes to
 the foot of the nearest trunk within 16 blocks, from danger at its fastest
 ground gait. A flee `to` a tree runs to the nearest trunk that is nearer
 to it than to the threat, and away as any other flee without one. Up
-there it watches as its alert does, but neither flees, warns nor
+there it goes on once to the nearest place of the crown, within 4 blocks
+(provisional), from where it sees what it fled from. It watches as its alert does, but neither flees, warns nor
 defends, and rests where it stands. The format has no word for coming
 down. Provisionally it climbs down the nearest trunk when it is hungry,
 its rest place is on the ground, its season to sleep has come or its

@@ -2,6 +2,7 @@ package brutalvanilla.kit;
 
 import brutalvanilla.flight.FlightPose;
 import java.util.Objects;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -55,6 +56,8 @@ public final class BodyTurn {
 
 	/** Ticks of the shortest and the longest turn, and of the longest round a corner. Provisional, by eye. */
 	private static final int SHORTEST = 6, LONGEST = 20, CORNER = 60;
+	/** The share of a corner in which it eases into it. Provisional, by eye. */
+	private static final float INTO_CORNER = 0.3F;
 	/** Ticks a carried young one takes between its parent's back and belly, and how far out it goes round, in blocks. Provisional. */
 	private static final int ROUND = 40;
 	private static final double FLANK = 0.25;
@@ -64,6 +67,8 @@ public final class BodyTurn {
 	private int age;
 	private int ticks;
 	private @Nullable Corner corner;
+	/** It was still turning, or on its feet, as the corner began, so it eases into it. */
+	private boolean eases;
 	/** Carried: ticks of {@link #ROUND} it is from its parent's back to its belly; below 0 before its first. */
 	private int onBelly = -1;
 
@@ -90,6 +95,7 @@ public final class BodyTurn {
 		if (place == null) {
 			ticks = 0;
 		} else {
+			eases = place.surface == null || age < ticks;
 			from = at(place.surface, mob.getPosition(0), mob.yBodyRotO, 0);
 			ticks = ticks(mob, place.surface, surface);
 			corner = place.surface != null && surface != null && isCorner(place.surface, surface)
@@ -115,12 +121,26 @@ public final class BodyTurn {
 		return before.heading() == after.out() && after.heading() == before.towards();
 	}
 
-	/** The corner before the front of its body, which is at the edge as the turn begins. */
+	/**
+	 * The corner before the front of its body, which is at the edge as the turn begins. It is past an outer one where a
+	 * wall is lower or a top narrower than its body is long: the edge is where the last block ends that holds it.
+	 */
 	private Corner corner(Surface before, Surface after) {
 		Vec3 ground = before.ground(mob.getPosition(0), mob.bodyLength(), mob.getBbWidth());
 		Direction.Axis axis = before.heading().getAxis();
-		double front = ground.add(before.heading().getUnitVec3().scale(mob.bodyLength() / 2)).get(axis);
-		return new Corner(before, ground.with(axis, Math.round(front)), mob.bodyLength(), !outer(before, after));
+		Vec3 ahead = before.heading().getUnitVec3();
+		double edge = Math.round(ground.add(ahead.scale(mob.bodyLength() / 2)).get(axis));
+		boolean outer = outer(before, after);
+		if (outer) {
+			Vec3 into = before.towards().getUnitVec3().subtract(ahead).scale(0.5);
+			for (int back = 0; back <= mob.bodyLength(); back++) {
+				Vec3 at = ground.with(axis, edge).subtract(ahead.scale(back));
+				if (TreeClimb.carries(mob.level(), BlockPos.containing(at.add(into)))) {
+					return new Corner(before, at, mob.bodyLength(), false);
+				}
+			}
+		}
+		return new Corner(before, ground.with(axis, edge), mob.bodyLength(), !outer);
 	}
 
 	/** This frame's turn; null on its own feet. */
@@ -148,8 +168,13 @@ public final class BodyTurn {
 			return to;
 		}
 		if (corner != null && surface != null) {
-			return corner.at(surface, feet.add(to.offset), feet, done);
+			Turn round = corner.at(surface, feet.add(to.offset), feet, done);
+			return eases ? between(from, round, Math.min(1, done / INTO_CORNER)) : round;
 		}
+		return between(from, to, done);
+	}
+
+	private static Turn between(Turn from, Turn to, float done) {
 		float eased = Mth.smoothstep(done);
 		return new Turn(from.rotation.slerp(to.rotation, eased, new Quaternionf()), from.offset.lerp(to.offset, eased),
 				Mth.lerp(eased, from.share, to.share));

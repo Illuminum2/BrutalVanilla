@@ -19,11 +19,11 @@ senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
 
 [profile.moves]
 ground = { walk = 0.5, run = 4.3 }   # run from profile.top
-climb = { climb = 1.7 }         # climb from profile.top; the clip's paws hold the bark at this speed
+climb = { climb = 3.5 }         # climb from profile.top; the clip's paws hold the bark at this speed
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 5                      # behaviour.md: the dash up to about 5 m/s
-climb = 2                       # estimate: quick up a trunk
+climb = 4.05                    # estimate: it races up a trunk. The old 2: the owner found climbs far too slow in play (2026-12-24)
 
 [profile.young]
 mass = 0.15                     # estimate: kits out of the drey at about seven weeks

@@ -493,9 +493,18 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Blocks per second it moves off the ground at its slowest. */
 	final float climbSpeed() {
+		return offGround(0);
+	}
+
+	/** The same at its fastest, as from danger. */
+	final float topClimbSpeed() {
+		return offGround(Float.MAX_VALUE);
+	}
+
+	private float offGround(float speed) {
 		AnimRig moving = airRig == null ? rig : airRig;
-		Clip slowest = moving.gaitFor(0);
-		return slowest == null ? 1.0F : moving.gaitSpeed(slowest);
+		Clip gait = moving.gaitFor(speed);
+		return gait == null ? 1.0F : moving.gaitSpeed(gait);
 	}
 
 	@Override

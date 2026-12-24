@@ -1011,7 +1011,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_a_squirrel_flees_to_a_tree_and_climbs_it(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "red_squirrel")
         inf = "Double.POSITIVE_INFINITY"
-        self.assertEqual('new GroundClimb.Plan("climb", "climb", 1.7F, 4.3F, 0.5F, List.of('
+        self.assertEqual('new GroundClimb.Plan("climb", "climb", 3.5F, 4.3F, 0.5F, List.of('
                          f"new GroundClimb.Start(true, {inf}, -1, 0, {inf}, false), "
                          "new GroundClimb.Start(false, 12, -1, 0, 2, false), "
                          f"new GroundClimb.Start(false, {inf}, 0.5, 0, {inf}, false)), new Duration(20, 40), "
@@ -1024,7 +1024,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_a_bear_climbs_beside_its_threat_responses(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bear")
         inf = "Double.POSITIVE_INFINITY"
-        self.assertEqual('new GroundClimb.Plan("climb", "climb", 0.43F, 7.9F, 0.5F, List.of('
+        self.assertEqual('new GroundClimb.Plan("climb", "climb", 1.3F, 7.9F, 0.5F, List.of('
                          f"new GroundClimb.Start(false, 16, -1, 0, {inf}, true), "
                          f"new GroundClimb.Start(false, {inf}, -1, 30, {inf}, false)), null)", routines["climb"])
         self.assertIn('new Defend("defend", ', routines["threats"])

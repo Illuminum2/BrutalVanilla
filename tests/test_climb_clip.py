@@ -26,7 +26,7 @@ class ClimbClip(unittest.TestCase):
     def test_paws_are_on_the_bark(self):
         """At every moment something grips at the height of the ground, and nothing goes into the bark."""
         for mob in MOBS:
-            for clip in climbs(mob):
+            for clip in [*climbs(mob), *climbs(mob, "scramble")]:
                 self.grips(*clip, GROUND)
 
     def test_claws_hold_the_branch_in_a_hang(self):

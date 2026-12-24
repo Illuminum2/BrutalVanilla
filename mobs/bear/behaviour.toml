@@ -17,12 +17,12 @@ senses = { sight = "fair", eyes = "front", hearing = "good" }   # smell is its b
 
 [profile.moves]
 ground = { walk = 0.5, run = 7.9 }   # run from profile.top
-climb = { climb = 0.43 }        # climb from profile.top
+climb = { climb = 1.3, scramble = 2 }   # scramble from profile.top; climb at its ease. The old 0.43: the owner found it far too slow in play (2026-12-24)
 swim = { swim = 0.86 }          # swim from profile.top
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 13                     # estimate: a charge of about 13 m/s over a short distance
-climb = 0.5                     # estimate: young bears climb; slow
+climb = 2.3                     # estimate: in bursts, from danger. The old 0.5: the owner found it far too slow in play (2026-12-24)
 swim = 1                        # behaviour.md: about 1 m/s
 
 [profile.forms.old]
