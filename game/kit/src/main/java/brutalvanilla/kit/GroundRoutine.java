@@ -2210,11 +2210,12 @@ public final class GroundRoutine implements AnimalRoutine {
 		switch (response) {
 			case ALERT -> {
 				watching = true;
-				boolean faces = target == null || face(target);
+				// In water its way ashore steers its body, so there it waits for no turn.
+				boolean faces = target == null || face(target) || mob.isInWater();
 				watched++;
 				String clip = threats.alert() == null ? null : threats.alert().clip();
-				if (target != null && action != null && action.name().equals(clip) && action.with().isEmpty()
-						&& Math.abs(turnTo(target)) > mob.getMaxHeadYRot()) {
+				if (target != null && !mob.isInWater() && action != null && action.name().equals(clip)
+						&& action.with().isEmpty() && Math.abs(turnTo(target)) > mob.getMaxHeadYRot()) {
 					mob.release();	// gone round further than its head turns: out of the pose that holds its body, and round
 					break;
 				}
