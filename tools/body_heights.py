@@ -1,5 +1,5 @@
-"""How deep an animal floats, wades and feeds, how far it strikes and where its mouth is as it eats, measured on its model so
-that no number is typed in per mob.
+"""How deep an animal floats, wades and feeds, how far it strikes, where its mouth is as it eats and how it lies on the bark,
+measured on its model so that no number is typed in per mob.
 
 The box of an animal says nothing about its body: half of an otter's box is legs. So the heights are taken from the
 cubes of its `swim` clip's mean pose, or as it stands without one.
@@ -27,6 +27,8 @@ STEP = 0.05
 MIRRORED = {"rotation": (-1, -1, 1), "position": (-1, 1, 1)}
 # The share of a bird's body under water: its plumage carries it high.
 BIRD = 1 / 3
+# Pixels a cube of the body may be higher than its lowest one and still be part of its underside.
+UNDERSIDE = 1
 # How many poses of a clip's loop are looked at for the lowest its mouth comes.
 LOOP_POSES = 16
 
@@ -47,6 +49,20 @@ def turned(point, origin, rotation):
     x, z = x * math.cos(ry) + z * math.sin(ry), -x * math.sin(ry) + z * math.cos(ry)
     x, y = x * math.cos(rz) - y * math.sin(rz), x * math.sin(rz) + y * math.cos(rz)
     return x + origin[0], y + origin[1], z + origin[2]
+
+
+def placed(point, joints):
+    """A point of a bone in the model, by the joints it hangs from, the nearest first."""
+    for origin, rotation, moved in joints:
+        point = tuple(a + b for a, b in zip(turned(point, origin, rotation), moved))
+    return point
+
+
+def joint(group, pose):
+    """Where a bone turns, how far and how far it is moved."""
+    still = (0, 0, 0)
+    return (group.origin, tuple(a + b for a, b in zip(group.rotation, pose.get((group.name, "rotation"), still))),
+            pose.get((group.name, "position"), still))
 
 
 def mean_pose(clip):
@@ -73,17 +89,12 @@ def boxes(model, pose):
 
     def walk(group, joints, bones):
         bones = [*bones, group.name]
-        still = (0, 0, 0)
-        turn = tuple(a + b for a, b in zip(group.rotation, pose.get((group.name, "rotation"), still)))
-        joints = [(group.origin, turn, pose.get((group.name, "position"), still)), *joints]
+        joints = [joint(group, pose), *joints]
         for cube in group.cubes:
             corners = []
             for corner in ((x, y, z) for x in (cube.frm[0], cube.to[0]) for y in (cube.frm[1], cube.to[1])
                            for z in (cube.frm[2], cube.to[2])):
-                point = turned(corner, cube.origin, cube.rotation)
-                for origin, rotation, moved in joints:
-                    point = tuple(a + b for a, b in zip(turned(point, origin, rotation), moved))
-                corners.append(point)
+                corners.append(placed(turned(corner, cube.origin, cube.rotation), joints))
             found.append(Box(bones, math.prod(b - a for a, b in zip(cube.frm, cube.to)),
                              tuple(map(min, zip(*corners))), tuple(map(max, zip(*corners)))))
         for child in group.children:
@@ -196,6 +207,54 @@ def strike(mob):
     """
     return max((clip.get("travel", {}).get("forward", 0) - min(cube.low[2] for cube in cubes) / PIXELS
                 for clip, cubes in hit_cubes(mob, behind=False)), default=None)
+
+
+class Leg(NamedTuple):
+    """A leg on the bark, in blocks: its joint ahead of the middle of the body and above the paws, and its length."""
+    ahead: float
+    height: float
+    length: float
+
+
+class Grip(NamedTuple):
+    """A body on the bark, in blocks: its underside above the paws, its chest ahead of its middle and its hips behind it."""
+    underside: float
+    chest: float
+    hips: float
+    front: Leg
+    hind: Leg
+
+
+def grip(mob):
+    """How a grown climber lies on the bark, in the mean pose of its gait there; None for one that does not climb."""
+    gaits = plan_profile(mob).get("moves", {}).get("climb")
+    if not gaits:
+        return None
+    model = load(mob)
+    slowest = min(gaits, key=gaits.get)
+    pose = mean_pose(next(clip for clip in model.animations if clip.name.split(".")[-1] == slowest))
+    cubes = [c for c in boxes(model, pose) if not any(limb in bone for bone in c.bones for limb in LIMBS)]
+    underside = torso(cubes).low[1]
+    low = [c for c in cubes if c.low[1] <= underside + UNDERSIDE]
+    return Grip(underside / PIXELS, -min(c.low[2] for c in low) / PIXELS, max(c.high[2] for c in low) / PIXELS,
+                leg(model, pose, "front_leg"), leg(model, pose, "hind_leg"))
+
+
+def leg(model, pose, name):
+    """The first leg of that name. Its length is that of its cubes from the joint on, as the model stands."""
+    def find(groups, joints):
+        for group in groups:
+            if group.name.startswith(name):
+                return group, joints
+            found = find(group.children, [joint(group, pose), *joints])
+            if found:
+                return found
+        return None
+
+    group, joints = find(model.roots, [])
+    _, height, back = placed(group.origin, joints)
+    length = max(abs(end[axis] - group.origin[axis]) for cube in group.cubes for end in (cube.frm, cube.to) for axis in (1, 2))
+    return Leg(-back / PIXELS, height / PIXELS, length / PIXELS)
 
 
 class Mouthful(NamedTuple):

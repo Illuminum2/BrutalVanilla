@@ -1,7 +1,9 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.BodyTurn;
 import brutalvanilla.kit.ClimbDriver;
 import brutalvanilla.kit.ClimbRoutine;
+import brutalvanilla.kit.Grip;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.MobAnimation.Phase;
@@ -40,6 +42,8 @@ public final class ClimbGameTest {
 	private static final int ON_BRANCH = FOOT + 6;
 	/** The bear's length on its card, in blocks. */
 	private static final double BEAR_LENGTH = 2.1;
+	/** The widest an edge may be off the underside that slides over it, in body lengths: 0.08 blocks for the bear. */
+	private static final double GAP = 0.04;
 	/** Beside the trunk at {@link #BESIDE}, head up. */
 	private static final Surface UP_THE_TRUNK = new Surface(Direction.WEST, Direction.UP);
 	/** On the grass beside the trunk, and on top of the crown. */
@@ -973,6 +977,99 @@ public final class ClimbGameTest {
 		bear.setForm(LabAnimal.YOUNG);
 		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TRUNK + 10.5, FOOT, TRUNK + 0.5));
 		climbsAt(helper, bear, "morning", "scramble", 2);
+	}
+
+	/** From danger the young bear bends over the top as fast as it scrambles up. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aYoungBearScramblesOverTheTop(GameTestHelper helper) {
+		ground(helper);
+		trunk(helper, 8);
+		LabAnimal bear = helper.spawn(Species.BEAR, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		bear.setForm(LabAnimal.YOUNG);
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TRUNK + 10.5, FOOT, TRUNK + 0.5));
+		bear.automatic("morning");
+		// Drawn as a client does.
+		BodyTurn drawn = new BodyTurn(bear);
+		int[] over = new int[1];
+		double[] level = new double[1];
+		helper.onEachTick(() -> {
+			drawn.tick();
+			if (bear.surface() != null && bear.surface().towards() == Direction.DOWN) {
+				over[0]++;
+				level[0] = drawn.at(1).inBody(new Vec3(0, 1, 0)).y;
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(over[0] > 0 && bear.surface() == null, "not up: " + bear.reason()))
+				.thenExecute(() -> {
+					double ticks = bear.bodyLength() / 2 * 20;
+					helper.assertTrue(Math.abs(over[0] - ticks) <= 2, "takes " + over[0] + " ticks over the edge, not " + ticks);
+					helper.assertTrue(level[0] > 0.99, "is drawn only " + level[0] + " level as it stands up");
+				})
+				.thenSucceed();
+	}
+
+	/** Up over the top of a bare trunk and down again the edge stays at the underside, from the chest to the hips. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theBearSlidesOverTheEdge(GameTestHelper helper) {
+		slidesOverTheEdge(helper, Species.BEAR, "idle", "day");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theSquirrelSlidesOverTheEdge(GameTestHelper helper) {
+		slidesOverTheEdge(helper, Species.RED_SQUIRREL, "tired", "day");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void theSlothSlidesOverTheEdge(GameTestHelper helper) {
+		slidesOverTheEdge(helper, Species.BROWN_THROATED_SLOTH, "day", null);
+	}
+
+	/** {@code down} is the setting in which it comes down again, null for one that is only watched up. */
+	private static void slidesOverTheEdge(GameTestHelper helper, EntityType<? extends LabAnimal> type, String up, String down) {
+		ground(helper);
+		trunk(helper, LOGS);
+		LabAnimal animal = helper.spawn(type, BESIDE);
+		animal.automatic(up);
+		// Drawn as a client does.
+		BodyTurn drawn = new BodyTurn(animal);
+		Grip grip = animal.shape().grip();
+		Vec3 top = helper.absoluteVec(new Vec3(TRUNK + 0.5, FOOT + LOGS, TRUNK + 0.5));
+		// The widest gap and how many ticks it turned, up and down.
+		double[] gap = new double[2];
+		int[] turning = new int[2];
+		Surface[] wall = new Surface[1];
+		helper.onEachTick(() -> {
+			drawn.tick();
+			Surface surface = animal.surface();
+			wall[0] = surface != null && surface.towards().getAxis().isHorizontal() ? surface : wall[0];
+			BodyTurn.Turn turn = drawn.at(0);
+			// Not as it turns from its feet to the trunk at the foot of it.
+			if (turn == null || surface == null || wall[0] == null || surface.heading() == Direction.UP) {
+				return;
+			}
+			double level = turn.inBody(new Vec3(0, 1, 0)).y;
+			if (level < 0.05 || level > 0.95) {
+				return;
+			}
+			int way = wall[0].heading() == Direction.UP ? 0 : 1;
+			Vec3 edge = turn.inBody(top.add(wall[0].towards().getUnitVec3().scale(-0.5))
+					.subtract(animal.getPosition(0).add(turn.offset())));
+			double beyond = Math.max(0, Math.max(-edge.z - grip.chest(), edge.z - grip.hips()));
+			gap[way] = Math.max(gap[way], Math.hypot(beyond, edge.y - grip.underside()));
+			turning[way]++;
+		});
+		var sequence = helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(turning[0] > 0 && animal.surface() == null && animal.onGround(),
+						"not up: " + animal.reason()));
+		if (down != null) {
+			sequence.thenExecute(() -> animal.automatic(down))
+					.thenWaitUntil(() -> helper.assertTrue(turning[1] > 0 && animal.surface() == null && animal.onGround(),
+							"not down: " + animal.reason()));
+		}
+		sequence.thenExecute(() -> helper.assertTrue(Math.max(gap[0], gap[1]) < animal.bodyLength() * GAP,
+						"hangs " + gap[0] + " blocks off the edge up and " + gap[1] + " down"))
+				.thenSucceed();
 	}
 
 	/** Once at the bark of a tall trunk, over ten ticks, it plays this clip at this speed, in blocks per second. */

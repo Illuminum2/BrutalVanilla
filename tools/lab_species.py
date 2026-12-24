@@ -246,6 +246,7 @@ class Species(NamedTuple):
                 + mouths(self.mob)
                 + (f".grubbing({grub:.3f}F)" if grub is not None else "")
                 + breath(plan)
+                + grip(self.mob)
                 + airframe(plan["profile"]))
 
 
@@ -259,6 +260,15 @@ def breath(plan):
     if dive is None:
         return ""
     return f".breathing({round(vocab.game_dive(dive) * 20 / (1 - bc.air_below(plan, vocab)))})"
+
+
+def grip(mob):
+    """How a climber lies on the bark, empty for any other animal."""
+    held = body_heights.grip(mob)
+    if held is None:
+        return ""
+    front, hind = (f"new Grip.Leg({leg.ahead:.3f}F, {leg.height:.3f}F, {leg.length:.3f}F)" for leg in (held.front, held.hind))
+    return f".climbing(new Grip({held.underside:.3f}F, {held.chest:.3f}F, {held.hips:.3f}F, {front}, {hind}))"
 
 
 def mouths(mob):
@@ -418,6 +428,7 @@ package brutalvanilla.lab;
 
 import brutalvanilla.flight.Airframe;
 import brutalvanilla.kit.BodyShape;
+import brutalvanilla.kit.Grip;
 import brutalvanilla.kit.Ride;
 import brutalvanilla.lab.gen.*;
 import net.minecraft.world.entity.EntityType;
@@ -476,6 +487,7 @@ import brutalvanilla.kit.AnimalRoutines;
 import brutalvanilla.kit.AnimalSpecies;
 import brutalvanilla.kit.AnimalSpecies.Kind;
 import brutalvanilla.kit.BodyShape;
+import brutalvanilla.kit.Grip;
 import brutalvanilla.kit.GroupMakeup;
 import brutalvanilla.kit.HuntRoutine.Profile;
 import brutalvanilla.kit.Ride;

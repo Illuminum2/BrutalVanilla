@@ -76,15 +76,19 @@ way to a hanging place and back holds on all along, and never leads through open
 air. An animal already on its feet starts over the rim of its crown or from a
 trunk.
 
-At a corner the box goes round in the time of a step, and `BodyTurn` bends the
-drawn body round the edge: its front is on the new face while its back is still
-on the old one. The edge of a top is such a corner, for every climber and every way over one.
-On the way up the body begins to tip as its front reaches the edge, a body length
-below the top, while the hind legs still climb, so it never rises past what it
-holds. On the way down it first turns to the edge on the top, then its front goes
-over and the hind half follows. The corner takes as long as the animal takes to
-climb its own length at its ease, also in flight, so a long and a short body turn
-at the pace they climb. The animal keeps the surface until the
+At a corner the box goes round in the time of a step, and `BodyTurn` slides the
+drawn body round: at an inner corner along an arc, and over an outer edge on its
+underside. The edge of a top is such an edge, for every climber and every way over
+one. The body lies down on its underside as the edge passes its head, turns while
+the edge passes from its chest to its hips, touching them all the time, and rises
+onto its paws once the hips are over; down from a top it does the same, after it has
+turned to the edge. The legs keep their gait and reach further ahead or back as far
+as it takes to get hold of the wood, the forelegs on the new face while the hind
+legs still push on the old one. `Grip` works all this out from how far the edge
+has passed, for every climber alike, and from the animal's own underside and legs, which
+`tools/body_heights.py` (`grip`) measures on its model and `BodyShape` holds.
+The corner takes as long as the animal takes to climb its own length, in flight at
+the speed of its flight, and its legs run at the pace of the drawn body. The animal keeps the surface until the
 drawn body lies there, and then stands on its feet. The hit parts turn at once, so they can be up to a block off the
 drawn body during a corner.
 

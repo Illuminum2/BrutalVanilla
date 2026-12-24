@@ -153,7 +153,7 @@ final class TreeClimb {
 	void resume() {
 		holding |= mob.isNoGravity();
 		if (holding && mob.surface() == null && underBranch(mob.blockPosition())) {
-			mob.setSurface(new Surface(Direction.UP, mob.getDirection()));
+			mob.setSurface(new Surface(Direction.UP, mob.getDirection()), speed);
 		}
 	}
 
@@ -209,7 +209,7 @@ final class TreeClimb {
 		if (holding) {
 			holding = false;
 			mob.setNoGravity(false);
-			mob.setSurface(null);
+			mob.setSurface(null, speed);
 		}
 	}
 
@@ -266,7 +266,7 @@ final class TreeClimb {
 			} else {
 				face(surface);
 			}
-			mob.setSurface(surface);
+			mob.setSurface(surface, speed);
 			Vec3 at = length <= left ? target : mob.position().add(step.scale(left / length));
 			mob.setPos(at.x, at.y, at.z);
 			left -= length;
@@ -287,7 +287,7 @@ final class TreeClimb {
 			if (floor(mob.blockPosition())) {
 				stop();
 			} else {
-				mob.setSurface(held(mob.blockPosition()));
+				mob.setSurface(held(mob.blockPosition()), speed);
 			}
 		}
 		return true;
@@ -328,7 +328,7 @@ final class TreeClimb {
 		Surface next = new Surface(to.side, heading);
 		Surface before = new Surface(now.towards(), inner ? to.side : next.out());
 		return new Corner(before, fromUnder ? under : beside, over, fromUnder ? beside : under, next, 0,
-				Math.max(1, BodyTurn.ticks(mob, before, next) - LAG), 0);
+				Math.max(1, BodyTurn.ticks(mob, before, next, speed) - LAG), 0);
 	}
 
 	/** The corner from the side of what it climbs onto its top, null with no such step: a way crosses an edge nowhere else. */
@@ -348,7 +348,7 @@ final class TreeClimb {
 		Vec3 start = over.with(Direction.Axis.Y, Math.max(over.y - length, mob.getY()));
 		// It rests there until its drawn turn has ended: on its feet it has no surface, and the turn would break off.
 		return new Corner(before, start, over, edge.add(on.scale(Math.min(length / 2, ON_TOP))), next, 0,
-				BodyTurn.ticks(mob, before, next), LAG);
+				BodyTurn.ticks(mob, before, next, speed), LAG);
 	}
 
 	/**
@@ -378,13 +378,13 @@ final class TreeClimb {
 		// It turns to the edge first.
 		return new Corner(before, edge.subtract(ahead.scale(behind)), over,
 				over.with(Direction.Axis.Y, Math.max(over.y - length, lowest)), next, -LAG,
-				Math.max(1, BodyTurn.ticks(mob, before, next) - LAG), 0);
+				Math.max(1, BodyTurn.ticks(mob, before, next, speed) - LAG), 0);
 	}
 
 	/** One tick on round it. */
 	private void round(Corner now) {
 		Surface surface = now.age < 0 ? now.before : now.next;
-		mob.setSurface(surface);
+		mob.setSurface(surface, speed);
 		face(surface);
 		Corner later = now.later();
 		Vec3 at = later.at();
@@ -435,7 +435,7 @@ final class TreeClimb {
 		double done = (now.age + 1.0) / HOP_TICKS;
 		Vec3 at = now.from.lerp(to, done).add(0, 4 * HOP_ARCH * done * (1 - done), 0);
 		face(to.subtract(now.from));
-		mob.setSurface(null);
+		mob.setSurface(null, speed);
 		mob.setPos(at.x, at.y, at.z);
 		level = true;
 		hop = now.age + 1 < HOP_TICKS ? new Hop(now.from, now.to, now.age + 1) : null;
