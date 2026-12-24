@@ -722,7 +722,7 @@ public final class Wings {
 			stuckAt = mob.position();
 			way = to.distanceTo(mob.position());
 			double higher = to.y - mob.getY();
-			allowed = (int) (SECOND * (20 + 3 * way / speed + Math.max(2 * higher, -higher / CIRCLES_DOWN)));
+			allowed = (int) (SECOND * (3 * way / speed + Math.max(20 + 2 * Math.max(0, higher), -higher / CIRCLES_DOWN)));
 		}
 		goal = to;
 		if (++stuck > STUCK) {
