@@ -17,7 +17,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -46,6 +45,8 @@ final class HuntWay {
 	private static final double AMBUSHER = 0.015, PURSUER = 0.06;
 	/** The deepest drop it takes on a straight run or in its leap: no fall hurts. */
 	private static final int DROP = 3;
+	/** Blocks it jumps up on a straight run; up more, as one of the cliffs hops, only a path takes it. */
+	private static final int JUMP = 1;
 	/** Blocks its prey may stand higher or lower than the ground its run ends on: it may be in a hop. */
 	private static final double LEVEL = 1.5;
 	/** The longest it aims ahead of running prey, in ticks and as a share of the way to it. */
@@ -167,6 +168,10 @@ final class HuntWay {
 						ambushes ? AMBUSHER : PURSUER),
 				new Approach.Prey(target.getX(), target.getY(), target.getZ(), target.getEyeHeight(), looks.x, looks.z, fights,
 						flees(target, prey), SlopePace.slows(target)), approach);
+		if (better == null && approach == null) {
+			// It goes straight at its prey as before, without a halt.
+			return;
+		}
 		if (better == null || approach == null || !better.from().equals(approach.from())) {
 			approach = better;
 			next = 0;
@@ -231,7 +236,7 @@ final class HuntWay {
 
 	private boolean carries(Vec3 side, Vec3 to, double y) {
 		Footway run = follow(side, to);
-		return run.arrives() && !(Math.abs(run.y() - y) > LEVEL);
+		return run.arrives() && run.highest() <= JUMP && !(Math.abs(run.y() - y) > LEVEL);
 	}
 
 	private Footway follow(Vec3 side, Vec3 to) {
@@ -284,7 +289,6 @@ final class HuntWay {
 	}
 
 	private Gait gait() {
-		return new Gait(1, Math.min(DROP, (int) mob.getAttributeValue(Attributes.SAFE_FALL_DISTANCE)),
-				Math.max(1, Mth.ceil(mob.getBbHeight())));
+		return RunWay.gait(mob);
 	}
 }
