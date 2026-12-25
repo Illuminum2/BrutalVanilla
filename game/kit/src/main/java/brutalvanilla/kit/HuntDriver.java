@@ -528,6 +528,7 @@ public final class HuntDriver {
 	private void hunt() {
 		LivingEntity target = prey;
 		Hunt hunt = routine.hunt();
+		Phase was = phase;
 		if (phase == Phase.CHASE || phase == Phase.FINISH) {
 			chased += Math.hypot(mob.getX() - last.x, mob.getZ() - last.z);
 		}
@@ -585,6 +586,9 @@ public final class HuntDriver {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");
 		}
 		phase = next.phase();
+		if (phase == Phase.CHASE && (was == Phase.STALK || was == Phase.POUNCE)) {
+			burstsOutAt(target);
+		}
 		switch (phase) {
 			case STALK -> {
 				stalked++;
@@ -717,6 +721,16 @@ public final class HuntDriver {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		}
 		leapTicks++;
+		if (leapTicks == from + 1) {
+			burstsOutAt(target);
+		}
+	}
+
+	/** Its prey knows of it at once, once this no longer counts as stalking. */
+	private void burstsOutAt(LivingEntity target) {
+		if (target instanceof AnimatedMob animal) {
+			animal.rushedBy(mob);
+		}
 	}
 
 	/**
