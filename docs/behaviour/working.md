@@ -59,6 +59,11 @@ its cause, in the test or in the animal, before you widen a bound. Not seeded ar
 the level's own `random`, animals born or spawned while the world ticks, and the
 place in the world, which goes by the tests that run beside it.
 
+`HuntStatsGameTest` measures and tests nothing: without the environment variable `BV_HUNTS` it passes at once. With
+`BV_HUNTS='24;all;all'` (hunts each; pairs; terrains) and `-PgtRepeat` of at least their product, each repeat is one
+hunt on flat ground, on a slope with the prey above or below, or in a wood, and logs a `HUNT|` line. The AOA
+repository's `experiments/2026-12-animal-review/hunts.py` runs it and sums the lines up.
+
 Never commit a filter, and never start the full check to see one test. A filter
 that matches no test fails.
 
@@ -92,6 +97,7 @@ leaving poses come from play data. Drive rates are provisional.
 | [Swimmers](working/swimmers.md) | zones, food and wandering, diving and breath, rest ashore, threats, depth of the zones, groups, pastimes and nesting, walk on the bank, calls, in the lab |
 | [Fliers](working/fliers.md) | soaring, carrion from the air, compiler and lab, stoop, threats in the air, at the rest place, flitting |
 | [Flight](working/flight.md) | using it, the model, take-off and landing, data of a species, what is sent, the clips of a flight, budget |
+| [Terrain](working/terrain.md) | reading it, rules for a planner |
 | [Climbers and carried young](working/climbers.md) | animals of the crowns, carried young, ground animals that climb |
 | [Carrion, the food signal and fishing](working/carrion-and-fishing.md) | carrion, the food signal, wait and strike, the bear's fishing |
 | [Rut fights and plan steps](working/rut-and-steps.md) | rut fights, a second interaction, the last blocks of a charge, plan steps |
