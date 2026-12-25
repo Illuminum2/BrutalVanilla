@@ -72,6 +72,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Blocks after which it looks for a place near it again. */
 	private static final double MOVED_ON = 4;
 	private static final int SECOND = 20;
+	/** How long it drives off a hunter last seen after a young one; provisional, so that the hunter gets its meal then. */
+	private static final int RAID_KEPT = 15 * SECOND;
+	/** Blocks within which a group defender minds another's young, and a hunter counts as still by it; provisional. */
+	private static final double BY_YOUNG = 8;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** The fear a neighbour's alarm gives: it wakes a sleeper whose wake_above is lower. */
 	private static final double ALARM_FEAR = 0.75;
@@ -237,6 +241,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** What last hurt its owner: it stands up to that where it would run for its own sake. */
 	private @Nullable LivingEntity forOwner;
 	private int foeAt;
+	/** The hunter it drives off a young one of its group, null with none. */
+	private @Nullable Raid raid;
+	/** It found no way to such a hunter: until then it answers none. */
+	private int noRaidUntil;
 	/** The hit a strike or a flight already answered, so one hit starts one response. */
 	private int answeredHit = -1;
 	/** Whether the charge under way will stop short, null before it is decided. */
@@ -934,6 +942,9 @@ public final class GroundRoutine implements AnimalRoutine {
 				&& mob.level().getEntity(alarmer.earTargetId()) instanceof Player about && owned.trusts(about)) {
 			return;
 		}
+		if (signal.equals(DISTRESS) && from instanceof AnimatedMob young) {
+			bitten(young);
+		}
 		GroundPlan.Alert alert = plan.threats() == null ? null : plan.threats().alert();
 		// A pack that defends its own does so instead, below.
 		boolean defends = signal.equals(DISTRESS) && from.getType() == mob.getType() && plan.threats() != null
@@ -945,7 +956,7 @@ public final class GroundRoutine implements AnimalRoutine {
 				alarmAbout = alarmer.earTargetId();
 			}
 			heard = ALARM.equals(heard) ? ALARM : signal;
-			HerdEscape.Seen danger = runsFrom(alert, signal, mob, from,
+			HerdEscape.Seen danger = standsFor(from) ? null : runsFrom(alert, signal, mob, from,
 					plan.threats().flee() != null && plan.threats().flee().groupState() != null);
 			alarmed = danger == null ? alarmed : danger;
 			fear = Math.max(fear, fearOf(alert, signal, danger));
@@ -1863,7 +1874,8 @@ public final class GroundRoutine implements AnimalRoutine {
 				threat == null ? NEVER : sinceHurt, fleeingMembers(threats.flee()), flee.answered());
 		if (flee != null && flee.fleeing()) {
 			ThreatStart.Facts facts = facts(sinceHurt);
-			Response now = threat == null ? null : plan.respond(facts, sinceSensed, false, true);
+			Response now = raid != null ? Response.DEFEND
+					: threat == null ? null : plan.respond(facts, sinceSensed, false, true);
 			if (escape.start() == Start.RUNNING && now != Response.DEFEND && now != Response.GUARD) {
 				if (threat != null && flee.flight() == Flight.DIRECT) {
 					flee.sensed(threat);
@@ -1945,7 +1957,8 @@ public final class GroundRoutine implements AnimalRoutine {
 			next = Response.DEFEND;
 			joining = null;
 		}
-		if (threat != null && threat == forOwner && distressed() && threats.defend() != null && facts.mayStand()) {
+		if (raid != null
+				|| threat != null && threat == forOwner && distressed() && threats.defend() != null && facts.mayStand()) {
 			next = Response.DEFEND;
 			joining = null;
 		}
@@ -2052,7 +2065,7 @@ public final class GroundRoutine implements AnimalRoutine {
 					: threat == null ? "watching, no threat in sight"
 					: String.format(Locale.ROOT, "watching where the %s was", what);
 			case WARN -> String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.warn().within());
-			case DEFEND -> sinceHurt < threats.defend().hurtTicks() ? "hit by " + what
+			case DEFEND -> raid != null ? what + " at a young one of its group" : sinceHurt < threats.defend().hurtTicks() ? "hit by " + what
 					: distressed() ? "one of its group was hurt by " + what
 					: !warned ? String.format(Locale.ROOT, "%s at %.1f, too near", what, distance)
 					: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND);
@@ -2159,8 +2172,12 @@ public final class GroundRoutine implements AnimalRoutine {
 				best = d;
 			}
 		}
+		raid = raid(range, down);
 		LivingEntity attacker = mob.getLastHurtByMob();
-		if (sinceHurt() < NEVER && attacker != null && attacker.isAlive()) {
+		if (raid != null) {
+			nearest = raid.by();
+			fear = 1;
+		} else if (sinceHurt() < NEVER && attacker != null && attacker.isAlive()) {
 			nearest = attacker;
 			fear = 1;
 		} else if (distressed()) {
@@ -2173,6 +2190,58 @@ public final class GroundRoutine implements AnimalRoutine {
 			sinceSensed = 0;
 			fear = Math.max(fear, 1 - distance / range);
 		}
+	}
+
+	/** A hunter at a young one: where that was when last seen after it or biting it, and when. */
+	private record Raid(LivingEntity by, Vec3 at, int seen) {}
+
+	/**
+	 * The hunter to drive off the young it {@link #minds}: the nearest it sees come for one, else the last such for a
+	 * while longer, also at its meal, as long as that one stays by.
+	 */
+	private @Nullable Raid raid(double range, boolean down) {
+		if (!drivesOff()) {
+			return null;
+		}
+		AnimatedMob by = mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(range),
+				o -> o != mob && o.isAlive() && o.getTarget() instanceof AnimatedMob young && young.isAlive() && minds(young)
+						&& !aerial(o) && mob.distanceTo(o) <= seenFrom(o, young, range, down) && mob.hasLineOfSight(o))
+				.stream().min(Comparator.comparingDouble(mob::distanceTo)).orElse(null);
+		if (by != null) {
+			return new Raid(by, by.getTarget().position(), mob.tickCount);
+		}
+		return raid != null && raid.by().isAlive() && mob.tickCount - raid.seen() < RAID_KEPT
+				&& raid.by().position().closerThan(raid.at(), BY_YOUNG) && mob.distanceTo(raid.by()) <= range ? raid : null;
+	}
+
+	/** A young one was hurt: what did it is one to drive off, unless its plan has it hunt that itself. */
+	private void bitten(AnimatedMob young) {
+		LivingEntity by = attacker(young);
+		if (drivesOff() && minds(young) && by != null && !aerial(by) && (hunts(by, young) || isThreat(by))
+				&& (hunter == null || !hunter.hunts(by))) {
+			raid = new Raid(by, young.position(), mob.tickCount);
+		}
+	}
+
+	private boolean drivesOff() {
+		return plan.threats() != null && plan.threats().defend() != null && !mob.isYoung() && mob.tickCount >= noRaidUntil;
+	}
+
+	/** Whether it stands up for this one: its own young, and near it any of its kind if it defends as a group. */
+	private boolean minds(AnimatedMob young) {
+		if (!young.isYoung() || young.getType() != mob.getType()) {
+			return false;
+		}
+		if (mob.isParentOf(young)) {
+			return true;
+		}
+		HuntRoutine.Profile own = profiles.apply(mob);
+		return own != null && own.defences().contains("group") && mob.distanceTo(young) <= BY_YOUNG;
+	}
+
+	/** Whether that one is its own young and it can defend: then it does not run because that one does. */
+	private boolean standsFor(Entity other) {
+		return other instanceof AnimatedMob young && drivesOff() && mob.isParentOf(young);
 	}
 
 	/** Whether the other is a hunter that stalks and could take this animal: a threat it sees only from near. */
@@ -2479,7 +2548,7 @@ public final class GroundRoutine implements AnimalRoutine {
 				+ (defend.running() ? defend.speed() * mob.rig().clip(defend.strike()).marks().get("hit") : 0);
 		if (bluffing == null) {
 			// With no room to stop short, it strikes.
-			bluffing = defend.bluff() > 0 && mob.distanceTo(target) > shortOf && random.nextDouble() < defend.bluff();
+			bluffing = raid == null && defend.bluff() > 0 && mob.distanceTo(target) > shortOf && random.nextDouble() < defend.bluff();
 		}
 		if (bluffing && mob.distanceTo(target) <= shortOf) {
 			endCharge();
@@ -2501,6 +2570,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		} else if ((!mob.isMoving() && !walking() || mob.thinks()) && !charge(target.position(), defend.speed())) {
 			endCharge();
 			reason = "stopped: no safe way to the threat";
+			if (raid != null) {
+				raid = null;
+				noRaidUntil = mob.tickCount + 5 * SECOND;
+			}
 			struck = true;
 		}
 		return false;
@@ -3086,7 +3159,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			return List.of();
 		}
 		return members(rule.sight()).stream()
-				.filter(o -> o.flight() != null && (mob.distanceTo(o) <= AnimatedMob.NOISE_RANGE || mob.hasLineOfSight(o)))
+				.filter(o -> o.flight() != null && !standsFor(o) && (mob.distanceTo(o) <= AnimatedMob.NOISE_RANGE || mob.hasLineOfSight(o)))
 				.map(AnimatedMob::flight)
 				.filter(seen -> mob.position().distanceTo(seen.danger()) < rule.run().distance()).toList();
 	}
