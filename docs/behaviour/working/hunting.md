@@ -65,7 +65,7 @@ straight at its prey.
 
 **From which side.** A stalk within 24 blocks of its prey asks `Approach` (`:anim`) for the best of 16 sides. A side
 counts when the hunter can run its last stretch and stop there. It scores by where the prey would run when struck from
-there: `Approach` follows the ground 12 blocks from the prey in 16 directions and takes the one the prey's own `Escape`
+there: `Approach` follows the ground 11 blocks from the prey in 16 directions and takes the one the prey's own `Escape`
 would like best among those that lead away from the hunter. A side is good if that run is slow (uphill, by what a slope
 takes from an animal of the prey's weight, `SlopePace`) or ends at something, and bad if it leads downhill or into its
 refuge. Being out of the prey's sight, behind the way it looks and a little higher count too, and an edge behind the
