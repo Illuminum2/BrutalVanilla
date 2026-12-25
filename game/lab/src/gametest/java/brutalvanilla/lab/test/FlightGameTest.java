@@ -8,6 +8,7 @@ import brutalvanilla.kit.FlitRoutine;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.kit.Wings;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
@@ -231,6 +232,45 @@ public final class FlightGameTest {
 			}
 		});
 		helper.runAfterDelay(30 * SECOND, helper::succeed);
+	}
+
+	/**
+	 * Its ledge lies behind it, and the edge of the ticking chunks on the side on which it would turn back the shorter way:
+	 * it goes round the other way, and does not fly on along the edge, off from its ledge.
+	 */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
+	public void vulturesTurnBackToTheirLedgeBesideTheTickingEdge(GameTestHelper helper) {
+		BlockPos.MutableBlockPos edge = helper.absolutePos(new BlockPos(12, 0, 12)).mutable();
+		while (helper.getLevel().isPositionEntityTicking(edge.relative(Direction.EAST))) {
+			edge.move(Direction.EAST);
+		}
+		RandomSource random = helper.getLevel().getRandom();
+		List<LabAnimal> vultures = new ArrayList<>();
+		List<Vec3> ledges = new ArrayList<>();
+		for (int i = 0; i < 16; i++) {
+			// Each at a height of its own, so that none is in another's way.
+			LabAnimal vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, new Vec3(12, 20 + 5 * i, 12));
+			vulture.manual();
+			vulture.snapTo(edge.getX() - 8 - 8 * random.nextDouble(), vulture.getY(), vulture.getZ(),
+					-1 - 5 * random.nextFloat(), 0);
+			vulture.setNoGravity(true);
+			vulture.setDeltaMovement(Vec3.directionFromRotation(0, vulture.getYRot()).scale(0.44));
+			vultures.add(vulture);
+			ledges.add(vulture.position().add(0, -9, -38));
+		}
+		helper.onEachTick(() -> {
+			for (int i = 0; i < vultures.size(); i++) {
+				vultures.get(i).wings().land(ledges.get(i), 8.5, Wings.CALM);
+			}
+		});
+		helper.runAfterDelay(12 * SECOND, () -> {
+			List<Long> off = new ArrayList<>();
+			for (int i = 0; i < vultures.size(); i++) {
+				off.add(Math.round(ledges.get(i).subtract(vultures.get(i).position()).horizontalDistance()));
+			}
+			helper.assertTrue(off.stream().allMatch(blocks -> blocks < 38), "not on their way back, blocks off their ledges: " + off);
+			helper.succeed();
+		});
 	}
 
 	/** A wall higher than its soar on the way to its circle: it rises over it and circles, and is not held there. */

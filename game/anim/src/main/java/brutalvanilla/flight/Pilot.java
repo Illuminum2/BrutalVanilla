@@ -66,6 +66,8 @@ public final class Pilot {
 	private double room = Double.POSITIVE_INFINITY;
 	private double leastClimb = Double.NEGATIVE_INFINITY;
 	private double aside;
+	/** The side it last turned to out of the way of something, while its goal still lies behind it: right 1, left -1, else 0. */
+	private int comesRound;
 	/** The steepest bank it takes in this step, unless it has to turn out of the way of something. */
 	private double lean = Double.POSITIVE_INFINITY;
 
@@ -110,6 +112,7 @@ public final class Pilot {
 	/** Forgets what it was about: for a new goal. */
 	public void anew() {
 		winding = 0;
+		comesRound = 0;
 		goingOn = false;
 		settling = false;
 		soaring = false;
@@ -383,7 +386,12 @@ public final class Pilot {
 		double most = leans(effort);
 		if (aside != 0) {
 			winding = winding == 0 ? 0 : (int) Math.signum(aside);
+			comesRound = (int) Math.signum(aside);
 			return aside * Envelope.mostBank(1);
+		}
+		boolean behind = Math.abs(off) > Math.PI / 2;
+		if (!behind) {
+			comesRound = 0;
 		}
 		if (winding != 0 && down) {
 			// Down it comes in circles round the goal, so that it is over it all the way.
@@ -403,7 +411,8 @@ public final class Pilot {
 		}
 
 		double look = Math.min(distance, 1.4 * Math.max(flyer.forward(), flyer.frame().stall()));
-		double sine = Math.abs(off) > Math.PI / 2 ? Math.signum(off) : Math.sin(off);
+		// The shorter way round may lead back to what it has just turned away from, and it would fly on between the two.
+		double sine = !behind ? Math.sin(off) : comesRound != 0 ? comesRound : Math.signum(off);
 		double sideways = 2 * square(flyer.forward()) * sine / Math.max(look, 0.5);
 		return Math.clamp(Math.atan(sideways / GRAVITY), -most, most);
 	}
