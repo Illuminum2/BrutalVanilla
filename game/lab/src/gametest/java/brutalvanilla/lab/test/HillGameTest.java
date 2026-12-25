@@ -239,7 +239,8 @@ public final class HillGameTest {
 		live(helper, Species.OCELOT, OcelotPlan.PLAN);
 	}
 
-	@GameTest(structure = PAD, maxTicks = MAX_TICKS, padding = 32)
+	/** It flies from tree to tree between its strolls, and its roost is a flight away. */
+	@GameTest(structure = PAD, maxTicks = 2 * MAX_TICKS, padding = 32)
 	public void parrot(GameTestHelper helper) {
 		live(helper, Species.PARROT, ParrotPlan.PLAN);
 	}
