@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class EscapeTest {
 	private static final Kind RABBIT = new Kind(new Gait(1, 3, 1), 0.5, 16, true, -0.3, false, false);
 	private static final Kind DEER = new Kind(new Gait(1, 3, 2), 1.2, 16, false, -0.3, true, false);
-	private static final Kind IBEX = new Kind(new Gait(1, 3, 2), 0.9, 16, false, 2.5, true, false);
+	private static final Kind IBEX = new Kind(new Gait(2, 3, 2), 0.9, 16, false, 2.5, true, false);
 	private static final Kind OX = new Kind(new Gait(1, 3, 2), 1.4, 16, false, -1, true, false);
 	private static final Kind CAPYBARA = new Kind(new Gait(1, 3, 1), 0.8, 16, false, -0.3, false, true);
 
@@ -76,6 +76,50 @@ class EscapeTest {
 		}
 		to = found(Escape.plan(new Roofed(gap), RABBIT, new Runner(0.5, 0, 0.5, 0, 0), List.of(west(0)), null, null, true));
 		assertEquals("into a gap it fits in", to.why());
+	}
+
+	@Test
+	void aSmallOneGoesABlockDeepIntoPlants() {
+		// One plant alone, and one row across its way, hide nothing.
+		assertFalse(found(flees(new Land((x, z) -> 0).plant(8, 0, 0), RABBIT, 0)).shelter());
+		Land row = new Land((x, z) -> 0);
+		for (int z = -4; z <= 4; z++) {
+			row.plant(8, 0, z);
+		}
+		assertFalse(found(flees(row, RABBIT, 0)).shelter());
+		Land patch = new Land((x, z) -> 0);
+		for (int x = 8; x <= 11; x++) {
+			for (int z = -2; z <= 2; z++) {
+				patch.plant(x, 0, z);
+			}
+		}
+		Escape to = found(flees(patch, RABBIT, 0));
+		assertTrue(to.shelter() && to.x() > 9 && to.x() < 11 && Math.abs(to.z() - 0.5) < 2, to.toString());
+	}
+
+	/** Ledges one wide with steps of 2 from x 6 on, up to a face at x 11. */
+	private static Land ledges() {
+		return new Land((x, z) -> x < 6 ? 0 : x < 11 ? 2 * (x - 5) : 30);
+	}
+
+	@Test
+	void onlyWhatHopsUpTwoBlocksGetsOutOfReachOnLedges() {
+		Escape ibex = found(flees(ledges(), IBEX, 0));
+		assertTrue(ibex.refuge() && ibex.y() >= 4, ibex.toString());
+		Escape deer = found(flees(ledges(), DEER, 0));
+		assertTrue(!deer.refuge() && deer.y() == 0, deer.toString());
+		// One that hops as well follows it there.
+		Threat hops = new Threat(-6.5, 0, 0.5, 5, 0, 1.2, new Gait(2, 3, 2));
+		assertFalse(found(Escape.plan(ledges(), IBEX, new Runner(0.5, 0, 0.5, 0, 0), List.of(hops), null, null, true)).refuge());
+	}
+
+	@Test
+	void aWayRoundTakesAPlaceItsSafety() {
+		Land ledges = ledges();
+		assertTrue(Escape.outOfReach(ledges, IBEX, List.of(west(0)), 7.5, 4, 0.5));
+		// A stair of single steps along the face, off to the side.
+		Land stair = new Land((x, z) -> x < 6 ? 0 : x >= 11 ? 30 : z < 3 ? 2 * (x - 5) : Math.clamp(12 - z, 0, 2 * (x - 5)));
+		assertFalse(Escape.outOfReach(stair, IBEX, List.of(new Threat(7.5, 0, 12.5, 0, 0, 1.2)), 7.5, 4, 0.5));
 	}
 
 	/** As the game's height map has it: over the highest block that is no leaf. */

@@ -38,6 +38,9 @@ final class AimNavigation extends GroundPathNavigation {
 	/** Blocks a body that ends at a block's edge stays short of the next one. */
 	private static final double EDGE = 1.0E-4;
 
+	/** Blocks up that the game's jump takes a mob. */
+	private static final double JUMP = 1.2;
+
 	/**
 	 * Places, the nearest first, that one search looks for a way to at once: enough for the edge of a pool where a wide
 	 * body has no room and for the water behind it. Provisional, for its cost.
@@ -123,6 +126,11 @@ final class AimNavigation extends GroundPathNavigation {
 	private boolean there(Vec3 point) {
 		return Math.abs(point.x - mob.getX()) < THERE && Math.abs(point.z - mob.getZ()) < THERE
 				&& Math.abs(point.y - mob.getY()) < getMaxVerticalDistanceToWaypoint();
+	}
+
+	/** Whether the next point of its way lies higher than the game's own jump takes it. */
+	boolean hops() {
+		return !isDone() && path.getNextEntityPos(mob).y - mob.getY() > JUMP;
 	}
 
 	/** The corner to go by where nothing would carry its body on the diagonal to the next point; null with no need or none. */

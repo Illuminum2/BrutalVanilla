@@ -1,11 +1,18 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.WorldTerrain;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import brutalvanilla.terrain.Escape;
+import brutalvanilla.terrain.Escape.Kind;
+import brutalvanilla.terrain.Escape.Runner;
+import brutalvanilla.terrain.Escape.Threat;
+import brutalvanilla.terrain.Footway.Gait;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 import java.util.TreeSet;
 import java.util.function.IntBinaryOperator;
 import java.util.stream.IntStream;
@@ -208,6 +215,43 @@ public final class TerrainEscapeGameTest {
 			helper.assertTrue(x >= 4, "still at " + x + ": " + seen);
 			helper.succeed();
 		});
+	}
+
+	/** What a plan costs among trees and patches of grass, on a slope; printed, as a loaded machine is no measure. */
+	@GameTest(structure = PAD, maxTicks = 100, padding = 48)
+	public void aPlanCosts(GameTestHelper helper) {
+		land(helper, (x, z) -> Math.floorDiv(x + AROUND, 6));
+		for (int x = -AROUND + 3; x < AROUND; x += 7) {
+			for (int z = -AROUND + 3; z < AROUND; z += 7) {
+				BlockPos at = new BlockPos(MIDDLE + x, FEET + Math.floorDiv(x + AROUND, 6), MIDDLE + z);
+				for (int y = 0; y < 5; y++) {
+					helper.setBlock(at.above(y), Blocks.OAK_LOG);
+				}
+				helper.setBlock(at.north(3), Blocks.TALL_GRASS);
+				helper.setBlock(at.north(4), Blocks.TALL_GRASS);
+			}
+		}
+		var terrain = WorldTerrain.of(helper.getLevel());
+		Vec3 middle = helper.absoluteVec(at(0, 0, 0));
+		record Of(String name, Kind kind) {}
+		for (int round = 0; round < 6; round++) {
+			for (Of of : List.of(new Of("rabbit", new Kind(new Gait(1, 3, 1), 0.5, 16, true, -0.3, false, false)),
+					new Of("deer", new Kind(new Gait(1, 3, 2), 1.2, 16, false, -0.3, true, false)),
+					new Of("ibex", new Kind(new Gait(1, 3, 2), 0.9, 16, false, 2.5, false, false)))) {
+				Random random = new Random(1);
+				int plans = 2000, found = 0;
+				long start = System.nanoTime();
+				for (int i = 0; i < plans; i++) {
+					double x = middle.x + random.nextInt(-8, 9), z = middle.z + random.nextInt(-8, 9), angle = random.nextDouble() * 6.3;
+					double y = terrain.ground((int) Math.floor(x), (int) Math.floor(z));
+					Threat threat = new Threat(x + 7 * Math.cos(angle), y, z + 7 * Math.sin(angle), -5 * Math.cos(angle),
+							-5 * Math.sin(angle), 1);
+					found += Escape.plan(terrain, of.kind, new Runner(x, y, z, 0, 0), List.of(threat), null, null, true) == null ? 0 : 1;
+				}
+				measured("plan of %s %.1f us, %d of %d found", of.name, (System.nanoTime() - start) / 1000.0 / plans, found, plans);
+			}
+		}
+		helper.succeed();
 	}
 
 	/** A trunk this high under a crown five wide and two high, whose edge meets that of one six blocks off. */

@@ -313,6 +313,7 @@ public final class GroundFlee {
 				runAway();
 			} else if (from != null) {
 				escape.jinks(threats.getFirst(), plan.speed());
+				escape.faces(threats.getFirst());
 			}
 		} else if (mob.getNavigation().isDone()) {
 			if (Vec3.atBottomCenterOf(goal).distanceTo(mob.position()) <= AT_REFUGE) {
