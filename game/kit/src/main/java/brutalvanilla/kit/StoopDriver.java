@@ -17,7 +17,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -352,7 +351,7 @@ public final class StoopDriver {
 		Vec3 meets = meets(target);
 		double across = Math.hypot(mob.getX() - meets.x, mob.getZ() - meets.z);
 		if (mob.action() == null && !mob.hasWaiting() && plan.mayDive(up, across, wings.off(meets), wings.bank())
-				&& clear(target) && fits(target)) {
+				&& clear(target) && wings.divesFree(meets, plan.dive, AT_PREY)) {
 			phase = Phase.DIVE;
 			dived = true;
 			struck = false;
@@ -472,21 +471,6 @@ public final class StoopDriver {
 		BlockPos at = mob.blockPosition(), to = other.blockPosition();
 		return mob.level().hasChunksAt(Math.min(at.getX(), to.getX()), Math.min(at.getZ(), to.getZ()),
 				Math.max(at.getX(), to.getX()), Math.max(at.getZ(), to.getZ())) && mob.hasLineOfSight(other);
-	}
-
-	/** Whether its whole body has room on the straight way down to it, not only its sight. */
-	private boolean fits(LivingEntity target) {
-		Vec3 way = aim(target).subtract(mob.position());
-		double length = way.length();
-		Vec3 step = way.scale(1 / length);
-		// A little less than its box: it may touch what it passes.
-		AABB body = mob.getBoundingBox().deflate(1.0E-3);
-		for (int i = 0; length - i > AT_PREY; i++) {
-			if (!mob.level().noCollision(mob, body.move(step.scale(i)).expandTowards(step))) {
-				return false;
-			}
-		}
-		return true;
 	}
 
 	private static String name(LivingEntity entity) {

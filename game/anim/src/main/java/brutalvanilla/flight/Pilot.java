@@ -58,6 +58,8 @@ public final class Pilot {
 	private static final double OPENS = Math.toRadians(5);
 	/** Seconds in which a dive bends its path to its goal, and the steepest bank it does so in. */
 	private static final double HOMES = 0.35, DIVE_BANK = Math.toRadians(70);
+	/** Seconds of a dive it flies ahead at most. */
+	private static final double DIVES = 15;
 
 	private final Flyer flyer;
 	private final Envelope envelope;
@@ -351,6 +353,40 @@ public final class Pilot {
 		// Until it has rolled there, only as much as points the right way.
 		double lift = turn * Math.sin(flyer.bank()) + rise * Math.cos(flyer.bank());
 		fly(bank, Math.max(lift, 0) / GRAVITY, 0, flare, tuck);
+	}
+
+	/**
+	 * Whether a dive from here comes down to a goal with nothing in its way. It flies it ahead in its head, tipping over
+	 * and all, so that is for the moment at which it would dive, not for every tick.
+	 *
+	 * @param near blocks to the goal at which it is there
+	 */
+	public boolean divesFree(double x, double y, double z, double speed, double near, Room room) {
+		var ahead = new Pilot(flyer.copy(), dt);
+		double goneX = 0, goneY = 0, goneZ = 0, nearest = Double.POSITIVE_INFINITY;
+		for (double t = 0; t < DIVES; t += dt) {
+			double left = Math.sqrt(square(x - goneX) + square(y - goneY) + square(z - goneZ));
+			if (left <= near) {
+				return true;
+			}
+			if (left > nearest + 0.5) {
+				return false;
+			}
+			nearest = Math.min(nearest, left);
+			ahead.dive(x - goneX, y - goneY, z - goneZ, speed);
+			goneX += ahead.flyer.dx();
+			goneY += ahead.flyer.dy();
+			goneZ += ahead.flyer.dz();
+			if (!room.at(goneX, goneY, goneZ)) {
+				return false;
+			}
+		}
+		return false;
+	}
+
+	/** Whether its body has room at a place so far from where it is. */
+	public interface Room {
+		boolean at(double x, double y, double z);
 	}
 
 	/**

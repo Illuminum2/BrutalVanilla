@@ -9,12 +9,15 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -169,6 +172,23 @@ public final class StoopGameTest {
 			helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace);
 			helper.assertFalse(hunt.said("something in its way"), "ran into it: " + hunt.trace);
 		});
+	}
+
+	/** Trees on the side the eagle comes from: it waits for a line that is free of them, and brushes none in its dive. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void aStoopLeavesTheTreesAside(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		RandomSource random = RandomSource.create(3);
+		for (int z = -8; z <= 8; z += 4) {
+			BlockPos at = PREY.offset(-4, 0, z);
+			helper.setBlock(at, Blocks.OAK_SAPLING);
+			BlockPos root = helper.absolutePos(at);
+			ServerLevel level = helper.getLevel();
+			TreeGrower.OAK.growTree(level, level.getChunkSource().getGenerator(), root, level.getBlockState(root), random);
+		}
+		helper.onEachTick(() -> helper.assertFalse(hunt.stoops() && hunt.above() > 1 && hunt.eagle.horizontalCollision,
+				"dived into a tree at " + helper.relativeVec(hunt.eagle.position()) + ": " + hunt.trace));
+		helper.succeedWhen(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace));
 	}
 
 	/** The marmot runs up and down the pad: the dive follows it. */

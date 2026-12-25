@@ -39,6 +39,8 @@ public final class Outlook {
 	private Terrain terrain;
 	private Envelope.Open open;
 	private double x, y, z;
+	/** Up to where what stands in its way is something to fly over. */
+	private double highest;
 
 	/**
 	 * @param width  how broad its body is without the wings, in blocks
@@ -92,9 +94,32 @@ public final class Outlook {
 			anew();
 			return Double.NEGATIVE_INFINITY;
 		}
+		int footX = (int) Math.floor(x), footZ = (int) Math.floor(z);
+		Terrain.Stuff at = terrain.at(footX, (int) Math.floor(y + 0.01), footZ);
 		boolean covered = top(x, z) > y + tall;
+		if (at == Terrain.Stuff.WATER) {
+			// It comes up out of it first.
+			anew();
+			highest = Double.POSITIVE_INFINITY;
+			if (covered) {
+				return terrain.at(footX, (int) Math.floor(y + tall), footZ) == Terrain.Stuff.WATER ? Math.PI / 2
+						: Double.NEGATIVE_INFINITY;
+			}
+			return climbOver(to);
+		}
+		if (at != Terrain.Stuff.OPEN) {
+			// Off snow, a slab or a carpet: over the block that holds it.
+			y = this.y = Math.floor(y + 0.01) + 1;
+		}
 		boolean over = !threads(flyer.frame().span()) && !covered && (to == null || !roofed(to));
-		double climb = over ? climbOver(to) : Double.NEGATIVE_INFINITY;
+		// Through a wood it goes only over what is no higher than itself: the ground, water, a step.
+		highest = over ? Double.POSITIVE_INFINITY : y + tall;
+		double climb = climbOver(to);
+		if (pilot.descending() && climb > 0) {
+			// On its way down it goes over nothing: it goes round in the free air it circles in.
+			over = false;
+			climb = Double.NEGATIVE_INFINITY;
+		}
 		if (over && !weave.stands() && climb < Math.min(flyer.climb(), pilot.ownClimb()) - 0.02) {
 			// All that stands there lies below its way.
 			anew();
@@ -150,6 +175,9 @@ public final class Outlook {
 				break;
 			}
 			double top = top(atX, atZ);
+			if (top > highest) {
+				continue;
+			}
 			boolean at = to != null && Math.hypot(to.x - atX, to.z - atZ) < NEAR;
 			if (!at || top > to.y + 0.2) {
 				double over = at ? 0.3 : Math.min(CLEARANCE, 0.15 * way);

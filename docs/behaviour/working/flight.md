@@ -19,6 +19,8 @@ FlightGaits <──FlightPose, each frame── FlightView <──FlightSignal�
 | `Roaming` | `:anim` | where a soaring bird circles next |
 | `Envelope` | `:anim` | how fast, steep and tight a bird can fly |
 | `Departure` | `:anim` | the first seconds of a flight: straight ahead, or winding up |
+| `Outlook` | `:anim` | looks at the terrain ahead: over it, or through it |
+| `Weave` | `:anim` | the way between trunks, crowns and rock |
 | `Wings` | `:kit` | the one adapter to Minecraft: takes the calls, moves the mob, sends |
 | `FlightView`, `FlightPose` | `:anim` | the client's smooth picture of the flight |
 | `FlightGaits` | `:anim` | weights and phase of the clips |
@@ -29,7 +31,7 @@ minute in a millisecond. `Wings` leaves its separate tasks to small classes of i
 | Class | Does |
 |---|---|
 | `AirSpace` | reads the world round the bird: heights, free ways, which chunks tick |
-| `Lookout` | what lies ahead: the climb over it, which way to turn aside, the edge |
+| `Lookout` | asks `Outlook` what lies ahead, and turns away from the edge of the ticking chunks |
 | `Approach` | the free side to land from |
 | `TakeOff` | the leap, or the way over an edge |
 | `Skid` | over the ground on its feet after a strike that kills |
@@ -85,11 +87,8 @@ must. There is no random number in any of it.
 Onto a circle it eases: from outside along a line that touches it, from inside on the
 one arc that does, so it rolls in once and stays.
 
-`Wings` looks ahead every fifth tick: a height-map read for every block along the curve it
-flies, and more only when something stands there. It climbs over what it can, turns aside
-from what it cannot, near a landing with something in front of it comes in from a free side.
-It turns aside at 0.65 of its steepest bank where that clears the thing and at its steepest
-where not, and it changes sides when the other one clears and the first no longer does.
+`Wings` looks ahead every fifth tick (see [Between trees and rock](#between-trees-and-rock)).
+Near a landing with something in front of it, it comes in from a free side.
 Chunks that do not tick are a wall to it: it turns away to stay four blocks short of them,
 and picks no landing place nearer to them than that. Near that edge it flies the turn
 ahead in its head every tick, with the roll it needs from its present bank and at its real
@@ -105,6 +104,23 @@ Where something stands round its landing place, a bird that has circled down to 
 come too low, flies out to an open side first: three turning circles off, where nothing
 stands under a glide of 0.3, the one most nearly ahead. If it finds no way in within its
 time it gives up and lands on the ground that was below it then; for a minute it does not try its ledge again.
+
+### Between trees and rock
+
+A look first reads the heights of up to 20 columns along the curve the bird flies. If nothing there
+reaches up to its way, that is all, and it is so nearly always. Otherwise its span decides. From 1.3 blocks on it goes over a
+wood, unless it is under the crowns already or its goal is; a smaller bird goes through.
+
+`Weave` finds the way through. It bends the bird's path ahead by 7 banks and some climbs for a second, goes on from
+the best 4 with a second bend, as a slalom needs it, and looks 2.4 seconds ahead in all. The bank comes with
+the roll the wings really have, so no way asks for more than the bird can fly. Along each way the body must have
+room, 0.3 blocks more than its size. A wing tip in the leaves, as the wings lie at that bank, and a close pass only
+cost: so a bird leans to slip through a gap. Of the free ways it takes the one that gets it nearest to its goal, and
+stays with the last one unless another is clearly better. In the thick of a wood it flies slower.
+
+Where no way is free it brakes along the longest curve that is, down to a flutter, turns on the spot to
+the side with the most room, a block and a half higher if need be, and flies off that way. So a trunk, a wall or a
+step holds it for no more than a second or two.
 
 ### How high and how steep
 
@@ -136,6 +152,9 @@ finds rising air on the way. Otherwise it blows only in a patch, by day and not 
 near the ground: there the bird beats until the air carries it.
 
 ### A dive
+
+It starts only on a free line. `Pilot.divesFree` flies the dive ahead, with the time it takes to tip over, and asks
+at each step whether the body has room there; if not, the hunter circles on until another line is free.
 
 `dive` folds the wings and points the lift, sideways and up together, to where the path
 has to bend: nose down there is little lift, and a bank alone would hardly turn it.
@@ -342,4 +361,4 @@ no wing passes through the body.
 | Sent | 60 bytes a second | one long every 3 ticks |
 
 Measured on an Apple M2 Pro. The physics allocates nothing, but for one copy of the bird for each look ahead near the edge of
-the ticking chunks.
+the ticking chunks and for each dive it flies ahead.

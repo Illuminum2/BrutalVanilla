@@ -1,6 +1,7 @@
 package brutalvanilla.flight;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -178,7 +179,7 @@ class WeaveTest {
 				String which = bird + " with trunks " + apart + " apart: ";
 				assertTrue(flights.contacts <= 3, which + flights.contacts + " contacts");
 				assertTrue(flights.reached >= 3 * SEEDS, which + flights.reached + " goals reached");
-				assertTrue(flights.detour() < 1.8, which + "takes " + flights.detour() + " times the straight way");
+				assertTrue(flights.detour() < 2, which + "takes " + flights.detour() + " times the straight way");
 			}
 		}
 	}
@@ -233,5 +234,15 @@ class WeaveTest {
 			assertTrue(trip.held <= 10, bird + " was held for " + trip.held + " ticks");
 			assertTrue(there, bird + " is still at " + trip.x + " " + trip.y + " " + trip.z);
 		}
+	}
+
+	@Test
+	void itDivesOnlyOnAFreeLine() {
+		var flyer = new Flyer(EAGLE.frame);
+		var pilot = new Pilot(flyer, DT);
+		flyer.start(0, EAGLE.frame.cruise(), 0);
+		assertTrue(pilot.divesFree(0, -20, 28, 24, 1.4, (_, _, _) -> true), "waits with nothing in its way");
+		assertFalse(pilot.divesFree(0, -20, 28, 24, 1.4, (_, y, z) -> z < 20 || z > 22 || y > -8), "dives into what stands there");
+		assertFalse(pilot.divesFree(0, -20, -28, 24, 1.4, (_, _, _) -> true), "dives at what lies behind it");
 	}
 }

@@ -9,6 +9,7 @@ import brutalvanilla.flight.Roaming;
 import java.util.Random;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -59,6 +60,9 @@ public final class Wings {
 	private static final double GLIDES_ON = 1.1;
 	/** Radians of bank from which it is turning. */
 	private static final double LEANS = 0.05;
+
+	/** Blocks a dive keeps off what it passes, down to so high over its goal. */
+	private static final double DIVES_CLEAR = 0.3, PASSES_BY = 3;
 
 	/** Ticks on its feet after which a flight that did not mean to land has. */
 	private static final int GROUNDED = 10;
@@ -433,6 +437,15 @@ public final class Wings {
 		round = null;
 		pilot.dive(at.x - mob.getX(), at.y - mob.getY(), at.z - mob.getZ(), speed);
 		step();
+	}
+
+	/** Whether a {@link #dive} from here gets to within {@code near} blocks of its goal with nothing in its way. */
+	boolean divesFree(Vec3 at, double speed, double near) {
+		AABB body = mob.getBoundingBox();
+		Vec3 way = at.subtract(mob.position());
+		return pilot.divesFree(way.x, way.y, way.z, speed, near, (x, y, z) -> mob.level().noCollision(mob,
+				// Low down it comes past what stands by its goal.
+				body.move(x, y, z).inflate(y - way.y > PASSES_BY ? DIVES_CLEAR : 0, 0, y - way.y > PASSES_BY ? DIVES_CLEAR : 0)));
 	}
 
 	/** It struck its prey out of a dive: from the next {@link #skid} on it comes down with it. */

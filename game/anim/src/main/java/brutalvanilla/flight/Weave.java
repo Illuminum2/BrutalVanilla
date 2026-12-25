@@ -113,6 +113,8 @@ final class Weave {
 	/** Whether something took its speed since its last look. */
 	private boolean stopped;
 	private double out, rises;
+	/** Whether it climbs meanwhile, towards a goal higher up. */
+	private boolean climbs;
 	/** Whether it has come to a stop for it, and the curve it flies until then, radians to the right for each block. */
 	private boolean stands;
 	private double curve;
@@ -168,6 +170,7 @@ final class Weave {
 		crowd = 0;
 		slow = Double.POSITIVE_INFINITY;
 		flutters = false;
+		climbs = false;
 		flyer.stopped();
 		stopped = false;
 	}
@@ -192,7 +195,7 @@ final class Weave {
 		double along = faces ? GETS_AWAY : -Math.min(BRAKES, forward / dt);
 		double spins = Math.min(SPINS, SWINGS / Math.max(1, forward));
 		double aside = stands ? Math.clamp(turn / 0.2, -spins, spins) * Math.max(1, forward) : curve * square(forward);
-		double rise = Math.clamp(((stands && rises > 0 ? RISES : 0) - flyer.up()) / 0.2, -GRAVITY, GRAVITY);
+		double rise = Math.clamp(((stands && rises > 0 ? RISES : climbs ? RISES / 2 : 0) - flyer.up()) / 0.2, -GRAVITY, GRAVITY);
 		rises -= stands ? flyer.up() * dt : 0;
 		flyer.settle(along, aside, rise, dt);
 		if (faces && forward > SLOW * flyer.frame().stall()) {
@@ -397,6 +400,7 @@ final class Weave {
 			// Off already on a way that is still free.
 			return;
 		}
+		climbs = to != null && to.y() > y + 1 && !taken(x, y + 1, z, half - MARGIN);
 		double wanted = to == null ? flyer.heading() : Math.atan2(x - to.x(), to.z() - z);
 		double least = Double.POSITIVE_INFINITY;
 		double pace = SLOW * flyer.frame().stall(), before = out;
