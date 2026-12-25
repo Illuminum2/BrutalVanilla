@@ -58,7 +58,7 @@ Each entry is either a source or animals.
 | Field | Type | Meaning | Example |
 |---|---|---|---|
 | `source` | source | food that is not a mob | `"grass"` |
-| `where` | list of zones | for a source: only there; for animals: where it takes them (required); `ground` and `shallows` only for a hunter with a ground mode | `["shallows"]` |
+| `where` | list of zones | for a source: only there; for animals: where it takes them (required); `ground`, `shallows` and `cliff` (prey on ledges) only for a hunter with a ground mode | `["shallows"]` |
 | `takes` | `"animal"` | it takes other mobs | |
 | `mass` | `[least, most]` kg | the prey it takes, by mass (required for animals) | `[1, 60]` |
 | `how` | catch method | rush, pursuit, ambush, stoop, dig, strike (see `style/profile.toml`) | `"ambush"` |

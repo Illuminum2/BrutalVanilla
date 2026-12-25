@@ -34,7 +34,7 @@ months = 12                     # estimate
 [[diet]]
 takes = "animal"
 mass = [1, 500]                 # estimate: hares and beavers to deer, elk calves and bison calves
-where = ["ground", "shallows"]
+where = ["ground", "shallows", "cliff"]   # chamois and ibex too, where it can reach them
 how = "pursuit"
 prefers = [{ kind = "hoofed" }]
 never = [{ kind = "carnivore" }]

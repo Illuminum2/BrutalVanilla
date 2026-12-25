@@ -134,6 +134,12 @@ public abstract class LabAnimal extends AnimatedMob {
 	}
 
 	@Override
+	protected boolean sureFooted() {
+		HuntRoutine.Profile profile = PreyProfiles.of(name(), form());
+		return profile != null && profile.refuges().contains("cliff");
+	}
+
+	@Override
 	protected Set<String> defences() {
 		HuntRoutine.Profile profile = PreyProfiles.of(name(), form());
 		return profile == null ? Set.of() : profile.defences();

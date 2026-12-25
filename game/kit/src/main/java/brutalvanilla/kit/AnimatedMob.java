@@ -205,6 +205,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable AnimRig airRig;
 	/** Server; null for an animal that does not tire on the ground. */
 	private final @Nullable Exertion exertion;
+	/** Server. */
+	private final SlopePace slope = new SlopePace();
 	private final Odometer odometer = new Odometer();
 	private final BodyTurn bodyTurn = new BodyTurn(this);
 	/** Server, made on its first flight; null for one that has not flown. */
@@ -637,8 +639,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		carried = getDeltaMovement();
 		super.aiStep();
 		carried = null;
-		if (exertion != null && !level().isClientSide() && runs()) {
-			exertion.tick(this, Math.hypot(getX() - xo, getZ() - zo) * TICKS_PER_SECOND);
+		if (!level().isClientSide() && runs()) {
+			double along = Math.hypot(getX() - xo, getZ() - zo);
+			slope.tick(this, along, getY() - yo);
+			if (exertion != null) {
+				exertion.tick(this, along * TICKS_PER_SECOND / slope.factor());
+			}
 		}
 	}
 
@@ -647,11 +653,16 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return !isInWater() && !isNoGravity() && !isPassenger() && getControllingPassenger() == null;
 	}
 
-	/** However fast it is asked to go, a tired animal runs no faster than it still can. */
+	/** However fast it is asked to go, a tired animal runs no faster than it still can, and any slower up a slope. */
 	@Override
 	public void setSpeed(float speed) {
-		super.setSpeed(exertion == null || !runs() ? speed
-				: Math.min(speed, (float) (speedModifier(exertion.top()) * getAttributeValue(Attributes.MOVEMENT_SPEED))));
+		if (runs()) {
+			double most = exertion == null ? speed
+					: Math.min(speed, speedModifier(exertion.top()) * getAttributeValue(Attributes.MOVEMENT_SPEED));
+			super.setSpeed((float) (most * Math.sqrt(slope.factor())));
+		} else {
+			super.setSpeed(speed);
+		}
 	}
 
 	/**
@@ -1532,6 +1543,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Server: its mass in kilograms by its plan, null where that is not known: others then judge it by its box. */
 	public @Nullable Double kilograms() {
 		return null;
+	}
+
+	/** Server: whether it is at home on cliffs by its plan (its zone {@code cliff}): a slope hardly slows it. */
+	protected boolean sureFooted() {
+		return false;
 	}
 
 	/** Server: how its plan says it defends itself in the form it has ({@code defence}); empty where that is not known. */

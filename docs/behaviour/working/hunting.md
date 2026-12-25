@@ -51,6 +51,31 @@ in its alert or runs from it, or it still answers an alarm whose caller's
 ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and
 swimmers; fliers and vanilla animals never spot).
 
+## The ground on its way
+
+A hunter uses the ground through `HuntWay` (`:kit`); on the flat with nothing in the way all of this comes out as a run
+straight at its prey.
+
+**From which side.** A stalk within 24 blocks of its prey asks `Approach` (`:anim`) for the best of 16 sides. A side
+counts when the hunter can run its last stretch and stop there, and scores by being above the prey, out of its sight,
+behind the way it looks, with no edge behind the prey that the hunter would run over; blocks and climbing on the way
+there cost it, an ambusher little and a pursuer four times as much. It leaves the straight way only for a side that is
+clearly better, goes there in up to a handful of legs, and then strikes from there. It looks again once the prey moved
+3 blocks or after 10 s, 2 s after the last look at the soonest. After 40 s of going round in one hunt, or where the path there is twice
+the straight line, it goes at its prey from where it is.
+The hunt's reason says the side ("stalks the chamois from above"). A prey's refuge is no part of the score yet. Prey of the zone `cliff` is hunted
+like any other: steep rock saves it where a hunter cannot follow, not by a rule of the food web.
+
+**A straight run.** Once a think it follows the ground (`Footway`) under both its sides to where running prey will be,
+else to the prey itself. Where that carries it, over steps of a block and slopes too, it runs straight and jumps each
+step just before it; the game searches a path only where not. A rush always keeps to paths.
+
+**The leap** goes up or down a slope and off a ledge onto the prey, in a bow, and never out over a drop of more than 3
+blocks. From above it leaps from `strike_within` blocks across, however far down its prey stands. No stalk pounces
+across a gap it would fall into.
+
+All its weights are provisional.
+
 ## A badly hurt hunter
 
 A ground hunter hit in its hunt or at its kill, or within 30 seconds after it, with a third of its health or less left has
@@ -104,7 +129,7 @@ the pose of its creeping clip and does not stand up (`AnimatedMob.holdGait`; any
 nothing looks about and lowers its head in turns (`HeadTurns`: up 4 to 8 s, down 8 to 20 s, estimates after
 hauled-out seals), so the stalk gets on in steps; what makes it start or flee puts the head up at once. An animal
 shut in its shell or ball looks at nothing.
-Holding still does not count toward the hunt's time, but once a stalk has come no block nearer for 25 s, as at prey that walks on faster than the hunter creeps, the hunter runs at the
+A stalk does not count toward the hunt's time, so a slow creeper gets to its prey over a long or steep way too; but once a stalk has come no block nearer for 25 s, as at prey that walks on faster than the hunter creeps, the hunter runs at the
 prey from where it is. Prey farther off than its chase goes it gives up and leaves alone for 30 s. The whole stalk ends after 3 minutes
 (all provisional). So its prey spots it only through another animal
 that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
@@ -155,7 +180,8 @@ the others read; the lowest id of several mates is followed, and a hunt
 already under way is not changed. The one that lands the blow makes the kill;
 the mates that were on that prey eat from the same carcass. Each runs to a
 place of its own beside the prey, one and a half bodies' widths from the next, in the order in which they
-run, so that they do not run in each other. No plan names a
+run, so that they do not run in each other. On a slope the one that is highest up runs to a place 5 blocks above the prey and
+comes down on it from there. No plan names a
 role, a smallest group or prey that needs a group, so there are none.
 
 ## Strike at prey beside a feed

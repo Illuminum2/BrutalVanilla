@@ -28,7 +28,7 @@ months = 10                     # estimate
 [[diet]]
 takes = "animal"
 mass = [1, 60]                  # estimate: hares and marmots to roe deer and red deer calves
-where = ["ground"]
+where = ["ground", "cliff"]     # chamois are a main prey of the lynx in the Alps
 how = "ambush"
 prefers = [{ kind = "hoofed" }]
 never = [{ kind = "carnivore" }]

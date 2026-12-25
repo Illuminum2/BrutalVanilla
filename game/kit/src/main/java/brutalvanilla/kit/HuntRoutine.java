@@ -334,11 +334,17 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			if (profile.refuges().contains("air") && !hunt.zones().contains("air")) {
 				return "that would fly off";
 			}
-			if (!hunt.zones().containsAll(profile.refuges())) {
+			// Steep rock is walked: there the ground itself decides who gets away.
+			if (profile.refuges().stream().anyMatch(zone -> !zone.equals("cliff") && !hunt.zones().contains(zone))) {
 				need *= 1.5;
 			}
 		}
 		return speed >= need * profile.speed() ? null : "too fast for it";
+	}
+
+	/** Whether it takes prey from an ambush, so that a long way round to a better side pays. */
+	boolean ambushes() {
+		return hunt.diet().stream().anyMatch(d -> d.how() == How.AMBUSH);
 	}
 
 	private boolean prefers(Prey prey) {

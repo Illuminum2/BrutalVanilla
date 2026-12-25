@@ -55,7 +55,7 @@ where = ["shallows"]            # fishes standing at a rapid (behaviours.fish); 
 [[diet]]
 takes = "animal"
 mass = [1, 250]                 # estimate: fish and marmots to deer and calves
-where = ["ground", "shallows"]
+where = ["ground", "shallows", "cliff"]   # estimate: a chamois now and then
 how = "rush"
 prefers = [{ mob = "red_deer" }]
 
