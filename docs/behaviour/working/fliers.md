@@ -71,7 +71,11 @@ and in a clear line, a hunt takes the place of soaring; a due rest and
 carrion in reach come first. It gets about 20 blocks above the prey,
 circles there while no line down is clear, wide enough for its body and
 flat enough to turn into, and dives with folded wings,
-following prey that runs. It strikes when its feet reach the prey. It
+following prey that runs, up to the last 0.35 seconds: then its feet are out and
+it no longer turns, so prey that jinks late gets away. Prey with its head up notices the dive within 16 blocks, any
+other within 4, and flees in that tick (`rushedBy`), but runs only once the eagle is within
+its plan's `threat_within`. It strikes when its feet reach the prey, 0.7 blocks
+out of its body (`REACH`, which decides how often prey gets away). It
 breaks a dive off when the prey is gone, gets where its diet does not take
 it (water, a burrow, a tree), is under cover or too fast, or when something is in
 its way, and then pulls out and climbs away. So it does after a hit that did not

@@ -130,6 +130,14 @@ public final class StoopDriver {
 	private static final double FULL = 12;
 	/** Prey up to so many times its own weight dies of it: an estimate, as golden eagles do kill marmots in a stoop. */
 	private static final double FELLS = 1.5;
+	/** Blocks at which prey notices a dive that sees it come, and that hears only the rush of the wings. Estimates. */
+	private static final double SEEN = 16, HEARD = 4;
+	/** How far prey may lower its head, in degrees, to still see what comes from above. */
+	private static final float HEAD_UP = 25;
+	/** Seconds before it strikes from which on it no longer follows its prey: its feet are out and its wings wide. */
+	private static final double COMMITS = 0.35;
+	/** Blocks its feet reach out of its body into its prey's: how often prey that jinks gets away hangs on it. */
+	private static final double REACH = 0.7;
 	/** Seconds ahead on its way that must be loaded. */
 	private static final double LOADED = 1;
 	private static final String HIT = "hit";
@@ -156,6 +164,8 @@ public final class StoopDriver {
 	/** Times since its last blow that it came down on its prey and had to go round again. */
 	private int misses;
 	private double nearest;
+	/** Where it comes down, once it no longer follows its prey; null before. */
+	private @Nullable Vec3 commits;
 	private boolean struck, killed;
 	private @Nullable Vec3 kill;
 	/** What lies there. */
@@ -179,6 +189,9 @@ public final class StoopDriver {
 		this.profiles = profiles;
 		this.site = site;
 		this.random = random;
+		// Up on its circle it is no more than any bird up there; diving it is a threat to all it could take.
+		mob.showHunt(other -> false, other -> phase == Phase.DIVE && !killed && notices(other) && takes(other), other -> false,
+				other -> false, other -> true);
 		runIn = new RunIn(plan.height(), (Plan.LEAST + Plan.MOST) / 2, FACES);
 		hitTicks = AnimatedMob.ticks(mob.rig().clip(routine.hunt().finish()).marks().get(HIT));
 	}
@@ -372,6 +385,7 @@ public final class StoopDriver {
 			dived = true;
 			struck = false;
 			nearest = Double.POSITIVE_INFINITY;
+			commits = null;
 			reason = "stoops at the " + name(target);
 			return dive(target, true, null);
 		}
@@ -398,7 +412,7 @@ public final class StoopDriver {
 	/** On down, or up again: after its strike, or when it cannot get there. */
 	private boolean dive(LivingEntity target, boolean alive, @Nullable String refused) {
 		double distance = aim(target).distanceTo(mob.position());
-		if (alive && distance <= (mob.getBbWidth() + target.getBbWidth()) / 2 + 1 && mob.hasLineOfSight(target)) {
+		if (alive && distance <= (mob.getBbWidth() + target.getBbWidth()) / 2 + REACH && mob.hasLineOfSight(target)) {
 			strike(target);
 			if (killed) {
 				reason = "skids on with its kill";
@@ -413,7 +427,13 @@ public final class StoopDriver {
 			if (mob.action() == null && !mob.hasWaiting() && distance <= mob.wings().speed() * hitTicks / SECOND) {
 				mob.play(routine.hunt().finish());
 			}
-			mob.wings().dive(meets(target), plan.dive);
+			if (target instanceof AnimatedMob animal && commits == null && notices(target)) {
+				animal.rushedBy(mob);
+			}
+			if (commits == null && distance <= mob.wings().speed() * COMMITS) {
+				commits = meets(target);
+			}
+			mob.wings().dive(commits == null ? meets(target) : commits, plan.dive);
 			return true;
 		}
 		if (mob.action() != null) {
@@ -427,6 +447,19 @@ public final class StoopDriver {
 		reason = over + ", climbing out";
 		mob.wings().coast();
 		return true;
+	}
+
+	/** Whether that animal could notice its dive now: it has its head up, or hears it. */
+	private boolean notices(LivingEntity other) {
+		double off = other.distanceTo(mob);
+		boolean headUp = other.getXRot() < HEAD_UP && !other.isSleeping()
+				&& !(other instanceof AnimatedMob animal && animal.action() != null && animal.action().claims().contains("head"));
+		return off <= (headUp ? SEEN : HEARD);
+	}
+
+	private boolean takes(LivingEntity other) {
+		Prey seen = other == prey ? null : sense(other);
+		return other == prey || seen != null && routine.refuses(seen) == null;
 	}
 
 	private void strike(LivingEntity target) {
