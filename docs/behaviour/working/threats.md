@@ -61,7 +61,8 @@ to the threat at the pace of any other turn, looking back at it, and only then s
 Its reach is measured from its middle back to the hooves, and the hit
 lands only on what is behind its middle at the mark: a threat that has
 got round to its front is missed. It turns no further once the strike has begun.
-A kick that goes forward (the ostrich's) needs no `behind`.
+A kick that goes forward (the ostrich's) needs no `behind`. It stands for it, as the kick takes the
+leg it runs on, so a wolf at a full run often gets past before the hit.
 
 A charge that something stops goes on by a path round it, also while the threat is
 out of sight. So does one with a deep drop, lava or the like on its straight way; with

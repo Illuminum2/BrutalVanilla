@@ -46,9 +46,17 @@ public final class YoungRaidGameTest {
 		struckSoon(helper, new Scene(helper, Species.MUSK_OX, 60, 2, 12));
 	}
 
+	/** It stands to kick, so a wolf at a full run often gets past: it kicks soon, and one of its kicks lands in the end. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48)
 	public void anOstrichGoesForWolvesAtItsChickThoughThatRuns(GameTestHelper helper) {
-		struckSoon(helper, new Scene(helper, Species.COMMON_OSTRICH, 300, 0, 12));
+		Scene scene = new Scene(helper, Species.COMMON_OSTRICH, 300, 0, 12);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(scene.hunted > 0 && scene.mother.action() != null
+						&& scene.mother.action().name().equals("attack"), "no kick" + scene.trace))
+				.thenExecute(() -> helper.assertTrue(helper.getTick() - scene.hunted <= SOON,
+						"kicked " + (helper.getTick() - scene.hunted) + " ticks after the hunt began" + scene.trace))
+				.thenWaitUntil(() -> helper.assertTrue(scene.blows > 0, "no wolf struck" + scene.trace))
+				.thenSucceed();
 	}
 
 	/** The first bite kills: she drives the wolves off its body all the same. */
