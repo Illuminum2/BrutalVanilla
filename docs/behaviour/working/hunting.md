@@ -44,7 +44,7 @@ stoop, from 12 blocks a second, a bird's hit on prey up to 1.5 times its weight,
 place, where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey is gone, out of reach,
 [closed in its armour](threat-answers.md#armour), past `chase_max` or its time, and then leaves that animal alone for 30
-seconds; a hit ends the hunt too. The 30 seconds are provisional. A plan
+seconds; a hit ends the hunt too, but not a blow by the prey it holds. The 30 seconds are provisional. A plan
 that `ends` by `spotted` also gives up its stalk (not its chase) once the
 prey has spotted it, also from strike range: the prey looks at the hunter
 in its alert or runs from it, or it still answers an alarm whose caller's
@@ -63,7 +63,17 @@ there cost it, an ambusher little and a pursuer four times as much. It leaves th
 clearly better, goes there in up to a handful of legs, and then strikes from there. It looks again once the prey moved
 3 blocks or after 10 s, 2 s after the last look at the soonest. After 40 s of going round in one hunt, or where the path there is twice
 the straight line, it goes at its prey from where it is.
-The hunt's reason says the side ("stalks the chamois from above"). A prey's refuge is no part of the score yet. Prey of the zone `cliff` is hunted
+The hunt's reason says the side ("stalks the chamois from above").
+
+**Prey that fights back** is not met face to face: prey bold by 0.5 or more, of a third of the hunter's weight or more
+and armed with more than its group (`Profile.fightsBack`). Being behind it counts more than twice as much, so the
+hunter goes round it on level ground too, and looks again once it turned 60 degrees. Within `strike_within` it does not
+crouch to leap while the prey faces it, head up and within 60 degrees; it waits there for the prey to look away or
+lower its head, and breaks its crouch off if the prey turns to it before the leap.
+
+**The refuge.** For prey whose `refuges` name the cliff or the water, a side between the prey and that counts more:
+ground 6 or 12 blocks off that rises 0.7 blocks a block or more, or water there. Refuge all round the prey is none to
+cut it off from. A burrow, a den or a climbing tree is no part of it: to find one takes a search. Prey of the zone `cliff` is hunted
 like any other: steep rock saves it where a hunter cannot follow, not by a rule of the food web.
 
 **A straight run.** Once a think it follows the ground (`Footway`) under both its sides to where running prey will be,
@@ -120,11 +130,15 @@ A game may have a hunting cat in the
 not go by this yet). While one stalks, every animal its diet takes counts it
 as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 #385): a third of the distance it senses other threats at, and not at all
-with its head down, eating or asleep. The third is provisional. While its
-own prey could notice it, the hunter holds still, and nobody sees it then
-(`HuntDriver`, after the owner on #385): while the prey stands with its head up and turned within 60 degrees of
-the hunter (`AnimatedMob.watches`), but for 8 s on end at most, as long as a head stays up. It creeps on while the prey walks,
-feeds, sleeps or looks elsewhere, and strikes at once if the prey comes within 4 blocks. Frozen, it stays in
+with its head down, eating or asleep. The third is provisional.
+
+A stalk has three paces (`StalkPace` in `:anim`, `HuntDriver`). It walks, in the plan's `walk`, while its prey cannot
+see it: something solid stands between them, the prey's head is down, or it looks more than 100 degrees away. In the
+open it creeps, in its `approach` gait. Within 12 blocks it holds still, and nobody sees it then, while the prey stands
+with its head up and turned within 60 degrees of it (`AnimatedMob.watches`, after the owner on #385), but for 8 s on
+end at most, as long as a head stays up. It holds still at once; every other change waits until the pace is a second
+old. It strikes at once if the prey comes within 4 blocks, unless that [fights back](#the-ground-on-its-way). Frozen, it
+stays in
 the pose of its creeping clip and does not stand up (`AnimatedMob.holdGait`; any gait can be held so). An animal that rests its head in no work and minds
 nothing looks about and lowers its head in turns (`HeadTurns`: up 4 to 8 s, down 8 to 20 s, estimates after
 hauled-out seals), so the stalk gets on in steps; what makes it start or flee puts the head up at once. An animal

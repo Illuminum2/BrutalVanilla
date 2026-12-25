@@ -96,8 +96,18 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 		}
 	}
 
-	/** Its approach unseen, and the clip it strikes with from {@code strikeWithin} blocks. */
-	public record Stalk(Gait approach, String strike, double strikeWithin, boolean endsSpotted) {
+	/**
+	 * Its approach, and the clip it strikes with from {@code strikeWithin} blocks.
+	 *
+	 * @param approach how it creeps in the open
+	 * @param unseen   how it goes while its prey cannot see it
+	 */
+	public record Stalk(Gait approach, String strike, double strikeWithin, boolean endsSpotted, Gait unseen) {
+		/** One that creeps all the way. */
+		public Stalk(Gait approach, String strike, double strikeWithin, boolean endsSpotted) {
+			this(approach, strike, strikeWithin, endsSpotted, approach);
+		}
+
 		/** One whose plan does not end by {@code spotted}. */
 		public Stalk(Gait approach, String strike, double strikeWithin) {
 			this(approach, strike, strikeWithin, false);
@@ -106,6 +116,8 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 
 	/** Provisional: the share of its threats' range within which an animal sees one that stalks it (#385). */
 	private static final double STALK_SEEN = 1.0 / 3;
+	/** Provisional: how bold prey is that fights back, and the least share of the hunter's mass it then must have. */
+	private static final double FIGHTS_BACK = 0.5, HURTS = 1.0 / 3;
 
 	/**
 	 * Blocks within which prey that senses a threat at {@code range} sees a hunter that stalks it. With its head down,
@@ -182,6 +194,14 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 		 */
 		public boolean givesWayTo(Profile other) {
 			return mass <= other.mass && (bold < other.bold || defences.stream().allMatch("group"::equals));
+		}
+
+		/**
+		 * Whether a hunter of this mass must not meet it face to face: it is bold, armed with more than its group, and big
+		 * enough to hurt it.
+		 */
+		public boolean fightsBack(double hunter) {
+			return bold >= FIGHTS_BACK && mass >= HURTS * hunter && !defences.stream().allMatch("group"::equals);
 		}
 	}
 
