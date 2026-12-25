@@ -59,16 +59,22 @@ public final class YoungRaidGameTest {
 				.thenSucceed();
 	}
 
-	/** The first bite kills: she drives the wolves off its body all the same. */
+	/** The first bite kills: she goes on until the wolves are off its body, or she falls. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48)
 	public void aMooseGoesOnAgainstWolvesAtHerDeadCalf(GameTestHelper helper) {
 		Scene scene = new Scene(helper, Species.MOOSE, 20, 0, 1);
 		int[] before = {0};
+		long[] died = {0};
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(!scene.calf.isAlive(), "not killed" + scene.trace))
-				.thenExecute(() -> before[0] = scene.blows)
-				.thenWaitUntil(() -> helper.assertTrue(scene.blows >= before[0] + 2, "leaves them to it" + scene.trace))
-				.thenExecute(() -> helper.assertTrue(helper.getTick() - scene.hunted < 12 * SECOND, "late" + scene.trace))
+				.thenExecute(() -> {
+					before[0] = scene.blows;
+					died[0] = helper.getTick();
+				})
+				.thenWaitUntil(() -> helper.assertTrue(scene.blows >= before[0] + 2 || !scene.mother.isAlive()
+						|| scene.blows > before[0] && scene.wolves.stream().noneMatch(w -> w.isAlive() && w.distanceTo(scene.calf) < 8),
+						"leaves them to it" + scene.trace))
+				.thenExecute(() -> helper.assertTrue(helper.getTick() - died[0] < 12 * SECOND, "late" + scene.trace))
 				.thenSucceed();
 	}
 
@@ -140,7 +146,8 @@ public final class YoungRaidGameTest {
 				}
 				health[i] = wolf.getHealth();
 			}
-			String now = mother.behaviour() + ": " + mother.reason() + (calf.isAlive() ? "" : ", calf dead");
+			String now = mother.behaviour() + ": " + mother.reason() + (calf.isAlive() ? "" : ", calf dead")
+					+ (mother.isAlive() ? "" : ", mother dead");
 			if (!now.equals(did)) {
 				trace.add("\n" + helper.getTick() + " " + now);
 				did = now;

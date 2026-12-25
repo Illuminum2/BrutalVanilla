@@ -2195,9 +2195,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */
 	private void sense(double range) {
 		boolean down = headDown() || turns.down();
-		// Without an alert's memory, what it is answering stays in mind while in sight, whatever that does now.
+		// Without an alert's memory, what it is answering stays in mind while in sight, whatever that does now. Not a player,
+		// who is a threat until trusted or offering food.
 		LivingEntity held = response != null && response != Response.FLEE && plan.threats() != null
-				&& plan.threats().alert() == null ? threat : null;
+				&& plan.threats().alert() == null && !(threat instanceof Player) ? threat : null;
 		LivingEntity nearest = null;
 		double best = range;
 		List<LivingEntity> around = mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range));

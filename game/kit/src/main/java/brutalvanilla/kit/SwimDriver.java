@@ -1818,7 +1818,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/**
 	 * The height of its feet while it sleeps in the water: one that dives lies on the floor under it, unless that is
-	 * deeper than it looks. Without a bed there it sleeps afloat.
+	 * deeper than it looks. Without a bed there it sleeps afloat, one with gills at its depth.
 	 */
 	private double bedY() {
 		if (!routine.dives() || routine.rest().ashore() != null) {
@@ -1832,7 +1832,7 @@ public final class SwimDriver implements AnimalRoutine {
 				return pos.getY() + floor.max(Direction.Axis.Y);
 			}
 		}
-		return Double.POSITIVE_INFINITY;
+		return routine.gills() ? mob.getY() : Double.POSITIVE_INFINITY;
 	}
 
 	private boolean eatsAt(BlockPos pos) {

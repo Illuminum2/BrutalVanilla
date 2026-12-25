@@ -342,11 +342,11 @@ public final class GroundFlee {
 
 	/** Whether a way leads away from {@code danger}, as far as a few points tell; without one it is cornered for a while. */
 	boolean hasWay(Plan run, Vec3 danger) {
-		if (mob.tickCount < corneredUntil || !mob.onGround() && !mob.isInLiquid()) {
+		cornered &= mob.tickCount < corneredUntil;
+		if (cornered || !mob.onGround() && !mob.isInLiquid()) {
 			// No path starts in the air, as after a blow.
 			return !cornered;
 		}
-		cornered = false;
 		for (int i = 0; i < WAYS; i++) {
 			Vec3 to = wayFrom(mob, run.distance(), danger);
 			Path path = to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1);
