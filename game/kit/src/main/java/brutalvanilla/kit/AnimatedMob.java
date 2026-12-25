@@ -154,6 +154,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * pushing against it, and how far above or below it still meets one.
 	 */
 	private static final double BITE = 0.1, ROOM = 0.25, STRIKE_HEIGHT = 1;
+	/** Degrees to each side of its head within which it watches. Provisional. */
+	private static final float WATCHED = 60;
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
@@ -1269,8 +1271,18 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Whether its head is turned to the other, as close as it turns before a display. */
 	boolean looksAt(Entity other) {
+		return headOff(other) <= 20;
+	}
+
+	/** Whether it could notice a stalker now: it stands with its head up and turned to the stalker's side. */
+	public boolean watches(Entity other) {
+		return headUp() && !isMoving() && getNavigation().isDone() && headOff(other) <= WATCHED;
+	}
+
+	/** Degrees between where its head points and the other. */
+	private float headOff(Entity other) {
 		float want = (float) (Mth.atan2(other.getZ() - getZ(), other.getX() - getX()) * Mth.RAD_TO_DEG) - 90.0F;
-		return Math.abs(Mth.wrapDegrees(want - getYHeadRot())) <= 20;
+		return Math.abs(Mth.wrapDegrees(want - getYHeadRot()));
 	}
 
 	/** Server: what its group sees of its flight ({@link HerdEscape}), null while it does not flee. Not saved. */
