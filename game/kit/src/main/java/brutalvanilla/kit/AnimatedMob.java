@@ -138,6 +138,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Long> DATA_GESTURE_START =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
+	/** The gait whose pose it holds at rest, by {@link AnimRig#indexOf} + 1; 0 for none. */
+	private static final EntityDataAccessor<Byte> DATA_HELD_GAIT =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	/** The wool's {@link DyeColor} as its id + 1; 0 for none, the coat as painted. */
 	private static final EntityDataAccessor<Byte> DATA_DYE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
@@ -154,6 +157,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * pushing against it, and how far above or below it still meets one.
 	 */
 	private static final double BITE = 0.1, ROOM = 0.25, STRIKE_HEIGHT = 1;
+	/** Degrees to each side of its head within which it watches. Provisional. */
+	private static final float WATCHED = 60;
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
@@ -494,11 +499,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Blocks from the middle of a body to its outside in this direction. */
 	private static double extent(Entity body, Vec3 towards) {
-		if (!(body instanceof AnimatedMob animal)) {
-			return body.getBbWidth() / 2;
-		}
-		double angle = Mth.atan2(-towards.x, towards.z) - Math.toRadians(animal.yBodyRot);
-		return Math.min(animal.bodyLength() / 2 / Math.abs(Math.cos(angle)), animal.getBbWidth() / 2 / Math.abs(Math.sin(angle)));
+		return body instanceof AnimatedMob animal ? extent(animal.bodyLength(), animal.getBbWidth(), animal.yBodyRot, towards)
+				: body.getBbWidth() / 2;
+	}
+
+	/** The same for a body so long and wide that lies or stands with this yaw. */
+	static double extent(double length, double width, float yaw, Vec3 towards) {
+		double angle = Mth.atan2(-towards.x, towards.z) - Math.toRadians(yaw);
+		return Math.min(length / 2 / Math.abs(Math.cos(angle)), width / 2 / Math.abs(Math.sin(angle)));
 	}
 
 	/** Both sides: blocks per second it climbs at now, at its fastest or at its ease. */
@@ -533,6 +541,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.define(DATA_GESTURE, (byte) 0);
 		entityData.define(DATA_GESTURE_START, 0L);
 		entityData.define(DATA_CARRIED, "");
+		entityData.define(DATA_HELD_GAIT, (byte) 0);
 		entityData.define(DATA_DYE, (byte) 0);
 		entityData.define(DATA_SURFACE, (byte) 0);
 		entityData.define(DATA_FLIGHT, FlightSignal.NONE);
@@ -568,6 +577,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			}
 			return;
 		}
+		if (tickCount > gaitHeldUntil && heldGait() != null) {
+			entityData.set(DATA_HELD_GAIT, (byte) 0);
+		}
 		Clip action = action();
 		if (action != null) {
 			travel(action, now);
@@ -589,6 +601,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			waiting = null;
 			begin(next);
 		}
+	}
+
+	/** Server: the age until which it holds its gait's pose. */
+	private int gaitHeldUntil;
+
+	/** Server: it keeps to this gait and stays in its pose where it stops; lets go unless asked again each tick. */
+	void holdGait(Clip gait) {
+		entityData.set(DATA_HELD_GAIT, (byte) (rig.indexOf(gait) + 1));
+		gaitHeldUntil = tickCount + 1;
+	}
+
+	/** Both sides: the gait whose pose it holds at rest, null for none. */
+	public @Nullable Clip heldGait() {
+		int id = entityData.get(DATA_HELD_GAIT);
+		return id == 0 ? null : rig.clips().get(id - 1);
 	}
 
 	/** Its movement before the game drops what is left of a slow one; null outside {@link #aiStep}. */
@@ -1271,8 +1298,18 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Whether its head is turned to the other, as close as it turns before a display. */
 	boolean looksAt(Entity other) {
+		return headOff(other) <= 20;
+	}
+
+	/** Whether it could notice a stalker now: it stands with its head up and turned to the stalker's side. */
+	public boolean watches(Entity other) {
+		return headUp() && !isMoving() && getNavigation().isDone() && headOff(other) <= WATCHED;
+	}
+
+	/** Degrees between where its head points and the other. */
+	private float headOff(Entity other) {
 		float want = (float) (Mth.atan2(other.getZ() - getZ(), other.getX() - getX()) * Mth.RAD_TO_DEG) - 90.0F;
-		return Math.abs(Mth.wrapDegrees(want - getYHeadRot())) <= 20;
+		return Math.abs(Mth.wrapDegrees(want - getYHeadRot()));
 	}
 
 	/** Server: what its group sees of its flight ({@link HerdEscape}), null while it does not flee. Not saved. */
@@ -1356,6 +1393,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			AnimRig moves = movingRig();
 			animPlayer.moveBy(moves, moves == waterRig && !onGround());
 		}
+		animPlayer.holdGait(heldGait());
 		return animPlayer;
 	}
 

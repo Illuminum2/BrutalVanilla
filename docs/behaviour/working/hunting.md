@@ -83,15 +83,17 @@ not go by this yet). While one stalks, every animal its diet takes counts it
 as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 #385): a third of the distance it senses other threats at, and not at all
 with its head down, eating or asleep. The third is provisional. While its
-own prey has its head up, the hunter holds still, and nobody sees it then
-(`HuntDriver`, the owner on #385). It creeps on once the prey lowers its head, eats or
-sleeps, and strikes at once if the prey comes within 4 blocks. An animal that rests its head in no work and minds
+own prey could notice it, the hunter holds still, and nobody sees it then
+(`HuntDriver`, after the owner on #385): while the prey stands with its head up and turned within 60 degrees of
+the hunter (`AnimatedMob.watches`), but for 8 s on end at most, as long as a head stays up. It creeps on while the prey walks,
+feeds, sleeps or looks elsewhere, and strikes at once if the prey comes within 4 blocks. Frozen, it stays in
+the pose of its creeping clip and does not stand up (`AnimatedMob.holdGait`; any gait can be held so). An animal that rests its head in no work and minds
 nothing looks about and lowers its head in turns (`HeadTurns`: up 4 to 8 s, down 8 to 20 s, estimates after
 hauled-out seals), so the stalk gets on in steps; what makes it start or flee puts the head up at once. An animal
 shut in its shell or ball looks at nothing.
-Holding still does not count toward the hunt's time, but a stalk that comes no block nearer for 25 s (its prey may have strolled off meanwhile) ends, and the hunter
-leaves that prey alone for 30 s; one whose strike is a run (the polar bear's) rushes the prey instead. The whole stalk ends after 3 minutes
-(both provisional). So its prey spots it only through another animal
+Holding still does not count toward the hunt's time, but once a stalk has come no block nearer for 25 s, as at prey that walks on faster than the hunter creeps, the hunter runs at the
+prey from where it is. Prey farther off than its chase goes it gives up and leaves alone for 30 s. The whole stalk ends after 3 minutes
+(all provisional). So its prey spots it only through another animal
 that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
 (32) from 10. A swimmer ashore that lies for a minute and more in a clip that holds its head, such as the seal's basking, dozes in its
 sleep's clip for the turns its head is down; fliers and vanilla
@@ -201,6 +203,13 @@ a player) has a kill all the same.
 
 - **Eaten:** it gets evenly smaller over all meals of the kill, down to 0.4
   of its size, and shrinks away within a second after the last bite.
+- **Eaten from its edge** (`KillStand`): a hunter on land stands so far off
+  that its mouth, as its eating clip has it, is at the edge of the carcass on
+  the side it is on, by the length and width of both. It eats from there as
+  it comes, and steps back first from a kill it stands over. Where it gets no
+  nearer in three tries it eats from where it is within `AT_FOOD`. A swimmer
+  has a rule of its own (`WaterHuntDriver.atKill`), and an eater of carrion
+  goes by the distance to the middle only (`AT_FOOD`).
 - **Left:** it lies while the hunter that owns it lives within 64 blocks,
   or an animal within 8 blocks goes for it as carrion. Such a comer eats it
   up in 60 seconds. One that nobody keeps for 60 seconds shrinks away. All

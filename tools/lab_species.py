@@ -310,7 +310,8 @@ def grip(mob):
 def mouths(mob):
     """Where the mouth of an animal is in each clip its plan feeds with, as the kit takes it."""
     plan = bc.load_toml(bc.ROOT / "mobs" / mob / "behaviour.toml")
-    clips = sorted({b["feed"]["action"] for b in bc.merged_behaviours(plan, bc.Vocab(bc.ROOT)).values() if "action" in b.get("feed", {})})
+    behaviours = bc.merged_behaviours(plan, bc.Vocab(bc.ROOT)).values()
+    clips = sorted({b[slot]["action"] for b in behaviours for slot in ("feed", "eat") if "action" in b.get(slot, {})})
     return "".join(f'.eating("{clip}", {low.height:.3f}F, {low.ahead:.3f}F, {high.height:.3f}F, {high.ahead:.3f}F)'
                    for clip, (low, high) in body_heights.eating(mob, clips).items())
 

@@ -53,6 +53,8 @@ public final class HuntDriver {
 	private static final int MAX_STALK = 180 * 20;
 	/** Ticks a stalk goes on without coming a block nearer; shortcut: provisional. */
 	private static final int STALLED = 25 * 20;
+	/** Ticks it holds still at most for prey that watches: as long as a head stays up in turns ({@link HeadTurns}). */
+	private static final int FREEZE = 8 * 20;
 	private static final String NO_NEARER = "no nearer for " + STALLED / 20 + " s";
 	/** Ticks after the crouch between which every {@code pounce} clip has the body in the air. */
 	private static final int LEAP_FROM = 4, LEAP_TO = 14;
@@ -96,8 +98,9 @@ public final class HuntDriver {
 	private final GroundSite site;
 	/** The hunt under way; null without one. */
 	private @Nullable Phase phase;
-	/** Whether its stalk holds still, as its prey has its head up. */
+	/** Whether its stalk holds still, as its prey watches, and the ticks that one has watched on end. */
 	private boolean frozen;
+	private int watched;
 	private @Nullable LivingEntity prey;
 	private boolean killed;
 	private boolean playing;
@@ -116,6 +119,7 @@ public final class HuntDriver {
 	private @Nullable Seen kill;
 	private final Remains body;
 	private final MealPlace place;
+	private final KillStand stand;
 	private int killTries;
 	/** Whether it chose where to eat this kill, the place it carries it to, and the walks it made there. */
 	private boolean decided;
@@ -152,6 +156,7 @@ public final class HuntDriver {
 		random = new Random(seed);
 		body = new Remains(mob);
 		place = new MealPlace(mob);
+		stand = new KillStand(mob);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, routine.eatKill().name()),
 				behaviour -> routine.eatKill().hold().sample(random));
 		mob.showHunt(other -> (phase == Phase.STALK || phase == Phase.POUNCE && !leaps()) && takes(other),
@@ -411,6 +416,7 @@ public final class HuntDriver {
 		last = mob.position();
 		began = mob.tickCount;
 		held = 0;
+		watched = 0;
 		farthest = Double.POSITIVE_INFINITY;
 		limit = hunt.time().sample(random);
 		pathless = 0;
@@ -445,8 +451,8 @@ public final class HuntDriver {
 		}
 		int since = mob.tickCount - began;
 		boolean stalled = phase == Phase.STALK && stalls(target);
-		if (stalled && strikesOnTheRun()) {
-			// From where it is it runs at it, as in its last blocks.
+		if (stalled && distance <= hunt.chase().max()) {
+			// Prey that walks on is faster than any stalk: from where it is it runs at it.
 			phase = Phase.CHASE;
 			reason = NO_NEARER + ": rushes the " + name(target);
 			stalled = false;
@@ -464,9 +470,12 @@ public final class HuntDriver {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");
 		}
 		phase = next.phase();
-		frozen = phase == Phase.STALK && target instanceof AnimatedMob other && other.headUp();
+		watched = phase == Phase.STALK && target instanceof AnimatedMob other && other.watches(mob) ? watched + 1 : 0;
+		frozen = watched > 0 && watched <= FREEZE;
 		switch (phase) {
 			case STALK -> {
+				// Frozen, it stays in its crouch.
+				mob.holdGait(mob.rig().clip(hunt.stalk().approach().name()));
 				if (frozen) {
 					held++;
 					halt();
@@ -527,7 +536,7 @@ public final class HuntDriver {
 		}
 	}
 
-	/** Whether its stalk has come no block nearer for too long, as with prey that keeps its head up or walks on. */
+	/** Whether its stalk has come no block nearer for too long, as with prey that walks on. */
 	private boolean stalls(LivingEntity target) {
 		double off = mob.distanceTo(target);
 		if (off <= farthest - 1) {
@@ -722,11 +731,14 @@ public final class HuntDriver {
 			// In a hop up to it: stopped now to eat, it would fall back.
 			return hunger;
 		}
-		if (!eating && place.goesRound(to, routine.hunt().chase().gait().speed())) {
+		Entity lies = body.lying(to);
+		String clip = routine.eatKill().clip();
+		if (!eating && place.goesRound(to, stand.off(lies, to, clip), routine.hunt().chase().gait().speed())) {
 			reason = "going round its kill to a free side";
 			return hunger;
 		}
-		if (!eating && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
+		double atFood = stand.within(lies, to, clip, eating, killTries >= KILL_TRIES);
+		if (!eating && to.distanceTo(mob.position()) > atFood) {
 			if (body.inAir()) {
 				// Thrown up by the last blow: no path leads to it until it lands.
 				return hunger;
@@ -751,7 +763,11 @@ public final class HuntDriver {
 				return hunger;
 			}
 		}
-		var step = meal.tick(mob.getX(), mob.getY(), mob.getZ(), hunger, List.of(at));
+		if (!eating && stand.stepsBack(lies, to, clip)) {
+			reason = "stepping back from its kill";
+			return hunger;
+		}
+		var step = meal.tick(mob.getX(), mob.getY(), mob.getZ(), hunger, List.of(at), atFood);
 		reason = step.reason();
 		switch (step.phase()) {
 			case EATING -> {
@@ -759,7 +775,7 @@ public final class HuntDriver {
 					halt();
 					killTries = 0;
 					face(to);
-					mob.start(routine.eatKill().clip());
+					mob.start(clip);
 				}
 				body.eat(meals, routine.returns(), meal.ticksLeft());
 			}
@@ -804,6 +820,7 @@ public final class HuntDriver {
 		killTries = 0;
 		decided = eatsHere;
 		destination = null;
+		stand.reset();
 		meals = 0;
 		left = null;
 	}
