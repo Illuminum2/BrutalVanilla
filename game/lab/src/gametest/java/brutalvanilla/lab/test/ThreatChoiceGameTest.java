@@ -304,6 +304,63 @@ public final class ThreatChoiceGameTest {
 		roarsThenCharges(helper, Species.GOBLIN);
 	}
 
+	/**
+	 * What bit one of its pack may be no threat by itself, as cattle or a hunter that is not hunting. After its strike the goblin, which has
+	 * no alert, stays on it while that is near, and goes back to its life once it has gone.
+	 */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aGoblinStaysOnWhatBitItsPackAfterItsStrike(GameTestHelper helper) {
+		staysAfterItsStrike(helper, 3);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void aGoblinStaysOnABiterAFewBlocksOffAfterItsStrike(GameTestHelper helper) {
+		staysAfterItsStrike(helper, 5);
+	}
+
+	/** One that comes no nearer and is beyond its warning holds it no longer than an alert would. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void aGoblinGetsUsedToAWolfThatDrewBack(GameTestHelper helper) {
+		helper.spawnWithNoFreeWill(Species.GOBLIN, EDGE.add(4, 0, 0)).manual();
+		Grazer goblin = spawn(helper, Species.GOBLIN);
+		Mob wolf = wolf(helper, 6, 1);
+		Vec3[] at = {wolf.position()};
+		helper.onEachTick(() -> wolf.snapTo(at[0].x, at[0].y, at[0].z));
+		helper.startSequence()
+				.thenWaitUntil(() -> becomes(helper, goblin, "warn"))
+				.thenExecute(() -> at[0] = goblin.position().add(0, 0, -18))
+				.thenWaitUntil(() -> helper.assertTrue(goblin.reason().equals("facing the wolf still"),
+						goblin.behaviour() + ", " + goblin.reason()))
+				.thenExecuteFor(60, () -> becomes(helper, goblin, "warn"))
+				.thenWaitUntil(() -> helper.assertFalse(goblin.behaviour().equals("warn"), "still on it: " + goblin.reason()))
+				.thenExecuteFor(100, () -> helper.assertFalse(goblin.behaviour().equals("warn"), goblin.reason()))
+				.thenSucceed();
+	}
+
+	private static void staysAfterItsStrike(GameTestHelper helper, double blocks) {
+		Grazer pack = helper.spawnWithNoFreeWill(Species.GOBLIN, EDGE.add(4, 0, 0));
+		pack.manual();
+		Grazer goblin = spawn(helper, Species.GOBLIN);
+		goblin.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+		Grazer biter = helper.spawnWithNoFreeWill(Species.CATTLE, EDGE.add(0, 0, -blocks));
+		biter.manual();
+		biter.setPermanentlyInvulnerable(true);
+		Vec3 at = biter.position();
+		helper.onEachTick(() -> biter.snapTo(at.x, at.y, at.z));
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> pack.hurtServer(helper.getLevel(), pack.damageSources().mobAttack(biter), 1.0F))
+				.thenWaitUntil(() -> helper.assertTrue(goblin.action() != null && goblin.action().name().equals("attack"),
+						"does not strike: " + goblin.behaviour() + ", " + goblin.reason()))
+				.thenExecuteFor(100, () -> helper.assertTrue(
+						goblin.behaviour().equals("defend") || goblin.behaviour().equals("alert")
+								|| goblin.behaviour().equals("warn"),
+						"turned away: " + goblin.behaviour() + ", " + goblin.reason()))
+				.thenExecute(biter::discard)
+				.thenWaitUntil(() -> helper.assertFalse(goblin.behaviour().equals("alert")
+						|| goblin.behaviour().equals("defend"), "still on it: " + goblin.reason()))
+				.thenSucceed();
+	}
+
 	/** Alone it sneaks towards the wolf, and runs once it is within 10 blocks. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aLoneGoblinSkulksThenRuns(GameTestHelper helper) {

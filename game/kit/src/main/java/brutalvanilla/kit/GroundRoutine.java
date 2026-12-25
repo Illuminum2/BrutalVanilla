@@ -590,7 +590,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		Threats threats = plan.threats();
 		if (response != null && threats != null) {
 			return switch (response) {
-				case ALERT -> threats.alert() == null ? threats.warn().action().name() : threats.alert().name();
+				case ALERT -> threats.alert() != null ? threats.alert().name()
+						: threats.warn() != null ? threats.warn().action().name() : threats.defend().name();
 				case WARN -> threats.warn().action().name();
 				case DEFEND -> threats.defend().name();
 				case HIDE -> threats.hide().name();
@@ -1938,8 +1939,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		ThreatStart.Facts facts = facts(sinceHurt);
 		Response next = plan.respond(facts, sinceSensed, alarm, response != null);
-		boolean usedTo = threats.alert() != null
-				&& vigil.over(distance, alarm, sinceSensed, mob.tickCount, threats.alert().goneTicks());
+		boolean usedTo = vigil.over(distance, alarm, sinceSensed, mob.tickCount, threats.watches());
 		if (usedTo && next == Response.ALERT) {
 			next = null;
 		}
@@ -2055,7 +2055,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (next == null) {
 			watched = 0;
 			alarmCalled = false;
-			reason = threats.alert() == null ? "no threat it answers" : usedTo ? Vigil.USED_TO
+			reason = usedTo ? Vigil.USED_TO : threats.alert() == null ? "no threat it answers"
 					: "no threat for " + threats.alert().goneTicks() / SECOND + " s";
 			mob.earTarget(null);
 			if (action != null && threats.alert() != null && action.name().equals(threats.alert().clip())) {
@@ -2067,7 +2067,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		mob.earTarget(threat);
 		String what = threat == null ? "nothing" : EntityType.getKey(threat.getType()).getPath();
 		reason = switch (next) {
-			case ALERT -> threats.alert() == null ? "facing the " + what + " after its warning"
+			case ALERT -> threats.alert() == null ? "facing the " + what + (warned ? " after its warning" : " still")
 					: distance <= threats.senses()
 					? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.senses())
 					: alarm ? heard(signal)
@@ -2184,10 +2184,14 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */
 	private void sense(double range) {
 		boolean down = headDown() || turns.down();
+		// Without an alert's memory, what it is answering stays in mind while in sight, whatever that does now.
+		LivingEntity held = response != null && response != Response.FLEE && plan.threats() != null
+				&& plan.threats().alert() == null ? threat : null;
 		LivingEntity nearest = null;
 		double best = range;
 		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class,
-				mob.getBoundingBox().inflate(range), o -> stalks(o, mob) || isThreat(o) || wary(o, mob, range, down))) {
+				mob.getBoundingBox().inflate(range),
+				o -> o == held && o.isAlive() || stalks(o, mob) || isThreat(o) || wary(o, mob, range, down))) {
 			double d = mob.distanceTo(other);
 			if (d <= Math.min(seenFrom(other, mob, range, down), best) && mob.hasLineOfSight(other)) {
 				nearest = other;
