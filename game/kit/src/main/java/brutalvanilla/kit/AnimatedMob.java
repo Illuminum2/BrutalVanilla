@@ -90,6 +90,8 @@ import org.jspecify.annotations.Nullable;
  * synched in it from its first tick and does not play the way in again.
  */
 public abstract class AnimatedMob extends PathfinderMob implements MobAnimation, PlayerRideableJumping {
+	/** What its feet leave the ground with, in blocks a tick, to get up two blocks. */
+	private static final float HOP = 0.6F;
 	/** Blocks per tick on an axis below which {@code LivingEntity.aiStep} drops a movement. */
 	private static final double DROPPED = 0.003;
 	/** Blocks one with wings falls before it beats them: more than a step down or the end of a hop. */
@@ -1562,7 +1564,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return null;
 	}
 
-	/** Server: whether it is at home on cliffs by its plan (its zone {@code cliff}): a slope hardly slows it. */
+	/** Higher where its way leads up two blocks at once, as only one of the cliffs is sent. */
+	@Override
+	protected float getJumpPower() {
+		float jump = super.getJumpPower();
+		return getNavigation() instanceof AimNavigation way && way.hops() ? Math.max(HOP, jump) : jump;
+	}
+
+	/**
+	 * Server: whether it is at home on cliffs by its plan (its zone {@code cliff}): a slope hardly slows it, and it hops up
+	 * two blocks.
+	 */
 	protected boolean sureFooted() {
 		return false;
 	}

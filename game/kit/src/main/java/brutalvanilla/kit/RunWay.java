@@ -22,12 +22,16 @@ final class RunWay {
 	/** Blocks between two nodes on level ground at most. */
 	private static final int APART = 6;
 
+	/** Blocks an animal that is at home on cliffs hops up. */
+	private static final int HOP = 2;
+
 	private RunWay() {
 	}
 
-	/** How an animal goes on foot: over one block, down what its paths take it down. */
+	/** How an animal goes on foot: up one block, one of the cliffs {@link #HOP}, down what its paths take it down. */
 	static Gait gait(Mob mob) {
-		return new Gait(Math.max(1, Mth.floor(mob.maxUpStep())), Math.min(3, mob.getMaxFallDistance()),
+		int up = mob instanceof AnimatedMob animal && animal.sureFooted() ? HOP : 1;
+		return new Gait(Math.max(up, Mth.floor(mob.maxUpStep())), Math.min(3, mob.getMaxFallDistance()),
 				Math.max(1, Mth.ceil(mob.getBbHeight() - 0.05)));
 	}
 

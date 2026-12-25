@@ -193,10 +193,15 @@ to 16 blocks: away from every threat in sight, from where it is and where it wil
 own bearing, so that it runs curves; with ways on from there, not into a dead end; out of water, and out of sight. What
 else counts follows from the animal:
 
-- up to 10 kg it hides: it makes for tall plants, a bush or a gap too low for its hunter, and stays there
-  still while no threat sees it or comes within 2.5 blocks, 30 seconds beyond its flight's time at most;
+- up to 10 kg it hides: it makes for tall plants, a bush or a gap too low for its hunter, comes to rest in the middle of
+  that block and stays there still while no threat sees it or comes within 2.5 blocks, 30 seconds beyond its flight's
+  time at most. Plants hide it only a block deep, with more of them on its hunter's side, so one plant or one row is no
+  shelter; of the columns there it takes the one with plants on most sides;
 - with its group it keeps to the open and to the group's way;
 - with a refuge in the cliff zone it likes to go up, and from 300 kg on it avoids a climb;
+- it makes for a place its hunter cannot get to by its own gait (`Footway.cutOff`: by no way, or by one of 12 blocks or
+  more), stays there and faces it, until it is hurt or the hunter finds a way nearer than that. An animal of the cliff
+  zone hops up two blocks where others get up one, so ledges are such places for it;
 - with a refuge in water it runs into that.
 
 It plans again when it nears the end of its way, is blocked, or its threat turns, gains on it or gets in its way, at
