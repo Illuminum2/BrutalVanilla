@@ -1,8 +1,10 @@
 package brutalvanilla.terrain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 /** Runs down made-up slopes, an animal of a block's width that falls three blocks unhurt. */
@@ -68,5 +70,23 @@ class DownhillTest {
 				new Land((x, z) -> 60 - Math.floorDiv(x, 4))}) {
 			assertEquals(FAST, Downhill.speed(land, 0.5, land.ground(0, 0), 0.5, 1, 0, 0.546 * FAST, FAST, HALF, FALL), 1e-6);
 		}
+	}
+
+	/** Its steps can jump over the corner of a hole that its line only clips, with nothing lower behind it. */
+	@Test
+	void aHoleItsLineOnlyClipsEndsItsLook() {
+		Land hole = new Land((x, z) -> x == 0 && z == 0 ? 58 : 60);
+		assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+			for (double fast : new double[] {0.22, 0.35, FAST, 0.65}) {
+				for (int turn = 0; turn < 360; turn++) {
+					double wayX = Math.cos(Math.toRadians(turn)), wayZ = Math.sin(Math.toRadians(turn));
+					for (double aside = -1; aside <= 1; aside += 0.05) {
+						double x = 0.5 - wayX - aside * wayZ, z = 0.5 - wayZ + aside * wayX;
+						double run = Downhill.speed(hole, x, 60, z, wayX, wayZ, 0.546 * fast, fast, HALF, FALL);
+						assertEquals(fast, run, 1e-6, "a hole of two blocks hurts nobody");
+					}
+				}
+			}
+		});
 	}
 }

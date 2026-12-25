@@ -47,7 +47,8 @@ public final class Downhill {
 				double from = Math.max(0, edge - 1);
 				for (double share : SHARES) {
 					double off = Math.min(speed, kept + GRIP * share * speed);
-					if (lands(terrain, fromX + from * wayX, foot, fromZ + from * wayZ, off * wayX, off * wayZ, fall)) {
+					if (lands(terrain, fromX + from * wayX, foot, fromZ + from * wayZ, off * wayX, off * wayZ,
+							(edge - from + 1) / off, fall)) {
 						return share * speed;
 					}
 				}
@@ -58,14 +59,22 @@ public final class Downhill {
 		return speed;
 	}
 
-	/** Whether the flight off a step ends no more than that much lower. */
-	private static boolean lands(Terrain terrain, double x, int foot, double z, double byX, double byZ, int fall) {
+	/**
+	 * Whether the flight off a step ends no more than that much lower.
+	 *
+	 * @param most  ticks on the ground after which it is past the step: its line only clipped a corner of what is lower
+	 */
+	private static boolean lands(Terrain terrain, double x, int foot, double z, double byX, double byZ, double most,
+			int fall) {
 		int falls = 0;
 		double flown = 0, share = 1;
 		while (true) {
 			flown += share;
 			int below = ground(terrain, x + flown * byX, foot, z + flown * byZ, fall);
 			if (falls == 0 && below >= foot) {
+				if (flown > most) {
+					return true;
+				}
 				continue;	// not past the edge yet
 			}
 			falls++;
