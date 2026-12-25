@@ -92,6 +92,7 @@ leaving poses come from play data. Drive rates are provisional.
 | [Swimmers](working/swimmers.md) | zones, food and wandering, diving and breath, rest ashore, threats, depth of the zones, groups, pastimes and nesting, walk on the bank, calls, in the lab |
 | [Fliers](working/fliers.md) | soaring, carrion from the air, compiler and lab, stoop, threats in the air, at the rest place, flitting |
 | [Flight](working/flight.md) | using it, the model, take-off and landing, data of a species, what is sent, the clips of a flight, budget |
+| [Terrain](working/terrain.md) | reading it, rules for a planner |
 | [Climbers and carried young](working/climbers.md) | animals of the crowns, carried young, ground animals that climb |
 | [Carrion, the food signal and fishing](working/carrion-and-fishing.md) | carrion, the food signal, wait and strike, the bear's fishing |
 | [Rut fights and plan steps](working/rut-and-steps.md) | rut fights, a second interaction, the last blocks of a charge, plan steps |
