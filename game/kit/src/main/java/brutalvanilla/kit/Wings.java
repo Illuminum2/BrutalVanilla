@@ -73,6 +73,9 @@ public final class Wings {
 	/** The same for one that flutters before a wall: it goes over it only once it has found no way round. */
 	private static final int STUCK_FLUTTERING = 6 * SECOND;
 
+	/** The share of its steepest climb that it can count on right after its leap (estimate). */
+	private static final double STRAIGHT_UP = 0.6;
+
 	private final AnimatedMob mob;
 	private final Flyer flyer;
 	private final Pilot pilot;
@@ -146,6 +149,12 @@ public final class Wings {
 	/** Whether it can fly straight to that column: it turns off short of the edge of the ticking chunks. */
 	boolean reaches(double x, double z) {
 		return space.reaches(x, z);
+	}
+
+	/** Whether it gets up to a place on one climb, with no circle on the way. */
+	boolean climbsStraightTo(Vec3 place) {
+		double across = Math.hypot(place.x - mob.getX(), place.z - mob.getZ());
+		return place.y - mob.getY() <= STRAIGHT_UP * across * Math.tan(pilot.envelope().steepestClimb(HARD));
 	}
 
 	/** Whether a perch is so close above it that it only gets up to it at a flutter; {@link #fluttersTo} says if it can. */

@@ -542,7 +542,12 @@ public final class AirEscape {
 		return findPlanned(flight, danger, below, flight.max);
 	}
 
-	/** @param below its landing point lies lower than this */
+	/**
+	 * One that flees takes a place high above it, which it would have to circle up to before the threat, only for want of
+	 * another.
+	 *
+	 * @param below its landing point lies lower than this
+	 */
 	private @Nullable Vec3 findPlanned(Flight flight, @Nullable Vec3 danger, double below, double max) {
 		Vec3 from = mob.position();
 		double away = danger == null ? random.nextDouble() * 360
@@ -563,6 +568,7 @@ public final class AirEscape {
 		boolean stays = flying == null && danger == null && flight.minutes > 0 && inTree();
 		for (boolean trees : flight.intoTree ? stays ? new boolean[] {true} : new boolean[] {true, false}
 				: new boolean[] {false}) {
+			Vec3 high = null;
 			for (double turn : turns) {
 				double angle = Math.toRadians(away + turn);
 				for (int i = 0; i < count; i++) {
@@ -578,11 +584,19 @@ public final class AirEscape {
 					if (off < flight.min - 0.75 || off > max + 0.75) {
 						continue;
 					}
+					boolean circles = danger != null && !mob.wings().climbsStraightTo(to);
+					if (circles && high != null) {
+						continue;
+					}
 					Vec3 way = way(to, rises);
-					if (way != null) {
+					if (way != null && !circles) {
 						return way;
 					}
+					high = way == null ? high : way;
 				}
+			}
+			if (high != null) {
+				return high;
 			}
 		}
 		return null;

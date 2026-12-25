@@ -273,7 +273,10 @@ public final class FlightGameTest {
 		});
 	}
 
-	/** A wall higher than its soar on the way to its circle: it rises over it and circles, and is not held there. */
+	/**
+	 * A wall higher than its soar beside its circle: it gets up over it and circles, and is not held at the wall. Where to
+	 * it drifts meanwhile is left to its roaming.
+	 */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void soarsOverAWallInItsWay(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
@@ -282,8 +285,16 @@ public final class FlightGameTest {
 			helper.setBlock(pos, Blocks.STONE);
 		}
 		Vec3 centre = flier.mob.position();
+		float[] heading = {flier.mob.getYRot(), 0};
+		double[] highest = {0};
+		helper.onEachTick(() -> {
+			highest[0] = Math.max(highest[0], flier.mob.getY() - centre.y);
+			heading[1] += Mth.wrapDegrees(flier.mob.getYRot() - heading[0]);
+			heading[0] = flier.mob.getYRot();
+		});
 		helper.succeedWhen(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
-				&& flier.mob.getX() - centre.x < -10, "at " + flier.mob.position().subtract(centre) + ": " + flier.trace));
+				&& highest[0] > SOAR_HEIGHT - 2 && Math.abs(heading[1]) > 270,
+				"got up " + highest[0] + ", turned " + heading[1] + ": " + flier.trace));
 	}
 
 	/** On the ground under a tree's crown, which stops it on its way straight up: it flies out from under it and circles. */
