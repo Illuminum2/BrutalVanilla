@@ -21,6 +21,10 @@ ground = { walk = 1.0, run = 9.7 }   # run from profile.top
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 19.4                   # estimate: about 70 km/h
 
+[profile.endurance]             # as hoofed runners; the usual figures are for small animals
+burst = 25                      # estimate: ostriches keep up a run for many minutes
+stamina = 0.8                   # estimate: about 50 km/h over distance
+
 [profile.forms.female]
 sex = "female"
 mass = 100                      # estimate (females 90 to 110 kg)

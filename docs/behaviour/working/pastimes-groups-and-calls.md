@@ -57,10 +57,19 @@ too. Once its group is further than 20 blocks, it goes in the plan's
 number for every species. One that sees no further than that (the white
 rhino) hurries only if its group can call it from there; else the compiler
 names the `hurry` as deferred. A swimmer never hurries. A plan whose
-`social.form` is `alone` keeps an inherited `follow_group` deferred. With `keep_within`
+`social.form` is `alone` keeps an inherited `follow_group` deferred. The
+`burrower` archetype has none, as most burrowers forage alone; the marmot's
+own plan has one, so one more than 10 blocks from its colony goes back to it.
+With `keep_within`
 equal to `group_beyond` (cattle, sheep), a wander step out again starts
 another regrouping at once, so the `herd-regroup` scene shows a second,
 short one ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)).
+
+## Places at a meal
+
+Animals that eat of one kill or carcass stand round it (`MealPlace`): one
+that comes within 5 blocks and finds its side taken goes round to the
+nearest free side, and eats where it is if there is none.
 
 ## Calls
 

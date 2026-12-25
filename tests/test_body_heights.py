@@ -80,6 +80,17 @@ class WaterlineTests(unittest.TestCase):
         _, high = body_heights.eating("european_rabbit", ["graze"])["graze"]
         self.assertLess(high.height, 0.3)
 
+    def test_a_climber_lies_low_on_the_bark(self):
+        # The bear's body is 3 pixels lower than on its feet, its underside 9 up there and 12 either way of its middle.
+        grip = body_heights.grip("bear")
+        self.assertAlmostEqual(grip.underside * 16, 6, delta=0.1)
+        self.assertAlmostEqual(grip.hips * 16, 12, delta=0.1)
+        for leg, ahead in ((grip.front, 8), (grip.hind, -8)):
+            self.assertAlmostEqual(leg.ahead * 16, ahead, delta=0.3)
+            self.assertAlmostEqual(leg.height * 16, 7, delta=0.3)
+            self.assertAlmostEqual(leg.length * 16, 10, delta=0.1)
+        self.assertIsNone(body_heights.grip("horse"))
+
     def test_one_without_a_strike_has_none(self):
         self.assertIsNone(body_heights.strike("alpine_marmot"))
 

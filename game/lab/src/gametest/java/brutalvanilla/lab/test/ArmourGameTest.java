@@ -100,6 +100,24 @@ public final class ArmourGameTest {
 				.thenSucceed();
 	}
 
+	/** The ball hangs over the edge of a step: a path to the block beside it ends too far off for a bite. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 48)
+	public void aHungryWolfGetsAtABallUpAStep(GameTestHelper helper) {
+		Grazer ball = live(helper, Species.THREE_BANDED_ARMADILLO);
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 13; z < PAD_SIZE; z++) {
+				helper.setBlock(x, 2, z, Blocks.STONE);
+			}
+		}
+		// Its side to the wolf, where it is narrowest.
+		ball.snapTo(helper.absoluteVec(PREY.add(0, 1, 0.42)), 90, 0);
+		ball.setYBodyRot(ball.getYRot());
+		Grazer wolf = hungryWolf(helper);
+		wolf.setPos(helper.absoluteVec(PREY.add(0, 0, -1)));
+		helper.succeedWhen(() -> helper.assertTrue(wolf.reason().contains("cannot bite into"),
+				"goes on: " + wolf.reason() + ", " + wolf.distanceTo(ball) + " off"));
+	}
+
 	/** Without its routine it never closes. */
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 48)
 	public void aHungryWolfKillsAnOpenOne(GameTestHelper helper) {

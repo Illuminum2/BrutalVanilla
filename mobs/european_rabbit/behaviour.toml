@@ -53,6 +53,7 @@ starts = { any = [{ threat_within = 10 }, { hurt = 5 }, { group_state = "fleeing
 
 [behaviours.sleep]
 lie = { action = "sleep" }
+or_ground = true                # estimate: a form in the grass, away from its warren
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
 
 [sounds]
