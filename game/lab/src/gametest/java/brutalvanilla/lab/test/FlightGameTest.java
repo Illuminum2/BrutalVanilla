@@ -574,6 +574,38 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void staysHomeWhenBarelyTired(GameTestHelper helper) {
+		staysHomeUntilRested(helper, ON_LEDGE, 0.51);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void staysHomeWhenAlmostSleepy(GameTestHelper helper) {
+		staysHomeUntilRested(helper, ON_LEDGE, 0.59);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void staysHomeOnceItFlewThere(GameTestHelper helper) {
+		staysHomeUntilRested(helper, ON_GROUND, 0.55);
+	}
+
+	/** Hungry by day and tired enough to be sent home, not yet to sleep: it stays there, sleeps, and soars once rested. */
+	private static void staysHomeUntilRested(GameTestHelper helper, Vec3 at, double tired) {
+		Flier flier = new Flier(helper, at, 1, tired, DAY);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "not home: " + flier.trace))
+				.thenExecuteFor(20 * SECOND, () -> {
+					flier.driver.drives(1, tired);
+					helper.assertTrue(flier.driver.where() == Where.LEDGE, "left its ledge: " + flier.trace);
+				})
+				.thenExecute(() -> flier.driver.drives(1, 0.65))
+				.thenWaitUntil(() -> helper.assertTrue(flier.sleeps(), "does not sleep: " + flier.trace))
+				.thenExecute(() -> flier.driver.drives(1, 0))
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
+						&& flier.driver.where() == Where.AIR, "did not soar again: " + flier.trace))
+				.thenSucceed();
+	}
+
 	/** Resting at its ledge when the day comes and it is hungry: it leaves the rest, takes off and soars again. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void startsOverAfterItsRest(GameTestHelper helper) {

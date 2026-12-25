@@ -124,6 +124,17 @@ class FlightRoutineTest {
 		assertEquals(Choice.FLY_TO_LEDGE, VULTURE.choose(dusk).choice());
 	}
 
+	/** Tired enough to be sent home, it stays there however hungry, until it has rested; food in reach still draws it. */
+	@Test
+	void whatSendsItHomeKeepsItThere() {
+		for (double tired : new double[] {0.51, 0.55, 0.6}) {
+			assertEquals(Choice.FLY_TO_LEDGE, VULTURE.choose(day(Where.AIR, 1, tired, NONE)).choice());
+			assertNull(VULTURE.choose(day(Where.LEDGE, 1, tired, NONE)).choice(), "tired " + tired);
+		}
+		assertEquals(Choice.SOAR, VULTURE.choose(day(Where.LEDGE, 1, 0.5, NONE)).choice());
+		assertEquals(Choice.GO_TO_FOOD, VULTURE.choose(day(Where.LEDGE, 1, 0.55, 50)).choice());
+	}
+
 	/** One loaded at its kill has its rest place there. */
 	@Test
 	void itEatsACarcassAtItsLedge() {
