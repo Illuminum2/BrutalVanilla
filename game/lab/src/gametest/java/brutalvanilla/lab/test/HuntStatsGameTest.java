@@ -1,0 +1,326 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabMod;
+import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Random;
+import java.util.concurrent.atomic.AtomicInteger;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Hunt statistics, not a test of anything: each repeat is one hunt of hunters against one prey on their own plans, and
+ * logs one {@code HUNT|} line. {@code experiments/2026-12-animal-review/hunts.py} starts and sums up the runs.
+ *
+ * <p>The environment variable {@code BV_HUNTS}, {@code <hunts each>;<pairs>;<terrains>} with comma-separated names or
+ * {@code all}, chooses them; {@code -PgtRepeat} must be at least their product. Without it the test passes at once.
+ */
+public final class HuntStatsGameTest {
+	private static final String ARENA = "brutalvanilla-lab-test:hunt_arena";
+	/** Along the hunt and across it. */
+	private static final int LENGTH = 112, WIDTH = 64;
+	/**
+	 * Between arenas. Loading them is most of a run's cost, so it is small: barrier walls close each arena, and a
+	 * hunter's own prey is nearer to it than any neighbour's. A hunt that targeted another's prey is reported.
+	 */
+	private static final int PADDING = 24;
+	private static final int FLOOR_Y = 1;
+	/** Where the hunters start along the arena; a stooping eagle needs more of it in front. */
+	private static final double BEHIND = 24, EAGLE_BEHIND = 16;
+	private static final int SECOND = 20;
+	/** No hunt takes longer than the plans' longest time and a little; a hunter that has not started by then never will. */
+	private static final int CAP = 240 * SECOND, NEVER = 60 * SECOND;
+	/** Ticks without a hunter hunting after which the hunt is over. */
+	private static final int OVER = 5 * SECOND;
+	/** Blocks of a drop that count as a fall. */
+	private static final double FALL = 3;
+	private static final AtomicInteger NEXT = new AtomicInteger();
+
+	/** @param start blocks from the hunters to the prey, about two thirds of the hunt's {@code within} */
+	private record Pair(String name, EntityType<Grazer> hunter, int hunters, EntityType<Grazer> prey, int start) {}
+
+	private enum Ground { FLAT, PREY_ABOVE, PREY_BELOW, WOOD }
+
+	private static final List<Pair> PAIRS = List.of(
+			new Pair("wolves_deer", Species.GREY_WOLF, 3, Species.RED_DEER, 21),
+			new Pair("lynx_rabbit", Species.EURASIAN_LYNX, 1, Species.EUROPEAN_RABBIT, 16),
+			new Pair("lion_zebra", Species.LION, 1, Species.PLAINS_ZEBRA, 16),
+			new Pair("tiger_deer", Species.TIGER, 1, Species.RED_DEER, 16),
+			new Pair("hyenas_zebra", Species.SPOTTED_HYENA, 3, Species.PLAINS_ZEBRA, 21),
+			new Pair("polarbear_seal", Species.POLAR_BEAR, 1, Species.GREY_SEAL, 16),
+			new Pair("sandcat_frog", Species.SAND_CAT, 1, Species.COMMON_FROG, 11),
+			new Pair("eagle_rabbit", Species.GOLDEN_EAGLE, 1, Species.EUROPEAN_RABBIT, 64),
+			new Pair("wolves_ibex", Species.GREY_WOLF, 3, Species.ALPINE_IBEX, 21),
+			new Pair("sabre_muskox", Species.SABRE_TOOTHED_TIGER, 1, Species.MUSK_OX, 13));
+
+	@GameTest(structure = ARENA, maxTicks = CAP + SECOND, padding = PADDING, skyAccess = true)
+	public void hunt(GameTestHelper helper) {
+		String wanted = System.getenv("BV_HUNTS");
+		if (wanted == null) {
+			helper.succeed();
+			return;
+		}
+		String[] parts = wanted.split(";");
+		int each = Integer.parseInt(parts[0]);
+		List<Pair> pairs = PAIRS.stream().filter(p -> chosen(parts[1], p.name())).toList();
+		List<Ground> grounds = List.of(Ground.values()).stream()
+				.filter(g -> chosen(parts[2], g.name().toLowerCase(Locale.ROOT))).toList();
+		int job = NEXT.getAndIncrement();
+		if (job >= each * pairs.size() * grounds.size()) {
+			helper.succeed();
+			return;
+		}
+		int rep = job % each, kind = job / each;
+		var hunt = new Hunt(helper, pairs.get(kind / grounds.size()), grounds.get(kind % grounds.size()), rep);
+		helper.onEachTick(hunt::tick);
+		helper.succeedWhen(() -> helper.assertTrue(hunt.over, "hunting"));
+	}
+
+	private static boolean chosen(String list, String name) {
+		return list.equals("all") || List.of(list.split(",")).contains(name);
+	}
+
+	private static final class Hunt {
+		private final GameTestHelper helper;
+		private final Pair pair;
+		private final Ground ground;
+		private final int rep;
+		private final List<Track> hunters = new ArrayList<>();
+		private final Track prey;
+		boolean over;
+		private int ticks, began = -1, idle;
+		private String why = "";
+		private boolean fled, wrong;
+
+		Hunt(GameTestHelper helper, Pair pair, Ground ground, int rep) {
+			this.helper = helper;
+			this.pair = pair;
+			this.ground = ground;
+			this.rep = rep;
+			double behind = pair.hunter() == Species.GOLDEN_EAGLE ? EAGLE_BEHIND : BEHIND;
+			double middle = WIDTH / 2.0 + 0.5;
+			// Each repeat stands a little elsewhere: the same scene twice tells little.
+			double aside = (rep % 7) - 3;
+			// The start distance is meant along the ground, so on a slope it is less on the map.
+			double apart = ground == Ground.PREY_ABOVE || ground == Ground.PREY_BELOW ? pair.start() / Math.sqrt(2)
+					: pair.start();
+			float wide = pair.hunter().getWidth();
+			Vec3 from = at(behind + 0.5, middle, wide);
+			Vec3 to = at(behind + apart + 0.5, middle + aside, pair.prey().getWidth());
+			build(new Random(31L * rep + 7), from, to);
+			for (int i = 0; i < pair.hunters(); i++) {
+				double z = from.z + 3 * (i - pair.hunters() / 2);
+				var hunter = new Track(helper, pair.hunter(), new Vec3(from.x, from.y, z));
+				hunter.mob.automatic("day");
+				hunter.mob.drives(0.9, 0, false);
+				hunters.add(hunter);
+			}
+			prey = new Track(helper, pair.prey(), to);
+			prey.mob.automatic("morning");
+		}
+
+		/**
+		 * Where an animal stands this far along the hunt and across: with the prey below the whole arena is turned. It
+		 * stands on the highest step under its width, so that none starts inside the slope.
+		 */
+		private Vec3 at(double along, double across, float wide) {
+			double x = ground == Ground.PREY_BELOW ? LENGTH - along : along;
+			int step = Math.max(height((int) (x - wide / 2)), height((int) (x + wide / 2)));
+			return new Vec3(x, FLOOR_Y + step + 1, across);
+		}
+
+		/** Blocks the ground stands above the floor: on a slope one more with every block, 45 degrees. */
+		private int height(int x) {
+			int along = Math.max(0, Math.min(LENGTH - 1, x));
+			return switch (ground) {
+				case PREY_ABOVE -> along;
+				case PREY_BELOW -> LENGTH - 1 - along;
+				default -> 0;
+			};
+		}
+
+		private void build(Random random, Vec3 from, Vec3 to) {
+			for (int x = -1; x <= LENGTH; x++) {
+				for (int z = -1; z <= WIDTH; z++) {
+					int y = FLOOR_Y + height(x);
+					if (x < 0 || x == LENGTH || z < 0 || z == WIDTH) {
+						for (int up = -1; up <= 8; up++) {
+							set(x, y + up, z, Blocks.BARRIER.defaultBlockState());
+						}
+					} else {
+						set(x, y - 1, z, Blocks.DIRT.defaultBlockState());
+						set(x, y, z, Blocks.GRASS_BLOCK.defaultBlockState());
+					}
+				}
+			}
+			if (ground == Ground.WOOD) {
+				wood(random, from, to);
+			}
+		}
+
+		/** Trees of three kinds 5 to 8 blocks apart, short grass and bushes between them, room round the starts. */
+		private void wood(Random random, Vec3 from, Vec3 to) {
+			for (int x = 3; x < LENGTH - 2; x += 6) {
+				for (int z = 3; z < WIDTH - 2; z += 6) {
+					int tx = x + random.nextInt(3) - 1, tz = z + random.nextInt(3) - 1;
+					if (near(tx, tz, from, 4) || near(tx, tz, to, 4)) {
+						continue;
+					}
+					tree(tx, tz, random.nextInt(3), random);
+				}
+			}
+			for (int x = 0; x < LENGTH; x++) {
+				for (int z = 0; z < WIDTH; z++) {
+					int roll = random.nextInt(100);
+					BlockPos pos = helper.absolutePos(new BlockPos(x, FLOOR_Y + 1, z));
+					if (roll < 22 && helper.getLevel().getBlockState(pos).isAir() && !near(x, z, from, 2)
+							&& !near(x, z, to, 2)) {
+						set(x, FLOOR_Y + 1, z, roll < 2 ? leaves(Blocks.OAK_LEAVES)
+								: (roll < 6 ? Blocks.FERN : Blocks.SHORT_GRASS).defaultBlockState());
+					}
+				}
+			}
+		}
+
+		private static boolean near(int x, int z, Vec3 at, double blocks) {
+			return Math.hypot(x + 0.5 - at.x, z + 0.5 - at.z) < blocks;
+		}
+
+		/** An oak, a birch or a spruce, the spruce with its boughs from two blocks up. */
+		private void tree(int x, int z, int kind, Random random) {
+			Block log = kind == 0 ? Blocks.OAK_LOG : kind == 1 ? Blocks.BIRCH_LOG : Blocks.SPRUCE_LOG;
+			BlockState leaf = leaves(kind == 0 ? Blocks.OAK_LEAVES : kind == 1 ? Blocks.BIRCH_LEAVES
+					: Blocks.SPRUCE_LEAVES);
+			int height = (kind == 2 ? 6 : 4) + random.nextInt(2);
+			int top = FLOOR_Y + height;
+			for (int y = kind == 2 ? FLOOR_Y + 3 : top - 1; y <= top + 1; y++) {
+				int radius = y > top ? 1 : kind == 2 ? (top - y) % 2 + 1 : 2;
+				for (int dx = -radius; dx <= radius; dx++) {
+					for (int dz = -radius; dz <= radius; dz++) {
+						if (Math.abs(dx) + Math.abs(dz) < 2 * radius || radius == 0) {
+							set(x + dx, y, z + dz, leaf);
+						}
+					}
+				}
+			}
+			for (int y = FLOOR_Y + 1; y <= top; y++) {
+				set(x, y, z, log.defaultBlockState());
+			}
+		}
+
+		private static BlockState leaves(Block block) {
+			return block.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+		}
+
+		private void set(int x, int y, int z, BlockState state) {
+			helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, y, z)), state, Block.UPDATE_CLIENTS);
+		}
+
+		void tick() {
+			if (over) {
+				return;
+			}
+			ticks++;
+			boolean hunting = false;
+			for (Track hunter : hunters) {
+				hunter.tick();
+				boolean now = hunter.mob.isAlive() && hunter.mob.behaviour().equals("hunt");
+				hunting |= now;
+				if (hunter.hunted && !now) {
+					String reason = hunter.mob.reason();
+					why = reason.contains("gave up") || reason.startsWith("hit by") ? reason
+							: hunter.mob.behaviour() + ": " + reason;
+				}
+				hunter.hunted = now;
+				Entity target = hunter.mob.getTarget();
+				wrong |= target != null && target != prey.mob;
+			}
+			prey.tick();
+			fled |= prey.mob.behaviour().equals("flee");
+			if (hunting && began < 0) {
+				began = ticks;
+			}
+			idle = hunting ? 0 : idle + 1;
+			if (!prey.mob.isAlive()) {
+				boolean killed = hunters.stream().anyMatch(h -> h.mob == prey.mob.getLastHurtByMob());
+				end(killed ? "kill" : "prey_died", killed ? "" : String.valueOf(prey.mob.getLastDamageSource() == null
+						? "?" : prey.mob.getLastDamageSource().getMsgId()));
+			} else if (hunters.stream().noneMatch(h -> h.mob.isAlive())) {
+				end("hunters_died", why);
+			} else if (began >= 0 && idle >= OVER) {
+				end("gave_up", why);
+			} else if (began < 0 && ticks >= NEVER) {
+				end("never", hunters.getFirst().mob.behaviour() + ": " + hunters.getFirst().mob.reason());
+			} else if (ticks >= CAP - SECOND) {
+				end("timeout", hunters.getFirst().mob.reason());
+			}
+		}
+
+		private void end(String outcome, String reason) {
+			over = true;
+			Vec3 last = helper.relativeVec(prey.mob.position());
+			boolean wall = last.x < 4 || last.x > LENGTH - 4 || last.z < 4 || last.z > WIDTH - 4;
+			LabMod.LOGGER.info("HUNT|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", pair.name(),
+					ground.name().toLowerCase(Locale.ROOT), rep, outcome, reason.replace('|', '/'),
+					String.format(Locale.ROOT, "%.1f", (ticks - Math.max(began, 0)) / (double) SECOND),
+					String.format(Locale.ROOT, "%.0f", prey.farthest),
+					String.format(Locale.ROOT, "%.0f", hunters.stream().mapToDouble(h -> h.farthest).max().orElse(0)),
+					fled ? 1 : 0, hunters.stream().mapToInt(h -> h.falls).sum(),
+					hunters.stream().anyMatch(h -> h.fallHurt) ? 1 : 0, wall ? 1 : 0, wrong ? 1 : 0);
+			hunters.forEach(h -> h.mob.discard());
+			prey.mob.discard();
+		}
+	}
+
+	/** One animal: how far it got from where it started, and its falls. */
+	private static final class Track {
+		final Grazer mob;
+		boolean hunted, fallHurt;
+		double farthest;
+		int falls;
+		private final Vec3 start;
+		private double peak = Double.NEGATIVE_INFINITY;
+		private float health;
+
+		Track(GameTestHelper helper, EntityType<Grazer> type, Vec3 at) {
+			mob = helper.spawnWithNoFreeWill(type, at);
+			CombatStats.apply(mob);
+			health = mob.getHealth();
+			start = mob.position();
+		}
+
+		void tick() {
+			if (mob.isAlive()) {
+				farthest = Math.max(farthest, mob.position().distanceTo(start));
+			}
+			// A flier's height is not a fall.
+			if (mob.getType() != Species.GOLDEN_EAGLE) {
+				if (mob.onGround() || mob.isInWater()) {
+					if (peak - mob.getY() >= FALL) {
+						falls++;
+					}
+					peak = mob.getY();
+				} else {
+					peak = Math.max(peak, mob.getY());
+				}
+			}
+			if (mob.getHealth() < health && mob.getLastDamageSource() != null
+					&& mob.getLastDamageSource().is(DamageTypeTags.IS_FALL)) {
+				fallHurt = true;
+			}
+			health = mob.getHealth();
+		}
+	}
+}
