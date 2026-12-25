@@ -20,7 +20,8 @@ water. Where a place to rest is chosen, and once more as an animal lies down or 
 must have dry ground under it, but for 0.3 blocks at each end (`LyingPlace`). It turns on the spot to the nearest of
 eight ways that has it, or goes to another place; a ground animal with neither stays up and looks again. It costs at most about 100
 blocks a place, and nothing between two choices. A swimmer coming ashore stops up to 0.3 blocks from the place it chose,
-so that place must have those 0.3 blocks to spare on all sides.
+so that place must have those 0.3 blocks to spare on all sides. For it a `bank` is as deep as its body reaches from the
+water, not only the one block beside it.
 
 ## Running tires
 

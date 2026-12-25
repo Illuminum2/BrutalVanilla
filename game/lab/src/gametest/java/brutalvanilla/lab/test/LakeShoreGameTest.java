@@ -212,7 +212,8 @@ public final class LakeShoreGameTest {
 					boolean rim = x == SIZE - 1 || z == 0 || z == SIZE - 1;
 					helper.setBlock(x, y, z, x >= SHORE && !rim ? Blocks.WATER : y == TOP ? Blocks.GRASS_BLOCK : Blocks.DIRT);
 				}
-				if (x < SHORE && x >= SHORE - 5) {
+				// The lab's mark for a bank, one block wide as in a game that goes by the water beside a block.
+				if (x == SHORE - 1) {
 					helper.setBlock(x, TOP + 1, z, Blocks.CARPET.cyan());
 				}
 			}

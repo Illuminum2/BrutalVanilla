@@ -69,6 +69,7 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final int BELOW = 40 * SECOND;
 	/** So near the middle of the block it lies down on that it goes no nearer. */
 	private static final double CLOSE = 0.3;
+	private static final String BANK = "bank";
 	/** Blocks from where it wants to get into the water that a path there may end. */
 	private static final double NEAR_LANDING = 1.5;
 	/** Points across a block that a swimmer heads for on its way into the water: the middle, then its sides. */
@@ -2002,7 +2003,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Whether it lies well on this block: all its length on dry ground and, for one with threats, by the water. */
 	private boolean liesAt(BlockPos pos, GroundRestPlace at) {
-		return atPlace(pos, at) && liesWell(Vec3.atBottomCenterOf(pos), at, CLOSE);
+		return liesAtPlace(pos, at) && liesWell(Vec3.atBottomCenterOf(pos), at, CLOSE);
 	}
 
 	/** The same, where it is. */
@@ -2012,14 +2013,20 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** With {@code spare} blocks round it, as it stops up to {@link #CLOSE} from the block it goes to. */
 	private boolean liesWell(Vec3 feet, GroundRestPlace at, double spare) {
-		boolean slidesIn = threats != null && (at.place() == null || at.place().equals("bank"));
+		boolean slidesIn = threats != null && (at.place() == null || at.place().equals(BANK));
 		return (!slidesIn || LyingPlace.byWater(mob, feet))
 				&& LyingPlace.way(mob, feet, LyingPlace.inland(mob, feet), spare) != null;
 	}
 
 	/** Whether a dry block is its rest's place on land, or the place of the pastime it is on its way to. */
 	private boolean atRestPlace(BlockPos pos) {
-		return atPlace(pos, going != null ? going.at() : routine.rest().ashore().at());
+		return liesAtPlace(pos, going != null ? going.at() : routine.rest().ashore().at());
+	}
+
+	/** The same as {@link #atPlace}, but a bank reaches as far inland as its body does from the water, not one block. */
+	private boolean liesAtPlace(BlockPos pos, GroundRestPlace at) {
+		return atPlace(pos, at) || BANK.equals(at.place()) && !water(mob.level(), pos) && site.walkable(mob.level(), pos)
+				&& roomOnLand(pos) && LyingPlace.byWater(mob, Vec3.atBottomCenterOf(pos));
 	}
 
 	/** Whether a dry block is this place on land: the marked place, or any ground its body has room on. */
