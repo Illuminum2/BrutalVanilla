@@ -28,13 +28,15 @@ goes on right up to it.
 
 An
 ambush stalks, pounces from `strike_within` and runs after what it
-missed. The `pounce` clips leap on the spot, so the game carries the
+missed. Its prey knows of it in the tick it takes off, or its stalk or crouch turns into a run at it
+(`AnimatedMob.rushedBy`). The `pounce` clips leap on the spot, so the game carries the
 animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
 the crouch (the clip's loop). In the air it steers after prey that runs off, as fast as its leap goes: `strike_within`
 in those half seconds. A leap that lands within reach of prey it may
 still take hurts it once, as the finish's hit does (the owner on #385), and the hunter holds on for 5 seconds to
 prey of up to three times its weight, which then hardly gets away from under its bites (both provisional). Prey that is knocked or carried off, farther
-than its reach and a block, is free of that at once. A
+than its reach and a block, is free of that at once. A blow by the prey it holds does not make the hunter let go or
+run; one by anyone else does, and so does being badly hurt (`beaten`). A
 strike without a crouch has no leap and no such hit. The rest of the clip is
 then hurried out, so the finish or the chase follows at once. A pursuit runs
 from the start. The finish lands at its `hit` mark as the game's own melee
