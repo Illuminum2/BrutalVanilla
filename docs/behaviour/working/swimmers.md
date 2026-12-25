@@ -60,7 +60,8 @@ A plan with a `surface` dives: it wanders below the surface too
 and finds food down to 8 blocks under it. Below its `air_below`, or far down
 as soon as its breath only just lasts the way up (and across to open water
 where something is over it), it comes up, whatever it does, and stays until
-it has all its breath back, which takes a quarter of the dive. How long a
+it has all its breath back, which takes a quarter of the dive. Meanwhile, once it
+has blown and while its plan has nothing else for it to do there, it swims on slowly at the surface. How long a
 breath lasts follows from the plan's `profile.dive`, a real feeding dive in
 seconds, by the `[dive]` rule of `style/profile.toml`: up to 40 s as it is,
 longer ones compressed, so in the game a platypus stays down 35 s, an otter
@@ -69,8 +70,13 @@ crocodile 118 s. What it holds below `air_below` comes on top as its reserve
 (`tools/lab_species.py`, `BodyShape.breathing`, `AnimatedMob.getMaxAirSupply`;
 `BreathGameTest`). Without a `dive` it has the game's own 15 s. It drowns as
 any animal does, once all of it is gone. Under ice, a ledge or a waterfall it swims
-straight to the nearest open water, first where its body has room, and leaves
-a place it does not get on to for 2 seconds (provisional) for another one.
+to the nearest open water within 16 blocks, first where its body has room, and
+leaves a place it does not get on to for 2 seconds (provisional) for another one.
+It looks up to the surface beside what is over it, however far above that lies,
+and finds its way round an edge that hangs down. With no open water in reach it goes up
+through falling water that has air on top, such as a layer left in still water
+where the ground gave way; else it swims about and looks again, so it never waits
+where it cannot breathe (`SwimAirGameTest`).
 With `surface = false` it is a fish: it
 swims at any depth with its whole body under water and needs no air. A meal it breaks off for that has fed it
 for its share. A feed whose clip has no loop (the orca's and the great
@@ -140,7 +146,8 @@ first-hand, from where that was last seen (`HerdEscape`, #381).
 
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
-(a provisional number), otherwise `water`. A wading bird (the heron and the
+(a provisional number), otherwise `water`. One whose plan does not name `deep`
+swims up from there to the upper water, wherever it was put in (the northern pike). A wading bird (the heron and the
 gull, whose plans name `shallows`) has a stricter measure, `Wading`: its
 belly stays dry, at the height `tools/body_heights.py` takes from the model.
 A whole block of water is then too deep for a heron, and only the thin end of

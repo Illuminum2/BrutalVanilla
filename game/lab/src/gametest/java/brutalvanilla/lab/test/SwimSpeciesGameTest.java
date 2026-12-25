@@ -254,6 +254,27 @@ public final class SwimSpeciesGameTest {
 		});
 	}
 
+	/** Its breath takes a while to come back: having blown it swims on slowly at the surface instead of hanging there. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theOrcaSwimsOnAsItBreathes(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(12.5, BOTTOM, 12.5));
+		orca.automatic("morning");
+		orca.setAirSupply(orca.getMaxAirSupply() / 10);
+		Vec3[] at = {orca.position()};
+		int[] still = {0};
+		helper.onEachTick(() -> {
+			if (orca.action() != null || at[0].distanceTo(orca.position()) > 0.5) {
+				at[0] = orca.position();
+				still[0] = 0;
+			}
+			helper.assertTrue(++still[0] <= 60, "hangs still at " + helper.relativeVec(orca.position()) + ", "
+					+ orca.behaviour() + ": " + orca.reason());
+		});
+		helper.succeedWhen(() -> helper.assertTrue(orca.getAirSupply() == orca.getMaxAirSupply(),
+				"air " + orca.getAirSupply()));
+	}
+
 	/** It looks at a wolf on the shore with its head out of the water, then loses interest though the wolf stays. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
 	public void theOrcaSpyhops(GameTestHelper helper) {
@@ -888,6 +909,36 @@ public final class SwimSpeciesGameTest {
 	@GameTest(structure = DEEP_SHAFT, maxTicks = 1000, padding = 32)
 	public void theWalrusComesUpFromDeepInTime(GameTestHelper helper) {
 		comesUpFromDeep(helper, Species.WALRUS);
+	}
+
+	/** Put far below the water of its plan, it swims up into it and stays there. */
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 900, padding = 32)
+	public void thePikeSwimsUpFromTheDeep(GameTestHelper helper) {
+		swimsUpFromDeep(helper, 12, 0);
+	}
+
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 900, padding = 32)
+	public void thePikeSwimsUpFromTheBottom(GameTestHelper helper) {
+		swimsUpFromDeep(helper, 24, 0);
+	}
+
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 900, padding = 32)
+	public void theHungryPikeSwimsUpFromJustBelow(GameTestHelper helper) {
+		swimsUpFromDeep(helper, 9, 0.9);
+	}
+
+	private static void swimsUpFromDeep(GameTestHelper helper, int depth, double hunger) {
+		shaft(helper, 0);
+		LabAnimal pike = helper.spawn(Species.NORTHERN_PIKE, new Vec3(5.5, DEPTH + 1 - depth, 5.5));
+		pike.automatic("morning");
+		pike.drives(hunger, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(DEPTH + 1 - helper.relativeVec(pike.position()).y <= 8, "still at "
+						+ helper.relativeVec(pike.position()) + ", " + pike.behaviour() + ": " + pike.reason()))
+				.thenIdle(20)
+				.thenExecuteFor(300, () -> helper.assertTrue(DEPTH + 1 - helper.relativeVec(pike.position()).y <= 8.5,
+						"back down at " + helper.relativeVec(pike.position()) + ", " + pike.behaviour() + ": " + pike.reason()))
+				.thenSucceed();
 	}
 
 	/** Glass round water up to {@link #DEPTH}, on a floor at this height. */
