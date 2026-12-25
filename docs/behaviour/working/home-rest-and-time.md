@@ -46,7 +46,7 @@ roost. A ledge is still only walked to.
 A plan's rest with `or_ground = true` makes do without its place: after it
 set out for one, or found none, three times (provisional, 10 to 20 seconds)
 it lies down on the ground where it is. It tries again the next time rest is
-due. The chicken, the herring gull, the chamois and ibex, the wild boar, the
+due. The chicken, the capercaillie, the herring gull, the chamois and ibex, the wild boar, the
 armadillo, the rabbit and the skunk have it: they also lie up in the open.
 The swimmers' own routine does not know it (the otter waits for its holt).
 The other birds with a roost or a ledge, the animals that sleep in a den or
@@ -76,7 +76,8 @@ walks, as the hippo's `day_in_water`, does not count as that wander.
 Beside a `cross_water`, such a second wander with `stay_in` water and shallows
 swims (`GroundWaterWander`): at its hours the animal walks to the nearest water it can get to
 and swims about there, else its reason says none is near; outside them, or
-when rest with a place in reach or a due feed comes first, it swims to land.
+when rest with a place in reach (or `or_ground`) or a due feed comes first, it
+swims to land.
 One that also starts `in_zone` water, as the gull's `float`, never goes to
 water for it, but swims about in water it got into. A plan without a
 `cross_water` swims to land in that wander's gait.

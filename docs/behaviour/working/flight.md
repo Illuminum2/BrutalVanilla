@@ -173,6 +173,10 @@ given up in the air, beats them against the fall (`AnimatedMob.flutterDown`): af
 down at about 2.3 blocks/s, as the game's own chicken does, and unhurt. It can
 still take wing on the way down.
 
+In flight a sweet berry bush neither pricks nor catches it (`AnimatedMob.hurtServer`,
+`makeStuckInBlock`), as it does not the game's bee: a way through the air is clear where nothing
+stops the body, and bushes do not. On the ground it is pricked like any animal.
+
 Two birds that want the same place do not push each other off it: the later one sees
 it taken from 24 blocks and lands within four blocks beside it. In the air birds do not
 push one another at all, since a push is no part of the model.

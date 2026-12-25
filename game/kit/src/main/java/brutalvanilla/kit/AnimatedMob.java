@@ -32,6 +32,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -49,6 +50,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -1087,6 +1090,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			playSound(SoundEvents.SHIELD_BLOCK.value());
 			return false;
 		}
+		if (onItsWings() && source.is(DamageTypes.SWEET_BERRY_BUSH)) {
+			return false;
+		}
 		boolean hurt = super.hurtServer(level, source, amount);
 		if (hurt && source.getEntity() instanceof LivingEntity by && by.getType() != getType()) {
 			level.getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(DISTRESS_RANGE),
@@ -1096,6 +1102,18 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			setLastHurtByMob(null);
 		}
 		return hurt;
+	}
+
+	/** A berry bush does not catch it in flight, which looks only for blocks that stop a body, as it does not the game's bee. */
+	@Override
+	public void makeStuckInBlock(BlockState state, Vec3 slowed) {
+		if (!onItsWings() || !state.is(Blocks.SWEET_BERRY_BUSH)) {
+			super.makeStuckInBlock(state, slowed);
+		}
+	}
+
+	private boolean onItsWings() {
+		return shape.wings() != null && isNoGravity();
 	}
 
 	/** Whether an animal strikes it with its own body. */

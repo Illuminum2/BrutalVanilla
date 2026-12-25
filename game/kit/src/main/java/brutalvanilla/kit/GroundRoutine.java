@@ -1428,11 +1428,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 	}
 
-	/** Its rest, with a place in reach or none needed, or a feed that is due takes it out of its water. */
+	/** Its rest, with a place in reach or none needed or the ground good enough, or a feed that is due takes it out of its water. */
 	private boolean wantsAshore(Phase now) {
 		GroundRestPlace at = plan.rest().at();
 		return !recovering && !tooAfraid() && plan.restsFirst(hunger, tired, now)
-				&& (at.place() == null || placeWithin(at.place(), plan.wander().radius()))
+				&& (at.place() == null || at.groundWillDo() || placeWithin(at.place(), plan.wander().radius()))
 				// shortcut: due, not found: with none of its food ashore it goes back and forth at the bank.
 				|| plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), this::due) != null
 				|| plan.carrion() != null && hunger > plan.carrion().feed().hungerAbove() && plan.carrion().when().open(now);

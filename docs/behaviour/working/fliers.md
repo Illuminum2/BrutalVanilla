@@ -36,6 +36,10 @@ other only by that (`FlierSignalsGameTest`). The signal reaches 16 blocks in
 sight, so it draws a bird on the ground, on its ledge or low over the kill, not
 one that soars at the vulture's 40.
 
+Tired above its `fly_to`'s `tired_above` it flies home, and the same tiredness
+keeps it there until it has slept, however hungry it is: only a carcass in
+reach draws it off, and only while that comes before its rest.
+
 ## Compiler and lab
 
 `tools/flight_plan.py` compiles a
