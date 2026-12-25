@@ -472,6 +472,8 @@ public final class HuntDriver {
 		frozen = watched > 0 && watched <= FREEZE;
 		switch (phase) {
 			case STALK -> {
+				// Frozen, it stays in its crouch.
+				mob.holdGait(mob.rig().clip(hunt.stalk().approach().name()));
 				if (frozen) {
 					held++;
 					halt();

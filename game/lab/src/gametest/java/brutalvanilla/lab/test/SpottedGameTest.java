@@ -107,6 +107,7 @@ public final class SpottedGameTest {
 			if (watched[0] > SECOND && watched[0] < 7 * SECOND) {
 				frozen[0]++;
 				helper.assertTrue(tiger.mob.position().distanceTo(last[0]) < 0.01, "crept: " + tiger.trace);
+				helper.assertTrue(tiger.mob.heldGait() != null, "stands up from its crouch: " + tiger.trace);
 			}
 			helper.assertFalse(stalks && deer.said("tiger at "), "seen: " + deer.trace);
 			last[0] = tiger.mob.position();

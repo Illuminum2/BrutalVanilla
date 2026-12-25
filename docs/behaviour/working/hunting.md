@@ -86,7 +86,8 @@ with its head down, eating or asleep. The third is provisional. While its
 own prey could notice it, the hunter holds still, and nobody sees it then
 (`HuntDriver`, after the owner on #385): while the prey stands with its head up and turned within 60 degrees of
 the hunter (`AnimatedMob.watches`), but for 8 s on end at most, as long as a head stays up. It creeps on while the prey walks,
-feeds, sleeps or looks elsewhere, and strikes at once if the prey comes within 4 blocks. An animal that rests its head in no work and minds
+feeds, sleeps or looks elsewhere, and strikes at once if the prey comes within 4 blocks. Frozen, it stays in
+the pose of its creeping clip and does not stand up (`AnimatedMob.holdGait`; any gait can be held so). An animal that rests its head in no work and minds
 nothing looks about and lowers its head in turns (`HeadTurns`: up 4 to 8 s, down 8 to 20 s, estimates after
 hauled-out seals), so the stalk gets on in steps; what makes it start or flee puts the head up at once. An animal
 shut in its shell or ball looks at nothing.

@@ -138,6 +138,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Long> DATA_GESTURE_START =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
+	/** The gait whose pose it holds at rest, by {@link AnimRig#indexOf} + 1; 0 for none. */
+	private static final EntityDataAccessor<Byte> DATA_HELD_GAIT =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	/** The wool's {@link DyeColor} as its id + 1; 0 for none, the coat as painted. */
 	private static final EntityDataAccessor<Byte> DATA_DYE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
@@ -533,6 +536,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		entityData.define(DATA_GESTURE, (byte) 0);
 		entityData.define(DATA_GESTURE_START, 0L);
 		entityData.define(DATA_CARRIED, "");
+		entityData.define(DATA_HELD_GAIT, (byte) 0);
 		entityData.define(DATA_DYE, (byte) 0);
 		entityData.define(DATA_SURFACE, (byte) 0);
 		entityData.define(DATA_FLIGHT, FlightSignal.NONE);
@@ -568,6 +572,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			}
 			return;
 		}
+		if (tickCount > gaitHeldUntil && heldGait() != null) {
+			entityData.set(DATA_HELD_GAIT, (byte) 0);
+		}
 		Clip action = action();
 		if (action != null) {
 			travel(action, now);
@@ -589,6 +596,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			waiting = null;
 			begin(next);
 		}
+	}
+
+	/** Server: the age until which it holds its gait's pose. */
+	private int gaitHeldUntil;
+
+	/** Server: it keeps to this gait and stays in its pose where it stops; lets go unless asked again each tick. */
+	void holdGait(Clip gait) {
+		entityData.set(DATA_HELD_GAIT, (byte) (rig.indexOf(gait) + 1));
+		gaitHeldUntil = tickCount + 1;
+	}
+
+	/** Both sides: the gait whose pose it holds at rest, null for none. */
+	public @Nullable Clip heldGait() {
+		int id = entityData.get(DATA_HELD_GAIT);
+		return id == 0 ? null : rig.clips().get(id - 1);
 	}
 
 	/** Its movement before the game drops what is left of a slow one; null outside {@link #aiStep}. */
@@ -1366,6 +1388,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			AnimRig moves = movingRig();
 			animPlayer.moveBy(moves, moves == waterRig && !onGround());
 		}
+		animPlayer.holdGait(heldGait());
 		return animPlayer;
 	}
 
