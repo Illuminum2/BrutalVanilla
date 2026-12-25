@@ -209,6 +209,42 @@ public final class SpottedGameTest {
 		});
 	}
 
+	/** Told that a lion leaps, the whole herd knows of it a tick later, not each at its next think; of a stalk it does not. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
+	public void aHerdToldOfALeapKnowsOfItAtOnce(GameTestHelper helper) {
+		grass(helper);
+		var lion = new Animal(helper, Species.LION, LionPlan.PLAN, START);
+		helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, START.add(4, 0, 0)).manual();
+		List<Animal> herd = new ArrayList<>();
+		for (int i = 0; i < 10; i++) {
+			herd.add(new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(15, 0, 2 * i - 9)));
+		}
+		lion.routine.drives(0.8, 0, false);
+		Vec3[] crouched = {null};
+		int[] since = {-1};
+		helper.onEachTick(() -> {
+			if (since[0] >= 0) {
+				if (++since[0] == 2) {
+					var missed = herd.stream().filter(zebra -> !zebra.said("lion at ")).map(zebra -> zebra.trace).toList();
+					helper.assertTrue(missed.isEmpty(), "not seen at once: " + missed);
+				}
+				return;
+			}
+			herd.forEach(zebra -> {
+				zebra.routine.drives(0, 0, false);
+				zebra.mob.getNavigation().stop();
+				zebra.mob.rushedBy(lion.mob);
+				helper.assertFalse(zebra.mob.hasSpotted(lion.mob), "seen before it leapt: " + zebra.trace);
+			});
+			Clip clip = lion.mob.action();
+			if (clip != null && clip.name().equals("pounce")) {
+				crouched[0] = crouched[0] == null ? lion.mob.position() : crouched[0];
+				since[0] = lion.mob.position().distanceTo(crouched[0]) > 0.1 ? 0 : -1;
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue(since[0] > 2, "no leap: " + lion.trace));
+	}
+
 	/** A swimmer ashore is stalked by the same rule: basking, it dozes off and looks round in turns. */
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
 	public void aPolarBearGetsAtABaskingSeal(GameTestHelper helper) {

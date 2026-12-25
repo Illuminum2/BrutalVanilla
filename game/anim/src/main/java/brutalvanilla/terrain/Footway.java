@@ -1,6 +1,7 @@
 package brutalvanilla.terrain;
 
 import brutalvanilla.terrain.Terrain.Stuff;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -12,11 +13,13 @@ import org.jspecify.annotations.Nullable;
  * @param y        the height of its feet there
  * @param climbs   blocks it goes up on the way, all together
  * @param drops    the same down
+ * @param highest  its highest single step up
  * @param deepest  its deepest single step down
  * @param stop     what stops it, null where it gets there: {@link Stuff#SOLID} a step too high, {@link Stuff#OPEN} a drop
  *                 too deep
  */
-public record Footway(double far, int y, int climbs, int drops, int deepest, @Nullable Stuff stop) {
+public record Footway(double far, int y, int climbs, int drops, int highest, int deepest,
+		@Nullable Stuff stop) {
 	/** No place to stand in reach of a step. */
 	public static final int NOWHERE = Integer.MIN_VALUE;
 
@@ -31,7 +34,7 @@ public record Footway(double far, int y, int climbs, int drops, int deepest, @Nu
 	public static Footway follow(Terrain terrain, double fromX, double fromY, double fromZ, double toX, double toZ, Gait gait) {
 		double wayX = toX - fromX, wayZ = toZ - fromZ, far = Math.hypot(wayX, wayZ);
 		int x = Sight.floor(fromX), z = Sight.floor(fromZ), y = Sight.floor(fromY + 0.01);
-		int climbs = 0, drops = 0, deepest = 0;
+		int climbs = 0, drops = 0, highest = 0, deepest = 0;
 		int steps = Math.max(1, (int) Math.ceil(far * 2));
 		for (int i = 1; i <= steps; i++) {
 			double part = (double) i / steps;
@@ -41,16 +44,18 @@ public record Footway(double far, int y, int climbs, int drops, int deepest, @Nu
 			}
 			int next = standing(terrain, nextX, y, nextZ, gait);
 			if (next == NOWHERE) {
-				return new Footway(far * (i - 1) / steps, y, climbs, drops, deepest, stops(terrain, nextX, y, nextZ, gait));
+				return new Footway(far * (i - 1) / steps, y, climbs, drops, highest, deepest,
+						stops(terrain, nextX, y, nextZ, gait));
 			}
 			climbs += Math.max(0, next - y);
 			drops += Math.max(0, y - next);
+			highest = Math.max(highest, next - y);
 			deepest = Math.max(deepest, y - next);
 			x = nextX;
 			y = next;
 			z = nextZ;
 		}
-		return new Footway(far, y, climbs, drops, deepest, null);
+		return new Footway(far, y, climbs, drops, highest, deepest, null);
 	}
 
 	/** The height its feet stand at in a column, coming from {@code y} beside it: the highest it gets to, or {@link #NOWHERE}. */
@@ -63,7 +68,7 @@ public record Footway(double far, int y, int climbs, int drops, int deepest, @Nu
 			} else if (stuff == Stuff.SOLID) {
 				// On its way down it passes at the height it comes from.
 				if (free >= Math.max(gait.tall, y + gait.tall - at - 1) && at < y + gait.up) {
-					return at + 1;
+					return at >= y && terrain.fence(x, at, z) ? NOWHERE : at + 1;
 				}
 				if (at < y) {
 					return NOWHERE;
@@ -76,6 +81,51 @@ public record Footway(double far, int y, int climbs, int drops, int deepest, @Nu
 			}
 		}
 		return NOWHERE;
+	}
+
+	/**
+	 * Whether what goes in this way gets to a place only by a way round of {@code far} columns or more, or by none: whether
+	 * none of these stands nearer than that, as it walks. It goes back from there over the ground from column to column, and
+	 * gives up after {@code most} of them, as on open ground.
+	 */
+	public static boolean cutOff(Terrain terrain, int x, int y, int z, Gait gait, int far, int most,
+			Predicate<int[]> stands) {
+		// What it steps up on its way there is a step down on the way back.
+		Gait back = new Gait(gait.down, gait.up, gait.tall);
+		int[][] found = new int[most][];
+		found[0] = new int[] {x, y, z, 0};
+		int count = 1;
+		for (int i = 0; i < count; i++) {
+			int[] at = found[i];
+			if (stands.test(at)) {
+				return false;
+			}
+			if (at[3] >= far) {
+				continue;
+			}
+			for (int side = 0; side < 4; side++) {
+				int nextX = at[0] + (side == 0 ? 1 : side == 1 ? -1 : 0);
+				int nextZ = at[2] + (side == 2 ? 1 : side == 3 ? -1 : 0);
+				int nextY = standing(terrain, nextX, at[1], nextZ, back);
+				if (nextY == NOWHERE || known(found, count, nextX, nextY, nextZ)) {
+					continue;
+				}
+				if (count == most) {
+					return false;
+				}
+				found[count++] = new int[] {nextX, nextY, nextZ, at[3] + 1};
+			}
+		}
+		return true;
+	}
+
+	private static boolean known(int[][] found, int count, int x, int y, int z) {
+		for (int i = count - 1; i >= 0; i--) {
+			if (found[i][0] == x && found[i][2] == z && found[i][1] == y) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static Stuff stops(Terrain terrain, int x, int y, int z, Gait gait) {

@@ -186,6 +186,34 @@ is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
 
+### Where to
+
+`Escape` (`:anim`) chooses the place on the terrain and `EscapeRun` runs there. It scores 12 directions by 3 distances up
+to 16 blocks: away from every threat in sight, from where it is and where it will be in a second; on with its
+own bearing, so that it runs curves; with ways on from there, not into a dead end; out of water, and out of sight. What
+else counts follows from the animal:
+
+- up to 10 kg it hides: it makes for tall plants, a bush or a gap too low for its hunter, comes to rest in the middle of
+  that block and stays there still while no threat sees it or comes within 2.5 blocks, 30 seconds beyond its flight's
+  time at most. Plants hide it only a block deep, with more of them on its hunter's side, so one plant or one row is no
+  shelter; of the columns there it takes the one with plants on most sides;
+- with its group it keeps to the open and to the group's way;
+- with a refuge in the cliff zone it likes to go up, and from 300 kg on it avoids a climb;
+- it makes for a place its hunter cannot get to by its own gait (`Footway.cutOff`: by no way, or by one of 12 blocks or
+  more), stays there and faces it, until it is hurt or the hunter finds a way nearer than that. An animal of the cliff
+  zone hops up two blocks where others get up one, so ledges are such places for it;
+- with a refuge in water it runs into that.
+
+It plans again when it nears the end of its way, is blocked, or its threat turns, gains on it or gets in its way, at
+most twice a second. One plan reads up to about 1,800 blocks in a wood on a slope. The way there is laid straight over
+the ground without a path search (`RunWay`); the game searches one only to a shelter behind something and where the
+animal got stuck. With no place found it falls back on a point the game finds, and looks again half a second later. A
+hider that runs at 5 blocks a second or more jinks, by 65 degrees to alternate sides, with its hunter within 3.5
+blocks.
+
+A hunter that leaps, or breaks from its stalk into a run, tells its prey (`AnimatedMob.rushedBy`), which then senses at
+once and not at its next think. The stalk itself tells nothing.
+
 ## Flee with the group
 
 With `group_state = "fleeing"` in its starts (red deer, zebra) an animal

@@ -44,6 +44,10 @@ final class TreeClimb {
 	private static final int HIGHEST = 64, CROWN = 256, AROUND = 2048;
 	/** The most places of a tree looked at for one to hang at, and how many of the nearest it may choose from. The first bounds the cost, the second is provisional. */
 	private static final int HOLDS = 2048, BRANCHES = 8;
+	/** The most places round a trunk looked at for a hidden one: all of one three logs thick. */
+	private static final int RING = 16;
+	/** Blocks wide up to which a trunk of one log hides an animal: half of it. */
+	private static final double SLIM = 0.5;
 	/** Ticks a client sees it move later than its surface change, so that it is round a corner as its drawn turn ends. */
 	private static final int LAG = 3;
 	/** Blocks up or down between two neighbouring places of a crown it still climbs. Provisional: no plan gives one. */
@@ -310,6 +314,10 @@ final class TreeClimb {
 			return top == null ? overRim(to.feet) : top;
 		}
 		Surface now = mob.surface();
+		if (now != null && to.feet.equals(mob.blockPosition().relative(now.towards()).relative(to.side.getOpposite()))
+				&& now.towards().getAxis().isHorizontal() && to.side.getAxis() != now.towards().getAxis()) {
+			return roundTrunk(now.towards(), to);
+		}
 		if (now == null || (now.towards() == Direction.UP) == (to.side == Direction.UP)
 				|| now.towards().getAxis().isVertical() && to.side.getAxis().isVertical()) {
 			return null;
@@ -329,6 +337,16 @@ final class TreeClimb {
 		Surface before = new Surface(now.towards(), inner ? to.side : next.out());
 		return new Corner(before, fromUnder ? under : beside, over, fromUnder ? beside : under, next, 0,
 				Math.max(1, BodyTurn.ticks(mob, before, next, speed) - LAG), 0);
+	}
+
+	/** The upright edge of a trunk, from the bark towards {@code wall} level round to the next side. */
+	private Corner roundTrunk(Direction wall, Place to) {
+		Vec3 log = Vec3.atBottomCenterOf(to.feet.relative(to.side)), turn = to.side.getOpposite().getUnitVec3();
+		Vec3 in = wall.getUnitVec3();
+		double off = 0.5 + mob.getBbWidth() / 2, back = 0.5 - mob.bodyLength() / 2;
+		Surface before = new Surface(wall, to.side.getOpposite()), next = new Surface(to.side, wall);
+		return new Corner(before, log.add(in.scale(-off)).add(turn.scale(back)), log.add(in.scale(-off)).add(turn.scale(off)),
+				log.add(turn.scale(off)).add(in.scale(-back)), next, 0, Math.max(1, BodyTurn.ticks(mob, before, next, speed) - LAG), 0);
 	}
 
 	/** The corner from the side of what it climbs onto its top, null with no such step: a way crosses an edge nowhere else. */
@@ -696,6 +714,62 @@ final class TreeClimb {
 			}
 		}
 		return null;
+	}
+
+	/** On the bark of a trunk, with nothing under it, and small enough to go round it and be hidden by it. */
+	boolean onBark() {
+		Surface surface = mob.surface();
+		return holding && mob.bodyLength() <= 1 && mob.getBbWidth() <= SLIM && surface != null
+				&& surface.towards().getAxis().isHorizontal()
+				&& log(mob.blockPosition().relative(surface.towards()));
+	}
+
+	/**
+	 * The shortest way level round the trunk to a side that is {@code hidden}, by where its feet are there, and up to
+	 * {@code up} blocks on up that side while it is; empty where it is on such a side, null with none and off the bark.
+	 */
+	@Nullable List<Place> aside(Predicate<Vec3> hidden, int up) {
+		if (!onBark()) {
+			return null;
+		}
+		Place start = here();
+		if (hidden.test(mob.position())) {
+			return List.of();
+		}
+		Map<Place, Place> cameFrom = new HashMap<>();
+		cameFrom.put(start, start);
+		Deque<Place> open = new ArrayDeque<>(List.of(start));
+		while (!open.isEmpty() && cameFrom.size() < RING) {
+			Place at = open.remove();
+			if (at != start && hidden.test(place(at))) {
+				Deque<Place> way = new ArrayDeque<>();
+				for (Place stop = at; stop != start; stop = cameFrom.get(stop)) {
+					way.push(stop);
+				}
+				List<Place> stops = new ArrayList<>(way);
+				Place next = new Place(at.feet.above(), at.side);
+				for (int i = 0; i < up && onLog(next) && hidden.test(place(next)); i++) {
+					stops.add(next);
+					next = new Place(next.feet.above(), next.side);
+				}
+				return stops;
+			}
+			for (Direction turn : new Direction[] {at.side.getClockWise(), at.side.getCounterClockWise()}) {
+				BlockPos beside = at.feet.relative(turn);
+				Place next = new Place(beside, at.side);
+				if (fits(beside) && !log(beside.relative(at.side))) {
+					next = new Place(beside.relative(at.side), turn.getOpposite());
+				}
+				if (fits(beside) && onLog(next) && cameFrom.putIfAbsent(next, at) == null) {
+					open.add(next);
+				}
+			}
+		}
+		return null;
+	}
+
+	private boolean onLog(Place at) {
+		return fits(at.feet) && log(at.feet.relative(at.side));
 	}
 
 	/** Whether an animal here can grip leaves or a log right above it, off the ground and with no trunk in its way. */

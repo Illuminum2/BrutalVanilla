@@ -1,7 +1,9 @@
 package brutalvanilla.terrain;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.IntBinaryOperator;
 
 /** Made-up country for a test: ground of a given height for each column, and single blocks set into it. */
@@ -10,6 +12,7 @@ public final class Land implements Terrain {
 
 	private final IntBinaryOperator height;
 	private final Map<Block, Stuff> blocks = new HashMap<>();
+	private final Set<Block> plants = new HashSet<>();
 	private int highest = Integer.MIN_VALUE;
 
 	/** @param height the height an animal's feet stand at in a column */
@@ -20,6 +23,12 @@ public final class Land implements Terrain {
 	public Land set(int x, int y, int z, Stuff stuff) {
 		blocks.put(new Block(x, y, z), stuff);
 		highest = Math.max(highest, y);
+		return this;
+	}
+
+	/** A plant that hides what is in it. */
+	public Land plant(int x, int y, int z) {
+		plants.add(new Block(x, y, z));
 		return this;
 	}
 
@@ -61,5 +70,10 @@ public final class Land implements Terrain {
 	@Override
 	public int ground(int x, int z) {
 		return height.applyAsInt(x, z);
+	}
+
+	@Override
+	public boolean hides(int x, int y, int z) {
+		return plants.contains(new Block(x, y, z));
 	}
 }

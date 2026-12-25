@@ -38,6 +38,9 @@ final class AimNavigation extends GroundPathNavigation {
 	/** Blocks a body that ends at a block's edge stays short of the next one. */
 	private static final double EDGE = 1.0E-4;
 
+	/** Blocks up that the game's jump takes a mob. */
+	private static final double JUMP = 1.2;
+
 	/**
 	 * Places, the nearest first, that one search looks for a way to at once: enough for the edge of a pool where a wide
 	 * body has no room and for the water behind it. Provisional, for its cost.
@@ -60,6 +63,24 @@ final class AimNavigation extends GroundPathNavigation {
 	 */
 	static @Nullable Path toAny(Mob mob, Stream<BlockPos> places) {
 		return mob.getNavigation().createPath(places.limit(PLACES).map(BlockPos::immutable).collect(Collectors.toSet()), 0);
+	}
+
+	/** Where its way leads, also one it was given without a search ({@link RunWay}): the game remembers searches only. */
+	@Override
+	public @Nullable BlockPos getTargetPos() {
+		return path == null ? super.getTargetPos() : path.getTarget();
+	}
+
+	/** As the ground beside its way changed: to where it goes now, not to where the game last searched a way. */
+	@Override
+	public void recomputePath() {
+		BlockPos to = getTargetPos();
+		if (to == null || to.equals(super.getTargetPos()) || !canUpdatePath()) {
+			super.recomputePath();
+			return;
+		}
+		path = null;
+		path = createPath(to, 0);
 	}
 
 	@Override
@@ -105,6 +126,11 @@ final class AimNavigation extends GroundPathNavigation {
 	private boolean there(Vec3 point) {
 		return Math.abs(point.x - mob.getX()) < THERE && Math.abs(point.z - mob.getZ()) < THERE
 				&& Math.abs(point.y - mob.getY()) < getMaxVerticalDistanceToWaypoint();
+	}
+
+	/** Whether the next point of its way lies higher than the game's own jump takes it. */
+	boolean hops() {
+		return !isDone() && path.getNextEntityPos(mob).y - mob.getY() > JUMP;
 	}
 
 	/** The corner to go by where nothing would carry its body on the diagonal to the next point; null with no need or none. */

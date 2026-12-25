@@ -90,6 +90,8 @@ import org.jspecify.annotations.Nullable;
  * synched in it from its first tick and does not play the way in again.
  */
 public abstract class AnimatedMob extends PathfinderMob implements MobAnimation, PlayerRideableJumping {
+	/** What its feet leave the ground with, in blocks a tick, to get up two blocks. */
+	private static final float HOP = 0.6F;
 	/** Blocks per tick on an axis below which {@code LivingEntity.aiStep} drops a movement. */
 	private static final double DROPPED = 0.003;
 	/** Blocks one with wings falls before it beats them: more than a step down or the end of a hop. */
@@ -236,6 +238,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
 	private @Nullable Predicate<Entity> wary;
+	/** Whether a hunter has just run or sprung at it. */
+	private boolean rushed;
 	private @Nullable Predicate<LivingEntity> stalking;
 	private @Nullable Predicate<LivingEntity> unseenBy;
 	private @Nullable BooleanSupplier headDown;
@@ -1270,6 +1274,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return charging != null && charging.test(other);
 	}
 
+	/**
+	 * Server: told by a hunter in the tick it leaps at this animal or breaks from its stalk into a run. It then looks round
+	 * at once, not at its next think; whether it sees that hunter goes by its own senses as ever.
+	 */
+	public void rushedBy(AnimatedMob hunter) {
+		rushed |= !hunter.stalks(this);
+	}
+
+	/** Server: whether something has rushed at it since it was last asked. */
+	boolean takeRushed() {
+		boolean was = rushed;
+		rushed = false;
+		return was;
+	}
+
 	/** Server: whether it is a hunter up and about that does not hunt now, nor eat, and could take {@code other} some time. */
 	boolean mayHunt(LivingEntity other) {
 		return calm != null && upAndAbout() && calm.test(other);
@@ -1545,7 +1564,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return null;
 	}
 
-	/** Server: whether it is at home on cliffs by its plan (its zone {@code cliff}): a slope hardly slows it. */
+	/** Higher where its way leads up two blocks at once, as only one of the cliffs is sent. */
+	@Override
+	protected float getJumpPower() {
+		float jump = super.getJumpPower();
+		return getNavigation() instanceof AimNavigation way && way.hops() ? Math.max(HOP, jump) : jump;
+	}
+
+	/**
+	 * Server: whether it is at home on cliffs by its plan (its zone {@code cliff}): a slope hardly slows it, and it hops up
+	 * two blocks.
+	 */
 	protected boolean sureFooted() {
 		return false;
 	}
