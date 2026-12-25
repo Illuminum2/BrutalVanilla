@@ -62,6 +62,24 @@ final class AimNavigation extends GroundPathNavigation {
 		return mob.getNavigation().createPath(places.limit(PLACES).map(BlockPos::immutable).collect(Collectors.toSet()), 0);
 	}
 
+	/** Where its way leads, also one it was given without a search ({@link RunWay}): the game remembers searches only. */
+	@Override
+	public @Nullable BlockPos getTargetPos() {
+		return path == null ? super.getTargetPos() : path.getTarget();
+	}
+
+	/** As the ground beside its way changed: to where it goes now, not to where the game last searched a way. */
+	@Override
+	public void recomputePath() {
+		BlockPos to = getTargetPos();
+		if (to == null || to.equals(super.getTargetPos()) || !canUpdatePath()) {
+			super.recomputePath();
+			return;
+		}
+		path = null;
+		path = createPath(to, 0);
+	}
+
 	@Override
 	public void tick() {
 		super.tick();

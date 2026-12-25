@@ -29,4 +29,14 @@ public interface Terrain {
 	default boolean solid(int x, int y, int z) {
 		return at(x, y, z) == Stuff.SOLID;
 	}
+
+	/** Whether what grows or stands there hides a small animal in it and lets it in: a bush, tall plants. */
+	default boolean hides(int x, int y, int z) {
+		return false;
+	}
+
+	/** Whether a solid block reaches higher than its own space, so that no step up gets onto it: a fence, a wall. */
+	default boolean fence(int x, int y, int z) {
+		return false;
+	}
 }

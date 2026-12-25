@@ -63,7 +63,7 @@ public record Footway(double far, int y, int climbs, int drops, int deepest, @Nu
 			} else if (stuff == Stuff.SOLID) {
 				// On its way down it passes at the height it comes from.
 				if (free >= Math.max(gait.tall, y + gait.tall - at - 1) && at < y + gait.up) {
-					return at + 1;
+					return at >= y && terrain.fence(x, at, z) ? NOWHERE : at + 1;
 				}
 				if (at < y) {
 					return NOWHERE;

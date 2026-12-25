@@ -1079,7 +1079,8 @@ public final class ClimbGameTest {
 		animal.automatic(setting);
 		var heights = new ArrayList<Double>();
 		helper.onEachTick(() -> {
-			if (UP_THE_TRUNK.equals(animal.surface()) && animal.gait().equals(gait)) {
+			// On any side: one in danger may climb the side away from it.
+			if (animal.surface() != null && animal.surface().heading() == Direction.UP && animal.gait().equals(gait)) {
 				heights.add(animal.getY());
 			}
 		});
