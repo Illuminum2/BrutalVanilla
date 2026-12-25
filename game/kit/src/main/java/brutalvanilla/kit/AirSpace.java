@@ -39,6 +39,11 @@ final class AirSpace {
 		return mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
 	}
 
+	/** The same without leaves. */
+	int ground(double x, double z) {
+		return mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+	}
+
 	/** Blocks of free air under it. */
 	double below() {
 		double under = mob.getY() - height(mob.getX(), mob.getZ());

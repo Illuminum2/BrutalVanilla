@@ -7,8 +7,10 @@ import brutalvanilla.flight.Flyer;
 import brutalvanilla.flight.Pilot;
 import brutalvanilla.flight.Roaming;
 import java.util.Random;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -60,11 +62,16 @@ public final class Wings {
 	/** Radians of bank from which it is turning. */
 	private static final double LEANS = 0.05;
 
+	/** Blocks a dive keeps off what it passes, down to so high over its goal. */
+	private static final double DIVES_CLEAR = 0.3, PASSES_BY = 3;
+
 	/** Ticks on its feet after which a flight that did not mean to land has. */
 	private static final int GROUNDED = 10;
-	/** Blocks moved in {@link #STUCK} ticks below which it does not get on. */
+	/** Blocks it has to get away from a spot within {@link #STUCK} ticks, or it does not get on. */
 	private static final double HARDLY = 1.5;
 	private static final int STUCK = 2 * SECOND;
+	/** The same for one that flutters before a wall: it goes over it only once it has found no way round. */
+	private static final int STUCK_FLUTTERING = 6 * SECOND;
 
 	private final AnimatedMob mob;
 	private final Flyer flyer;
@@ -435,6 +442,25 @@ public final class Wings {
 		step();
 	}
 
+	/** Whether a {@link #dive} from here gets to within {@code near} blocks of its goal with nothing in its way. */
+	boolean divesFree(Vec3 at, double speed, double near) {
+		Vec3 way = at.subtract(mob.position());
+		Pilot.Room room = roomBy(at);
+		return pilot.divesFree(way.x, way.y, way.z, speed, near,
+				(x, y, z) -> room.at(x - way.x, y - way.y, z - way.z));
+	}
+
+	/** Where its body has room on a dive to a goal, by how far from that it is. What is not loaded is none. */
+	Pilot.Room roomBy(Vec3 goal) {
+		AABB body = mob.getBoundingBox().move(goal.subtract(mob.position()));
+		return (x, y, z) -> {
+			// Low down it comes past what stands by its goal.
+			double off = y > PASSES_BY ? DIVES_CLEAR : 0;
+			return mob.level().hasChunkAt(BlockPos.containing(goal.x + x, goal.y + y, goal.z + z))
+					&& mob.level().noCollision(mob, body.move(x, y, z).inflate(off, 0, off));
+		};
+	}
+
 	/** It struck its prey out of a dive: from the next {@link #skid} on it comes down with it. */
 	void struck() {
 		skid.begin();
@@ -624,15 +650,18 @@ public final class Wings {
 		return may;
 	}
 
-	/** Whether it has hardly moved for a while. */
+	/** Whether it has not got away from one spot for a while. One that circles there has: it may come back to it. */
 	private boolean held() {
-		if (++stuck <= STUCK) {
+		if (stuckAt.distanceToSqr(mob.position()) >= HARDLY * HARDLY) {
+			stuck = 0;
+			stuckAt = mob.position();
 			return false;
 		}
-		boolean held = stuckAt.distanceToSqr(mob.position()) < HARDLY * HARDLY;
+		if (++stuck <= (lookout.flutters() ? STUCK_FLUTTERING : STUCK)) {
+			return false;
+		}
 		stuck = 0;
-		stuckAt = mob.position();
-		return held;
+		return true;
 	}
 
 	/** Tells the pilot what lies round it on its way to a goal, null while it circles, where the air rises so fast. */

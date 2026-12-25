@@ -2412,8 +2412,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		return foe != null && foe.isAlive() && mob.tickCount - foeAt < 5 * SECOND;
 	}
 
-	/** Ticks since a hit no strike has answered yet; NEVER without one. */
+	/** Ticks since a hit no strike has answered yet; NEVER without one, and for one by prey its hunter holds. */
 	private int sinceHurt() {
+		if (hunter != null && hunter.holds(mob.getLastHurtByMob())) {
+			return NEVER;
+		}
 		int at = mob.getLastHurtByMobTimestamp();
 		return mob.getLastHurtByMob() == null || at <= answeredHit ? NEVER : mob.tickCount - at;
 	}

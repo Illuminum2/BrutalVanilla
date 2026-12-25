@@ -32,6 +32,41 @@ class ApproachTest {
 	}
 
 	@Test
+	void comesFromBehindAtPreyThatFightsBack() {
+		var plain = new Land((x, z) -> 64);
+		for (int look = 0; look < 16; look++) {
+			double angle = look * Math.PI / 8, lookX = Math.cos(angle), lookZ = Math.sin(angle);
+			Approach approach = Approach.plan(plain, hunter(plain, 12, 0, AMBUSHER),
+					new Prey(0.5, 64, 0.5, 1, lookX, lookZ, true, false, false), null);
+			Point from = approach == null ? new Point(12, 64, 0.5) : approach.from();
+			double off = Math.hypot(from.x() - 0.5, from.z() - 0.5);
+			assertTrue(((from.x() - 0.5) * lookX + (from.z() - 0.5) * lookZ) / off < 0.5,
+					"from " + from + " at one that looks " + lookX + " " + lookZ);
+		}
+	}
+
+	@Test
+	void cutsItsPreyOffFromItsRefuge() {
+		var rock = new Land((x, z) -> 64 + Math.max(0, z - 1));
+		assertCutsOff(rock, new Prey(0.5, 64, 0.5, 1, 1, 0, false, true, false));
+		var shore = new Land((x, z) -> 64);
+		for (int x = -14; x <= 14; x++) {
+			for (int z = 11; z <= 14; z++) {
+				shore.set(x, 63, z, Stuff.WATER);
+			}
+		}
+		assertCutsOff(shore, new Prey(0.5, 64, 0.5, 1, 1, 0, false, false, true));
+	}
+
+	/** With the refuge towards larger z it strikes from there. */
+	private static void assertCutsOff(Land land, Prey prey) {
+		Approach approach = Approach.plan(land, hunter(land, 12, 0, AMBUSHER), prey, null);
+		assertNotNull(approach);
+		assertTrue(approach.from().z() > 2, "from " + approach);
+		assertTrue(approach.reason().contains("refuge"), approach.reason());
+	}
+
+	@Test
 	void comesFromAboveOnASlope() {
 		for (int side = 0; side < 16; side++) {
 			double angle = side * Math.PI / 8;

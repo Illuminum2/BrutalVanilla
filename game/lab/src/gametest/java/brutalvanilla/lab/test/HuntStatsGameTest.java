@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
@@ -24,8 +25,8 @@ import net.minecraft.world.phys.Vec3;
  * Hunt statistics, not a test of anything: each repeat is one hunt of hunters against one prey on their own plans, and
  * logs one {@code HUNT|} line. {@code experiments/2026-12-animal-review/hunts.py} starts and sums up the runs.
  *
- * <p>The environment variable {@code BV_HUNTS}, {@code <hunts each>;<pairs>;<terrains>} with comma-separated names or
- * {@code all}, chooses them; {@code -PgtRepeat} must be at least their product. Without it the test passes at once.
+ * <p>The environment variable {@code BV_HUNTS}, {@code <hunts each>;<pairs>;<terrains>;<traced>} with comma-separated names
+ * or {@code all}, chooses them, and of how many of each a {@code TRACE|} line a second is logged; {@code -PgtRepeat} must be at least their product. Without it the test passes at once.
  */
 public final class HuntStatsGameTest {
 	private static final String ARENA = "brutalvanilla-lab-test:hunt_arena";
@@ -88,7 +89,8 @@ public final class HuntStatsGameTest {
 			return;
 		}
 		int rep = job % each, kind = job / each;
-		var hunt = new Hunt(helper, pairs.get(kind / grounds.size()), grounds.get(kind % grounds.size()), rep);
+		var hunt = new Hunt(helper, pairs.get(kind / grounds.size()), grounds.get(kind % grounds.size()), rep,
+				parts.length > 3 && rep < Integer.parseInt(parts[3]));
 		helper.onEachTick(hunt::tick);
 		helper.succeedWhen(() -> helper.assertTrue(hunt.over, "hunting"));
 	}
@@ -102,19 +104,24 @@ public final class HuntStatsGameTest {
 		private final Pair pair;
 		private final Ground ground;
 		private final int rep, length;
+		private final boolean traced;
+		private String said = "";
 		private final List<Track> hunters = new ArrayList<>();
 		private final Track prey;
 		boolean over;
 		private int ticks, began = -1, idle;
 		private String why = "";
 		private boolean fled, wrong;
+		/** How steeply it came down on its prey as it first struck, 1 for 45 degrees and below 0 for up. */
+		private double struckFrom = Double.NaN;
 
-		Hunt(GameTestHelper helper, Pair pair, Ground ground, int rep) {
+		Hunt(GameTestHelper helper, Pair pair, Ground ground, int rep, boolean traced) {
 			this.helper = helper;
 			this.pair = pair;
 			this.ground = ground;
 			this.rep = rep;
 			this.length = ground == Ground.PREY_ABOVE || ground == Ground.PREY_BELOW ? SLOPE : LEVEL;
+			this.traced = traced;
 			double behind = pair.hunter() == Species.GOLDEN_EAGLE ? EAGLE_BEHIND : BEHIND;
 			double middle = WIDTH / 2.0 + 0.5;
 			// Each repeat stands a little elsewhere: the same scene twice tells little.
@@ -155,13 +162,12 @@ public final class HuntStatsGameTest {
 		}
 
 		/**
-		 * Where an animal stands this far along the hunt and across: with the prey below the whole arena is turned. It
-		 * stands on the highest step under its width, so that none starts inside the slope.
+		 * Where an animal stands this far along the hunt and across: on the highest step under its width, so that none
+		 * starts inside the slope.
 		 */
 		private Vec3 at(double along, double across, float wide) {
-			double x = ground == Ground.PREY_BELOW ? length - along : along;
-			int step = Math.max(height((int) (x - wide / 2)), height((int) (x + wide / 2)));
-			return new Vec3(x, FLOOR_Y + step + 1, across);
+			int step = Math.max(height((int) (along - wide / 2)), height((int) (along + wide / 2)));
+			return new Vec3(along, FLOOR_Y + step + 1, across);
 		}
 
 		/** Blocks the ground stands above the floor: on a slope one more with every block, 45 degrees. */
@@ -282,6 +288,10 @@ public final class HuntStatsGameTest {
 				hunter.tick();
 				boolean now = hunter.mob.isAlive() && hunter.mob.behaviour().equals("hunt");
 				hunting |= now;
+				if (now && hunter.mob.action() != null && Double.isNaN(struckFrom)) {
+					Vec3 off = hunter.mob.position().subtract(prey.mob.position());
+					struckFrom = off.y / Math.max(1, off.horizontalDistance());
+				}
 				if (hunter.hunted && !now) {
 					String reason = hunter.mob.reason();
 					why = reason.contains("gave up") || reason.startsWith("hit by") ? reason
@@ -292,6 +302,9 @@ public final class HuntStatsGameTest {
 				wrong |= target != null && target != prey.mob;
 			}
 			prey.tick();
+			if (traced) {
+				trace(hunters.getFirst().mob, prey.mob);
+			}
 			fled |= prey.mob.behaviour().equals("flee");
 			if (hunting && began < 0) {
 				began = ticks;
@@ -312,17 +325,34 @@ public final class HuntStatsGameTest {
 			}
 		}
 
+		/** Every second, and when what one of the two does changes: the first hunter, its prey and how they stand. */
+		private void trace(Grazer hunter, Grazer hunted) {
+			String says = hunter.behaviour() + "/" + hunter.gait() + "/" + (hunter.action() == null ? "-" : hunter.action().name())
+					+ ": " + hunter.reason() + " | " + hunted.behaviour() + "/" + hunted.gait() + ": " + hunted.reason();
+			if (ticks % SECOND != 0 && says.equals(said)) {
+				return;
+			}
+			said = says;
+			Vec3 to = hunter.position().subtract(hunted.position());
+			double off = Math.abs(Mth.wrapDegrees(Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG - 90 - hunted.getYHeadRot()));
+			LabMod.LOGGER.info("TRACE|{}|{}|{}|{}", pair.name(), ground.name().toLowerCase(Locale.ROOT), rep,
+					String.format(Locale.ROOT, "%.1f s, %.1f off, %.1f up, %.0f deg off its head%s%s, health %.0f and %.0f | %s",
+							ticks / (double) SECOND, to.length(), to.y, off, hunted.headUp() ? " up" : " down",
+							hunted.watches(hunter) ? " watches" : "", hunter.getHealth(), hunted.getHealth(), says));
+		}
+
 		private void end(String outcome, String reason) {
 			over = true;
 			Vec3 last = helper.relativeVec(prey.mob.position());
 			boolean wall = last.x < 4 || last.x > length - 4 || last.z < 4 || last.z > WIDTH - 4;
-			LabMod.LOGGER.info("HUNT|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", pair.name(),
+			LabMod.LOGGER.info("HUNT|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", pair.name(),
 					ground.name().toLowerCase(Locale.ROOT), rep, outcome, reason.replace('|', '/'),
 					String.format(Locale.ROOT, "%.1f", (ticks - Math.max(began, 0)) / (double) SECOND),
 					String.format(Locale.ROOT, "%.0f", prey.farthest),
 					String.format(Locale.ROOT, "%.0f", hunters.stream().mapToDouble(h -> h.farthest).max().orElse(0)),
 					fled ? 1 : 0, hunters.stream().mapToInt(h -> h.falls).sum(),
-					hunters.stream().anyMatch(h -> h.fallHurt) ? 1 : 0, wall ? 1 : 0, wrong ? 1 : 0);
+					hunters.stream().anyMatch(h -> h.fallHurt) ? 1 : 0, wall ? 1 : 0, wrong ? 1 : 0,
+					Double.isNaN(struckFrom) ? "-" : String.format(Locale.ROOT, "%.2f", struckFrom));
 			hunters.forEach(h -> h.mob.discard());
 			prey.mob.discard();
 		}
