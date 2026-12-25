@@ -22,7 +22,7 @@ What the animal is, what it eats, and the plan's own seasons.
 | `bold` | 0 to 1 | yes | 0 runs from everything, 1 stands its ground | `0.2` |
 | `defence` | list of defences | yes | what makes it costly to take; each lowers its appeal to hunters, and `armour` also [weakens blows](../working/threat-answers.md#armour); may be `[]` | `["size", "antlers", "group"]` |
 | `forms.<form>` | table | one per card form | what a form of the card (`[forms]` in `mob.toml`) differs in: `sex`, `mass`, `defence`, `bold`; `{}` when nothing | `[profile.forms.female]` |
-| `young` | table | yes | the young: `mass`, `months` until grown, `care` (`follow`, the default, `carried` or `none`), `follows` (`main` or a card form, the parent that cares for it; not with `care = "none"`); optional `defence`, `bold` | `{ mass = 15, follows = "female", months = 12 }` |
+| `young` | table | yes | the young: `mass`, `months` until grown, `care` (`follow`, the default, `carried` or `none`), `follows` (`main` or a card form, the parent that cares for it; not with `care = "none"`); optional `defence`, `bold`, `stay_in` (the water they live in until grown) | `{ mass = 15, follows = "female", months = 12 }` |
 
 `social`, the young's `months` and an `old` form also decide who is in a
 [natural group](../working/forms-and-young.md#groups-in-the-wild).
@@ -45,6 +45,11 @@ lives on its own (fish fry, tadpoles, a weaned seal pup). Young with
 condition `with_young`. A player who tames, rides or breeds a mob is its
 owner, not its parent, and is never named here but in
 [`[owner]`](signals-owner-and-wishes.md#owner).
+
+`stay_in = ["shallows", "water"]` says the young of a land animal only swim
+until they are grown (tadpoles): one or both of these zones, only with
+`care = "none"`, a `swim` in `profile.moves` and a `cross_water` whose gait
+they swim in. See [what the game does](../working/forms-and-young.md#young-that-only-swim).
 
 ## `[[diet]]`
 

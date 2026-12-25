@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
@@ -546,11 +547,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 *               live on their own ({@code care = "none"})
 	 * @param stand  when one warns or defends where a grown one would ({@code defence} and {@code bold} of the young)
 	 * @param parent the form of the grown one it takes for its parent before any other ({@code follows})
+	 * @param stayIn the zones of water it lives in until it is grown ({@code stay_in}, {@link WaterYoung}), empty for one
+	 *               that lives where the grown do
 	 */
-	public record Young(double scale, @Nullable Follow follow, Stand stand, String parent) {
+	public record Young(double scale, @Nullable Follow follow, Stand stand, String parent, Set<String> stayIn) {
 		/** One that takes the main form for its parent first. */
 		public Young(double scale, @Nullable Follow follow, Stand stand) {
-			this(scale, follow, stand, AnimatedMob.MAIN);
+			this(scale, follow, stand, AnimatedMob.MAIN, Set.of());
 		}
 
 		/** One that never warns or defends, as where the plan says nothing of the young's defence. */
@@ -560,7 +563,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 		/** The same with a parent of another form. */
 		public Young after(String form) {
-			return new Young(scale, follow, stand, form);
+			return new Young(scale, follow, stand, form, stayIn);
+		}
+
+		/** The same, living in these zones of water only. */
+		public Young in(Set<String> zones) {
+			return new Young(scale, follow, stand, parent, zones);
 		}
 
 		/**
