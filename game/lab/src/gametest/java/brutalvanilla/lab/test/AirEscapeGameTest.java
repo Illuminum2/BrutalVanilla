@@ -23,6 +23,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -531,6 +532,46 @@ public final class AirEscapeGameTest {
 				.thenWaitUntil(bird::assertAsleepUp)
 				.thenExecute(danger)
 				.thenWaitUntil(() -> helper.assertTrue(bird.flights == 2 && bird.onGrass(), "stayed: " + bird.seen))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
+	public void aCapercaillieFliesUnhurtOutOfBerryBushes(GameTestHelper helper) {
+		fliesUnhurtOutOfBushes(helper, 4);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
+	public void aCapercaillieFliesUnhurtOutOfBerryBushesTheOtherWay(GameTestHelper helper) {
+		fliesUnhurtOutOfBushes(helper, -4);
+	}
+
+	/** It bursts up from between ripe berry bushes: one flight takes it off, and nothing hurts it before it lands. */
+	private static void fliesUnhurtOutOfBushes(GameTestHelper helper, double wolfAt) {
+		Grazer hen = bird(helper, Species.WESTERN_CAPERCAILLIE);
+		BlockPos middle = BlockPos.containing(CENTRE);
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-4, 0, -4), middle.offset(4, 0, 4))) {
+			if (!pos.equals(middle)) {
+				helper.setBlock(pos, Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 3));
+			}
+		}
+		List<String> hurts = new ArrayList<>();
+		float[] health = {hen.getHealth()};
+		List<String> seen = new ArrayList<>();
+		boolean[] flew = run(helper, hen, CAPERCAILLIE, seen);
+		helper.onEachTick(() -> {
+			if (hen.getHealth() < health[0] && hen.isNoGravity()) {
+				hurts.add(hen.getLastDamageSource() + " at " + helper.relativeVec(hen.position()));
+			}
+			health[0] = hen.getHealth();
+		});
+		wolf(helper, wolfAt);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flew[0] && !hen.isNoGravity(), "has not flown and landed: " + seen))
+				.thenExecute(() -> {
+					helper.assertTrue(hurts.isEmpty(), "hurt in flight: " + hurts);
+					double off = hen.position().distanceTo(helper.absoluteVec(CENTRE));
+					helper.assertTrue(off > 5, "came down " + off + " blocks off, among the bushes");
+				})
 				.thenSucceed();
 	}
 
