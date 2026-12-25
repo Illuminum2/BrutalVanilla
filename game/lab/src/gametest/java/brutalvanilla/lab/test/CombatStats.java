@@ -12,17 +12,18 @@ final class CombatStats {
 
 	// Vanilla-scale: a wolf hits for 4 to 6, a big cat for 8 to 12, the crocodile as the biggest of them;
 	// sheep-sized prey has 8 to 12 health, a deer 14 to 20, a zebra about 25.
-	static final Map<EntityType<Grazer>, Stats> OF = Map.of(
-			Species.LION, new Stats(32, 10),
-			Species.EURASIAN_LYNX, new Stats(18, 6),
-			Species.GREY_WOLF, new Stats(20, 5),
-			Species.CROCODILE, new Stats(40, 12),
-			Species.PLAINS_ZEBRA, new Stats(25, 4),
-			Species.RED_DEER, new Stats(18, 4),
-			Species.DOMESTIC_SHEEP, new Stats(10, 2),
-			Species.ALPINE_CHAMOIS, new Stats(12, 3),
-			Species.SAIGA_ANTELOPE, new Stats(10, 2),
-			Species.EUROPEAN_RABBIT, new Stats(4, 1));
+	static final Map<EntityType<Grazer>, Stats> OF = Map.ofEntries(
+			Map.entry(Species.LION, new Stats(32, 10)),
+			Map.entry(Species.EURASIAN_LYNX, new Stats(18, 6)),
+			Map.entry(Species.GREY_WOLF, new Stats(20, 5)),
+			Map.entry(Species.SABRE_TOOTHED_TIGER, new Stats(36, 12)),
+			Map.entry(Species.CROCODILE, new Stats(40, 12)),
+			Map.entry(Species.PLAINS_ZEBRA, new Stats(25, 4)),
+			Map.entry(Species.RED_DEER, new Stats(18, 4)),
+			Map.entry(Species.DOMESTIC_SHEEP, new Stats(10, 2)),
+			Map.entry(Species.ALPINE_CHAMOIS, new Stats(12, 3)),
+			Map.entry(Species.SAIGA_ANTELOPE, new Stats(10, 2)),
+			Map.entry(Species.EUROPEAN_RABBIT, new Stats(4, 1)));
 
 	@SuppressWarnings("unchecked")
 	static void apply(Grazer mob) {

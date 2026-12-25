@@ -36,13 +36,13 @@ each kind of plan the [compilers](../../tools/plan-compilers.md) write.
 
 | For | Classes |
 |---|---|
-| Hunting and eating prey | `HuntRoutine`, `HuntDriver`, `GroupHunt`, `KillCarry`, `PredatorFeed`, `PredatorFeedDriver`, `DigOut`, `DigOutDriver`, `StrikeFeed`, `StrikeDriver`, `Squabble` |
+| Hunting and eating prey | `HuntRoutine`, `HuntDriver`, `HuntWay`, `GroupHunt`, `KillCarry`, `PredatorFeed`, `PredatorFeedDriver`, `DigOut`, `DigOutDriver`, `StrikeFeed`, `StrikeDriver`, `Squabble` |
 | Threats | `ThreatStart`, `Vigil`, `Glance`, `HerdEscape`, `HitRecovery`, `AirEscape` |
 | The group | `HerdObservation`, `SignalDelivery`, `FoodSignal`, `CarriedYoung` |
 | Fights | `RutDriver`, `RutEncounter` |
 | Written steps and modes | `PlanSteps`, `ChangeMode` |
 | The owner | `Owned`, `Tempt`, `Ride`, `Pack`, `ShoulderRideMixin` |
-| Walking | `AimNavigation`, `StraightWay` |
+| Walking | `AimNavigation`, `StraightWay`, `SlopePace` |
 
 ## What the world tells the animal
 

@@ -5,6 +5,7 @@
   "mixins": [
     "GameTestInfoMixin",
     "GameTestServerMixin",
+    "PathFinderMixin",
     "RandomSupportMixin",
     "ServerLevelMixin",
     "StructureGridSpawnerMixin",

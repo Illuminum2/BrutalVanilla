@@ -23,6 +23,11 @@ the speed down with it, never below `stamina`. At any slower pace it gets
 strength back, the more the slower it goes: standing, all of it in five
 bursts.
 
+A run up a slope is slower and spends more, and down one a little faster (`SlopePace`): over the last 4 blocks it went,
+a slope of one in one takes a fifth of the speed of an animal of 10 kg and more than a third of that of one of a tonne,
+and 0.3 of that from one with the zone `cliff` in its plan (`AnimatedMob.sureFooted`), so an ibex gains on its hunter
+uphill. The figures are provisional.
+
 It counts what the animal covers, whatever moves it, and limits
 `AnimatedMob.setSpeed`, so no driver knows of it: a hunter, a flight, a
 charge and a race are all asked for at full speed and go as fast as the

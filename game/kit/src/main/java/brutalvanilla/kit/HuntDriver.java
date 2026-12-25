@@ -85,11 +85,15 @@ public final class HuntDriver {
 	private static final int LONG_AGO = Integer.MIN_VALUE / 2;
 	/** Thinks in a row without a path before prey counts as out of reach: one may fail while it jumps. */
 	private static final int NO_PATH = 2;
+	/** Blocks its leap up or down a slope rises over the line to its prey, and the most it goes up or down in a tick. */
+	private static final double LEAP_BOW = 0.8, LEAP_CLIMB = 0.8;
 	static final String AIR = "air";
 	/** Blocks across within which it runs straight at its prey, as {@link GroundRoutine} does at a carcass. */
 	private static final double STEP_TO = 3;
 	/** How many widths of a body the members of a group keep between their places at the prey. */
 	private static final double SPREAD = 1.5;
+	/** The least slope on which a group's highest one comes from above, and the blocks above the prey that it runs to. */
+	private static final double STEEP = 0.4, FANS_OUT = 5;
 	/** Straight walks to its kill before it leaves it, such as one that fell off a cliff. */
 	private static final int KILL_TRIES = 3;
 	/** Blocks its last blow may fling the body, which it walks to even when it starts on nearer prey only. */
@@ -131,6 +135,7 @@ public final class HuntDriver {
 	private final Remains body;
 	private final MealPlace place;
 	private final KillStand stand;
+	private final HuntWay way;
 	private int killTries;
 	/** Whether it chose where to eat this kill, the place it carries it to, and the walks it made there. */
 	private boolean decided;
@@ -138,6 +143,9 @@ public final class HuntDriver {
 	private int carryTries;
 	/** Ticks since its pounce left the crouch. */
 	private int leapTicks;
+	/** The height it leapt from, and whether it leaps up or down to its prey and not only along. */
+	private double leapY;
+	private boolean leapsUpOrDown;
 	/** The age until which it holds on to the prey its leap landed on. */
 	private int heldUntil;
 	/** Meals it ate from this kill, and the kill it left and may come back to. */
@@ -172,6 +180,7 @@ public final class HuntDriver {
 		body = new Remains(mob);
 		place = new MealPlace(mob);
 		stand = new KillStand(mob);
+		way = new HuntWay(mob);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, routine.eatKill().name()),
 				behaviour -> routine.eatKill().hold().sample(random));
 		mob.showHunt(other -> (phase == Phase.STALK || phase == Phase.POUNCE && !leaps()) && takes(other),
@@ -476,6 +485,7 @@ public final class HuntDriver {
 		limit = hunt.time().sample(random);
 		pathless = 0;
 		shutOut.reset();
+		way.reset();
 		halt();
 	}
 
@@ -495,8 +505,11 @@ public final class HuntDriver {
 		playing &= mob.action() != null || mob.hasWaiting();
 		Prey seen = target.isAlive() ? sense(target) : null;
 		double distance = mob.distanceTo(target);
+		if (phase == Phase.STALK) {
+			distance = way.leapTo(target);
+		}
 		if (distance <= Math.max(mob.reach(target), hunt.stalk() == null ? 0 : hunt.stalk().strikeWithin())
-				&& !StraightWay.safe(mob, target.position())) {
+				&& (!StraightWay.safe(mob, target.position()) || phase == Phase.STALK && !way.mayLeapAt(target))) {
 			// Near, but over a ledge or lava: too far to strike, so it goes on by its path.
 			distance = Double.POSITIVE_INFINITY;
 		}
@@ -538,6 +551,12 @@ public final class HuntDriver {
 				if (frozen) {
 					held++;
 					halt();
+				} else if (way.goesRound(target, hunt.stalk().strikeWithin(), routine.ambushes(), hunt.stalk().approach().speed())) {
+					// Its way round comes no nearer, and takes its time.
+					held++;
+					nearerAt = mob.tickCount;
+					farthest = Double.POSITIVE_INFINITY;
+					reason = "stalks the " + name(target) + " " + way.side();
 				} else {
 					follow(target, hunt.stalk().approach().speed());
 				}
@@ -627,11 +646,16 @@ public final class HuntDriver {
 		int to = from + LEAP_TO - LEAP_FROM;
 		if (leapTicks >= from && leapTicks < to) {
 			face(target.position());
-			Vec3 way = target.position().subtract(mob.position()).multiply(1, 0, 1);
+			Vec3 toPrey = target.position().subtract(mob.position()).multiply(1, 0, 1);
 			// Just within its strike: the long bodies would else end up in each other.
-			double gap = Math.max(0, way.length() - mob.reach(target) + 0.25);
+			double gap = Math.max(0, toPrey.length() - mob.reach(target) + 0.25);
 			double most = routine.hunt().stalk().strikeWithin() / (to - from);
-			mob.move(MoverType.SELF, way.normalize().scale(Math.min(gap / (to - leapTicks), most)));
+			Vec3 step = toPrey.normalize().scale(Math.min(gap / (to - leapTicks), most));
+			if (leapTicks == from) {
+				leapY = mob.getY();
+				leapsUpOrDown = Math.abs(target.getY() - leapY) > mob.maxUpStep();
+			}
+			mob.move(MoverType.SELF, leapsUpOrDown ? along(target, step, (leapTicks + 1.0 - from) / (to - from)) : step);
 		} else if (leapTicks == to) {
 			// Down: one hit if it landed on prey it may still take, then the bite or the chase at once.
 			if (takes(target) && hit(target) && sense(target).profile().mass() <= HOLDS * routine.hunt().mass()) {
@@ -643,17 +667,33 @@ public final class HuntDriver {
 	}
 
 	/**
-	 * After its prey: a path to it once a think, or straight on over safe ground once it is near and in sight. A rush keeps to paths: a
-	 * straight move would hurry out its strike, which allows no gait.
+	 * This step of a leap to prey higher or lower than it, in a bow over the steps between and without a fall, and none
+	 * out over a drop.
+	 *
+	 * @param part how much of the leap is over after it
+	 */
+	private Vec3 along(LivingEntity target, Vec3 step, double part) {
+		mob.setDeltaMovement(mob.getDeltaMovement().horizontal());
+		mob.resetFallDistance();
+		double y = Mth.lerp(part, leapY, target.getY()) + 4 * LEAP_BOW * part * (1 - part);
+		Vec3 on = way.landsAfter(step, leapY) ? step : Vec3.ZERO;
+		return new Vec3(on.x, Mth.clamp(y - mob.getY(), -LEAP_CLIMB, LEAP_CLIMB), on.z);
+	}
+
+	/**
+	 * After its prey: straight at it wherever the ground carries it there, else by a path once a think. A rush keeps to
+	 * paths: a straight move would hurry out its strike, which allows no gait.
 	 */
 	private void follow(LivingEntity target, float speed) {
+		way.steps();
 		if (!mob.thinks() && (mob.isMoving() || !mob.getNavigation().isDone()) || !mob.onGround()) {
 			return;
 		}
 		boolean near = Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ()) <= STEP_TO
 				&& Math.abs(target.getY() - mob.getY()) <= mob.maxUpStep();
 		Vec3 place = near || mob.thinks() ? place(target) : null;
-		if (near && mob.hasLineOfSight(target) && !(phase == Phase.POUNCE && rushes())) {
+		boolean rushes = phase == Phase.POUNCE && rushes();
+		if (near && mob.hasLineOfSight(target) && !rushes) {
 			Vec3 to = place != null && StraightWay.safe(mob, place) ? place : target.position();
 			if (StraightWay.safe(mob, to)) {
 				pathless = 0;
@@ -662,6 +702,10 @@ public final class HuntDriver {
 			}
 		}
 		if (!mob.thinks()) {
+			return;
+		}
+		if (!rushes && way.runsAt(target, place == null ? target.position() : place, speed)) {
+			pathless = 0;
 			return;
 		}
 		mob.stopMove();
@@ -683,7 +727,7 @@ public final class HuntDriver {
 
 	/**
 	 * Its own place at the prey its group runs after, null with no mate after it: they come side by side, in the order in
-	 * which they run, so that they do not end up in each other.
+	 * which they run, so that they do not end up in each other. On a slope the one highest up comes down on it from above.
 	 */
 	private @Nullable Vec3 place(LivingEntity target) {
 		if (!routine.hunt().group()) {
@@ -703,7 +747,15 @@ public final class HuntDriver {
 			double its = mate.position().dot(left);
 			order += own > its || own == its && mob.getId() > mate.getId() ? 1 : -1;
 		}
-		return target.position().add(left.scale(order / 2.0 * SPREAD * mob.getBbWidth()));
+		Vec3 place = target.position().add(left.scale(order / 2.0 * SPREAD * mob.getBbWidth()));
+		Vec3 up = HuntWay.uphill((ServerLevel) mob.level(), target.position());
+		if (up.length() < STEEP || mob.distanceTo(target) < STEP_TO || mates.stream().anyMatch(o -> o.getY() > mob.getY())) {
+			return place;
+		}
+		up = up.normalize();
+		// Over it, it turns down on it.
+		boolean over = Math.abs(up.cross(mob.position().subtract(target.position())).y) < STEP_TO;
+		return over ? place : HuntWay.onGround((ServerLevel) mob.level(), place.add(up.scale(FANS_OUT)));
 	}
 
 	/** Whether it sees prey its hunt takes within these blocks, hungry or not. */
