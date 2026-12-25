@@ -1,11 +1,15 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.HuntRoutine.Profile;
 import brutalvanilla.terrain.Approach;
 import brutalvanilla.terrain.Approach.Point;
 import brutalvanilla.terrain.Footway;
 import brutalvanilla.terrain.Footway.Gait;
+import brutalvanilla.terrain.PackChase;
+import brutalvanilla.terrain.Sight;
 import brutalvanilla.terrain.Terrain;
 import brutalvanilla.terrain.Terrain.Stuff;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +30,8 @@ final class HuntWay {
 	/** Ticks between two looks for the best side, at the least and at the most, and blocks its prey may move meanwhile. */
 	private static final int AGAIN = 40, STALE = 200;
 	private static final double MOVED = 3;
+	/** The cosine of the turn of prey that fights back after which it looks again. */
+	private static final double TURNED = 0.5;
 	/** Ticks one hunt goes round for in all, as grazing prey turns and walks on: then it goes at it from where it is. */
 	private static final int ROUND = 800;
 	/** The longest path to a point of its way, by the straight line to it: no side is worth more. */
@@ -42,6 +48,8 @@ final class HuntWay {
 	private static final double LEVEL = 1.5;
 	/** The longest it aims ahead of running prey, in ticks and as a share of the way to it. */
 	private static final double AHEAD = 20, AHEAD_SHARE = 0.5;
+	/** Blocks in a tick from which on its prey runs, and widths of its body between two of a pack at it. */
+	private static final double RUNS = 0.08, APART = 1.5;
 	/** Blocks in front of it at which it jumps up a step. */
 	private static final double STEP_AHEAD = 0.4;
 	/** The least it gets on between two thinks on a straight run, and the ticks it keeps to paths after less. */
@@ -55,6 +63,7 @@ final class HuntWay {
 	private int lookedAt;
 	private int round;
 	private Vec3 preyAt = Vec3.ZERO;
+	private Vec3 preyLooked = Vec3.ZERO;
 	/** Whether a straight run is under way, where to, where it was at its last think, and the age until which it takes none. */
 	private boolean running;
 	private Vec3 goal = Vec3.ZERO;
@@ -80,18 +89,32 @@ final class HuntWay {
 		return approach == null ? null : approach.reason();
 	}
 
+	/** Whether something solid stands between the prey's eyes and the hunter's middle. */
+	boolean hiddenFrom(LivingEntity target) {
+		return !Sight.clear(terrain(), target.getX(), target.getEyeY(), target.getZ(), mob.getX(),
+				mob.getY() + mob.getBbHeight() / 2, mob.getZ());
+	}
+
+	/** The speed it goes on at from here, on a path under way at once and on a straight run from its next think. */
+	void pace(float speed) {
+		mob.getNavigation().setSpeedModifier(mob.speedModifier(speed));
+	}
+
 	/**
 	 * One tick of a stalk that comes from a better side than the straight one; false where there is none, or once it is
 	 * there.
+	 *
+	 * @param prey   what the target is as prey
+	 * @param fights whether it is not to be met face to face
 	 */
-	boolean goesRound(LivingEntity target, double strike, boolean ambushes, float speed) {
+	boolean goesRound(LivingEntity target, Profile prey, boolean fights, double strike, boolean ambushes, float speed) {
 		double off = target.position().subtract(mob.position()).horizontalDistance();
 		if (off <= strike || off > FARTHEST || round >= ROUND) {
 			approach = null;
 			return false;
 		}
 		if (mob.thinks()) {
-			look(target, strike, ambushes);
+			look(target, prey, fights, strike, ambushes);
 		}
 		if (approach == null) {
 			return false;
@@ -127,18 +150,21 @@ final class HuntWay {
 		return true;
 	}
 
-	private void look(LivingEntity target, double strike, boolean ambushes) {
+	private void look(LivingEntity target, Profile prey, boolean fights, double strike, boolean ambushes) {
 		int since = mob.tickCount - lookedAt;
-		if (since < AGAIN || since < STALE && target.position().closerThan(preyAt, MOVED)) {
+		Vec3 looks = Vec3.directionFromRotation(0, target.getYHeadRot());
+		if (since < AGAIN || since < STALE && target.position().closerThan(preyAt, MOVED)
+				&& !(fights && looks.dot(preyLooked) < TURNED)) {
 			return;
 		}
 		lookedAt = mob.tickCount;
 		preyAt = target.position();
-		Vec3 looks = Vec3.directionFromRotation(0, target.getYHeadRot());
+		preyLooked = looks;
 		Approach better = Approach.plan(terrain(),
 				new Approach.Hunter(mob.getX(), mob.getY(), mob.getZ(), gait(), strike, mob.getBbHeight() / 2,
 						ambushes ? AMBUSHER : PURSUER),
-				new Approach.Prey(target.getX(), target.getY(), target.getZ(), target.getEyeHeight(), looks.x, looks.z), approach);
+				new Approach.Prey(target.getX(), target.getY(), target.getZ(), target.getEyeHeight(), looks.x, looks.z, fights,
+						prey.refuges().contains("cliff"), prey.refuges().contains("water")), approach);
 		if (better == null || approach == null || !better.from().equals(approach.from())) {
 			approach = better;
 			next = 0;
@@ -158,6 +184,19 @@ final class HuntWay {
 			ahead = ahead.scale(AHEAD_SHARE * off / far);
 		}
 		return far > 1 && runs(to.add(ahead), Double.NaN, speed) || runs(to, to.y, speed);
+	}
+
+	/** Where it runs as one of a pack after this prey, itself among them. */
+	Vec3 inPack(List<AnimatedMob> pack, LivingEntity target) {
+		Vec3 pace = new Vec3(target.getX() - target.xo, 0, target.getZ() - target.zo);
+		Vec3 heads = pace.length() < RUNS ? Vec3.ZERO : pace.normalize();
+		PackChase.Point to = PackChase.place(terrain(), gait(), pack.stream().map(HuntWay::point).toList(), pack.indexOf(mob),
+				new PackChase.Prey(point(target), heads.x, heads.z), APART * mob.getBbWidth());
+		return new Vec3(to.x(), to.y(), to.z());
+	}
+
+	private static PackChase.Point point(LivingEntity of) {
+		return new PackChase.Point(of.getX(), of.getY(), of.getZ());
 	}
 
 	/** @param y the height it must come out at, NaN for any */
@@ -234,19 +273,6 @@ final class HuntWay {
 
 	private Terrain terrain() {
 		return WorldTerrain.of((ServerLevel) mob.level());
-	}
-
-	/** Which way is up at that place, of the length of the slope there; from the ground two blocks to each side. */
-	static Vec3 uphill(ServerLevel level, Vec3 at) {
-		Terrain terrain = WorldTerrain.of(level);
-		int x = Mth.floor(at.x), z = Mth.floor(at.z);
-		return new Vec3(terrain.ground(x + 2, z) - terrain.ground(x - 2, z), 0,
-				terrain.ground(x, z + 2) - terrain.ground(x, z - 2)).scale(0.25);
-	}
-
-	/** The place on the ground in that column. */
-	static Vec3 onGround(ServerLevel level, Vec3 at) {
-		return new Vec3(at.x, WorldTerrain.of(level).ground(Mth.floor(at.x), Mth.floor(at.z)), at.z);
 	}
 
 	private Gait gait() {

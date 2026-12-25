@@ -28,13 +28,15 @@ goes on right up to it.
 
 An
 ambush stalks, pounces from `strike_within` and runs after what it
-missed. The `pounce` clips leap on the spot, so the game carries the
+missed. Its prey knows of it in the tick it takes off, or its stalk or crouch turns into a run at it
+(`AnimatedMob.rushedBy`). The `pounce` clips leap on the spot, so the game carries the
 animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
 the crouch (the clip's loop). In the air it steers after prey that runs off, as fast as its leap goes: `strike_within`
 in those half seconds. A leap that lands within reach of prey it may
 still take hurts it once, as the finish's hit does (the owner on #385), and the hunter holds on for 5 seconds to
 prey of up to three times its weight, which then hardly gets away from under its bites (both provisional). Prey that is knocked or carried off, farther
-than its reach and a block, is free of that at once. A
+than its reach and a block, is free of that at once. A blow by the prey it holds does not make the hunter let go or
+run; one by anyone else does, and so does being badly hurt (`beaten`). A
 strike without a crouch has no leap and no such hit. The rest of the clip is
 then hurried out, so the finish or the chase follows at once. A pursuit runs
 from the start. The finish lands at its `hit` mark as the game's own melee
@@ -44,7 +46,7 @@ stoop, from 12 blocks a second, a bird's hit on prey up to 1.5 times its weight,
 place, where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
 eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey is gone, out of reach,
 [closed in its armour](threat-answers.md#armour), past `chase_max` or its time, and then leaves that animal alone for 30
-seconds; a hit ends the hunt too. The 30 seconds are provisional. A plan
+seconds; a hit ends the hunt too, but not a blow by the prey it holds. The 30 seconds are provisional. A plan
 that `ends` by `spotted` also gives up its stalk (not its chase) once the
 prey has spotted it, also from strike range: the prey looks at the hunter
 in its alert or runs from it, or it still answers an alarm whose caller's
@@ -53,6 +55,15 @@ swimmers; fliers and vanilla animals never spot).
 
 A hunter on land that stalks waits for prey that got away into the water: it goes up to the edge, not into the water, and stays
 there in its creeping pose for 20 to 60 s (`EdgeWait`, provisional). Prey that comes out again within 8 blocks of it is hunted anew.
+
+## How much a bite takes
+
+`Bite` (`:kit`) is the rule for a game whose hunts should not go by its health figures. A hunter's hit takes half of its
+prey's full health, whatever its attack, and lames what survives it for 5 seconds: two bites kill. Prey of more than 5 times the
+hunter's mass loses less, down to a tenth from 10 times on (`Bite.share`): a stag (4.75 times a wolf) dies of two bites, a bison cow or a moose
+of eight or nine, so that it has time to defend itself and falls to a pack only. The hit of a full stoop takes
+all. `Strength` gives health and attack by mass. AOA uses both, the lab only where a test asks (`LabAnimal.asInGame`), as the hunt
+statistics do. All figures are provisional.
 
 ## The ground on its way
 
@@ -66,7 +77,17 @@ there cost it, an ambusher little and a pursuer four times as much. It leaves th
 clearly better, goes there in up to a handful of legs, and then strikes from there. It looks again once the prey moved
 3 blocks or after 10 s, 2 s after the last look at the soonest. After 40 s of going round in one hunt, or where the path there is twice
 the straight line, it goes at its prey from where it is.
-The hunt's reason says the side ("stalks the chamois from above"). A prey's refuge is no part of the score yet. Prey of the zone `cliff` is hunted
+The hunt's reason says the side ("stalks the chamois from above").
+
+**Prey that fights back** is not met face to face: prey bold by 0.5 or more, of a third of the hunter's weight or more
+and armed with more than its group (`Profile.fightsBack`). Being behind it counts more than twice as much, so the
+hunter goes round it on level ground too, and looks again once it turned 60 degrees. Within `strike_within` it does not
+crouch to leap while the prey faces it, head up and within 60 degrees; it waits there for the prey to look away or
+lower its head, and breaks its crouch off if the prey turns to it before the leap.
+
+**The refuge.** For prey whose `refuges` name the cliff or the water, a side between the prey and that counts more:
+ground 6 or 12 blocks off that rises 0.7 blocks a block or more, or water there. Refuge all round the prey is none to
+cut it off from. A burrow, a den or a climbing tree is no part of it: to find one takes a search. Prey of the zone `cliff` is hunted
 like any other: steep rock saves it where a hunter cannot follow, not by a rule of the food web.
 
 **A straight run.** Once a think it follows the ground (`Footway`) under both its sides to where running prey will be,
@@ -123,11 +144,15 @@ A game may have a hunting cat in the
 not go by this yet). While one stalks, every animal its diet takes counts it
 as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 #385): a third of the distance it senses other threats at, and not at all
-with its head down, eating or asleep. The third is provisional. While its
-own prey could notice it, the hunter holds still, and nobody sees it then
-(`HuntDriver`, after the owner on #385): while the prey stands with its head up and turned within 60 degrees of
-the hunter (`AnimatedMob.watches`), but for 8 s on end at most, as long as a head stays up. It creeps on while the prey walks,
-feeds, sleeps or looks elsewhere, and strikes at once if the prey comes within 4 blocks. Frozen, it stays in
+with its head down, eating or asleep. The third is provisional.
+
+A stalk has three paces (`StalkPace` in `:anim`, `HuntDriver`). It walks, in the plan's `walk`, while its prey cannot
+see it: something solid stands between them, the prey's head is down, or it looks more than 100 degrees away. In the
+open it creeps, in its `approach` gait. Within 12 blocks it holds still, and nobody sees it then, while the prey stands
+with its head up and turned within 60 degrees of it (`AnimatedMob.watches`, after the owner on #385), but for 8 s on
+end at most, as long as a head stays up. It holds still at once; every other change waits until the pace is a second
+old. It strikes at once if the prey comes within 4 blocks, unless that [fights back](#the-ground-on-its-way). Frozen, it
+stays in
 the pose of its creeping clip and does not stand up (`AnimatedMob.holdGait`; any gait can be held so). An animal that rests its head in no work and minds
 nothing looks about and lowers its head in turns (`HeadTurns`: up 4 to 8 s, down 8 to 20 s, estimates after
 hauled-out seals), so the stalk gets on in steps; what makes it start or flee puts the head up at once. An animal
@@ -182,9 +207,11 @@ lone member simply hunts alone. A member shows its prey as its target, which
 the others read; the lowest id of several mates is followed, and a hunt
 already under way is not changed. The one that lands the blow makes the kill;
 the mates that were on that prey eat from the same carcass. Each runs to a
-place of its own beside the prey, one and a half bodies' widths from the next, in the order in which they
-run, so that they do not run in each other. On a slope the one that is highest up runs to a place 5 blocks above the prey and
-comes down on it from there. No plan names a
+place of its own (`PackChase` in `:anim`): the one nearest to the prey drives it straight from behind, the others fan out to both
+sides and ahead of it, by up to 8 blocks and less the nearer they are. When the prey turns, the one on the inside of the bend is
+the nearest and goes in. At the prey they stand one and a half bodies' widths apart. On a slope the highest of
+those that do not drive runs to a place 5 blocks above the prey and comes down on it from there. Where the ground does not
+carry one to its place, it takes one half as wide. No plan names a
 role, a smallest group or prey that needs a group, so there are none.
 
 ## Strike at prey beside a feed

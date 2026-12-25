@@ -48,6 +48,7 @@ feed = { action = "graze", gait = "walk" }   # head down, one or two steps
 
 [behaviours.alert]
 watch = { action = "alert" }
+gather = { gait = "run" }       # cows and bulls stand before the calves; estimate
 
 [behaviours.warn]
 display = { action = "warn" }   # head low, tail up, a front hoof paws, stroke after stroke

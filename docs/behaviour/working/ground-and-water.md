@@ -37,6 +37,12 @@ a slope of one in one takes a fifth of the speed of an animal of 10 kg and more 
 and 0.3 of that from one with the zone `cliff` in its plan (`AnimatedMob.sureFooted`), so an ibex gains on its hunter
 uphill. The figures are provisional.
 
+Off a step a fast animal flies on while it falls, and down a steep slope the ground falls away under it, so a gallop
+came down 5 and more blocks lower where the ground falls three in two, and was hurt; one in one it takes unhurt.
+`Downhill` (`:anim`) looks at the steps it leaves in its next three ticks and gives the speed at which it still lands
+within its `SAFE_FALL_DISTANCE`. It holds for whatever runs by the move control, on the ground and above 4 blocks a
+second. Before a drop too deep at any speed it slows to a fifth of its speed. Water below breaks the fall.
+
 It counts what the animal covers, whatever moves it, and limits
 `AnimatedMob.setSpeed`, so no driver knows of it: a hunter, a flight, a
 charge and a race are all asked for at full speed and go as fast as the

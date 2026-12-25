@@ -1,5 +1,6 @@
 """The inputs of a lone ground hunter come from its real plan (#450)."""
 import copy
+import tomllib
 import unittest
 from contextlib import contextmanager
 from unittest.mock import patch
@@ -28,10 +29,11 @@ def carry(speed, to="cover", zone="ground", threat="null", returns=0):
 
 def stalker(mob, within, mass, where, never, prefers, stalk, run, chase, hold, tail=""):
     zones = ZONES.get(mob, 'Set.of("ground")')
+    walk = tomllib.loads((ROOT / "mobs" / mob / "behaviour.toml").read_text())["profile"]["moves"]["ground"]["walk"]
     return (f'new HuntRoutine(new Hunt("hunt", 0.6, {within}, null, "{mob}", '
             f'{zones}, '
             f'List.of(new Diet({mass}, Map.of({where}), How.AMBUSH, {never}, {prefers}, false)), '
-            f'new Stalk(new Gait("stalk", {stalk}F), "pounce", 4, true), new Chase(new Gait("run", {run}F), {chase}), '
+            f'new Stalk(new Gait("stalk", {stalk}F), "pounce", 4, true, new Gait("walk", {walk}F)), new Chase(new Gait("run", {run}F), {chase}), '
             f'"attack", false, new Duration(1200, 1800)), new Action("eat_kill", "eat_ground", new Duration({hold})){tail})')
 
 
@@ -99,7 +101,7 @@ class HuntPlanTests(unittest.TestCase):
             p["behaviours"].setdefault("hunt", {})["ends"] = {"time": [60, 90]}
         with changed_lynx(change):
             java, _ = hunt_plan.compile_hunt(ROOT, "eurasian_lynx")
-        self.assertIn('"pounce", 4), new Chase', java)
+        self.assertIn('"pounce", 4, false, new Gait(', java)
 
     def test_what_waits_is_named(self):
         for mob, names in {

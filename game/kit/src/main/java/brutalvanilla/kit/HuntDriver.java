@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.FlightDriver.Gait;
 import brutalvanilla.kit.HuntRoutine.Carry;
 import brutalvanilla.kit.HuntRoutine.Hunt;
 import brutalvanilla.kit.HuntRoutine.Next;
@@ -10,7 +11,10 @@ import brutalvanilla.kit.HuntRoutine.Prey;
 import brutalvanilla.kit.HuntRoutine.Profile;
 import brutalvanilla.kit.HuntRoutine.Progress;
 import brutalvanilla.kit.PredatorFeedDriver.Seen;
+import brutalvanilla.terrain.StalkPace;
+import brutalvanilla.terrain.StalkPace.Pace;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,8 +57,8 @@ public final class HuntDriver {
 	private static final int MAX_STALK = 180 * 20;
 	/** Ticks a stalk goes on without coming a block nearer; shortcut: provisional. */
 	private static final int STALLED = 25 * 20;
-	/** Ticks it holds still at most for prey that watches: as long as a head stays up in turns ({@link HeadTurns}). */
-	private static final int FREEZE = 8 * 20;
+	/** Degrees to each side of its head within which prey can see it come, and within which one that fights back meets it. */
+	private static final double SEES = 100, FACES = 60;
 	private static final String NO_NEARER = "no nearer for " + STALLED / 20 + " s";
 	/** Ticks after the crouch between which every {@code pounce} clip has the body in the air. */
 	private static final int LEAP_FROM = 4, LEAP_TO = 14;
@@ -90,10 +94,6 @@ public final class HuntDriver {
 	static final String AIR = "air";
 	/** Blocks across within which it runs straight at its prey, as {@link GroundRoutine} does at a carcass. */
 	private static final double STEP_TO = 3;
-	/** How many widths of a body the members of a group keep between their places at the prey. */
-	private static final double SPREAD = 1.5;
-	/** The least slope on which a group's highest one comes from above, and the blocks above the prey that it runs to. */
-	private static final double STEEP = 0.4, FANS_OUT = 5;
 	/** Straight walks to its kill before it leaves it, such as one that fell off a cliff. */
 	private static final int KILL_TRIES = 3;
 	/** Blocks its last blow may fling the body, which it walks to even when it starts on nearer prey only. */
@@ -110,14 +110,15 @@ public final class HuntDriver {
 	private final Function<LivingEntity, @Nullable Profile> profiles;
 	private final Random random;
 	/** Its wait for prey that got into the water. */
-	private final EdgeWait waits;
+	private final EdgeWait edge;
 	private final PredatorFeedDriver meal;
 	private final GroundSite site;
 	/** The hunt under way; null without one. */
 	private @Nullable Phase phase;
-	/** Whether its stalk holds still, as its prey watches, and the ticks that one has watched on end. */
-	private boolean frozen;
-	private int watched;
+	/** How fast its stalk goes, whether something hides it from its prey, and whether it waits for that to look away. */
+	private final StalkPace pace = new StalkPace();
+	private boolean hidden;
+	private boolean waits;
 	private @Nullable LivingEntity prey;
 	private boolean killed;
 	private boolean playing;
@@ -179,7 +180,7 @@ public final class HuntDriver {
 		this.mob = mob;
 		this.profiles = profiles;
 		random = new Random(seed);
-		waits = new EdgeWait(mob, random);
+		edge = new EdgeWait(mob, random);
 		body = new Remains(mob);
 		place = new MealPlace(mob);
 		stand = new KillStand(mob);
@@ -191,16 +192,20 @@ public final class HuntDriver {
 				other -> !active() && takes(other), this::takes,
 				other -> Wading.beside(mob, other.position(), routine.takesIn()));
 		// The crouch before its leap holds still too.
-		mob.showFreeze(other -> phase == Phase.STALK && (frozen || other == prey) || phase == Phase.POUNCE && !leaps() && !rushes());
+		mob.showFreeze(other -> phase == Phase.STALK && (holdsStill() || other == prey) || phase == Phase.POUNCE && !leaps() && !rushes());
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */
 	public boolean active() {
-		return phase != null || kill != null || waits.on();
+		return phase != null || kill != null || edge.on();
 	}
 
 	boolean hunts(LivingEntity other) {
 		return active() && prey == other;
+	}
+
+	private boolean holdsStill() {
+		return waits || pace.pace() == Pace.STILL;
 	}
 
 	/** Whether the strike it plays {@link #strikesOnTheRun}: it runs the last blocks and hits by its mark. */
@@ -269,12 +274,16 @@ public final class HuntDriver {
 	}
 
 	public String behaviour() {
-		return phase != null || waits.on() ? routine.hunt().behaviour() : carrying() ? routine.carry().behaviour()
+		return phase != null || edge.on() ? routine.hunt().behaviour() : carrying() ? routine.carry().behaviour()
 				: kill != null ? routine.eatKill().name() : "idle";
 	}
 
 	public String reason() {
 		return reason;
+	}
+
+	private Gait stalkGait() {
+		return pace.pace() == Pace.WALK ? routine.hunt().stalk().unseen() : routine.hunt().stalk().approach();
 	}
 
 	/** The gait it moves in, {@code stand} when it does not. */
@@ -285,7 +294,7 @@ public final class HuntDriver {
 		if (carrying()) {
 			return routine.carry().gait().name();
 		}
-		return phase == Phase.STALK ? routine.hunt().stalk().approach().name() : routine.hunt().chase().gait().name();
+		return phase == Phase.STALK ? stalkGait().name() : routine.hunt().chase().gait().name();
 	}
 
 	/**
@@ -297,7 +306,7 @@ public final class HuntDriver {
 			return;
 		}
 		reason = why;
-		waits.stop();
+		edge.stop();
 		boolean acted = playing || meal.phase() == PredatorFeedDriver.Phase.EATING;
 		if (carrying()) {
 			// A threat during the carry: it drops the kill where it stands, still its own.
@@ -398,6 +407,21 @@ public final class HuntDriver {
 		return mob.distanceTo(target) <= mob.reach(target) + 1;
 	}
 
+	/** Whether that is its prey and it has it in its grip: it does not let go for a blow by it, unless badly hurt. */
+	boolean holds(@Nullable LivingEntity other) {
+		return other != null && other == prey && mob.tickCount < heldUntil && beside(prey) && !beaten();
+	}
+
+	/** Whether the other holds its head up, within so many degrees of it. */
+	private boolean faces(LivingEntity other, double within) {
+		if (other instanceof AnimatedMob animal && !animal.headUp()) {
+			return false;
+		}
+		Vec3 way = mob.position().subtract(other.position());
+		double to = Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG - 90;
+		return Math.abs(Mth.wrapDegrees(to - other.getYHeadRot())) <= within;
+	}
+
 	/** Whether it struck and hurt it. */
 	private boolean hit(LivingEntity target) {
 		boolean hurt = false;
@@ -416,7 +440,8 @@ public final class HuntDriver {
 	public double tick(double hunger) {
 		// Before the hit ends its hunt, or one on the hunt's first tick would not count.
 		noticeHit();
-		if (active() && mob.getLastHurtByMob() != null && mob.getLastHurtByMobTimestamp() >= mob.tickCount - 1) {
+		if (active() && mob.getLastHurtByMob() != null && mob.getLastHurtByMobTimestamp() >= mob.tickCount - 1
+				&& !holds(mob.getLastHurtByMob())) {
 			LivingEntity target = prey;
 			if (target != null) {
 				avoid.put(target.getId(), mob.tickCount + AVOID);
@@ -432,8 +457,8 @@ public final class HuntDriver {
 			reason = BEATEN;
 			return hunger;
 		}
-		if (waits.on()) {
-			LivingEntity back = waits.tick(routine.hunt().stalk().approach().name(), routine.hunt().stalk().approach().speed());
+		if (edge.on()) {
+			LivingEntity back = edge.tick(routine.hunt().stalk().approach().name(), routine.hunt().stalk().approach().speed());
 			if (back != null) {
 				avoid.remove(back.getId());
 				nextLook = mob.tickCount;
@@ -492,7 +517,9 @@ public final class HuntDriver {
 		last = mob.position();
 		began = mob.tickCount;
 		stalked = 0;
-		watched = 0;
+		pace.reset();
+		hidden = false;
+		waits = false;
 		farthest = Double.POSITIVE_INFINITY;
 		limit = hunt.time().sample(random);
 		pathless = 0;
@@ -510,6 +537,7 @@ public final class HuntDriver {
 	private void hunt() {
 		LivingEntity target = prey;
 		Hunt hunt = routine.hunt();
+		Phase was = phase;
 		if (phase == Phase.CHASE || phase == Phase.FINISH) {
 			chased += Math.hypot(mob.getX() - last.x, mob.getZ() - last.z);
 		}
@@ -526,6 +554,19 @@ public final class HuntDriver {
 			distance = Double.POSITIVE_INFINITY;
 		}
 		boolean inReach = distance <= mob.reach(target) && mob.hasLineOfSight(target);
+		boolean fights = seen != null && seen.profile().fightsBack(hunt.mass());
+		boolean faced = fights && faces(target, FACES);
+		waits = phase == Phase.STALK && faced && !inReach && distance <= hunt.stalk().strikeWithin();
+		if (waits) {
+			distance = Double.POSITIVE_INFINITY;
+		} else if (phase == Phase.POUNCE && playing && faced && !rushes() && !leaps()) {
+			phase = Phase.STALK;
+			reason = "the " + name(target) + " turned to it";
+			waits = true;
+			playing = false;
+			distance = Double.POSITIVE_INFINITY;
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		}
 		if (!beside(target)) {
 			// Knocked or carried off, it is out of its grip for good.
 			heldUntil = 0;
@@ -554,22 +595,36 @@ public final class HuntDriver {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");
 		}
 		phase = next.phase();
-		watched = phase == Phase.STALK && target instanceof AnimatedMob other && other.watches(mob) ? watched + 1 : 0;
-		frozen = watched > 0 && watched <= FREEZE;
+		if (phase == Phase.CHASE && (was == Phase.STALK || was == Phase.POUNCE)) {
+			burstsOutAt(target);
+		}
 		switch (phase) {
 			case STALK -> {
 				stalked++;
-				// Frozen, it stays in its crouch.
-				mob.holdGait(mob.rig().clip(hunt.stalk().approach().name()));
-				if (frozen) {
+				if (mob.thinks()) {
+					hidden = way.hiddenFrom(target);
+				}
+				Pace before = pace.pace();
+				boolean walks = pace.next(mob.distanceTo(target), hidden || !faces(target, SEES),
+						target instanceof AnimatedMob other && other.watches(mob)) == Pace.WALK;
+				float speed = stalkGait().speed();
+				if (pace.pace() != before) {
+					way.pace(speed);
+				}
+				if (!walks || waits) {
+					// Holding still, it stays in its crouch.
+					mob.holdGait(mob.rig().clip(hunt.stalk().approach().name()));
+				}
+				if (holdsStill()) {
 					halt();
-				} else if (way.goesRound(target, hunt.stalk().strikeWithin(), routine.ambushes(), hunt.stalk().approach().speed())) {
+				} else if (seen != null && way.goesRound(target, seen.profile(), fights, hunt.stalk().strikeWithin(),
+						routine.ambushes(), speed)) {
 					// Its way round comes no nearer.
 					nearerAt = mob.tickCount;
 					farthest = Double.POSITIVE_INFINITY;
 					reason = "stalks the " + name(target) + " " + way.side();
 				} else {
-					follow(target, hunt.stalk().approach().speed());
+					follow(target, speed);
 				}
 			}
 			case CHASE -> {
@@ -620,7 +675,7 @@ public final class HuntDriver {
 					newKill(true);
 				} else {
 					avoid.put(target.getId(), mob.tickCount + AVOID);
-					if (routine.ambushes() && routine.hunt().stalk() != null && waits.starts(target)) {
+					if (routine.ambushes() && routine.hunt().stalk() != null && edge.starts(target)) {
 						reason = "waits at the edge for the " + name(target);
 					}
 				}
@@ -678,6 +733,16 @@ public final class HuntDriver {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		}
 		leapTicks++;
+		if (leapTicks == from + 1) {
+			burstsOutAt(target);
+		}
+	}
+
+	/** Its prey knows of it at once, once this no longer counts as stalking. */
+	private void burstsOutAt(LivingEntity target) {
+		if (target instanceof AnimatedMob animal) {
+			animal.rushedBy(mob);
+		}
 	}
 
 	/**
@@ -739,37 +804,19 @@ public final class HuntDriver {
 		}
 	}
 
-	/**
-	 * Its own place at the prey its group runs after, null with no mate after it: they come side by side, in the order in
-	 * which they run, so that they do not end up in each other. On a slope the one highest up comes down on it from above.
-	 */
+	/** Its own place at the prey its group runs after, see {@link HuntWay#inPack}; null with no mate after it. */
 	private @Nullable Vec3 place(LivingEntity target) {
 		if (!routine.hunt().group()) {
 			return null;
 		}
-		var mates = near(AnimatedMob.class, routine.hunt().within()).stream()
-				.filter(o -> o.getType() == mob.getType() && o.getTarget() == target).toList();
-		Vec3 middle = mates.stream().map(Entity::position).reduce(mob.position(), Vec3::add).scale(1.0 / (mates.size() + 1));
-		Vec3 way = target.position().subtract(middle).horizontal().normalize();
-		if (mates.isEmpty() || way.equals(Vec3.ZERO)) {
+		List<AnimatedMob> pack = new ArrayList<>(near(AnimatedMob.class, routine.hunt().within()));
+		pack.removeIf(o -> o.getType() != mob.getType() || o.getTarget() != target);
+		if (pack.isEmpty()) {
 			return null;
 		}
-		Vec3 left = new Vec3(way.z, 0, -way.x);
-		double own = mob.position().dot(left);
-		int order = 0;
-		for (AnimatedMob mate : mates) {
-			double its = mate.position().dot(left);
-			order += own > its || own == its && mob.getId() > mate.getId() ? 1 : -1;
-		}
-		Vec3 place = target.position().add(left.scale(order / 2.0 * SPREAD * mob.getBbWidth()));
-		Vec3 up = HuntWay.uphill((ServerLevel) mob.level(), target.position());
-		if (up.length() < STEEP || mob.distanceTo(target) < STEP_TO || mates.stream().anyMatch(o -> o.getY() > mob.getY())) {
-			return place;
-		}
-		up = up.normalize();
-		// Over it, it turns down on it.
-		boolean over = Math.abs(up.cross(mob.position().subtract(target.position())).y) < STEP_TO;
-		return over ? place : HuntWay.onGround((ServerLevel) mob.level(), place.add(up.scale(FANS_OUT)));
+		pack.add(mob);
+		pack.sort(Comparator.comparingInt(Entity::getId));
+		return way.inPack(pack, target);
 	}
 
 	/** Whether it sees prey its hunt takes within these blocks, hungry or not. */

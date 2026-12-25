@@ -27,7 +27,20 @@ its day, and watches again once the threat is 2 blocks nearer (provisional) or
 an alarm is heard. An animal turns its body to the threat before its alert's
 clip, as before a warning. A clip that holds the body (an empty `with`) ends
 once the threat has gone round further than the head turns, and the animal
-faces it and starts the clip again. It sends one
+faces it and starts the clip again.
+
+With the slot `gather` in its alert (musk ox, bison) a herd first draws up
+against a threat it sees. Each goes, in that gait, to its own place
+(`HerdRing` in `:anim`, `HerdStand`): five grown ones or more within 16 blocks
+stand in a ring, fewer in an arc of 60 degrees each towards the threat, the
+young behind them in the middle. All keep their order about the middle, so no
+ways cross, and reckon the same from where the others stand, looked at anew
+every 2 s; nothing is told between them. Those past the front of the ring look
+outward, the others at the threat. It goes there before it warns, but not with
+the threat within 4 blocks. A charge goes before the way to the place, and where
+no safe way leads there it stands where it is.
+
+An alert sends one
 alarm when it first senses a threat itself and never answers its own. A
 heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
 in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once
@@ -188,10 +201,11 @@ not saved; after a reload the animal senses the threat afresh.
 
 ### Where to
 
-`Escape` (`:anim`) chooses the place on the terrain and `EscapeRun` runs there. It scores 12 directions by 3 distances up
-to 16 blocks: away from every threat in sight, from where it is and where it will be in a second; on with its
-own bearing, so that it runs curves; with ways on from there, not into a dead end; out of water, and out of sight. What
-else counts follows from the animal:
+`Escape` (`:anim`) chooses the place on the terrain and `EscapeRun` runs there. It scores 12 directions by 3 distances
+up to 16 blocks: away from every threat in sight, from where it is and where it will be in a second; on with its own
+bearing, so that it runs curves; with ways on from there, not into a dead end (a way on counts as far as it leads within
+the next 16 blocks and the animal is there before a threat, so a corner of a plateau is one); out of water, and out of
+sight. What else counts follows from the animal:
 
 - up to 10 kg it hides: it makes for tall plants, a bush or a gap too low for its hunter, comes to rest in the middle of
   that block and stays there still while no threat sees it or comes within 2.5 blocks, 30 seconds beyond its flight's
@@ -205,11 +219,11 @@ else counts follows from the animal:
 - with a refuge in water it runs into that.
 
 It plans again when it nears the end of its way, is blocked, or its threat turns, gains on it or gets in its way, at
-most twice a second. One plan reads up to about 1,800 blocks in a wood on a slope. The way there is laid straight over
-the ground without a path search (`RunWay`); the game searches one only to a shelter behind something and where the
-animal got stuck. With no place found it falls back on a point the game finds, and looks again half a second later. A
-hider that runs at 5 blocks a second or more jinks, by 65 degrees to alternate sides, with its hunter within 3.5
-blocks.
+most twice a second. One plan reads up to about 1,700 blocks in a wood on a slope and 2,500 on a small plateau. The way
+there is laid straight over the ground without a path search (`RunWay`); the game searches one only to a shelter behind
+something and where the animal got stuck. With no place found it falls back on a point the game finds, and looks again
+half a second later. A hider that runs at 5 blocks a second or more jinks, by 65 degrees to alternate sides, with its
+hunter within 3.5 blocks.
 
 A hunter that leaps, or breaks from its stalk into a run, tells its prey (`AnimatedMob.rushedBy`), which then senses at
 once and not at its next think. The stalk itself tells nothing.

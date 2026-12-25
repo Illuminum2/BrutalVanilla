@@ -604,13 +604,27 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		IGNORED, LOOKS, ALARMS, THREAT_ALARMS
 	}
 
-	/** Watches a threat within {@code within} (or on a neighbour's alarm) until none was sensed for {@code goneTicks}. */
+	/**
+	 * Watches a threat within {@code within} (or on a neighbour's alarm) until none was sensed for {@code goneTicks}.
+	 * {@code gather}: the speed at which its herd draws up against it, 0 where each stays where it is.
+	 */
 	public record Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,
-			int goneTicks, Noise noise, AlarmFlight runs) {
+			int goneTicks, Noise noise, AlarmFlight runs, float gather) {
+		/** Each stays where it is. */
+		public Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,
+				int goneTicks, Noise noise, AlarmFlight runs) {
+			this(name, clip, within, hearsAlarm, sendsAlarm, goneTicks, noise, runs, 0);
+		}
+
 		/** Without a reaction of its own: deaf to noise, and it watches at an alarm. */
 		public Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,
 				int goneTicks) {
 			this(name, clip, within, hearsAlarm, sendsAlarm, goneTicks, Noise.IGNORED, AlarmFlight.NOBODY);
+		}
+
+		/** This one, whose herd draws up at that speed. */
+		public Alert gathering(float speed) {
+			return new Alert(name, clip, within, hearsAlarm, sendsAlarm, goneTicks, noise, runs, speed);
 		}
 	}
 	/** {@code within}: the furthest any of its starts reaches. */
