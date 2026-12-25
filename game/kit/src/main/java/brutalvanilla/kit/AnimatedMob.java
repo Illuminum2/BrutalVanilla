@@ -241,8 +241,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
 	private @Nullable Predicate<Entity> wary;
-	/** Whether a hunter has just run or sprung at it. */
-	private boolean rushed;
+	/** The age at which it takes in that a hunter ran or sprang at it; 0 while none did. */
+	private int startsAt;
 	private @Nullable Predicate<LivingEntity> stalking;
 	private @Nullable Predicate<LivingEntity> unseenBy;
 	private @Nullable BooleanSupplier headDown;
@@ -1295,18 +1295,27 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	}
 
 	/**
-	 * Server: told by a hunter in the tick it leaps at this animal or breaks from its stalk into a run. It then looks round
-	 * at once, not at its next think; whether it sees that hunter goes by its own senses as ever.
+	 * Server: told by a hunter in the tick it leaps at this animal or breaks from its stalk into a run. It looks round once
+	 * it has taken that in ({@link Reaction}), and not before; whether it sees that hunter goes by its own senses as ever.
 	 */
 	public void rushedBy(AnimatedMob hunter) {
-		rushed |= !hunter.stalks(this);
+		if (startsAt == 0 && !hunter.stalks(this)) {
+			startsAt = tickCount + Reaction.ticks(GroundRoutine.mass(this), headUp(), getRandom().nextDouble());
+		}
 	}
 
-	/** Server: whether something has rushed at it since it was last asked. */
+	/** Server: whether something has rushed at it that it has yet to take in. */
+	boolean startled() {
+		return tickCount < startsAt;
+	}
+
+	/** Server: whether it has just taken in that something rushed at it; true once for each time. */
 	boolean takeRushed() {
-		boolean was = rushed;
-		rushed = false;
-		return was;
+		boolean now = startsAt != 0 && !startled();
+		if (now) {
+			startsAt = 0;
+		}
+		return now;
 	}
 
 	/** Server: whether it is a hunter up and about that does not hunt now, nor eat, and could take {@code other} some time. */

@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * What a slope does to an animal's speed: uphill it is slower and tires sooner, downhill a little faster. The slope is
@@ -34,10 +35,11 @@ final class SlopePace {
 		factor = slope > 0 ? 1 - slope * slows(mob) : 1 - slope * HELPS;
 	}
 
-	private static double slows(AnimatedMob mob) {
-		Double kilograms = mob.kilograms();
+	/** The share of its speed that a slope of one in one takes from it. */
+	static double slows(LivingEntity of) {
+		Double kilograms = of instanceof AnimatedMob mob ? mob.kilograms() : null;
 		double slows = SLOWS + HEAVIER * Math.log10(Math.max(1, kilograms == null ? KILOGRAMS : kilograms));
-		return mob.sureFooted() ? slows * SURE_FOOTED : slows;
+		return of instanceof AnimatedMob mob && mob.sureFooted() ? slows * SURE_FOOTED : slows;
 	}
 
 	/** The share of its speed on level ground that the same effort gives it here. */

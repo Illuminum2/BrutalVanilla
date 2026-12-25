@@ -7,9 +7,10 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The side from which a hunter on the ground does best to strike its prey: from above on a slope, as a leap downhill goes
- * farther, out of its sight and from behind it, the more so where it fights back, and from between it and its refuge,
- * never from where the last run would not get to it or carry the hunter over a cliff. Reads up to about 2000 blocks.
+ * The side from which a hunter on the ground does best to strike its prey. Struck, the prey runs off away from it, by the
+ * way that {@link Escape} would like best: that should be slow for it, as uphill for a heavy one, or blocked, and not lead
+ * to its refuge. The hunter also comes out of its sight and from behind it, the more so where it fights back, and never
+ * from where the last run would not get to it or carry the hunter over a cliff. Reads up to about 2500 blocks.
  *
  * @param way    the points it goes by, in a bow round its prey; from the last one it goes straight at it
  * @param walked whether the way is known to be walkable; else only a search for a path can tell
@@ -23,17 +24,21 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 	/** Blocks behind the prey it needs to stop, and the fewest it takes. */
 	private static final double ROOM = 2.5, LEAST_ROOM = 1;
 	/** What each side is judged by. Going round in the open on level ground must never be worth {@link #BETTER}. */
-	private static final double ABOVE = 1, BELOW = 0.8, BEHIND = 0.25, HIDDEN = 0.4, HIDDEN_WAY = 0.3, OVER_THE_EDGE = 0.8;
-	/** {@link #BEHIND} of prey that fights back, for which it goes round on level ground too, and what cutting it off is worth. */
-	private static final double OUT_OF_ITS_REACH = 0.6, CUTS_OFF = 0.5;
-	/** Blocks off its prey at which its refuge is looked for, how steep up to there rock is one, and how clearly on one side. */
-	private static final int[] REFUGE_AT = {6, 12};
-	private static final double STEEP = 0.7, ONE_SIDE = 0.4;
+	private static final double SLOW_RUN = 3, LEAPS_DOWN = 0.15, BEHIND = 0.25, HIDDEN = 0.4, HIDDEN_WAY = 0.3,
+			OVER_THE_EDGE = 0.8;
+	/** {@link #BEHIND} of prey that fights back, for which it goes round on level ground too. */
+	private static final double OUT_OF_ITS_REACH = 0.6;
+	/** Blocks of its prey's run that are looked at. */
+	private static final double RUN = 12;
+	/** How well its prey gets on where it reaches its refuge, 1 on level ground, and what it gains down a slope of one in one. */
+	private static final double SAFE = 1.3, DOWNHILL = 0.06;
+	/** The sine of the angle between hunter and water from which its prey still gets past it, as {@link Escape} has it. */
+	private static final double PASSES = 0.75;
 	private static final double NO_WAY_KNOWN = 0.6, KEEPS = 0.2, OUT_OF_REACH = -1;
 	/** How much better than the straight way another must be. */
 	private static final double BETTER = 0.5;
-	/** The part of {@link #ABOVE} or {@link #BEHIND} from which a reason says so. */
-	private static final double CLEARLY = 0.4;
+	/** From how much of being behind it, and of what its prey's run is worth, a reason says so. */
+	private static final double CLEARLY = 0.4, CLEARLY_SLOW = 0.25;
 
 	public record Point(double x, int y, double z) {
 		double off(double x, double z) {
@@ -52,16 +57,11 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 	/**
 	 * @param lookX  the way it looks, of length 1 with {@code lookZ}
 	 * @param fights whether it fights back, so that it is not to be met face to face
-	 * @param climbs whether steep rock is its refuge
-	 * @param swims  whether water is
+	 * @param kind   how it flees
+	 * @param slows  the share of its speed that a slope of one in one takes from it
 	 */
-	public record Prey(double x, double y, double z, double eyes, double lookX, double lookZ, boolean fights, boolean climbs,
-			boolean swims) {
-		/** One that only runs. */
-		public Prey(double x, double y, double z, double eyes, double lookX, double lookZ) {
-			this(x, y, z, eyes, lookX, lookZ, false, false, false);
-		}
-	}
+	public record Prey(double x, double y, double z, double eyes, double lookX, double lookZ, boolean fights,
+			Escape.Kind kind, double slows) {}
 
 	/** @param last the approach under way, which only a clearly better one replaces; null for none */
 	public static @Nullable Approach plan(Terrain terrain, Hunter hunter, Prey prey, @Nullable Approach last) {
@@ -73,6 +73,13 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 		return way.getLast();
 	}
 
+	/**
+	 * @param likes how much the prey takes to it, beside its leading away from the hunter
+	 * @param gets  how well it gets on there, 1 over level ground
+	 * @param ends  whether something stops it
+	 */
+	private record Run(double likes, double gets, boolean refuge, boolean water, boolean ends) {}
+
 	/** The points all round the prey, the first on the hunter's side. */
 	private static final class Ring {
 		private final Terrain terrain;
@@ -82,48 +89,64 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 		private final Point[] points = new Point[SIDES];
 		private final boolean[] hidden = new boolean[SIDES];
 		private final double behind;
-		/** Which way its prey's refuge lies, of length 1; 0 without one, or with one all round. */
-		private double refugeX, refugeZ;
+		/** Where the prey would get to from the middle towards each point. */
+		private final Run[] runs = new Run[SIDES];
+		private final boolean hasRefuge;
 
 		Ring(Terrain terrain, Hunter hunter, Prey prey) {
 			this.terrain = terrain;
 			this.hunter = hunter;
 			this.prey = prey;
 			double toX = hunter.x - prey.x, toZ = hunter.z - prey.z, off = Math.hypot(toX, toZ);
-			radius = Math.clamp(off, hunter.strike + KEEPS_OFF, hunter.strike + WIDEST);
 			double first = Math.atan2(toZ, toX);
+			boolean refuge = false;
+			for (int i = 0; i < SIDES; i++) {
+				double angle = first + i * 2 * Math.PI / SIDES;
+				runs[i] = run(Math.cos(angle), Math.sin(angle));
+				refuge |= runs[i].refuge;
+			}
+			hasRefuge = refuge;
+			// Close in, to fit in between the prey and its refuge.
+			radius = Math.clamp(off, hunter.strike + KEEPS_OFF, hunter.strike + (refuge ? KEEPS_OFF : WIDEST));
 			for (int i = 0; i < SIDES; i++) {
 				double angle = first + i * 2 * Math.PI / SIDES;
 				points[i] = at(Math.cos(angle), Math.sin(angle), radius);
 				hidden[i] = hides(points[i]);
 			}
 			behind = prey.fights ? OUT_OF_ITS_REACH : BEHIND;
-			if (prey.climbs || prey.swims) {
-				lookForRefuge();
-			}
 		}
 
-		private void lookForRefuge() {
-			int found = 0;
-			double x = 0, z = 0;
-			for (Point side : points) {
-				double wayX = (side.x - prey.x) / radius, wayZ = (side.z - prey.z) / radius;
-				for (int off : REFUGE_AT) {
-					Point at = at(wayX, wayZ, off);
-					if (prey.climbs && at.y - prey.y >= STEEP * off
-							|| prey.swims && terrain.at(Sight.floor(at.x), at.y - 1, Sight.floor(at.z)) == Stuff.WATER) {
-						found++;
-						x += wayX;
-						z += wayZ;
-						break;
-					}
+		/** Its prey's run in one direction, judged as {@link Escape} judges a way. */
+		private Run run(double wayX, double wayZ) {
+			Escape.Kind kind = prey.kind;
+			Footway way = Footway.follow(terrain, prey.x, prey.y, prey.z, prey.x + RUN * wayX, prey.z + RUN * wayZ, kind.gait());
+			boolean water = way.stop() == Stuff.WATER && kind.swims(), ends = !way.arrives() && !water;
+			boolean refuge = water || kind.climb() > 0 && way.highest() > hunter.gait.up();
+			double far = Math.max(1, way.far()), uphill = way.climbs() / far, reach = water ? 1 : way.far() / RUN;
+			double likes = Escape.FAR * reach + kind.climb() * (kind.climb() > 0 ? Math.max(0, way.y() - prey.y) / far : uphill)
+					- (ends ? Escape.STOPS : 0) + (water ? Escape.WATER : refuge ? Escape.REFUGE : 0);
+			double gets = refuge ? SAFE : reach * (1 - prey.slows * Math.min(1, uphill) + DOWNHILL * Math.min(1, way.drops() / far));
+			return new Run(likes, gets, refuge, water, ends);
+		}
+
+		/** Where it runs when it is struck from there: not back towards the hunter, but past it into water. */
+		private Run flees(int side) {
+			Run best = null;
+			double most = Double.NEGATIVE_INFINITY;
+			for (int i = 0; i < SIDES; i++) {
+				double off = (side + HALF - i) * 2 * Math.PI / SIDES, away = Math.cos(off);
+				boolean passes = away >= -0.01 || runs[i].water && Math.abs(Math.sin(off)) > PASSES;
+				if (passes && Escape.AWAY * away + runs[i].likes > most) {
+					most = Escape.AWAY * away + runs[i].likes;
+					best = runs[i];
 				}
 			}
-			double far = Math.hypot(x, z);
-			if (far > ONE_SIDE * found) {
-				refugeX = x / far;
-				refugeZ = z / far;
-			}
+			return best;
+		}
+
+		/** What its prey's run from there is worth to the hunter: 0 for one over level ground, below that into its refuge. */
+		private double slowRun(int side) {
+			return SLOW_RUN * (1 - flees(side).gets);
 		}
 
 		@Nullable Approach best(@Nullable Approach last) {
@@ -154,7 +177,7 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 						: NO_WAY_KNOWN + hunter.toll * radius * Math.min(i, SIDES - i) * 2 * Math.PI / SIDES;
 				double kept = last != null && last.from().off(points[i].x, points[i].z) < radius / 2 ? KEEPS : 0;
 				// What the look at the ground could add at most: a side that cannot win is not looked at.
-				if (ABOVE + behind + HIDDEN + (refugeX == 0 && refugeZ == 0 ? 0 : CUTS_OFF) + kept - cost <= most) {
+				if (slowRun(i) + LEAPS_DOWN + behind + HIDDEN + kept - cost <= most) {
 					continue;
 				}
 				double worth = worth(i) + kept - cost;
@@ -180,9 +203,7 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 			if (edge && beyond.far() < LEAST_ROOM) {
 				return Double.NEGATIVE_INFINITY;
 			}
-			double above = above(side);
-			return (above > 0 ? ABOVE : BELOW) * above - behind * (toX * prey.lookX + toZ * prey.lookZ)
-					+ CUTS_OFF * (toX * refugeX + toZ * refugeZ)
+			return slowRun(side) + LEAPS_DOWN * Math.max(0, above(side)) - behind * (toX * prey.lookX + toZ * prey.lookZ)
 					+ (hides(strikes(side)) ? HIDDEN : 0) - (edge ? OVER_THE_EDGE * (1 - beyond.far() / ROOM) : 0);
 		}
 
@@ -238,8 +259,11 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 		/** @param stops whether the straight way would not get there, or over the edge */
 		private String reason(int side, boolean stops) {
 			var why = new ArrayList<String>();
-			if (above(side) > CLEARLY) {
-				why.add("from above");
+			Run away = flees(side);
+			if (hasRefuge && !away.refuge) {
+				why.add("from between it and its refuge");
+			} else if (slowRun(side) > CLEARLY_SLOW) {
+				why.add(away.ends ? "from where its way out ends" : "from below");
 			}
 			if (hides(strikes(side))) {
 				why.add("out of its sight");
@@ -247,13 +271,10 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 			if (-((points[side].x - prey.x) * prey.lookX + (points[side].z - prey.z) * prey.lookZ) / radius > CLEARLY) {
 				why.add("from behind");
 			}
-			if (((points[side].x - prey.x) * refugeX + (points[side].z - prey.z) * refugeZ) / radius > CLEARLY) {
-				why.add("from between it and its refuge");
-			}
 			if (stops) {
 				why.add("from where its run gets there and can stop");
 			}
-			return String.join(", ", why);
+			return why.isEmpty() ? "from a better side" : String.join(", ", why);
 		}
 	}
 }

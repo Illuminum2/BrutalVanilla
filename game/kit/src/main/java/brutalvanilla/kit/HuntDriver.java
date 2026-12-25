@@ -688,7 +688,8 @@ public final class HuntDriver {
 
 	/**
 	 * The clip leaps on the spot after its crouch, the loop; the game carries it on to its prey meanwhile, which
-	 * may run off under it: it steers after that as fast as its leap goes. A strike without a crouch has no leap ({@link #rushes}).
+	 * may run off under it: it steers to where that will be when it lands, as fast as its leap goes. A strike without a crouch
+	 * has no leap ({@link #rushes}).
 	 */
 	private void leap(LivingEntity target) {
 		Clip clip = mob.action();
@@ -700,7 +701,8 @@ public final class HuntDriver {
 		int to = from + LEAP_TO - LEAP_FROM;
 		if (leapTicks >= from && leapTicks < to) {
 			face(target.position());
-			Vec3 toPrey = target.position().subtract(mob.position()).multiply(1, 0, 1);
+			Vec3 runs = new Vec3(target.getX() - target.xo, 0, target.getZ() - target.zo).scale(to - leapTicks);
+			Vec3 toPrey = target.position().add(runs).subtract(mob.position()).multiply(1, 0, 1);
 			// Just within its strike: the long bodies would else end up in each other.
 			double gap = Math.max(0, toPrey.length() - mob.reach(target) + 0.25);
 			double most = routine.hunt().stalk().strikeWithin() / (to - from);
@@ -723,7 +725,7 @@ public final class HuntDriver {
 		}
 	}
 
-	/** Its prey knows of it at once, once this no longer counts as stalking. */
+	/** Its prey takes it in from now on, once this no longer counts as stalking. */
 	private void burstsOutAt(LivingEntity target) {
 		if (target instanceof AnimatedMob animal) {
 			animal.rushedBy(mob);

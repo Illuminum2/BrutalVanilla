@@ -37,8 +37,8 @@ public final class SpottedGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
 	private static final int SECOND = 20;
-	/** Ticks within which prey knows of the hunter that bursts out at it: far fewer than between two of its thinks. */
-	private static final int AT_ONCE = 3;
+	/** Ticks before which no prey answers a hunter that bursts out at it, and after which all do, with one to see it in. */
+	private static final int NOT_YET = 4, BY_NOW = 12;
 	private static final Vec3 START = new Vec3(6.5, 2.0, 12.5);
 
 	/** Prey that lives as it does anywhere, walking, feeding and looking about, is crept up on, from whatever side. */
@@ -216,9 +216,12 @@ public final class SpottedGameTest {
 		});
 	}
 
-	/** Told that a lion leaps, the whole herd knows of it a tick later, not each at its next think; of a stalk it does not. */
+	/**
+	 * Told that a lion leaps, the whole herd knows of it half a second later, once each has taken it in; of a stalk they are
+	 * not told. A zebra that thinks before the test tells it may see the leap by itself, so this has no bound below.
+	 */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
-	public void aHerdToldOfALeapKnowsOfItAtOnce(GameTestHelper helper) {
+	public void aHerdToldOfALeapKnowsOfItSoon(GameTestHelper helper) {
 		grass(helper);
 		var lion = new Animal(helper, Species.LION, LionPlan.PLAN, START);
 		helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, START.add(4, 0, 0)).manual();
@@ -231,9 +234,9 @@ public final class SpottedGameTest {
 		int[] since = {-1};
 		helper.onEachTick(() -> {
 			if (since[0] >= 0) {
-				if (++since[0] == 2) {
+				if (++since[0] == BY_NOW) {
 					var missed = herd.stream().filter(zebra -> !zebra.said("lion at ")).map(zebra -> zebra.trace).toList();
-					helper.assertTrue(missed.isEmpty(), "not seen at once: " + missed);
+					helper.assertTrue(missed.isEmpty(), "not seen yet: " + missed);
 				}
 				return;
 			}
@@ -241,7 +244,6 @@ public final class SpottedGameTest {
 				zebra.routine.drives(0, 0, false);
 				zebra.mob.getNavigation().stop();
 				zebra.mob.rushedBy(lion.mob);
-				helper.assertFalse(zebra.mob.hasSpotted(lion.mob), "seen before it leapt: " + zebra.trace);
 			});
 			Clip clip = lion.mob.action();
 			if (clip != null && clip.name().equals("pounce")) {
@@ -249,33 +251,38 @@ public final class SpottedGameTest {
 				since[0] = lion.mob.position().distanceTo(crouched[0]) > 0.1 ? 0 : -1;
 			}
 		});
-		helper.succeedWhen(() -> helper.assertTrue(since[0] > 2, "no leap: " + lion.trace));
+		helper.succeedWhen(() -> helper.assertTrue(since[0] > BY_NOW, "no leap: " + lion.trace));
 	}
 
-	/** A lion that leaps tells its prey itself, which knows of it before it lands. */
+	/** A lion that leaps tells its prey itself, which begins to run before it lands and is hit all the same. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
-	public void aZebraKnowsOfTheLeapAtItAtOnce(GameTestHelper helper) {
+	public void aZebraStartsUnderTheLeapAtItAndIsHit(GameTestHelper helper) {
 		grass(helper);
 		var lion = new Animal(helper, Species.LION, LionPlan.PLAN, START);
 		var zebra = new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(9, 0, 0));
 		lion.routine.drives(0.8, 0, false);
-		Vec3[] crouched = {null};
+		Vec3[] crouched = {null}, stood = {null};
 		int[] since = {-1};
 		helper.onEachTick(() -> {
 			if (since[0] >= 0) {
-				if (++since[0] == AT_ONCE) {
-					helper.assertTrue(zebra.said("lion at "), "not seen at once: " + zebra.trace);
+				if (++since[0] <= NOT_YET) {
+					helper.assertFalse(zebra.said("lion at "), "seen after " + since[0] + " ticks: " + zebra.trace);
+				} else if (since[0] == BY_NOW) {
+					helper.assertTrue(zebra.said("lion at ") || zebra.said("hit by"), "not seen yet: " + zebra.trace);
+					helper.assertTrue(zebra.mob.getHealth() < zebra.mob.getMaxHealth(), "missed, %.1f off, it ran %.1f: %s"
+							.formatted(lion.mob.distanceTo(zebra.mob), zebra.mob.position().distanceTo(stood[0]), lion.trace));
 				}
 				return;
 			}
 			staysTurnedAway(zebra);
+			stood[0] = zebra.mob.position();
 			Clip clip = lion.mob.action();
 			if (clip != null && clip.name().equals("pounce")) {
 				crouched[0] = crouched[0] == null ? lion.mob.position() : crouched[0];
 				since[0] = lion.mob.position().distanceTo(crouched[0]) > 0.1 ? 0 : -1;
 			}
 		});
-		helper.succeedWhen(() -> helper.assertTrue(since[0] > AT_ONCE, "no leap: " + lion.trace));
+		helper.succeedWhen(() -> helper.assertTrue(since[0] > BY_NOW, "no leap: " + lion.trace));
 	}
 
 	/** Behind a deer that never looks round, a tiger walks up and does not creep, and keeps to its pace. */
@@ -373,13 +380,13 @@ public final class SpottedGameTest {
 			if (!tiger.said("rushes")) {
 				deer.routine.drives(0, 0, false);
 				keepsAhead(tiger.mob, deer.mob, 8);
-			} else if (++since[0] == AT_ONCE) {
-				helper.assertTrue(deer.said("tiger at "), "does not know of the rush at once: " + deer.trace);
+			} else if (++since[0] == BY_NOW) {
+				helper.assertTrue(deer.mob.hasSpotted(tiger.mob), "does not know of the rush yet: " + deer.trace);
 			}
 		});
 		helper.succeedWhen(() -> {
 			helper.assertTrue(tiger.said("no nearer for 25 s: rushes the red_deer"), "no rush: " + tiger.trace);
-			helper.assertTrue(since[0] > AT_ONCE, "just begun");
+			helper.assertTrue(since[0] > BY_NOW, "just begun");
 		});
 	}
 

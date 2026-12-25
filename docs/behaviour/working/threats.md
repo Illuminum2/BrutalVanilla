@@ -225,8 +225,8 @@ something and where the animal got stuck. With no place found it falls back on a
 half a second later. A hider that runs at 5 blocks a second or more jinks, by 65 degrees to alternate sides, with its
 hunter within 3.5 blocks.
 
-A hunter that leaps, or breaks from its stalk into a run, tells its prey (`AnimatedMob.rushedBy`), which then senses at
-once and not at its next think. The stalk itself tells nothing.
+A hunter that leaps, or breaks from its stalk into a run, tells its prey (`AnimatedMob.rushedBy`), which takes that in
+for 5 to 10 ticks (`Reaction`) and then senses, whenever its next think is. The stalk itself tells nothing.
 
 ## Flee with the group
 

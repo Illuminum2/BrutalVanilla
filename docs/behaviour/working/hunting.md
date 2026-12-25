@@ -26,32 +26,28 @@ goes on right up to it.
 
 ## Ambush, pursuit and kill
 
-An
-ambush stalks, pounces from `strike_within` and runs after what it
-missed. Its prey knows of it in the tick it takes off, or its stalk or crouch turns into a run at it
-(`AnimatedMob.rushedBy`). The `pounce` clips leap on the spot, so the game carries the
-animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
-the crouch (the clip's loop). In the air it steers after prey that runs off, as fast as its leap goes: `strike_within`
-in those half seconds. A leap that lands within reach of prey it may
-still take hurts it once, as the finish's hit does (the owner on #385), and the hunter holds on for 5 seconds to
-prey of up to three times its weight, which then hardly gets away from under its bites (both provisional). Prey that is knocked or carried off, farther
-than its reach and a block, is free of that at once. A blow by the prey it holds does not make the hunter let go or
-run; one by anyone else does, and so does being badly hurt (`beaten`). A
-strike without a crouch has no leap and no such hit. The rest of the clip is
-then hurried out, so the finish or the chase follows at once. A pursuit runs
-from the start. The finish lands at its `hit` mark as the game's own melee
-hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. Out of a full
-stoop, from 12 blocks a second, a bird's hit on prey up to 1.5 times its weight, never a player, says so
-(`AnimatedMob.strikesDown`), so that a game can let that one hit kill. The kill is a
-place, where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
-eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey is gone, out of reach,
-[closed in its armour](threat-answers.md#armour), past `chase_max` or its time, and then leaves that animal alone for 30
-seconds; a hit ends the hunt too, but not a blow by the prey it holds. The 30 seconds are provisional. A plan
-that `ends` by `spotted` also gives up its stalk (not its chase) once the
-prey has spotted it, also from strike range: the prey looks at the hunter
-in its alert or runs from it, or it still answers an alarm whose caller's
-ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and
-swimmers; fliers and vanilla animals never spot).
+An ambush stalks, pounces from `strike_within` and runs after what it missed. It tells its prey in the tick it takes
+off, or its stalk or crouch turns into a run at it (`AnimatedMob.rushedBy`). The prey takes that in for a quarter to
+half a second (`Reaction`: 5 to 10 ticks by chance, its weight and whether its head is up) and only then starts; one
+that runs already is not held up. The `pounce` clips leap on the spot, so the game carries the animal to its prey while
+the body is in the air, 0.2 to 0.7 seconds after the crouch (the clip's loop). In the air it steers to where prey that
+runs off will be when it lands, as fast as its leap goes: `strike_within` in those half seconds. A leap that lands
+within reach of prey it may still take hurts it once, as the finish's hit does (the owner on #385), and the hunter holds
+on for 5 seconds to prey of up to three times its weight, which then hardly gets away from under its bites (both
+provisional). Prey that is knocked or carried off, farther than its reach and a block, is free of that at once. A blow
+by the prey it holds does not make the hunter let go or run; one by anyone else does, and so does being badly hurt
+(`beaten`). A strike without a crouch has no leap and no such hit. The rest of the clip is then hurried out, so the
+finish or the chase follows at once. A pursuit runs from the start. The finish lands at its `hit` mark as the game's own
+melee hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. Out of a full stoop, from 12
+blocks a second, a bird's hit on prey up to 1.5 times its weight, never a player, says so (`AnimatedMob.strikesDown`),
+so that a game can let that one hit kill. The kill is a place, where the prey fell (`HuntDriver.kill`), and
+`PredatorFeedDriver` eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey
+is gone, out of reach, [closed in its armour](threat-answers.md#armour), past `chase_max` or its time, and then leaves
+that animal alone for 30 seconds; a hit ends the hunt too, but not a blow by the prey it holds. The 30 seconds are
+provisional. A plan that `ends` by `spotted` also gives up its stalk (not its chase) once the prey has spotted it, also
+from strike range: the prey looks at the hunter in its alert or runs from it, or it still answers an alarm whose
+caller's ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and swimmers; fliers and vanilla animals never
+spot).
 
 ## How much a bite takes
 
@@ -68,13 +64,16 @@ A hunter uses the ground through `HuntWay` (`:kit`); on the flat with nothing in
 straight at its prey.
 
 **From which side.** A stalk within 24 blocks of its prey asks `Approach` (`:anim`) for the best of 16 sides. A side
-counts when the hunter can run its last stretch and stop there, and scores by being above the prey, out of its sight,
-behind the way it looks, with no edge behind the prey that the hunter would run over; blocks and climbing on the way
-there cost it, an ambusher little and a pursuer four times as much. It leaves the straight way only for a side that is
-clearly better, goes there in up to a handful of legs, and then strikes from there. It looks again once the prey moved
-3 blocks or after 10 s, 2 s after the last look at the soonest. After 40 s of going round in one hunt, or where the path there is twice
-the straight line, it goes at its prey from where it is.
-The hunt's reason says the side ("stalks the chamois from above").
+counts when the hunter can run its last stretch and stop there. It scores by where the prey would run when struck from
+there: `Approach` follows the ground 12 blocks from the prey in 16 directions and takes the one the prey's own `Escape`
+would like best among those that lead away from the hunter. A side is good if that run is slow (uphill, by what a slope
+takes from an animal of the prey's weight, `SlopePace`) or ends at something, and bad if it leads downhill or into its
+refuge. Being out of the prey's sight, behind the way it looks and a little higher count too, and an edge behind the
+prey that the hunter would run over counts against it; blocks and climbing on the way there cost it, an ambusher little
+and a pursuer four times as much. It leaves the straight way only for a side that is clearly better, goes there in up to
+a handful of legs, and then strikes from there. It looks again once the prey moved 3 blocks or after 10 s, 2 s after the
+last look at the soonest. After 40 s of going round in one hunt, or where the path there is twice the straight line, it
+goes at its prey from where it is. The hunt's reason says the side ("stalks the plains_zebra from below").
 
 **Prey that fights back** is not met face to face: prey bold by 0.5 or more, of a third of the hunter's weight or more
 and armed with more than its group (`Profile.fightsBack`). Being behind it counts more than twice as much, so the
@@ -82,10 +81,11 @@ hunter goes round it on level ground too, and looks again once it turned 60 degr
 crouch to leap while the prey faces it, head up and within 60 degrees; it waits there for the prey to look away or
 lower its head, and breaks its crouch off if the prey turns to it before the leap.
 
-**The refuge.** For prey whose `refuges` name the cliff or the water, a side between the prey and that counts more:
-ground 6 or 12 blocks off that rises 0.7 blocks a block or more, or water there. Refuge all round the prey is none to
-cut it off from. A burrow, a den or a climbing tree is no part of it: to find one takes a search. Prey of the zone `cliff` is hunted
-like any other: steep rock saves it where a hunter cannot follow, not by a rule of the food web.
+**The refuge.** For prey whose `refuges` name the cliff or the water, a run that crosses a step the hunter does not get
+up, or ends at water, is one into its refuge, and the hunter comes from between the two if it can stand there. So it
+comes from above where such rock stands above its prey, and not on a slope it climbs as well. A burrow, a den or a
+climbing tree is no part of it: to find one takes a search. Prey of the zone `cliff` is hunted like any other: steep
+rock saves it where a hunter cannot follow, not by a rule of the food web.
 
 **A straight run.** Once a think it follows the ground (`Footway`) under both its sides to where running prey will be,
 else to the prey itself. Where that carries it, over steps of a block and slopes too, it runs straight and jumps each

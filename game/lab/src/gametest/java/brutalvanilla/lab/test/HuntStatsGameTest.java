@@ -55,8 +55,20 @@ public final class HuntStatsGameTest {
 	/** @param start blocks from the hunters to the prey, about two thirds of the hunt's {@code within} */
 	private record Pair(String name, EntityType<Grazer> hunter, int hunters, EntityType<Grazer> prey, int start) {}
 
-	/** SHORE and EDGE have a lake beside the prey, which starts 4 to 8 or 1 to 2 blocks from it. */
-	private enum Ground { FLAT, PREY_ABOVE, PREY_BELOW, WOOD, SHORE, EDGE }
+	/**
+	 * SHORE and EDGE have a lake beside the prey, which starts 4 to 8 or 1 to 2 blocks from it. The two of ROCK are slopes
+	 * under rock in steps of two blocks, up which only the sure-footed get.
+	 */
+	private enum Ground {
+		FLAT, PREY_ABOVE, PREY_BELOW, WOOD, SHORE, EDGE, ROCK_PREY_ABOVE, ROCK_PREY_BELOW;
+
+		boolean slopes() {
+			return this != FLAT && this != WOOD && this != SHORE && this != EDGE;
+		}
+	}
+
+	/** Where the rock starts along the hunt, above the prey or at the hunters' backs, and how many of its steps there are. */
+	private static final int ROCK_ABOVE = 43, ROCK_BEHIND = 23, ROCK = 12;
 
 	private static final List<Pair> PAIRS = List.of(
 			new Pair("wolves_deer", Species.GREY_WOLF, 3, Species.RED_DEER, 21),
@@ -69,6 +81,7 @@ public final class HuntStatsGameTest {
 			new Pair("eagle_rabbit", Species.GOLDEN_EAGLE, 1, Species.EUROPEAN_RABBIT, 64),
 			new Pair("wolves_ibex", Species.GREY_WOLF, 3, Species.ALPINE_IBEX, 21),
 			new Pair("sabre_muskox", Species.SABRE_TOOTHED_TIGER, 1, Species.MUSK_OX, 13),
+			new Pair("lynx_chamois", Species.EURASIAN_LYNX, 1, Species.ALPINE_CHAMOIS, 16),
 			new Pair("croc_deer", Species.CROCODILE, 1, Species.RED_DEER, 5));
 
 	@GameTest(structure = ARENA, maxTicks = CAP + SECOND, padding = PADDING, skyAccess = true)
@@ -120,15 +133,14 @@ public final class HuntStatsGameTest {
 			this.pair = pair;
 			this.ground = ground;
 			this.rep = rep;
-			this.length = ground == Ground.PREY_ABOVE || ground == Ground.PREY_BELOW ? SLOPE : LEVEL;
+			this.length = ground.slopes() ? SLOPE : LEVEL;
 			this.traced = traced;
 			double behind = pair.hunter() == Species.GOLDEN_EAGLE ? EAGLE_BEHIND : BEHIND;
 			double middle = WIDTH / 2.0 + 0.5;
 			// Each repeat stands a little elsewhere: the same scene twice tells little.
 			double aside = (rep % 7) - 3;
 			// The start distance is meant along the ground, so on a slope it is less on the map.
-			double apart = ground == Ground.PREY_ABOVE || ground == Ground.PREY_BELOW ? pair.start() / Math.sqrt(2)
-					: pair.start();
+			double apart = ground.slopes() ? pair.start() / Math.sqrt(2) : pair.start();
 			float wide = pair.hunter().getWidth();
 			Vec3 from = at(behind + 0.5, middle, wide);
 			Vec3 to = at(behind + apart + 0.5, middle + aside, pair.prey().getWidth());
@@ -176,6 +188,8 @@ public final class HuntStatsGameTest {
 			return switch (ground) {
 				case PREY_ABOVE -> along;
 				case PREY_BELOW -> length - 1 - along;
+				case ROCK_PREY_ABOVE -> along + Math.clamp(along - ROCK_ABOVE + 1, 0, ROCK);
+				case ROCK_PREY_BELOW -> length - 1 - along + Math.clamp(ROCK_BEHIND - along, 0, ROCK);
 				default -> 0;
 			};
 		}
