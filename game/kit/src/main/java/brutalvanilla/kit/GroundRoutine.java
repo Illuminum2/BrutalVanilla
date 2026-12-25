@@ -107,6 +107,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final double DENSITY = 115;
 	/** Blocks within which it looks for a member of its group while threatened; past every plan's {@code group_beyond}. */
 	private static final double GROUP_SEARCH = 32;
+	/** How long after a flight its group finds together again, and the blocks within which its members know of each other. */
+	private static final int FIND_AGAIN = 60 * SECOND;
+	private static final double SCATTERED = 64;
 	/**
 	 * Blocks past its carrion feed's reach it still keeps track of the carcass it goes to, so a detour on the way does not
 	 * lose it. shortcut: no plan gives one.
@@ -280,6 +283,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** How far its group was where its last path ended, and the tick from which it may follow it again. */
 	private double pathFrom;
 	private int regroupFrom;
+	/** The tick until which it looks for its whole group after a flight, not for its next member alone. */
+	private int scatteredUntil;
 	/** Its calls now and then, the one it is making until it has sounded, and the member whose call it goes to (#385). */
 	private final GroundCalls calls;
 	private GroundCalls.@Nullable Call calling;
@@ -1869,6 +1874,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	private void think(Threats threats) {
+		if (mob.flight() != null) {
+			scatteredUntil = mob.tickCount + FIND_AGAIN;
+		}
 		HerdEscape.Seen shown = alarmed;
 		alarmed = null;
 		if (hunter != null) {
@@ -3148,6 +3156,11 @@ public final class GroundRoutine implements AnimalRoutine {
 			}
 			return false;
 		}
+		// Two that fled together would be content with each other, so the scattered go to the midst of all.
+		if (caller == null && !following && mob.parent() == null && mob.tickCount < scatteredUntil) {
+			AnimatedMob midst = midst();
+			caller = midst != null && mob.distanceTo(midst) > follow.beyond() ? midst : null;
+		}
 		// A young one keeps to its parent, which answers the call itself.
 		if (caller != null && (mob.parent() != null || !caller.isAlive()
 				|| mob.distanceTo(caller) <= follow.keepWithin())) {
@@ -3237,6 +3250,14 @@ public final class GroundRoutine implements AnimalRoutine {
 		List<AnimatedMob> others = members(sight);
 		return others.isEmpty() ? null : others.stream().map(AnimatedMob::position).reduce(mob.position(), Vec3::add)
 				.scale(1.0 / (others.size() + 1));
+	}
+
+	/** The member nearest to the middle of its scattered group, itself with them; null where it is that one. */
+	private @Nullable AnimatedMob midst() {
+		Vec3 middle = middle(SCATTERED);
+		return middle == null ? null : members(SCATTERED).stream()
+				.min(Comparator.comparingDouble(o -> o.position().distanceToSqr(middle)))
+				.filter(o -> o.position().distanceToSqr(middle) < mob.position().distanceToSqr(middle)).orElse(null);
 	}
 
 	/** What the members of its group in sight do, without those no ground routine moves. */
