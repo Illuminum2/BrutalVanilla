@@ -888,7 +888,7 @@ class GroundPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "behaviours.wander.starts: expected idle"):   # it does walk the ground
             self.compiled_with("red_squirrel", "wander", {"starts": {"all": [{"idle": True}, {"not": {"in_zone": "ground"}}]}})
         with self.assertRaisesRegex(ValueError, "behaviours.wander.stay_in: not supported"):   # its only wander swims
-            ground_plan.compile_plan(ROOT, "crocodile")
+            ground_plan.compile_plan(ROOT, "great_white_shark")
 
     def compiled_with(self, mob, behaviour, changes, **more):
         plan = ROOT / "mobs" / mob / "behaviour.toml"

@@ -39,9 +39,9 @@ class SwimPlanTests(unittest.TestCase):
             'new GroundPastimes.All(List.of(new GroundPastimes.FormIs(Set.of("main")), '
             'new GroundPastimes.Time(Gate.of(List.of("night"))))), new GroundRestPlace("bank", "ground")), '
             'GroundSeason.of(List.of("summer")), 0.6, 0.17F)).with(new GroundPlan.Young(0.058, null))'
-            '.tempting(List.of("minecraft:seagrass"))'))
+            '.tempting(List.of("minecraft:seagrass")).pausing(new Duration(60, 300))'))
         self.assertEqual(fields["SWIM_WINDOW"], "GroundTime.Gate.is(GroundTime.Phase.NIGHT)")
-        self.assertEqual(fields["SWIM_SPEED"], "1.7F")
+        self.assertEqual(fields["SWIM_SPEED"], "0.52F")   # its cruise; it flees at its top gait
         self.assertEqual(fields["SWIM_THREATS"], (
             'new SwimThreats.Plan(new GroundPlan.Alert("alert", null, 12, true, false, 200), '
             'new SwimThreats.Flee("flee", 0.17F, 1.7F, 10, 100, 32, new Duration(200, 400), false), 1.0)'))
@@ -250,7 +250,7 @@ class SwimPlanTests(unittest.TestCase):
                 swim_plan.compile_swim(ROOT, "green_sea_turtle")
 
     def test_a_hunter_without_a_rest_fishes_in_bites(self):
-        for mob, speed, air in (("orca", "7.6F", ", 0.2"), ("great_white_shark", "0.9F", ", SwimRoutine.GILLS")):
+        for mob, speed, air in (("orca", "1.98F", ", 0.2"), ("great_white_shark", "0.9F", ", SwimRoutine.GILLS")):
             fields, deferred = swim_plan.compile_swim(ROOT, mob)
             self.assertIn('new SwimRoutine.Feed(new Action("fish", "attack", new Duration(80, 400)), ', fields["SWIM"])
             within = {"orca": 32, "great_white_shark": 24}[mob]
@@ -290,7 +290,8 @@ class SwimPlanTests(unittest.TestCase):
         fields, deferred = swim_plan.compile_swim(ROOT, "northern_pike")
         self.assertIn('new SwimRoutine.Feed(new Action("fish", "lurk", new Duration(200, 1200)), ', fields["SWIM"])
         self.assertTrue(fields["SWIM"].endswith(
-            ', 0.3, "attack"), SwimRoutine.Rest.NONE, SwimRoutine.GILLS).with(new GroundPlan.Young(0.215, null))'), fields["SWIM"])
+            ', 0.3, "attack"), SwimRoutine.Rest.NONE, SwimRoutine.GILLS).with(new GroundPlan.Young(0.215, null))'
+            '.pausing(new Duration(300, 1200))'), fields["SWIM"])
         self.assertFalse([d for d in deferred if d.startswith("diving")], deferred)
         # No alert and no gait on land: it moves off in the water at once.
         self.assertEqual(fields["SWIM_THREATS"], (
@@ -305,15 +306,30 @@ class SwimPlanTests(unittest.TestCase):
             'new SwimThreats.Flee("flee", 0F, 7.6F, 0, 100, 64, new Duration(200, 400), false), 1.0, new Duration(100, 300))'))
         self.assertFalse([d for d in deferred if d.startswith("spyhop")], deferred)
 
+    def test_a_cruise_slows_only_what_nothing_hurries(self):
+        """It wanders at its cruise, keeps up with others at twice that but never above its top gait, and flees at that."""
+        orca = ROOT / "mobs/orca/behaviour.toml"
+        for cruise, speed, follow in ((2.3, "1.98F", "3.96F"), (6, "5.17F", "7.6F"), (None, "7.6F", "7.6F")):
+            def change(plan):
+                plan["profile"].pop("cruise")
+                if cruise:
+                    plan["profile"]["cruise"] = {"swim": cruise}
+            with self.subTest(cruise), changed_plan(orca, change):
+                fields, _ = swim_plan.compile_swim(ROOT, "orca")
+                self.assertEqual(speed, fields["SWIM_SPEED"])
+                self.assertIn(f'"follow_pod", "swim", {follow}, ', fields["SWIM"])
+                self.assertIn(f'"follow_parent", "swim", {follow}, ', fields["SWIM"])
+                self.assertIn('new SwimThreats.Flee("flee", 0F, 7.6F, ', fields["SWIM_THREATS"])
+
     def test_groups_and_breath(self):
         fields, deferred = swim_plan.compile_swim(ROOT, "orca")
-        self.assertIn(', SwimRoutine.Rest.NONE, 0.2, "surface", new GroundPlan.Follow("follow_pod", "swim", 7.6F, null, 24, 24, 32), ',
+        self.assertIn(', SwimRoutine.Rest.NONE, 0.2, "surface", new GroundPlan.Follow("follow_pod", "swim", 3.96F, null, 24, 24, 32), ',
                       fields["SWIM"])
         self.assertFalse([d for d in deferred if d.startswith(("follow", "surface"))], deferred)
         # The walrus has no breath clip; it follows its colony below the 16 blocks it sees, on land too.
         fields, deferred = swim_plan.compile_swim(ROOT, "walrus")
         self.assertIn(", 0.2, null, new GroundPlan.Follow(", fields["SWIM"])
-        self.assertIn('new GroundPlan.Follow("follow_colony", "walk", 6.2F, null, 12, 12, 16)', fields["SWIM"])
+        self.assertIn('new GroundPlan.Follow("follow_colony", "walk", 3.44F, null, 12, 12, 16)', fields["SWIM"])
         self.assertEqual(["follow_colony.hurry (it follows in its move gait only)"],
                          [d for d in deferred if d.startswith("follow_colony")])
 
@@ -365,7 +381,7 @@ class SwimPlanTests(unittest.TestCase):
     def test_the_young_have_their_size_and_follow_their_parent(self):
         otter = ROOT / "mobs/eurasian_otter/behaviour.toml"
         for care, follow, waits in (
-                ("follow", 'new GroundPlan.Follow("follow_parent", "swim", 2.6F, null, 6, 3, 24)', False),
+                ("follow", 'new GroundPlan.Follow("follow_parent", "swim", 1.72F, null, 6, 3, 24)', False),
                 ("none", "null", False), ("carried", "null", True)):
             def change(plan):
                 young = plan["profile"]["young"]
@@ -374,7 +390,8 @@ class SwimPlanTests(unittest.TestCase):
                     young.pop("follows", None)
             with self.subTest(care), changed_plan(otter, change):
                 fields, deferred = swim_plan.compile_swim(ROOT, "eurasian_otter")
-                self.assertTrue(fields["SWIM"].endswith(f".with(new GroundPlan.Young(0.721, {follow}))"), fields["SWIM"])
+                self.assertTrue(fields["SWIM"].endswith(
+                    f".with(new GroundPlan.Young(0.721, {follow})).pausing(new Duration(40, 160))"), fields["SWIM"])
                 self.assertEqual("young.care (carried: riding on its parent waits)" in deferred, waits)
 
     def test_pastimes(self):
