@@ -83,7 +83,7 @@ public final class EyesFixtures implements ClientModInitializer {
 		ModelLayerLocation layer = new ModelLayerLocation(id(name), "main");
 		ModelLayerRegistry.registerModelLayer(layer, model::get);
 		EntityRendererRegistry.register(type, context -> new AnimatedMobRenderer<>(context, rig,
-				Map.of(AnimatedMob.MAIN, new FormModel(layer, model, keyframes, texture, blink, 1)), sleepActions, shape.side() / 2));
+				Map.of(AnimatedMob.MAIN, new FormModel(layer, model, keyframes, texture, blink, 1, 0)), sleepActions, shape.side() / 2));
 		return type;
 	}
 }

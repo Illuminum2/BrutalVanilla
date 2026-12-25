@@ -45,6 +45,12 @@ public final class FloatingGameTest {
 		floats(helper, Species.BEAR, 15, 17);
 	}
 
+	/** It is built lower than a grown one: on the waterline of those its nose is under. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theKittenFloatsByItsOwnBody(GameTestHelper helper) {
+		floats(helper, Species.DOMESTIC_CAT, LabAnimal.YOUNG, 2.3, 3.3);
+	}
+
 	/** Its plumage carries it high: the water stays under the middle of its body. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32, skyAccess = true)
 	public void theGullSitsHigh(GameTestHelper helper) {
@@ -53,6 +59,10 @@ public final class FloatingGameTest {
 
 	/** In water with nowhere to stand, its surface is for a while from {@code low} to {@code high} pixels above the feet. */
 	private static void floats(GameTestHelper helper, EntityType<? extends LabAnimal> species, double low, double high) {
+		floats(helper, species, LabAnimal.MAIN, low, high);
+	}
+
+	private static void floats(GameTestHelper helper, EntityType<? extends LabAnimal> species, String form, double low, double high) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				boolean pool = x > 0 && x < PAD_SIZE - 1 && z > 0 && z < PAD_SIZE - 1;
@@ -63,6 +73,7 @@ public final class FloatingGameTest {
 			}
 		}
 		LabAnimal mob = helper.spawn(species, new Vec3(12.5, DEEP, 12.5));
+		mob.setForm(form);
 		mob.automatic("idle");
 		int[] steady = {0};
 		double[] over = {0};

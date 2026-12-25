@@ -207,6 +207,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private float earLockWeight;
 	private float earYaw;
 	private double lastFrame = Double.NaN;
+	private float headUp;
+	private double headUpFrame = Double.NaN;
 	private @Nullable AnimatedMob parent;
 	private @Nullable UUID bornTo;
 	private @Nullable UUID ownerId;
@@ -1390,6 +1392,19 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (!Float.isNaN(targetYaw)) {
 			earYaw += Mth.wrapDegrees(targetYaw - earYaw) * Math.min(1.0F, step);
 		}
+	}
+
+	/**
+	 * Client: how far its head is up to keep the nose out of the water, 0 to 1, eased over {@code fade} seconds: up while
+	 * it floats at the surface, not under water or with its feet on the ground.
+	 *
+	 * @param now a continuous clock in seconds
+	 */
+	public float headUp(double now, float fade) {
+		float step = Double.isNaN(headUpFrame) ? 1.0F : (float) Math.max(0, now - headUpFrame) / fade;
+		headUpFrame = now;
+		headUp = Mth.clamp(headUp + (isInWater() && !onGround() && !isUnderWater() ? step : -step), 0.0F, 1.0F);
+		return headUp;
 	}
 
 	/** Client: the ear lock's weight, 0 to 1, from the last {@link #updateEarLock}. */

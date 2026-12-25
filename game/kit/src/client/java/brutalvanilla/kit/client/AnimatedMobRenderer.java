@@ -41,6 +41,7 @@ import org.jspecify.annotations.Nullable;
  */
 public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, AnimatedRenderState, AnimatedModel> {
 	private static final float EAR_FADE = 0.2F;
+	private static final float HEAD_UP_FADE = 0.5F;
 	/** Each window of this many ticks has one blink, starting in its first {@link #BLINK_START_SPREAD} ticks. */
 	private static final int BLINK_CYCLE = 100;
 	private static final int BLINK_START_SPREAD = 60;
@@ -135,6 +136,13 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 				state.earLock > 0 ? earLocks : 0L,
 				state.frame);
 		state.form = entity.form();
+		float headRaise = look(state).form().headRaise();
+		float headUp = headRaise > 0 ? entity.headUp(now, HEAD_UP_FADE) : 0;
+		state.headRaise = headRaise * headUp;
+		if (state.xRot > 0) {
+			// Nor does it look down into the water.
+			state.xRot *= 1.0F - headUp;
+		}
 		state.blinking = eyesShut(sleepActions, entity.action(), entity.phase(), entity.getId(),
 				entity.tickCount);
 		extractPrey(entity, state, partialTicks);

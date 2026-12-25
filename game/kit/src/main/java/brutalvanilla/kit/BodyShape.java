@@ -94,6 +94,7 @@ public final class BodyShape {
 	/** Per action, the places it gives parts while it holds, by the parts' names. */
 	private final Map<String, Map<String, PlayData.HitPart>> holdParts;
 	private final float waterline;
+	private final float youngWaterline;
 	private final float belly;
 	private final float strike;
 	private final float kick;
@@ -106,7 +107,7 @@ public final class BodyShape {
 	private final @Nullable Grip grip;
 
 	private BodyShape(float length, float side, float height, List<PlayData.HitPart> parts,
-			Map<String, Float> holdHeights, Map<String, Map<String, PlayData.HitPart>> holdParts, float waterline, float belly,
+			Map<String, Float> holdHeights, Map<String, Map<String, PlayData.HitPart>> holdParts, float waterline, float youngWaterline, float belly,
 			float strike, float kick, @Nullable Airframe wings,
 			@Nullable Endurance endurance, Map<String, Mouth> mouths, float grub, int breath,
 			@Nullable Grip grip) {
@@ -117,6 +118,7 @@ public final class BodyShape {
 		this.holdHeights = holdHeights;
 		this.holdParts = holdParts;
 		this.waterline = waterline;
+		this.youngWaterline = youngWaterline;
 		this.belly = belly;
 		this.strike = strike;
 		this.kick = kick;
@@ -147,26 +149,31 @@ public final class BodyShape {
 			}
 		}
 		List<PlayData.HitPart> parts = hit.isEmpty() ? derivedParts(size.length(), side, height) : List.copyOf(hit);
-		return new BodyShape(size.length(), side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts), height / 2,
+		return new BodyShape(size.length(), side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts), height / 2, height / 2,
 				Float.NaN, size.length() / 2, size.length() / 2, null, null, Map.of(), Float.NaN,
 				Entity.TOTAL_AIR_SUPPLY, null);
 	}
 
 	/** This shape of a mob that floats with the water {@code waterline} above its feet; half its height without. */
 	public BodyShape floating(float waterline) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings,
+		return floating(waterline, waterline);
+	}
+
+	/** The same where the young, built differently, float at a waterline of their own, given at the size of a grown one. */
+	public BodyShape floating(float waterline, float youngWaterline) {
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, youngWaterline, belly, strike, kick, wings,
 				endurance, mouths, grub, breath, grip);
 	}
 
 	/** This shape of a wader, which goes into water only up to its belly, {@code belly} above its feet. */
 	public BodyShape wading(float belly) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings,
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, youngWaterline, belly, strike, kick, wings,
 				endurance, mouths, grub, breath, grip);
 	}
 
 	/** This shape of a flier with these wings. */
 	public BodyShape flying(Airframe wings) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings,
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, youngWaterline, belly, strike, kick, wings,
 				endurance, mouths, grub, breath, grip);
 	}
 
@@ -177,7 +184,7 @@ public final class BodyShape {
 
 	/** This shape of an animal that runs, and tires of it. */
 	public BodyShape running(Endurance endurance) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings,
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, youngWaterline, belly, strike, kick, wings,
 				endurance, mouths, grub, breath, grip);
 	}
 
@@ -188,13 +195,13 @@ public final class BodyShape {
 
 	/** This shape of an animal whose strike meets what is {@code strike} ahead of its middle; half its length without. */
 	public BodyShape striking(float strike) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings,
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, youngWaterline, belly, strike, kick, wings,
 				endurance, mouths, grub, breath, grip);
 	}
 
 	/** This shape of an animal whose strike behind it meets what is {@code kick} behind its middle; half its length without. */
 	public BodyShape kicking(float kick) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings,
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, youngWaterline, belly, strike, kick, wings,
 				endurance, mouths, grub, breath, grip);
 	}
 
@@ -202,25 +209,25 @@ public final class BodyShape {
 	public BodyShape eating(String action, float low, float lowAhead, float high, float highAhead) {
 		Map<String, Mouth> all = new HashMap<>(mouths);
 		all.put(action, new Mouth(low, lowAhead, high, highAhead));
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings,
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, youngWaterline, belly, strike, kick, wings,
 				endurance, Map.copyOf(all), grub, breath, grip);
 	}
 
 	/** This shape of a swimmer that feeds off the bed, with its mouth {@code grub} below its feet; above them if negative. */
 	public BodyShape grubbing(float grub) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings,
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, youngWaterline, belly, strike, kick, wings,
 				endurance, mouths, grub, breath, grip);
 	}
 
 	/** This shape of a diver that holds its breath for {@code breath} ticks; the game's own air supply without. */
 	public BodyShape breathing(int breath) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings,
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, youngWaterline, belly, strike, kick, wings,
 				endurance, mouths, grub, breath, grip);
 	}
 
 	/** This shape of a climber that lies on the bark like this. */
 	public BodyShape climbing(Grip grip) {
-		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, belly, strike, kick, wings,
+		return new BodyShape(length, side, height, parts, holdHeights, holdParts, waterline, youngWaterline, belly, strike, kick, wings,
 				endurance, mouths, grub, breath, grip);
 	}
 
@@ -265,9 +272,9 @@ public final class BodyShape {
 		return height;
 	}
 
-	/** From the feet up to the water when it floats, standing at scale 1. */
-	public float waterline() {
-		return waterline;
+	/** From the feet of a grown or a young one up to the water when it floats, standing at scale 1. */
+	public float waterline(boolean young) {
+		return young ? youngWaterline : waterline;
 	}
 
 	/** From a wader's feet up to its belly, standing at scale 1; NaN for any other animal. */
