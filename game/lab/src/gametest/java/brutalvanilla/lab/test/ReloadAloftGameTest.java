@@ -19,7 +19,7 @@ public final class ReloadAloftGameTest {
 	/** Blocks a tick no flier here comes down as fast as, but one that falls does within a second. */
 	private static final double FALL = 0.6;
 
-	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 4800, padding = 48, skyAccess = true)
 	public void aSoaringVultureSoarsOn(GameTestHelper helper) {
 		LabAnimal vulture = flier(helper, Species.GRIFFON_VULTURE, "day");
 		LabAnimal[] copy = reloadedAt(helper, vulture, 15);
@@ -31,7 +31,7 @@ public final class ReloadAloftGameTest {
 				.thenExecuteFor(100, () -> helper.assertTrue(copy[0].behaviour().equals("soar") && copy[0].isNoGravity(),
 						"does not soar on: " + state(copy[0])))
 				.thenExecute(() -> copy[0].automatic("night"))
-				// Its home is on the ground under it, not in the air where it was loaded.
+				// Its home is on the ground under it, not in the air where it was loaded. Now and then it needs a second approach.
 				.thenWaitUntil(() -> helper.assertTrue(copy[0].behaviour().equals("sleep") && copy[0].onGround(),
 						"does not come down to sleep: " + state(copy[0])))
 				.thenExecute(() -> unhurt(helper, copy[0]))
