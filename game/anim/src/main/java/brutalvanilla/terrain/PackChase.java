@@ -4,13 +4,11 @@ import brutalvanilla.terrain.Footway.Gait;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Where each of a pack runs as it chases one prey. The one nearest to it drives it, straight from behind; the others fan
  * out to both sides and ahead, so that the prey cannot turn without coming nearer to one of them, which then is the
  * nearest and goes in. As a runner no faster than its prey gains only by cutting its corners, that is what a pack is for.
- * On a slope the highest of those stays above the prey, so that it cannot get away uphill.
  *
  * <p>All of them reckon the same from what they see, so nothing is told between them. One place reads the ground along two
  * straight ways at most.
@@ -20,10 +18,6 @@ public final class PackChase {
 	private static final double ASIDE = 0.8, WIDEST = 8;
 	/** How far ahead of running prey, as a share of its way to it. */
 	private static final double AHEAD = 0.5;
-	/** The slope from which on one stays above the prey, how far, and how near in line with it it turns down on it. */
-	private static final double STEEP = 0.4, ABOVE = 5, IN_LINE = 3;
-	/** Blocks from the prey within which none looks for a higher place any more. */
-	private static final double CLOSE = 3;
 
 	/** A place on the ground, its {@code y} the height of the feet there. */
 	public record Point(double x, double y, double z) {
@@ -60,12 +54,6 @@ public final class PackChase {
 		double off = me.to(at);
 		if (own == driver) {
 			return at;
-		}
-		if (off > CLOSE && isHighest(pack, own, driver)) {
-			Point above = above(terrain, me, at);
-			if (above != null) {
-				return above;
-			}
 		}
 		double share = share(pack, own, driver, at, wayX, wayZ);
 		double aside = Math.signum(share) * Math.max(apart, Math.abs(share) * Math.min(WIDEST, ASIDE * off));
@@ -104,32 +92,5 @@ public final class PackChase {
 	/** Blocks beside the prey's way, below 0 on its one side. */
 	private static double side(Point of, Point at, double wayX, double wayZ) {
 		return (of.x - at.x) * wayZ - (of.z - at.z) * wayX;
-	}
-
-	private static boolean isHighest(List<Point> pack, int own, int driver) {
-		for (int i = 0; i < pack.size(); i++) {
-			if (i != own && i != driver && pack.get(i).y >= pack.get(own).y) {
-				return false;
-			}
-		}
-		return true;
-	}
-
-	/** The place above the prey; null where the ground is not steep, or once it is in line above it and may come down. */
-	private static @Nullable Point above(Terrain terrain, Point me, Point at) {
-		int x = Sight.floor(at.x), z = Sight.floor(at.z);
-		double upX = (terrain.ground(x + 2, z) - terrain.ground(x - 2, z)) / 4.0;
-		double upZ = (terrain.ground(x, z + 2) - terrain.ground(x, z - 2)) / 4.0;
-		double steep = Math.hypot(upX, upZ);
-		if (steep < STEEP) {
-			return null;
-		}
-		upX /= steep;
-		upZ /= steep;
-		if (Math.abs(upX * (me.z - at.z) - upZ * (me.x - at.x)) < IN_LINE) {
-			return null;
-		}
-		double toX = at.x + ABOVE * upX, toZ = at.z + ABOVE * upZ;
-		return new Point(toX, terrain.ground(Sight.floor(toX), Sight.floor(toZ)), toZ);
 	}
 }
