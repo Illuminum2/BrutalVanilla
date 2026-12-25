@@ -3,6 +3,8 @@ package brutalvanilla.flight;
 import static brutalvanilla.flight.Airframe.GRAVITY;
 import static brutalvanilla.flight.Airframe.square;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Flies a {@link Flyer} where its bird wants to go. Each step takes one of the ways to fly ({@link #toward},
  * {@link #circle}, {@link #land}, {@link #dive}) with the goal as an offset from the bird; the pilot turns that into
@@ -71,6 +73,14 @@ public final class Pilot {
 	/** The steepest bank it takes in this step, unless it has to turn out of the way of something. */
 	private double lean = Double.POSITIVE_INFINITY;
 
+	/** The way between trees and rocks it flies instead of its own, null in the open. */
+	private @Nullable Weave weave;
+	/** The fastest it flies among them. */
+	private double pace = Double.POSITIVE_INFINITY;
+	/** What it would do by itself: see {@link #ownBank}. */
+	private double ownBank, ownClimb, ownSpeed, ownMost;
+	private boolean homes;
+
 	/** Whether its way down is still that of a dive. */
 	private boolean dived;
 
@@ -109,6 +119,42 @@ public final class Pilot {
 		this.aside = aside;
 	}
 
+	/** The way it flies from here on between what stands before it, null for straight on. */
+	void weave(@Nullable Weave weave, double pace) {
+		this.weave = weave;
+		this.pace = pace;
+	}
+
+	/** Whether it goes round something now. */
+	private boolean weaves() {
+		return weave != null && aside == 0;
+	}
+
+	/** The bank it would take by itself, were nothing in its way, as in its last step. */
+	double ownBank() {
+		return ownBank;
+	}
+
+	/** The climb angle it would take by itself. */
+	double ownClimb() {
+		return ownClimb;
+	}
+
+	/** The airspeed it wants by itself. */
+	double ownSpeed() {
+		return ownSpeed;
+	}
+
+	/** The steepest bank it would take by itself. */
+	double ownMost() {
+		return ownMost;
+	}
+
+	/** Whether it would turn towards its goal by itself, by {@link #homing}, rather than hold its bank. */
+	boolean homes() {
+		return homes;
+	}
+
 	/**
 	 * It comes round on that side, right 1, left -1, until its goal lies ahead: the shorter way would lead it back to
 	 * what it turns away from, and it would fly on between the two. Turning out of the way to the other side ends it.
@@ -124,6 +170,7 @@ public final class Pilot {
 		goingOn = false;
 		settling = false;
 		soaring = false;
+		weave(null, Double.POSITIVE_INFINITY);
 	}
 
 	/**
@@ -191,6 +238,7 @@ public final class Pilot {
 		double with = way < 1 ? 0 : Math.clamp((goesX * wayX + goesZ * wayZ) / square(way), 0, 1);
 		double most = Math.min(leans(effort), Math.max(COMES_UP, Math.atan(speed * Math.abs(turns) / GRAVITY) + EASE));
 		double turn = with * turns + Math.clamp(turnTo(wayX, wayZ), -1.5, 1.5) / TURN_IN;
+		homes = false;
 		double bank = aside != 0 ? aside * Envelope.mostBank(1)
 				: departure.straight() ? 0
 				: Math.clamp(Math.atan(speed * turn / GRAVITY), -most, most);
@@ -216,6 +264,7 @@ public final class Pilot {
 		settling = false;
 		goingOn = false;
 		effort = departure.strive(effort);
+		homes = false;
 		if (aside != 0) {
 			// Too little room for that circle: it wins its height in a narrower one of its own first.
 			winding = (int) Math.signum(aside);
@@ -233,7 +282,7 @@ public final class Pilot {
 		}
 		// Below its least height, still wings only once the air carries it up well; it beats up to where it does.
 		boolean carried = low < (soaring ? 0 : -1) || lifted();
-		soaring = high > -2 && carried && !stillDrops(speed) && flyer.speed() > 0.9 * envelope.safeSpeed();
+		soaring = !weaves() && high > -2 && carried && !stillDrops(speed) && flyer.speed() > 0.9 * envelope.safeSpeed();
 		if (soaring) {
 			soar(bank, speed);
 		} else {
@@ -392,6 +441,7 @@ public final class Pilot {
 
 	private double steer(double off, double distance, double effort) {
 		double most = leans(effort);
+		homes = false;
 		if (aside != 0) {
 			winding = winding == 0 ? 0 : (int) Math.signum(aside);
 			if (aside * comesRound < 0) {
@@ -420,9 +470,16 @@ public final class Pilot {
 			return 0;
 		}
 
-		double look = Math.min(distance, 1.4 * Math.max(flyer.forward(), flyer.frame().stall()));
+		homes = comesRound == 0;
+		ownMost = most;
 		double sine = !behind ? Math.sin(off) : comesRound != 0 ? comesRound : Math.signum(off);
-		double sideways = 2 * square(flyer.forward()) * sine / Math.max(look, 0.5);
+		return homing(sine, distance, flyer.forward(), flyer.frame().stall(), most);
+	}
+
+	/** The bank that takes it onto a goal so far off, the sine of whose bearing is given: right positive. */
+	static double homing(double sine, double distance, double forward, double stall, double most) {
+		double look = Math.min(distance, 1.4 * Math.max(forward, stall));
+		double sideways = 2 * square(forward) * sine / Math.max(look, 0.5);
 		return Math.clamp(Math.atan(sideways / GRAVITY), -most, most);
 	}
 
@@ -465,7 +522,7 @@ public final class Pilot {
 
 	/** Flies on, on still wings where the air carries it up in circles to its goal. */
 	private void go(double bank, double climb, double speed, double effort) {
-		soaring = ascending() && lifted() && flyer.speed() > 0.9 * envelope.safeSpeed();
+		soaring = !weaves() && ascending() && lifted() && flyer.speed() > 0.9 * envelope.safeSpeed();
 		if (soaring) {
 			soar(bank, speed);
 		} else {
@@ -483,6 +540,20 @@ public final class Pilot {
 	private void hold(double bank, double climb, double speed, double effort) {
 		double now = flyer.speed();
 		double safe = envelope.safeSpeed();
+		ownBank = bank;
+		ownClimb = climb;
+		ownSpeed = speed;
+		if (weaves() && weave.flutters()) {
+			weave.flutter(dt);
+			return;
+		}
+		if (weaves()) {
+			bank = weave.bank();
+			climb = Math.min(weave.climb(), envelope.mostClimb(1));
+			effort = 1;
+			weave.passes(dt);
+		}
+		speed = Math.min(speed, pace);
 		double wanted = Math.max(speed, safe);
 		boolean drops = stillDrops(wanted);
 		if (drops && departure.beforeEdge()) {
@@ -518,6 +589,9 @@ public final class Pilot {
 	private void soar(double bank, double speed) {
 		double drag = flyer.drag(1 / Math.cos(flyer.bank()));
 		double climb = -drag + 0.12 * (flyer.speed() - speed);
+		ownBank = bank;
+		ownClimb = Math.clamp(climb, -0.5, 0.3);
+		ownSpeed = speed;
 		beating = false;
 		fly(bank, load(Math.max(Math.clamp(climb, -0.5, 0.3), floor()), pullsOut() ? PULLS_OUT : 0.7), 0, 0, 0);
 	}

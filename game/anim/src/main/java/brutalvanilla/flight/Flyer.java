@@ -31,6 +31,8 @@ public final class Flyer {
 	private static final double RESTS = 10;
 
 	private final Airframe frame;
+	/** How quickly it rolls, one by seconds, and how fast at most, radians per second. */
+	private final double quick, mostRoll;
 
 	/** What is left of its burst, 1 rested to 0 spent. */
 	private double reserve = 1;
@@ -48,6 +50,7 @@ public final class Flyer {
 	private double stall;
 	private double strain;
 	private double push;
+	private boolean stopped;
 
 	private double dx;
 	private double dy;
@@ -55,6 +58,8 @@ public final class Flyer {
 
 	public Flyer(Airframe frame) {
 		this.frame = frame;
+		quick = 1 / frame.ease();
+		mostRoll = 2.2 / Math.sqrt(frame.span());
 	}
 
 	/** Puts it into the air with a velocity: from its legs, or from another way of moving. */
@@ -72,6 +77,7 @@ public final class Flyer {
 		stall = 0;
 		strain = 0;
 		push = 0;
+		stopped = false;
 	}
 
 	/** One that flies on from here apart from this one, to see where a way of flying would take it. */
@@ -190,19 +196,31 @@ public final class Flyer {
 
 	/** Something was in the way: goes on with the velocity it was left with. */
 	public void bumped(double movedX, double movedY, double movedZ, double dt) {
+		double before = forward;
 		forward = Math.max(0, (-Math.sin(heading) * movedX + Math.cos(heading) * movedZ) / dt);
+		stopped |= forward < 0.5 * before;
 		up = movedY / dt;
 	}
 
+	/** Whether something took most of its speed since this was last asked. */
+	boolean stopped() {
+		boolean was = stopped;
+		stopped = false;
+		return was;
+	}
+
 	private void roll(double wanted, double dt) {
-		double quick = 1 / frame.ease();
-		double most = 2.2 / Math.sqrt(frame.span());
-		// Implicit in the damping, so a long step cannot swing.
-		double rate = Math.clamp((bankRate + square(quick) * (wanted - bank) * dt) / (1 + 2 * quick * dt), -most, most);
-		// A roll takes a moment to get going, however far it is to go.
-		double change = most * quick * 1.1 * dt;
-		bankRate += Math.clamp(rate - bankRate, -change, change);
+		bankRate = rolls(bankRate, wanted - bank, dt);
 		bank += bankRate * dt;
+	}
+
+	/** The roll it comes to in a step from a roll of {@code rate} radians per second, with so far to go. */
+	double rolls(double rate, double left, double dt) {
+		// Implicit in the damping, so a long step cannot swing.
+		double wanted = Math.clamp((rate + square(quick) * left * dt) / (1 + 2 * quick * dt), -mostRoll, mostRoll);
+		// A roll takes a moment to get going, however far it is to go.
+		double change = mostRoll * quick * 1.1 * dt;
+		return rate + Math.clamp(wanted - rate, -change, change);
 	}
 
 	private void advance(double newForward, double newUp, double newHeading, double risingAir, double dt) {
@@ -220,6 +238,11 @@ public final class Flyer {
 	double mostLoad() {
 		double air = square(speed() / frame.stall()) * (1 + FLARE_LIFT * flare) + frame.beatLift() * power;
 		return air * (1 - STALL_LOSS * stall) * (1 - TUCK_LIFT * tuck);
+	}
+
+	/** The most load its wings carry at this speed on full beats. */
+	double fullLoad() {
+		return square(speed() / frame.stall()) + frame.beatLift() * strength();
 	}
 
 	/** Drag as a share of the weight under a load. */
@@ -261,6 +284,11 @@ public final class Flyer {
 
 	public double bank() {
 		return bank;
+	}
+
+	/** Radians per second it rolls to the right. */
+	double bankRate() {
+		return bankRate;
 	}
 
 	public double load() {
