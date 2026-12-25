@@ -122,8 +122,9 @@ land, it goes back into the water.
 
 One with threats takes a place by the water, within a block of its own length, so that it slides in at once, and turns
 its head to the land before it lies down. Asleep there it lifts its head in turns, 4 to 8 s after every 8 to 20
-(`HeadTurns`), in the clip of a pastime ashore that holds its head (the seal's basking), and sees and minds what it
-would awake. Nowhere does an animal [lie over the water](ground-and-water.md#lying-by-the-water).
+(`HeadTurns`), in the clip of a pastime ashore that holds every part its sleep does (the seal's basking), and sees and
+minds what it would awake. One with no such pastime sleeps on: the walrus's scratching is done on its feet, and would
+lift the sleeper off the ground. Nowhere does an animal [lie over the water](ground-and-water.md#lying-by-the-water).
 Woken there it does not get up first but slides in: at once with its head up, else after 9 ticks, in which it comes to
 itself (`ROUSES`, provisional).
 
