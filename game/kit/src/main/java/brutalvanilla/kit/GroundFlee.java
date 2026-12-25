@@ -133,6 +133,13 @@ public final class GroundFlee {
 		this.group = group;
 	}
 
+	/** Blocks per second it swims at in a refuge of water. */
+	void swimsAt(float swim) {
+		if (refuge != null) {
+			refuge.swimsAt(swim);
+		}
+	}
+
 	/** Told each tick, before its own, whether its animal swims. */
 	void afloat(boolean afloat) {
 		this.afloat = afloat;

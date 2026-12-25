@@ -248,3 +248,9 @@ flee. If the threat is still close then, it hides again. A hit in the
 refuge drives it out, and that flight goes to no refuge. With none in
 reach it runs away as above and looks again every second. In the lab it
 stays visible on the mark.
+
+**Water as a refuge** (capybara, beaver, hippo, frog) is open to view, so there it does not hide (`OpenWater`). It swims on
+until it is 12 blocks from its danger with 3 blocks of water on every side, as far as the water allows, then turns to
+watch it and paddles a block or so every 2 to 6 s. The 12 blocks shrink to 6 as its `stay` passes, so it comes back by
+degrees. It looks every half second, at most some 330 blocks. Its head stays out: none of the four plans says that it dives. The distances are
+provisional.

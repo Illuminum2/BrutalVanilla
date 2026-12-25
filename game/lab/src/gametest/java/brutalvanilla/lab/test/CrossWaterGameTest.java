@@ -7,6 +7,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -412,6 +413,56 @@ public final class CrossWaterGameTest {
 							"hides by the bank, at " + at);
 				})
 				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aCapybaraKeepsAwayInTheWater(GameTestHelper helper) {
+		keepsAway(helper, Species.CAPYBARA, "flee", 4.5);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aBeaverKeepsAwayInTheWater(GameTestHelper helper) {
+		keepsAway(helper, Species.EURASIAN_BEAVER, "flee", 4.5);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aHippoKeepsAwayInTheWater(GameTestHelper helper) {
+		keepsAway(helper, Species.COMMON_HIPPOPOTAMUS, "back_to_water", 5.5);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aFrogKeepsAwayInTheWater(GameTestHelper helper) {
+		keepsAway(helper, Species.COMMON_FROG, "flee", 6.5);
+	}
+
+	/** In a lake it swims on out of its hunter's reach, then watches it and paddles, never still for long. */
+	private static void keepsAway(GameTestHelper helper, EntityType<Grazer> type, String flee, double wolf) {
+		int bank = 9, end = PAD_SIZE - 1, settles = 240, watched = 120;
+		Grazer animal = spawn(helper, type, 7.5, Blocks.AIR);
+		for (int x = bank; x < end; x++) {
+			for (int z = 1; z < end; z++) {
+				water(helper, x, z);
+			}
+		}
+		var hunter = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(wolf, GRASS_Y + 1, 12.5));
+		int[] hid = {0, 0};
+		double[] swum = {0, 0};
+		Vec3[] last = {animal.position()};
+		helper.onEachTick(() -> {
+			if (hiding(animal, flee) && ++hid[0] > settles && hid[0] <= settles + watched) {
+				swum[0] += animal.position().subtract(last[0]).horizontalDistance();
+				Vec3 to = hunter.position().subtract(animal.position());
+				double off = Math.toDegrees(Math.atan2(to.z, to.x)) - 90 - animal.yBodyRot;
+				hid[1] += Math.abs(Mth.wrapDegrees(off)) < 30 ? 1 : 0;
+				swum[1] = animal.distanceTo(hunter);
+			}
+			last[0] = animal.position();
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(hid[0] > settles + watched, "hid " + hid[0] + ": " + animal.reason());
+			helper.assertTrue(swum[0] > 0.5 && swum[1] > 8 && hid[1] > watched / 2, "swam " + swum[0]
+					+ " blocks, watched " + hid[1] + " ticks, " + swum[1] + " from its hunter");
+		});
 	}
 
 	/** With a wolf at {@code wolf} on its side it flees into the channel and stays there. */

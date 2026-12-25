@@ -366,6 +366,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		tired = random.nextDouble();
 		flee = plan.threats() == null || plan.threats().flee() == null ? null
 				: new GroundFlee(plan.threats().flee().run(), plan.threats().flee().refuge(), mob, site, random);
+		if (flee != null && plan.crossing() != null) {
+			flee.swimsAt(plan.crossing().speed());
+		}
 		if (flee != null && plan.threats().flee().groupState() != null) {
 			flee.with(() -> middle(plan.threats().flee().sight()));
 		}

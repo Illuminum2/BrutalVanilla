@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Water ({@code into = "water"}, the hippo, the frog) the game shows itself, so no {@link GroundSite} marks it: the
  * refuge is any water deeper than the animal stands, and only a plan with {@code cross_water} has it, which swims there.
- * It goes in at the nearest, then swims out from the bank before it hides.
+ * It goes in at the nearest, then swims out from the bank, and there it keeps away as {@link OpenWater} says.
  */
 public final class GroundRefuge {
 	/** Blocks across and up or down from where it stands that it looks for a refuge in, as for a rest place. */
@@ -81,6 +81,8 @@ public final class GroundRefuge {
 	private final GroundSite site;
 	private final Random random;
 	private final float speed;
+	/** How it keeps away in water; null until it knows how fast it swims. */
+	private @Nullable OpenWater open;
 	private State state = State.NONE;
 	/** Whether this flight leaves its arrival out, as the animal has made that call for this danger already. */
 	boolean quiet;
@@ -105,6 +107,11 @@ public final class GroundRefuge {
 		this.site = site;
 		this.speed = speed;
 		this.random = random;
+	}
+
+	/** Blocks per second it swims at in a refuge of water. */
+	void swimsAt(float swim) {
+		open = inWater() ? new OpenWater(mob, swim, random) : null;
 	}
 
 	/** Whether this flight goes to it or hides in it, not away over open ground. */
@@ -177,6 +184,9 @@ public final class GroundRefuge {
 			case HIDING -> {
 				if (here()) {
 					stayLeft--;
+					if (open != null && mob.isInWater() && mob.action() == null) {
+						open.tick(danger, Math.max(0, stayLeft) / (double) Math.max(1, stay));
+					}
 					return true;
 				}
 				state = State.NONE;
@@ -262,7 +272,7 @@ public final class GroundRefuge {
 	}
 
 	/** Water at these feet deeper than this animal stands, so it swims: for all but a low one with more water under it. */
-	private static boolean deep(AnimatedMob mob, BlockPos feet) {
+	static boolean deep(AnimatedMob mob, BlockPos feet) {
 		Level level = mob.level();
 		return level.getFluidState(feet).is(FluidTags.WATER)
 				&& (mob.getBbHeight() < ONE_DEEP || level.getFluidState(feet.below()).is(FluidTags.WATER));
@@ -291,6 +301,9 @@ public final class GroundRefuge {
 		stayLeft = stay;
 		hidSince = mob.tickCount;
 		state = State.HIDING;
+		if (open != null) {
+			open.begin();
+		}
 		if (plan.arrive() != null && !quiet) {
 			mob.play(plan.arrive());
 		}
@@ -355,16 +368,21 @@ public final class GroundRefuge {
 
 	/** Blocks of water on every side of this one, at most {@link #OUT}. */
 	private int fromBank(BlockPos pos) {
-		for (int blocks = 1; blocks <= OUT; blocks++) {
+		return fromBank(mob.level(), pos, OUT);
+	}
+
+	/** The same, at most {@code most}. */
+	static int fromBank(Level level, BlockPos pos, int most) {
+		for (int blocks = 1; blocks <= most; blocks++) {
 			for (int x = -1; x <= 1; x++) {
 				for (int z = -1; z <= 1; z++) {
-					if (!water(pos.offset(x * blocks, 0, z * blocks))) {
+					if (!level.getFluidState(pos.offset(x * blocks, 0, z * blocks)).is(FluidTags.WATER)) {
 						return blocks - 1;
 					}
 				}
 			}
 		}
-		return OUT;
+		return most;
 	}
 
 	private boolean water(BlockPos pos) {
