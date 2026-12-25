@@ -4,19 +4,23 @@ import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimalRoutine;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.Bite;
 import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.HuntRoutine;
 import brutalvanilla.kit.Needs;
+import brutalvanilla.kit.Strength;
 import brutalvanilla.lab.gen.Childhoods;
 import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.Objects;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -44,6 +48,8 @@ public abstract class LabAnimal extends AnimatedMob {
 	private @Nullable Needs saved;
 	/** A young one's age in ticks of live time. */
 	private int age;
+	/** Whether its hits on its prey are a game's, see {@link #asInGame}. */
+	private boolean bites;
 
 	LabAnimal(EntityType<? extends LabAnimal> type, Level level, AnimRig rig, BodyShape shape,
 			LabRoutine.Factory factory) {
@@ -124,6 +130,21 @@ public abstract class LabAnimal extends AnimatedMob {
 			routine.stop();
 			routine = null;
 		}
+	}
+
+	/** Server: gives it the health, the attack and the bite of a game that goes by {@link Strength} and {@link Bite}. */
+	public void asInGame() {
+		double kilograms = Objects.requireNonNull(kilograms());
+		getAttribute(Attributes.MAX_HEALTH).setBaseValue(Strength.health(kilograms));
+		getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Strength.attack(kilograms));
+		setHealth(getMaxHealth());
+		bites = true;
+	}
+
+	@Override
+	public boolean doHurtTarget(ServerLevel level, Entity target) {
+		return bites && target == getTarget() ? Bite.land(this, getTarget(), () -> super.doHurtTarget(level, target))
+				: super.doHurtTarget(level, target);
 	}
 
 	/** Its plan's, for the form it has. */

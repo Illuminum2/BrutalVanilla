@@ -46,6 +46,34 @@ public final class SlopeGameTest {
 		walksUp(helper, LabMod.BISON, Direction.WEST, SlopeGameTest::grass);
 	}
 
+	/** At full gallop from level ground over the edge of a slope of three down in two: it slows and lands unhurt. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aZebraGallopsDownASlopeUnhurt(GameTestHelper helper) {
+		for (int x = -8; x < 26; x++) {
+			for (int z = 9; z < 16; z++) {
+				for (int y = 0; y <= down(x); y++) {
+					helper.setBlock(x, y, z, Blocks.GRASS_BLOCK);
+				}
+			}
+		}
+		LabAnimal zebra = helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, new Vec3(-7, down(-7) + 1, 12.5));
+		zebra.manual();
+		Vec3 foot = helper.absoluteVec(new Vec3(32.5, 2, 12.5));
+		double[] deepest = new double[1];
+		helper.onEachTick(() -> {
+			zebra.getMoveControl().setWantedPosition(foot.x, foot.y, foot.z, zebra.speedModifier(10));
+			deepest[0] = Math.max(deepest[0], zebra.fallDistance);
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(helper.relativeVec(zebra.position()).x > 24, "got only to " + helper.relativeVec(zebra.position()));
+			helper.assertTrue(zebra.getHealth() == zebra.getMaxHealth(), "hurt by a fall of " + deepest[0]);
+		});
+	}
+
+	private static int down(int x) {
+		return 24 - 3 * Math.clamp(x, 0, 15) / 2;
+	}
+
 	private static BlockState snow(int step) {
 		return Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, LAYERS[step]);
 	}

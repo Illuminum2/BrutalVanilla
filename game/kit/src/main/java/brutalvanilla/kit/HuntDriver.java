@@ -14,6 +14,7 @@ import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import brutalvanilla.terrain.StalkPace;
 import brutalvanilla.terrain.StalkPace.Pace;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -93,10 +94,6 @@ public final class HuntDriver {
 	static final String AIR = "air";
 	/** Blocks across within which it runs straight at its prey, as {@link GroundRoutine} does at a carcass. */
 	private static final double STEP_TO = 3;
-	/** How many widths of a body the members of a group keep between their places at the prey. */
-	private static final double SPREAD = 1.5;
-	/** The least slope on which a group's highest one comes from above, and the blocks above the prey that it runs to. */
-	private static final double STEEP = 0.4, FANS_OUT = 5;
 	/** Straight walks to its kill before it leaves it, such as one that fell off a cliff. */
 	private static final int KILL_TRIES = 3;
 	/** Blocks its last blow may fling the body, which it walks to even when it starts on nearer prey only. */
@@ -792,37 +789,19 @@ public final class HuntDriver {
 		}
 	}
 
-	/**
-	 * Its own place at the prey its group runs after, null with no mate after it: they come side by side, in the order in
-	 * which they run, so that they do not end up in each other. On a slope the one highest up comes down on it from above.
-	 */
+	/** Its own place at the prey its group runs after, see {@link HuntWay#inPack}; null with no mate after it. */
 	private @Nullable Vec3 place(LivingEntity target) {
 		if (!routine.hunt().group()) {
 			return null;
 		}
-		var mates = near(AnimatedMob.class, routine.hunt().within()).stream()
-				.filter(o -> o.getType() == mob.getType() && o.getTarget() == target).toList();
-		Vec3 middle = mates.stream().map(Entity::position).reduce(mob.position(), Vec3::add).scale(1.0 / (mates.size() + 1));
-		Vec3 way = target.position().subtract(middle).horizontal().normalize();
-		if (mates.isEmpty() || way.equals(Vec3.ZERO)) {
+		List<AnimatedMob> pack = new ArrayList<>(near(AnimatedMob.class, routine.hunt().within()));
+		pack.removeIf(o -> o.getType() != mob.getType() || o.getTarget() != target);
+		if (pack.isEmpty()) {
 			return null;
 		}
-		Vec3 left = new Vec3(way.z, 0, -way.x);
-		double own = mob.position().dot(left);
-		int order = 0;
-		for (AnimatedMob mate : mates) {
-			double its = mate.position().dot(left);
-			order += own > its || own == its && mob.getId() > mate.getId() ? 1 : -1;
-		}
-		Vec3 place = target.position().add(left.scale(order / 2.0 * SPREAD * mob.getBbWidth()));
-		Vec3 up = HuntWay.uphill((ServerLevel) mob.level(), target.position());
-		if (up.length() < STEEP || mob.distanceTo(target) < STEP_TO || mates.stream().anyMatch(o -> o.getY() > mob.getY())) {
-			return place;
-		}
-		up = up.normalize();
-		// Over it, it turns down on it.
-		boolean over = Math.abs(up.cross(mob.position().subtract(target.position())).y) < STEP_TO;
-		return over ? place : HuntWay.onGround((ServerLevel) mob.level(), place.add(up.scale(FANS_OUT)));
+		pack.add(mob);
+		pack.sort(Comparator.comparingInt(Entity::getId));
+		return way.inPack(pack, target);
 	}
 
 	/** Whether it sees prey its hunt takes within these blocks, hungry or not. */

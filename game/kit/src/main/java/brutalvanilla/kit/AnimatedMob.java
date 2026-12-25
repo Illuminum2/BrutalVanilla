@@ -9,6 +9,7 @@ import brutalvanilla.flight.FlightGaits;
 import brutalvanilla.flight.FlightPose;
 import brutalvanilla.flight.FlightSignal;
 import brutalvanilla.flight.FlightView;
+import brutalvanilla.terrain.Downhill;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -172,6 +173,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	public static final double TICKS_PER_SECOND = 20.0;
 	/** Blocks per second per squared speed on flat ground: 20 * 0.98 / (1 - 0.6 * 0.91). */
 	public static final double GROUND_SPEED = 20.0 * 0.98 / (1.0 - 0.6 * 0.91);
+	/** An animal that falls further than this unhurt need not brake before any slope. */
+	private static final int DEEP_FALL = 8;
 	/** Closer than this, a move has arrived. */
 	static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
@@ -657,16 +660,33 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return !isInWater() && !isNoGravity() && !isPassenger() && getControllingPassenger() == null;
 	}
 
-	/** However fast it is asked to go, a tired animal runs no faster than it still can, and any slower up a slope. */
+	/**
+	 * However fast it is asked to go, a tired animal runs no faster than it still can, any slower up a slope, and none
+	 * down one faster than it lands unhurt.
+	 */
 	@Override
 	public void setSpeed(float speed) {
 		if (runs()) {
 			double most = exertion == null ? speed
 					: Math.min(speed, speedModifier(exertion.top()) * getAttributeValue(Attributes.MOVEMENT_SPEED));
-			super.setSpeed((float) (most * Math.sqrt(slope.factor())));
+			super.setSpeed((float) landing(most * Math.sqrt(slope.factor())));
 		} else {
 			super.setSpeed(speed);
 		}
+	}
+
+	/** That speed of the move control, or the most of it at which the ground before it lets it down unhurt ({@link Downhill}). */
+	private double landing(double speed) {
+		Vec3 way = getDeltaMovement().horizontal();
+		int fall = (int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
+		if (!(level() instanceof ServerLevel here) || !onGround() || fall > DEEP_FALL || way.lengthSqr() < Mth.EPSILON) {
+			return speed;
+		}
+		double run = GROUND_SPEED * speed * speed / TICKS_PER_SECOND;
+		double kept = way.length();
+		way = way.normalize();
+		return speed * Math.sqrt(Downhill.speed(WorldTerrain.of(here), getX(), getY(), getZ(), way.x, way.z, kept, run,
+				getBbWidth() / 2, fall) / Math.max(run, Mth.EPSILON));
 	}
 
 	/**

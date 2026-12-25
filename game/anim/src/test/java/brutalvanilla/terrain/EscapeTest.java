@@ -231,6 +231,55 @@ class EscapeTest {
 		assertTrue(found(Escape.jink(rock, RABBIT, rabbit, fox, 1)).z() < -2);
 	}
 
+	/** A slope up from x 4 to 32, a top 12 wide and 48 long at 28, and sheer drops on its three other sides. */
+	private static final Land MOUNTAIN = new Land((x, z) -> x < 4 || x > 44 || Math.abs(z) > 24 ? 0 : Math.min(28, x - 4));
+
+	/** Ticks until one of the herd is caught or has no way left, up to 400, with a hunter as fast as it straight behind it. */
+	private static int chased(Land land, Kind kind, double x, double z, double fromX, double fromZ) {
+		double[] me = {x, land.ground((int) x, (int) z), z}, wolf = {fromX, land.ground((int) fromX, (int) fromZ), fromZ};
+		double wayX = 0, wayZ = 0, speed = 0.45;
+		Escape to = null;
+		for (int tick = 0; tick < 400; tick++) {
+			double gap = Math.hypot(me[0] - wolf[0], me[2] - wolf[2]);
+			if (gap < 1.5) {
+				return tick;
+			}
+			double huntX = (me[0] - wolf[0]) / gap, huntZ = (me[2] - wolf[2]) / gap;
+			if (tick % 10 == 0 && (to == null || tick % 20 == 0 || Math.hypot(to.x() - me[0], to.z() - me[2]) < 3)) {
+				Point group = new Point(me[0] + 16 * huntX, me[2] + 16 * huntZ);
+				Threat threat = new Threat(wolf[0], wolf[1], wolf[2], 9 * huntX, 9 * huntZ, 1.2);
+				to = Escape.plan(land, kind, new Runner(me[0], me[1], me[2], wayX, wayZ), List.of(threat), group, to, true);
+				if (to == null) {
+					return tick;
+				}
+			}
+			double left = Math.hypot(to.x() - me[0], to.z() - me[2]);
+			wayX = left < speed ? 0 : (to.x() - me[0]) / left;
+			wayZ = left < speed ? 0 : (to.z() - me[2]) / left;
+			go(land, me, wayX * speed, wayZ * speed);
+			go(land, wolf, huntX * speed, huntZ * speed);
+		}
+		return 400;
+	}
+
+	private static void go(Land land, double[] at, double x, double z) {
+		at[0] += x;
+		at[2] += z;
+		at[1] = land.ground(Sight.floor(at[0]), Sight.floor(at[2]));
+	}
+
+	/** The corner lies where its group and the way straight from the hunter lead: seen only from close by it is a trap. */
+	@Test
+	void aHerdOnAMountainTopDoesNotEndInItsCorner() {
+		int caught = 0;
+		for (double z : new double[] {-12.5, -4.5, 4.5, 12.5}) {
+			for (double aside : new double[] {-4, 0, 4}) {
+				caught += chased(MOUNTAIN, DEER, 30.5, z, 20.5, z + aside) < 400 ? 1 : 0;
+			}
+		}
+		assertTrue(caught <= 1, caught + " of 12 end in a corner");
+	}
+
 	/** What a plan reads, which is what it costs: a block is 12 to 22 ns in the game. */
 	@Test
 	void aPlanReadsFewBlocks() {

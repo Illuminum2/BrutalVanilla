@@ -64,6 +64,29 @@ public final class HerdFlightGameTest {
 				.thenSucceed();
 	}
 
+	/** Two pairs that fled apart, each content with itself, find together again; neither sees the other over the wall. */
+	@GameTest(structure = PAD, maxTicks = 1800, padding = 64)
+	public void aScatteredHerdFindsTogether(GameTestHelper helper) {
+		openField(helper);
+		List<Grazer> herd = Stream.of(new Vec3(8.5, 2.0, 9.5), new Vec3(8.5, 2.0, 14.5), new Vec3(19.5, 2.0, 9.5),
+				new Vec3(19.5, 2.0, 14.5)).map(at -> deer(helper, at)).toList();
+		Mob wolf = wolf(helper, new Vec3(14.5, 2.0, 12.0));
+		Set<Grazer> ran = new HashSet<>();
+		helper.onEachTick(() -> herd.stream().filter(HerdFlightGameTest::flees).forEach(ran::add));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(ran.size() == herd.size(), ran.size() + " ran"))
+				.thenExecuteAfter(30, wolf::discard)
+				.thenWaitUntil(() -> helper.assertTrue(apart(herd) > 20 && herd.stream().noneMatch(HerdFlightGameTest::flees),
+						"not scattered: " + apart(herd)))
+				.thenWaitUntil(() -> helper.assertTrue(apart(herd) < 16, "still " + apart(herd) + " apart"))
+				.thenSucceed();
+	}
+
+	/** Blocks between the two of these that are furthest apart. */
+	private static double apart(List<Grazer> herd) {
+		return herd.stream().flatMapToDouble(a -> herd.stream().mapToDouble(a::distanceTo)).max().orElse(0);
+	}
+
 	/** Two that came in the same tick and see the same wolf do not think, and so do not flee, in the same tick. */
 	@GameTest(structure = PAD, maxTicks = 100, padding = 64)
 	public void aHerdDoesNotThinkInOneTick(GameTestHelper helper) {
