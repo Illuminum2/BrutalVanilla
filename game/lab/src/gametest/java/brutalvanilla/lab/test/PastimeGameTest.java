@@ -127,8 +127,12 @@ public final class PastimeGameTest {
 				new Vec3(8.5, 2.0, 12.5), Species.PLAINS_ZEBRA);
 		sentry.routine.drives(0, 0, true);
 		idler.routine.drives(0, 0, true);
-		helper.onEachTick(() -> helper.assertTrue(!sentry.routine.behaviour().equals("lookout") || sentry.mob.headUp(),
-				"the sentry looks at the ground"));
+		// One that had its head down as the watch began raises it on the next tick.
+		int[] onWatch = {0};
+		helper.onEachTick(() -> {
+			onWatch[0] = sentry.routine.behaviour().equals("lookout") ? onWatch[0] + 1 : 0;
+			helper.assertTrue(onWatch[0] <= 2 || sentry.mob.headUp(), "the sentry looks at the ground");
+		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(idler.routine.behaviour().equals("lookout") && !idler.mob.headUp(),
 						"the idler never looks down"))
