@@ -10,6 +10,7 @@ import brutalvanilla.kit.HerdEscape.Flight;
 import brutalvanilla.kit.HerdEscape.Start;
 import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import brutalvanilla.kit.PredatorFeedDriver.Step;
+import brutalvanilla.terrain.HerdRing;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -107,6 +108,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final double DENSITY = 115;
 	/** Blocks within which it looks for a member of its group while threatened; past every plan's {@code group_beyond}. */
 	private static final double GROUP_SEARCH = 32;
+	/** How long after a flight its group finds together again, and the blocks within which its members know of each other. */
+	private static final int FIND_AGAIN = 60 * SECOND;
+	private static final double SCATTERED = 64;
 	/**
 	 * Blocks past its carrion feed's reach it still keeps track of the carcass it goes to, so a detour on the way does not
 	 * lose it. shortcut: no plan gives one.
@@ -219,6 +223,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private @Nullable LivingEntity turnedOn;
 	/** Blocks a second at which it goes to its place before its young. */
 	private float guardSpeed;
+	private final HerdStand stand;
 	private @Nullable LivingEntity threat;
 	private double distance = Double.POSITIVE_INFINITY;
 	private int sinceSensed = NEVER;
@@ -280,6 +285,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** How far its group was where its last path ended, and the tick from which it may follow it again. */
 	private double pathFrom;
 	private int regroupFrom;
+	/** The tick until which it looks for its whole group after a flight, not for its next member alone. */
+	private int scatteredUntil;
 	/** Its calls now and then, the one it is making until it has sounded, and the member whose call it goes to (#385). */
 	private final GroundCalls calls;
 	private GroundCalls.@Nullable Call calling;
@@ -347,6 +354,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		feed = plan.feeds().isEmpty() ? null : plan.feed();
 		reach = new FoodReach(mob, site);
 		this.mob = mob;
+		stand = new HerdStand(mob);
 		// Animals that come together do not all choose in one tick.
 		nextChoice = mob.getId() % THINK;
 		due = new boolean[plan.pastimes().size()];
@@ -1869,6 +1877,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	private void think(Threats threats) {
+		if (mob.flight() != null) {
+			scatteredUntil = mob.tickCount + FIND_AGAIN;
+		}
 		HerdEscape.Seen shown = alarmed;
 		alarmed = null;
 		if (hunter != null) {
@@ -2041,8 +2052,11 @@ public final class GroundRoutine implements AnimalRoutine {
 			struck = false;
 			bluffing = null;
 		}
-		if (response == Response.GUARD) {
+		if (response == Response.GUARD || stand.going()) {
 			endCharge();
+		}
+		if (next != Response.ALERT && next != Response.WARN) {
+			stand.end();
 		}
 		turnedOn = next == Response.DEFEND ? threat : null;
 		if (next == Response.FLEE) {
@@ -2398,8 +2412,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		return foe != null && foe.isAlive() && mob.tickCount - foeAt < 5 * SECOND;
 	}
 
-	/** Ticks since a hit no strike has answered yet; NEVER without one. */
+	/** Ticks since a hit no strike has answered yet; NEVER without one, and for one by prey its hunter holds. */
 	private int sinceHurt() {
+		if (hunter != null && hunter.holds(mob.getLastHurtByMob())) {
+			return NEVER;
+		}
 		int at = mob.getLastHurtByMobTimestamp();
 		return mob.getLastHurtByMob() == null || at <= answeredHit ? NEVER : mob.tickCount - at;
 	}
@@ -2455,12 +2472,18 @@ public final class GroundRoutine implements AnimalRoutine {
 		switch (response) {
 			case ALERT -> {
 				watching = true;
+				if (target == null && threats.alert() != null && threats.alert().gather() > 0) {
+					target = alarmedBy();
+				}
+				if (gathers(threats.alert(), target, action)) {
+					break;
+				}
 				// In water its way ashore steers its body, so there it waits for no turn.
-				boolean faces = target == null || face(target) || mob.isInWater();
+				boolean faces = target == null || faceInHerd(target) || mob.isInWater();
 				watched++;
 				String clip = threats.alert() == null ? null : threats.alert().clip();
 				if (target != null && !mob.isInWater() && action != null && action.name().equals(clip)
-						&& action.with().isEmpty() && Math.abs(turnTo(target)) > mob.getMaxHeadYRot()) {
+						&& action.with().isEmpty() && Math.abs(turnTo(lookedAt(target))) > mob.getMaxHeadYRot()) {
 					mob.release();	// gone round further than its head turns: out of the pose that holds its body, and round
 					break;
 				}
@@ -2479,6 +2502,9 @@ public final class GroundRoutine implements AnimalRoutine {
 				}
 			}
 			case WARN -> {
+				if (gathers(threats.alert(), target, action)) {
+					break;
+				}
 				var warn = threats.warn().action();
 				if (action != null && action.name().equals(warn.clip())) {
 					if (mob.phase() == MobAnimation.Phase.HOLD && --warnLeft <= 0) {
@@ -2635,6 +2661,49 @@ public final class GroundRoutine implements AnimalRoutine {
 		return false;
 	}
 
+	/** Whom the last alarm it heard is about, though it may not see that one itself. */
+	private @Nullable LivingEntity alarmedBy() {
+		return mob.level().getEntity(alarmAbout) instanceof LivingEntity about && about.isAlive() ? about : null;
+	}
+
+	/** On its way to its place in its herd's ring, out of any other action; false once it stands there or has none. */
+	private boolean gathers(GroundPlan.@Nullable Alert alert, @Nullable LivingEntity target, @Nullable Clip action) {
+		if (alert == null || alert.gather() == 0 || target == null || mob.isInWater()) {
+			return false;
+		}
+		boolean went = stand.going();
+		Vec3 place = stand.way(target);
+		if (place == null) {
+			if (went) {
+				endCharge();
+			}
+			return false;
+		}
+		if (action != null) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		} else if ((!mob.isMoving() && !walking() || mob.thinks()) && !charge(place, alert.gather() * stand.share())) {
+			endCharge();
+			stand.noWay();
+		}
+		return true;
+	}
+
+	/** Faces the threat, or outward where it stands at the far side of its herd's ring; true once it does. */
+	private boolean faceInHerd(LivingEntity target) {
+		if (stand.back() == null) {
+			return face(target);
+		}
+		Vec3 out = lookedAt(target);
+		mob.getLookControl().setLookAt(out);
+		return turnBody(turnTo(out));
+	}
+
+	/** What it faces: the threat, or past its herd's front a point outward. */
+	private Vec3 lookedAt(LivingEntity target) {
+		HerdRing back = stand.back();
+		return back == null ? target.position() : mob.getEyePosition().add(back.outX(), 0, back.outZ());
+	}
+
 	/**
 	 * Out of any other action, it takes its place between the threat and the one of its young nearest to that, and faces
 	 * the threat there. While they run it falls back with them at their pace, and otherwise it hurries.
@@ -2714,6 +2783,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Turns the body by up to {@link #TURN} of these degrees, its eyes on the target; true once little is left. */
 	private boolean turn(Entity target, float off) {
 		mob.getLookControl().setLookAt(target);
+		return turnBody(off);
+	}
+
+	private boolean turnBody(float off) {
 		Clip action = mob.action();
 		if (action == null || !action.with().isEmpty()) {
 			float turn = Mth.clamp(off, -TURN, TURN);
@@ -2726,7 +2799,11 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** Degrees its body is turned away from the target, positive clockwise from above. */
 	private float turnTo(Entity target) {
-		float want = (float) (Mth.atan2(target.getZ() - mob.getZ(), target.getX() - mob.getX()) * Mth.RAD_TO_DEG)
+		return turnTo(target.position());
+	}
+
+	private float turnTo(Vec3 target) {
+		float want = (float) (Mth.atan2(target.z - mob.getZ(), target.x - mob.getX()) * Mth.RAD_TO_DEG)
 				- 90.0F;
 		return Mth.wrapDegrees(want - mob.getYRot());
 	}
@@ -3148,6 +3225,11 @@ public final class GroundRoutine implements AnimalRoutine {
 			}
 			return false;
 		}
+		// Two that fled together would be content with each other, so the scattered go to the midst of all.
+		if (caller == null && !following && mob.parent() == null && mob.tickCount < scatteredUntil) {
+			AnimatedMob midst = midst();
+			caller = midst != null && mob.distanceTo(midst) > follow.beyond() ? midst : null;
+		}
 		// A young one keeps to its parent, which answers the call itself.
 		if (caller != null && (mob.parent() != null || !caller.isAlive()
 				|| mob.distanceTo(caller) <= follow.keepWithin())) {
@@ -3237,6 +3319,14 @@ public final class GroundRoutine implements AnimalRoutine {
 		List<AnimatedMob> others = members(sight);
 		return others.isEmpty() ? null : others.stream().map(AnimatedMob::position).reduce(mob.position(), Vec3::add)
 				.scale(1.0 / (others.size() + 1));
+	}
+
+	/** The member nearest to the middle of its scattered group, itself with them; null where it is that one. */
+	private @Nullable AnimatedMob midst() {
+		Vec3 middle = middle(SCATTERED);
+		return middle == null ? null : members(SCATTERED).stream()
+				.min(Comparator.comparingDouble(o -> o.position().distanceToSqr(middle)))
+				.filter(o -> o.position().distanceToSqr(middle) < mob.position().distanceToSqr(middle)).orElse(null);
 	}
 
 	/** What the members of its group in sight do, without those no ground routine moves. */

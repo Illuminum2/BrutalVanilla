@@ -123,9 +123,14 @@ def compile_hunt(root, mob):
     if stalks:
         require("action" in hunt["strike"], f"{key}.strike", "expected an action")
         only(f"{key}.strike", hunt["strike"], ["action"])
+        # Out of its prey's sight it walks, where that is faster than its approach.
+        ground = profile["moves"]["ground"]
+        unseen = ""
+        if ground.get("walk", 0) > ground.get(hunt["approach"]["gait"], float("inf")):
+            unseen = f"{'' if spotted else ', false'}, {gait_of({'gait': 'walk'}, key + '.approach')}"
         stalk = (f"new Stalk({gait('approach')}, {quote(hunt['strike']['action'])}, "
                  f"{positive(key + '.strike_within', hunt.get('strike_within', defaults['strike_within']))}"
-                 f"{', true' if spotted else ''})")
+                 f"{', true' if spotted else ''}{unseen})")
 
     zones = bc.zones_of(profile, vocab)
 

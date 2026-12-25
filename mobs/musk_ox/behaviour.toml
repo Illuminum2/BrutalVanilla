@@ -46,6 +46,9 @@ rut = "summer"                  # estimate: late summer
 [behaviours.graze]
 feed = { action = "graze", gait = "walk" }
 
+[behaviours.alert]
+gather = { gait = "run" }       # the ring round the calves, heads outward
+
 [behaviours.warn]
 display = { action = "warn" }   # rubs its face down a foreleg, lowers the head, paws
 
@@ -86,9 +89,9 @@ eat     = { how = "Grass pulled, steady chewing", clip = "graze" }
 step    = { how = "Muffled hooves on tundra" }
 
 [[wish]]
-name = "defensive_ring"
+name = "bulls_in_front"
 with = { mob = "musk_ox" }
-what = "At a threat the herd forms a ring, adults facing out round the calves, bulls in front, and a bull charges out of it and back; needs a group formation the templates cannot place"
+what = "In the herd's ring the bulls stand on the side of the threat"
 
 [[wish]]
 name = "ring_not_run"

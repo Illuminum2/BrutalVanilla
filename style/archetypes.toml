@@ -134,6 +134,12 @@ template = "wander"
 move = { gait = "walk" }
 starts = { idle = true }
 
+[omnivore.behaviours.follow_group]
+template = "follow_group"
+move = { gait = "walk" }
+keep_within = 6
+starts = { group_beyond = 10 }
+
 [omnivore.behaviours.forage]
 template = "feed"
 starts = { hunger_above = 0.3 }

@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSite;
@@ -36,6 +37,8 @@ public final class SpottedGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
 	private static final int SECOND = 20;
+	/** Ticks within which prey knows of the hunter that bursts out at it: far fewer than between two of its thinks. */
+	private static final int AT_ONCE = 3;
 	private static final Vec3 START = new Vec3(6.5, 2.0, 12.5);
 
 	/** Prey that lives as it does anywhere, walking, feeding and looking about, is crept up on, from whatever side. */
@@ -102,6 +105,10 @@ public final class SpottedGameTest {
 			deer.mob.getNavigation().stop();
 			deer.mob.setYRot(90);
 			deer.mob.setYBodyRot(90);
+			// Else the tiger may come all the way while its head is down.
+			if (frozen[0] == 0) {
+				keepHeadUp(deer.mob, "clash");
+			}
 			boolean stalks = tiger.routine.behaviour().equals("hunt") && !tiger.said("close enough to strike");
 			watched[0] = stalks && deer.mob.watches(tiger.mob) ? watched[0] + 1 : 0;
 			if (watched[0] > SECOND && watched[0] < 7 * SECOND) {
@@ -245,6 +252,57 @@ public final class SpottedGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(since[0] > 2, "no leap: " + lion.trace));
 	}
 
+	/** A lion that leaps tells its prey itself, which knows of it before it lands. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aZebraKnowsOfTheLeapAtItAtOnce(GameTestHelper helper) {
+		grass(helper);
+		var lion = new Animal(helper, Species.LION, LionPlan.PLAN, START);
+		var zebra = new Animal(helper, Species.PLAINS_ZEBRA, PlainsZebraPlan.PLAN, START.add(9, 0, 0));
+		lion.routine.drives(0.8, 0, false);
+		Vec3[] crouched = {null};
+		int[] since = {-1};
+		helper.onEachTick(() -> {
+			if (since[0] >= 0) {
+				if (++since[0] == AT_ONCE) {
+					helper.assertTrue(zebra.said("lion at "), "not seen at once: " + zebra.trace);
+				}
+				return;
+			}
+			staysTurnedAway(zebra);
+			Clip clip = lion.mob.action();
+			if (clip != null && clip.name().equals("pounce")) {
+				crouched[0] = crouched[0] == null ? lion.mob.position() : crouched[0];
+				since[0] = lion.mob.position().distanceTo(crouched[0]) > 0.1 ? 0 : -1;
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue(since[0] > AT_ONCE, "no leap: " + lion.trace));
+	}
+
+	/** Behind a deer that never looks round, a tiger walks up and does not creep, and keeps to its pace. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 40)
+	public void aTigerWalksUpWhileUnseen(GameTestHelper helper) {
+		grass(helper);
+		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START.add(-4, 0, 0));
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(10, 0, 0));
+		tiger.routine.drives(0.8, 0, false);
+		int[] paces = {0, 0};
+		String[] last = {""};
+		helper.onEachTick(() -> {
+			staysTurnedAway(deer);
+			if (tiger.routine.behaviour().equals("hunt") && !tiger.said("close enough to strike")) {
+				String now = tiger.routine.gait();
+				paces[0] += now.equals(last[0]) ? 0 : 1;
+				paces[1] += now.equals("walk") ? 0 : 1;
+				last[0] = now;
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(tiger.said("close enough to strike"), "not there yet: " + tiger.trace);
+			helper.assertTrue(paces[0] <= 6 && paces[1] <= 3 * SECOND,
+					paces[0] + " changes of pace, " + paces[1] + " ticks not at a walk: " + tiger.trace);
+		});
+	}
+
 	/** A swimmer ashore is stalked by the same rule: basking, it dozes off and looks round in turns. */
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
 	public void aPolarBearGetsAtABaskingSeal(GameTestHelper helper) {
@@ -306,16 +364,23 @@ public final class SpottedGameTest {
 	@GameTest(structure = PAD, maxTicks = 1400, padding = 40)
 	public void aTigerRushesADeerThatWalksOn(GameTestHelper helper) {
 		grass(helper);
-		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START);
-		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(8, 0, 0));
+		// At a walk the tiger gets on by half the pad meanwhile.
+		var tiger = new Animal(helper, Species.TIGER, TigerPlan.PLAN, START.add(-5, 0, 0));
+		var deer = new Animal(helper, Species.RED_DEER, RedDeerPlan.PLAN, START.add(3, 0, 0));
 		tiger.routine.drives(0.8, 0, false);
+		int[] since = {0};
 		helper.onEachTick(() -> {
 			if (!tiger.said("rushes")) {
 				deer.routine.drives(0, 0, false);
 				keepsAhead(tiger.mob, deer.mob, 8);
+			} else if (++since[0] == AT_ONCE) {
+				helper.assertTrue(deer.said("tiger at "), "does not know of the rush at once: " + deer.trace);
 			}
 		});
-		helper.succeedWhen(() -> helper.assertTrue(tiger.said("no nearer for 25 s: rushes the red_deer"), "no rush: " + tiger.trace));
+		helper.succeedWhen(() -> {
+			helper.assertTrue(tiger.said("no nearer for 25 s: rushes the red_deer"), "no rush: " + tiger.trace);
+			helper.assertTrue(since[0] > AT_ONCE, "just begun");
+		});
 	}
 
 	/** A strike that is a run takes the bear there from where it stands. */
@@ -339,12 +404,21 @@ public final class SpottedGameTest {
 		});
 	}
 
+	/** Along x, where its hunter comes from behind. */
+	private static void staysTurnedAway(Animal prey) {
+		prey.routine.drives(0, 0, false);
+		prey.mob.getNavigation().stop();
+		prey.mob.setYRot(-90);
+		prey.mob.setYHeadRot(-90);
+		prey.mob.setYBodyRot(-90);
+	}
+
 	private static void keepsAhead(Grazer hunter, Grazer prey, double blocks) {
 		prey.setPos(hunter.getX() + blocks, prey.getY(), prey.getZ());
 	}
 
 	/** By a clip that claims the head, which its routine did not start and leaves alone. */
-	private static void keepHeadUp(Grazer mob, String clip) {
+	static void keepHeadUp(AnimatedMob mob, String clip) {
 		if (mob.action() == null) {
 			mob.start(clip);
 		}
