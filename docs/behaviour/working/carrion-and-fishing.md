@@ -9,7 +9,9 @@ a `feed` whose source is `carrion`, with its `hunger_above`,
 `carcass_within` (without one, only a carcass where it stands) and zones.
 It counts as one more feed after the others in plan order, and may be a
 plan's only feed, as the spotted hyena's is. Its site reports the
-carcasses in reach (`GroundSite.carcasses`, none by default),
+carcasses in reach (`GroundSite.carcasses`, none by default; a site also
+reports the bodies no hunter keeps, `Carcass.free`, so that a flier and a
+ground scavenger find them alike),
 `PredatorFeed` decides, and `PredatorFeedDriver` (#475) walks it there in
 the feed's `move` and starts the feed only within `AT_FOOD`. On the way it
 asks its site once a think, as the lookup scans the world. Hunger falls

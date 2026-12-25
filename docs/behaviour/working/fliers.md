@@ -26,7 +26,9 @@ a ground bird comes straight down and lands.
 Hungry, a soaring bird also comes
 down to a kill its hunter has left (`eat_kill.returns`, #450) within its feed's
 `carcass_within`, in the zones of its carrion diet; once the hunter is back at
-it, the bird leaves it (`LeftKillGameTest`). To a kill another is still at it
+it, the bird leaves it (`LeftKillGameTest`). A body that no hunter keeps any
+more, the hunter dead or gone, it finds as it finds other carrion, through
+its site. To a kill another is still at it
 comes by [the `food` signal](carrion-and-fishing.md#the-food-signal), as a ground animal does. What it eats from
 draws others by the same signal, and a heavier one drives it off. Birds of its
 own kind, which it has a `squabble` with, share a carcass and leave it to each

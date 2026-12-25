@@ -2,7 +2,9 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.Carcass;
 import java.util.Comparator;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -18,6 +20,12 @@ final class Carcasses {
 		return !prey.isRemoved() ? null : prey.level()
 				.getEntitiesOfClass(Carcass.class, prey.getBoundingBox().inflate(NEAR), c -> c.preyType() == prey.getType())
 				.stream().min(Comparator.comparingDouble(c -> c.distanceToSqr(prey))).orElse(null);
+	}
+
+	/** The share left of the body lying here, 0 once it is gone. */
+	static double left(GameTestHelper helper, Vec3 at) {
+		return helper.getLevel().getEntitiesOfClass(Carcass.class, AABB.ofSize(at, NEAR, NEAR, NEAR)).stream()
+				.mapToDouble(Carcass::left).findFirst().orElse(0);
 	}
 
 	/** Lays the prey's carcass here, true once it is done. */
