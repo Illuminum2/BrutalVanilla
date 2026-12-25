@@ -219,7 +219,7 @@ public final class SwimDriver implements AnimalRoutine {
 	private final LyingPlace lying;
 	/** Where it settled for a place to lie, null for none yet. */
 	private @Nullable Vec3 settled;
-	/** The clip in which it looks up from its sleep on land, one that holds its head; null for a plan with none. */
+	/** The clip in which it looks up from its sleep on land, one that holds all its sleep holds; null for a plan with none. */
 	private final @Nullable String looksUp;
 
 	/**
@@ -262,7 +262,8 @@ public final class SwimDriver implements AnimalRoutine {
 		SwimRoutine.Ashore ashore = routine.rest().ashore();
 		looksUp = ashore == null || threats == null ? null : routine.pastimes().stream()
 				.filter(p -> p.at().equals(ashore.at()) && mob.rig().clip(p.action().clip()).hasLoop()
-						&& mob.rig().clip(p.action().clip()).claims().contains("head"))
+						&& mob.rig().clip(p.action().clip()).claims()
+								.containsAll(mob.rig().clip(routine.rest().action().clip()).claims()))
 				.map(p -> p.action().clip()).findFirst().orElse(null);
 		tempt = routine.tempt().isEmpty() ? null : new Tempt(mob, routine.tempt());
 		recovery.tempt = tempt;

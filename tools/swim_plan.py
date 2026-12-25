@@ -184,7 +184,7 @@ def compile_follow(plan, vocab, behaviours, speed, ashore):
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     if set(follow.get("starts", {})) != {"group_beyond"} or not 0 < keep <= beyond < sight:
         return name, "null", [f"{name} (expected keep_within <= starts.group_beyond < its sight, {sight})"]
-    # In the water it follows at its wander's speed. One that goes ashore also walks after its group on land; without
+    # In the water it follows at twice its cruise, at most its wander's gait. One that goes ashore also walks after its group on land; without
     # that a gait for land waits with following there.
     walks = not ashore and follow["move"]["gait"] not in plan["profile"]["moves"]["swim"]
     gait = json.dumps(follow["move"]["gait"])
