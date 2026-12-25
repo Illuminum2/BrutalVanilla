@@ -190,9 +190,39 @@ public final class TerrainEscapeGameTest {
 			measured("squirrel_trunk seen %.2f up %.1f %s", ticks[1] / (double) ticks[0], squirrel.getY() - trunk.y, seen);
 			helper.assertTrue(squirrel.getY() - trunk.y > 2, "not up: " + seen);
 			helper.assertTrue(ticks[1] < 0.35 * ticks[0], "in sight for " + ticks[1] + " of " + ticks[0] + " ticks: " + seen);
+			helper.assertFalse(seen.contains("on to its crown"), "does not hold on behind its trunk: " + seen);
 			wolf.discard();
 			helper.succeedWhen(() -> helper.assertFalse(squirrel.behaviour().equals("climb") || squirrel.behaviour().equals("alert"),
 					"does not calm down: " + squirrel.reason()));
+		});
+	}
+
+	/** Two wolves that take turns as the nearest are one danger: after 40 seconds behind its trunk it goes on to its crown. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48)
+	public void aSquirrelGoesOnToItsCrownFromTwo(GameTestHelper helper) {
+		land(helper, (x, z) -> 0);
+		tree(helper, 0, 12);
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, at(2, 0, 0));
+		squirrel.automatic("day");
+		Mob[] wolves = {hunter(helper, 7, 0, 0), hunter(helper, 8, 0, 0)};
+		TreeSet<String> seen = new TreeSet<>();
+		Vec3 trunk = helper.absoluteVec(at(0, 0, 0));
+		int[] ticks = {0, 0};
+		for (Mob wolf : wolves) {
+			wolf.setNoAi(true);
+		}
+		helper.onEachTick(() -> {
+			seen.add(squirrel.reason());
+			int nearest = ticks[0]++ / 40 % 2;
+			if (ticks[1] == 0 && squirrel.reason().equals("on to its crown")) {
+				ticks[1] = ticks[0];
+			}
+			wolves[nearest].snapTo(trunk.x + 4, trunk.y, trunk.z);
+			wolves[1 - nearest].snapTo(trunk.x + 6, trunk.y, trunk.z);
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(ticks[1] > 0, "still behind its trunk: " + seen);
+			helper.assertTrue(ticks[1] > 600, "on to its crown after only " + ticks[1] + " ticks: " + seen);
 		});
 	}
 

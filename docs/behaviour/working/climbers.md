@@ -131,7 +131,7 @@ to the threat, and away as any other flee without one. Up there it goes on once 
 within 4 blocks (provisional), from where it sees what it fled from. An animal no longer than a block and at most half
 a block wide keeps its trunk between it and the danger on the way: seen from below it goes level round the trunk to a side out of sight and on up,
 again each time the danger walks round, and 4 blocks over it holds on there. It goes on to its crown 4 seconds after
-the danger is dead or more than 10 blocks off, or after 40. In the crown it goes to the far side as the danger walks
+the danger is dead or more than 10 blocks off, or after 40, also where two take turns as the nearest. In the crown it goes to the far side as the danger walks
 round below, and through the branches to the next tree, where the crowns meet, from one that climbs after it. It
 watches as its alert does, but neither flees, warns nor defends, and rests where it stands. The format has no word for
 coming down. Provisionally it climbs down the nearest trunk when it is hungry, its rest place is on the ground, its

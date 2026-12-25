@@ -136,6 +136,8 @@ public final class GroundClimb {
 	private boolean looked;
 	private Vec3 stirred = Vec3.ZERO;
 	private int clingsUntil;
+	/** Whether it keeps the trunk between them, as it last thought: on its way round that or holding on behind it. */
+	private boolean dodging;
 	private boolean down;
 	/** Holding on where its way ended or it was loaded, it has not looked yet for a way on to the crown. */
 	private boolean looks;
@@ -208,6 +210,7 @@ public final class GroundClimb {
 	/** Lets go: on a trunk it falls. */
 	void stop() {
 		foot = null;
+		dodging = false;
 		climb.stop();
 	}
 
@@ -228,10 +231,14 @@ public final class GroundClimb {
 		if (!climb.tick()) {
 			reason = "lost its hold";
 			looks = false;
+			dodging = false;
 			return false;
 		}
 		heed(threat);
-		if (think && !down && dodges()) {
+		if (think) {
+			dodging = !down && dodges();
+		}
+		if (dodging) {
 			return true;
 		}
 		// Once for each place it stops at, as a branch over it or a load ends its climb on the trunk.
@@ -293,7 +300,12 @@ public final class GroundClimb {
 	/** Keeps in mind what it climbs or climbed from, until that is dead or has been far off for a while. */
 	private void heed(@Nullable LivingEntity threat) {
 		if (threat != null && (climb.moving() || climb.inTree()) && threat != danger) {
-			flees(threat);
+			if (danger != null && mob.tickCount - near <= 1) {
+				// Another of those about it is the nearest now: no new flight.
+				danger = threat;
+			} else {
+				flees(threat);
+			}
 		}
 		if (danger == null) {
 			return;
