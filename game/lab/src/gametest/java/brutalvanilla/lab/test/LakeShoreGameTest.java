@@ -117,6 +117,29 @@ public final class LakeShoreGameTest {
 				.thenSucceed();
 	}
 
+	/** A deer bitten on the bank does not get off: the crocodile's jaws hold it, bite by bite, until it is dead. */
+	@GameTest(structure = PAD, maxTicks = 60 * SECOND, padding = 32)
+	public void aCrocodileHoldsWhatItBitOnTheBank(GameTestHelper helper) {
+		lake(helper);
+		LabAnimal deer = helper.spawnWithNoFreeWill(Species.RED_DEER, new Vec3(SHORE - 0.7, TOP + 1, 12.5));
+		deer.manual();
+		LabAnimal crocodile = helper.spawn(Species.CROCODILE, new Vec3(SHORE + 4.5, TOP, 12.5));
+		crocodile.automatic("day");
+		boolean[] bitten = {false};
+		helper.onEachTick(() -> {
+			crocodile.drives(0.9, 0, false);
+			if (!bitten[0] && deer.getHealth() < deer.getMaxHealth()) {
+				bitten[0] = true;
+				deer.setNoAi(false);
+				deer.automatic("day");
+			}
+			if (bitten[0] && deer.isAlive() && deer.distanceTo(crocodile) > 4) {
+				throw helper.assertionException("got off with " + deer.getHealth() + " health: " + state(crocodile));
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue(bitten[0] && !deer.isAlive() && crocodile.isInWater(), state(crocodile)));
+	}
+
 	private static void liesOnTheGround(GameTestHelper helper, EntityType<Grazer> species, String setting) {
 		lake(helper);
 		LabAnimal animal = edge(helper, species);

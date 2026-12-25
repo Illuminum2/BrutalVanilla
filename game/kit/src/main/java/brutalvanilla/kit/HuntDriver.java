@@ -59,10 +59,10 @@ public final class HuntDriver {
 	/** Ticks after the crouch between which every {@code pounce} clip has the body in the air. */
 	private static final int LEAP_FROM = 4, LEAP_TO = 14;
 	/** Ticks it holds on to prey its leap landed on, of at most so many times its own weight. Provisional. */
-	private static final int HOLD = 100;
-	private static final float HOLDS = 3;
+	static final int HOLD = 100;
+	static final float HOLDS = 3;
 	/** What is left of the held prey's speed. */
-	private static final Vec3 DRAG = new Vec3(0.1, 1, 0.1);
+	static final Vec3 DRAG = new Vec3(0.1, 1, 0.1);
 	private static final int THINK = 10;
 	/** Blocks to the side within which a place is under it, and no way to face. */
 	private static final double UNDER_IT = 0.1;

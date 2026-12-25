@@ -16,7 +16,7 @@ final class LyingPlace {
 	/** Blocks at each end that may stick out: a muzzle or a rump over the edge looks right. Provisional. */
 	private static final double ENDS = 0.3;
 	/** Blocks beyond its own length within which it lies by the water. Provisional. */
-	private static final double BY_WATER = 1;
+	private static final double BY_WATER = 0.2;
 	/** The ways it may lie, as turns from the one it likes best. */
 	private static final int[] TURNS = {0, 45, -45, 90, -90, 135, -135, 180};
 	private static final int SIDES = 8;
@@ -69,7 +69,7 @@ final class LyingPlace {
 	/** Whether all of it is over dry ground at these feet, turned this way. */
 	static boolean holds(AnimatedMob mob, Vec3 feet, float yaw) {
 		double half = Math.max(0, mob.bodyLength() / 2 - ENDS);
-		double side = Math.max(0, mob.getBbWidth() / 2 - ENDS);
+		double side = mob.getBbWidth() / 2;
 		Vec3 ahead = Vec3.directionFromRotation(0, yaw);
 		int steps = Math.max(1, Mth.ceil(2 * half));
 		for (int i = 0; i <= steps; i++) {

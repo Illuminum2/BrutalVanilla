@@ -81,6 +81,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final int NO_WAY = 10;
 	/** Ticks a pastime has to last for the animal to doze in it: the seal's bask, not a wallow. */
 	private static final int DOZES_FROM = 60 * SECOND;
+	/** Provisional: ticks a sleeper with its head down takes to come to itself. */
+	private static final int ROUSES = 12;
 	/** Blocks a tick it goes up or down at most, and blocks above a dive's block its feet stay, to be inside it. */
 	static final double CLIMB = 0.1, IN_BLOCK = 0.25;
 	/** Blocks its mouth goes into the bed as it feeds off it: a pixel. */
@@ -145,6 +147,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private @Nullable Choice current;
 	private GroundPlan.@Nullable Action action;
 	private int holdLeft, holdTotal;
+	/** The age at which it slides off its bed into the water, woken with its head down. */
+	private int slidesAt;
 	/** The height of its feet while it feeds below the surface. */
 	private double feedY;
 	/** The same while it sleeps in the water: on the floor under it. */
@@ -703,7 +707,7 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		boolean toBed = current == Choice.TO_BED;
 		if (target != null) {
-			if (current == Choice.WANDER && comeTo == null && mob.tickCount < targetUntil && (horizontal(target) > ARRIVED
+			if (current == Choice.WANDER && comeTo == null && !lured() && mob.tickCount < targetUntil && (horizontal(target) > ARRIVED
 					|| zone.equals("deep") && !routine.stayIn().contains(zone) && target.y > mob.getY() + IN_BLOCK
 							&& !mob.verticalCollision)) {
 				return;
@@ -1587,6 +1591,12 @@ public final class SwimDriver implements AnimalRoutine {
 		hunger *= Math.max(0, holdLeft) / (double) holdTotal;
 	}
 
+	/** Whether prey on the bank draws it elsewhere than it swims: it turns there at once, not after this stretch. */
+	private boolean lured() {
+		Vec3 ambush = hunt == null ? null : hunt.ambush(hunger, routine.stayIn());
+		return ambush != null && horizontal(ambush) > ARRIVED && ambush.subtract(target).horizontalDistance() > ARRIVED;
+	}
+
 	/** Whether it dozes off in a long pastime on land that holds its head, or looks up from such a doze. */
 	private boolean dozes() {
 		return holdTotal >= DOZES_FROM && !mob.isInWater() && mob.isHeld() && !mob.hasWaiting() && !turns.headFree()
@@ -1612,6 +1622,13 @@ public final class SwimDriver implements AnimalRoutine {
 			return;
 		}
 		SwimRoutine.Rest rest = routine.rest();
+		if (slidesAt > mob.tickCount) {
+			return;
+		}
+		if (slidesAt == mob.tickCount) {
+			mob.cut();
+			return;
+		}
 		if (current == Choice.REST && (mob.isHeld() || rest.hurry())) {
 			String woken = recovery.woken();
 			if (woken == null && threats != null && mob.thinks()) {
@@ -1619,7 +1636,14 @@ public final class SwimDriver implements AnimalRoutine {
 			}
 			if (woken != null) {
 				reason = woken;
-				if (rest.hurry()) {
+				if (!mob.isInWater() && LyingPlace.byWater(mob, mob.position())) {
+					// On its belly at the edge it does not get up first: it slides in, once it has come to itself.
+					if (looksUp()) {
+						mob.cut();
+					} else {
+						slidesAt = mob.tickCount + ROUSES;
+					}
+				} else if (rest.hurry()) {
 					mob.hurry(MobAnimation.DEFAULT_HURRY);
 				} else {
 					mob.release();
