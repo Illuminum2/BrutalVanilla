@@ -1627,8 +1627,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Server: the young that follow this mob now or ride on it, and its own that have not come to follow anyone yet. */
 	final List<AnimatedMob> young() {
 		return level().getEntitiesOfClass(AnimatedMob.class, getBoundingBox().inflate(YOUNG_NEAR),
-				o -> o.isAlive() && o.isYoung()
-						&& (o.parent == null ? getUUID().equals(o.bornTo) : o.parent == this));
+				o -> o.isAlive() && o.isYoung() && isParentOf(o));
+	}
+
+	/** Server: whether {@code other} follows this mob as its parent, or is its own and follows no one yet. */
+	final boolean isParentOf(AnimatedMob other) {
+		return other.parent == null ? getUUID().equals(other.bornTo) : other.parent == this;
 	}
 
 	// --- Its carried kill -------------------------------------------------------------------------------------

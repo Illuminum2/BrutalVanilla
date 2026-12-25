@@ -52,6 +52,34 @@ public final class YoungGameTest {
 				.thenSucceed();
 	}
 
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aHungryCalfEatsAwayFromItsMotherAndGoesBack(GameTestHelper helper) {
+		eatsAwayFromItsMother(helper, 7.5, 18.5);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aHungryCalfFarFromBothEatsAndGoesBack(GameTestHelper helper) {
+		eatsAwayFromItsMother(helper, 13.5, 16.5);
+	}
+
+	/** Its mother stands at 4.5 and never moves, on stone; the only grass is over there. */
+	private static void eatsAwayFromItsMother(GameTestHelper helper, double from, double food) {
+		floor(helper);
+		helper.setBlock((int) food, 1, 13, Blocks.GRASS_BLOCK);
+		Grazer cow = grown(helper, Species.CATTLE, 4.5);
+		cow.manual();
+		Grazer calf = young(helper, Species.CATTLE, from);
+		calf.setBornTo(cow);
+		calf.drives(0.95, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(calf.needs().hunger() < 0.8,
+						"hunger " + calf.needs().hunger() + " at " + calf.distanceTo(cow) + ", " + calf.reason()))
+				.thenExecute(() -> calf.drives(0, 0, false))
+				.thenWaitUntil(() -> helper.assertTrue(calf.distanceTo(cow) <= 3.5,
+						calf.behaviour() + " at " + calf.distanceTo(cow) + ", " + calf.reason()))
+				.thenSucceed();
+	}
+
 	/** Named at its birth, its mother is the farther cow: it walks past the near one, also once reloaded; with her gone the other will do. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
 	public void aCalfKeepsToTheCowItWasBornTo(GameTestHelper helper) {

@@ -10,6 +10,10 @@ A mob knows which form of its card it is (`AnimatedMob.form()`: `main`,
 own size, from the plan's two masses. With `care = "follow"` one walks
 after its parent once that is 6 blocks
 off, until it is within 3 (provisional), also where the grown live alone.
+Hungry, it goes to food up to 16 blocks from its parent and eats its fill there
+before it goes back, unless its parent is more than 20 blocks off by then
+(`GroundRoutine.foraging`); the 16 are provisional. One that is already left behind when
+it gets hungry goes to its parent first and looks for food from there.
 The parent is the one named at its [birth](#birth), else the nearest grown one it sees
 of the form the plan's `follows` names (a piglet takes a sow before a boar), else the
 nearest grown one of any form (`GroundPlan.Young.adopt`).
