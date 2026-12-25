@@ -52,11 +52,11 @@ spot).
 ## How much a bite takes
 
 `Bite` (`:kit`) is the rule for a game whose hunts should not go by its health figures. A hunter's hit takes half of its
-prey's full health, whatever its attack, and lames what survives it for 5 seconds: two bites kill. Prey of more than 5 times the
-hunter's mass loses less, down to a tenth from 10 times on (`Bite.share`): a stag (4.75 times a wolf) dies of two bites, a bison cow or a moose
-of eight or nine, so that it has time to defend itself and falls to a pack only. The hit of a full stoop takes
-all. `Strength` gives health and attack by mass. AOA uses both, the lab only where a test asks (`LabAnimal.asInGame`), as the hunt
-statistics do. All figures are provisional.
+prey's full health, whatever its attack, and lames what survives it for 5 seconds: two bites kill. Prey of more than 5
+times the hunter's mass loses less, down to a tenth from 10 times on (`Bite.share`): a stag (4.75 times a wolf) dies of
+two bites, a bison cow or a moose of eight or nine, so that it has time to defend itself and falls to a pack only. The
+hit of a full stoop takes all. `Strength` gives health and attack by mass. AOA uses both, the lab only where a test asks
+(`LabAnimal.asInGame`), as the hunt statistics do. All figures are provisional.
 
 ## The ground on its way
 

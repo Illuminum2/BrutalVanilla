@@ -218,7 +218,7 @@ public final class SpottedGameTest {
 
 	/**
 	 * Told that a lion leaps, the whole herd knows of it half a second later, once each has taken it in; of a stalk they are
-	 * not told. A zebra that thinks before the test tells it may see the leap by itself, so this has no bound below.
+	 * not told, and none knows of the lion before it leaps.
 	 */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
 	public void aHerdToldOfALeapKnowsOfItSoon(GameTestHelper helper) {
@@ -240,16 +240,18 @@ public final class SpottedGameTest {
 				}
 				return;
 			}
-			herd.forEach(zebra -> {
-				zebra.routine.drives(0, 0, false);
-				zebra.mob.getNavigation().stop();
-				zebra.mob.rushedBy(lion.mob);
-			});
 			Clip clip = lion.mob.action();
 			if (clip != null && clip.name().equals("pounce")) {
 				crouched[0] = crouched[0] == null ? lion.mob.position() : crouched[0];
 				since[0] = lion.mob.position().distanceTo(crouched[0]) > 0.1 ? 0 : -1;
 			}
+			herd.forEach(zebra -> {
+				zebra.routine.drives(0, 0, false);
+				zebra.mob.getNavigation().stop();
+				zebra.mob.rushedBy(lion.mob);
+				// A zebra whose turn came after the lion's in the tick of the leap has seen it by now.
+				helper.assertTrue(since[0] == 0 || !zebra.mob.hasSpotted(lion.mob), "seen before it leapt: " + zebra.trace);
+			});
 		});
 		helper.succeedWhen(() -> helper.assertTrue(since[0] > BY_NOW, "no leap: " + lion.trace));
 	}
