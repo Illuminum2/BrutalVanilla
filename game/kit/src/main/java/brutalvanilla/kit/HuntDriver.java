@@ -119,6 +119,7 @@ public final class HuntDriver {
 	private @Nullable Seen kill;
 	private final Remains body;
 	private final MealPlace place;
+	private final KillStand stand;
 	private int killTries;
 	/** Whether it chose where to eat this kill, the place it carries it to, and the walks it made there. */
 	private boolean decided;
@@ -155,6 +156,7 @@ public final class HuntDriver {
 		random = new Random(seed);
 		body = new Remains(mob);
 		place = new MealPlace(mob);
+		stand = new KillStand(mob);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, routine.eatKill().name()),
 				behaviour -> routine.eatKill().hold().sample(random));
 		mob.showHunt(other -> (phase == Phase.STALK || phase == Phase.POUNCE && !leaps()) && takes(other),
@@ -729,11 +731,14 @@ public final class HuntDriver {
 			// In a hop up to it: stopped now to eat, it would fall back.
 			return hunger;
 		}
-		if (!eating && place.goesRound(to, routine.hunt().chase().gait().speed())) {
+		Entity lies = body.lying(to);
+		String clip = routine.eatKill().clip();
+		if (!eating && place.goesRound(to, stand.off(lies, to, clip), routine.hunt().chase().gait().speed())) {
 			reason = "going round its kill to a free side";
 			return hunger;
 		}
-		if (!eating && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
+		double atFood = stand.within(lies, to, clip, eating, killTries >= KILL_TRIES);
+		if (!eating && to.distanceTo(mob.position()) > atFood) {
 			if (body.inAir()) {
 				// Thrown up by the last blow: no path leads to it until it lands.
 				return hunger;
@@ -758,7 +763,11 @@ public final class HuntDriver {
 				return hunger;
 			}
 		}
-		var step = meal.tick(mob.getX(), mob.getY(), mob.getZ(), hunger, List.of(at));
+		if (!eating && stand.stepsBack(lies, to, clip)) {
+			reason = "stepping back from its kill";
+			return hunger;
+		}
+		var step = meal.tick(mob.getX(), mob.getY(), mob.getZ(), hunger, List.of(at), atFood);
 		reason = step.reason();
 		switch (step.phase()) {
 			case EATING -> {
@@ -766,7 +775,7 @@ public final class HuntDriver {
 					halt();
 					killTries = 0;
 					face(to);
-					mob.start(routine.eatKill().clip());
+					mob.start(clip);
 				}
 				body.eat(meals, routine.returns(), meal.ticksLeft());
 			}
@@ -811,6 +820,7 @@ public final class HuntDriver {
 		killTries = 0;
 		decided = eatsHere;
 		destination = null;
+		stand.reset();
 		meals = 0;
 		left = null;
 	}

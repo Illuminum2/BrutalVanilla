@@ -203,6 +203,13 @@ a player) has a kill all the same.
 
 - **Eaten:** it gets evenly smaller over all meals of the kill, down to 0.4
   of its size, and shrinks away within a second after the last bite.
+- **Eaten from its edge** (`KillStand`): a hunter on land stands so far off
+  that its mouth, as its eating clip has it, is at the edge of the carcass on
+  the side it is on, by the length and width of both. It eats from there as
+  it comes, and steps back first from a kill it stands over. Where it gets no
+  nearer in three tries it eats from where it is within `AT_FOOD`. A swimmer
+  has a rule of its own (`WaterHuntDriver.atKill`), and an eater of carrion
+  goes by the distance to the middle only (`AT_FOOD`).
 - **Left:** it lies while the hunter that owns it lives within 64 blocks,
   or an animal within 8 blocks goes for it as carrion. Such a comer eats it
   up in 60 seconds. One that nobody keeps for 60 seconds shrinks away. All

@@ -497,11 +497,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Blocks from the middle of a body to its outside in this direction. */
 	private static double extent(Entity body, Vec3 towards) {
-		if (!(body instanceof AnimatedMob animal)) {
-			return body.getBbWidth() / 2;
-		}
-		double angle = Mth.atan2(-towards.x, towards.z) - Math.toRadians(animal.yBodyRot);
-		return Math.min(animal.bodyLength() / 2 / Math.abs(Math.cos(angle)), animal.getBbWidth() / 2 / Math.abs(Math.sin(angle)));
+		return body instanceof AnimatedMob animal ? extent(animal.bodyLength(), animal.getBbWidth(), animal.yBodyRot, towards)
+				: body.getBbWidth() / 2;
+	}
+
+	/** The same for a body so long and wide that lies or stands with this yaw. */
+	static double extent(double length, double width, float yaw, Vec3 towards) {
+		double angle = Mth.atan2(-towards.x, towards.z) - Math.toRadians(yaw);
+		return Math.min(length / 2 / Math.abs(Math.cos(angle)), width / 2 / Math.abs(Math.sin(angle)));
 	}
 
 	/** Both sides: blocks per second it climbs at now, at its fastest or at its ease. */

@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 final class MealPlace {
 	/** Blocks from the food within which it looks for its side. */
 	private static final double NEAR = 5;
-	/** Blocks from the food at which those stand that eat of it, about {@link PredatorFeed#AT_FOOD}. */
+	/** Blocks from the food at which those stand that eat of it, about {@link PredatorFeed#AT_FOOD}; a hunter's own is {@link KillStand}'s. */
 	private static final double STANDS = 1.3;
 	/** Blocks it leaves between its side and the next, and behind the hindquarters of one it goes round. */
 	private static final double BETWEEN = 0.2, BEHIND = 0.5;
@@ -31,6 +31,11 @@ final class MealPlace {
 
 	/** Each tick on its way to the food: true while it goes round it, so it neither eats nor walks in yet. */
 	boolean goesRound(Vec3 food, float speed) {
+		return goesRound(food, STANDS, speed);
+	}
+
+	/** The same for one that stands so many blocks from the food. */
+	boolean goesRound(Vec3 food, double stands, float speed) {
 		double away = Math.hypot(mob.getX() - food.x, mob.getZ() - food.z);
 		if (away > NEAR) {
 			left = PATIENCE;
@@ -40,13 +45,13 @@ final class MealPlace {
 			return false;
 		}
 		float side = side(food, mob.position());
-		Float free = free(food, side);
+		Float free = free(food, side, stands);
 		if (free == null || free == side) {
 			return false;
 		}
 		left--;
 		if (mob.thinks() || !mob.isMoving()) {
-			double round = Math.max(away, STANDS + mob.bodyLength() / 2 + BEHIND);
+			double round = Math.max(away, stands + mob.bodyLength() / 2 + BEHIND);
 			Vec3 to = at(food, side + Mth.clamp(Mth.wrapDegrees(free - side), -ARC, ARC), round);
 			if (!open(to)) {
 				left = 0;
@@ -58,15 +63,15 @@ final class MealPlace {
 	}
 
 	/** The free side nearest to this one, itself if it is; null with none. */
-	private @Nullable Float free(Vec3 food, float side) {
+	private @Nullable Float free(Vec3 food, float side, double stands) {
 		List<AnimatedMob> eating = mob.level().getEntitiesOfClass(AnimatedMob.class,
 				AABB.ofSize(food, 2 * NEAR, 4, 2 * NEAR), o -> o != mob && (o.action() != null || o.hasWaiting())
-						&& Math.hypot(o.getX() - food.x, o.getZ() - food.z) <= STANDS + 0.5);
+						&& Math.hypot(o.getX() - food.x, o.getZ() - food.z) <= Math.max(STANDS + 0.5, o.bodyLength() / 2 + 1));
 		for (int turn = 0; turn <= 180; turn += SIDES) {
 			for (int way : new int[] {1, -1}) {
 				float at = side + way * turn;
 				if (eating.stream().allMatch(o -> Math.abs(Mth.wrapDegrees(side(food, o.position()) - at)) >= apart(o))
-						&& (turn == 0 || open(at(food, at, STANDS)))) {
+						&& (turn == 0 || open(at(food, at, stands)))) {
 					return at;
 				}
 			}
@@ -74,7 +79,10 @@ final class MealPlace {
 		return null;
 	}
 
-	/** Degrees round the food between this animal and that one that keep their sides apart. */
+	/**
+	 * Degrees round the food between this animal and that one that keep their sides apart, the same on every side of a long
+	 * carcass: a side that is free as it goes round is still free as it goes in.
+	 */
 	private double apart(AnimatedMob other) {
 		double between = (mob.getBbWidth() + other.getBbWidth()) / 2 + BETWEEN;
 		return Math.toDegrees(2 * Math.asin(Math.min(1, between / 2 / STANDS)));

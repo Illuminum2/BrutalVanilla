@@ -29,7 +29,7 @@ to the nearest, it wanders on and its `reason` says what it lacks.
 ## Where its mouth gets
 
 An animal eats with its mouth at its food (`FoodReach`). How high and how far
-ahead that is comes from its feeding clip: `tools/body_heights.py` (`eating`)
+ahead that is comes from the clip it feeds or eats its kill with: `tools/body_heights.py` (`eating`)
 measures the mouth over the clip's loop and the generator writes it into
 `BodyShape` (`Mouth`), scaled with the body, so nothing is set per species. A
 site says what food a single block is (`GroundSite.foodAt`) and what the

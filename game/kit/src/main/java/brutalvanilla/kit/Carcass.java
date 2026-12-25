@@ -423,6 +423,12 @@ public final class Carcass extends Entity {
 		return steps < 0 ? 0 : SMALLEST + (1 - SMALLEST) * steps / STEPS;
 	}
 
+	/** Server: blocks from its middle to its edge in this direction, at the size it is drawn at. */
+	double extent(Vec3 towards) {
+		double length = prey instanceof AnimatedMob animal ? animal.bodyLength() : size.width();
+		return goal() * AnimatedMob.extent(length, size.width(), getYRot(), towards);
+	}
+
 	/** Client: its size as a share of its prey's. */
 	public float shownSize(float partialTicks) {
 		return Mth.lerp(partialTicks, shownBefore, shown);
