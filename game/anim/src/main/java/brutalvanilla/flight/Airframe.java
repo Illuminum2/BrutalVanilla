@@ -54,11 +54,11 @@ public record Airframe(double span, double cruise, double stall, double glideRat
 	/** How a bird shares its work between beats and glides, where the physics leave it the choice. */
 	public enum Style {
 		/** Beats steadily, only as deep as it needs: herons, ducks, crows. */
-		FLAPPER(0, 0, 1),
+		FLAPPER(0, 0, 1, 0, SWEEP),
 		/** A few firm beats, then a glide until the speed is gone: eagles, vultures, gulls. */
-		SOARER(0.1, 0.45, 1),
-		/** Whirring beats with glides between them, at a speed well above that of its flattest glide: gamebirds. */
-		BURSTER(0.1, 0.5, 1.8);
+		SOARER(0.1, 0.45, 1, 0, SWEEP),
+		/** Bursts up steeply, then whirring beats with glides between them, faster than its flattest glide: gamebirds. */
+		BURSTER(0.1, 0.5, 1.8, Math.toRadians(50), 1.4 * SWEEP);
 
 		/** How far the speed may fall below the wanted one before it beats, as a share of it. */
 		final double slack;
@@ -66,11 +66,17 @@ public record Airframe(double span, double cruise, double stall, double glideRat
 		final double leastBeat;
 		/** Its drag at its cruise, in times that of its flattest glide (estimate). */
 		final double haste;
+		/** How steeply it starts from the ground, as far as its strength goes: 0 for one that wins speed first (estimate). */
+		final double bursts;
+		/** The angle its wings beat through at full power: nearly a half circle for a gamebird starting. */
+		final double sweep;
 
-		Style(double slack, double leastBeat, double haste) {
+		Style(double slack, double leastBeat, double haste, double bursts, double sweep) {
 			this.slack = slack;
 			this.leastBeat = leastBeat;
 			this.haste = haste;
+			this.bursts = bursts;
+			this.sweep = sweep;
 		}
 	}
 
@@ -99,7 +105,7 @@ public record Airframe(double span, double cruise, double stall, double glideRat
 		double realRate = Math.pow(mass, 3.0 / 8) * Math.sqrt(GRAVITY) * Math.pow(span, -23.0 / 24)
 				* Math.pow(area, -1.0 / 3) * Math.pow(AIR, -3.0 / 8);
 
-		double wingSpeed = Math.PI / Math.sqrt(2) * realRate * SWEEP * LIFT_ARM * span / 2;
+		double wingSpeed = Math.PI / Math.sqrt(2) * realRate * style.sweep * LIFT_ARM * span / 2;
 		double scale = cruise / realCruise;
 		double glideRatio = glideLift / (2 * profile) / style.haste;
 		double climbPower = MUSCLE * MUSCLE_WORK * realRate * PROPULSION / GRAVITY;

@@ -33,7 +33,7 @@ class FlightViewTest {
 		Flyer flyer = new Flyer(EAGLE);
 		Pilot pilot = new Pilot(flyer, DT);
 		FlightView view = new FlightView(EAGLE);
-		pilot.leap(0, 2.6, 3.1, 20, 0);
+		pilot.leap(0, 2.6, 3.1, 20, 100, 0);
 		FlightPose before = null;
 		long signal = FlightSignal.of(flyer);
 		view.tick(from == 0 ? FlightSignal.NONE : signal, 0);

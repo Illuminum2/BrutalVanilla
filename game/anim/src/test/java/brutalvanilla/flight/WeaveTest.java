@@ -172,6 +172,17 @@ class WeaveTest {
 	}
 
 	@Test
+	void aGamebirdGetsThroughADenseWood() {
+		int contacts = 0;
+		for (int apart : new int[] {5, 4}) {
+			Flights flights = fly(GROUSE, seed -> new Wood((x, z) -> 1).trees(apart, seed), 2, 4);
+			contacts += flights.contacts;
+			assertTrue(flights.detour() < 3, apart + " apart takes " + flights.detour() + " times the straight way");
+		}
+		assertTrue(contacts <= 10, contacts + " contacts");
+	}
+
+	@Test
 	void smallBirdsAndAHeronWeaveThroughAWood() {
 		for (Bird bird : new Bird[] {PARROT, BAT, HERON}) {
 			for (int apart : new int[] {8, 6, 5}) {
@@ -194,6 +205,31 @@ class WeaveTest {
 				assertTrue(flights.contacts <= 4 * SEEDS, bird + " had " + flights.contacts + " contacts");
 				assertTrue(flights.reached > SEEDS, bird + " reached " + flights.reached + " goals");
 			}
+		}
+	}
+
+	/** To and fro past 16 trees; in both of these woods it comes to a stop right beside a leaf. */
+	@Test
+	void anEagleStoppedBesideALeafDoesNotPushAgainstIt() {
+		for (int seed : new int[] {176, 457}) {
+			var random = new Random(seed);
+			var land = new Wood((x, z) -> 1);
+			for (int x = 3; x < 25; x += 6) {
+				for (int z = 3; z < 25; z += 6) {
+					land.ragged(x + random.nextInt(3) - 1, z + random.nextInt(3) - 1, random);
+				}
+			}
+			var trip = new Trip(EAGLE, land, true, -4, 5, 12.5, -Math.PI / 2);
+			int reached = 0;
+			for (int i = 0; i < 900; i++) {
+				double x = reached % 2 == 0 ? 29 : -4;
+				trip.toward(x, 5, 12.5);
+				if (Math.hypot(Math.hypot(trip.x - x, trip.z - 12.5), trip.y - 5) < 2.5) {
+					reached++;
+				}
+			}
+			assertTrue(trip.held <= 10, "in wood " + seed + " it was held for " + trip.held + " ticks");
+			assertTrue(reached >= 2, "in wood " + seed + " it reached " + reached + " goals");
 		}
 	}
 

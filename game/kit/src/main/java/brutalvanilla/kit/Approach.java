@@ -13,7 +13,7 @@ final class Approach {
 	private static final double COMES_FROM = 6;
 	private static final double[] SLOPES = {0.5, 0.15, 1.2};
 	/** Between things that stand round its landing place it comes in from so many turning circles off, at this slope. */
-	private static final double COMES_ROUND = 3, GLIDES_IN = 0.3;
+	private static final double COMES_ROUND = 2, GLIDES_IN = 0.3;
 	/** Blocks from the place it comes round by at which it is there. */
 	private static final double THERE = 3;
 
@@ -78,6 +78,10 @@ final class Approach {
 	/** The place it flies to before the spot; null when it is on its way in. */
 	@Nullable Vec3 by() {
 		return again != null ? again : gate;
+	}
+
+	boolean comesRound() {
+		return again != null;
 	}
 
 	/** The height it travels at on its way to the spot; negative infinity straight to it. */

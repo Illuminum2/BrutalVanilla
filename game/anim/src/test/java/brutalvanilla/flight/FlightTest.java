@@ -189,9 +189,9 @@ class FlightTest {
 	void fromACliffItGlidesFromTheGroundItBeats() {
 		for (Airframe frame : BIRDS) {
 			Flight cliff = new Flight(frame, 30);
-			cliff.pilot.leap(0, 2.2, 0.8, -10, 0);
+			cliff.pilot.leap(0, 2.2, 0.8, -10, 100, 0);
 			Flight ground = new Flight(frame, 0);
-			ground.pilot.leap(0, 2.6, 3.1, 10, 0);
+			ground.pilot.leap(0, 2.6, 3.1, 10, 100, 0);
 			for (int i = 0; i < 50; i++) {
 				cliff.look(0);
 				cliff.pilot.toward(0, -10, 60 - cliff.z, frame.cruise(), 0.8);
@@ -211,7 +211,7 @@ class FlightTest {
 	void dropsOffACliffForSpeedBeforeItClimbs() {
 		for (Airframe frame : BIRDS) {
 			Flight flight = new Flight(frame, 20);
-			flight.pilot.leap(0, 2.2, 0.8, 10, 1);
+			flight.pilot.leap(0, 2.2, 0.8, 10, 100, 1);
 			double fastest = 0;
 			for (int i = 0; i < 120; i++) {
 				flight.look(0);
@@ -229,10 +229,31 @@ class FlightTest {
 	}
 
 	@Test
+	void aGamebirdBurstsUpSteeplyThenFlattensOut() {
+		Airframe capercaillie = Airframe.of(4, 1.15, 0.19, 13, 6, 1.2, Airframe.Style.BURSTER);
+		Flight flight = new Flight(capercaillie, 0);
+		flight.pilot.leap(0, 2.6, 3.1, 8, 100, 0);
+		while (flight.y < 5 && flight.time < 10) {
+			flight.look(0);
+			flight.pilot.toward(-flight.x, 8 - flight.y, 60 - flight.z, capercaillie.cruise(), 1);
+			flight.moved();
+		}
+		assertTrue(flight.z < 12, "5 up only after " + flight.z + " blocks");
+		double low = flight.z;
+		while (flight.z < low + 20 && flight.time < 20) {
+			flight.look(0);
+			flight.pilot.toward(-flight.x, 8 - flight.y, 60 - flight.z, capercaillie.cruise(), 1);
+			flight.moved();
+		}
+		assertTrue(flight.y > 5 && flight.y < 9, "at " + flight.y);
+		assertTrue(flight.flyer.speed() > 10, "speed " + flight.flyer.speed());
+	}
+
+	@Test
 	void startsHardAndStraightAndTurnsGentlyWhileItIsLow() {
 		for (Airframe frame : BIRDS) {
 			Flight flight = new Flight(frame, 0);
-			flight.pilot.leap(0, 2.6, 3.1, 30, 0);
+			flight.pilot.leap(0, 2.6, 3.1, 30, 100, 0);
 			double steepest = 0;
 			for (int i = 0; i < 1200 && flight.y < 6; i++) {
 				flight.look(0);
@@ -252,7 +273,7 @@ class FlightTest {
 	@Test
 	void travelsAtAHeightOnALongWay() {
 		Flight flight = new Flight(HERON, 0);
-		flight.pilot.leap(0, 2.6, 3.1, 0, 0);
+		flight.pilot.leap(0, 2.6, 3.1, 0, 100, 0);
 		double highest = 0;
 		double high = 0;
 		while (flight.time < 60 && Math.hypot(flight.x, 120 - flight.z) > 0.25) {
@@ -425,7 +446,7 @@ class FlightTest {
 		DoubleBinaryOperator turned = (from, to) -> Math.abs(Math.IEEEremainder(to - from, 2 * Math.PI));
 		for (Airframe frame : BIRDS) {
 			Flight flight = new Flight(frame, 25);
-			flight.pilot.leap(0, 2.2, 0.8, 1, 0);
+			flight.pilot.leap(0, 2.2, 0.8, 1, 100, 0);
 			double bank = 0;
 			double rolling = 0;
 			double heading = 0;

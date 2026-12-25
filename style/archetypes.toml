@@ -375,6 +375,10 @@ fill = ["soar.move", "hunt.dive", "eat_kill.eat", "sleep.lie"]
 template = "soar"
 starts = { all = [{ hunger_above = 0.3 }, { time_is = "day" }] }
 
+[raptor.behaviours.watch]
+template = "watch"
+starts = { time_is = "day" }
+
 [raptor.behaviours.hunt]
 template = "stoop"
 starts = { all = [{ hunger_above = 0.5 }, { prey_within = 48 }] }

@@ -65,6 +65,28 @@ final class Wood implements Terrain {
 		return this;
 	}
 
+	/** An oak, or a spruce with its skirt of leaves near the ground; an oak lacks some leaves at its rims. */
+	Wood ragged(int x, int z, Random random) {
+		int foot = ground[column(x, z)];
+		boolean spruce = random.nextInt(3) == 0;
+		int tall = spruce ? 7 + random.nextInt(3) : 4 + random.nextInt(3);
+		for (int y = 0; y < tall; y++) {
+			set(x, foot + y, z);
+		}
+		for (int y = spruce ? 1 + random.nextInt(2) : tall - 3; y <= tall; y++) {
+			int wide = spruce ? (tall - y) % 3 : y >= tall - 1 ? 1 : 2;
+			for (int dx = -wide; dx <= wide; dx++) {
+				for (int dz = -wide; dz <= wide; dz++) {
+					boolean rim = wide > 0 && Math.abs(dx) + Math.abs(dz) == 2 * wide;
+					if (!rim || random.nextBoolean() && !spruce) {
+						set(x + dx, foot + y, z + dz);
+					}
+				}
+			}
+		}
+		return this;
+	}
+
 	Wood set(int x, int y, int z) {
 		solid[column(x, z) * HIGH + y] = true;
 		top[column(x, z)] = Math.max(top[column(x, z)], y + 1);

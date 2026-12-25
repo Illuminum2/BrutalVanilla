@@ -34,7 +34,7 @@ final class Weave {
 	/** The steepest way down it tries, radians. */
 	private static final double DOWN = -0.3;
 
-	/** The speed it slows down to where no way is free, as a multiple of its stalling speed. */
+	/** The speed it slows down to where no way is free, as a multiple of its stalling speed on full beats. */
 	private static final double SLOW = 1.2;
 	/** Its speed in the thick of a wood, likewise. */
 	private static final double PACE = 1.5;
@@ -58,6 +58,9 @@ final class Weave {
 	private static final double KEEPS = 3;
 	/** Seconds until its next look. */
 	private static final double LOOKS = 0.25;
+
+	/** Blocks between two looks at the first half block of a way out, and what may graze its body there. */
+	private static final double CORNERS = 0.1, GRAZES = 0.01;
 
 	// What makes a way worse, in seconds.
 	/** One that ends against something, and that much more the sooner it does. */
@@ -201,7 +204,7 @@ final class Weave {
 		double rise = Math.clamp((up - flyer.up()) / 0.2, -GRAVITY, GRAVITY);
 		rises -= stands ? flyer.up() * dt : 0;
 		flyer.settle(along, aside, rise, dt);
-		if (faces && forward > SLOW * flyer.frame().stall()) {
+		if (faces && forward > SLOW * flyer.beatenStall()) {
 			flutters = false;
 		}
 	}
@@ -256,7 +259,7 @@ final class Weave {
 		startZ = z;
 		// The pilot itself levels out over the ground it is above now.
 		floor = Math.min(y, y - room + 0.3);
-		safe = 1.12 * flyer.frame().stall();
+		safe = 1.12 * flyer.beatenStall();
 		speed = Math.min(pilot.ownSpeed(), slow);
 		strongest = flyer.fullLoad();
 		fast = Math.max(flyer.forward(), 0.5 * flyer.frame().stall());
@@ -392,9 +395,9 @@ final class Weave {
 
 	/** The more of its ways end against something, the slower it flies: a turn takes room by the square of its speed. */
 	private void slows(boolean blocked) {
-		double least = SLOW * flyer.frame().stall(), own = pilot.ownSpeed();
+		double least = SLOW * flyer.beatenStall(), own = pilot.ownSpeed();
 		slow = blocked ? least
-				: crowd < 0.05 ? Double.POSITIVE_INFINITY : Math.max(least, own + (PACE * flyer.frame().stall() - own) * crowd);
+				: crowd < 0.05 ? Double.POSITIVE_INFINITY : Math.max(least, own + (PACE * flyer.beatenStall() - own) * crowd);
 	}
 
 	/** Finds the way out for one that comes to a stop here: the heading that is free the longest, near its goal's. */
@@ -408,7 +411,7 @@ final class Weave {
 		climbs = below && sky(x, y, z) || to != null && to.y() > y + 1 && !taken(x, y + 1, z, half - MARGIN);
 		double wanted = to == null ? flyer.heading() : Math.atan2(x - to.x(), to.z() - z);
 		double least = Double.POSITIVE_INFINITY;
-		double pace = SLOW * flyer.frame().stall(), before = out;
+		double pace = SLOW * flyer.beatenStall(), before = out;
 		for (double higher = 0; higher <= 2 * HIGHER; higher += HIGHER) {
 			if (higher > 0 && taken(x, y + higher, z, half - MARGIN)) {
 				break;
@@ -445,6 +448,12 @@ final class Weave {
 	/** Blocks its body can go straight on that way, up to {@code far}. */
 	private double free(double x, double y, double z, double heading, double far) {
 		double east = -Math.sin(heading), south = Math.cos(heading), free = 0;
+		for (double near = CORNERS; near < 0.5; near += CORNERS) {
+			// Past the corner of what is right beside it, which a longer step would miss.
+			if (taken(x + east * near, y, z + south * near, half - MARGIN - GRAZES)) {
+				return 0;
+			}
+		}
 		while (free < far && open.at(east * (free + 0.5), south * (free + 0.5)) && !taken(x + east * (free + 0.5), y,
 				z + south * (free + 0.5), half - (free < 1 ? MARGIN : 0))) {
 			free += 0.5;

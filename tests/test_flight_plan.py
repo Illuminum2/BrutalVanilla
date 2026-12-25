@@ -31,7 +31,8 @@ class FlightPlanTests(unittest.TestCase):
                        'Map.of(SignalDelivery.Relation.EATS_IT, "come_if_heavier")), Map.of())), '
                        'new FlyTo("fly_to_ledge", "ledge", 0.5), '
                        'new Rest(new Action("sleep", "sleep", new Duration(1200, 6000)), 0.6, true, false, '
-                       'new GroundPlan.Recovery(10, 200)))',
+                       'new GroundPlan.Recovery(10, 200)), '
+                       'new Watch("watch", 64, new Duration(1800, 6000)))',
             "times": 'new Times(Gate.of(List.of("day")), Gate.of(List.of("night")), Gate.of(List.of("dusk")))',
             "soar": 'new Gait("glide", 11.0F)',
             "fly": 'new Gait("fly", 8.5F)',
@@ -90,13 +91,13 @@ class FlightPlanTests(unittest.TestCase):
         for mob, within in (("griffon_vulture", 10), ("golden_eagle", 16)):
             with self.subTest(mob):
                 parts, deferred = flight_plan.compile_plan(ROOT, mob)
-                self.assertIn(f"0.6, true, false, new GroundPlan.Recovery({within}, 200)))", parts["routine"])
+                self.assertIn(f'0.6, true, false, new GroundPlan.Recovery({within}, 200)), new Watch(', parts["routine"])
                 self.assertFalse(any(d.startswith("recovery") for d in deferred), deferred)
 
     def test_without_an_alert_recovery_is_deferred_by_name(self):
         with patch.object(bc, "check", lambda *_: []):
             parts, deferred = compile_changed("griffon_vulture", lambda behaviours: behaviours.pop("alert"))
-        self.assertIn("0.6, true, false, null))", parts["routine"])
+        self.assertIn('0.6, true, false, null), new Watch(', parts["routine"])
         self.assertIn("recovery after a hit (expected one alert, found 0)", deferred)
 
     def test_a_hit_wakes_it_and_recovery_follows_an_alert(self):
@@ -105,7 +106,7 @@ class FlightPlanTests(unittest.TestCase):
             behaviours["alert"] = {"template": "alert", "starts": {"threat_within": 9}, "ends": {"threat_gone": 4}}
         with patch.object(bc, "check", lambda *_: []):
             parts, deferred = compile_changed("griffon_vulture", alerted)
-        self.assertIn("0.6, true, true, new GroundPlan.Recovery(9, 80)))", parts["routine"])
+        self.assertIn('0.6, true, true, new GroundPlan.Recovery(9, 80)), new Watch(', parts["routine"])
         self.assertNotIn("alert", deferred)
         self.assertFalse(any(d.startswith("recovery") for d in deferred), deferred)
         with tempfile.TemporaryDirectory() as tmp:

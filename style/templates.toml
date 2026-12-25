@@ -243,6 +243,12 @@ state = "moving"
 slots.move = { takes = ["gait"], required = true, means = "The soaring gait" }
 numbers = { height = 24, time = [30, 120] }
 
+[watch]
+slice = "flight"
+does = "Sits on a high perch with a view, a crag, a cliff's edge or a tree over the others, looks round and hunts from there; hungry, it takes turns at it with soaring"
+state = "resting"
+numbers = { within = 64, hold = [90, 300] }
+
 [stoop]
 slice = "flight"
 does = "Dives from the air onto prey in the open and finishes it on the ground"

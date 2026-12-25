@@ -178,16 +178,18 @@ public final class Pilot {
 	/**
 	 * Leaps off its feet for a goal: from a height into a drop, which gives it its speed, else into its first beat.
 	 *
+	 * @param goalY the goal's height over it
+	 * @param away blocks over the ground to the goal
 	 * @param edge blocks to the edge it drops from
 	 */
-	public void leap(double heading, double forward, double up, double goalY, double edge) {
+	public void leap(double heading, double forward, double up, double goalY, double away, double edge) {
 		anew();
 		flyer.start(heading, forward, up);
 		boolean dropping = drops();
 		// Up to the edge it needs its wings, or it comes down again on what it stands on.
 		beating = edge > 0 || !dropping && (goalY > 0 || room < envelope.pullOut());
 		// Down to something below it, the fall gives it its speed.
-		departure.leap(dropping, !dropping && goalY > -1, edge);
+		departure.leap(dropping, !dropping && goalY > -1, away, edge);
 		flyer.leap(heading, forward, up, beating ? 1 : 0);
 	}
 
@@ -575,7 +577,11 @@ public final class Pilot {
 	/** Holds a bank, a climb angle and a speed, by beats where weight does not do it. */
 	private void hold(double bank, double climb, double speed, double effort) {
 		double now = flyer.speed();
-		double safe = envelope.safeSpeed();
+		double safe = envelope.safeSpeed(weaves());
+		double burst = departure.bursts() == 0 ? 0 : envelope.burst(departure.bursts());
+		if (burst > 0) {
+			climb = Math.max(climb, burst);
+		}
 		ownBank = bank;
 		ownClimb = climb;
 		ownSpeed = speed;
@@ -585,7 +591,9 @@ public final class Pilot {
 		}
 		if (weaves()) {
 			bank = weave.bank();
-			climb = Math.min(weave.climb(), envelope.mostClimb(1));
+			// It bursts up among trees only as steeply as the way it found.
+			burst = Math.clamp(weave.climb(), 0, burst);
+			climb = Math.min(weave.climb(), Math.max(envelope.mostClimb(1), burst));
 			effort = 1;
 			weave.passes(dt);
 		}
@@ -604,7 +612,7 @@ public final class Pilot {
 		boolean falls = slow && !beating && (mayFall || drops) && room > envelope.pullOut();
 		if (slow) {
 			// Too slow to climb: lets the nose drop for speed, as far as there is air below.
-			climb = Math.min(climb, falls ? 3 * (now / enough - 1) : 0.15);
+			climb = Math.min(climb, falls ? 3 * (now / enough - 1) : Math.max(0.15, burst));
 			climb = Math.max(climb, -PLUNGE);
 			bank *= Math.clamp(now / safe, 0.2, 1);
 		}
