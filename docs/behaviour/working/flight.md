@@ -93,7 +93,8 @@ where not, and it changes sides when the other one clears and the first no longe
 Chunks that do not tick are a wall to it: it turns away to stay four blocks short of them,
 and picks no landing place nearer to them than that. Near that edge it flies the turn
 ahead in its head every tick, with the roll it needs from its present bank and at its real
-speed, and turns while it still gets round, to the side it leans to where both will do. The
+speed, and turns while it still gets round, to the side it leans to where both will do,
+and keeps to that side in a corner where neither will. The
 reckoning is on the safe side: by up to 8 blocks where it must roll to the other side first.
 
 Where something stands round its landing place, a bird that has circled down to it, or has

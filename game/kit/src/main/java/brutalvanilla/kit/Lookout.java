@@ -53,6 +53,8 @@ final class Lookout {
 	private int side = 1;
 	/** Whether it turns away from the ticking edge, see {@link #turnFromEdge}. */
 	private boolean edging;
+	/** The side it turns away from the edge to: right 1, left -1. */
+	private int edgeSide;
 
 	Lookout(AnimatedMob mob, Flyer flyer, Pilot pilot, AirSpace space) {
 		this.mob = mob;
@@ -211,6 +213,7 @@ final class Lookout {
 		int right = envelope.turnsAway(1, later, meanwhile, this::lives);
 		int left = envelope.turnsAway(-1, later, meanwhile, this::lives);
 		int turning = (int) Math.signum(aside);
+		boolean began = !edging;
 		edging = !(turning == 0 ? Math.max(right, left) == Integer.MAX_VALUE
 				: (turning > 0 ? right : left) == Integer.MAX_VALUE);
 		if (!edging) {
@@ -218,7 +221,11 @@ final class Lookout {
 		}
 		right = envelope.turnsAway(1, 0, 0, this::lives);
 		left = envelope.turnsAway(-1, 0, 0, this::lives);
-		side = right != left ? right > left ? 1 : -1 : flyer.bank() < 0 ? -1 : 1;
+		// Into a corner neither side may get round: were it to choose anew at every tick, it would lean to none.
+		if (began || Math.max(right, left) == Integer.MAX_VALUE && (edgeSide > 0 ? right : left) < Integer.MAX_VALUE) {
+			edgeSide = right != left ? right > left ? 1 : -1 : flyer.bank() < 0 ? -1 : 1;
+		}
+		side = edgeSide;
 		asideLeft = KEEPS_SIDE;
 		return true;
 	}

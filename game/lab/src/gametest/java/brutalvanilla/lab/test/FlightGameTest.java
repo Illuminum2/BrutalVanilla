@@ -9,6 +9,7 @@ import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -16,8 +17,10 @@ import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -193,6 +196,41 @@ public final class FlightGameTest {
 			double off = Vec3.atBottomCenterOf(flier.home).subtract(flier.mob.position()).horizontalDistance();
 			helper.assertTrue(off < 4 * radius, off / radius + " circles from its ledge: " + flier.trace);
 		});
+	}
+
+	/** Into a corner of the ticking chunks, at which neither side is the better one: over the edge it would hang still. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48, skyAccess = true)
+	public void eaglesTurnBackFromACornerOfTheTickingChunks(GameTestHelper helper) {
+		BlockPos.MutableBlockPos edge = helper.absolutePos(new BlockPos(12, 0, 12)).mutable();
+		for (Direction way : new Direction[] {Direction.EAST, Direction.SOUTH}) {
+			while (helper.getLevel().isPositionEntityTicking(edge.relative(way))) {
+				edge.move(way);
+			}
+		}
+		RandomSource random = helper.getLevel().getRandom();
+		List<LabAnimal> eagles = new ArrayList<>();
+		int[] tick = {0};
+		helper.onEachTick(() -> {
+			if (tick[0]++ % (5 * SECOND) == 0) {
+				eagles.forEach(LabAnimal::discard);
+				eagles.clear();
+				for (int i = 0; i < 16; i++) {
+					// Each at a height of its own, so that none is in another's way.
+					LabAnimal eagle = helper.spawnWithNoFreeWill(Species.GOLDEN_EAGLE, new Vec3(12, 20 + 5 * i, 12));
+					double off = 14 + 6 * random.nextDouble();
+					eagle.snapTo(edge.getX() - off, eagle.getY(), edge.getZ() - off, -55 + 20 * random.nextFloat(), 0);
+					eagle.automatic("day");
+					eagle.setNoGravity(true);
+					eagle.setDeltaMovement(Vec3.directionFromRotation(0, eagle.getYRot()).scale(0.45));
+					eagles.add(eagle);
+				}
+			}
+			for (LabAnimal eagle : eagles) {
+				helper.assertTrue(helper.getLevel().isPositionEntityTicking(eagle.blockPosition()),
+						"over the edge: " + eagle.position() + " moving " + eagle.getDeltaMovement());
+			}
+		});
+		helper.runAfterDelay(30 * SECOND, helper::succeed);
 	}
 
 	/** A wall higher than its soar on the way to its circle: it rises over it and circles, and is not held there. */
