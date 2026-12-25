@@ -16,14 +16,19 @@ import org.jspecify.annotations.Nullable;
  * @param x      with {@code y} and {@code z}, where its feet stand there
  * @param hidden whether no threat sees it there now
  * @param shelter whether it is in or behind something that is made to hide in, where one that hides stays
+ * @param refuge whether it gets there up a rock and no threat does, or only by a long way round
  * @param straight whether it gets there straight on; else the way round has to be searched
  * @param why    what speaks for the place, for the decision log
  */
-public record Escape(double x, int y, double z, boolean hidden, boolean shelter, boolean straight, double score,
-		String why) {
+public record Escape(double x, int y, double z, boolean hidden, boolean shelter, boolean refuge, boolean straight,
+		double score, String why) {
 	private static final int WAYS = 12, STAGES = 3, CLOSER = 9;
 	/** Of the plants and gaps round it, how many it takes for a place to go to. */
-	private static final int SHELTERS = 5;
+	private static final int SHELTERS = 2;
+	/** Columns it goes further into plants from where it found them. */
+	private static final int DEEP = 2;
+	/** Blocks a threat has to walk round to a place on a rock for it to be out of its reach, and columns it looks at for that. */
+	private static final int ROUNDABOUT = 12, CUT_OFF = 128;
 	/** Blocks between two columns it looks for shelter in, and how far up or down that may lie. */
 	private static final int APART = 2, ABOVE = 5;
 	/** The shortest run that is one, in blocks. */
@@ -41,7 +46,7 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 	/** What each thing is worth beside running straight away from the threat, which is worth 2. Estimates, tuned on tests. */
 	private static final double AWAY = 2, FAR = 0.4, BEARING = 0.4, SAME = 0.3, GROUP = 2, SHELTERED = 1.7,
 			UNSEEN = 0.9, UNSEEN_LARGE = 0.3, OPEN = 0.15, ENDS = 1.2, STOPS = 0.5, WATER = 2,
-			ROUND = 0.4;
+			ROUND = 0.4, REFUGE = 3;
 
 	/**
 	 * How a kind of animal flees.
@@ -59,22 +64,28 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 	/** Where an animal stands and the direction it runs in, a unit vector or 0. */
 	public record Runner(double x, double y, double z, double wayX, double wayZ) {}
 
-	/** Something it flees: where its feet are, the blocks it goes in a second, and how tall it is. */
-	public record Threat(double x, double y, double z, double wayX, double wayZ, double tall) {
+	/** Something it flees: where its feet are, the blocks it goes in a second, how tall it is and how it goes on foot. */
+	public record Threat(double x, double y, double z, double wayX, double wayZ, double tall, Gait gait) {
+		/** One that goes as most animals do. */
+		public Threat(double x, double y, double z, double wayX, double wayZ, double tall) {
+			this(x, y, z, wayX, wayZ, tall, new Gait(1, 3, 1));
+		}
+
 		private Threat ahead(double gap) {
 			double speed = Math.hypot(wayX, wayZ), most = GAP * gap;
 			double time = speed * AHEAD > most ? most / speed : AHEAD;
-			return new Threat(x + time * wayX, y, z + time * wayZ, wayX, wayZ, tall);
+			return new Threat(x + time * wayX, y, z + time * wayZ, wayX, wayZ, tall, gait);
 		}
 	}
 
 	/** A place on the way of its group, that its members run towards. */
 	public record Point(double x, double z) {}
 
-	private record Place(double x, int y, double z, double far, int climbs, boolean stops, boolean shelter, boolean water,
-			boolean straight, double score) {
+	/** @param high whether a step on the way there is too high for a threat */
+	private record Place(double x, int y, double z, double far, int climbs, boolean stops, boolean high, boolean shelter,
+			boolean water, boolean straight, double score) {
 		Place scored(double score) {
-			return new Place(x, y, z, far, climbs, stops, shelter, water, straight, score);
+			return new Place(x, y, z, far, climbs, stops, high, shelter, water, straight, score);
 		}
 	}
 
@@ -102,17 +113,42 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 			double nearer = passes(from, toX, toZ, threat) - Math.hypot(threat.x - from.x, threat.z - from.z);
 			Footway way = Footway.follow(terrain, from.x, from.y, from.z, toX, toZ, kind.gait);
 			if (way.arrives() && nearer > -0.5) {
-				return new Escape(toX, way.y(), toZ, false, false, true, 0, "a jink");
+				return new Escape(toX, way.y(), toZ, false, false, false, true, 0, "a jink");
 			}
 		}
 		return null;
 	}
 
+	/** Whether none of these gets to where an animal of this kind stands, or only by a long way round. */
+	public static boolean outOfReach(Terrain terrain, Kind kind, List<Threat> threats, double x, double y, double z) {
+		int feet = Sight.floor(y + 0.01);
+		return threats.stream().allMatch(threat -> threat.gait.up() < kind.gait.up()
+				&& Footway.cutOff(terrain, Sight.floor(x), feet, Sight.floor(z), threat.gait, ROUNDABOUT, CUT_OFF,
+						at -> at[0] == Sight.floor(threat.x) && at[2] == Sight.floor(threat.z) && Math.abs(at[1] - threat.y) < 2));
+	}
+
 	/** Whether a threat sees an animal of this kind at a place. */
 	public static boolean sees(Terrain terrain, Threat threat, Kind kind, double x, double y, double z) {
 		int feet = Sight.floor(y + 0.01);
-		return !(kind.hides && terrain.hides(Sight.floor(x), feet, Sight.floor(z)))
+		double far = Math.max(1, Math.hypot(threat.x - x, threat.z - z));
+		boolean covered = kind.hides && terrain.hides(Sight.floor(x), feet, Sight.floor(z)) && grown(terrain,
+				Sight.floor(x) + toward((threat.x - x) / far), feet, Sight.floor(z) + toward((threat.z - z) / far));
+		return !covered
 				&& Sight.clear(terrain, threat.x, threat.y + 0.85 * threat.tall, threat.z, x, feet + 0.6 * kind.gait.tall(), z);
+	}
+
+	/** Whether plants that hide stand in a column beside one at this height, or a step up or down. */
+	private static boolean grown(Terrain terrain, int x, int y, int z) {
+		if (terrain.hides(x, y, z)) {
+			return true;
+		}
+		int ground = terrain.ground(x, z);
+		return Math.abs(ground - y) == 1 && terrain.hides(x, ground, z);
+	}
+
+	/** Which column beside one lies in a direction, along one axis: -1, 0 or 1. */
+	private static int toward(double way) {
+		return way > 0.38 ? 1 : way < -0.38 ? -1 : 0;
 	}
 
 	/** Blocks from a threat to the nearest point of a straight way. */
@@ -127,19 +163,29 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 	private record Planner(Terrain terrain, Kind kind, Runner from, List<Threat> threats, @Nullable Point group,
 			@Nullable Escape last, boolean round, List<Place> places) {
 		@Nullable Escape best() {
+			if (last != null && Math.hypot(last.x - from.x, last.z - from.z) > SHORTEST) {
+				straight(last.x, last.z, last.shelter, last.refuge);
+			}
+			if (kind.hides) {
+				shelters();
+				Escape in = closer();
+				// As good as a run straight away over the open: it need not look where else it could run.
+				if (in != null && in.shelter && in.straight && in.score >= AWAY + FAR) {
+					return in;
+				}
+			}
 			Threat nearest = threats.stream().min(Comparator.comparingDouble(this::gap)).orElseThrow();
 			double away = group == null ? Math.atan2(from.z - nearest.z, from.x - nearest.x)
 					: Math.atan2(group.z - from.z, group.x - from.x);
 			for (int i = 0; i < WAYS; i++) {
 				way(away + 2 * Math.PI * i / WAYS);
 			}
-			if (kind.hides) {
-				shelters();
-			}
-			if (last != null && Math.hypot(last.x - from.x, last.z - from.z) > SHORTEST) {
-				straight(last.x, last.z, last.shelter);
-			}
-			places.sort(Comparator.comparingDouble(Place::score).reversed());
+			return closer();
+		}
+
+		/** The best of its places after a closer look at the few that lie best. */
+		private @Nullable Escape closer() {
+			places.sort(Comparator.comparingDouble((Place place) -> place.score + (place.high ? REFUGE : 0)).reversed());
 			Escape best = null;
 			for (Place place : places.subList(0, Math.min(CLOSER, places.size()))) {
 				if (best != null && place.score + most(place) <= best.score) {
@@ -165,6 +211,7 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 			}
 			double x = from.x, z = from.z, far = 0;
 			int y = Sight.floor(from.y + 0.01), climbs = 0;
+			boolean high = false;
 			List<Place> on = new ArrayList<>(STAGES);
 			Stuff stop = null;
 			for (int stage = 1; stage <= STAGES && stop == null; stage++) {
@@ -176,17 +223,28 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 				z = from.z + far * wayZ;
 				y = way.y();
 				climbs += way.climbs();
-				if (stop == null && far >= SHORTEST) {
-					on.add(new Place(x, y, z, far, climbs, false, false, false, true, 0));
+				high |= way.highest() > stepped();
+				// A ledge under a wall is as good a place as any before it.
+				if ((stop == null || high && way.climbs() > 0) && far >= SHORTEST) {
+					on.add(new Place(x, y, z, far, climbs, false, high, false, false, true, 0));
 				}
 			}
 			if (stop == Stuff.WATER && kind.swims && round) {
-				add(new Place(x + 2 * wayX, y, z + 2 * wayZ, far + 2, climbs, false, false, true, false, 0));
+				add(new Place(x + 2 * wayX, y, z + 2 * wayZ, far + 2, climbs, false, false, false, true, false, 0));
 			}
 			for (Place place : on) {
-				boolean stops = stop != null && far - place.far < ONWARD;
-				add(new Place(place.x, place.y, place.z, place.far, place.climbs, stops, false, false, true, 0));
+				boolean stops = stop != null && far - place.far < ONWARD && !place.high;
+				add(new Place(place.x, place.y, place.z, place.far, place.climbs, stops, place.high, false, false, true, 0));
 			}
+		}
+
+		/** The highest step that one of its threats takes. */
+		private int stepped() {
+			int up = 0;
+			for (Threat threat : threats) {
+				up = Math.max(up, threat.gait.up());
+			}
+			return up;
 		}
 
 		/** Whether a direction leads at a threat, so that it need not be looked along. */
@@ -195,14 +253,15 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 					< 0.75 * Math.min(PASS, gap(threat)));
 		}
 
-		private void straight(double x, double z, boolean shelter) {
+		private void straight(double x, double z, boolean shelter, boolean refuge) {
 			Footway way = Footway.follow(terrain, from.x, from.y, from.z, x, z, kind.gait);
 			if (way.arrives()) {
-				add(new Place(x, way.y(), z, way.far(), way.climbs(), false, shelter, false, true, 0));
+				add(new Place(x, way.y(), z, way.far(), way.climbs(), false,
+						refuge || way.highest() > stepped(), shelter, false, true, 0));
 			} else if (shelter && round) {
 				int ground = terrain.ground(Sight.floor(x), Sight.floor(z));
 				if (Math.abs(ground - from.y) <= ABOVE && terrain.at(Sight.floor(x), ground, Sight.floor(z)) == Stuff.OPEN) {
-					add(new Place(x, ground, z, Math.hypot(x - from.x, z - from.z), 0, false, true, false, false, 0));
+					add(new Place(x, ground, z, Math.hypot(x - from.x, z - from.z), 0, false, false, true, false, false, 0));
 				}
 			}
 		}
@@ -237,7 +296,8 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 				score += SAME;
 			}
 			score += kind.climb * (kind.climb > 0 ? Math.max(0, place.y - from.y) : place.climbs) / place.far;
-			score += (place.water ? WATER : 0) + (place.shelter ? SHELTERED : 0) - (place.stops ? STOPS : 0) - (place.shelter && !place.straight ? ROUND : 0);
+			score += (place.water ? WATER : 0) + (place.shelter ? SHELTERED : 0) - (place.stops ? STOPS : 0)
+					- (place.shelter && !place.straight ? ROUND : 0);
 			places.add(place.scored(score));
 		}
 
@@ -247,53 +307,69 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 			return gap < 0.1 ? 0 : (wayX * (from.x - threat.x) + wayZ * (from.z - threat.z)) / gap;
 		}
 
-		/** The nearest plants, leaves and low gaps that lie well, every second column round it. */
+		/** The plants, leaves and low gaps that lie best, looking at every second column round it, the best first. */
 		private void shelters() {
 			int feet = Sight.floor(from.y + 0.01), reach = (int) kind.leg;
 			int baseX = Sight.floor(from.x), baseZ = Sight.floor(from.z);
-			record Spot(double x, double z, double cost) {}
-			List<Spot> spots = new ArrayList<>();
 			Threat nearest = threats.stream().min(Comparator.comparingDouble(this::gap)).orElseThrow();
-			for (int dx = -reach; dx <= reach; dx += APART) {
-				for (int dz = -reach + (dx / APART & 1); dz <= reach; dz += APART) {
-					int far = dx * dx + dz * dz;
-					if (far > reach * reach || far < SHORTEST * SHORTEST) {
-						continue;
-					}
-					// Half of the round lies on the side of the threat.
-					double off = (dx * (from.x - nearest.x) + dz * (from.z - nearest.z)) / Math.sqrt(far) / Math.max(0.1, gap(nearest));
-					if (off < -0.3) {
-						continue;
-					}
-					int x = baseX + dx, z = baseZ + dz;
-					double[] spot = shelter(x, z, feet, nearest);
-					if (spot != null) {
-						spots.add(new Spot(spot[0], spot[1], Math.sqrt(far) / reach - 1.5 * off));
+			double away = Math.atan2(from.z - nearest.z, from.x - nearest.x);
+			int found = 0;
+			for (int[] off : Round.OF[Math.floorMod(Math.round(away * Round.TURNS / (2 * Math.PI)), Round.TURNS)]) {
+				if (off[0] * off[0] + off[1] * off[1] > reach * reach) {
+					continue;
+				}
+				double[] spot = shelter(baseX + off[0], baseZ + off[1], feet, nearest);
+				if (spot != null) {
+					straight(spot[0], spot[1], true, false);
+					if (++found == SHELTERS) {
+						return;
 					}
 				}
 			}
-			spots.sort(Comparator.comparingDouble(Spot::cost));
-			spots.stream().limit(SHELTERS).forEach(spot -> straight(spot.x, spot.z, true));
 		}
 
-		/** Where it would hide by a column: in the plant or the gap there, behind the leaves; null with nothing. */
+		/** Where it would hide by a column: in the plants or the gap there, behind the leaves; null with nothing. */
 		private double @Nullable [] shelter(int x, int z, int feet, Threat threat) {
 			int ground = terrain.ground(x, z);
-			if (ground > feet + ABOVE || ground < feet - ABOVE) {
-				ground = feet;
-			}
-			if (terrain.hides(x, ground, z)) {
-				return new double[] {x + 0.5, z + 0.5};
+			boolean near = Math.abs(ground - feet) <= ABOVE;
+			if (terrain.hides(x, near ? ground : feet, z)) {
+				return within(x, near ? ground : feet, z, threat);
 			}
 			if (ground > feet && lowGap(x, feet, z)) {
 				return new double[] {x + 0.5, z + 0.5};
 			}
-			if (ground == terrain.ground(x, z) && terrain.solid(x, ground, z)) {
+			if (near && terrain.solid(x, ground, z)) {
 				double wayX = x + 0.5 - threat.x, wayZ = z + 0.5 - threat.z, far = Math.hypot(wayX, wayZ);
 				return far < 1 ? null : new double[] {Sight.floor(x + 0.5 + 1.6 * wayX / far) + 0.5,
 						Sight.floor(z + 0.5 + 1.6 * wayZ / far) + 0.5};
 			}
 			return null;
+		}
+
+		/**
+		 * The column by this one in which plants stand round it on the most sides, and towards the threat in any case: it goes
+		 * in from the sides that are open. Null where there is none, as in a single plant or a row across the threat's way.
+		 */
+		private double @Nullable [] within(int x, int y, int z, Threat threat) {
+			double far = Math.max(1, Math.hypot(threat.x - x - 0.5, threat.z - z - 0.5));
+			int sideX = toward((threat.x - x - 0.5) / far), sideZ = toward((threat.z - z - 0.5) / far);
+			double[] best = null;
+			int most = -1;
+			for (int in = 0; in <= DEEP && grown(terrain, x, y, z); in++) {
+				int east = grown(terrain, x + 1, y, z) ? 1 : 0, west = grown(terrain, x - 1, y, z) ? 1 : 0;
+				int south = grown(terrain, x, y, z + 1) ? 1 : 0, north = grown(terrain, x, y, z - 1) ? 1 : 0;
+				int sides = east + west + south + north;
+				if (sides > most && grown(terrain, x + sideX, y, z + sideZ)) {
+					most = sides;
+					best = new double[] {x + 0.5, z + 0.5};
+				}
+				if (east == west && south == north) {
+					break;
+				}
+				x += east - west;
+				z += south - north;
+			}
+			return best;
 		}
 
 		/** Whether it fits in there and none of what hunts it does. */
@@ -305,30 +381,34 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 
 		/** What a closer look can add to a place's score at most. */
 		private double most(Place place) {
-			return kind.hides ? UNSEEN + (place.shelter ? 0 : SHELTERED)
-					: (group == null ? UNSEEN_LARGE : 0) + (kind.open ? OPEN * ON.length : 0);
+			return (place.high ? REFUGE : 0) + (kind.hides ? UNSEEN + (place.shelter ? 0 : SHELTERED)
+					: (group == null ? UNSEEN_LARGE : 0) + (kind.open ? OPEN * ON.length : 0));
 		}
 
 		/** The same place with what is seen from there and where it leads on. */
 		private Escape look(Place place) {
 			double score = place.score;
 			// A herd keeps together, whatever tree stands before one of it for a moment.
-			boolean hidden = (group == null || kind.hides) && threats.stream().noneMatch(t -> sees(terrain, t, kind, place.x, place.y, place.z));
+			boolean hidden = (group == null || kind.hides)
+					&& threats.stream().noneMatch(t -> sees(terrain, t, kind, place.x, place.y, place.z));
 			boolean gap = kind.hides && lowGap(Sight.floor(place.x), place.y, Sight.floor(place.z));
 			boolean shelter = kind.hides && (gap || place.shelter && hidden);
 			hidden |= gap;
 			score += hidden ? kind.hides ? UNSEEN : UNSEEN_LARGE : 0;
 			score += (shelter ? SHELTERED : 0) - (place.shelter ? SHELTERED : 0);
+			boolean refuge = place.high && outOfReach(terrain, kind, threats, place.x, place.y, place.z);
+			score += refuge ? REFUGE : 0;
 			int on = 0;
-			if (!place.water && !shelter) {
+			if (!place.water && !shelter && !refuge) {
 				on = onward(place);
 				score -= on < 2 ? ENDS * (2 - on) : 0;
 				score += kind.open ? OPEN * on : 0;
 			}
-			String why = place.water ? "into the water" : gap ? "into a gap it fits in" : shelter ? "to shelter"
+			String why = refuge ? "onto rock out of its reach" : place.water ? "into the water"
+					: gap ? "into a gap it fits in" : shelter ? "to shelter"
 					: hidden ? "out of sight" : kind.climb > 0 && place.y > from.y + 1 ? "uphill"
 					: group != null ? "with its group" : "over open ground";
-			return new Escape(place.x, place.y, place.z, hidden, shelter, place.straight, score, why);
+			return new Escape(place.x, place.y, place.z, hidden, shelter, refuge, place.straight, score, why);
 		}
 
 		/** Ways that lead on from a place, not counting those back; as many as matter to it. */
@@ -366,6 +446,33 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 				}
 			}
 			return true;
+		}
+	}
+
+	/** The columns a shelter is looked for in, for each direction it flees in, those that lie best first. */
+	private static final class Round {
+		private static final int TURNS = 16, REACH = 16;
+		private static final int[][][] OF = new int[TURNS][][];
+
+		static {
+			for (int turn = 0; turn < TURNS; turn++) {
+				double angle = 2 * Math.PI * turn / TURNS, awayX = Math.cos(angle), awayZ = Math.sin(angle);
+				List<int[]> columns = new ArrayList<>();
+				for (int x = -REACH; x <= REACH; x += APART) {
+					for (int z = -REACH + (x / APART & 1); z <= REACH; z += APART) {
+						double far = Math.hypot(x, z);
+						// Half of the round lies on the side of the threat.
+						if (far <= REACH && far >= SHORTEST && x * awayX + z * awayZ >= -0.3 * far) {
+							columns.add(new int[] {x, z});
+						}
+					}
+				}
+				columns.sort(Comparator.comparingDouble(at -> {
+					double far = Math.hypot(at[0], at[1]);
+					return far / REACH - 1.5 * (at[0] * awayX + at[1] * awayZ) / far;
+				}));
+				OF[turn] = columns.toArray(int[][]::new);
+			}
 		}
 	}
 }

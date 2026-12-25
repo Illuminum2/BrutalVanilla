@@ -2,6 +2,7 @@ package brutalvanilla.kit;
 
 import brutalvanilla.flight.Envelope;
 import brutalvanilla.flight.Flyer;
+import brutalvanilla.flight.Outlook;
 import brutalvanilla.flight.Pilot;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -18,6 +19,8 @@ final class Approach {
 
 	/** Ways shorter than this it flies straight; on longer ones it travels so high for their length, within bounds. */
 	private static final double HOP = 12, HEIGHT_FOR_WAY = 0.12, TRAVELS_LEAST = 3, TRAVELS_MOST = 15;
+	/** Up to so far a small bird flies through a wood rather than over it. */
+	private static final double THROUGH = 32;
 	/** Blocks between two looks at the ground along its way, and how many at most. */
 	private static final double APART = 4;
 	private static final int STEPS = 20;
@@ -109,9 +112,17 @@ final class Approach {
 			return;
 		}
 		double top = to.y;
+		boolean crowns = false;
 		int steps = Math.min(STEPS, (int) (left / APART));
 		for (int i = 0; i < steps; i++) {
-			top = Math.max(top, space.height(mob.getX() + dx * i * APART / left, mob.getZ() + dz * i * APART / left));
+			double x = mob.getX() + dx * i * APART / left, z = mob.getZ() + dz * i * APART / left;
+			int height = space.height(x, z);
+			top = Math.max(top, height);
+			crowns |= height > space.ground(x, z);
+		}
+		if (crowns && left < THROUGH && Outlook.threads(flyer.frame().span())) {
+			travels = Double.NEGATIVE_INFINITY;
+			return;
 		}
 		travels = top + Math.clamp(HEIGHT_FOR_WAY * way, TRAVELS_LEAST, TRAVELS_MOST);
 	}

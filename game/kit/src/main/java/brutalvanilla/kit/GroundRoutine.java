@@ -1844,7 +1844,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (warned) {
 			stayed++;
 		}
-		if (mob.thinks()) {
+		if (mob.takeRushed() || mob.thinks()) {
 			think(threats);
 			if (response != null) {
 				gesture(threats);
