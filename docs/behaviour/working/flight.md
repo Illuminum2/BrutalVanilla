@@ -160,9 +160,10 @@ It starts only on a free line. `Pilot.divesFree` flies the dive ahead, with the 
 at each step whether the body has room there; if not, the hunter circles on until another line is free.
 
 From which side it comes, `RunIn` decides: it asks for 8 sides whether the way in and the slant down to the prey
-are free. The hunter turns in from where it is if it can, else it flies round to the nearest side that is free: on a
-steep slope from the valley or along the slope. Prey that it can come down on from no side, as between close trees,
-it does not begin to hunt but looks again 5 seconds later; it gives up a hunt when all sides stay blocked for 5 seconds.
+are free. Its circle takes the hunter past all of them, and it turns in at a free one: on a steep slope from the
+valley or along the slope. Prey that it can come down on from no side, as between close trees, it does not begin to
+hunt but looks again 5 seconds later; it gives up a hunt when all sides stay blocked for 5 seconds. Prey far above it
+gives it half a second more for each block it has to climb.
 
 `dive` folds the wings and points the lift, sideways and up together, to where the path
 has to bend: nose down there is little lift, and a bank alone would hardly turn it.

@@ -208,7 +208,7 @@ public final class StoopGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace));
 	}
 
-	/** A marmot below beams all round that let the eagle see but not pass: it does not hunt that one, until they are gone. */
+	/** Beams all round over the marmot let the eagle see but not pass: it hunts that one only once they are gone. */
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 64, skyAccess = true)
 	public void itLeavesPreyAloneThatItCannotGetAt(GameTestHelper helper) {
 		List<BlockPos> beams = new ArrayList<>();

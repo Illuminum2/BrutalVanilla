@@ -1,6 +1,5 @@
 package brutalvanilla.flight;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,14 +11,14 @@ class RunInTest {
 	@Test
 	void inTheOpenItComesFromWhereItIs() {
 		assertTrue(runIn.anew((_, _, _) -> true));
-		assertEquals(1.1, runIn.side(Math.cos(1.1), Math.sin(1.1)), 1.0E-9);
+		assertTrue(runIn.freeFrom(Math.cos(1.1), Math.sin(1.1)));
 	}
 
 	@Test
 	void onASteepSlopeItComesFromTheValley() {
 		assertTrue(runIn.anew((x, y, _) -> y > x));
-		assertTrue(Math.cos(runIn.side(30, 5)) < 0.1, "comes out of the mountain");
-		assertEquals(Math.PI, Math.abs(runIn.side(-30, 0)), 1.0E-9);
+		assertFalse(runIn.freeFrom(30, 5), "comes out of the mountain");
+		assertTrue(runIn.freeFrom(-30, 5));
 	}
 
 	@Test

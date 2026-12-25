@@ -123,6 +123,11 @@ final class Lookout {
 		this.side = side;
 	}
 
+	/** Whether it stands in the air on hard beats, with no free way before it. */
+	boolean flutters() {
+		return outlook.flutters();
+	}
+
 	/** Whether it looks ahead at that tick of its flight. */
 	boolean looks(int age) {
 		return (age + mob.getId()) % LOOK == 0;

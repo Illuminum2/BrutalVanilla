@@ -67,9 +67,11 @@ public final class Wings {
 
 	/** Ticks on its feet after which a flight that did not mean to land has. */
 	private static final int GROUNDED = 10;
-	/** Blocks moved in {@link #STUCK} ticks below which it does not get on. */
+	/** Blocks it has to get away from a spot within {@link #STUCK} ticks, or it does not get on. */
 	private static final double HARDLY = 1.5;
 	private static final int STUCK = 2 * SECOND;
+	/** The same for one that flutters before a wall: it goes over it only once it has found no way round. */
+	private static final int STUCK_FLUTTERING = 6 * SECOND;
 
 	private final AnimatedMob mob;
 	private final Flyer flyer;
@@ -648,15 +650,18 @@ public final class Wings {
 		return may;
 	}
 
-	/** Whether it has hardly moved for a while. */
+	/** Whether it has not got away from one spot for a while. One that circles there has: it may come back to it. */
 	private boolean held() {
-		if (++stuck <= STUCK) {
+		if (stuckAt.distanceToSqr(mob.position()) >= HARDLY * HARDLY) {
+			stuck = 0;
+			stuckAt = mob.position();
 			return false;
 		}
-		boolean held = stuckAt.distanceToSqr(mob.position()) < HARDLY * HARDLY;
+		if (++stuck <= (lookout.flutters() ? STUCK_FLUTTERING : STUCK)) {
+			return false;
+		}
 		stuck = 0;
-		stuckAt = mob.position();
-		return held;
+		return true;
 	}
 
 	/** Tells the pilot what lies round it on its way to a goal, null while it circles, where the air rises so fast. */

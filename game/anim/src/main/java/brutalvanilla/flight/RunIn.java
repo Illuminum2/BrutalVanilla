@@ -14,6 +14,9 @@ public final class RunIn {
 	/** Rounds without a free side after which there is none. */
 	private static final int ROUNDS = 3;
 
+	/** Radians beside a side that is free alone at which it may still come in. */
+	private static final double BESIDE = 0.15;
+
 	/** Blocks above its prey it dives from, how far across from it, and from where on it has to be on its way in. */
 	private final double height, across, from;
 	private final boolean[] free = new boolean[SIDES];
@@ -55,17 +58,16 @@ public final class RunIn {
 		return blocked >= ROUNDS * SIDES;
 	}
 
-	/** The free side nearest to where it is, as an angle from the x axis to the z axis; its own if that is free. */
-	public double side(double x, double z) {
-		double own = Math.atan2(z, x), side = own, least = Double.POSITIVE_INFINITY;
-		for (int i = 0; i < SIDES; i++) {
-			double off = Math.abs(Math.IEEEremainder(2 * Math.PI * i / SIDES - own, 2 * Math.PI));
-			if (free[i] && off < least) {
-				least = off;
-				side = off <= Math.PI / SIDES ? own : 2 * Math.PI * i / SIDES;
-			}
-		}
-		return side;
+	/** Whether it can come in from where it is, so far from its prey: the sides to its left and right are both free. */
+	public boolean freeFrom(double x, double z) {
+		double own = Math.atan2(z, x) * SIDES / (2 * Math.PI);
+		int left = (int) Math.floor(own), near = (int) Math.round(own);
+		return isFree(left) && isFree(left + 1)
+				|| isFree(near) && Math.abs(own - near) * 2 * Math.PI / SIDES < BESIDE;
+	}
+
+	private boolean isFree(int side) {
+		return free[Math.floorMod(side, SIDES)];
 	}
 
 	private boolean isFree(double side, Pilot.Room room) {

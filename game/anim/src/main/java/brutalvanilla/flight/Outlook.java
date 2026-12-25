@@ -30,7 +30,7 @@ public final class Outlook {
 	private static final double WIDE = 1.3;
 	/** How far to the side its goal may lie for it to get there on this pass, radians. */
 	private static final double PASSES = 0.6;
-	/** Looks without coming a block nearer to its goal after which it climbs over what stands there, a small bird too. */
+	/** Looks without coming a block nearer to its goal after which a small bird too climbs over what stands there. */
 	private static final int TRIES = 16;
 	/** Blocks its goal jumps for it to be another one. */
 	private static final double ANOTHER = 8;

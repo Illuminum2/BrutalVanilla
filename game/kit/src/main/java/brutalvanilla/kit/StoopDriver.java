@@ -25,8 +25,8 @@ import org.jspecify.annotations.Nullable;
  * Server-side, one raptor's hunt from the air (#385, #450): its {@code stoop}. {@link HuntRoutine} chooses the prey, as
  * for every hunter. It then climbs on a wide circle round it, turns in from there and dives at where the prey
  * will be, and strikes with the game's own melee hit once it is near enough; its clip starts early enough for its feet to
- * come forward by then. It comes in from a side from which its way down is free ({@link RunIn}), and leaves prey alone
- * that it can get at from none. A dive that cannot get there is broken off on the way ({@link Plan#breaksOff}). After
+ * come forward by then. It turns in where its way down is free ({@link RunIn}), and leaves prey alone that it can get
+ * at from no side. A dive that cannot get there is broken off on the way ({@link Plan#breaksOff}). After
  * every dive that did not kill, it climbs out and tries once more. It gives up after {@link #TRIES} misses in a row,
  * once its time since the last blow is up, or when its prey has got away too far from where it was at the start.
  *
@@ -118,9 +118,10 @@ public final class StoopDriver {
 	 * its height: so far that its wings are level again before it is too near for a dive ({@link Plan#mayDive}).
 	 */
 	private static final double CIRCLE = 4, FACES = 2.5;
-	/** How far off its prey it goes to come in from another side, as a share of its height; ticks from look to look. */
-	private static final double ROUND = 3.5;
+	/** Ticks from one look at a side to the next. */
 	private static final int LOOKS = 4;
+	/** Ticks more it has for each block its prey is above it when it starts. */
+	private static final int CLIMBS = 10;
 	/** Ticks it leaves prey alone that it can come down on from no side now. */
 	private static final int WAITS = 5 * SECOND;
 	/** The steepest it leans over on the way there: with its prey below, it has the time for a wide turn. */
@@ -293,7 +294,7 @@ public final class StoopDriver {
 		phase = Phase.ABOVE;
 		from = prey.position();
 		began = mob.tickCount;
-		limit = hunt.time().sample(random);
+		limit = hunt.time().sample(random) + CLIMBS * (int) Math.max(0, prey.getY() - mob.getY());
 		killed = false;
 		dived = false;
 		turnsIn = false;
@@ -378,21 +379,16 @@ public final class StoopDriver {
 			runIn.look(wings.roomBy(aim(target)));
 		}
 		double height = plan.height();
-		double offX = mob.getX() - meets.x, offZ = mob.getZ() - meets.z;
-		double side = runIn.side(offX, offZ);
-		boolean goesRound = !turnsIn && side != Math.atan2(offZ, offX);
 		float speed = hunt.chase().gait().speed();
-		turnsIn = turnsIn ? across > up : !goesRound && up > Plan.HIGH * height && wings.facesFrom(meets, LEANS) > FACES * up;
+		turnsIn = turnsIn ? across > up
+				: runIn.freeFrom(mob.getX() - meets.x, mob.getZ() - meets.z) && up > Plan.HIGH * height
+						&& wings.facesFrom(meets, LEANS) > FACES * up;
 		// Just before a dive may start it only levels its wings: prey that runs would have it turn after it all the way.
 		boolean levels = turnsIn && across <= FACES * up && Math.abs(wings.off(meets)) <= Plan.AHEAD;
 		wings.leanAtMost(levels ? Plan.LEVEL / 2 : LEANS);
 		if (turnsIn) {
 			// Where a dive would go, so that it faces that when it may start.
 			wings.toward(meets.add(0, height, 0), speed, Wings.HARD);
-		} else if (goesRound) {
-			// Over to a side from which its way down is free.
-			wings.toward(meets.add(Math.cos(side) * ROUND * height, height, Math.sin(side) * ROUND * height), speed,
-					Wings.HARD);
 		} else {
 			wings.circle(target.position().add(0, height, 0), CIRCLE * height, speed, Wings.HARD);
 		}
