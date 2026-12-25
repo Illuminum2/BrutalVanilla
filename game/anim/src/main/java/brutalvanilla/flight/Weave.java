@@ -59,6 +59,9 @@ final class Weave {
 	/** Seconds until its next look. */
 	private static final double LOOKS = 0.25;
 
+	/** Blocks between two looks at the first half block of a way out, and what may graze its body there. */
+	private static final double CORNERS = 0.1, GRAZES = 0.01;
+
 	// What makes a way worse, in seconds.
 	/** One that ends against something, and that much more the sooner it does. */
 	private static final double BLOCKED = 2, SOONER = 10;
@@ -445,6 +448,12 @@ final class Weave {
 	/** Blocks its body can go straight on that way, up to {@code far}. */
 	private double free(double x, double y, double z, double heading, double far) {
 		double east = -Math.sin(heading), south = Math.cos(heading), free = 0;
+		for (double near = CORNERS; near < 0.5; near += CORNERS) {
+			// Past the corner of what is right beside it, which a longer step would miss.
+			if (taken(x + east * near, y, z + south * near, half - MARGIN - GRAZES)) {
+				return 0;
+			}
+		}
 		while (free < far && open.at(east * (free + 0.5), south * (free + 0.5)) && !taken(x + east * (free + 0.5), y,
 				z + south * (free + 0.5), half - (free < 1 ? MARGIN : 0))) {
 			free += 0.5;

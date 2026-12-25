@@ -208,6 +208,31 @@ class WeaveTest {
 		}
 	}
 
+	/** To and fro past 16 trees; in both of these woods it comes to a stop right beside a leaf. */
+	@Test
+	void anEagleStoppedBesideALeafDoesNotPushAgainstIt() {
+		for (int seed : new int[] {176, 457}) {
+			var random = new Random(seed);
+			var land = new Wood((x, z) -> 1);
+			for (int x = 3; x < 25; x += 6) {
+				for (int z = 3; z < 25; z += 6) {
+					land.ragged(x + random.nextInt(3) - 1, z + random.nextInt(3) - 1, random);
+				}
+			}
+			var trip = new Trip(EAGLE, land, true, -4, 5, 12.5, -Math.PI / 2);
+			int reached = 0;
+			for (int i = 0; i < 900; i++) {
+				double x = reached % 2 == 0 ? 29 : -4;
+				trip.toward(x, 5, 12.5);
+				if (Math.hypot(Math.hypot(trip.x - x, trip.z - 12.5), trip.y - 5) < 2.5) {
+					reached++;
+				}
+			}
+			assertTrue(trip.held <= 10, "in wood " + seed + " it was held for " + trip.held + " ticks");
+			assertTrue(reached >= 2, "in wood " + seed + " it reached " + reached + " goals");
+		}
+	}
+
 	@Test
 	void itRollsNoFasterThanInTheOpen() {
 		Flights open = fly(PARROT, _ -> new Wood((x, z) -> 1), 10, 14);
