@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.GroundSite;
@@ -104,6 +105,10 @@ public final class SpottedGameTest {
 			deer.mob.getNavigation().stop();
 			deer.mob.setYRot(90);
 			deer.mob.setYBodyRot(90);
+			// Else the tiger may come all the way while its head is down.
+			if (frozen[0] == 0) {
+				keepHeadUp(deer.mob, "clash");
+			}
 			boolean stalks = tiger.routine.behaviour().equals("hunt") && !tiger.said("close enough to strike");
 			watched[0] = stalks && deer.mob.watches(tiger.mob) ? watched[0] + 1 : 0;
 			if (watched[0] > SECOND && watched[0] < 7 * SECOND) {
@@ -413,7 +418,7 @@ public final class SpottedGameTest {
 	}
 
 	/** By a clip that claims the head, which its routine did not start and leaves alone. */
-	private static void keepHeadUp(Grazer mob, String clip) {
+	static void keepHeadUp(AnimatedMob mob, String clip) {
 		if (mob.action() == null) {
 			mob.start(clip);
 		}
