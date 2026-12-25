@@ -237,17 +237,18 @@ public final class SpottedGameTest {
 				}
 				return;
 			}
-			herd.forEach(zebra -> {
-				zebra.routine.drives(0, 0, false);
-				zebra.mob.getNavigation().stop();
-				zebra.mob.rushedBy(lion.mob);
-				helper.assertFalse(zebra.mob.hasSpotted(lion.mob), "seen before it leapt: " + zebra.trace);
-			});
 			Clip clip = lion.mob.action();
 			if (clip != null && clip.name().equals("pounce")) {
 				crouched[0] = crouched[0] == null ? lion.mob.position() : crouched[0];
 				since[0] = lion.mob.position().distanceTo(crouched[0]) > 0.1 ? 0 : -1;
 			}
+			herd.forEach(zebra -> {
+				zebra.routine.drives(0, 0, false);
+				zebra.mob.getNavigation().stop();
+				zebra.mob.rushedBy(lion.mob);
+				// A zebra whose turn came after the lion's in the tick of the leap has seen it by now.
+				helper.assertTrue(since[0] == 0 || !zebra.mob.hasSpotted(lion.mob), "seen before it leapt: " + zebra.trace);
+			});
 		});
 		helper.succeedWhen(() -> helper.assertTrue(since[0] > 2, "no leap: " + lion.trace));
 	}
