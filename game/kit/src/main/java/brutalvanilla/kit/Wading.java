@@ -104,11 +104,11 @@ final class Wading {
 		return shape.isEmpty() ? 0 : shape.max(Direction.Axis.Y);
 	}
 
-	private static boolean surface(Level level, BlockPos pos) {
+	static boolean surface(Level level, BlockPos pos) {
 		return water(level, pos) && !water(level, pos.above());
 	}
 
-	private static boolean water(Level level, BlockPos pos) {
+	static boolean water(Level level, BlockPos pos) {
 		return level.getFluidState(pos).is(FluidTags.WATER);
 	}
 }

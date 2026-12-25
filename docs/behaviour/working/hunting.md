@@ -49,6 +49,9 @@ from strike range: the prey looks at the hunter in its alert or runs from it, or
 caller's ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and swimmers; fliers and vanilla animals never
 spot).
 
+A hunter on land that stalks waits for prey that got away into the water: it goes up to the edge, not into the water, and stays
+there in its creeping pose for 20 to 60 s (`EdgeWait`, provisional). Prey that comes out again within 8 blocks of it is hunted anew.
+
 ## How much a bite takes
 
 `Bite` (`:kit`) is the rule for a game whose hunts should not go by its health figures. A hunter's hit takes half of its

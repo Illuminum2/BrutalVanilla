@@ -303,6 +303,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private @Nullable AnimatedMob caller;
 	/** Whom it glances at, for {@code lookTicks} more; and the hurt animal it comes to until {@code comeUntil}. */
 	private @Nullable Entity lookAt, comeTo;
+	private final LyingPlace lying;
 	private final HeadTurns turns;
 	private int lookTicks, comeUntil;
 	/** Up after a hit woke it ({@link GroundPlan.Recovery}): who hit it, and ticks since a threat was last sensed. */
@@ -359,6 +360,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		nextChoice = mob.getId() % THINK;
 		due = new boolean[plan.pastimes().size()];
 		turns = new HeadTurns(mob, plan.rest().action().clip(), seed);
+		lying = new LyingPlace(mob);
 		mob.showDoing(() -> new GroundPastimes.Doing(behaviour(), feeding()));
 		this.site = site;
 		profiles = prey;
@@ -372,6 +374,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		tired = random.nextDouble();
 		flee = plan.threats() == null || plan.threats().flee() == null ? null
 				: new GroundFlee(plan.threats().flee().run(), plan.threats().flee().refuge(), mob, site, random);
+		if (flee != null && plan.crossing() != null) {
+			flee.swimsAt(plan.crossing().speed());
+		}
 		if (flee != null && plan.threats().flee().groupState() != null) {
 			flee.with(() -> middle(plan.threats().flee().sight()));
 		}
@@ -1235,7 +1240,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			reason = "turns to its " + serving.feed().source().name();
 			return;
 		}
-		if (--nextChoice > 0) {
+		if (lying.turns() || --nextChoice > 0) {
 			return;
 		}
 		nextChoice = THINK;
@@ -1308,6 +1313,10 @@ public final class GroundRoutine implements AnimalRoutine {
 			restTries = 0;
 		}
 		String noRest = noRestHere();
+		if (noRest == null && plan.wantsRest(tired, now) && restTries < REST_TRIES
+				&& LyingPlace.way(mob, mob.position(), mob.getYRot()) == null) {
+			noRest = "too little dry ground for its length";
+		}
 		calls.roll(THINK, now, random);
 		boolean restElsewhere = noRest != null && !recovering && !tooAfraid() && plan.wantsRest(tired, now);
 		// Its hunt and its dig had nothing to start on above: hungry for those alone, it may wait for prey.
@@ -1320,6 +1329,16 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (choice == plan.rest().action() && climb != null && climb.beforeRest(tired)) {
 			dropForClimb();
 			reason = climb.reason();
+			return;
+		}
+		// A sleeper lies, and a grazer stands, for long: with none of its length over the water.
+		if (choice != null && !mob.isInWater() && (choice == plan.rest().action()
+				|| meal != null && choice == meal.action() && !meal.source().where().contains("water"))
+				&& lying.turnsFirst(mob.getYRot())) {
+			mob.getNavigation().stop();
+			walkLeft = 0;
+			nextChoice = 0;
+			reason = "turns off the edge";
 			return;
 		}
 		ended = null;
@@ -3601,7 +3620,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (at.place() == null) {
 			return false;
 		}
-		Predicate<BlockPos> passes = pos -> at.passes(site.place(mob.level(), pos));
+		Predicate<BlockPos> passes = pos -> at.passes(site.place(mob.level(), pos))
+				&& LyingPlace.way(mob, Vec3.atBottomCenterOf(pos), mob.getYRot()) != null;
 		BlockPos place = nearest(at, passes, home(), plan.wander().radius());
 		return place != null && walkOnto(place, passes, plan.wander().radius(), why + ", going to its " + at.place());
 	}

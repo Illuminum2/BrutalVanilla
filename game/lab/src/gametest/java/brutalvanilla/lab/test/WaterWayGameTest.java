@@ -23,10 +23,11 @@ public final class WaterWayGameTest {
 		eats(helper, Species.GREY_SEAL, "eat_ground");
 	}
 
-	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void theOtterSwimsRoundAWall(GameTestHelper helper) {
 		gapAtTheEnd(helper, Blocks.WOOL.lightBlue());
-		eats(helper, Species.EURASIAN_OTTER, "eat_ground");
+		// At its cruise the way takes longer than its breath, and the wall rises above the water.
+		eats(helper, Species.EURASIAN_OTTER, "eat_ground", START, true);
 	}
 
 	/** The wall is open only at the surface, and the food at the floor behind it. */
@@ -72,6 +73,10 @@ public final class WaterWayGameTest {
 	}
 
 	private static void eats(GameTestHelper helper, EntityType<Grazer> species, String clip, Vec3 start) {
+		eats(helper, species, clip, start, false);
+	}
+
+	private static void eats(GameTestHelper helper, EntityType<Grazer> species, String clip, Vec3 start, boolean breathes) {
 		Grazer swimmer = helper.spawnWithNoFreeWill(species, start);
 		swimmer.automatic("day");
 		var seen = new LinkedHashSet<String>();
@@ -80,7 +85,8 @@ public final class WaterWayGameTest {
 			seen.add(swimmer.behaviour() + ": " + swimmer.reason());
 			there[0] |= swimmer.action() != null && swimmer.action().name().equals(clip);
 			// Wandering or up for air, it may come past the wall by chance.
-			helper.assertTrue(there[0] || !swimmer.behaviour().equals("wander") && !swimmer.behaviour().equals("surface"),
+			helper.assertTrue(there[0] || !swimmer.behaviour().equals("wander")
+							&& (breathes || !swimmer.behaviour().equals("surface")),
 					"gave its way up at " + helper.relativeVec(swimmer.position()) + ": " + seen);
 		});
 		helper.succeedWhen(() -> helper.assertTrue(swimmer.action() != null && swimmer.action().name().equals(clip)

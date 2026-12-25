@@ -45,6 +45,8 @@ public final class DeepPreyGameTest {
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void theCrocodileHuntsAtTheSurface(GameTestHelper helper) {
 		var hunt = new Scene(helper, Species.CROCODILE, Species.PLATYPUS, AnimatedMob.MAIN, AT_FLOOR);
+		// So near that it is in reach though deep below.
+		hunt.hunter.setPos(hunt.hunter.position().add(3, 0, 0));
 		helper.onEachTick(() -> helper.assertTrue(hunt.lowest > TOP - 2, "went down to " + hunt.lowest + ": " + hunt.trace));
 		helper.succeedWhen(() -> {
 			helper.assertTrue(hunt.said("hunt: ") && !hunt.hunter.behaviour().equals("hunt"), "no whole hunt: " + hunt.trace);

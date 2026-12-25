@@ -278,9 +278,11 @@ public final class SwimThreats {
 	/**
 	 * On a sleeper's think: why it wakes, null while it sleeps on. Fear is 0 at its alert's distance and 1 beside the
 	 * threat. An alarm that wakes it is still answered once it is up.
+	 *
+	 * @param looks whether it has its head up from its sleep just now
 	 */
-	@Nullable String wakes() {
-		sense(true);
+	@Nullable String wakes(boolean looks) {
+		sense(!looks);
 		double fear = Math.max(heardFear,
 				threat == null ? 0 : 1 - mob.distanceTo(threat) / Math.max(1, plan.senses()));
 		if (fear > plan.wakeAbove) {

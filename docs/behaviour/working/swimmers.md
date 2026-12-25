@@ -17,6 +17,11 @@ Hungry with none of its food under it, it swims to the nearest within
 that range at its own level, and leaves food it cannot get to for 30
 seconds.
 
+It swims there at its `profile.cruise`, and at its `moves.swim` without one; only its flight, its charge and its hunt
+are at `moves.swim`. A young one or one left behind by its group follows at up to twice its cruise. A wander's `pause`
+([from, to] in seconds) lets it float still that long after each stretch; one that dives does so only at the
+surface, where a stretch ends there or it has its breath back.
+
 ## How deep it floats
 
 How deep an animal lies in the water is measured on its model, not on its
@@ -114,6 +119,13 @@ behaviour's own `tired_above`; until it is tired enough to sleep it waits
 on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
 to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
 land, it goes back into the water.
+
+One with threats takes a place by the water, within a block of its own length, so that it slides in at once, and turns
+its head to the land before it lies down. Asleep there it lifts its head in turns, 4 to 8 s after every 8 to 20
+(`HeadTurns`), in the clip of a pastime ashore that holds its head (the seal's basking), and sees and minds what it
+would awake. Nowhere does an animal [lie over the water](ground-and-water.md#lying-by-the-water).
+Woken there it does not get up first but slides in: at once with its head up, else after 9 ticks, in which it comes to
+itself (`ROUSES`, provisional).
 
 ## Threats
 

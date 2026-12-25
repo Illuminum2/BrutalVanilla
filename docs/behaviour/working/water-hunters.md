@@ -27,6 +27,24 @@ breath, and one that walks climbs out to a kill ashore.
 `tools/water_hunt_plan.py` compiles it and returns None for a hunt that does
 not swim.
 
+## Prey at the edge
+
+One that ambushes and whose diet takes in `shallows` (the crocodile) also takes what stands on the bank
+(`WaterEdge`): prey on land with water within 2 blocks of it counts as in the shallows. It starts such a hunt only
+from 4.5 blocks, a lunge, so prey that gets off the edge is no prey any more and it gives up.
+
+Hungry, with an animal it would take in sight on land within 16 blocks, it wanders no more: it drifts at its cruise to
+the water nearest to that animal, at most 8 blocks from it, and lies there still ("lies in wait at the bank"). It looks
+again every 3 seconds. Its burst carries it over the edge and on at its chase's speed for a second, then it only walks.
+While it is in the water, what it may take at the edge does not flee it, and sees its charge only once it is out. The
+burst is the strike: its jaws open as it starts and it runs on until it is in reach. A bite that lands holds the prey, up
+to 3 times its own weight, for 5 seconds, and each further bite holds it anew; meanwhile it pulls backwards to the
+water, and the hunt's time stands still. Knocked more than a block out of reach, the prey is free.
+One with a roll drags a kill made on land backwards into the nearest water of the roll's zones, a block a second, and
+rolls and eats it there; stuck for 5 seconds, it eats it where it is. All these figures are provisional.
+
+A pursuer (the otter) and one that cannot leave the water (the orca) do none of this.
+
 ## Sharks and orcas
 
 The great white shark's and orca's

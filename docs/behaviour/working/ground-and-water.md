@@ -13,6 +13,16 @@ walk up as readily as down, and take a drop they could not climb back only
 once nothing else is left for a while. One driven beyond its range walks back
 towards it.
 
+## Lying by the water
+
+The game moves an animal by a box as wide as it is, so a long one could stand on the edge with half of itself over the
+water. Where a place to rest is chosen, and once more as an animal lies down or a grazer lowers its head on land, all of its length
+must have dry ground under it, but for 0.3 blocks at each end (`LyingPlace`). It turns on the spot to the nearest of
+eight ways that has it, or goes to another place; a ground animal with neither stays up and looks again. It costs at most about 100
+blocks a place, and nothing between two choices. A swimmer coming ashore stops up to 0.3 blocks from the place it chose,
+so that place must have those 0.3 blocks to spare on all sides. For it a `bank` is as deep as its body reaches from the
+water, not only the one block beside it.
+
 ## Running tires
 
 An animal on the ground has a strength that a run spends, as a bird has for
