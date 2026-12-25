@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -103,6 +104,9 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final float ALERT_HURRY = 0.6F, TURN = 15;
 	/** Ticks until it looks again for a rest place or food it found none of, and for one it did not get to. */
 	private static final int LOOK_AGAIN = 5 * SECOND, TRY_AGAIN = 30 * SECOND;
+	/** Share of its swim speed at which it goes on at the surface until it has its breath back, and how far at a time. Provisional. */
+	private static final float SLOWLY = 0.25F;
+	private static final int ON = 6;
 	/** Longest search for water, a rest place and a column's floor, in blocks. */
 	private static final int SEARCH = 16;
 	private final SwimRoutine routine;
@@ -151,6 +155,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private boolean upFall;
 	/** With no air in reach at all it swims about under what is over it, and looks again from elsewhere. */
 	private boolean seeking;
+	/** Has blown and swims on at the surface, until it has its breath back. */
+	private boolean drifts;
 	/** Swimming after its group, until a member is near enough again. */
 	private boolean following;
 	/** Where it gets into the water, and the tick from which it may look for another path there. */
@@ -1326,6 +1332,7 @@ public final class SwimDriver implements AnimalRoutine {
 			breathed = false;
 			upFall = false;
 			seeking = false;
+			drifts = false;
 			reason = "low on breath";
 			halt();
 		}
@@ -1338,9 +1345,30 @@ public final class SwimDriver implements AnimalRoutine {
 			mob.play(breathe);
 		}
 		if (surfacing && mob.isInWater() && noAirAbove()) {
+			drifts = false;
 			seeksAir();
+		} else if (surfacing && breathed && mob.action() == null && mob.thinks() && afloat()
+				&& (target == null || !drifts || horizontal(target) <= ARRIVED || mob.horizontalCollision)) {
+			target = onAtSurface();
+			drifts = target != null;
 		}
 		return surfacing;
+	}
+
+	/** A few blocks on at the surface, rather ahead than back, with room and air all the way; null with none. */
+	private @Nullable Vec3 onAtSurface() {
+		BlockPos top = atSurface(mob.blockPosition());
+		for (int turn = 0; turn < 8; turn++) {
+			// Ahead, then more and more to either side.
+			double yaw = Math.toRadians(mob.getYRot() + (turn % 2 == 0 ? 1 : -1) * (22.5 * turn + random.nextInt(23)));
+			Vec3 step = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+			Vec3 from = new Vec3(mob.getX(), top.getY(), mob.getZ());
+			if (IntStream.rangeClosed(1, ON).mapToObj(i -> BlockPos.containing(from.add(step.scale(i))))
+					.allMatch(pos -> breathesAt(pos) && room(pos, mob.getBbWidth() / 2) != null)) {
+				return from.add(step.scale(ON));
+			}
+		}
+		return null;
 	}
 
 	/** Where it cannot breathe: on to a place where it can. */
@@ -1817,7 +1845,8 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Its speed in the water now. */
 	private float swimSpeed() {
-		return fleeing() ? threats.plan().flee().swim() : charging() ? threats.plan().charge() : speed;
+		return fleeing() ? threats.plan().flee().swim() : charging() ? threats.plan().charge()
+				: surfacing && drifts ? speed * SLOWLY : speed;
 	}
 
 	/**

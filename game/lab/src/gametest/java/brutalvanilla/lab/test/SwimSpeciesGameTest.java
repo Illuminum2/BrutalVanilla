@@ -254,6 +254,27 @@ public final class SwimSpeciesGameTest {
 		});
 	}
 
+	/** Its breath takes a while to come back: having blown it swims on slowly at the surface instead of hanging there. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theOrcaSwimsOnAsItBreathes(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(12.5, BOTTOM, 12.5));
+		orca.automatic("morning");
+		orca.setAirSupply(orca.getMaxAirSupply() / 10);
+		Vec3[] at = {orca.position()};
+		int[] still = {0};
+		helper.onEachTick(() -> {
+			if (orca.action() != null || at[0].distanceTo(orca.position()) > 0.5) {
+				at[0] = orca.position();
+				still[0] = 0;
+			}
+			helper.assertTrue(++still[0] <= 60, "hangs still at " + helper.relativeVec(orca.position()) + ", "
+					+ orca.behaviour() + ": " + orca.reason());
+		});
+		helper.succeedWhen(() -> helper.assertTrue(orca.getAirSupply() == orca.getMaxAirSupply(),
+				"air " + orca.getAirSupply()));
+	}
+
 	/** It looks at a wolf on the shore with its head out of the water, then loses interest though the wolf stays. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
 	public void theOrcaSpyhops(GameTestHelper helper) {

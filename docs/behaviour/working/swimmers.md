@@ -60,7 +60,8 @@ A plan with a `surface` dives: it wanders below the surface too
 and finds food down to 8 blocks under it. Below its `air_below`, or far down
 as soon as its breath only just lasts the way up (and across to open water
 where something is over it), it comes up, whatever it does, and stays until
-it has all its breath back, which takes a quarter of the dive. How long a
+it has all its breath back, which takes a quarter of the dive. Meanwhile, once it
+has blown and while its plan has nothing else for it to do there, it swims on slowly at the surface. How long a
 breath lasts follows from the plan's `profile.dive`, a real feeding dive in
 seconds, by the `[dive]` rule of `style/profile.toml`: up to 40 s as it is,
 longer ones compressed, so in the game a platypus stays down 35 s, an otter
