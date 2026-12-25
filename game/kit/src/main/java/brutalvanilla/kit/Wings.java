@@ -443,9 +443,11 @@ public final class Wings {
 	boolean divesFree(Vec3 at, double speed, double near) {
 		AABB body = mob.getBoundingBox();
 		Vec3 way = at.subtract(mob.position());
-		return pilot.divesFree(way.x, way.y, way.z, speed, near, (x, y, z) -> mob.level().noCollision(mob,
-				// Low down it comes past what stands by its goal.
-				body.move(x, y, z).inflate(y - way.y > PASSES_BY ? DIVES_CLEAR : 0, 0, y - way.y > PASSES_BY ? DIVES_CLEAR : 0)));
+		return pilot.divesFree(way.x, way.y, way.z, speed, near, (x, y, z) -> {
+			// Low down it comes past what stands by its goal.
+			double off = y - way.y > PASSES_BY ? DIVES_CLEAR : 0;
+			return mob.level().noCollision(mob, body.move(x, y, z).inflate(off, 0, off));
+		});
 	}
 
 	/** It struck its prey out of a dive: from the next {@link #skid} on it comes down with it. */

@@ -195,7 +195,8 @@ final class Weave {
 		double along = faces ? GETS_AWAY : -Math.min(BRAKES, forward / dt);
 		double spins = Math.min(SPINS, SWINGS / Math.max(1, forward));
 		double aside = stands ? Math.clamp(turn / 0.2, -spins, spins) * Math.max(1, forward) : curve * square(forward);
-		double rise = Math.clamp(((stands && rises > 0 ? RISES : climbs ? RISES / 2 : 0) - flyer.up()) / 0.2, -GRAVITY, GRAVITY);
+		double up = stands && rises > 0 ? RISES : climbs ? RISES / 2 : 0;
+		double rise = Math.clamp((up - flyer.up()) / 0.2, -GRAVITY, GRAVITY);
 		rises -= stands ? flyer.up() * dt : 0;
 		flyer.settle(along, aside, rise, dt);
 		if (faces && forward > SLOW * flyer.frame().stall()) {
