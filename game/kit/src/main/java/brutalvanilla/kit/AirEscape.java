@@ -436,8 +436,11 @@ public final class AirEscape {
 		}
 	}
 
-	/** From the air, where it lands instead: at another roost if it was on its way to one, else near by. */
+	/** From the air, where it lands: after a patrol as far off as planned, else at another roost if it was after one, or near by. */
 	private @Nullable Vec3 findAgain() {
+		if (flying.patrol != null) {
+			return findPlanned(flying, null, NO_FOOT);
+		}
 		Predicate<BlockPos> suits = roosting;
 		roosting = null;
 		Vec3 roost = suits == null ? null : findRoost(flying, suits);
