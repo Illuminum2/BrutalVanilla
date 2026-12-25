@@ -83,9 +83,20 @@ public final class Envelope {
 		return Math.asin(Math.clamp(spare - regain, 0.02, 0.8));
 	}
 
+	/** The steepest climb its full strength gives it for the moment, slow as it is, no more than wanted. */
+	double burst(double wanted) {
+		double speed = flyer.speed();
+		return Math.asin(Math.clamp(flyer.frame().thrust(speed, 1) - flyer.frame().drag(speed, 1, 1), 0, Math.sin(wanted)));
+	}
+
 	/** The slowest speed it lets itself come to: a bank asks for lift, and lift for speed. */
 	double safeSpeed() {
-		return 1.12 * flyer.frame().stall() / Math.sqrt(Math.cos(flyer.bank()));
+		return safeSpeed(false);
+	}
+
+	/** @param beats whether it beats as hard as it can, as among trees: that carries it at less speed, so it turns tighter */
+	double safeSpeed(boolean beats) {
+		return 1.12 * (beats ? flyer.beatenStall() : flyer.frame().stall()) / Math.sqrt(Math.cos(flyer.bank()));
 	}
 
 	/** The steepest way down that leaves the air to pull out above the ground, with {@code room} blocks below it. */

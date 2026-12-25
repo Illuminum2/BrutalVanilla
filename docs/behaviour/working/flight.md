@@ -118,7 +118,9 @@ the best 4 with a second bend, as a slalom needs it, and looks 2.4 seconds ahead
 the roll the wings really have, so no way asks for more than the bird can fly. Along each way the body must have
 room, 0.3 blocks more than its size. A wing tip in the leaves, as the wings lie at that bank, and a close pass only
 cost: so a bird leans to slip through a gap. Of the free ways it takes the one that gets it nearest to its goal, and
-stays with the last one unless another is clearly better. In the thick of a wood it flies slower.
+stays with the last one unless another is clearly better. In the thick of a wood it flies slower,
+down to a little over the speed at which its full beats still carry it (`Flyer.beatenStall`): slower than any glide,
+so a heavy bird gets round too.
 
 Where no way is free it brakes along the longest curve that is, down to a flutter, turns on the spot to
 the side with the most room, a block and a half higher if need be, and flies off that way. Towards a goal higher
@@ -132,6 +134,7 @@ step holds it for no more than a second or two.
 | Bank at most | 35° and 30° more by effort: 53° when calm, 65° at full effort |
 | Bank while it winds up or down in circles | 22°, and no steeper while it is low and slow after a start |
 | Straight ahead after a start | 2 s |
+| Start of a `burster` | 50° up as far as its strength goes, until it has won 5 blocks, or a fifth of the way on a short hop; then as any other |
 | Height for a way of some length | 0.12 of the way, 3 to 15 blocks over what lies between |
 | Soaring circle's radius | `cruise² / (g · tan 27°)`: 20 blocks for the golden eagle; each patch 0.9 to 1.8 of it |
 | Soaring height | the plan's `height` over the highest ground, tree or roof of its first circle |
@@ -238,7 +241,7 @@ against the papers. Values marked *estimate* in the code have no source.
 |---|---|---|
 | `flapper` | Steadily, only as strong as it needs | Heron, parrot, bat |
 | `soarer` | A few firm ones, then a glide; rides rising air | Eagle, vulture, gull |
-| `burster` | Hard ones, then a glide, at a speed at which it drags 1.8 times as much as in its flattest glide | Chicken, capercaillie |
+| `burster` | Up steeply from the ground on wings that sweep 1.4 times as far, then hard ones and a glide, at a speed at which it drags 1.8 times as much as in its flattest glide | Chicken, capercaillie |
 
 ### Strength
 

@@ -172,6 +172,17 @@ class WeaveTest {
 	}
 
 	@Test
+	void aGamebirdGetsThroughADenseWood() {
+		int contacts = 0;
+		for (int apart : new int[] {5, 4}) {
+			Flights flights = fly(GROUSE, seed -> new Wood((x, z) -> 1).trees(apart, seed), 2, 4);
+			contacts += flights.contacts;
+			assertTrue(flights.detour() < 3, apart + " apart takes " + flights.detour() + " times the straight way");
+		}
+		assertTrue(contacts <= 10, contacts + " contacts");
+	}
+
+	@Test
 	void smallBirdsAndAHeronWeaveThroughAWood() {
 		for (Bird bird : new Bird[] {PARROT, BAT, HERON}) {
 			for (int apart : new int[] {8, 6, 5}) {

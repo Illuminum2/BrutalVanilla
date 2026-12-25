@@ -12,6 +12,8 @@ import static brutalvanilla.flight.Airframe.square;
  * {@link #dy} and {@link #dz} and says with {@link #bumped} when something was in the way.
  */
 public final class Flyer {
+	/** The most of its weight its beats carry in a slow flight that it can still steer. Estimate. */
+	private static final double MOST_BEATEN = 0.75;
 	/** Extra lift of wings thrown open in the flare (Carruthers et al. 2007 on perching eagles; the amount estimated). */
 	private static final double FLARE_LIFT = 0.6;
 	/** Drag of a full flare at stalling speed, as a share of the weight. */
@@ -243,6 +245,11 @@ public final class Flyer {
 	/** The most load its wings carry at this speed on full beats. */
 	double fullLoad() {
 		return square(speed() / frame.stall()) + frame.beatLift() * strength();
+	}
+
+	/** The speed its wings stall at on full beats, which carry a share of its weight themselves. */
+	double beatenStall() {
+		return frame.stall() * Math.sqrt(1 - Math.min(MOST_BEATEN, frame.beatLift() * strength()));
 	}
 
 	/** Drag as a share of the weight under a load. */
