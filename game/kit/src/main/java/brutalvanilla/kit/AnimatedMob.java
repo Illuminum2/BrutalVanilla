@@ -236,6 +236,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
 	private @Nullable Predicate<Entity> wary;
+	/** Whether a hunter has just run or sprung at it. */
+	private boolean rushed;
 	private @Nullable Predicate<LivingEntity> stalking;
 	private @Nullable Predicate<LivingEntity> unseenBy;
 	private @Nullable BooleanSupplier headDown;
@@ -1268,6 +1270,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Server: whether it runs or springs at prey, in the open, and could take {@code other} too. */
 	boolean charges(LivingEntity other) {
 		return charging != null && charging.test(other);
+	}
+
+	/**
+	 * Server: told by a hunter in the tick it leaps at this animal or breaks from its stalk into a run. It then looks round
+	 * at once, not at its next think; whether it sees that hunter goes by its own senses as ever.
+	 */
+	public void rushedBy(AnimatedMob hunter) {
+		rushed |= !hunter.stalks(this);
+	}
+
+	/** Server: whether something has rushed at it since it was last asked. */
+	boolean takeRushed() {
+		boolean was = rushed;
+		rushed = false;
+		return was;
 	}
 
 	/** Server: whether it is a hunter up and about that does not hunt now, nor eat, and could take {@code other} some time. */
