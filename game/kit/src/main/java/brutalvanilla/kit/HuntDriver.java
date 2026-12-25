@@ -109,6 +109,8 @@ public final class HuntDriver {
 	private final AnimatedMob mob;
 	private final Function<LivingEntity, @Nullable Profile> profiles;
 	private final Random random;
+	/** Its wait for prey that got into the water. */
+	private final EdgeWait waits;
 	private final PredatorFeedDriver meal;
 	private final GroundSite site;
 	/** The hunt under way; null without one. */
@@ -177,6 +179,7 @@ public final class HuntDriver {
 		this.mob = mob;
 		this.profiles = profiles;
 		random = new Random(seed);
+		waits = new EdgeWait(mob, random);
 		body = new Remains(mob);
 		place = new MealPlace(mob);
 		stand = new KillStand(mob);
@@ -193,7 +196,7 @@ public final class HuntDriver {
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */
 	public boolean active() {
-		return phase != null || kill != null;
+		return phase != null || kill != null || waits.on();
 	}
 
 	boolean hunts(LivingEntity other) {
@@ -266,7 +269,7 @@ public final class HuntDriver {
 	}
 
 	public String behaviour() {
-		return phase != null ? routine.hunt().behaviour() : carrying() ? routine.carry().behaviour()
+		return phase != null || waits.on() ? routine.hunt().behaviour() : carrying() ? routine.carry().behaviour()
 				: kill != null ? routine.eatKill().name() : "idle";
 	}
 
@@ -294,6 +297,7 @@ public final class HuntDriver {
 			return;
 		}
 		reason = why;
+		waits.stop();
 		boolean acted = playing || meal.phase() == PredatorFeedDriver.Phase.EATING;
 		if (carrying()) {
 			// A threat during the carry: it drops the kill where it stands, still its own.
@@ -426,6 +430,14 @@ public final class HuntDriver {
 		if (beaten()) {
 			rest(BEATEN);
 			reason = BEATEN;
+			return hunger;
+		}
+		if (waits.on()) {
+			LivingEntity back = waits.tick(routine.hunt().stalk().approach().name(), routine.hunt().stalk().approach().speed());
+			if (back != null) {
+				avoid.remove(back.getId());
+				nextLook = mob.tickCount;
+			}
 			return hunger;
 		}
 		// It looks on the animal's think, so before anything else that starts on one, such as fishing.
@@ -608,6 +620,9 @@ public final class HuntDriver {
 					newKill(true);
 				} else {
 					avoid.put(target.getId(), mob.tickCount + AVOID);
+					if (routine.ambushes() && routine.hunt().stalk() != null && waits.starts(target)) {
+						reason = "waits at the edge for the " + name(target);
+					}
 				}
 			}
 		}

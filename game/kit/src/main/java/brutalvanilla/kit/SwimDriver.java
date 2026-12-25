@@ -65,6 +65,10 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final double EYES_OUT = 1 / 16.0;
 	/** Blocks from a target that count as there. */
 	private static final double ARRIVED = 0.6;
+	/** Provisional: ticks below after which a diver that floats still between its swims goes up for that, breath or not. */
+	private static final int BELOW = 40 * SECOND;
+	/** So near the middle of the block it lies down on that it goes no nearer. */
+	private static final double CLOSE = 0.3;
 	/** Blocks from where it wants to get into the water that a path there may end. */
 	private static final double NEAR_LANDING = 1.5;
 	/** Points across a block that a swimmer heads for on its way into the water: the middle, then its sides. */
@@ -204,7 +208,14 @@ public final class SwimDriver implements AnimalRoutine {
 	private int nextChoice;
 	/** Until when it floats still after a wander. */
 	private int stillUntil;
+	/** When it was last at the surface. */
+	private int lastAfloat;
 	private String reason = "settling";
+	private final LyingPlace lying;
+	/** Where it settled for a place to lie, null for none yet. */
+	private @Nullable Vec3 settled;
+	/** The clip in which it looks up from its sleep on land, one that holds its head; null for a plan with none. */
+	private final @Nullable String looksUp;
 
 	/**
 	 * @param window the times of day of its rest ({@code time_is} in the rest's {@code starts}), {@link Gate#ANY} with
@@ -242,6 +253,12 @@ public final class SwimDriver implements AnimalRoutine {
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		glance = new Glance(mob);
 		turns = new HeadTurns(mob, routine.rest().action().clip(), seed);
+		lying = new LyingPlace(mob);
+		SwimRoutine.Ashore ashore = routine.rest().ashore();
+		looksUp = ashore == null || threats == null ? null : routine.pastimes().stream()
+				.filter(p -> p.at().equals(ashore.at()) && mob.rig().clip(p.action().clip()).hasLoop()
+						&& mob.rig().clip(p.action().clip()).claims().contains("head"))
+				.map(p -> p.action().clip()).findFirst().orElse(null);
 		tempt = routine.tempt().isEmpty() ? null : new Tempt(mob, routine.tempt());
 		recovery.tempt = tempt;
 		this.threats = threats == null ? null : new SwimThreats(threats, routine.young(), mob, recovery, random, turns);
@@ -651,7 +668,11 @@ public final class SwimDriver implements AnimalRoutine {
 			current = null;
 			nextChoice = 0;
 		}
-		if (mob.action() != null || --nextChoice > 0) {
+		if (mob.action() != null) {
+			lying.stop();
+			return;
+		}
+		if (lying.turns() || --nextChoice > 0) {
 			return;
 		}
 		nextChoice = THINK;
@@ -682,7 +703,7 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		boolean toBed = current == Choice.TO_BED;
 		if (target != null) {
-			if (current == Choice.WANDER && mob.tickCount < targetUntil && (horizontal(target) > ARRIVED
+			if (current == Choice.WANDER && comeTo == null && mob.tickCount < targetUntil && (horizontal(target) > ARRIVED
 					|| zone.equals("deep") && !routine.stayIn().contains(zone) && target.y > mob.getY() + IN_BLOCK
 							&& !mob.verticalCollision)) {
 				return;
@@ -708,7 +729,11 @@ public final class SwimDriver implements AnimalRoutine {
 				nextMeal = mob.tickCount + TRY_AGAIN;
 			}
 			if (current == Choice.ASHORE) {
-				boolean there = horizontal(target) <= ARRIVED && atRestPlace(mob.blockPosition());
+				boolean there = horizontal(target) <= ARRIVED && atRestPlace(mob.blockPosition())
+						&& (horizontal(target) <= CLOSE || liesHere() || stuck());
+				if (there) {
+					settled = mob.position();
+				}
 				if (!there && (going != null || routine.seeksPlace(tired, open)) && atRestPlace(BlockPos.containing(target))) {
 					if (stuck()) {
 						// Another place may be open, so it looks for one at once.
@@ -733,6 +758,11 @@ public final class SwimDriver implements AnimalRoutine {
 			boolean there = atRestPlace(mob.blockPosition());
 			going = null;
 			if (there) {
+				if (!mob.isInWater() && lying.turnsFirst(LyingPlace.inland(mob, mob.position()))) {
+					going = pastime;
+					nextChoice = 0;
+					return;
+				}
 				begin(pastime);
 				return;
 			}
@@ -783,6 +813,11 @@ public final class SwimDriver implements AnimalRoutine {
 						targetUntil = mob.tickCount + (int) (2 * (mob.getY() - bedY) / CLIMB) + SECOND;
 						return;
 					}
+					if (!mob.isInWater() && lying.turnsFirst(LyingPlace.inland(mob, mob.position()))) {
+						reason = "turns to lie down";
+						nextChoice = 0;
+						return;
+					}
 				}
 				current = decision.choice();
 				action = decision.action();
@@ -819,7 +854,7 @@ public final class SwimDriver implements AnimalRoutine {
 					if (horizontal(ambush) > ARRIVED) {
 						reason = "drifts towards prey on the bank";
 						current = Choice.WANDER;
-						target = ambush;
+						target = afloatAt(ambush);
 						targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
 					}
 					return;
@@ -836,6 +871,12 @@ public final class SwimDriver implements AnimalRoutine {
 				}
 				current = Choice.WANDER;
 				target = new Vec3(to[0], to[1], to[2]);
+				if (afloat()) {
+					lastAfloat = mob.tickCount;
+				} else if (routine.pause() != null && routine.dives() && !routine.gills()
+						&& mob.tickCount - lastAfloat > BELOW) {
+					target = afloatAt(target);
+				}
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
 			}
 			case TO_BED, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT -> throw new IllegalStateException("the driver's own");
@@ -886,7 +927,7 @@ public final class SwimDriver implements AnimalRoutine {
 			if (mob.tickCount < nextShore) {
 				return false;
 			}
-			shore = nearestOnLand(pos -> atPlace(pos, at) && !inVain(noShore, pos));
+			shore = nearestToLie(at);
 			if (shore == null) {
 				nextShore = mob.tickCount + LOOK_AGAIN;
 				return false;
@@ -1510,6 +1551,11 @@ public final class SwimDriver implements AnimalRoutine {
 		return water(mob.level(), pos) && mob.level().getBlockState(pos.above()).isAir();
 	}
 
+	/** That place at the height it floats at. */
+	private Vec3 afloatAt(Vec3 at) {
+		return new Vec3(at.x, floatY(mob, routine.gills()), at.z);
+	}
+
 	/** Whether it is up at the surface. */
 	private boolean afloat() {
 		return mob.getY() > floatY(mob, routine.gills()) - IN_BLOCK;
@@ -1547,6 +1593,11 @@ public final class SwimDriver implements AnimalRoutine {
 				&& turns.turn() == mob.action().name().equals(action.clip());
 	}
 
+	/** Whether it has its head up in its sleep on land. */
+	private boolean looksUp() {
+		return mob.action() != null && mob.action().name().equals(looksUp);
+	}
+
 	/** A bout under way: ended when its routine says so, or at the end of its hold. */
 	private void hold(double tired, boolean open, String zone) {
 		if (current == Choice.PASTIME) {
@@ -1564,7 +1615,7 @@ public final class SwimDriver implements AnimalRoutine {
 		if (current == Choice.REST && (mob.isHeld() || rest.hurry())) {
 			String woken = recovery.woken();
 			if (woken == null && threats != null && mob.thinks()) {
-				woken = threats.wakes();
+				woken = threats.wakes(looksUp());
 			}
 			if (woken != null) {
 				reason = woken;
@@ -1575,6 +1626,10 @@ public final class SwimDriver implements AnimalRoutine {
 				}
 				return;
 			}
+		}
+		if (current == Choice.REST && looksUp != null && !mob.isInWater() && mob.isHeld() && !mob.hasWaiting()
+				&& turns.turn() == looksUp()) {
+			mob.start(turns.turn() ? rest.action().clip() : looksUp);
 		}
 		if (!mob.isHeld() && !bites()) {
 			return;
@@ -1898,18 +1953,43 @@ public final class SwimDriver implements AnimalRoutine {
 		if (!routine.seeksPlace(tired, open)) {
 			return SwimRoutine.Place.NONE;
 		}
-		if (atRestPlace(mob.blockPosition())) {
+		boolean here = atRestPlace(mob.blockPosition());
+		if (here && (settled != null && horizontal(settled) <= ARRIVED || mob.tickCount < nextShore || liesHere())) {
 			return SwimRoutine.Place.HERE;
 		}
 		if (mob.tickCount < nextShore) {
 			return SwimRoutine.Place.NONE;
 		}
-		shore = nearestOnLand(pos -> atRestPlace(pos) && !inVain(noShore, pos));
+		shore = here ? nearestOnLand(pos -> liesAt(pos, routine.rest().ashore().at()) && !inVain(noShore, pos))
+				: nearestToLie(routine.rest().ashore().at());
 		if (shore == null) {
 			nextShore = mob.tickCount + LOOK_AGAIN;
-			return SwimRoutine.Place.NONE;
+			settled = here ? mob.position() : null;
+			return here ? SwimRoutine.Place.HERE : SwimRoutine.Place.NONE;
 		}
 		return SwimRoutine.Place.IN_REACH;
+	}
+
+	/** The nearest block of this place on land where it lies well ({@link #liesAt}), else the nearest of any; null with none. */
+	private @Nullable BlockPos nearestToLie(GroundRestPlace at) {
+		BlockPos best = nearestOnLand(pos -> liesAt(pos, at) && !inVain(noShore, pos));
+		return best != null ? best : nearestOnLand(pos -> atPlace(pos, at) && !inVain(noShore, pos));
+	}
+
+	/** Whether it lies well on this block: all its length on dry ground and, for one with threats, by the water. */
+	private boolean liesAt(BlockPos pos, GroundRestPlace at) {
+		return atPlace(pos, at) && liesWell(Vec3.atBottomCenterOf(pos), at);
+	}
+
+	/** The same, where it is. */
+	private boolean liesHere() {
+		return liesWell(mob.position(), going != null ? going.at() : routine.rest().ashore().at());
+	}
+
+	private boolean liesWell(Vec3 feet, GroundRestPlace at) {
+		boolean slidesIn = threats != null && (at.place() == null || at.place().equals("bank"));
+		return (!slidesIn || LyingPlace.byWater(mob, feet))
+				&& LyingPlace.way(mob, feet, LyingPlace.inland(mob, feet)) != null;
 	}
 
 	/** Whether a dry block is its rest's place on land, or the place of the pastime it is on its way to. */

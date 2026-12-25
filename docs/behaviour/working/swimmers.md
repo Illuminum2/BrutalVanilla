@@ -120,6 +120,11 @@ on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
 to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
 land, it goes back into the water.
 
+One with threats takes a place by the water, within a block of its own length, so that it slides in at once, and turns
+its head to the land before it lies down. Asleep there it lifts its head in turns, 4 to 8 s after every 8 to 20
+(`HeadTurns`), in the clip of a pastime ashore that holds its head (the seal's basking), and sees and minds what it
+would awake. Nowhere does an animal [lie over the water](ground-and-water.md#lying-by-the-water).
+
 ## Threats
 
 What counts as a threat is [as on the ground](hunting.md#stalking-and-being-seen):
