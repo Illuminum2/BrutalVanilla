@@ -19,6 +19,16 @@ import org.jspecify.annotations.Nullable;
 public record Approach(List<Point> way, boolean walked, String reason) {
 	/** The sides looked at, all round, and the half of them it goes to by either way round. */
 	private static final int SIDES = 16, HALF = SIDES / 2;
+	/** The cosine and the sine of the angle between two sides, by how many they are apart. */
+	private static final double[] COS = new double[SIDES], SIN = new double[SIDES];
+
+	static {
+		for (int i = 0; i < SIDES; i++) {
+			COS[i] = Math.cos(i * 2 * Math.PI / SIDES);
+			SIN[i] = Math.sin(i * 2 * Math.PI / SIDES);
+		}
+	}
+
 	/** How far outside its strike it goes round, at the least and at the most. */
 	private static final double KEEPS_OFF = 1.5, WIDEST = 5;
 	/** Blocks behind the prey it needs to stop, and the fewest it takes. */
@@ -29,7 +39,7 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 	/** {@link #BEHIND} of prey that fights back, for which it goes round on level ground too. */
 	private static final double OUT_OF_ITS_REACH = 0.6;
 	/** Blocks of its prey's run that are looked at. */
-	private static final double RUN = 12;
+	private static final double RUN = 11;
 	/** How well its prey gets on where it reaches its refuge, 1 on level ground, and what it gains down a slope of one in one. */
 	private static final double SAFE = 1.3, DOWNHILL = 0.06;
 	/** The sine of the angle between hunter and water from which its prey still gets past it, as {@link Escape} has it. */
@@ -91,6 +101,8 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 		private final double behind;
 		/** Where the prey would get to from the middle towards each point. */
 		private final Run[] runs = new Run[SIDES];
+		/** Which of them it takes when it is struck from each side. */
+		private final Run[] flees = new Run[SIDES];
 		private final boolean hasRefuge;
 
 		Ring(Terrain terrain, Hunter hunter, Prey prey) {
@@ -112,6 +124,7 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 				double angle = first + i * 2 * Math.PI / SIDES;
 				points[i] = at(Math.cos(angle), Math.sin(angle), radius);
 				hidden[i] = hides(points[i]);
+				flees[i] = flees(i);
 			}
 			behind = prey.fights ? OUT_OF_ITS_REACH : BEHIND;
 		}
@@ -134,8 +147,9 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 			Run best = null;
 			double most = Double.NEGATIVE_INFINITY;
 			for (int i = 0; i < SIDES; i++) {
-				double off = (side + HALF - i) * 2 * Math.PI / SIDES, away = Math.cos(off);
-				boolean passes = away >= -0.01 || runs[i].water && Math.abs(Math.sin(off)) > PASSES;
+				int apart = Math.floorMod(side + HALF - i, SIDES);
+				double away = COS[apart];
+				boolean passes = away >= -0.01 || runs[i].water && Math.abs(SIN[apart]) > PASSES;
 				if (passes && Escape.AWAY * away + runs[i].likes > most) {
 					most = Escape.AWAY * away + runs[i].likes;
 					best = runs[i];
@@ -146,7 +160,7 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 
 		/** What its prey's run from there is worth to the hunter: 0 for one over level ground, below that into its refuge. */
 		private double slowRun(int side) {
-			return SLOW_RUN * (1 - flees(side).gets);
+			return SLOW_RUN * (1 - flees[side].gets);
 		}
 
 		@Nullable Approach best(@Nullable Approach last) {
@@ -259,7 +273,7 @@ public record Approach(List<Point> way, boolean walked, String reason) {
 		/** @param stops whether the straight way would not get there, or over the edge */
 		private String reason(int side, boolean stops) {
 			var why = new ArrayList<String>();
-			Run away = flees(side);
+			Run away = flees[side];
 			if (hasRefuge && !away.refuge) {
 				why.add("from between it and its refuge");
 			} else if (slowRun(side) > CLEARLY_SLOW) {
