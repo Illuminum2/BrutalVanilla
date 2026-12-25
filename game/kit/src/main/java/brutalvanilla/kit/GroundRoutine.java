@@ -1130,7 +1130,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		// A flight owns the mob; a sleeper is not calm once woken, by the threat responses' own rule.
 		if (air != null && air.tick(threat, response == null && (rut == null || !rut.fighting()),
-				restsFirst(now) || hunting() ? 0 : hunger, plan.restsFirst(hunger, tired, now), this::makeWay)) {
+				restsFirst(now) || hunting() ? 0 : hunger, () -> hungry(now),
+				plan.restsFirst(hunger, tired, now), this::makeWay)) {
 			return;
 		}
 		LivingEntity hurtOwner = owned != null && mob.thinks() ? owned.attacker() : null;

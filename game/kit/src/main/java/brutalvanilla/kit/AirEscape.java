@@ -3,6 +3,7 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
@@ -11,8 +12,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,8 +33,9 @@ import org.jspecify.annotations.Nullable;
  * Server-side, the short flights of an animal that otherwise lives on the ground: away from a threat, to where it feeds,
  * now and then, or a patrol ({@code soar}): it glides a ring round its spawn point and lands again.
  * It picks a landing point, has its {@link Wings} fly there and hands the animal back to {@link GroundRoutine}. It takes
- * off only with open air out of where it stands, over to that point and down to it. No plan says how a bird that fled into a tree or onto a rock gets down again, and the ground
- * routine cannot walk off one, so once calm it flies back to the ground (provisional). One whose rest place is a roost
+ * off only with open air out of where it stands, over to that point and down to it. The ground routine cannot walk off a tree or a rock,
+ * so once calm it flies back to the ground, near by and at a glide (provisional: no plan says how). One whose plan flies
+ * into trees now and then lives up there: it stays until it hungers. One whose rest place is a roost
  * also flies up to it ({@link #toRoost}) and stays there while it wants its rest.
  */
 public final class AirEscape {
@@ -118,6 +122,14 @@ public final class AirEscape {
 	private static final List<BlockPos> COLUMNS = BlockPos.betweenClosedStream(-(int) NEAR, 0, -(int) NEAR, (int) NEAR, 0,
 			(int) NEAR).map(BlockPos::immutable).sorted(Comparator.comparingDouble(at -> at.distSqr(BlockPos.ZERO))).toList();
 	private static final double NO_FOOT = Double.MAX_VALUE;
+	/** Blocks it goes over the ground for each it comes down, to need no circle. */
+	private static final double GLIDES = 3;
+	/** Turning right round to a place to come down to weighs as much as one this share further from a straight glide. */
+	private static final double TURNS = 0.5;
+	/** A side way out of or in to a place under a crown: so many blocks off and up. */
+	private static final double OUT = 6, OUT_UP = 3;
+	/** Blocks under the top of a crown in which it looks for a bough. */
+	private static final int BOUGHS = 12;
 
 	private final List<Flight> flights;
 	private final AnimatedMob mob;
@@ -125,12 +137,18 @@ public final class AirEscape {
 	private final Random random;
 	private final double alarmRange;
 	private final boolean roosts;
+	/** Its plan flies into trees now and then: it stays up there when calm. */
+	private final boolean livesInTrees;
 	private @Nullable Flight flying;
+	/** Which roosts suit it on its flight up to one, until it has looked for another once; else null. */
+	private @Nullable Predicate<BlockPos> roosting;
 	/** Where it lands, null while it soars or has yet to find a place. */
 	private @Nullable Vec3 landing;
 	private boolean fleeing;
 	private int wait;
 	private int nextLook;
+	/** When its next flight now and then is due: drawn ahead, as it may be free of all else for a tick at a time only. */
+	private int nextAbout;
 	private int nextRoost;
 	private int answeredHit = -1;
 	/** It came down since {@link #foot} last found that it can walk off; so at first, as a saved one may stand anywhere. */
@@ -152,6 +170,8 @@ public final class AirEscape {
 		this.alarmRange = alarmRange;
 		home = mob.isNoGravity() ? below() : mob.position();
 		this.roosts = roosts;
+		livesInTrees = flights.stream().anyMatch(f -> f.minutes > 0 && f.intoTree);
+		drawAbout();
 		// The flight is not saved, but that it had no gravity is: one loaded aloft comes down where it is.
 		if (mob.isNoGravity() && !flights.isEmpty()) {
 			flying = flights.getFirst();
@@ -187,9 +207,17 @@ public final class AirEscape {
 
 	private void landed() {
 		flying = null;
+		roosting = null;
 		reason = null;
 		landed = true;
 		nextPatrol = mob.tickCount + PAUSE;
+		drawAbout();
+	}
+
+	/** Draws when it next flies now and then: at any time alike, so often on average as its plan says. */
+	private void drawAbout() {
+		flights.stream().filter(f -> f.minutes > 0).findFirst().ifPresent(f -> nextAbout = mob.tickCount
+				+ (int) (-Math.log(1 - random.nextDouble()) * f.minutes * 60 * SECOND));
 	}
 
 	/** Whether it glides its ring, when the routine goes on sensing threats for it. */
@@ -232,18 +260,29 @@ public final class AirEscape {
 			return false;
 		}
 		nextRoost = mob.tickCount + LOOK;
-		Map<Double, Boolean> rises = new HashMap<>();
-		Vec3 up = COLUMNS.stream().map(at -> landingAt(mob.getX() + at.getX(), mob.getZ() + at.getZ(), true))
-				.filter(to -> to != null && to.distanceTo(mob.position()) <= flight.max)
-				.filter(to -> roost(BlockPos.containing(to)) && suits.test(BlockPos.containing(to)))
-				.limit(ROOSTS).map(to -> way(to, rises)).filter(Objects::nonNull).findFirst().orElse(null);
+		Vec3 up = findRoost(flight, suits);
 		if (up == null) {
 			return false;
 		}
 		makeWay.run();
 		takeOff(unhurried(flight), up, false);
+		roosting = suits;
 		reason = flight.name + ": " + why + ", up to its roost";
 		return true;
+	}
+
+	private @Nullable Vec3 findRoost(Flight flight, Predicate<BlockPos> suits) {
+		Map<Double, Optional<Vec3>> rises = new HashMap<>();
+		return COLUMNS.stream().map(at -> landingAt(mob.getX() + at.getX(), mob.getZ() + at.getZ(), true))
+				.filter(to -> to != null && to.distanceTo(mob.position()) <= flight.max)
+				.filter(to -> roost(BlockPos.containing(to)) && suits.test(BlockPos.containing(to)))
+				.limit(ROOSTS).filter(to -> !taken(to, true)).map(to -> up(to, rises)).filter(Objects::nonNull).findFirst().orElse(null);
+	}
+
+	/** The way up to a roost: from the ground at a flutter if it is close, else as to any place. */
+	private @Nullable Vec3 up(Vec3 to, Map<Double, Optional<Vec3>> rises) {
+		Wings wings = mob.wings();
+		return flying != null || !wings.isCloseUnder(to) ? way(to, rises) : wings.fluttersTo(to) ? to : null;
 	}
 
 	/**
@@ -252,11 +291,12 @@ public final class AirEscape {
 	 * @param threat  the threat the routine last sensed, null with none
 	 * @param calm    it answers no threat: a sleeper the routine has not woken is calm
 	 * @param hunger  what it may fly to its feed for, 0 while something else comes first
+	 * @param hungers whether it wants food now, which brings one that lives in trees down
 	 * @param rests   it wants its rest more than its food, so it stays on its roost
 	 * @param makeWay drops what it does on the ground, before it takes off
 	 */
-	public boolean tick(@Nullable LivingEntity threat, boolean calm, double hunger, boolean rests,
-			Runnable makeWay) {
+	public boolean tick(@Nullable LivingEntity threat, boolean calm, double hunger, BooleanSupplier hungers,
+			boolean rests, Runnable makeWay) {
 		if (!mob.isAlive()) {
 			if (flying != null) {
 				stop();
@@ -278,6 +318,7 @@ public final class AirEscape {
 		Flight flight;
 		Vec3 danger = null;
 		double below = NO_FOOT;
+		boolean down = false;
 		String why;
 		if (!calm) {
 			if (threat == null || !threat.isAlive()) {
@@ -296,22 +337,26 @@ public final class AirEscape {
 			return false;
 		} else if ((flight = toFeed(hunger)) != null) {
 			why = flight.name + ": hungry";
-		} else if (perched(rests)) {
+		} else if (!(livesInTrees && inTree() && !hungers.getAsBoolean()) && perched(rests)) {
+			down = true;
 			flight = unhurried(flights.stream().filter(Flight::intoTree).findFirst().orElseGet(flights::getFirst));
 			why = flight.name + ": calm, back to the ground";
-		} else if (!flights.isEmpty() && (below = foot(rests)) < NO_FOOT) {
+		} else if (!(livesInTrees && inTree()) && !flights.isEmpty() && (below = foot(rests)) < NO_FOOT) {
+			down = true;
 			flight = unhurried(flights.getFirst());
 			why = flight.name + ": calm, down from where it cannot walk off";
 		} else {
-			flight = flights.stream().filter(f -> f.minutes > 0
-					&& random.nextDouble() < 1 / (f.minutes * 60 * SECOND)).findFirst().orElse(null);
+			flight = mob.tickCount < nextAbout || hungers.getAsBoolean() ? null
+					: flights.stream().filter(f -> f.minutes > 0).findFirst().orElse(null);
 			if (flight == null) {
 				return false;
 			}
+			// If it finds no place now, it looks again after a while.
+			nextAbout = mob.tickCount + LOOK;
 			why = flight.name + ": now and then";
 		}
 		Vec3 found = flight.zone != null ? findZone(flight) : danger != null ? find(flight, danger)
-				: flight.minutes > 0 ? findPlanned(flight, null, below) : findDown(flight, below);
+				: down ? findDown(flight, below) : findPlanned(flight, null, below);
 		if (found == null) {
 			reason = why + ", but no landing point";
 			wait = THINK;
@@ -369,7 +414,7 @@ public final class AirEscape {
 		Wings wings = mob.wings();
 		boolean soars = patrolling() && --patrolLeft > 0;
 		if (!soars && landing == null && mob.thinks()) {
-			landing = find(flying, null);
+			landing = findAgain();
 			if (landing == null) {
 				landing = wings.groundAhead();
 			}
@@ -391,11 +436,26 @@ public final class AirEscape {
 		}
 	}
 
+	/** From the air, where it lands instead: at another roost if it was on its way to one, else near by. */
+	private @Nullable Vec3 findAgain() {
+		Predicate<BlockPos> suits = roosting;
+		roosting = null;
+		Vec3 roost = suits == null ? null : findRoost(flying, suits);
+		Vec3 tree = roost == null && flying.intoTree ? findPlanned(flying, null, NO_FOOT) : roost;
+		return tree == null ? findDown(unhurried(flying), NO_FOOT) : tree;
+	}
+
 	/** Whether another stands where it would land, or one that has the first claim comes down there. */
 	private boolean taken(Vec3 at) {
+		return taken(at, false);
+	}
+
+	/** @param claimed whether any other on its way there has the claim, as when this one has yet to set out */
+	private boolean taken(Vec3 at, boolean claimed) {
 		var body = mob.getBoundingBox().move(at.subtract(mob.position()));
 		return !mob.level().getEntitiesOfClass(AnimatedMob.class, body.inflate(SEES_LANDING), o -> o != mob && o.isAlive()
-				&& (o.isNoGravity() ? o.getId() < mob.getId() && o.landsAt(at) : o.getBoundingBox().intersects(body))).isEmpty();
+				&& ((claimed || o.getId() < mob.getId()) && o.landsAt(at)
+						|| !o.isNoGravity() && o.getBoundingBox().intersects(body))).isEmpty();
 	}
 
 	/** The nearest free landing point next to a taken one, on the same crown or ground; null with none. */
@@ -412,9 +472,9 @@ public final class AirEscape {
 	 * From a threat, one nearer than {@code min} is better than none ({@link #findNearer}).
 	 * shortcut: samples bearings and distances rather than every block, so a lone small tree may be missed.
 	 */
-	private @Nullable Vec3 find(Flight flight, @Nullable Vec3 danger) {
+	private @Nullable Vec3 find(Flight flight, Vec3 danger) {
 		Vec3 planned = findPlanned(flight, danger, NO_FOOT);
-		return planned == null && danger != null ? findNearer(flight, danger) : planned;
+		return planned == null ? findNearer(flight, danger) : planned;
 	}
 
 	/**
@@ -424,7 +484,7 @@ public final class AirEscape {
 	private @Nullable Vec3 findNearer(Flight flight, Vec3 danger) {
 		Vec3 from = mob.position();
 		double away = Math.atan2(from.z - danger.z, from.x - danger.x);
-		Map<Double, Boolean> rises = new HashMap<>();
+		Map<Double, Optional<Vec3>> rises = new HashMap<>();
 		for (double d = flight.min - 1; d >= LEAST; d--) {
 			for (double turn : AWAY) {
 				double angle = away + Math.toRadians(turn);
@@ -446,14 +506,33 @@ public final class AirEscape {
 	}
 
 	/** The way there if it leads further from the threat, else null. */
-	private @Nullable Vec3 away(Vec3 to, Vec3 danger, Map<Double, Boolean> rises) {
+	private @Nullable Vec3 away(Vec3 to, Vec3 danger, Map<Double, Optional<Vec3>> rises) {
 		return across(to, danger) <= across(mob.position(), danger) ? null : way(to, rises);
 	}
 
-	/** The ground near it to come down to, else any its flight reaches. */
+	/** The ground near it that it glides down to with the least turning, else any its flight reaches. */
 	private @Nullable Vec3 findDown(Flight flight, double below) {
-		Vec3 near = findPlanned(flight, null, below, Math.min(flight.max, NEAR));
+		Vec3 from = mob.position();
+		List<Vec3> spots = new ArrayList<>();
+		for (int i = 0; i < 16; i++) {
+			double angle = i * Math.PI / 8;
+			for (double d = flight.min; d <= NEAR; d++) {
+				Vec3 to = landingAt(from.x + Math.cos(angle) * d, from.z + Math.sin(angle) * d, false);
+				if (to != null && to.y < below) {
+					spots.add(to);
+				}
+			}
+		}
+		spots.sort(Comparator.comparingDouble(to -> offGlide(to)));
+		Map<Double, Optional<Vec3>> rises = new HashMap<>();
+		Vec3 near = spots.stream().map(to -> way(to, rises)).filter(Objects::nonNull).findFirst().orElse(null);
 		return near == null && flight.max > NEAR ? findPlanned(flight, null, below, flight.max) : near;
+	}
+
+	/** How little a place suits a glide straight ahead down to it. */
+	private double offGlide(Vec3 to) {
+		double glide = Math.max(GLIDES * (mob.getY() - to.y), 1);
+		return Math.abs(across(mob.position(), to) - glide) / glide + TURNS * Math.abs(mob.wings().off(to)) / Math.PI;
 	}
 
 	private @Nullable Vec3 findPlanned(Flight flight, @Nullable Vec3 danger, double below) {
@@ -476,13 +555,18 @@ public final class AirEscape {
 		int count = (int) ((max - flight.min) / step) + 1;
 		int first = random.nextInt(count);
 		// The air over it is the same for every landing point with that crossing height.
-		Map<Double, Boolean> rises = new HashMap<>();
-		for (boolean trees : flight.intoTree ? new boolean[] {true, false} : new boolean[] {false}) {
+		Map<Double, Optional<Vec3>> rises = new HashMap<>();
+		// One that lives in the trees does not go down for want of another tree.
+		boolean stays = flying == null && danger == null && flight.minutes > 0 && inTree();
+		for (boolean trees : flight.intoTree ? stays ? new boolean[] {true} : new boolean[] {true, false}
+				: new boolean[] {false}) {
 			for (double turn : turns) {
 				double angle = Math.toRadians(away + turn);
 				for (int i = 0; i < count; i++) {
 					double d = flight.min + (first + i) % count * step;
-					Vec3 to = landingAt(from.x + Math.cos(angle) * d, from.z + Math.sin(angle) * d, trees);
+					double x = from.x + Math.cos(angle) * d, z = from.z + Math.sin(angle) * d;
+					Vec3 bough = trees && random.nextBoolean() ? bough(x, z) : null;
+					Vec3 to = bough == null ? landingAt(x, z, trees) : bough;
 					if (to == null || to.y >= below || danger != null && across(to, danger) <= across(from, danger)) {
 						continue;
 					}
@@ -523,7 +607,7 @@ public final class AirEscape {
 		Vec3 from = mob.position();
 		Level level = mob.level();
 		double turn = random.nextDouble() * Math.PI / 8;
-		Map<Double, Boolean> rises = new HashMap<>();
+		Map<Double, Optional<Vec3>> rises = new HashMap<>();
 		for (double d = flight.min; d <= flight.max; d++) {
 			for (int i = 0; i < 16; i++) {
 				double angle = turn + i * Math.PI / 8;
@@ -545,15 +629,33 @@ public final class AirEscape {
 
 	/**
 	 * The landing point if there is open air up out of here, across and down to it, else null. Its {@link Wings} find
-	 * their own way through that air. {@code rises}: the heights above it already looked at.
+	 * their own way through that air. {@code rises}: where it comes out at the heights above it already looked at.
 	 */
-	private @Nullable Vec3 way(Vec3 to, Map<Double, Boolean> rises) {
+	private @Nullable Vec3 way(Vec3 to, Map<Double, Optional<Vec3>> rises) {
 		Vec3 from = mob.position();
 		for (double lift : LIFTS) {
 			double cruise = Math.max(from.y, to.y) + lift;
-			Vec3 up = new Vec3(from.x, cruise, from.z), over = new Vec3(to.x, cruise, to.z);
-			if (rises.computeIfAbsent(cruise, height -> clear(from, up)) && clear(over, to) && clear(up, over)) {
+			Vec3 up = rises.computeIfAbsent(cruise, height -> Optional.ofNullable(open(from, height))).orElse(null);
+			Vec3 over = up == null ? null : open(to, cruise);
+			if (over != null && clear(up, over)) {
 				return to;
+			}
+		}
+		return null;
+	}
+
+	/** At that height, the open air straight above a place or, under a crown, a little to a side of it; null with none. */
+	private @Nullable Vec3 open(Vec3 place, double height) {
+		Vec3 above = new Vec3(place.x, height, place.z);
+		if (clear(place, above)) {
+			return above;
+		}
+		for (int i = 0; i < 8; i++) {
+			double side = i * Math.PI / 4;
+			Vec3 out = place.add(Math.cos(side) * OUT, OUT_UP, Math.sin(side) * OUT);
+			Vec3 over = new Vec3(out.x, Math.max(height, out.y), out.z);
+			if (clear(place, out) && clear(out, over)) {
+				return over;
 			}
 		}
 		return null;
@@ -573,6 +675,25 @@ public final class AirEscape {
 		boolean fits = tree ? wood || roost(feet)
 				: !wood && below.isFaceSturdy(level, feet.below(), Direction.UP);
 		return fits ? Vec3.atBottomCenterOf(feet) : null;
+	}
+
+	/** The highest bough or tier of leaves under the top of this column's crown that it fits on; null with none. */
+	private @Nullable Vec3 bough(double x, double z) {
+		Vec3 top = landingAt(x, z, true);
+		if (top == null) {
+			return null;
+		}
+		BlockPos feet = BlockPos.containing(top);
+		for (int down = 2; down <= BOUGHS; down++) {
+			BlockPos at = feet.below(down);
+			BlockState below = mob.level().getBlockState(at.below());
+			Vec3 to = Vec3.atBottomCenterOf(at);
+			if ((below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS)) && mob.level().getFluidState(at).isEmpty()
+					&& clear(to, to)) {
+				return to;
+			}
+		}
+		return null;
 	}
 
 	/** Ground in this column at about its own height, with something above it that hides it from the sky; null if none. */
@@ -600,12 +721,21 @@ public final class AirEscape {
 	 * leaves are a tree to it. A low roost it walked up to it also walks down from.
 	 */
 	private boolean perched(boolean rests) {
-		// Snow or the lab's carpet may lie on the crown.
-		BlockPos on = mob.getOnPos();
-		BlockState below = mob.level().getBlockState(on.equals(mob.blockPosition()) ? on.below() : on);
+		BlockState below = standsOn();
 		boolean trees = flights.stream().anyMatch(Flight::intoTree);
 		return (below.is(BlockTags.LEAVES) && (trees || roosts && !flights.isEmpty()) || below.is(BlockTags.LOGS) && trees)
 				&& !(roost(mob.blockPosition()) && (rests || !roosts || walksDown()));
+	}
+
+	private boolean inTree() {
+		BlockState below = standsOn();
+		return below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS);
+	}
+
+	/** What it stands on: snow or the lab's carpet may lie on a crown. */
+	private BlockState standsOn() {
+		BlockPos on = mob.getOnPos();
+		return mob.level().getBlockState(on.equals(mob.blockPosition()) ? on.below() : on);
 	}
 
 	/** A few steps of a block take it from the tree it is on to the ground. */

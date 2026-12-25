@@ -6,8 +6,7 @@ import math
 
 import ground_time
 
-FLEE_KEYS = {"template", "starts", "leave", "move", "arrive", "into", "distance", "sends"}
-FLY_TO_KEYS = FLEE_KEYS - {"into"}
+FLIGHT_KEYS = {"template", "starts", "leave", "move", "arrive", "into", "distance", "sends"}
 SOAR_KEYS = {"template", "starts", "move", "height", "time"}
 # Blocks a patrol lands within; with its ring of 16 it stays within a wander's 32. Provisional: soar gives no range.
 LANDING = (1, 16)
@@ -74,7 +73,7 @@ def flights(plan, behaviours, templates, clips):
         kind = b.get("template")
         if kind == "soar" and (patrol := _patrol(name, b, speeds, templates[kind]["numbers"])):
             out[name] = patrol
-        if kind not in ("flee", "fly_to") or b.keys() - (FLEE_KEYS if kind == "flee" else FLY_TO_KEYS):
+        if kind not in ("flee", "fly_to") or b.keys() - FLIGHT_KEYS:
             continue
         gait = b.get("move", {}).get("gait")
         actions = [b[slot].get("action") if slot in b else None for slot in ("leave", "arrive")]

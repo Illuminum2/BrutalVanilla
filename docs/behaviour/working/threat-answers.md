@@ -50,8 +50,11 @@ takes over from it. It is not for a young one, and no patrol starts within
 The ring does not follow the shore.
 It plays `leave`, flies without gravity up, across and down to a point
 `distance` off and further from the threat, plays `arrive`, and watches as
-after a run. A flight `into` a tree takes a treetop or a roost in reach,
-else ground. It starts only when the whole way is clear. With no such point
+after a run. A flight `into` a tree takes a treetop, a bough or
+tier of leaves up to 12 blocks below it, or a roost in reach, else ground.
+It starts only when the whole way is clear; from or to a place under a crown
+the way may lead out to a side; up to a perch close above it, it
+[flutters](home-rest-and-time.md#rest-and-waking) instead. With no such point
 `distance` off (a small island, a clearing, below a closed canopy) it takes
 the farthest one it can reach short of that, at least 4 blocks off and also
 on the ground below the canopy (provisional); with none of those it stays
@@ -59,7 +62,14 @@ and says there is no landing point. Once calm, a bird left in a tree (not
 on a roost it wants to [rest on](home-rest-and-time.md#rest-and-waking)) flies
 back down, and so does one on a rock or another small
 height that it cannot walk or swim off, with none of its marked places on
-it; no plan says so yet. A flight by air comes
+it; no plan says so yet. It takes the ground near by that it glides down to
+with the least turning, at 3 blocks over the ground for each one down. One
+whose `fly_to` goes `into` a tree `now_and_then` (the parrot's `fly_about`)
+lives up there: it flies from crown to crown and comes down when it wants
+food, not for want of another tree. When its next such flight is due is drawn
+ahead: between two actions it may be free for a tick only. If its landing place is taken or it cannot get to it, it picks anew
+from the air: on its way to a roost another roost once, then a tree if it
+flies into trees, else the ground near by. A flight by air comes
 before every other response, so a plan with a `warn` or `defend` beside it,
 or a refuge on foot, is deferred. Of a flee's `distance` range on foot it
 runs to the most.

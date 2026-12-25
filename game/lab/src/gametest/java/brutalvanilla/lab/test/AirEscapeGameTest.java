@@ -39,6 +39,9 @@ public final class AirEscapeGameTest {
 	private static final long NOON = 6000, NIGHT = 16000, MORNING = 1000;
 	private static final GroundPlan PARROT = ParrotPlan.PLAN.flying(List.of(
 			new AirEscape.Flight("flee", "fly", 8.7F, 8, 12, true, 6, 100, 0, false, false)));
+	/** It flies from crown to crown now and then, sooner and less far than its plan's. */
+	private static final GroundPlan PARROT_IN_CROWNS = ParrotPlan.PLAN.flying(List.of(
+			new AirEscape.Flight("fly_about", "fly", 8.7F, 6, 24, true, 0, 0, 0.02, false, false)));
 	/** The gull's patrol, lower and shorter, and its flee, shortened to fit the pad. */
 	private static final GroundPlan GULL = EuropeanHerringGullPlan.PLAN.flying(List.of(
 			new AirEscape.Flight("patrol_shore", "glide", 6.5F, 1, 16, false, 0, 0, 0, false, false)
@@ -92,7 +95,59 @@ public final class AirEscapeGameTest {
 				.thenSucceed();
 	}
 
-	/** On a rock too steep to walk down: calm, it flies down, also the ones that never fly into a tree. */
+	/**
+	 * Calm, it flies from tree to tree and lands in them, on top as well as on a bough below, and it comes down when it
+	 * hungers.
+	 */
+	@GameTest(structure = PAD, maxTicks = 6000, padding = 48, skyAccess = true)
+	public void aParrotLivesInTheCrowns(GameTestHelper helper) {
+		Walls.open(helper);
+		Grazer parrot = bird(helper, Species.PARROT);
+		parrot.getRandom().setSeed(helper.getLevel().getRandom().nextLong());
+		double grass = parrot.getY();
+		int bough = 6, top = 11;
+		for (int x : new int[] {10, 30}) {
+			for (BlockPos pos : BlockPos.betweenClosed(x - 2, FLOOR_Y + bough, 18, x + 2, FLOOR_Y + top, 22)) {
+				if (pos.getY() == FLOOR_Y + bough || pos.getY() == FLOOR_Y + top) {
+					helper.setBlock(pos, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+				}
+			}
+			for (int y = FLOOR_Y + 1; y < FLOOR_Y + top; y++) {
+				helper.setBlock(x, y, 20, Blocks.OAK_LOG);
+			}
+		}
+		parrot.snapTo(helper.absoluteVec(new Vec3(10.5, FLOOR_Y + top + 1, 20.5)));
+		GroundRoutine routine = new GroundRoutine(PARROT_IN_CROWNS, parrot, Marks.SITE,
+				helper.getLevel().getRandom().nextLong());
+		routine.drives(0, 0, false);
+		boolean[] aloft = {false}, on = {false, false}, hungry = {false};
+		int[] landings = {0};
+		var seen = new ArrayList<String>();
+		helper.onEachTick(() -> {
+			routine.drives(hungry[0] ? 0.9 : 0, 0, false);
+			routine.tick(NOON);
+			if (aloft[0] && !parrot.isNoGravity()) {
+				double up = parrot.getY() - grass;
+				landings[0]++;
+				helper.assertTrue(hungry[0] || up > bough - 1.5, "landed " + up + " up, not in a tree");
+				on[up > bough + 1.5 ? 0 : 1] = true;
+			}
+			aloft[0] = parrot.isNoGravity();
+			String does = routine.behaviour() + ": " + routine.reason();
+			if (seen.isEmpty() || !seen.getLast().startsWith(does)) {
+				seen.add(does + " at " + helper.relativeVec(parrot.position()));
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(on[0] && on[1] && landings[0] >= 3,
+						"top " + on[0] + ", bough " + on[1] + " after " + landings[0] + ": " + seen))
+				.thenExecute(() -> hungry[0] = true)
+				.thenWaitUntil(() -> helper.assertTrue(!parrot.isNoGravity() && parrot.getY() < grass + 0.5,
+						"not down, at " + parrot.position() + ": " + routine.reason()))
+				.thenSucceed();
+	}
+
+	/** On a rock too steep to walk down: calm, it glides down near by, also the ones that never fly into a tree. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
 	public void aCalmChickenFliesDownFromARock(GameTestHelper helper) {
 		fliesDown(helper, Species.CHICKEN, ChickenPlan.PLAN);
@@ -104,16 +159,24 @@ public final class AirEscapeGameTest {
 	}
 
 	private static void fliesDown(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan) {
+		Walls.open(helper);
 		Grazer bird = bird(helper, type);
 		double grass = bird.getY();
 		rock(helper);
 		bird.snapTo(helper.absoluteVec(CENTRE.add(0, 6, 0)));
 		var seen = new ArrayList<String>();
 		boolean[] flew = run(helper, bird, plan, seen);
+		double[] way = {0};
+		Vec3[] last = {bird.position()};
+		helper.onEachTick(() -> {
+			way[0] += bird.position().distanceTo(last[0]);
+			last[0] = bird.position();
+		});
 		helper.succeedWhen(() -> {
 			helper.assertTrue(bird.onGround() && !bird.isNoGravity() && bird.getY() < grass + 0.5,
 					"not down, at " + bird.position() + ": " + seen);
 			helper.assertTrue(flew[0], "did not fly: " + seen);
+			helper.assertTrue(way[0] < 40, "a way of " + way[0] + " blocks down six");
 		});
 	}
 
@@ -275,7 +338,8 @@ public final class AirEscapeGameTest {
 		boolean[] flew = run(helper, bird, plan, seen);
 		helper.succeedWhen(() -> {
 			helper.assertTrue(flew[0], "never flew: " + seen);
-			helper.assertTrue(!bird.isNoGravity() && bird.onGround(), "not down: " + seen);
+			helper.assertTrue(!bird.isNoGravity() && bird.onGround(),
+					"not down, at " + helper.relativeVec(bird.position()) + ": " + seen);
 			helper.assertTrue(bird.distanceTo(wolf) > 14, "only " + bird.distanceTo(wolf) + " off: " + seen);
 			double y = helper.relativeVec(bird.position()).y;
 			helper.assertTrue(y < FLOOR_Y + 1.5 || !below, "not on the grass, at " + y);
