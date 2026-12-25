@@ -26,32 +26,28 @@ goes on right up to it.
 
 ## Ambush, pursuit and kill
 
-An
-ambush stalks, pounces from `strike_within` and runs after what it
-missed. Its prey knows of it in the tick it takes off, or its stalk or crouch turns into a run at it
-(`AnimatedMob.rushedBy`). The `pounce` clips leap on the spot, so the game carries the
-animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
-the crouch (the clip's loop). In the air it steers after prey that runs off, as fast as its leap goes: `strike_within`
-in those half seconds. A leap that lands within reach of prey it may
-still take hurts it once, as the finish's hit does (the owner on #385), and the hunter holds on for 5 seconds to
-prey of up to three times its weight, which then hardly gets away from under its bites (both provisional). Prey that is knocked or carried off, farther
-than its reach and a block, is free of that at once. A blow by the prey it holds does not make the hunter let go or
-run; one by anyone else does, and so does being badly hurt (`beaten`). A
-strike without a crouch has no leap and no such hit. The rest of the clip is
-then hurried out, so the finish or the chase follows at once. A pursuit runs
-from the start. The finish lands at its `hit` mark as the game's own melee
-hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. Out of a full
-stoop, from 12 blocks a second, a bird's hit on prey up to 1.5 times its weight, never a player, says so
-(`AnimatedMob.strikesDown`), so that a game can let that one hit kill. The kill is a
-place, where the prey fell (`HuntDriver.kill`), and `PredatorFeedDriver`
-eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey is gone, out of reach,
-[closed in its armour](threat-answers.md#armour), past `chase_max` or its time, and then leaves that animal alone for 30
-seconds; a hit ends the hunt too, but not a blow by the prey it holds. The 30 seconds are provisional. A plan
-that `ends` by `spotted` also gives up its stalk (not its chase) once the
-prey has spotted it, also from strike range: the prey looks at the hunter
-in its alert or runs from it, or it still answers an alarm whose caller's
-ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and
-swimmers; fliers and vanilla animals never spot).
+An ambush stalks, pounces from `strike_within` and runs after what it missed. It tells its prey in the tick it takes
+off, or its stalk or crouch turns into a run at it (`AnimatedMob.rushedBy`). The prey takes that in for a quarter to
+half a second (`Reaction`: 5 to 10 ticks by chance, its weight and whether its head is up) and only then starts; one
+that runs already is not held up. The `pounce` clips leap on the spot, so the game carries the animal to its prey while
+the body is in the air, 0.2 to 0.7 seconds after the crouch (the clip's loop). In the air it steers to where prey that
+runs off will be when it lands, as fast as its leap goes: `strike_within` in those half seconds. A leap that lands
+within reach of prey it may still take hurts it once, as the finish's hit does (the owner on #385), and the hunter holds
+on for 5 seconds to prey of up to three times its weight, which then hardly gets away from under its bites (both
+provisional). Prey that is knocked or carried off, farther than its reach and a block, is free of that at once. A blow
+by the prey it holds does not make the hunter let go or run; one by anyone else does, and so does being badly hurt
+(`beaten`). A strike without a crouch has no leap and no such hit. The rest of the clip is then hurried out, so the
+finish or the chase follows at once. A pursuit runs from the start. The finish lands at its `hit` mark as the game's own
+melee hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. Out of a full stoop, from 12
+blocks a second, a bird's hit on prey up to 1.5 times its weight, never a player, says so (`AnimatedMob.strikesDown`),
+so that a game can let that one hit kill. The kill is a place, where the prey fell (`HuntDriver.kill`), and
+`PredatorFeedDriver` eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey
+is gone, out of reach, [closed in its armour](threat-answers.md#armour), past `chase_max` or its time, and then leaves
+that animal alone for 30 seconds; a hit ends the hunt too, but not a blow by the prey it holds. The 30 seconds are
+provisional. A plan that `ends` by `spotted` also gives up its stalk (not its chase) once the prey has spotted it, also
+from strike range: the prey looks at the hunter in its alert or runs from it, or it still answers an alarm whose
+caller's ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and swimmers; fliers and vanilla animals never
+spot).
 
 ## The ground on its way
 

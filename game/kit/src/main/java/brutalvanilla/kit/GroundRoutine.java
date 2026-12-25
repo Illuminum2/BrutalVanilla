@@ -1828,7 +1828,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (warned) {
 			stayed++;
 		}
-		if (mob.takeRushed() || mob.thinks()) {
+		// One that runs already is awake to whatever comes.
+		boolean startled = mob.startled() && (flee == null || !flee.fleeing());
+		if (!startled && (mob.takeRushed() || mob.thinks())) {
 			think(threats);
 			if (response != null) {
 				gesture(threats);
