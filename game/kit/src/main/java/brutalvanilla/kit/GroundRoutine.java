@@ -76,6 +76,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final int RAID_KEPT = 15 * SECOND;
 	/** Blocks within which a group defender minds another's young, and a hunter counts as still by it; provisional. */
 	private static final double BY_YOUNG = 8;
+	/** Blocks from its parent within which a young one goes to food, short of where it would hurry back; provisional. */
+	private static final double FORAGES_WITHIN = 16;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** The fear a neighbour's alarm gives: it wakes a sleeper whose wake_above is lower. */
 	private static final double ALARM_FEAR = 0.75;
@@ -241,6 +243,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** What last hurt its owner: it stands up to that where it would run for its own sake. */
 	private @Nullable LivingEntity forOwner;
 	private int foeAt;
+	/** A young one that went to food its parent is not at: it eats there before it goes back to that one. */
+	private boolean foraging;
 	/** The hunter it drives off a young one of its group, null with none. */
 	private @Nullable Raid raid;
 	/** It found no way to such a hunter: until then it answers none. */
@@ -1252,7 +1256,7 @@ public final class GroundRoutine implements AnimalRoutine {
 				yielded = null;
 			}
 		}
-		if (regroup()) {
+		if (regroup(now)) {
 			return;
 		}
 		// Before anything its home bounds; the scan is costly, so only when it may walk again.
@@ -3075,10 +3079,10 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/**
 	 * Once idle, before a new feed, rest or wander: walks back to its group when left behind, until a member is
-	 * within keep_within. True while it does, and on the think it stops, so the routine chooses nothing else. One that
+	 * within keep_within; a young one that is {@link #foraging} eats first. True while it does, and on the think it stops, so the routine chooses nothing else. One that
 	 * gets no nearer, as across a cliff or a river, gives up and sees to its other needs for a while.
 	 */
-	private boolean regroup() {
+	private boolean regroup(Phase now) {
 		mob.parent(parent());
 		GroundPlan.Follow follow = follow();
 		if (follow == null) {
@@ -3105,6 +3109,10 @@ public final class GroundRoutine implements AnimalRoutine {
 					: String.format(Locale.ROOT, "%s at %.1f, within %s", who, nearest, follow.keepWithin());
 			// Stands for one think, so the decision log shows why it stopped before the routine chooses again.
 			return true;
+		}
+		foraging &= !following && mob.parent() != null && nearest <= GroundPlan.Follow.HURRY_BEYOND && wantsFood(now);
+		if (foraging && caller == null) {
+			return false;
 		}
 		if (!following && (mob.tickCount < regroupFrom || caller == null && !follow.leftBehind(nearest))) {
 			caller = null;
@@ -3513,11 +3521,12 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * A feed with a range looks that far from its home, one without as far as its wander does.
 	 */
 	private boolean toFood(Phase now) {
+		foraging = false;
 		Map<GroundPlan.Feed, Optional<BlockPos>> places = new HashMap<>();
 		Set<GroundPlan.Feed> tried = new HashSet<>();
 		while (true) {
 			GroundPlan.Feed meal = worthTheWay(now, f -> tried.contains(f) || !due(f) ? Optional.empty()
-					: places.computeIfAbsent(f, k -> Optional.ofNullable(nearestFood(k))));
+					: places.computeIfAbsent(f, k -> Optional.ofNullable(nearestFood(k)).filter(this::nearParent)));
 			if (meal == null) {
 				return false;
 			}
@@ -3525,10 +3534,22 @@ public final class GroundRoutine implements AnimalRoutine {
 			FoodReach.Serving beside = grows(meal, place) ? null : serve(meal, place);
 			if (beside != null ? goTo(beside) : walkOnto(place, pos -> grows(meal, pos), range(meal),
 					"hungry, going to its " + meal.source().name())) {
+				foraging = mob.parent() != null;
 				return true;
 			}
 			tried.add(meal);
 		}
+	}
+
+	/** Whether a young one with a parent may go there to eat: near enough to that one. */
+	private boolean nearParent(BlockPos food) {
+		return mob.parent() == null || food.closerToCenterThan(mob.parent().position(), FORAGES_WITHIN);
+	}
+
+	/** Whether it is hungry for a feed it may have now and that comes before its rest. */
+	private boolean wantsFood(Phase now) {
+		return !plan.restsFirst(hunger, tired, now)
+				&& plan.feedFor(hunger, now, seasons.apply(mob.blockPosition()), this::due) != null;
 	}
 
 	/**
