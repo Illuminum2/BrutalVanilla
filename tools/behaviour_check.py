@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", "reactions",
              "interaction", "wish", "answer", "scenario", "owner"}
 PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
-PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings", "endurance", "dive"}
+PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings", "endurance", "dive", "cruise"}
 WING_STYLES = {"flapper", "soarer", "burster"}   # brutalvanilla.flight.Airframe.Style
 WING_NUMBERS = {"span": "metres", "area": "square metres", "burst": "seconds at full power",
                 "stamina": "the power it can hold, in times that of level flight"}
@@ -255,6 +255,11 @@ class Checker:
             for key in set(senses) - {"sight", "eyes", "hearing"}:
                 self.error(f"profile.senses.{key}", "not a sense (smell comes with scent, later)")
         self.check_moves(p.get("moves", {}), p.get("top", {}))
+        for mode, real in p.get("cruise", {}).items():
+            key = f"profile.cruise.{mode}"
+            if self.expect(mode == "swim" and mode in p.get("moves", {}), key, "only for a mode swim of profile.moves"):
+                self.expect(isinstance(real, (int, float)) and 0 < real < p.get("top", {}).get(mode, math.inf), key,
+                            "expected m/s, below its top speed")
         self.check_wings(p.get("wings"), "fly" in p.get("moves", {}))
         self.check_endurance(p.get("endurance", {}), "run" in p.get("moves", {}).get("ground", {}))
         if "dive" in p:

@@ -24,6 +24,9 @@ swim = { swim = 6.2 }           # swim from profile.top
 ground = 4                      # estimate: a short gallop or high-walk dash
 swim = 8                        # estimate: a burst of about 30 km/h
 
+[profile.cruise]                # real speed in m/s when nothing hurries it
+swim = 0.6                      # estimate: patrols at a slow swim
+
 [profile.forms]
 old = { mass = 600, bold = 0.9 }     # estimate: the big old male
 
@@ -49,6 +52,7 @@ source = "carrion"
 
 [behaviours.wander]
 move = { gait = "swim" }
+pause = [20, 90]                # it floats still far longer than it swims
 
 [behaviours.hunt]
 move = { gait = "swim" }

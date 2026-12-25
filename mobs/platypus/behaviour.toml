@@ -25,6 +25,9 @@ swim = { swim = 0.86 }          # swim from profile.top
 ground = 1.1                    # behaviour.md: 0.2 to 1.1 m/s on a treadmill
 swim = 1                        # estimate: behaviour.md cruises about 0.4
 
+[profile.cruise]                # real speed in m/s when nothing hurries it
+swim = 0.4                      # behaviour.md
+
 [profile.young]
 mass = 1                        # estimate: out of the burrow at about 80 % of adult length
 follows = "main"
@@ -56,6 +59,7 @@ starts = { air_below = 0.2 }
 
 [behaviours.wander]
 move = { gait = "swim" }
+pause = [2, 6]                  # estimate
 stay_in = ["water"]
 
 [behaviours.alert]

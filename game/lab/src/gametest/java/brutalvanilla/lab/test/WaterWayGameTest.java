@@ -23,7 +23,7 @@ public final class WaterWayGameTest {
 		eats(helper, Species.GREY_SEAL, "eat_ground");
 	}
 
-	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void theOtterSwimsRoundAWall(GameTestHelper helper) {
 		gapAtTheEnd(helper, Blocks.WOOL.lightBlue());
 		eats(helper, Species.EURASIAN_OTTER, "eat_ground");

@@ -24,6 +24,9 @@ swim = { swim = 4.3 }           # swim from profile.top
 ground = 1.5                    # estimate: longer heaves; behaviour.md gives about 1.1
 swim = 5                        # estimate: behaviour.md cruises about 2; bursts faster
 
+[profile.cruise]                # real speed in m/s when nothing hurries it
+swim = 2                        # behaviour.md
+
 [profile.forms]
 female = { sex = "female", mass = 155 }   # estimate
 
@@ -46,6 +49,7 @@ prefers = [{ kind = "fish" }]
 
 [behaviours.wander]
 move = { gait = "swim" }
+pause = [5, 20]                 # estimate: hangs at the surface between two swims
 
 [behaviours.fish]
 template = "feed"

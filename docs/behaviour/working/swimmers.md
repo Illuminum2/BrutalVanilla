@@ -17,6 +17,11 @@ Hungry with none of its food under it, it swims to the nearest within
 that range at its own level, and leaves food it cannot get to for 30
 seconds.
 
+It swims there at its `profile.cruise`, and at its `moves.swim` without one; only its flight, its charge and its hunt
+are at `moves.swim`. A young one or one left behind by its group follows at up to twice its cruise. A wander's `pause`
+([from, to] in seconds) lets it float still that long after each stretch; one that dives does so only at the
+surface, where a stretch ends there or it has its breath back.
+
 ## How deep it floats
 
 How deep an animal lies in the water is measured on its model, not on its

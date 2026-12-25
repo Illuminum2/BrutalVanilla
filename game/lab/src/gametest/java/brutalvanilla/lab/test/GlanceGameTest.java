@@ -27,7 +27,7 @@ public final class GlanceGameTest {
 	private static final BlockPos ROOST = new BlockPos(12, 8, 12);
 
 	/** The turtle's alert is for a threat within 12 blocks or an alarm, not for a noise. */
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 32)
 	public void aSwimmerLooksAtAThreatsNoise(GameTestHelper helper) {
 		pool(helper);
 		LabAnimal turtle = helper.spawn(Species.GREEN_SEA_TURTLE, new Vec3(7.5, TOP, 7.5));

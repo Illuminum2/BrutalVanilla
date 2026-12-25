@@ -38,7 +38,7 @@ import org.jspecify.annotations.Nullable;
 public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow,
 		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes,
 		List<SwimCalls.Own> calls, GroundPlan.@Nullable Wander stroll, @Nullable Urged urged,
-		GroundPlan.@Nullable Young young, List<String> tempt) {
+		GroundPlan.@Nullable Young young, List<String> tempt, GroundPlan.@Nullable Duration pause) {
 	/** The {@code airBelow} of a plan with {@code surface = false}: it stays under with its whole body and needs no air. */
 	public static final double GILLS = -1;
 
@@ -201,27 +201,32 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 	/** One that does not wander on land and has no seasonal urge. */
 	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow, @Nullable String breathe,
 			GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes, List<SwimCalls.Own> calls) {
-		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, null, null, null, List.of());
+		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, null, null, null, List.of(), null);
 	}
 
 	/** The same with a wander on land. */
 	public SwimRoutine strolling(GroundPlan.Wander stroll) {
-		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt);
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt, pause);
 	}
 
 	/** This routine, whose animal also goes ashore when its urge asks for it. */
 	public SwimRoutine with(Urged urged) {
-		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt);
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt, pause);
 	}
 
 	/** This routine with its young's part. */
 	public SwimRoutine with(GroundPlan.Young young) {
-		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt);
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt, pause);
 	}
 
 	/** This routine, whose animal follows a player holding one of these items ({@link Tempt}). */
 	public SwimRoutine tempting(List<String> tempt) {
-		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt);
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt, pause);
+	}
+
+	/** This routine, whose animal floats still this long between two wanders. */
+	public SwimRoutine pausing(GroundPlan.Duration pause) {
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt, pause);
 	}
 
 	public SwimRoutine {

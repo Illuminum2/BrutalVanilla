@@ -273,7 +273,7 @@ def compile_swim(root, mob):
     require(swims, "wander.move.gait", "no wander on a profile.moves.swim gait: not a swimmer")
     require(len(swims) == 1, "wander", f"expected one wander on a swim gait, found {len(swims)}")
     wander_name, wander = swims[0], behaviours[swims[0]]
-    only(wander_name, wander, ["template", "starts", "move", "stay_in", "range"])
+    only(wander_name, wander, ["template", "starts", "move", "stay_in", "range", "pause"])
     # SwimDriver has no wander gate: a time or other condition would be dropped silently.
     require(wander.get("starts", {"idle": True}) == {"idle": True}, f"{wander_name}.starts", "expected idle")
     gait = wander["move"]["gait"]
@@ -281,6 +281,14 @@ def compile_swim(root, mob):
     require(stay_in, f"{wander_name}.stay_in", "expected the zones it swims in")
     radius = wander.get("range", vocab.templates["wander"]["numbers"]["range"])
     require(isinstance(radius, (int, float)) and 0 < radius < math.inf, f"{wander_name}.range", "expected blocks > 0")
+
+    top = swim[gait]
+    cruise = round(vocab.game_speed(plan["profile"]["cruise"]["swim"], "swim"), 2) if "cruise" in plan["profile"] else top
+    # What keeps up with its group or its parent hurries, but is not on a chase.
+    keeps_up = min(top, round(2 * cruise, 2))
+    pause = wander.get("pause", vocab.templates["wander"]["numbers"]["pause"])
+    least, most = pause if isinstance(pause, list) else (pause, pause)
+    require(0 <= least <= most < math.inf, f"{wander_name}.pause", "expected seconds")
 
     # A wait_and_strike on a source (the pike's) is a feed whose hold is the wait, ended by the strike.
     strikes = [n for n, b in behaviours.items() if b.get("template") == "wait_and_strike" and "source" in b]
@@ -392,7 +400,7 @@ def compile_swim(root, mob):
     rule = RULES[next(iter(rest_starts)) if time else None]
     window = f"GroundTime.Gate.is(GroundTime.Phase.{time.upper()})" if time else "GroundTime.Gate.ANY"
 
-    threats, answered, waiting = compile_threats(plan, vocab, clips, behaviours, stay_in, swim[gait],
+    threats, answered, waiting = compile_threats(plan, vocab, clips, behaviours, stay_in, top,
                                                  # Without one only a hit wakes it (fear 1).
                                                  rest.get("wake_above", 1.0))
     # How long its breath lasts is profile.dive's (lab_species.breath); a plan without a surface stays afloat, one with `surface = false` is a fish.
@@ -401,7 +409,7 @@ def compile_swim(root, mob):
              and set(b.get("starts", {})) == {"air_below"}]
     air = f", {dives[0][1]['starts']['air_below']}" if len(dives) == 1 else ", SwimRoutine.GILLS" if gills else ""
     breathe = dives[0][1].get("breathe", {}).get("action") if dives and air else None
-    follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, swim[gait], ashore != "null")
+    follow_name, follow, no_follow = compile_follow(plan, vocab, behaviours, keeps_up, ashore != "null")
     # In the water a pastime plays at the surface, on land at its place. Going ashore takes a rest that does.
     pastimes, idles, idle_waits, urged = [], set(), [], ""
     for name, b in behaviours.items():
@@ -482,14 +490,15 @@ def compile_swim(root, mob):
         strike = f"{strike or ', null'}, {fishes[0]['not']['prey_within']}"
     fed = "null" if not feed_name else (f"new SwimRoutine.Feed({action(feed_name, feed, slot)}, {eaten}, "
                                         f"{starts['hunger_above']}{strike})")
-    young, no_young = compile_young(plan, vocab, gait, swim[gait])
+    young, no_young = compile_young(plan, vocab, gait, keeps_up)
     deferred += no_young
     fields = {
         "SWIM": (f"new SwimRoutine({java_set(stay_in)}, {radius}, "
                  f"{fed}, "
-                 f"{lies}{air}){stroll}{urged}.with({young}){tempt}"),
+                 f"{lies}{air}){stroll}{urged}.with({young}){tempt}"
+                 + (f".pausing(new Duration({round(least * 20)}, {round(most * 20)}))" if most else "")),
         "SWIM_WINDOW": window,
-        "SWIM_SPEED": f"{swim[gait]}F",
+        "SWIM_SPEED": f"{cruise}F",
         "SWIM_THREATS": threats,
     }
     if hunt:

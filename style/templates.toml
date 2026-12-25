@@ -38,7 +38,7 @@ slice = "alone"
 does = "Moves about at an easy pace, inside a range of its home place or a list of zones"
 state = "moving"
 slots.move = { takes = ["gait"], required = true, means = "The gait it wanders in" }
-numbers = { range = 32 }
+numbers = { range = 32, pause = 0 }
 names = { home = "place", stay_in = "zones" }
 
 [follow_group]
