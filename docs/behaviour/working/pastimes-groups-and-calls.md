@@ -19,7 +19,10 @@ place as to a rest place, then plays. A pastime with `now_and_then` or
 `after` is due on its own (one due flag each); one without, such as `idle`
 alone or only gates, shares the walk: when it would next start an idle
 walk it picks evenly at random between the walk and the pastimes open
-then, and never while a need waits. Threats, feeding and rest come first;
+then, and never while a need to feed or rest waits. One hungry for its
+hunt or digging, with nothing to start either on, still picks among the
+pastimes that await prey: those whose `starts` names `hunger_above` and
+those that end at a `prey_within`. Threats, feeding and rest come first;
 a rest still ends a pastime. `place_within` looks only as far as the
 routine looks for a place (its wander's range, 16 blocks at most). To run a new source or place in the lab, add its
 mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
@@ -33,8 +36,8 @@ A pastime may also be one `steps` entry that holds an action until a `time`
 or a `prey_within` (the sand cat's `listen`): it holds the clip for that
 time and ends early when the hunt's own senses find prey that near. Its
 `starts` may then hold `not = { prey_within }`. Both need a hunt that runs.
-Like any pastime without pacing it waits while a need does, so a cat
-hungry enough to hunt or dig walks instead.
+So a hungry cat with no prey about walks in search and stops to listen in
+turn, and prey that comes near ends the listening for the hunt.
 A `sentry` runs as a pastime with its `watch` for the action (#385):
 `none_running` holds while no member of its group in sight runs that
 behaviour, so one at a time keeps the lookout, and `group_state` takes only

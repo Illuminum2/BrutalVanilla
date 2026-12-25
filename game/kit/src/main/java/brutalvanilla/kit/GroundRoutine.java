@@ -1299,9 +1299,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		String noRest = noRestHere();
 		calls.roll(THINK, now, random);
 		boolean restElsewhere = noRest != null && !recovering && !tooAfraid() && plan.wantsRest(tired, now);
-		GroundPlan.Pastime pastime = pastime(now, restElsewhere || plan.feedFor(hunger, now, season, this::due) != null
-				|| hunter != null && hunger > plan.hunt().hunt().hungerAbove()
-				|| digger != null && hunger > plan.dig().dig().hungerAbove());
+		// Its hunt and its dig had nothing to start on above: hungry for those alone, it may wait for prey.
+		GroundPlan.Pastime pastime = pastime(now,
+				restElsewhere || plan.feedFor(hunger, now, season, this::due) != null,
+				hunter != null && hunger > plan.hunt().hunt().hungerAbove()
+						|| digger != null && hunger > plan.dig().dig().hungerAbove());
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastime);
 		if (choice == plan.rest().action() && climb != null && climb.beforeRest(tired)) {
@@ -3470,11 +3472,12 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/**
 	 * The pastime to start now, null for none ({@link GroundPastimes}): one with its own pacing that is due, else, once
-	 * it would walk, one of those without, evenly with the walk. A need comes first: {@code needy} keeps those from the
-	 * choice, and {@link GroundPlan#choose} lets feeding and rest go before any. One that plays at a place and stands
-	 * elsewhere is walked to first ({@link #going}) and is null until it stands there.
+	 * it would walk, one of those without, evenly with the walk. A need comes first: {@code needy}, to feed or rest,
+	 * keeps those from the choice, {@code searching} for prey leaves it those that {@link GroundPastimes#awaitsPrey
+	 * await prey}, and {@link GroundPlan#choose} lets feeding and rest go before any. One that plays at a place and
+	 * stands elsewhere is walked to first ({@link #going}) and is null until it stands there.
 	 */
-	private GroundPlan.@Nullable Pastime pastime(Phase now, boolean needy) {
+	private GroundPlan.@Nullable Pastime pastime(Phase now, boolean needy, boolean searching) {
 		List<GroundPlan.Pastime> all = plan.pastimes();
 		if (all.isEmpty()) {
 			return null;
@@ -3489,7 +3492,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (pick == null) {
 			pick = GroundPastimes.pickDue(all, due, in, random);
 			if (pick == null && !needy && (nextWalk <= 0 || forced)) {
-				pick = GroundPastimes.pickIdle(all, in, forced, random);
+				pick = GroundPastimes.pickIdle(searching ? all.stream().filter(GroundPastimes::awaitsPrey).toList() : all,
+						in, forced, random);
 			}
 		}
 		going = null;

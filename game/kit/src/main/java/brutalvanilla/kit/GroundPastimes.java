@@ -138,6 +138,23 @@ public final class GroundPastimes {
 		};
 	}
 
+	/**
+	 * Whether a hungry animal with no prey to go for may still play it: its {@code starts} asks for hunger, or prey that
+	 * comes near ends it ({@link Pastime#untilPrey}).
+	 */
+	public static boolean awaitsPrey(Pastime pastime) {
+		return pastime.untilPrey() > 0 || asksHunger(pastime.starts());
+	}
+
+	private static boolean asksHunger(Cond cond) {
+		return switch (cond) {
+			case HungerAbove h -> true;
+			case Any any -> any.of.stream().anyMatch(GroundPastimes::asksHunger);
+			case All all -> all.of.stream().anyMatch(GroundPastimes::asksHunger);
+			default -> false;
+		};
+	}
+
 	public static boolean holds(Cond cond, Inputs in, boolean due) {
 		return switch (cond) {
 			case Idle i -> true;
