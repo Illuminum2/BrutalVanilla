@@ -406,9 +406,9 @@ public final class HuntDriver {
 		return mob.distanceTo(target) <= mob.reach(target) + 1;
 	}
 
-	/** Whether it has its prey in its grip, and does not let go of it for a blow. */
-	private boolean holds() {
-		return prey != null && mob.tickCount < heldUntil && beside(prey);
+	/** Whether that is its prey and it has it in its grip: it does not let go for a blow by it, unless badly hurt. */
+	boolean holds(@Nullable LivingEntity other) {
+		return other != null && other == prey && mob.tickCount < heldUntil && beside(prey) && !beaten();
 	}
 
 	/** Whether the other holds its head up, within so many degrees of it. */
@@ -440,7 +440,7 @@ public final class HuntDriver {
 		// Before the hit ends its hunt, or one on the hunt's first tick would not count.
 		noticeHit();
 		if (active() && mob.getLastHurtByMob() != null && mob.getLastHurtByMobTimestamp() >= mob.tickCount - 1
-				&& !(holds() && mob.getLastHurtByMob() == prey)) {
+				&& !holds(mob.getLastHurtByMob())) {
 			LivingEntity target = prey;
 			if (target != null) {
 				avoid.put(target.getId(), mob.tickCount + AVOID);
