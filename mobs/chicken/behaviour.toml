@@ -91,6 +91,7 @@ starts = { all = [{ sex_is = "female" }, { form_is = "main" }, { now_and_then = 
 [behaviours.sleep]
 lie = { action = "sleep" }
 at = "roost"
+or_ground = true
 starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [sounds]

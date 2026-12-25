@@ -107,6 +107,7 @@ ends = { any = [{ threat_gone = 10 }, { threat_within = 6 }] }
 [behaviours.sleep]
 lie = { action = "sleep" }
 at = "ledge"                    # sleeps on a beach, a ledge or a roof, not on a branch
+or_ground = true                # and on the open beach, in its flock
 starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [sounds]

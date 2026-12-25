@@ -92,11 +92,14 @@ instead, with chewing on the muzzle.
   top segment swung 12 degrees forward in the mouth pose and a forward
   `SWING` pose on the way left 1.5 texels at the throat.
 
-Nothing yet.
-
-- An arm pulled to the mouth runs through the skull unless it is raised
-  well above it: the sloth's pull pose went from `rot(55, 40, 0)` to
-  `rot(68, 30, 0)` to keep the overlap at 0.6 texel.
+- **The claw over the head instead of at the mouth** (sloth, 2026-12): a
+  straight arm turned inward runs through the skull, and raising it to
+  `rot(68, 30, 0)` to clear it left the claws 6 texels from the mouth. Bring
+  the mouth to the claws: the arm nearly straight ahead and low
+  (`rot(25, 6, 0)`), the head turned to that side (`rot(0, -27, 0)`), so the
+  claws touch the muzzle. Reaching for the twig, the arm is up at
+  `rot(60, -10, 0)` and the nose up with it. Measure the distance from the
+  claws to the muzzle, in the young too.
 
 ## Examples
 

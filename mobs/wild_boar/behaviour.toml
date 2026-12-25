@@ -109,6 +109,7 @@ starts = { all = [{ idle = true }, { now_and_then = 15 }] }
 [behaviours.sleep]
 lie = { action = "sleep" }
 at = "cover"                    # estimate: a nest of grass in thick cover
+or_ground = true                # estimate: a hollow in the open where there is none
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
 
 [sounds]

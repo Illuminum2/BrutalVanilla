@@ -1,6 +1,6 @@
 # Ground, water and changing mode
 
-Which ground a walk may use, how a ground animal crosses water, and `change_mode`.
+Which ground a walk may use, how running tires an animal, how a ground animal crosses water, and `change_mode`.
 
 ## Walkable ground
 
@@ -12,6 +12,35 @@ are then found twice as far up and down as that. Its animals then
 walk up as readily as down, and take a drop they could not climb back only
 once nothing else is left for a while. One driven beyond its range walks back
 towards it.
+
+## Running tires
+
+An animal on the ground has a strength that a run spends, as a bird has for
+its wings ([flight](flight.md)): `burst` is the seconds from rested to spent
+at its top speed, `stamina` the share of that speed it holds after
+(`Endurance`, kept by `Exertion`). The last quarter of its strength takes
+the speed down with it, never below `stamina`. At any slower pace it gets
+strength back, the more the slower it goes: standing, all of it in five
+bursts.
+
+It counts what the animal covers, whatever moves it, and limits
+`AnimatedMob.setSpeed`, so no driver knows of it: a hunter, a flight, a
+charge and a race are all asked for at full speed and go as fast as the
+animal still can. It leaves out water, air, trees and a mount under its
+rider. It is not saved: a loaded animal is rested.
+
+No plan needs figures. `tools/endurance.py` takes them from
+`style/profile.toml` (`[endurance.*]`) by how it lives: one that hunts by
+pursuit holds nearly its full speed for long, one that hunts only by ambush
+is spent in seconds, hoofed animals lie between, and all others tire a little
+sooner than those. A heavy animal lasts longer than a light one. A plan where
+this does not fit says its own ([`endurance`](../plan-format/profile-and-diet.md#profile)).
+
+No two are alike: by its id one lasts up to 1.8 times as long as the middle
+one of its kind, or as much shorter. The young have half, and a wounded
+animal down to half. This decides a chase between equally fast animals; how
+many succeed is in [hunting](hunting.md#ambush-pursuit-and-kill). All
+figures are provisional, set by those counts.
 
 ## Cross water
 

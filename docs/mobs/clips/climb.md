@@ -8,7 +8,9 @@ bear, the red squirrel and the brown-throated sloth.
 
 - **Squirrels** cling head up, body flat to the bark, and grip in short
   bursts.
-- **Bears** hug the trunk, the forelegs reaching up in turn.
+- **Bears** hug the trunk, the forelegs reaching up in turn. From danger
+  they go up in bounds, both forelegs and then both hind legs
+  ([scramble](scramble.md)).
 - **Sloths** move one limb at a time, very slowly; three limbs always
   hold.
 
@@ -33,12 +35,26 @@ formulas:
   hold while one reaches. The sloth's cycle is 1.28 s.
 - The body heaves a little twice per cycle, the head turns a little.
 
+- Over the edge of a top the clip plays on. The game lays the body on the edge and
+  turns the legs in reach of the wood, whole parts at the shoulder and hip
+  ([climbers](../../behaviour/working/climbers.md#along-undersides)), so the clip
+  needs nothing for it.
+
 ## What went wrong before
+
+- **The bear hung in the air over the edge of a top** (2026-12-25). It turned
+  round the edge on the length of its legs, half a block off it, with all paws
+  free. The underside lies on the edge now and the legs reach for the wood.
 
 - **The clip pitched the body upright itself.** Coming down, the animal
   went tail first with its head up, and the paws missed the bark by as much
   as the collision box is wider than the animal: a gap on the squirrel, paws
   inside the log on the bear.
+
+- **It was far too slow** (the owner, 2026-12-24): the bear at 0.43 and the
+  squirrel at 1.7 blocks a second. They climb at 1.3 and 3.5 now, and 2 for the
+  bear in danger. A faster climb is a shorter cycle and a wider swing of the
+  legs; a longer grip alone slides the paws out from under the body.
 
 ## Examples
 

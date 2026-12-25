@@ -104,6 +104,23 @@ class GroundPlanTests(unittest.TestCase):
         self.assertFalse([d for d in deferred if d.startswith("sleep.at")])
         self.assertNotIn("Time.NIGHT, true, true", ground_plan.compile_plan(ROOT, "cattle")[0]["rest"])    # tired and night
 
+    def test_a_rest_that_makes_do_with_the_ground(self):
+        for mob, place in (("chicken", '"roost", "perch"'), ("alpine_chamois", '"ledge", "cliff"'),
+                           ("european_rabbit", '"burrow", "burrow"')):    # the rabbit's place is its archetype's
+            with self.subTest(mob=mob):
+                rest = ground_plan.compile_plan(ROOT, mob)[0]["rest"]
+                self.assertIn(f"new GroundRestPlace({place}).orGround()", rest)
+        for mob in ("parrot", "alpine_marmot"):
+            with self.subTest(mob=mob):
+                self.assertNotIn("orGround", ground_plan.compile_plan(ROOT, mob)[0]["rest"])
+
+    def test_the_marmot_keeps_to_its_colony_and_no_other_burrower_is_herded(self):
+        follows = 'new Follow("follow_colony"'
+        self.assertIn(follows, str(ground_plan.compile_plan(ROOT, "alpine_marmot")[0]))
+        for mob in ("badger", "fennec_fox", "bear", "striped_skunk", "three_banded_armadillo"):
+            with self.subTest(mob=mob):
+                self.assertNotIn("follow_group", ground_plan.compile_plan(ROOT, mob)[0])
+
     def test_only_tired_or_one_time_of_day_is_either(self):
         tired, night = {"tired_above": 0.6}, {"time_is": "night"}
         for starts in ([tired], [night], [tired, night, {"idle": True}], [tired, {"time_is": "dusk"}], [tired, tired],
@@ -502,6 +519,7 @@ class GroundPlanTests(unittest.TestCase):
                 routines, deferred = ground_plan.compile_plan(ROOT, mob)
                 self.assertIn(f'new Pastime(new Action("lookout", "{clip}", new Duration(100, 800)), 2, ', routines["pastime"])
                 self.assertIn('new GroundPastimes.NoneRunning("lookout", 32)', routines["pastime"])
+                self.assertIn(").watching()", routines["pastime"])
                 self.assertEqual(feeds, "new GroundPastimes.GroupFeeds(32)" in routines["pastime"])
                 self.assertFalse([d for d in deferred if d.startswith("lookout")])
 
@@ -1006,7 +1024,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_a_squirrel_flees_to_a_tree_and_climbs_it(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "red_squirrel")
         inf = "Double.POSITIVE_INFINITY"
-        self.assertEqual('new GroundClimb.Plan("climb", "climb", 1.7F, 4.3F, 0.5F, List.of('
+        self.assertEqual('new GroundClimb.Plan("climb", "climb", 3.5F, 4.3F, 0.5F, List.of('
                          f"new GroundClimb.Start(true, {inf}, -1, 0, {inf}, false), "
                          "new GroundClimb.Start(false, 12, -1, 0, 2, false), "
                          f"new GroundClimb.Start(false, {inf}, 0.5, 0, {inf}, false)), new Duration(20, 40), "
@@ -1019,7 +1037,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_a_bear_climbs_beside_its_threat_responses(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bear")
         inf = "Double.POSITIVE_INFINITY"
-        self.assertEqual('new GroundClimb.Plan("climb", "climb", 0.43F, 7.9F, 0.5F, List.of('
+        self.assertEqual('new GroundClimb.Plan("climb", "climb", 1.3F, 7.9F, 0.5F, List.of('
                          f"new GroundClimb.Start(false, 16, -1, 0, {inf}, true), "
                          f"new GroundClimb.Start(false, {inf}, -1, 30, {inf}, false)), null)", routines["climb"])
         self.assertIn('new Defend("defend", ', routines["threats"])

@@ -75,6 +75,7 @@ public final class Wings {
 	private final TakeOff takeOff;
 	private final Approach approach;
 	private final Skid skid;
+	private final FlutterUp flutter;
 
 	/** Between {@link #takeOff} and its landing, and between its leap and its landing. */
 	private boolean flying;
@@ -86,6 +87,8 @@ public final class Wings {
 	private int stepped;
 
 	private @Nullable Vec3 goal;
+	/** Where it means to land, null while it flies elsewhere. */
+	private @Nullable Vec3 landing;
 	/** Ticks this goal has been flown for, and may be. */
 	private int spent;
 	private int allowed;
@@ -110,11 +113,12 @@ public final class Wings {
 		takeOff = new TakeOff(mob, flyer, pilot, space, lookout, clips);
 		approach = new Approach(mob, flyer, pilot, space);
 		skid = new Skid(mob, flyer, pilot, space, clips);
+		flutter = new FlutterUp(mob, frame);
 	}
 
-	/** Whether it is on its way down to that place. */
+	/** Whether it is on its way to land at that place, from its crouch on. */
 	boolean landsAt(Vec3 at) {
-		return airborne && goal != null && goal.distanceToSqr(at) < 1;
+		return flying && landing != null && landing.distanceToSqr(at) < 1;
 	}
 
 	/** Whether its wings carry it now, from its leap to its touch-down. */
@@ -135,6 +139,17 @@ public final class Wings {
 	/** Whether it can fly straight to that column: it turns off short of the edge of the ticking chunks. */
 	boolean reaches(double x, double z) {
 		return space.reaches(x, z);
+	}
+
+	/** Whether a perch is so close above it that it only gets up to it at a flutter; {@link #fluttersTo} says if it can. */
+	boolean isCloseUnder(Vec3 perch) {
+		return flutter.isNear(space.onTop(perch));
+	}
+
+	/** Whether the air is free for a flutter from where it stands up to a perch close above it. */
+	boolean fluttersTo(Vec3 perch) {
+		Vec3 spot = space.onTop(perch);
+		return flutter.isNear(spot) && !flutter.goes() && flutter.finds(spot);
 	}
 
 	/** A free place on dry ground short of the ticking edge, ahead of it if there is one; null with none. */
@@ -352,6 +367,10 @@ public final class Wings {
 	/** Flies to a spot and lands on it with its feet. */
 	public Landing land(Vec3 place, double speed, double effort) {
 		Vec3 spot = space.onTop(place);
+		if (flutter.goes() && (flutter.leadsTo(spot) || flutter.turnsTo(spot))) {
+			landing = spot;
+			return flutterOn();
+		}
 		if (!ready(spot, true)) {
 			return Landing.FLYING;
 		}
@@ -389,6 +408,16 @@ public final class Wings {
 			approach.comeRound(spot);
 		}
 		step();
+		return Landing.FLYING;
+	}
+
+	private Landing flutterOn() {
+		if (flutter.arrived()) {
+			touchDown();
+			return Landing.LANDED;
+		}
+		mob.resetFallDistance();
+		flutter.step();
 		return Landing.FLYING;
 	}
 
@@ -458,6 +487,8 @@ public final class Wings {
 		flying = false;
 		airborne = false;
 		goal = null;
+		landing = null;
+		flutter.end();
 		mob.flightSignal(FlightSignal.NONE);
 	}
 
@@ -471,7 +502,13 @@ public final class Wings {
 		if (!flying) {
 			takeOff();
 		}
+		this.landing = landing ? to : null;
 		mob.resetFallDistance();
+		if (flutter.goes()) {
+			// Something came in its way, or it is to go elsewhere: it flies on from here.
+			flutter.end();
+			adopt();
+		}
 		if (airborne) {
 			felt();
 			if (landing || grounded <= GROUNDED) {
@@ -490,6 +527,11 @@ public final class Wings {
 		mob.setNoGravity(true);
 		airborne = true;
 		start();
+		if (landing && fluttersTo(to)) {
+			flutter.begin();
+			flutter.step();
+			return false;
+		}
 		takeOff.leap(to);
 		return true;
 	}

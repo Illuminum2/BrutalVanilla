@@ -184,8 +184,12 @@ marmot, fennec, ibex, chamois) it runs to the nearest such place within
 16 blocks that a whole path leads to and that is nearer to it than to the
 danger (`GroundRefuge`). One path search takes in the 100 nearest at once
 (`AimNavigation.toAny`): a body wider than a block cannot stand on every
-block, as at the west and north edge of a pool. A `leave` action comes first, an `arrive` action
-as it gets there (the beaver's `tail_slap`). It hides there for
+block, as at the west and north edge of a pool. A `leave` action comes first. One
+whose clip has marks for `leave` and `touch` (the chamois's leap) is a bound: it
+plays over the first blocks of the way, at the running speed, from just before the
+feet leave the ground until they touch it again, and goes over into the run. Any
+other plays to its end where the animal stands. An `arrive` action comes as it gets
+there (the beaver's `tail_slap`). It hides there for
 its `stay`, whatever goes on outside, and its group no longer sees it
 flee. If the threat is still close then, it hides again. A hit in the
 refuge drives it out, and that flight goes to no refuge. With none in

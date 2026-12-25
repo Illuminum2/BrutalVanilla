@@ -455,11 +455,16 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 	/**
 	 * {@code starts}: when it may start ({@link GroundPastimes}). {@code minutes}: its {@code now_and_then}, 0 with none.
-	 * {@code at}: where it plays, which it walks to first like a rest place; anywhere without one.
+	 * {@code at}: where it plays, which it walks to first like a rest place; anywhere without one. {@code untilPrey}: it
+	 * ends early when prey of its hunt is this near, 0 for never. {@code watch}: it looks out, so its head stays up.
 	 */
 	public record Pastime(Action action, double minutes, GroundPastimes.Cond starts, GroundRestPlace at,
-			double untilPrey) {
-		/** One that plays its hold out. {@code untilPrey}: it ends early when prey of its hunt is this near, 0 for never. */
+			double untilPrey, boolean watch) {
+		public Pastime(Action action, double minutes, GroundPastimes.Cond starts, GroundRestPlace at, double untilPrey) {
+			this(action, minutes, starts, at, untilPrey, false);
+		}
+
+		/** One that plays its hold out. */
 		public Pastime(Action action, double minutes, GroundPastimes.Cond starts, GroundRestPlace at) {
 			this(action, minutes, starts, at, 0);
 		}
@@ -468,6 +473,11 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		public Pastime(Action action, double minutes) {
 			this(action, minutes, new GroundPastimes.All(List.of(new GroundPastimes.Idle(), new GroundPastimes.Paced())),
 					GroundRestPlace.ANYWHERE);
+		}
+
+		/** This pastime as a sentry's watch. */
+		public Pastime watching() {
+			return new Pastime(action, minutes, starts, at, untilPrey, true);
 		}
 	}
 

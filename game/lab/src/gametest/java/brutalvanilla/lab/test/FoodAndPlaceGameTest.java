@@ -20,7 +20,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Feeding on a plan's own source and resting at its place (#385), on the lab's carpet marks: green for browse, red for
- * fruit, gray for a ledge, purple for a roost. The grass lies under every mark, so a wrong choice would find it.
+ * fruit, gray for a ledge, brown for a burrow, purple for a roost. The grass lies under every mark, so a wrong choice
+ * would find it.
  */
 public final class FoodAndPlaceGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -30,6 +31,7 @@ public final class FoodAndPlaceGameTest {
 	private static final Block BROWSE = Blocks.CARPET.green();
 	private static final Block FRUIT = Blocks.CARPET.red();
 	private static final Block LEDGE = Blocks.CARPET.gray();
+	private static final Block BURROW = Blocks.CARPET.brown();
 	private static final Block ROOST = Blocks.CARPET.purple();
 
 	/**
@@ -261,21 +263,47 @@ public final class FoodAndPlaceGameTest {
 				.thenSucceed();
 	}
 
-	/** Tired off its ledge, the ibex stays up, says why, and grazes when hungry without breaking off to rest. */
+	/** Tired off its burrow, the marmot stays up, says why, and grazes when hungry without breaking off to rest. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
-	public void ibexStaysUpWithoutALedgeAndStillGrazes(GameTestHelper helper) {
-		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, Blocks.AIR, "night");
+	public void marmotStaysUpWithoutABurrowAndStillGrazes(GameTestHelper helper) {
+		Grazer marmot = spawn(helper, Species.ALPINE_MARMOT, Blocks.AIR, "night");
 		boolean[] said = {false};
 		helper.onEachTick(() -> {
-			helper.assertFalse(plays(ibex, "sleep"), "slept without a ledge");
-			helper.assertFalse(ibex.reason().equals("time to rest"), "left its food for a rest it cannot take");
-			said[0] |= ibex.reason().contains("tired but no ledge seen");
+			helper.assertFalse(plays(marmot, "sleep"), "slept without a burrow");
+			helper.assertFalse(marmot.reason().equals("time to rest"), "left its food for a rest it cannot take");
+			said[0] |= marmot.reason().contains("tired but no burrow seen");
 		});
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(said[0], "never said what it lacks: " + ibex.reason()))
-				.thenWaitUntil(() -> helper.assertTrue(plays(ibex, "graze") && ibex.phase() == Phase.HOLD,
-						"not grazing: " + ibex.reason()))
-				.thenWaitUntil(() -> helper.assertTrue(ibex.action() == null, "graze not released"))
+				.thenWaitUntil(() -> helper.assertTrue(said[0], "never said what it lacks: " + marmot.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(plays(marmot, "graze") && marmot.phase() == Phase.HOLD,
+						"not grazing: " + marmot.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(marmot.action() == null, "graze not released"))
+				.thenSucceed();
+	}
+
+	/** Their plans make do with the ground: with no place of theirs near they look for one first, then lie down. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 32)
+	public void chamoisWithNoLedgeSleepsOnTheGround(GameTestHelper helper) {
+		looksThenSleepsOnTheGround(helper, Species.ALPINE_CHAMOIS, "night", "tired but no ledge seen");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 32)
+	public void rabbitWithNoBurrowSleepsInTheGrass(GameTestHelper helper) {
+		looksThenSleepsOnTheGround(helper, Species.EUROPEAN_RABBIT, "tired", "tired but no burrow seen");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 32)
+	public void gullWithNoLedgeSleepsOnTheGround(GameTestHelper helper) {
+		looksThenSleepsOnTheGround(helper, Species.EUROPEAN_HERRING_GULL, "night", "tired but no ledge seen");
+	}
+
+	private static void looksThenSleepsOnTheGround(GameTestHelper helper, EntityType<Grazer> type, String setting,
+			String lacks) {
+		Grazer mob = spawn(helper, type, Blocks.AIR, setting);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(mob.reason().contains(lacks), "never looked: " + mob.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(plays(mob, "sleep") && mob.phase() == Phase.HOLD,
+						"not asleep: " + mob.reason()))
 				.thenSucceed();
 	}
 
@@ -291,32 +319,32 @@ public final class FoodAndPlaceGameTest {
 		walksToItsPlaceAndSleeps(helper, Species.BADGER, Blocks.CARPET.white(), "tired", "den");
 	}
 
-	/** Another place than its own is no rest place, however near: the ibex does not go to a roost. */
+	/** Another place than its own is no rest place, however near: the marmot does not go to a roost. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
-	public void ibexDoesNotWalkToAnotherPlace(GameTestHelper helper) {
-		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, Blocks.AIR, "night");
+	public void marmotDoesNotWalkToAnotherPlace(GameTestHelper helper) {
+		Grazer marmot = spawn(helper, Species.ALPINE_MARMOT, Blocks.AIR, "night");
 		patch(helper, 18, ROOST);
 		helper.onEachTick(() -> {
-			helper.assertFalse(plays(ibex, "sleep"), "slept without a ledge");
-			helper.assertFalse(ibex.reason().contains("going to"), "went for a roost: " + ibex.reason());
+			helper.assertFalse(plays(marmot, "sleep"), "slept without a burrow");
+			helper.assertFalse(marmot.reason().contains("going to"), "went for a roost: " + marmot.reason());
 		});
 		helper.runAfterDelay(300, helper::succeed);
 	}
 
-	/** A ledge it cannot climb to does not hold it: tired beside a rock too high to jump, the ibex goes on wandering. */
+	/** A burrow it cannot climb to does not hold it: tired beside a rock too high to jump, the marmot goes on wandering. */
 	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
-	public void ibexWandersOnWithALedgeOutOfReach(GameTestHelper helper) {
-		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, Blocks.AIR, "night");
+	public void marmotWandersOnWithABurrowOutOfReach(GameTestHelper helper) {
+		Grazer marmot = spawn(helper, Species.ALPINE_MARMOT, Blocks.AIR, "night");
 		helper.setBlock(18, FLOOR_Y + 1, 12, Blocks.STONE);
 		helper.setBlock(18, FLOOR_Y + 2, 12, Blocks.STONE);
-		helper.setBlock(18, FLOOR_Y + 3, 12, LEDGE);
+		helper.setBlock(18, FLOOR_Y + 3, 12, BURROW);
 		boolean[] wandered = {false};
 		helper.onEachTick(() -> {
-			helper.assertFalse(plays(ibex, "sleep"), "slept without a ledge");
-			wandered[0] |= ibex.reason().startsWith("wandering") && ibex.reason().contains("tired but no ledge seen");
+			helper.assertFalse(plays(marmot, "sleep"), "slept without a burrow");
+			wandered[0] |= marmot.reason().startsWith("wandering") && marmot.reason().contains("tired but no burrow seen");
 		});
 		helper.runAfterDelay(650, () -> {
-			helper.assertTrue(wandered[0], "held by a ledge out of reach: " + ibex.reason());
+			helper.assertTrue(wandered[0], "held by a burrow out of reach: " + marmot.reason());
 			helper.succeed();
 		});
 	}
@@ -365,18 +393,18 @@ public final class FoodAndPlaceGameTest {
 		helper.runAfterDelay(200, helper::succeed);
 	}
 
-	/** The ledge goes while it lies down: it gets up again rather than sleep there, and goes on to graze. */
+	/** The burrow goes while it lies down: it gets up again rather than sleep there, and goes on to graze. */
 	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
-	public void losingTheLedgeBeforeSleepGetsTheIbexUp(GameTestHelper helper) {
-		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, LEDGE, "night");
+	public void losingTheBurrowBeforeSleepGetsTheMarmotUp(GameTestHelper helper) {
+		Grazer marmot = spawn(helper, Species.ALPINE_MARMOT, BURROW, "night");
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(plays(ibex, "sleep") && ibex.phase() == Phase.IN, "not lying down"))
+				.thenWaitUntil(() -> helper.assertTrue(plays(marmot, "sleep") && marmot.phase() == Phase.IN, "not lying down"))
 				.thenExecute(() -> mark(helper, Blocks.AIR))
-				.thenExecuteAfter(1, () -> helper.assertTrue(!ibex.isHeld() && ibex.reason().equals("no ledge seen"),
-						"lies on: " + ibex.reason()))
+				.thenExecuteAfter(1, () -> helper.assertTrue(!marmot.isHeld() && marmot.reason().equals("no burrow seen"),
+						"lies on: " + marmot.reason()))
 				.thenWaitUntil(() -> {
-					helper.assertFalse(plays(ibex, "sleep") && ibex.phase() == Phase.HOLD, "slept without a ledge");
-					helper.assertTrue(plays(ibex, "graze"), "not up and grazing: " + ibex.reason());
+					helper.assertFalse(plays(marmot, "sleep") && marmot.phase() == Phase.HOLD, "slept without a burrow");
+					helper.assertTrue(plays(marmot, "graze"), "not up and grazing: " + marmot.reason());
 				})
 				.thenSucceed();
 	}
@@ -460,10 +488,10 @@ public final class FoodAndPlaceGameTest {
 				.thenSucceed();
 	}
 
-	/** A path that found no way is not searched again at once: a step built to the ledge is seen a little later. */
+	/** A path that found no way is not searched again at once: a step built to the burrow is seen a little later. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
-	public void aLedgeWithNoWayUpIsNotSearchedForAgainAtOnce(GameTestHelper helper) {
-		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, Blocks.AIR, "night");
+	public void aBurrowWithNoWayUpIsNotSearchedForAgainAtOnce(GameTestHelper helper) {
+		Grazer marmot = spawn(helper, Species.ALPINE_MARMOT, Blocks.AIR, "night");
 		// Bare stone: with no grass to wander to it stays put and chooses again every think.
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
@@ -474,13 +502,13 @@ public final class FoodAndPlaceGameTest {
 		for (int y = 1; y <= 2; y++) {
 			helper.setBlock(18, FLOOR_Y + y, 12, Blocks.STONE);
 		}
-		helper.setBlock(18, FLOOR_Y + 3, 12, LEDGE);
+		helper.setBlock(18, FLOOR_Y + 3, 12, BURROW);
 		helper.startSequence()
 				.thenIdle(30)
 				.thenExecute(() -> helper.setBlock(17, FLOOR_Y + 1, 12, Blocks.STONE))
-				.thenExecuteFor(50, () -> helper.assertFalse(ibex.reason().contains("going to its ledge"),
-						"searched again at once: " + ibex.reason()))
-				.thenWaitUntil(() -> helper.assertTrue(ibex.reason().contains("going to its ledge"), ibex.reason()))
+				.thenExecuteFor(50, () -> helper.assertFalse(marmot.reason().contains("going to its burrow"),
+						"searched again at once: " + marmot.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(marmot.reason().contains("going to its burrow"), marmot.reason()))
 				.thenSucceed();
 	}
 

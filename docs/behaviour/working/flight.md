@@ -93,7 +93,8 @@ where not, and it changes sides when the other one clears and the first no longe
 Chunks that do not tick are a wall to it: it turns away to stay four blocks short of them,
 and picks no landing place nearer to them than that. Near that edge it flies the turn
 ahead in its head every tick, with the roll it needs from its present bank and at its real
-speed, and turns while it still gets round, to the side it leans to where both will do. The
+speed, and turns while it still gets round, to the side it leans to where both will do,
+and keeps to that side in a corner where neither will. The
 reckoning is on the safe side: by up to 8 blocks where it must roll to the other side first.
 
 Where something stands round its landing place, a bird that has circled down to it, or has
@@ -124,7 +125,9 @@ faster, and circles anew, round the way that turns it least. While it circles, t
 patch slowly grows, narrows and lets it climb and sink, by at most 0.3 of its height
 over the ground. The patches come from the
 animal's own id, so they are the same after a look away; the motion between them is the
-model's alone. A bird that has to wind up to its soaring height
+model's alone. Each spell of soaring has its area where the last one ended, but its middle no
+farther than two common circles from the bird's rest place, so it ranges over the country
+round that and comes back from a carcass farther off. A bird that has to wind up to its soaring height
 finds rising air on the way. Otherwise it blows only in a patch, by day and not in rain, under open sky, and weakly
 near the ground: there the bird beats until the air carries it.
 
@@ -160,6 +163,11 @@ down it goes beyond: with air enough to pull out in, the bird tips over the edge
 falls on still wings until it has its speed, and swings up or glides on. It lands by gliding down to just above the place, then opening wings and
 tail (`flare`) until it hangs just over it. A landing that gets too fast or too
 high is flown again; that is a go-round, not a failure.
+
+An animal with wings that falls without flying, pushed off a roof or with its flight
+given up in the air, beats them against the fall (`AnimatedMob.flutterDown`): after 1.5 blocks it comes
+down at about 2.3 blocks/s, as the game's own chicken does, and unhurt. It can
+still take wing on the way down.
 
 Two birds that want the same place do not push each other off it: the later one sees
 it taken from 24 blocks and lands within four blocks beside it. In the air birds do not

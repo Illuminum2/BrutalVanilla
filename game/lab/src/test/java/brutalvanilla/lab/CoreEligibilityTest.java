@@ -245,7 +245,7 @@ class CoreEligibilityTest {
 	}
 
 	/**
-	 * Only the ibex and the chamois rest at a place (a ledge, in the cliff zone); every other compiled plan rests
+	 * Only the ibex and the chamois rest at a place (a ledge, in the cliff zone, else on the ground); every other compiled plan rests
 	 * anywhere, as before. Standing on its ledge it rests but does not graze: grass grows on the ground only
 	 * (style/sources.toml), and the routine reads the zone from the place the animal stands at.
 	 */
@@ -255,7 +255,7 @@ class CoreEligibilityTest {
 		assertAll(COMPILED.entrySet().stream().<Executable>map(e -> () -> {
 			GroundPlan plan = e.getValue();
 			boolean climber = e.getKey().startsWith("alpine_");
-			assertEquals(climber ? LEDGE : GroundRestPlace.ANYWHERE, plan.rest().at(), e.getKey());
+			assertEquals(climber ? LEDGE.orGround() : GroundRestPlace.ANYWHERE, plan.rest().at(), e.getKey());
 			assertNull(plan.rest().at().refuses(ledge), e.getKey() + " on a ledge");
 			if (climber) {
 				assertEquals("no ledge seen", plan.rest().at().refuses(null), e.getKey());

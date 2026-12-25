@@ -68,7 +68,8 @@ template = "fly_to"
 leave = { action = "take_off" }
 move = { gait = "fly" }
 arrive = { action = "land" }
-distance = [15, 50]             # place "tree" is a trunk's foot, not a perch in the canopy: no place fits
+distance = [15, 50]
+into = "tree"
 starts = { now_and_then = 2 }
 
 [behaviours.flee]

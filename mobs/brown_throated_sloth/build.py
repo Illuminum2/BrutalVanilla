@@ -50,27 +50,42 @@ def both(**parts):
     return p | p.mirrored()
 
 
-# Poses: offsets from rest. +x lifts a front limb's hand (it lies forward) and lowers a hind foot.
+# Poses: offsets from rest. +x lifts a front limb's hand (it lies forward) and the nose, and lowers a hind foot.
 CENTRE = (0, 2, 0)    # the middle of the torso
-# Asleep on the ground: curled, head tucked to the chest, the arms folded over it.
-CURLED = Pose(head=rot(30) + pos(0, -0.5, 0.5)) | both(
-    front_leg_right=rot(54, 26, 0), hind_leg_right=rot(0, -30, 0))
+# Curling up: the back arched, the head tucked to the chest, the feet drawn forward along the belly, the arms up beside
+# the head.
+TUCKED = Pose(body=rot(8, about=CENTRE) + pos(0, 0.75, 0), head=rot(-85) + pos(0, 0, -0.5)) | both(
+    front_leg_right=rot(40, 0, 0) + pos(0, 1, 0), hind_leg_right=rot(10, 148, 0))
+
+
+def curled(lift):
+    """Asleep: a ball, the arms folded across each other over the tucked head. lift: how far the right and the left
+    shoulder slide (y, z), texels, to lay the arms on the form's head."""
+    (right_y, right_z), (left_y, left_z) = lift
+    return TUCKED | Pose(front_leg_right=rot(35, 62, 0) + pos(0, right_y, right_z),
+                         front_leg_left=rot(5, -55, 0) + pos(0, left_y, left_z))
+
+
 # Swimming: afloat, the head up.
 FLOAT = Pose(body=rot(10, about=CENTRE) + pos(0, 1, 0), head=rot(-10))
 SWIPE_UP = Pose(front_leg_right=rot(45, 20, 0), head=rot(-12))
 SWIPE_DONE = Pose(front_leg_right=rot(52, 35, 0), head=rot(-16, 12, 0))   # the head back out of the claw's way
-PULL = Pose(front_leg_right=rot(68, 30, 0), head=rot(-12, 10, 0))      # the arm hooked back to the mouth
-POSES = {"curled": CURLED, "float": FLOAT, "swipe_up": SWIPE_UP,
+REACH = Pose(front_leg_right=rot(60, -10, 0), head=rot(12, -10, 0))    # up to a twig, looking at it
+PULL = Pose(front_leg_right=rot(25, 6, 0), head=rot(0, -27, 0))        # the claws at the mouth, the head turned to them
+POSES = {"tucked": TUCKED, "reach": REACH, "float": FLOAT, "swipe_up": SWIPE_UP,
          "swipe_done": SWIPE_DONE, "pull": PULL}
 
 
 # The measures of each form, texels. The young (forms step): a large head on a short body, short limbs.
 SHAPES = {
     None: dict(torso=((6, 4, 8), (-3, 0, -4)), back=((4, 1, 6), (-2, 4, -3)), neck=(0, 3, -4),
-               skull=((4, 4, 4), (-2, 1, -7)), muzzle=(2, 2, 1), arm=(ARM, (3, 1, -2), 2), leg=(LEG, (2, 1, 3), 1)),
+               skull=((4, 4, 4), (-2, 1, -7)), muzzle=(2, 2, 1), arm=(ARM, (3, 1, -2), 2), leg=(LEG, (2, 1, 3), 1),
+               fold=((1.2, 2), (3, -0.5))),
     "young": dict(torso=((4, 3, 6), (-2, 0, -3)), back=((2, 1, 4), (-1, 3, -2)), neck=(0, 2, -3),
-                  skull=((4, 3, 3), (-2, 1, -5)), muzzle=(2, 1, 1), arm=(4, (2, 1, -1), 1), leg=(3, (1, 1, 2), 0)),
+                  skull=((4, 3, 3), (-2, 1, -5)), muzzle=(2, 1, 1), arm=(4, (2, 1, -1), 1), leg=(3, (1, 1, 2), 0),
+                  fold=((0.75, 0.75), (1.5, -1.5))),
 }
+POSES |= {"curled": curled(SHAPES[None]["fold"]), "curled_young": curled(SHAPES["young"]["fold"])}
 COATS = (None, "pale")
 
 
@@ -102,7 +117,7 @@ def build(form=None):
     body.add(leg)
     body.add(mirror(leg))
 
-    for make in (walk, breathe, sway, lambda m: climb(m, shape["arm"][0]), lambda m: hang(m, shape), browse, swim, sleep, attack):
+    for make in (walk, breathe, sway, lambda m: climb(m, shape["arm"][0]), lambda m: hang(m, shape), browse, swim, lambda m: sleep(m, shape["fold"]), attack):
         make(mob)
 
     base = f"brown_throated_sloth_{form}" if form else "brown_throated_sloth"
@@ -250,10 +265,9 @@ def browse(mob):
     two pulls."""
     anim = mob.animation("browse", 9.0, "once")
     t = Timeline(anim)
-    out = Pose(front_leg_right=rot(60, -10, 0), head=rot(-10, 10, 0))
-    t.at(0, REST).at(1.6, out, ease="in_out")
+    t.at(0, REST).at(1.6, REACH, ease="in_out")
     for start in (1.6, 4.6):
-        t.at(start + 1.4, PULL, ease="in_out").hold(until=start + 2.4).at(start + 3.0, out, ease="in_out")
+        t.at(start + 1.4, PULL, ease="in_out").hold(until=start + 2.4).at(start + 3.0, REACH, ease="in_out")
     t.at(9.0, REST, ease="in_out", lag={})
     for start in (1.6, 4.6):
         t.add("head", "rotation", x=between(wave(2.5, 0.5), start + 1.4, start + 2.4, fade=0.1))
@@ -283,15 +297,14 @@ def swim(mob):
 SLEEP_LOOP = (3.0, 9.0)
 
 
-def sleep(mob):
-    """Curls up, head tucked and the arms folded over it (the way in); asleep, breathing slowly (the loop:
+def sleep(mob, fold):
+    """Curls up, head tucked, then the arms folded over it (the way in); asleep, breathing slowly (the loop:
     two breaths of 3 s, 3.0 to 9.0 s); uncurls, lifts the head and stretches the right arm far forward, slowly."""
     anim = mob.animation("sleep", 14.0, "once")
     t = Timeline(anim)
-    late = {"head": 0.3}
-    t.at(0, REST).at(2.6, CURLED, ease="in_out", lag=late).hold(until=9.3, lag={})
-    t.at(11.0, Pose(head=rot(-8)), ease="in_out", lag={"front_leg_left": 0.3})
-    stretch = Pose(head=rot(-14), front_leg_right=rot(18, 0, 0) + pos(0, 0, -1))
+    t.at(0, REST).at(1.5, TUCKED, ease="in_out").at(2.8, curled(fold), ease="in_out").hold(until=9.3)
+    t.at(10.2, TUCKED, ease="in_out").at(11.4, Pose(head=rot(8)), ease="in_out")
+    stretch = Pose(head=rot(14), front_leg_right=rot(18, 0, 0) + pos(0, 0, -1))
     t.at(12.4, stretch, ease="in_out").at(14.0, REST, ease="in_out")
     t.add("body", "scale", x=between(0.015 + wave(0.015, 3.0, -0.25), 3.0, 9.0, fade=0.01))   # 0 to 3 %, from 0 at rest
     t.write()

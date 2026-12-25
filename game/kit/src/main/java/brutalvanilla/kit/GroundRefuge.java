@@ -1,8 +1,10 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.GroundPlan.Duration;
 import java.util.Locale;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import net.minecraft.core.BlockPos;
@@ -40,6 +42,11 @@ public final class GroundRefuge {
 	private static final double OUT_REACHED = 1;
 	private static final int OUT_TIME = 20 * SECOND;
 
+	/** The marks of a leap over the ground: its feet leave it, and touch it again. */
+	private static final String LEAVE = "leave", TOUCH = "touch";
+	/** Seconds of a leap's crouch it shows before its feet leave the ground. */
+	private static final float PUSH = 0.15F;
+
 	private enum State { NONE, LEAVING, GOING, SWIMMING_OUT, HIDING }
 
 	/**
@@ -47,7 +54,8 @@ public final class GroundRefuge {
 	 *
 	 * @param place {@code to}, null when any place of the zone will do ({@code into})
 	 * @param zone  {@code into}, or the zone style/places.toml gives the place
-	 * @param leave the action that starts the escape, null without one
+	 * @param leave the action that starts the escape, null without one: a leap with marks for {@code leave} and
+	 *              {@code touch} carries it along its way, any other plays where it stands
 	 * @param arrive the action it plays as it gets there (the beaver's tail slap), null without one
 	 */
 	public record Plan(@Nullable String place, String zone, Duration stay, @Nullable String leave,
@@ -81,6 +89,8 @@ public final class GroundRefuge {
 	/** Whether this flight has looked for water farther out: once is enough. */
 	private boolean soughtOut;
 	private int arriveBy;
+	/** Whether it is yet to leap off, once it has a way. */
+	private boolean leaps;
 	private int nextLook;
 	private int stayLeft;
 	private int stay;
@@ -119,14 +129,44 @@ public final class GroundRefuge {
 		soughtOut = false;
 		nextLook = 0;
 		state = State.NONE;
+		leaps = false;
 		if (plan.leave() != null && !here()) {
-			mob.play(plan.leave());
+			leaps = bounds();
+			if (!leaps) {
+				mob.play(plan.leave());
+			}
 			state = State.LEAVING;
 		}
 	}
 
+	private boolean bounds() {
+		return mob.rig().clip(plan.leave()).marks().keySet().containsAll(Set.of(LEAVE, TOUCH));
+	}
+
+	/**
+	 * The leap that starts a flight, over the first blocks of its way: its navigation moves it at its running speed while
+	 * the clip shows it in the air, and from the touch-down on it runs.
+	 */
+	private void leap() {
+		Clip action = mob.action();
+		if (leaps && action == null && state != State.HIDING && !mob.getNavigation().isDone()) {
+			leaps = false;
+			mob.playFrom(plan.leave(), Math.max(0, mark(LEAVE) - PUSH));
+		} else if (action != null && action.name().equals(plan.leave()) && bounds()
+				&& mob.actionState().playTime(mob.level().getGameTime() / (double) SECOND) >= mark(TOUCH)) {
+			mob.cut();
+		}
+	}
+
+	private float mark(String name) {
+		return mob.rig().clip(plan.leave()).marks().get(name);
+	}
+
 	/** Every tick of a flight. True while it goes to its refuge or hides there; false leaves the flight to run away. */
 	boolean tick(Vec3 danger) {
+		if (plan.leave() != null) {
+			leap();
+		}
 		switch (state) {
 			case LEAVING -> {
 				if (mob.action() != null || mob.hasWaiting()) {

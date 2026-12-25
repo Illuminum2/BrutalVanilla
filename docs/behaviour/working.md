@@ -84,7 +84,7 @@ leaving poses come from play data. Drive rates are provisional.
 | [Owners and the player](working/owner-and-player.md) | tempt with an item, owner, shoulder, greet, ride, carry a chest, dye |
 | [Feeding](working/feeding.md) | food, places and the lab's marks, food in water and shallows, several feeds, rests and wanders |
 | [Home, rest and time of day](working/home-rest-and-time.md) | home and range, rest and waking, time of day |
-| [Ground, water and changing mode](working/ground-and-water.md) | walkable ground, cross water, change mode |
+| [Ground, water and changing mode](working/ground-and-water.md) | walkable ground, running tires, cross water, change mode |
 | [Pastimes, groups, calls and hibernation](working/pastimes-groups-and-calls.md) | pastimes, follow the group, calls, hibernate |
 | [Forms and young](working/forms-and-young.md) | forms, young fliers, birth, growing up |
 | [Threats](working/threats.md) | sensing, alert and alarm, warn and defend, fear and waking, deferred responses, flee beside warn or defend, hurrying out an action, flee, flee with the group, refuge |

@@ -21,7 +21,8 @@ hunter whose `where` does not name the zone, and a chase that ends there is
 given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
 two high, is in the `tree` zone (`TreeClimb.up`). No hunt starts on prey in
 the air, but a chase runs on under prey that takes off, until it lands or no
-path leads to it.
+path leads to it. Beside its prey and still too far off to strike, as below one over the edge of a step, a hunter
+goes on right up to it.
 
 ## Ambush, pursuit and kill
 
@@ -29,8 +30,10 @@ An
 ambush stalks, pounces from `strike_within` and runs after what it
 missed. The `pounce` clips leap on the spot, so the game carries the
 animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
-the crouch (the clip's loop). A leap that lands within reach of prey it may
-still take hurts it once, as the finish's hit does (the owner on #385). A
+the crouch (the clip's loop). In the air it steers after prey that runs off, as fast as its leap goes: `strike_within`
+in those half seconds. A leap that lands within reach of prey it may
+still take hurts it once, as the finish's hit does (the owner on #385), and the hunter holds on for 5 seconds to
+prey of up to three times its weight, which then hardly gets away from under its bites (both provisional). A
 strike without a crouch has no leap and no such hit. The rest of the clip is
 then hurried out, so the finish or the chase follows at once. A pursuit runs
 from the start. The finish lands at its `hit` mark as the game's own melee
@@ -81,12 +84,17 @@ as a threat it sees only from near (`HuntRoutine.stalkSeen`, the owner on
 #385): a third of the distance it senses other threats at, and not at all
 with its head down, eating or asleep. The third is provisional. While its
 own prey has its head up, the hunter holds still, and nobody sees it then
-(`HuntDriver`, the owner on #385). It creeps on once the prey eats or
-sleeps, and strikes at once if the prey comes within 4 blocks. Holding still
-does not count toward the hunt's time, but the whole stalk ends after 3 minutes
-(provisional, decided on #385). So its prey spots it only through another animal
+(`HuntDriver`, the owner on #385). It creeps on once the prey lowers its head, eats or
+sleeps, and strikes at once if the prey comes within 4 blocks. An animal that rests its head in no work and minds
+nothing looks about and lowers its head in turns (`HeadTurns`: up 4 to 8 s, down 8 to 20 s, estimates after
+hauled-out seals), so the stalk gets on in steps; what makes it start or flee puts the head up at once. An animal
+shut in its shell or ball looks at nothing.
+Holding still does not count toward the hunt's time, but a stalk that comes no block nearer for 25 s (its prey may have strolled off meanwhile) ends, and the hunter
+leaves that prey alone for 30 s; one whose strike is a run (the polar bear's) rushes the prey instead. The whole stalk ends after 3 minutes
+(both provisional). So its prey spots it only through another animal
 that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
-(32) from 10. A swimmer lowers its head only to sleep; fliers and vanilla
+(32) from 10. A swimmer ashore that lies for a minute and more in a clip that holds its head, such as the seal's basking, dozes in its
+sleep's clip for the turns its head is down; fliers and vanilla
 animals never spot, so nothing holds still for them. The crouch before a pounce
 is still the stalk, and unseen as it holds still, until its feet leave the ground.
 Once a ground hunter leaps or runs, it is a threat like any other to every animal its diet takes, not
@@ -99,6 +107,17 @@ distance: the owner wants to look at it again once hunts succeed more often, as 
 hunter in sight. A
 `group_beyond` in its `starts` stays a gate, so a goblin alone does not
 hunt.
+
+## Who wins a chase
+
+[Running tires](ground-and-water.md#running-tires) both. One that hunts by
+pursuit keeps up with prey as fast as itself and wins if that prey is spent
+before `chase_max`: a weak, young or wounded one, or one with little
+strength by nature. Rested prey with a good start gets away. One that hunts
+by ambush has only its first seconds, so its leap decides: a lion that lands on a zebra or a deer mostly has it.
+Of 32 hunts each from different starts, one hyena took a zebra as fast as itself in 5 to 7 and
+three did in 19, one wolf a deer in 13 and three in 26, after 100 to 200 blocks;
+without tiring it was one in ten or fewer.
 
 ## Giving way to a warning
 
@@ -119,8 +138,10 @@ when it may take that prey itself, else choose as a lone hunter does, so a
 lone member simply hunts alone. A member shows its prey as its target, which
 the others read; the lowest id of several mates is followed, and a hunt
 already under way is not changed. The one that lands the blow makes the kill;
-the mates that were on that prey eat from the same carcass. No plan names a
-role, a side, a smallest group or prey that needs a group, so there are none.
+the mates that were on that prey eat from the same carcass. Each runs to a
+place of its own beside the prey, one and a half bodies' widths from the next, in the order in which they
+run, so that they do not run in each other. No plan names a
+role, a smallest group or prey that needs a group, so there are none.
 
 ## Strike at prey beside a feed
 

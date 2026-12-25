@@ -12,7 +12,7 @@ class AirEscapePlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "parrot")
         self.assertIn('new AirEscape.Flight("flee", "fly", 10.8F, 30, 100, true, 6, 100, 0, true, false)',
                       routines["air"])
-        self.assertIn('new AirEscape.Flight("fly_about", "fly", 10.8F, 15, 50, false, 0, 0, 2, false, false)',
+        self.assertIn('new AirEscape.Flight("fly_about", "fly", 10.8F, 15, 50, true, 0, 0, 2, false, false)',
                       routines["air"])
         self.assertIn('new Alert("alert"', routines["threats"])
         self.assertIn(", null, null, null)", routines["threats"])    # it never runs

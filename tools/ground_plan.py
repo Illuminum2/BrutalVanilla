@@ -360,7 +360,7 @@ def compile_plan(root, mob):
             require("hunt" in routines, "steps.until.prey_within", "needs a hunt that runs, which senses its prey")
             until = f", {positive(b['until_prey'], 'steps.until.prey_within')}"
         place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
-        value = f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place}{until})"
+        value = f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place}{until})" + (".watching()" if act == "watch" else "")
         deferred.extend(f"{name}.starts.after ({other} does not run, so it never just ended)" for other in never)
         return value
 
@@ -742,8 +742,11 @@ def compile_plan(root, mob):
             if "home" in b and b["home"] not in wander_homes:
                 defer_home()
         elif kind == "rest":
-            only(b, common + ["lie", "hold", "wake", "wake_above", "at"])
+            only(b, common + ["lie", "hold", "wake", "wake_above", "at", "or_ground"])
+            require("at" in b or "or_ground" not in b, "or_ground", "needs the place it goes to first (at)")
             place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
+            if b.get("or_ground"):
+                place += ".orGround()"
             if "at" in b and vocab.places[b["at"]]["zone"] == "burrow":
                 deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']}; going inside waits)")
             conditions = nap or rest_tests(starts)

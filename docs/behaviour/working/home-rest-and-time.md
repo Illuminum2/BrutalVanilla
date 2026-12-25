@@ -35,10 +35,23 @@ foot; with none, one whose plan has a flight flies up to the nearest
 straight line than its `distance` allows, so a chicken only gets to one
 beside it. It looks every 5 seconds, at most 16 blocks across, at the tops
 of the trees only (provisional), near its home and its group, for one with
-room for its body, a clear way and nobody on it. It flies only while its
+room for its body, a clear way and nobody on it. A roost 1 to 5 blocks
+above it and at most 8 across is too steep for a flight: a bird that is no
+soarer flutters up to it in one short, hard beaten arc (`FlutterUp`; the reach
+is an estimate). It goes for no place another is on its way to. It flies only while its
 rest comes before its food and stays up as long, so it does not go back and
 forth; then it flies down to the ground near by, or walks down from a low
 roost. A ledge is still only walked to.
+
+A plan's rest with `or_ground = true` makes do without its place: after it
+set out for one, or found none, three times (provisional, 10 to 20 seconds)
+it lies down on the ground where it is. It tries again the next time rest is
+due. The chicken, the herring gull, the chamois and ibex, the wild boar, the
+armadillo, the rabbit and the skunk have it: they also lie up in the open.
+The swimmers' own routine does not know it (the otter waits for its holt).
+The other birds with a roost or a ledge, the animals that sleep in a den or
+burrow of their own and those that sleep at the water stay up without their
+place.
 
 A rest starts tired at the plan's time of day or, when the plan
 says `any`, tired or at that time; it then ends when neither holds (#385).

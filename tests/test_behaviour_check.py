@@ -64,6 +64,14 @@ class OtherPlans(unittest.TestCase):
         self.assertIn("profile.wings.burst", self.check("heron", "burst = ", "burst = -"))
         self.assertIn("profile.wings", self.check("bison", "[profile.moves", "[profile.wings]\nspan = 1.0\n\n[profile.moves"))
 
+    def test_endurance(self):
+        def own(figures, mob="bison"):
+            return self.check(mob, "[profile.moves", f"[profile.endurance]\n{figures}\n\n[profile.moves")
+        self.assertEqual(own("burst = 20\nstamina = 0.8"), [])
+        self.assertIn("profile.endurance.stamina", own("stamina = 1.0"))
+        self.assertIn("profile.endurance.wind", own("wind = 1.0"))
+        self.assertIn("profile.endurance", own("burst = 20", "heron"))
+
     def test_strike_slot(self):
         found = self.check("northern_pike", 'strike = { action = "attack", gait = "swim" }\nstrike_within',
                            'strike = { gait = "swim" }\nstrike_within')

@@ -105,6 +105,16 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
 
 - **Small burrower curled** (platypus, 2026-12-11): body down 1 texel, legs drawn up 1, head `rot(-6, -35, 0)` and tail `rot(-15, 35, 0)` to the same side; breath `wave(0.02, 2.0)`, loop 2.6 to 6.6 s; hurry 9.6 to 10.6 s, least 0.6.
 
+- **Sloth** (curled, a body one box long, straight arms 6 texels long;
+  2026-12): the body arched `rot(8)` about its middle, the head
+  `rot(-85)` so the face lies on the chest, the feet drawn forward along
+  the belly (hind legs `rot(10, 148, 0)`), and the arms laid across each
+  other over the head (`rot(35, 62)` and `rot(5, -55)`), one behind the
+  other, their shoulders slid up to 3 texels up the body's side. First the
+  head tucks with the arms raised beside it, then they fold: straight to
+  the end pose they would sweep through the skull. The slides are each
+  form's own (`fold` in its `SHAPES`).
+
 - **Cattle** (legs with a knee and a hock, 4 thick; 2026-12, #346): the belly 10 texels down onto the
   ground. Kneeling, the forearms slope 40 degrees on knees 2 texels up with the shins flat behind
   them, which tips the body 16 degrees. Lying, the forearms slope 60 degrees with the knees under the
@@ -169,6 +179,9 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
   Nothing lets a clip show the blink texture yet; the card marks
   `eyes_shut` and `eyes_open` in `sleep` for the game side
   (feedback/grey_seal-eyes-shut-in-sleep.md).
+- **Which way +x turns the head** (sloth, 2026-12): +x lifts the nose. The
+  "tucked" head at `rot(30)` looked up, between forearms that stood up
+  beside it. Look at the pose from the front and the side.
 - **Which way +y turns the head** (cattle, 2026-12): +y turns the
   nose to the mob's left. A head turned -70 to lie "on the left" lay
   4.9 texels inside the barrel. Before you set a yaw, check its sign

@@ -66,6 +66,7 @@ state = { in = "resting", hold = "asleep", out = "resting" }
 slots.lie = { takes = ["action"], required = true, means = "The resting or sleeping action; its loop is the sleep" }
 numbers = { hold = [60, 300] }
 names = { at = "place" }
+flags.or_ground = "Once it got to no such place it rests on the ground where it is"
 
 [pastime]
 slice = "alone"
@@ -232,7 +233,7 @@ slots.leave = { takes = ["action"], required = false, means = "The take-off" }
 slots.move = { takes = ["gait"], required = true, means = "The flying gait" }
 slots.arrive = { takes = ["action"], required = false, means = "The landing" }
 numbers = { distance = [30, 100] }
-names = { to = "place" }
+names = { to = "place", into = "zone" }
 
 [soar]
 slice = "flight"

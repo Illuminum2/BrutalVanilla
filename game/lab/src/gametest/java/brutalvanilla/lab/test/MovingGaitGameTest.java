@@ -45,7 +45,7 @@ public final class MovingGaitGameTest {
 
 	@GameTest(structure = PAD, padding = 32)
 	public void aSquirrelClimbsOffTheGround(GameTestHelper helper) {
-		aloft(helper, Species.RED_SQUIRREL, 1, "climb");
+		aloft(helper, Species.RED_SQUIRREL, 3, "climb");
 		helper.succeed();
 	}
 
