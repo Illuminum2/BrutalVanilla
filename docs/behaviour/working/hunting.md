@@ -59,7 +59,8 @@ lost (`HuntDriver.beaten`): it gives up the prey and the kill, runs in its plan'
 group to within 32 blocks of where it was last hit (all provisional). It
 counts time and not health, as nothing gives an animal its health back and it would starve. After that it hunts as
 before, and the next hit sends it off again. One with its young beside it, or driving a hunter off a young one, stands its
-ground, as does a tame one for its owner and one with no way out. A plan with no `flee` (bears, the small cats) has no flight
+ground, as does a tame one for its owner. One with no way out fights what is within 4 blocks, and looks for a way again
+after 3 seconds; one on its way does not turn. It digs no prey out either. A plan with no `flee` (bears, the small cats) has no flight
 to run in: it only leaves prey and kills alone. A reload ends the rest. Water hunters and birds do not have this rule yet.
 
 ## How far a strike goes
