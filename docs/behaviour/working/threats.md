@@ -38,6 +38,12 @@ alarm are deferred by name.
 
 ## Warn and defend
 
+A ground plan without an alert stays on what it has answered: after a warning or
+a strike it goes on facing the threat while that is within the reach of its warn
+or defend (`Threats.reach`), and keeps it in mind while in sight, whatever a
+hunter does then. A threat that comes no nearer holds it for 10 s (`Vigil`, as
+with an alert's `threat_gone`); gone or farther off, it goes back to its life.
+
 The
 warning faces the threat first, then holds for `hold`. Once a warning has
 run its hold, it is not repeated while the threat stays within its
@@ -55,7 +61,8 @@ to the threat at the pace of any other turn, looking back at it, and only then s
 Its reach is measured from its middle back to the hooves, and the hit
 lands only on what is behind its middle at the mark: a threat that has
 got round to its front is missed. It turns no further once the strike has begun.
-A kick that goes forward (the ostrich's) needs no `behind`.
+A kick that goes forward (the ostrich's) needs no `behind`. It stands for it, as the kick takes the
+leg it runs on, so a wolf at a full run often gets past before the hit.
 
 A charge that something stops goes on by a path round it, also while the threat is
 out of sight. So does one with a deep drop, lava or the like on its straight way; with
@@ -140,6 +147,23 @@ the young's pace while they run, and warns or defends once the threat is
 near enough. If its flight sends an alarm, so does this. The 3 blocks are an
 estimate.
 
+### Driving hunters off the young
+
+A grown one whose plan has a `defend` goes for a hunter that comes for a
+young one of its group or bites it, at once: no warning, no bluff, and ahead of
+its own flight (`GroundRoutine.raid`). The young one's parent does so from as
+far as it senses a threat. Any other does only when its `defence` names
+`group` and it is within 8 blocks of the young one. It sees a hunter that stalks
+the young one from as near as one that stalks itself, and hears a bite like any
+distress. It strikes again and again, also at a hunter that already eats, until
+that one is more than 8 blocks from where the young one was, or 15 seconds after
+it last went for one; then the hunter gets its meal. With no way to the
+hunter it leaves it for 5 seconds. The numbers are provisional. A parent that can
+defend does not run because its young one does. One whose plan only
+flees runs with its young, and a player at a young one starts nothing by this
+rule except by a blow. The young themselves do not take part
+(`YoungRaidGameTest`).
+
 ## Hurrying out an action
 
 A response hurries out the action it interrupts. An alert gives it 0.6 s,
@@ -171,7 +195,8 @@ member last sensed the danger, however far off it is itself, unless that
 is already beyond its own `distance`. Such a flight sends no alarm and
 starts no other. A threat or hit of its own replaces it. A sleeper sees
 nothing: the alarm wakes it first. A member that runs within 8 blocks
-is heard, seen or not. The group runs as one (#385): each aims straight on
+is heard, seen or not. Its own young's flight does not count for a parent that
+[drives hunters off them](#driving-hunters-off-the-young). The group runs as one (#385): each aims straight on
 from the danger through the middle of the members within its sight and
 closes up a little on the way. An animal with the danger between it and its
 group, or with no way through there, runs its own way, and a refuge in

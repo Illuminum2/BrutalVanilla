@@ -19,6 +19,9 @@ LIMBS = ("leg", "head", "neck", "tail", "wing", "flipper", "foot", "fin", "arm")
 MUZZLE = 0.5
 # Pixels that stay above the water: of the muzzle, for the nostrils, and of the back.
 NOSTRILS, BACK = 1, 1
+# Pixels of the muzzle a land animal holds out of the water, or its upper half and one more where that is less, and how
+# many degrees it raises its head for that at most.
+CLEAR, RAISE = 4, 40
 # Parts of a head that eat nothing.
 CROWN = ("ear", "horn", "antler", "tusk", "crest", "comb", "mane")
 # Seconds between the poses a feeding clip is measured at.
@@ -131,20 +134,51 @@ def plan_profile(mob):
     return bc.load_toml(bc.ROOT / "mobs" / mob / "behaviour.toml")["profile"]
 
 
-def load(mob):
-    return java.load_bbmodel(bc.ROOT / "mobs" / mob / f"{mob}.bbmodel", java.Log(quiet=True))
+def load(mob, form="main"):
+    """A mob's model of a form, the main one of a form without."""
+    folder = bc.ROOT / "mobs" / mob
+    own = folder / f"{mob}_{form}.bbmodel"
+    return java.load_bbmodel(own if own.is_file() else folder / f"{mob}.bbmodel", java.Log(quiet=True))
 
 
 def is_bird(profile):
     return "bird" in profile.get("kinds", [])
 
 
-def afloat(mob):
-    """Blocks from the feet of a grown one up to the water when it floats."""
-    model = load(mob)
+def swim_pose(model):
+    """The mean pose of its `swim` clip, the rest pose without one."""
     swim = next((clip for clip in model.animations if clip.name.split(".")[-1] == "swim"), None)
-    cubes = boxes(model, mean_pose(swim) if swim else {})
-    return waterline(cubes, is_bird(plan_profile(mob))) / PIXELS
+    return mean_pose(swim) if swim else {}
+
+
+def afloat(mob, form="main"):
+    """Blocks from the feet of a grown one, or of a form's model as it is made, up to the water when it floats."""
+    model = load(mob, form)
+    return waterline(boxes(model, swim_pose(model)), is_bird(plan_profile(mob))) / PIXELS
+
+
+def head_raise(model, line):
+    """The whole degrees by which a land animal raises its head as it swims with the water `line` pixels above its feet.
+
+    The fewest that hold its muzzle clear (`CLEAR`), at most `RAISE`. A trunk is no muzzle.
+    """
+    pose = swim_pose(model)
+    cubes = boxes(model, pose)
+    head = [i for i, c in enumerate(cubes)
+            if "head" in c.bones and not any(part in bone for bone in c.bones for part in (*CROWN, "trunk"))]
+    if not head:
+        return 0
+    front = min(cubes[i].low[2] for i in head)
+    muzzle = max((i for i in head if cubes[i].low[2] < front + MUZZLE), key=lambda i: cubes[i].high[1])
+    clear = min(CLEAR, (cubes[muzzle].high[1] - cubes[muzzle].low[1]) / 2 + 1)
+    return next((angle for angle in range(RAISE)
+                 if boxes(model, raised(pose, angle))[muzzle].high[1] >= line + clear), RAISE)
+
+
+def raised(pose, angle):
+    """A pose with the head turned up by `angle` degrees."""
+    pitch, yaw, roll = pose.get(("head", "rotation"), (0, 0, 0))
+    return {**pose, ("head", "rotation"): (pitch + angle, yaw, roll)}
 
 
 def belly(mob):

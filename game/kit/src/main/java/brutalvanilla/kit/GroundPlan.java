@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
@@ -546,11 +547,13 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	 *               live on their own ({@code care = "none"})
 	 * @param stand  when one warns or defends where a grown one would ({@code defence} and {@code bold} of the young)
 	 * @param parent the form of the grown one it takes for its parent before any other ({@code follows})
+	 * @param stayIn the zones of water it lives in until it is grown ({@code stay_in}, {@link WaterYoung}), empty for one
+	 *               that lives where the grown do
 	 */
-	public record Young(double scale, @Nullable Follow follow, Stand stand, String parent) {
+	public record Young(double scale, @Nullable Follow follow, Stand stand, String parent, Set<String> stayIn) {
 		/** One that takes the main form for its parent first. */
 		public Young(double scale, @Nullable Follow follow, Stand stand) {
-			this(scale, follow, stand, AnimatedMob.MAIN);
+			this(scale, follow, stand, AnimatedMob.MAIN, Set.of());
 		}
 
 		/** One that never warns or defends, as where the plan says nothing of the young's defence. */
@@ -560,7 +563,12 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 
 		/** The same with a parent of another form. */
 		public Young after(String form) {
-			return new Young(scale, follow, stand, form);
+			return new Young(scale, follow, stand, form, stayIn);
+		}
+
+		/** The same, living in these zones of water only. */
+		public Young in(Set<String> zones) {
+			return new Young(scale, follow, stand, parent, zones);
 		}
 
 		/**
@@ -709,12 +717,22 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			this(alert, warn, defend, flee, null);
 		}
 
+		/** Blocks its warning or its charge reaches, 0 with neither. */
+		public double reach() {
+			return Math.max(warn == null ? 0 : warn.within, defend == null ? 0 : defend.beyond);
+		}
+
+		/** Ticks it watches a threat that comes no nearer: its alert's {@code threat_gone}, without one 10 s. */
+		int watches() {
+			return alert != null ? alert.goneTicks : 200;
+		}
+
 		/** Blocks within which it senses a threat: its alert's, else the furthest any of its responses reaches. */
 		public double senses() {
 			if (alert != null) {
 				return alert.within;
 			}
-			double furthest = Math.max(warn == null ? 0 : warn.within, defend == null ? 0 : defend.beyond);
+			double furthest = reach();
 			for (Flee flight : new Flee[]{flee, bolt}) {
 				furthest = Math.max(furthest, flight == null ? 0 : flight.starts.within());
 			}
@@ -850,7 +868,9 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		}
 		Alert alert = threats.alert;
 		if (alert == null) {
-			return facts.warned() && threats.defend != null ? Response.ALERT : null;
+			// Without an alert it stays on what it has answered while that is in reach of its warning or charge.
+			return facts.warned() && threats.defend != null
+					|| alerted && facts.mayStand() && facts.distance() <= threats.reach() ? Response.ALERT : null;
 		}
 		if (facts.distance() <= alert.within || alarm && (alert.hearsAlarm || alert.noise != Noise.IGNORED) || alerted && sinceSensed < alert.goneTicks) {
 			return Response.ALERT;

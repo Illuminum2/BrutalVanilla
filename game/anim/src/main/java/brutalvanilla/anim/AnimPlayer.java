@@ -172,6 +172,14 @@ public final class AnimPlayer {
 		byOther = false;
 	}
 
+	/**
+	 * From the next frame it moves in this gait at any speed, and at rest stays in its pose, as a stalker that freezes in
+	 * its crouch; null lets go. A gait its way of moving does not have is not held.
+	 */
+	public void holdGait(@Nullable Clip gait) {
+		speeds.hold(gait);
+	}
+
 	/** From the next frame {@code source} weighs the gaits: it takes over from the speed over {@link #GAIT_FADE}. */
 	public void moveBy(GaitSource source) {
 		afloat = false;

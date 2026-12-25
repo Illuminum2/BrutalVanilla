@@ -10,6 +10,10 @@ A mob knows which form of its card it is (`AnimatedMob.form()`: `main`,
 own size, from the plan's two masses. With `care = "follow"` one walks
 after its parent once that is 6 blocks
 off, until it is within 3 (provisional), also where the grown live alone.
+Hungry, it goes to food up to 16 blocks from its parent and eats its fill there
+before it goes back, unless its parent is more than 20 blocks off by then
+(`GroundRoutine.foraging`); the 16 are provisional. One that is already left behind when
+it gets hungry goes to its parent first and looks for food from there.
 The parent is the one named at its [birth](#birth), else the nearest grown one it sees
 of the form the plan's `follows` names (a piglet takes a sow before a boar), else the
 nearest grown one of any form (`GroundPlan.Young.adopt`).
@@ -25,6 +29,15 @@ forms that may start it, and the seasonal urge rises only in an animal whose for
 has a use for it (`RutRoutineGameTest.hindsTakeNoPartInTheRut`). The lab gives an
 animal the main form or the one it is summoned with; a game with sexes picks the
 form by `AnimalSpecies.grownForm(female)`.
+
+## Young that only swim
+
+Young whose plan names a `stay_in` (the tadpole) swim until they are grown
+(`WaterYoung`): they are driven as a fish is, with gills. They wander in those
+zones as far as the grown do, rest when the grown do, flee by swimming, and go
+back to the water when they are out of it. They follow nobody. Grown, one gets the
+routine of its plan and keeps its needs. What they eat is not in the plan, so
+they get hungry and never feed.
 
 ## How a form looks
 

@@ -341,6 +341,28 @@ final class AnimPlayerTest {
 		assertTrue(driver.weight(WALK, LEG) == 1.0F, "no walk below 1.05 b/s");
 	}
 
+	/** At rest it stays in the held gait's pose, its clock with it, and stands up once it is let go. */
+	@Test
+	void aHeldGaitKeepsItsPoseAtRest() {
+		Clip creep = Clip.gait("creep", 1, Float.NaN, List.of("body"), List.of("body"));
+		AnimRig rig = AnimRig.of(List.of(creep, WALK)).forGaits(Map.of("creep", 0.2F, "walk", 1.0F));
+		int creeps = rig.indexOf(creep);
+		AnimFrame frame = new AnimFrame(8);
+		var player = new AnimPlayer(rig, 1);
+		player.holdGait(creep);
+		player.update(0, true, ActionState.NONE, 0, 0.2F, 0, frame);
+		player.update(0.4, true, ActionState.NONE, 0.08, 0.2F, 0, frame);
+		assertTrue(frame.millisOf(creeps) == 400, "creeping: " + frame.millisOf(creeps));
+		for (int i = 1; i <= 20; i++) {
+			player.update(0.4 + 0.37 * i, true, ActionState.NONE, 0.08, 0, 0, frame);
+			assertTrue(frame.weightOf(creeps) == 1 && Math.abs(frame.millisOf(creeps) - 400) <= 1,
+					"frozen: " + frame.weightOf(creeps) + " at " + frame.millisOf(creeps));
+		}
+		player.holdGait(null);
+		player.update(8 + AnimPlayer.GAIT_FADE, true, ActionState.NONE, 0.08, 0, 0, frame);
+		assertTrue(frame.weightOf(creeps) == 0, "stands up: " + frame.weightOf(creeps));
+	}
+
 	/** While two gaits crossfade they play at one phase: the same share of their lengths. */
 	private static void assertOnePhase(Driver driver) {
 		double walk = driver.millis(WALK) / (WALK.length() * 1000.0);

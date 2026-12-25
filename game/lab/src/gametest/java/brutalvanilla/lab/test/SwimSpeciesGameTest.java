@@ -254,6 +254,27 @@ public final class SwimSpeciesGameTest {
 		});
 	}
 
+	/** Its breath takes a while to come back: having blown it swims on slowly at the surface instead of hanging there. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theOrcaSwimsOnAsItBreathes(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal orca = helper.spawn(Species.ORCA, new Vec3(12.5, BOTTOM, 12.5));
+		orca.automatic("morning");
+		orca.setAirSupply(orca.getMaxAirSupply() / 10);
+		Vec3[] at = {orca.position()};
+		int[] still = {0};
+		helper.onEachTick(() -> {
+			if (orca.action() != null || at[0].distanceTo(orca.position()) > 0.5) {
+				at[0] = orca.position();
+				still[0] = 0;
+			}
+			helper.assertTrue(++still[0] <= 60, "hangs still at " + helper.relativeVec(orca.position()) + ", "
+					+ orca.behaviour() + ": " + orca.reason());
+		});
+		helper.succeedWhen(() -> helper.assertTrue(orca.getAirSupply() == orca.getMaxAirSupply(),
+				"air " + orca.getAirSupply()));
+	}
+
 	/** It looks at a wolf on the shore with its head out of the water, then loses interest though the wolf stays. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
 	public void theOrcaSpyhops(GameTestHelper helper) {
@@ -429,6 +450,70 @@ public final class SwimSpeciesGameTest {
 					helper.assertTrue(fastest[0] < 0.05, "goes over land at " + fastest[0] * 20 + " blocks a second");
 				})
 				.thenSucceed();
+	}
+
+	/** Her urge finds the beach too where she is deep down as it comes up. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theTurtleNestsFromTheBottom(GameTestHelper helper) {
+		LabAnimal turtle = nester(helper, Season.SUMMER, "night");
+		turtle.setPos(helper.absoluteVec(new Vec3(12.5, BOTTOM, 12.5)));
+		var seen = new TreeSet<String>();
+		helper.onEachTick(() -> seen.add(turtle.behaviour() + ": " + turtle.reason()));
+		helper.succeedWhen(() -> helper.assertTrue(turtle.isHeld() && turtle.action().name().equals("dig"),
+				"does not dig: " + seen));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 5000, padding = 32)
+	public void theTurtleSleepsOnTheFloorFromTheSurface(GameTestHelper helper) {
+		pool(helper);
+		sleepsOnTheFloor(helper, AFLOAT, BOTTOM, "night");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 5000, padding = 32)
+	public void theTurtleSleepsOnTheFloorFromTheBottom(GameTestHelper helper) {
+		pool(helper);
+		sleepsOnTheFloor(helper, new Vec3(12.5, BOTTOM, 12.5), BOTTOM, "night");
+	}
+
+	/** Deeper than the water it roams. */
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 5000, padding = 32)
+	public void theTurtleSleepsOnADeepFloor(GameTestHelper helper) {
+		int floor = DEPTH - 12;
+		shaft(helper, floor);
+		sleepsOnTheFloor(helper, new Vec3(5.5, DEPTH - 1, 5.5), floor + 1, "night");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 5000, padding = 32)
+	public void theTurtleSleepsOnTheFloorByDay(GameTestHelper helper) {
+		pool(helper);
+		sleepsOnTheFloor(helper, new Vec3(12.5, BOTTOM + 2, 12.5), BOTTOM, "tired");
+	}
+
+	/** On the floor whenever it sleeps, up in time to breathe, and at night down to sleep again. */
+	private static void sleepsOnTheFloor(GameTestHelper helper, Vec3 from, int bottom, String setting) {
+		LabAnimal turtle = helper.spawn(Species.GREEN_SEA_TURTLE, from);
+		turtle.automatic(setting);
+		double floor = helper.absoluteVec(new Vec3(0, bottom, 0)).y;
+		var seen = new TreeSet<String>();
+		helper.onEachTick(() -> {
+			seen.add(turtle.behaviour() + ": " + turtle.reason());
+			if (turtle.isHeld() && turtle.action().name().equals("sleep")) {
+				helper.assertTrue(turtle.getY() < floor + 0.3, "sleeps " + (turtle.getY() - floor) + " above the floor");
+			}
+			helper.assertTrue(turtle.getHealth() == turtle.getMaxHealth(), "drowns: " + seen);
+		});
+		var sequence = helper.startSequence().thenWaitUntil(() -> asleep(helper, turtle, seen));
+		if (setting.equals("night")) {
+			sequence.thenWaitUntil(() -> helper.assertTrue(turtle.behaviour().equals("surface"), "does not come up: " + seen))
+					.thenWaitUntil(() -> helper.assertTrue(turtle.getAirSupply() == turtle.getMaxAirSupply(),
+							"does not breathe: " + seen))
+					.thenWaitUntil(() -> asleep(helper, turtle, seen));
+		}
+		sequence.thenSucceed();
+	}
+
+	private static void asleep(GameTestHelper helper, LabAnimal mob, TreeSet<String> seen) {
+		helper.assertTrue(mob.isHeld() && mob.action().name().equals("sleep"), "does not sleep: " + seen);
 	}
 
 	/** Hit while she digs, she flees into the water and comes back for it: her urge is not gone. */
@@ -826,15 +911,50 @@ public final class SwimSpeciesGameTest {
 		comesUpFromDeep(helper, Species.WALRUS);
 	}
 
-	private static void comesUpFromDeep(GameTestHelper helper, EntityType<Grazer> species) {
+	/** Put far below the water of its plan, it swims up into it and stays there. */
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 900, padding = 32)
+	public void thePikeSwimsUpFromTheDeep(GameTestHelper helper) {
+		swimsUpFromDeep(helper, 12, 0);
+	}
+
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 900, padding = 32)
+	public void thePikeSwimsUpFromTheBottom(GameTestHelper helper) {
+		swimsUpFromDeep(helper, 24, 0);
+	}
+
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 900, padding = 32)
+	public void theHungryPikeSwimsUpFromJustBelow(GameTestHelper helper) {
+		swimsUpFromDeep(helper, 9, 0.9);
+	}
+
+	private static void swimsUpFromDeep(GameTestHelper helper, int depth, double hunger) {
+		shaft(helper, 0);
+		LabAnimal pike = helper.spawn(Species.NORTHERN_PIKE, new Vec3(5.5, DEPTH + 1 - depth, 5.5));
+		pike.automatic("morning");
+		pike.drives(hunger, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(DEPTH + 1 - helper.relativeVec(pike.position()).y <= 8, "still at "
+						+ helper.relativeVec(pike.position()) + ", " + pike.behaviour() + ": " + pike.reason()))
+				.thenIdle(20)
+				.thenExecuteFor(300, () -> helper.assertTrue(DEPTH + 1 - helper.relativeVec(pike.position()).y <= 8.5,
+						"back down at " + helper.relativeVec(pike.position()) + ", " + pike.behaviour() + ": " + pike.reason()))
+				.thenSucceed();
+	}
+
+	/** Glass round water up to {@link #DEPTH}, on a floor at this height. */
+	private static void shaft(GameTestHelper helper, int floor) {
 		for (int x = 0; x <= 10; x++) {
 			for (int z = 0; z <= 10; z++) {
 				boolean wall = x == 0 || x == 10 || z == 0 || z == 10;
 				for (int y = 0; y <= DEPTH; y++) {
-					helper.setBlock(x, y, z, wall || y == 0 ? Blocks.GLASS : Blocks.WATER);
+					helper.setBlock(x, y, z, wall || y <= floor ? Blocks.GLASS : Blocks.WATER);
 				}
 			}
 		}
+	}
+
+	private static void comesUpFromDeep(GameTestHelper helper, EntityType<Grazer> species) {
+		shaft(helper, 0);
 		LabAnimal mob = helper.spawn(species, new Vec3(5.5, DEPTH + 1 - 25, 5.5));
 		mob.automatic("morning");
 		mob.setAirSupply(270);

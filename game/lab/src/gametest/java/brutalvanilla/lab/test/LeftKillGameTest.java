@@ -9,6 +9,7 @@ import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.MobAnimation;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
+import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.GreyWolfPlan;
 import brutalvanilla.lab.gen.GriffonVultureFlight;
@@ -33,14 +34,16 @@ import org.jspecify.annotations.Nullable;
 public final class LeftKillGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25, SECOND = 20;
+	/** Farther than a vulture sees a carcass, or it goes for the kill of the test beside. */
+	private static final int PADDING = 100;
 	/** Blocks round the pad kept loaded: more than its circle reaches past the pad. */
 	private static final int AROUND = 40;
 	private static final Vec3 WOLF = new Vec3(4.5, 2.0, 12.5), PREY = new Vec3(8.5, 2.0, 12.5);
-	/** Where the wolf goes when it has eaten: farther from its kill than the vulture's {@code flee} starts. */
-	private static final Vec3 AWAY = new Vec3(23.5, 2.0, 2.5);
+	/** Where the wolf goes when it has eaten: so far that the vulture's way down does not come near it and it flees. */
+	private static final Vec3 AWAY = new Vec3(52.5, 2.0, -24.5);
 	private static final BlockPos LEDGE = new BlockPos(20, 5, 20);
 
-	@GameTest(structure = PAD, maxTicks = 4000, padding = 56, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 4000, padding = PADDING, skyAccess = true)
 	public void aVultureComesDownOnceTheWolfHasLeftItsKill(GameTestHelper helper) {
 		var scene = new Scene();
 		scene.fed(helper, GriffonVultureFlight.PLAN)
@@ -51,8 +54,45 @@ public final class LeftKillGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * The hunter gone for good, the body it leaves lies for any meat eater: the vulture comes down to it from its ledge
+	 * and the meat gets less as it eats.
+	 */
+	@GameTest(structure = PAD, maxTicks = 4000, padding = PADDING, skyAccess = true)
+	public void aVultureEatsABodyWhoseHunterIsGone(GameTestHelper helper) {
+		eatsABodyNobodyKeeps(helper, 1, LEDGE);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 4000, padding = PADDING, skyAccess = true)
+	public void aVultureHighUpEatsABodyWhoseHunterIsGone(GameTestHelper helper) {
+		eatsABodyNobodyKeeps(helper, 2, new BlockPos(2, 30, 2));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 4000, padding = PADDING, skyAccess = true)
+	public void aVultureOnTheGroundEatsABodyWhoseHunterIsGone(GameTestHelper helper) {
+		eatsABodyNobodyKeeps(helper, 3, new BlockPos(22, 2, 2));
+	}
+
+	private static void eatsABodyNobodyKeeps(GameTestHelper helper, int seed, BlockPos start) {
+		var scene = new Scene();
+		scene.seed = seed;
+		scene.start = start;
+		double[] meat = new double[1];
+		scene.fed(helper, GriffonVultureFlight.PLAN)
+				.thenExecute(() -> {
+					meat[0] = Carcasses.left(helper, scene.kill);
+					scene.wolf.discard();
+				})
+				.thenWaitUntil(() -> helper.assertTrue(scene.eats(), "not eating: " + scene.trace))
+				.thenExecute(() -> helper.assertTrue(scene.vulture.position().distanceTo(scene.kill) <= FlightRoutine.AT_FOOD,
+						"eats away from the body at " + scene.kill + ": " + scene.vulture.position() + scene.trace))
+				.thenWaitUntil(() -> helper.assertTrue(Carcasses.left(helper, scene.kill) < meat[0],
+						"the meat does not get less: " + scene.trace))
+				.thenSucceed();
+	}
+
 	/** The same bird with a diet that takes no carrion on the ground goes on soaring. */
-	@GameTest(structure = PAD, maxTicks = 4000, padding = 56, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 4000, padding = PADDING, skyAccess = true)
 	public void aKillOutsideItsDietsZonesIsNoCarcass(GameTestHelper helper) {
 		FlightDriver.Plan plan = GriffonVultureFlight.PLAN;
 		FlightRoutine own = plan.routine();
@@ -76,6 +116,8 @@ public final class LeftKillGameTest {
 		private boolean hunts = true, flies;
 		/** Where the sheep fell, which is the kill. */
 		private @Nullable Vec3 kill;
+		private int seed = 1;
+		private BlockPos start = LEDGE;
 
 		boolean eats() {
 			return flier.behaviour().equals("feed") && vulture.action() != null
@@ -114,9 +156,11 @@ public final class LeftKillGameTest {
 				}
 			});
 			hunter.drives(0.9, 0, false);
-			vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, Vec3.atBottomCenterOf(LEDGE));
+			vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, Vec3.atBottomCenterOf(start));
 			vulture.manual();
-			flier = new FlightDriver(plan, vulture, helper.absolutePos(LEDGE), FlightDriver.Carrion.NONE, 1);
+			flier = new FlightDriver(plan, vulture, helper.absolutePos(LEDGE), (level, from, within) -> Marks.SITE
+					.carcasses(level, from, within).stream().map(seen -> new Vec3(seen.x(), seen.y(), seen.z())).findFirst()
+					.orElse(null), other -> null, Marks.SITE, seed);
 			helper.onEachTick(() -> {
 				if (hunts) {
 					hunter.tick(LabAnimal.DAY);
@@ -146,6 +190,7 @@ public final class LeftKillGameTest {
 						hunts = false;
 						wolf.stopMove();
 						wolf.getNavigation().stop();
+						helper.setBlock(BlockPos.containing(AWAY).below(), Blocks.STONE);
 						Vec3 away = helper.absoluteVec(AWAY);
 						wolf.teleportTo(away.x, away.y, away.z);
 						flier.drives(0.8, 0);

@@ -227,6 +227,7 @@ final class Lookout {
 		}
 		side = edgeSide;
 		asideLeft = KEEPS_SIDE;
+		pilot.comeRound(side);
 		return true;
 	}
 

@@ -8,6 +8,7 @@ import brutalvanilla.kit.FlitRoutine;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.kit.Wings;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
@@ -231,6 +232,45 @@ public final class FlightGameTest {
 			}
 		});
 		helper.runAfterDelay(30 * SECOND, helper::succeed);
+	}
+
+	/**
+	 * Its ledge lies behind it, and the edge of the ticking chunks on the side on which it would turn back the shorter way:
+	 * it goes round the other way, and does not fly on along the edge, off from its ledge.
+	 */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
+	public void vulturesTurnBackToTheirLedgeBesideTheTickingEdge(GameTestHelper helper) {
+		BlockPos.MutableBlockPos edge = helper.absolutePos(new BlockPos(12, 0, 12)).mutable();
+		while (helper.getLevel().isPositionEntityTicking(edge.relative(Direction.EAST))) {
+			edge.move(Direction.EAST);
+		}
+		RandomSource random = helper.getLevel().getRandom();
+		List<LabAnimal> vultures = new ArrayList<>();
+		List<Vec3> ledges = new ArrayList<>();
+		for (int i = 0; i < 16; i++) {
+			// Each at a height of its own, so that none is in another's way.
+			LabAnimal vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, new Vec3(12, 20 + 5 * i, 12));
+			vulture.manual();
+			vulture.snapTo(edge.getX() - 8 - 8 * random.nextDouble(), vulture.getY(), vulture.getZ(),
+					-1 - 5 * random.nextFloat(), 0);
+			vulture.setNoGravity(true);
+			vulture.setDeltaMovement(Vec3.directionFromRotation(0, vulture.getYRot()).scale(0.44));
+			vultures.add(vulture);
+			ledges.add(vulture.position().add(0, -9, -38));
+		}
+		helper.onEachTick(() -> {
+			for (int i = 0; i < vultures.size(); i++) {
+				vultures.get(i).wings().land(ledges.get(i), 8.5, Wings.CALM);
+			}
+		});
+		helper.runAfterDelay(12 * SECOND, () -> {
+			List<Long> off = new ArrayList<>();
+			for (int i = 0; i < vultures.size(); i++) {
+				off.add(Math.round(ledges.get(i).subtract(vultures.get(i).position()).horizontalDistance()));
+			}
+			helper.assertTrue(off.stream().allMatch(blocks -> blocks < 38), "not on their way back, blocks off their ledges: " + off);
+			helper.succeed();
+		});
 	}
 
 	/** A wall higher than its soar on the way to its circle: it rises over it and circles, and is not held there. */
@@ -531,6 +571,38 @@ public final class FlightGameTest {
 				.thenIdle(3 * SECOND)
 				.thenExecute(() -> helper.assertTrue(flier.trace.stream().noneMatch(t -> t.contains("fly_to_ledge")),
 						"flew: " + flier.trace))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void staysHomeWhenBarelyTired(GameTestHelper helper) {
+		staysHomeUntilRested(helper, ON_LEDGE, 0.51);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void staysHomeWhenAlmostSleepy(GameTestHelper helper) {
+		staysHomeUntilRested(helper, ON_LEDGE, 0.59);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void staysHomeOnceItFlewThere(GameTestHelper helper) {
+		staysHomeUntilRested(helper, ON_GROUND, 0.55);
+	}
+
+	/** Hungry by day and tired enough to be sent home, not yet to sleep: it stays there, sleeps, and soars once rested. */
+	private static void staysHomeUntilRested(GameTestHelper helper, Vec3 at, double tired) {
+		Flier flier = new Flier(helper, at, 1, tired, DAY);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "not home: " + flier.trace))
+				.thenExecuteFor(20 * SECOND, () -> {
+					flier.driver.drives(1, tired);
+					helper.assertTrue(flier.driver.where() == Where.LEDGE, "left its ledge: " + flier.trace);
+				})
+				.thenExecute(() -> flier.driver.drives(1, 0.65))
+				.thenWaitUntil(() -> helper.assertTrue(flier.sleeps(), "does not sleep: " + flier.trace))
+				.thenExecute(() -> flier.driver.drives(1, 0))
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
+						&& flier.driver.where() == Where.AIR, "did not soar again: " + flier.trace))
 				.thenSucceed();
 	}
 

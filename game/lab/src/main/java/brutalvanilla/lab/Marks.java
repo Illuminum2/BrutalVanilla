@@ -1,5 +1,6 @@
 package brutalvanilla.lab;
 
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.PredatorFeedDriver;
@@ -97,12 +98,11 @@ public final class Marks implements GroundSite {
 	}
 
 	/**
-	 * The carcasses within {@code within} blocks of {@code from}: one per carrion carpet, its id from where it lies, in
-	 * the ground zone. It overrides {@code GroundSite.carcasses} once #487 adds it. shortcut: until hunting exists a
-	 * carcass is nobody's kill and no hunter is at it (#450); a kill of the lab's own needs hunting first.
+	 * The carcasses within {@code within} blocks of {@code from}: one per carrion carpet, its id from where it lies, and
+	 * the bodies of kills that no hunter keeps, all in the ground zone, nobody's kill and with no hunter at it (#450).
 	 */
 	public List<PredatorFeedDriver.Seen> carcasses(Level level, Vec3 from, double within) {
-		List<PredatorFeedDriver.Seen> seen = new ArrayList<>();
+		List<PredatorFeedDriver.Seen> seen = new ArrayList<>(Carcass.free(level, from, within, at -> GROUND));
 		// shortcut: the lab pad is flat, so only its width and the layers a mark can lie on are searched, not a cube of
 		// the reach (99 ms a tick at 32 blocks); a carcass off the pad needs an entity or a level index instead.
 		int reach = Math.min((int) Math.ceil(within), 2 * Stage.HALF);

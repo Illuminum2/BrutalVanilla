@@ -66,8 +66,8 @@ public interface GroundSite {
 
 	/**
 	 * The carcasses within {@code within} blocks of {@code from}, each with an id that stays the same while it lies there,
-	 * the zone it lies in and whose kill it is (#450); none by default. shortcut: until hunting exists a carcass is
-	 * nobody's kill and no hunter is at it.
+	 * the zone it lies in and whose kill it is (#450); none by default. Those a site reports are
+	 * nobody's kill with no hunter at them; a kill a hunter keeps is found through that hunter ({@link FoodSignal}).
 	 */
 	default List<PredatorFeedDriver.Seen> carcasses(Level level, Vec3 from, double within) {
 		return List.of();

@@ -30,9 +30,13 @@ public final class GroundFlee {
 	private static final int CLIMB = 7;
 	/** The nearest blocks away it looks for a way to run in. */
 	private static final int NEAREST = 4;
+	/** Points it tries before it counts as cornered: in a narrow place most of them miss. */
+	private static final int WAYS = 6;
 	/** How far to either side of its group's way a point to run to may lie, in radians: 15 degrees, provisional. */
 	private static final double TOGETHER = Math.PI / 12;
 	private static final int SECOND = 20;
+	/** How long it then counts as cornered, so it does not turn at every think; provisional. */
+	private static final int CORNERED = 3 * SECOND;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** Blocks from its refuge that count as there, as a walk ends a little short of its last block. */
 	private static final double AT_REFUGE = 1.5;
@@ -85,6 +89,9 @@ public final class GroundFlee {
 	/** The tree it runs to in this flight, null with none in reach, and the ticks it still stays there. */
 	private @Nullable BlockPos goal;
 	private int stayLeft;
+	/** Whether no way led away when it last looked for one, and until when that holds. */
+	private boolean cornered;
+	private int corneredUntil;
 	/** Whether it swims now: no walk leads it away. */
 	private boolean afloat;
 
@@ -132,6 +139,11 @@ public final class GroundFlee {
 
 	public boolean fleeing() {
 		return fleeing;
+	}
+
+	/** Whether it is on a flight that has a way to go. */
+	boolean runs() {
+		return fleeing && (!mob.getNavigation().isDone() || !reason.endsWith(NO_WAY));
 	}
 
 	/** Whether it is in its refuge: it fled there and no longer runs, so its group does not see it flee. */
@@ -326,6 +338,25 @@ public final class GroundFlee {
 		}
 		Vec3 to = wayFrom(mob, plan.distance(), danger());
 		run(to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1));
+	}
+
+	/** Whether a way leads away from {@code danger}, as far as a few points tell; without one it is cornered for a while. */
+	boolean hasWay(Plan run, Vec3 danger) {
+		cornered &= mob.tickCount < corneredUntil;
+		if (cornered || !mob.onGround() && !mob.isInLiquid()) {
+			// No path starts in the air, as after a blow.
+			return !cornered;
+		}
+		for (int i = 0; i < WAYS; i++) {
+			Vec3 to = wayFrom(mob, run.distance(), danger);
+			Path path = to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1);
+			if (path != null && path.canReach()) {
+				return true;
+			}
+		}
+		cornered = true;
+		corneredUntil = mob.tickCount + CORNERED;
+		return false;
 	}
 
 	/** A point on land away from {@code danger}, up to {@code distance} blocks off or nearer; null with none. */

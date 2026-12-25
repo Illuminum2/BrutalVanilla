@@ -26,6 +26,7 @@ swim = 1                        # estimate: frog kicks
 [profile.young]
 mass = 0.002                    # estimate: a tadpole
 care = "none"                   # tadpoles live on their own
+stay_in = ["shallows", "water"] # a tadpole only swims
 months = 3                      # estimate: tadpole to froglet in about 12 weeks
 
 [[diet]]
@@ -71,11 +72,6 @@ hurt   = { how = "A thin scream with the mouth open" }   # estimate
 name = "spring_chorus"
 with = { mob = "common_frog" }
 what = "The croak is a random gesture, so it plays all year; it should call only on spring nights at the pond, answering others (courting). A random gesture cannot be given a season"
-
-[[wish]]
-name = "tadpole"
-with = { mob = "common_frog" }
-what = "The young is a tadpole that only swims; profile.young cannot say it lives in water only"
 
 [[wish]]
 name = "winter_in_the_mud"

@@ -137,8 +137,13 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 							!aloft && (now.where != Where.GROUND || now.carcass > WALKS),
 							"hungry, carcass within " + feed.carcassWithin);
 		}
-		if ((now.tired > flyTo.tiredAbove || now.flyToWindow) && now.where != Where.LEDGE) {
+		boolean homeTired = now.tired > flyTo.tiredAbove;
+		if ((homeTired || now.flyToWindow) && now.where != Where.LEDGE) {
 			return new Decision(Choice.FLY_TO_LEDGE, flyTo.name, null, !aloft, "time for its " + flyTo.to);
+		}
+		if (homeTired) {
+			// What sends it home keeps it there: soaring would only bring it straight back.
+			return new Decision(null, null, null, false, "tired, staying at its " + flyTo.to);
 		}
 		if (now.day && now.hunger > soar.hungerAbove) {
 			return new Decision(Choice.SOAR, soar.name, null, !aloft, "hungry by day: circling");

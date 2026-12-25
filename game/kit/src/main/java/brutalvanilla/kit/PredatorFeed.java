@@ -76,13 +76,21 @@ public final class PredatorFeed {
 		this.eatKill = eatKill;
 	}
 
-	/** The feed to start now at {@code hunger} (0 to 1) among the carcasses it senses. An own kill comes first. */
+	/** {@link #decide(double, List, double)} for one that eats within {@link #AT_FOOD}. */
 	public Decision decide(double hunger, List<Carcass> sensed) {
+		return decide(hunger, sensed, AT_FOOD);
+	}
+
+	/**
+	 * The feed to start now at {@code hunger} (0 to 1) among the carcasses it senses. An own kill within {@code atFood}
+	 * blocks comes first.
+	 */
+	public Decision decide(double hunger, List<Carcass> sensed, double atFood) {
 		if (sensed.isEmpty()) {
 			return Decision.none("no carcass sensed");
 		}
 		var nearest = Comparator.comparingDouble(Carcass::distance);
-		var kill = sensed.stream().filter(c -> c.own() && c.distance() <= AT_FOOD).min(nearest);
+		var kill = sensed.stream().filter(c -> c.own() && c.distance() <= atFood).min(nearest);
 		if (kill.isPresent() && eatKill != null) {
 			return new Decision(Kind.OWN_KILL, eatKill, kill.get(), "at its own kill");
 		}

@@ -68,6 +68,7 @@ public final class DigOutDriver {
 	private int pathless;
 	private @Nullable Seen kill;
 	private final Remains body;
+	private final KillStand stand;
 	private int killTries;
 	private final Map<Integer, Integer> avoid = new HashMap<>();
 	private int nextLook;
@@ -83,6 +84,7 @@ public final class DigOutDriver {
 		this.plan = plan;
 		this.mob = mob;
 		body = new Remains(mob);
+		stand = new KillStand(mob);
 		this.profiles = profiles;
 		this.site = site;
 		random = new Random(seed);
@@ -272,6 +274,7 @@ public final class DigOutDriver {
 				Entity lies = body.take(target);
 				kill = at(lies == null ? target : lies);
 				killTries = 0;
+				stand.reset();
 			}
 			case GIVEN_UP -> {
 				end();
@@ -332,7 +335,10 @@ public final class DigOutDriver {
 			return hunger;
 		}
 		Vec3 to = new Vec3(at.x(), at.y(), at.z());
-		if (!eating && to.distanceTo(mob.position()) > PredatorFeed.AT_FOOD) {
+		Entity lies = body.lying(to);
+		String clip = plan.eatKill().clip();
+		double atFood = stand.within(lies, to, clip, eating, killTries >= KILL_TRIES);
+		if (!eating && to.distanceTo(mob.position()) > atFood) {
 			if (!mob.isMoving() && mob.getNavigation().isDone()) {
 				boolean safe = StraightWay.safe(mob, to);
 				Path round = safe ? null : mob.getNavigation().createPath(BlockPos.containing(to), 1);
@@ -349,14 +355,17 @@ public final class DigOutDriver {
 			}
 			return hunger;
 		}
-		var step = meal.tick(mob.getX(), mob.getY(), mob.getZ(), hunger, List.of(at));
+		if (!eating && stand.stepsBack(lies, to, clip)) {
+			return hunger;
+		}
+		var step = meal.tick(mob.getX(), mob.getY(), mob.getZ(), hunger, List.of(at), atFood);
 		reason = step.reason();
 		switch (step.phase()) {
 			case EATING -> {
 				if (!eating) {
 					halt();
 					killTries = 0;
-					mob.start(plan.eatKill().clip());
+					mob.start(clip);
 				}
 				body.eat(0, 0, meal.ticksLeft());
 			}

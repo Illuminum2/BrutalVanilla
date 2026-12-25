@@ -96,6 +96,10 @@ ahead in its head every tick, with the roll it needs from its present bank and a
 speed, and turns while it still gets round, to the side it leans to where both will do,
 and keeps to that side in a corner where neither will. The
 reckoning is on the safe side: by up to 8 blocks where it must roll to the other side first.
+Where its goal lies behind it, it then goes on round to the side it turned away to until the goal is ahead,
+also if that is the longer way: turning back the shorter way, it would come up against the edge again and
+fly on along it, off from its goal. Out of the way of anything else it turns for a moment only, and then back the
+shorter way: a small flier by its parent would else go the long way round at every wall.
 
 Where something stands round its landing place, a bird that has circled down to it, or has
 come too low, flies out to an open side first: three turning circles off, where nothing
@@ -168,6 +172,10 @@ An animal with wings that falls without flying, pushed off a roof or with its fl
 given up in the air, beats them against the fall (`AnimatedMob.flutterDown`): after 1.5 blocks it comes
 down at about 2.3 blocks/s, as the game's own chicken does, and unhurt. It can
 still take wing on the way down.
+
+In flight a sweet berry bush neither pricks nor catches it (`AnimatedMob.hurtServer`,
+`makeStuckInBlock`), as it does not the game's bee: a way through the air is clear where nothing
+stops the body, and bushes do not. On the ground it is pricked like any animal.
 
 Two birds that want the same place do not push each other off it: the later one sees
 it taken from 24 blocks and lands within four blocks beside it. In the air birds do not

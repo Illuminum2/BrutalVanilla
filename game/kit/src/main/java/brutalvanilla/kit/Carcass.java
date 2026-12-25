@@ -1,8 +1,10 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
 import net.minecraft.core.Registry;
@@ -187,6 +189,20 @@ public final class Carcass extends Entity {
 			}
 		}
 		return nearest;
+	}
+
+	/**
+	 * Server: the bodies within so many blocks of a place that no hunter keeps, lying for any meat eater, as a site
+	 * reports its carcasses ({@link GroundSite#carcasses}). One a hunter keeps, the others find through that hunter
+	 * ({@link FoodSignal}).
+	 */
+	public static List<Seen> free(Level level, Vec3 from, double within, Function<Vec3, String> zone) {
+		return level.getEntitiesOfClass(Carcass.class, AABB.ofSize(from, 2 * within, 2 * within, 2 * within),
+				c -> c.vanishing == 0 && !c.over && c.position().closerThan(from, within)
+						&& c.keepers.stream().noneMatch(keeper -> keeper.keeps(c)))
+				.stream()
+				.map(c -> new Seen(c.getId(), c.getX(), c.getY(), c.getZ(), zone.apply(c.position()), false, false))
+				.toList();
 	}
 
 	private void is(LivingEntity prey) {
@@ -421,6 +437,12 @@ public final class Carcass extends Entity {
 	private float goal() {
 		byte steps = entityData.get(DATA_LEFT);
 		return steps < 0 ? 0 : SMALLEST + (1 - SMALLEST) * steps / STEPS;
+	}
+
+	/** Server: blocks from its middle to its edge in this direction, at the size it is drawn at. */
+	double extent(Vec3 towards) {
+		double length = prey instanceof AnimatedMob animal ? animal.bodyLength() : size.width();
+		return goal() * AnimatedMob.extent(length, size.width(), getYRot(), towards);
 	}
 
 	/** Client: its size as a share of its prey's. */
