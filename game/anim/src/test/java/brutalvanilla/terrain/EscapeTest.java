@@ -122,6 +122,32 @@ class EscapeTest {
 		assertFalse(Escape.outOfReach(stair, IBEX, List.of(new Threat(7.5, 0, 12.5, 0, 0, 1.2)), 7.5, 4, 0.5));
 	}
 
+	@Test
+	void oneInAStreamIsNotCutOffUnlessItsBankIsTooHigh() {
+		// A gully with walls on both sides, so that the ground is soon walked over; a stream runs along its far end.
+		for (int bank : new int[] {0, 2}) {
+			Land gully = new Land((x, z) -> z < 0 || z > 2 || x < -9 || x > 3 ? 30 : x < -5 ? -bank : 0);
+			for (int x = -9; x < -5; x++) {
+				for (int z = 0; z <= 2; z++) {
+					gully.set(x, -bank - 1, z, Stuff.WATER).set(x, -bank - 2, z, Stuff.WATER);
+				}
+			}
+			Threat swims = new Threat(-7.5, -bank - 0.6, 1.5, 0, 0, 1.2);
+			assertEquals(bank == 2, Escape.outOfReach(gully, IBEX, List.of(swims), 0.5, 0, 1.5), "bank " + bank);
+		}
+	}
+
+	@Test
+	void oneFarAlongTheSameLedgeIsNotCutOff() {
+		Land ledge = new Land((x, z) -> x < 0 ? -20 : x > 0 ? 30 : 0);
+		for (int far : new int[] {5, 12, 13, 16}) {
+			assertFalse(Escape.outOfReach(ledge, IBEX, List.of(new Threat(0.5, 0, far + 0.5, 0, 0, 1.2)), 0.5, 0, 0.5), far + " off");
+		}
+		// The ledge ends before it gets there.
+		Land broken = new Land((x, z) -> x < 0 || z == 8 ? -20 : x > 0 ? 30 : 0);
+		assertTrue(Escape.outOfReach(broken, IBEX, List.of(new Threat(0.5, 0, 16.5, 0, 0, 1.2)), 0.5, 0, 0.5));
+	}
+
 	/** As the game's height map has it: over the highest block that is no leaf. */
 	private record Roofed(Land land) implements Terrain {
 		@Override

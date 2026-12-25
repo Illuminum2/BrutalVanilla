@@ -206,8 +206,7 @@ already under way is not changed. The one that lands the blow makes the kill;
 the mates that were on that prey eat from the same carcass. Each runs to a
 place of its own (`PackChase` in `:anim`): the one nearest to the prey drives it straight from behind, the others fan out to both
 sides and ahead of it, by up to 8 blocks and less the nearer they are. When the prey turns, the one on the inside of the bend is
-the nearest and goes in. At the prey they stand one and a half bodies' widths apart. On a slope the highest of
-those that do not drive runs to a place 5 blocks above the prey and comes down on it from there. Where the ground does not
+the nearest and goes in. At the prey they stand one and a half bodies' widths apart. Where the ground does not
 carry one to its place, it takes one half as wide. No plan names a
 role, a smallest group or prey that needs a group, so there are none.
 

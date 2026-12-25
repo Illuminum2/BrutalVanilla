@@ -69,13 +69,9 @@ class PackChaseTest {
 	}
 
 	@Test
-	void onASlopeTheHighestStaysAbove() {
-		Land slope = new Land((x, z) -> z);
-		List<Point> pack = List.of(new Point(-6.5, 0, 0.5), new Point(-7.5, 3, 3.5), new Point(-7.5, -3, -2.5));
-		Point above = place(slope, pack, 1, PREY);
-		assertEquals(5, above.y());
-		assertEquals(0.5, above.x(), 0.01);
-		List<Point> over = List.of(new Point(-6.5, 0, 0.5), new Point(1.5, 5, 5.5), new Point(-7.5, -3, -2.5));
-		assertTrue(place(slope, over, 1, PREY).y() < 5, "from there it comes down on it");
+	void aTrunkBesideThePreyIsNoSlope() {
+		Land wood = new Land((x, z) -> x == 0 && z == 2 ? 8 : 0);
+		List<Point> pack = List.of(QUEUE.get(0), QUEUE.get(1), new Point(-9.5, 1, 0.3));
+		assertEquals(place(FLAT, pack, 2, PREY), place(wood, pack, 2, PREY));
 	}
 }

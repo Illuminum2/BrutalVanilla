@@ -1,7 +1,6 @@
 package brutalvanilla.terrain;
 
 import brutalvanilla.terrain.Terrain.Stuff;
-import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -25,6 +24,9 @@ public record Footway(double far, int y, int climbs, int drops, int highest, int
 
 	/** How an animal goes: blocks it steps or hops up, lets itself down, and is tall. */
 	public record Gait(int up, int down, int tall) {}
+
+	/** Where an animal's feet are. */
+	public record Feet(double x, double y, double z) {}
 
 	public boolean arrives() {
 		return stop == null;
@@ -60,6 +62,11 @@ public record Footway(double far, int y, int climbs, int drops, int highest, int
 
 	/** The height its feet stand at in a column, coming from {@code y} beside it: the highest it gets to, or {@link #NOWHERE}. */
 	public static int standing(Terrain terrain, int x, int y, int z, Gait gait) {
+		return standing(terrain, x, y, z, gait, false);
+	}
+
+	/** @param swims whether the top of water carries it as well, with its feet in that */
+	private static int standing(Terrain terrain, int x, int y, int z, Gait gait, boolean swims) {
 		int free = 0;
 		for (int at = y + gait.up + gait.tall - 1; at >= y - gait.down - 1; at--) {
 			Stuff stuff = terrain.at(x, at, z);
@@ -74,6 +81,9 @@ public record Footway(double far, int y, int climbs, int drops, int highest, int
 					return NOWHERE;
 				}
 				free = 0;
+			} else if (swims && stuff == Stuff.WATER && at <= y + gait.up && at >= y - gait.down
+					&& free >= Math.max(gait.tall, y + gait.tall - at) - 1) {
+				return at;
 			} else if (at < y + gait.tall) {
 				return NOWHERE;
 			} else {
@@ -84,29 +94,35 @@ public record Footway(double far, int y, int climbs, int drops, int highest, int
 	}
 
 	/**
-	 * Whether what goes in this way gets to a place only by a way round of {@code far} columns or more, or by none: whether
-	 * none of these stands nearer than that, as it walks. It goes back from there over the ground from column to column, and
-	 * gives up after {@code most} of them, as on open ground.
+	 * Whether what goes in this way gets from where it is to a place only by a way round of {@code far} columns or more, or
+	 * by none. It goes back from the place over ground and water from column to column, and gives up after {@code most} of
+	 * them, as on open ground. One further off than {@code far} is not cut off where that leads on towards it, as along a
+	 * ledge.
 	 */
-	public static boolean cutOff(Terrain terrain, int x, int y, int z, Gait gait, int far, int most,
-			Predicate<int[]> stands) {
+	public static boolean cutOff(Terrain terrain, Feet place, Feet from, Gait gait, int far, int most) {
 		// What it steps up on its way there is a step down on the way back.
 		Gait back = new Gait(gait.down, gait.up, gait.tall);
+		int fromX = Sight.floor(from.x), fromZ = Sight.floor(from.z);
 		int[][] found = new int[most][];
-		found[0] = new int[] {x, y, z, 0};
+		found[0] = new int[] {Sight.floor(place.x), Sight.floor(place.y + 0.01), Sight.floor(place.z), 0};
+		int straight = Math.abs(found[0][0] - fromX) + Math.abs(found[0][2] - fromZ);
 		int count = 1;
 		for (int i = 0; i < count; i++) {
 			int[] at = found[i];
-			if (stands.test(at)) {
+			int rest = Math.abs(at[0] - fromX) + Math.abs(at[2] - fromZ);
+			if (rest == 0 && Math.abs(at[1] - from.y) < 2) {
 				return false;
 			}
 			if (at[3] >= far) {
+				if (straight > far && straight - rest >= far / 2) {
+					return false;
+				}
 				continue;
 			}
 			for (int side = 0; side < 4; side++) {
 				int nextX = at[0] + (side == 0 ? 1 : side == 1 ? -1 : 0);
 				int nextZ = at[2] + (side == 2 ? 1 : side == 3 ? -1 : 0);
-				int nextY = standing(terrain, nextX, at[1], nextZ, back);
+				int nextY = standing(terrain, nextX, at[1], nextZ, back, true);
 				if (nextY == NOWHERE || known(found, count, nextX, nextY, nextZ)) {
 					continue;
 				}
