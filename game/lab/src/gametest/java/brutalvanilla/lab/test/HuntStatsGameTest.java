@@ -51,7 +51,8 @@ public final class HuntStatsGameTest {
 	/** @param start blocks from the hunters to the prey, about two thirds of the hunt's {@code within} */
 	private record Pair(String name, EntityType<Grazer> hunter, int hunters, EntityType<Grazer> prey, int start) {}
 
-	private enum Ground { FLAT, PREY_ABOVE, PREY_BELOW, WOOD }
+	/** SHORE and EDGE have a lake beside the prey, which starts 4 to 8 or 1 to 2 blocks from it. */
+	private enum Ground { FLAT, PREY_ABOVE, PREY_BELOW, WOOD, SHORE, EDGE }
 
 	private static final List<Pair> PAIRS = List.of(
 			new Pair("wolves_deer", Species.GREY_WOLF, 3, Species.RED_DEER, 21),
@@ -63,7 +64,8 @@ public final class HuntStatsGameTest {
 			new Pair("sandcat_frog", Species.SAND_CAT, 1, Species.COMMON_FROG, 11),
 			new Pair("eagle_rabbit", Species.GOLDEN_EAGLE, 1, Species.EUROPEAN_RABBIT, 64),
 			new Pair("wolves_ibex", Species.GREY_WOLF, 3, Species.ALPINE_IBEX, 21),
-			new Pair("sabre_muskox", Species.SABRE_TOOTHED_TIGER, 1, Species.MUSK_OX, 13));
+			new Pair("sabre_muskox", Species.SABRE_TOOTHED_TIGER, 1, Species.MUSK_OX, 13),
+			new Pair("croc_deer", Species.CROCODILE, 1, Species.RED_DEER, 5));
 
 	@GameTest(structure = ARENA, maxTicks = CAP + SECOND, padding = PADDING, skyAccess = true)
 	public void hunt(GameTestHelper helper) {
@@ -120,6 +122,19 @@ public final class HuntStatsGameTest {
 			Vec3 from = at(behind + 0.5, middle, wide);
 			Vec3 to = at(behind + apart + 0.5, middle + aside, pair.prey().getWidth());
 			build(new Random(31L * rep + 7), from, to);
+			int bank = -1;
+			if (ground == Ground.SHORE || ground == Ground.EDGE) {
+				bank = (int) Math.round(to.z) + (ground == Ground.SHORE ? 4 + rep % 5 : 1 + rep % 2);
+				lake(bank);
+				// A seal rests on a marked bank only; the arena's is the strip from the water to it.
+				if (pair.prey() == Species.GREY_SEAL) {
+					haulOut((int) to.x, (int) to.z - 2, bank);
+				}
+				// The crocodile lies in wait in the water, off the prey.
+				if (pair.hunter() == Species.CROCODILE) {
+					from = new Vec3(to.x - 3, FLOOR_Y + 0.2, bank + 1.5);
+				}
+			}
 			for (int i = 0; i < pair.hunters(); i++) {
 				double z = from.z + 3 * (i - pair.hunters() / 2);
 				var hunter = new Track(helper, pair.hunter(), new Vec3(from.x, from.y, z));
@@ -129,6 +144,10 @@ public final class HuntStatsGameTest {
 			}
 			prey = new Track(helper, pair.prey(), to);
 			prey.mob.automatic("morning");
+			// A seal beside the lake is tired, so that it rests ashore and does not walk straight back in.
+			if (pair.prey() == Species.GREY_SEAL && bank >= 0) {
+				prey.mob.drives(0.1, 0.9, false);
+			}
 		}
 
 		/**
@@ -167,6 +186,27 @@ public final class HuntStatsGameTest {
 			}
 			if (ground == Ground.WOOD) {
 				wood(random, from, to);
+			}
+		}
+
+		/** Water from the bank to the far wall: one block deep for three blocks out, then three. */
+		private void lake(int bank) {
+			for (int x = 2; x < LENGTH - 2; x++) {
+				for (int z = bank; z < WIDTH - 2; z++) {
+					for (int down = 0; down < 3; down++) {
+						set(x, FLOOR_Y - down, z, down == 0 || z >= bank + 3 ? Blocks.WATER.defaultBlockState()
+								: Blocks.DIRT.defaultBlockState());
+					}
+					set(x, FLOOR_Y - 3, z, Blocks.DIRT.defaultBlockState());
+				}
+			}
+		}
+
+		private void haulOut(int middle, int from, int bank) {
+			for (int x = middle - 2; x <= middle + 2; x++) {
+				for (int z = from; z < bank; z++) {
+					set(x, FLOOR_Y + 1, z, Blocks.CARPET.cyan().defaultBlockState());
+				}
 			}
 		}
 
