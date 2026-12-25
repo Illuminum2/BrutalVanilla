@@ -709,12 +709,22 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 			this(alert, warn, defend, flee, null);
 		}
 
+		/** Blocks its warning or its charge reaches, 0 with neither. */
+		public double reach() {
+			return Math.max(warn == null ? 0 : warn.within, defend == null ? 0 : defend.beyond);
+		}
+
+		/** Ticks it watches a threat that comes no nearer: its alert's {@code threat_gone}, without one 10 s. */
+		int watches() {
+			return alert != null ? alert.goneTicks : 200;
+		}
+
 		/** Blocks within which it senses a threat: its alert's, else the furthest any of its responses reaches. */
 		public double senses() {
 			if (alert != null) {
 				return alert.within;
 			}
-			double furthest = Math.max(warn == null ? 0 : warn.within, defend == null ? 0 : defend.beyond);
+			double furthest = reach();
 			for (Flee flight : new Flee[]{flee, bolt}) {
 				furthest = Math.max(furthest, flight == null ? 0 : flight.starts.within());
 			}
@@ -850,7 +860,9 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		}
 		Alert alert = threats.alert;
 		if (alert == null) {
-			return facts.warned() && threats.defend != null ? Response.ALERT : null;
+			// Without an alert it stays on what it has answered while that is in reach of its warning or charge.
+			return facts.warned() && threats.defend != null
+					|| alerted && facts.mayStand() && facts.distance() <= threats.reach() ? Response.ALERT : null;
 		}
 		if (facts.distance() <= alert.within || alarm && (alert.hearsAlarm || alert.noise != Noise.IGNORED) || alerted && sinceSensed < alert.goneTicks) {
 			return Response.ALERT;

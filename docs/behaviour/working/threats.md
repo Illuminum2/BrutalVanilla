@@ -38,6 +38,12 @@ alarm are deferred by name.
 
 ## Warn and defend
 
+A ground plan without an alert stays on what it has answered: after a warning or
+a strike it goes on facing the threat while that is within the reach of its warn
+or defend (`Threats.reach`), and keeps it in mind while in sight, whatever a
+hunter does then. A threat that comes no nearer holds it for 10 s (`Vigil`, as
+with an alert's `threat_gone`); gone or farther off, it goes back to its life.
+
 The
 warning faces the threat first, then holds for `hold`. Once a warning has
 run its hold, it is not repeated while the threat stays within its
