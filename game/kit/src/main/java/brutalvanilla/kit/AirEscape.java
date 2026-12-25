@@ -4,6 +4,7 @@ import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
@@ -126,6 +127,8 @@ public final class AirEscape {
 	private static final double NO_FOOT = Double.MAX_VALUE;
 	/** Places on the ground near it that it looks at for a free line down. */
 	private static final int LOOKS = 24;
+	/** Places it looks for a way over the crowns to: the best for its glide, and as many of the others at random. */
+	private static final int WAYS = 24;
 	/** Blocks it goes over the ground for each it comes down, to need no circle. */
 	private static final double GLIDES = 3;
 	/** Turning right round to a place to come down to weighs as much as one this share further from a straight glide. */
@@ -533,8 +536,12 @@ public final class AirEscape {
 			return seen;
 		}
 		Map<Double, Optional<Vec3>> rises = new HashMap<>();
-		Vec3 near = downBy(flight.min, Math.max(NEAR, Math.min(flight.max, FURTHER)), OVER, below).stream()
-				.map(to -> way(to, rises)).filter(Objects::nonNull).findFirst().orElse(null);
+		List<Vec3> spots = downBy(flight.min, Math.max(NEAR, Math.min(flight.max, FURTHER)), OVER, below);
+		if (spots.size() > WAYS) {
+			// Others at each look, so that one whose best places all lie behind something gets down in the end.
+			Collections.shuffle(spots.subList(WAYS, spots.size()), random);
+		}
+		Vec3 near = spots.stream().limit(2 * WAYS).map(to -> way(to, rises)).filter(Objects::nonNull).findFirst().orElse(null);
 		return near == null && flight.max > NEAR ? findPlanned(flight, null, below, flight.max) : near;
 	}
 

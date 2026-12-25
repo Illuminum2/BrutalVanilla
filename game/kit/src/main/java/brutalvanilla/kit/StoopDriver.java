@@ -118,7 +118,7 @@ public final class StoopDriver {
 	 * its height: so far that its wings are level again before it is too near for a dive ({@link Plan#mayDive}).
 	 */
 	private static final double CIRCLE = 4, FACES = 2.5;
-	/** Ticks from one look at a side to the next. */
+	/** Ticks from one look at a side to the next, and from a dive with something in its way to the next try. */
 	private static final int LOOKS = 4;
 	/** Ticks more it has for each block its prey is above it when it starts. */
 	private static final int CLIMBS = 10;
@@ -163,6 +163,8 @@ public final class StoopDriver {
 	private boolean turnsIn;
 	/** Times since its last blow that it came down on its prey and had to go round again. */
 	private int misses;
+	/** The tick from which on it looks again whether a dive's way is free. */
+	private int nextDive;
 	private double nearest;
 	/** Where it comes down, once it no longer follows its prey; null before. */
 	private @Nullable Vec3 commits;
@@ -380,7 +382,7 @@ public final class StoopDriver {
 		Vec3 meets = meets(target);
 		double across = Math.hypot(mob.getX() - meets.x, mob.getZ() - meets.z);
 		if (mob.action() == null && !mob.hasWaiting() && plan.mayDive(up, across, wings.off(meets), wings.bank())
-				&& clear(target) && wings.divesFree(meets, plan.dive, AT_PREY)) {
+				&& divesFree(target, meets)) {
 			phase = Phase.DIVE;
 			dived = true;
 			struck = false;
@@ -407,6 +409,16 @@ public final class StoopDriver {
 			wings.circle(target.position().add(0, height, 0), CIRCLE * height, speed, Wings.HARD);
 		}
 		return true;
+	}
+
+	/** Whether nothing is in the way of a dive now. It flies the dive in thought, so after a no it waits a few ticks. */
+	private boolean divesFree(LivingEntity target, Vec3 meets) {
+		if (mob.tickCount < nextDive) {
+			return false;
+		}
+		boolean free = clear(target) && mob.wings().divesFree(meets, plan.dive, AT_PREY);
+		nextDive = free ? 0 : mob.tickCount + LOOKS;
+		return free;
 	}
 
 	/** On down, or up again: after its strike, or when it cannot get there. */
