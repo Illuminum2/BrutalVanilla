@@ -170,6 +170,8 @@ public final class WaterHuntDriver {
 	private int wetAt = Integer.MIN_VALUE / 2;
 	/** Where it lies in wait for what stands on land, looked for again from this tick, and where it drags its kill to. */
 	private @Nullable Vec3 ambush;
+	/** Whom it lies in wait for: low in the water it need not see it over the bank all the time. */
+	private @Nullable LivingEntity lurksFor;
 	private int nextAmbush;
 	private @Nullable Vec3 haulTo;
 	private String reason = "settling";
@@ -714,9 +716,9 @@ public final class WaterHuntDriver {
 		}
 		if (mob.tickCount >= nextAmbush) {
 			nextAmbush = mob.tickCount + 3 * SECOND;
-			ambush = near(WaterEdge.NOTICES).stream().filter(this::wouldTakeAtEdge)
-					.min(Comparator.comparingDouble(mob::distanceTo))
-					.map(other -> WaterEdge.nearest(mob, other.blockPosition(), zones)).orElse(null);
+			lurksFor = near(WaterEdge.NOTICES).stream().filter(this::wouldTakeAtEdge)
+					.min(Comparator.comparingDouble(mob::distanceTo)).orElse(null);
+			ambush = lurksFor == null ? null : WaterEdge.nearest(mob, lurksFor.blockPosition(), zones);
 		}
 		return ambush;
 	}
@@ -726,7 +728,7 @@ public final class WaterHuntDriver {
 		return profile != null && mob.canAttack(other) && !avoid.containsKey(other.getId())
 				&& zoneOf(other).equals(GroundSite.GROUND) && !GroundRoutine.aerial(other)
 				&& routine.refuses(new Prey(other.getId(), profile, SHALLOWS, mob.distanceTo(other))) == null
-				&& mob.hasLineOfSight(other);
+				&& (other == lurksFor || mob.hasLineOfSight(other));
 	}
 
 	/**
@@ -992,16 +994,17 @@ public final class WaterHuntDriver {
 		pickUp();
 		Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
 		double length = flat.length();
-		if (length <= PLACED || gotNowhere > STUCK) {
-			reason = length <= PLACED ? "has its kill in the water" : "could not drag its kill into the water";
-			rolled = !plan.roll().zones().contains(zone());
+		boolean in = length <= PLACED && plan.roll().zones().contains(zone());
+		if (in || gotNowhere > STUCK) {
+			reason = in ? "has its kill in the water" : "could not drag its kill into the water";
+			rolled = !in;
 			haulTo = null;
 			body.letGo();
 			halt();
 			return;
 		}
 		reason = "drags its kill into the water";
-		Vec3 step = flat.scale(Math.min(length, WaterEdge.DRAGS / SECOND) / length);
+		Vec3 step = flat.normalize().scale(Math.min(length, WaterEdge.DRAGS / SECOND));
 		mob.setDeltaMovement(step.x, mob.isInWater()
 				? Mth.clamp((SwimDriver.floatY(mob, plan.gills()) - mob.getY()) * 0.2, -0.1, 0.1) : mob.getDeltaMovement().y, step.z);
 	}
