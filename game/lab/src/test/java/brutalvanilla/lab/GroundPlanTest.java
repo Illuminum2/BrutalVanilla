@@ -143,7 +143,7 @@ class GroundPlanTest {
 	@Test
 	void restNeedsItsPlace() {
 		var ibex = AlpineIbexPlan.PLAN;
-		assertEquals(new GroundRestPlace("ledge", "cliff"), ibex.rest().at());
+		assertEquals(new GroundRestPlace("ledge", "cliff").orGround(), ibex.rest().at());
 		assertSame(ibex.rest().action(), ibex.choose(0.5, 0.9, true, true, true, false));
 		assertSame(ibex.feed().action(), ibex.choose(0.5, 0.9, true, true, false, false));
 		assertNull(ibex.choose(0.5, 0.9, true, false, false, false));
