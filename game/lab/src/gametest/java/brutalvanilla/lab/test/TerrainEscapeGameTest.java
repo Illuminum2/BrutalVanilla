@@ -1,10 +1,12 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeSet;
 import java.util.function.IntBinaryOperator;
 import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -15,6 +17,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 
@@ -91,10 +94,12 @@ public final class TerrainEscapeGameTest {
 	/** On a mountain side an ibex runs up from the wolves that come along the slope. */
 	@GameTest(structure = PAD, maxTicks = 300, padding = 48)
 	public void anIbexRunsUpTheMountain(GameTestHelper helper) {
-		IntBinaryOperator slope = (x, z) -> Math.floorDiv(z + AROUND, 2) - AROUND / 2;
+		IntBinaryOperator slope = (x, z) -> Math.floorDiv(z + AROUND, 2);
+		int up = slope.applyAsInt(0, 0);
 		land(helper, slope);
-		Grazer ibex = animal(helper, Species.ALPINE_IBEX, 0, 0, 0);
-		List<Mob> wolves = List.of(hunter(helper, -9, 0, 0), hunter(helper, -10, 2, 1), hunter(helper, -10, -2, -1));
+		Grazer ibex = animal(helper, Species.ALPINE_IBEX, 0, 0, up);
+		List<Mob> wolves = List.of(hunter(helper, -9, 0, up), hunter(helper, -10, 2, up + 1),
+				hunter(helper, -10, -2, up - 1));
 		double from = ibex.getY();
 		double[] most = {0};
 		helper.onEachTick(() -> {
@@ -123,6 +128,8 @@ public final class TerrainEscapeGameTest {
 		List<Grazer> herd = IntStream.range(0, 5).mapToObj(i -> animal(helper, Species.RED_DEER, 2 * (i % 3) + 1, 3 * (i / 3) - 1, 0))
 				.toList();
 		Mob wolf = hunter(helper, -9, 0, 0);
+		// They come to the end of the made land in about 100 ticks.
+		int watched = 90;
 		double[] still = {0, 0};
 		helper.onEachTick(() -> {
 			chase(wolf, herd, 5);
@@ -133,16 +140,89 @@ public final class TerrainEscapeGameTest {
 				}
 			}
 		});
-		helper.runAfterDelay(WATCHED, () -> {
+		helper.runAfterDelay(watched, () -> {
 			double apart = herd.stream().mapToDouble(deer -> herd.stream().filter(o -> o != deer).mapToDouble(deer::distanceTo)
 					.min().orElseThrow()).max().orElseThrow();
 			double off = herd.stream().mapToDouble(wolf::distanceTo).min().orElseThrow();
 			measured("deer_wood apart %.1f off %.1f stood %.3f", apart, off, still[1] / Math.max(1, still[0]));
 			helper.assertTrue(still[0] > 0, "none fled");
 			helper.assertTrue(apart <= 12, "one is " + apart + " off its group");
-			helper.assertTrue(still[1] <= 0.25 * still[0], "stood for " + still[1] + " of " + still[0] + " ticks");
+			helper.assertTrue(still[1] <= 0.1 * still[0], "stood for " + still[1] + " of " + still[0] + " ticks");
 			helper.succeed();
 		});
+	}
+
+	/** On a tall trunk a squirrel keeps the trunk between it and a wolf that walks round it, and calms down once that is gone. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48)
+	public void aSquirrelGoesRoundItsTrunk(GameTestHelper helper) {
+		land(helper, (x, z) -> 0);
+		tree(helper, 0, 12);
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, at(2, 0, 0));
+		squirrel.automatic("day");
+		Mob wolf = hunter(helper, 7, 0, 0);
+		wolf.setNoAi(true);
+		int[] ticks = {0, 0, 0};
+		TreeSet<String> seen = new TreeSet<>();
+		Vec3 trunk = helper.absoluteVec(at(0, 0, 0));
+		helper.onEachTick(() -> {
+			seen.add(squirrel.reason());
+			ticks[2]++;
+			if (wolf.isRemoved()) {
+				return;
+			}
+			// It waits for the squirrel to be up, then goes round the trunk at about 1.5 blocks a second.
+			double angle = Math.max(0, ticks[2] - 100) * 0.02;
+			double off = Math.max(3.5, 7 - ticks[2] * 0.05);
+			wolf.snapTo(trunk.x + off * Math.cos(angle), trunk.y, trunk.z + off * Math.sin(angle));
+			if (ticks[2] > 120) {
+				ticks[0]++;
+				ticks[1] += wolf.hasLineOfSight(squirrel) ? 1 : 0;
+			}
+		});
+		helper.runAfterDelay(500, () -> {
+			measured("squirrel_trunk seen %.2f up %.1f %s", ticks[1] / (double) ticks[0], squirrel.getY() - trunk.y, seen);
+			helper.assertTrue(squirrel.getY() - trunk.y > 2, "not up: " + seen);
+			helper.assertTrue(ticks[1] < 0.35 * ticks[0], "in sight for " + ticks[1] + " of " + ticks[0] + " ticks: " + seen);
+			wolf.discard();
+			helper.succeedWhen(() -> helper.assertFalse(squirrel.behaviour().equals("climb") || squirrel.behaviour().equals("alert"),
+					"does not calm down: " + squirrel.reason()));
+		});
+	}
+
+	/** From what comes up into its crown after it a squirrel goes through the branches to the next tree. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48)
+	public void aSquirrelLeavesByTheNextTree(GameTestHelper helper) {
+		land(helper, (x, z) -> 0);
+		tree(helper, 0, 5);
+		tree(helper, 6, 5);
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, at(-1, 0, 6));
+		squirrel.automatic("day");
+		Mob cat = hunter(helper, -3, 0, 6);
+		cat.setNoAi(true);
+		cat.setNoGravity(true);
+		TreeSet<String> seen = new TreeSet<>();
+		helper.onEachTick(() -> seen.add(squirrel.reason()));
+		helper.runAfterDelay(300, () -> {
+			double x = squirrel.getX() - helper.absoluteVec(at(0, 0, 0)).x;
+			measured("squirrel_next x %.1f %s", x, seen);
+			helper.assertTrue(x >= 4, "still at " + x + ": " + seen);
+			helper.succeed();
+		});
+	}
+
+	/** A trunk this high under a crown five wide and two high, whose edge meets that of one six blocks off. */
+	private static void tree(GameTestHelper helper, int x, int height) {
+		for (int dx = -3; dx <= 3; dx++) {
+			for (int dz = -2; dz <= 2; dz++) {
+				for (int y = height - 1; y <= height; y++) {
+					helper.setBlock(MIDDLE + x + dx, FEET + y, MIDDLE + dz,
+							Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+				}
+			}
+		}
+		for (int y = 0; y < height; y++) {
+			helper.setBlock(MIDDLE + x, FEET + y, MIDDLE, Blocks.OAK_LOG);
+		}
 	}
 
 	/** For the figures of a run: how often, how far. */
@@ -150,8 +230,10 @@ public final class TerrainEscapeGameTest {
 		System.out.println("MEASURED " + String.format(Locale.ROOT, figures, values));
 	}
 
-	/** Ground of this height over the floor for every column, three blocks thick. */
+	/** Ground of this height over the floor for every column, three blocks thick, without the walls round a test's place. */
 	private static void land(GameTestHelper helper, IntBinaryOperator height) {
+		BlockPos.betweenClosedStream(helper.getBounds().inflate(1)).filter(at -> helper.getLevel().getBlockState(at).is(Blocks.BARRIER))
+				.forEach(at -> helper.getLevel().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()));
 		for (int x = -AROUND; x <= AROUND; x++) {
 			for (int z = -AROUND; z <= AROUND; z++) {
 				int feet = FEET + height.applyAsInt(x, z);

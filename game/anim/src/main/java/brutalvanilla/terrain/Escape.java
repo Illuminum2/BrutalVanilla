@@ -140,12 +140,17 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 				straight(last.x, last.z, last.shelter);
 			}
 			places.sort(Comparator.comparingDouble(Place::score).reversed());
-			List<Escape> closer = new ArrayList<>();
+			Escape best = null;
 			for (Place place : places.subList(0, Math.min(CLOSER, places.size()))) {
-				closer.add(look(place));
+				if (best != null && place.score + most(place) <= best.score) {
+					continue;
+				}
+				Escape next = look(place);
+				if ((best == null || next.score > best.score) && wideEnough(next)) {
+					best = next;
+				}
 			}
-			closer.sort(Comparator.comparingDouble(Escape::score).reversed());
-			return closer.stream().filter(this::wideEnough).findFirst().orElse(null);
+			return best;
 		}
 
 		private double gap(Threat threat) {
@@ -298,10 +303,17 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 					&& terrain.solid(x, y + tall, z);
 		}
 
+		/** What a closer look can add to a place's score at most. */
+		private double most(Place place) {
+			return kind.hides ? UNSEEN + (place.shelter ? 0 : SHELTERED)
+					: (group == null ? UNSEEN_LARGE : 0) + (kind.open ? OPEN * ON.length : 0);
+		}
+
 		/** The same place with what is seen from there and where it leads on. */
 		private Escape look(Place place) {
 			double score = place.score;
-			boolean hidden = threats.stream().noneMatch(t -> sees(terrain, t, kind, place.x, place.y, place.z));
+			// A herd keeps together, whatever tree stands before one of it for a moment.
+			boolean hidden = (group == null || kind.hides) && threats.stream().noneMatch(t -> sees(terrain, t, kind, place.x, place.y, place.z));
 			boolean gap = kind.hides && lowGap(Sight.floor(place.x), place.y, Sight.floor(place.z));
 			boolean shelter = kind.hides && (gap || place.shelter && hidden);
 			hidden |= gap;
@@ -340,10 +352,15 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 				return true;
 			}
 			double far = Math.hypot(to.x - from.x, to.z - from.z), half = kind.width / 2 - 0.1;
-			double asideX = -(to.z - from.z) / far * half, asideZ = (to.x - from.x) / far * half;
+			double wayX = (to.x - from.x) / far, wayZ = (to.z - from.z) / far;
 			for (int side = -1; side <= 1; side += 2) {
-				Footway way = Footway.follow(terrain, from.x + side * asideX, from.y, from.z + side * asideZ,
-						to.x + side * asideX, to.z + side * asideZ, kind.gait);
+				double asideX = -side * half * wayZ, asideZ = side * half * wayX;
+				// From its middle, as its side may touch a trunk that it runs away from.
+				double atX = from.x + kind.width * wayX + asideX, atZ = from.z + kind.width * wayZ + asideZ;
+				Footway way = Footway.follow(terrain, from.x, from.y, from.z, atX, atZ, kind.gait);
+				if (way.arrives()) {
+					way = Footway.follow(terrain, atX, way.y(), atZ, to.x + asideX, to.z + asideZ, kind.gait);
+				}
 				if (!way.arrives() && way.stop() != Stuff.WATER) {
 					return false;
 				}

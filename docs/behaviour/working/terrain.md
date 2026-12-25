@@ -9,9 +9,10 @@ How animals take the ground, trees and rock into account: what they read, and th
 
 | Class | Tells |
 |---|---|
-| `Terrain` | what a block is to a body (`OPEN`, `SOLID`, `WATER`, `HARM`), and a column's height with and without leaves |
+| `Terrain` | what a block is to a body (`OPEN`, `SOLID`, `WATER`, `HARM`), whether it hides one (tall plants, a bush) or is a fence no step goes over, and a column's height with and without leaves |
 | `Sight` | whether a straight line between two points is free |
 | `Footway` | how far a straight walk gets over the ground as it lies, how much it climbs and drops, and what stops it |
+| `Escape` | where to run from threats: the best of 12 directions by 3 distances and the shelter near by, with its reason |
 
 Nothing is stored about the terrain, so nothing can be out of date: a read goes to the game's own chunk and costs 12 to
 22 ns, a height 11 to 15 ns, with a cold cache on the build PC. What is not loaded is solid, and nothing is loaded for it.

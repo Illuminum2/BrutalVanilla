@@ -25,10 +25,10 @@ final class EscapeRun {
 	/** Ticks between two plans at least. */
 	private static final int EVERY = SECOND / 2;
 	/** Blocks it plans ahead at most. */
-	private static final double LEG = 16;
+	static final double LEG = 16;
 	/** Kilograms up to which an animal hides, and from which it is too heavy to like a climb. Estimates. */
 	private static final double SMALL = 10, HEAVY = 300;
-	private static final double SURE_FOOTED = 1.2, HEAVY_CLIMB = -1, CLIMB = -0.3;
+	private static final double SURE_FOOTED = 2.5, HEAVY_CLIMB = -1, CLIMB = -0.3;
 	/** Blocks from the end of its way at which it plans the next, so that it does not stop between them. */
 	private static final double NEXT = 3;
 	private static final double THERE = 1;
@@ -121,7 +121,7 @@ final class EscapeRun {
 		if (mob.tickCount - planned < EVERY || jinking) {
 			return false;
 		}
-		return done || left < NEXT && !to.shelter() || turned(first);
+		return done || to != null && !to.shelter() && left < NEXT || turned(first);
 	}
 
 	/** Whether the threat goes another way than when it planned, has gained on it or gets to its goal before it. */
@@ -166,7 +166,9 @@ final class EscapeRun {
 			to = null;
 			return false;
 		}
-		if (found != null && !run(found, kind, stuck, speed) && !found.straight()) {
+		if (found == null) {
+			to = null;
+		} else if (!run(found, kind, stuck, speed) && !found.straight()) {
 			noRoundUntil = mob.tickCount + NO_ROUND;
 			found = Escape.plan(terrain(), kind, runner, threats, group, null, false);
 			if (found != null) {

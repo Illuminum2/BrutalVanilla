@@ -186,6 +186,26 @@ is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
 
+### Where to
+
+`Escape` (`:anim`) chooses the place on the terrain and `EscapeRun` runs there. It scores 12 directions by 3 distances up
+to 16 blocks: away from every threat in sight, from where it is and where it will be in a second; on with its
+own bearing, so that it runs curves; with ways on from there, not into a dead end; out of water, and out of sight. What
+else counts follows from the animal:
+
+- up to 10 kg it hides: it makes for tall plants, a bush or a gap too low for its hunter, and stays there
+  still while no threat sees it or comes within 2.5 blocks, 30 seconds beyond its flight's time at most;
+- with its group it keeps to the open and to the group's way;
+- with a refuge in the cliff zone it likes to go up, and from 300 kg on it avoids a climb;
+- with a refuge in water it runs into that.
+
+It plans again when it nears the end of its way, is blocked, or its threat turns, gains on it or gets in its way, at
+most twice a second. One plan reads up to about 1,800 blocks in a wood on a slope. The way there is laid straight over
+the ground without a path search (`RunWay`); the game searches one only to a shelter behind something and where the
+animal got stuck. With no place found it falls back on a point the game finds, and looks again half a second later. A
+hider that runs at 5 blocks a second or more jinks, by 65 degrees to alternate sides, with its hunter within 3.5
+blocks.
+
 ## Flee with the group
 
 With `group_state = "fleeing"` in its starts (red deer, zebra) an animal

@@ -438,7 +438,7 @@ public final class GroundFlee {
 				.toList();
 	}
 
-	/** Where its group runs: straight on from the danger through its middle, as {@link #pathWithGroup}. */
+	/** Where its group runs: a leg ahead of its middle, straight on from the danger, so that they close up as they run. */
 	private @Nullable Point groupWay() {
 		Vec3 middle = group == null ? null : group.get();
 		if (middle == null) {
@@ -448,7 +448,7 @@ public final class GroundFlee {
 		if (mob.position().subtract(danger()).dot(way) <= 0) {
 			return null;
 		}
-		Vec3 ahead = danger().add(way.scale(2 * plan.distance()));
+		Vec3 ahead = middle.add(way.scale(EscapeRun.LEG));
 		return new Point(ahead.x, ahead.z);
 	}
 

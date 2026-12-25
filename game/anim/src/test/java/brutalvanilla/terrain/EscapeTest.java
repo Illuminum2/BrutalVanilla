@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class EscapeTest {
 	private static final Kind RABBIT = new Kind(new Gait(1, 3, 1), 0.5, 16, true, -0.3, false, false);
 	private static final Kind DEER = new Kind(new Gait(1, 3, 2), 1.2, 16, false, -0.3, true, false);
-	private static final Kind IBEX = new Kind(new Gait(1, 3, 2), 0.9, 16, false, 1.2, true, false);
+	private static final Kind IBEX = new Kind(new Gait(1, 3, 2), 0.9, 16, false, 2.5, true, false);
 	private static final Kind OX = new Kind(new Gait(1, 3, 2), 1.4, 16, false, -1, true, false);
 	private static final Kind CAPYBARA = new Kind(new Gait(1, 3, 1), 0.8, 16, false, -0.3, false, true);
 
