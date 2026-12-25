@@ -366,6 +366,7 @@ no wing passes through the body.
 |---|---|---|
 | Physics and pilot, per bird and tick | 1 µs | 0.20 µs for one bird, 0.24 for a hundred |
 | Whole flight on the server, with probes, per bird and tick | 10 µs | 1.0 to 1.2 µs with a hundred eagles; 28 to 56 with a single one, before the JVM has compiled it |
+| Looking out (`Outlook`, `Weave`), per bird and tick | 10 µs in a wood, 1 µs in the open | 1.4 to 6.2 µs in a wood, 0.3 to 0.9 in the open, in unit tests |
 | `FlightView` and weights, per bird and frame | 2 µs | 0.4 to 0.8 µs with a hundred eagles, 1.6 to 1.9 with one |
 | Sent | 60 bytes a second | one long every 3 ticks |
 
