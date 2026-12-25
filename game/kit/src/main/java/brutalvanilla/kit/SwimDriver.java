@@ -82,7 +82,7 @@ public final class SwimDriver implements AnimalRoutine {
 	/** Ticks a pastime has to last for the animal to doze in it: the seal's bask, not a wallow. */
 	private static final int DOZES_FROM = 60 * SECOND;
 	/** Provisional: ticks a sleeper with its head down takes to come to itself. */
-	private static final int ROUSES = 12;
+	private static final int ROUSES = 9;
 	/** Blocks a tick it goes up or down at most, and blocks above a dive's block its feet stay, to be inside it. */
 	static final double CLIMB = 0.1, IN_BLOCK = 0.25;
 	/** Blocks its mouth goes into the bed as it feeds off it: a pixel. */

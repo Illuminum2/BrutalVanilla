@@ -124,7 +124,7 @@ One with threats takes a place by the water, within a block of its own length, s
 its head to the land before it lies down. Asleep there it lifts its head in turns, 4 to 8 s after every 8 to 20
 (`HeadTurns`), in the clip of a pastime ashore that holds its head (the seal's basking), and sees and minds what it
 would awake. Nowhere does an animal [lie over the water](ground-and-water.md#lying-by-the-water).
-Woken there it does not get up first but slides in: at once with its head up, else after 12 ticks, in which it comes to
+Woken there it does not get up first but slides in: at once with its head up, else after 9 ticks, in which it comes to
 itself (`ROUSES`, provisional).
 
 ## Threats
