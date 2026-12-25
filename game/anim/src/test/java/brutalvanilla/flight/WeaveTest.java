@@ -237,6 +237,21 @@ class WeaveTest {
 	}
 
 	@Test
+	void outOfAYardItGoesOverTheWall() {
+		for (Bird bird : new Bird[] {PARROT, BAT, GROUSE, HERON, EAGLE}) {
+			var land = new Wood((x, z) -> Math.max(Math.abs(x), Math.abs(z)) == 13 ? 13 : 1);
+			var trip = new Trip(bird, land, true, 0.5, 4, 0.5, 0);
+			boolean there = false;
+			for (int i = 0; i < 900 && !there; i++) {
+				trip.toward(30.5, 6, 0.5);
+				there = Math.hypot(trip.x - 30.5, trip.z - 0.5) < 2 && Math.abs(trip.y - 6) < 2;
+			}
+			assertTrue(there, bird + " is still at " + trip.x + " " + trip.y + " " + trip.z);
+			assertTrue(trip.held <= 10, bird + " was held for " + trip.held + " ticks");
+		}
+	}
+
+	@Test
 	void itDivesOnlyOnAFreeLine() {
 		var flyer = new Flyer(EAGLE.frame);
 		var pilot = new Pilot(flyer, DT);

@@ -108,8 +108,10 @@ time it gives up and lands on the ground that was below it then; for a minute it
 ### Between trees and rock
 
 A look first reads the heights of up to 20 columns along the curve the bird flies. If nothing there
-reaches up to its way, that is all, and it is so nearly always. Otherwise its span decides. From 1.3 blocks on it goes over a
-wood, unless it is under the crowns already or its goal is; a smaller bird goes through.
+reaches up to its way, that is all, and it is so nearly always. Otherwise its span decides. From
+1.3 blocks on it goes over a wood, unless it is under the crowns already or its goal is; a smaller
+bird goes through, and over only what is no higher than itself. One that has come no nearer to its
+goal for 16 looks, about 4 seconds, climbs over whatever stands there: so it gets out of a yard.
 
 `Weave` finds the way through. It bends the bird's path ahead by 7 banks and some climbs for a second, goes on from
 the best 4 with a second bend, as a slalom needs it, and looks 2.4 seconds ahead in all. The bank comes with
@@ -119,7 +121,8 @@ cost: so a bird leans to slip through a gap. Of the free ways it takes the one t
 stays with the last one unless another is clearly better. In the thick of a wood it flies slower.
 
 Where no way is free it brakes along the longest curve that is, down to a flutter, turns on the spot to
-the side with the most room, a block and a half higher if need be, and flies off that way. So a trunk, a wall or a
+the side with the most room, a block and a half higher if need be, and flies off that way. Towards a goal higher
+up it climbs while it flutters. So a trunk, a wall or a
 step holds it for no more than a second or two.
 
 ### How high and how steep
@@ -155,6 +158,11 @@ near the ground: there the bird beats until the air carries it.
 
 It starts only on a free line. `Pilot.divesFree` flies the dive ahead, with the time it takes to tip over, and asks
 at each step whether the body has room there; if not, the hunter circles on until another line is free.
+
+From which side it comes, `RunIn` decides: it asks for 8 sides whether the way in and the slant down to the prey
+are free. The hunter turns in from where it is if it can, else it flies round to the nearest side that is free: on a
+steep slope from the valley or along the slope. Prey that it can come down on from no side, as between close trees,
+it does not begin to hunt but looks again 5 seconds later; it gives up a hunt when all sides stay blocked for 5 seconds.
 
 `dive` folds the wings and points the lift, sideways and up together, to where the path
 has to bend: nose down there is little lift, and a bank alone would hardly turn it.

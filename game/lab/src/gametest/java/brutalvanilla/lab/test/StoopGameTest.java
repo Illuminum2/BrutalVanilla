@@ -191,6 +191,43 @@ public final class StoopGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace));
 	}
 
+	/** The marmot below a steep mountain on the side the eagle comes from: it comes down from another. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void aStoopComesFromWhereTheMountainIsNot(GameTestHelper helper) {
+		for (int x = -10; x <= -3; x++) {
+			for (int z = -10; z <= 10; z++) {
+				for (int y = 0; y < Math.min(12, -2 * x - 4); y++) {
+					helper.setBlock(PREY.offset(x, y, z), Blocks.STONE);
+				}
+			}
+		}
+		Hunt hunt = new Hunt(helper);
+		hunt.eagle.snapTo(helper.absoluteVec(new Vec3(6.5, FLOOR_Y + 13.0, 12.5)));
+		helper.onEachTick(() -> helper.assertFalse(hunt.stoops() && hunt.above() > 1 && hunt.eagle.horizontalCollision,
+				"dived into the mountain: " + hunt.trace));
+		helper.succeedWhen(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace));
+	}
+
+	/** A marmot below beams all round that let the eagle see but not pass: it does not hunt that one, until they are gone. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 64, skyAccess = true)
+	public void itLeavesPreyAloneThatItCannotGetAt(GameTestHelper helper) {
+		List<BlockPos> beams = new ArrayList<>();
+		for (int x = -10; x <= 10; x++) {
+			for (int z = -10; z <= 10; z++) {
+				if (Math.floorMod(x + z, 2) == 0) {
+					beams.add(PREY.offset(x, 5, z));
+				}
+			}
+		}
+		beams.forEach(at -> helper.setBlock(at, Blocks.STONE));
+		Hunt hunt = new Hunt(helper);
+		helper.startSequence()
+				.thenExecuteFor(400, () -> helper.assertFalse(hunt.stoops(), "stoops through the beams: " + hunt.trace))
+				.thenExecute(() -> beams.forEach(at -> helper.setBlock(at, Blocks.AIR)))
+				.thenWaitUntil(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace))
+				.thenSucceed();
+	}
+
 	/** The marmot runs up and down the pad: the dive follows it. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
 	public void aStoopFollowsPreyThatRuns(GameTestHelper helper) {

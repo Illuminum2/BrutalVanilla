@@ -81,6 +81,8 @@ final class Weave {
 	private Terrain terrain;
 	private Envelope.Open open;
 	private boolean covered;
+	/** Whether it gets nowhere and what stands before it asks for more height than it has. */
+	private boolean below;
 	private boolean over;
 	/** What it lets off its margin at first, close by something already. */
 	private double close;
@@ -113,7 +115,7 @@ final class Weave {
 	/** Whether something took its speed since its last look. */
 	private boolean stopped;
 	private double out, rises;
-	/** Whether it climbs meanwhile, towards a goal higher up. */
+	/** Whether it climbs meanwhile, towards a goal higher up or for a way over. */
 	private boolean climbs;
 	/** Whether it has come to a stop for it, and the curve it flies until then, radians to the right for each block. */
 	private boolean stands;
@@ -241,13 +243,15 @@ final class Weave {
 	 * @param least   the climb angle that clears what it sees before it; negative infinity with nothing there
 	 * @param covered whether something is over it already, so that heights say nothing
 	 * @param over    whether it goes over a wood rather than through it
+	 * @param nowhere whether it has come no nearer to its goal for a while
 	 */
 	void look(Terrain terrain, Envelope.Open open, double x, double y, double z, Outlook.@Nullable Goal to, double room,
-			double least, boolean covered, boolean over) {
+			double least, boolean covered, boolean over, boolean nowhere) {
 		this.terrain = terrain;
 		this.open = open;
 		this.covered = covered;
 		this.over = over && !covered;
+		below = this.over && nowhere && least > 0;
 		startX = x;
 		startZ = z;
 		// The pilot itself levels out over the ground it is above now.
@@ -401,7 +405,7 @@ final class Weave {
 			// Off already on a way that is still free.
 			return;
 		}
-		climbs = to != null && to.y() > y + 1 && !taken(x, y + 1, z, half - MARGIN);
+		climbs = below && sky(x, y, z) || to != null && to.y() > y + 1 && !taken(x, y + 1, z, half - MARGIN);
 		double wanted = to == null ? flyer.heading() : Math.atan2(x - to.x(), to.z() - z);
 		double least = Double.POSITIVE_INFINITY;
 		double pace = SLOW * flyer.frame().stall(), before = out;
@@ -471,6 +475,18 @@ final class Weave {
 				curve = bend;
 			}
 		}
+	}
+
+	/** Whether nothing is above it, with its margin. */
+	private boolean sky(double x, double y, double z) {
+		for (int atX = floor(x - half); atX <= floor(x + half); atX++) {
+			for (int atZ = floor(z - half); atZ <= floor(z + half); atZ++) {
+				if (terrain.top(atX, atZ) > y + tall) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	private boolean taken(double x, double y, double z, double half) {

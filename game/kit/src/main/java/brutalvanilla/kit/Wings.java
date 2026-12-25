@@ -7,6 +7,7 @@ import brutalvanilla.flight.Flyer;
 import brutalvanilla.flight.Pilot;
 import brutalvanilla.flight.Roaming;
 import java.util.Random;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
@@ -441,13 +442,21 @@ public final class Wings {
 
 	/** Whether a {@link #dive} from here gets to within {@code near} blocks of its goal with nothing in its way. */
 	boolean divesFree(Vec3 at, double speed, double near) {
-		AABB body = mob.getBoundingBox();
 		Vec3 way = at.subtract(mob.position());
-		return pilot.divesFree(way.x, way.y, way.z, speed, near, (x, y, z) -> {
+		Pilot.Room room = roomBy(at);
+		return pilot.divesFree(way.x, way.y, way.z, speed, near,
+				(x, y, z) -> room.at(x - way.x, y - way.y, z - way.z));
+	}
+
+	/** Where its body has room on a dive to a goal, by how far from that it is. What is not loaded is none. */
+	Pilot.Room roomBy(Vec3 goal) {
+		AABB body = mob.getBoundingBox().move(goal.subtract(mob.position()));
+		return (x, y, z) -> {
 			// Low down it comes past what stands by its goal.
-			double off = y - way.y > PASSES_BY ? DIVES_CLEAR : 0;
-			return mob.level().noCollision(mob, body.move(x, y, z).inflate(off, 0, off));
-		});
+			double off = y > PASSES_BY ? DIVES_CLEAR : 0;
+			return mob.level().hasChunkAt(BlockPos.containing(goal.x + x, goal.y + y, goal.z + z))
+					&& mob.level().noCollision(mob, body.move(x, y, z).inflate(off, 0, off));
+		};
 	}
 
 	/** It struck its prey out of a dive: from the next {@link #skid} on it comes down with it. */

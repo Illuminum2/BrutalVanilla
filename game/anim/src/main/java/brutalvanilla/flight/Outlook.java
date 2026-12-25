@@ -30,6 +30,10 @@ public final class Outlook {
 	private static final double WIDE = 1.3;
 	/** How far to the side its goal may lie for it to get there on this pass, radians. */
 	private static final double PASSES = 0.6;
+	/** Looks without coming a block nearer to its goal after which it climbs over what stands there, a small bird too. */
+	private static final int TRIES = 16;
+	/** Blocks its goal jumps for it to be another one. */
+	private static final double ANOTHER = 8;
 
 	private final Flyer flyer;
 	private final Pilot pilot;
@@ -41,6 +45,11 @@ public final class Outlook {
 	private double x, y, z;
 	/** Up to where what stands in its way is something to fly over. */
 	private double highest;
+	/** The nearest it came to its goal, as the crow flies, the looks since then, and whether it goes over now. */
+	private double nearest = Double.POSITIVE_INFINITY;
+	private int looks;
+	private boolean overall;
+	private @Nullable Goal last;
 
 	/**
 	 * @param width  how broad its body is without the wings, in blocks
@@ -111,7 +120,8 @@ public final class Outlook {
 			// Off snow, a slab or a carpet: over the block that holds it.
 			y = this.y = Math.floor(y + 0.01) + 1;
 		}
-		boolean over = !threads(flyer.frame().span()) && !covered && (to == null || !roofed(to));
+		boolean nowhere = getsNowhere(to);
+		boolean over = (!threads(flyer.frame().span()) || nowhere) && !covered && (to == null || !roofed(to));
 		// Through a wood it goes only over what is no higher than itself: the ground, water, a step.
 		highest = over ? Double.POSITIVE_INFINITY : y + tall;
 		double climb = climbOver(to);
@@ -123,11 +133,29 @@ public final class Outlook {
 		if (over && !weave.stands() && climb < Math.min(flyer.climb(), pilot.ownClimb()) - 0.02) {
 			// All that stands there lies below its way.
 			anew();
+			overall = false;
 			return climb;
 		}
-		weave.look(terrain, open, x, y, z, to, room, climb, covered, over);
+		weave.look(terrain, open, x, y, z, to, room, climb, covered, over, nowhere);
 		pilot.weave(weave.weaves() ? weave : null, weave.speed());
 		return weave.weaves() ? Double.NEGATIVE_INFINITY : climb;
+	}
+
+	/** Whether it has come no nearer to its goal for a while, as in a yard, and has to go over what stands there. */
+	private boolean getsNowhere(@Nullable Goal to) {
+		boolean another = to == null || last == null || Math.hypot(to.x - last.x, to.z - last.z) > ANOTHER;
+		last = to;
+		double far = to == null ? Double.POSITIVE_INFINITY : Math.hypot(to.x - x, to.z - z);
+		if (another || far < nearest - 1) {
+			nearest = far;
+			looks = 0;
+			overall &= !another;
+		} else if (++looks > TRIES) {
+			overall = true;
+			nearest = far;
+			looks = 0;
+		}
+		return overall;
 	}
 
 	/** Whether something over a goal keeps it from being reached from above. */
