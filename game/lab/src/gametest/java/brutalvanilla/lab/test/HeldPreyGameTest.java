@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A sabre-toothed tiger on its own plan comes at a musk ox from behind. Once its leap hit and it holds the ox, a blow by
- * the ox does not make it let go; one by another, or one that leaves it badly hurt, does. The oxen stand without a mind
- * of their own, so that every blow is the test's.
+ * the ox does not make it let go; one by another, or one that leaves it badly hurt, does. The oxen do nothing
+ * by themselves, so that every blow is the test's, and no blow knocks the cat off: that would end its grip as well.
  */
 public final class HeldPreyGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -24,6 +24,8 @@ public final class HeldPreyGameTest {
 	private static final int LONGEST = 60 * SECOND;
 	/** Ticks after the leap in which it is watched: well within the 5 s of its grip. */
 	private static final int HELD = 2 * SECOND, LETS_GO = SECOND / 2;
+	/** Ticks after the leap in which the blow comes: that knocked the two apart, and it is at the ox again. */
+	private static final int ANSWERS = SECOND / 2;
 	private static final float MANY = 400, BLOW = 1, BADLY = 0.2F;
 
 	@GameTest(structure = PAD, maxTicks = LONGEST, padding = 48)
@@ -71,6 +73,7 @@ public final class HeldPreyGameTest {
 		/** Ticks since the blow, and how many of them its hunt went on; -1 before. */
 		private int since = -1;
 		private int left = -1;
+		private int landed;
 
 		Scene(GameTestHelper helper, Consumer<Scene> blow) {
 			this.blow = blow;
@@ -78,6 +81,7 @@ public final class HeldPreyGameTest {
 			ox = still(helper, Species.MUSK_OX, new Vec3(12.5, 2, 12.5));
 			other = still(helper, Species.MUSK_OX, new Vec3(12.5, 2, 22.5));
 			cat = spawn(helper, Species.SABRE_TOOTHED_TIGER, new Vec3(12.5, 2, 4.5));
+			cat.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
 			cat.automatic("day");
 			cat.drives(0.95, 0, false);
 			helper.onEachTick(this::tick);
@@ -94,7 +98,7 @@ public final class HeldPreyGameTest {
 				if (left < 0 && !cat.behaviour().equals("hunt")) {
 					left = since;
 				}
-			} else if (ox.getHealth() < ox.getMaxHealth()) {
+			} else if (ox.getLastHurtByMob() == cat && cat.behaviour().equals("hunt") && ++landed == ANSWERS) {
 				since = 0;
 				blow.accept(this);
 			}
