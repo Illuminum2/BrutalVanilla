@@ -1,5 +1,7 @@
 package brutalvanilla.lab.test;
 
+import static java.util.Map.entry;
+
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import java.util.Map;
@@ -13,17 +15,26 @@ final class CombatStats {
 	// Vanilla-scale: a wolf hits for 4 to 6, a big cat for 8 to 12, the crocodile as the biggest of them;
 	// sheep-sized prey has 8 to 12 health, a deer 14 to 20, a zebra about 25.
 	static final Map<EntityType<Grazer>, Stats> OF = Map.ofEntries(
-			Map.entry(Species.LION, new Stats(32, 10)),
-			Map.entry(Species.EURASIAN_LYNX, new Stats(18, 6)),
-			Map.entry(Species.GREY_WOLF, new Stats(20, 5)),
-			Map.entry(Species.SABRE_TOOTHED_TIGER, new Stats(36, 12)),
-			Map.entry(Species.CROCODILE, new Stats(40, 12)),
-			Map.entry(Species.PLAINS_ZEBRA, new Stats(25, 4)),
-			Map.entry(Species.RED_DEER, new Stats(18, 4)),
-			Map.entry(Species.DOMESTIC_SHEEP, new Stats(10, 2)),
-			Map.entry(Species.ALPINE_CHAMOIS, new Stats(12, 3)),
-			Map.entry(Species.SAIGA_ANTELOPE, new Stats(10, 2)),
-			Map.entry(Species.EUROPEAN_RABBIT, new Stats(4, 1)));
+			entry(Species.LION, new Stats(32, 10)),
+			entry(Species.EURASIAN_LYNX, new Stats(18, 6)),
+			entry(Species.GREY_WOLF, new Stats(20, 5)),
+			entry(Species.CROCODILE, new Stats(40, 12)),
+			entry(Species.TIGER, new Stats(40, 12)),
+			entry(Species.SABRE_TOOTHED_TIGER, new Stats(40, 12)),
+			entry(Species.SPOTTED_HYENA, new Stats(24, 6)),
+			entry(Species.POLAR_BEAR, new Stats(45, 12)),
+			entry(Species.SAND_CAT, new Stats(8, 3)),
+			entry(Species.GOLDEN_EAGLE, new Stats(10, 6)),
+			entry(Species.PLAINS_ZEBRA, new Stats(25, 4)),
+			entry(Species.RED_DEER, new Stats(18, 4)),
+			entry(Species.ALPINE_IBEX, new Stats(18, 4)),
+			entry(Species.MUSK_OX, new Stats(35, 6)),
+			entry(Species.GREY_SEAL, new Stats(30, 6)),
+			entry(Species.DOMESTIC_SHEEP, new Stats(10, 2)),
+			entry(Species.ALPINE_CHAMOIS, new Stats(12, 3)),
+			entry(Species.SAIGA_ANTELOPE, new Stats(10, 2)),
+			entry(Species.EUROPEAN_RABBIT, new Stats(4, 1)),
+			entry(Species.COMMON_FROG, new Stats(2, 1)));
 
 	@SuppressWarnings("unchecked")
 	static void apply(Grazer mob) {
