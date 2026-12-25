@@ -1059,7 +1059,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (lookTicks > 0 && lookTicks-- > 0 && response == null && !hunting() && lookAt.isAlive()) {
 			mob.getLookControl().setLookAt(lookAt);
 		}
-		turns.tick(lookTicks == 0 && response == null && !hunting() && !headDown());
+		turns.tick(lookTicks == 0 && response == null && !hunting() && !headDown() && !onWatch());
 		hunger = clock.hunger(hunger);
 		tired = clock.tired(tired, current == plan.rest().action() && mob.isHeld()
 				&& mob.phase() == MobAnimation.Phase.HOLD, holdLeft);
@@ -2195,6 +2195,11 @@ public final class GroundRoutine implements AnimalRoutine {
 	static boolean wary(LivingEntity other, AnimatedMob mob, double range, boolean headDown) {
 		return other != mob && other.isAlive() && other instanceof AnimatedMob hunter
 				&& mob.distanceTo(other) <= HuntRoutine.stalkSeen(range, headDown) && hunter.mayHunt(mob);
+	}
+
+	/** Keeping the lookout for its group. */
+	private boolean onWatch() {
+		return current != null && plan.pastimes().stream().anyMatch(p -> p.watch() && p.action() == current);
 	}
 
 	/** Eating or asleep: it sees no hunter that stalks. */

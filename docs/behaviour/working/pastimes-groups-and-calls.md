@@ -39,7 +39,8 @@ A `sentry` runs as a pastime with its `watch` for the action (#385):
 `none_running` holds while no member of its group in sight runs that
 behaviour, so one at a time keeps the lookout, and `group_state` takes only
 `feeding`. An animal alone keeps the lookout for itself unless its plan
-asks for a feeding group.
+asks for a feeding group. On watch it never lowers its head as other calm
+animals do in turns, so it sees a hunter that stalks.
 
 ## Follow the group
 

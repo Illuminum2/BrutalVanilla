@@ -519,6 +519,7 @@ class GroundPlanTests(unittest.TestCase):
                 routines, deferred = ground_plan.compile_plan(ROOT, mob)
                 self.assertIn(f'new Pastime(new Action("lookout", "{clip}", new Duration(100, 800)), 2, ', routines["pastime"])
                 self.assertIn('new GroundPastimes.NoneRunning("lookout", 32)', routines["pastime"])
+                self.assertIn(").watching()", routines["pastime"])
                 self.assertEqual(feeds, "new GroundPastimes.GroupFeeds(32)" in routines["pastime"])
                 self.assertFalse([d for d in deferred if d.startswith("lookout")])
 
