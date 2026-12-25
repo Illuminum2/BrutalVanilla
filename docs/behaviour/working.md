@@ -59,6 +59,11 @@ its cause, in the test or in the animal, before you widen a bound. Not seeded ar
 the level's own `random`, animals born or spawned while the world ticks, and the
 place in the world, which goes by the tests that run beside it.
 
+`HuntStatsGameTest` measures and tests nothing: without the environment variable `BV_HUNTS` it passes at once. With
+`BV_HUNTS='24;all;all'` (hunts each; pairs; terrains) and `-PgtRepeat` of at least their product, each repeat is one
+hunt on flat ground, on a slope with the prey above or below, or in a wood, and logs a `HUNT|` line. The AOA
+repository's `experiments/2026-12-animal-review/hunts.py` runs it and sums the lines up.
+
 Never commit a filter, and never start the full check to see one test. A filter
 that matches no test fails.
 
