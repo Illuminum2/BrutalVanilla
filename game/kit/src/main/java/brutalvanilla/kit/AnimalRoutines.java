@@ -43,11 +43,15 @@ public final class AnimalRoutines {
 	}
 
 	public static AnimalRoutine.Factory ground(World world, GroundPlan plan) {
-		return world.rated((animal, seed) -> {
+		AnimalRoutine.Factory grown = (animal, seed) -> {
 			GroundRoutine routine = new GroundRoutine(plan, animal, world.site(), world.prey()::apply, seed);
 			routine.seasons(place -> world.season().apply(animal, place));
 			return routine;
-		});
+		};
+		boolean waterYoung = plan.young() != null && !plan.young().stayIn().isEmpty();
+		return world.rated((animal, seed) -> waterYoung && animal.isYoung()
+				? new WaterYoung(plan, animal, world.site(), seed, () -> grown.create(animal, seed))
+				: grown.create(animal, seed));
 	}
 
 	public static AnimalRoutine.Factory swim(World world, SwimRoutine swim, GroundTime.Gate window, float speed,

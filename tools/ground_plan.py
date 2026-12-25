@@ -64,7 +64,8 @@ def young_java(young, scale, follow, record):
     last = f", {record}.Stand.{stand}" if stand != "NEVER" else ""
     form = young.get("follows", "main")
     after = f'.after("{form}")' if form != "main" and follow != "null" else ""
-    return f"new {record}({scale:.3f}, {follow}{last}){after}", waits
+    water = "".join(f", {json.dumps(zone)}" for zone in sorted(young.get("stay_in", [])))[2:]
+    return f"new {record}({scale:.3f}, {follow}{last}){after}{f'.in(Set.of({water}))' if water else ''}", waits
 
 
 def unread_stand(young):
@@ -911,6 +912,8 @@ def compile_plan(root, mob):
         deferred.append("young.care (carried: riding on its parent waits)")
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
+    require("stay_in" not in young or "crossing" in routines, "profile.young.stay_in",
+            "expected a cross_water, whose gait the young swim in")
     routines["young"], unread = young_java(young, (young["mass"] / plan["profile"]["mass"]) ** (1 / 3), follow, "Young")
     deferred += unread
     if "feed" in routines:

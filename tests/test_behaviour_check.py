@@ -58,6 +58,14 @@ class OtherPlans(unittest.TestCase):
         self.assertIn("profile.dive", self.check("platypus", "dive = 35", "dive = -1"))
         self.assertIn("profile.dive", self.check("bison", "[profile.moves", "dive = 35\n\n[profile.moves"))
 
+    def test_young_that_only_swim(self):
+        zones, field = 'stay_in = ["shallows", "water"]', "profile.young.stay_in"
+        self.assertEqual(self.check("common_frog", zones, 'stay_in = ["water"]'), [])
+        for old, new in ((zones, 'stay_in = ["ground"]'), (zones, "stay_in = []"),
+                         ('care = "none"', 'care = "follow"\nfollows = "main"')):
+            with self.subTest(new=new):
+                self.assertIn(field, self.check("common_frog", old, new))
+
     def test_wings(self):
         self.assertIn("profile.wings.span", self.check("heron", "span = ", "span = -"))
         self.assertIn("profile.wings.style", self.check("heron", 'style = "flapper"', 'style = "hoverer"'))

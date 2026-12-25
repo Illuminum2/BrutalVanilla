@@ -34,9 +34,11 @@ ENDURANCE_NUMBERS = {"burst": (120, "seconds at its top speed, up to 120"),
 FLIGHT_GAITS = {"fly", "glide", "brake", "dive"}  # a flight blends them by itself, whatever the plan's moves are
 FLIGHT_ACTIONS = {"take_off", "land", "skid"}   # what every flight plays itself, brutalvanilla.kit.FlightClips
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
-YOUNG_KEYS = {"mass", "care", "follows", "months", "defence", "bold"}
+YOUNG_KEYS = {"mass", "care", "follows", "months", "defence", "bold", "stay_in"}
 # How a parent of its own species cares for the young; a player as owner is [owner] (#252).
 YOUNG_CARE = {"follow", "carried", "none"}
+# Where young that swim until they are grown may live (the tadpole).
+WATER_ZONES = {"water", "shallows"}
 COMMON_KEYS = {"template", "state", "starts", "ends", "sends", "wake", "wake_above", "steps"}
 SLOT_KEYS = {"action", "gesture", "gait", "until"}
 PHASES = {"in", "hold", "out"}
@@ -295,6 +297,12 @@ class Checker:
             if "follows" in young:
                 self.expect(young["follows"] in {"main"} | self.card.forms - {"young"}, "profile.young.follows", "the form that cares for it: main or a form of the card")
             self.check_in("profile.young.defence", young.get("defence", []), "defence")
+            if "stay_in" in young:
+                zones = young["stay_in"]
+                self.expect(isinstance(zones, list) and zones and set(zones) <= WATER_ZONES, "profile.young.stay_in",
+                            f"expected zones of water: {', '.join(sorted(WATER_ZONES))}")
+                self.expect(care == "none", "profile.young.stay_in", 'only young on their own (care = "none") live elsewhere than the grown')
+                self.expect("swim" in p.get("moves", {}), "profile.young.stay_in", "needs a gait in profile.moves.swim")
 
     def check_moves(self, moves, top):
         """Each gait is played; each mode's fastest gait is its real top speed scaled (the [speed] rule)."""

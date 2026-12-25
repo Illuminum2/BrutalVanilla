@@ -30,6 +30,15 @@ has a use for it (`RutRoutineGameTest.hindsTakeNoPartInTheRut`). The lab gives a
 animal the main form or the one it is summoned with; a game with sexes picks the
 form by `AnimalSpecies.grownForm(female)`.
 
+## Young that only swim
+
+Young whose plan names a `stay_in` (the tadpole) swim until they are grown
+(`WaterYoung`): they are driven as a fish is, with gills. They wander in those
+zones as far as the grown do, rest when the grown do, flee by swimming, and go
+back to the water when they are out of it. They follow nobody. Grown, one gets the
+routine of its plan and keeps its needs. What they eat is not in the plan, so
+they get hungry and never feed.
+
 ## How a form looks
 
 An animal is drawn with the model, textures and blink pair of its form,

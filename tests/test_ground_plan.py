@@ -1117,6 +1117,10 @@ class GroundPlanTests(unittest.TestCase):
         self.assertTrue(ground_plan.compile_plan(ROOT, "bison")[0]["young"].endswith('.after("female")'))
         self.assertNotIn(".after(", ground_plan.compile_plan(ROOT, "cattle")[0]["young"])
 
+    def test_the_young_that_only_swim_name_their_water(self):
+        self.assertTrue(ground_plan.compile_plan(ROOT, "common_frog")[0]["young"].endswith('.in(Set.of("shallows", "water"))'))
+        self.assertNotIn(".in(", ground_plan.compile_plan(ROOT, "cattle")[0]["young"])
+
     def test_a_den_in_winter_names_its_state(self):
         _, deferred = self.compiled_with("bear", "den", {"state": "resting"})
         self.assertIn("den.state (nothing shows a public state yet)", deferred)
