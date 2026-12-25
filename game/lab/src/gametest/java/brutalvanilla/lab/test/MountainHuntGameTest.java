@@ -4,6 +4,7 @@ import brutalvanilla.kit.WorldTerrain;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import brutalvanilla.terrain.Approach;
+import brutalvanilla.terrain.Escape;
 import brutalvanilla.terrain.Footway;
 import java.util.ArrayList;
 import java.util.List;
@@ -102,7 +103,7 @@ public final class MountainHuntGameTest {
 				var hunter = new Approach.Hunter(fromX, terrain.ground((int) Math.floor(fromX), (int) Math.floor(fromZ)), fromZ,
 						new Footway.Gait(1, 3, 1), 4, 0.4, 0.015);
 				found += Approach.plan(terrain, hunter, new Approach.Prey(x, terrain.ground((int) Math.floor(x), (int) Math.floor(z)),
-						z, 0.8, 0, 1), null) == null ? 0 : 1;
+						z, 0.8, 0, 1, false, new Escape.Kind(new Footway.Gait(2, 3, 1), 0.6, 16, false, 2.5, false, false), 0.1), null) == null ? 0 : 1;
 			}
 			System.out.printf("Approach: %.1f us a look (%d of %d found a better side)%n",
 					(System.nanoTime() - start) / 1000.0 / looks, found, looks);

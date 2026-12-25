@@ -279,6 +279,11 @@ final class EscapeRun {
 
 	/** How this animal flees. */
 	Kind kind(double distance, boolean grouped) {
+		return kind(mob, distance, grouped, sureFooted, swims);
+	}
+
+	/** How any animal flees, of which it is known whether rock or water is its refuge. */
+	static Kind kind(Mob mob, double distance, boolean grouped, boolean sureFooted, boolean swims) {
 		double mass = GroundRoutine.mass(mob);
 		return new Kind(RunWay.gait(mob), mob.getBbWidth(), Math.min(LEG, distance), mass <= SMALL,
 				sureFooted ? SURE_FOOTED : mass >= HEAVY ? HEAVY_CLIMB : CLIMB, grouped && mass > SMALL, swims);

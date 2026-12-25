@@ -3,6 +3,7 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.HuntRoutine.Profile;
 import brutalvanilla.terrain.Approach;
 import brutalvanilla.terrain.Approach.Point;
+import brutalvanilla.terrain.Escape;
 import brutalvanilla.terrain.Footway;
 import brutalvanilla.terrain.Footway.Gait;
 import brutalvanilla.terrain.Sight;
@@ -13,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -160,13 +162,19 @@ final class HuntWay {
 				new Approach.Hunter(mob.getX(), mob.getY(), mob.getZ(), gait(), strike, mob.getBbHeight() / 2,
 						ambushes ? AMBUSHER : PURSUER),
 				new Approach.Prey(target.getX(), target.getY(), target.getZ(), target.getEyeHeight(), looks.x, looks.z, fights,
-						prey.refuges().contains("cliff"), prey.refuges().contains("water")), approach);
+						flees(target, prey), SlopePace.slows(target)), approach);
 		if (better == null || approach == null || !better.from().equals(approach.from())) {
 			approach = better;
 			next = 0;
 			mob.getNavigation().stop();
 			mob.stopMove();
 		}
+	}
+
+	private static Escape.Kind flees(LivingEntity target, Profile prey) {
+		return target instanceof Mob mob
+				? EscapeRun.kind(mob, EscapeRun.LEG, false, prey.refuges().contains("cliff"), prey.refuges().contains("water"))
+				: new Escape.Kind(new Gait(1, DROP, 2), target.getBbWidth(), EscapeRun.LEG, false, 0, false, false);
 	}
 
 	/** Runs at its prey, at where it will be if the ground is free there; false where only a path may lead to it. */
