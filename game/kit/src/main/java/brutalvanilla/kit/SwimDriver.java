@@ -674,7 +674,9 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		boolean toBed = current == Choice.TO_BED;
 		if (target != null) {
-			if (current == Choice.WANDER && horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
+			if (current == Choice.WANDER && mob.tickCount < targetUntil && (horizontal(target) > ARRIVED
+					|| zone.equals("deep") && !routine.stayIn().contains(zone) && target.y > mob.getY() + IN_BLOCK
+							&& !mob.verticalCollision)) {
 				return;
 			}
 			if (current == Choice.RETURN) {
@@ -727,7 +729,8 @@ public final class SwimDriver implements AnimalRoutine {
 		if (regroups(zone) || comes(zone) || noRest == null && followsUrge(dayTime)) {
 			return;
 		}
-		Vec3 water = routine.stayIn().contains(zone) ? null : nearestWater();
+		boolean tooDeep = mob.isInWater() && zone.equals("deep") && !routine.stayIn().contains(zone);
+		Vec3 water = tooDeep || routine.stayIn().contains(zone) ? null : nearestWater();
 		SwimRoutine.Feed feed = routine.feed();
 		// Its feed's not prey_within: with prey near it sees no food of its own.
 		boolean preyNear = hunt != null && feed != null && feed.preyWithin() > 0 && hunger > feed.hungerAbove()
@@ -745,6 +748,10 @@ public final class SwimDriver implements AnimalRoutine {
 				|| decision.choice() == Choice.RETURN && routine.rest().action().name().equals(ended));
 		boolean plays = idle && (startsPastime(dayTime) || startsCall(dayTime));
 		ended = null;
+		if (tooDeep && decision.choice() == null) {
+			swimsUp();
+			return;
+		}
 		if (decision.choice() == null || plays) {
 			return;
 		}
@@ -807,6 +814,18 @@ public final class SwimDriver implements AnimalRoutine {
 			}
 			case TO_BED, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT -> throw new IllegalStateException("the driver's own");
 		}
+	}
+
+	/** Deeper than its plan's zones: on up to where they begin, across to a wander's place there or else straight. */
+	private void swimsUp() {
+		double y = surface(mob.level(), mob.position()) - DEEP + 2 * IN_BLOCK;
+		double[] to = routine.wanderTarget(random, mob.getX(), y, mob.getZ(),
+				(x, ty, z) -> zoneAt(mob.level(), new Vec3(x, ty, z), mob.getBbHeight(), site));
+		current = Choice.WANDER;
+		reason = "too deep, swims up";
+		target = to == null ? new Vec3(mob.getX(), y, mob.getZ()) : new Vec3(to[0], to[1], to[2]);
+		targetUntil = mob.tickCount + (int) (2 * Math.max(horizontal(target) / speed * SECOND, (target.y - mob.getY()) / CLIMB))
+				+ SECOND;
 	}
 
 	/**

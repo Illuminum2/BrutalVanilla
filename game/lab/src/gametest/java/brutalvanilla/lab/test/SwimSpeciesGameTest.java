@@ -890,6 +890,36 @@ public final class SwimSpeciesGameTest {
 		comesUpFromDeep(helper, Species.WALRUS);
 	}
 
+	/** Put far below the water of its plan, it swims up into it and stays there. */
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 900, padding = 32)
+	public void thePikeSwimsUpFromTheDeep(GameTestHelper helper) {
+		swimsUpFromDeep(helper, 12, 0);
+	}
+
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 900, padding = 32)
+	public void thePikeSwimsUpFromTheBottom(GameTestHelper helper) {
+		swimsUpFromDeep(helper, 24, 0);
+	}
+
+	@GameTest(structure = DEEP_SHAFT, maxTicks = 900, padding = 32)
+	public void theHungryPikeSwimsUpFromJustBelow(GameTestHelper helper) {
+		swimsUpFromDeep(helper, 9, 0.9);
+	}
+
+	private static void swimsUpFromDeep(GameTestHelper helper, int depth, double hunger) {
+		shaft(helper, 0);
+		LabAnimal pike = helper.spawn(Species.NORTHERN_PIKE, new Vec3(5.5, DEPTH + 1 - depth, 5.5));
+		pike.automatic("morning");
+		pike.drives(hunger, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(DEPTH + 1 - helper.relativeVec(pike.position()).y <= 8, "still at "
+						+ helper.relativeVec(pike.position()) + ", " + pike.behaviour() + ": " + pike.reason()))
+				.thenIdle(20)
+				.thenExecuteFor(300, () -> helper.assertTrue(DEPTH + 1 - helper.relativeVec(pike.position()).y <= 8.5,
+						"back down at " + helper.relativeVec(pike.position()) + ", " + pike.behaviour() + ": " + pike.reason()))
+				.thenSucceed();
+	}
+
 	/** Glass round water up to {@link #DEPTH}, on a floor at this height. */
 	private static void shaft(GameTestHelper helper, int floor) {
 		for (int x = 0; x <= 10; x++) {

@@ -145,7 +145,8 @@ first-hand, from where that was last seen (`HerdEscape`, #381).
 
 Zones follow style/places.toml: `shallows` where the water is no deeper
 than the animal is tall, `deep` more than 8 blocks below the surface
-(a provisional number), otherwise `water`. A wading bird (the heron and the
+(a provisional number), otherwise `water`. One whose plan does not name `deep`
+swims up from there to the upper water, wherever it was put in (the northern pike). A wading bird (the heron and the
 gull, whose plans name `shallows`) has a stricter measure, `Wading`: its
 belly stays dry, at the height `tools/body_heights.py` takes from the model.
 A whole block of water is then too deep for a heron, and only the thin end of
