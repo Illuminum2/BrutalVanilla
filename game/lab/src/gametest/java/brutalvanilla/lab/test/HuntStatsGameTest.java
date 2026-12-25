@@ -158,13 +158,12 @@ public final class HuntStatsGameTest {
 		}
 
 		/**
-		 * Where an animal stands this far along the hunt and across: with the prey below the whole arena is turned. It
-		 * stands on the highest step under its width, so that none starts inside the slope.
+		 * Where an animal stands this far along the hunt and across: on the highest step under its width, so that none
+		 * starts inside the slope.
 		 */
 		private Vec3 at(double along, double across, float wide) {
-			double x = ground == Ground.PREY_BELOW ? LENGTH - along : along;
-			int step = Math.max(height((int) (x - wide / 2)), height((int) (x + wide / 2)));
-			return new Vec3(x, FLOOR_Y + step + 1, across);
+			int step = Math.max(height((int) (along - wide / 2)), height((int) (along + wide / 2)));
+			return new Vec3(along, FLOOR_Y + step + 1, across);
 		}
 
 		/** Blocks the ground stands above the floor: on a slope one more with every block, 45 degrees. */
