@@ -98,7 +98,8 @@ and keeps to that side in a corner where neither will. The
 reckoning is on the safe side: by up to 8 blocks where it must roll to the other side first.
 Where its goal lies behind it, it then goes on round to the side it turned away to until the goal is ahead,
 also if that is the longer way: turning back the shorter way, it would come up against the edge again and
-fly on along it, off from its goal.
+fly on along it, off from its goal. Out of the way of anything else it turns for a moment only, and then back the
+shorter way: a small flier by its parent would else go the long way round at every wall.
 
 Where something stands round its landing place, a bird that has circled down to it, or has
 come too low, flies out to an open side first: three turning circles off, where nothing
