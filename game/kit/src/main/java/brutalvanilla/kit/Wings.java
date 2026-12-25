@@ -427,6 +427,11 @@ public final class Wings {
 		return Landing.FLYING;
 	}
 
+	/** Whether it missed its way in to where it lands and flies round to it again. */
+	boolean comesRound() {
+		return approach.comesRound();
+	}
+
 	private Landing flutterOn() {
 		if (flutter.arrived()) {
 			touchDown();

@@ -1,9 +1,14 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.kit.Wings;
+import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
+import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.ParrotPlan;
 import java.util.List;
+import java.util.Locale;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -19,6 +24,11 @@ public final class WoodFlightGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25, FLOOR_Y = 1, SECOND = 20, AROUND = 40;
 	private static final int FLIES = 40 * SECOND;
+	private static final long NOON = 6000;
+	/** Blocks of grass round the wood: the ground beyond lies far below. */
+	private static final int GRASS = 24;
+	/** Blocks of way it takes at most from a crown to the ground. */
+	private static final double DOWN = 45;
 	/** Ticks it may touch something at a stretch: a brush past a leaf, and not a bird that pushes against a trunk. */
 	private static final int BRUSH = 2 * SECOND;
 
@@ -63,6 +73,51 @@ public final class WoodFlightGameTest {
 	public void anEagleFliesOverSteps(GameTestHelper helper) {
 		steps(helper);
 		toAndFro(helper, Species.GOLDEN_EAGLE, 2, 2);
+	}
+
+	/** Hungry on a crown, it comes down between the trees, and not by a tour of the wood. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	public void aHungryParrotComesDownAmongTrees(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(-GRASS, FLOOR_Y, -GRASS, PAD_SIZE + GRASS, FLOOR_Y, PAD_SIZE + GRASS)) {
+			helper.setBlock(pos, Blocks.GRASS_BLOCK);
+		}
+		wood(helper);
+		tickAround(helper);
+		RandomSource random = helper.getLevel().getRandom();
+		List<BlockPos> crowns = BlockPos.betweenClosedStream(6, 0, 6, PAD_SIZE - 6, 0, PAD_SIZE - 6)
+				.map(pos -> top(helper, pos.getX(), pos.getZ())).filter(pos -> pos.getY() > FLOOR_Y + 5).toList();
+		Vec3 crown = Vec3.atBottomCenterOf(crowns.get(random.nextInt(crowns.size())));
+		Grazer parrot = helper.spawnWithNoFreeWill(Species.PARROT, crown);
+		parrot.manual();
+		parrot.getRandom().setSeed(random.nextLong());
+		parrot.setYRot(random.nextInt(360));
+		GroundRoutine routine = new GroundRoutine(ParrotPlan.PLAN, parrot, Marks.SITE, random.nextLong());
+		double[] flew = {0};
+		int[] aloft = {0}, flights = {0};
+		helper.onEachTick(() -> {
+			routine.drives(0.9, 0, false);
+			routine.tick(NOON);
+			flights[0] += parrot.isNoGravity() && aloft[0] == 0 ? 1 : 0;
+			aloft[0] = parrot.isNoGravity() ? aloft[0] + 1 : 0;
+			flew[0] += parrot.isNoGravity() ? parrot.getDeltaMovement().length() : 0;
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(parrot.onGround() && !parrot.isNoGravity() && helper.relativeVec(parrot.position()).y < FLOOR_Y + 2.1,
+					"not down at " + helper.relativeVec(parrot.position()) + " from " + crown + ", flew " + flew[0] + " blocks: "
+							+ routine.reason());
+			helper.assertTrue(flew[0] <= DOWN, "flew " + flew[0] + " blocks to come down from " + crown);
+			System.out.printf(Locale.ROOT, "DOWN from %s to %s, %.0f blocks of way in %d flights%n", crown,
+					helper.relativeVec(parrot.position()), flew[0], flights[0]);
+		});
+	}
+
+	/** The free block over whatever stands highest in a column. */
+	private static BlockPos top(GameTestHelper helper, int x, int z) {
+		BlockPos at = new BlockPos(x, FLOOR_Y + 30, z);
+		while (at.getY() > FLOOR_Y && helper.getBlockState(at.below()).isAir()) {
+			at = at.below();
+		}
+		return at;
 	}
 
 	/**

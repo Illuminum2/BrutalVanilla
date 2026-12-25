@@ -21,6 +21,11 @@ and one elsewhere flies there first. A flier saved in the air flies on after
 the load and chooses afresh, with its home searched round the ground under it;
 a ground bird comes straight down and lands.
 
+To come down where any ground will do, as a parrot out of its tree, a bird takes
+ground within 16 blocks with a free line down that it glides to with the least
+turning, else ground further off by a way over the crowns. If it misses its
+way in, it takes other ground in sight rather than fly round among the trees.
+
 ## Watching from a perch
 
 A bird whose plan has a `watch` (the raptor archetype: eagle and vulture)
