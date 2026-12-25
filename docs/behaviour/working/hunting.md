@@ -51,6 +51,17 @@ in its alert or runs from it, or it still answers an alarm whose caller's
 ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and
 swimmers; fliers and vanilla animals never spot).
 
+## A badly hurt hunter
+
+A ground hunter hit in its hunt or at its kill, or within 30 seconds after it, with a third of its health or less left has
+lost (`HuntDriver.beaten`): it gives up the prey and the kill, runs in its plan's flight where the plan would have it
+[defend itself](threat-answers.md), and for 3 minutes from the last hit neither hunts nor goes to a carcass, nor follows its
+group to within 32 blocks of where it was last hit (all provisional). It
+counts time and not health, as nothing gives an animal its health back and it would starve. After that it hunts as
+before, and the next hit sends it off again. One with its young beside it, or driving a hunter off a young one, stands its
+ground, as does a tame one for its owner and one with no way out. A plan with no `flee` (bears, the small cats) has no flight
+to run in: it only leaves prey and kills alone. A reload ends the rest. Water hunters and birds do not have this rule yet.
+
 ## How far a strike goes
 
 Every strike, a hunter's finish, a defender's blow and a swimmer's or climber's, is made
