@@ -35,6 +35,7 @@ alert = { loop = [1.4, 2.8], claims = ["ear_right", "ear_left", "tail"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 whistle = { marks = { sound = 0.2 } }
+leap = { marks = { leave = 0.4, touch = 1.0 } }
 
 [planned]
 browse = "Reaching up to shrubs and low branches, pulling and chewing"

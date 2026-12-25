@@ -83,6 +83,7 @@ ends = { beyond = 6 }
 
 [behaviours.sleep]
 lie = { action = "sleep" }
+or_ground = true                # estimate: a bed in the grass, away from its den
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
 
 [sounds]
