@@ -72,6 +72,17 @@ public final class HuntDriver {
 	 * shortcut: provisional, as no plan gives them; the first is what {@link SwimDriver} leaves food it cannot get to.
 	 */
 	private static final int AVOID = 30 * SECOND, SHAKEN = 3 * SECOND;
+	/** The share of its health at or below which a hunter hit in its hunt gives up ({@link #beaten}). Provisional. */
+	private static final float BADLY_HURT = 1 / 3F;
+	/**
+	 * Ticks a beaten hunter then leaves prey and kills alone, from the last hit on. Provisional; a time and not its
+	 * health, which nothing gives back to an animal: it would starve.
+	 */
+	private static final int RECOVERS = 180 * SECOND;
+	/** Blocks around the place of its last wound that it keeps out of while beaten: a flight's usual length. Provisional. */
+	private static final double SHUNS = 32;
+	private static final String BEATEN = "badly hurt, leaves prey alone";
+	private static final int LONG_AGO = Integer.MIN_VALUE / 2;
 	/** Thinks in a row without a path before prey counts as out of reach: one may fail while it jumps. */
 	private static final int NO_PATH = 2;
 	static final String AIR = "air";
@@ -135,6 +146,10 @@ public final class HuntDriver {
 	/** The age until which it leaves each prey it gave up. */
 	private final Map<Integer, Integer> avoid = new HashMap<>();
 	private int nextLook;
+	/** The age at which it last hunted, was at its kill or was hit for that, and that of the last such hit. */
+	private int engaged = LONG_AGO;
+	private int woundedAt = LONG_AGO;
+	private Vec3 woundedWhere = Vec3.ZERO;
 	private String reason = "settling";
 
 	/** @param profiles what a diet asks of an animal; null for one that is nobody's prey */
@@ -304,6 +319,29 @@ public final class HuntDriver {
 		}
 	}
 
+	/**
+	 * Whether its prey, or those that defend it, hurt it so badly that it has given up: it was hit in its hunt or shortly
+	 * after it, has little health left, and has not had its rest since.
+	 */
+	boolean beaten() {
+		if (active()) {
+			engaged = mob.tickCount;
+		}
+		int hit = mob.getLastHurtByMob() == null ? LONG_AGO : mob.getLastHurtByMobTimestamp();
+		if (hit > woundedAt && hit - engaged <= AVOID) {
+			// A fight over its prey may go on for longer than that.
+			engaged = Math.max(engaged, hit);
+			woundedAt = hit;
+			woundedWhere = mob.position();
+		}
+		return mob.getHealth() <= BADLY_HURT * mob.getMaxHealth() && mob.tickCount - woundedAt < RECOVERS;
+	}
+
+	/** Whether that is too near to where it was {@link #beaten}, so it follows no mate there. */
+	boolean shuns(Vec3 at) {
+		return beaten() && at.closerThan(woundedWhere, SHUNS);
+	}
+
 	/** Leaves its kill, or the one it might have come back to, to a heavier animal, and does not hunt for a moment. */
 	void giveWay(String why) {
 		left = null;
@@ -337,10 +375,15 @@ public final class HuntDriver {
 		}
 	}
 
+	/** Whether it is as near as a strike under way still lands, and as it holds on to prey. */
+	private boolean beside(LivingEntity target) {
+		return mob.distanceTo(target) <= mob.reach(target) + 1;
+	}
+
 	/** Whether it struck and hurt it. */
 	private boolean hit(LivingEntity target) {
 		boolean hurt = false;
-		if (target.isAlive() && mob.distanceTo(target) <= mob.reach(target) + 1 && mob.hasLineOfSight(target)) {
+		if (target.isAlive() && beside(target) && mob.hasLineOfSight(target)) {
 			shutOut.strikes(target);
 			hurt = mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
@@ -363,6 +406,11 @@ public final class HuntDriver {
 		}
 		if (left != null) {
 			left = body.lying(left, false, this::zone);
+		}
+		if (beaten()) {
+			rest(BEATEN);
+			reason = BEATEN;
+			return hunger;
 		}
 		// It looks on the animal's think, so before anything else that starts on one, such as fishing.
 		boolean due = mob.tickCount >= nextLook - (mob.thinks() ? THINK - 1 : 0);
@@ -446,6 +494,10 @@ public final class HuntDriver {
 			distance = Double.POSITIVE_INFINITY;
 		}
 		boolean inReach = distance <= mob.reach(target) && mob.hasLineOfSight(target);
+		if (!beside(target)) {
+			// Knocked or carried off, it is out of its grip for good.
+			heldUntil = 0;
+		}
 		if (mob.tickCount < heldUntil && target.isAlive()) {
 			target.makeStuckInBlock(Blocks.COBWEB.defaultBlockState(), DRAG);
 		}

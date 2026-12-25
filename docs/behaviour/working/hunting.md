@@ -33,7 +33,8 @@ animal to its prey while the body is in the air, 0.2 to 0.7 seconds after
 the crouch (the clip's loop). In the air it steers after prey that runs off, as fast as its leap goes: `strike_within`
 in those half seconds. A leap that lands within reach of prey it may
 still take hurts it once, as the finish's hit does (the owner on #385), and the hunter holds on for 5 seconds to
-prey of up to three times its weight, which then hardly gets away from under its bites (both provisional). A
+prey of up to three times its weight, which then hardly gets away from under its bites (both provisional). Prey that is knocked or carried off, farther
+than its reach and a block, is free of that at once. A
 strike without a crouch has no leap and no such hit. The rest of the clip is
 then hurried out, so the finish or the chase follows at once. A pursuit runs
 from the start. The finish lands at its `hit` mark as the game's own melee
@@ -49,6 +50,17 @@ prey has spotted it, also from strike range: the prey looks at the hunter
 in its alert or runs from it, or it still answers an alarm whose caller's
 ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and
 swimmers; fliers and vanilla animals never spot).
+
+## A badly hurt hunter
+
+A ground hunter hit in its hunt or at its kill, or within 30 seconds after it, with a third of its health or less left has
+lost (`HuntDriver.beaten`): it gives up the prey and the kill, runs in its plan's flight where the plan would have it
+[defend itself](threat-answers.md), and for 3 minutes from the last hit neither hunts nor goes to a carcass, nor follows its
+group to within 32 blocks of where it was last hit (all provisional). It
+counts time and not health, as nothing gives an animal its health back and it would starve. After that it hunts as
+before, and the next hit sends it off again. One with its young beside it, or driving a hunter off a young one, stands its
+ground, as does a tame one for its owner and one with no way out. A plan with no `flee` (bears, the small cats) has no flight
+to run in: it only leaves prey and kills alone. A reload ends the rest. Water hunters and birds do not have this rule yet.
 
 ## How far a strike goes
 

@@ -30,6 +30,8 @@ public final class GroundFlee {
 	private static final int CLIMB = 7;
 	/** The nearest blocks away it looks for a way to run in. */
 	private static final int NEAREST = 4;
+	/** Points it tries before it counts as cornered. */
+	private static final int WAYS = 3;
 	/** How far to either side of its group's way a point to run to may lie, in radians: 15 degrees, provisional. */
 	private static final double TOGETHER = Math.PI / 12;
 	private static final int SECOND = 20;
@@ -326,6 +328,18 @@ public final class GroundFlee {
 		}
 		Vec3 to = wayFrom(mob, plan.distance(), danger());
 		run(to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1));
+	}
+
+	/** Whether a way leads away from {@code danger}, as far as a few points tell; without one it is cornered. */
+	boolean hasWay(Plan run, Vec3 danger) {
+		for (int i = 0; i < WAYS; i++) {
+			Vec3 to = wayFrom(mob, run.distance(), danger);
+			Path path = to == null ? null : mob.getNavigation().createPath(to.x, to.y, to.z, 1);
+			if (path != null && path.canReach()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** A point on land away from {@code danger}, up to {@code distance} blocks off or nearer; null with none. */
