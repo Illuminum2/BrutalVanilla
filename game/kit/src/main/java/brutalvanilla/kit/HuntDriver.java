@@ -337,10 +337,15 @@ public final class HuntDriver {
 		}
 	}
 
+	/** Whether it is as near as a strike under way still lands, and as it holds on to prey. */
+	private boolean beside(LivingEntity target) {
+		return mob.distanceTo(target) <= mob.reach(target) + 1;
+	}
+
 	/** Whether it struck and hurt it. */
 	private boolean hit(LivingEntity target) {
 		boolean hurt = false;
-		if (target.isAlive() && mob.distanceTo(target) <= mob.reach(target) + 1 && mob.hasLineOfSight(target)) {
+		if (target.isAlive() && beside(target) && mob.hasLineOfSight(target)) {
 			shutOut.strikes(target);
 			hurt = mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
@@ -446,6 +451,10 @@ public final class HuntDriver {
 			distance = Double.POSITIVE_INFINITY;
 		}
 		boolean inReach = distance <= mob.reach(target) && mob.hasLineOfSight(target);
+		if (!beside(target)) {
+			// Knocked or carried off, it is out of its grip for good.
+			heldUntil = 0;
+		}
 		if (mob.tickCount < heldUntil && target.isAlive()) {
 			target.makeStuckInBlock(Blocks.COBWEB.defaultBlockState(), DRAG);
 		}
