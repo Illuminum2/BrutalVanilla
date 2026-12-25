@@ -59,6 +59,71 @@ public final class CrocodileGameTest {
 				.thenSucceed();
 	}
 
+	/** A zebra on the dry bank, a block from the water: it drifts up, bursts out over the edge, and takes its kill back in. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void itTakesAZebraFromTheBankIntoTheWater(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal zebra = helper.spawn(Species.PLAINS_ZEBRA, new Vec3(FROM - 1.5, TOP + 1, 12.5));
+		zebra.manual();
+		zebra.setHealth(ONE_BITE);
+		LabAnimal crocodile = helper.spawn(Species.CROCODILE, IN_POOL);
+		crocodile.automatic("day");
+		List<String> trace = trace(helper, crocodile);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!zebra.isAlive(), "not killed: " + trace))
+				.thenWaitUntil(() -> helper.assertTrue(said(trace, "death_roll: rolls its kill"), "no roll: " + trace))
+				.thenExecute(() -> helper.assertTrue(crocodile.isInWater(), "rolls on land: " + trace))
+				.thenWaitUntil(() -> helper.assertTrue(crocodile.behaviour().equals("eat_kill") && crocodile.isHeld(),
+						"not eating: " + trace))
+				.thenSucceed();
+	}
+
+	/** One that stands 4 blocks inland it only waits for, at the bank and in the water. */
+	@GameTest(structure = PAD, maxTicks = 1300, padding = 32)
+	public void itLiesInWaitForAZebraInland(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal zebra = helper.spawn(Species.PLAINS_ZEBRA, new Vec3(FROM - 4, TOP + 1, 12.5));
+		zebra.manual();
+		LabAnimal crocodile = helper.spawn(Species.CROCODILE, IN_POOL);
+		crocodile.automatic("day");
+		List<String> trace = trace(helper, crocodile);
+		helper.onEachTick(() -> {
+			helper.assertTrue(crocodile.tickCount < 10 || crocodile.isInWater(), "left the water: " + trace);
+			helper.assertFalse(crocodile.behaviour().equals("hunt"), "hunted: " + trace);
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(crocodile.reason().equals("lies in wait at the bank"), "no wait: " + trace))
+				.thenIdle(10 * SECOND)
+				.thenExecute(() -> helper.assertTrue(crocodile.distanceTo(zebra) < 7, "went off: " + trace))
+				.thenSucceed();
+	}
+
+	/** Fed and with nothing to do it swims slowly, and floats still for more of the time. */
+	@GameTest(structure = PAD, maxTicks = 2500, padding = 32)
+	public void itMostlyFloatsStill(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal crocodile = helper.spawn(Species.CROCODILE, IN_POOL);
+		crocodile.automatic("morning");
+		Vec3[] last = {crocodile.position()};
+		double[] swum = {0, 0};
+		int[] still = {0};
+		helper.onEachTick(() -> {
+			crocodile.drives(0, 0, false);
+			double step = crocodile.position().subtract(last[0]).horizontalDistance();
+			last[0] = crocodile.position();
+			swum[0] += step;
+			swum[1] = Math.max(swum[1], step);
+			still[0] += step < 0.005 ? 1 : 0;
+		});
+		helper.startSequence()
+				.thenIdle(120 * SECOND)
+				.thenExecute(() -> {
+					String what = swum[0] + " blocks, at most " + swum[1] + " a tick, still " + still[0] + " ticks";
+					helper.assertTrue(swum[0] > 1 && swum[0] < 60 && swum[1] < 0.1 && still[0] > 60 * SECOND, what);
+				})
+				.thenSucceed();
+	}
+
 	/** Fed, it leaves the zebra alone and goes on with its own routine. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void fedItLeavesTheZebra(GameTestHelper helper) {

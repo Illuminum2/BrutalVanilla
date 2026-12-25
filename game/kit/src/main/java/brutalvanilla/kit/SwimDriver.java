@@ -202,6 +202,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private @Nullable LivingEntity comeTo;
 	private int comeUntil;
 	private int nextChoice;
+	/** Until when it floats still after a wander. */
+	private int stillUntil;
 	private String reason = "settling";
 
 	/**
@@ -718,6 +720,9 @@ public final class SwimDriver implements AnimalRoutine {
 					}
 				}
 			}
+			if (current == Choice.WANDER && (!routine.dives() || routine.gills() || afloat())) {
+				floatsStill();
+			}
 			target = null;
 			current = null;
 			mob.stopMove();
@@ -808,6 +813,21 @@ public final class SwimDriver implements AnimalRoutine {
 						+ 2 * Math.abs(target.y - mob.getY()) / CLIMB) + 5 * SECOND;
 			}
 			case WANDER -> {
+				Vec3 ambush = hunt == null ? null : hunt.ambush(hunger, routine.stayIn());
+				if (ambush != null) {
+					reason = "lies in wait at the bank";
+					if (horizontal(ambush) > ARRIVED) {
+						reason = "drifts towards prey on the bank";
+						current = Choice.WANDER;
+						target = ambush;
+						targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
+					}
+					return;
+				}
+				if (mob.tickCount < stillUntil) {
+					reason = "floats still";
+					return;
+				}
 				double[] to = routine.wanderTarget(random, mob.getX(), mob.getY(), mob.getZ(),
 						(x, y, z) -> zoneAt(mob.level(), new Vec3(x, y, z), mob.getBbHeight(), site));
 				if (to == null) {
@@ -1321,6 +1341,7 @@ public final class SwimDriver implements AnimalRoutine {
 		if (surfacing && air >= 1) {
 			surfacing = false;
 			nextChoice = 0;
+			floatsStill();
 		} else if (!surfacing && (air < routine.airBelow()
 				// Far down, whatever it does there, it turns up while its breath still lasts the way.
 				|| air < 1 && mob.getAirSupply() <= wayToBreath())) {
@@ -1843,10 +1864,18 @@ public final class SwimDriver implements AnimalRoutine {
 		return routine.eats(zone, seen(pos, zone));
 	}
 
+	/** After a stretch of its wander, or once it has its breath back: never in the middle of a dive. */
+	private void floatsStill() {
+		if (routine.pause() != null) {
+			stillUntil = mob.tickCount + routine.pause().sample(random);
+		}
+	}
+
 	/** Its speed in the water now. */
 	private float swimSpeed() {
 		return fleeing() ? threats.plan().flee().swim() : charging() ? threats.plan().charge()
-				: surfacing && drifts ? speed * SLOWLY : speed;
+				: surfacing && drifts ? speed * SLOWLY
+				: current == Choice.FOLLOW && follow() != null ? follow().speed() : speed;
 	}
 
 	/**
