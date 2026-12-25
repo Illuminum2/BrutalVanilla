@@ -324,6 +324,12 @@ public final class HuntDriver {
 	 * after it, has little health left, and has not had its rest since.
 	 */
 	boolean beaten() {
+		noticeHit();
+		return mob.getHealth() <= BADLY_HURT * mob.getMaxHealth() && mob.tickCount - woundedAt < RECOVERS;
+	}
+
+	/** Remembers a hit of its hunt for {@link #beaten}; asked at every think, as the game soon forgets who hit it. */
+	void noticeHit() {
 		if (active()) {
 			engaged = mob.tickCount;
 		}
@@ -334,7 +340,6 @@ public final class HuntDriver {
 			woundedAt = hit;
 			woundedWhere = mob.position();
 		}
-		return mob.getHealth() <= BADLY_HURT * mob.getMaxHealth() && mob.tickCount - woundedAt < RECOVERS;
 	}
 
 	/** Whether that is too near to where it was {@link #beaten}, so it follows no mate there. */
@@ -396,6 +401,8 @@ public final class HuntDriver {
 
 	/** One tick at this hunger (0 to 1); returns the hunger to keep, which falls while it eats its kill. */
 	public double tick(double hunger) {
+		// Before the hit ends its hunt, or one on the hunt's first tick would not count.
+		noticeHit();
 		if (active() && mob.getLastHurtByMob() != null && mob.getLastHurtByMobTimestamp() >= mob.tickCount - 1) {
 			LivingEntity target = prey;
 			if (target != null) {

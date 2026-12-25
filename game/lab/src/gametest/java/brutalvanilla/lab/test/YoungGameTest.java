@@ -62,6 +62,20 @@ public final class YoungGameTest {
 		eatsAwayFromItsMother(helper, 13.5, 16.5);
 	}
 
+	/** The nearest grass is too far from its mother: it goes to the other, farther from itself. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aHungryCalfPassesOverGrassTooFarFromItsMother(GameTestHelper helper) {
+		floor(helper);
+		helper.setBlock(24, 1, 23, Blocks.GRASS_BLOCK);
+		helper.setBlock(1, 1, 2, Blocks.GRASS_BLOCK);
+		Grazer cow = grown(helper, Species.CATTLE, 12.5);
+		Grazer calf = young(helper, Species.CATTLE, 15.5);
+		calf.setBornTo(cow);
+		calf.drives(0.95, 0, false);
+		helper.succeedWhen(() -> helper.assertTrue(calf.needs().hunger() < 0.8,
+				"hunger " + calf.needs().hunger() + " at " + calf.distanceTo(cow) + ", " + calf.reason()));
+	}
+
 	/** Its mother stands at 4.5 and never moves, on stone; the only grass is over there. */
 	private static void eatsAwayFromItsMother(GameTestHelper helper, double from, double food) {
 		floor(helper);
