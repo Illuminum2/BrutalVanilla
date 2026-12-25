@@ -10,6 +10,7 @@ import brutalvanilla.kit.HerdEscape.Flight;
 import brutalvanilla.kit.HerdEscape.Start;
 import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import brutalvanilla.kit.PredatorFeedDriver.Step;
+import brutalvanilla.terrain.HerdRing;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -222,6 +223,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private @Nullable LivingEntity turnedOn;
 	/** Blocks a second at which it goes to its place before its young. */
 	private float guardSpeed;
+	private final HerdStand stand;
 	private @Nullable LivingEntity threat;
 	private double distance = Double.POSITIVE_INFINITY;
 	private int sinceSensed = NEVER;
@@ -352,6 +354,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		feed = plan.feeds().isEmpty() ? null : plan.feed();
 		reach = new FoodReach(mob, site);
 		this.mob = mob;
+		stand = new HerdStand(mob);
 		// Animals that come together do not all choose in one tick.
 		nextChoice = mob.getId() % THINK;
 		due = new boolean[plan.pastimes().size()];
@@ -2049,8 +2052,11 @@ public final class GroundRoutine implements AnimalRoutine {
 			struck = false;
 			bluffing = null;
 		}
-		if (response == Response.GUARD) {
+		if (response == Response.GUARD || stand.going()) {
 			endCharge();
+		}
+		if (next != Response.ALERT && next != Response.WARN) {
+			stand.end();
 		}
 		turnedOn = next == Response.DEFEND ? threat : null;
 		if (next == Response.FLEE) {
@@ -2463,12 +2469,18 @@ public final class GroundRoutine implements AnimalRoutine {
 		switch (response) {
 			case ALERT -> {
 				watching = true;
+				if (target == null && threats.alert() != null && threats.alert().gather() > 0) {
+					target = alarmedBy();
+				}
+				if (gathers(threats.alert(), target, action)) {
+					break;
+				}
 				// In water its way ashore steers its body, so there it waits for no turn.
-				boolean faces = target == null || face(target) || mob.isInWater();
+				boolean faces = target == null || faceInHerd(target) || mob.isInWater();
 				watched++;
 				String clip = threats.alert() == null ? null : threats.alert().clip();
 				if (target != null && !mob.isInWater() && action != null && action.name().equals(clip)
-						&& action.with().isEmpty() && Math.abs(turnTo(target)) > mob.getMaxHeadYRot()) {
+						&& action.with().isEmpty() && Math.abs(turnTo(lookedAt(target))) > mob.getMaxHeadYRot()) {
 					mob.release();	// gone round further than its head turns: out of the pose that holds its body, and round
 					break;
 				}
@@ -2487,6 +2499,9 @@ public final class GroundRoutine implements AnimalRoutine {
 				}
 			}
 			case WARN -> {
+				if (gathers(threats.alert(), target, action)) {
+					break;
+				}
 				var warn = threats.warn().action();
 				if (action != null && action.name().equals(warn.clip())) {
 					if (mob.phase() == MobAnimation.Phase.HOLD && --warnLeft <= 0) {
@@ -2643,6 +2658,49 @@ public final class GroundRoutine implements AnimalRoutine {
 		return false;
 	}
 
+	/** Whom the last alarm it heard is about, though it may not see that one itself. */
+	private @Nullable LivingEntity alarmedBy() {
+		return mob.level().getEntity(alarmAbout) instanceof LivingEntity about && about.isAlive() ? about : null;
+	}
+
+	/** On its way to its place in its herd's ring, out of any other action; false once it stands there or has none. */
+	private boolean gathers(GroundPlan.@Nullable Alert alert, @Nullable LivingEntity target, @Nullable Clip action) {
+		if (alert == null || alert.gather() == 0 || target == null || mob.isInWater()) {
+			return false;
+		}
+		boolean went = stand.going();
+		Vec3 place = stand.way(target);
+		if (place == null) {
+			if (went) {
+				endCharge();
+			}
+			return false;
+		}
+		if (action != null) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+		} else if ((!mob.isMoving() && !walking() || mob.thinks()) && !charge(place, alert.gather() * stand.share())) {
+			endCharge();
+			stand.noWay();
+		}
+		return true;
+	}
+
+	/** Faces the threat, or outward where it stands at the far side of its herd's ring; true once it does. */
+	private boolean faceInHerd(LivingEntity target) {
+		if (stand.back() == null) {
+			return face(target);
+		}
+		Vec3 out = lookedAt(target);
+		mob.getLookControl().setLookAt(out);
+		return turnBody(turnTo(out));
+	}
+
+	/** What it faces: the threat, or past its herd's front a point outward. */
+	private Vec3 lookedAt(LivingEntity target) {
+		HerdRing back = stand.back();
+		return back == null ? target.position() : mob.getEyePosition().add(back.outX(), 0, back.outZ());
+	}
+
 	/**
 	 * Out of any other action, it takes its place between the threat and the one of its young nearest to that, and faces
 	 * the threat there. While they run it falls back with them at their pace, and otherwise it hurries.
@@ -2722,6 +2780,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Turns the body by up to {@link #TURN} of these degrees, its eyes on the target; true once little is left. */
 	private boolean turn(Entity target, float off) {
 		mob.getLookControl().setLookAt(target);
+		return turnBody(off);
+	}
+
+	private boolean turnBody(float off) {
 		Clip action = mob.action();
 		if (action == null || !action.with().isEmpty()) {
 			float turn = Mth.clamp(off, -TURN, TURN);
@@ -2734,7 +2796,11 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** Degrees its body is turned away from the target, positive clockwise from above. */
 	private float turnTo(Entity target) {
-		float want = (float) (Mth.atan2(target.getZ() - mob.getZ(), target.getX() - mob.getX()) * Mth.RAD_TO_DEG)
+		return turnTo(target.position());
+	}
+
+	private float turnTo(Vec3 target) {
+		float want = (float) (Mth.atan2(target.z - mob.getZ(), target.x - mob.getX()) * Mth.RAD_TO_DEG)
 				- 90.0F;
 		return Mth.wrapDegrees(want - mob.getYRot());
 	}

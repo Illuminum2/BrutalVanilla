@@ -27,7 +27,20 @@ its day, and watches again once the threat is 2 blocks nearer (provisional) or
 an alarm is heard. An animal turns its body to the threat before its alert's
 clip, as before a warning. A clip that holds the body (an empty `with`) ends
 once the threat has gone round further than the head turns, and the animal
-faces it and starts the clip again. It sends one
+faces it and starts the clip again.
+
+With the slot `gather` in its alert (musk ox, bison) a herd first draws up
+against a threat it sees. Each goes, in that gait, to its own place
+(`HerdRing` in `:anim`, `HerdStand`): five grown ones or more within 16 blocks
+stand in a ring, fewer in an arc of 60 degrees each towards the threat, the
+young behind them in the middle. All keep their order about the middle, so no
+ways cross, and reckon the same from where the others stand, looked at anew
+every 2 s; nothing is told between them. Those past the front of the ring look
+outward, the others at the threat. It goes there before it warns, but not with
+the threat within 4 blocks. A charge goes before the way to the place, and where
+no safe way leads there it stands where it is.
+
+An alert sends one
 alarm when it first senses a threat itself and never answers its own. A
 heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
 in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once
