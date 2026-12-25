@@ -93,12 +93,15 @@ final class OpenWater {
 		} else if (to == null && mob.tickCount >= nextPaddle) {
 			nextPaddle = mob.tickCount + between();
 			boolean back = mob.position().subtract(danger).horizontalDistance() > keep + PADDLE;
-			Vec3 ahead = back ? danger.subtract(mob.position()).horizontal().normalize()
-					: Vec3.directionFromRotation(0, random.nextFloat() * 360);
-			Vec3 at = open(here, ahead, PADDLE);
-			if (at != null && worth(BlockPos.containing(at), at, danger, keep) >= most - 1) {
-				to = at;
-				away = false;
+			float first = back ? (float) Math.toDegrees(Math.atan2(danger.z - mob.getZ(), danger.x - mob.getX())) - 90
+					: random.nextFloat() * 360;
+			// Straight back may be too near the bank: then along it, or out again.
+			for (int turn = 0; turn < 360 && to == null; turn += 90) {
+				Vec3 at = open(here, Vec3.directionFromRotation(0, first + turn), PADDLE);
+				if (at != null && worth(BlockPos.containing(at), at, danger, keep) >= most - 1) {
+					to = at;
+					away = false;
+				}
 			}
 		}
 	}

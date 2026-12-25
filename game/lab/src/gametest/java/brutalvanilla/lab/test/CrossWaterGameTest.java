@@ -399,7 +399,7 @@ public final class CrossWaterGameTest {
 		int bank = 10, end = PAD_SIZE - 1;
 		Grazer animal = spawn(helper, type, 7.5, Blocks.AIR);
 		for (int x = bank; x < end; x++) {
-			for (int z = 1; z < end; z++) {
+			for (int z = 1; z < PAD_SIZE - 1; z++) {
 				water(helper, x, z);
 			}
 		}
@@ -431,16 +431,31 @@ public final class CrossWaterGameTest {
 	}
 
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aHippoPaddlesInANarrowLake(GameTestHelper helper) {
+		keepsAway(helper, Species.COMMON_HIPPOPOTAMUS, "back_to_water", 5.5, 19);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aFrogKeepsAwayInTheWater(GameTestHelper helper) {
 		keepsAway(helper, Species.COMMON_FROG, "flee", 6.5);
 	}
 
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void aFrogPaddlesInANarrowLake(GameTestHelper helper) {
+		keepsAway(helper, Species.COMMON_FROG, "flee", 6.5, 19);
+	}
+
 	/** In a lake it swims on out of its hunter's reach, then watches it and paddles, never still for long. */
 	private static void keepsAway(GameTestHelper helper, EntityType<Grazer> type, String flee, double wolf) {
-		int bank = 9, end = PAD_SIZE - 1, settles = 240, watched = 120;
+		keepsAway(helper, type, flee, wolf, PAD_SIZE - 1);
+	}
+
+	/** In a lake as far as {@code end}. */
+	private static void keepsAway(GameTestHelper helper, EntityType<Grazer> type, String flee, double wolf, int end) {
+		int bank = 9, settles = 240, watched = 400, still = 160;
 		Grazer animal = spawn(helper, type, 7.5, Blocks.AIR);
 		for (int x = bank; x < end; x++) {
-			for (int z = 1; z < end; z++) {
+			for (int z = 1; z < PAD_SIZE - 1; z++) {
 				water(helper, x, z);
 			}
 		}
@@ -448,9 +463,13 @@ public final class CrossWaterGameTest {
 		int[] hid = {0, 0};
 		double[] swum = {0, 0};
 		Vec3[] last = {animal.position()};
+		int[] rests = {0};
 		helper.onEachTick(() -> {
 			if (hiding(animal, flee) && ++hid[0] > settles && hid[0] <= settles + watched) {
-				swum[0] += animal.position().subtract(last[0]).horizontalDistance();
+				double step = animal.position().subtract(last[0]).horizontalDistance();
+				swum[0] += step;
+				rests[0] = step > 0.005 ? 0 : rests[0] + 1;
+				helper.assertTrue(rests[0] <= still, "floats still in plain view: " + animal.reason());
 				Vec3 to = hunter.position().subtract(animal.position());
 				double off = Math.toDegrees(Math.atan2(to.z, to.x)) - 90 - animal.yBodyRot;
 				hid[1] += Math.abs(Mth.wrapDegrees(off)) < 30 ? 1 : 0;
@@ -460,7 +479,7 @@ public final class CrossWaterGameTest {
 		});
 		helper.succeedWhen(() -> {
 			helper.assertTrue(hid[0] > settles + watched, "hid " + hid[0] + ": " + animal.reason());
-			helper.assertTrue(swum[0] > 0.5 && swum[1] > 8 && hid[1] > watched / 2, "swam " + swum[0]
+			helper.assertTrue(swum[0] > 0.5 && swum[1] > 8 && hid[1] > watched / 3, "swam " + swum[0]
 					+ " blocks, watched " + hid[1] + " ticks, " + swum[1] + " from its hunter");
 		});
 	}
