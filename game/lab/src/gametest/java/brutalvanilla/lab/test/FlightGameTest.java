@@ -154,13 +154,16 @@ public final class FlightGameTest {
 		// how far it has turned, and the least and the most of it: a circle the other way does not undo one flown
 		double[] turned = {0, 0, 0};
 		float[] last = {flier.mob.getYRot()};
+		boolean[] up = {false};
 		helper.onEachTick(() -> {
 			Vec3 at = flier.mob.position();
 			double out = Math.hypot(at.x - centre.x, at.z - centre.z);
 			helper.assertTrue(out < 8 * flier.mob.wings().soarRadius(), "strayed " + out + ": " + flier.trace);
 			float turn = Mth.wrapDegrees(flier.mob.getYRot() - last[0]);
 			last[0] = flier.mob.getYRot();
-			if (at.y - centre.y > SOAR_HEIGHT / 2) {
+			// Once up it counts at every height: off the raised pad it soars over lower ground.
+			up[0] |= at.y - centre.y > SOAR_HEIGHT / 2;
+			if (up[0]) {
 				turned[0] += turn;
 				turned[1] = Math.min(turned[1], turned[0]);
 				turned[2] = Math.max(turned[2], turned[0]);
