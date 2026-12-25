@@ -165,7 +165,7 @@ public final class GroundClimb {
 
 	/** Still on the bark, with the trunk between it and what it climbed from. */
 	private boolean clings() {
-		return danger != null && mob.tickCount < clingsUntil && climb.holding() && climb.onBark();
+		return danger != null && mob.tickCount < clingsUntil && climb.onBark();
 	}
 
 	boolean inTree() {
@@ -274,7 +274,8 @@ public final class GroundClimb {
 		if (!think && !fled || climb.inTree()) {
 			fled &= !climb.inTree();
 			// Hungry or not: the ground routine waits for it to land first.
-			if (climb.holding() && think && threat == null) {
+			// Behind its trunk it does not see what is still there.
+			if (climb.holding() && think && threat == null && danger == null) {
 				nextStart = mob.tickCount + AVOID;
 				down("nowhere to stand up there");
 			}
@@ -297,7 +298,10 @@ public final class GroundClimb {
 		if (danger == null) {
 			return;
 		}
-		if (danger.isAlive() && danger.level() == mob.level() && across(danger.position(), mob.position()) <= NEAR) {
+		double far = Math.max(NEAR, plan.threatWithin(mob.isYoung()));
+		if (danger.isAlive() && danger.level() == mob.level() && across(danger.position(), mob.position()) <= far
+				|| foot != null || climb.moving()) {
+			// It gets where it is going first.
 			near = mob.tickCount;
 		} else if (mob.tickCount - near > CALMS) {
 			danger = null;

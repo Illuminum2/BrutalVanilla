@@ -714,10 +714,10 @@ final class TreeClimb {
 		return null;
 	}
 
-	/** On the bark of a trunk, with nothing under it. */
+	/** On the bark of a trunk, with nothing under it, and small enough to go round it. */
 	boolean onBark() {
 		Surface surface = mob.surface();
-		return holding && surface != null && surface.towards().getAxis().isHorizontal()
+		return holding && mob.bodyLength() <= 1 && surface != null && surface.towards().getAxis().isHorizontal()
 				&& log(mob.blockPosition().relative(surface.towards()));
 	}
 
@@ -726,7 +726,7 @@ final class TreeClimb {
 	 * {@code up} blocks on up that side while it is; empty where it is on such a side, null with none and off the bark.
 	 */
 	@Nullable List<Place> aside(Predicate<Vec3> hidden, int up) {
-		if (!onBark() || mob.bodyLength() > 1) {
+		if (!onBark()) {
 			return null;
 		}
 		Place start = here();
