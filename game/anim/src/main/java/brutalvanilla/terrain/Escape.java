@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
  */
 public record Escape(double x, int y, double z, boolean hidden, boolean shelter, boolean refuge, boolean straight,
 		double score, String why) {
-	private static final int WAYS = 12, STAGES = 3, CLOSER = 9;
+	private static final int WAYS = 12, STAGES = 3, CLOSER = 5;
 	/** Of the plants and gaps round it, how many it takes for a place to go to. */
 	private static final int SHELTERS = 2;
 	/** Columns it goes further into plants from where it found them. */
@@ -36,6 +36,8 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 	/** Blocks a way must lead on from a place, and the directions it is looked for in, off the way it came. */
 	private static final double ONWARD = 4;
 	private static final double[] ON = {0, 50, -50, 100, -100};
+	/** Of the places up a rock, how many it looks at whether a threat gets there: that is the dearest look. */
+	private static final int ROCKS = 3;
 	/** Seconds ahead it reckons a threat goes on as it goes, and the share of the gap that may take it. */
 	private static final double AHEAD = 1, GAP = 0.6;
 	/** Blocks within which no way may pass a threat, if it is not nearer already. */
@@ -45,7 +47,7 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 
 	/** What each thing is worth beside running straight away from the threat, which is worth 2. Estimates, tuned on tests. */
 	private static final double BEARING = 0.4, SAME = 0.3, GROUP = 2, SHELTERED = 1.7, UNSEEN = 0.9, UNSEEN_LARGE = 0.3,
-			OPEN = 0.15, ENDS = 1.2, ROUND = 0.4;
+			OPEN = 0.15, ENDS = 1.2, TRAP = 4.5, ROUND = 0.4;
 	/** The same, by which its hunter reckons where it will run too ({@link Approach}). */
 	static final double AWAY = 2, FAR = 0.4, STOPS = 0.5, WATER = 2, REFUGE = 3;
 
@@ -188,11 +190,12 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 		private @Nullable Escape closer() {
 			places.sort(Comparator.comparingDouble((Place place) -> place.score + (place.high ? REFUGE : 0)).reversed());
 			Escape best = null;
+			int rocks = 0;
 			for (Place place : places.subList(0, Math.min(CLOSER, places.size()))) {
 				if (best != null && place.score + most(place) <= best.score) {
 					continue;
 				}
-				Escape next = look(place);
+				Escape next = look(place, place.high && rocks++ < ROCKS);
 				if ((best == null || next.score > best.score) && wideEnough(next)) {
 					best = next;
 				}
@@ -387,7 +390,7 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 		}
 
 		/** The same place with what is seen from there and where it leads on. */
-		private Escape look(Place place) {
+		private Escape look(Place place, boolean rock) {
 			double score = place.score;
 			// A herd keeps together, whatever tree stands before one of it for a moment.
 			boolean hidden = (group == null || kind.hides)
@@ -397,13 +400,10 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 			hidden |= gap;
 			score += hidden ? kind.hides ? UNSEEN : UNSEEN_LARGE : 0;
 			score += (shelter ? SHELTERED : 0) - (place.shelter ? SHELTERED : 0);
-			boolean refuge = place.high && outOfReach(terrain, kind, threats, place.x, place.y, place.z);
+			boolean refuge = rock && outOfReach(terrain, kind, threats, place.x, place.y, place.z);
 			score += refuge ? REFUGE : 0;
-			int on = 0;
 			if (!place.water && !shelter && !refuge) {
-				on = onward(place);
-				score -= on < 2 ? ENDS * (2 - on) : 0;
-				score += kind.open ? OPEN * on : 0;
+				score += onward(place);
 			}
 			String why = refuge ? "onto rock out of its reach" : place.water ? "into the water"
 					: gap ? "into a gap it fits in" : shelter ? "to shelter"
@@ -412,19 +412,34 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 			return new Escape(place.x, place.y, place.z, hidden, shelter, refuge, place.straight, score, why);
 		}
 
-		/** Ways that lead on from a place, not counting those back; as many as matter to it. */
-		private int onward(Place place) {
-			double angle = Math.atan2(place.z - from.z, place.x - from.x);
+		/**
+		 * What the ways that lead on from a place are worth, not counting those back: below 0 where too few do, and where
+		 * none leads a whole leg on before a threat is there, as in a plateau's corner. It follows them far only until one does.
+		 */
+		private double onward(Place place) {
+			double angle = Math.atan2(place.z - from.z, place.x - from.x), room = 0;
 			int on = 0;
 			for (double turn : ON) {
-				double to = angle + Math.toRadians(turn);
-				on += Footway.follow(terrain, place.x, place.y, place.z, place.x + ONWARD * Math.cos(to),
-						place.z + ONWARD * Math.sin(to), kind.gait).arrives() ? 1 : 0;
-				if (on == 2 && !kind.open) {
-					return on;
+				double to = angle + Math.toRadians(turn), wayX = Math.cos(to), wayZ = Math.sin(to);
+				double look = room < kind.leg ? kind.leg : ONWARD;
+				Footway way = Footway.follow(terrain, place.x, place.y, place.z, place.x + look * wayX, place.z + look * wayZ,
+						kind.gait);
+				double far = way.arrives() ? look : way.far();
+				on += far >= ONWARD ? 1 : 0;
+				if (far > room && isFirst(place, far, wayX, wayZ)) {
+					room = far;
+				}
+				if (on == 2 && room >= kind.leg && !kind.open) {
+					break;
 				}
 			}
-			return on;
+			return (kind.open ? OPEN * on : 0) - (on < 2 ? ENDS * (2 - on) : 0) - TRAP * (1 - room / kind.leg);
+		}
+
+		/** Whether it gets to the end of a way on from a place before any threat does, were they as fast as it. */
+		private boolean isFirst(Place place, double on, double wayX, double wayZ) {
+			double x = place.x + on * wayX, z = place.z + on * wayZ;
+			return threats.stream().allMatch(threat -> Math.hypot(threat.x - x, threat.z - z) > place.far + on);
 		}
 
 		/** Whether a wide body gets there too: the lines its sides go along are free as well. */

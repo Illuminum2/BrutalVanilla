@@ -30,8 +30,11 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class HuntStatsGameTest {
 	private static final String ARENA = "brutalvanilla-lab-test:hunt_arena";
-	/** Along the hunt and across it. */
-	private static final int LENGTH = 112, WIDTH = 64;
+	/**
+	 * Along the hunt and across it. On the level it is longer than the plans' longest chase, or the prey runs into the
+	 * end wall and is caught there; a slope would leave the world.
+	 */
+	private static final int LEVEL = 304, SLOPE = 112, WIDTH = 64;
 	/**
 	 * Between arenas. Loading them is most of a run's cost, so it is small: barrier walls close each arena, and a
 	 * hunter's own prey is nearer to it than any neighbour's. A hunt that targeted another's prey is reported.
@@ -113,7 +116,7 @@ public final class HuntStatsGameTest {
 		private final GameTestHelper helper;
 		private final Pair pair;
 		private final Ground ground;
-		private final int rep;
+		private final int rep, length;
 		private final boolean traced;
 		private String said = "";
 		private final List<Track> hunters = new ArrayList<>();
@@ -130,14 +133,14 @@ public final class HuntStatsGameTest {
 			this.pair = pair;
 			this.ground = ground;
 			this.rep = rep;
+			this.length = ground.slopes() ? SLOPE : LEVEL;
 			this.traced = traced;
 			double behind = pair.hunter() == Species.GOLDEN_EAGLE ? EAGLE_BEHIND : BEHIND;
 			double middle = WIDTH / 2.0 + 0.5;
 			// Each repeat stands a little elsewhere: the same scene twice tells little.
 			double aside = (rep % 7) - 3;
 			// The start distance is meant along the ground, so on a slope it is less on the map.
-			double apart = ground.slopes() ? pair.start() / Math.sqrt(2)
-					: pair.start();
+			double apart = ground.slopes() ? pair.start() / Math.sqrt(2) : pair.start();
 			float wide = pair.hunter().getWidth();
 			Vec3 from = at(behind + 0.5, middle, wide);
 			Vec3 to = at(behind + apart + 0.5, middle + aside, pair.prey().getWidth());
@@ -181,21 +184,21 @@ public final class HuntStatsGameTest {
 
 		/** Blocks the ground stands above the floor: on a slope one more with every block, 45 degrees. */
 		private int height(int x) {
-			int along = Math.max(0, Math.min(LENGTH - 1, x));
+			int along = Math.max(0, Math.min(length - 1, x));
 			return switch (ground) {
 				case PREY_ABOVE -> along;
-				case PREY_BELOW -> LENGTH - 1 - along;
+				case PREY_BELOW -> length - 1 - along;
 				case ROCK_PREY_ABOVE -> along + Math.clamp(along - ROCK_ABOVE + 1, 0, ROCK);
-				case ROCK_PREY_BELOW -> LENGTH - 1 - along + Math.clamp(ROCK_BEHIND - along, 0, ROCK);
+				case ROCK_PREY_BELOW -> length - 1 - along + Math.clamp(ROCK_BEHIND - along, 0, ROCK);
 				default -> 0;
 			};
 		}
 
 		private void build(Random random, Vec3 from, Vec3 to) {
-			for (int x = -1; x <= LENGTH; x++) {
+			for (int x = -1; x <= length; x++) {
 				for (int z = -1; z <= WIDTH; z++) {
 					int y = FLOOR_Y + height(x);
-					if (x < 0 || x == LENGTH || z < 0 || z == WIDTH) {
+					if (x < 0 || x == length || z < 0 || z == WIDTH) {
 						for (int up = -1; up <= 8; up++) {
 							set(x, y + up, z, Blocks.BARRIER.defaultBlockState());
 						}
@@ -212,7 +215,7 @@ public final class HuntStatsGameTest {
 
 		/** Water from the bank to the far wall: one block deep for three blocks out, then three. */
 		private void lake(int bank) {
-			for (int x = 2; x < LENGTH - 2; x++) {
+			for (int x = 2; x < length - 2; x++) {
 				for (int z = bank; z < WIDTH - 2; z++) {
 					for (int down = 0; down < 3; down++) {
 						set(x, FLOOR_Y - down, z, down == 0 || z >= bank + 3 ? Blocks.WATER.defaultBlockState()
@@ -233,7 +236,7 @@ public final class HuntStatsGameTest {
 
 		/** Trees of three kinds 5 to 8 blocks apart, short grass and bushes between them, room round the starts. */
 		private void wood(Random random, Vec3 from, Vec3 to) {
-			for (int x = 3; x < LENGTH - 2; x += 6) {
+			for (int x = 3; x < length - 2; x += 6) {
 				for (int z = 3; z < WIDTH - 2; z += 6) {
 					int tx = x + random.nextInt(3) - 1, tz = z + random.nextInt(3) - 1;
 					if (near(tx, tz, from, 4) || near(tx, tz, to, 4)) {
@@ -242,7 +245,7 @@ public final class HuntStatsGameTest {
 					tree(tx, tz, random.nextInt(3), random);
 				}
 			}
-			for (int x = 0; x < LENGTH; x++) {
+			for (int x = 0; x < length; x++) {
 				for (int z = 0; z < WIDTH; z++) {
 					int roll = random.nextInt(100);
 					BlockPos pos = helper.absolutePos(new BlockPos(x, FLOOR_Y + 1, z));
@@ -355,7 +358,7 @@ public final class HuntStatsGameTest {
 		private void end(String outcome, String reason) {
 			over = true;
 			Vec3 last = helper.relativeVec(prey.mob.position());
-			boolean wall = last.x < 4 || last.x > LENGTH - 4 || last.z < 4 || last.z > WIDTH - 4;
+			boolean wall = last.x < 4 || last.x > length - 4 || last.z < 4 || last.z > WIDTH - 4;
 			LabMod.LOGGER.info("HUNT|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}", pair.name(),
 					ground.name().toLowerCase(Locale.ROOT), rep, outcome, reason.replace('|', '/'),
 					String.format(Locale.ROOT, "%.1f", (ticks - Math.max(began, 0)) / (double) SECOND),
@@ -381,7 +384,7 @@ public final class HuntStatsGameTest {
 
 		Track(GameTestHelper helper, EntityType<Grazer> type, Vec3 at) {
 			mob = helper.spawnWithNoFreeWill(type, at);
-			CombatStats.apply(mob);
+			mob.asInGame();
 			health = mob.getHealth();
 			start = mob.position();
 		}
