@@ -126,6 +126,10 @@ public final class HuntStatsGameTest {
 			if (ground == Ground.SHORE || ground == Ground.EDGE) {
 				bank = (int) Math.round(to.z) + (ground == Ground.SHORE ? 4 + rep % 5 : 1 + rep % 2);
 				lake(bank);
+				// A seal rests on a marked bank only; the arena's is the strip from the water to it.
+				if (pair.prey() == Species.GREY_SEAL) {
+					haulOut((int) to.x, (int) to.z - 2, bank);
+				}
 				// The crocodile lies in wait in the water, off the prey.
 				if (pair.hunter() == Species.CROCODILE) {
 					from = new Vec3(to.x - 3, FLOOR_Y + 0.2, bank + 1.5);
@@ -140,6 +144,10 @@ public final class HuntStatsGameTest {
 			}
 			prey = new Track(helper, pair.prey(), to);
 			prey.mob.automatic("morning");
+			// A seal beside the lake is tired, so that it rests ashore and does not walk straight back in.
+			if (pair.prey() == Species.GREY_SEAL && bank >= 0) {
+				prey.mob.drives(0.1, 0.9, false);
+			}
 		}
 
 		/**
@@ -190,6 +198,14 @@ public final class HuntStatsGameTest {
 								: Blocks.DIRT.defaultBlockState());
 					}
 					set(x, FLOOR_Y - 3, z, Blocks.DIRT.defaultBlockState());
+				}
+			}
+		}
+
+		private void haulOut(int middle, int from, int bank) {
+			for (int x = middle - 2; x <= middle + 2; x++) {
+				for (int z = from; z < bank; z++) {
+					set(x, FLOOR_Y + 1, z, Blocks.CARPET.cyan().defaultBlockState());
 				}
 			}
 		}
