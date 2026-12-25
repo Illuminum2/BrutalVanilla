@@ -372,3 +372,13 @@ no wing passes through the body.
 
 Measured on an Apple M2 Pro. The physics allocates nothing, but for one copy of the bird for each look ahead near the edge of
 the ticking chunks and for each dive it flies ahead.
+
+## Perches
+
+`Perches` (`:anim`) finds a high place to watch from by the height map: every
+fourth column within reach is scored by how far it stands out over the land 12
+and 32 blocks round it, less a sixteenth of the distance. The six best, apart
+from each other, are moved to the highest column near them and must bear the
+bird, stand 3 blocks out and leave an open side of three neighbouring eighths
+to go off by. The bird's own place counts 3 blocks more, so it stays unless
+another is clearly better. It runs once a landing, never every tick, and takes 0.11 ms.

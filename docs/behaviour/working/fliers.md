@@ -21,6 +21,19 @@ and one elsewhere flies there first. A flier saved in the air flies on after
 the load and chooses afresh, with its home searched round the ground under it;
 a ground bird comes straight down and lands.
 
+## Watching from a perch
+
+A bird whose plan has a `watch` (the raptor archetype: eagle and vulture)
+sits by day on a high perch with a view (`PerchWatch`): always while it is
+not hungry enough to soar, and hungry in turns with it. Each while of
+soaring is followed by a turn of the watch's `hold`, counted while it is
+down. It looks for the perch once in a turn, from where it is
+([how](flight.md#perches)), and sits at its rest place where nothing stands
+out. There it turns its head every few seconds and plays its pastime.
+Carrion, a due rest and its stoop take it off as they do from the air, so it
+hunts from its perch: `StoopDriver` takes off, and a perch high over the
+prey saves it the climb. `WatchGameTest` shows it on a crag.
+
 ## Carrion from the air
 
 Hungry, a soaring bird also comes

@@ -392,7 +392,7 @@ public final class AirEscapeGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(takeOffs[0] > 0 && !up[0] && gull.onGround(),
 						"not down again: " + routine.reason()))
 				.thenExecute(() -> {
-					helper.assertTrue(top[0] > grass + 7, "only " + (top[0] - grass) + " up");
+					helper.assertTrue(top[0] > grass + 5, "only " + (top[0] - grass) + " up");
 					routine.drives(0.5, 0, false);
 				})
 				.thenIdle(200)

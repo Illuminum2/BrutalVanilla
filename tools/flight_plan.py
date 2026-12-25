@@ -103,7 +103,8 @@ def compile_plan(root, mob):
     soar_gait = b["move"]["gait"]
     soar = (f"new Soar({quote(name)}, {positive(b.get('height', defaults['height']), 'height')}, "
             f"{duration(b, 'time', defaults)}, {tests['hunger_above']})")
-    soar_time = gate([tests["time_is"]]) if "time_is" in tests else "Gate.ANY"
+    soar_phase = tests.get("time_is")
+    soar_time = gate([soar_phase]) if soar_phase else "Gate.ANY"
     soar_speed = f"new Gait({quote(soar_gait)}, {speed('fly', soar_gait, 'move.gait')})"
 
     name, b = one("fly_to")
@@ -129,6 +130,19 @@ def compile_plan(root, mob):
     fly_gait = b["move"]["gait"]
     fly_to_value = f"new FlyTo({quote(name)}, {quote(home)}, {tests['tired_above']}{minutes})"
     fly_speed = f"new Gait({quote(fly_gait)}, {speed('fly', fly_gait, 'move.gait')})"
+
+    # A watch from a high perch is optional: its turns alternate with the soar's, so it shares its time of day.
+    watch, watched = "", set()
+    if any(b.get("template") == "watch" for b in behaviours.values()):
+        name, b = one("watch")
+        key = f"behaviours.{name}"
+        only(b, ["template", "starts", "within", "hold"])
+        require(b.get("starts", {}) == ({"time_is": soar_phase} if soar_phase else {}), "starts",
+                f"expected the time_is of {soar_name}")
+        defaults = vocab.templates["watch"]["numbers"]
+        within = positive(b.get("within", defaults["within"]), "within")
+        watch = f", new Watch({quote(name)}, {round(within)}, {duration(b, 'hold', defaults)})"
+        watched = {name}
 
     rests = [n for n, b in behaviours.items() if b.get("template") == "rest"]
     key = "behaviours"
@@ -224,10 +238,10 @@ def compile_plan(root, mob):
                 deferred.append(f"{n} (a flier only has a squabble at a carcass)")
     young, no_young = compile_flying_young(plan, vocab, soar_gait, moves["fly"][soar_gait])
     deferred += no_young
-    used = {soar_name, fly_to, rests[0], feeds[0]} | answered | played | hunted | fought
+    used = {soar_name, fly_to, rests[0], feeds[0]} | answered | played | watched | hunted | fought
     deferred += [n for n in behaviours if n not in used and not any(d.startswith(f"{n} (") for d in deferred)]
     return {
-        "routine": f"new FlightRoutine({soar}, {feed}, {fly_to_value}, {rest})",
+        "routine": f"new FlightRoutine({soar}, {feed}, {fly_to_value}, {rest}{watch})",
         "times": f"new Times({soar_time}, {rest_time}, {fly_to_time})",
         "soar": soar_speed,
         "fly": fly_speed,
@@ -265,6 +279,7 @@ IMPORTS = {
     "FlyTo": "brutalvanilla.kit.FlightRoutine.FlyTo",
     "Rest": "brutalvanilla.kit.FlightRoutine.Rest",
     "Soar": "brutalvanilla.kit.FlightRoutine.Soar",
+    "Watch": "brutalvanilla.kit.FlightRoutine.Watch",
     "FoodSignal": "brutalvanilla.kit.FoodSignal",
     "GroundCalls": "brutalvanilla.kit.GroundCalls",
     "SignalDelivery": "brutalvanilla.kit.SignalDelivery",
