@@ -76,7 +76,8 @@ walks, as the hippo's `day_in_water`, does not count as that wander.
 Beside a `cross_water`, such a second wander with `stay_in` water and shallows
 swims (`GroundWaterWander`): at its hours the animal walks to the nearest water it can get to
 and swims about there, else its reason says none is near; outside them, or
-when rest with a place in reach or a due feed comes first, it swims to land.
+when rest with a place in reach (or `or_ground`) or a due feed comes first, it
+swims to land.
 One that also starts `in_zone` water, as the gull's `float`, never goes to
 water for it, but swims about in water it got into. A plan without a
 `cross_water` swims to land in that wander's gait.

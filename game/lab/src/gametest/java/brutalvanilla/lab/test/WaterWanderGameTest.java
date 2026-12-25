@@ -10,6 +10,8 @@ import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.CommonHippopotamusPlan;
 import brutalvanilla.lab.gen.EuropeanHerringGullPlan;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -122,6 +124,42 @@ public final class WaterWanderGameTest {
 					gull.routine.drives(1, 0, false);
 				})
 				.thenWaitUntil(() -> helper.assertTrue(!gull.mob.isInWater() && gull.mob.onGround(), gull.state()))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 32)
+	public void theGullComesAshoreToSleepAtNight(GameTestHelper helper) {
+		gullSleepsAshore(helper, new Vec3(15.5, GRASS_Y + 0.5, 12.5), LabAnimal.NIGHT, 0);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 32)
+	public void theTiredGullComesAshoreToSleepAtNight(GameTestHelper helper) {
+		gullSleepsAshore(helper, new Vec3(18.5, GRASS_Y + 0.5, 8.5), LabAnimal.NIGHT, 1);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 32)
+	public void theTiredGullComesAshoreToSleepByDay(GameTestHelper helper) {
+		gullSleepsAshore(helper, new Vec3(12.5, GRASS_Y + 0.5, 16.5), LabAnimal.DAY, 1);
+	}
+
+	/** Its plan makes do with the ground: with no ledge near it swims to land at once, by no flight, and sleeps there. */
+	private static void gullSleepsAshore(GameTestHelper helper, Vec3 at, long time, double tired) {
+		Swimmer gull = new Swimmer(helper, true, null, Species.EUROPEAN_HERRING_GULL, EuropeanHerringGullPlan.PLAN, at);
+		gull.time = time;
+		gull.routine.drives(0, tired, false);
+		List<String> seen = new ArrayList<>();
+		helper.onEachTick(() -> {
+			String does = gull.routine.behaviour() + ": " + gull.routine.reason();
+			if (seen.isEmpty() || !seen.getLast().contains(does)) {
+				seen.add(gull.mob.tickCount + " " + gull.state());
+			}
+		});
+		helper.startSequence()
+				.thenExecuteFor(200, () -> helper.assertFalse(gull.mob.isNoGravity(), "flew: " + seen))
+				.thenExecute(() -> helper.assertTrue(gull.mob.onGround() && !gull.mob.isInWater(), "still afloat: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(gull.routine.behaviour().equals("sleep")
+						&& gull.mob.phase() == Phase.HOLD && !gull.mob.isInWater(), "not asleep: " + seen))
+				.thenExecuteFor(100, () -> helper.assertTrue(gull.routine.behaviour().equals("sleep"), gull.state()))
 				.thenSucceed();
 	}
 
