@@ -334,7 +334,8 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			if (profile.refuges().contains("air") && !hunt.zones().contains("air")) {
 				return "that would fly off";
 			}
-			if (!hunt.zones().containsAll(profile.refuges())) {
+			// Steep rock is walked: there the ground itself decides who gets away.
+			if (profile.refuges().stream().anyMatch(zone -> !zone.equals("cliff") && !hunt.zones().contains(zone))) {
 				need *= 1.5;
 			}
 		}

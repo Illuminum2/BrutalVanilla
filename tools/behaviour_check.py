@@ -813,7 +813,8 @@ def catches(a, b, d, zone, vocab):
         return mine >= 0.5 * theirs
     if "air" in b.zones - b.escape and "air" not in a.zones:
         return False                      # a flier takes off from a hunter that runs it down
-    refuge = (b.zones & REFUGE_ZONES) - b.escape - a.zones
+    # Steep rock is walked: there the ground itself decides who gets away.
+    refuge = (b.zones & REFUGE_ZONES) - {"cliff"} - b.escape - a.zones
     need = {"rush": 0.8, "pursuit": 1.0}[how]
     return mine >= (1.5 if refuge else need) * theirs
 

@@ -123,8 +123,8 @@ public final class HuntDriver {
 	private Vec3 last = Vec3.ZERO;
 	private int began;
 	private int limit;
-	/** Ticks of its stalk that it held still for its prey, which its hunt's time does not count. */
-	private int held;
+	/** Ticks it stalked, which its hunt's time does not count: a stalk ends by {@link #STALLED} and {@link #MAX_STALK}. */
+	private int stalked;
 	/** The farthest off its prey was since its stalk last came a block nearer, and the age it was at then. */
 	private double farthest;
 	private int nearerAt;
@@ -479,7 +479,7 @@ public final class HuntDriver {
 		chased = 0;
 		last = mob.position();
 		began = mob.tickCount;
-		held = 0;
+		stalked = 0;
 		watched = 0;
 		farthest = Double.POSITIVE_INFINITY;
 		limit = hunt.time().sample(random);
@@ -536,7 +536,7 @@ public final class HuntDriver {
 						: shutOut.refuses() != null ? shutOut.refuses()
 						: seen == null || seen.zone().equals(AIR) ? null : routine.refuses(seen), distance, inReach,
 				playing, chased,
-				since - held, limit,
+				since - stalked, limit,
 				target instanceof AnimatedMob other && other.hasSpotted(mob) ? name(target) : null));
 		if (next.reason() != null) {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");
@@ -546,14 +546,13 @@ public final class HuntDriver {
 		frozen = watched > 0 && watched <= FREEZE;
 		switch (phase) {
 			case STALK -> {
+				stalked++;
 				// Frozen, it stays in its crouch.
 				mob.holdGait(mob.rig().clip(hunt.stalk().approach().name()));
 				if (frozen) {
-					held++;
 					halt();
 				} else if (way.goesRound(target, hunt.stalk().strikeWithin(), routine.ambushes(), hunt.stalk().approach().speed())) {
-					// Its way round comes no nearer, and takes its time.
-					held++;
+					// Its way round comes no nearer.
 					nearerAt = mob.tickCount;
 					farthest = Double.POSITIVE_INFINITY;
 					reason = "stalks the " + name(target) + " " + way.side();

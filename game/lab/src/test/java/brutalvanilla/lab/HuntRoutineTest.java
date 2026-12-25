@@ -107,6 +107,8 @@ class HuntRoutineTest {
 		assertNotNull(WOLF.refuses(prey(1, profile("deer", 90, 8.6F), 5)));
 		assertNull(WOLF.refuses(prey(1, burrower, 5)));    // 8.5 is at least 1.5 times 5.6
 		assertNotNull(GOBLIN.refuses(prey(1, burrower, 5)));
+		var climber = new Profile("ibex", "herd_grazer", 90, Set.of("hoofed"), Set.of(), 8.5F, Set.of("cliff"));
+		assertNull(WOLF.refuses(prey(1, climber, 5)));     // steep rock is walked: the ground decides
 		assertNotNull(WOLF.refuses(prey(1, bird, 5)));
 		assertNull(LYNX.refuses(prey(1, bird, 5)));    // an ambush is over before it flies
 	}

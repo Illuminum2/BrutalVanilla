@@ -62,8 +62,9 @@ behind the way it looks, with no edge behind the prey that the hunter would run 
 there cost it, an ambusher little and a pursuer four times as much. It leaves the straight way only for a side that is
 clearly better, goes there in up to a handful of legs, and then strikes from there. It looks again once the prey moved
 3 blocks or after 10 s, 2 s after the last look at the soonest. After 40 s of going round in one hunt, or where the path there is twice
-the straight line, it goes at its prey from where it is. The time this takes does not count toward the hunt's.
-The hunt's reason says the side ("stalks the chamois from above"). A prey's refuge is no part of the score yet.
+the straight line, it goes at its prey from where it is.
+The hunt's reason says the side ("stalks the chamois from above"). A prey's refuge is no part of the score yet. Prey of the zone `cliff` is hunted
+like any other: steep rock saves it where a hunter cannot follow, not by a rule of the food web.
 
 **A straight run.** Once a think it follows the ground (`Footway`) under both its sides to where running prey will be,
 else to the prey itself. Where that carries it, over steps of a block and slopes too, it runs straight and jumps each
@@ -128,7 +129,7 @@ the pose of its creeping clip and does not stand up (`AnimatedMob.holdGait`; any
 nothing looks about and lowers its head in turns (`HeadTurns`: up 4 to 8 s, down 8 to 20 s, estimates after
 hauled-out seals), so the stalk gets on in steps; what makes it start or flee puts the head up at once. An animal
 shut in its shell or ball looks at nothing.
-Holding still does not count toward the hunt's time, but once a stalk has come no block nearer for 25 s, as at prey that walks on faster than the hunter creeps, the hunter runs at the
+A stalk does not count toward the hunt's time, so a slow creeper gets to its prey over a long or steep way too; but once a stalk has come no block nearer for 25 s, as at prey that walks on faster than the hunter creeps, the hunter runs at the
 prey from where it is. Prey farther off than its chase goes it gives up and leaves alone for 30 s. The whole stalk ends after 3 minutes
 (all provisional). So its prey spots it only through another animal
 that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
