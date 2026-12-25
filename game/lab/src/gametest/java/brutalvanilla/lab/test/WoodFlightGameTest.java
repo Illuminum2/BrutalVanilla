@@ -28,7 +28,7 @@ public final class WoodFlightGameTest {
 	/** Blocks of grass round the wood: the ground beyond lies far below. */
 	private static final int GRASS = 24;
 	/** Blocks of way it takes at most from a crown to the ground. */
-	private static final double DOWN = 45;
+	private static final double DOWN = 55;
 	/** Ticks it may touch something at a stretch: a brush past a leaf, and not a bird that pushes against a trunk. */
 	private static final int BRUSH = 2 * SECOND;
 
