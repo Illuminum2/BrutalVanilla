@@ -46,6 +46,8 @@ final class TreeClimb {
 	private static final int HOLDS = 2048, BRANCHES = 8;
 	/** The most places round a trunk looked at for a hidden one: all of one three logs thick. */
 	private static final int RING = 16;
+	/** Blocks wide up to which a trunk of one log hides an animal: half of it. */
+	private static final double SLIM = 0.5;
 	/** Ticks a client sees it move later than its surface change, so that it is round a corner as its drawn turn ends. */
 	private static final int LAG = 3;
 	/** Blocks up or down between two neighbouring places of a crown it still climbs. Provisional: no plan gives one. */
@@ -714,10 +716,11 @@ final class TreeClimb {
 		return null;
 	}
 
-	/** On the bark of a trunk, with nothing under it, and small enough to go round it. */
+	/** On the bark of a trunk, with nothing under it, and small enough to go round it and be hidden by it. */
 	boolean onBark() {
 		Surface surface = mob.surface();
-		return holding && mob.bodyLength() <= 1 && surface != null && surface.towards().getAxis().isHorizontal()
+		return holding && mob.bodyLength() <= 1 && mob.getBbWidth() <= SLIM && surface != null
+				&& surface.towards().getAxis().isHorizontal()
 				&& log(mob.blockPosition().relative(surface.towards()));
 	}
 

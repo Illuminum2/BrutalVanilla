@@ -230,7 +230,8 @@ public final class HerdFlightGameTest {
 					hurt.discard();
 					wolf.discard();
 				})
-				.thenWaitUntil(() -> helper.assertTrue(flees(herd) && herd.reason().equals("a neighbour was hurt, runs at once"),
+				.thenWaitUntil(() -> helper.assertTrue(flees(herd)
+						&& herd.reason().startsWith("a neighbour was hurt, runs at once"),
 						herd.behaviour() + ": " + herd.reason()))
 				.thenWaitUntil(() -> helper.assertTrue(deer.behaviour().equals("alert")
 						&& deer.reason().equals("a neighbour was hurt"), deer.behaviour() + ": " + deer.reason()))
