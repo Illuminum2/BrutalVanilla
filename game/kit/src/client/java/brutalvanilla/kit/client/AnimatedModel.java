@@ -83,7 +83,7 @@ public class AnimatedModel extends EntityModel<AnimatedRenderState> {
 			// On top of the tilt its model gives the head.
 			headYaw = Mth.clamp(state.yRot, -MAX_HEAD_YAW, MAX_HEAD_YAW) * weight;
 			look.yRot += headYaw;
-			look.xRot += Mth.clamp(state.xRot, -MAX_HEAD_PITCH, MAX_HEAD_PITCH) * weight;
+			look.xRot += (Mth.clamp(state.xRot, -MAX_HEAD_PITCH, MAX_HEAD_PITCH) - state.headRaise) * weight;
 		}
 		if (state.earLock > 0) {
 			float yaw = Mth.clamp(state.earYaw - headYaw * Mth.RAD_TO_DEG, -MAX_EAR_YAW, MAX_EAR_YAW) * Mth.DEG_TO_RAD;

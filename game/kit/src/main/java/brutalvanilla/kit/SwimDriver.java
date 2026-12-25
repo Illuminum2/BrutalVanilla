@@ -1347,7 +1347,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** The same of one that breathes: the water comes to its waterline, lower by as much as its box is while it lies. */
 	static double draught(AnimatedMob mob) {
-		double waterline = mob.shape().waterline() * mob.getBbHeight() / mob.shape().height();
+		double waterline = mob.shape().waterline(mob.isYoung()) * mob.getBbHeight() / mob.shape().height();
 		return LIP + Math.min(waterline, mob.getEyeHeight() - EYES_OUT);
 	}
 

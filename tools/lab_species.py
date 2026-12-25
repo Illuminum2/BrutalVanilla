@@ -70,18 +70,17 @@ def own_clips(main, form):
     return [clip for clip in form.animations if shared.get(clip.name.split(".")[-1]) != replace(clip, name="")]
 
 
-def write_forms(mob, name, blink, forms, follows, client, textures, client_package):
+def write_forms(mob, kind, name, blink, forms, follows, client, textures, client_package):
     """Writes the model, the clips and the textures of each of a plan's `forms` that has a model of its own. Returns
     {form: the arguments of its FormModel after the texture's folder}, the main one's among them."""
     folder = Path("mobs") / mob
     main = java.load(bc.ROOT / folder / f"{mob}.bbmodel", None, java.Log(quiet=True), False)
 
-    def arguments(form, texture, pair, model, clips, scale):
+    def arguments(form, texture, pair, model, clips):
         return (f'"{form}", "{texture}", {str(pair).lower()}, {model}Model::createBodyLayer, {clips}, '
-                f'{java.jfloat(scale)}')
+                f'{java.jfloat(drawn_scale(mob, form, follows))}, {java.jfloat(head_raise(mob, kind, form, follows))}')
 
     drawn = {"main": (mob, blink, name, f"{name}Animations.BY_NAME")}
-    bulks = {"main": bulk(main)}
     for form in forms:
         source = folder / f"{mob}_{form}.bbmodel"
         if not (bc.ROOT / source).is_file():
@@ -96,13 +95,47 @@ def write_forms(mob, name, blink, forms, follows, client, textures, client_packa
             (client / f"{own}Animations.java").write_text(java.emit_animations(replace(model, animations=different), spec))
             clips = f"FormModel.clips({clips}, {own}Animations.BY_NAME)"
         drawn[form] = (source.stem, write_textures(source, textures), own, clips)
-        bulks[form] = bulk(model)
     if "young" not in drawn and follows != "main" and follows in drawn:
         # A calf without a model of its own is a small hind, not a small stag.
-        drawn["young"], bulks["young"] = drawn[follows], bulks[follows]
-    # The kit shrinks a young one by its mass, so its model is drawn at the main one's bulk first.
-    return {form: arguments(form, *drawing, (bulks["main"] / bulks[form]) ** (1 / 3) if form == "young" else 1)
-            for form, drawing in drawn.items()}
+        drawn["young"] = drawn[follows]
+    return {form: arguments(form, *drawing) for form, drawing in drawn.items()}
+
+
+def model_form(mob, form, follows):
+    """The form whose model a form is drawn with: a young one without its own as the one it follows."""
+    own = (bc.ROOT / "mobs" / mob / f"{mob}_{form}.bbmodel").is_file()
+    return follows or "main" if form == "young" and not own else form
+
+
+def drawn_scale(mob, form, follows):
+    """How much larger than made a form's model is drawn, before the mob's own scale.
+
+    The kit shrinks a young one by its mass, so its model is drawn at the main one's bulk first.
+    """
+    if form != "young":
+        return 1
+    return (bulk(body_heights.load(mob)) / bulk(body_heights.load(mob, model_form(mob, form, follows)))) ** (1 / 3)
+
+
+def lives_ashore(mob, kind):
+    """Whether it is a land animal, which swims with its head up; one of the water swims as its clip has it."""
+    return kind in ("Plan", "Climb") and not body_heights.is_bird(body_heights.plan_profile(mob))
+
+
+def young_waterline(mob, kind, follows):
+    """Blocks from the feet of a land animal's young one up to the water, at the size of a grown one; None for others."""
+    if not lives_ashore(mob, kind):
+        return None
+    return body_heights.afloat(mob, model_form(mob, "young", follows)) * drawn_scale(mob, "young", follows)
+
+
+def head_raise(mob, kind, form, follows):
+    """The degrees by which a form raises its head as it swims."""
+    if not lives_ashore(mob, kind):
+        return 0
+    drawn = model_form(mob, form, follows)
+    line = body_heights.afloat(mob, drawn if form == "young" else "main") * body_heights.PIXELS
+    return body_heights.head_raise(body_heights.load(mob, drawn), line)
 
 
 def write_form_models(client, package, namespace, species):
@@ -239,8 +272,9 @@ class Species(NamedTuple):
         belly = body_heights.belly(self.mob)
         strike, kick = body_heights.strike(self.mob), body_heights.kick(self.mob)
         grub = body_heights.grub(self.mob) if self.kind == "Swim" else None
+        young = young_waterline(self.mob, self.kind, plan["profile"].get("young", {}).get("follows"))
         return (f"BodyShape.of({self.name}Play.SIZE, {self.name}Play.HIT, {self.name}Play.CLIPS)"
-                f".floating({body_heights.afloat(self.mob):.3f}F)"
+                f".floating({body_heights.afloat(self.mob):.3f}F{f', {young:.3f}F' if young else ''})"
                 + (f".wading({belly:.3f}F)" if belly else "")
                 + (f".striking({strike:.3f}F)" if strike else "")
                 + (f".kicking({kick:.3f}F)" if kick else "")
@@ -349,7 +383,7 @@ def write_species(server, client, textures, server_package, client_package):
         print(f"{mob}: deferred {', '.join(deferred + ride_deferred)}")
         moves = profile["moves"]
         profiles = prey_profiles(bc.ROOT, mob)
-        forms = write_forms(mob, name, blink, profiles, profile["young"].get("follows"), client, textures,
+        forms = write_forms(mob, kind, name, blink, profiles, profile["young"].get("follows"), client, textures,
                             client_package)
         species.append(Species(mob, name, kind, forms, factory, rest_clip,
                                rig=f"{play}.RIG",

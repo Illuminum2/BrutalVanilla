@@ -4,8 +4,10 @@ import unittest
 import helpers  # noqa: F401  (puts tools/ on the path)
 
 import body_heights
+import lab_species
 from bb2java import KF, Animation, Channel
 from body_heights import Box
+from helpers import ROOT
 
 
 def box(*bones, low, high):
@@ -44,6 +46,30 @@ class WaterlineTests(unittest.TestCase):
     def test_an_otter_has_more_than_its_legs_under(self):
         # Its box is 7 pixels high and its legs 2.
         self.assertAlmostEqual(body_heights.afloat("eurasian_otter") * 16, 4.8, delta=0.3)
+
+    def test_every_land_animal_swims_with_its_nose_out(self):
+        """In each of its forms, with the head raised as the game does it; a horn or a trunk is no nose."""
+        no_nose = (*body_heights.CROWN, "trunk")
+        for folder in sorted((ROOT / "mobs").iterdir()):
+            if not (folder / "behaviour.toml").is_file():
+                continue
+            mob = folder.name
+            try:
+                kind = lab_species.compile_any(mob)[0]
+            except ValueError:
+                continue
+            if not lab_species.lives_ashore(mob, kind):
+                continue
+            follows = body_heights.plan_profile(mob).get("young", {}).get("follows")
+            for form in ["main"] + [f.stem[len(mob) + 1:] for f in folder.glob(f"{mob}_*.bbmodel")]:
+                with self.subTest(mob=mob, form=form):
+                    model = body_heights.load(mob, form)
+                    line = body_heights.afloat(mob, form if form == "young" else "main") * 16
+                    pose = body_heights.raised(body_heights.swim_pose(model), lab_species.head_raise(mob, kind, form, follows))
+                    head = [c for c in body_heights.boxes(model, pose)
+                            if "head" in c.bones and not any(part in bone for bone in c.bones for part in no_nose)]
+                    front = min(c.low[2] for c in head)
+                    self.assertGreaterEqual(max(c.high[1] for c in head if c.low[2] < front + 2.5), line + 1.5)
 
     def test_only_a_bird_of_the_shallows_wades_to_its_belly(self):
         # Its back is 10.6 pixels up and its box 17.6.

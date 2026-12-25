@@ -120,6 +120,10 @@ around the mob:
   claims the head. So no clip looks around: `sway` stays small, and a
   clip keys a turn of the head only where the turn is the action (waking
   and looking round, a `lookout`).
+- **Holding the nose out of the water.** A land animal that floats has its
+  `head` raised by what its model needs
+  ([how deep it floats](../../behaviour/working/swimmers.md#how-deep-it-floats)),
+  so a `swim` clip need not do it.
 - **Ears onto a sound.** The game can turn `ear_right` and `ear_left`
   towards a sound and hold them there; no gesture plays on them
   meanwhile. "Ears turning" in an idea is this, not a clip.

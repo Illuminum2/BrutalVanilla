@@ -68,8 +68,8 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertLessEqual({f"bison_{form}{blink}.png" for form in ("female", "old", "young") for blink in ("", "_blink")},
                              textures)
         self.assertIn('FormModel.of(id("bison"), "female", "bison_female", true, BisonFemaleModel::createBodyLayer, '
-                      'FormModel.clips(BisonAnimations.BY_NAME, BisonFemaleAnimations.BY_NAME), 1.0F)', self.models)
-        self.assertIn("BisonOldModel::createBodyLayer, BisonAnimations.BY_NAME, 1.0F)", self.models)
+                      'FormModel.clips(BisonAnimations.BY_NAME, BisonFemaleAnimations.BY_NAME), 1.0F, ', self.models)
+        self.assertIn("BisonOldModel::createBodyLayer, BisonAnimations.BY_NAME, 1.0F, ", self.models)
         self.assertNotIn("BisonOldAnimations.java", self.classes)
         self.assertLess(self.classes["BisonFemaleAnimations.java"].count("withLength"),
                         self.classes["BisonAnimations.java"].count("withLength"))
@@ -85,10 +85,10 @@ class LabSpeciesTests(unittest.TestCase):
     def test_a_young_one_without_a_model_is_drawn_as_the_form_it_follows(self):
         """The red deer's calf as a hind, not as a stag."""
         with tempfile.TemporaryDirectory() as folder:
-            forms = lab_species.write_forms("red_deer", "RedDeer", True, ["female", "young"], "female", Path(folder),
+            forms = lab_species.write_forms("red_deer", "Plan", "RedDeer", True, ["female", "young"], "female", Path(folder),
                                             Path(folder), "example")
             self.assertIn('"red_deer_female", true, RedDeerFemaleModel::', forms["young"])
-            self.assertNotIn("young", lab_species.write_forms("red_deer", "RedDeer", True, ["young"], "main", Path(folder),
+            self.assertNotIn("young", lab_species.write_forms("red_deer", "Plan", "RedDeer", True, ["young"], "main", Path(folder),
                                                               Path(folder), "example"))
 
     def test_prey_is_judged_by_its_form(self):

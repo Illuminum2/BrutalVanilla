@@ -29,8 +29,18 @@ hangs low (the turtle, the platypus), half the body is under. A bird floats
 high, with a third of its body under. `tools/lab_species.py` writes the
 height above the feet into the species (`BodyShape.floating`), and
 `SwimDriver.draught` scales it to a young one and never lets the eyes go
-under. Swimmers, ground animals that cross water and one that waits for a
+under. The young of a land animal float by their own model, which may have
+longer legs or a lower head. Swimmers, ground animals that cross water and one that waits for a
 catch afloat all use it (`FloatingGameTest`).
+
+A land animal also raises its head as it swims, because at rest many carry
+the nose lower than the back (the bison, the boar). `body_heights.head_raise`
+finds for each form the fewest degrees that hold the muzzle four pixels out,
+or its upper half and one pixel of a small one, up to 40. The renderer turns
+the `head` by them (`FormModel.headRaise`), eased in and out, while the animal
+floats at the surface, and lets it look up but not down. A clip that takes the
+head outweighs it. An animal of the water swims as its clip has it. An
+elephant's trunk is not lifted; its mouth is out without that.
 
 ## How it feeds off the bed
 
