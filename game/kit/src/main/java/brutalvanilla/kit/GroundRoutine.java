@@ -2202,16 +2202,25 @@ public final class GroundRoutine implements AnimalRoutine {
 		LivingEntity nearest = null;
 		double best = range;
 		List<LivingEntity> around = mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range));
+		boolean flees = flee != null && flee.fleeing();
+		List<LivingEntity> all = new ArrayList<>();
 		for (LivingEntity other : around) {
 			boolean keeps = other == held && other.isAlive();
 			if (!keeps && !stalks(other, mob) && !isThreat(other) && !wary(other, mob, range, down)) {
 				continue;
 			}
 			double d = mob.distanceTo(other);
-			if (d <= Math.min(seenFrom(other, mob, range, down), best) && mob.hasLineOfSight(other)) {
-				nearest = other;
-				best = d;
+			// In flight all of them count, else only the nearest.
+			if (d <= Math.min(seenFrom(other, mob, range, down), flees ? range : best) && mob.hasLineOfSight(other)) {
+				all.add(other);
+				if (d <= best) {
+					nearest = other;
+					best = d;
+				}
 			}
+		}
+		if (flees) {
+			flee.others(all);
 		}
 		raid = raid(around, range, down);
 		LivingEntity attacker = mob.getLastHurtByMob();

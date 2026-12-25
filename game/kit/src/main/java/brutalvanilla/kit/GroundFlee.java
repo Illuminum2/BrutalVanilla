@@ -3,11 +3,17 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.GroundPlan.Duration;
 import brutalvanilla.kit.HerdEscape.Flight;
 import brutalvanilla.kit.HerdEscape.Seen;
+import brutalvanilla.terrain.Escape;
+import brutalvanilla.terrain.Escape.Point;
+import brutalvanilla.terrain.Escape.Threat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.util.GoalUtils;
@@ -22,7 +28,7 @@ import org.jspecify.annotations.Nullable;
  * it ends. It owns the mob's navigation while {@link #fleeing()}. {@link GroundRoutine} calls {@link #consider} or, for a
  * flight its group starts (#381), {@link #join}, and then {@link #tick} every tick while it flees. The mob shows the flight
  * to its group ({@link AnimatedMob#flight}). With a {@link GroundRefuge} it runs there and hides
- * instead, where it can; a tree it climbs is given by {@link #to}. In water it leaves the way out to
+ * instead, where it can; a tree it climbs is given by {@link #to}. Else {@link EscapeRun} takes it over the terrain. In water it leaves the way out to
  * {@link GroundCrossing} ({@link #swimsFrom}) and runs on from there.
  */
 public final class GroundFlee {
@@ -40,6 +46,8 @@ public final class GroundFlee {
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** Blocks from its refuge that count as there, as a walk ends a little short of its last block. */
 	private static final double AT_REFUGE = 1.5;
+	/** Ticks it stays in its shelter beyond its flight's time with the threat about. An estimate. */
+	private static final int LONGEST_STILL = 30 * SECOND;
 	private static final String NO_WAY = "; no way away yet";
 
 	/**
@@ -69,6 +77,12 @@ public final class GroundFlee {
 	private final Random random;
 	/** Null without one in the plan. */
 	private final @Nullable GroundRefuge refuge;
+	/** Where it runs over the open ground. */
+	private final EscapeRun escape;
+	/** What else is after it, as its routine last saw. */
+	private List<LivingEntity> others = List.of();
+	/** Until when it does not look again for a way, as there was none. */
+	private int noWayUntil;
 	/** What a flight of its own runs from; null in one its group started, which runs from the danger it was shown. */
 	private @Nullable LivingEntity from;
 	private boolean fleeing;
@@ -104,6 +118,7 @@ public final class GroundFlee {
 		this.plan = plan;
 		this.mob = mob;
 		this.random = random;
+		escape = new EscapeRun(mob, refuge);
 		this.refuge = refuge == null ? null : new GroundRefuge(refuge, mob, site, plan.speed(), random);
 	}
 
@@ -153,7 +168,8 @@ public final class GroundFlee {
 
 	/** Why it started or stopped, for the decision log. */
 	public String reason() {
-		return hiding() ? reason + "; " + refuge.reason() : reason;
+		String to = fleeing && goal == null && !reason.endsWith(NO_WAY) ? escape.why() : "";
+		return hiding() ? reason + "; " + refuge.reason() : to.isEmpty() ? reason : reason + "; " + to;
 	}
 
 	/** The gait it runs in, or {@code stand} when it is not moving. */
@@ -218,6 +234,11 @@ public final class GroundFlee {
 		show(new Seen(Flight.DIRECT, threat.position(), mob.level().getGameTime()));
 	}
 
+	/** All that threatens it and that it sees now, beside what it runs from. */
+	void others(List<LivingEntity> threats) {
+		others = threats;
+	}
+
 	private void show(Seen flight) {
 		mob.showFlight(flight);
 		danger = flight.danger();
@@ -238,6 +259,8 @@ public final class GroundFlee {
 	private void start() {
 		fleeing = true;
 		ran = 0;
+		noWayUntil = 0;
+		escape.begin();
 		limit = plan.time().sample(random);
 		mob.stopMove();
 		if (mob.action() != null) {
@@ -272,7 +295,10 @@ public final class GroundFlee {
 		}
 		boolean gone = from != null && !from.isAlive();
 		double distance = gone ? Double.POSITIVE_INFINITY : mob.position().distanceTo(danger());
-		if (plan.ends(distance, ran, limit)) {
+		// On its way to a shelter it goes on to it, and there it waits until the threat has gone, within reason.
+		boolean waits = !gone && escape.sheltering() && ran < limit + LONGEST_STILL
+				&& (distance < plan.threatWithin() || !escape.still());
+		if (!waits && plan.ends(distance, ran, limit)) {
 			reason = distance == Double.POSITIVE_INFINITY ? "threat gone"
 					: distance >= plan.distance()
 							? String.format(Locale.ROOT, "%s %.1f off, beyond %s", from == null ? "danger" : name(from),
@@ -281,8 +307,15 @@ public final class GroundFlee {
 			stop();
 			return false;
 		}
-		if (mob.getNavigation().isDone()) {
-			if (goal != null && Vec3.atBottomCenterOf(goal).distanceTo(mob.position()) <= AT_REFUGE) {
+		if (goal == null) {
+			List<Threat> threats = threats();
+			if (escape.due(threats)) {
+				runAway();
+			} else if (from != null) {
+				escape.jinks(threats.getFirst(), plan.speed());
+			}
+		} else if (mob.getNavigation().isDone()) {
+			if (Vec3.atBottomCenterOf(goal).distanceTo(mob.position()) <= AT_REFUGE) {
 				if (--stayLeft <= 0) {
 					reason = "at its refuge";
 					stop();
@@ -316,11 +349,11 @@ public final class GroundFlee {
 	}
 
 	/**
-	 * Its tree, else its group's way, else a point of its own away from the threat, up to the plan's distance or nearer;
-	 * with none it tries again next tick.
+	 * Its tree, else the best place {@link EscapeRun} finds, else a point the game gets to, with its group or for itself;
+	 * with none it tries again half a second later.
 	 */
 	private void runAway() {
-		if (afloat) {
+		if (afloat || mob.tickCount < noWayUntil) {
 			return;
 		}
 		goal = tree == null ? null : tree.apply(danger());
@@ -331,6 +364,11 @@ public final class GroundFlee {
 			return;
 		}
 		goal = null;
+		if (escape.next(threats(), groupWay(), plan.distance(), plan.speed())) {
+			ways();
+			return;
+		}
+		// Round corners and through gaps no straight way leads: the game searches one, to a point it draws.
 		path = pathWithGroup();
 		if (path != null && path.canReach()) {
 			run(path);
@@ -346,6 +384,10 @@ public final class GroundFlee {
 		if (cornered || !mob.onGround() && !mob.isInLiquid()) {
 			// No path starts in the air, as after a blow.
 			return !cornered;
+		}
+		if (Escape.plan(WorldTerrain.of((ServerLevel) mob.level()), escape.kind(run.distance(), false), escape.runner(),
+				List.of(new Threat(danger.x, danger.y, danger.z, 0, 0, 1)), null, null, false) != null) {
+			return true;
 		}
 		for (int i = 0; i < WAYS; i++) {
 			Vec3 to = wayFrom(mob, run.distance(), danger);
@@ -372,11 +414,42 @@ public final class GroundFlee {
 	private void run(@Nullable Path path) {
 		boolean blocked = path == null || !mob.getNavigation().moveTo(path, mob.speedModifier(plan.speed()));
 		// Keeps why it flees in front, for the decision log.
-		if (blocked && !reason.endsWith(NO_WAY)) {
+		if (!blocked) {
+			ways();
+			return;
+		}
+		noWayUntil = mob.tickCount + SECOND / 2;
+		if (!reason.endsWith(NO_WAY)) {
 			reason += NO_WAY;
-		} else if (!blocked && reason.endsWith(NO_WAY)) {
+		}
+	}
+
+	private void ways() {
+		if (reason.endsWith(NO_WAY)) {
 			reason = reason.substring(0, reason.length() - NO_WAY.length());
 		}
+	}
+
+	/** What it runs from first, then what else is after it. */
+	private List<Threat> threats() {
+		Vec3 danger = danger();
+		Threat first = from != null ? EscapeRun.threat(from) : new Threat(danger.x, danger.y, danger.z, 0, 0, 1);
+		return Stream.concat(Stream.of(first), others.stream().filter(o -> o != from && o.isAlive()).map(EscapeRun::threat))
+				.toList();
+	}
+
+	/** Where its group runs: straight on from the danger through its middle, as {@link #pathWithGroup}. */
+	private @Nullable Point groupWay() {
+		Vec3 middle = group == null ? null : group.get();
+		if (middle == null) {
+			return null;
+		}
+		Vec3 way = middle.subtract(danger()).horizontal().normalize();
+		if (mob.position().subtract(danger()).dot(way) <= 0) {
+			return null;
+		}
+		Vec3 ahead = danger().add(way.scale(2 * plan.distance()));
+		return new Point(ahead.x, ahead.z);
 	}
 
 	/**
