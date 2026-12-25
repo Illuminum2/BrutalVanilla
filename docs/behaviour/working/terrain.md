@@ -11,7 +11,7 @@ How animals take the ground, trees and rock into account: what they read, and th
 |---|---|
 | `Terrain` | what a block is to a body (`OPEN`, `SOLID`, `WATER`, `HARM`), whether it hides one (tall plants, a bush) or is a fence no step goes over, and a column's height with and without leaves |
 | `Sight` | whether a straight line between two points is free |
-| `Footway` | how far a straight walk gets over the ground as it lies, how much it climbs and drops, and what stops it; whether a hunter gets to a place at all, or only a long way round |
+| `Footway` | how far a straight walk gets over the ground as it lies, how much it climbs and drops, and what stops it; whether a hunter gets to a place at all, on foot or swimming, or only a long way round |
 | `Approach` | the side a hunter should strike its prey from and the way round to it, with the reason |
 | `Escape` | where to run from threats: the best of 12 directions by 3 distances and the shelter near by, on rock a place its threats cannot follow to, with its reason |
 

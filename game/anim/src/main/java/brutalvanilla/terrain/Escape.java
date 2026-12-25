@@ -124,10 +124,9 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 
 	/** Whether none of these gets to where an animal of this kind stands, or only by a long way round. */
 	public static boolean outOfReach(Terrain terrain, Kind kind, List<Threat> threats, double x, double y, double z) {
-		int feet = Sight.floor(y + 0.01);
-		return threats.stream().allMatch(threat -> threat.gait.up() < kind.gait.up()
-				&& Footway.cutOff(terrain, Sight.floor(x), feet, Sight.floor(z), threat.gait, ROUNDABOUT, CUT_OFF,
-						at -> at[0] == Sight.floor(threat.x) && at[2] == Sight.floor(threat.z) && Math.abs(at[1] - threat.y) < 2));
+		Footway.Feet place = new Footway.Feet(x, y, z);
+		return threats.stream().allMatch(threat -> threat.gait.up() < kind.gait.up() && Footway.cutOff(terrain, place,
+				new Footway.Feet(threat.x, threat.y, threat.z), threat.gait, ROUNDABOUT, CUT_OFF));
 	}
 
 	/** Whether a threat sees an animal of this kind at a place. */
