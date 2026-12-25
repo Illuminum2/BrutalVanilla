@@ -19,7 +19,8 @@ The game moves an animal by a box as wide as it is, so a long one could stand on
 water. Where a place to rest is chosen, and once more as an animal lies down or a grazer lowers its head on land, all of its length
 must have dry ground under it, but for 0.3 blocks at each end (`LyingPlace`). It turns on the spot to the nearest of
 eight ways that has it, or goes to another place; a ground animal with neither stays up and looks again. It costs at most about 100
-blocks a place, and nothing between two choices.
+blocks a place, and nothing between two choices. A swimmer coming ashore stops up to 0.3 blocks from the place it chose,
+so that place must have those 0.3 blocks to spare on all sides.
 
 ## Running tires
 

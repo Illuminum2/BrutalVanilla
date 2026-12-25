@@ -2002,18 +2002,19 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Whether it lies well on this block: all its length on dry ground and, for one with threats, by the water. */
 	private boolean liesAt(BlockPos pos, GroundRestPlace at) {
-		return atPlace(pos, at) && liesWell(Vec3.atBottomCenterOf(pos), at);
+		return atPlace(pos, at) && liesWell(Vec3.atBottomCenterOf(pos), at, CLOSE);
 	}
 
 	/** The same, where it is. */
 	private boolean liesHere() {
-		return liesWell(mob.position(), going != null ? going.at() : routine.rest().ashore().at());
+		return liesWell(mob.position(), going != null ? going.at() : routine.rest().ashore().at(), 0);
 	}
 
-	private boolean liesWell(Vec3 feet, GroundRestPlace at) {
+	/** With {@code spare} blocks round it, as it stops up to {@link #CLOSE} from the block it goes to. */
+	private boolean liesWell(Vec3 feet, GroundRestPlace at, double spare) {
 		boolean slidesIn = threats != null && (at.place() == null || at.place().equals("bank"));
 		return (!slidesIn || LyingPlace.byWater(mob, feet))
-				&& LyingPlace.way(mob, feet, LyingPlace.inland(mob, feet)) != null;
+				&& LyingPlace.way(mob, feet, LyingPlace.inland(mob, feet), spare) != null;
 	}
 
 	/** Whether a dry block is its rest's place on land, or the place of the pastime it is on its way to. */

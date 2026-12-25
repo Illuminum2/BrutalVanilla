@@ -58,18 +58,23 @@ final class LyingPlace {
 
 	/** The way nearest to {@code likes}, in degrees, in which all of it lies on dry ground at these feet; null with none. */
 	static @Nullable Float way(AnimatedMob mob, Vec3 feet, float likes) {
+		return way(mob, feet, likes, 0);
+	}
+
+	/** The same with this many blocks to spare on all sides, for one that may stop so far from these feet. */
+	static @Nullable Float way(AnimatedMob mob, Vec3 feet, float likes, double spare) {
 		for (int turn : TURNS) {
-			if (holds(mob, feet, likes + turn)) {
+			if (holds(mob, feet, likes + turn, spare)) {
 				return Mth.wrapDegrees(likes + turn);
 			}
 		}
 		return null;
 	}
 
-	/** Whether all of it is over dry ground at these feet, turned this way. */
-	static boolean holds(AnimatedMob mob, Vec3 feet, float yaw) {
-		double half = Math.max(0, mob.bodyLength() / 2 - ENDS);
-		double side = mob.getBbWidth() / 2;
+	/** Whether all of it, and {@code spare} blocks round it, is over dry ground at these feet, turned this way. */
+	private static boolean holds(AnimatedMob mob, Vec3 feet, float yaw, double spare) {
+		double half = Math.max(0, mob.bodyLength() / 2 - ENDS) + spare;
+		double side = mob.getBbWidth() / 2 + spare;
 		Vec3 ahead = Vec3.directionFromRotation(0, yaw);
 		int steps = Math.max(1, Mth.ceil(2 * half));
 		for (int i = 0; i <= steps; i++) {

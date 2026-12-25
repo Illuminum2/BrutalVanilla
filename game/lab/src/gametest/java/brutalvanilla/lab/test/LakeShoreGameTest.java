@@ -52,6 +52,21 @@ public final class LakeShoreGameTest {
 	}
 
 	@GameTest(structure = PAD, maxTicks = 90 * SECOND, padding = 32)
+	public void aCrocodileComesOutToSleep(GameTestHelper helper) {
+		comesOutToSleep(helper, Species.CROCODILE);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 90 * SECOND, padding = 32)
+	public void aSealComesOutToSleep(GameTestHelper helper) {
+		comesOutToSleep(helper, Species.GREY_SEAL);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 90 * SECOND, padding = 32)
+	public void aCapybaraComesOutToSleep(GameTestHelper helper) {
+		comesOutToSleep(helper, Species.CAPYBARA);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 90 * SECOND, padding = 32)
 	public void aHippoGrazesOnTheGround(GameTestHelper helper) {
 		lake(helper);
 		LabAnimal hippo = edge(helper, Species.COMMON_HIPPOPOTAMUS);
@@ -144,6 +159,14 @@ public final class LakeShoreGameTest {
 		lake(helper);
 		LabAnimal animal = edge(helper, species);
 		animal.automatic(setting);
+		staysDry(helper, animal, Set.of("sleep", "sit", "bask"));
+	}
+
+	/** From the water: it lies where it stopped, not where it aimed. */
+	private static void comesOutToSleep(GameTestHelper helper, EntityType<Grazer> species) {
+		lake(helper);
+		LabAnimal animal = helper.spawn(species, new Vec3(SHORE + 5.5, TOP, 12.5));
+		animal.automatic("tired");
 		staysDry(helper, animal, Set.of("sleep", "sit", "bask"));
 	}
 
