@@ -35,6 +35,8 @@ public final class WarnedOffGameTest {
 			ox.mob.drives(0, 0, false);
 			if (!ox.said("tiger at ")) {
 				ox.mob.getNavigation().stop();
+				// With its head lowered it would let the tiger walk past; any clip that claims the head stops that.
+				SpottedGameTest.keepHeadUp(ox.mob, "graze");
 			}
 		});
 		var from = new double[1];
