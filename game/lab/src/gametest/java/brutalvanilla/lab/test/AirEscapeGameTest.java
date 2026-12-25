@@ -438,24 +438,38 @@ public final class AirEscapeGameTest {
 				.thenSucceed();
 	}
 
-	/** Its plan makes do with the ground: on a flat field at night it sleeps where it is. */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
 	public void aChickenWithNoRoostSleepsOnTheGround(GameTestHelper helper) {
-		Grazer chicken = bird(helper, Species.CHICKEN);
-		var routine = new GroundRoutine(ChickenPlan.PLAN, chicken, Marks.SITE, 1);
+		sleepsOnTheGround(helper, Species.CHICKEN, ChickenPlan.PLAN, NIGHT);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	public void aCapercaillieWithNoRoostSleepsOnTheGround(GameTestHelper helper) {
+		sleepsOnTheGround(helper, Species.WESTERN_CAPERCAILLIE, CAPERCAILLIE, NIGHT);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
+	public void aTiredCapercaillieWithNoRoostSleepsOnTheGroundByDay(GameTestHelper helper) {
+		sleepsOnTheGround(helper, Species.WESTERN_CAPERCAILLIE, CAPERCAILLIE, NOON);
+	}
+
+	/** Its plan makes do with the ground: on a flat field it sleeps where it is. */
+	private static void sleepsOnTheGround(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan, long from) {
+		Grazer bird = bird(helper, type);
+		var routine = new GroundRoutine(plan, bird, Marks.SITE, 1);
 		routine.drives(0, 1, false);
-		long[] time = {NIGHT};
+		long[] time = {from};
 		helper.onEachTick(() -> routine.tick(time[0]));
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue("sleep".equals(routine.behaviour())
-						&& chicken.phase() == MobAnimation.Phase.HOLD, "not asleep: " + routine.reason()))
+						&& bird.phase() == MobAnimation.Phase.HOLD, "not asleep: " + routine.reason()))
 				.thenIdle(100)
 				.thenExecute(() -> {
 					helper.assertTrue("sleep".equals(routine.behaviour()), "got up: " + routine.reason());
 					routine.drives(0, 0, false);
 					time[0] = MORNING;
 				})
-				.thenWaitUntil(() -> helper.assertTrue(chicken.action() == null, "still asleep in the morning"))
+				.thenWaitUntil(() -> helper.assertTrue(bird.action() == null, "still asleep in the morning"))
 				.thenSucceed();
 	}
 

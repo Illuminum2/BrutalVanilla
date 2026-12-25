@@ -46,7 +46,7 @@ roost. A ledge is still only walked to.
 A plan's rest with `or_ground = true` makes do without its place: after it
 set out for one, or found none, three times (provisional, 10 to 20 seconds)
 it lies down on the ground where it is. It tries again the next time rest is
-due. The chicken, the herring gull, the chamois and ibex, the wild boar, the
+due. The chicken, the capercaillie, the herring gull, the chamois and ibex, the wild boar, the
 armadillo, the rabbit and the skunk have it: they also lie up in the open.
 The swimmers' own routine does not know it (the otter waits for its holt).
 The other birds with a roost or a ledge, the animals that sleep in a den or

@@ -104,6 +104,7 @@ steps = [
 [behaviours.sleep]
 lie = { action = "sleep" }
 at = "roost"                    # old trees with horizontal branches
+or_ground = true                # estimate: under a bush where it sees no bough to sleep on
 starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [sounds]
