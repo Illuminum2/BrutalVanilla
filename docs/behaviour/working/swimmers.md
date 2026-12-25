@@ -80,6 +80,14 @@ so they never sleep. The northern pike's `wait_and_strike` on a source is
 a feed too: its `wait` is held for the `hold` among the fish and ended by
 its `strike`, whatever `strike_within` says.
 
+## Sleep in the water
+
+One that dives and whose rest names no place on land (the green sea turtle)
+sleeps on the floor: it goes straight down and lies down once it is there,
+under a ledge too, also where that is deeper than it roams. Low on breath it wakes, comes up, and goes down again as
+long as its rest is due. Where the floor lies more than 16 blocks under it,
+it sleeps afloat, as one that does not dive does.
+
 ## Rest ashore
 
 To sleep at a bank, den or burrow it swims towards the place, climbs out
@@ -156,7 +164,7 @@ there, if its rest takes it ashore too; otherwise it waits by name. One with
 an `urge_above` (the green sea turtle's `nest`) needs no such rest: its urge
 fills over half a day in its season, as the rut's, and then comes before rest
 and food. The female swims to a `bank` in reach at night, walks up at her
-ground `walk`, digs for the hold and goes back; only then is the urge gone.
+ground `walk` (she looks for the beach from the surface, however deep she is), digs for the hold and goes back; only then is the urge gone.
 She lays no eggs. Her urge is saved with her. One that
 is `not` in the zone `water` (the walrus's `scratch`) may start once as it
 gets up on land, before it heads back. A clip with no loop plays once,

@@ -139,6 +139,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private int holdLeft, holdTotal;
 	/** The height of its feet while it feeds below the surface. */
 	private double feedY;
+	/** The same while it sleeps in the water: on the floor under it. */
+	private double bedY;
 	/** Coming up for air until it has its breath back. */
 	private boolean surfacing;
 	/** Whether it has taken its breath since it came up. */
@@ -341,6 +343,7 @@ public final class SwimDriver implements AnimalRoutine {
 			case COME -> "come";
 			case TEMPT -> "tempt";
 			case RETURN -> "back to the water";
+			case TO_BED -> "down to " + routine.rest().action().name();
 			case TO_FOOD -> "to " + routine.feed().source().name();
 			case ASHORE -> going != null && !hauling() ? "to " + going.action().name() : hauling() ? routine.rest().ashore().haulOut().name() : routine.rest().ashore().way();
 		};
@@ -574,6 +577,10 @@ public final class SwimDriver implements AnimalRoutine {
 		boolean open = noRest == null && window.openAt(dayTime);
 		double tired = noRest == null ? this.tired : 0;
 		String zone = zone();
+		if (zone.equals("deep") && (current == Choice.TO_BED || current == Choice.REST) && !routine.stayIn().contains(zone)) {
+			// The floor it sleeps on may lie deeper than it roams.
+			zone = "water";
+		}
 		boolean answers = answersThreat();
 		boolean surfaces = !answers && comesUp();
 		if (answers) {
@@ -661,6 +668,7 @@ public final class SwimDriver implements AnimalRoutine {
 			nextChoice = random.nextInt(3, 7) * SECOND;
 			return;
 		}
+		boolean toBed = current == Choice.TO_BED;
 		if (target != null) {
 			if (current == Choice.WANDER && horizontal(target) > ARRIVED && mob.tickCount < targetUntil) {
 				return;
@@ -674,6 +682,10 @@ public final class SwimDriver implements AnimalRoutine {
 					// It got nowhere, or lies across water too narrow for it: other water may be open.
 					giveUp(noWater, target);
 				}
+			}
+			if (current == Choice.TO_BED && mob.getY() > bedY + IN_BLOCK && !mob.verticalCollisionBelow
+					&& mob.tickCount < targetUntil) {
+				return;
 			}
 			if (current == Choice.TO_FOOD && !atFood(target) && eatsAt(meal)) {
 				if (mob.tickCount < targetUntil) {
@@ -740,6 +752,16 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		switch (decision.choice()) {
 			case FEED, REST -> {
+				if (decision.choice() == Choice.REST) {
+					bedY = bedY();
+					if (mob.isInWater() && !toBed && mob.getY() > bedY + IN_BLOCK) {
+						// Asleep only once it is down there.
+						current = Choice.TO_BED;
+						target = new Vec3(mob.getX(), bedY, mob.getZ());
+						targetUntil = mob.tickCount + (int) (2 * (mob.getY() - bedY) / CLIMB) + SECOND;
+						return;
+					}
+				}
 				current = decision.choice();
 				action = decision.action();
 				holdLeft = holdTotal = action.hold().sample(random);
@@ -779,7 +801,7 @@ public final class SwimDriver implements AnimalRoutine {
 				target = new Vec3(to[0], to[1], to[2]);
 				targetUntil = mob.tickCount + (int) (2 * horizontal(target) / speed * SECOND) + SECOND;
 			}
-			case FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT -> throw new IllegalStateException("the driver's own");
+			case TO_BED, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT -> throw new IllegalStateException("the driver's own");
 		}
 	}
 
@@ -874,7 +896,7 @@ public final class SwimDriver implements AnimalRoutine {
 				(place, blocks) -> false, sight -> List.of(), false, mob.form()), false)) {
 			return false;
 		}
-		shore = nearest(pos -> atPlace(pos, pastime.at()) && !inVain(noShore, pos));
+		shore = nearestOnLand(pos -> atPlace(pos, pastime.at()) && !inVain(noShore, pos));
 		if (shore == null) {
 			nextShore = mob.tickCount + LOOK_AGAIN;
 			return false;
@@ -1488,6 +1510,8 @@ public final class SwimDriver implements AnimalRoutine {
 		if (routine.dives() && !surfacing && !answering) {
 			if (current == Choice.FEED) {
 				floatY = Math.min(floatY, feedY);
+			} else if (current == Choice.TO_BED || current == Choice.REST) {
+				floatY = Math.min(floatY, bedY);
 			} else if (target != null && (current == Choice.WANDER || current == Choice.TO_FOOD
 					|| current == Choice.FOLLOW || current == Choice.COME || current == Choice.TEMPT)) {
 				floatY = Math.min(floatY, straight ? target.y : to.y);
@@ -1648,6 +1672,25 @@ public final class SwimDriver implements AnimalRoutine {
 			return water(level, pos) && eatsAt(pos) ? pos.getY() + Math.max(0, mouth * mob.bodyScale() - DIG) : mob.getY();
 		}
 		return mob.getY();
+	}
+
+	/**
+	 * The height of its feet while it sleeps in the water: one that dives lies on the floor under it, unless that is
+	 * deeper than it looks. Without a bed there it sleeps afloat.
+	 */
+	private double bedY() {
+		if (!routine.dives() || routine.rest().ashore() != null) {
+			return Double.POSITIVE_INFINITY;
+		}
+		Level level = mob.level();
+		BlockPos pos = mob.blockPosition().below();
+		for (int down = 0; down < SEARCH; down++, pos = pos.below()) {
+			var floor = level.getBlockState(pos).getCollisionShape(level, pos);
+			if (!floor.isEmpty()) {
+				return pos.getY() + floor.max(Direction.Axis.Y);
+			}
+		}
+		return Double.POSITIVE_INFINITY;
 	}
 
 	private boolean eatsAt(BlockPos pos) {
