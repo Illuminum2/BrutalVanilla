@@ -9,12 +9,15 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -169,6 +172,60 @@ public final class StoopGameTest {
 			helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace);
 			helper.assertFalse(hunt.said("something in its way"), "ran into it: " + hunt.trace);
 		});
+	}
+
+	/** Trees on the side the eagle comes from: it waits for a line that is free of them, and brushes none in its dive. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void aStoopLeavesTheTreesAside(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		RandomSource random = RandomSource.create(3);
+		for (int z = -8; z <= 8; z += 4) {
+			BlockPos at = PREY.offset(-4, 0, z);
+			helper.setBlock(at, Blocks.OAK_SAPLING);
+			BlockPos root = helper.absolutePos(at);
+			ServerLevel level = helper.getLevel();
+			TreeGrower.OAK.growTree(level, level.getChunkSource().getGenerator(), root, level.getBlockState(root), random);
+		}
+		helper.onEachTick(() -> helper.assertFalse(hunt.stoops() && hunt.above() > 1 && hunt.eagle.horizontalCollision,
+				"dived into a tree at " + helper.relativeVec(hunt.eagle.position()) + ": " + hunt.trace));
+		helper.succeedWhen(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace));
+	}
+
+	/** The marmot below a steep mountain on the side the eagle comes from: it comes down from another. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void aStoopComesFromWhereTheMountainIsNot(GameTestHelper helper) {
+		for (int x = -10; x <= -3; x++) {
+			for (int z = -10; z <= 10; z++) {
+				for (int y = 0; y < Math.min(12, -2 * x - 4); y++) {
+					helper.setBlock(PREY.offset(x, y, z), Blocks.STONE);
+				}
+			}
+		}
+		Hunt hunt = new Hunt(helper);
+		hunt.eagle.snapTo(helper.absoluteVec(new Vec3(6.5, FLOOR_Y + 13.0, 12.5)));
+		helper.onEachTick(() -> helper.assertFalse(hunt.stoops() && hunt.above() > 1 && hunt.eagle.horizontalCollision,
+				"dived into the mountain: " + hunt.trace));
+		helper.succeedWhen(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace));
+	}
+
+	/** Beams all round over the marmot let the eagle see but not pass: it hunts that one only once they are gone. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 64, skyAccess = true)
+	public void itLeavesPreyAloneThatItCannotGetAt(GameTestHelper helper) {
+		List<BlockPos> beams = new ArrayList<>();
+		for (int x = -10; x <= 10; x++) {
+			for (int z = -10; z <= 10; z++) {
+				if (Math.floorMod(x + z, 2) == 0) {
+					beams.add(PREY.offset(x, 5, z));
+				}
+			}
+		}
+		beams.forEach(at -> helper.setBlock(at, Blocks.STONE));
+		Hunt hunt = new Hunt(helper);
+		helper.startSequence()
+				.thenExecuteFor(400, () -> helper.assertFalse(hunt.stoops(), "stoops through the beams: " + hunt.trace))
+				.thenExecute(() -> beams.forEach(at -> helper.setBlock(at, Blocks.AIR)))
+				.thenWaitUntil(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace))
+				.thenSucceed();
 	}
 
 	/** The marmot runs up and down the pad: the dive follows it. */
