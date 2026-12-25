@@ -336,7 +336,7 @@ public final class HuntStatsGameTest {
 
 		Track(GameTestHelper helper, EntityType<Grazer> type, Vec3 at) {
 			mob = helper.spawnWithNoFreeWill(type, at);
-			CombatStats.apply(mob);
+			mob.asInGame();
 			health = mob.getHealth();
 			start = mob.position();
 		}
