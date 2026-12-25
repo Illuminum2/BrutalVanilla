@@ -56,11 +56,11 @@ swimmers; fliers and vanilla animals never spot).
 ## How much a bite takes
 
 `Bite` (`:kit`) is the rule for a game whose hunts should not go by its health figures. A hunter's hit takes half of its
-prey's full health, whatever its attack, and lames what survives it for 5 seconds: two bites kill. Prey of more than 5 times the
-hunter's mass loses less, down to a tenth from 10 times on (`Bite.share`): a stag (4.75 times a wolf) dies of two bites, a bison cow or a moose
-of eight or nine, so that it has time to defend itself and falls to a pack only. The hit of a full stoop takes
-all. `Strength` gives health and attack by mass. AOA uses both, the lab only where a test asks (`LabAnimal.asInGame`), as the hunt
-statistics do. All figures are provisional.
+prey's full health, whatever its attack, and lames what survives it for 5 seconds: two bites kill. Prey of more than 5
+times the hunter's mass loses less, down to a tenth from 10 times on (`Bite.share`): a stag (4.75 times a wolf) dies of
+two bites, a bison cow or a moose of eight or nine, so that it has time to defend itself and falls to a pack only. The
+hit of a full stoop takes all. `Strength` gives health and attack by mass. AOA uses both, the lab only where a test asks
+(`LabAnimal.asInGame`), as the hunt statistics do. All figures are provisional.
 
 ## The ground on its way
 
@@ -71,10 +71,10 @@ straight at its prey.
 counts when the hunter can run its last stretch and stop there, and scores by being above the prey, out of its sight,
 behind the way it looks, with no edge behind the prey that the hunter would run over; blocks and climbing on the way
 there cost it, an ambusher little and a pursuer four times as much. It leaves the straight way only for a side that is
-clearly better, goes there in up to a handful of legs, and then strikes from there. It looks again once the prey moved
-3 blocks or after 10 s, 2 s after the last look at the soonest. After 40 s of going round in one hunt, or where the path there is twice
-the straight line, it goes at its prey from where it is.
-The hunt's reason says the side ("stalks the chamois from above").
+clearly better, goes there in up to a handful of legs, and then strikes from there. It looks again once the prey moved 3
+blocks or after 10 s, 2 s after the last look at the soonest. After 40 s of going round in one hunt, or where the path
+there is twice the straight line, it goes at its prey from where it is. The hunt's reason says the side ("stalks the
+chamois from above").
 
 **Prey that fights back** is not met face to face: prey bold by 0.5 or more, of a third of the hunter's weight or more
 and armed with more than its group (`Profile.fightsBack`). Being behind it counts more than twice as much, so the
