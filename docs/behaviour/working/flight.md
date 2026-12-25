@@ -124,7 +124,9 @@ faster, and circles anew, round the way that turns it least. While it circles, t
 patch slowly grows, narrows and lets it climb and sink, by at most 0.3 of its height
 over the ground. The patches come from the
 animal's own id, so they are the same after a look away; the motion between them is the
-model's alone. A bird that has to wind up to its soaring height
+model's alone. Each spell of soaring has its area where the last one ended, but its middle no
+farther than two common circles from the bird's rest place, so it ranges over the country
+round that and comes back from a carcass farther off. A bird that has to wind up to its soaring height
 finds rising air on the way. Otherwise it blows only in a patch, by day and not in rain, under open sky, and weakly
 near the ground: there the bird beats until the air carries it.
 

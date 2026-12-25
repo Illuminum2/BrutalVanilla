@@ -78,6 +78,8 @@ public final class FlightDriver implements AnimalRoutine {
 	private static final double LOOKS_AGAIN = 8;
 	/** Blocks from its landing place beyond which it came down somewhere else. */
 	private static final double SHORT = 2.5;
+	/** The middle of its soaring lies within so many common circles of its rest place (estimate); a carcass takes it farther. */
+	private static final double RANGE = 2;
 
 	/** Where a carcass it may eat lies, null with none within {@code within} blocks of {@code from}. */
 	@FunctionalInterface
@@ -663,7 +665,7 @@ public final class FlightDriver implements AnimalRoutine {
 				}
 			}
 			case SOAR -> {
-				centre = new Vec3(mob.getX(), mob.wings().highestAround() + routine.soarHeight(), mob.getZ());
+				centre = overItsRange(mob.wings().highestAround() + routine.soarHeight());
 				soarLeft = routine.soar().time().sample(random);
 			}
 			case FLY_TO_LEDGE, GO_TO_FOOD -> {
@@ -886,6 +888,14 @@ public final class FlightDriver implements AnimalRoutine {
 
 	private static Vec3 at(Seen seen) {
 		return new Vec3(seen.x(), seen.y(), seen.z());
+	}
+
+	/** Where it soars about next: from where it is, but no farther off its rest place than its {@link #RANGE}. */
+	private Vec3 overItsRange(double height) {
+		Vec3 away = mob.position().subtract(ledge()).multiply(1, 0, 1);
+		double most = RANGE * mob.wings().soarRadius();
+		Vec3 middle = ledge().add(away.length() > most ? away.scale(most / away.length()) : away);
+		return new Vec3(middle.x, height, middle.z);
 	}
 
 	private Vec3 ledge() {

@@ -146,7 +146,7 @@ public final class FlightGameTest {
 
 	/** Hungry by day with no carcass: it takes off and goes round in circles about its soar's height up, near where it started. */
 	// Its climb takes up to 20 s, a wide circle 40 s, and it may glide over to another patch of rising air in between. Each
-	// soar of 30 s has its middle where the last one ended, up to three common circles on.
+	// soar of 30 s has its middle where the last one ended, but no farther than two common circles from its ledge.
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
 	public void soarsInCirclesByDay(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
@@ -177,6 +177,22 @@ public final class FlightGameTest {
 					helper.assertTrue(flier.driver.behaviour().equals("soar"), "chose " + flier.trace);
 				})
 				.thenSucceed();
+	}
+
+	/** Soaring far from its ledge it comes back over the country round it. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void soarsBackToItsRange(GameTestHelper helper) {
+		FlightRoutine routine = PLAN.routine();
+		FlightDriver.Plan longSoar = new FlightDriver.Plan(new FlightRoutine(
+				new FlightRoutine.Soar("soar", SOAR_HEIGHT, new GroundPlan.Duration(150 * SECOND, 150 * SECOND), 0.2),
+				routine.feed(), routine.flyTo(), routine.rest()), PLAN.times(), PLAN.soar(), PLAN.fly(), PLAN.walk());
+		// It soars up to 3.2 common circles from the middle, so without coming back it stays 4.8 off.
+		Flier flier = new Flier(helper, longSoar, ON_GROUND, 0.5, 0, DAY, 8);
+		double radius = flier.mob.wings().soarRadius();
+		helper.succeedWhen(() -> {
+			double off = Vec3.atBottomCenterOf(flier.home).subtract(flier.mob.position()).horizontalDistance();
+			helper.assertTrue(off < 4 * radius, off / radius + " circles from its ledge: " + flier.trace);
+		});
 	}
 
 	/** A wall higher than its soar on the way to its circle: it rises over it and circles, and is not held there. */
@@ -571,10 +587,24 @@ public final class FlightGameTest {
 		return new GroundPlan.Action(clip, clip, new GroundPlan.Duration(holdTicks, holdTicks));
 	}
 
+	/** Its circle reaches past the pad, where the test's own chunks end and entities stop ticking. */
+	private static void tickAround(GameTestHelper helper, int around) {
+		BlockPos low = helper.absolutePos(new BlockPos(-around, 0, -around));
+		BlockPos high = helper.absolutePos(new BlockPos(PAD_SIZE + around, 0, PAD_SIZE + around));
+		int lowX = Math.min(low.getX(), high.getX()) >> 4, highX = Math.max(low.getX(), high.getX()) >> 4;
+		int lowZ = Math.min(low.getZ(), high.getZ()) >> 4, highZ = Math.max(low.getZ(), high.getZ()) >> 4;
+		for (int cx = lowX; cx <= highX; cx++) {
+			for (int cz = lowZ; cz <= highZ; cz++) {
+				helper.getLevel().setChunkForced(cx, cz, true);
+			}
+		}
+	}
+
 	/** A parrot whose flier tick the test runs itself, at a time of day the test may change. */
 	private static final class Flier {
 		final Grazer mob;
 		final FlightDriver driver;
+		final BlockPos home;
 		/** Each change of what it does and why, with its tick, for the failure messages. */
 		final List<String> trace = new ArrayList<>();
 		long dayTime;
@@ -592,6 +622,12 @@ public final class FlightGameTest {
 		}
 
 		Flier(GameTestHelper helper, FlightDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime) {
+			this(helper, plan, at, hunger, tired, dayTime, 0);
+		}
+
+		/** @param off how many of its common circles its rest place lies off the pad's ledge */
+		Flier(GameTestHelper helper, FlightDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime,
+				double off) {
 			this.dayTime = dayTime;
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
@@ -601,21 +637,14 @@ public final class FlightGameTest {
 			for (int y = FLOOR_Y + 1; y < LEDGE.getY(); y++) {
 				helper.setBlock(LEDGE.getX(), y, LEDGE.getZ(), Blocks.STONE);
 			}
-			// Its circle reaches past the pad, where the test's own chunks end and entities stop ticking.
-			BlockPos low = helper.absolutePos(new BlockPos(-AROUND, 0, -AROUND));
-			BlockPos high = helper.absolutePos(new BlockPos(PAD_SIZE + AROUND, 0, PAD_SIZE + AROUND));
-			int lowX = Math.min(low.getX(), high.getX()) >> 4, highX = Math.max(low.getX(), high.getX()) >> 4;
-			int lowZ = Math.min(low.getZ(), high.getZ()) >> 4, highZ = Math.max(low.getZ(), high.getZ()) >> 4;
-			for (int cx = lowX; cx <= highX; cx++) {
-				for (int cz = lowZ; cz <= highZ; cz++) {
-					helper.getLevel().setChunkForced(cx, cz, true);
-				}
-			}
 			mob = helper.spawnWithNoFreeWill(Species.PARROT, at);
 			mob.manual();
+			double blocks = off * mob.wings().soarRadius();
+			tickAround(helper, AROUND + (int) blocks);
+			home = helper.absolutePos(LEDGE).offset((int) blocks, 0, 0);
 			FlightDriver.Carrion carrion = (level, from, within) ->
 					carcass != null && carcass.distanceTo(from) <= within ? carcass : null;
-			driver = new FlightDriver(plan, mob, helper.absolutePos(LEDGE), carrion, 1);
+			driver = new FlightDriver(plan, mob, home, carrion, 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {
 				boolean wasAloft = driver.where() == Where.AIR;
