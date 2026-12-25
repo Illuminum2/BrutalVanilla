@@ -1,0 +1,26 @@
+# Terrain
+
+How animals take the ground, trees and rock into account: what they read, and the planners built on it.
+
+## Reading it
+
+`brutalvanilla.terrain` (`:anim`, no Minecraft class) holds what can be told from the terrain, `WorldTerrain`
+(`:kit`, one per level) reads the world for it:
+
+| Class | Tells |
+|---|---|
+| `Terrain` | what a block is to a body (`OPEN`, `SOLID`, `WATER`, `HARM`), and a column's height with and without leaves |
+| `Sight` | whether a straight line between two points is free |
+| `Footway` | how far a straight walk gets over the ground as it lies, how much it climbs and drops, and what stops it |
+
+Nothing is stored about the terrain, so nothing can be out of date: a read goes to the game's own chunk and costs 12 to
+22 ns, a height 11 to 15 ns, with a cold cache on the build PC. What is not loaded is solid, and nothing is loaded for it.
+
+## Rules for a planner
+
+- It is plain Java on a `Terrain`, so that a unit test tries it on a made-up mountain or forest (`Land` in the tests).
+- It looks when something is decided, or every few ticks spread by the animal's id, never each tick, and it says in its
+  documentation how many blocks it reads at most.
+- It scores a handful of candidates and takes the best; it keeps to its last choice unless another is clearly better.
+- The game's path search is asked once, for the way that was chosen, never to compare ways.
+- What a species can do comes from its plan and its size. No species names, and no random number where a score will do.

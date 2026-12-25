@@ -1,0 +1,32 @@
+package brutalvanilla.terrain;
+
+/**
+ * The blocks round an animal, as cheap to read as the game's own data allow: whoever decides something from the terrain
+ * reads it here and keeps no copy, so there is nothing that can be out of date.
+ *
+ * <p>What is not loaded is {@link Stuff#SOLID}, up to the sky.
+ */
+public interface Terrain {
+	/** What a block is to an animal's body. */
+	enum Stuff {
+		/** It can be in it. */
+		OPEN,
+		/** It stops a body, and carries one. */
+		SOLID,
+		WATER,
+		/** It hurts: lava, fire, thorns. */
+		HARM
+	}
+
+	Stuff at(int x, int y, int z);
+
+	/** The height over the highest thing of a column that stops a body: ground, water, a crown, a roof. */
+	int top(int x, int z);
+
+	/** The same without leaves: the ground under a crown, but the trunk's top where it stands. */
+	int ground(int x, int z);
+
+	default boolean solid(int x, int y, int z) {
+		return at(x, y, z) == Stuff.SOLID;
+	}
+}
