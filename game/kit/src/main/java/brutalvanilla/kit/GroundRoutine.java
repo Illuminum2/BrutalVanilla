@@ -426,7 +426,7 @@ public final class GroundRoutine implements AnimalRoutine {
 				: new GroundCrossing(plan.crossing(), mob, walk.speed()).pathing();
 		water = plan.crossing() == null || plan.crossing().wander() == null ? null
 				: new GroundWaterWander(plan.crossing().wander(), mob, random);
-		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed, site);
+		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed, site, climb);
 		digger = plan.dig() == null ? null : new DigOutDriver(plan.dig(), mob, prey, site, seed);
 	}
 
@@ -2860,6 +2860,13 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** Its way to a trunk and up or down it ({@link GroundClimb}), which then owns the mob; before its threats. */
 	private boolean climbs(Phase now) {
+		if (climb.quarry() != null) {
+			if (hunter.hunts(climb.quarry())) {
+				climb.hunts();
+				return false;
+			}
+			climb.leaves();
+		}
 		boolean busy = climb.busy();
 		if (!busy && (current == plan.rest().action() || hibernating())) {
 			return false;

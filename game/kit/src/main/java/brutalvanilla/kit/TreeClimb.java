@@ -20,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -465,11 +466,19 @@ final class TreeClimb {
 	 * animal is nearer to than the threat is.
 	 */
 	@Nullable BlockPos foot(double within, @Nullable Vec3 threat) {
-		BlockPos feet = mob.blockPosition();
+		return foot(mob.blockPosition(), within, threat);
+	}
+
+	/** The same, nearest to {@code feet} and within these blocks of it. */
+	@Nullable BlockPos foot(BlockPos feet, double within, @Nullable Vec3 threat) {
 		int reach = (int) Math.ceil(within) + 1;
 		BlockPos best = null;
 		double bestDistance = within * within;
 		for (BlockPos log : BlockPos.betweenClosed(feet.offset(-reach, -LAYERS, -reach), feet.offset(reach, LAYERS, reach))) {
+			// The game keeps this height, so open ground and leaves cost no read of a block.
+			if (level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, log.getX(), log.getZ()) < log.getY() + 2) {
+				continue;
+			}
 			if (!log(log) || !log(log.above())) {
 				continue;
 			}
@@ -835,6 +844,20 @@ final class TreeClimb {
 
 	/** Each place of the crown it can get to within {@code range} blocks across of {@code home}, with the way there. */
 	Map<BlockPos, List<Place>> crown(BlockPos home, double range) {
+		return crown(home, range, place -> true);
+	}
+
+	/** The same by nothing but the thick wood: a log or leaves right beside one under its feet. */
+	Map<BlockPos, List<Place>> thickWood(BlockPos home, double range) {
+		return crown(home, range, this::thick);
+	}
+
+	private boolean thick(BlockPos feet) {
+		BlockPos under = feet.below();
+		return log(under) || Arrays.stream(Direction.values()).anyMatch(side -> log(under.relative(side)));
+	}
+
+	private Map<BlockPos, List<Place>> crown(BlockPos home, double range, Predicate<BlockPos> carriesIt) {
 		BlockPos start = feet();
 		Map<BlockPos, List<Place>> ways = new LinkedHashMap<>();
 		ways.put(start, List.of());
@@ -844,7 +867,8 @@ final class TreeClimb {
 			for (Direction side : Direction.Plane.HORIZONTAL) {
 				for (List<Place> stops : overCrown(from, side)) {
 					BlockPos to = stops.getLast().feet;
-					if (ways.containsKey(to) || Math.hypot(to.getX() - home.getX(), to.getZ() - home.getZ()) > range) {
+					if (ways.containsKey(to) || Math.hypot(to.getX() - home.getX(), to.getZ() - home.getZ()) > range
+							|| !carriesIt.test(to)) {
 						continue;
 					}
 					List<Place> way = new ArrayList<>(ways.get(from));

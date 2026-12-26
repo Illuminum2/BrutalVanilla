@@ -105,6 +105,8 @@ public final class HuntDriver {
 	/** Walks to its place before it sets the kill down where it is, and blocks from the place's centre that count as there. */
 	private static final int CARRY_TRIES = 4;
 	private static final double PLACED = 0.5;
+	/** Ticks it goes after prey that went up a tree, before it gives up. Estimate. */
+	private static final int UP_ITS_TREE = 15 * 20;
 
 	private final HuntRoutine routine;
 	private final AnimatedMob mob;
@@ -144,6 +146,10 @@ public final class HuntDriver {
 	private final MealPlace place;
 	private final KillStand stand;
 	private final HuntWay way;
+	/** Up a tree after its prey; null for one that does not climb. */
+	private final @Nullable GroundClimb climb;
+	/** Ticks its prey has been up a tree in this hunt. */
+	private int treed;
 	private int killTries;
 	/** Whether it chose where to eat this kill, the place it carries it to, and the walks it made there. */
 	private boolean decided;
@@ -180,6 +186,13 @@ public final class HuntDriver {
 	 */
 	public HuntDriver(HuntRoutine routine, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles,
 			long seed, GroundSite site) {
+		this(routine, mob, profiles, seed, site, null);
+	}
+
+	/** @param climb what takes it up a tree after its prey, null for one that does not climb */
+	HuntDriver(HuntRoutine routine, AnimatedMob mob, Function<LivingEntity, @Nullable Profile> profiles,
+			long seed, GroundSite site, @Nullable GroundClimb climb) {
+		this.climb = climb;
 		this.site = site;
 		this.routine = routine;
 		this.mob = mob;
@@ -239,7 +252,17 @@ public final class HuntDriver {
 	/** Whether its diet allows this animal as prey where it is ({@code i_can_take_it}, style/signals.toml). */
 	boolean takes(LivingEntity other) {
 		Prey seen = sense(other);
-		return seen != null && routine.refuses(seen) == null;
+		return seen != null && refuses(other, seen) == null;
+	}
+
+	/** Why its diet does not allow it, null if it does. One that climbs keeps to its prey as that goes up a tree. */
+	private @Nullable String refuses(LivingEntity other, Prey seen) {
+		return routine.refuses(other == prey && follows(seen)
+				? new Prey(seen.id(), seen.profile(), GroundSite.GROUND, seen.distance()) : seen);
+	}
+
+	private boolean follows(Prey seen) {
+		return climb != null && seen.zone().equals(ClimbRoutine.TREE);
 	}
 
 	/** Its hunt's phase, null without a hunt under way. */
@@ -526,6 +549,7 @@ public final class HuntDriver {
 		pace.reset();
 		reacts = Reaction.ticks(GroundRoutine.mass(mob), true, random.nextDouble());
 		spotted = 0;
+		treed = 0;
 		hidden = false;
 		waits = false;
 		farthest = Double.POSITIVE_INFINITY;
@@ -556,7 +580,14 @@ public final class HuntDriver {
 		if (phase == Phase.STALK) {
 			distance = way.leapTo(target);
 		}
-		if (distance <= Math.max(mob.reach(target), hunt.stalk() == null ? 0 : hunt.stalk().strikeWithin())
+		boolean up = seen != null && follows(seen);
+		treed += up ? 1 : 0;
+		if (up && phase == Phase.STALK && distance <= hunt.chase().max()) {
+			phase = Phase.CHASE;
+			reason = "after the " + name(target) + " up its tree";
+		}
+		boolean upThere = climb != null && climb.huntsUpThere();
+		if (!upThere && distance <= Math.max(mob.reach(target), hunt.stalk() == null ? 0 : hunt.stalk().strikeWithin())
 				&& (!StraightWay.safe(mob, target.position()) || phase == Phase.STALK && !way.mayLeapAt(target))) {
 			// Near, but over a ledge or lava: too far to strike, so it goes on by its path.
 			distance = Double.POSITIVE_INFINITY;
@@ -598,7 +629,8 @@ public final class HuntDriver {
 						: stalled ? NO_NEARER
 						: phase == Phase.STALK && fights && spotter != null ? "spotted by the " + spotter + ", which fights back"
 						: shutOut.refuses() != null ? shutOut.refuses()
-						: seen == null || seen.zone().equals(AIR) ? null : routine.refuses(seen), distance, inReach,
+						: treed > UP_ITS_TREE ? "after it up its tree for " + UP_ITS_TREE / 20 + " s"
+						: seen == null || seen.zone().equals(AIR) ? null : refuses(target, seen), distance, inReach,
 				playing, chased,
 				since - stalked, limit,
 				spotter));
@@ -771,6 +803,16 @@ public final class HuntDriver {
 	 * paths: a straight move would hurry out its strike, which allows no gait.
 	 */
 	private void follow(LivingEntity target, float speed) {
+		if (climb != null && (climb.huntsUpThere() || TreeClimb.up(target))) {
+			boolean on = climb.after(target) && TreeClimb.up(target);
+			if (mob.thinks()) {
+				pathless = on ? 0 : pathless + 1;
+			}
+			return;
+		}
+		if (climb != null && climb.quarry() != null) {
+			climb.leaves();
+		}
 		way.steps();
 		if (!mob.thinks() && (mob.isMoving() || !mob.getNavigation().isDone()) || !mob.onGround()) {
 			return;
