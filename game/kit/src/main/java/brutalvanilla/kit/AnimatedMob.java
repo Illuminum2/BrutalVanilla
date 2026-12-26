@@ -1300,17 +1300,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * it has taken that in ({@link Reaction}), and not before; whether it sees that hunter goes by its own senses as ever.
 	 */
 	public void rushedBy(AnimatedMob hunter) {
-		rushed(hunter, 0);
+		rushed(hunter, headUp());
 	}
 
-	/** Server: {@link #rushedBy} for a burst out of the water, which takes longer to make out. */
+	/** Server: {@link #rushedBy} for a burst out of the water, which takes as long to make out as with the head down. */
 	void rushedFromWater(AnimatedMob hunter) {
-		rushed(hunter, Reaction.FROM_WATER);
+		rushed(hunter, false);
 	}
 
-	private void rushed(AnimatedMob hunter, int longer) {
+	private void rushed(AnimatedMob hunter, boolean ready) {
 		if (startsAt == 0 && !hunter.stalks(this)) {
-			startsAt = tickCount + longer + Reaction.ticks(GroundRoutine.mass(this), headUp(), getRandom().nextDouble());
+			startsAt = tickCount + Reaction.ticks(GroundRoutine.mass(this), ready, getRandom().nextDouble());
 		}
 	}
 
