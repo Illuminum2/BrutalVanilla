@@ -208,8 +208,8 @@ not saved; after a reload the animal senses the threat afresh.
 `Escape` (`:anim`) chooses the place on the terrain and `EscapeRun` runs there. It scores 12 directions by 3 distances
 up to 16 blocks: away from every threat in sight, from where it is and where it will be in a second; on with its own
 bearing, so that it runs curves; with ways on from there, not into a dead end (a way on counts as far as it leads within
-the next 16 blocks and the animal is there before a threat, so a corner of a plateau is one); out of water, and out of
-sight. What else counts follows from the animal:
+the next 16 blocks and the animal is there before a threat, so a corner of a plateau is one); out of water, out of
+sight, and round a bush sooner than over it, as a hop costs its speed. What else counts follows from the animal:
 
 - up to 10 kg it hides: it makes for tall plants, a bush or a gap too low for its hunter, comes to rest in the middle of
   that block and stays there still while no threat sees it or comes within 2.5 blocks, 30 seconds beyond its flight's
