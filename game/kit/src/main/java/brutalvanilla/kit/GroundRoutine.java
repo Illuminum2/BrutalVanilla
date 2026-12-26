@@ -1335,7 +1335,7 @@ public final class GroundRoutine implements AnimalRoutine {
 						|| digger != null && hunger > plan.dig().dig().hungerAbove());
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastime);
-		if (choice == plan.rest().action() && climb != null && climb.beforeRest(tired)) {
+		if (choice == plan.rest().action() && climb != null && climb.beforeRest(tired, now)) {
 			dropForClimb();
 			reason = climb.reason();
 			return;
@@ -2860,7 +2860,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		boolean calm = response == null && current == null && mob.action() == null && !scavenging() && !hunting()
 				&& !fishing() && !digging() && stepsNow() == null && !hungry(now)
 				&& !wintering(seasons.apply(mob.blockPosition()));
-		boolean owns = climb.tick(threat, tired, calm);
+		boolean owns = climb.tick(threat, tired, calm, now);
 		if (owns && !busy) {
 			dropForClimb();
 		}

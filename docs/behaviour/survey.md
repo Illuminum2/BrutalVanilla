@@ -66,7 +66,7 @@ Special needs, as letters:
 | moose | bold_large_grazer | ground, shallows, water; ground, swim (no clip) | alone | browse, *water plants* | D (warn, thrust), O: wading browser |
 | musk_ox | bold_large_grazer | ground; ground | herd | grass, *lichen* | G (defensive ring) |
 | northern_pike | water_ambusher | water; swim | alone | water_catch, animal 0.01 to 2 kg (fish, ducklings) | S, O: needs a fish mob or the source; lurking among weeds |
-| ocelot | ambush_hunter | ground, tree; ground | alone | animal 0.05 to 5 kg (chickens) | C (no clip), R (vanilla trust) |
+| ocelot | ambush_hunter | ground, tree; ground | alone | animal 0.05 to 5 kg (chickens) | C, R (vanilla trust) |
 | orca | pod_hunter | water, deep; swim | pod | animal 50 to 2000 kg, water_catch | S, G, O: surfacing to breathe, breach, spyhop |
 | parrot | perching_bird | perch, air, ground; fly, perch | flock | fruit, seeds | F, P, R (tame, shoulder), D (dance to music) |
 | plains_zebra | wary_herd_grazer | ground; ground | harem herd | grass | G (stallion defends), O: no trot clip |
@@ -121,7 +121,7 @@ Special needs (a mob counts once per need):
 | F flight | pipistrelle, gull, golden_eagle, griffon_vulture, heron, parrot, capercaillie (chicken flutters, ostrich does not fly) | 7 |
 | R riding, taming, farm duties | cattle, chicken, cat, sheep, donkey, dromedary, wolf, horse, ocelot, parrot | 10 |
 | P perching | sloth (hangs), pipistrelle, golden_eagle, griffon_vulture, heron, parrot, capercaillie | 7 |
-| C climbing (tree or rock) | chamois, ibex, bear, sloth, lynx, ocelot, red_squirrel | 7 (lynx and ocelot have no clip) |
+| C climbing (tree or rock) | chamois, ibex, bear, sloth, lynx, ocelot, red_squirrel | 7 (the lynx has no clip) |
 | W fishing (`water_catch`) | bear, otter, gull, seal, heron, pike, orca | 7 |
 
 Other needs that recur: seasons (rut, hibernation, migration, nesting: at least 8 mobs), a held or

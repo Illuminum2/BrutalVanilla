@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import brutalvanilla.kit.GroundClimb;
 import brutalvanilla.kit.GroundClimb.Now;
+import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.lab.gen.BearPlan;
+import brutalvanilla.lab.gen.OcelotPlan;
 import brutalvanilla.lab.gen.RedSquirrelPlan;
 import org.junit.jupiter.api.Test;
 
@@ -19,29 +21,29 @@ class GroundClimbTest {
 
 	@Test
 	void theSquirrelClimbsStraightAfterItsFlight() {
-		assertTrue(SQUIRREL.starts(new Now(true, NONE, 0, false, false, false)).afterFlee());
-		assertNull(SQUIRREL.starts(new Now(false, NONE, 0, false, false, true)));
+		assertTrue(SQUIRREL.starts(new Now(true, NONE, 0, false, false, false, Phase.DAY)).afterFlee());
+		assertNull(SQUIRREL.starts(new Now(false, NONE, 0, false, false, true, Phase.DAY)));
 	}
 
 	@Test
 	void theSquirrelClimbsATrunkBesideItFromAThreat() {
-		var start = SQUIRREL.starts(new Now(false, 12, 0, false, false, false));
+		var start = SQUIRREL.starts(new Now(false, 12, 0, false, false, false, Phase.DAY));
 		assertEquals(2, start.trunkWithin());
 		assertTrue(start.urgent());
-		assertNull(SQUIRREL.starts(new Now(false, 12.1, 0, false, false, false)));
+		assertNull(SQUIRREL.starts(new Now(false, 12.1, 0, false, false, false, Phase.DAY)));
 	}
 
 	@Test
 	void tiredItClimbsOnlyWhenNothingElseIsWanted() {
-		assertFalse(SQUIRREL.starts(new Now(false, NONE, 0.51, false, false, true)).urgent());
-		assertNull(SQUIRREL.starts(new Now(false, NONE, 0.51, false, false, false)));
-		assertNull(SQUIRREL.starts(new Now(false, NONE, 0.5, false, false, true)));
+		assertFalse(SQUIRREL.starts(new Now(false, NONE, 0.51, false, false, true, Phase.DAY)).urgent());
+		assertNull(SQUIRREL.starts(new Now(false, NONE, 0.51, false, false, false, Phase.DAY)));
+		assertNull(SQUIRREL.starts(new Now(false, NONE, 0.5, false, false, true, Phase.DAY)));
 	}
 
 	@Test
 	void onlyTheYoungBearClimbsFromAThreat() {
-		assertTrue(BEAR.starts(new Now(false, 16, 0, false, true, false)).urgent());
-		assertNull(BEAR.starts(new Now(false, 16, 0, false, false, false)));
+		assertTrue(BEAR.starts(new Now(false, 16, 0, false, true, false, Phase.DAY)).urgent());
+		assertNull(BEAR.starts(new Now(false, 16, 0, false, false, false, Phase.DAY)));
 		assertEquals(16, BEAR.threatWithin(true));
 		assertEquals(0, BEAR.threatWithin(false), "a grown one on its way down goes on");
 	}
@@ -49,8 +51,16 @@ class GroundClimbTest {
 	@Test
 	void theBearClimbsNowAndThenWhenIdle() {
 		assertEquals(30, BEAR.minutes());
-		assertEquals(30, BEAR.starts(new Now(false, NONE, 0, true, false, true)).minutes());
-		assertNull(BEAR.starts(new Now(false, NONE, 0, true, false, false)));
-		assertNull(BEAR.starts(new Now(false, NONE, 0, false, false, true)));
+		assertEquals(30, BEAR.starts(new Now(false, NONE, 0, true, false, true, Phase.DAY)).minutes());
+		assertNull(BEAR.starts(new Now(false, NONE, 0, true, false, false, Phase.DAY)));
+		assertNull(BEAR.starts(new Now(false, NONE, 0, false, false, true, Phase.DAY)));
+	}
+
+	@Test
+	void theOcelotGoesUpATreeToRestOnlyByDay() {
+		var ocelot = OcelotPlan.PLAN.climb();
+		assertFalse(ocelot.starts(new Now(false, NONE, 0.6, false, false, true, Phase.DAY)).urgent());
+		assertNull(ocelot.starts(new Now(false, NONE, 0.6, false, false, true, Phase.NIGHT)));
+		assertTrue(ocelot.starts(new Now(false, 10, 0, false, false, false, Phase.NIGHT)).urgent());
 	}
 }

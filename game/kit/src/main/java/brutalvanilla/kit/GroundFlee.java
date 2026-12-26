@@ -10,7 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -104,7 +104,7 @@ public final class GroundFlee {
 	private Vec3 danger = Vec3.ZERO;
 	private String reason = "calm";
 	/** Where to, given what it flees from, and how long it stays there; null for a flee that only runs away. */
-	private @Nullable Function<Vec3, @Nullable BlockPos> tree;
+	private @Nullable BiFunction<@Nullable LivingEntity, Vec3, @Nullable BlockPos> tree;
 	private @Nullable Duration stay;
 	/** The middle of its group, null while alone; null itself for one that flees on its own. */
 	private @Nullable Supplier<@Nullable Vec3> group;
@@ -131,7 +131,7 @@ public final class GroundFlee {
 	}
 
 	/** It flees to the foot of this tree while it finds one, else away as before, and stays there for {@code stay}. */
-	void to(Function<Vec3, @Nullable BlockPos> tree, Duration stay) {
+	void to(BiFunction<@Nullable LivingEntity, Vec3, @Nullable BlockPos> tree, Duration stay) {
 		this.tree = tree;
 		this.stay = stay;
 	}
@@ -405,7 +405,7 @@ public final class GroundFlee {
 		if (afloat || mob.tickCount < noWayUntil) {
 			return;
 		}
-		goal = tree == null ? null : tree.apply(danger());
+		goal = tree == null ? null : tree.apply(from, danger());
 		Path path = goal == null ? null : mob.getNavigation().createPath(goal, 0);
 		if (path != null && path.canReach()) {
 			stayLeft = stay.sample(random);

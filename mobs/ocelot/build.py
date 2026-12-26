@@ -34,7 +34,7 @@ Face (front of the head, 6 wide x 5 high, top row first; E eye, P pupil, W pale,
 
 import numpy as np
 
-from brutalvanilla import gait
+from brutalvanilla import climb, gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
@@ -164,6 +164,7 @@ def build(form=None):
         animate(mob)
     for animate in (alert, pounce, attack, eat_ground, sleep):
         animate(mob, poses)
+    climb.write_clips(mob, ease=1.4, haste=2.6)     # the plan's speeds
 
     name = mob.name if form is None else f"{mob.name}_{form}"
     young = form == "young"

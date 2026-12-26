@@ -112,6 +112,7 @@ final class TreeClimb {
 
 	/** @param speed blocks per second, its {@code profile.moves.climb} gait's */
 	TreeClimb(AnimatedMob mob, float speed) {
+		mob.climbsTrees = true;
 		this.mob = mob;
 		this.speed = speed;
 	}

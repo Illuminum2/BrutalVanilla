@@ -15,6 +15,8 @@ tools = "build.py with a coding agent"
 [animations]
 walk = "Lateral four-beat walk, head level and steady, the tail held up with the tip curved forward"
 run = "A gallop: the back flexes and stretches, head low, ears back, the tail streaming behind"
+climb = "Along a tree trunk, up or head first down, flat on the bark: one leg after the other reaches ahead and grips"
+scramble = "Up a tree trunk from danger in bounds: both forelegs, then both hind legs, the ears back"
 stalk = "Low and slow on bent legs, head low and forward, the tail low with only its tip twitching"
 breathe = "Chest and rump swell and settle, quick small breaths"
 sway = "The head drifts a little to each side, nods and tilts"

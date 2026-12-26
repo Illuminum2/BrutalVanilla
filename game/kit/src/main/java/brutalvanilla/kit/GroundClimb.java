@@ -1,6 +1,8 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.kit.GroundPlan.Duration;
+import brutalvanilla.kit.GroundTime.Gate;
+import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.TreeClimb.Place;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -47,6 +49,10 @@ public final class GroundClimb {
 	 */
 	private static final double STIRS = 2, BETTER = 2;
 	private static final int ASIDE = 5, NEXT_TREE = 16;
+	/** Times its weight up to which one that climbs too comes after it wherever it climbs. Estimate. */
+	private static final double FOLLOWS = 4;
+	/** Ticks with nothing to do up there after which one that does not wander about its crown comes down. Estimate. */
+	private static final int IDLES = 60 * SECOND;
 
 	/**
 	 * The plan's climb row.
@@ -98,9 +104,16 @@ public final class GroundClimb {
 	 * @param minutes      its {@code now_and_then}, 0 without one
 	 * @param trunkWithin  its {@code place_within} a tree in blocks, infinite without one
 	 * @param young        only the young ({@code form_is})
+	 * @param time         the times of day it holds at
 	 */
 	public record Start(boolean afterFlee, double threatWithin, double tiredAbove, double minutes, double trunkWithin,
-			boolean young) {
+			boolean young, Gate time) {
+		/** At any time of day. */
+		public Start(boolean afterFlee, double threatWithin, double tiredAbove, double minutes, double trunkWithin,
+				boolean young) {
+			this(afterFlee, threatWithin, tiredAbove, minutes, trunkWithin, young, Gate.ANY);
+		}
+
 		/** It climbs from danger, whatever it is doing; otherwise only when nothing else is wanted. */
 		public boolean urgent() {
 			return afterFlee || threatWithin < Double.POSITIVE_INFINITY;
@@ -109,7 +122,7 @@ public final class GroundClimb {
 		/** Whether it holds with a trunk within {@link #trunkWithin}. */
 		boolean holds(Now now) {
 			return (!afterFlee || now.fled) && now.threat <= threatWithin && now.tired > tiredAbove
-					&& (minutes == 0 || now.due) && (!young || now.young)
+					&& (minutes == 0 || now.due) && (!young || now.young) && time.open(now.time)
 					&& (urgent() || now.calm);
 		}
 	}
@@ -122,7 +135,7 @@ public final class GroundClimb {
 	 * @param due    its {@code now_and_then} came up
 	 * @param calm   it answers no threat, does nothing and wants no food
 	 */
-	public record Now(boolean fled, double threat, double tired, boolean due, boolean young, boolean calm) {}
+	public record Now(boolean fled, double threat, double tired, boolean due, boolean young, boolean calm, Phase time) {}
 
 	private final Plan plan;
 	private final AnimatedMob mob;
@@ -148,6 +161,8 @@ public final class GroundClimb {
 	/** On its wander about the crown, and where it got up to; null until it wanders there. */
 	private boolean wanders;
 	private @Nullable BlockPos home;
+	/** The tick since which it has had nothing to do up there, below 0 while it has. */
+	private int idleFrom = -1;
 	private int nextUnder;
 	private boolean fled;
 	private boolean due;
@@ -218,9 +233,9 @@ public final class GroundClimb {
 		climb.stop();
 	}
 
-	/** Where to flee to: the foot of the nearest trunk it is nearer to than the danger, null with none. */
-	@Nullable BlockPos refuge(Vec3 danger) {
-		return climb.foot(SEARCH, danger);
+	/** Where to flee to: the foot of the nearest trunk it is nearer to than the danger, null with none or no use in it. */
+	@Nullable BlockPos refuge(@Nullable LivingEntity from, Vec3 danger) {
+		return from != null && follows(from) ? null : climb.foot(SEARCH, danger);
 	}
 
 	/**
@@ -228,8 +243,9 @@ public final class GroundClimb {
 	 *
 	 * @param threat the nearest threat sensed, null with none
 	 * @param calm   as {@link Now#calm}
+	 * @param time   as it is there now
 	 */
-	boolean tick(@Nullable LivingEntity threat, double tired, boolean calm) {
+	boolean tick(@Nullable LivingEntity threat, double tired, boolean calm, Phase time) {
 		boolean think = mob.thinks();
 		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
 		if (!climb.tick()) {
@@ -298,7 +314,7 @@ public final class GroundClimb {
 		if (mob.tickCount < nextStart || !mob.onGround() || mob.isInWater()) {
 			return false;
 		}
-		return start(new Now(after, distance, tired, due, mob.isYoung(), calm), threat);
+		return start(new Now(after, distance, tired, due, mob.isYoung(), calm, time), threat);
 	}
 
 	/** All that threatens it and that it sees now. */
@@ -397,6 +413,12 @@ public final class GroundClimb {
 		return true;
 	}
 
+	/** Whether it is no safer from that one up a tree: a climber too, and not so much heavier that thin branches stop it. */
+	private boolean follows(LivingEntity threat) {
+		return threat instanceof AnimatedMob other && other.climbsTrees()
+				&& GroundRoutine.mass(threat) <= FOLLOWS * GroundRoutine.mass(mob);
+	}
+
 	private boolean climbsAfter(LivingEntity other) {
 		return across(other.position(), mob.position()) <= NEAR && (other.onClimbable() || TreeClimb.up(other));
 	}
@@ -406,15 +428,15 @@ public final class GroundClimb {
 	}
 
 	/** About to rest where it is: up a tree first, if it climbs one when this tired and finds one. */
-	boolean beforeRest(double tired) {
+	boolean beforeRest(double tired, Phase time) {
 		return !climb.inTree() && mob.tickCount >= nextStart
-				&& start(new Now(false, Double.POSITIVE_INFINITY, tired, false, mob.isYoung(), true), null);
+				&& start(new Now(false, Double.POSITIVE_INFINITY, tired, false, mob.isYoung(), true, time), null);
 	}
 
 	/** Off to a trunk if one of its starts holds. */
 	private boolean start(Now now, @Nullable LivingEntity threat) {
 		Start start = plan.starts(now);
-		if (start == null) {
+		if (start == null || start.urgent() && threat != null && follows(threat)) {
 			return false;
 		}
 		BlockPos trunk = climb.foot(Math.min(SEARCH, start.trunkWithin()), start.urgent() && threat != null ? threat.position() : null);
@@ -495,10 +517,16 @@ public final class GroundClimb {
 
 	/**
 	 * Idle up there: on to another place of the crown, if its plan wanders there and it can get to one. Now and then that is
-	 * one under a branch, from where it climbs on to the crown at once.
+	 * one under a branch, from where it climbs on to the crown at once. One that does not wander there comes down after a while.
 	 */
 	void about() {
 		if (plan.about() == null) {
+			if (idleFrom < 0) {
+				idleFrom = mob.tickCount;
+			} else if (danger == null && mob.tickCount - idleFrom > IDLES) {
+				idleFrom = mob.tickCount;
+				down("nothing to do up there, down its tree");
+			}
 			return;
 		}
 		if (home == null) {
@@ -540,6 +568,7 @@ public final class GroundClimb {
 	}
 
 	private void go(List<Place> way, boolean down, String why) {
+		idleFrom = -1;
 		this.down = down;
 		wanders = false;
 		looks = true;
