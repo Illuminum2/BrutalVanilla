@@ -414,7 +414,7 @@ public final class ClimbGameTest {
 	 * On a wide closed crown the only way down is far off, along a trunk two logs thick: it looks for it over several
 	 * thinks, none of them dear, goes to hang there and comes back up.
 	 */
-	@GameTest(structure = PAD, maxTicks = 4000, padding = 48)
+	@GameTest(structure = PAD, maxTicks = 8000, padding = 48)
 	public void theSlothLooksOverAWideCrownInTurns(GameTestHelper helper) {
 		Walls.open(helper);
 		ground(helper);
@@ -435,6 +435,8 @@ public final class ClimbGameTest {
 		helper.onEachTick(() -> seen.add(sloth.behaviour() + ": " + sloth.reason()));
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "hang"), "does not hang: " + seen))
+				.thenExecute(() -> helper.assertTrue(cost.mostReads <= MOST_READS,
+						"read " + cost.mostReads + " blocks in one tick on its way down"))
 				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, sloth) && !sloth.isNoGravity(), "not back up: " + seen))
 				.thenExecute(() -> {
 					TickCost.forget(List.of(sloth));
