@@ -40,8 +40,9 @@ by the prey it holds does not make the hunter let go or run; one by anyone else 
 (`beaten`). A strike without a crouch has no leap and no such hit. The rest of the clip is then hurried out, so the
 finish or the chase follows at once.
 
-A hunter that has not leapt yet in its hunt also leaps out of its run, with no crouch and as fast as it runs, when that would land on the prey: from
-within `strike_within`, with the prey no more than a block above or below it (provisional). This is how a rush at prey
+A hunter that has not leapt yet in its hunt also leaps out of its run, with no crouch and as fast as it runs, when that
+would land on the prey: from within `strike_within`, with the prey no more than a block above or below it (provisional)
+and not on leaves. This is how a rush at prey
 that has noticed it may still kill. A finish is carried on by the run as well until its `hit` mark, as a hunter that
 stopped to strike would hit where its prey was. Both make for where the prey will be when they land (`Grab`).
 

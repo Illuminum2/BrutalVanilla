@@ -23,6 +23,7 @@ import java.util.Random;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -761,14 +762,14 @@ public final class HuntDriver {
 
 	/**
 	 * Whether a leap out of its run would land on its prey, for a hunter whose stalk ends in a leap and that has not leapt
-	 * yet. With no crouch it has no push up or down a slope.
+	 * yet. With no crouch it has no push up or down a slope, and it does not leap at prey out on thin branches.
 	 */
 	private boolean grabs(LivingEntity target) {
 		HuntRoutine.Stalk stalk = routine.hunt().stalk();
 		return stalk != null && !leapt && !strikesOnTheRun() && mob.onGround()
 				&& mob.distanceTo(target) <= stalk.strikeWithin() && Math.abs(target.getY() - mob.getY()) <= LEVEL
 				&& grab(target).lands(LEAP_TO, runs(), mob.reach(target))
-				&& mob.hasLineOfSight(target) && way.mayLeapAt(target);
+				&& !target.getBlockStateOn().is(BlockTags.LEAVES) && mob.hasLineOfSight(target) && way.mayLeapAt(target);
 	}
 
 	/** Its pounce without the crouch: it runs on until it leaves the ground. */
