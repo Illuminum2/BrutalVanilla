@@ -203,6 +203,8 @@ refuses a `prey_within` that is no larger than the soaring height.
 
 From the ground a bird leaps and beats hard, and climbs away at the shallow
 angle its power allows. It uses all its strength only when the goal is not below it.
+This climb away ends 6 blocks up at 1.2 times its stall speed, or at its cruise at any height; until then it hardly
+banks, so a bird that never got out of it could not turn after one that circles.
 A flushed bird springs up for the first 0.3 seconds. From a height, `Wings` looks for the edge ahead and how far
 down it goes beyond: with air enough to pull out in, the bird tips over the edge,
 falls on still wings until it has its speed, and swings up or glides on. It lands by gliding down to just above the place, then opening wings and
