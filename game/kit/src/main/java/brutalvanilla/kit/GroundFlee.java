@@ -208,7 +208,7 @@ public final class GroundFlee {
 			return false;
 		}
 		plan = run;
-		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
+		double distance = threat == null ? Double.POSITIVE_INFINITY : GroundRoutine.countsAt(threat, mob);
 		LivingEntity attacker = mob.getLastHurtByMob();
 		boolean hit = attacker != null && attacker.isAlive() && plan.starts(Double.POSITIVE_INFINITY, sinceHurt());
 		if (threat != null && plan.starts(distance, NEVER)) {

@@ -180,7 +180,8 @@ gives it half a second more for each block it has to climb.
 `dive` folds the wings and points the lift, sideways and up together, to where the path
 has to bend: nose down there is little lift, and a bank alone would hardly turn it.
 A `StoopDriver` circles at 4 blocks across for each block of height over the prey and turns in once
-its turn, leant over by no more than 35 degrees, brings it round to face the prey from 2.5. All of
+its turn, leant over by no more than 35 degrees, brings it round to face the prey from 2.5. More than half
+as high again as it should be, as over prey that lies below it, it comes down on a circle of 2 first. All of
 this goes by where the dive will meet the prey, not by where the prey is: one that runs would
 otherwise always lie too far off the line. The hunt ends when the prey is `chase.max` from where the
 prey was at the start; how far out the bird circles does not count. It tips over from level wings,

@@ -1382,6 +1382,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		this.looksRound = looksRound;
 	}
 
+	/** Whether it is one that spots stalkers, so that {@link #headUp} says when. */
+	boolean keepsLookout() {
+		return headDown != null;
+	}
+
 	/** Whether it neither eats nor sleeps. */
 	private boolean upAndAbout() {
 		return headDown != null && !headDown.getAsBoolean();

@@ -23,6 +23,7 @@ import brutalvanilla.kit.StoopDriver.Dive;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 /** The golden eagle's hunt from the air (#385), as tools/stoop_plan.py writes it, and what its dive decides. */
@@ -52,6 +53,16 @@ class StoopPlanTest {
 		assertFalse(EAGLE.mayDive(3, 4, 0, 0), "too low");
 		assertFalse(EAGLE.mayDive(height, 1.4 * height, Math.PI / 2, 0), "its prey lies to the side");
 		assertFalse(EAGLE.mayDive(height, 1.4 * height, 0, Math.toRadians(35)), "still in its turn");
+	}
+
+	@Test
+	void itMeetsPreyWhereThatRunsTo() {
+		var ahead = new Vec3(0, -3, 4);
+		assertEquals(0.5, StoopDriver.Plan.meetsIn(ahead, Vec3.ZERO, 10), 1e-9);
+		double away = StoopDriver.Plan.meetsIn(ahead, new Vec3(0, 0, 7), 12);
+		assertEquals(12 * away, ahead.add(0, 0, 7 * away).length(), 1e-9, "it is there as the prey is");
+		assertTrue(away > StoopDriver.Plan.meetsIn(ahead, new Vec3(0, 0, -7), 12), "prey that comes on is met sooner");
+		assertEquals(2.5, StoopDriver.Plan.meetsIn(ahead, new Vec3(0, 0, 13), 12), "faster prey is never met");
 	}
 
 	@Test
