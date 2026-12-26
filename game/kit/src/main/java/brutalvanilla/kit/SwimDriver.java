@@ -116,6 +116,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final int ON = 6;
 	/** Blocks of the world one look for food reads, about: down to the bed. */
 	private static final int FOOD_LOOKS = 8;
+	/** Ticks it waits for that search before it wanders on meanwhile. Provisional. */
+	private static final int WAITS = 60;
 	private static final String LOOKS = "looks for a place on land";
 	/** Longest search for water, a rest place and a column's floor, in blocks. */
 	private static final int SEARCH = PlaceSearch.REACH;
@@ -207,6 +209,7 @@ public final class SwimDriver implements AnimalRoutine {
 	private int nextMeal;
 	/** Its search for that, over the ticks; null while it does not look. */
 	private @Nullable PlaceSearch larder;
+	private int larderFrom;
 	/** Whether this way ashore has played its haul-out, and when that clip began and ends. */
 	private boolean hauled;
 	private int haulFrom, haulTo;
@@ -660,7 +663,8 @@ public final class SwimDriver implements AnimalRoutine {
 		if (searches.goOn() && current == null) {
 			nextChoice = 0;
 		}
-		if (seesFood() && (current == null || current == Choice.WANDER && comeTo == null && !lured())) {
+		if (looksForFood() && (current == null
+				|| larder.best() != null && current == Choice.WANDER && comeTo == null && !lured())) {
 			current = null;
 			nextChoice = 0;
 		}
@@ -817,8 +821,13 @@ public final class SwimDriver implements AnimalRoutine {
 			reason = LOOKS;
 			return;
 		}
+		boolean food = !preyNear && foodElsewhere(zone);
+		if (!preyNear && larder != null && mob.tickCount - larderFrom < WAITS) {
+			reason = "looks for food";
+			return;
+		}
 		Decision decision = routine.choose(hunger, tired, open, zone, preyNear ? List.of() : seen(zone), water != null,
-				place, !preyNear && foodElsewhere(zone));
+				place, food);
 		reason = preyNear ? "prey near, does not fish" : decision.reason();
 		reason = noRest == null ? reason : reason + "; " + noRest;
 		// Between two dives of one meal it is still hungry, but it has its time at the surface (the platypus chews there).
@@ -1963,7 +1972,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/**
 	 * Whether food lies elsewhere, at its own level or for one that dives also below it: the nearest, kept in {@link #meal}.
-	 * It looks around only while it seeks some, and goes on with what it does as it looks ({@link #seesFood}).
+	 * It looks around only while it seeks some, waits for that a moment and then goes on with what it does.
 	 */
 	private boolean foodElsewhere(String zone) {
 		if (mob.tickCount < nextMeal || !routine.seeksFood(hunger, zone, seen(zone))) {
@@ -1978,6 +1987,7 @@ public final class SwimDriver implements AnimalRoutine {
 			larder = new PlaceSearch(mob.blockPosition(), Math.min(routine.range(), SEARCH), dives ? (int) DEEP : 0,
 					dives ? 1 : 0, List.of(food));
 			larder.goOn();
+			larderFrom = mob.tickCount;
 		}
 		if (!larder.done()) {
 			return false;
@@ -1990,13 +2000,13 @@ public final class SwimDriver implements AnimalRoutine {
 		return meal != null;
 	}
 
-	/** Carries on its search for food; true as that finds some. */
-	private boolean seesFood() {
+	/** Carries on its search for food; true as that ends. */
+	private boolean looksForFood() {
 		if (larder == null || larder.done()) {
 			return false;
 		}
 		larder.goOn();
-		return larder.best() != null;
+		return larder.done();
 	}
 
 	private boolean atFood(Vec3 to) {

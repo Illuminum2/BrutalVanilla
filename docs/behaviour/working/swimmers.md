@@ -227,5 +227,5 @@ others only in the block above the floor, so an animal dives for them.
 
 No animal reads more than 2500 blocks in a tick (`PlaceCostGameTest`). A swimmer looks for water, a bank, a place to lie
 and food nearest first, about 300 blocks a tick (`PlaceSearch`). It waits for the first three, up to half a second. A look
-for food reads the water down to the bed and takes seconds where there is none, so it wanders on meanwhile and turns to
+for food reads the water down to the bed and takes seconds where there is none, so after three seconds it wanders on meanwhile and turns to
 the food as it finds some. On land in flight it waits for the water it looks for before it runs inland.
