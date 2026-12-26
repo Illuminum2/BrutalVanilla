@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -26,9 +28,11 @@ import net.minecraft.world.phys.Vec3;
  * Hunt statistics, not a test of anything: each repeat is one hunt of hunters against one prey on their own plans, and
  * logs one {@code HUNT|} line. {@code experiments/2026-12-animal-review/hunts.py} starts and sums up the runs.
  *
- * <p>The environment variable {@code BV_HUNTS}, {@code <hunts each>;<pairs>;<terrains>;<traced>} with comma-separated names
- * or {@code all}, chooses them, and of how many of each a {@code TRACE|} line a second is logged; {@code -PgtRepeat} must be
- * at least their product. Without it the test passes at once.
+ * <p>The environment variable {@code BV_HUNTS}, {@code <hunts each>;<pairs>;<terrains>;<traced>;<first>} with
+ * comma-separated names or {@code all}, chooses them, of how many of each a {@code TRACE|} line a second is logged, and the
+ * first hunt's number, 0 if left out; {@code -PgtRepeat} must be at least their product. Without it the test passes at once.
+ *
+ * <p>A hunt's number settles all its chances, so it can be played again, and with other plans or code from the same start.
  */
 public final class HuntStatsGameTest {
 	private static final String ARENA = "brutalvanilla-lab-test:hunt_arena";
@@ -52,6 +56,8 @@ public final class HuntStatsGameTest {
 	private static final int OVER = 5 * SECOND;
 	/** Blocks of a drop that count as a fall. */
 	private static final double FALL = 3;
+	/** Above the ids the game gives out. */
+	private static final int FIRST_ID = 1_000_000_000;
 	private static final AtomicInteger NEXT = new AtomicInteger();
 
 	/** @param start blocks from the hunters to the prey, about two thirds of the hunt's {@code within} */
@@ -104,7 +110,8 @@ public final class HuntStatsGameTest {
 			return;
 		}
 		int rep = job % each, kind = job / each;
-		var hunt = new Hunt(helper, pairs.get(kind / grounds.size()), grounds.get(kind % grounds.size()), rep,
+		int first = parts.length > 4 ? Integer.parseInt(parts[4]) : 0;
+		var hunt = new Hunt(helper, pairs.get(kind / grounds.size()), grounds.get(kind % grounds.size()), first + rep,
 				parts.length > 3 && rep < Integer.parseInt(parts[3]));
 		helper.onEachTick(hunt::tick);
 		helper.succeedWhen(() -> helper.assertTrue(hunt.over, "hunting"));
@@ -147,6 +154,8 @@ public final class HuntStatsGameTest {
 			Vec3 from = at(behind + 0.5, middle, wide);
 			Vec3 to = at(behind + apart + 0.5, middle + aside, pair.prey().getWidth());
 			build(new Random(31L * rep + 7), from, to);
+			int number = (ground.ordinal() * 100 + PAIRS.indexOf(pair)) * 10_000 + rep;
+			var chances = new Random(1_000_003L * number + 11);
 			int bank = -1;
 			if (ground == Ground.SHORE || ground == Ground.EDGE) {
 				bank = (int) Math.round(to.z) + (ground == Ground.SHORE ? 4 + rep % 5 : 1 + rep % 2);
@@ -162,13 +171,15 @@ public final class HuntStatsGameTest {
 			}
 			for (int i = 0; i < pair.hunters(); i++) {
 				double z = from.z + 3 * (i - pair.hunters() / 2);
-				var hunter = new Track(helper, pair.hunter(), new Vec3(from.x, from.y, z));
-				hunter.mob.automatic("day");
+				var hunter = new Track(helper, pair.hunter(), new Vec3(from.x, from.y, z), FIRST_ID + 8 * number + i,
+						chances);
+				hunter.mob.automatic("day", chances.nextLong());
 				hunter.mob.drives(0.9, 0, false);
 				hunters.add(hunter);
 			}
-			prey = new Track(helper, pair.prey(), to);
-			prey.mob.automatic("morning");
+			prey = new Track(helper, pair.prey(), to, FIRST_ID + 8 * number + pair.hunters(), chances);
+			prey.mob.automatic("morning", chances.nextLong());
+			prey.turn(chances.nextFloat() * 360);
 			// A seal beside the lake is tired, so that it rests ashore and does not walk straight back in.
 			if (pair.prey() == Species.GREY_SEAL && bank >= 0) {
 				prey.mob.drives(0.1, 0.9, false);
@@ -389,11 +400,25 @@ public final class HuntStatsGameTest {
 		private double peak = Double.NEGATIVE_INFINITY;
 		private float health;
 
-		Track(GameTestHelper helper, EntityType<Grazer> type, Vec3 at) {
-			mob = helper.spawnWithNoFreeWill(type, at);
+		/** Its id, UUID and chances are set before it joins the level, as its timing, build and turns come from them. */
+		Track(GameTestHelper helper, EntityType<Grazer> type, Vec3 at, int id, Random chances) {
+			mob = type.create(helper.getLevel(), EntitySpawnReason.STRUCTURE);
+			mob.setId(id);
+			mob.setUUID(new UUID(chances.nextLong(), chances.nextLong()));
+			mob.getRandom().setSeed(chances.nextLong());
+			mob.setPersistenceRequired();
+			mob.snapTo(helper.absoluteVec(at));
+			helper.getLevel().addFreshEntity(mob);
+			mob.removeFreeWill();
 			mob.asInGame();
 			health = mob.getHealth();
 			start = mob.position();
+		}
+
+		void turn(float yaw) {
+			mob.setYRot(yaw);
+			mob.setYBodyRot(yaw);
+			mob.setYHeadRot(yaw);
 		}
 
 		void tick() {

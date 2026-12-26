@@ -8,12 +8,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * A hunter's hit on its prey, still vanilla's melee hit, for a game whose animals call it from their
  * {@link AnimatedMob#doHurtTarget}. It takes a {@link #share} of the prey's full health and lames what survives it: by
  * its mass alone a lion would need five hits on a zebra that outruns it. The hit of a full stoop on prey that is not too
- * heavy for it ({@link AnimatedMob#strikesDown}) takes all of it.
+ * heavy for it ({@link AnimatedMob#strikesDown}) takes all of it. A player takes no more than the ordinary hit.
  */
 public final class Bite {
 	private static final Identifier ID = Identifier.fromNamespaceAndPath("brutalvanilla-kit", "bite");
@@ -34,6 +35,9 @@ public final class Bite {
 
 	/** Lands {@code hit}, the hunter's ordinary attack, as a bite; true if it hurt. */
 	public static boolean land(AnimatedMob hunter, LivingEntity prey, BooleanSupplier hit) {
+		if (prey instanceof Player) {
+			return hit.getAsBoolean();
+		}
 		AttributeInstance damage = hunter.getAttribute(Attributes.ATTACK_DAMAGE);
 		double share = hunter.strikesDown() ? 1
 				: share(GroundRoutine.mass(hunter), GroundRoutine.mass(prey));

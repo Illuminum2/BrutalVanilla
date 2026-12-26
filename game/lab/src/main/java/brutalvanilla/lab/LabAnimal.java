@@ -86,10 +86,14 @@ public abstract class LabAnimal extends AnimatedMob {
 	 * sets the middle of the day.
 	 */
 	public void automatic(String setting) {
+		automatic(setting, setting.equals("live") ? getUUID().getLeastSignificantBits() : 1);
+	}
+
+	/** The same with what its routine draws its chances from: every scene's animal else does the same at the same time. */
+	public void automatic(String setting, long seed) {
 		if (routine == null) {
 			stopMove();
 			cut();
-			long seed = setting.equals("live") ? getUUID().getLeastSignificantBits() : 1;
 			routine = factory.create(this, seed);
 			if (saved != null) {
 				routine.restore(saved);
