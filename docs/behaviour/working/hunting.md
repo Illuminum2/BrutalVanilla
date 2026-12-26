@@ -178,10 +178,11 @@ pursuit keeps up with prey as fast as itself and wins if that prey is spent
 before `chase_max`: a weak, young or wounded one, or one with little
 strength by nature. Rested prey with a good start gets away. One that hunts
 by ambush has only its first seconds, so its leap decides: a lion that lands on a zebra or a deer mostly has it.
-Of 48 hunts each from different starts, a pack of three wolves took a deer in 21 on the flat and 28 in a wood, three
-hyenas a zebra in 18 and 30, and three wolves an ibex in 24 on the flat, 10 below them on a mountain and none above
-them. A kill on the flat comes once the prey is spent. In a wood the prey loses its lead where trunks and low crowns
-hold it up. The aim is 30 to 45 in a hundred for a pack, 50 for ibex on the flat and 10 to 20 on a mountain.
+Of 48 hunts each from different starts, a pack of three wolves took a deer in 19 on the flat and 29 in a wood, and three
+hyenas a zebra in 10 and 29. In an earlier round, three wolves took an ibex in 24 on the flat, 13 below them on a mountain
+and none above them. A kill on the flat comes once the prey is spent. In a wood the prey loses its lead where trunks and
+low crowns hold it up. The aim is 30 to 45 in a hundred for a pack and up to 55 in a wood, 50 for ibex on the flat and 10
+to 20 on a mountain; the hyenas on the flat lie below it and both packs in a wood above it.
 
 ## Giving way to a warning
 
