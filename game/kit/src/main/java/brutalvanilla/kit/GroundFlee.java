@@ -6,6 +6,7 @@ import brutalvanilla.kit.HerdEscape.Seen;
 import brutalvanilla.terrain.Escape;
 import brutalvanilla.terrain.Escape.Point;
 import brutalvanilla.terrain.Escape.Threat;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -48,6 +49,10 @@ public final class GroundFlee {
 	private static final double AT_REFUGE = 1.5;
 	/** Ticks it stays in its shelter beyond its flight's time with the threat about. An estimate. */
 	private static final int LONGEST_STILL = 30 * SECOND;
+	/** Blocks a second towards it from which a threat comes on rather than strolls. An estimate. */
+	private static final double COMES_ON = 3;
+	/** Ticks after which one that no longer comes on, held up at a bush or by its own bite, has let up. An estimate. */
+	private static final int LETS_UP = 2 * SECOND;
 	private static final String NO_WAY = "; no way away yet";
 
 	/**
@@ -85,6 +90,9 @@ public final class GroundFlee {
 	private int noWayUntil;
 	/** What a flight of its own runs from; null in one its group started, which runs from the danger it was shown. */
 	private @Nullable LivingEntity from;
+	/** What came on last in this flight, null before the first, and when. */
+	private @Nullable LivingEntity after;
+	private int cameOn;
 	private boolean fleeing;
 	private int ran;
 	private int limit;
@@ -242,7 +250,7 @@ public final class GroundFlee {
 	}
 
 	/** All that threatens it and that it sees now, beside what it runs from. */
-	void others(List<LivingEntity> threats) {
+	public void others(List<LivingEntity> threats) {
 		others = threats;
 	}
 
@@ -265,6 +273,7 @@ public final class GroundFlee {
 
 	private void start() {
 		fleeing = true;
+		after = null;
 		ran = 0;
 		noWayUntil = 0;
 		escape.begin();
@@ -282,7 +291,10 @@ public final class GroundFlee {
 		runAway();
 	}
 
-	/** Every tick while fleeing: runs on, and ends the flight at the distance or the time. True while it flees. */
+	/**
+	 * Every tick while fleeing: runs on, and ends the flight at the distance or the time, unless one still comes on: from
+	 * that it runs on without a halt while it has the strength. True while it flees.
+	 */
 	public boolean tick() {
 		if (!fleeing) {
 			return false;
@@ -305,7 +317,19 @@ public final class GroundFlee {
 		// On its way to a shelter it goes on to it, and there it waits until the threat has gone, within reason.
 		boolean waits = !gone && escape.sheltering() && ran < limit + LONGEST_STILL
 				&& (distance < plan.threatWithin() || !escape.still());
-		if (!waits && plan.ends(distance, ran, limit)) {
+		LivingEntity on = comesOn();
+		if (on != null) {
+			after = on;
+			cameOn = mob.tickCount;
+		}
+		boolean ends = !waits && plan.ends(distance, ran, limit);
+		if (ends && !mob.spent() && after != null && nearby(after) && mob.tickCount - cameOn < LETS_UP) {
+			if (after != from) {
+				from = after;
+				reason = "now from " + name(after);
+			}
+			sensed(after);
+		} else if (ends) {
 			reason = distance == Double.POSITIVE_INFINITY ? "threat gone"
 					: distance >= plan.distance()
 							? String.format(Locale.ROOT, "%s %.1f off, beyond %s", from == null ? "danger" : name(from),
@@ -336,6 +360,22 @@ public final class GroundFlee {
 		return true;
 	}
 
+	/** The nearest of what is after it that comes on within its flight's distance, null with none. */
+	private @Nullable LivingEntity comesOn() {
+		return Stream.concat(Stream.ofNullable(from), others.stream())
+				.filter(o -> nearby(o) && comesOn(EscapeRun.threat(o), mob.position()))
+				.min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
+	}
+
+	private boolean nearby(LivingEntity threat) {
+		return threat.isAlive() && mob.distanceTo(threat) < plan.distance();
+	}
+
+	private static boolean comesOn(Threat threat, Vec3 at) {
+		Vec3 to = at.subtract(threat.x(), at.y, threat.z()).normalize();
+		return to.x * threat.wayX() + to.z * threat.wayZ() > COMES_ON;
+	}
+
 	/** Whether it leaves out what it plays as it gets to its refuge. */
 	void quiet(boolean quiet) {
 		if (refuge != null) {
@@ -347,6 +387,7 @@ public final class GroundFlee {
 	public void stop() {
 		fleeing = false;
 		from = null;
+		after = null;
 		goal = null;
 		mob.showFlight(null);
 		mob.getNavigation().stop();

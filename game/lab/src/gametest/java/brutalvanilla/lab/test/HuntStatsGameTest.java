@@ -4,6 +4,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabMod;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -329,7 +330,7 @@ public final class HuntStatsGameTest {
 			}
 			prey.tick();
 			if (traced) {
-				trace(hunters.getFirst().mob, prey.mob);
+				trace(hunters.stream().map(h -> h.mob).min(Comparator.comparingDouble(prey.mob::distanceTo)).orElseThrow(), prey.mob);
 			}
 			fled |= prey.mob.behaviour().equals("flee");
 			if (hunting && began < 0) {
@@ -351,7 +352,7 @@ public final class HuntStatsGameTest {
 			}
 		}
 
-		/** Every second, and when what one of the two does changes: the first hunter, its prey and how they stand. */
+		/** Every second, and when what one of the two does changes: the nearest hunter, the prey and how they stand. */
 		private void trace(Grazer hunter, Grazer hunted) {
 			String says = hunter.behaviour() + "/" + hunter.gait() + "/" + (hunter.action() == null ? "-" : hunter.action().name())
 					+ ": " + hunter.reason() + " | " + hunted.behaviour() + "/" + hunted.gait() + ": " + hunted.reason();
@@ -362,9 +363,14 @@ public final class HuntStatsGameTest {
 			Vec3 to = hunter.position().subtract(hunted.position());
 			double off = Math.abs(Mth.wrapDegrees(Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG - 90 - hunted.getYHeadRot()));
 			LabMod.LOGGER.info("TRACE|{}|{}|{}|{}", pair.name(), ground.name().toLowerCase(Locale.ROOT), rep,
-					String.format(Locale.ROOT, "%.1f s, %.1f off, %.1f up, %.0f deg off its head%s%s, health %.0f and %.0f | %s",
-							ticks / (double) SECOND, to.length(), to.y, off, hunted.headUp() ? " up" : " down",
-							hunted.watches(hunter) ? " watches" : "", hunter.getHealth(), hunted.getHealth(), says));
+					String.format(Locale.ROOT, "%.1f s, %.1f off, %.1f up, %.1f and %.1f blocks a second, %.0f deg off its head%s%s, "
+									+ "health %.0f and %.0f | %s",
+							ticks / (double) SECOND, to.length(), to.y, speed(hunter), speed(hunted), off,
+							hunted.headUp() ? " up" : " down", hunted.watches(hunter) ? " watches" : "", hunter.getHealth(), hunted.getHealth(), says));
+		}
+
+		private static double speed(Grazer mob) {
+			return SECOND * Math.hypot(mob.getX() - mob.xo, mob.getZ() - mob.zo);
 		}
 
 		private void end(String outcome, String reason) {
