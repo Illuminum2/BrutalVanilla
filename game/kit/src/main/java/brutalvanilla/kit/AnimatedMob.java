@@ -1374,6 +1374,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return takesIn != null && takesIn.contains(zone);
 	}
 
+	/** Server: whether it is a hunter that takes nothing on land, as an orca. */
+	boolean staysOffLand() {
+		return takesIn != null && !takesIn.contains(GroundSite.GROUND);
+	}
+
 	/** @param takesIn the zones it takes prey in, null for anywhere */
 	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm,
 			Predicate<LivingEntity> prey, @Nullable Set<String> takesIn) {

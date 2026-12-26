@@ -35,6 +35,58 @@ public final class ShoreEscapeGameTest {
 		getsAshore(helper, frog, otter);
 	}
 
+	/** Ashore from the orca it does not wait there for a bear: what comes over the land is its threat then. */
+	@GameTest(structure = PAD, maxTicks = 30 * SECOND, padding = 64)
+	public void aSealAshoreLeavesItToABear(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal seal = animal(helper, Species.GREY_SEAL, new Vec3(14.5, TOP, 9.5));
+		LabAnimal orca = animal(helper, Species.ORCA, new Vec3(3.5, TOP, 6.5));
+		orca.drives(0.9, 0, false);
+		LabAnimal[] bear = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(ashore(helper, seal), state(helper, seal)))
+				.thenIdle(SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(seal.reason().contains("orca"), "not from the orca: " + state(helper, seal));
+					bear[0] = animal(helper, Species.POLAR_BEAR, helper.relativeVec(seal.position()).add(-4, 0, 2));
+					bear[0].setTarget(seal);
+				})
+				.thenIdle(2 * SECOND)
+				.thenExecute(() -> helper.assertTrue(
+						seal.behaviour().equals("flee") && seal.reason().contains("polar_bear"),
+						"does not mind the bear: " + state(helper, seal)))
+				.thenSucceed();
+	}
+
+	/** Bitten where it lies ashore it goes farther up the land, not back in to the orca. */
+	@GameTest(structure = PAD, maxTicks = 30 * SECOND, padding = 64)
+	public void aSealBittenAshoreGoesFartherUp(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal seal = animal(helper, Species.GREY_SEAL, new Vec3(14.5, TOP, 9.5));
+		LabAnimal orca = animal(helper, Species.ORCA, new Vec3(3.5, TOP, 6.5));
+		orca.drives(0.9, 0, false);
+		double[] from = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(ashore(helper, seal), state(helper, seal)))
+				.thenIdle(SECOND)
+				.thenExecute(() -> {
+					from[0] = helper.relativeVec(seal.position()).z;
+					seal.hurtServer(helper.getLevel(), seal.damageSources().mobAttack(orca), 1);
+				})
+				.thenIdle(3 * SECOND)
+				.thenExecute(() -> helper.assertTrue(helper.relativeVec(seal.position()).z > from[0] + 1,
+						"stays, from " + from[0] + ": " + state(helper, seal)))
+				.thenSucceed();
+	}
+
+	private static boolean ashore(GameTestHelper helper, LabAnimal seal) {
+		return seal.onGround() && !seal.isInWater() && helper.relativeVec(seal.position()).z > OUT_OF_REACH;
+	}
+
+	private static String state(GameTestHelper helper, LabAnimal animal) {
+		return "at " + helper.relativeVec(animal.position()) + ", " + animal.behaviour() + ": " + animal.reason();
+	}
+
 	/** It flees, is out of reach within the time and stays there for a while. A bite on the way is fair. */
 	private static void getsAshore(GameTestHelper helper, LabAnimal prey, LabAnimal hunter) {
 		hunter.drives(0.9, 0, false);
