@@ -277,13 +277,14 @@ public final class GroundFlee {
 		ran = 0;
 		noWayUntil = 0;
 		escape.begin();
+		escape.followed = followed();
 		limit = plan.time().sample(random);
 		mob.stopMove();
 		if (mob.action() != null) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		}
 		if (refuge != null) {
-			refuge.begin();
+			refuge.begin(escape.followed);
 			if (refuge.tick(danger())) {
 				return;
 			}
@@ -300,6 +301,10 @@ public final class GroundFlee {
 			return false;
 		}
 		ran++;
+		if (refuge != null && !escape.followed && mob.thinks() && followed()) {
+			escape.followed = true;
+			refuge.followed();
+		}
 		if (refuge != null && refuge.tick(danger())) {
 			String over = refuge.over();
 			if (over != null) {
@@ -365,6 +370,12 @@ public final class GroundFlee {
 		return Stream.concat(Stream.ofNullable(from), others.stream())
 				.filter(o -> nearby(o) && comesOn(EscapeRun.threat(o), mob.position()))
 				.min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
+	}
+
+	/** Whether one of what is after it takes prey in the water. */
+	private boolean followed() {
+		return Stream.concat(Stream.ofNullable(from), others.stream())
+				.anyMatch(o -> nearby(o) && o instanceof AnimatedMob hunter && hunter.takesIn(GroundRefuge.Plan.WATER));
 	}
 
 	private boolean nearby(LivingEntity threat) {

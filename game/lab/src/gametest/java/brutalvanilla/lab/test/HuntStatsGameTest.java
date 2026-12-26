@@ -71,13 +71,18 @@ public final class HuntStatsGameTest {
 
 	/**
 	 * SHORE and EDGE have a lake beside the prey, which starts 4 to 8 or 1 to 2 blocks from it. The two of ROCK are slopes
-	 * under rock in steps of two blocks, up which only the sure-footed get. WATER is one pool, wall to wall.
+	 * under rock in steps of two blocks, up which only the sure-footed get. WATER is one pool, wall to wall; WATER_SHORE and
+	 * WATER_BANK have land beside the prey, 10 to 15 or 3 to 5 blocks from it and level with the water.
 	 */
 	private enum Ground {
-		FLAT, PREY_ABOVE, PREY_BELOW, WOOD, SHORE, EDGE, ROCK_PREY_ABOVE, ROCK_PREY_BELOW, WATER;
+		FLAT, PREY_ABOVE, PREY_BELOW, WOOD, SHORE, EDGE, ROCK_PREY_ABOVE, ROCK_PREY_BELOW, WATER, WATER_SHORE, WATER_BANK;
 
 		boolean slopes() {
-			return this != FLAT && this != WOOD && this != SHORE && this != EDGE && this != WATER;
+			return this != FLAT && this != WOOD && this != SHORE && this != EDGE && !pool();
+		}
+
+		boolean pool() {
+			return this == WATER || this == WATER_SHORE || this == WATER_BANK;
 		}
 	}
 
@@ -104,7 +109,7 @@ public final class HuntStatsGameTest {
 			new Pair("cat_squirrel", Species.DOMESTIC_CAT, 1, Species.RED_SQUIRREL, 11),
 			new Pair("ocelot_rabbit", Species.OCELOT, 1, Species.EUROPEAN_RABBIT, 16),
 			new Pair("otter_frog", Species.EURASIAN_OTTER, 1, Species.COMMON_FROG, 8),
-			new Pair("seal_platypus", Species.GREY_SEAL, 1, Species.PLATYPUS, 21),
+			new Pair("seal_platypus", Species.GREY_SEAL, 1, Species.PLATYPUS, 11),
 			new Pair("orcas_seal", Species.ORCA, 2, Species.GREY_SEAL, 21));
 
 	@GameTest(structure = ARENA, maxTicks = CAP + SECOND, padding = PADDING, skyAccess = true)
@@ -174,7 +179,7 @@ public final class HuntStatsGameTest {
 			build(new Random(31L * rep + 7), from, to);
 			int number = (ground.ordinal() * 100 + PAIRS.indexOf(pair)) * 10_000 + rep;
 			var chances = new Random(1_000_003L * number + 11);
-			if (ground == Ground.WATER) {
+			if (ground.pool()) {
 				from = from.add(0, AFLOAT, 0);
 				to = to.add(0, AFLOAT, 0);
 			}
@@ -192,6 +197,10 @@ public final class HuntStatsGameTest {
 				if (pair.hunter() == Species.CROCODILE) {
 					from = new Vec3(to.x - 3, FLOOR_Y + 0.2, bank + 1.5);
 				}
+			}
+			// So near the bank the hunter would else start inside it.
+			if (ground == Ground.WATER_BANK) {
+				from = new Vec3(from.x, from.y, Math.min(from.z, to.z));
 			}
 			for (int i = 0; i < pair.hunters(); i++) {
 				double z = from.z + 3 * (i - pair.hunters() / 2);
@@ -233,6 +242,11 @@ public final class HuntStatsGameTest {
 		}
 
 		private void build(Random random, Vec3 from, Vec3 to) {
+			int shore = switch (ground) {
+				case WATER_SHORE -> (int) Math.floor(to.z) + 10 + rep % 6;
+				case WATER_BANK -> (int) Math.floor(to.z) + 3 + rep % 3;
+				default -> WIDTH;
+			};
 			for (int x = -1; x <= length; x++) {
 				for (int z = -1; z <= WIDTH; z++) {
 					int y = FLOOR_Y + height(x);
@@ -243,8 +257,8 @@ public final class HuntStatsGameTest {
 					} else {
 						set(x, y - 1, z, Blocks.DIRT.defaultBlockState());
 						set(x, y, z, Blocks.GRASS_BLOCK.defaultBlockState());
-						for (int up = 1; ground == Ground.WATER && up <= DEEP; up++) {
-							set(x, y + up, z, Blocks.WATER.defaultBlockState());
+						for (int up = 1; ground.pool() && up <= DEEP; up++) {
+							set(x, y + up, z, (z < shore ? Blocks.WATER : Blocks.GRASS_BLOCK).defaultBlockState());
 						}
 					}
 				}

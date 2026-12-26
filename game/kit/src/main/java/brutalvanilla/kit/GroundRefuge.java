@@ -128,9 +128,13 @@ public final class GroundRefuge {
 		return hiding() ? "hiding in its " + plan.name() : "going to its " + plan.name();
 	}
 
-	/** A flight starts: with its {@code leave} action first, unless it is in its refuge already. */
-	void begin() {
-		avoid = flushed;
+	/**
+	 * A flight starts: with its {@code leave} action first, unless it is in its refuge already.
+	 *
+	 * @param followed whether what it flees takes prey in the water, which is then no refuge
+	 */
+	void begin(boolean followed) {
+		avoid = flushed || followed && inWater();
 		flushed = false;
 		tries = 0;
 		soughtOut = false;
@@ -223,6 +227,14 @@ public final class GroundRefuge {
 		}
 		state = go(danger) ? State.GOING : State.NONE;
 		return state == State.GOING;
+	}
+
+	/** What it flees now takes prey in the water: from a refuge there it runs on, and goes to none in this flight. */
+	void followed() {
+		if (inWater() && !avoid) {
+			avoid = true;
+			state = State.NONE;
+		}
 	}
 
 	/** Why its hiding is over, null while it is not: its {@code stay} has passed, or something hit it there. */

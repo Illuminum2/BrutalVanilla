@@ -57,6 +57,8 @@ final class EscapeRun {
 	private final AnimatedMob mob;
 	private final boolean sureFooted;
 	private final boolean swims;
+	/** Whether what it flees takes prey in the water, which is then no refuge. */
+	boolean followed;
 	private @Nullable Escape to;
 	private int planned = -EVERY;
 	private int jinked = -JINKS;
@@ -283,7 +285,7 @@ final class EscapeRun {
 
 	/** How this animal flees. */
 	Kind kind(double distance, boolean grouped) {
-		return kind(mob, distance, grouped, sureFooted, swims);
+		return kind(mob, distance, grouped, sureFooted, swims && !followed);
 	}
 
 	/** How any animal flees, of which it is known whether rock or water is its refuge. */

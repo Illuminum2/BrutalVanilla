@@ -255,7 +255,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable Predicate<LivingEntity> prey;
-	private @Nullable Predicate<LivingEntity> reached;
+	private @Nullable Set<String> takesIn;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	/** Whom it left its last kill to, and which one that was. */
@@ -1361,16 +1361,27 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * never on land, and that does not hunt it either. One that does not hunt by a drive of the kit may.
 	 */
 	boolean mayGetAt(LivingEntity other) {
-		return reached == null || getTarget() == other || reached.test(other);
+		return getTarget() == other || mayGetAt(other.position());
 	}
 
+	/** Server: whether it takes prey there or right beside there. One that does not hunt by a drive of the kit may. */
+	boolean mayGetAt(Vec3 at) {
+		return takesIn == null || Wading.beside(this, at, takesIn);
+	}
+
+	/** Server: whether it is a hunter that takes prey in this zone, as an otter does in the water. */
+	boolean takesIn(String zone) {
+		return takesIn != null && takesIn.contains(zone);
+	}
+
+	/** @param takesIn the zones it takes prey in, null for anywhere */
 	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm,
-			Predicate<LivingEntity> prey, Predicate<LivingEntity> reached) {
+			Predicate<LivingEntity> prey, @Nullable Set<String> takesIn) {
 		this.stalking = stalking;
 		this.charging = charging;
 		this.calm = calm;
 		this.prey = prey;
-		this.reached = reached;
+		this.takesIn = takesIn;
 	}
 
 	/** Server: whether {@code other} does not notice its stalk: it holds still, or creeps where {@code other} does not look. */
