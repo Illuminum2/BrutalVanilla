@@ -40,8 +40,13 @@ final class HeadTurns {
 			left = (down ? DOWN : UP).sample(random);
 		}
 		if (down() && !sleeps()) {
-			mob.getLookControl().setLookAt(mob.position().add(mob.heading().scale(mob.getBbWidth())));
+			lower();
 		}
+	}
+
+	/** Its look at the ground before it, for this tick. */
+	void lower() {
+		mob.getLookControl().setLookAt(mob.position().add(mob.heading().scale(mob.getBbWidth())));
 	}
 
 	/** Whether it is its turn to lower its head, though its clip or its way may keep it up. */

@@ -70,8 +70,10 @@ public final class StrikeDriver {
 	private int nextLook;
 	/** Where it carries its catch to. */
 	private @Nullable BlockPos bank;
-	/** Its search for that place, spread over ticks: it stands with its catch meanwhile. */
+	/** Its search for that place, spread over ticks: it stays with its catch meanwhile. */
 	private @Nullable PlaceSearch banks;
+	/** When it looks no longer for one and eats where it is. */
+	private int banksUntil;
 	private boolean carries;
 	private String reason = "settling";
 
@@ -228,6 +230,7 @@ public final class StrikeDriver {
 	private void takeCatch() {
 		carries = true;
 		mob.carryCatch(CATCH);
+		banksUntil = mob.tickCount + SECOND;
 		banks = new PlaceSearch(mob.blockPosition(), range, BANK_LAYERS, BANK_LAYERS, List.of(new PlaceSearch.Pass(
 				pos -> Wading.stands(mob.level(), pos), pos -> true, pos -> true, BANK_LOOKS)));
 	}
@@ -254,7 +257,7 @@ public final class StrikeDriver {
 	private void carry() {
 		if (banks != null) {
 			banks.goOn();
-			if (!banks.done()) {
+			if (!banks.done() && mob.tickCount < banksUntil) {
 				return;
 			}
 			setOut(banks.best());

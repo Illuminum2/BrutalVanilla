@@ -139,6 +139,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final int PLACE_TRIES = 6;
 	/** Strolls in a row that only a drop it could not climb back leads to, before it takes one rather than stay there. */
 	private static final int DROP_TRIES = 8;
+	/** The share of its stroll's speed at which it goes while it looks for food. Provisional. */
+	private static final float SEEKS = 0.6F;
 	/** Times it sets out for its rest place, or finds none, before the ground will do where its plan allows that. */
 	private static final int REST_TRIES = 3;
 	/**
@@ -260,6 +262,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private int foeAt;
 	/** A young one that went to food its parent is not at: it eats there before it goes back to that one. */
 	private boolean foraging;
+	/** Its search for food goes on, after the first moment on a slow stroll with its head low. */
+	private boolean seeking;
 	/** The hunter it drives off a young one of its group, null with none. */
 	private @Nullable Raid raid;
 	/** It found no way to such a hunter: until then it answers none. */
@@ -768,6 +772,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		mob.getNavigation().stop();
 		mob.stopMove();
 		stepping = false;
+		seeking = false;
 		serving = null;
 		mob.cut();
 		mob.earTarget(null);
@@ -1100,6 +1105,9 @@ public final class GroundRoutine implements AnimalRoutine {
 			mob.getLookControl().setLookAt(lookAt);
 		}
 		turns.tick(lookTicks == 0 && response == null && !hunting() && !headDown() && !onWatch());
+		if (seeksOnFoot()) {
+			turns.lower();
+		}
 		hunger = clock.hunger(hunger);
 		tired = clock.tired(tired, current == plan.rest().action() && mob.isHeld()
 				&& mob.phase() == MobAnimation.Phase.HOLD, holdLeft);
@@ -1266,8 +1274,13 @@ public final class GroundRoutine implements AnimalRoutine {
 			} else if (!walking()) {
 				reason = "waiting to land";
 			}
+			if (seeking && !searches.looking()) {
+				nextChoice = 1;    // it knows of its food: as soon as it is down
+			}
 			return;
 		}
+		boolean sought = seeking;
+		seeking = false;
 		if (hibernate(seasons.apply(mob.blockPosition()))) {
 			return;
 		}
@@ -1289,8 +1302,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (regroup(now)) {
 			return;
 		}
-		// Before anything its home bounds; the scan is costly, so only when it may walk again.
-		if (nextWalk <= 0 && !walking()) {
+		// Before anything its home bounds; the scan is costly, so only when it may walk again or while it goes on.
+		if (nextWalk <= 0 && !walking() || searches.has(homeSearch())) {
 			findHome();
 		}
 		for (GroundPlan.Feed f : plan.feeds()) {
@@ -1425,20 +1438,27 @@ public final class GroundRoutine implements AnimalRoutine {
 			} else {
 				mob.play(choice.clip());	// a pastime with no loop to hold: once (the moose's shake)
 			}
-		} else if (!walking() && nextWalk <= 0) {
+		} else if (sought && walking() && searches.looking()) {
+			seeking = true;
+		} else if (sought || !walking() && nextWalk <= 0) {
 			if (climb != null && climb.inTree() && staysInTree(now)) {
 				return;
 			}
 			endStep();
+			if (sought) {
+				// The navigation would take the path it is on for one to its food.
+				mob.getNavigation().stop();
+				nextWalk = 0;
+			}
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && restsFirst;
 			boolean toRest = restFirst && toRestPlace();
 			noBed |= restFirst && !toRest;
-			if (searches.looking()) {
+			if (toRest && searches.looking()) {
 				return;
 			}
 			// With no rest place to go to, it hunts rather than starve.
-			boolean goes = toRest || restFirst && (toRoost() || startsHunt() || startsDig()) || toFood(now)
+			boolean goes = toRest || restFirst && (toRoost() || startsHunt() || startsDig()) || toFood(now, sought)
 					|| restElsewhere && !restFirst && toRestPlace() || toGoing() || toWater();
 			// While it still looks for food this think comes again, and counts then.
 			restTries += restFirst && !searches.looking() ? 1 : 0;
@@ -2386,9 +2406,13 @@ public final class GroundRoutine implements AnimalRoutine {
 		return current != null && plan.pastimes().stream().anyMatch(p -> p.watch() && p.action() == current);
 	}
 
-	/** Eating or asleep: it sees no hunter that stalks. */
+	private boolean seeksOnFoot() {
+		return seeking && walking() && response == null;
+	}
+
+	/** Eating, asleep or its nose to the ground for food: it sees no hunter that stalks. */
 	private boolean headDown() {
-		return feeding() || current != null && current == plan.rest().action() || hibernating();
+		return seeksOnFoot() || feeding() || current != null && current == plan.rest().action() || hibernating();
 	}
 
 	/**
@@ -3429,16 +3453,9 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** The nearest member of its group in sight, null with none. */
 	private @Nullable AnimatedMob nearestMember(double sight) {
-		AnimatedMob nearest = null;
-		double best = sight;
-		for (AnimatedMob other : members(sight)) {
-			double d = mob.distanceTo(other);
-			if (d <= best && mob.hasLineOfSight(other)) {
-				nearest = other;
-				best = d;
-			}
-		}
-		return nearest;
+		// The nearest first: a line of sight reads every block on its way.
+		return members(sight).stream().sorted(Comparator.comparingDouble(mob::distanceTo)).filter(mob::hasLineOfSight)
+				.findFirst().orElse(null);
 	}
 
 	/** Whether it may take this feed now as far as its {@code now_and_then} and the place it needs near go. */
@@ -3579,9 +3596,13 @@ public final class GroundRoutine implements AnimalRoutine {
 			return;
 		}
 		homePlace = null;
-		// Its own key: a rest at the same kind of place is searched round its home, not round where it started.
-		homePlace = search(List.of("home", at), new PlaceSearch.Pass(pos -> at.passes(site.place(mob.level(), pos)),
+		homePlace = search(homeSearch(), new PlaceSearch.Pass(pos -> at.passes(site.place(mob.level(), pos)),
 				pos -> true, pos -> true), spawn, plan.wander().radius(), 0).good();
+	}
+
+	/** Its own key: a rest at the same kind of place is searched round its home, not round where it started. */
+	private Object homeSearch() {
+		return List.of("home", plan.wander().home());
 	}
 
 	/**
@@ -3683,7 +3704,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private PlaceSearch search(Object what, PlaceSearch.Pass pass, BlockPos home, double radius, int up) {
 		boolean waits = mob.tickCount < missedUntil.getOrDefault(what, 0);
 		int layers = placeLayers(up);
-		PlaceSearch search = searches.of(what, mob.blockPosition(), () -> new PlaceSearch(mob.blockPosition(),
+		PlaceSearch search = searches.kept(what, () -> new PlaceSearch(mob.blockPosition(),
 				Double.POSITIVE_INFINITY, layers, layers, waits ? List.of() : List.of(new PlaceSearch.Pass(
 						inReach(mob.blockPosition(), home, radius, up).and(pass.likely()), pass.place(), pass.good(),
 						pass.looks()))));
@@ -3760,9 +3781,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * eat, of several such feeds the one {@link #worthTheWay} takes, and eats on arrival. With no way to any food of
 	 * that feed it goes for the next feed's. False as for its rest place. {@link #carcass} looks for carrion (#450).
 	 * A feed with a range looks that far from its home, one without as far as its wander does. The search is spread over
-	 * ticks: it stands until those of the feeds it asks for are done.
+	 * ticks: one that {@code sought} at its last think strolls slowly, its head low, until those of the feeds it asks for
+	 * are done; a short search ends before it would set out.
 	 */
-	private boolean toFood(Phase now) {
+	private boolean toFood(Phase now, boolean sought) {
 		foraging = false;
 		Season season = seasons.apply(mob.blockPosition());
 		int feeds = Math.max(1, (int) plan.feeds().stream().filter(f -> hunger > f.hungerAbove() && f.when().open(now)
@@ -3782,9 +3804,8 @@ public final class GroundRoutine implements AnimalRoutine {
 				return Optional.ofNullable(search.best());
 			});
 			if (!looks.isEmpty()) {
-				reason = "hungry, looks for " + looks.stream().map(f -> f.source().name()).distinct().sorted()
-						.collect(Collectors.joining(" and "));
-				foraging = mob.parent() != null;
+				seek(now, sought, looks.stream().map(f -> f.source().name()).distinct().sorted()
+						.collect(Collectors.joining(" and ")));
 				return true;
 			}
 			if (meal == null) {
@@ -3803,10 +3824,23 @@ public final class GroundRoutine implements AnimalRoutine {
 				return search.done() ? search.all().filter(pos -> grows(meal, pos)) : null;
 			}, "hungry, going to its " + meal.source().name())) {
 				foraging = mob.parent() != null;
+				if (!search.done()) {
+					seek(now, sought, meal.source().name());
+				}
 				return true;
 			}
 			tried.add(meal);
 		}
+	}
+
+	/** Looks for that food, on a slow stroll once it {@code sought} it before. */
+	private void seek(Phase now, boolean sought, String food) {
+		foraging = mob.parent() != null;
+		seeking = true;
+		if (sought) {
+			wander(now);
+		}
+		reason = "hungry, looks for " + food;
 	}
 
 	/** Whether a young one with a parent may go there to eat: near enough to that one. */
@@ -3996,7 +4030,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * lets it stroll on near its home, whatever it eats: it is not looking for food. Where the site keeps strolls level,
 	 * it may only leave ground it would not stroll on, as a roost, for some one block lower: a way down alone would lead
 	 * it downhill for good (#385). Where the site lets them climb, they lead up as readily as down ({@link #slopeAt}).
-	 * Outside its wander's time of day it stays where it is (#447).
+	 * Outside its wander's time of day it stays where it is (#447), unless it is {@link #seeking}.
 	 */
 	private void wander(Phase now) {
 		nextWalk = random.nextInt(3, 7) * SECOND;
@@ -4007,7 +4041,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			spawn = mob.blockPosition();
 		}
 		roaming = walk != plan.wander();
-		if (walk == plan.wander() && !plan.wanders(now)) {
+		if (walk == plan.wander() && !seeking && !plan.wanders(now)) {
 			reason = "not its time to " + walk.name();
 			return;
 		}
@@ -4057,7 +4091,7 @@ public final class GroundRoutine implements AnimalRoutine {
 				return;
 			}
 			dropsRefused = 0;
-			if (mob.getNavigation().moveTo(path, mob.speedModifier(walk.speed()))) {
+			if (mob.getNavigation().moveTo(path, mob.speedModifier(walk.speed() * (seeking ? SEEKS : 1)))) {
 				walkLeft = 15 * SECOND;
 				reason = "wandering";
 			} else {

@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class PlaceCostGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
-	private static final int MANY = 30, PACK = 8, SECOND = 20, ROUND = 15 * SECOND;
+	private static final int MANY = 30, SECOND = 20, ROUND = 15 * SECOND;
 	private static final boolean TIMED = System.getenv("BV_COST") != null;
 	private static final int ROUNDS = TIMED ? 12 : 1, TICKS = ROUNDS * ROUND + 5 * SECOND;
 	/** Blocks one animal may read in a tick, whatever it looks for. */
@@ -142,11 +142,10 @@ public final class PlaceCostGameTest {
 		measure(helper, Species.LION, -5, TOP + 1, HUNGRY, "lions, no food");
 	}
 
-	/** A pack, not thirty: each looks at every other for the hunt, and that count is not one of a search. */
 	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
-	public void aWolfPackFindsNoFood(GameTestHelper helper) {
+	public void thirtyWolvesFindNoFood(GameTestHelper helper) {
 		shore(helper);
-		measure(helper, Species.GREY_WOLF, PACK, -5, TOP + 1, HUNGRY, "wolves, no food");
+		measure(helper, Species.GREY_WOLF, -5, TOP + 1, HUNGRY, "wolves, no food");
 	}
 
 	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
@@ -168,7 +167,9 @@ public final class PlaceCostGameTest {
 		cat.automatic("day");
 		helper.spawnWithNoFreeWill(Species.RED_SQUIRREL, new Vec3(-7.5, TOP + 1, 0.5));
 		TickCost cost = TickCost.watch(cat);
+		int[] looks = {0};
 		helper.onEachTick(() -> {
+			looks[0] += cat.reason().startsWith("looks for its") ? 1 : 0;
 			if (!cat.behaviour().equals("eat_kill")) {
 				cat.drives(0.9, 0, false);
 			}
@@ -179,6 +180,7 @@ public final class PlaceCostGameTest {
 				.thenExecuteAfter(SECOND, () -> {
 					System.out.printf("COST cat, no cover for its kill: %d blocks read in one tick at most%n", cost.mostReads);
 					TickCost.forget(List.of(cat));
+					helper.assertTrue(looks[0] > 0 && looks[0] <= SECOND, "looked for cover for " + looks[0] + " ticks");
 					helper.assertTrue(cost.mostReads <= MOST_READS, "read " + cost.mostReads + " blocks in one tick");
 				})
 				.thenSucceed();
@@ -205,19 +207,14 @@ public final class PlaceCostGameTest {
 		measure(helper, species, from, from > 0 ? TOP : TOP + 1, TIRED, what);
 	}
 
-	private static void measure(GameTestHelper helper, EntityType<Grazer> species, int from, int y, Drives drives,
-			String what) {
-		measure(helper, species, MANY, from, y, drives, what);
-	}
-
 	/** Two rows of them along the shore, put back with these drives at the start of each round. */
-	private static void measure(GameTestHelper helper, EntityType<Grazer> species, int many, int from, int y, Drives drives,
+	private static void measure(GameTestHelper helper, EntityType<Grazer> species, int from, int y, Drives drives,
 			String what) {
 		List<LabAnimal> herd = new ArrayList<>();
 		List<Vec3> starts = new ArrayList<>();
 		List<TickCost> costs = new ArrayList<>();
-		for (int i = 0; i < many; i++) {
-			Vec3 start = new Vec3(from + 0.5 + i % 2 * 3, y, (i / 2 - many / 4) * 2.5 + 0.5);
+		for (int i = 0; i < MANY; i++) {
+			Vec3 start = new Vec3(from + 0.5 + i % 2 * 3, y, (i / 2 - MANY / 4) * 2.5 + 0.5);
 			LabAnimal animal = helper.spawn(species, start);
 			animal.automatic(drives.day);
 			herd.add(animal);
@@ -230,7 +227,7 @@ public final class PlaceCostGameTest {
 		helper.onEachTick(() -> {
 			int tick = ticks[0]++;
 			if (tick % ROUND == 0) {
-				for (int i = 0; i < many; i++) {
+				for (int i = 0; i < MANY; i++) {
 					herd.get(i).setPos(starts.get(i));
 					herd.get(i).drives(drives.hunger, drives.tired, false);
 				}
