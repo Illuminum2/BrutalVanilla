@@ -27,9 +27,9 @@ final class EdgeWait {
 		this.random = random;
 	}
 
-	/** Whether it now waits for prey it did not get: only for one in the water or at its edge. */
+	/** Whether it now waits for prey it did not get: only for one in the water, not for one on land at its edge. */
 	boolean starts(LivingEntity target) {
-		if (!target.isAlive() || mob.isInWater() || !target.isInWater() && !WaterEdge.at(target)) {
+		if (!target.isAlive() || mob.isInWater() || !target.isInWater()) {
 			return false;
 		}
 		prey = target;
