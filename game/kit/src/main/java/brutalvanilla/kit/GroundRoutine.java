@@ -864,7 +864,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			boolean herd) {
 		if (signal.equals(DISTRESS)) {
 			LivingEntity by = herd && from.getType() == mob.getType() ? attacker(from) : null;
-			return by == null ? null : new HerdEscape.Seen(Flight.DIRECT, by.position(), mob.level().getGameTime());
+			return by == null ? null : HerdEscape.Seen.from(by);
 		}
 		if (!signal.equals(ALARM) || !switch (alert.runs()) {
 			case NOBODY, GROUP_LOOKS -> false;
@@ -874,7 +874,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			return null;
 		}
 		Entity danger = from instanceof AnimatedMob caller ? mob.level().getEntity(caller.earTargetId()) : null;
-		return new HerdEscape.Seen(Flight.DIRECT, (danger == null ? from : danger).position(), mob.level().getGameTime());
+		return HerdEscape.Seen.from(danger == null ? from : danger);
 	}
 
 	/** {@code spotted} (style/conditions.toml), asked of this animal by the one that stalks it. */

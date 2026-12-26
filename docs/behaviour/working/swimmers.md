@@ -152,7 +152,7 @@ its wander's, for the flee's `distance` or `time`. Cornered, it stays.
 On land with no water in reach, while it still looks for some, or from a hunter
 that takes nothing on land, one whose `move` gait walks runs from the
 threat over land instead, finding its way as a ground animal does
-(`GroundFlee`), and turns to water as soon as some is in reach. A
+(`GroundFlee`), and turns to water as soon as some is in reach. It looks for a way at most once a second. A
 threat or an alarm wakes a sleeper by its rest's `wake_above`, as on the
 ground, while its threat responses run. With a `group_state` of `fleeing`
 (the grey seal) it also flees what another of its species in sight fled

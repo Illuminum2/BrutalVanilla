@@ -2,6 +2,8 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -77,6 +79,118 @@ public final class ShoreEscapeGameTest {
 				.thenExecute(() -> helper.assertTrue(helper.relativeVec(seal.position()).z > from[0] + 1,
 						"stays, from " + from[0] + ": " + state(helper, seal)))
 				.thenSucceed();
+	}
+
+	/** Driven into the water by a bear it minds the orca that bites it there. */
+	@GameTest(structure = PAD, maxTicks = 30 * SECOND, padding = 64)
+	public void aSealDrivenInMindsAnOrcasBite(GameTestHelper helper) {
+		LabAnimal seal = drivenIn(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wellIn(helper, seal), state(helper, seal)))
+				.thenExecute(() -> seal.hurtServer(helper.getLevel(), seal.damageSources().mobAttack(
+						animal(helper, Species.ORCA, new Vec3(3.5, TOP - 2, 3.5))), 1))
+				.thenIdle(SECOND)
+				.thenExecute(() -> helper.assertTrue(fleesFrom(seal, "orca"), "not from the orca: " + state(helper, seal)))
+				.thenSucceed();
+	}
+
+	/** Nor does it take a bite: one much nearer than the bear is enough, and it does not turn back and forth. */
+	@GameTest(structure = PAD, maxTicks = 30 * SECOND, padding = 64)
+	public void aSealDrivenInMindsAnOrcaBesideIt(GameTestHelper helper) {
+		LabAnimal seal = drivenIn(helper);
+		List<String> reasons = new ArrayList<>();
+		helper.onEachTick(() -> {
+			if (reasons.isEmpty() || !reasons.getLast().equals(seal.reason())) {
+				reasons.add(seal.reason());
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(wellIn(helper, seal), state(helper, seal)))
+				.thenExecute(() -> {
+					reasons.clear();
+					heldOrca(helper, helper.relativeVec(seal.position()).add(-2.5, 0, 0));
+				})
+				.thenIdle(SECOND)
+				.thenExecute(() -> helper.assertTrue(fleesFrom(seal, "orca"), "not from the orca: " + reasons))
+				.thenIdle(4 * SECOND)
+				.thenExecute(() -> helper.assertTrue(reasons.stream().filter(r -> r.contains("polar_bear")).count() <= 1,
+						"turns back and forth: " + reasons))
+				.thenSucceed();
+	}
+
+	/** Another flees the orca, which a wall hides from the one ashore: that one goes up the land, not in to the orca. */
+	@GameTest(structure = PAD, maxTicks = 30 * SECOND, padding = 64)
+	public void aSealFleeingWithItsGroupStaysOutOfTheOrcasWater(GameTestHelper helper) {
+		pool(helper);
+		for (BlockPos pos : BlockPos.betweenClosed(0, 0, LAND - 2, 10, TOP + 4, LAND - 2)) {
+			helper.setBlock(pos, Blocks.STONE);
+		}
+		LabAnimal seal = animal(helper, Species.GREY_SEAL, new Vec3(4.5, TOP, LAND + 3.5));
+		LabAnimal other = animal(helper, Species.GREY_SEAL, new Vec3(16.5, TOP - 1, 10.5));
+		heldOrca(helper, new Vec3(12.5, TOP - 2, 7.5));
+		boolean[] fled = {false};
+		helper.onEachTick(() -> {
+			fled[0] |= seal.behaviour().equals("flee");
+			helper.assertFalse(seal.reason().contains("orca"), "senses the orca itself: " + state(helper, seal));
+			helper.assertFalse(fled[0] && seal.isInWater(), "went in: " + state(helper, seal));
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(fled[0], state(helper, seal) + " | " + state(helper, other)))
+				.thenIdle(5 * SECOND)
+				.thenSucceed();
+	}
+
+	/** Bitten by an orca and fenced in on the bank it has nowhere to go, and does not look for a way on every think. */
+	@GameTest(structure = PAD, maxTicks = 30 * SECOND, padding = 64)
+	public void aSealWithNoWayInlandAsksOnlyNowAndThen(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal seal = animal(helper, Species.GREY_SEAL, new Vec3(12.5, TOP, LAND + 2.5));
+		for (BlockPos pos : BlockPos.betweenClosed(10, TOP, LAND, 14, TOP, LAND + 4)) {
+			if (pos.getX() == 10 || pos.getX() == 14 || pos.getZ() == LAND || pos.getZ() == LAND + 4) {
+				helper.setBlock(pos, Blocks.OAK_FENCE);
+			}
+		}
+		LabAnimal orca = animal(helper, Species.ORCA, new Vec3(12.5, TOP - 1, 4.5));
+		seal.hurtServer(helper.getLevel(), seal.damageSources().mobAttack(orca), 1);
+		int seconds = 6;
+		int[] before = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(fleesFrom(seal, "orca"), state(helper, seal)))
+				.thenExecute(() -> before[0] = PathCount.of(seal))
+				.thenIdle(seconds * SECOND)
+				.thenExecute(() -> {
+					int asked = PathCount.of(seal) - before[0];
+					helper.assertTrue(asked > 0 && asked <= seconds + 1,
+							asked + " paths in " + seconds + " s: " + state(helper, seal));
+				})
+				.thenSucceed();
+	}
+
+	/** A seal ashore with a bear behind it, which stands there. */
+	private static LabAnimal drivenIn(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal seal = animal(helper, Species.GREY_SEAL, new Vec3(12.5, TOP, LAND + 1.5));
+		LabAnimal bear = animal(helper, Species.POLAR_BEAR, new Vec3(12.5, TOP, LAND + 6.5));
+		bear.manual();
+		bear.setTarget(seal);
+		return seal;
+	}
+
+	/** Out in the water, on its way from the bear. */
+	private static boolean wellIn(GameTestHelper helper, LabAnimal seal) {
+		return seal.isInWater() && fleesFrom(seal, "polar_bear") && helper.relativeVec(seal.position()).z < LAND - 4;
+	}
+
+	/** A hungry orca that the lab keeps where it is. */
+	private static void heldOrca(GameTestHelper helper, Vec3 at) {
+		LabAnimal orca = animal(helper, Species.ORCA, at);
+		orca.drives(0.9, 0, false);
+		Vec3 held = orca.position();
+		helper.onEachTick(() -> orca.snapTo(held));
+	}
+
+	private static boolean fleesFrom(LabAnimal seal, String threat) {
+		return seal.behaviour().equals("flee") && seal.reason().contains(threat);
 	}
 
 	private static boolean ashore(GameTestHelper helper, LabAnimal seal) {
