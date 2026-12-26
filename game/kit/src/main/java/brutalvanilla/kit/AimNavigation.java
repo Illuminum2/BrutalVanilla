@@ -46,7 +46,7 @@ final class AimNavigation extends GroundPathNavigation {
 	 * Places, the nearest first, that one search looks for a way to at once: enough for the edge of a pool where a wide
 	 * body has no room and for the water behind it. Provisional, for its cost.
 	 */
-	private static final int PLACES = 100;
+	static final int PLACES = 100;
 
 	/** Nodes of its way from the next on that it looks at for a step up: at a run it jumps two blocks before one. */
 	private static final int LOOKS_ON = 3;

@@ -44,6 +44,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class FlightGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
+	/** An environment of its own, which runs its test while no others do. */
+	private static final String APART = "brutalvanilla-lab-test:apart";
 	private static final int PAD_SIZE = 25;
 	private static final int FLOOR_Y = 1;
 	private static final int SECOND = 20;
@@ -238,11 +240,19 @@ public final class FlightGameTest {
 	 * Its ledge lies behind it, and the edge of the ticking chunks on the side on which it would turn back the shorter way:
 	 * it goes round the other way, and does not fly on along the edge, off from its ledge.
 	 */
-	@GameTest(structure = PAD, maxTicks = 300, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, environment = APART, maxTicks = 300, padding = 48, skyAccess = true)
 	public void vulturesTurnBackToTheirLedgeBesideTheTickingEdge(GameTestHelper helper) {
 		BlockPos.MutableBlockPos edge = helper.absolutePos(new BlockPos(12, 0, 12)).mutable();
 		while (helper.getLevel().isPositionEntityTicking(edge.relative(Direction.EAST))) {
 			edge.move(Direction.EAST);
+		}
+		// The edge stays where it is when other tests' chunks come and go.
+		for (int x = edge.getX() - 64 >> 4; x <= edge.getX() >> 4; x++) {
+			for (int z = edge.getZ() - 64 >> 4; z <= edge.getZ() + 64 >> 4; z++) {
+				if (helper.getLevel().isPositionEntityTicking(new BlockPos(x << 4, edge.getY(), z << 4))) {
+					helper.getLevel().setChunkForced(x, z, true);
+				}
+			}
 		}
 		RandomSource random = helper.getLevel().getRandom();
 		List<LabAnimal> vultures = new ArrayList<>();
@@ -354,6 +364,26 @@ public final class FlightGameTest {
 				})
 				.thenWaitUntil(() -> helper.assertTrue(flier.driver.needs().hunger() < 0.3, "still hungry: "
 						+ flier.trace))
+				.thenSucceed();
+	}
+
+	/** A carcass is as near as it lies across, however high over it the bird soars. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 48, skyAccess = true)
+	public void comesDownToACarcassFartherBelowThanItSees(GameTestHelper helper) {
+		double height = 32, sees = 20;
+		FlightRoutine routine = PLAN.routine();
+		var plan = new FlightDriver.Plan(new FlightRoutine(
+				new FlightRoutine.Soar("soar", height, new GroundPlan.Duration(30 * SECOND, 30 * SECOND), 0.2),
+				new FlightRoutine.Feed(action("eat_held", 60), 0.3, sees), routine.flyTo(), routine.rest()),
+				PLAN.times(), PLAN.soar(), PLAN.fly(), PLAN.walk());
+		Flier flier = new Flier(helper, plan, ON_GROUND, 0.5, 0, DAY);
+		double up = helper.absoluteVec(ON_GROUND).y + sees;
+		Walls.open(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.getY() > up, "did not climb: " + flier.trace))
+				.thenExecute(() -> flier.carcass = helper.absoluteVec(new Vec3(4.5, FLOOR_Y + 1.0, 18.5)))
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.action() != null
+						&& flier.mob.action().name().equals("eat_held"), "not eating: " + flier.trace))
 				.thenSucceed();
 	}
 
@@ -764,7 +794,7 @@ public final class FlightGameTest {
 			tickAround(helper, AROUND + (int) blocks);
 			home = helper.absolutePos(LEDGE).offset((int) blocks, 0, 0);
 			FlightDriver.Carrion carrion = (level, from, within) ->
-					carcass != null && carcass.distanceTo(from) <= within ? carcass : null;
+					carcass != null && Math.hypot(carcass.x - from.x, carcass.z - from.z) <= within ? carcass : null;
 			driver = new FlightDriver(plan, mob, home, carrion, 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {

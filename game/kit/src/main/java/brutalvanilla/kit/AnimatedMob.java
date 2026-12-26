@@ -247,6 +247,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Predicate<LivingEntity> unseenBy;
 	private @Nullable BooleanSupplier headDown;
 	private @Nullable HeadTurns turns;
+	private boolean looksRound;
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable Predicate<LivingEntity> prey;
@@ -1304,8 +1305,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * it has taken that in ({@link Reaction}), and not before; whether it sees that hunter goes by its own senses as ever.
 	 */
 	public void rushedBy(AnimatedMob hunter) {
+		rushed(hunter, headUp());
+	}
+
+	/** Server: {@link #rushedBy} for a burst out of the water, which takes as long to make out as with the head down. */
+	void rushedFromWater(AnimatedMob hunter) {
+		rushed(hunter, false);
+	}
+
+	private void rushed(AnimatedMob hunter, boolean ready) {
 		if (startsAt == 0 && !hunter.stalks(this)) {
-			startsAt = tickCount + Reaction.ticks(GroundRoutine.mass(this), headUp(), getRandom().nextDouble());
+			startsAt = tickCount + Reaction.ticks(GroundRoutine.mass(this), ready, getRandom().nextDouble());
 		}
 	}
 
@@ -1350,7 +1360,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		this.reached = reached;
 	}
 
-	/** Server: whether {@code other} does not notice its stalk: it holds still, or {@code other} is the prey it freezes for. */
+	/** Server: whether {@code other} does not notice its stalk: it holds still, or creeps where {@code other} does not look. */
 	boolean unseenBy(LivingEntity other) {
 		return unseenBy != null && unseenBy.test(other);
 	}
@@ -1364,7 +1374,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * shut up in its armour.
 	 */
 	public boolean headUp() {
-		return upAndAbout() && !turns.down() && !isShut();
+		return (looksRound || upAndAbout() && !turns.down()) && !isShut();
+	}
+
+	/** @param looksRound whether it has lifted its head from its sleep to look round, or does what that look had it wake for */
+	void showLooksRound(boolean looksRound) {
+		this.looksRound = looksRound;
 	}
 
 	/** Whether it neither eats nor sleeps. */
@@ -1385,7 +1400,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Whether it could notice a stalker now: it stands with its head up and turned to the stalker's side. */
 	public boolean watches(Entity other) {
-		return headUp() && !isMoving() && getNavigation().isDone() && headOff(other) <= WATCHED;
+		return headTowards(other, WATCHED) && !isMoving() && getNavigation().isDone();
+	}
+
+	/** Whether its head is up and turned to within so many degrees of the other, standing or on its way. */
+	boolean headTowards(Entity other, double within) {
+		return headUp() && headOff(other) <= within;
 	}
 
 	/** Degrees between where its head points and the other. */

@@ -58,7 +58,8 @@ public final class HuntDriver {
 	/** Ticks a stalk goes on without coming a block nearer; shortcut: provisional. */
 	private static final int STALLED = 25 * 20;
 	/** Degrees to each side of its head within which prey can see it come, and within which one that fights back meets it. */
-	private static final double SEES = 100, FACES = 60;
+	static final double SEES = 100;
+	private static final double FACES = 60;
 	private static final String NO_NEARER = "no nearer for " + STALLED / 20 + " s";
 	/** Ticks after the crouch between which every {@code pounce} clip has the body in the air. */
 	private static final int LEAP_FROM = 4, LEAP_TO = 14;
@@ -117,6 +118,10 @@ public final class HuntDriver {
 	private @Nullable Phase phase;
 	/** How fast its stalk goes, whether something hides it from its prey, and whether it waits for that to look away. */
 	private final StalkPace pace = new StalkPace();
+	/** Ticks it takes to answer its prey the next time: to hold still once that could see it, to act on being spotted. */
+	private int reacts;
+	/** Ticks since its prey spotted it. */
+	private int spotted;
 	private boolean hidden;
 	private boolean waits;
 	private @Nullable LivingEntity prey;
@@ -192,7 +197,8 @@ public final class HuntDriver {
 				other -> !active() && takes(other), this::takes,
 				other -> Wading.beside(mob, other.position(), routine.takesIn()));
 		// The crouch before its leap holds still too.
-		mob.showFreeze(other -> phase == Phase.STALK && (holdsStill() || other == prey) || phase == Phase.POUNCE && !leaps() && !rushes());
+		mob.showFreeze(other -> phase == Phase.STALK && (holdsStill() || !faces(other, SEES))
+				|| phase == Phase.POUNCE && !leaps() && !rushes());
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */
@@ -518,6 +524,8 @@ public final class HuntDriver {
 		began = mob.tickCount;
 		stalked = 0;
 		pace.reset();
+		reacts = Reaction.ticks(GroundRoutine.mass(mob), true, random.nextDouble());
+		spotted = 0;
 		hidden = false;
 		waits = false;
 		farthest = Double.POSITIVE_INFINITY;
@@ -582,15 +590,18 @@ public final class HuntDriver {
 			reason = NO_NEARER + ": rushes the " + name(target);
 			stalled = false;
 		}
+		spotted = target instanceof AnimatedMob other && other.hasSpotted(mob) ? spotted + 1 : 0;
+		String spotter = spotted > reacts ? name(target) : null;
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, pathless >= NO_PATH,
 				// It runs on under prey that takes off, which may land in reach; with no path it gives up.
 				phase == Phase.STALK && since >= MAX_STALK ? "stalked for " + MAX_STALK / 20 + " s"
 						: stalled ? NO_NEARER
+						: phase == Phase.STALK && fights && spotter != null ? "spotted by the " + spotter + ", which fights back"
 						: shutOut.refuses() != null ? shutOut.refuses()
 						: seen == null || seen.zone().equals(AIR) ? null : routine.refuses(seen), distance, inReach,
 				playing, chased,
 				since - stalked, limit,
-				target instanceof AnimatedMob other && other.hasSpotted(mob) ? name(target) : null));
+				spotter));
 		if (next.reason() != null) {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");
 		}
@@ -605,10 +616,10 @@ public final class HuntDriver {
 					hidden = way.hiddenFrom(target);
 				}
 				Pace before = pace.pace();
-				boolean walks = pace.next(mob.distanceTo(target), hidden || !faces(target, SEES),
-						target instanceof AnimatedMob other && other.watches(mob)) == Pace.WALK;
+				boolean walks = pace.next(mob.distanceTo(target), hidden || !faces(target, SEES), reacts) == Pace.WALK;
 				float speed = stalkGait().speed();
 				if (pace.pace() != before) {
+					reacts = Reaction.ticks(GroundRoutine.mass(mob), true, random.nextDouble());
 					way.pace(speed);
 				}
 				if (!walks || waits) {

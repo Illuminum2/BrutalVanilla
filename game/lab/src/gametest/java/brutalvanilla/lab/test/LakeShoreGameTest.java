@@ -75,7 +75,10 @@ public final class LakeShoreGameTest {
 		staysDry(helper, hippo, Set.of("graze"));
 	}
 
-	/** Asleep by the water, a seal lifts its head now and then, and slides in when it then sees a bear that is after it. */
+	/**
+	 * Asleep by the water, a seal lifts its head now and then, and slides in when it then sees a bear that is after it:
+	 * once woken by it, it does not doze off again.
+	 */
 	@GameTest(structure = PAD, maxTicks = 120 * SECOND, padding = 32)
 	public void aSleepingSealLooksUpAndSlidesIn(GameTestHelper helper) {
 		lake(helper);
@@ -84,14 +87,16 @@ public final class LakeShoreGameTest {
 		LabAnimal bear = helper.spawnWithNoFreeWill(Species.POLAR_BEAR, new Vec3(2.5, TOP + 1, 2.5));
 		bear.automatic("day");
 		Set<String> clips = new TreeSet<>();
-		boolean[] slept = {false};
+		boolean[] woke = {false};
 		helper.onEachTick(() -> {
 			bear.drives(0, 0, false);
+			woke[0] |= seal.reason().startsWith("woken: fear");
+			helper.assertFalse(woke[0] && !seal.isInWater() && seal.reason().equals("tired"), "dozed off again: " + state(seal));
 			if (seal.behaviour().equals("sleep") && seal.isHeld()) {
-				slept[0] = true;
 				clips.add(seal.action().name());
 			}
-			if (slept[0]) {
+			// From its first look on: with its head down it does not see the bear.
+			if (clips.size() == 2) {
 				Vec3 near = seal.position().add(-5, 0, 0);
 				bear.setPos(near.x, near.y, near.z);
 				bear.setTarget(seal);

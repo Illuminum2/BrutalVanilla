@@ -61,6 +61,11 @@ final class Weave {
 
 	/** Blocks between two looks at the first half block of a way out, and what may graze its body there. */
 	private static final double CORNERS = 0.1, GRAZES = 0.01;
+	/**
+	 * What its feet may lie below the top of a block they are on, and its head in the one it is under. More, and the game
+	 * holds it against that block.
+	 */
+	private static final double ON_TOP = 1e-5;
 
 	// What makes a way worse, in seconds.
 	/** One that ends against something, and that much more the sooner it does. */
@@ -502,7 +507,7 @@ final class Weave {
 		for (int atX = floor(x - half); atX <= floor(x + half); atX++) {
 			for (int atZ = floor(z - half); atZ <= floor(z + half); atZ++) {
 				if (covered || terrain.top(atX, atZ) > floor(y)) {
-					for (int atY = floor(y + 0.01); atY <= floor(y + tall); atY++) {
+					for (int atY = floor(y + ON_TOP); atY <= floor(y + tall - ON_TOP); atY++) {
 						if (terrain.at(atX, atY, atZ) != Terrain.Stuff.OPEN) {
 							return true;
 						}
@@ -624,7 +629,7 @@ final class Weave {
 
 	/** Whether its body, at a place on its way, is in something. */
 	private boolean isIn(Way way, double atX, double atY, double atZ) {
-		int bottom = floor(atY), top = floor(atY + tall);
+		int bottom = floor(atY), top = floor(atY + tall - ON_TOP);
 		double half = this.half - close * Math.max(0, 1 - way.time / CLEARS);
 		int endX = floor(atX + half), endZ = floor(atZ + half);
 		for (int x = floor(atX - half); x <= endX; x++) {

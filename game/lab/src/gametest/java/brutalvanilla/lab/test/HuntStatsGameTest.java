@@ -163,6 +163,8 @@ public final class HuntStatsGameTest {
 				// A seal rests on a marked bank only; the arena's is the strip from the water to it.
 				if (pair.prey() == Species.GREY_SEAL) {
 					haulOut((int) to.x, (int) to.z - 2, bank);
+					// On the carpet: started inside it, it hops up to get off its place, and flees most of a second later.
+					to = to.add(0, 1 / 16.0, 0);
 				}
 				// The crocodile lies in wait in the water, off the prey.
 				if (pair.hunter() == Species.CROCODILE) {

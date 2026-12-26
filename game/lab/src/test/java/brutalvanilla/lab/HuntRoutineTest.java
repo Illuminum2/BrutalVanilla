@@ -168,18 +168,18 @@ class HuntRoutineTest {
 		}
 	}
 
-	/** {@code ends.spotted}: the stalk is over once its prey has spotted it, even from strike range; a chase goes on. */
+	/** Spotted near, it strikes or runs at its prey; from farther {@code ends.spotted} ends the stalk. A chase goes on. */
 	@Test
 	void aStalkEndsOnceSpottedWhenItsPlanSaysSo() {
 		var h = LYNX.hunt();
 		var shy = new HuntRoutine(new Hunt(h.behaviour(), h.hungerAbove(), h.within(), h.packWithin(), h.mob(), h.zones(),
 				h.diet(), new Stalk(h.stalk().approach(), h.stalk().strike(), h.stalk().strikeWithin(), true), h.chase(),
 				h.finish(), h.finishOnTheRun(), h.time()), LYNX.eatKill());
-		for (double distance : new double[] {9, 3}) {
-			var next = shy.next(spotted(Phase.STALK, distance));
-			assertEquals(Phase.GIVEN_UP, next.phase());
-			assertEquals("spotted by the hare", next.reason());
-		}
+		var next = shy.next(spotted(Phase.STALK, 9));
+		assertEquals(Phase.GIVEN_UP, next.phase());
+		assertEquals("spotted by the hare", next.reason());
+		assertEquals(Phase.CHASE, shy.next(spotted(Phase.STALK, 7)).phase());
+		assertEquals(Phase.POUNCE, shy.next(spotted(Phase.STALK, 3)).phase());
 		assertEquals(Phase.CHASE, shy.next(spotted(Phase.CHASE, 3)).phase());
 		assertEquals(Phase.CHASE, shy.next(spotted(Phase.POUNCE, 3)).phase());
 		assertEquals(Phase.STALK, shy.next(at(Phase.STALK, 9)).phase());

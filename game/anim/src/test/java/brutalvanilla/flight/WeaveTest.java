@@ -233,6 +233,51 @@ class WeaveTest {
 		}
 	}
 
+	/** Its feet a hair below the top of a row of blocks: the game holds it against them, so it has to rise or turn. */
+	@Test
+	void anEagleAHairBelowTheTopOfABlockDoesNotPushAgainstIt() {
+		var land = new Wood((x, z) -> 1);
+		for (int x = -3; x <= 5; x++) {
+			land.set(x, 4, 10);
+		}
+		for (int side = -2; side <= 2; side++) {
+			double heading = Math.PI + side * Math.PI / 8;
+			var trip = new Trip(EAGLE, land, true, 2.5, 4.991, 11.3, heading);
+			trip.flyer.start(heading, 1, 0);
+			for (int i = 0; i < 100 && trip.z > 5; i++) {
+				trip.toward(2.5, 4.991, -20);
+			}
+			assertTrue(trip.held <= 10, "heading " + heading + " it was held for " + trip.held + " ticks");
+			assertTrue(trip.z <= 5, "heading " + heading + " it is still at " + trip.z);
+		}
+	}
+
+	/** Its head right at the underside of a crown, where the game stops it: that crown is not in its way. */
+	@Test
+	void noneIsHeldWithItsHeadRightUnderACrown() {
+		for (Bird bird : new Bird[] {PARROT, HERON, EAGLE}) {
+			var land = new Wood((x, z) -> 1);
+			for (int x = -4; x <= 4; x++) {
+				for (int z = -4; z <= 4; z++) {
+					land.set(x, 6, z);
+				}
+			}
+			// What it was on its way past.
+			for (int x = -2; x <= 2; x++) {
+				for (int y = 1; y < 6; y++) {
+					land.set(x, y, 1);
+				}
+			}
+			var trip = new Trip(bird, land, true, 0.5, 6 - bird.height, 0.7, 0);
+			trip.flyer.start(0, 0, 0);
+			for (int i = 0; i < 100 && trip.z < 8; i++) {
+				trip.toward(0.5, 5, 30);
+			}
+			assertTrue(trip.held <= 10, bird + " was held for " + trip.held + " ticks");
+			assertTrue(trip.z >= 8, bird + " is still at " + trip.z);
+		}
+	}
+
 	@Test
 	void itRollsNoFasterThanInTheOpen() {
 		Flights open = fly(PARROT, _ -> new Wood((x, z) -> 1), 10, 14);
