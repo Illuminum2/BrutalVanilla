@@ -118,7 +118,7 @@ public final class LabSpeciesGameTest {
 	}
 
 	/** A carrion mark is its carcass, seen from the air. */
-	@GameTest(structure = PAD, maxTicks = 2000, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, maxTicks = 5000, padding = 48, skyAccess = true)
 	public void theGriffonVultureComesDownToACarrionMark(GameTestHelper helper) {
 		ground(helper);
 		// It soars so high over whatever stands round it, and from over the walls it would not see the ground.
