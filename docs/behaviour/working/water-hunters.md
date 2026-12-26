@@ -37,8 +37,8 @@ Hungry, with an animal it would take in sight on land within 16 blocks, it wande
 the water nearest to that animal, at most 8 blocks from it, and lies there still ("lies in wait at the bank"). It looks
 again every 3 seconds. Its burst carries it over the edge and on at its chase's speed for a second, then it only walks.
 While it is in the water, what it may take at the edge does not flee it, and sees its charge only once it is out, or at
-once with its head up and within 60 degrees of it. It takes the burst in as any rush (`AnimatedMob.rushedBy`). The
-burst is the strike: its jaws open as it starts and it runs on until it is in reach. A bite that lands holds the prey, up
+once with its head up and within 100 degrees of it. It takes the burst in a tick later than a rush on
+land (`AnimatedMob.rushedFromWater`, provisional). The burst is the strike: its jaws open as it starts and it runs on until it is in reach. A bite that lands holds the prey, up
 to 3 times its own weight, for 5 seconds, and each further bite holds it anew; meanwhile it pulls backwards to the
 water, and the hunt's time stands still. Knocked more than a block out of reach, the prey is free.
 One with a roll drags a kill made on land backwards into the nearest water of the roll's zones, a block a second, and

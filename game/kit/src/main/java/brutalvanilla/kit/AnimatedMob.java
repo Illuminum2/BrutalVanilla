@@ -1300,8 +1300,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * it has taken that in ({@link Reaction}), and not before; whether it sees that hunter goes by its own senses as ever.
 	 */
 	public void rushedBy(AnimatedMob hunter) {
+		rushed(hunter, 0);
+	}
+
+	/** Server: {@link #rushedBy} for a burst out of the water, which takes longer to make out. */
+	void rushedFromWater(AnimatedMob hunter) {
+		rushed(hunter, Reaction.FROM_WATER);
+	}
+
+	private void rushed(AnimatedMob hunter, int longer) {
 		if (startsAt == 0 && !hunter.stalks(this)) {
-			startsAt = tickCount + Reaction.ticks(GroundRoutine.mass(this), headUp(), getRandom().nextDouble());
+			startsAt = tickCount + longer + Reaction.ticks(GroundRoutine.mass(this), headUp(), getRandom().nextDouble());
 		}
 	}
 
@@ -1390,12 +1399,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Whether it could notice a stalker now: it stands with its head up and turned to the stalker's side. */
 	public boolean watches(Entity other) {
-		return headTowards(other) && !isMoving() && getNavigation().isDone();
+		return headTowards(other, WATCHED) && !isMoving() && getNavigation().isDone();
 	}
 
-	/** Whether its head is up and turned to the other's side, standing or on its way. */
-	boolean headTowards(Entity other) {
-		return headUp() && headOff(other) <= WATCHED;
+	/** Whether its head is up and turned to within so many degrees of the other, standing or on its way. */
+	boolean headTowards(Entity other, double within) {
+		return headUp() && headOff(other) <= within;
 	}
 
 	/** Degrees between where its head points and the other. */

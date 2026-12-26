@@ -203,7 +203,7 @@ public final class WaterHuntDriver {
 		// Calm, it is not wary of at all: one that lies in wait is not to be noticed. Nor is a lurker's strike a charge,
 		// or it would lose its surprise; nor is a burst, until it breaks out of the water, to what does not look its way.
 		mob.showHunt(other -> phase == Phase.STALK && takes(other), other -> !routine.waits()
-				&& !(bursts() && mob.isInWater() && !headTowards(other, mob)) && (phase == Phase.POUNCE || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
+				&& !(bursts() && mob.isInWater() && !sees(other, mob)) && (phase == Phase.POUNCE || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
 				other -> false, other -> takes(other) || mob.isInWater() && takesOnceAtEdge(other),
 				other -> Wading.beside(mob, other.position(), routine.takesIn()));
 	}
@@ -637,9 +637,6 @@ public final class WaterHuntDriver {
 					playing = true;
 					lurkFrom = mob.tickCount;
 				} else if (!playing) {
-					if (bursts() && target instanceof AnimatedMob animal) {
-						animal.rushedBy(mob);
-					}
 					strike(target, hunt.stalk().strike());
 				}
 				go(target.position(), 0, 0);
@@ -738,9 +735,9 @@ public final class WaterHuntDriver {
 		return takesAtEdge && prey != null && !prey.isInWater();
 	}
 
-	/** Whether that one has its head up and towards it: it sees the burst in the water already. */
-	private static boolean headTowards(LivingEntity other, AnimatedMob mob) {
-		return other instanceof AnimatedMob animal && animal.headTowards(mob);
+	/** Whether that one has its head up and this one in its field of view: it sees the burst in the water already. */
+	private static boolean sees(LivingEntity other, AnimatedMob mob) {
+		return other instanceof AnimatedMob animal && animal.headTowards(mob, HuntDriver.SEES);
 	}
 
 	private boolean swallows() {
@@ -748,6 +745,9 @@ public final class WaterHuntDriver {
 	}
 
 	private void strike(LivingEntity target, String clip) {
+		if (bursts() && mob.isInWater() && target instanceof AnimatedMob animal) {
+			animal.rushedFromWater(mob);
+		}
 		face(target.position());
 		mob.play(clip);
 		playing = true;
