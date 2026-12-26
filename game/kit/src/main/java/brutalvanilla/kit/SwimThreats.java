@@ -183,6 +183,8 @@ public final class SwimThreats {
 	private String reason = "calm";
 	/** Whether it is time to set out for a refuge from the hunter that is after it. */
 	private Predicate<AnimatedMob> leaves = hunter -> false;
+	/** What to do once something gets at it where it got ashore from a hunter of the water. */
+	private Runnable foundOut = () -> { };
 
 	/** @param threats tells what counts as a threat; {@code turns}: its head while it is awake */
 	SwimThreats(Plan plan, GroundPlan.@Nullable Young young, AnimatedMob mob, HitRecovery threats, Random random,
@@ -206,6 +208,10 @@ public final class SwimThreats {
 
 	void leavesWhen(Predicate<AnimatedMob> leaves) {
 		this.leaves = leaves;
+	}
+
+	void onFoundOut(Runnable foundOut) {
+		this.foundOut = foundOut;
 	}
 
 	Plan plan() {
@@ -338,9 +344,14 @@ public final class SwimThreats {
 		}
 		if (flight != Flight.NONE) {
 			double off = danger == null ? Double.POSITIVE_INFINITY : danger.distanceTo(mob.position());
-			// A threat of its own takes over from one its group showed it.
+			boolean found = flight == Flight.DIRECT && !mob.isInWater()
+					&& fled instanceof AnimatedMob hunter && hunter.staysOffLand() && isFoundOut(fled);
+			// A threat of its own takes over from one its group showed it, and where it shelters one that gets at it there.
 			Response now = plan.respond(facts(), sinceSensed, false, false);
-			boolean own = flight == Flight.GROUP && now == Response.FLEE;
+			boolean own = (flight == Flight.GROUP || found) && now == Response.FLEE;
+			if (own) {
+				foundOut.run();
+			}
 			// It turns where its plan has it defend rather than flee, as the ground routine does.
 			if (!own && now != Response.DEFEND && !plan.flee.ends(off, ran, limit)) {
 				if (flight == Flight.DIRECT) {
@@ -473,24 +484,45 @@ public final class SwimThreats {
 	private void sense(boolean asleep) {
 		this.asleep = asleep;
 		boolean headDown = asleep || turns.down();
-		LivingEntity attacker = mob.getLastHurtByMob();
-		threat = null;
-		double best = plan.senses();
-		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(best),
-				o -> GroundRoutine.stalks(o, mob) || o.isAlive() && threats.isThreat(o)
-						|| GroundRoutine.wary(o, mob, plan.senses(), headDown))) {
-			double d = mob.distanceTo(other);
-			if (d <= Math.min(GroundRoutine.seenFrom(other, mob, plan.senses(), headDown), best) && mob.hasLineOfSight(other)) {
-				threat = other;
-				best = d;
-			}
-		}
-		if (sinceHurt() < plan.hurtTicks() && attacker != null && attacker.isAlive()) {
-			threat = attacker;
-		}
+		threat = freshHit() ? mob.getLastHurtByMob() : nearest(headDown, o -> true);
 		if (threat != null) {
 			sinceSensed = 0;
 		}
+	}
+
+	/** Whether something gets at it where it shelters from what it fled: then that is the threat. */
+	private boolean isFoundOut(LivingEntity fled) {
+		if (freshHit()) {
+			return true;
+		}
+		LivingEntity other = nearest(turns.down(),
+				o -> o != fled && !(o instanceof AnimatedMob hunter && !hunter.mayGetAt(mob.position())));
+		if (other != null) {
+			threat = other;
+		}
+		return other != null;
+	}
+
+	/** The nearest threat in sight of those that count. */
+	private @Nullable LivingEntity nearest(boolean headDown, Predicate<LivingEntity> counts) {
+		LivingEntity nearest = null;
+		double best = plan.senses();
+		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(best),
+				o -> (GroundRoutine.stalks(o, mob) || o.isAlive() && threats.isThreat(o)
+						|| GroundRoutine.wary(o, mob, plan.senses(), headDown)) && counts.test(o))) {
+			double d = mob.distanceTo(other);
+			if (d <= Math.min(GroundRoutine.seenFrom(other, mob, plan.senses(), headDown), best) && mob.hasLineOfSight(other)) {
+				nearest = other;
+				best = d;
+			}
+		}
+		return nearest;
+	}
+
+	/** Whether it was hit just now by something that lives. */
+	private boolean freshHit() {
+		LivingEntity attacker = mob.getLastHurtByMob();
+		return sinceHurt() < plan.hurtTicks() && attacker != null && attacker.isAlive();
 	}
 
 	/** Ticks since a hit no flight or charge has answered yet; NEVER without one. */

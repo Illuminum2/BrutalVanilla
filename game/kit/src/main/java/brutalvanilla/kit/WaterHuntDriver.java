@@ -27,6 +27,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -181,6 +182,8 @@ public final class WaterHuntDriver {
 	private int heldUntil;
 	private @Nullable Vec3 pullTo;
 	private @Nullable Vec3 haulTo;
+	/** Whether it has set out with this kill once: what then drifts off again it eats where it is. */
+	private boolean hauled;
 	private String reason = "settling";
 
 	/** @param profiles what a diet asks of an animal; null for one that is nobody's prey */
@@ -364,10 +367,14 @@ public final class WaterHuntDriver {
 		}
 	}
 
-	/** Its jaws close on prey on the bank that is not too heavy to hold; each bite after that holds it anew. */
+	/**
+	 * Its jaws close on prey on the bank that is not too heavy to hold; each bite after that holds it anew. A player it
+	 * only bites: the server cannot pull one.
+	 */
 	private void seize(LivingEntity target) {
 		if (heldUntil == 0) {
-			if (!bursts() || sense(target).profile().mass() > HuntDriver.HOLDS * routine.hunt().mass()) {
+			Prey seen = bursts() && !(target instanceof Player) ? sense(target) : null;
+			if (seen == null || seen.profile().mass() > HuntDriver.HOLDS * routine.hunt().mass()) {
 				return;
 			}
 			pullTo = WaterEdge.nearest(mob, target.blockPosition(), routine.takesIn());
@@ -683,6 +690,7 @@ public final class WaterHuntDriver {
 	private void newKill(Entity dead, boolean mates) {
 		kill = at(dead);
 		haulTo = null;
+		hauled = false;
 		killTries = 0;
 		shoreReach = Math.max(PredatorFeed.AT_FOOD, mob.reach(dead) + THROWN);
 		eatLeft = routine.eatKill().hold().sample(random);
@@ -945,7 +953,8 @@ public final class WaterHuntDriver {
 		}
 		if (!eating && roll != null && !rolled && plan.landSpeed() > 0) {
 			// It rolls its kill only in the water, so it takes it there first.
-			haulTo = WaterEdge.nearest(mob, mob.blockPosition(), roll.zones());
+			haulTo = hauled ? null : WaterEdge.nearest(mob, mob.blockPosition(), roll.zones());
+			hauled = true;
 			rolled = haulTo == null;
 			gotNowhere = 0;
 			return hunger;

@@ -41,9 +41,10 @@ once with its head up and within 100 degrees of it. It takes the burst in as slo
 as one with its head down does a rush (`AnimatedMob.rushedFromWater`). The burst is the strike: its jaws open as it
 starts and it runs on until it is in reach. A bite that lands holds the prey, up
 to 3 times its own weight, for 5 seconds, and each further bite holds it anew; meanwhile it pulls backwards to the
-water, and the hunt's time stands still. Knocked more than a block out of reach, the prey is free.
+water, and the hunt's time stands still. A player it only bites. Knocked more than a block out of reach, the prey is free.
 One with a roll drags a kill made on land backwards into the nearest water of the roll's zones, a block a second, and
-rolls and eats it there; stuck for 5 seconds, it eats it where it is. All these figures are provisional.
+rolls and eats it there; stuck for 5 seconds, or where the kill drifts off again, it eats it where it is. All
+these figures are provisional.
 
 A pursuer (the otter) and one that cannot leave the water (the orca) do none of this.
 

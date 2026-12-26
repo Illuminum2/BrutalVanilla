@@ -149,7 +149,8 @@ pike) only flees. Within the flee's `threat_within`, or within `hurt` of
 a hit, it goes to the nearest water at its `move` gait and then swims from
 point to point away from the threat, at its `then` gait or without one at
 its wander's, for the flee's `distance` or `time`. Cornered, it stays.
-On land with no water in reach, one whose `move` gait walks runs from the
+On land with no water in reach, while it still looks for some, or from a hunter
+that takes nothing on land, one whose `move` gait walks runs from the
 threat over land instead, finding its way as a ground animal does
 (`GroundFlee`), and turns to water as soon as some is in reach. A
 threat or an alarm wakes a sleeper by its rest's `wake_above`, as on the
@@ -228,4 +229,4 @@ others only in the block above the floor, so an animal dives for them.
 No animal reads more than 2500 blocks in a tick (`PlaceCostGameTest`). A swimmer looks for water, a bank, a place to lie
 and food nearest first, about 300 blocks a tick (`PlaceSearch`). It waits for the first three, up to half a second. A look
 for food reads the water down to the bed and takes seconds where there is none, so after three seconds it wanders on meanwhile and turns to
-the food as it finds some. On land in flight it waits for the water it looks for before it runs inland.
+the food as it finds some. On land in flight it runs from the danger while it looks.

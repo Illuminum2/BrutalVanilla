@@ -62,6 +62,7 @@ swimmers; fliers and vanilla animals never spot).
 
 A hunter on land that stalks waits for prey that got away into the water: it goes up to the edge, not into the water, and stays
 there in its creeping pose for 20 to 60 s (`EdgeWait`, provisional). Prey that comes out again within 8 blocks of it is hunted anew.
+Prey it gave up on dry land, though right at the water, it does not wait for: it leaves that alone for 30 s as anywhere.
 
 ## How much a bite takes
 

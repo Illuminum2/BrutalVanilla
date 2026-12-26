@@ -293,6 +293,7 @@ public final class SwimDriver implements AnimalRoutine {
 		this.threats = threats == null ? null : new SwimThreats(threats, routine.young(), mob, recovery, random, turns);
 		if (this.threats != null) {
 			this.threats.leavesWhen(this::leavesFor);
+			this.threats.onFoundOut(() -> haven = null);
 		}
 		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed, site);
 		hunger = random.nextDouble();
@@ -1394,9 +1395,11 @@ public final class SwimDriver implements AnimalRoutine {
 	}
 
 	/**
-	 * On land to the nearest water, or with none in reach away from the threat over land until it finds some; in the water
-	 * from one point to the next, each farther from the threat. One that never walks stays out of the water where it is.
-	 * From a hunter that takes nothing on land it gets ashore, where there is a shore in reach, and waits there.
+	 * On land to the nearest water, and away from the threat over land while it looks for some or finds none, or where
+	 * the threat is one of the water; in the water from one point to the next, each farther from the threat. One that
+	 * never walks stays out of the water where it is.
+	 * From a hunter that takes nothing on land it gets ashore, where there is a shore in reach, and waits there until
+	 * something else gets at it there.
 	 */
 	private void flee() {
 		Vec3 danger = threats.danger();
@@ -1408,10 +1411,7 @@ public final class SwimDriver implements AnimalRoutine {
 			target = null;
 			searches.goOn();
 			if ((inland || !walksToWater()) && (mob.thinks() || searches.looking())) {
-				Vec3 water = nearestWater();
-				if (searches.looking()) {
-					return;
-				}
+				Vec3 water = fromTheWater() ? null : nearestWater();
 				if (water != null) {
 					if (inland) {
 						inland = false;
@@ -1446,6 +1446,11 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 	}
 
+	/** Whether it runs from a hunter that takes nothing on land. */
+	private boolean fromTheWater() {
+		return threats.plan().flee().run() > 0 && threats.threat() instanceof AnimatedMob hunter && hunter.staysOffLand();
+	}
+
 	private void setsOutFor(Vec3 to) {
 		target = to;
 		targetUntil = mob.tickCount + (int) (2 * horizontal(to) / swimSpeed() * SECOND) + SECOND;
@@ -1460,7 +1465,7 @@ public final class SwimDriver implements AnimalRoutine {
 	/** The shore where this hunter does not get at it; null with none in reach, and for one that never walks. */
 	private @Nullable Shore shore(@Nullable LivingEntity threat) {
 		if (threats.plan().flee().run() == 0 || !(threat instanceof AnimatedMob hunter)
-				|| hunter.takesIn(GroundSite.GROUND)) {
+				|| !hunter.staysOffLand()) {
 			return null;
 		}
 		Shore shore = Shore.plan(WorldTerrain.of((ServerLevel) mob.level()), mob.getX(),
@@ -1728,7 +1733,8 @@ public final class SwimDriver implements AnimalRoutine {
 	/** Whether prey on the bank draws it elsewhere than it swims: it turns there at once, not after this stretch. */
 	private boolean lured() {
 		Vec3 ambush = hunt == null ? null : hunt.ambush(hunger, routine.stayIn());
-		return ambush != null && horizontal(ambush) > ARRIVED && ambush.subtract(target).horizontalDistance() > ARRIVED;
+		return ambush != null && horizontal(ambush) > ARRIVED
+				&& (target == null || ambush.subtract(target).horizontalDistance() > ARRIVED);
 	}
 
 	/** Whether it dozes off in a long pastime on land that holds its head, or looks up from such a doze. */
