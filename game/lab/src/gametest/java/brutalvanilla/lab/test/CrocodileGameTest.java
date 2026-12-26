@@ -1,5 +1,6 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
@@ -76,6 +77,33 @@ public final class CrocodileGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(crocodile.behaviour().equals("eat_kill") && crocodile.isHeld(),
 						"not eating: " + trace))
 				.thenSucceed();
+	}
+
+	/** Its kill, washed back onto the bank once it has it in the water, it drags in no second time: it eats it there. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void itDragsItsKillInOnlyOnce(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal zebra = helper.spawn(Species.PLAINS_ZEBRA, new Vec3(FROM - 1.5, TOP + 1, 12.5));
+		zebra.manual();
+		zebra.setHealth(ONE_BITE);
+		LabAnimal crocodile = helper.spawn(Species.CROCODILE, IN_POOL);
+		crocodile.automatic("day");
+		List<String> trace = trace(helper, crocodile);
+		boolean[] washed = {false};
+		helper.onEachTick(() -> {
+			if (crocodile.reason().equals("has its kill in the water")) {
+				washed[0] = true;
+				Vec3 bank = helper.absoluteVec(new Vec3(FROM - 2.5, TOP + 1, 12.5));
+				crocodile.setPos(bank);
+				helper.getLevel().getEntitiesOfClass(Carcass.class, helper.getBounds()).forEach(c -> c.setPos(bank));
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(washed[0] && crocodile.behaviour().equals("eat_kill") && crocodile.isHeld(),
+					"not eating: " + trace);
+			helper.assertTrue(trace.stream().filter(t -> t.contains("drags its kill")).count() == 1,
+					"more than once: " + trace);
+		});
 	}
 
 	/** One that stands 4 blocks inland it only waits for, at the bank and in the water. */
