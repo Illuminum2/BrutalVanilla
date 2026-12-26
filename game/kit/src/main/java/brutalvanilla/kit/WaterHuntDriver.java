@@ -201,9 +201,9 @@ public final class WaterHuntDriver {
 		meal = new PredatorFeedDriver(new PredatorFeed(null, swallows() ? "" : routine.eatKill().name()),
 				behaviour -> eatLeft);
 		// Calm, it is not wary of at all: one that lies in wait is not to be noticed. Nor is a lurker's strike a charge,
-		// or it would lose its surprise; nor is a burst at prey on the bank, until it breaks out of the water.
-		mob.showHunt(other -> phase == Phase.STALK && takes(other), other -> !routine.waits() && !(bursts() && mob.isInWater())
-				&& (phase == Phase.POUNCE || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
+		// or it would lose its surprise; nor is a burst, until it breaks out of the water, to what does not look its way.
+		mob.showHunt(other -> phase == Phase.STALK && takes(other), other -> !routine.waits()
+				&& !(bursts() && mob.isInWater() && !headTowards(other, mob)) && (phase == Phase.POUNCE || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
 				other -> false, other -> takes(other) || mob.isInWater() && takesOnceAtEdge(other),
 				other -> Wading.beside(mob, other.position(), routine.takesIn()));
 	}
@@ -637,6 +637,9 @@ public final class WaterHuntDriver {
 					playing = true;
 					lurkFrom = mob.tickCount;
 				} else if (!playing) {
+					if (bursts() && target instanceof AnimatedMob animal) {
+						animal.rushedBy(mob);
+					}
 					strike(target, hunt.stalk().strike());
 				}
 				go(target.position(), 0, 0);
@@ -733,6 +736,11 @@ public final class WaterHuntDriver {
 	/** Whether what it hunts stands on the bank, to be taken by a burst over the edge. */
 	private boolean bursts() {
 		return takesAtEdge && prey != null && !prey.isInWater();
+	}
+
+	/** Whether that one has its head up and towards it: it sees the burst in the water already. */
+	private static boolean headTowards(LivingEntity other, AnimatedMob mob) {
+		return other instanceof AnimatedMob animal && animal.headTowards(mob);
 	}
 
 	private boolean swallows() {
