@@ -218,6 +218,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private final @Nullable Exertion exertion;
 	/** Server. */
 	private final SlopePace slope = new SlopePace();
+	/** The speed it last ran at on the ground, which one that bounds down slopes does not exceed in the air. */
+	private double leftAt;
 	private final Odometer odometer = new Odometer();
 	private final BodyTurn bodyTurn = new BodyTurn(this);
 	/** Server, made on its first flight; null for one that has not flown. */
@@ -682,7 +684,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (runs()) {
 			double most = exertion == null ? speed
 					: Math.min(speed, speedModifier(exertion.top()) * getAttributeValue(Attributes.MOVEMENT_SPEED));
-			super.setSpeed((float) landing(most * Math.sqrt(slope.factor())));
+			most *= Math.sqrt(slope.factor());
+			if (onGround()) {
+				leftAt = landing(most);
+				super.setSpeed((float) leftAt);
+			} else {
+				super.setSpeed((float) (drop() > 0 ? Math.min(most, leftAt) : most));
+			}
 		} else {
 			super.setSpeed(speed);
 		}
@@ -691,15 +699,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** That speed of the move control, or the most of it at which the ground before it lets it down unhurt ({@link Downhill}). */
 	private double landing(double speed) {
 		Vec3 way = getDeltaMovement().horizontal();
-		int fall = Math.max((int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE), drop());
-		if (!(level() instanceof ServerLevel here) || !onGround() || fall > DEEP_FALL || way.lengthSqr() < Mth.EPSILON) {
+		int fall = (int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
+		if (!(level() instanceof ServerLevel here) || fall > DEEP_FALL || way.lengthSqr() < Mth.EPSILON) {
 			return speed;
 		}
 		double run = GROUND_SPEED * speed * speed / TICKS_PER_SECOND;
 		double kept = way.length();
 		way = way.normalize();
 		return speed * Math.sqrt(Downhill.speed(WorldTerrain.of(here), getX(), getY(), getZ(), way.x, way.z, kept, run,
-				getBbWidth() / 2, fall) / Math.max(run, Mth.EPSILON));
+				getBbWidth() / 2, Math.max(fall, drop()), drop() > 0) / Math.max(run, Mth.EPSILON));
 	}
 
 	/**
@@ -1685,7 +1693,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return super.calculateFallDamage(fallDistance - deeper, damageModifier);
 	}
 
-	/** One that bounds down slopes keeps its pace from step to step; any other loses some of it to the air. */
+	/** One that bounds down slopes keeps the pace it left a step at to the next; any other loses some of it to the air. */
 	@Override
 	protected float getFlyingSpeed() {
 		return drop() > 0 && getDeltaMovement().y < 0 && runs()

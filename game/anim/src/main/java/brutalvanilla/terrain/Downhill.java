@@ -32,9 +32,10 @@ public final class Downhill {
 	 * @param kept  the speed it has left of its last tick, after the ground's friction
 	 * @param half  half its body's width: it leaves a step only once all of it is past the edge
 	 * @param fall  blocks it falls unhurt
+	 * @param keeps whether it keeps in the air the pace it was to leave at
 	 */
 	public static double speed(Terrain terrain, double x, double y, double z, double wayX, double wayZ, double kept,
-			double speed, double half, int fall) {
+			double speed, double half, int fall, boolean keeps) {
 		if (speed <= SLOW) {
 			return speed;
 		}
@@ -48,7 +49,7 @@ public final class Downhill {
 				for (double share : SHARES) {
 					double off = Math.min(speed, kept + GRIP * share * speed);
 					if (lands(terrain, fromX + from * wayX, foot, fromZ + from * wayZ, off * wayX, off * wayZ,
-							(edge - from + 1) / off, fall)) {
+							(edge - from + 1) / off, fall, keeps ? share * speed / off : 0)) {
 						return share * speed;
 					}
 				}
@@ -63,9 +64,10 @@ public final class Downhill {
 	 * Whether the flight off a step ends no more than that much lower.
 	 *
 	 * @param most  ticks on the ground after which it is past the step: its line only clipped a corner of what is lower
+	 * @param air   the pace it keeps up in the air, as a share of that at which it leaves, 0 for none
 	 */
 	private static boolean lands(Terrain terrain, double x, int foot, double z, double byX, double byZ, double most,
-			int fall) {
+			int fall, double air) {
 		int falls = 0;
 		double flown = 0, share = 1;
 		while (true) {
@@ -78,7 +80,7 @@ public final class Downhill {
 				continue;	// not past the edge yet
 			}
 			falls++;
-			share *= falls > 1 ? DRAG : 1;	// the tick that takes it over the edge begins on the ground
+			share = falls > 1 ? air + DRAG * (share - air) : share;	// the tick that takes it over the edge begins on the ground
 			double fallen = PULL * falls * (falls - 1);
 			if (foot - below <= fallen) {
 				return foot - below <= fall;
