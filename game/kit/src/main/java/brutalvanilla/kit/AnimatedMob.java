@@ -247,6 +247,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Predicate<LivingEntity> unseenBy;
 	private @Nullable BooleanSupplier headDown;
 	private @Nullable HeadTurns turns;
+	private boolean looksRound;
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable Predicate<LivingEntity> prey;
@@ -1362,6 +1363,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return upAndAbout() && !turns.down() && !isShut();
 	}
 
+	/** Server: whether it has lifted its head from its sleep to look round, or does what that look had it wake for. */
+	boolean looksRound() {
+		return looksRound;
+	}
+
+	void showLooksRound(boolean looksRound) {
+		this.looksRound = looksRound;
+	}
+
 	/** Whether it neither eats nor sleeps. */
 	private boolean upAndAbout() {
 		return headDown != null && !headDown.getAsBoolean();
@@ -1380,7 +1390,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Whether it could notice a stalker now: it stands with its head up and turned to the stalker's side. */
 	public boolean watches(Entity other) {
-		return headUp() && !isMoving() && getNavigation().isDone() && headOff(other) <= WATCHED;
+		return headTowards(other) && !isMoving() && getNavigation().isDone();
+	}
+
+	/** Whether its head is up and turned to the other's side, standing or on its way. */
+	boolean headTowards(Entity other) {
+		return headUp() && headOff(other) <= WATCHED;
 	}
 
 	/** Degrees between where its head points and the other. */

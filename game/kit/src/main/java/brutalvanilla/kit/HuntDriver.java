@@ -192,7 +192,8 @@ public final class HuntDriver {
 				other -> !active() && takes(other), this::takes,
 				other -> Wading.beside(mob, other.position(), routine.takesIn()));
 		// The crouch before its leap holds still too.
-		mob.showFreeze(other -> phase == Phase.STALK && (holdsStill() || other == prey) || phase == Phase.POUNCE && !leaps() && !rushes());
+		mob.showFreeze(other -> phase == Phase.STALK && (holdsStill() || other == prey && !looksRound(other))
+				|| phase == Phase.POUNCE && !leaps() && !rushes());
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */
@@ -206,6 +207,10 @@ public final class HuntDriver {
 
 	private boolean holdsStill() {
 		return waits || pace.pace() == Pace.STILL;
+	}
+
+	private static boolean looksRound(LivingEntity other) {
+		return other instanceof AnimatedMob animal && animal.looksRound();
 	}
 
 	/** Whether the strike it plays {@link #strikesOnTheRun}: it runs the last blocks and hits by its mark. */

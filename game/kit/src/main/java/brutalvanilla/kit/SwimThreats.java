@@ -282,6 +282,7 @@ public final class SwimThreats {
 	 * @param looks whether it has its head up from its sleep just now
 	 */
 	@Nullable String wakes(boolean looks) {
+		mob.showLooksRound(looks);
 		sense(!looks);
 		double fear = Math.max(heardFear,
 				threat == null ? 0 : 1 - mob.distanceTo(threat) / Math.max(1, plan.senses()));
@@ -317,6 +318,9 @@ public final class SwimThreats {
 		heardFear = 0;
 		LivingEntity fled = threat;
 		sense(false);
+		if (threat == null) {
+			mob.showLooksRound(false);
+		}
 		if (flight == Flight.DIRECT) {
 			if (fled != null && !fled.isAlive()) {
 				danger = null;
