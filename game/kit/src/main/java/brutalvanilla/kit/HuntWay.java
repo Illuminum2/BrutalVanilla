@@ -6,6 +6,7 @@ import brutalvanilla.terrain.PackChase;
 import brutalvanilla.terrain.Sight;
 import brutalvanilla.terrain.Terrain;
 import brutalvanilla.terrain.Terrain.Stuff;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -102,11 +103,11 @@ final class HuntWay {
 		return running;
 	}
 
-	/** Whether the ground carries both its sides all the way. */
+	/** Whether the ground carries its whole width all the way. */
 	private boolean open(Vec3 to, double y) {
 		Vec3 way = to.subtract(mob.position()).horizontal().normalize();
-		Vec3 side = new Vec3(-way.z, 0, way.x).scale(mob.getBbWidth() / 2);
-		return carries(side, to, y) && carries(side.scale(-1), to, y) && (mob.getBbWidth() <= 1 || carries(Vec3.ZERO, to, y));
+		Vec3 side = new Vec3(-way.z, 0, way.x);
+		return Arrays.stream(Footway.lines(mob.getBbWidth(), way.x, way.z)).allMatch(aside -> carries(side.scale(aside), to, y));
 	}
 
 	private boolean carries(Vec3 side, Vec3 to, double y) {

@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.terrain.Footway;
+import brutalvanilla.terrain.Footway.Feet;
 import brutalvanilla.terrain.Footway.Gait;
 import brutalvanilla.terrain.Terrain;
 import java.util.ArrayList;
@@ -36,7 +37,7 @@ final class RunWay {
 				Math.max(1, Mth.ceil(mob.getBbHeight() - 0.05)));
 	}
 
-	/** The way to these columns, null where the ground does not carry it there straight on. */
+	/** The way to these columns, null where the ground does not carry it there straight on or its body runs against something. */
 	static @Nullable Path over(Terrain terrain, Mob mob, Gait gait, double toX, double toZ) {
 		Vec3 from = mob.position();
 		// The game sends a body to a point half its whole blocks of width from the corner of a node.
@@ -89,6 +90,14 @@ final class RunWay {
 				passed = nearest == node ? null : node;
 				nearest = null;
 			}
+		}
+		// Its nodes lie up to most of a block off the line, so its sides are looked at from node to node.
+		Feet at = new Feet(from.x, from.y, from.z);
+		for (Node node : nodes) {
+			if (!Footway.wideEnough(terrain, at, node.x + half, node.z + half, mob.getBbWidth(), gait)) {
+				return null;
+			}
+			at = new Feet(node.x + half, node.y, node.z + half);
 		}
 		Node last = nodes.getLast();
 		return new Path(nodes, new BlockPos(last.x, last.y, last.z), true);

@@ -83,7 +83,7 @@ its crouch off if the prey turns to it before the leap.
 **Steep rock.** Prey of the zone `cliff` is hunted like any other: steep rock saves it where a hunter cannot follow, not
 by a rule of the food web.
 
-**A straight run.** Once a think it follows the ground (`Footway`) under both its sides to where running prey will be,
+**A straight run.** Once a think it follows the ground (`Footway`) under all its width to where running prey will be,
 else to the prey itself. Where that carries it, over steps of a block and slopes too, it runs straight and jumps each
 step just before it; the game searches a path only where not. A rush always keeps to paths.
 
