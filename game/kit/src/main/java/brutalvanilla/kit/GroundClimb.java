@@ -403,7 +403,8 @@ public final class GroundClimb {
 					return true;
 				}
 			}
-			if (think && stirs()) {
+			if (think && stirs() || climbsAfter(danger)) {
+				// Hungry or tired, it does nothing else with that one up there too.
 				return true;
 			}
 		}
@@ -537,6 +538,11 @@ public final class GroundClimb {
 				&& GroundRoutine.mass(threat) <= FOLLOWS * GroundRoutine.mass(mob);
 	}
 
+	/** Whether what it climbed from is still close and climbs trees too: it does not come down past that one, hungry or not. */
+	boolean besieged() {
+		return danger instanceof AnimatedMob other && other.climbsTrees() && across(other.position(), mob.position()) <= NEAR;
+	}
+
 	private boolean climbsAfter(LivingEntity other) {
 		return across(other.position(), mob.position()) <= NEAR && (other.onClimbable() || TreeClimb.up(other));
 	}
@@ -584,6 +590,10 @@ public final class GroundClimb {
 		}
 		if (mob.action() != null) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			return true;
+		}
+		if (!mob.onGround() && !mob.isInWater()) {
+			// Still in its leap at the prey it now follows: in the air it finds no way.
 			return true;
 		}
 		if (mob.blockPosition().equals(to)) {

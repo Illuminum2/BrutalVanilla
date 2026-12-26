@@ -163,4 +163,8 @@ hunt. It comes down to its kill too, which fell. All these figures are estimates
 
 A climber hunted up its tree by one that climbs does not sit still at the top: it takes no look back from its trunk,
 moves on each time the hunter has moved a block, to the place farthest from it and through crowns that meet into the next
-tree. With no better place left and the hunter within 3 blocks it climbs down another trunk and runs.
+tree. With no better place left and the hunter within 3 blocks it climbs down another trunk and runs. As long as a
+climber is after it up there it neither feeds nor rests, and hungry or tired it does not come down past one within 10
+blocks of its trunk.
+
+A search in a tree reads each block once a tick and ends at 1,800 blocks, with the best it has found by then.

@@ -2921,7 +2921,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		// As between two walks on the ground.
 		nextWalk = random.nextInt(3, 7) * SECOND;
 		boolean toRest = !recovering && !tooAfraid() && noRestHere() != null && plan.wantsRest(tired, now);
-		if (hungry(now) || toRest) {
+		if ((hungry(now) || toRest) && !climb.besieged()) {
 			return climb.down(toRest ? "down to rest" : "hungry, down its tree");
 		}
 		reason = "idle in its tree";

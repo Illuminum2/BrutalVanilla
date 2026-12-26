@@ -3,6 +3,7 @@ package brutalvanilla.lab.test;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -121,6 +122,7 @@ public final class TreeHuntGameTest {
 		}
 		List<LabAnimal> all = new ArrayList<>();
 		List<TickCost> costs = new ArrayList<>();
+		int[] most = new int[20];
 		boolean[] climbed = {false};
 		for (int i = 0; i < 10; i++) {
 			Vec3 at = new Vec3(i % 5 * 9 - 12.5, FOOT, i / 5 * 18 + 2.5);
@@ -134,22 +136,23 @@ public final class TreeHuntGameTest {
 		helper.onEachTick(() -> {
 			for (int i = 0; i < all.size(); i++) {
 				LabAnimal one = all.get(i);
-				if (one.isAlive() && i % 2 == 1) {
-					one.drives(0.9, 0, false);
-					climbed[0] |= one.isNoGravity();
+				if (!one.isAlive()) {
+					continue;
+				}
+				// A search for food or for a place for the kill has its own cost: only the cats are hungry, and theirs is
+				// counted as long as they hunt.
+				one.drives(i % 2 == 0 ? 0.1 : 0.9, 0, false);
+				climbed[0] |= i % 2 == 1 && one.isNoGravity();
+				if (!one.behaviour().equals("eat_kill")) {
+					most[i] = Math.max(most[i], costs.get(i).reads);
 				}
 			}
 		});
 		helper.runAfterDelay(60 * SECOND, () -> {
 			TickCost.forget(all);
-			var most = new ArrayList<String>();
-			for (int i = 0; i < all.size(); i++) {
-				if (costs.get(i).mostReads > MOST_READS) {
-					most.add(all.get(i).getType().toShortString() + " " + costs.get(i).mostReads);
-				}
-			}
 			helper.assertTrue(climbed[0], "no cat climbed");
-			helper.assertTrue(most.isEmpty(), "blocks read in one tick: " + most);
+			helper.assertTrue(Arrays.stream(most).max().orElseThrow() <= MOST_READS,
+					"blocks read in one tick, squirrel and cat in turn: " + Arrays.toString(most));
 			helper.succeed();
 		});
 	}

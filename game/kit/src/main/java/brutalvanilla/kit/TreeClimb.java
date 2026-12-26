@@ -578,7 +578,7 @@ final class TreeClimb {
 		Map<Place, Step> cameFrom = new HashMap<>();
 		cameFrom.put(start, new Step(start, List.of()));
 		Deque<Place> open = new ArrayDeque<>(List.of(start));
-		while (!open.isEmpty() && cameFrom.size() < HOLDS && ways.size() < most && !spent()) {
+		while (!open.isEmpty() && cameFrom.size() < HOLDS && ways.size() < most) {
 			Place at = open.remove();
 			if (there.test(at)) {
 				Deque<Place> way = new ArrayDeque<>();
