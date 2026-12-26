@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.anim.Clip;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -64,8 +66,18 @@ final class TreeClimb {
 	/** The farthest its feet get over the edge of a top as it bends over it, in blocks: a longer body would be past the block. */
 	private static final double ON_TOP = 0.99;
 
+	/**
+	 * Degrees a tick it turns along a branch, how near to that it counts as turned, and how far past square to it what it
+	 * faces goes before it turns about. Estimates.
+	 */
+	private static final float TURN = 15, FACING = 20, PAST = 20;
+
 	/** What it can hold on to: anything beside or over it. */
 	private static final Direction[] SIDES = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.UP};
+
+	/** Where and which way it stands on wood narrower than it is long: on the middle of this block, both ends over the wood. */
+	private record Footing(BlockPos feet, Direction ahead) {
+	}
 
 	/** A hop from one floor to the next. */
 	private record Hop(Vec3 from, BlockPos to, int age) {
@@ -119,6 +131,12 @@ final class TreeClimb {
 	private @Nullable Hop hop;
 	/** The corner before the next place, from when it heads for it. */
 	private @Nullable Corner corner;
+	/** Up on its feet it has not looked yet how to stand there: once as it arrives or is loaded. */
+	private boolean arrived = true;
+	/** Null where it stands as it likes. */
+	private @Nullable Footing footing;
+	/** On its way to that. */
+	private boolean settling;
 
 	/** @param speed blocks per second, its {@code profile.moves.climb} gait's */
 	TreeClimb(AnimatedMob mob, float speed) {
@@ -144,7 +162,7 @@ final class TreeClimb {
 
 	/** On its way up, down or across. */
 	boolean moving() {
-		return hop != null || !way.isEmpty();
+		return hop != null || !way.isEmpty() || settling;
 	}
 
 	/** The gait it moves in: this one up, down and past what does not carry it, and one of the ground along a floor. */
@@ -207,9 +225,10 @@ final class TreeClimb {
 		way.clear();
 		corner = null;
 		way.addAll(overEdges(to));
-		if (!moving()) {
+		if (hop == null && way.isEmpty()) {
 			return;
 		}
+		leaveFooting();
 		mob.getNavigation().stop();
 		mob.stopMove();
 		holding = true;
@@ -231,6 +250,7 @@ final class TreeClimb {
 		hop = null;
 		corner = null;
 		level = false;
+		leaveFooting();
 		if (holding) {
 			holding = false;
 			mob.setNoGravity(false);
@@ -240,7 +260,11 @@ final class TreeClimb {
 
 	/** Every tick: on along its way. False when it has just lost its hold and falls. */
 	boolean tick() {
-		return tick(true);
+		boolean held = tick(true);
+		if (!holding) {
+			stand();
+		}
+		return held;
 	}
 
 	/** {@code goes}: false to stay where it is for this tick, holding on. */
@@ -311,11 +335,99 @@ final class TreeClimb {
 		if (!moving() && !hangs()) {
 			if (floor(mob.blockPosition())) {
 				stop();
+				arrived = true;
 			} else {
 				mob.setSurface(held(mob.blockPosition()), speed);
 			}
 		}
 		return true;
+	}
+
+	// --- On a narrow branch ----------------------------------------------------------------------------------
+
+	/** Each tick on its own feet: to its footing, and turned along it whenever no lying action holds its body. */
+	private void stand() {
+		Clip action = mob.action();
+		if (action != null && action.with().isEmpty()) {
+			return;
+		}
+		if (arrived || footing != null && !settling && mob.onGround() && !mob.blockPosition().equals(footing.feet)) {
+			arrived = false;
+			footing = footing(feet());
+			settling = footing != null;
+			mob.setAlong(footing != null);
+		}
+		if (footing == null) {
+			return;
+		}
+		float yaw = Mth.approachDegrees(mob.getYRot(), footing.ahead.toYRot(), TURN);
+		mob.setYRot(yaw);
+		mob.setYBodyRot(yaw);
+		if (settling) {
+			Vec3 middle = Vec3.atBottomCenterOf(footing.feet).with(Direction.Axis.Y, mob.getY());
+			Vec3 step = middle.subtract(mob.position());
+			double left = speed / AnimatedMob.TICKS_PER_SECOND, length = step.length();
+			Vec3 at = length <= left ? middle : mob.position().add(step.scale(left / length));
+			mob.setPos(at.x, at.y, at.z);
+			settling = length > left || !facing();
+			level = settling;
+		}
+	}
+
+	private void leaveFooting() {
+		footing = null;
+		settling = false;
+		mob.setAlong(false);
+	}
+
+	/** Whether it keeps its body along the wood it stands on. */
+	boolean footed() {
+		return footing != null;
+	}
+
+	/** To face what is this many degrees off, it only turns about on its footing, once that is well behind it; true as it stands so. */
+	boolean faces(float off) {
+		float yaw = mob.getYRot() + off;
+		if (Math.abs(Mth.wrapDegrees(yaw - footing.ahead.toYRot())) > 90 + PAST) {
+			footing = new Footing(footing.feet, footing.ahead.getOpposite());
+		}
+		return facing();
+	}
+
+	private boolean facing() {
+		return Math.abs(Mth.wrapDegrees(footing.ahead.toYRot() - mob.getYRot())) <= FACING;
+	}
+
+	/**
+	 * How it stands on wood narrower than it is long: here or one block on, along the only line with something under both
+	 * its ends. Null for a body one block carries, where it may stand either way, and where no such line is.
+	 */
+	private @Nullable Footing footing(BlockPos feet) {
+		int ends = Mth.ceil(mob.bodyLength() / 2 - LyingPlace.ENDS - 0.5);
+		if (ends <= 0 || !carriesAt(feet) || lies(feet, Direction.EAST, ends) && lies(feet, Direction.SOUTH, ends)) {
+			return null;
+		}
+		return Stream.concat(Stream.of(feet), Direction.Plane.HORIZONTAL.stream().map(feet::relative))
+				.filter(this::carriesAt)
+				.filter(at -> lies(at, Direction.EAST, ends) != lies(at, Direction.SOUTH, ends)).findFirst()
+				.map(at -> {
+					Direction line = lies(at, Direction.EAST, ends) ? Direction.EAST : Direction.SOUTH;
+					boolean about = Math.abs(Mth.wrapDegrees(line.toYRot() - mob.getYRot())) > 90;
+					return new Footing(at, about ? line.getOpposite() : line);
+				}).orElse(null);
+	}
+
+	/** Whether something carries it on each of so many blocks before and behind these feet. */
+	private boolean lies(BlockPos feet, Direction line, int ends) {
+		return IntStream.rangeClosed(1, ends).allMatch(i -> stands(feet.relative(line, i)) && stands(feet.relative(line, -i)));
+	}
+
+	private boolean carriesAt(BlockPos feet) {
+		return inTree(feet) && stands(feet);
+	}
+
+	private boolean stands(BlockPos feet) {
+		return floor(feet) && fits(feet);
 	}
 
 	/** On the underside of a branch, back down. */

@@ -152,6 +152,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	/** Beside the {@link Surface} in its byte: it climbs at its fastest. */
 	private static final byte IN_HASTE = 64;
+	/** The bit of it for one that keeps its body {@link #setAlong along} a branch. */
+	private static final byte ALONG = (byte) 128;
 	/** What carries it off the ground, a {@link Surface#pack packed} surface. */
 	private static final EntityDataAccessor<Byte> DATA_SURFACE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
@@ -435,13 +437,19 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Both sides: what it holds on to with its paws, null on a floor, in water or in the air. */
 	public final @Nullable Surface surface() {
-		return Surface.unpack((byte) (entityData.get(DATA_SURFACE) & ~IN_HASTE));
+		return Surface.unpack((byte) (entityData.get(DATA_SURFACE) & ~(IN_HASTE | ALONG)));
 	}
 
 	/** @param speed blocks per second it climbs at, its ease or its fastest */
 	final void setSurface(@Nullable Surface surface, float speed) {
 		byte haste = surface != null && speed > offGround(0) ? IN_HASTE : 0;
 		entityData.set(DATA_SURFACE, (byte) (Surface.pack(surface) | haste));
+	}
+
+	/** Whether it stands along a narrow branch: its body keeps to its yaw, and only its head turns, as far as it can. */
+	final void setAlong(boolean along) {
+		byte packed = entityData.get(DATA_SURFACE);
+		entityData.set(DATA_SURFACE, (byte) (along ? packed | ALONG : packed & ~ALONG));
 	}
 
 	/**
@@ -833,7 +841,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	@Override
 	protected void tickHeadTurn(float yBodyRotT) {
 		Clip action = action();
-		if (action == null || !action.with().isEmpty()) {
+		if ((entityData.get(DATA_SURFACE) & ALONG) != 0) {
+			yBodyRot = getYRot();
+			yHeadRot = Mth.rotateIfNecessary(yHeadRot, yBodyRot, getMaxHeadYRot());
+		} else if (action == null || !action.with().isEmpty()) {
 			super.tickHeadTurn(yBodyRotT);
 		} else if (level().isClientSide() && getYRot() != yRotO) {
 			yBodyRot = getYRot();

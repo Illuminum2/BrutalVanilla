@@ -44,6 +44,9 @@ public final class ClimbGameTest {
 	private static final int LOW = 3;
 	/** Over the leaves on the {@link #branch}. */
 	private static final int ON_BRANCH = FOOT + 6;
+	/** Ticks an animal has to turn along the branch it got onto, and blocks of its muzzle and rump that may stick out. */
+	private static final int SETTLES = 40;
+	private static final double ENDS = 0.3;
 	/** The bear's length on its card, in blocks. */
 	private static final double BEAR_LENGTH = 2.1;
 	/** The widest an edge may be off the underside that slides over it, in body lengths: 0.08 blocks for the bear. */
@@ -636,15 +639,20 @@ public final class ClimbGameTest {
 		double fork = helper.absoluteVec(new Vec3(0, FOOT + LOW, 0)).y;
 		var seen = new LinkedHashSet<String>();
 		helper.onEachTick(() -> seen.add(cat.behaviour() + ": " + cat.reason()));
+		Set<String> along = standsAlongTheBranch(helper, cat);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(cat.gait().equals("scramble") && cat.isNoGravity(),
 						"does not scramble up: " + seen))
 				.thenWaitUntil(() -> helper.assertTrue(cat.getY() == fork && !cat.isNoGravity(), "not on the wood: " + seen))
+				// Near enough for either to warn it.
+				.thenExecute(() -> bear.setPos(helper.absoluteVec(new Vec3(TRUNK + 5.5, FOOT, TRUNK + 0.5))))
 				.thenExecuteFor(300, () -> helper.assertTrue(cat.getY() == fork, "does not stay there: " + seen))
 				.thenExecute(() -> {
+					helper.assertTrue(along.contains("warn"), "does not warn up there: " + along);
 					bear.discard();
 					cat.automatic("morning");
 				})
+				.thenWaitUntil(() -> helper.assertTrue(along.contains("idle"), "does not idle up there: " + along))
 				.thenWaitUntil(() -> isDown(helper, cat, seen))
 				.thenSucceed();
 	}
@@ -1053,9 +1061,60 @@ public final class ClimbGameTest {
 	public void theLionRestsOnLowWoodNowAndThen(GameTestHelper helper) {
 		fork(helper);
 		LabAnimal lion = tiredWithAClimbDue(helper, Species.LION);
-		double fork = helper.absoluteVec(new Vec3(0, FOOT + LOW, 0)).y;
-		helper.succeedWhen(() -> helper.assertTrue(holds(lion, "sleep") && lion.getY() == fork,
+		Set<String> along = standsAlongTheBranch(helper, lion);
+		helper.succeedWhen(() -> helper.assertTrue(holds(lion, "sleep") && along.contains("sleep"),
 				"does not sleep up there: " + lion.behaviour() + ", " + lion.reason()));
+	}
+
+	/** Where the branch only goes to one side of the trunk, it stands a block out on it. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theLionRestsOutOnABranchToOneSide(GameTestHelper helper) {
+		fork(helper);
+		for (int out = 1; out < 4; out++) {
+			helper.setBlock(TRUNK, FOOT + LOW - 1, TRUNK - out, Blocks.AIR);
+		}
+		LabAnimal lion = tiredWithAClimbDue(helper, Species.LION);
+		Set<String> along = standsAlongTheBranch(helper, lion);
+		helper.succeedWhen(() -> helper.assertTrue(holds(lion, "sleep") && along.contains("sleep"),
+				"does not sleep up there: " + lion.behaviour() + ", " + lion.reason()));
+	}
+
+	/** So does the bear, which climbs higher too. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theBearStandsAlongABranch(GameTestHelper helper) {
+		fork(helper);
+		LabAnimal bear = helper.spawn(Species.BEAR, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		bear.automatic("idle");
+		bear.drives(0, 0, true);
+		Set<String> along = standsAlongTheBranch(helper, bear);
+		helper.succeedWhen(() -> helper.assertTrue(along.contains("idle"),
+				"does not idle up there: " + bear.behaviour() + ", " + bear.reason()));
+	}
+
+	/**
+	 * From {@link #SETTLES} ticks after it is up on the {@link #fork} until it goes on, both ends of its body are over the
+	 * wood, on the middle of it. All it does there meanwhile.
+	 */
+	private static Set<String> standsAlongTheBranch(GameTestHelper helper, LabAnimal animal) {
+		double fork = helper.absoluteVec(new Vec3(0, FOOT + LOW, 0)).y;
+		double middle = helper.absoluteVec(new Vec3(TRUNK + 0.5, 0, 0)).x;
+		var does = new LinkedHashSet<String>();
+		int[] stands = {0};
+		helper.onEachTick(() -> {
+			boolean up = animal.getY() == fork && !animal.isNoGravity();
+			stands[0] = up && (stands[0] < SETTLES || !animal.behaviour().equals("climb")) ? stands[0] + 1 : 0;
+			if (stands[0] <= SETTLES) {
+				return;
+			}
+			does.add(animal.behaviour());
+			Vec3 half = Vec3.directionFromRotation(0, animal.yBodyRot).scale(animal.bodyLength() / 2 - ENDS);
+			for (Vec3 end : List.of(animal.position().add(half), animal.position().subtract(half))) {
+				helper.assertTrue(helper.getLevel().getBlockState(BlockPos.containing(end).below()).is(Blocks.OAK_LOG),
+						"an end over the air at " + end + ", turned " + animal.yBodyRot + ": " + animal.behaviour());
+			}
+			helper.assertTrue(Math.abs(animal.getX() - middle) < 0.1, "at the edge: " + animal.position());
+		});
+		return does;
 	}
 
 	/** A wood of trunks too high for it: a tired lion looks at them all, cheaply, and sleeps on the ground. */

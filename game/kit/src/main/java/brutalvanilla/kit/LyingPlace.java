@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
  */
 final class LyingPlace {
 	/** Blocks at each end that may stick out: a muzzle or a rump over the edge looks right. Provisional. */
-	private static final double ENDS = 0.3;
+	static final double ENDS = 0.3;
 	/** Blocks beyond its own length within which it lies by the water. Provisional. */
 	private static final double BY_WATER = 0.2;
 	/** The ways it may lie, as turns from the one it likes best. */

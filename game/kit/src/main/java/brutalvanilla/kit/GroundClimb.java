@@ -229,6 +229,16 @@ public final class GroundClimb {
 		return wanders && climb.moving() ? plan.about().name() : plan.name();
 	}
 
+	/** Whether it keeps its body along the branch it stands on. */
+	boolean footed() {
+		return climb.footed();
+	}
+
+	/** The same as {@link TreeClimb#faces}. */
+	boolean faces(float off) {
+		return climb.faces(off);
+	}
+
 	/** Whether an animal with its feet here is in the {@code tree} zone. */
 	boolean inTree(BlockPos feet) {
 		return climb.inTree(feet);

@@ -155,6 +155,12 @@ stays there, and goes neither on to the crown nor after prey in it. Its young cl
 not count as a climber for an animal it is after, which so is safe from it up a tree. The lion flees and now and then
 rests by day on such wood; the grown tiger only flees onto it. The height is an estimate, as no source gives one.
 
+An animal whose feet need more than one block stands along a narrow branch. As it arrives or is loaded it looks once for
+the line, here or one block on, with something under both its ends (`TreeClimb.footing`), goes to the middle of that
+block and turns along it. Until it leaves, idle, resting or warning, its body stays so and its head alone turns to what
+it faces, as far as it can; once that is well behind it, it turns about. Where it may stand either way, or no line
+carries it, nothing changes. A cat, an ocelot, a lynx and a squirrel fit on one block. A hunt up a tree skips this.
+
 ## A hunt up a tree
 
 Every ground hunter with a climb follows prey that goes up a tree while it hunts it, whatever its `where` says of the

@@ -2539,7 +2539,8 @@ public final class GroundRoutine implements AnimalRoutine {
 				watched++;
 				String clip = threats.alert() == null ? null : threats.alert().clip();
 				if (target != null && !mob.isInWater() && action != null && action.name().equals(clip)
-						&& action.with().isEmpty() && Math.abs(turnTo(lookedAt(target))) > mob.getMaxHeadYRot()) {
+						&& action.with().isEmpty()
+						&& (footed() ? !faces : Math.abs(turnTo(lookedAt(target))) > mob.getMaxHeadYRot())) {
 					mob.release();	// gone round further than its head turns: out of the pose that holds its body, and round
 					break;
 				}
@@ -2843,6 +2844,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	private boolean turnBody(float off) {
+		if (footed()) {
+			return climb.faces(off);
+		}
 		Clip action = mob.action();
 		if (action == null || !action.with().isEmpty()) {
 			float turn = Mth.clamp(off, -TURN, TURN);
@@ -2851,6 +2855,11 @@ public final class GroundRoutine implements AnimalRoutine {
 			off -= turn;
 		}
 		return Math.abs(off) <= FACING;
+	}
+
+	/** Whether it stands along a narrow branch, where its head alone turns to the target. */
+	private boolean footed() {
+		return climb != null && climb.footed();
 	}
 
 	/** Degrees its body is turned away from the target, positive clockwise from above. */
