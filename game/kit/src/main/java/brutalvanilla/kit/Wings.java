@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.flight.Airframe;
+import brutalvanilla.flight.DropIn;
 import brutalvanilla.flight.Envelope;
 import brutalvanilla.flight.FlightSignal;
 import brutalvanilla.flight.Flyer;
@@ -51,6 +52,14 @@ public final class Wings {
 	private static final double RISES_FROM = 8;
 	/** Blocks per second it comes down at in circles, at least. */
 	private static final double CIRCLES_DOWN = 3;
+	/**
+	 * Ticks near above a place that things stand round after which it drops in, those to another try, and blocks off that
+	 * way at which it gives it up.
+	 */
+	private static final int CIRCLES_OVER = 4 * SECOND, LOOKS_AGAIN = SECOND;
+	private static final double PUSHED = 0.3;
+	/** Blocks over its place below which it only drops in when it would give up else. */
+	private static final double DROPS_FROM = 1.5;
 	/** Blocks per second the air it soars in rises more than it sinks, at most; and how fast that sets in. */
 	private static final double LIFT = 2, SETS_IN = 1.5;
 
@@ -86,6 +95,10 @@ public final class Wings {
 	private final Approach approach;
 	private final Skid skid;
 	private final FlutterUp flutter;
+	private final DropIn drop = new DropIn(TICK);
+	/** The place it drops in to, and the ticks it has been over one that things stand round. */
+	private Vec3 dropsTo = Vec3.ZERO;
+	private int over;
 
 	/** Between {@link #takeOff} and its landing, and between its leap and its landing. */
 	private boolean flying;
@@ -387,6 +400,11 @@ public final class Wings {
 			landing = spot;
 			return flutterOn();
 		}
+		if (drop.goes() && dropsTo.equals(spot)
+				&& dropsTo.add(drop.x(), drop.y(), drop.z()).distanceTo(mob.position()) < PUSHED) {
+			landing = spot;
+			return dropOn();
+		}
 		if (!ready(spot, true)) {
 			return Landing.FLYING;
 		}
@@ -401,8 +419,15 @@ public final class Wings {
 		}
 		round = null;
 		if (!headway(spot, speed)) {
+			// Held close by it, or circling over it to the end of its time.
+			if (DropIn.isNear(across, under, 0) && drops(spot)) {
+				return dropOn();
+			}
 			coast();
 			return Landing.BLOCKED;
+		}
+		if (dropsIn(spot)) {
+			return dropOn();
 		}
 		if (!approach.findsWay(spot, !pilot.settling() && lookout.looks(age))) {
 			coast();
@@ -424,6 +449,38 @@ public final class Wings {
 			approach.comeRound(spot);
 		}
 		step();
+		return Landing.FLYING;
+	}
+
+	/**
+	 * Whether it drops in to a spot from here: near above it for a while without getting down, as things stand round it.
+	 */
+	private boolean dropsIn(Vec3 spot) {
+		Vec3 off = mob.position().subtract(spot);
+		if (pilot.settling() || off.y < DROPS_FROM || !DropIn.isNear(off.x, off.y, off.z) || ++over < CIRCLES_OVER
+				|| !lookout.looks(age) || approach.isOpen(spot)) {
+			return false;
+		}
+		over -= LOOKS_AGAIN;
+		return drops(spot);
+	}
+
+	/** Sets out to drop in to a spot if there is a way from here. */
+	private boolean drops(Vec3 spot) {
+		Vec3 off = mob.position().subtract(spot), way = mob.getDeltaMovement().scale(SECOND);
+		dropsTo = spot;
+		return drop.begin(off.x, off.y, off.z, way.x, way.y, way.z, roomBy(spot));
+	}
+
+	private Landing dropOn() {
+		if (drop.arrived()) {
+			touchDown();
+			return Landing.LANDED;
+		}
+		mob.resetFallDistance();
+		drop.step();
+		mob.setDeltaMovement(dropsTo.add(drop.x(), drop.y(), drop.z()).subtract(mob.position()));
+		mob.flightSignal(FlightSignal.fluttering(mob.getYRot() * Mth.DEG_TO_RAD));
 		return Landing.FLYING;
 	}
 
@@ -529,6 +586,7 @@ public final class Wings {
 		goal = null;
 		landing = null;
 		flutter.end();
+		drop.end();
 		mob.flightSignal(FlightSignal.NONE);
 	}
 
@@ -544,9 +602,10 @@ public final class Wings {
 		}
 		this.landing = landing ? to : null;
 		mob.resetFallDistance();
-		if (flutter.goes()) {
+		if (flutter.goes() || drop.goes()) {
 			// Something came in its way, or it is to go elsewhere: it flies on from here.
 			flutter.end();
+			drop.end();
 			adopt();
 		}
 		if (airborne) {
@@ -653,6 +712,8 @@ public final class Wings {
 			}
 			spent = 0;
 			approach.newGoal();
+			drop.anew();
+			over = 0;
 			stuck = 0;
 			stuckAt = mob.position();
 			way = to.distanceTo(mob.position());

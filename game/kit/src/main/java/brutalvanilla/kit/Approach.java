@@ -166,6 +166,16 @@ final class Approach {
 		return open < 8 ? best : null;
 	}
 
+	/** Whether it can glide in to a spot from every side. */
+	boolean isOpen(Vec3 spot) {
+		for (int i = 0; i < 8; i++) {
+			if (!opens(spot, i * Math.PI / 4, COMES_ROUND * envelope.turningCircle(0))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	/** How far it has to turn to face a place, radians. */
 	private double turnTo(Vec3 place) {
 		return Math.abs(space.off(place, flyer.heading()));
