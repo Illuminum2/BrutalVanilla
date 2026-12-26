@@ -1,6 +1,8 @@
 """Compile a ground plan's climb up a tree, and the flee that leads to it, for the kit's GroundClimb."""
 import json
 
+from ground_time import PHASES, gate_of, java, phases
+
 TREE = "tree"
 OFF_TREE = {"not": {"in_zone": TREE}}
 YOUNG = "young"
@@ -18,6 +20,7 @@ def merged(condition):
 def compile_start(name, condition, behaviours):
     """One of its starts as Java, or None and the key it waits for."""
     found = merged(condition)
+    open_phases = phases({"time_is": found.pop("time_is")}) if found and "time_is" in found else set(PHASES)
     known = {"after", "threat_within", "place_within", "tired_above", "idle", "now_and_then", "form_is"}
     unknown = ["all"] if found is None else sorted(set(found) - known)
     if not unknown:
@@ -30,10 +33,12 @@ def compile_start(name, condition, behaviours):
             ("not", bool(reasons))) if not ok]
     if unknown:
         return None, f"{name}.starts.{unknown[0]}"
+    gate = gate_of(open_phases)
+    time = f", {java(gate)}" if gate else ""
     infinite = "Double.POSITIVE_INFINITY"
     return (f"new GroundClimb.Start({str('after' in found).lower()}, {found.get('threat_within', infinite)}, "
             f"{found.get('tired_above', -1)}, {found.get('now_and_then', 0)}, "
-            f"{infinite if tree['blocks'] is None else tree['blocks']}, {str('form_is' in found).lower()})"), None
+            f"{infinite if tree['blocks'] is None else tree['blocks']}, {str('form_is' in found).lower()}{time})"), None
 
 
 def about(behaviours, gait):

@@ -39,6 +39,7 @@ import numpy as np
 from brutalvanilla import gait
 from brutalvanilla.animate import own_scale, REST, Pose, Timeline, between, curve, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
+from brutalvanilla.climb import clinging
 
 import texture
 
@@ -136,14 +137,14 @@ RUBBING = Pose(
     tail=rot(-30), ruff=rot(-60),
 )
 # Climbing: flat on the bark, which the game turns under it: the belly low, the forelegs reaching ahead and
-# out round the trunk, the hind legs gripping out beside the rump (_climb_paw sets their paws on the bark).
+# out round the trunk, the hind legs gripping out beside the rump (the clip sets their paws on the bark).
 CLINGING = Pose(
     body=pos(0, -3, 0), head=rot(4),
     front_leg_right=rot(16, 0, 24), front_leg_left=rot(16, 0, -24),
     hind_leg_right=rot(-6, 0, 18), hind_leg_left=rot(-6, 0, -18),
     tail=rot(-10),
 )
-CLIMB_REACH = {"front": 20, "hind": 18}                                  # degrees a leg swings either side of its cling pose
+CLIMB_SWEEP = {"front": 20, "hind": 18}                                  # degrees a leg swings either side of its cling pose
 CLIMB_LIFT = 1.5                                                         # texels off the bark as a paw reaches ahead
 # Fishing (pounce), from the former coastal_bear, fitted to this bear's 10-texel legs (its were
 # 12: leg offsets 5/6 of its) and 25-texel body (its 29): watching the water, the front low;
@@ -384,45 +385,11 @@ def rub(mob):
 
 
 def climb(mob, name, cycle, duty, speed, touch_down):
-    """Up or head first down a trunk, flat as on the ground and hugging it: the game turns the whole bear to the
-    bark. The forelegs reach ahead and pull, the hind legs push after them, each taking hold at its `touch_down` of
-    the cycle for `duty` of it; a gripping paw moves back along the body at `speed`, the plan's in blocks a second,
-    so it holds the bark. The body does not heave or roll: either moved the gripping paws."""
-    anim = mob.animation(name, cycle, "loop")
-    t = Timeline(anim)
-    t.at(0, CLINGING).hold(until=cycle)
-    travel = speed * 16 * duty * cycle
-    for leg, td in touch_down.items():
-        pitch, height, slide = _climb_paw(cycle, duty, travel, td, CLINGING.move(leg).rotation,
-                                          CLIMB_REACH[leg.split("_")[0]])
-        t.add(leg, "rotation", x=pitch)
-        t.add(leg, "position", y=height, z=slide)
+    """Up or head first down a trunk, hugging it (brutalvanilla.climb): the forelegs reach ahead and pull, the hind legs
+    push after them. The body does not heave or roll: either would move the gripping paws."""
+    t = clinging(mob, name, CLINGING, touch_down, cycle, duty, speed, CLIMB_SWEEP, CLIMB_LIFT)
     t.add("head", "rotation", x=wave(2, cycle / 2, -0.2))
     t.write()
-
-
-def _climb_paw(cycle, duty, travel, td, rest, sweep, size=(6, 10, 6)):
-    """(pitch, height, slide) of a leg over the climb, as functions of time: it swings `sweep` degrees either side
-    of its cling pose `rest`, its lowest edge on the bark while it grips and CLIMB_LIFT off it halfway through the
-    reach, the middle of its paw moving `travel` texels back at one speed and eased forward again."""
-    width, length, depth = size
-    splay = math.radians(abs(rest[2]))
-    def reach(x):
-        return np.clip((np.mod(np.asarray(x) / cycle - td, 1.0) - duty) / (1 - duty), 0, 1)
-    def back(x):    # 0 as the paw takes hold, 1 as it lets go
-        grip = np.clip(np.mod(np.asarray(x) / cycle - td, 1.0) / duty, 0, 1)
-        return np.where(grip < 1, grip, (1 + np.cos(np.pi * reach(x))) / 2)
-    def pitch(x):
-        return sweep * (1 - 2 * back(x))
-    def turned(x):
-        return np.radians(rest[0] + pitch(x))
-    def height(x):
-        a = turned(x)
-        lowest = (length * np.cos(a) + depth / 2 * np.abs(np.sin(a))) * math.cos(splay) + width / 2 * math.sin(splay)
-        return lowest - HIND_HIPS[1] - CLINGING.move("body").position[1] + CLIMB_LIFT * np.sin(np.pi * reach(x))
-    def slide(x):   # the pitch about the shoulder moves the paw too
-        return travel * (back(x) - 0.5) + length * (np.sin(turned(x)) - math.sin(math.radians(rest[0])))
-    return pitch, height, slide
 
 
 def sleep(mob):

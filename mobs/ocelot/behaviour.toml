@@ -16,9 +16,11 @@ senses = { sight = "good", eyes = "front", hearing = "good" }
 
 [profile.moves]
 ground = { walk = 0.4, stalk = 0.2, run = 7.3 }   # run from profile.top; stalk has no stride: estimate, below its hunting walk of 0.3 m/s
+climb = { climb = 1.4, scramble = 2.6 }   # estimate: climb at its ease; scramble from profile.top, in the first bounds from danger
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 11                     # estimate
+climb = 3                       # estimate: heavier than the house cat, slower up a trunk than the squirrel (4.05)
 
 [profile.young]
 mass = 1.5                      # estimate: a kitten of two months following its mother
@@ -39,6 +41,15 @@ finish = { action = "attack" }
 
 [behaviours.eat_kill]
 eat = { action = "eat_ground" }
+
+[behaviours.flee]               # to the nearest trunk; away as any other without one
+to = "tree"
+stay = [1, 2]
+
+[behaviours.climb]              # and straight up it, and up one to rest by day
+template = "climb"
+move = { gait = "climb" }
+starts = { any = [{ after = "flee" }, { all = [{ threat_within = 10 }, { not = { in_zone = "tree" } }, { place_within = { place = "tree", blocks = 2 } }] }, { all = [{ tired_above = 0.5 }, { time_is = "day" }, { not = { in_zone = "tree" } }] }] }
 
 [behaviours.sleep]
 lie = { action = "sleep" }
@@ -62,8 +73,3 @@ step    = { how = "Silent pads" }
 
 [owner]
 tame = { by = "trust", items = ["minecraft:cod", "minecraft:salmon"], chance = 0.33 }   # a player who holds still with fish is not fled from
-
-[[wish]]
-name = "climb"
-with = { mob = "ocelot" }
-what = "Climbs a trunk and rests on a branch by day, flees up a tree; waits for the planned `climb` clip and a climb mode"

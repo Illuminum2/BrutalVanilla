@@ -437,7 +437,8 @@ public final class HillGameTest {
 					from[0] = mob.position();
 				})
 				.thenWaitUntil(() -> helper.assertTrue(mob.position().distanceTo(from[0]) > 6
-						|| standsUpTo(plan.threats(), routine), "does not answer the wolf: " + routine.reason()))
+						|| plan.climb() != null && mob.getY() > from[0].y + 2 || standsUpTo(plan.threats(), routine),
+						"does not answer the wolf: " + routine.reason()))
 				.thenSucceed();
 	}
 

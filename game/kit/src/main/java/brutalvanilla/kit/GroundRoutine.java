@@ -426,7 +426,7 @@ public final class GroundRoutine implements AnimalRoutine {
 				: new GroundCrossing(plan.crossing(), mob, walk.speed()).pathing();
 		water = plan.crossing() == null || plan.crossing().wander() == null ? null
 				: new GroundWaterWander(plan.crossing().wander(), mob, random);
-		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed, site);
+		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed, site, climb);
 		digger = plan.dig() == null ? null : new DigOutDriver(plan.dig(), mob, prey, site, seed);
 	}
 
@@ -1340,7 +1340,7 @@ public final class GroundRoutine implements AnimalRoutine {
 						|| digger != null && hunger > plan.dig().dig().hungerAbove());
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastime);
-		if (choice == plan.rest().action() && climb != null && climb.beforeRest(tired)) {
+		if (choice == plan.rest().action() && climb != null && climb.beforeRest(tired, now)) {
 			dropForClimb();
 			reason = climb.reason();
 			return;
@@ -2860,6 +2860,13 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** Its way to a trunk and up or down it ({@link GroundClimb}), which then owns the mob; before its threats. */
 	private boolean climbs(Phase now) {
+		if (climb.quarry() != null) {
+			if (hunter.hunts(climb.quarry())) {
+				climb.hunts();
+				return false;
+			}
+			climb.leaves();
+		}
 		boolean busy = climb.busy();
 		if (!busy && (current == plan.rest().action() || hibernating())) {
 			return false;
@@ -2870,7 +2877,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		boolean calm = response == null && current == null && mob.action() == null && !scavenging() && !hunting()
 				&& !fishing() && !digging() && stepsNow() == null && !hungry(now)
 				&& !wintering(seasons.apply(mob.blockPosition()));
-		boolean owns = climb.tick(threat, tired, calm);
+		boolean owns = climb.tick(threat, tired, calm, now);
 		if (owns && !busy) {
 			dropForClimb();
 		}
@@ -2914,7 +2921,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		// As between two walks on the ground.
 		nextWalk = random.nextInt(3, 7) * SECOND;
 		boolean toRest = !recovering && !tooAfraid() && noRestHere() != null && plan.wantsRest(tired, now);
-		if (hungry(now) || toRest) {
+		if ((hungry(now) || toRest) && !climb.besieged()) {
 			return climb.down(toRest ? "down to rest" : "hungry, down its tree");
 		}
 		reason = "idle in its tree";
