@@ -44,6 +44,10 @@ came down 5 and more blocks lower where the ground falls three in two, and was h
 within its `SAFE_FALL_DISTANCE`. It holds for whatever runs by the move control, on the ground and above 4 blocks a
 second. Before a drop too deep at any speed it slows to a fifth of its speed. Water below breaks the fall.
 
+One that flees does not halt at a step (`AimNavigation`). It jumps before it runs into one, as its hunter does
+(`HuntWay`). And once it is over a point of its way, it goes on to the next, though that point lies a step below: the
+game calls such a point not reached, and the animal turned back in the air.
+
 It counts what the animal covers, whatever moves it, and limits
 `AnimatedMob.setSpeed`, so no driver knows of it: a hunter, a flight, a
 charge and a race are all asked for at full speed and go as fast as the

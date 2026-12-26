@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -155,6 +156,54 @@ public final class TerrainEscapeGameTest {
 			helper.assertTrue(still[0] > 0, "none fled");
 			helper.assertTrue(apart <= 12, "one is " + apart + " off its group");
 			helper.assertTrue(still[1] <= 0.1 * still[0], "stood for " + still[1] + " of " + still[0] + " ticks");
+			helper.succeed();
+		});
+	}
+
+	/** One that flees does not halt at a step: it jumps before it gets there. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 48)
+	public void aFleeingDeerTakesAStepWithoutAHalt(GameTestHelper helper) {
+		land(helper, (x, z) -> x < 2 ? 0 : 1);
+		Grazer deer = animal(helper, Species.RED_DEER, -10, 0, 0);
+		Mob wolf = hunter(helper, -17, 0, 0);
+		double step = helper.absoluteVec(at(2, 0, 0)).x;
+		double[] slowest = {deer.gaitSpeed("run")};
+		helper.onEachTick(() -> {
+			chase(wolf, List.of(deer), 5);
+			if (Math.abs(deer.getX() - step) < 2) {
+				slowest[0] = Math.min(slowest[0], 20 * Math.hypot(deer.getX() - deer.xo, deer.getZ() - deer.zo));
+			}
+			if (deer.getX() > step + 3) {
+				measured("step slowest %.1f", slowest[0]);
+				helper.assertTrue(slowest[0] > 2, "down to " + slowest[0] + " blocks a second at the step");
+				helper.succeed();
+			}
+		});
+	}
+
+	/** An ibex that flees down a slope goes on once it is over a point of its way, though that lies a step below. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 48)
+	public void aFlightDownASlopeGoesOnOverItsPoints(GameTestHelper helper) {
+		land(helper, (x, z) -> AROUND - x);
+		Grazer ibex = animal(helper, Species.ALPINE_IBEX, -18, 0, AROUND + 18);
+		Mob wolf = hunter(helper, -24, 0, AROUND + 24);
+		Vec3[] over = {null};
+		int[] ticks = {0, 0};
+		helper.onEachTick(() -> {
+			chase(wolf, List.of(ibex), 5);
+			Path way = ibex.getNavigation().getPath();
+			Vec3 next = ibex.flight() == null || way == null || way.getNextNodeIndex() + 1 >= way.getNodeCount() ? null
+					: way.getNextEntityPos(ibex);
+			boolean isOver = next != null && ibex.getY() - next.y >= 1 && ibex.getY() - next.y <= 1.5
+					&& next.subtract(ibex.position()).horizontalDistance() < 0.5;
+			ticks[0] += next == null ? 0 : 1;
+			ticks[1] += isOver && next.equals(over[0]) ? 1 : 0;
+			over[0] = isOver ? next : null;
+		});
+		helper.runAfterDelay(100, () -> {
+			measured("slope_flight on its way %d held at a point %d", ticks[0], ticks[1]);
+			helper.assertTrue(ticks[0] > 40, "on its way for only " + ticks[0] + " ticks");
+			helper.assertTrue(ticks[1] <= 1, "aimed back at a point below it for " + ticks[1] + " of " + ticks[0] + " ticks");
 			helper.succeed();
 		});
 	}
