@@ -105,6 +105,14 @@ come too low, flies out to an open side first: three turning circles off, where 
 stands under a glide of 0.3, the one most nearly ahead. If it finds no way in within its
 time it gives up and lands on the ground that was below it then; for a minute it does not try its ledge again.
 
+A place between crowns or in a yard has no such side. A bird that has been near above one for 4 seconds, or would
+give it up from close by, drops in (`DropIn`): down on hard beats at 3.5 blocks per second, straight or by a place in
+a gap beside it and from there in under what is over it. It flies that way ahead in its head first, so it sets out
+only where its body has room all the way.
+
+After a flight from a threat it comes down on dry ground ahead, but not at the foot of a cliff: on its long way down
+there it would land in what lies before that, such as water.
+
 ### Between trees and rock
 
 A look first reads the heights of up to 20 columns along the curve the bird flies. If nothing there
