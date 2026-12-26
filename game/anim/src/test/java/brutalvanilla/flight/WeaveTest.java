@@ -252,6 +252,32 @@ class WeaveTest {
 		}
 	}
 
+	/** Its head right at the underside of a crown, where the game stops it: that crown is not in its way. */
+	@Test
+	void noneIsHeldWithItsHeadRightUnderACrown() {
+		for (Bird bird : new Bird[] {PARROT, HERON, EAGLE}) {
+			var land = new Wood((x, z) -> 1);
+			for (int x = -4; x <= 4; x++) {
+				for (int z = -4; z <= 4; z++) {
+					land.set(x, 6, z);
+				}
+			}
+			// What it was on its way past.
+			for (int x = -2; x <= 2; x++) {
+				for (int y = 1; y < 6; y++) {
+					land.set(x, y, 1);
+				}
+			}
+			var trip = new Trip(bird, land, true, 0.5, 6 - bird.height, 0.7, 0);
+			trip.flyer.start(0, 0, 0);
+			for (int i = 0; i < 100 && trip.z < 8; i++) {
+				trip.toward(0.5, 5, 30);
+			}
+			assertTrue(trip.held <= 10, bird + " was held for " + trip.held + " ticks");
+			assertTrue(trip.z >= 8, bird + " is still at " + trip.z);
+		}
+	}
+
 	@Test
 	void itRollsNoFasterThanInTheOpen() {
 		Flights open = fly(PARROT, _ -> new Wood((x, z) -> 1), 10, 14);
