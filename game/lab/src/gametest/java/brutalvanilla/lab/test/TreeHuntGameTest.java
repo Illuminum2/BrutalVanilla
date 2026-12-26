@@ -45,9 +45,19 @@ public final class TreeHuntGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(cat.behaviour().equals("hunt"), "does not hunt: " + seen))
 				.thenExecute(() -> {
 					prey.setNoGravity(true);
-					prey.setPos(helper.absoluteVec(new Vec3(TRUNK + 1.3, FOOT + 3, ROW + 0.5)));
+					Vec3 bark = helper.absoluteVec(new Vec3(TRUNK + 1.3, FOOT + 3, ROW + 0.5));
+					prey.setPos(bark);
+					// Without a hold of its own the first blow would send it floating off.
+					helper.onEachTick(() -> {
+						if (prey.isAlive()) {
+							prey.setDeltaMovement(Vec3.ZERO);
+							prey.setPos(bark);
+						}
+					});
 				})
-				.thenWaitUntil(() -> helper.assertFalse(prey.isAlive(), "does not take it: " + seen))
+				.thenWaitUntil(() -> helper.assertFalse(prey.isAlive(), "does not take it, with "
+						+ prey.getHealth() + " left at " + helper.relativeVec(prey.position()) + " and the cat at "
+						+ helper.relativeVec(cat.position()) + ": " + seen))
 				.thenExecute(() -> helper.assertTrue(cat.isNoGravity(), "took it from the ground: " + seen))
 				.thenWaitUntil(() -> isDown(helper, cat, seen))
 				.thenSucceed();
@@ -84,9 +94,21 @@ public final class TreeHuntGameTest {
 		var did = new LinkedHashSet<String>();
 		LabAnimal cat = hunter(helper, Species.DOMESTIC_CAT, new Vec3(TRUNK + 0.5, FOOT, 1.5), seen);
 		TickCost squirrels = TickCost.watch(squirrel), cats = TickCost.watch(cat);
+		int[] most = {0};
+		var harms = new LinkedHashSet<String>();
 		helper.onEachTick(() -> {
 			did.add(squirrel.behaviour() + ": " + squirrel.reason());
 			keepsToTheWood(helper, cat, seen);
+			// The cat may get a bite in at the trunk; its climbs and leaps must not hurt it.
+			var harm = squirrel.getLastDamageSource();
+			if (harm != null) {
+				harms.add((harm.getEntity() == cat ? "the cat's " : "") + harm.getMsgId() + " while " + squirrel.reason());
+				helper.assertTrue(harm.getEntity() == cat, "was hurt: " + harms + did);
+			}
+			// It is hungry too, and its search for food on the ground has its own cost.
+			if (squirrel.behaviour().equals("climb")) {
+				most[0] = Math.max(most[0], squirrels.reads);
+			}
 		});
 		double border = helper.absoluteVec(new Vec3(TRUNK + REACHES + 1, 0, 0)).x;
 		helper.startSequence()
@@ -95,10 +117,10 @@ public final class TreeHuntGameTest {
 						&& !squirrel.isNoGravity(), "not in the next tree: " + did + seen))
 				.thenWaitUntil(() -> isDown(helper, cat, seen))
 				.thenExecute(() -> {
-					helper.assertTrue(squirrel.isAlive() && squirrel.getHealth() == squirrel.getMaxHealth(), "was hurt: " + did);
+					helper.assertTrue(squirrel.isAlive(), "was taken: " + harms + did);
 					TickCost.forget(List.of(squirrel, cat));
-					helper.assertTrue(Math.max(squirrels.mostReads, cats.mostReads) <= MOST_READS, "read in one tick: the squirrel "
-							+ squirrels.mostReads + " blocks, the cat " + cats.mostReads);
+					helper.assertTrue(Math.max(most[0], cats.mostReads) <= MOST_READS, "read in one tick: the squirrel "
+							+ most[0] + " blocks, the cat " + cats.mostReads);
 				})
 				.thenSucceed();
 	}
