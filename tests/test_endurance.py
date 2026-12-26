@@ -17,11 +17,11 @@ def plan(kinds=("mammal",), how=None, mass=100, own=None, moves=None):
 
 
 class EnduranceTests(unittest.TestCase):
-    def test_prey_lasts_longer_than_a_sprinter_and_shorter_than_what_runs_it_down(self):
+    def test_a_pursuer_tires_before_its_prey_and_then_keeps_more_of_its_speed(self):
         _, sprint, spent = endurance.endurance(plan(how="ambush"), VOCAB)
         _, prey, held = endurance.endurance(plan(("mammal", "hoofed")), VOCAB)
         _, hunt, long = endurance.endurance(plan(how="pursuit"), VOCAB)
-        self.assertTrue(sprint < prey < hunt and spent < held < long)
+        self.assertTrue(sprint < hunt < prey and spent < held < long)
 
     def test_a_heavier_one_lasts_longer(self):
         bursts = [endurance.endurance(plan(mass=mass), VOCAB)[1] for mass in (1, 20, 300)]

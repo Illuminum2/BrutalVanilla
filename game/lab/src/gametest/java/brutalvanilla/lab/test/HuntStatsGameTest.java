@@ -7,7 +7,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -23,6 +25,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Hunt statistics, not a test of anything: each repeat is one hunt of hunters against one prey on their own plans, and
@@ -32,15 +35,18 @@ import net.minecraft.world.phys.Vec3;
  * comma-separated names or {@code all}, chooses them, of how many of each a {@code TRACE|} line a second is logged, and the
  * first hunt's number, 0 if left out; {@code -PgtRepeat} must be at least their product. Without it the test passes at once.
  *
+ * <p>With {@code BV_COST=1} each hunt also logs {@code COST|} lines: what its first hunter's own ticks cost, by what it does
+ * and how it goes, as ticks, microseconds in the mean and at most, and blocks read in the mean and at most.
+ *
  * <p>A hunt's number settles all its chances, so it can be played again, and with other plans or code from the same start.
  */
 public final class HuntStatsGameTest {
 	private static final String ARENA = "brutalvanilla-lab-test:hunt_arena";
 	/**
-	 * Along the hunt and across it. On the level it is longer than the plans' longest chase, or the prey runs into the
-	 * end wall and is caught there; a slope would leave the world.
+	 * Along the hunt and across it. Both are longer than the plans' longest chase, or the prey runs into the end wall and
+	 * is caught there; a slope rises as far as it is long, and longer it would leave the world.
 	 */
-	private static final int LEVEL = 304, SLOPE = 112, WIDTH = 64;
+	private static final int LEVEL = 304, SLOPE = 272, WIDTH = 64;
 	/**
 	 * Between arenas. Loading them is most of a run's cost, so it is small: barrier walls close each arena, and a
 	 * hunter's own prey is nearer to it than any neighbour's. A hunt that targeted another's prey is reported.
@@ -82,6 +88,7 @@ public final class HuntStatsGameTest {
 			new Pair("wolves_deer", Species.GREY_WOLF, 3, Species.RED_DEER, 21),
 			new Pair("lynx_rabbit", Species.EURASIAN_LYNX, 1, Species.EUROPEAN_RABBIT, 16),
 			new Pair("lion_zebra", Species.LION, 1, Species.PLAINS_ZEBRA, 16),
+			new Pair("lion_sheep", Species.LION, 1, Species.DOMESTIC_SHEEP, 16),
 			new Pair("tiger_deer", Species.TIGER, 1, Species.RED_DEER, 16),
 			new Pair("hyenas_zebra", Species.SPOTTED_HYENA, 3, Species.PLAINS_ZEBRA, 21),
 			new Pair("polarbear_seal", Species.POLAR_BEAR, 1, Species.GREY_SEAL, 16),
@@ -90,7 +97,9 @@ public final class HuntStatsGameTest {
 			new Pair("wolves_ibex", Species.GREY_WOLF, 3, Species.ALPINE_IBEX, 21),
 			new Pair("sabre_muskox", Species.SABRE_TOOTHED_TIGER, 1, Species.MUSK_OX, 13),
 			new Pair("lynx_chamois", Species.EURASIAN_LYNX, 1, Species.ALPINE_CHAMOIS, 16),
-			new Pair("croc_deer", Species.CROCODILE, 1, Species.RED_DEER, 5));
+			new Pair("croc_deer", Species.CROCODILE, 1, Species.RED_DEER, 5),
+			new Pair("cat_squirrel", Species.DOMESTIC_CAT, 1, Species.RED_SQUIRREL, 11),
+			new Pair("ocelot_rabbit", Species.OCELOT, 1, Species.EUROPEAN_RABBIT, 16));
 
 	@GameTest(structure = ARENA, maxTicks = CAP + SECOND, padding = PADDING, skyAccess = true)
 	public void hunt(GameTestHelper helper) {
@@ -131,6 +140,9 @@ public final class HuntStatsGameTest {
 		private final List<Track> hunters = new ArrayList<>();
 		private final Track prey;
 		boolean over;
+		/** Its first hunter's cost, and by behaviour and gait its ticks, nanoseconds, blocks read and the most of both. */
+		private final @Nullable TickCost cost;
+		private final Map<String, long[]> costs = new TreeMap<>();
 		private int ticks, began = -1, idle;
 		private String why = "";
 		private boolean fled, wrong;
@@ -163,6 +175,8 @@ public final class HuntStatsGameTest {
 				// A seal rests on a marked bank only; the arena's is the strip from the water to it.
 				if (pair.prey() == Species.GREY_SEAL) {
 					haulOut((int) to.x, (int) to.z - 2, bank);
+					// On the carpet: started inside it, it hops up to get off its place, and flees most of a second later.
+					to = to.add(0, 1 / 16.0, 0);
 				}
 				// The crocodile lies in wait in the water, off the prey.
 				if (pair.hunter() == Species.CROCODILE) {
@@ -177,6 +191,7 @@ public final class HuntStatsGameTest {
 				hunter.mob.drives(0.9, 0, false);
 				hunters.add(hunter);
 			}
+			cost = System.getenv("BV_COST") == null ? null : TickCost.watch(hunters.getFirst().mob);
 			prey = new Track(helper, pair.prey(), to, FIRST_ID + 8 * number + pair.hunters(), chances);
 			prey.mob.automatic("morning", chances.nextLong());
 			prey.turn(chances.nextFloat() * 360);
@@ -329,6 +344,9 @@ public final class HuntStatsGameTest {
 				wrong |= target != null && target != prey.mob;
 			}
 			prey.tick();
+			if (cost != null) {
+				count(hunters.getFirst().mob, cost);
+			}
 			if (traced) {
 				trace(hunters.stream().map(h -> h.mob).min(Comparator.comparingDouble(prey.mob::distanceTo)).orElseThrow(), prey.mob);
 			}
@@ -350,6 +368,15 @@ public final class HuntStatsGameTest {
 			} else if (ticks >= CAP - SECOND) {
 				end("timeout", hunters.getFirst().mob.reason());
 			}
+		}
+
+		private void count(Grazer hunter, TickCost cost) {
+			long[] sum = costs.computeIfAbsent(hunter.behaviour() + "/" + hunter.gait(), key -> new long[5]);
+			sum[0]++;
+			sum[1] += cost.nanos;
+			sum[2] += cost.reads;
+			sum[3] = Math.max(sum[3], cost.nanos);
+			sum[4] = Math.max(sum[4], cost.reads);
 		}
 
 		/** Every second, and when what one of the two does changes: the nearest hunter, the prey and how they stand. */
@@ -385,6 +412,10 @@ public final class HuntStatsGameTest {
 					fled ? 1 : 0, hunters.stream().mapToInt(h -> h.falls).sum(),
 					hunters.stream().anyMatch(h -> h.fallHurt) ? 1 : 0, wall ? 1 : 0, wrong ? 1 : 0,
 					Double.isNaN(struckFrom) ? "-" : String.format(Locale.ROOT, "%.2f", struckFrom));
+			costs.forEach((what, sum) -> LabMod.LOGGER.info("COST|{}|{}|{}|{}|{}|{}|{}|{}|{}", pair.name(),
+					ground.name().toLowerCase(Locale.ROOT), rep, what, sum[0],
+					String.format(Locale.ROOT, "%.1f", sum[1] / 1e3 / sum[0]), sum[3] / 1000, sum[2] / sum[0], sum[4]));
+			TickCost.forget(hunters.stream().map(h -> h.mob).toList());
 			hunters.forEach(h -> h.mob.discard());
 			prey.mob.discard();
 		}

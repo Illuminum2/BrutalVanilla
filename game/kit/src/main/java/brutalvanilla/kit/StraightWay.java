@@ -1,15 +1,29 @@
 package brutalvanilla.kit;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The ground on a straight run or a cut corner, which no path has looked at. */
 final class StraightWay {
 	private StraightWay() {
+	}
+
+	/** Whether what stands so many blocks in front of it on its way there is a step it has to jump up. */
+	static boolean stepAhead(Mob mob, Vec3 to, double ahead) {
+		Vec3 way = to.subtract(mob.position()).horizontal();
+		double far = way.horizontalDistance();
+		if (far < ahead) {
+			return false;
+		}
+		BlockPos at = BlockPos.containing(mob.position().add(way.scale((mob.getBbWidth() / 2 + ahead) / far)));
+		VoxelShape shape = mob.level().getBlockState(at).getCollisionShape(mob.level(), at);
+		return !shape.isEmpty() && at.getY() + shape.max(Direction.Axis.Y) - mob.getY() > mob.maxUpStep();
 	}
 
 	/**

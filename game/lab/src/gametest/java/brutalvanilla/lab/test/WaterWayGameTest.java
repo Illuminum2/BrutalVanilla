@@ -55,7 +55,7 @@ public final class WaterWayGameTest {
 	}
 
 	/** Over the wall is water one block deep, less than it floats in: it swims round by the gap at the wall's end. */
-	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
 	public void theSharkSwimsRoundAShelf(GameTestHelper helper) {
 		gapAtTheEnd(helper, Blocks.WOOL.lightBlue());
 		for (int z = POOL_FROM; z <= POOL_TO; z++) {

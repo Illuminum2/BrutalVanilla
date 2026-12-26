@@ -24,7 +24,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>The game also misses steps that are too high to walk up. It takes the ground under thin snow for the height of a
  * node, looks for a wide mob's node only at one corner of its body, where the ground may lie lower, and calls such a node
- * reached before the mob is up there. The mob then pushed against the step for good; here it jumps.
+ * reached before the mob is up there. The mob then pushed against the step for good; here it jumps. One that flees
+ * jumps before it runs into a step, as its hunter does ({@link HuntWay}): else it would stand there for half a second.
  *
  * <p>For the same reason the game lets a wide mob turn for the next node too early. Where that would take it over a drop,
  * it goes on to the point here first. From there the next point may lie diagonally over a corner with nothing under a
@@ -45,7 +46,15 @@ final class AimNavigation extends GroundPathNavigation {
 	 * Places, the nearest first, that one search looks for a way to at once: enough for the edge of a pool where a wide
 	 * body has no room and for the water behind it. Provisional, for its cost.
 	 */
-	private static final int PLACES = 100;
+	static final int PLACES = 100;
+
+	/** Nodes of its way from the next on that it looks at for a step up: at a run it jumps two blocks before one. */
+	private static final int LOOKS_ON = 3;
+	/** Blocks in front of it at which it jumps up a step, and the ticks its jump takes to get a block up: a run needs more. */
+	private static final double STEP_AHEAD = 0.4, RISES = 3;
+
+	/** Blocks beside and above a point within which it is over it: a jump takes it a block and a quarter up. */
+	private static final double OVER = 0.5, PASSES_OVER = 1.5;
 
 	/** Where it goes before the next node, and on which path; null with nothing between. */
 	private @Nullable Vec3 via;
@@ -85,14 +94,46 @@ final class AimNavigation extends GroundPathNavigation {
 
 	@Override
 	public void tick() {
+		if (!isDone() && via == null && flees() && passes()) {
+			path.advance();
+		}
 		super.tick();
 		if (!isDone() && via != null && viaOn == path) {
 			mob.getMoveControl().setWantedPosition(via.x, via.y, via.z, speedModifier);
 		}
-		if (!isDone() && mob.onGround() && mob.horizontalCollision
-				&& getGroundY(path.getNextEntityPos(mob)) - mob.getY() > mob.maxUpStep()) {
+		if (!isDone() && mob.onGround() && (mob.horizontalCollision && higher(path.getNextNodeIndex()) || flees() && stepsUp())) {
 			mob.getJumpControl().jump();
 		}
+	}
+
+	/**
+	 * Whether it is over the next point, on a step above or in the air, and may go on to the one after. The game calls a
+	 * point a block lower not reached, and none in the air: on a slope an animal at a run turned back at every step.
+	 */
+	private boolean passes() {
+		if (path.getNextNodeIndex() + 1 >= path.getNodeCount()) {
+			return false;
+		}
+		Vec3 aim = path.getNextEntityPos(mob);
+		double above = mob.getY() - aim.y;
+		return above >= 0 && above <= PASSES_OVER && aim.subtract(mob.position()).horizontalDistance() < OVER && !cutsCorner(aim);
+	}
+
+	/** Whether one of the next nodes lies up a step that it is about to run into: it may be there before it turns to that node. */
+	private boolean stepsUp() {
+		int next = path.getNextNodeIndex();
+		double ahead = Math.max(STEP_AHEAD, RISES * mob.getKnownSpeed().horizontalDistance());
+		return IntStream.range(next, Math.min(next + LOOKS_ON, path.getNodeCount()))
+				.filter(node -> path.getNode(node).y > mob.getY() && higher(node)).limit(1)
+				.anyMatch(node -> StraightWay.stepAhead(mob, path.getEntityPosAtNode(mob, node), ahead));
+	}
+
+	private boolean flees() {
+		return mob instanceof AnimatedMob animal && animal.flight() != null;
+	}
+
+	private boolean higher(int node) {
+		return getGroundY(path.getEntityPosAtNode(mob, node)) - mob.getY() > mob.maxUpStep();
 	}
 
 	@Override

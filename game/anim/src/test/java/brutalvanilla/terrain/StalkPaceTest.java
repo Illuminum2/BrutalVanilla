@@ -41,6 +41,15 @@ class StalkPaceTest {
 	}
 
 	@Test
+	void holdsStillAsLongAsThePreyComesNearer() {
+		for (int tick = 0; tick < 400; tick++) {
+			stalk.next(12 - tick * 0.02, false, 5);
+		}
+		assertEquals(Pace.STILL, stalk.pace());
+		assertEquals(Pace.CREEP, after(170, 4, false));
+	}
+
+	@Test
 	void doesNotFlickerWithAHeadThatTurns() {
 		int changes = 0;
 		Pace last = stalk.pace();

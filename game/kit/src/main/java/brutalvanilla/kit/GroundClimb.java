@@ -3,9 +3,11 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.GroundPlan.Duration;
 import brutalvanilla.kit.TreeClimb.Place;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -132,6 +134,8 @@ public final class GroundClimb {
 	/** What it climbs from, until that has been gone for a while. */
 	private @Nullable LivingEntity danger;
 	private int near;
+	/** All it knows of below, that among them; those its trunk now hides stay in mind while they are about. */
+	private final Set<LivingEntity> dangers = new HashSet<>();
 	/** Whether it has looked for it from the crown, and where it was when it last went out of its way up there. */
 	private boolean looked;
 	private Vec3 stirred = Vec3.ZERO;
@@ -297,6 +301,11 @@ public final class GroundClimb {
 		return start(new Now(after, distance, tired, due, mob.isYoung(), calm), threat);
 	}
 
+	/** All that threatens it and that it sees now. */
+	void sees(List<LivingEntity> threats) {
+		dangers.addAll(threats);
+	}
+
 	/** Keeps in mind what it climbs or climbed from, until that is dead or has been far off for a while. */
 	private void heed(@Nullable LivingEntity threat) {
 		if (threat != null && (climb.moving() || climb.inTree()) && threat != danger) {
@@ -308,17 +317,23 @@ public final class GroundClimb {
 			}
 		}
 		if (danger == null) {
+			dangers.clear();
 			return;
 		}
-		double far = Math.max(NEAR, plan.threatWithin(mob.isYoung()));
-		if (danger.isAlive() && danger.level() == mob.level() && across(danger.position(), mob.position()) <= far
-				|| foot != null || climb.moving()) {
+		dangers.add(danger);
+		dangers.removeIf(other -> !about(other) && other != danger);
+		if (about(danger) || foot != null || climb.moving()) {
 			// It gets where it is going first.
 			near = mob.tickCount;
 		} else if (mob.tickCount - near > CALMS) {
 			danger = null;
 			hurry(false);
 		}
+	}
+
+	private boolean about(LivingEntity other) {
+		return other.isAlive() && other.level() == mob.level()
+				&& across(other.position(), mob.position()) <= Math.max(NEAR, plan.threatWithin(mob.isYoung()));
 	}
 
 	private void flees(@Nullable LivingEntity threat) {
@@ -329,16 +344,18 @@ public final class GroundClimb {
 	}
 
 	/**
-	 * On the bark: round the trunk to where the danger does not see it and on up, again each time that walks round, and high
-	 * enough there it holds on. True while it does; false for one on its way up and one that climbs on to its crown.
+	 * On the bark: round the trunk to where none of the dangers sees it and on up, again each time one walks round, and high
+	 * enough there it holds on; with no such side, as between two of them, on up. True while it does; false for one on its
+	 * way up and one that climbs on to its crown.
 	 */
 	private boolean dodges() {
-		if (!clings() || climbsAfter(danger)) {
+		if (!clings() || dangers.stream().anyMatch(this::climbsAfter)) {
 			return false;
 		}
 		LivingEntity from = danger;
-		List<Place> way = across(from.position(), mob.position()) > NEAR ? List.of()
-				: climb.aside(at -> !sees(at, from), FURTHER_UP);
+		List<LivingEntity> close = dangers.stream().filter(other -> across(other.position(), mob.position()) <= NEAR).toList();
+		List<Place> way = close.isEmpty() ? List.of()
+				: climb.aside(at -> close.stream().noneMatch(other -> sees(at, other)), FURTHER_UP);
 		if (way != null && !way.isEmpty()) {
 			go(way, false, "round the trunk from it");
 			hurry(true);

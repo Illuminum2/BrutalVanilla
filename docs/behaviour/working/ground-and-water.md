@@ -24,6 +24,13 @@ so that place must have those 0.3 blocks to spare on all sides. It takes the nea
 `bank` block that holds it. With none it takes dry ground behind a `bank` block, as far inland as its body reaches from
 the water, then the nearest `bank` block of any size. With no `bank` in reach it swims on.
 
+A whole colony may look for places at the same moment, so a search for a place (to lie, to rest, a home, and a diver's
+open water to breathe in) goes nearest first, ends at the first good one and is spread over the ticks: about 300 blocks a
+tick and animal, a likely one counting for 20 (`PlaceSearch`, carried on by `PlaceSearches`; provisional). The animal goes
+on with what it does meanwhile and chooses as the search ends. With nothing in 16 blocks that takes up to two seconds.
+`PlaceCostGameTest` has thirty animals look at once and fails when one of them reads more than 2500 blocks in a tick;
+with `BV_COST=1` it also prints times.
+
 ## Running tires
 
 An animal on the ground has a strength that a run spends, as a bird has for
@@ -45,6 +52,10 @@ came down 5 and more blocks lower where the ground falls three in two, and was h
 within its `SAFE_FALL_DISTANCE`. It holds for whatever runs by the move control, on the ground and above 4 blocks a
 second. Before a drop too deep at any speed it slows to a fifth of its speed. Water below breaks the fall.
 
+One that flees does not halt at a step (`AimNavigation`). It jumps before it runs into one, as its hunter does
+(`HuntWay`). And once it is over a point of its way, it goes on to the next, though that point lies a step below: the
+game calls such a point not reached, and the animal turned back in the air.
+
 It counts what the animal covers, whatever moves it, and limits
 `AnimatedMob.setSpeed`, so no driver knows of it: a hunter, a flight, a
 charge and a race are all asked for at full speed and go as fast as the
@@ -53,9 +64,9 @@ rider. It is not saved: a loaded animal is rested.
 
 No plan needs figures. `tools/endurance.py` takes them from
 `style/profile.toml` (`[endurance.*]`) by how it lives: one that hunts by
-pursuit holds nearly its full speed for long, one that hunts only by ambush
-is spent in seconds, hoofed animals lie between, and all others tire a little
-sooner than those. A heavy animal lasts longer than a light one. A plan where
+pursuit tires a little sooner than a hoofed animal but holds more of its speed
+after, one that hunts only by ambush is spent in seconds, and all others tire a little
+sooner than the hoofed. A heavy animal lasts longer than a light one. A plan where
 this does not fit says its own ([`endurance`](../plan-format/profile-and-diet.md#profile)).
 
 No two are alike: by its id one lasts up to 1.8 times as long as the middle

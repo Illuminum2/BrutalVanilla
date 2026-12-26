@@ -23,12 +23,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -131,12 +130,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * Blocks across and up or down from where it stands that it looks for its rest place or food in. Its wander's range of
 	 * its home bounds the search too; this only caps the cost of looking (the template's range is 32 blocks).
 	 */
-	private static final int PLACE_SEARCH = 16;
+	private static final int PLACE_SEARCH = PlaceSearch.REACH;
 	private static final int PLACE_LAYERS = 2;
 	/** How many strolls up or down a slope it looks for them, past {@link #PLACE_LAYERS} only on ground to stand on. */
 	private static final int PLACE_CLIMBS = 2;
-	/** Every block of that reach by its layers as an offset, nearest first, so a search ends at the first that passes. */
-	private static final Map<Integer, List<Vec3i>> PLACE_REACH = new ConcurrentHashMap<>();
 	/** Walks to its rest place or food that may end short, as with another animal in the way, before it wanders instead. */
 	private static final int PLACE_TRIES = 6;
 	/** Strolls in a row that only a drop it could not climb back leads to, before it takes one rather than stay there. */
@@ -158,6 +155,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	private final GroundSite site;
 	/** Until when a search that found nothing is not repeated, by what it looked for ({@link GroundSite#searchPause}). */
 	private final Map<Object, Integer> missedUntil = new HashMap<>();
+	private final PlaceSearches searches;
 	/** Where it last found no place of a kind near it. */
 	private final Map<String, Miss> nearMisses = new HashMap<>();
 	/** By the nearest block it looked for: until when a walk onto it that found no way is not searched again. */
@@ -220,6 +218,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private GroundPlan.@Nullable Pastime going;
 	/** Walks to its rest place or food since it last rested, fed or gave up. */
 	private int placeTries;
+	/** It found no way to its rest place this sleep, so until it no longer wants to rest first it eats where it stands. */
+	private boolean noBed;
 	/** Whether its move is the last step onto its rest place or food. */
 	private boolean stepping;
 	private String reason = "settling";
@@ -366,6 +366,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		due = new boolean[plan.pastimes().size()];
 		turns = new HeadTurns(mob, plan.rest().action().clip(), seed);
 		lying = new LyingPlace(mob);
+		searches = new PlaceSearches(mob);
 		mob.showDoing(() -> new GroundPastimes.Doing(behaviour(), feeding()));
 		this.site = site;
 		profiles = prey;
@@ -1245,6 +1246,9 @@ public final class GroundRoutine implements AnimalRoutine {
 			reason = "turns to its " + serving.feed().source().name();
 			return;
 		}
+		if (searches.goOn()) {
+			nextChoice = 0;
+		}
 		if (lying.turns() || --nextChoice > 0) {
 			return;
 		}
@@ -1324,6 +1328,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		calls.roll(THINK, now, random);
 		boolean restElsewhere = noRest != null && !recovering && !tooAfraid() && plan.wantsRest(tired, now);
+		noBed &= restsFirst;
+		// Its rest comes first on the way to its place too, else it stops at every bite there.
+		if (restElsewhere && restsFirst && !noBed) {
+			meal = then;
+		}
 		// Its hunt and its dig had nothing to start on above: hungry for those alone, it may wait for prey.
 		GroundPlan.Pastime pastime = pastime(now,
 				restElsewhere || plan.feedFor(hunger, now, season, this::due) != null,
@@ -1418,9 +1427,14 @@ public final class GroundRoutine implements AnimalRoutine {
 			endStep();
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && restsFirst;
+			boolean toRest = restFirst && toRestPlace();
+			noBed |= restFirst && !toRest;
+			if (searches.looking()) {
+				return;
+			}
 			restTries += restFirst ? 1 : 0;
 			// With no rest place to go to, it hunts rather than starve.
-			if (restFirst && (toRestPlace() || toRoost() || startsHunt() || startsDig()) || toFood(now)
+			if (toRest || restFirst && (toRoost() || startsHunt() || startsDig()) || toFood(now)
 					|| restElsewhere && !restFirst && toRestPlace() || toGoing() || toWater()) {
 				return;
 			}
@@ -2242,7 +2256,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		LivingEntity nearest = null;
 		double best = range;
 		List<LivingEntity> around = mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range));
-		boolean flees = flee != null && flee.fleeing();
+		boolean flees = flee != null && flee.fleeing(), climbs = climb != null && (climb.busy() || climb.inTree());
 		List<LivingEntity> all = new ArrayList<>();
 		for (LivingEntity other : around) {
 			boolean keeps = other == held && other.isAlive();
@@ -2250,8 +2264,8 @@ public final class GroundRoutine implements AnimalRoutine {
 				continue;
 			}
 			double d = mob.distanceTo(other);
-			// In flight all of them count, else only the nearest.
-			if (d <= Math.min(seenFrom(other, mob, range, down), flees ? range : best) && mob.hasLineOfSight(other)) {
+			// In flight and up a tree all of them count, else only the nearest.
+			if (d <= Math.min(seenFrom(other, mob, range, down), flees || climbs ? range : best) && mob.hasLineOfSight(other)) {
 				all.add(other);
 				if (d <= best) {
 					nearest = other;
@@ -2261,6 +2275,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (flees) {
 			flee.others(all);
+		}
+		if (climbs) {
+			climb.sees(all);
 		}
 		raid = raid(around, range, down);
 		LivingEntity attacker = mob.getLastHurtByMob();
@@ -3549,7 +3566,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		homePlace = null;
 		// Its own key: a rest at the same kind of place is searched round its home, not round where it started.
-		homePlace = nearest(List.of("home", at), pos -> at.passes(site.place(mob.level(), pos)), spawn, plan.wander().radius());
+		homePlace = search(List.of("home", at), pos -> at.passes(site.place(mob.level(), pos)), pos -> true, spawn).good();
 	}
 
 	/**
@@ -3630,10 +3647,30 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (at.place() == null) {
 			return false;
 		}
-		Predicate<BlockPos> passes = pos -> at.passes(site.place(mob.level(), pos))
-				&& LyingPlace.way(mob, Vec3.atBottomCenterOf(pos), mob.getYRot()) != null;
-		BlockPos place = nearest(at, passes, home(), plan.wander().radius());
-		return place != null && walkOnto(place, passes, plan.wander().radius(), why + ", going to its " + at.place());
+		PlaceSearch search = search(at, pos -> at.passes(site.place(mob.level(), pos)),
+				pos -> LyingPlace.way(mob, Vec3.atBottomCenterOf(pos), mob.getYRot()) != null, home());
+		BlockPos place = search.good();
+		if (!search.done()) {
+			reason = "looks for its " + at.place();
+			return true;
+		}
+		return place != null && walkOnto(place, () -> {
+			search.wants(AimNavigation.PLACES);
+			return search.done() ? search.all() : null;
+		}, why + ", going to its " + at.place());
+	}
+
+	/** Its search for the nearest such places within its wander's range of {@code home}; one that just missed waits as {@link #nearest}. */
+	private PlaceSearch search(Object what, Predicate<BlockPos> likely, Predicate<BlockPos> good, BlockPos home) {
+		boolean waits = mob.tickCount < missedUntil.getOrDefault(what, 0);
+		int layers = placeLayers(0);
+		PlaceSearch search = searches.of(what, mob.blockPosition(), () -> new PlaceSearch(mob.blockPosition(),
+				Double.POSITIVE_INFINITY, layers, layers, waits ? List.of() : List.of(new PlaceSearch.Pass(
+						inReach(mob.blockPosition(), home, plan.wander().radius(), 0).and(likely), good, pos -> true))));
+		if (!waits && search.done() && search.good() == null && site.searchPause() > 0) {
+			missedUntil.put(what, mob.tickCount + site.searchPause());
+		}
+		return search;
 	}
 
 	/** On its way to the place of the pastime it chose; it gives the pastime up when that walk cannot go on. */
@@ -3716,8 +3753,8 @@ public final class GroundRoutine implements AnimalRoutine {
 			}
 			BlockPos place = places.get(meal).orElseThrow();
 			FoodReach.Serving beside = grows(meal, place) ? null : serve(meal, place);
-			if (beside != null ? goTo(beside) : walkOnto(place, pos -> grows(meal, pos), range(meal),
-					"hungry, going to its " + meal.source().name())) {
+			if (beside != null ? goTo(beside) : walkOnto(place,
+					() -> places(pos -> grows(meal, pos), home(), range(meal)), "hungry, going to its " + meal.source().name())) {
 				foraging = mob.parent() != null;
 				return true;
 			}
@@ -3827,15 +3864,20 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/**
 	 * Walks in its wander's gait onto this block, the nearest that passes, or with no whole path there onto the one of the
-	 * others in {@code radius} of its home that it gets to; false when it gets to none or tried often enough.
+	 * {@code others} that it gets to; false when it gets to none or tried often enough. With {@code others} null it still
+	 * looks for them.
 	 */
-	private boolean walkOnto(BlockPos nearest, Predicate<BlockPos> passes, double radius, String why) {
+	private boolean walkOnto(BlockPos nearest, Supplier<@Nullable Stream<BlockPos>> others, String why) {
 		if (mob.tickCount < noWayUntil.getOrDefault(nearest, 0)) {
 			return false;
 		}
 		Path path = mob.getNavigation().createPath(nearest, 0);
 		if (path == null || !path.canReach()) {
-			path = AimNavigation.toAny(mob, places(passes, home(), radius));
+			Stream<BlockPos> places = others.get();
+			if (places == null) {
+				return true;
+			}
+			path = AimNavigation.toAny(mob, places);
 		}
 		if (path == null || !path.canReach()) {
 			// With no path at all it could not search, in the air say: that is no answer.
@@ -3900,12 +3942,22 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	private Stream<BlockPos> places(Predicate<BlockPos> passes, BlockPos centre, double radius, int up) {
 		BlockPos feet = mob.blockPosition();
+		int layers = placeLayers(up);
+		return PlaceSearch.offsets(layers, layers).stream().map(feet::offset)
+				.filter(inReach(feet, centre, radius, up).and(passes));
+	}
+
+	/** How many layers up and down it looks. */
+	private int placeLayers(int up) {
+		return Math.max(Math.max(PLACE_LAYERS, up), Math.min(PLACE_CLIMBS * site.strollHeight(), PLACE_SEARCH));
+	}
+
+	/** Whether a block is within this range of its centre and one to look at from these feet. */
+	private Predicate<BlockPos> inReach(BlockPos feet, BlockPos centre, double radius, int up) {
 		int r = (int) Math.min(Math.ceil(radius), PLACE_SEARCH);
-		int layers = Math.max(Math.max(PLACE_LAYERS, up), Math.min(PLACE_CLIMBS * site.strollHeight(), PLACE_SEARCH));
-		return PLACE_REACH.computeIfAbsent(layers, GroundRoutine::placeReach).stream()
-				.filter(offset -> Math.abs(offset.getX()) <= r && Math.abs(offset.getZ()) <= r)
-				.map(feet::offset).filter(pos -> pos.distSqr(centre) <= radius * radius
-						&& (pos.getY() - feet.getY() >= -PLACE_LAYERS && pos.getY() - feet.getY() <= Math.max(PLACE_LAYERS, up) || onGround(pos)) && passes.test(pos));
+		return pos -> Math.abs(pos.getX() - feet.getX()) <= r && Math.abs(pos.getZ() - feet.getZ()) <= r
+				&& pos.distSqr(centre) <= radius * radius && (pos.getY() - feet.getY() >= -PLACE_LAYERS
+						&& pos.getY() - feet.getY() <= Math.max(PLACE_LAYERS, up) || onGround(pos));
 	}
 
 	/** Whether an animal could stand here: nearly every block above or inside a hill is out, at a look or two each. */
@@ -3913,19 +3965,6 @@ public final class GroundRoutine implements AnimalRoutine {
 		Level level = mob.level();
 		return !level.getBlockState(feet).isCollisionShapeFullBlock(level, feet)
 				&& !level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty();
-	}
-
-	private static List<Vec3i> placeReach(int layers) {
-		List<Vec3i> reach = new ArrayList<>();
-		for (int dx = -PLACE_SEARCH; dx <= PLACE_SEARCH; dx++) {
-			for (int dz = -PLACE_SEARCH; dz <= PLACE_SEARCH; dz++) {
-				for (int dy = -layers; dy <= layers; dy++) {
-					reach.add(new Vec3i(dx, dy, dz));
-				}
-			}
-		}
-		reach.sort(Comparator.comparingDouble(offset -> offset.distSqr(Vec3i.ZERO)));
-		return List.copyOf(reach);
 	}
 
 	/**
