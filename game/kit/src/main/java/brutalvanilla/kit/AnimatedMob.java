@@ -1073,6 +1073,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	// --- Moves (server) ---------------------------------------------------------------------------------------
 
+	/** Whether it has run until it can only hold its slower pace. */
+	boolean spent() {
+		return exertion != null && exertion.spent();
+	}
+
 	/** Speed modifier for the move control or navigation that makes the mob cover {@code blocksPerSecond}. */
 	public double speedModifier(float blocksPerSecond) {
 		return Math.sqrt(blocksPerSecond / GROUND_SPEED) / getAttributeBaseValue(Attributes.MOVEMENT_SPEED);

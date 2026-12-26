@@ -193,7 +193,11 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred on foot are a flight to a tree by an animal
+the alert does. Neither ends the flight while one that is after it comes on
+(3 blocks a second or more towards it, within `distance`) or did in the last
+2 seconds: it runs on from the nearest of those without a halt, also where it
+fled another of the pack. Once it is spent (`Exertion`), distance and time
+end it all the same. Deferred on foot are a flight to a tree by an animal
 that does not climb, an `arrive` action without a refuge, and a start by any `signal` but `alarm`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
