@@ -76,4 +76,23 @@ class TerrainTest {
 		}
 		assertTrue(clear > 1980, clear + " of 2000 agree");
 	}
+
+	/** The short look for ground that goes on level finds what the full look does, in columns of any blocks. */
+	@Test
+	void theShortLookAtAColumnAgreesWithTheFullOne() {
+		Random random = new Random(1);
+		Stuff[] stuff = Stuff.values();
+		int level = 0;
+		for (int round = 0; round < 200_000; round++) {
+			Land land = new Land((x, z) -> -20);
+			for (int y = -6; y < 9; y++) {
+				land.set(0, y, 0, random.nextInt(3) > 0 ? Stuff.OPEN : stuff[random.nextInt(stuff.length)]);
+			}
+			Gait gait = new Gait(random.nextInt(4), random.nextInt(5), 1 + random.nextInt(3));
+			int full = Footway.highest(land, 0, 0, 0, gait, false);
+			assertEquals(full, Footway.standing(land, 0, 0, 0, gait), gait::toString);
+			level += full == 0 ? 1 : 0;
+		}
+		assertTrue(level > 5_000, level + " level");
+	}
 }

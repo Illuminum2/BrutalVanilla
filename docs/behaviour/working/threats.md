@@ -193,7 +193,11 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred on foot are a flight to a tree by an animal
+the alert does. Neither ends the flight while one that is after it comes on
+(3 blocks a second or more towards it, within `distance`) or did in the last
+2 seconds: it runs on from the nearest of those without a halt, also where it
+fled another of the pack. Once it is spent (`Exertion`), distance and time
+end it all the same. Deferred on foot are a flight to a tree by an animal
 that does not climb, an `arrive` action without a refuge, and a start by any `signal` but `alarm`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
@@ -219,10 +223,11 @@ sight. What else counts follows from the animal:
 - with a refuge in water it runs into that.
 
 It plans again when it nears the end of its way, is blocked, or its threat turns, gains on it or gets in its way, at
-most twice a second. One plan reads up to about 1,700 blocks in a wood on a slope and 2,500 on a small plateau. The way
-there is laid straight over the ground without a path search (`RunWay`); the game searches one only to a shelter behind
-something and where the animal got stuck. With no place found it falls back on a point the game finds, and looks again
-half a second later. A hider that runs at 5 blocks a second or more jinks, by 65 degrees to alternate sides, with its
+most twice a second, and at the end of a short way after 3 ticks, so that it does not stand there. One plan reads up to
+about 1,700 blocks in a wood on a slope and 2,500 on a small plateau. The way there is laid straight over the ground
+without a path search (`RunWay`), where both sides of its body pass the trunks as well; the game searches one only to a
+shelter behind something and where the animal got stuck. With no place found it falls back on a point the game finds,
+and looks again half a second later. A hider that runs at 5 blocks a second or more jinks, by 65 degrees to alternate sides, with its
 hunter within 3.5 blocks.
 
 A hunter that leaps, or breaks from its stalk into a run, tells its prey (`AnimatedMob.rushedBy`), which takes that in

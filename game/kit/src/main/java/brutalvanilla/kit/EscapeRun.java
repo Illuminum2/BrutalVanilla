@@ -19,7 +19,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Runs a flight over the terrain by {@link Escape}: it plans where to, runs there, and plans anew where it nears that
- * place, is blocked, or its threat turns, gains on it or cuts it off, at most every {@link #EVERY} ticks. Straight ways it
+ * place, is blocked, or its threat turns, gains on it or cuts it off, at most every {@link #EVERY} ticks, and every
+ * {@link #SOON} where its way ends, so that it does not stand after a short one. Straight ways it
  * runs without a path search ({@link RunWay}); only for a shelter it has to go round something to, or where it got stuck,
  * the game searches one. A small fast one jinks with its hunter at its heels, and stays still in its shelter; one that gets
  * up a rock its hunter does not stays there and faces it.
@@ -28,6 +29,8 @@ final class EscapeRun {
 	private static final int SECOND = 20;
 	/** Ticks between two plans at least. */
 	private static final int EVERY = SECOND / 2;
+	/** The same where its way ends. */
+	private static final int SOON = EVERY / 3;
 	/** Blocks it plans ahead at most. */
 	static final double LEG = 16;
 	/** Kilograms up to which an animal hides, and from which it is too heavy to like a climb. Estimates. */
@@ -146,10 +149,11 @@ final class EscapeRun {
 		if (done && jinking) {
 			return true;
 		}
-		if (mob.tickCount - planned < EVERY || jinking) {
+		boolean ends = done || to != null && !stays(to) && left < NEXT;
+		if (mob.tickCount - planned < (ends ? SOON : EVERY) || jinking) {
 			return false;
 		}
-		return done || to != null && !stays(to) && left < NEXT || turned(first);
+		return ends || turned(first);
 	}
 
 	/** Whether the threat goes another way than when it planned, has gained on it or gets to its goal before it. */

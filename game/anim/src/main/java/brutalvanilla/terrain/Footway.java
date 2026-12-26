@@ -67,6 +67,11 @@ public record Footway(double far, int y, int climbs, int drops, int highest, int
 
 	/** @param swims whether the top of water carries it as well, with its feet in that */
 	private static int standing(Terrain terrain, int x, int y, int z, Gait gait, boolean swims) {
+		return !swims && gait.up <= gait.tall && level(terrain, x, y, z, gait.tall) ? y : highest(terrain, x, y, z, gait, swims);
+	}
+
+	/** The full look, from the highest step it takes down to the deepest. */
+	static int highest(Terrain terrain, int x, int y, int z, Gait gait, boolean swims) {
 		int free = 0;
 		for (int at = y + gait.up + gait.tall - 1; at >= y - gait.down - 1; at--) {
 			Stuff stuff = terrain.at(x, at, z);
@@ -91,6 +96,22 @@ public record Footway(double far, int y, int climbs, int drops, int highest, int
 			}
 		}
 		return NOWHERE;
+	}
+
+	/**
+	 * Whether the ground goes on at this height with room above it, as it mostly does: a look at few blocks. There is no
+	 * step up then that it takes, as that would lie in this room.
+	 */
+	private static boolean level(Terrain terrain, int x, int y, int z, int tall) {
+		if (terrain.at(x, y - 1, z) != Stuff.SOLID) {
+			return false;
+		}
+		for (int at = y; at < y + tall; at++) {
+			if (terrain.at(x, at, z) != Stuff.OPEN) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
