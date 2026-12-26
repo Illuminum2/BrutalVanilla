@@ -11,6 +11,7 @@ import brutalvanilla.kit.HuntRoutine.Prey;
 import brutalvanilla.kit.HuntRoutine.Profile;
 import brutalvanilla.kit.HuntRoutine.Progress;
 import brutalvanilla.kit.PredatorFeedDriver.Seen;
+import brutalvanilla.terrain.Grab;
 import brutalvanilla.terrain.StalkPace;
 import brutalvanilla.terrain.StalkPace.Pace;
 import java.util.ArrayList;
@@ -92,6 +93,10 @@ public final class HuntDriver {
 	private static final int NO_PATH = 2;
 	/** Blocks its leap up or down a slope rises over the line to its prey, and the most it goes up or down in a tick. */
 	private static final double LEAP_BOW = 0.8, LEAP_CLIMB = 0.8;
+	/** Blocks nearer than its reach that its leap comes down. */
+	private static final double WELL_WITHIN = 0.25;
+	/** Blocks its prey may be above or below it for a leap out of its run. */
+	private static final double LEVEL = 1;
 	static final String AIR = "air";
 	/** Blocks across within which it runs straight at its prey, as {@link GroundRoutine} does at a carcass. */
 	private static final double STEP_TO = 3;
@@ -151,6 +156,12 @@ public final class HuntDriver {
 	private int carryTries;
 	/** Ticks since its pounce left the crouch. */
 	private int leapTicks;
+	/** Whether it leaps out of its run, with no crouch. */
+	private boolean leapsOnTheRun;
+	/** Whether it has leapt in this hunt, from a crouch or out of its run: after that it only runs. */
+	private boolean leapt;
+	/** The age at which the finish under way lands. */
+	private int landsAt;
 	/** The height it leapt from, and whether it leaps up or down to its prey and not only along. */
 	private double leapY;
 	private boolean leapsUpOrDown;
@@ -228,7 +239,7 @@ public final class HuntDriver {
 	/** Whether its pounce has left the ground. Until then it is still part of the stalk, as is a rush: it is that short. */
 	private boolean leaps() {
 		Clip clip = mob.action();
-		return clip != null && !rushes() && (!clip.hasLoop() || leapTicks > takeOff(clip));
+		return clip != null && !rushes() && (!clip.hasLoop() || leapsOnTheRun || leapTicks > takeOff(clip));
 	}
 
 	/** The tick of its pounce in which it leaves the ground, shortly after the crouch, the clip's loop. */
@@ -528,6 +539,8 @@ public final class HuntDriver {
 		spotted = 0;
 		hidden = false;
 		waits = false;
+		leapsOnTheRun = false;
+		leapt = false;
 		farthest = Double.POSITIVE_INFINITY;
 		limit = hunt.time().sample(random);
 		pathless = 0;
@@ -547,7 +560,7 @@ public final class HuntDriver {
 		Hunt hunt = routine.hunt();
 		Phase was = phase;
 		if (phase == Phase.CHASE || phase == Phase.FINISH) {
-			chased += Math.hypot(mob.getX() - last.x, mob.getZ() - last.z);
+			chased += mob.position().distanceTo(last);
 		}
 		last = mob.position();
 		playing &= mob.action() != null || mob.hasWaiting();
@@ -633,6 +646,10 @@ public final class HuntDriver {
 				}
 			}
 			case CHASE -> {
+				if (grabs(target)) {
+					leapOnTheRun(target);
+					break;
+				}
 				follow(target, hunt.chase().gait().speed());
 				if (routine.noisy() && mob.thinks()) {
 					near(AnimatedMob.class, NOISE_RANGE).forEach(o -> o.hear(GroundRoutine.NOISE, mob));
@@ -642,6 +659,7 @@ public final class HuntDriver {
 				if (!playing) {
 					strike(target, hunt.stalk().strike());
 					leapTicks = 0;
+					leapsOnTheRun = false;
 				} else if (rushes()) {
 					if (!inReach) {
 						follow(target, hunt.chase().gait().speed());
@@ -653,7 +671,10 @@ public final class HuntDriver {
 			case FINISH -> {
 				if (!playing) {
 					strike(target, hunt.finish());
-				} else if (hunt.finishOnTheRun() && !inReach) {
+					landsAt = mob.tickCount + AnimatedMob.ticks(mob.rig().clip(hunt.finish()).marks().get(HIT));
+				} else if (!hunt.finishOnTheRun()) {
+					carryOn(target, landsAt - mob.tickCount);
+				} else if (!inReach) {
 					follow(target, hunt.chase().gait().speed());
 				}
 			}
@@ -707,9 +728,57 @@ public final class HuntDriver {
 	}
 
 	/**
+	 * Whether a leap out of its run would land on its prey, for a hunter whose stalk ends in a leap and that has not leapt
+	 * yet. With no crouch it has no push up or down a slope.
+	 */
+	private boolean grabs(LivingEntity target) {
+		HuntRoutine.Stalk stalk = routine.hunt().stalk();
+		return stalk != null && !leapt && !strikesOnTheRun() && mob.onGround()
+				&& mob.distanceTo(target) <= stalk.strikeWithin() && Math.abs(target.getY() - mob.getY()) <= LEVEL
+				&& grab(target).lands(LEAP_TO, runs(), mob.reach(target))
+				&& mob.hasLineOfSight(target) && way.mayLeapAt(target);
+	}
+
+	/** Its pounce without the crouch: it runs on until it leaves the ground. */
+	private void leapOnTheRun(LivingEntity target) {
+		Clip clip = mob.rig().clip(routine.hunt().stalk().strike());
+		halt();
+		face(target.position());
+		mob.playFrom(clip.name(), clip.loopEnd());
+		phase = Phase.POUNCE;
+		reason = "leaps at the " + name(target) + " on the run";
+		playing = true;
+		leapsOnTheRun = true;
+		leapTicks = takeOff(clip) - LEAP_FROM;
+	}
+
+	/** Its prey as it runs, seen from it. */
+	private Grab grab(LivingEntity target) {
+		return new Grab(target.getX() - mob.getX(), target.getZ() - mob.getZ(), target.getX() - target.xo,
+				target.getZ() - target.zo);
+	}
+
+	/** Blocks it gets on in a tick of its chase. */
+	private double runs() {
+		return routine.hunt().chase().gait().speed() / SECOND;
+	}
+
+	/** The way its run still carries it in a strike that lands in so many ticks, after prey that runs off under it. */
+	private void carryOn(LivingEntity target, int ticks) {
+		if (ticks > 0 && mob.onGround()) {
+			face(target.position());
+			Grab.Step on = grab(target).step(ticks, runs(), mob.reach(target));
+			Vec3 step = new Vec3(on.x(), 0, on.z());
+			if (way.landsAfter(step, mob.getY())) {
+				mob.move(MoverType.SELF, step);
+			}
+		}
+	}
+
+	/**
 	 * The clip leaps on the spot after its crouch, the loop; the game carries it on to its prey meanwhile, which
 	 * may run off under it: it steers to where that will be when it lands, as fast as its leap goes. A strike without a crouch
-	 * has no leap ({@link #rushes}).
+	 * has no leap ({@link #rushes}). Out of a chase it leaps with no crouch, as fast as it ran.
 	 */
 	private void leap(LivingEntity target) {
 		Clip clip = mob.action();
@@ -719,15 +788,15 @@ public final class HuntDriver {
 		// Played once, a clip runs straight on through its loop.
 		int from = takeOff(clip);
 		int to = from + LEAP_TO - LEAP_FROM;
-		if (leapTicks >= from && leapTicks < to) {
+		if (leapsOnTheRun && leapTicks < from) {
+			carryOn(target, to - leapTicks);
+		} else if (leapTicks >= from && leapTicks < to) {
 			face(target.position());
-			Vec3 runs = new Vec3(target.getX() - target.xo, 0, target.getZ() - target.zo).scale(to - leapTicks);
-			Vec3 toPrey = target.position().add(runs).subtract(mob.position()).multiply(1, 0, 1);
-			// Just within its strike: the long bodies would else end up in each other.
-			double gap = Math.max(0, toPrey.length() - mob.reach(target) + 0.25);
-			double most = routine.hunt().stalk().strikeWithin() / (to - from);
-			Vec3 step = toPrey.normalize().scale(Math.min(gap / (to - leapTicks), most));
+			double most = Math.max(routine.hunt().stalk().strikeWithin() / (to - from), leapsOnTheRun ? runs() : 0);
+			Grab.Step on = grab(target).step(to - leapTicks, most, mob.reach(target) - WELL_WITHIN);
+			Vec3 step = new Vec3(on.x(), 0, on.z());
 			if (leapTicks == from) {
+				leapt = true;
 				leapY = mob.getY();
 				leapsUpOrDown = Math.abs(target.getY() - leapY) > mob.maxUpStep();
 			}
