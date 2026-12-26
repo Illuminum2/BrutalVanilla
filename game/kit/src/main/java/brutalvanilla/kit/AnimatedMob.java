@@ -208,8 +208,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** The rigs with its gaits in the water and off the ground ({@link #movesBy}); null where it has none of its own. */
 	private @Nullable AnimRig waterRig;
 	private @Nullable AnimRig airRig;
-	/** Server: set by the {@link TreeClimb} that moves it. */
-	boolean climbsTrees;
+	/** Server: what moves it in a tree, null for one that does not climb. */
+	@Nullable TreeClimb treeClimb;
 	/** Server; null for an animal that does not tire on the ground. */
 	private final @Nullable Exertion exertion;
 	/** Server. */
@@ -1625,9 +1625,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return null;
 	}
 
-	/** Server: whether it can climb a trunk. */
+	/** Server: whether it can climb a trunk and on into its crown. */
 	final boolean climbsTrees() {
-		return climbsTrees;
+		return treeClimb != null && !treeClimb.low();
 	}
 
 	/** Higher where its way leads up two blocks at once, as only one of the cliffs is sent. */

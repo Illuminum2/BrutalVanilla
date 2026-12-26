@@ -133,6 +133,7 @@ def compile_hunt(root, mob):
                  f"{', true' if spotted else ''}{unseen})")
 
     zones = bc.zones_of(profile, vocab)
+    follows = zones - {vocab.mode_zone.get(mode) for mode in profile.get("escape", [])}
 
     def selectors(entries):
         return f"List.of({', '.join(f'new Selector({quote(k)}, {quote(v)})' for e in entries for k, v in e.items())})"
@@ -206,7 +207,7 @@ def compile_hunt(root, mob):
 
     chase = f"new Chase({gait(run)}, {within if waits else positive(key + '.chase_max', hunt.get('chase_max', defaults['chase_max']))})"
     return (f"new HuntRoutine(new Hunt({quote(name)}, {hungry}, {within}, {near}, {quote(mob)}, "
-            f"{java_set(zones)}, List.of({', '.join(diets)}), {stalk}, {chase}, {quote(clip)}, "
+            f"{java_set(follows)}, List.of({', '.join(diets)}), {stalk}, {chase}, {quote(clip)}, "
             f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}{', true' if group else ''}), "
             f"new Action({quote(eat_name)}, {quote(eaten)}, "
             f"{duration(eat_key + '.hold', eat.get('hold', templates['numbers']['hold']))})"

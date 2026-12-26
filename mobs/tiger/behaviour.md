@@ -33,6 +33,11 @@ What the idea leaves open:
 - Parts beyond the rig: `jaw` (bite, eating, roar, the yawn on waking) and the
   tail in three groups, `tail`, `tail_mid`, `tail_tip`, so the curve and
   the twitching tip can move apart.
+- Climbing: cubs climb gladly; from about 16 months their weight makes it
+  hard, and a grown one seldom goes up, at a run, when it is chased
+  ([Lairweb](https://lairweb.org.nz/tiger/tree.html)). So a grown one only
+  gets onto a log at most 4 blocks up, from something heavier, and a cub
+  climbs on into the crown. Height and speeds are estimates.
 
 ## Animations
 
@@ -53,6 +58,8 @@ What the idea leaves open:
 | `rub` | marking its range | leans in; `body` and `head` slide along the trunk and back (the loop), `head` tilted, ears back |
 | `roar` | warning, calling | `head` forward and down, `jaw` wide; `body` heaves; ears back |
 | `scratch` | marking its range | rises on the hind legs, forelegs high on the trunk; forelegs rake down in turns (the loop); `tail` sways for balance; drops back |
+| `climb` | on a tree trunk | `body` low and level, turned to the bark by the game; one leg after the other, splayed round the trunk, reaches ahead and grips; `head` a little up; `tail` straight out behind |
+| `scramble` | on a tree trunk, from danger | as `climb`, both forelegs and then both hind legs in bounds; `ear_*` back |
 
 ## Gait
 

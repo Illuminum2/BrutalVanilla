@@ -9,8 +9,12 @@ import brutalvanilla.kit.GroundClimb;
 import brutalvanilla.kit.GroundClimb.Now;
 import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.lab.gen.BearPlan;
+import brutalvanilla.lab.gen.EurasianLynxPlan;
+import brutalvanilla.lab.gen.LionPlan;
 import brutalvanilla.lab.gen.OcelotPlan;
 import brutalvanilla.lab.gen.RedSquirrelPlan;
+import brutalvanilla.lab.gen.TigerPlan;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** When a ground animal climbs, with the red squirrel's and the bear's generated plans. No world. */
@@ -62,5 +66,30 @@ class GroundClimbTest {
 		assertFalse(ocelot.starts(new Now(false, NONE, 0.6, false, false, true, Phase.DAY)).urgent());
 		assertNull(ocelot.starts(new Now(false, NONE, 0.6, false, false, true, Phase.NIGHT)));
 		assertTrue(ocelot.starts(new Now(false, 10, 0, false, false, false, Phase.NIGHT)).urgent());
+	}
+
+	@Test
+	void theLynxAndTheLionRestInATreeOnlyNowAndThen() {
+		for (var plan : List.of(EurasianLynxPlan.PLAN.climb(), LionPlan.PLAN.climb())) {
+			assertFalse(plan.starts(new Now(false, NONE, 0.7, true, false, true, Phase.DAY)).urgent());
+			assertNull(plan.starts(new Now(false, NONE, 0.7, false, false, true, Phase.DAY)));
+			assertNull(plan.starts(new Now(false, NONE, 0.7, true, false, true, Phase.NIGHT)));
+		}
+	}
+
+	@Test
+	void aGrownTigerClimbsOnlyAfterItsFlight() {
+		var tiger = TigerPlan.PLAN.climb();
+		assertTrue(tiger.starts(new Now(true, 8, 0, true, false, false, Phase.DAY)).afterFlee());
+		assertNull(tiger.starts(new Now(false, 8, 0, false, false, false, Phase.DAY)));
+		assertNull(tiger.starts(new Now(false, NONE, 0.7, true, false, true, Phase.DAY)));
+		assertFalse(tiger.starts(new Now(false, NONE, 0, true, true, true, Phase.DAY)).urgent());
+	}
+
+	@Test
+	void onlyTheHeavyCatsHaveALimit() {
+		assertEquals(4, LionPlan.PLAN.climb().height());
+		assertEquals(4, TigerPlan.PLAN.climb().height());
+		assertEquals(BEAR.height(), EurasianLynxPlan.PLAN.climb().height());
 	}
 }
