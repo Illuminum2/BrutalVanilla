@@ -116,6 +116,8 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 
 	/** Provisional: the share of its threats' range within which an animal sees one that stalks it (#385). */
 	private static final double STALK_SEEN = 1.0 / 3;
+	/** Provisional: within how many times the distance it strikes from it runs at prey that has spotted it. */
+	private static final double RUSHES = 2;
 	/** Provisional: how bold prey is that fights back, and the least share of the hunter's mass it then must have. */
 	private static final double FIGHTS_BACK = 0.5, HURTS = 1.0 / 3;
 
@@ -401,11 +403,15 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			return new Next(Phase.GIVEN_UP, over);
 		}
 		if (now.phase() == Phase.STALK) {
-			if (hunt.stalk().endsSpotted() && now.spottedBy() != null) {
-				return new Next(Phase.GIVEN_UP, "spotted by the " + now.spottedBy());
-			}
 			boolean close = now.inReach() || now.distance() <= hunt.stalk().strikeWithin();
-			return close ? new Next(Phase.POUNCE, "close enough to strike") : new Next(Phase.STALK, null);
+			if (close) {
+				return new Next(Phase.POUNCE, "close enough to strike");
+			}
+			if (now.spottedBy() != null && now.distance() <= RUSHES * hunt.stalk().strikeWithin()) {
+				return new Next(Phase.CHASE, "spotted by the " + now.spottedBy() + ": rushes it");
+			}
+			return hunt.stalk().endsSpotted() && now.spottedBy() != null
+					? new Next(Phase.GIVEN_UP, "spotted by the " + now.spottedBy()) : new Next(Phase.STALK, null);
 		}
 		if (now.inReach()) {
 			return new Next(Phase.FINISH, "prey in reach");

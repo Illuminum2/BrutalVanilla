@@ -1074,6 +1074,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	// --- Moves (server) ---------------------------------------------------------------------------------------
 
+	/** Whether it has run until it can only hold its slower pace. */
+	boolean spent() {
+		return exertion != null && exertion.spent();
+	}
+
 	/** Speed modifier for the move control or navigation that makes the mob cover {@code blocksPerSecond}. */
 	public double speedModifier(float blocksPerSecond) {
 		return Math.sqrt(blocksPerSecond / GROUND_SPEED) / getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
@@ -1355,7 +1360,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		this.reached = reached;
 	}
 
-	/** Server: whether {@code other} does not notice its stalk: it holds still, or {@code other} is the prey it freezes for. */
+	/** Server: whether {@code other} does not notice its stalk: it holds still, or creeps where {@code other} does not look. */
 	boolean unseenBy(LivingEntity other) {
 		return unseenBy != null && unseenBy.test(other);
 	}
@@ -1369,14 +1374,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * shut up in its armour.
 	 */
 	public boolean headUp() {
-		return upAndAbout() && !turns.down() && !isShut();
+		return (looksRound || upAndAbout() && !turns.down()) && !isShut();
 	}
 
-	/** Server: whether it has lifted its head from its sleep to look round, or does what that look had it wake for. */
-	boolean looksRound() {
-		return looksRound;
-	}
-
+	/** @param looksRound whether it has lifted its head from its sleep to look round, or does what that look had it wake for */
 	void showLooksRound(boolean looksRound) {
 		this.looksRound = looksRound;
 	}

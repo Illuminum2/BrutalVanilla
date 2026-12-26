@@ -183,7 +183,7 @@ public final class HillGameTest {
 		live(helper, Species.EURASIAN_LYNX, EurasianLynxPlan.PLAN);
 	}
 
-	/** It takes its food only after its patrol. */
+	/** It takes its food only after its patrol, and lands after it under the pad's ceiling, as under a glass roof. */
 	@GameTest(structure = PAD, maxTicks = 2 * MAX_TICKS, padding = 32)
 	public void europeanHerringGull(GameTestHelper helper) {
 		live(helper, Species.EUROPEAN_HERRING_GULL, EuropeanHerringGullPlan.PLAN);

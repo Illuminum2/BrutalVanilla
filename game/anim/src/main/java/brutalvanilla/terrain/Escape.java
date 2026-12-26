@@ -441,12 +441,12 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 			return threats.stream().allMatch(threat -> Math.hypot(threat.x - x, threat.z - z) > place.far + on);
 		}
 
-		/** Whether a wide body gets there too: the lines its sides go along are free as well. */
+		/** Whether its body gets there too: the lines its sides go along touch nothing. They may hang over an edge. */
 		private boolean wideEnough(Escape to) {
-			if (kind.width <= 1 || !to.straight) {
+			if (!to.straight) {
 				return true;
 			}
-			double far = Math.hypot(to.x - from.x, to.z - from.z), half = kind.width / 2 - 0.1;
+			double far = Math.hypot(to.x - from.x, to.z - from.z), half = kind.width / 2;
 			double wayX = (to.x - from.x) / far, wayZ = (to.z - from.z) / far;
 			for (int side = -1; side <= 1; side += 2) {
 				double asideX = -side * half * wayZ, asideZ = side * half * wayX;
@@ -456,7 +456,7 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 				if (way.arrives()) {
 					way = Footway.follow(terrain, atX, way.y(), atZ, to.x + asideX, to.z + asideZ, kind.gait);
 				}
-				if (!way.arrives() && way.stop() != Stuff.WATER) {
+				if (!way.arrives() && way.stop() != Stuff.WATER && way.stop() != Stuff.OPEN) {
 					return false;
 				}
 			}

@@ -153,7 +153,8 @@ over the ground. The patches come from the
 animal's own id, so they are the same after a look away; the motion between them is the
 model's alone. Each spell of soaring has its area where the last one ended, but its middle no
 farther than two common circles from the bird's rest place, so it ranges over the country
-round that and comes back from a carcass farther off. A bird that has to wind up to its soaring height
+round that and comes back from a carcass farther off. It looks for a
+carcass from the ground under it, so `carcass_within` counts across the country, not down from its height. A bird that has to wind up to its soaring height
 finds rising air on the way. Otherwise it blows only in a patch, by day and not in rain, under open sky, and weakly
 near the ground: there the bird beats until the air carries it.
 
@@ -198,6 +199,9 @@ down it goes beyond: with air enough to pull out in, the bird tips over the edge
 falls on still wings until it has its speed, and swings up or glides on. It lands by gliding down to just above the place, then opening wings and
 tail (`flare`) until it hangs just over it. A landing that gets too fast or too
 high is flown again; that is a go-round, not a failure.
+
+With no place in mind it comes down on the ground ahead: the top of the column there, and under a roof the first
+block below its own height, or it would only ever find the roof.
 
 An animal with wings that falls without flying, pushed off a roof or with its flight
 given up in the air, beats them against the fall (`AnimatedMob.flutterDown`): after 1.5 blocks it comes

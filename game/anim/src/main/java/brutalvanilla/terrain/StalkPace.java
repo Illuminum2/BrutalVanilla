@@ -1,14 +1,17 @@
 package brutalvanilla.terrain;
 
 /**
- * How fast a hunter comes on in its stalk: at a walk while its prey cannot see it, creeping in the open, and still while
- * the prey looks its way from near. It keeps to a pace for a second at least, but for holding still, which it does at once.
+ * How fast a hunter comes on in its stalk: at a walk while its prey cannot see it, creeping in the open and over the last
+ * blocks, and still once it has taken in that near prey could see it. It keeps to a pace for a second at least, but for
+ * holding still.
  */
 public final class StalkPace {
 	public enum Pace { STILL, CREEP, WALK }
 
-	/** Blocks within which it holds still for prey that looks its way: farther off it is only something low in the grass. */
+	/** Blocks within which it holds still for prey that could see it: farther off it is only something low in the grass. */
 	private static final double NEAR = 12;
+	/** Blocks within which it creeps even to prey that could not see it: a head comes up any moment. */
+	private static final double CLOSE = 8;
 	/** Ticks it holds still on end at most, as long as a head stays up: then it creeps on until the prey looks elsewhere. */
 	private static final int FREEZE = 160;
 	/** Ticks it keeps to a pace. */
@@ -16,7 +19,7 @@ public final class StalkPace {
 
 	private Pace pace;
 	private int kept;
-	private int watched;
+	private int seen;
 
 	public StalkPace() {
 		reset();
@@ -26,19 +29,20 @@ public final class StalkPace {
 	public void reset() {
 		pace = Pace.CREEP;
 		kept = KEEPS;
-		watched = 0;
+		seen = 0;
 	}
 
 	/**
 	 * The pace of this tick.
 	 *
-	 * @param off     blocks to its prey
-	 * @param unseen  whether the prey could not see it where it is: something hides it, or the prey's head is down or away
-	 * @param watched whether the prey stands and looks its way
+	 * @param off    blocks to its prey
+	 * @param unseen whether the prey could not see it where it is: something hides it, or the prey's head is down or away
+	 * @param reacts ticks from when the prey could see it until it holds still; till then it is caught in the open
 	 */
-	public Pace next(double off, boolean unseen, boolean watched) {
-		this.watched = watched && !unseen ? this.watched + 1 : 0;
-		Pace wants = unseen ? Pace.WALK : this.watched > 0 && this.watched <= FREEZE && off <= NEAR ? Pace.STILL : Pace.CREEP;
+	public Pace next(double off, boolean unseen, int reacts) {
+		seen = unseen ? 0 : seen + 1;
+		boolean freezes = off <= NEAR && seen > reacts && seen <= reacts + FREEZE;
+		Pace wants = freezes ? Pace.STILL : unseen && off > CLOSE ? Pace.WALK : Pace.CREEP;
 		if (wants != pace && (kept >= KEEPS || wants == Pace.STILL)) {
 			pace = wants;
 			kept = 0;

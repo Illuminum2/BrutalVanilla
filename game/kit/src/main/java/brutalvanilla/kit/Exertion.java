@@ -10,6 +10,8 @@ import net.minecraft.util.Mth;
 final class Exertion {
 	/** The share of the reserve below which its speed fades, as a flier's. */
 	private static final float FADES = 0.25F;
+	/** The share of the reserve below which it is spent: it is down to the pace it can hold. */
+	private static final float SPENT = 0.05F;
 	/** Bursts of rest that fill an empty reserve. Provisional. */
 	private static final float RESTS = 5;
 	/** How far one of a kind is from the next: the best holds its run this many times as long as the middle one. */
@@ -28,6 +30,10 @@ final class Exertion {
 	float top() {
 		float stamina = endurance.stamina();
 		return endurance.run() * (stamina + (1 - stamina) * Math.min(1, reserve / FADES));
+	}
+
+	boolean spent() {
+		return reserve < SPENT;
 	}
 
 	/** One tick at {@code pace} blocks a second. */

@@ -46,6 +46,20 @@ class EscapeTest {
 		}
 	}
 
+	/** Its middle passes the trunk's corner by 0.2 blocks, half its body is 0.35 wide. */
+	@Test
+	void aNarrowBodyDoesNotRunAgainstTheCornerOfATrunk() {
+		Land land = new Land((x, z) -> 0);
+		for (int y = 0; y < 5; y++) {
+			land.set(5, y, 1, Stuff.SOLID);
+		}
+		Kind narrow = new Kind(new Gait(1, 3, 2), 0.7, 16, false, -0.3, false, false);
+		Escape to = found(Escape.plan(land, narrow, new Runner(0.5, 0, 0.8, 0, 0), List.of(new Threat(-6.5, 0, 0.8, 5, 0, 1.2)),
+				null, null, true));
+		double part = (5.5 - 0.5) / (to.x() - 0.5), past = 0.8 + part * (to.z() - 0.8);
+		assertTrue(past < 1 - 0.35 || past > 2 + 0.35, "passes it at " + past + ": " + to);
+	}
+
 	@Test
 	void aSmallOneRunsBehindTheOnlyHedgeAndADeerPastIt() {
 		Land land = new Land((x, z) -> 0);
