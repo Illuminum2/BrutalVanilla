@@ -219,8 +219,10 @@ sight. What else counts follows from the animal:
 - with a refuge in water it runs into that.
 
 It plans again when it nears the end of its way, is blocked, or its threat turns, gains on it or gets in its way, at
-most twice a second. One plan reads up to about 1,700 blocks in a wood on a slope and 2,500 on a small plateau. The way
-there is laid straight over the ground without a path search (`RunWay`); the game searches one only to a shelter behind
+most twice a second, and at the end of a short way after 3 ticks, so that it does not stand there. One plan reads up to
+about 1,700 blocks in a wood on a slope and 2,500 on a small plateau. The way there is laid straight over the ground
+without a path search (`RunWay`), where both sides of its body pass the trunks as well; the game searches one only to a
+shelter behind
 something and where the animal got stuck. With no place found it falls back on a point the game finds, and looks again
 half a second later. A hider that runs at 5 blocks a second or more jinks, by 65 degrees to alternate sides, with its
 hunter within 3.5 blocks.

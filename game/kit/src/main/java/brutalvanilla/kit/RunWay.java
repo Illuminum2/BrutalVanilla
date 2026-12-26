@@ -16,10 +16,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A path straight over the ground as it lies, for the game's own navigation to walk, without its search: it has a node
- * where the ground rises or falls and now and then between, so that the animal runs a line and not from block to block.
+ * where the ground rises or falls and now and then between, there where a block's middle lies nearest to the line, so that
+ * the animal runs that line and not from block to block, nor against the trunks beside it.
  */
 final class RunWay {
-	/** Blocks between two nodes on level ground at most. */
+	/** Blocks between two nodes on level ground at most, and half of them at least. */
 	private static final int APART = 6;
 
 	/** Blocks an animal that is at home on cliffs hops up. */
@@ -45,7 +46,8 @@ final class RunWay {
 		List<Node> nodes = new ArrayList<>();
 		double atX = from.x, atZ = from.z;
 		int y = Mth.floor(from.y + 0.01);
-		Node passed = null;
+		Node passed = null, nearest = null;
+		double off = 1;
 		for (int i = 1; i <= steps; i++) {
 			double part = (double) i / steps;
 			int x = Mth.floor(Mth.lerp(part, from.x, toX) - half + 0.5), z = Mth.floor(Mth.lerp(part, from.z, toZ) - half + 0.5);
@@ -56,6 +58,7 @@ final class RunWay {
 				nodes.add(passed);
 				atX = passed.x + half;
 				atZ = passed.z + half;
+				nearest = null;
 				way = Footway.follow(terrain, atX, y, atZ, x + half, z + half, gait);
 			}
 			if (!way.arrives()) {
@@ -63,13 +66,28 @@ final class RunWay {
 			}
 			Node node = new Node(x, way.y(), z);
 			node.type = PathType.WALKABLE;
-			passed = node;
-			if (!level || i == steps || Math.hypot(x + half - atX, z + half - atZ) >= APART) {
+			if (!level || i == steps) {
 				nodes.add(node);
 				atX = x + half;
 				atZ = z + half;
 				y = way.y();
 				passed = null;
+				nearest = null;
+				continue;
+			}
+			passed = node;
+			double gone = Math.hypot(x + half - atX, z + half - atZ);
+			double aside = Math.abs((toX - from.x) * (z + half - from.z) - (toZ - from.z) * (x + half - from.x)) / far;
+			if (gone >= APART / 2 && (nearest == null || aside < off)) {
+				nearest = node;
+				off = aside;
+			}
+			if (gone >= APART) {
+				nodes.add(nearest);
+				atX = nearest.x + half;
+				atZ = nearest.z + half;
+				passed = nearest == node ? null : node;
+				nearest = null;
 			}
 		}
 		Node last = nodes.getLast();
