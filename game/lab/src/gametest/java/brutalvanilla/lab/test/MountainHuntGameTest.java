@@ -1,14 +1,9 @@
 package brutalvanilla.lab.test;
 
-import brutalvanilla.kit.WorldTerrain;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
-import brutalvanilla.terrain.Approach;
-import brutalvanilla.terrain.Escape;
-import brutalvanilla.terrain.Footway;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.function.IntBinaryOperator;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -85,30 +80,6 @@ public final class MountainHuntGameTest {
 			helper.assertTrue(deer.isDeadOrDying(), "the deer lives, " + pack.stream().map(Grazer::reason).toList());
 			helper.assertTrue(above[0] >= 2.9, "none came from above, but from " + above[0]);
 		});
-	}
-
-	/** What a look for the best side costs on real ground; printed, as a loaded machine is no measure. */
-	@GameTest(structure = PAD, maxTicks = 100, padding = 40, skyAccess = true)
-	public void looksForTheBestSide(GameTestHelper helper) {
-		Vec3 middle = helper.absoluteVec(new Vec3(12.5, 2, 12.5));
-		build(helper, middle, SLOPE);
-		var terrain = WorldTerrain.of(helper.getLevel());
-		var random = new Random(1);
-		for (int round = 0; round < 6; round++) {
-			int looks = 2000, found = 0;
-			long start = System.nanoTime();
-			for (int i = 0; i < looks; i++) {
-				double x = middle.x + random.nextInt(-8, 9), z = middle.z + random.nextInt(-8, 9), angle = random.nextDouble() * 6.3;
-				double fromX = x + 12 * Math.cos(angle), fromZ = z + 12 * Math.sin(angle);
-				var hunter = new Approach.Hunter(fromX, terrain.ground((int) Math.floor(fromX), (int) Math.floor(fromZ)), fromZ,
-						new Footway.Gait(1, 3, 1), 4, 0.4, 0.015);
-				found += Approach.plan(terrain, hunter, new Approach.Prey(x, terrain.ground((int) Math.floor(x), (int) Math.floor(z)),
-						z, 0.8, 0, 1, false, new Escape.Kind(new Footway.Gait(2, 3, 1), 0.6, 16, false, 2.5, false, false), 0.1), null) == null ? 0 : 1;
-			}
-			System.out.printf("Approach: %.1f us a look (%d of %d found a better side)%n",
-					(System.nanoTime() - start) / 1000.0 / looks, found, looks);
-		}
-		helper.succeed();
 	}
 
 	private static void around(GameTestHelper helper, String name, IntBinaryOperator land, EntityType<Grazer> hunter,

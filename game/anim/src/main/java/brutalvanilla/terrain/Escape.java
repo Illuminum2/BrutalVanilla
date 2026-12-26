@@ -48,7 +48,6 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 	/** What each thing is worth beside running straight away from the threat, which is worth 2. Estimates, tuned on tests. */
 	private static final double BEARING = 0.4, SAME = 0.3, GROUP = 2, SHELTERED = 1.7, UNSEEN = 0.9, UNSEEN_LARGE = 0.3,
 			OPEN = 0.15, ENDS = 1.2, TRAP = 4.5, ROUND = 0.4;
-	/** The same, by which its hunter reckons where it will run too ({@link Approach}). */
 	static final double AWAY = 2, FAR = 0.4, STOPS = 0.5, WATER = 2, REFUGE = 3;
 
 	/**
