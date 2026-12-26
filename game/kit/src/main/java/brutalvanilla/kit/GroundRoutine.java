@@ -213,6 +213,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private GroundPlan.@Nullable Pastime going;
 	/** Walks to its rest place or food since it last rested, fed or gave up. */
 	private int placeTries;
+	/** It found no way to its rest place this sleep, so until it no longer wants to rest first it eats where it stands. */
+	private boolean noBed;
 	/** Whether its move is the last step onto its rest place or food. */
 	private boolean stepping;
 	private String reason = "settling";
@@ -1321,6 +1323,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		calls.roll(THINK, now, random);
 		boolean restElsewhere = noRest != null && !recovering && !tooAfraid() && plan.wantsRest(tired, now);
+		noBed &= restsFirst;
+		// Its rest comes first on the way to its place too, else it stops at every bite there.
+		if (restElsewhere && restsFirst && !noBed) {
+			meal = then;
+		}
 		// Its hunt and its dig had nothing to start on above: hungry for those alone, it may wait for prey.
 		GroundPlan.Pastime pastime = pastime(now,
 				restElsewhere || plan.feedFor(hunger, now, season, this::due) != null,
@@ -1416,6 +1423,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && restsFirst;
 			boolean toRest = restFirst && toRestPlace();
+			noBed |= restFirst && !toRest;
 			if (searches.looking()) {
 				return;
 			}
