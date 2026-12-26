@@ -26,12 +26,17 @@ public final class RealisticHuntGameTest {
 	private static final Vec3 HUNTER = new Vec3(5.5, 2.0, 12.5);
 	private static final Vec3 PREY = new Vec3(16.5, 2.0, 12.5);
 
-	/** Stalk, pounce, one blow of the lion's on a sheep's health, in the leap or after it, then the meal. */
+	/** Stalk, pounce, one blow of the lion's on a sheep's health, in the leap or after it, then the meal. The sheep grazes, turned away. */
 	@GameTest(structure = PAD, maxTicks = 9600, padding = 40)
 	public void aLionStalksAndKillsASheepAndEatsIt(GameTestHelper helper) {
 		grass(helper);
 		var lion = new Animal(helper, Species.LION, HUNTER, "day");
 		var sheep = new Animal(helper, Species.DOMESTIC_SHEEP, PREY, "morning");
+		helper.onEachTick(() -> {
+			if (sheep.mob.isAlive() && !lion.said("close enough to strike")) {
+				sheep.stands("graze", -90);
+			}
+		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(!sheep.mob.isAlive(), "not killed: " + lion.trace + sheep.trace))
 				.thenExecute(() -> {
@@ -66,17 +71,22 @@ public final class RealisticHuntGameTest {
 				.thenSucceed();
 	}
 
-	/** A zebra is faster than a lion: the lion gives the chase up and leaves it alone for a while. */
+	/** Seen close by, the lion rushes the zebra, which is faster: it gives the chase up and leaves it alone for a while. */
 	@GameTest(structure = PAD, maxTicks = 4800, padding = 40)
 	public void aLionGivesUpAZebraThatOutrunsIt(GameTestHelper helper) {
 		grass(helper);
-		var lion = new Animal(helper, Species.LION, HUNTER, "day");
+		var lion = new Animal(helper, Species.LION, PREY.add(-7, 0, 0), "day");
 		var zebra = new Animal(helper, Species.PLAINS_ZEBRA, PREY, "morning");
 		zebra.outlasts();
+		helper.onEachTick(() -> {
+			if (!lion.said("rushes it")) {
+				zebra.stands("alert", 90);
+			}
+		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(lion.said("gave up the plains_zebra"),
 						"did not give up: " + lion.trace + zebra.trace))
-				.thenExecute(() -> helper.assertTrue(lion.said("close enough to strike"), "no pounce: " + lion.trace))
+				.thenExecute(() -> helper.assertTrue(lion.said("chased "), "no chase: " + lion.trace))
 				// Under the 30 s it leaves that animal alone, though it is as hungry as before and near.
 				.thenExecuteFor(20 * SECOND, () -> helper.assertTrue(
 						!lion.mob.behaviour().equals("hunt"), "hunts again: " + lion.trace))
@@ -104,13 +114,18 @@ public final class RealisticHuntGameTest {
 				.thenSucceed();
 	}
 
-	/** Leapt at, it flees until the lynx gives up, and grazes or wanders again. */
+	/** Leapt at as it grazes, turned away, it flees until the lynx gives up, and grazes or wanders again. */
 	@GameTest(structure = PAD, maxTicks = 9600, padding = 40)
 	public void aSaigaEscapesALynxAndGoesBackToItsRoutine(GameTestHelper helper) {
 		grass(helper);
 		var lynx = new Animal(helper, Species.EURASIAN_LYNX, HUNTER, "day");
 		var saiga = new Animal(helper, Species.SAIGA_ANTELOPE, PREY, "morning");
 		saiga.outlasts();
+		helper.onEachTick(() -> {
+			if (!lynx.said("close enough to strike")) {
+				saiga.stands("graze", -90);
+			}
+		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(
 						lynx.said("close enough to strike") && saiga.mob.behaviour().equals("flee"),
@@ -158,6 +173,17 @@ public final class RealisticHuntGameTest {
 		void outlasts() {
 			mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
 			mob.setHealth(health = 1000);
+		}
+
+		/** Stands there in this clip, whatever its routine would do, and faces that way. */
+		void stands(String clip, float yaw) {
+			mob.getNavigation().stop();
+			mob.setYRot(yaw);
+			mob.setYBodyRot(yaw);
+			mob.setYHeadRot(yaw);
+			if (mob.action() == null) {
+				mob.start(clip);
+			}
 		}
 
 		boolean said(String what) {

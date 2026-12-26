@@ -628,12 +628,6 @@ public final class HuntDriver {
 				}
 				if (holdsStill()) {
 					halt();
-				} else if (seen != null && way.goesRound(target, seen.profile(), fights, hunt.stalk().strikeWithin(),
-						routine.ambushes(), speed)) {
-					// Its way round comes no nearer.
-					nearerAt = mob.tickCount;
-					farthest = Double.POSITIVE_INFINITY;
-					reason = "stalks the " + name(target) + " " + way.side();
 				} else {
 					follow(target, speed);
 				}

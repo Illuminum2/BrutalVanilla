@@ -364,7 +364,7 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 		return speed >= need * profile.speed() ? null : "too fast for it";
 	}
 
-	/** Whether it takes prey from an ambush, so that a long way round to a better side pays. */
+	/** Whether it takes prey from an ambush, so that it may lie in wait at an edge. */
 	boolean ambushes() {
 		return hunt.diet().stream().anyMatch(d -> d.how() == How.AMBUSH);
 	}
