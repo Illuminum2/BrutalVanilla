@@ -1,13 +1,16 @@
 package brutalvanilla.terrain;
 
 import brutalvanilla.terrain.Terrain.Stuff;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * How fast an animal may run where the ground falls away before it. Off a step it flies on while it falls, and down a
  * steep slope the ground falls away under it almost as fast, so that a fast one comes down several steps lower. It runs no
  * faster than lets it land after a fall it takes unhurt. All in blocks and ticks.
  *
- * <p>On level ground it reads two blocks for each column of its next few ticks; over a slope some sixty in all.
+ * <p>It reads each column once: on level ground two blocks for each of its next few ticks, on a slope some 20 in all for one
+ * that falls three blocks unhurt, and up to 90 for one that falls ten.
  */
 public final class Downhill {
 	/** Ticks of its run in which it can brake: it looks at the steps it leaves in them. */
@@ -23,7 +26,17 @@ public final class Downhill {
 	/** How much of the speed it means to run at the ground gives it in a tick; it keeps the rest of what it has. */
 	private static final double GRIP = 0.454;
 
-	private Downhill() {
+	private final Terrain terrain;
+	/** Blocks it falls unhurt. */
+	private final int fall;
+	/** Where its feet are before the step it looks at, and the heights of the columns it read from there down. */
+	private int foot;
+	private final Map<Long, Integer> columns = new HashMap<>();
+
+	private Downhill(Terrain terrain, int fall, int foot) {
+		this.terrain = terrain;
+		this.fall = fall;
+		this.foot = foot;
 	}
 
 	/**
@@ -40,22 +53,25 @@ public final class Downhill {
 			return speed;
 		}
 		double fromX = x - half * wayX, fromZ = z - half * wayZ, ahead = half + AHEAD * speed;
-		int foot = Sight.floor(y + 0.01);
+		Downhill down = new Downhill(terrain, fall, Sight.floor(y + 0.01));
 		for (int i = 1; i <= Math.ceil(ahead); i++) {
 			double edge = Math.min(i, ahead);
-			int next = ground(terrain, fromX + edge * wayX, foot, fromZ + edge * wayZ, fall);
-			if (next < foot) {
+			int next = down.column(fromX + edge * wayX, fromZ + edge * wayZ);
+			if (next < down.foot) {
 				double from = Math.max(0, edge - 1);
 				for (double share : SHARES) {
 					double off = Math.min(speed, kept + GRIP * share * speed);
-					if (lands(terrain, fromX + from * wayX, foot, fromZ + from * wayZ, off * wayX, off * wayZ,
-							(edge - from + 1) / off, fall, keeps ? share * speed / off : 0)) {
+					if (down.lands(fromX + from * wayX, fromZ + from * wayZ, off * wayX, off * wayZ,
+							(edge - from + 1) / off, keeps ? share * speed / off : 0)) {
 						return share * speed;
 					}
 				}
 				return SHARES[SHARES.length - 1] * speed;
 			}
-			foot = next;
+			if (next > down.foot) {
+				down.foot = next;
+				down.columns.clear();
+			}
 		}
 		return speed;
 	}
@@ -66,14 +82,13 @@ public final class Downhill {
 	 * @param most  ticks on the ground after which it is past the step: its line only clipped a corner of what is lower
 	 * @param air   the pace it keeps up in the air, as a share of that at which it leaves, 0 for none
 	 */
-	private static boolean lands(Terrain terrain, double x, int foot, double z, double byX, double byZ, double most,
-			int fall, double air) {
+	private boolean lands(double x, double z, double byX, double byZ, double most, double air) {
 		int falls = 0;
 		double flown = 0, share = 1;
 		while (true) {
 			flown += share;
-			int below = ground(terrain, x + flown * byX, foot, z + flown * byZ, fall);
-			if (falls == 0 && below >= foot) {
+			int deep = foot - column(x + flown * byX, z + flown * byZ);
+			if (falls == 0 && deep <= 0) {
 				if (flown > most) {
 					return true;
 				}
@@ -82,8 +97,8 @@ public final class Downhill {
 			falls++;
 			share = falls > 1 ? air + DRAG * (share - air) : share;	// the tick that takes it over the edge begins on the ground
 			double fallen = PULL * falls * (falls - 1);
-			if (foot - below <= fallen) {
-				return foot - below <= fall;
+			if (deep <= fallen) {
+				return deep <= fall;
 			}
 			if (fallen > fall) {
 				return false;
@@ -92,12 +107,16 @@ public final class Downhill {
 	}
 
 	/** The height of the feet in a column: a step up at most, and one block deeper than it falls unhurt at least. */
-	private static int ground(Terrain terrain, double x, int foot, double z, int fall) {
+	private int column(double x, double z) {
 		int atX = Sight.floor(x), atZ = Sight.floor(z);
+		return columns.computeIfAbsent((long) atX << 32 | atZ & 0xFFFFFFFFL, at -> read(atX, atZ));
+	}
+
+	private int read(int x, int z) {
 		for (int y = foot; y >= foot - fall - 1; y--) {
-			Stuff stuff = terrain.at(atX, y, atZ);
+			Stuff stuff = terrain.at(x, y, z);
 			if (stuff != Stuff.OPEN) {
-				return stuff == Stuff.WATER ? foot : y + 1;	// water breaks its fall
+				return stuff == Stuff.WATER ? Math.min(foot, y + 1) : y + 1;	// it wades in water at its feet
 			}
 		}
 		return foot - fall - 1;

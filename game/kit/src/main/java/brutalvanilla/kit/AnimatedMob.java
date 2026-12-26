@@ -219,7 +219,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Server. */
 	private final SlopePace slope = new SlopePace();
 	/** The speed it last ran at on the ground, which one that bounds down slopes does not exceed in the air. */
-	private double leftAt;
+	private double leftAt = Double.POSITIVE_INFINITY;
 	private final Odometer odometer = new Odometer();
 	private final BodyTurn bodyTurn = new BodyTurn(this);
 	/** Server, made on its first flight; null for one that has not flown. */

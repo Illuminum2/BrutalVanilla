@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Runs down made-up slopes, an animal of a block's width that falls three blocks unhurt. */
@@ -83,6 +86,70 @@ class DownhillTest {
 			pool.set(x, 59, 0, Terrain.Stuff.WATER);
 		}
 		assertEquals(FAST, Downhill.speed(pool, -1.5, 60, 0.5, 1, 0, 0.546 * FAST, FAST, HALF, FALL, false), 1e-6);
+	}
+
+	/** Its line passes high over the brook and comes down beyond it. */
+	@Test
+	void aBrookOnASteepSlopeDoesNotKeepItFromBraking() {
+		int fall = 10;
+		double run = 0.41;
+		for (int steep : new int[] {2, 3}) {
+			for (int brook = 1; brook <= 3; brook++) {
+				Land slope = new Land((x, z) -> 90 - steep * Math.clamp(x, 0, 20));
+				Land wet = new Land(slope::ground).set(brook, 89 - steep * brook, 0, Terrain.Stuff.WATER);
+				boolean brakes = false;
+				for (double x = -1; x < 0; x += 0.1) {
+					double dry = Downhill.speed(slope, x, 90, 0.5, 1, 0, 0.546 * run, run, HALF, fall, true);
+					brakes |= dry < run;
+					assertEquals(dry, Downhill.speed(wet, x, 90, 0.5, 1, 0, 0.546 * run, run, HALF, fall, true), 1e-6,
+							steep + " in 1 with a brook in column " + brook);
+				}
+				assertTrue(brakes, steep + " in 1 is too steep for its pace");
+			}
+		}
+	}
+
+	/** Its bed lies deeper than the animal falls unhurt, its surface does not. */
+	@Test
+	void aLakeBelowIsASoftLanding() {
+		Land lake = new Land((x, z) -> x < 0 ? 60 : 50);
+		for (int x = 0; x < 12; x++) {
+			for (int y = 50; y < 60 - FALL; y++) {
+				lake.set(x, y, 0, Terrain.Stuff.WATER);
+			}
+		}
+		assertEquals(FAST, Downhill.speed(lake, -1.5, 60, 0.5, 1, 0, 0.546 * FAST, FAST, HALF, FALL, false), 1e-6);
+	}
+
+	/** However many speeds it tries, it reads no block twice. */
+	@Test
+	void itReadsEachColumnOnce() {
+		int fall = 10;
+		double run = 0.41;
+		for (int steep = 0; steep <= 12; steep++) {
+			int down = steep;
+			Land slope = new Land((x, z) -> 90 - down * Math.clamp(x, 0, 20));
+			List<List<Integer>> reads = new ArrayList<>();
+			Terrain counted = new Terrain() {
+				@Override
+				public Stuff at(int x, int y, int z) {
+					reads.add(List.of(x, y, z));
+					return slope.at(x, y, z);
+				}
+
+				@Override
+				public int top(int x, int z) {
+					return slope.top(x, z);
+				}
+
+				@Override
+				public int ground(int x, int z) {
+					return slope.ground(x, z);
+				}
+			};
+			Downhill.speed(counted, -0.5, 90, 0.5, 1, 0, 0.546 * run, run, HALF, fall, true);
+			assertEquals(Set.copyOf(reads).size(), reads.size(), steep + " in 1");
+		}
 	}
 
 	@Test
