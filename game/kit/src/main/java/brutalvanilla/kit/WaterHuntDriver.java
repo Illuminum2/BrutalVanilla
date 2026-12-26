@@ -86,8 +86,8 @@ public final class WaterHuntDriver {
 	private static final int AVOID = 30 * SECOND, SHAKEN = 3 * SECOND;
 	/** Straight walks to its kill on land, and ticks it swims for it, before it leaves it as out of reach. */
 	private static final int KILL_TRIES = 3, KILL_SWIM = 10 * SECOND;
-	/** Blocks around it a place for its kill is looked for, layers up and down, and ticks of its way there: as {@link HuntDriver}. */
-	private static final int PLACE_SEARCH = 16, LAYERS = 2, CARRY_TIME = 30 * SECOND;
+	/** Ticks of its way to the place for its kill: as {@link HuntDriver}. */
+	private static final int CARRY_TIME = 30 * SECOND;
 	/** Provisional: ticks it gets no further with its kill before it takes another place, none this near to the one it left. */
 	private static final int STUCK = 5 * SECOND, SAME_PLACE = 3;
 	/** Blocks from the place's centre that count as there. */
@@ -155,6 +155,8 @@ public final class WaterHuntDriver {
 	/** Whether it chose where to eat this kill, the place it carries it to, and the tick it sets it down at the latest. */
 	private boolean decided;
 	private @Nullable BlockPos destination;
+	/** Its search for that place, spread over ticks. */
+	private @Nullable PlaceSearch carries;
 	private int carryUntil;
 	/** Where it last got on with its kill, the ticks it has carried it since, and the places it could not get to with it. */
 	private Vec3 gotTo = Vec3.ZERO;
@@ -687,6 +689,7 @@ public final class WaterHuntDriver {
 		rolled = mates;
 		rolling = false;
 		decided = mates;
+		carries = null;
 		meals = 0;
 		left = null;
 	}
@@ -948,10 +951,21 @@ public final class WaterHuntDriver {
 			return hunger;
 		}
 		if (!eating && !decided) {
+			if (carries == null || !carries.isFrom(mob.blockPosition(), PlaceSearches.MOVED)) {
+				inVain.clear();
+				carries = placeSearch();
+			}
+			if (carries != null) {
+				carries.goOn();
+				if (!carries.done()) {
+					reason = "looks for its " + routine.carry().to().place() + " with its kill";
+					return hunger;
+				}
+			}
 			decided = true;
-			inVain.clear();
 			gotNowhere = 0;
-			destination = carryTo();
+			destination = carries == null ? null : carries.best();
+			carries = null;
 			if (destination != null) {
 				pickUp();
 				carryUntil = mob.tickCount + CARRY_TIME;
@@ -997,14 +1011,13 @@ public final class WaterHuntDriver {
 		return step.hunger();
 	}
 
-	/** The marked place it carries its kill to; null when it eats where it killed. */
-	private @Nullable BlockPos carryTo() {
+	/** Its search for the marked place it carries its kill to; null when it eats where it killed. */
+	private @Nullable PlaceSearch placeSearch() {
 		Carry carry = routine.carry();
 		if (carry == null || KillCarry.refuses(carry, site.place(mob.level(), mob.blockPosition()), Double.POSITIVE_INFINITY) != null) {
 			return null;
 		}
-		return KillCarry.nearest(mob.blockPosition(), (int) Math.min(routine.hunt().within(), PLACE_SEARCH), LAYERS,
-				pos -> carry.to().passes(site.place(mob.level(), pos))
+		return KillCarry.search(mob.blockPosition(), routine.hunt().within(), pos -> carry.to().passes(site.place(mob.level(), pos))
 						&& inVain.stream().noneMatch(place -> place.closerThan(pos, SAME_PLACE)));
 	}
 
@@ -1019,10 +1032,18 @@ public final class WaterHuntDriver {
 			gotTo = mob.position();
 			gotNowhere = 0;
 		}
-		if (gotNowhere > STUCK) {
-			gotNowhere = 0;
+		if (gotNowhere > STUCK && carries == null) {
 			inVain.add(destination);
-			destination = carryTo();
+			carries = placeSearch();
+		}
+		if (carries != null) {
+			// It keeps on as it was until it knows of another.
+			carries.goOn();
+		}
+		if (carries == null ? gotNowhere > STUCK : carries.done()) {
+			gotNowhere = 0;
+			destination = carries == null ? null : carries.best();
+			carries = null;
 			if (destination == null) {
 				setDown("could not reach its " + routine.carry().to().place() + ", set its kill down");
 				return;
@@ -1114,6 +1135,7 @@ public final class WaterHuntDriver {
 	private void setDown(String why) {
 		reason = why;
 		destination = null;
+		carries = null;
 		halt();
 		pickUp();
 		body.letGo();
