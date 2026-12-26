@@ -25,6 +25,9 @@ swim = { swim = 3.4 }           # swim from profile.top; one gait for cruise and
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 swim = 4                        # estimate: the strike's burst; behaviour.md gives a cruise of about 0.3
 
+[profile.cruise]                # real speed in m/s when nothing hurries it
+swim = 0.3                      # behaviour.md
+
 [profile.young]
 mass = 0.05                     # estimate: a fry of a few weeks
 care = "none"                   # the fry are on their own from hatching
@@ -44,6 +47,7 @@ where = ["water"]
 
 [behaviours.wander]
 move = { gait = "swim" }
+pause = [15, 60]                # estimate: hangs still among the weeds
 range = 16                      # estimate: keeps to its stretch of weeds
 
 [behaviours.hunt]

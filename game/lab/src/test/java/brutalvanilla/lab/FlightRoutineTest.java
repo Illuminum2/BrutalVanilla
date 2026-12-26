@@ -13,6 +13,7 @@ import brutalvanilla.kit.FlightRoutine.FlyTo;
 import brutalvanilla.kit.FlightRoutine.Now;
 import brutalvanilla.kit.FlightRoutine.Rest;
 import brutalvanilla.kit.FlightRoutine.Soar;
+import brutalvanilla.kit.FlightRoutine.Watch;
 import brutalvanilla.kit.FlightRoutine.Where;
 import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Duration;
@@ -65,6 +66,23 @@ class FlightRoutineTest {
 		assertNull(EAGLE.choose(day(Where.LEDGE, 0.3, 0.1, NONE)).choice(), "rested and fed it stays put");
 		var dusk = new Now(Where.LEDGE, 0.5, 0.1, false, false, false, NONE);
 		assertNull(EAGLE.choose(dusk).choice());
+	}
+
+	/** With a watch in its plan it sits on a perch by day, and hungry takes turns at it with soaring. */
+	@Test
+	void takesTurnsAtItsPerch() {
+		var watcher = new FlightRoutine(EAGLE.soar(), EAGLE.feed(), EAGLE.flyTo(), EAGLE.rest(),
+				new Watch("watch", 64, new Duration(60 * SECOND, 240 * SECOND)));
+		assertEquals(Choice.WATCH, watcher.choose(day(Where.LEDGE, 0.1, 0.1, NONE)).choice(), "fed");
+		assertEquals(Choice.SOAR, watcher.choose(day(Where.AIR, 0.4, 0.1, NONE)).choice(), "hungry, not its turn");
+		assertEquals(Choice.WATCH, watcher.choose(turn(Where.AIR, 0.4, NONE, false)).choice());
+		assertNull(watcher.choose(turn(Where.GROUND, 0.4, NONE, true)).choice(), "it is there");
+		assertEquals(Choice.GO_TO_FOOD, watcher.choose(turn(Where.GROUND, 0.7, 30, true)).choice(), "food comes first");
+		assertFalse(watcher.choose(night(Where.GROUND, 0.1, 0.1)).choice() == Choice.WATCH, "at night");
+	}
+
+	private static Now turn(Where where, double hunger, double carcass, boolean perched) {
+		return new Now(where, hunger, 0.1, true, false, false, carcass, true, perched);
 	}
 
 	/** Its circles lie at the plan's height over its centre. */

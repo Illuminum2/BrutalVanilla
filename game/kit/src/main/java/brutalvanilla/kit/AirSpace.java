@@ -1,11 +1,13 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.terrain.Terrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -16,6 +18,8 @@ final class AirSpace {
 	static final double NEAR = 3;
 	/** Blocks it stays short of the chunks whose animals stand still. */
 	static final double SHORT_OF = 4;
+	/** Blocks down it looks for the ground under a roof. */
+	private static final double DOWN = 32;
 
 	private final AnimatedMob mob;
 
@@ -37,6 +41,11 @@ final class AirSpace {
 	/** The top of the highest ground, water, tree or roof of a column. */
 	int height(double x, double z) {
 		return mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+	}
+
+	/** The same without leaves. */
+	int ground(double x, double z) {
+		return mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
 	}
 
 	/** Blocks of free air under it. */
@@ -78,6 +87,29 @@ final class AirSpace {
 				.getType() == HitResult.Type.MISS;
 	}
 
+	/**
+	 * Whether there is only air and water in a box, by one cheap look at each of its blocks. Where not, the shapes there
+	 * may still leave room. It sees no boats.
+	 */
+	boolean isEmpty(AABB box) {
+		WorldTerrain terrain = WorldTerrain.of((ServerLevel) mob.level());
+		int low = Mth.floor(box.minY);
+		for (int x = Mth.floor(box.minX); x < box.maxX; x++) {
+			for (int z = Mth.floor(box.minZ); z < box.maxZ; z++) {
+				for (int y = low; y < box.maxY; y++) {
+					Terrain.Stuff stuff = terrain.at(x, y, z);
+					if (stuff != Terrain.Stuff.OPEN && stuff != Terrain.Stuff.WATER) {
+						return false;
+					}
+				}
+				if (terrain.fence(x, low - 1, z)) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
 	/** A place, or the top of the snow or slab that lies in its block. */
 	Vec3 onTop(Vec3 place) {
 		BlockPos in = BlockPos.containing(place);
@@ -98,19 +130,29 @@ final class AirSpace {
 
 	/** A free place on dry ground short of the ticking edge, as near to a heading as there is one; null with none. */
 	@Nullable Vec3 groundAhead(double heading) {
-		double way = Math.clamp(4 * below(), 6, 24);
+		double below = below(), way = Math.clamp(4 * below, 6, 24);
+		boolean covered = covered();
 		for (int i = 0; i < 8; i++) {
 			double turned = heading + turn(i);
 			double x = mob.getX() - Math.sin(turned) * way, z = mob.getZ() + Math.cos(turned) * way;
-			BlockPos ground = BlockPos.containing(x, height(x, z) - 0.5, z);
+			BlockPos ground = covered ? floor(x, z) : BlockPos.containing(x, height(x, z) - 0.5, z);
 			Vec3 spot = Vec3.atBottomCenterOf(ground).add(0, mob.level().getBlockState(ground)
 					.getCollisionShape(mob.level(), ground).max(Direction.Axis.Y), 0);
-			if (reaches(x, z) && mob.level().getFluidState(ground).isEmpty() && Double.isFinite(spot.y)
+			// Not at the foot of a cliff: it would come down in what lies before that.
+			boolean deep = mob.getY() - spot.y > below + way;
+			if (!deep && reaches(x, z) && mob.level().getFluidState(ground).isEmpty() && Double.isFinite(spot.y)
 					&& mob.level().noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(spot.add(0, 0.1, 0)))) {
 				return spot;
 			}
 		}
 		return null;
+	}
+
+	/** The first block under its height in a column: what it lands on under a roof. */
+	private BlockPos floor(double x, double z) {
+		Vec3 from = new Vec3(x, mob.getY(), z);
+		return mob.level().clip(new ClipContext(from, from.add(0, -DOWN, 0), ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.ANY, mob)).getBlockPos();
 	}
 
 	/** The heading from it to a place, radians; the way it faces for one right above or below it. */

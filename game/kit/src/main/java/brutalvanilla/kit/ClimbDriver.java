@@ -319,6 +319,11 @@ public final class ClimbDriver implements AnimalRoutine {
 		}
 		// Under its crown or on a trunk it can neither sleep nor wander.
 		List<Place> top = climb.holding() ? climb.toFloor() : null;
+		if (climb.holding() && climb.searching()) {
+			reason = "looks for a way up to its crown";
+			choose(null, null);
+			return;
+		}
 		if (top != null) {
 			reason = "back up to its crown";
 			choose(Choice.CLIMB, routine.climb());
@@ -370,8 +375,8 @@ public final class ClimbDriver implements AnimalRoutine {
 	private void goHang() {
 		List<List<Place>> ways = climb.toBranches(home, routine.wander().radius());
 		if (ways.isEmpty()) {
-			reason += ", no branch to hang under";
-			nextHang = mob.tickCount + NO_BRANCH;
+			reason += climb.searching() ? ", looks for a branch to hang under" : ", no branch to hang under";
+			nextHang = climb.searching() ? mob.tickCount : mob.tickCount + NO_BRANCH;
 			choose(null, null);
 			return;
 		}

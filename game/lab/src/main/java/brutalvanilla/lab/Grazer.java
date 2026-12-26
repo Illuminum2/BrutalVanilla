@@ -45,9 +45,9 @@ public final class Grazer extends LabAnimal {
 	}
 
 	@Override
-	public void automatic(String setting) {
+	public void automatic(String setting, long seed) {
 		started = true;
-		super.automatic(setting);
+		super.automatic(setting, seed);
 	}
 
 	@Override

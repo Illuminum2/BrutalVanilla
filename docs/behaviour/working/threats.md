@@ -27,7 +27,20 @@ its day, and watches again once the threat is 2 blocks nearer (provisional) or
 an alarm is heard. An animal turns its body to the threat before its alert's
 clip, as before a warning. A clip that holds the body (an empty `with`) ends
 once the threat has gone round further than the head turns, and the animal
-faces it and starts the clip again. It sends one
+faces it and starts the clip again.
+
+With the slot `gather` in its alert (musk ox, bison) a herd first draws up
+against a threat it sees. Each goes, in that gait, to its own place
+(`HerdRing` in `:anim`, `HerdStand`): five grown ones or more within 16 blocks
+stand in a ring, fewer in an arc of 60 degrees each towards the threat, the
+young behind them in the middle. All keep their order about the middle, so no
+ways cross, and reckon the same from where the others stand, looked at anew
+every 2 s; nothing is told between them. Those past the front of the ring look
+outward, the others at the threat. It goes there before it warns, but not with
+the threat within 4 blocks. A charge goes before the way to the place, and where
+no safe way leads there it stands where it is.
+
+An alert sends one
 alarm when it first senses a threat itself and never answers its own. A
 heard alarm gives fear 0.75 and is not passed on. With `alarm.group = "flee"`
 in its plan's `[reactions]` (sheep, marmot, walrus) an animal runs at once
@@ -180,11 +193,48 @@ A solitary `flee` (the donkey) starts with a threat within
 is hurried out first, so a sleeper gets up before it runs. It runs away in
 the `move` gait until the threat is `distance` off or `time` has run,
 whichever comes first, sends its signal as it starts, and then watches as
-the alert does. Deferred on foot are a flight to a tree by an animal
+the alert does. Neither ends the flight while one that is after it comes on
+(3 blocks a second or more towards it, within `distance`) or did in the last
+2 seconds: it runs on from the nearest of those without a halt, also where it
+fled another of the pack. Once it is spent (`Exertion`), distance and time
+end it all the same. Nothing else limits a flight before one that comes on: animals give up a hunt by its time and
+length, and every animal with a run tires, so only a player who keeps after one that does not could go on for ever,
+unless it comes back out beside a hunter that waits at the edge. The
+flight would start anew at once if it ended then. Deferred on foot are a flight to a tree by an animal
 that does not climb, an `arrive` action without a refuge, and a start by any `signal` but `alarm`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
 not saved; after a reload the animal senses the threat afresh.
+
+### Where to
+
+`Escape` (`:anim`) chooses the place on the terrain and `EscapeRun` runs there. It scores 12 directions by 3 distances
+up to 16 blocks: away from every threat in sight, from where it is and where it will be in a second; on with its own
+bearing, so that it runs curves; with ways on from there, not into a dead end (a way on counts as far as it leads within
+the next 16 blocks and the animal is there before a threat, so a corner of a plateau is one); out of water, out of
+sight, and round a bush sooner than over it, as a hop costs its speed. What else counts follows from the animal:
+
+- up to 10 kg it hides: it makes for tall plants, a bush or a gap too low for its hunter, comes to rest in the middle of
+  that block and stays there still while no threat sees it or comes within 2.5 blocks, 30 seconds beyond its flight's
+  time at most. Plants hide it only a block deep, with more of them on its hunter's side, so one plant or one row is no
+  shelter; of the columns there it takes the one with plants on most sides;
+- with its group it keeps to the open and to the group's way;
+- with a refuge in the cliff zone it likes to go up, and from 300 kg on it avoids a climb;
+- it makes for a place its hunter cannot get to by its own gait (`Footway.cutOff`: by no way, or by one of 12 blocks or
+  more), stays there and faces it, until it is hurt or the hunter finds a way nearer than that. An animal of the cliff
+  zone hops up two blocks where others get up one, so ledges are such places for it;
+- with a refuge in water it runs into that.
+
+It plans again when it nears the end of its way, is blocked, or its threat turns, gains on it or gets in its way, at
+most twice a second, and at the end of a short way after 3 ticks, so that it does not stand there. One plan reads up to
+about 1,700 blocks in a wood on a slope and 2,500 on a small plateau. The way there is laid straight over the ground
+without a path search (`RunWay`), where both sides of its body pass the trunks as well; the game searches one only to a
+shelter behind something and where the animal got stuck. With no place found it falls back on a point the game finds,
+and looks again half a second later. A hider that runs at 5 blocks a second or more jinks, by 65 degrees to alternate sides, with its
+hunter within 3.5 blocks.
+
+A hunter that leaps, or breaks from its stalk into a run, tells its prey (`AnimatedMob.rushedBy`), which takes that in
+for 5 to 10 ticks (`Reaction`) and then senses, whenever its next think is. The stalk itself tells nothing.
 
 ## Flee with the group
 
@@ -220,3 +270,22 @@ flee. If the threat is still close then, it hides again. A hit in the
 refuge drives it out, and that flight goes to no refuge. With none in
 reach it runs away as above and looks again every second. In the lab it
 stays visible on the mark.
+
+**From a hunter in the water.** An animal knows the zones that a hunter of the kit takes prey in (its diet's `where`). The
+water is no refuge from one that takes prey there: the frog runs on from an otter, or swims to the nearest land. A
+swimmer that walks (`flee.run` over 0) gets ashore from one that takes nothing on land, as the seal does from the orca
+(`Shore`). It looks along 16 bearings over at most 24 blocks of water for a bank no more than a block high, and goes 4
+blocks up it, out of reach from the water: to the nearest it reaches before the hunter, else to that where the hunter is
+the least ahead. While it only watches a hunter that is after it, it sets out once its lead to that shore is down to half
+a second, so the sooner the farther the shore is. It stays there until its flight ends, or until
+something else that gets at it there comes near or it is hit: then it flees that, farther up the land
+from a hunter of the water. One ashore that only its group shows such a hunter runs over land too. With no such shore it flees through the water as before.
+In the water another takes over from the one it flees once it hits it, or is less than half as far off and can get at it
+there, as an orca may be to a seal that a bear drove off the bank.
+
+**Water as a refuge** (capybara, beaver, hippo, frog) is open to view, so there it does not hide (`OpenWater`). It swims on
+until it is 12 blocks from its danger with 3 blocks of water on every side, as far as the water allows, then turns to
+watch it and paddles a block or so every 2 to 6 s: back towards the danger once it is well clear of it, else, or where
+that is too near the bank, any of four ways that keeps the distance. The 12 blocks shrink to 6 as its `stay` passes, so it comes back by
+degrees. It looks every half second, at most some 330 blocks. Its head stays out: none of the four plans says that it dives. The distances are
+provisional.

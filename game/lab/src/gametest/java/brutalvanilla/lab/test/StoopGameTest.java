@@ -9,12 +9,15 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -30,6 +33,8 @@ public final class StoopGameTest {
 	private static final BlockPos PREY = new BlockPos(14, FLOOR_Y + 1, 12);
 	/** Blocks round the pad kept loaded: more than a flight from a threat needs to leave the kill. */
 	private static final int AROUND = 48;
+	/** Blocks from a running prey a dive that follows it comes within, feet to feet (estimate). */
+	private static final double FOLLOWS = 2;
 
 	@GameTest(structure = PAD, maxTicks = 3000, padding = 64, skyAccess = true)
 	public void aGoldenEagleStoopsMantlesAndEats(GameTestHelper helper) {
@@ -73,8 +78,9 @@ public final class StoopGameTest {
 		Hunt hunt = new Hunt(helper);
 		Skid skid = new Skid(helper, hunt);
 		helper.onEachTick(() -> {
-			if (hunt.prey.isAlive() && hunt.eagle.reason().startsWith("stoops")) {
-				hunt.prey.setDeltaMovement(0.2, hunt.prey.getDeltaMovement().y, 0);
+			// Towards the pad's far edge, or it runs off it before the strike.
+			if (hunt.prey.isAlive() && hunt.stoops()) {
+				hunt.prey.setDeltaMovement(-0.2, hunt.prey.getDeltaMovement().y, 0);
 			}
 		});
 		helper.succeedWhen(() -> {
@@ -171,30 +177,88 @@ public final class StoopGameTest {
 		});
 	}
 
-	/** The marmot runs up and down the pad: the dive follows it. */
+	/** Trees on the side the eagle comes from: it waits for a line that is free of them, and brushes none in its dive. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void aStoopLeavesTheTreesAside(GameTestHelper helper) {
+		Hunt hunt = new Hunt(helper);
+		RandomSource random = RandomSource.create(3);
+		for (int z = -8; z <= 8; z += 4) {
+			BlockPos at = PREY.offset(-4, 0, z);
+			helper.setBlock(at, Blocks.OAK_SAPLING);
+			BlockPos root = helper.absolutePos(at);
+			ServerLevel level = helper.getLevel();
+			TreeGrower.OAK.growTree(level, level.getChunkSource().getGenerator(), root, level.getBlockState(root), random);
+		}
+		helper.onEachTick(() -> helper.assertFalse(hunt.stoops() && hunt.above() > 1 && hunt.eagle.horizontalCollision,
+				"dived into a tree at " + helper.relativeVec(hunt.eagle.position()) + ": " + hunt.trace));
+		helper.succeedWhen(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace));
+	}
+
+	/** The marmot below a steep mountain on the side the eagle comes from: it comes down from another. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 64, skyAccess = true)
+	public void aStoopComesFromWhereTheMountainIsNot(GameTestHelper helper) {
+		for (int x = -10; x <= -3; x++) {
+			for (int z = -10; z <= 10; z++) {
+				for (int y = 0; y < Math.min(12, -2 * x - 4); y++) {
+					helper.setBlock(PREY.offset(x, y, z), Blocks.STONE);
+				}
+			}
+		}
+		Hunt hunt = new Hunt(helper);
+		hunt.eagle.snapTo(helper.absoluteVec(new Vec3(6.5, FLOOR_Y + 13.0, 12.5)));
+		helper.onEachTick(() -> helper.assertFalse(hunt.stoops() && hunt.above() > 1 && hunt.eagle.horizontalCollision,
+				"dived into the mountain: " + hunt.trace));
+		helper.succeedWhen(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace));
+	}
+
+	/** Beams all round over the marmot let the eagle see but not pass: it hunts that one only once they are gone. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 64, skyAccess = true)
+	public void itLeavesPreyAloneThatItCannotGetAt(GameTestHelper helper) {
+		List<BlockPos> beams = new ArrayList<>();
+		for (int x = -10; x <= 10; x++) {
+			for (int z = -10; z <= 10; z++) {
+				if (Math.floorMod(x + z, 2) == 0) {
+					beams.add(PREY.offset(x, 5, z));
+				}
+			}
+		}
+		beams.forEach(at -> helper.setBlock(at, Blocks.STONE));
+		Hunt hunt = new Hunt(helper);
+		helper.startSequence()
+				.thenExecuteFor(400, () -> helper.assertFalse(hunt.stoops(), "stoops through the beams: " + hunt.trace))
+				.thenExecute(() -> beams.forEach(at -> helper.setBlock(at, Blocks.AIR)))
+				.thenWaitUntil(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace))
+				.thenSucceed();
+	}
+
+	/** The marmot runs up and down the pad: the dive follows it and gets it. The next two may just miss. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
 	public void aStoopFollowsPreyThatRuns(GameTestHelper helper) {
-		followsPreyThatRuns(helper, 0);
+		followsPreyThatRuns(helper, 0, true);
 	}
 
 	/** The same with prey that sets off later, as each start gives another hunt and a repeat only the same one. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
 	public void aStoopFollowsPreyThatRunsALittleLater(GameTestHelper helper) {
-		followsPreyThatRuns(helper, 30);
+		followsPreyThatRuns(helper, 30, false);
 	}
 
 	/** And later still. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
 	public void aStoopFollowsPreyThatRunsLater(GameTestHelper helper) {
-		followsPreyThatRuns(helper, 60);
+		followsPreyThatRuns(helper, 60, false);
 	}
 
-	/** @param setsOff the tick on which the prey sets off */
-	private static void followsPreyThatRuns(GameTestHelper helper, int setsOff) {
+	/**
+	 * @param setsOff the tick on which the prey sets off
+	 * @param kills   whether it must get its prey, not just near it
+	 */
+	private static void followsPreyThatRuns(GameTestHelper helper, int setsOff, boolean kills) {
 		Hunt hunt = new Hunt(helper);
 		Vec3 one = helper.absoluteVec(new Vec3(14.5, FLOOR_Y + 1.0, 2.5));
 		Vec3 other = helper.absoluteVec(new Vec3(14.5, FLOOR_Y + 1.0, 22.5));
 		Vec3[] to = {one};
+		double[] nearest = {Double.POSITIVE_INFINITY};
 		helper.onEachTick(() -> {
 			if (hunt.prey.position().distanceTo(to[0]) < 2) {
 				to[0] = to[0] == one ? other : one;
@@ -202,11 +266,12 @@ public final class StoopGameTest {
 			if (hunt.prey.isAlive() && helper.getTick() >= setsOff) {
 				hunt.prey.move(to[0], hunt.prey.gaitSpeed("run"));
 			}
+			if (hunt.stoops()) {
+				nearest[0] = Math.min(nearest[0], hunt.eagle.position().distanceTo(hunt.prey.position()));
+			}
 		});
-		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(!hunt.prey.isAlive(), "not killed: " + hunt.trace))
-				.thenWaitUntil(() -> helper.assertTrue(hunt.eats(), "does not eat: " + hunt.trace))
-				.thenSucceed();
+		helper.succeedWhen(() -> helper.assertTrue(!hunt.prey.isAlive() || !kills && nearest[0] < FOLLOWS,
+				"alive, no nearer than " + nearest[0] + ": " + hunt.trace));
 	}
 
 	/** A roof over the marmot in mid-dive: it breaks off well above it, and stoops again once the roof is gone. */

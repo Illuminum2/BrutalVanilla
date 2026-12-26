@@ -16,14 +16,19 @@ import org.jspecify.annotations.Nullable;
 
 /** The kit's {@link AnimalRoutines} in the lab's world: its {@link Marks}, its own animals as prey, its seasons. */
 final class LabRoutines {
-	private static final AnimalRoutines.World WORLD = new AnimalRoutines.World(Marks.SITE, LabRoutines::prey,
-			(animal, place) -> ((LabAnimal) animal).season(place));
+	private static final AnimalRoutines.World WORLD = world(Marks.SITE), GAME = world(Marks.HILLS);
 
 	private LabRoutines() {
 	}
 
+	private static AnimalRoutines.World world(Marks site) {
+		return new AnimalRoutines.World(site, LabRoutines::prey, (animal, place) -> ((LabAnimal) animal).season(place));
+	}
+
 	static LabRoutine.Factory ground(GroundPlan plan) {
-		return AnimalRoutines.ground(WORLD, plan)::create;
+		var lab = AnimalRoutines.ground(WORLD, plan);
+		var game = AnimalRoutines.ground(GAME, plan);
+		return (animal, seed) -> (animal.isInGame() ? game : lab).create(animal, seed);
 	}
 
 	static LabRoutine.Factory swim(SwimRoutine swim, GroundTime.Gate window, float speed,

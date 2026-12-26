@@ -134,6 +134,12 @@ template = "wander"
 move = { gait = "walk" }
 starts = { idle = true }
 
+[omnivore.behaviours.follow_group]
+template = "follow_group"
+move = { gait = "walk" }
+keep_within = 6
+starts = { group_beyond = 10 }
+
 [omnivore.behaviours.forage]
 template = "feed"
 starts = { hunger_above = 0.3 }
@@ -368,6 +374,10 @@ fill = ["soar.move", "hunt.dive", "eat_kill.eat", "sleep.lie"]
 [raptor.behaviours.soar]
 template = "soar"
 starts = { all = [{ hunger_above = 0.3 }, { time_is = "day" }] }
+
+[raptor.behaviours.watch]
+template = "watch"
+starts = { time_is = "day" }
 
 [raptor.behaviours.hunt]
 template = "stoop"

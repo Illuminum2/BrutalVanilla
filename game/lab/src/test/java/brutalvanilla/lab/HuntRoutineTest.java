@@ -107,6 +107,8 @@ class HuntRoutineTest {
 		assertNotNull(WOLF.refuses(prey(1, profile("deer", 90, 8.6F), 5)));
 		assertNull(WOLF.refuses(prey(1, burrower, 5)));    // 8.5 is at least 1.5 times 5.6
 		assertNotNull(GOBLIN.refuses(prey(1, burrower, 5)));
+		var climber = new Profile("ibex", "herd_grazer", 90, Set.of("hoofed"), Set.of(), 8.5F, Set.of("cliff"));
+		assertNull(WOLF.refuses(prey(1, climber, 5)));     // steep rock is walked: the ground decides
 		assertNotNull(WOLF.refuses(prey(1, bird, 5)));
 		assertNull(LYNX.refuses(prey(1, bird, 5)));    // an ambush is over before it flies
 	}
@@ -166,18 +168,18 @@ class HuntRoutineTest {
 		}
 	}
 
-	/** {@code ends.spotted}: the stalk is over once its prey has spotted it, even from strike range; a chase goes on. */
+	/** Spotted near, it strikes or runs at its prey; from farther {@code ends.spotted} ends the stalk. A chase goes on. */
 	@Test
 	void aStalkEndsOnceSpottedWhenItsPlanSaysSo() {
 		var h = LYNX.hunt();
 		var shy = new HuntRoutine(new Hunt(h.behaviour(), h.hungerAbove(), h.within(), h.packWithin(), h.mob(), h.zones(),
 				h.diet(), new Stalk(h.stalk().approach(), h.stalk().strike(), h.stalk().strikeWithin(), true), h.chase(),
 				h.finish(), h.finishOnTheRun(), h.time()), LYNX.eatKill());
-		for (double distance : new double[] {9, 3}) {
-			var next = shy.next(spotted(Phase.STALK, distance));
-			assertEquals(Phase.GIVEN_UP, next.phase());
-			assertEquals("spotted by the hare", next.reason());
-		}
+		var next = shy.next(spotted(Phase.STALK, 9));
+		assertEquals(Phase.GIVEN_UP, next.phase());
+		assertEquals("spotted by the hare", next.reason());
+		assertEquals(Phase.CHASE, shy.next(spotted(Phase.STALK, 7)).phase());
+		assertEquals(Phase.POUNCE, shy.next(spotted(Phase.STALK, 3)).phase());
 		assertEquals(Phase.CHASE, shy.next(spotted(Phase.CHASE, 3)).phase());
 		assertEquals(Phase.CHASE, shy.next(spotted(Phase.POUNCE, 3)).phase());
 		assertEquals(Phase.STALK, shy.next(at(Phase.STALK, 9)).phase());

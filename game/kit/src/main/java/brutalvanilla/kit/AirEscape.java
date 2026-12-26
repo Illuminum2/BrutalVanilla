@@ -4,6 +4,7 @@ import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
@@ -112,6 +113,8 @@ public final class AirEscape {
 	private static final int SMALL = 24;
 	/** Blocks across to the ground it comes down to, if there is any so near: its roost and its home are there. */
 	private static final double NEAR = 16;
+	/** The same where it first goes so many blocks up, over the crowns round it. */
+	private static final double FURTHER = 28, OVER = 3;
 	/** Roosts a look tries for a clear way. */
 	private static final int ROOSTS = 24;
 	/** Blocks round a landing point in which it notices who else comes down to it. */
@@ -122,6 +125,10 @@ public final class AirEscape {
 	private static final List<BlockPos> COLUMNS = BlockPos.betweenClosedStream(-(int) NEAR, 0, -(int) NEAR, (int) NEAR, 0,
 			(int) NEAR).map(BlockPos::immutable).sorted(Comparator.comparingDouble(at -> at.distSqr(BlockPos.ZERO))).toList();
 	private static final double NO_FOOT = Double.MAX_VALUE;
+	/** Places on the ground near it that it looks at for a free line down. */
+	private static final int LOOKS = 24;
+	/** Places it looks for a way over the crowns to: the best for its glide, and as many of the others at random. */
+	private static final int WAYS = 24;
 	/** Blocks it goes over the ground for each it comes down, to need no circle. */
 	private static final double GLIDES = 3;
 	/** Turning right round to a place to come down to weighs as much as one this share further from a straight glide. */
@@ -431,6 +438,12 @@ public final class AirEscape {
 				// Something came in its way: it looks for another place.
 				case BLOCKED -> landing = null;
 				case FLYING -> {
+					if (wings.comesRound() && !fleeing && flying.patrol == null && mob.thinks()
+							&& !roost(BlockPos.containing(landing))) {
+						// Any ground will do: rather than go round again among trees, it takes some it can glide to.
+						Vec3 other = inSight(unhurried(flying), NO_FOOT);
+						landing = other == null ? landing : other;
+					}
 				}
 			}
 		}
@@ -513,28 +526,52 @@ public final class AirEscape {
 		return across(to, danger) <= across(mob.position(), danger) ? null : way(to, rises);
 	}
 
-	/** The ground near it that it glides down to with the least turning, else any its flight reaches. */
+	/**
+	 * The ground near it that it glides down to with the least turning, else any its flight reaches. With none near in
+	 * sight it has to go over the crowns first, from where a glide takes it further.
+	 */
 	private @Nullable Vec3 findDown(Flight flight, double below) {
+		Vec3 seen = inSight(flight, below);
+		if (seen != null) {
+			return seen;
+		}
+		Map<Double, Optional<Vec3>> rises = new HashMap<>();
+		List<Vec3> spots = downBy(flight.min, Math.max(NEAR, Math.min(flight.max, FURTHER)), OVER, below);
+		if (spots.size() > WAYS) {
+			// Others at each look, so that one whose best places all lie behind something gets down in the end.
+			Collections.shuffle(spots.subList(WAYS, spots.size()), random);
+		}
+		Vec3 near = spots.stream().limit(2 * WAYS).map(to -> way(to, rises)).filter(Objects::nonNull).findFirst().orElse(null);
+		return near == null && flight.max > NEAR ? findPlanned(flight, null, below, flight.max) : near;
+	}
+
+	/** The ground near it with a free line down that it glides to with the least turning; null with none. */
+	private @Nullable Vec3 inSight(Flight flight, double below) {
+		Vec3 from = mob.position();
+		return downBy(flight.min, NEAR, 0, below).stream().limit(LOOKS).filter(to -> clear(from, to)).findFirst()
+				.orElse(null);
+	}
+
+	/** Places on the ground between two distances, those first that suit a glide from so far over it best. */
+	private List<Vec3> downBy(double nearest, double furthest, double over, double below) {
 		Vec3 from = mob.position();
 		List<Vec3> spots = new ArrayList<>();
 		for (int i = 0; i < 16; i++) {
 			double angle = i * Math.PI / 8;
-			for (double d = flight.min; d <= NEAR; d++) {
+			for (double d = nearest; d <= furthest; d++) {
 				Vec3 to = landingAt(from.x + Math.cos(angle) * d, from.z + Math.sin(angle) * d, false);
 				if (to != null && to.y < below) {
 					spots.add(to);
 				}
 			}
 		}
-		spots.sort(Comparator.comparingDouble(to -> offGlide(to)));
-		Map<Double, Optional<Vec3>> rises = new HashMap<>();
-		Vec3 near = spots.stream().map(to -> way(to, rises)).filter(Objects::nonNull).findFirst().orElse(null);
-		return near == null && flight.max > NEAR ? findPlanned(flight, null, below, flight.max) : near;
+		spots.sort(Comparator.comparingDouble(to -> offGlide(to, over)));
+		return spots;
 	}
 
-	/** How little a place suits a glide straight ahead down to it. */
-	private double offGlide(Vec3 to) {
-		double glide = Math.max(GLIDES * (mob.getY() - to.y), 1);
+	/** How little a place suits a glide straight ahead down to it from so far over it. */
+	private double offGlide(Vec3 to, double over) {
+		double glide = Math.max(GLIDES * (mob.getY() + over - to.y), 1);
 		return Math.abs(across(mob.position(), to) - glide) / glide + TURNS * Math.abs(mob.wings().off(to)) / Math.PI;
 	}
 
@@ -542,7 +579,12 @@ public final class AirEscape {
 		return findPlanned(flight, danger, below, flight.max);
 	}
 
-	/** @param below its landing point lies lower than this */
+	/**
+	 * One that flees takes a place high above it, which it would have to circle up to before the threat, only for want of
+	 * another.
+	 *
+	 * @param below its landing point lies lower than this
+	 */
 	private @Nullable Vec3 findPlanned(Flight flight, @Nullable Vec3 danger, double below, double max) {
 		Vec3 from = mob.position();
 		double away = danger == null ? random.nextDouble() * 360
@@ -563,6 +605,7 @@ public final class AirEscape {
 		boolean stays = flying == null && danger == null && flight.minutes > 0 && inTree();
 		for (boolean trees : flight.intoTree ? stays ? new boolean[] {true} : new boolean[] {true, false}
 				: new boolean[] {false}) {
+			Vec3 high = null;
 			for (double turn : turns) {
 				double angle = Math.toRadians(away + turn);
 				for (int i = 0; i < count; i++) {
@@ -578,11 +621,19 @@ public final class AirEscape {
 					if (off < flight.min - 0.75 || off > max + 0.75) {
 						continue;
 					}
+					boolean circles = danger != null && !mob.wings().climbsStraightTo(to);
+					if (circles && high != null) {
+						continue;
+					}
 					Vec3 way = way(to, rises);
-					if (way != null) {
+					if (way != null && !circles) {
 						return way;
 					}
+					high = way == null ? high : way;
 				}
+			}
+			if (high != null) {
+				return high;
 			}
 		}
 		return null;

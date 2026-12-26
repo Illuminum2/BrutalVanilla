@@ -87,7 +87,8 @@ final class TakeOff {
 		double[] leap = lookout.room() < Lookout.LEDGE ? FROM_GROUND
 				: pilot.drops() || to.y < mob.getY() - 1 ? TO_DROP : FROM_PERCH;
 		double share = Math.min(1, flyer.frame().stall() / FULL_LEAP);
-		pilot.leap(mob.getYRot() * Mth.DEG_TO_RAD, leap[0] * share, leap[1] * share, to.y - mob.getY(), lookout.edge());
+		pilot.leap(mob.getYRot() * Mth.DEG_TO_RAD, leap[0] * share, leap[1] * share, to.y - mob.getY(),
+				Math.hypot(to.x - mob.getX(), to.z - mob.getZ()), lookout.edge());
 	}
 
 	/**

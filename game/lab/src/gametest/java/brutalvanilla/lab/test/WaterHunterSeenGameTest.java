@@ -75,6 +75,9 @@ public final class WaterHunterSeenGameTest {
 		pool(helper);
 		LabAnimal seal = animal(helper, Species.GREY_SEAL, new Vec3(12.5, TOP, 12.5));
 		LabAnimal bear = animal(helper, Species.POLAR_BEAR, new Vec3(12.5, TOP + 1, 3.5));
+		// Held there: at the pool's edge the bear could take it.
+		Vec3 put = seal.position();
+		helper.onEachTick(() -> seal.snapTo(put.x, put.y, put.z));
 		staysCalm(helper, seal, bear);
 	}
 

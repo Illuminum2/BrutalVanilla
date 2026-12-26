@@ -2,6 +2,7 @@ package brutalvanilla.kit;
 
 import brutalvanilla.flight.Envelope;
 import brutalvanilla.flight.Flyer;
+import brutalvanilla.flight.Outlook;
 import brutalvanilla.flight.Pilot;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -12,12 +13,14 @@ final class Approach {
 	private static final double COMES_FROM = 6;
 	private static final double[] SLOPES = {0.5, 0.15, 1.2};
 	/** Between things that stand round its landing place it comes in from so many turning circles off, at this slope. */
-	private static final double COMES_ROUND = 3, GLIDES_IN = 0.3;
+	private static final double COMES_ROUND = 2, GLIDES_IN = 0.3;
 	/** Blocks from the place it comes round by at which it is there. */
 	private static final double THERE = 3;
 
 	/** Ways shorter than this it flies straight; on longer ones it travels so high for their length, within bounds. */
 	private static final double HOP = 12, HEIGHT_FOR_WAY = 0.12, TRAVELS_LEAST = 3, TRAVELS_MOST = 15;
+	/** Up to so far a small bird flies through a wood rather than over it. */
+	private static final double THROUGH = 32;
 	/** Blocks between two looks at the ground along its way, and how many at most. */
 	private static final double APART = 4;
 	private static final int STEPS = 20;
@@ -77,6 +80,10 @@ final class Approach {
 		return again != null ? again : gate;
 	}
 
+	boolean comesRound() {
+		return again != null;
+	}
+
 	/** The height it travels at on its way to the spot; negative infinity straight to it. */
 	double travels() {
 		return travels;
@@ -109,9 +116,17 @@ final class Approach {
 			return;
 		}
 		double top = to.y;
+		boolean crowns = false;
 		int steps = Math.min(STEPS, (int) (left / APART));
 		for (int i = 0; i < steps; i++) {
-			top = Math.max(top, space.height(mob.getX() + dx * i * APART / left, mob.getZ() + dz * i * APART / left));
+			double x = mob.getX() + dx * i * APART / left, z = mob.getZ() + dz * i * APART / left;
+			int height = space.height(x, z);
+			top = Math.max(top, height);
+			crowns |= height > space.ground(x, z);
+		}
+		if (crowns && left < THROUGH && Outlook.threads(flyer.frame().span())) {
+			travels = Double.NEGATIVE_INFINITY;
+			return;
 		}
 		travels = top + Math.clamp(HEIGHT_FOR_WAY * way, TRAVELS_LEAST, TRAVELS_MOST);
 	}
@@ -149,6 +164,16 @@ final class Approach {
 			}
 		}
 		return open < 8 ? best : null;
+	}
+
+	/** Whether it can glide in to a spot from every side. */
+	boolean isOpen(Vec3 spot) {
+		for (int i = 0; i < 8; i++) {
+			if (!opens(spot, i * Math.PI / 4, COMES_ROUND * envelope.turningCircle(0))) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** How far it has to turn to face a place, radians. */

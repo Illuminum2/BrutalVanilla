@@ -24,6 +24,9 @@ swim = { swim = 2.6 }           # swim from profile.top
 ground = 3                      # behaviour.md: bounds at up to about 3 m/s
 swim = 3                        # estimate: behaviour.md: about 1 m/s, faster in short bursts
 
+[profile.cruise]                # real speed in m/s when nothing hurries it
+swim = 1                        # behaviour.md
+
 [profile.young]
 bold = 0.1
 mass = 3                        # estimate: a cub following its mother
@@ -46,6 +49,7 @@ prefers = [{ kind = "fish" }, { kind = "amphibian" }]
 
 [behaviours.wander]
 move = { gait = "swim" }
+pause = [2, 8]                  # estimate
 stay_in = ["water", "shallows"]
 
 [behaviours.fish]

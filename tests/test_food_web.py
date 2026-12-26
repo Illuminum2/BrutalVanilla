@@ -88,6 +88,10 @@ class Lookup(unittest.TestCase):
         self.assertNotIn(("grey_wolf", "european_rabbit"), self.eligible)
         self.assertIn(("grey_wolf", "european_rabbit"), self.never)
 
+    def test_steep_rock_is_no_refuge_of_the_food_web(self):
+        for prey in ("alpine_chamois", "alpine_ibex"):
+            self.assertIn(("grey_wolf", prey), self.eligible)
+
     def test_too_fast_is_in_range_but_not_eligible(self):
         saiga = self.rows["saiga_antelope"]
         self.assertFalse((saiga.zones & bc.REFUGE_ZONES) - self.rows["grey_wolf"].zones)

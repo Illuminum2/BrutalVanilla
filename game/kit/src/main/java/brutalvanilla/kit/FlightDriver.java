@@ -158,6 +158,7 @@ public final class FlightDriver implements AnimalRoutine {
 	private @Nullable PerchPastime pastime;
 	private @Nullable StoopDriver stoop;
 	private @Nullable Squabble squabble;
+	private final @Nullable PerchWatch watch;
 	private @Nullable AirFollow follow;
 	/** A carcass was within its squabble's reach at its last think. */
 	private boolean atCarcass;
@@ -249,6 +250,7 @@ public final class FlightDriver implements AnimalRoutine {
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		glance = new Glance(mob);
+		watch = routine.watch() == null ? null : new PerchWatch(routine.watch(), mob, random);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -496,6 +498,7 @@ public final class FlightDriver implements AnimalRoutine {
 				landing = null;
 				yielded = null;
 				nextChoice = 0;
+				leavePerch();
 				if (squabble != null) {
 					squabble.stop();
 				}
@@ -529,6 +532,9 @@ public final class FlightDriver implements AnimalRoutine {
 			return;
 		}
 		glance.tick();
+		if (watch != null) {
+			watch.tick(!glance.on() && mob.action() == null);
+		}
 		if (aloft()) {
 			flyOn();
 		}
@@ -552,7 +558,8 @@ public final class FlightDriver implements AnimalRoutine {
 			return;
 		}
 		double minutes = routine.flyTo().minutes();
-		if (where() == Where.LEDGE) {
+		if (where() == Where.LEDGE || perched() || current == Choice.WATCH) {
+			// A perch is as good a place to sit as its ledge.
 			flyToDue = false;
 		} else if (!flyToDue && minutes > 0 && random.nextDouble() < THINK / (minutes * 60 * SECOND)) {
 			// now_and_then: on average once in that many minutes away from its rest place, like a pastime.
@@ -572,10 +579,26 @@ public final class FlightDriver implements AnimalRoutine {
 			current = null;
 			behaviour = stoop.behaviour();
 			reason = stoop.reason();
+			leavePerch();
 			if (!aloft()) {
 				mob.wings().takeOff();
 			}
 			return;
+		}
+		if (decision.choice() == null && perched() && !watch.due()) {
+			// Not hungry it sits on, but looks whether there is a better place, as when more land is loaded now.
+			watch.begin();
+		}
+		if (decision.choice() == Choice.WATCH) {
+			watch.look(ledge(), this::avoided);
+			if (watch.there()) {
+				decision = new Decision(null, null, null, false, "watching from where it is");
+			} else if (watch.place().equals(ledge())) {
+				decision = new Decision(Choice.FLY_TO_LEDGE, routine.flyTo().name(), null, !aloft(),
+						"no better perch than its " + routine.flyTo().to());
+			}
+		} else if (decision.choice() != null) {
+			leavePerch();
 		}
 		if (decision.choice() == null ? !aloft() && mob.isUnderWater()
 				: decision.choice() == Choice.FLY_TO_LEDGE && avoided(ledge()) && overWater(mob)) {
@@ -630,9 +653,9 @@ public final class FlightDriver implements AnimalRoutine {
 		current = choice;
 		behaviour = decision.behaviour();
 		if (choice == null) {
-			if (pastime != null && where() == Where.LEDGE && pastime.start(dayTime)) {
+			if (pastime != null && (where() == Where.LEDGE || perched()) && pastime.start(dayTime)) {
 				behaviour = pastime.name();
-				reason = "idle on its " + routine.flyTo().to();
+				reason = "idle on its " + (where() == Where.LEDGE ? routine.flyTo().to() : "perch");
 			}
 			return;
 		}
@@ -668,7 +691,7 @@ public final class FlightDriver implements AnimalRoutine {
 				centre = overItsRange(mob.wings().highestAround() + routine.soarHeight());
 				soarLeft = routine.soar().time().sample(random);
 			}
-			case FLY_TO_LEDGE, GO_TO_FOOD -> {
+			case FLY_TO_LEDGE, GO_TO_FOOD, WATCH -> {
 				Vec3 to = target(choice);
 				if (to == null) {
 					current = null;
@@ -691,15 +714,17 @@ public final class FlightDriver implements AnimalRoutine {
 	private Decision choose(long dayTime) {
 		food = carcass();
 		double carcass = food == null ? Double.POSITIVE_INFINITY : at(food).distanceTo(mob.position());
-		if (food != null && food.called()) {
-			// The signal brings it, however near its feed asks a carcass to be.
+		if (food != null && (food.called() || aloft())) {
+			// The signal brings it, however near its feed asks a carcass to be. And from the air it looks from the
+			// ground under it, so its own height does not count.
 			carcass = Math.min(carcass, routine.feed().carcassWithin());
 		}
 		boolean window = times.flyTo.openAt(dayTime);
 		// Recovering from a hit it is as if it were neither tired nor its time to rest.
 		boolean may = recovery.noRest() == null && (threats == null || !threats.tooAfraid());
 		now = new Now(where(), hunger, may ? tired : 0, times.soar.openAt(dayTime),
-				may && times.rest.openAt(dayTime), window || flyToDue, carcass);
+				may && times.rest.openAt(dayTime), window || flyToDue, carcass,
+				watch != null && watch.due(), perched());
 		Decision decision = (stoop == null || stoop.kill() == null ? routine
 				: routine.atKill(stoop.routine().eatKill(), stoop.routine().hunt().within())).choose(now);
 		if (stoop != null && decision.choice() != Choice.FEED && decision.choice() != Choice.GO_TO_FOOD) {
@@ -924,6 +949,9 @@ public final class FlightDriver implements AnimalRoutine {
 		if (choice == Choice.FOLLOW) {
 			return follow.spot();
 		}
+		if (choice == Choice.WATCH) {
+			return watch.place();
+		}
 		if (choice != Choice.FLY_TO_LEDGE) {
 			return null;
 		}
@@ -1015,6 +1043,17 @@ public final class FlightDriver implements AnimalRoutine {
 		}
 	}
 
+	/** Whether it stands where it watches from. */
+	private boolean perched() {
+		return watch != null && watch.there();
+	}
+
+	private void leavePerch() {
+		if (watch != null) {
+			watch.leave();
+		}
+	}
+
 	private boolean aloft() {
 		return mob.wings().flying();
 	}
@@ -1033,6 +1072,9 @@ public final class FlightDriver implements AnimalRoutine {
 		if (current == Choice.SOAR) {
 			if (--soarLeft <= 0) {
 				nextChoice = 0;
+				if (watch != null) {
+					watch.begin();
+				}
 			}
 			wings.soar(centre, soar.speed);
 		} else if (landing != null) {
@@ -1069,11 +1111,13 @@ public final class FlightDriver implements AnimalRoutine {
 			chooseAfresh();
 			return;
 		}
-		reason = "gave up " + (current == Choice.GO_TO_FOOD ? "the carcass" : "its " + routine.flyTo().to())
+		reason = "gave up " + (current == Choice.GO_TO_FOOD ? "the carcass"
+				: current == Choice.WATCH ? "its perch" : "its " + routine.flyTo().to())
 				+ ": found no way to it";
 		// Food is null right after a stoop's kill, until it has chosen.
 		avoid = food != null && current == Choice.GO_TO_FOOD ? at(food) : to;
 		avoidLeft = AVOID;
+		leavePerch();
 		chooseAfresh();
 	}
 
@@ -1088,7 +1132,10 @@ public final class FlightDriver implements AnimalRoutine {
 	private void landed() {
 		boolean atLedge = ledge().distanceTo(mob.position()) <= AT_HOME;
 		landing = null;
-		reason = current == Choice.FOLLOW ? "landed by its parent"
+		if (watch != null && (current == Choice.WATCH || current == Choice.FLY_TO_LEDGE && atLedge)) {
+			watch.settle(mob.position());
+		}
+		reason = current == Choice.FOLLOW ? "landed by its parent" : current == Choice.WATCH ? "landed on a perch"
 				: current != Choice.FLY_TO_LEDGE ? "landed by the carcass" : atLedge
 				? "landed at its " + routine.flyTo().to() : "came down short of its " + routine.flyTo().to();
 		current = null;

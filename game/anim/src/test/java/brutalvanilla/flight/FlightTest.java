@@ -189,9 +189,9 @@ class FlightTest {
 	void fromACliffItGlidesFromTheGroundItBeats() {
 		for (Airframe frame : BIRDS) {
 			Flight cliff = new Flight(frame, 30);
-			cliff.pilot.leap(0, 2.2, 0.8, -10, 0);
+			cliff.pilot.leap(0, 2.2, 0.8, -10, 100, 0);
 			Flight ground = new Flight(frame, 0);
-			ground.pilot.leap(0, 2.6, 3.1, 10, 0);
+			ground.pilot.leap(0, 2.6, 3.1, 10, 100, 0);
 			for (int i = 0; i < 50; i++) {
 				cliff.look(0);
 				cliff.pilot.toward(0, -10, 60 - cliff.z, frame.cruise(), 0.8);
@@ -211,7 +211,7 @@ class FlightTest {
 	void dropsOffACliffForSpeedBeforeItClimbs() {
 		for (Airframe frame : BIRDS) {
 			Flight flight = new Flight(frame, 20);
-			flight.pilot.leap(0, 2.2, 0.8, 10, 1);
+			flight.pilot.leap(0, 2.2, 0.8, 10, 100, 1);
 			double fastest = 0;
 			for (int i = 0; i < 120; i++) {
 				flight.look(0);
@@ -229,10 +229,31 @@ class FlightTest {
 	}
 
 	@Test
+	void aGamebirdBurstsUpSteeplyThenFlattensOut() {
+		Airframe capercaillie = Airframe.of(4, 1.15, 0.19, 13, 6, 1.2, Airframe.Style.BURSTER);
+		Flight flight = new Flight(capercaillie, 0);
+		flight.pilot.leap(0, 2.6, 3.1, 8, 100, 0);
+		while (flight.y < 5 && flight.time < 10) {
+			flight.look(0);
+			flight.pilot.toward(-flight.x, 8 - flight.y, 60 - flight.z, capercaillie.cruise(), 1);
+			flight.moved();
+		}
+		assertTrue(flight.z < 12, "5 up only after " + flight.z + " blocks");
+		double low = flight.z;
+		while (flight.z < low + 20 && flight.time < 20) {
+			flight.look(0);
+			flight.pilot.toward(-flight.x, 8 - flight.y, 60 - flight.z, capercaillie.cruise(), 1);
+			flight.moved();
+		}
+		assertTrue(flight.y > 5 && flight.y < 9, "at " + flight.y);
+		assertTrue(flight.flyer.speed() > 10, "speed " + flight.flyer.speed());
+	}
+
+	@Test
 	void startsHardAndStraightAndTurnsGentlyWhileItIsLow() {
 		for (Airframe frame : BIRDS) {
 			Flight flight = new Flight(frame, 0);
-			flight.pilot.leap(0, 2.6, 3.1, 30, 0);
+			flight.pilot.leap(0, 2.6, 3.1, 30, 100, 0);
 			double steepest = 0;
 			for (int i = 0; i < 1200 && flight.y < 6; i++) {
 				flight.look(0);
@@ -252,7 +273,7 @@ class FlightTest {
 	@Test
 	void travelsAtAHeightOnALongWay() {
 		Flight flight = new Flight(HERON, 0);
-		flight.pilot.leap(0, 2.6, 3.1, 0, 0);
+		flight.pilot.leap(0, 2.6, 3.1, 0, 100, 0);
 		double highest = 0;
 		double high = 0;
 		while (flight.time < 60 && Math.hypot(flight.x, 120 - flight.z) > 0.25) {
@@ -355,6 +376,45 @@ class FlightTest {
 		assertTrue(patches >= 600 / 50 && patches <= 600 / 18, patches + " patches");
 	}
 
+	/** Off the ground, to one that circles low or high over it: its climb away ends, and it has the bank and the speed to join. */
+	@Test
+	void comesUpToAnotherThatSoars() {
+		Airframe frame = Airframe.of(8, 2.55, 1, 11, 15, 1.4, Airframe.Style.SOARER);
+		for (double height : new double[]{4, 8, 30}) {
+			for (double rises : new double[]{0, 0.6}) {
+				for (int seed = 0; seed < 24; seed++) {
+					comesUpTo(frame, height, rises, seed);
+				}
+			}
+		}
+	}
+
+	private static void comesUpTo(Airframe frame, double height, double rises, int seed) {
+		Random random = new Random(seed);
+		double radius = 1.3 * square(frame.cruise()) / (Airframe.GRAVITY * Math.tan(Math.toRadians(27)));
+		Flight leads = new Flight(frame, height), follows = new Flight(frame, 0);
+		leads.flyer.start(6 * random.nextDouble(), frame.cruise(), 0);
+		follows.x = 8 * random.nextDouble();
+		follows.z = 8 * random.nextDouble();
+		follows.look(0);
+		follows.pilot.leap(6 * random.nextDouble(), 3, 2, height, 30, 0);
+		int side = seed % 2 == 0 ? 1 : -1;
+		for (double t = 0; t < 60; t += DT) {
+			leads.look(rises);
+			leads.pilot.circle(-leads.x, height - leads.y, height + 10 - leads.y, -leads.z, radius, side,
+					frame.cruise(), 0.6);
+			leads.moved();
+			follows.look(rises);
+			follows.pilot.along(leads.x - follows.x, leads.y - follows.y, leads.z - follows.z,
+					leads.flyer.dx() / DT, leads.flyer.dy() / DT, leads.flyer.dz() / DT,
+					leads.flyer.bend() * leads.flyer.forward(), 1.35 * frame.cruise(), 1);
+			follows.moved();
+			double off = Math.hypot(Math.hypot(leads.x - follows.x, leads.z - follows.z), leads.y - follows.y);
+			assertTrue(t < 30 || off < 30, off + " off its place at " + t + ", " + height + " up in air that rises "
+					+ rises + ", seed " + seed);
+		}
+	}
+
 	@Test
 	void keepsItsPlaceByAnotherThatSoars() {
 		for (Airframe frame : BIRDS) {
@@ -425,7 +485,7 @@ class FlightTest {
 		DoubleBinaryOperator turned = (from, to) -> Math.abs(Math.IEEEremainder(to - from, 2 * Math.PI));
 		for (Airframe frame : BIRDS) {
 			Flight flight = new Flight(frame, 25);
-			flight.pilot.leap(0, 2.2, 0.8, 1, 0);
+			flight.pilot.leap(0, 2.2, 0.8, 1, 100, 0);
 			double bank = 0;
 			double rolling = 0;
 			double heading = 0;

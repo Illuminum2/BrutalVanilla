@@ -6,7 +6,7 @@ from helpers import ROOT
 
 from brutalvanilla import bbmodel, geometry
 
-MOBS = ["bear", "brown_throated_sloth", "red_squirrel"]
+MOBS = ["bear", "brown_throated_sloth", "domestic_cat", "eurasian_lynx", "lion", "ocelot", "red_squirrel", "tiger"]
 GROUND = 0.05                                  # texels a paw may miss the bark by
 CLAW = 0.15                                    # the same for each claw in a hang, between its keys
 LIMBS = {"arm right": {"front_leg_right", "claws_right"}, "arm left": {"front_leg_left", "claws_left"},

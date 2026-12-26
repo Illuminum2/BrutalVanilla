@@ -38,7 +38,7 @@ slice = "alone"
 does = "Moves about at an easy pace, inside a range of its home place or a list of zones"
 state = "moving"
 slots.move = { takes = ["gait"], required = true, means = "The gait it wanders in" }
-numbers = { range = 32 }
+numbers = { range = 32, pause = 0 }
 names = { home = "place", stay_in = "zones" }
 
 [follow_group]
@@ -81,6 +81,7 @@ slice = "alone"
 does = "Stands still facing a threat, watching it, and sends alarm; relaxes when it goes, or hands over to flee"
 state = "alert"
 slots.watch = { takes = ["action"], required = false, means = "The alert action; without one the mob stands still with its ambients" }
+slots.gather = { takes = ["gait"], required = false, means = "The gait in which its herd draws up against the threat first: a ring round its young, heads outward, or an arc where it is few" }
 numbers = { hold = [2, 8] }
 sends = "alarm"
 
@@ -242,6 +243,12 @@ state = "moving"
 slots.move = { takes = ["gait"], required = true, means = "The soaring gait" }
 numbers = { height = 24, time = [30, 120] }
 
+[watch]
+slice = "flight"
+does = "Sits on a high perch with a view, a crag, a cliff's edge or a tree over the others, looks round and hunts from there; hungry, it takes turns at it with soaring"
+state = "resting"
+numbers = { within = 64, hold = [90, 300] }
+
 [stoop]
 slice = "flight"
 does = "Dives from the air onto prey in the open and finishes it on the ground"
@@ -257,4 +264,5 @@ slice = "climbing"
 does = "Climbs a trunk or rock to rest, feed or escape"
 state = "moving"
 slots.move = { takes = ["gait"], required = true, means = "The climbing gait" }
+numbers = { height = 64 }             # the most blocks up a grown one gets, and then only onto wood
 names = { to = "place" }

@@ -26,7 +26,7 @@ all of them -> bbmodel, geometry, modelspace            read a model
 |---|---|---|
 | `build` | What a `build.py` imports: `Model`, `Part`, `Box`, `Animation` | [build.py](../reference/mob/build-py.md) |
 | `texture` | `Sheet`, ramps, shade rules, templates | [texture.py](../reference/mob/texture-py.md) |
-| `animate`, `gait` | Poses, timelines and formulas; walks | [poses](../reference/mob/poses-and-timelines.md), [gait](../reference/mob/gait.md) |
+| `animate`, `gait`, `climb` | Poses, timelines and formulas; walks; climbs | [poses](../reference/mob/poses-and-timelines.md), [gait](../reference/mob/gait.md), [climb](../mobs/clips/climb.md#made-with-the-library) |
 | `play` | The card's `[play]` table and the play-data file | [play.json](../reference/mob/play-json.md) |
 | `sprite`, `items` | `icon.py`'s sprites; an item's card, build and checks | [icon.py](../reference/item/icon-py.md) |
 | `held`, `meat`, `drops` | The held view; cooked ramps; the drop table | [held poses](../reference/item/held-pose.md) |

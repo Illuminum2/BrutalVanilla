@@ -888,7 +888,7 @@ class GroundPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "behaviours.wander.starts: expected idle"):   # it does walk the ground
             self.compiled_with("red_squirrel", "wander", {"starts": {"all": [{"idle": True}, {"not": {"in_zone": "ground"}}]}})
         with self.assertRaisesRegex(ValueError, "behaviours.wander.stay_in: not supported"):   # its only wander swims
-            ground_plan.compile_plan(ROOT, "crocodile")
+            ground_plan.compile_plan(ROOT, "great_white_shark")
 
     def compiled_with(self, mob, behaviour, changes, **more):
         plan = ROOT / "mobs" / mob / "behaviour.toml"
@@ -1043,6 +1043,13 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn('new Defend("defend", ', routines["threats"])
         self.assertIn("winter", routines)
         self.assertFalse(any(d.startswith(("climb", "threat")) for d in deferred), deferred)
+
+    def test_a_climb_with_a_height_goes_no_higher(self):
+        routines, _ = self.compiled_with("bear", "climb", {"height": 4})
+        self.assertTrue(routines["climb"].endswith(", null).upTo(4)"), routines["climb"])
+        routines, deferred = self.compiled_with("bear", "climb", {"height": [2, 4]})
+        self.assertNotIn("climb", routines)
+        self.assertIn("climb.height", deferred)
 
     def test_a_climb_start_it_cannot_run_waits_by_its_key(self):
         tired = {"tired_above": 0.5}

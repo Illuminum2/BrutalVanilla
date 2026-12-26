@@ -379,6 +379,56 @@
         3.9
       ],
       "with": []
+    },
+    "climb": {
+      "play": "gait",
+      "length": 0.335,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail",
+        "tail_mid",
+        "tail_tip"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right",
+        "rump"
+      ]
+    },
+    "scramble": {
+      "play": "gait",
+      "length": 0.223,
+      "loops": true,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail",
+        "tail_mid",
+        "tail_tip"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right",
+        "rump"
+      ]
     }
   }
 }

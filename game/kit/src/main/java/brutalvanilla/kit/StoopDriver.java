@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.flight.RunIn;
 import brutalvanilla.kit.HuntRoutine.Hunt;
 import brutalvanilla.kit.HuntRoutine.Now;
 import brutalvanilla.kit.HuntRoutine.Prey;
@@ -17,7 +18,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -25,10 +25,10 @@ import org.jspecify.annotations.Nullable;
  * Server-side, one raptor's hunt from the air (#385, #450): its {@code stoop}. {@link HuntRoutine} chooses the prey, as
  * for every hunter. It then climbs on a wide circle round it, turns in from there and dives at where the prey
  * will be, and strikes with the game's own melee hit once it is near enough; its clip starts early enough for its feet to
- * come forward by then. It circles on while no line down is clear and wide enough for it. A dive that cannot get there is
- * broken off on the way ({@link Plan#breaksOff}). After every dive that did not kill, it climbs out and tries once more.
- * It gives up after {@link #TRIES} misses in a row, once its time since the last blow is up, or when its prey has got away
- * too far from where it was at the start.
+ * come forward by then. It turns in where its way down is free ({@link RunIn}), and leaves prey alone that it can get
+ * at from no side. A dive that cannot get there is broken off on the way ({@link Plan#breaksOff}). After
+ * every dive that did not kill, it climbs out and tries once more. It gives up after {@link #TRIES} misses in a row,
+ * once its time since the last blow is up, or when its prey has got away too far from where it was at the start.
  *
  * <p>{@link FlightDriver} owns it: it starts a hunt ({@link #look}), ticks it ({@link #fly}) while one is under way,
  * and lands on and eats {@link #kill} as it does a carcass. The animal needs an {@code ATTACK_DAMAGE} attribute.
@@ -70,6 +70,17 @@ public final class StoopDriver {
 					&& Math.abs(bank) <= LEVEL;
 		}
 
+		/**
+		 * Seconds until a dive at {@code speed} blocks a second meets prey that lies {@code to} from it and runs on at
+		 * {@code runs} blocks a second: longer for prey that runs away from it than for prey that stands. At most as long
+		 * as it looks ahead.
+		 */
+		public static double meetsIn(Vec3 to, Vec3 runs, double speed) {
+			double faster = speed * speed - runs.lengthSqr(), away = to.dot(runs);
+			return faster <= 0 ? LEADS
+					: Math.min(LEADS, (away + Math.sqrt(away * away + faster * to.lengthSqr())) / faster);
+		}
+
 		/** Why a dive under way is broken off now, null while it goes on. */
 		public @Nullable String breaksOff(Dive now) {
 			if (!now.alive) {
@@ -77,6 +88,9 @@ public final class StoopDriver {
 			}
 			if (now.refused != null) {
 				return now.refused;
+			}
+			if (now.held > HELD) {
+				return "held up at its prey";
 			}
 			if (now.distance > now.nearest + PASSED) {
 				return "missed";
@@ -94,11 +108,12 @@ public final class StoopDriver {
 	 * @param refused  why its diet no longer allows the prey where it is, null while it does
 	 * @param clear    whether its line to the prey is
 	 * @param blocked  whether it ran into something
+	 * @param held     ticks it has been at its prey with something in between or in its way
 	 * @param distance blocks to the prey
 	 * @param nearest  the least it was in this dive
 	 */
-	public record Dive(boolean alive, @Nullable String refused, boolean clear, boolean blocked, double distance,
-			double nearest) {}
+	public record Dive(boolean alive, @Nullable String refused, boolean clear, boolean blocked, int held,
+			double distance, double nearest) {}
 
 	public enum Phase { ABOVE, DIVE }
 
@@ -109,6 +124,12 @@ public final class StoopDriver {
 	private static final int TRIES = 2;
 	/** Blocks to its prey at which nothing stops a dive any more. */
 	private static final double AT_PREY = 1.5;
+	/** Ticks at its prey after which something in its way ends a dive after all, and ticks a dive lasts at most. */
+	private static final int HELD = 10, LASTS = 5 * SECOND;
+	/** Blocks to its prey within which it skims on over the ground, after prey that runs from under its dive. An estimate. */
+	private static final double SKIMS = 4;
+	/** The most blocks its prey climbs before the dive meets it. */
+	private static final int STEPS = 3;
 	/** Blocks further from its prey than it was at which a dive has gone past it. */
 	private static final double PASSED = 1;
 	/** The most seconds it looks ahead to where its prey runs: as long as a dive takes, or it falls behind the prey. */
@@ -118,12 +139,34 @@ public final class StoopDriver {
 	 * its height: so far that its wings are level again before it is too near for a dive ({@link Plan#mayDive}).
 	 */
 	private static final double CIRCLE = 4, FACES = 2.5;
+	/**
+	 * How many times its height above its prey it is too high to turn in, and the narrower circle in which it comes down
+	 * from there: on the wide one it would swing far out over its prey first.
+	 */
+	private static final double TOO_HIGH = 1.5, NARROW = 2;
+	/** Ticks from one look at a side to the next, and from a dive with something in its way to the next try. */
+	private static final int LOOKS = 4;
+	/** Ticks more it has for each block its prey is above it when it starts. */
+	private static final int CLIMBS = 10;
+	/** Ticks it leaves prey alone that it can come down on from no side now. */
+	private static final int WAITS = 5 * SECOND;
 	/** The steepest it leans over on the way there: with its prey below, it has the time for a wide turn. */
 	private static final double LEANS = Math.toRadians(35);
 	/** Blocks per second from which a strike is that of a full stoop. */
 	private static final double FULL = 12;
 	/** Prey up to so many times its own weight dies of it: an estimate, as golden eagles do kill marmots in a stoop. */
 	private static final double FELLS = 1.5;
+	/**
+	 * Blocks at which prey notices a dive that sees it come, dark against the sky and so from its start on, and that hears
+	 * only the rush of the wings. Estimates.
+	 */
+	private static final double SEEN = 32, HEARD = 4;
+	/** How far prey that keeps no lookout may lower its head, in degrees, to still see what comes from above. */
+	private static final float HEAD_UP = 25;
+	/** Seconds before it strikes from which on it no longer follows its prey: its feet are out and its wings wide. */
+	private static final double COMMITS = 0.35;
+	/** Blocks its feet reach out of its body into its prey's: how often prey that jinks gets away hangs on it. */
+	private static final double REACH = 0.45;
 	/** Seconds ahead on its way that must be loaded. */
 	private static final double LOADED = 1;
 	private static final String HIT = "hit";
@@ -135,6 +178,7 @@ public final class StoopDriver {
 	private final Random random;
 	private final GroundSite site;
 	private final int hitTicks;
+	private final RunIn runIn;
 	private @Nullable Phase phase;
 	private @Nullable LivingEntity prey;
 	/** Where its prey was when it started. */
@@ -148,7 +192,13 @@ public final class StoopDriver {
 	private boolean turnsIn;
 	/** Times since its last blow that it came down on its prey and had to go round again. */
 	private int misses;
+	/** The tick from which on it looks again whether a dive's way is free. */
+	private int nextDive;
 	private double nearest;
+	/** The tick its dive began, and the ticks it has been held up at its prey. */
+	private int dives, held;
+	/** Where it comes down, once it no longer follows its prey; null before. */
+	private @Nullable Vec3 commits;
 	private boolean struck, killed;
 	private @Nullable Vec3 kill;
 	/** What lies there. */
@@ -172,6 +222,10 @@ public final class StoopDriver {
 		this.profiles = profiles;
 		this.site = site;
 		this.random = random;
+		// Up on its circle it is no more than any bird up there; diving it is a threat to all it could take.
+		mob.showHunt(other -> false, other -> phase == Phase.DIVE && !killed && notices(other) && takes(other), other -> false,
+				other -> false, null);
+		runIn = new RunIn(plan.height(), (Plan.LEAST + Plan.MOST) / 2, FACES);
 		hitTicks = AnimatedMob.ticks(mob.rig().clip(routine.hunt().finish()).marks().get(HIT));
 	}
 
@@ -274,13 +328,19 @@ public final class StoopDriver {
 		if (decision.prey() == null) {
 			return false;
 		}
-		prey = (LivingEntity) mob.level().getEntity(decision.prey().id());
+		LivingEntity found = (LivingEntity) mob.level().getEntity(decision.prey().id());
+		if (!runIn.anew(mob.wings().roomBy(aim(found)))) {
+			// Between trees or under a cliff: it waits for some it can get at.
+			avoid.put(found.getId(), mob.tickCount + WAITS);
+			return false;
+		}
+		prey = found;
 		// Its target, as the other hunters': the game may take a strike on it for a bite on prey.
 		mob.setTarget(prey);
 		phase = Phase.ABOVE;
 		from = prey.position();
 		began = mob.tickCount;
-		limit = hunt.time().sample(random);
+		limit = hunt.time().sample(random) + CLIMBS * (int) Math.max(0, prey.getY() - mob.getY());
 		killed = false;
 		dived = false;
 		turnsIn = false;
@@ -340,7 +400,8 @@ public final class StoopDriver {
 				: misses >= TRIES ? "missed it " + TRIES + " times"
 				: mob.tickCount - began >= limit ? "hunted for " + limit / SECOND + " s"
 				: from.distanceTo(target.position()) > hunt.chase().max() ? "its prey is " + hunt.chase().max()
-						+ " blocks away from where it started" : null;
+						+ " blocks away from where it started"
+				: runIn.hopeless() ? "no way down to it is free" : null;
 		if (over != null) {
 			return giveUp(over);
 		}
@@ -352,17 +413,25 @@ public final class StoopDriver {
 		Vec3 meets = meets(target);
 		double across = Math.hypot(mob.getX() - meets.x, mob.getZ() - meets.z);
 		if (mob.action() == null && !mob.hasWaiting() && plan.mayDive(up, across, wings.off(meets), wings.bank())
-				&& clear(target) && fits(target)) {
+				&& divesFree(target, meets)) {
 			phase = Phase.DIVE;
 			dived = true;
 			struck = false;
 			nearest = Double.POSITIVE_INFINITY;
+			dives = mob.tickCount;
+			held = 0;
+			commits = null;
 			reason = "stoops at the " + name(target);
 			return dive(target, true, null);
 		}
+		if (mob.tickCount % LOOKS == 0) {
+			runIn.look(wings.roomBy(aim(target)));
+		}
 		double height = plan.height();
 		float speed = hunt.chase().gait().speed();
-		turnsIn = turnsIn ? across > up : up > Plan.HIGH * height && wings.facesFrom(meets, LEANS) > FACES * up;
+		turnsIn = turnsIn ? across > up
+				: runIn.freeFrom(mob.getX() - meets.x, mob.getZ() - meets.z) && up > Plan.HIGH * height
+						&& wings.facesFrom(meets, LEANS) > FACES * up;
 		// Just before a dive may start it only levels its wings: prey that runs would have it turn after it all the way.
 		boolean levels = turnsIn && across <= FACES * up && Math.abs(wings.off(meets)) <= Plan.AHEAD;
 		wings.leanAtMost(levels ? Plan.LEVEL / 2 : LEANS);
@@ -370,15 +439,26 @@ public final class StoopDriver {
 			// Where a dive would go, so that it faces that when it may start.
 			wings.toward(meets.add(0, height, 0), speed, Wings.HARD);
 		} else {
-			wings.circle(target.position().add(0, height, 0), CIRCLE * height, speed, Wings.HARD);
+			wings.circle(target.position().add(0, height, 0), (up > TOO_HIGH * height ? NARROW : CIRCLE) * height, speed,
+					Wings.HARD);
 		}
 		return true;
+	}
+
+	/** Whether nothing is in the way of a dive now. It flies the dive in thought, so after a no it waits a few ticks. */
+	private boolean divesFree(LivingEntity target, Vec3 meets) {
+		if (mob.tickCount < nextDive) {
+			return false;
+		}
+		boolean free = clear(target) && mob.wings().divesFree(meets, plan.dive, AT_PREY);
+		nextDive = free ? 0 : mob.tickCount + LOOKS;
+		return free;
 	}
 
 	/** On down, or up again: after its strike, or when it cannot get there. */
 	private boolean dive(LivingEntity target, boolean alive, @Nullable String refused) {
 		double distance = aim(target).distanceTo(mob.position());
-		if (alive && distance <= (mob.getBbWidth() + target.getBbWidth()) / 2 + 1 && mob.hasLineOfSight(target)) {
+		if (alive && distance <= (mob.getBbWidth() + target.getBbWidth()) / 2 + REACH && mob.hasLineOfSight(target)) {
 			strike(target);
 			if (killed) {
 				reason = "skids on with its kill";
@@ -386,14 +466,23 @@ public final class StoopDriver {
 			}
 		}
 		nearest = Math.min(nearest, distance);
-		String over = struck ? "its prey lives" : plan.breaksOff(new Dive(alive, refused, alive && clear(target),
-				mob.horizontalCollision || mob.verticalCollision, distance, nearest));
+		boolean clear = alive && clear(target);
+		boolean blocked = mob.horizontalCollision || mob.verticalCollision && distance > SKIMS;
+		held = distance <= AT_PREY && (blocked || !clear) ? held + 1 : 0;
+		String over = struck ? "its prey lives" : mob.tickCount - dives >= LASTS ? "did not get to its prey"
+				: plan.breaksOff(new Dive(alive, refused, clear, blocked, held, distance, nearest));
 		if (over == null) {
 			// Its feet come forward as it gets there.
 			if (mob.action() == null && !mob.hasWaiting() && distance <= mob.wings().speed() * hitTicks / SECOND) {
 				mob.play(routine.hunt().finish());
 			}
-			mob.wings().dive(meets(target), plan.dive);
+			if (target instanceof AnimatedMob animal && commits == null && notices(target)) {
+				animal.rushedBy(mob);
+			}
+			if (commits == null && meetsIn(target) <= COMMITS) {
+				commits = meets(target);
+			}
+			mob.wings().dive(commits == null ? meets(target) : commits, plan.dive);
 			return true;
 		}
 		if (mob.action() != null) {
@@ -407,6 +496,24 @@ public final class StoopDriver {
 		reason = over + ", climbing out";
 		mob.wings().coast();
 		return true;
+	}
+
+	/** Whether that animal could notice its dive now: it has its head up and not turned away from it, or hears it. */
+	private boolean notices(LivingEntity other) {
+		return other.distanceTo(mob) <= (sees(other) ? SEEN : HEARD);
+	}
+
+	private boolean sees(LivingEntity other) {
+		if (other instanceof AnimatedMob animal && animal.keepsLookout()) {
+			return animal.headTowards(mob, HuntDriver.SEES);
+		}
+		return other.getXRot() < HEAD_UP && !other.isSleeping()
+				&& !(other instanceof AnimatedMob animal && animal.action() != null && animal.action().claims().contains("head"));
+	}
+
+	private boolean takes(LivingEntity other) {
+		Prey seen = other == prey ? null : sense(other);
+		return other == prey || seen != null && routine.refuses(seen) == null;
 	}
 
 	private void strike(LivingEntity target) {
@@ -430,11 +537,26 @@ public final class StoopDriver {
 		return target.position().add(0, target.getBbHeight() / 2, 0);
 	}
 
-	/** Where a dive meets it, if it runs on as it does now. */
+	/** Where a dive meets it, if it runs on as it does now: up on the step it climbs, not inside it. */
 	private Vec3 meets(LivingEntity target) {
-		Vec3 aim = aim(target);
-		double time = Math.min(LEADS, 2 * aim.distanceTo(mob.position()) / (plan.dive + mob.wings().speed()));
-		return aim.add(new Vec3(target.getX() - target.xo, 0, target.getZ() - target.zo).scale(time * SECOND));
+		Vec3 meets = aim(target).add(runs(target).scale(meetsIn(target)));
+		for (int step = 0; step < STEPS; step++) {
+			BlockPos at = BlockPos.containing(meets);
+			if (mob.level().getBlockState(at).getCollisionShape(mob.level(), at).isEmpty()) {
+				break;
+			}
+			meets = meets.add(0, 1, 0);
+		}
+		return meets;
+	}
+
+	private double meetsIn(LivingEntity target) {
+		return Plan.meetsIn(aim(target).subtract(mob.position()), runs(target), (plan.dive + mob.wings().speed()) / 2);
+	}
+
+	/** How it runs, in blocks a second. */
+	private static Vec3 runs(LivingEntity target) {
+		return new Vec3(target.getX() - target.xo, 0, target.getZ() - target.zo).scale(SECOND);
 	}
 
 	private boolean giveUp(String why) {
@@ -472,21 +594,6 @@ public final class StoopDriver {
 		BlockPos at = mob.blockPosition(), to = other.blockPosition();
 		return mob.level().hasChunksAt(Math.min(at.getX(), to.getX()), Math.min(at.getZ(), to.getZ()),
 				Math.max(at.getX(), to.getX()), Math.max(at.getZ(), to.getZ())) && mob.hasLineOfSight(other);
-	}
-
-	/** Whether its whole body has room on the straight way down to it, not only its sight. */
-	private boolean fits(LivingEntity target) {
-		Vec3 way = aim(target).subtract(mob.position());
-		double length = way.length();
-		Vec3 step = way.scale(1 / length);
-		// A little less than its box: it may touch what it passes.
-		AABB body = mob.getBoundingBox().deflate(1.0E-3);
-		for (int i = 0; length - i > AT_PREY; i++) {
-			if (!mob.level().noCollision(mob, body.move(step.scale(i)).expandTowards(step))) {
-				return false;
-			}
-		}
-		return true;
 	}
 
 	private static String name(LivingEntity entity) {

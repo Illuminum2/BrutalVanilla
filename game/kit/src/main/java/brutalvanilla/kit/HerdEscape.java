@@ -2,6 +2,7 @@ package brutalvanilla.kit;
 
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -46,8 +47,14 @@ public final class HerdEscape {
 	 *
 	 * @param danger   the last known position of what a direct flight fled, null if unknown
 	 * @param sensedAt the game tick the member last sensed it itself
+	 * @param offLand  whether the danger is a hunter that takes nothing on land
 	 */
-	public record Seen(Flight flight, @Nullable Vec3 danger, long sensedAt) {
+	public record Seen(Flight flight, @Nullable Vec3 danger, long sensedAt, boolean offLand) {
+		/** A flight from this animal, sensed now. */
+		static Seen from(Entity danger) {
+			return new Seen(Flight.DIRECT, danger.position(), danger.level().getGameTime(),
+					danger instanceof AnimatedMob hunter && hunter.staysOffLand());
+		}
 	}
 
 	/** {@code reason} is for the decision log; {@code source} is the member a group start runs from. */

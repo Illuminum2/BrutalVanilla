@@ -9,6 +9,7 @@ import brutalvanilla.flight.FlightGaits;
 import brutalvanilla.flight.FlightPose;
 import brutalvanilla.flight.FlightSignal;
 import brutalvanilla.flight.FlightView;
+import brutalvanilla.terrain.Downhill;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -90,6 +91,8 @@ import org.jspecify.annotations.Nullable;
  * synched in it from its first tick and does not play the way in again.
  */
 public abstract class AnimatedMob extends PathfinderMob implements MobAnimation, PlayerRideableJumping {
+	/** What its feet leave the ground with, in blocks a tick, to get up two blocks. */
+	private static final float HOP = 0.6F;
 	/** Blocks per tick on an axis below which {@code LivingEntity.aiStep} drops a movement. */
 	private static final double DROPPED = 0.003;
 	/** Blocks one with wings falls before it beats them: more than a step down or the end of a hop. */
@@ -149,6 +152,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	/** Beside the {@link Surface} in its byte: it climbs at its fastest. */
 	private static final byte IN_HASTE = 64;
+	/** The bit of it for one that keeps its body {@link #setAlong along} a branch. */
+	private static final byte ALONG = (byte) 128;
 	/** What carries it off the ground, a {@link Surface#pack packed} surface. */
 	private static final EntityDataAccessor<Byte> DATA_SURFACE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
@@ -170,6 +175,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	public static final double TICKS_PER_SECOND = 20.0;
 	/** Blocks per second per squared speed on flat ground: 20 * 0.98 / (1 - 0.6 * 0.91). */
 	public static final double GROUND_SPEED = 20.0 * 0.98 / (1.0 - 0.6 * 0.91);
+	/** An animal that falls further than this unhurt need not brake before any slope. */
+	private static final int DEEP_FALL = 8;
+	/** What the air leaves of a speed forward in a tick. */
+	private static final double AIR_KEEPS = 0.91;
 	/** Closer than this, a move has arrived. */
 	static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
@@ -203,8 +212,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** The rigs with its gaits in the water and off the ground ({@link #movesBy}); null where it has none of its own. */
 	private @Nullable AnimRig waterRig;
 	private @Nullable AnimRig airRig;
+	/** Server: what moves it in a tree, null for one that does not climb. */
+	@Nullable TreeClimb treeClimb;
 	/** Server; null for an animal that does not tire on the ground. */
 	private final @Nullable Exertion exertion;
+	/** Server. */
+	private final SlopePace slope = new SlopePace();
+	/** The speed it last ran at on the ground, which one that bounds down slopes does not exceed in the air. */
+	private double leftAt = Double.POSITIVE_INFINITY;
 	private final Odometer odometer = new Odometer();
 	private final BodyTurn bodyTurn = new BodyTurn(this);
 	/** Server, made on its first flight; null for one that has not flown. */
@@ -234,14 +249,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private HerdEscape.@Nullable Seen flight;
 	private @Nullable Supplier<GroundPastimes.Doing> doing;
 	private @Nullable Predicate<Entity> wary;
+	/** The age at which it takes in that a hunter ran or sprang at it; 0 while none did. */
+	private int startsAt;
 	private @Nullable Predicate<LivingEntity> stalking;
 	private @Nullable Predicate<LivingEntity> unseenBy;
 	private @Nullable BooleanSupplier headDown;
 	private @Nullable HeadTurns turns;
+	private boolean looksRound;
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable Predicate<LivingEntity> prey;
-	private @Nullable Predicate<LivingEntity> reached;
+	private @Nullable Set<String> takesIn;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	/** Whom it left its last kill to, and which one that was. */
@@ -423,13 +441,19 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Both sides: what it holds on to with its paws, null on a floor, in water or in the air. */
 	public final @Nullable Surface surface() {
-		return Surface.unpack((byte) (entityData.get(DATA_SURFACE) & ~IN_HASTE));
+		return Surface.unpack((byte) (entityData.get(DATA_SURFACE) & ~(IN_HASTE | ALONG)));
 	}
 
 	/** @param speed blocks per second it climbs at, its ease or its fastest */
 	final void setSurface(@Nullable Surface surface, float speed) {
 		byte haste = surface != null && speed > offGround(0) ? IN_HASTE : 0;
 		entityData.set(DATA_SURFACE, (byte) (Surface.pack(surface) | haste));
+	}
+
+	/** Whether it stands along a narrow branch: its body keeps to its yaw, and only its head turns, as far as it can. */
+	final void setAlong(boolean along) {
+		byte packed = entityData.get(DATA_SURFACE);
+		entityData.set(DATA_SURFACE, (byte) (along ? packed | ALONG : packed & ~ALONG));
 	}
 
 	/**
@@ -637,8 +661,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		carried = getDeltaMovement();
 		super.aiStep();
 		carried = null;
-		if (exertion != null && !level().isClientSide() && runs()) {
-			exertion.tick(this, Math.hypot(getX() - xo, getZ() - zo) * TICKS_PER_SECOND);
+		if (!level().isClientSide() && runs()) {
+			double along = Math.hypot(getX() - xo, getZ() - zo);
+			slope.tick(this, along, getY() - yo);
+			if (exertion != null) {
+				exertion.tick(this, along * TICKS_PER_SECOND / slope.factor());
+			}
 		}
 	}
 
@@ -647,11 +675,39 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return !isInWater() && !isNoGravity() && !isPassenger() && getControllingPassenger() == null;
 	}
 
-	/** However fast it is asked to go, a tired animal runs no faster than it still can. */
+	/**
+	 * However fast it is asked to go, a tired animal runs no faster than it still can, any slower up a slope, and none
+	 * down one faster than it lands unhurt.
+	 */
 	@Override
 	public void setSpeed(float speed) {
-		super.setSpeed(exertion == null || !runs() ? speed
-				: Math.min(speed, (float) (speedModifier(exertion.top()) * getAttributeValue(Attributes.MOVEMENT_SPEED))));
+		if (runs()) {
+			double most = exertion == null ? speed
+					: Math.min(speed, speedModifier(exertion.top()) * getAttributeValue(Attributes.MOVEMENT_SPEED));
+			most *= Math.sqrt(slope.factor());
+			if (onGround()) {
+				leftAt = landing(most);
+				super.setSpeed((float) leftAt);
+			} else {
+				super.setSpeed((float) (drop() > 0 ? Math.min(most, leftAt) : most));
+			}
+		} else {
+			super.setSpeed(speed);
+		}
+	}
+
+	/** That speed of the move control, or the most of it at which the ground before it lets it down unhurt ({@link Downhill}). */
+	private double landing(double speed) {
+		Vec3 way = getDeltaMovement().horizontal();
+		int fall = (int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
+		if (!(level() instanceof ServerLevel here) || fall > DEEP_FALL || way.lengthSqr() < Mth.EPSILON) {
+			return speed;
+		}
+		double run = GROUND_SPEED * speed * speed / TICKS_PER_SECOND;
+		double kept = way.length();
+		way = way.normalize();
+		return speed * Math.sqrt(Downhill.speed(WorldTerrain.of(here), getX(), getY(), getZ(), way.x, way.z, kept, run,
+				getBbWidth() / 2, Math.max(fall, drop()), drop() > 0) / Math.max(run, Mth.EPSILON));
 	}
 
 	/**
@@ -795,7 +851,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	@Override
 	protected void tickHeadTurn(float yBodyRotT) {
 		Clip action = action();
-		if (action == null || !action.with().isEmpty()) {
+		if ((entityData.get(DATA_SURFACE) & ALONG) != 0) {
+			yBodyRot = getYRot();
+			yHeadRot = Mth.rotateIfNecessary(yHeadRot, yBodyRot, getMaxHeadYRot());
+		} else if (action == null || !action.with().isEmpty()) {
 			super.tickHeadTurn(yBodyRotT);
 		} else if (level().isClientSide() && getYRot() != yRotO) {
 			yBodyRot = getYRot();
@@ -1038,6 +1097,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	// --- Moves (server) ---------------------------------------------------------------------------------------
 
+	/** Whether it has run until it can only hold its slower pace. */
+	boolean spent() {
+		return exertion != null && exertion.spent();
+	}
+
 	/** Speed modifier for the move control or navigation that makes the mob cover {@code blocksPerSecond}. */
 	public double speedModifier(float blocksPerSecond) {
 		return Math.sqrt(blocksPerSecond / GROUND_SPEED) / getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
@@ -1259,6 +1323,39 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return charging != null && charging.test(other);
 	}
 
+	/**
+	 * Server: told by a hunter in the tick it leaps at this animal or breaks from its stalk into a run. It looks round once
+	 * it has taken that in ({@link Reaction}), and not before; whether it sees that hunter goes by its own senses as ever.
+	 */
+	public void rushedBy(AnimatedMob hunter) {
+		rushed(hunter, headUp());
+	}
+
+	/** Server: {@link #rushedBy} for a burst out of the water, which takes as long to make out as with the head down. */
+	void rushedFromWater(AnimatedMob hunter) {
+		rushed(hunter, false);
+	}
+
+	private void rushed(AnimatedMob hunter, boolean ready) {
+		if (startsAt == 0 && !hunter.stalks(this)) {
+			startsAt = tickCount + Reaction.ticks(GroundRoutine.mass(this), ready, getRandom().nextDouble());
+		}
+	}
+
+	/** Server: whether something has rushed at it that it has yet to take in. */
+	boolean startled() {
+		return tickCount < startsAt;
+	}
+
+	/** Server: whether it has just taken in that something rushed at it; true once for each time. */
+	boolean takeRushed() {
+		boolean now = startsAt != 0 && !startled();
+		if (now) {
+			startsAt = 0;
+		}
+		return now;
+	}
+
 	/** Server: whether it is a hunter up and about that does not hunt now, nor eat, and could take {@code other} some time. */
 	boolean mayHunt(LivingEntity other) {
 		return calm != null && upAndAbout() && calm.test(other);
@@ -1274,19 +1371,35 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * never on land, and that does not hunt it either. One that does not hunt by a drive of the kit may.
 	 */
 	boolean mayGetAt(LivingEntity other) {
-		return reached == null || getTarget() == other || reached.test(other);
+		return getTarget() == other || mayGetAt(other.position());
 	}
 
+	/** Server: whether it takes prey there or right beside there. One that does not hunt by a drive of the kit may. */
+	boolean mayGetAt(Vec3 at) {
+		return takesIn == null || Wading.beside(this, at, takesIn);
+	}
+
+	/** Server: whether it is a hunter that takes prey in this zone, as an otter does in the water. */
+	boolean takesIn(String zone) {
+		return takesIn != null && takesIn.contains(zone);
+	}
+
+	/** Server: whether it is a hunter that takes nothing on land, as an orca. */
+	boolean staysOffLand() {
+		return takesIn != null && !takesIn.contains(GroundSite.GROUND);
+	}
+
+	/** @param takesIn the zones it takes prey in, null for anywhere */
 	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm,
-			Predicate<LivingEntity> prey, Predicate<LivingEntity> reached) {
+			Predicate<LivingEntity> prey, @Nullable Set<String> takesIn) {
 		this.stalking = stalking;
 		this.charging = charging;
 		this.calm = calm;
 		this.prey = prey;
-		this.reached = reached;
+		this.takesIn = takesIn;
 	}
 
-	/** Server: whether {@code other} does not notice its stalk: it holds still, or {@code other} is the prey it freezes for. */
+	/** Server: whether {@code other} does not notice its stalk: it holds still, or creeps where {@code other} does not look. */
 	boolean unseenBy(LivingEntity other) {
 		return unseenBy != null && unseenBy.test(other);
 	}
@@ -1300,7 +1413,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * shut up in its armour.
 	 */
 	public boolean headUp() {
-		return upAndAbout() && !turns.down() && !isShut();
+		return (looksRound || upAndAbout() && !turns.down()) && !isShut();
+	}
+
+	/** @param looksRound whether it has lifted its head from its sleep to look round, or does what that look had it wake for */
+	void showLooksRound(boolean looksRound) {
+		this.looksRound = looksRound;
+	}
+
+	/** Whether it is one that spots stalkers, so that {@link #headUp} says when. */
+	boolean keepsLookout() {
+		return headDown != null;
 	}
 
 	/** Whether it neither eats nor sleeps. */
@@ -1321,7 +1444,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Whether it could notice a stalker now: it stands with its head up and turned to the stalker's side. */
 	public boolean watches(Entity other) {
-		return headUp() && !isMoving() && getNavigation().isDone() && headOff(other) <= WATCHED;
+		return headTowards(other, WATCHED) && !isMoving() && getNavigation().isDone();
+	}
+
+	/** Whether its head is up and turned to within so many degrees of the other, standing or on its way. */
+	boolean headTowards(Entity other, double within) {
+		return headUp() && headOff(other) <= within;
 	}
 
 	/** Degrees between where its head points and the other. */
@@ -1532,6 +1660,44 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Server: its mass in kilograms by its plan, null where that is not known: others then judge it by its box. */
 	public @Nullable Double kilograms() {
 		return null;
+	}
+
+	/** Server: whether it can climb a trunk and on into its crown. */
+	final boolean climbsTrees() {
+		return treeClimb != null && !treeClimb.low();
+	}
+
+	/** Higher where its way leads up two blocks at once, as only one of the cliffs is sent. */
+	@Override
+	protected float getJumpPower() {
+		float jump = super.getJumpPower();
+		return getNavigation() instanceof AimNavigation way && way.hops() ? Math.max(HOP, jump) : jump;
+	}
+
+	/**
+	 * Server: whether it is at home on cliffs by its plan (its zone {@code cliff}): a slope hardly slows it, and it hops up
+	 * two blocks.
+	 */
+	protected boolean sureFooted() {
+		return false;
+	}
+
+	/** Blocks it drops in its run unhurt and at its pace by its plan ({@link Endurance#drop}), 0 for most. */
+	private int drop() {
+		return shape.endurance() == null ? 0 : shape.endurance().drop();
+	}
+
+	@Override
+	protected int calculateFallDamage(double fallDistance, float damageModifier) {
+		double deeper = Math.max(0, drop() - getAttributeValue(Attributes.SAFE_FALL_DISTANCE));
+		return super.calculateFallDamage(fallDistance - deeper, damageModifier);
+	}
+
+	/** One that bounds down slopes keeps the pace it left a step at to the next; any other loses some of it to the air. */
+	@Override
+	protected float getFlyingSpeed() {
+		return drop() > 0 && getDeltaMovement().y < 0 && runs()
+				? (float) ((1 - AIR_KEEPS) * GROUND_SPEED / TICKS_PER_SECOND * getSpeed()) : super.getFlyingSpeed();
 	}
 
 	/** Server: how its plan says it defends itself in the form it has ({@code defence}); empty where that is not known. */

@@ -280,7 +280,8 @@ public final class WaterHuntGameTest {
 		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(!hunter.isInWater() && hunter.behaviour().equals("eat_kill")
-						&& hunter.reason().equals("eating"), "does not eat on the bank: " + seen))
+						&& (hunter.reason().equals("eating") || hunter.reason().equals("drags its kill into the water")),
+						"not at its kill on the bank: " + seen))
 				.thenExecute(() -> {
 					wolf[0] = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(POOL_TO + 2.5, OPEN_TOP + 1, 17.5));
 					came[0] = hunter.tickCount;

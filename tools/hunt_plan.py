@@ -123,11 +123,17 @@ def compile_hunt(root, mob):
     if stalks:
         require("action" in hunt["strike"], f"{key}.strike", "expected an action")
         only(f"{key}.strike", hunt["strike"], ["action"])
+        # Out of its prey's sight it walks, where that is faster than its approach.
+        ground = profile["moves"]["ground"]
+        unseen = ""
+        if ground.get("walk", 0) > ground.get(hunt["approach"]["gait"], float("inf")):
+            unseen = f"{'' if spotted else ', false'}, {gait_of({'gait': 'walk'}, key + '.approach')}"
         stalk = (f"new Stalk({gait('approach')}, {quote(hunt['strike']['action'])}, "
                  f"{positive(key + '.strike_within', hunt.get('strike_within', defaults['strike_within']))}"
-                 f"{', true' if spotted else ''})")
+                 f"{', true' if spotted else ''}{unseen})")
 
     zones = bc.zones_of(profile, vocab)
+    follows = zones - {vocab.mode_zone.get(mode) for mode in profile.get("escape", [])}
 
     def selectors(entries):
         return f"List.of({', '.join(f'new Selector({quote(k)}, {quote(v)})' for e in entries for k, v in e.items())})"
@@ -201,7 +207,7 @@ def compile_hunt(root, mob):
 
     chase = f"new Chase({gait(run)}, {within if waits else positive(key + '.chase_max', hunt.get('chase_max', defaults['chase_max']))})"
     return (f"new HuntRoutine(new Hunt({quote(name)}, {hungry}, {within}, {near}, {quote(mob)}, "
-            f"{java_set(zones)}, List.of({', '.join(diets)}), {stalk}, {chase}, {quote(clip)}, "
+            f"{java_set(follows)}, List.of({', '.join(diets)}), {stalk}, {chase}, {quote(clip)}, "
             f"{str('gait' in finish).lower()}, {duration(key + '.time', time)}{', true' if group else ''}), "
             f"new Action({quote(eat_name)}, {quote(eaten)}, "
             f"{duration(eat_key + '.hold', eat.get('hold', templates['numbers']['hold']))})"

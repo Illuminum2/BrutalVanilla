@@ -17,6 +17,11 @@ Hungry with none of its food under it, it swims to the nearest within
 that range at its own level, and leaves food it cannot get to for 30
 seconds.
 
+It swims there at its `profile.cruise`, and at its `moves.swim` without one; only its flight, its charge and its hunt
+are at `moves.swim`. A young one or one left behind by its group follows at up to twice its cruise. A wander's `pause`
+([from, to] in seconds) lets it float still that long after each stretch; one that dives does so only at the
+surface, where a stretch ends there or it has its breath back.
+
 ## How deep it floats
 
 How deep an animal lies in the water is measured on its model, not on its
@@ -76,7 +81,8 @@ It looks up to the surface beside what is over it, however far above that lies,
 and finds its way round an edge that hangs down. With no open water in reach it goes up
 through falling water that has air on top, such as a layer left in still water
 where the ground gave way; else it swims about and looks again, so it never waits
-where it cannot breathe (`SwimAirGameTest`).
+where it cannot breathe (`SwimAirGameTest`). The look round is spread over up to half a second
+([lying by the water](ground-and-water.md#lying-by-the-water)).
 With `surface = false` it is a fish: it
 swims at any depth with its whole body under water and needs no air. A meal it breaks off for that has fed it
 for its share. A feed whose clip has no loop (the orca's and the great
@@ -115,6 +121,15 @@ on land. A hit wakes a sleeping swimmer by its `wake`, and it then keeps
 to its alert's recovery as a ground animal does (`HitRecovery`): asleep on
 land, it goes back into the water.
 
+One with threats takes a place by the water, within a block of its own length, so that it slides in at once, and turns
+its head to the land before it lies down. Asleep there it lifts its head in turns, 4 to 8 s after every 8 to 20
+(`HeadTurns`), in the clip of a pastime ashore that holds every part its sleep does (the seal's basking), and sees and
+minds what it would awake. One with no such pastime sleeps on: the walrus's scratching is done on its feet, and would
+lift the sleeper off the ground. Nowhere does an animal [lie over the water](ground-and-water.md#lying-by-the-water).
+Woken there it does not get up first but slides in: at once with its head up, else after 9 ticks, in which it comes to
+itself (`ROUSES`, provisional). What wakes it keeps its head up: before, a look that ended in that very tick had it doze
+off again beside the hunter.
+
 ## Threats
 
 What counts as a threat is [as on the ground](hunting.md#stalking-and-being-seen):
@@ -134,9 +149,10 @@ pike) only flees. Within the flee's `threat_within`, or within `hurt` of
 a hit, it goes to the nearest water at its `move` gait and then swims from
 point to point away from the threat, at its `then` gait or without one at
 its wander's, for the flee's `distance` or `time`. Cornered, it stays.
-On land with no water in reach, one whose `move` gait walks runs from the
+On land with no water in reach, while it still looks for some, or from a hunter
+that takes nothing on land, one whose `move` gait walks runs from the
 threat over land instead, finding its way as a ground animal does
-(`GroundFlee`), and turns to water as soon as some is in reach. A
+(`GroundFlee`), and turns to water as soon as some is in reach. It looks for a way at most once a second. A
 threat or an alarm wakes a sleeper by its rest's `wake_above`, as on the
 ground, while its threat responses run. With a `group_state` of `fleeing`
 (the grey seal) it also flees what another of its species in sight fled
@@ -207,3 +223,10 @@ seagrass, light blue for water catch, magenta for shellfish, green for
 water plants and black for insects. The capybara and the moose, whose ground
 routine feeds in water, have a `water-feed` scene of their own. `water_catch` counts in all the water above it, as fish swim, the
 others only in the block above the floor, so an animal dives for them.
+
+## What a look round costs
+
+No animal reads more than 2500 blocks in a tick (`PlaceCostGameTest`). A swimmer looks for water, a bank, a place to lie
+and food nearest first, about 300 blocks a tick (`PlaceSearch`). It waits for the first three, up to half a second. A look
+for food reads the water down to the bed and takes seconds where there is none, so after three seconds it wanders on meanwhile and turns to
+the food as it finds some. On land in flight it runs from the danger while it looks.

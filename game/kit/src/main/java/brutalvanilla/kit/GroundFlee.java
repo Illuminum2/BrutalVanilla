@@ -3,11 +3,18 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.GroundPlan.Duration;
 import brutalvanilla.kit.HerdEscape.Flight;
 import brutalvanilla.kit.HerdEscape.Seen;
+import brutalvanilla.terrain.Escape;
+import brutalvanilla.terrain.Escape.Point;
+import brutalvanilla.terrain.Escape.Threat;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Random;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.util.GoalUtils;
@@ -22,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * it ends. It owns the mob's navigation while {@link #fleeing()}. {@link GroundRoutine} calls {@link #consider} or, for a
  * flight its group starts (#381), {@link #join}, and then {@link #tick} every tick while it flees. The mob shows the flight
  * to its group ({@link AnimatedMob#flight}). With a {@link GroundRefuge} it runs there and hides
- * instead, where it can; a tree it climbs is given by {@link #to}. In water it leaves the way out to
+ * instead, where it can; a tree it climbs is given by {@link #to}. Else {@link EscapeRun} takes it over the terrain. In water it leaves the way out to
  * {@link GroundCrossing} ({@link #swimsFrom}) and runs on from there.
  */
 public final class GroundFlee {
@@ -40,6 +47,12 @@ public final class GroundFlee {
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** Blocks from its refuge that count as there, as a walk ends a little short of its last block. */
 	private static final double AT_REFUGE = 1.5;
+	/** Ticks it stays in its shelter beyond its flight's time with the threat about. An estimate. */
+	private static final int LONGEST_STILL = 30 * SECOND;
+	/** Blocks a second towards it from which a threat comes on rather than strolls. An estimate. */
+	private static final double COMES_ON = 3;
+	/** Ticks after which one that no longer comes on, held up at a bush or by its own bite, has let up. An estimate. */
+	private static final int LETS_UP = 2 * SECOND;
 	private static final String NO_WAY = "; no way away yet";
 
 	/**
@@ -69,8 +82,17 @@ public final class GroundFlee {
 	private final Random random;
 	/** Null without one in the plan. */
 	private final @Nullable GroundRefuge refuge;
+	/** Where it runs over the open ground. */
+	private final EscapeRun escape;
+	/** What else is after it, as its routine last saw. */
+	private List<LivingEntity> others = List.of();
+	/** Until when it does not look again for a way, as there was none. */
+	private int noWayUntil;
 	/** What a flight of its own runs from; null in one its group started, which runs from the danger it was shown. */
 	private @Nullable LivingEntity from;
+	/** What came on last in this flight, null before the first, and when. */
+	private @Nullable LivingEntity after;
+	private int cameOn;
 	private boolean fleeing;
 	private int ran;
 	private int limit;
@@ -82,7 +104,7 @@ public final class GroundFlee {
 	private Vec3 danger = Vec3.ZERO;
 	private String reason = "calm";
 	/** Where to, given what it flees from, and how long it stays there; null for a flee that only runs away. */
-	private @Nullable Function<Vec3, @Nullable BlockPos> tree;
+	private @Nullable BiFunction<@Nullable LivingEntity, Vec3, @Nullable BlockPos> tree;
 	private @Nullable Duration stay;
 	/** The middle of its group, null while alone; null itself for one that flees on its own. */
 	private @Nullable Supplier<@Nullable Vec3> group;
@@ -104,11 +126,12 @@ public final class GroundFlee {
 		this.plan = plan;
 		this.mob = mob;
 		this.random = random;
+		escape = new EscapeRun(mob, refuge);
 		this.refuge = refuge == null ? null : new GroundRefuge(refuge, mob, site, plan.speed(), random);
 	}
 
 	/** It flees to the foot of this tree while it finds one, else away as before, and stays there for {@code stay}. */
-	void to(Function<Vec3, @Nullable BlockPos> tree, Duration stay) {
+	void to(BiFunction<@Nullable LivingEntity, Vec3, @Nullable BlockPos> tree, Duration stay) {
 		this.tree = tree;
 		this.stay = stay;
 	}
@@ -116,6 +139,13 @@ public final class GroundFlee {
 	/** It flees as one with its group, whose middle this gives, null while it is alone. */
 	void with(Supplier<@Nullable Vec3> group) {
 		this.group = group;
+	}
+
+	/** Blocks per second it swims at in a refuge of water. */
+	void swimsAt(float swim) {
+		if (refuge != null) {
+			refuge.swimsAt(swim);
+		}
 	}
 
 	/** Told each tick, before its own, whether its animal swims. */
@@ -153,7 +183,8 @@ public final class GroundFlee {
 
 	/** Why it started or stopped, for the decision log. */
 	public String reason() {
-		return hiding() ? reason + "; " + refuge.reason() : reason;
+		String to = fleeing && goal == null && !reason.endsWith(NO_WAY) ? escape.why() : "";
+		return hiding() ? reason + "; " + refuge.reason() : to.isEmpty() ? reason : reason + "; " + to;
 	}
 
 	/** The gait it runs in, or {@code stand} when it is not moving. */
@@ -177,7 +208,7 @@ public final class GroundFlee {
 			return false;
 		}
 		plan = run;
-		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
+		double distance = threat == null ? Double.POSITIVE_INFINITY : GroundRoutine.countsAt(threat, mob);
 		LivingEntity attacker = mob.getLastHurtByMob();
 		boolean hit = attacker != null && attacker.isAlive() && plan.starts(Double.POSITIVE_INFINITY, sinceHurt());
 		if (threat != null && plan.starts(distance, NEVER)) {
@@ -208,14 +239,19 @@ public final class GroundFlee {
 	/** Starts a flight its group shows ({@link HerdEscape.Start#GROUP}): away from the danger {@code source} fled. */
 	public void join(Seen source, String why, Plan run) {
 		plan = run;
-		show(new Seen(Flight.GROUP, source.danger(), source.sensedAt()));
+		show(new Seen(Flight.GROUP, source.danger(), source.sensedAt(), source.offLand()));
 		reason = why;
 		start();
 	}
 
 	/** Its own flight senses the threat now: what its group sees of the danger is up to date again. */
 	public void sensed(LivingEntity threat) {
-		show(new Seen(Flight.DIRECT, threat.position(), mob.level().getGameTime()));
+		show(Seen.from(threat));
+	}
+
+	/** All that threatens it and that it sees now, beside what it runs from. */
+	public void others(List<LivingEntity> threats) {
+		others = threats;
 	}
 
 	private void show(Seen flight) {
@@ -237,14 +273,18 @@ public final class GroundFlee {
 
 	private void start() {
 		fleeing = true;
+		after = null;
 		ran = 0;
+		noWayUntil = 0;
+		escape.begin();
+		escape.followed = followed();
 		limit = plan.time().sample(random);
 		mob.stopMove();
 		if (mob.action() != null) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
 		}
 		if (refuge != null) {
-			refuge.begin();
+			refuge.begin(escape.followed);
 			if (refuge.tick(danger())) {
 				return;
 			}
@@ -252,12 +292,19 @@ public final class GroundFlee {
 		runAway();
 	}
 
-	/** Every tick while fleeing: runs on, and ends the flight at the distance or the time. True while it flees. */
+	/**
+	 * Every tick while fleeing: runs on, and ends the flight at the distance or the time, unless one still comes on: from
+	 * that it runs on without a halt while it has the strength. True while it flees.
+	 */
 	public boolean tick() {
 		if (!fleeing) {
 			return false;
 		}
 		ran++;
+		if (refuge != null && !escape.followed && mob.thinks() && followed()) {
+			escape.followed = true;
+			refuge.followed();
+		}
 		if (refuge != null && refuge.tick(danger())) {
 			String over = refuge.over();
 			if (over != null) {
@@ -272,7 +319,22 @@ public final class GroundFlee {
 		}
 		boolean gone = from != null && !from.isAlive();
 		double distance = gone ? Double.POSITIVE_INFINITY : mob.position().distanceTo(danger());
-		if (plan.ends(distance, ran, limit)) {
+		// On its way to a shelter it goes on to it, and there it waits until the threat has gone, within reason.
+		boolean waits = !gone && escape.sheltering() && ran < limit + LONGEST_STILL
+				&& (distance < plan.threatWithin() || !escape.still());
+		LivingEntity on = comesOn();
+		if (on != null) {
+			after = on;
+			cameOn = mob.tickCount;
+		}
+		boolean ends = !waits && plan.ends(distance, ran, limit);
+		if (ends && !mob.spent() && after != null && nearby(after) && mob.tickCount - cameOn < LETS_UP) {
+			if (after != from) {
+				from = after;
+				reason = "now from " + name(after);
+			}
+			sensed(after);
+		} else if (ends) {
 			reason = distance == Double.POSITIVE_INFINITY ? "threat gone"
 					: distance >= plan.distance()
 							? String.format(Locale.ROOT, "%s %.1f off, beyond %s", from == null ? "danger" : name(from),
@@ -281,8 +343,16 @@ public final class GroundFlee {
 			stop();
 			return false;
 		}
-		if (mob.getNavigation().isDone()) {
-			if (goal != null && Vec3.atBottomCenterOf(goal).distanceTo(mob.position()) <= AT_REFUGE) {
+		if (goal == null) {
+			List<Threat> threats = threats();
+			if (escape.due(threats)) {
+				runAway();
+			} else if (from != null) {
+				escape.jinks(threats.getFirst(), plan.speed());
+				escape.faces(threats.getFirst());
+			}
+		} else if (mob.getNavigation().isDone()) {
+			if (Vec3.atBottomCenterOf(goal).distanceTo(mob.position()) <= AT_REFUGE) {
 				if (--stayLeft <= 0) {
 					reason = "at its refuge";
 					stop();
@@ -293,6 +363,28 @@ public final class GroundFlee {
 			}
 		}
 		return true;
+	}
+
+	/** The nearest of what is after it that comes on within its flight's distance, null with none. */
+	private @Nullable LivingEntity comesOn() {
+		return Stream.concat(Stream.ofNullable(from), others.stream())
+				.filter(o -> nearby(o) && comesOn(EscapeRun.threat(o), mob.position()))
+				.min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
+	}
+
+	/** Whether one of what is after it takes prey in the water. */
+	private boolean followed() {
+		return Stream.concat(Stream.ofNullable(from), others.stream())
+				.anyMatch(o -> nearby(o) && o instanceof AnimatedMob hunter && hunter.takesIn(GroundRefuge.Plan.WATER));
+	}
+
+	private boolean nearby(LivingEntity threat) {
+		return threat.isAlive() && mob.distanceTo(threat) < plan.distance();
+	}
+
+	private static boolean comesOn(Threat threat, Vec3 at) {
+		Vec3 to = at.subtract(threat.x(), at.y, threat.z()).normalize();
+		return to.x * threat.wayX() + to.z * threat.wayZ() > COMES_ON;
 	}
 
 	/** Whether it leaves out what it plays as it gets to its refuge. */
@@ -306,6 +398,7 @@ public final class GroundFlee {
 	public void stop() {
 		fleeing = false;
 		from = null;
+		after = null;
 		goal = null;
 		mob.showFlight(null);
 		mob.getNavigation().stop();
@@ -316,14 +409,14 @@ public final class GroundFlee {
 	}
 
 	/**
-	 * Its tree, else its group's way, else a point of its own away from the threat, up to the plan's distance or nearer;
-	 * with none it tries again next tick.
+	 * Its tree, else the best place {@link EscapeRun} finds, else a point the game gets to, with its group or for itself;
+	 * with none it tries again half a second later.
 	 */
 	private void runAway() {
-		if (afloat) {
+		if (afloat || mob.tickCount < noWayUntil) {
 			return;
 		}
-		goal = tree == null ? null : tree.apply(danger());
+		goal = tree == null ? null : tree.apply(from, danger());
 		Path path = goal == null ? null : mob.getNavigation().createPath(goal, 0);
 		if (path != null && path.canReach()) {
 			stayLeft = stay.sample(random);
@@ -331,6 +424,11 @@ public final class GroundFlee {
 			return;
 		}
 		goal = null;
+		if (escape.next(threats(), groupWay(), plan.distance(), plan.speed())) {
+			ways();
+			return;
+		}
+		// Round corners and through gaps no straight way leads: the game searches one, to a point it draws.
 		path = pathWithGroup();
 		if (path != null && path.canReach()) {
 			run(path);
@@ -346,6 +444,10 @@ public final class GroundFlee {
 		if (cornered || !mob.onGround() && !mob.isInLiquid()) {
 			// No path starts in the air, as after a blow.
 			return !cornered;
+		}
+		if (Escape.plan(WorldTerrain.of((ServerLevel) mob.level()), escape.kind(run.distance(), false), escape.runner(),
+				List.of(new Threat(danger.x, danger.y, danger.z, 0, 0, 1)), null, null, false) != null) {
+			return true;
 		}
 		for (int i = 0; i < WAYS; i++) {
 			Vec3 to = wayFrom(mob, run.distance(), danger);
@@ -372,11 +474,42 @@ public final class GroundFlee {
 	private void run(@Nullable Path path) {
 		boolean blocked = path == null || !mob.getNavigation().moveTo(path, mob.speedModifier(plan.speed()));
 		// Keeps why it flees in front, for the decision log.
-		if (blocked && !reason.endsWith(NO_WAY)) {
+		if (!blocked) {
+			ways();
+			return;
+		}
+		noWayUntil = mob.tickCount + SECOND / 2;
+		if (!reason.endsWith(NO_WAY)) {
 			reason += NO_WAY;
-		} else if (!blocked && reason.endsWith(NO_WAY)) {
+		}
+	}
+
+	private void ways() {
+		if (reason.endsWith(NO_WAY)) {
 			reason = reason.substring(0, reason.length() - NO_WAY.length());
 		}
+	}
+
+	/** What it runs from first, then what else is after it. */
+	private List<Threat> threats() {
+		Vec3 danger = danger();
+		Threat first = from != null ? EscapeRun.threat(from) : new Threat(danger.x, danger.y, danger.z, 0, 0, 1);
+		return Stream.concat(Stream.of(first), others.stream().filter(o -> o != from && o.isAlive()).map(EscapeRun::threat))
+				.toList();
+	}
+
+	/** Where its group runs: a leg ahead of its middle, straight on from the danger, so that they close up as they run. */
+	private @Nullable Point groupWay() {
+		Vec3 middle = group == null ? null : group.get();
+		if (middle == null) {
+			return null;
+		}
+		Vec3 way = middle.subtract(danger()).horizontal().normalize();
+		if (mob.position().subtract(danger()).dot(way) <= 0) {
+			return null;
+		}
+		Vec3 ahead = middle.add(way.scale(EscapeRun.LEG));
+		return new Point(ahead.x, ahead.z);
 	}
 
 	/**

@@ -2,7 +2,7 @@
 
 A gait: clinging to a tree trunk and moving along it, up or head first down
 ([vocabulary](../../../style/animations.toml)). Draft, 2026-12-10, from the
-bear, the red squirrel and the brown-throated sloth.
+bear, the red squirrel, the brown-throated sloth and the cats.
 
 ## What the animal does
 
@@ -39,6 +39,17 @@ formulas:
   turns the legs in reach of the wood, whole parts at the shoulder and hip
   ([climbers](../../behaviour/working/climbers.md#along-undersides)), so the clip
   needs nothing for it.
+
+## Made with the library
+
+`brutalvanilla.climb` keys these clips:
+
+- `climb.write_clips(mob, ease, haste)` gives an animal with the body of a cat its
+  `climb` and `scramble`, at those two speeds of its plan. Cling pose, reach and cycle follow
+  from the length of its legs, so the same line fits its young (`mobs/ocelot/build.py`).
+- `climb.clinging(mob, name, pose, touch_down, cycle, duty, speed, sweep, lift)` sets
+  the paws of four legs on the bark in any cling pose and returns the timeline, for
+  a head or a tail of its own on top (`mobs/bear/build.py`).
 
 ## What went wrong before
 

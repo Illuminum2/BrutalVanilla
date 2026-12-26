@@ -421,7 +421,7 @@ def compile_plan(root, mob):
             starts = b.get("starts", {})
             common = ["template", "starts"]
             if kind == "alert":
-                only(b, common + ["watch", "ends", "sends", "hold"])
+                only(b, common + ["watch", "gather", "ends", "sends", "hold"])
                 if "hold" in b:
                     # The template gives every alert a hold, but the format does not say what it means beside ends.
                     duration("hold")
@@ -439,6 +439,9 @@ def compile_plan(root, mob):
                 sends = b.get("sends", vocab.templates[kind]["sends"])
                 require(sends in ("alarm", ""), "sends", "only alarm can be sent")
                 clip = None
+                if "gather" in b:
+                    only(b["gather"], ["gait"], "gather.")
+                    require(plan["profile"]["social"]["form"] != "alone", "gather", "it has no herd")
                 if "watch" in b:
                     only(b["watch"], ["action"], "watch.")
                     clip = b["watch"]["action"]
@@ -448,8 +451,9 @@ def compile_plan(root, mob):
                             if b.get("template") == "flee")
                 own, waiting = threat_start.reactions(plan, noise, flees, looks=True)
                 deferred.extend(waiting)
+                gathers = f".gathering({speed(b['gather']['gait'], 'gather.gait')})" if "gather" in b else ""
                 threat[kind] = (f"new Alert({quote(name)}, {quote(clip) if clip else 'null'}, {within}, "
-                                f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)}{own})")
+                                f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)}{own}){gathers}")
             elif kind == "warn":
                 only(b, common + ["display", "hold", "sends"])
                 _, custom, _, within, _ = threat_starts(kind, *watched)

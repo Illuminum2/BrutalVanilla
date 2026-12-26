@@ -23,6 +23,7 @@ import brutalvanilla.kit.StoopDriver.Dive;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 /** The golden eagle's hunt from the air (#385), as tools/stoop_plan.py writes it, and what its dive decides. */
@@ -55,13 +56,25 @@ class StoopPlanTest {
 	}
 
 	@Test
+	void itMeetsPreyWhereThatRunsTo() {
+		var ahead = new Vec3(0, -3, 4);
+		assertEquals(0.5, StoopDriver.Plan.meetsIn(ahead, Vec3.ZERO, 10), 1e-9);
+		double away = StoopDriver.Plan.meetsIn(ahead, new Vec3(0, 0, 7), 12);
+		assertEquals(12 * away, ahead.add(0, 0, 7 * away).length(), 1e-9, "it is there as the prey is");
+		assertTrue(away > StoopDriver.Plan.meetsIn(ahead, new Vec3(0, 0, -7), 12), "prey that comes on is met sooner");
+		assertEquals(2.5, StoopDriver.Plan.meetsIn(ahead, new Vec3(0, 0, 13), 12), "faster prey is never met");
+	}
+
+	@Test
 	void aDiveIsBrokenOffWhenItCannotGetThere() {
-		assertNull(EAGLE.breaksOff(new Dive(true, null, true, false, 14, 14)));
-		assertEquals("missed", EAGLE.breaksOff(new Dive(true, null, true, false, 4, 2)));
-		assertEquals("lost sight of its prey", EAGLE.breaksOff(new Dive(true, null, false, false, 10, 10)));
-		assertEquals("something in its way", EAGLE.breaksOff(new Dive(true, null, true, true, 10, 10)));
-		assertEquals("in water", EAGLE.breaksOff(new Dive(true, "in water", true, false, 10, 10)));
-		assertEquals("prey gone", EAGLE.breaksOff(new Dive(false, null, false, false, 10, 10)));
-		assertNull(EAGLE.breaksOff(new Dive(true, null, false, true, 1, 1)), "at its prey the ground under it is no obstacle");
+		assertNull(EAGLE.breaksOff(new Dive(true, null, true, false, 0, 14, 14)));
+		assertEquals("missed", EAGLE.breaksOff(new Dive(true, null, true, false, 0, 4, 2)));
+		assertEquals("lost sight of its prey", EAGLE.breaksOff(new Dive(true, null, false, false, 0, 10, 10)));
+		assertEquals("something in its way", EAGLE.breaksOff(new Dive(true, null, true, true, 0, 10, 10)));
+		assertEquals("in water", EAGLE.breaksOff(new Dive(true, "in water", true, false, 0, 10, 10)));
+		assertEquals("prey gone", EAGLE.breaksOff(new Dive(false, null, false, false, 0, 10, 10)));
+		assertNull(EAGLE.breaksOff(new Dive(true, null, false, true, 0, 1, 1)),
+				"at its prey the ground under it is no obstacle");
+		assertEquals("held up at its prey", EAGLE.breaksOff(new Dive(true, null, false, true, 11, 1, 1)));
 	}
 }

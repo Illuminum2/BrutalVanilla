@@ -25,12 +25,13 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", "reactions",
              "interaction", "wish", "answer", "scenario", "owner"}
 PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
-PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings", "endurance", "dive"}
+PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape", "wings", "endurance", "dive", "cruise"}
 WING_STYLES = {"flapper", "soarer", "burster"}   # brutalvanilla.flight.Airframe.Style
 WING_NUMBERS = {"span": "metres", "area": "square metres", "burst": "seconds at full power",
                 "stamina": "the power it can hold, in times that of level flight"}
 ENDURANCE_NUMBERS = {"burst": (120, "seconds at its top speed, up to 120"),
-                     "stamina": (0.99, "the share of its top speed it can hold, below 1")}
+                     "stamina": (0.99, "the share of its top speed it can hold, below 1"),
+                     "drop": (12, "whole blocks it drops in its run unhurt, up to 12")}
 FLIGHT_GAITS = {"fly", "glide", "brake", "dive"}  # a flight blends them by itself, whatever the plan's moves are
 FLIGHT_ACTIONS = {"take_off", "land", "skid"}   # what every flight plays itself, brutalvanilla.kit.FlightClips
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
@@ -255,6 +256,11 @@ class Checker:
             for key in set(senses) - {"sight", "eyes", "hearing"}:
                 self.error(f"profile.senses.{key}", "not a sense (smell comes with scent, later)")
         self.check_moves(p.get("moves", {}), p.get("top", {}))
+        for mode, real in p.get("cruise", {}).items():
+            key = f"profile.cruise.{mode}"
+            if self.expect(mode == "swim" and mode in p.get("moves", {}), key, "only for a mode swim of profile.moves"):
+                self.expect(isinstance(real, (int, float)) and 0 < real < p.get("top", {}).get(mode, math.inf), key,
+                            "expected m/s, below its top speed")
         self.check_wings(p.get("wings"), "fly" in p.get("moves", {}))
         self.check_endurance(p.get("endurance", {}), "run" in p.get("moves", {}).get("ground", {}))
         if "dive" in p:
@@ -348,7 +354,8 @@ class Checker:
         for key, value in endurance.items():
             if self.expect(key in ENDURANCE_NUMBERS, f"profile.endurance.{key}", "not a field of endurance"):
                 most, meaning = ENDURANCE_NUMBERS[key]
-                self.expect(isinstance(value, (int, float)) and 0 < value <= most, f"profile.endurance.{key}", meaning)
+                self.expect(isinstance(value, (int, float)) and 0 < value <= most
+                            and (key != "drop" or isinstance(value, int)), f"profile.endurance.{key}", meaning)
 
     def check_mass(self, key, mass):
         self.expect(isinstance(mass, (int, float)) and mass > 0, key, "kilograms, a positive number")
@@ -811,9 +818,10 @@ def catches(a, b, d, zone, vocab):
         return False
     if how == "ambush":
         return mine >= 0.5 * theirs
-    if "air" in b.zones - b.escape and "air" not in a.zones:
+    if "air" in b.zones - b.escape and "air" not in a.zones - a.escape:
         return False                      # a flier takes off from a hunter that runs it down
-    refuge = (b.zones & REFUGE_ZONES) - b.escape - a.zones
+    # Steep rock is walked: there the ground itself decides who gets away.
+    refuge = (b.zones & REFUGE_ZONES) - {"cliff"} - b.escape - (a.zones - a.escape)
     need = {"rush": 0.8, "pursuit": 1.0}[how]
     return mine >= (1.5 if refuge else need) * theirs
 
@@ -845,7 +853,7 @@ def take(a, b, vocab, archetypes):
         if any(matches(s, b, archetypes) for s in d.get("prefers", [])):
             appeal = min(1.0, appeal * 1.5)
         # a short escape flight costs a chasing hunter one grade; an ambush is over before it
-        worse = d["how"] in ("rush", "pursuit") and bool(b.escape - a.zones)
+        worse = d["how"] in ("rush", "pursuit") and bool(b.escape - (a.zones - a.escape))
         found = (caught, appeal, (d["how"], caught, sorted(reach), grade(appeal, worse)))
         if best is None or found[:2] > best[:2]:
             best = found

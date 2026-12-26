@@ -47,6 +47,8 @@ public final class StrikeDriver {
 
 	/** Blocks up and down it looks for a bank, and blocks from it at which it is there. */
 	private static final int BANK_LAYERS = 2;
+	/** Blocks read to tell whether one is dry ground, at most. */
+	private static final int BANK_LOOKS = 3;
 	private static final double ON_BANK = 1;
 	/** What a catch looks like in its mouth: the water gives no species. */
 	private static final EntityType<?> CATCH = EntityTypes.SALMON;
@@ -68,6 +70,10 @@ public final class StrikeDriver {
 	private int nextLook;
 	/** Where it carries its catch to. */
 	private @Nullable BlockPos bank;
+	/** Its search for that place, spread over ticks: it stays with its catch meanwhile. */
+	private @Nullable PlaceSearch banks;
+	/** When it looks no longer for one and eats where it is. */
+	private int banksUntil;
 	private boolean carries;
 	private String reason = "settling";
 
@@ -224,7 +230,14 @@ public final class StrikeDriver {
 	private void takeCatch() {
 		carries = true;
 		mob.carryCatch(CATCH);
-		bank = KillCarry.nearest(mob.blockPosition(), Mth.ceil(range), BANK_LAYERS, pos -> Wading.stands(mob.level(), pos));
+		banksUntil = mob.tickCount + SECOND;
+		banks = new PlaceSearch(mob.blockPosition(), range, BANK_LAYERS, BANK_LAYERS, List.of(new PlaceSearch.Pass(
+				pos -> Wading.stands(mob.level(), pos), pos -> true, pos -> true, BANK_LOOKS)));
+	}
+
+	private void setOut(@Nullable BlockPos to) {
+		banks = null;
+		bank = to;
 		// Wading is slow: twice the time it has for a way on the ground.
 		double far = bank == null ? 0 : mob.position().distanceTo(Vec3.atBottomCenterOf(bank));
 		targetUntil = mob.tickCount + (int) (4 * far / plan.speed() * SECOND) + 10 * SECOND;
@@ -232,6 +245,7 @@ public final class StrikeDriver {
 	}
 
 	private void dropCatch() {
+		banks = null;
 		bank = null;
 		if (carries) {
 			carries = false;
@@ -241,6 +255,13 @@ public final class StrikeDriver {
 
 	/** On to the bank; there, or with no way on to one, it eats where it is. */
 	private void carry() {
+		if (banks != null) {
+			banks.goOn();
+			if (!banks.done() && mob.tickCount < banksUntil) {
+				return;
+			}
+			setOut(banks.best());
+		}
 		if (bank == null || mob.tickCount >= targetUntil || pathless >= NO_PATH
 				|| !mob.isInWater() && mob.getNavigation().isDone()
 						&& Vec3.atBottomCenterOf(bank).closerThan(mob.position(), ON_BANK)) {

@@ -21,6 +21,24 @@ and one elsewhere flies there first. A flier saved in the air flies on after
 the load and chooses afresh, with its home searched round the ground under it;
 a ground bird comes straight down and lands.
 
+To come down where any ground will do, as a parrot out of its tree, a bird takes
+ground within 16 blocks with a free line down that it glides to with the least
+turning, else ground further off by a way over the crowns. If it misses its
+way in, it takes other ground in sight rather than fly round among the trees.
+
+## Watching from a perch
+
+A bird whose plan has a `watch` (the raptor archetype: eagle and vulture)
+sits by day on a high perch with a view (`PerchWatch`): always while it is
+not hungry enough to soar, and hungry in turns with it. Each while of
+soaring is followed by a turn of the watch's `hold`, counted while it is
+down. It looks for the perch once in a turn, from where it is
+([how](flight.md#perches)), and sits at its rest place where nothing stands
+out. There it turns its head every few seconds and plays its pastime.
+Carrion, a due rest and its stoop take it off as they do from the air, so it
+hunts from its perch: `StoopDriver` takes off, and a perch high over the
+prey saves it the climb. `WatchGameTest` shows it on a crag.
+
 ## Carrion from the air
 
 Hungry, a soaring bird also comes
@@ -58,10 +76,18 @@ and in a clear line, a hunt takes the place of soaring; a due rest and
 carrion in reach come first. It gets about 20 blocks above the prey,
 circles there while no line down is clear, wide enough for its body and
 flat enough to turn into, and dives with folded wings,
-following prey that runs. It strikes when its feet reach the prey. It
+following prey that runs, up to the last 0.35 seconds: then its feet are out and
+it no longer turns, so prey that jinks late gets away. It aims at where the prey will be when it gets there, up on
+the step that this climbs. Prey that looks its way with its head up (within 100 degrees to each side) sees the dive
+from 32 blocks, dark against the sky; any other, and all with their heads down, hears it within 4. It
+turns to flee in that tick (`rushedBy`). It runs once the eagle is within its plan's `threat_within`, where a
+stooping hunter counts as at 0.65 of its distance (`GroundRoutine.countsAt`), as it comes faster than one on its feet.
+Prey that runs from under the dive is chased on over the ground for the last 4 blocks (`SKIMS`). The eagle strikes
+when its feet reach the prey, 0.45 blocks out of its body (`REACH`, which decides how often prey gets away). It
 breaks a dive off when the prey is gone, gets where its diet does not take
 it (water, a burrow, a tree), is under cover or too fast, or when something is in
-its way, and then pulls out and climbs away. So it does after a hit that did not
+its way, and then pulls out and climbs away. Within 1.5 blocks of its prey that ends it only after half a second, and
+no dive lasts over 5 seconds. So it does after a hit that did not
 kill, to stoop again. It gives the prey up for 30 seconds when its time is up (30 to 60
 seconds since it began or last hit) or when the prey is as far as its
 `prey_within` from where the hunt began. It lands on its kill as on a
@@ -80,7 +106,8 @@ whatever it was doing. With an alert, it watches a threat within its
 `threat_gone`. Within its flee's `threat_within`, or after a `hurt`, it
 takes off, flies away until the threat is as far as a draw from its
 `distance` (or its `time` is up), lands where the plan has an `arrive` and
-no water is below, and goes on with its routine. In the air it only turns away. An alert that
+no water is below, and goes on with its routine. A place high over it, such as a
+cliff's top, which it would have to circle up to before the threat, it takes only for want of another. In the air it only turns away. An alert that
 starts on an `alarm` (the bat's) watches at a neighbour's too, or when one
 that `GroundRoutine.hears` minds is hurt, for its `threat_gone`; in the air
 that changes nothing. A sleeper senses and hears nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's

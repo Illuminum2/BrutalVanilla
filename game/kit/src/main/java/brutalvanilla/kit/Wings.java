@@ -1,14 +1,17 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.flight.Airframe;
+import brutalvanilla.flight.DropIn;
 import brutalvanilla.flight.Envelope;
 import brutalvanilla.flight.FlightSignal;
 import brutalvanilla.flight.Flyer;
 import brutalvanilla.flight.Pilot;
 import brutalvanilla.flight.Roaming;
 import java.util.Random;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -49,6 +52,14 @@ public final class Wings {
 	private static final double RISES_FROM = 8;
 	/** Blocks per second it comes down at in circles, at least. */
 	private static final double CIRCLES_DOWN = 3;
+	/**
+	 * Ticks near above a place that things stand round after which it drops in, those to another try, twice as many after
+	 * each up to a most, and blocks off that way at which it gives it up.
+	 */
+	private static final int CIRCLES_OVER = 4 * SECOND, LOOKS_AGAIN = SECOND, LOOKS_SELDOM = 8 * SECOND;
+	private static final double PUSHED = 0.3;
+	/** Blocks over its place below which it only drops in when it would give up else. */
+	private static final double DROPS_FROM = 1.5;
 	/** Blocks per second the air it soars in rises more than it sinks, at most; and how fast that sets in. */
 	private static final double LIFT = 2, SETS_IN = 1.5;
 
@@ -60,11 +71,19 @@ public final class Wings {
 	/** Radians of bank from which it is turning. */
 	private static final double LEANS = 0.05;
 
+	/** Blocks a dive keeps off what it passes, down to so high over its goal. */
+	private static final double DIVES_CLEAR = 0.3, PASSES_BY = 3;
+
 	/** Ticks on its feet after which a flight that did not mean to land has. */
 	private static final int GROUNDED = 10;
-	/** Blocks moved in {@link #STUCK} ticks below which it does not get on. */
+	/** Blocks it has to get away from a spot within {@link #STUCK} ticks, or it does not get on. */
 	private static final double HARDLY = 1.5;
 	private static final int STUCK = 2 * SECOND;
+	/** The same for one that flutters before a wall: it goes over it only once it has found no way round. */
+	private static final int STUCK_FLUTTERING = 6 * SECOND;
+
+	/** The share of its steepest climb that it can count on right after its leap (estimate). */
+	private static final double STRAIGHT_UP = 0.6;
 
 	private final AnimatedMob mob;
 	private final Flyer flyer;
@@ -76,6 +95,13 @@ public final class Wings {
 	private final Approach approach;
 	private final Skid skid;
 	private final FlutterUp flutter;
+	private final DropIn drop = new DropIn(TICK);
+	/** The place it drops in to, and the ticks it has been over one that things stand round. */
+	private Vec3 dropsTo = Vec3.ZERO;
+	private int over;
+	/** Ticks it waits after its next look for a way in that finds none, and the place it looked at last. */
+	private int looksAgain = LOOKS_AGAIN;
+	private @Nullable Vec3 lastLook;
 
 	/** Between {@link #takeOff} and its landing, and between its leap and its landing. */
 	private boolean flying;
@@ -139,6 +165,12 @@ public final class Wings {
 	/** Whether it can fly straight to that column: it turns off short of the edge of the ticking chunks. */
 	boolean reaches(double x, double z) {
 		return space.reaches(x, z);
+	}
+
+	/** Whether it gets up to a place on one climb, with no circle on the way. */
+	boolean climbsStraightTo(Vec3 place) {
+		double across = Math.hypot(place.x - mob.getX(), place.z - mob.getZ());
+		return place.y - mob.getY() <= STRAIGHT_UP * across * Math.tan(pilot.envelope().steepestClimb(HARD));
 	}
 
 	/** Whether a perch is so close above it that it only gets up to it at a flutter; {@link #fluttersTo} says if it can. */
@@ -371,6 +403,11 @@ public final class Wings {
 			landing = spot;
 			return flutterOn();
 		}
+		if (drop.goes() && dropsTo.equals(spot)
+				&& dropsTo.add(drop.x(), drop.y(), drop.z()).distanceTo(mob.position()) < PUSHED) {
+			landing = spot;
+			return dropOn();
+		}
 		if (!ready(spot, true)) {
 			return Landing.FLYING;
 		}
@@ -384,9 +421,23 @@ public final class Wings {
 			return Landing.LANDED;
 		}
 		round = null;
-		if (!headway(spot, speed)) {
+		boolean looksLast = spot.equals(lastLook);
+		lastLook = null;
+		if (looksLast || !headway(spot, speed)) {
+			// Held close by it, or circling over it to the end of its time.
+			DropIn.Look look = DropIn.isNear(across, under, 0) ? drops(spot) : DropIn.Look.NO_WAY;
+			if (look == DropIn.Look.GOES) {
+				return dropOn();
+			}
 			coast();
-			return Landing.BLOCKED;
+			if (look == DropIn.Look.NO_WAY) {
+				return Landing.BLOCKED;
+			}
+			lastLook = spot;
+			return Landing.FLYING;
+		}
+		if (dropsIn(spot)) {
+			return dropOn();
 		}
 		if (!approach.findsWay(spot, !pilot.settling() && lookout.looks(age))) {
 			coast();
@@ -411,6 +462,47 @@ public final class Wings {
 		return Landing.FLYING;
 	}
 
+	/**
+	 * Whether it drops in to a spot from here: near above it for a while without getting down, as things stand round it.
+	 */
+	private boolean dropsIn(Vec3 spot) {
+		Vec3 off = mob.position().subtract(spot);
+		if (pilot.settling() || off.y < DROPS_FROM || !DropIn.isNear(off.x, off.y, off.z) || ++over < CIRCLES_OVER
+				|| !drop.looks() && (!lookout.looks(age) || approach.isOpen(spot))) {
+			return false;
+		}
+		DropIn.Look look = drops(spot);
+		if (look == DropIn.Look.NO_WAY) {
+			over = CIRCLES_OVER - looksAgain;
+			looksAgain = Math.min(2 * looksAgain, LOOKS_SELDOM);
+		}
+		return look == DropIn.Look.GOES;
+	}
+
+	/** Looks for a way to drop in to a spot from here and sets out if there is one. */
+	private DropIn.Look drops(Vec3 spot) {
+		Vec3 off = mob.position().subtract(spot), way = mob.getDeltaMovement().scale(SECOND);
+		dropsTo = spot;
+		return drop.begin(off.x, off.y, off.z, way.x, way.y, way.z, roomBy(spot));
+	}
+
+	private Landing dropOn() {
+		if (drop.arrived()) {
+			touchDown();
+			return Landing.LANDED;
+		}
+		mob.resetFallDistance();
+		drop.step();
+		mob.setDeltaMovement(dropsTo.add(drop.x(), drop.y(), drop.z()).subtract(mob.position()));
+		mob.flightSignal(FlightSignal.fluttering(mob.getYRot() * Mth.DEG_TO_RAD));
+		return Landing.FLYING;
+	}
+
+	/** Whether it missed its way in to where it lands and flies round to it again. */
+	boolean comesRound() {
+		return approach.comesRound();
+	}
+
 	private Landing flutterOn() {
 		if (flutter.arrived()) {
 			touchDown();
@@ -433,6 +525,26 @@ public final class Wings {
 		round = null;
 		pilot.dive(at.x - mob.getX(), at.y - mob.getY(), at.z - mob.getZ(), speed);
 		step();
+	}
+
+	/** Whether a {@link #dive} from here gets to within {@code near} blocks of its goal with nothing in its way. */
+	boolean divesFree(Vec3 at, double speed, double near) {
+		Vec3 way = at.subtract(mob.position());
+		Pilot.Room room = roomBy(at);
+		return pilot.divesFree(way.x, way.y, way.z, speed, near,
+				(x, y, z) -> room.at(x - way.x, y - way.y, z - way.z));
+	}
+
+	/** Where its body has room on a dive to a goal, by how far from that it is. What is not loaded is none. */
+	Pilot.Room roomBy(Vec3 goal) {
+		AABB body = mob.getBoundingBox().move(goal.subtract(mob.position()));
+		return (x, y, z) -> {
+			// Low down it comes past what stands by its goal.
+			double off = y > PASSES_BY ? DIVES_CLEAR : 0;
+			AABB there = body.move(x, y, z).inflate(off, 0, off);
+			return space.isEmpty(there) || mob.level().hasChunkAt(BlockPos.containing(goal.x + x, goal.y + y, goal.z + z))
+					&& mob.level().noCollision(mob, there);
+		};
 	}
 
 	/** It struck its prey out of a dive: from the next {@link #skid} on it comes down with it. */
@@ -489,6 +601,7 @@ public final class Wings {
 		goal = null;
 		landing = null;
 		flutter.end();
+		drop.end();
 		mob.flightSignal(FlightSignal.NONE);
 	}
 
@@ -504,9 +617,10 @@ public final class Wings {
 		}
 		this.landing = landing ? to : null;
 		mob.resetFallDistance();
-		if (flutter.goes()) {
+		if (flutter.goes() || drop.goes()) {
 			// Something came in its way, or it is to go elsewhere: it flies on from here.
 			flutter.end();
+			drop.end();
 			adopt();
 		}
 		if (airborne) {
@@ -613,6 +727,9 @@ public final class Wings {
 			}
 			spent = 0;
 			approach.newGoal();
+			drop.anew();
+			over = 0;
+			looksAgain = LOOKS_AGAIN;
 			stuck = 0;
 			stuckAt = mob.position();
 			way = to.distanceTo(mob.position());
@@ -624,15 +741,18 @@ public final class Wings {
 		return may;
 	}
 
-	/** Whether it has hardly moved for a while. */
+	/** Whether it has not got away from one spot for a while. One that circles there has: it may come back to it. */
 	private boolean held() {
-		if (++stuck <= STUCK) {
+		if (stuckAt.distanceToSqr(mob.position()) >= HARDLY * HARDLY) {
+			stuck = 0;
+			stuckAt = mob.position();
 			return false;
 		}
-		boolean held = stuckAt.distanceToSqr(mob.position()) < HARDLY * HARDLY;
+		if (++stuck <= (lookout.flutters() ? STUCK_FLUTTERING : STUCK)) {
+			return false;
+		}
 		stuck = 0;
-		stuckAt = mob.position();
-		return held;
+		return true;
 	}
 
 	/** Tells the pilot what lies round it on its way to a goal, null while it circles, where the air rises so fast. */

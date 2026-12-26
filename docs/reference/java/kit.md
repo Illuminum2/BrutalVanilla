@@ -28,7 +28,7 @@ each kind of plan the [compilers](../../tools/plan-compilers.md) write.
 |---|---|---|
 | Ground | `AnimalRoutines.ground` | `GroundPlan`, `GroundRoutine`, `GroundFood`, `GroundFlee`, `GroundRefuge`, `GroundRestPlace`, `GroundCalls`, `GroundClimb`, `GroundPastimes`, `GroundCrossing`, `GroundWaterWander`, `GroundSeason`, `GroundTime` |
 | Water | `.swim` | `SwimRoutine`, `SwimDriver`, `SwimThreats`, `SwimCalls`, `WaterWay`, `WaterHuntDriver` |
-| Soaring | `.flight` | `FlightRoutine`, `FlightDriver`, `FlightThreats`, `StoopDriver`, `PerchPastime`, `AirFollow`, `Wings` with `AirSpace`, `Lookout`, `Approach`, `TakeOff`, `Skid`, `FlightClips` |
+| Soaring | `.flight` | `FlightRoutine`, `FlightDriver`, `FlightThreats`, `StoopDriver`, `PerchWatch`, `PerchPastime`, `AirFollow`, `Wings` with `AirSpace`, `Lookout`, `Approach`, `TakeOff`, `Skid`, `FlightClips` |
 | On the wing | `.flit` | `FlitRoutine`, `FlitDriver`, `FlitGround` |
 | In the crowns | `.climb` | `ClimbRoutine`, `ClimbDriver`, `TreeClimb` |
 
@@ -36,13 +36,13 @@ each kind of plan the [compilers](../../tools/plan-compilers.md) write.
 
 | For | Classes |
 |---|---|
-| Hunting and eating prey | `HuntRoutine`, `HuntDriver`, `GroupHunt`, `KillCarry`, `PredatorFeed`, `PredatorFeedDriver`, `DigOut`, `DigOutDriver`, `StrikeFeed`, `StrikeDriver`, `Squabble` |
+| Hunting and eating prey | `HuntRoutine`, `HuntDriver`, `HuntWay`, `GroupHunt`, `KillCarry`, `PredatorFeed`, `PredatorFeedDriver`, `DigOut`, `DigOutDriver`, `StrikeFeed`, `StrikeDriver`, `Squabble` |
 | Threats | `ThreatStart`, `Vigil`, `Glance`, `HerdEscape`, `HitRecovery`, `AirEscape` |
 | The group | `HerdObservation`, `SignalDelivery`, `FoodSignal`, `CarriedYoung` |
 | Fights | `RutDriver`, `RutEncounter` |
 | Written steps and modes | `PlanSteps`, `ChangeMode` |
 | The owner | `Owned`, `Tempt`, `Ride`, `Pack`, `ShoulderRideMixin` |
-| Walking | `AimNavigation`, `StraightWay` |
+| Walking | `AimNavigation`, `StraightWay`, `SlopePace` |
 
 ## What the world tells the animal
 

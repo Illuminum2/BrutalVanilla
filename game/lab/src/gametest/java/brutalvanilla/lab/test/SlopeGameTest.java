@@ -3,11 +3,14 @@ package brutalvanilla.lab.test;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.LabMod;
 import brutalvanilla.lab.Species;
+import java.util.List;
 import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,6 +23,9 @@ public final class SlopeGameTest {
 	/** The snow on each block of a step of the slope. From its deep snow to the thin snow of the next step it is 0.75 up. */
 	private static final int[] LAYERS = {3, 3, 5};
 	private static final float SPEED = 1.5F;
+	/** Blocks the top of a slope to gallop down is above the pad, and those of its length over which the pace is taken. */
+	private static final int HEIGHT = 24;
+	private static final double MEASURED = 18;
 
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void aWolfWalksUpSnow(GameTestHelper helper) {
@@ -44,6 +50,104 @@ public final class SlopeGameTest {
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void aBisonWalksUpGrassWestward(GameTestHelper helper) {
 		walksUp(helper, LabMod.BISON, Direction.WEST, SlopeGameTest::grass);
+	}
+
+	/** At full gallop from level ground over the edge of a slope of three down in two: it slows and lands unhurt. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aZebraGallopsDownASlopeUnhurt(GameTestHelper helper) {
+		slope(helper, 3, 2);
+		Gallop zebra = new Gallop(helper, Species.PLAINS_ZEBRA, -7, 12.5);
+		helper.succeedWhen(zebra::endsUnhurt);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aChamoisGallopsDownThreeInTwoUnhurt(GameTestHelper helper) {
+		chamoisGallopDown(helper, 3, 2);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aChamoisGallopsDownTwoInOneUnhurt(GameTestHelper helper) {
+		chamoisGallopDown(helper, 2, 1);
+	}
+
+	/** As steep as a run may lead it. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aChamoisGallopsDownThreeInOneUnhurt(GameTestHelper helper) {
+		chamoisGallopDown(helper, 3, 1);
+	}
+
+	/** Several, as how deep one falls hangs on where before the edge it takes off. */
+	private static void chamoisGallopDown(GameTestHelper helper, int fall, int along) {
+		slope(helper, fall, along);
+		List<Gallop> herd = IntStream.range(0, 5)
+				.mapToObj(i -> new Gallop(helper, Species.ALPINE_CHAMOIS, -7 + 0.2 * i, 2.5 + 5 * i)).toList();
+		helper.succeedWhen(() -> herd.forEach(Gallop::endsUnhurt));
+	}
+
+	/** Its plan has a {@code drop}, that of the ibex none, and both are at home on cliffs. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aChamoisKeepsMoreOfItsPaceDownASlopeThanAnIbex(GameTestHelper helper) {
+		slope(helper, 1, 1);
+		Gallop chamois = new Gallop(helper, Species.ALPINE_CHAMOIS, -7, 7.5);
+		Gallop ibex = new Gallop(helper, Species.ALPINE_IBEX, -7, 17.5);
+		helper.succeedWhen(() -> {
+			chamois.endsUnhurt();
+			ibex.endsUnhurt();
+			helper.assertTrue(chamois.deepest > ibex.mob.getAttributeValue(Attributes.SAFE_FALL_DISTANCE),
+					"it flew over no more than " + chamois.deepest);
+			helper.assertTrue(chamois.kept() > 1.2 * ibex.kept(), "it kept " + chamois.kept() + ", the ibex " + ibex.kept());
+		});
+	}
+
+	/** One that runs east at its top speed, down the {@link #slope} and on. */
+	private static final class Gallop {
+		private final GameTestHelper helper;
+		private final LabAnimal mob;
+		private double deepest;
+		/** Its fastest tick before the edge, and the ticks it was on the slope's first {@link #MEASURED} blocks. */
+		private double level;
+		private int ticks;
+
+		Gallop(GameTestHelper helper, EntityType<? extends LabAnimal> species, double x, double z) {
+			this.helper = helper;
+			mob = helper.spawnWithNoFreeWill(species, new Vec3(x, HEIGHT + 1, z));
+			mob.manual();
+			Vec3 foot = helper.absoluteVec(new Vec3(32.5, 2, z));
+			helper.onEachTick(() -> {
+				mob.getMoveControl().setWantedPosition(foot.x, foot.y, foot.z, mob.speedModifier(10));
+				deepest = Math.max(deepest, mob.fallDistance);
+				double at = helper.relativeVec(mob.position()).x;
+				if (at < 0) {
+					level = Math.max(level, mob.getX() - mob.xo);
+				} else if (at < MEASURED) {
+					ticks++;
+				}
+			});
+		}
+
+		/** Its pace down the slope as a share of that on level ground. */
+		double kept() {
+			return MEASURED / ticks / level;
+		}
+
+		void endsUnhurt() {
+			Vec3 at = helper.relativeVec(mob.position());
+			helper.assertTrue(at.x > 24, "got only to " + at);
+			helper.assertTrue(mob.getHealth() == mob.getMaxHealth(),
+					"down to " + mob.getHealth() + " by a fall of " + deepest);
+		}
+	}
+
+	/** Level ground that falls away from x = 0 on by so many blocks in so many, down to the pad. */
+	private static void slope(GameTestHelper helper, int fall, int along) {
+		for (int x = -8; x < 26; x++) {
+			int top = Math.max(1, HEIGHT - fall * Math.max(x, 0) / along);
+			for (int z = 0; z < PAD_SIZE; z++) {
+				for (int y = 0; y <= top; y++) {
+					helper.setBlock(x, y, z, Blocks.GRASS_BLOCK);
+				}
+			}
+		}
 	}
 
 	private static BlockState snow(int step) {
