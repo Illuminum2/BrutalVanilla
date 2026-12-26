@@ -163,10 +163,14 @@ public final class GroundClimb {
 	private Vec3 stirred = Vec3.ZERO;
 	/** Whether it had what climbs after it in mind then. */
 	private boolean followed;
+	/** Whether it found no better place from that one. */
+	private boolean cornered;
 	private int clingsUntil;
 	/** Whether it keeps the trunk between them, as it last thought: on its way round that or holding on behind it. */
 	private boolean dodging;
 	private boolean down;
+	/** Its next search for a way down is the one round the branches. */
+	private boolean roundabout;
 	/** Holding on where its way ended or it was loaded, it has not looked yet for a way on to the crown. */
 	private boolean looks;
 	/** On its wander about the crown, and where it got up to; null until it wanders there. */
@@ -500,6 +504,11 @@ public final class GroundClimb {
 	private boolean stirs() {
 		Vec3 at = danger.position();
 		boolean chased = climbsAfter(danger);
+		if (cornered) {
+			// At the end of its branches with a hunter that they carry too: down and away.
+			cornered = false;
+			return chased && at.distanceTo(mob.position()) <= CORNERED && down("down from what climbs after it");
+		}
 		if (chased ? followed && at.distanceTo(stirred) < STIRS : across(at, stirred) < STIRS || across(at, mob.position()) > ASIDE) {
 			followed &= chased;
 			return false;
@@ -513,8 +522,9 @@ public final class GroundClimb {
 		Map.Entry<BlockPos, List<Place>> best = climb.crown(climb.feet(), chased ? NEXT_TREE : ASIDE).entrySet().stream()
 				.max(Comparator.comparingDouble(place -> across(at, Vec3.atBottomCenterOf(place.getKey())))).orElse(null);
 		if (best == null || across(at, Vec3.atBottomCenterOf(best.getKey())) < now + BETTER) {
-			// At the end of its branches with a hunter that they carry too: down and away.
-			return chased && at.distanceTo(mob.position()) <= CORNERED && down("down from what climbs after it");
+			cornered = chased;
+			followed = false;
+			return false;
 		}
 		go(best.getValue(), false, chased ? "through the branches from what climbs after it" : "to the far side of its crown");
 		hurry(true);
@@ -658,8 +668,10 @@ public final class GroundClimb {
 
 	/** Starts down the nearest trunk, or round the branches over its foot; false with no way down. */
 	boolean down(String why) {
-		List<Place> way = climb.down(SEARCH);
-		if (way == null) {
+		List<Place> way = roundabout ? null : climb.down(SEARCH);
+		// In a wide crown the first search takes all it may read in a tick: the other one has the next try to itself.
+		roundabout = way == null && !roundabout && climb.spent();
+		if (way == null && !roundabout) {
 			way = climb.toGround();
 		}
 		if (way != null) {

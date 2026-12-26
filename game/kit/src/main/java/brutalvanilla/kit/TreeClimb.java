@@ -1,5 +1,6 @@
 package brutalvanilla.kit;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -47,6 +48,8 @@ final class TreeClimb {
 	private static final int HOLDS = 2048, BRANCHES = 8;
 	/** The most places round a trunk looked at for a hidden one: all of one three logs thick. */
 	private static final int RING = 16;
+	/** Blocks its searches read in one tick before they stop where they are: it bounds their cost. */
+	private static final int READS = 1800;
 	/** Blocks wide up to which a trunk of one log hides an animal: half of it. */
 	private static final double SLIM = 0.5;
 	/** Ticks a client sees it move later than its surface change, so that it is round a corner as its drawn turn ends. */
@@ -105,6 +108,9 @@ final class TreeClimb {
 	private final Deque<Place> way = new ArrayDeque<>();
 	/** Without gravity, on its way or holding on to the trunk. */
 	private boolean holding;
+	/** The blocks it has read in the tick {@code seenAt}. */
+	private final Long2ObjectOpenHashMap<BlockState> seen = new Long2ObjectOpenHashMap<>();
+	private int seenAt = -1;
 	/** On its way along a floor or hopping to the next, on its own feet. */
 	private boolean level;
 	private @Nullable Hop hop;
@@ -474,7 +480,10 @@ final class TreeClimb {
 		int reach = (int) Math.ceil(within) + 1;
 		BlockPos best = null;
 		double bestDistance = within * within;
-		for (BlockPos log : BlockPos.betweenClosed(feet.offset(-reach, -LAYERS, -reach), feet.offset(reach, LAYERS, reach))) {
+		for (BlockPos log : BlockPos.withinBoxByManhattanDistance(feet, reach, LAYERS, reach)) {
+			if (spent()) {
+				break;
+			}
 			// The game keeps this height, so open ground and leaves cost no read of a block.
 			if (level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, log.getX(), log.getZ()) < log.getY() + 2) {
 				continue;
@@ -497,25 +506,31 @@ final class TreeClimb {
 
 	/** The way to the ground down the nearest trunk of its crown within these blocks, null with none. */
 	@Nullable List<Place> down(double range) {
-		BlockPos start = feet();
-		Map<BlockPos, List<Place>> places = new LinkedHashMap<>();
-		places.put(start, List.of());
-		places.putAll(crown(start, range));
-		for (var place : places.entrySet()) {
-			List<BlockPos> tops = new ArrayList<>(List.of(place.getKey()));
-			Direction.Plane.HORIZONTAL.forEach(side -> tops.add(place.getKey().relative(side)));
-			for (BlockPos top : tops) {
-				List<Place> way = new ArrayList<>(place.getValue());
-				BlockPos at = top;
-				while (fits(at) && way.size() < HIGHEST + CROWN) {
-					way.add(Place.at(at));
-					if (floor(at) && !inTree(at)) {
-						return way;
-					}
-					at = at.below();
-					if (!leaves(at) && besideLog(at) == null) {
-						break;
-					}
+		var last = crown(feet(), range, place -> true, place -> below(place) != null).lastEntry();
+		List<Place> below = below(last.getKey());
+		if (below == null) {
+			return null;
+		}
+		List<Place> way = new ArrayList<>(last.getValue());
+		way.addAll(below);
+		return way;
+	}
+
+	/** The way from a place of the crown to the ground, straight down its own column or one beside it, null with none. */
+	private @Nullable List<Place> below(BlockPos place) {
+		List<BlockPos> tops = new ArrayList<>(List.of(place));
+		Direction.Plane.HORIZONTAL.forEach(side -> tops.add(place.relative(side)));
+		for (BlockPos top : tops) {
+			List<Place> way = new ArrayList<>();
+			BlockPos at = top;
+			while (fits(at) && way.size() < HIGHEST) {
+				way.add(Place.at(at));
+				if (floor(at) && !inTree(at)) {
+					return way;
+				}
+				at = at.below();
+				if (!leaves(at) && besideLog(at) == null) {
+					break;
 				}
 			}
 		}
@@ -563,7 +578,7 @@ final class TreeClimb {
 		Map<Place, Step> cameFrom = new HashMap<>();
 		cameFrom.put(start, new Step(start, List.of()));
 		Deque<Place> open = new ArrayDeque<>(List.of(start));
-		while (!open.isEmpty() && cameFrom.size() < HOLDS && ways.size() < most) {
+		while (!open.isEmpty() && cameFrom.size() < HOLDS && ways.size() < most && !spent()) {
 			Place at = open.remove();
 			if (there.test(at)) {
 				Deque<Place> way = new ArrayDeque<>();
@@ -706,7 +721,7 @@ final class TreeClimb {
 		Map<BlockPos, BlockPos> cameFrom = new HashMap<>();
 		cameFrom.put(start, start);
 		Deque<BlockPos> open = new ArrayDeque<>(List.of(start));
-		while (!open.isEmpty() && cameFrom.size() < AROUND) {
+		while (!open.isEmpty() && cameFrom.size() < AROUND && !spent()) {
 			BlockPos at = open.remove();
 			if (there.test(at)) {
 				Deque<Place> way = new ArrayDeque<>();
@@ -844,12 +859,17 @@ final class TreeClimb {
 
 	/** Each place of the crown it can get to within {@code range} blocks across of {@code home}, with the way there. */
 	Map<BlockPos, List<Place>> crown(BlockPos home, double range) {
-		return crown(home, range, place -> true);
+		return others(crown(home, range, place -> true, place -> false));
 	}
 
 	/** The same by nothing but the thick wood: a log or leaves right beside one under its feet. */
 	Map<BlockPos, List<Place>> thickWood(BlockPos home, double range) {
-		return crown(home, range, this::thick);
+		return others(crown(home, range, this::thick, place -> false));
+	}
+
+	private Map<BlockPos, List<Place>> others(LinkedHashMap<BlockPos, List<Place>> places) {
+		places.remove(feet());
+		return Collections.unmodifiableMap(places);
 	}
 
 	private boolean thick(BlockPos feet) {
@@ -857,12 +877,17 @@ final class TreeClimb {
 		return log(under) || Arrays.stream(Direction.values()).anyMatch(side -> log(under.relative(side)));
 	}
 
-	private Map<BlockPos, List<Place>> crown(BlockPos home, double range, Predicate<BlockPos> carriesIt) {
+	/** Its own place and those that carry it, the nearest first, up to one that is {@code enough}. */
+	private LinkedHashMap<BlockPos, List<Place>> crown(BlockPos home, double range, Predicate<BlockPos> carriesIt,
+			Predicate<BlockPos> enough) {
 		BlockPos start = feet();
-		Map<BlockPos, List<Place>> ways = new LinkedHashMap<>();
+		LinkedHashMap<BlockPos, List<Place>> ways = new LinkedHashMap<>();
 		ways.put(start, List.of());
 		Deque<BlockPos> open = new ArrayDeque<>(ways.keySet());
-		while (!open.isEmpty() && ways.size() < CROWN) {
+		if (enough.test(start)) {
+			return ways;
+		}
+		while (!open.isEmpty() && ways.size() < CROWN && !spent()) {
 			BlockPos from = open.remove();
 			for (Direction side : Direction.Plane.HORIZONTAL) {
 				for (List<Place> stops : overCrown(from, side)) {
@@ -874,12 +899,14 @@ final class TreeClimb {
 					List<Place> way = new ArrayList<>(ways.get(from));
 					way.addAll(stops);
 					ways.put(to, way);
+					if (enough.test(to)) {
+						return ways;
+					}
 					open.add(to);
 				}
 			}
 		}
-		ways.remove(start);
-		return Collections.unmodifiableMap(ways);
+		return ways;
 	}
 
 	/** To the places of the crown on that side of one: up its own column and over the edge, or across and down the other one. */
@@ -911,7 +938,7 @@ final class TreeClimb {
 	/** Whether something carries it in this block, so that it need not hold on. */
 	boolean floor(BlockPos feet) {
 		BlockPos under = feet.below();
-		return !leaves(feet) && !level().getBlockState(under).getCollisionShape(level(), under).isEmpty();
+		return !leaves(feet) && !state(under).getCollisionShape(level(), under).isEmpty();
 	}
 
 	/**
@@ -1006,7 +1033,7 @@ final class TreeClimb {
 	private boolean fits(BlockPos feet) {
 		for (int y = 0; y < Math.ceil(mob.getBbHeight()); y++) {
 			BlockPos pos = feet.above(y);
-			BlockState state = level().getBlockState(pos);
+			BlockState state = state(pos);
 			if (!state.is(BlockTags.LEAVES) && !state.getCollisionShape(level(), pos).isEmpty()) {
 				return false;
 			}
@@ -1033,20 +1060,37 @@ final class TreeClimb {
 	}
 
 	private boolean carries(BlockPos pos) {
-		return carries(level(), pos);
+		return carries(state(pos));
 	}
 
 	static boolean carries(Level level, BlockPos pos) {
-		BlockState state = level.getBlockState(pos);
+		return carries(level.getBlockState(pos));
+	}
+
+	private static boolean carries(BlockState state) {
 		return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
 	}
 
 	private boolean log(BlockPos pos) {
-		return level().getBlockState(pos).is(BlockTags.LOGS);
+		return state(pos).is(BlockTags.LOGS);
 	}
 
 	private boolean leaves(BlockPos pos) {
-		return level().getBlockState(pos).is(BlockTags.LEAVES);
+		return state(pos).is(BlockTags.LEAVES);
+	}
+
+	/** What is there, read once in a tick, however often its searches ask for it. */
+	private BlockState state(BlockPos pos) {
+		if (seenAt != mob.tickCount) {
+			seenAt = mob.tickCount;
+			seen.clear();
+		}
+		return seen.computeIfAbsent(pos.asLong(), at -> level().getBlockState(pos));
+	}
+
+	/** Whether its searches have read all they may in this tick: what they found by then has to do. */
+	boolean spent() {
+		return seenAt == mob.tickCount && seen.size() >= READS;
 	}
 
 	private Level level() {

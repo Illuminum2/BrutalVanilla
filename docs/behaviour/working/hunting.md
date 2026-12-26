@@ -19,7 +19,8 @@ place's zone if its plan lists the zone or goes to such a place (a zebra on
 a burrow is simply on the ground, for a dig too): one in its burrow, on a ledge or on its roost is left by a
 hunter whose `where` does not name the zone, and a chase that ends there is
 given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
-two high, is in the `tree` zone (`TreeClimb.up`). No hunt starts on prey in
+two high, is in the `tree` zone (`TreeClimb.up`). Only a hunter that climbs
+[goes up after it](climbers.md#a-hunt-up-a-tree). No hunt starts on prey in
 the air, but a chase runs on under prey that takes off, until it lands or no
 path leads to it. Beside its prey and still too far off to strike, as below one over the edge of a step, a hunter
 goes on right up to it.

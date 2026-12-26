@@ -81,7 +81,7 @@ public final class TreeHuntGameTest {
 		squirrel.automatic("morning");
 		var seen = new LinkedHashSet<String>();
 		var did = new LinkedHashSet<String>();
-		LabAnimal cat = hunter(helper, Species.DOMESTIC_CAT, new Vec3(TRUNK - 3.5, FOOT, ROW + 0.5), seen);
+		LabAnimal cat = hunter(helper, Species.DOMESTIC_CAT, new Vec3(TRUNK + 0.5, FOOT, 1.5), seen);
 		TickCost squirrels = TickCost.watch(squirrel), cats = TickCost.watch(cat);
 		helper.onEachTick(() -> {
 			did.add(squirrel.behaviour() + ": " + squirrel.reason());

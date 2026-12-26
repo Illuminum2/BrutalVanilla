@@ -149,3 +149,18 @@ holds on and climbs up to the crown. So does one that a branch over it stops on 
 round it again where no side of a trunk is free to come down by. With no way to the crown it holds on, and comes down
 once it senses no threat, hungry or not. The climb clip plays while the animal has no gravity, and starts without a
 fade.
+
+## A hunt up a tree
+
+Every ground hunter with a climb follows prey that goes up a tree while it hunts it, whatever its `where` says of the
+`tree` zone; it starts no hunt at prey that is up there already. It runs to the trunk nearest to its prey, within 5
+blocks of that, climbs in its fastest climbing gait and strikes from its hold on the bark as on the ground. In the crown
+it steps to the place nearest to its prey, within 6 blocks. One heavier than 2 kg keeps to the thick wood there: a log, or
+leaves right beside one, so small prey is out of its reach at the end of a branch, and the way from crown to crown is
+closed to it. It gives up with no trunk to take, after 3 seconds without a place nearer to its prey, or once its prey has
+been up a tree for 15 seconds of the hunt, climbs down the nearest trunk, and leaves that animal alone as after any
+hunt. It comes down to its kill too, which fell. All these figures are estimates.
+
+A climber hunted up its tree by one that climbs does not sit still at the top: it takes no look back from its trunk,
+moves on each time the hunter has moved a block, to the place farthest from it and through crowns that meet into the next
+tree. With no better place left and the hunter within 3 blocks it climbs down another trunk and runs.

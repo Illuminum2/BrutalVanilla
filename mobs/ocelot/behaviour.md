@@ -22,7 +22,9 @@ What the idea leaves open:
 - Pounce and attack as the lynx's: crouch, hind-end wiggle, leap with
   the forepaws reaching, then the bite.
 - Climbing: up the nearest tree in bounds from what cannot climb, and up
-  one at its ease to rest in the crown by day. The speeds are estimates.
+  one at its ease to rest in the crown by day. It follows prey up the trunk
+  too, not out on thin branches, and gives up after 15 seconds. The speeds
+  are estimates.
 
 ## Animations
 
