@@ -61,7 +61,8 @@ place in the world, which goes by the tests that run beside it.
 
 `HuntStatsGameTest` measures and tests nothing: without the environment variable `BV_HUNTS` it passes at once. With
 `BV_HUNTS='24;all;all'` (hunts each; pairs; terrains) and `-PgtRepeat` of at least their product, each repeat is one
-hunt on flat ground, on a slope with the prey above or below, or in a wood, and logs a `HUNT|` line. The AOA
+hunt on flat ground, on a slope with the prey above or below, or in a wood, and logs a `HUNT|` line. Its animals live
+as in a game (`LabAnimal.asInGame`): on a slope they stroll up and down it, which the lab's own do not. The AOA
 repository's `experiments/2026-12-animal-review/hunts.py` runs it and sums the lines up.
 
 Never commit a filter, and never start the full check to see one test. A filter
