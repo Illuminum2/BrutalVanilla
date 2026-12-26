@@ -54,8 +54,9 @@ came down 5 and more blocks lower where the ground falls three in two, and was h
 `Downhill` (`:anim`) looks at the steps it leaves in its next three ticks and gives the speed at which it still lands
 within its `SAFE_FALL_DISTANCE`. It holds for whatever runs by the move control, on the ground and above 4 blocks a
 second. Before a drop too deep at any speed it slows to a fifth of its speed. Water below breaks the fall. One whose plan
-has a `drop` (`[profile.endurance]`, the chamois) lands unhurt from that many blocks and keeps its pace in the air, so it
-goes faster down a slope than its hunter.
+has a `drop` (`[profile.endurance]`, the chamois) lands unhurt from that many blocks and keeps in the air the pace it
+left the step at, so it goes faster down a slope than its hunter. `Downhill` reckons with both: one in one it takes at
+its full pace, and on a steeper slope it brakes too where it would fall deeper than its `drop`.
 
 One that flees does not halt at a step (`AimNavigation`). It jumps before it runs into one, as its hunter does
 (`HuntWay`). And once it is over a point of its way, it goes on to the next, though that point lies a step below: the
