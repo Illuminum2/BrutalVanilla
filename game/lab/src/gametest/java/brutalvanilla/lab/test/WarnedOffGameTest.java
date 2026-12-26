@@ -90,6 +90,29 @@ public final class WarnedOffGameTest {
 		staysWhenWarned(helper, Species.LION, Species.MUSK_OX, true);
 	}
 
+	/** With its pack in sight a wolf stands its ground, also while the others rest and hunt nothing. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 40)
+	public void aWolfBesideItsRestingPackIsNotDrivenOff(GameTestHelper helper) {
+		helper.spawnWithNoFreeWill(Species.GREY_WOLF, HUNTER.add(-3, 0, 0)).manual();
+		staysWhenWarned(helper, Species.GREY_WOLF, Species.MUSK_OX, true);
+	}
+
+	/** Warned again until it hears it on its feet: a sitting one does not mind. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aLoneWolfIsDrivenOff(GameTestHelper helper) {
+		var wolf = new Animal(helper, Species.GREY_WOLF, HUNTER);
+		var ox = helper.spawnWithNoFreeWill(Species.MUSK_OX, WARNER);
+		ox.manual();
+		helper.onEachTick(() -> {
+			wolf.mob.drives(0, 0, false);
+			if (helper.getTick() % 20 == 0) {
+				ox.earTarget(wolf.mob);
+				wolf.mob.hear("threat", ox);
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue(wolf.said("warned off by the musk_ox"), "stays: " + wolf.trace));
+	}
+
 	/** A warning at another is none of its business. */
 	@GameTest(structure = PAD, maxTicks = 200, padding = 40)
 	public void aWarningAtAnotherDrivesNobodyOff(GameTestHelper helper) {

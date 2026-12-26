@@ -424,7 +424,7 @@ public final class HuntDriver {
 	 * goes on: it is past its stalk, at its kill, or in sight of the group it hunts with (the owner on #385).
 	 */
 	boolean warnedOff(AnimatedMob by) {
-		if (kill != null || phase != null && phase != Phase.STALK || !mates().isEmpty()) {
+		if (kill != null || phase != null && phase != Phase.STALK || seesItsGroup()) {
 			return false;
 		}
 		if (prey != null) {
@@ -985,6 +985,12 @@ public final class HuntDriver {
 		return within == null ? Double.POSITIVE_INFINITY : near(AnimatedMob.class, within).stream()
 				.filter(o -> o.getType() == mob.getType() && mob.hasLineOfSight(o)).mapToDouble(mob::distanceTo).min()
 				.orElse(Double.POSITIVE_INFINITY);
+	}
+
+	/** Whether it hunts in a group and has any member of it in sight, whatever that one does. */
+	private boolean seesItsGroup() {
+		return routine.hunt().group() && near(AnimatedMob.class, routine.hunt().within()).stream()
+				.anyMatch(o -> o.getType() == mob.getType() && mob.hasLineOfSight(o));
 	}
 
 	/** The members of its group in sight that hunt, and what, as each shows by its target; asked only for a group hunt. */
