@@ -56,6 +56,9 @@ One that flees does not halt at a step (`AimNavigation`). It jumps before it run
 (`HuntWay`). And once it is over a point of its way, it goes on to the next, though that point lies a step below: the
 game calls such a point not reached, and the animal turned back in the air.
 
+No way leads up a step from under something too low for the jump, as from under a crown onto a bush (`HeadroomEvaluator`
+for a path, `Footway` for a straight run). The game looks for that room only for bodies less than a block wide.
+
 It counts what the animal covers, whatever moves it, and limits
 `AnimatedMob.setSpeed`, so no driver knows of it: a hunter, a flight, a
 charge and a race are all asked for at full speed and go as fast as the

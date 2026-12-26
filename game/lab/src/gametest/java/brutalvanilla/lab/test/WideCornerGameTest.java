@@ -8,7 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** A wide animal on a path round the end of a trench does not cut the corner and fall in (#385). */
+/** A wide animal on a path goes where all of its body has room, as round the corner of a trench without falling in (#385). */
 public final class WideCornerGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
@@ -38,6 +38,32 @@ public final class WideCornerGameTest {
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 16)
 	public void aSlowCrocodileGoesRoundTheOtherCorner(GameTestHelper helper) {
 		crawlsRound(helper, true);
+	}
+
+	/** The straight way leads over a row of leaves, which it cannot jump on from under the branches before it. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 16)
+	public void aDeerGoesRoundABushUnderALowBranch(GameTestHelper helper) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean across = z >= 9 && z <= 16;
+				helper.setBlock(x, GRASS_Y, z, Blocks.GRASS_BLOCK);
+				if (across && x == 13) {
+					helper.setBlock(x, GRASS_Y + 1, z, Blocks.MOSS_BLOCK);
+				} else if (across && x >= 10 && x < 13) {
+					helper.setBlock(x, GRASS_Y + 3, z, Blocks.MOSS_BLOCK);
+				}
+			}
+		}
+		Grazer deer = helper.spawnWithNoFreeWill(Species.RED_DEER, new Vec3(6.5, GRASS_Y + 1, 12.5));
+		deer.manual();
+		Vec3 to = helper.absoluteVec(new Vec3(18.5, GRASS_Y + 1, 12.5));
+		helper.startSequence()
+				.thenIdle(5)
+				.thenExecute(() -> helper.assertTrue(
+						deer.getNavigation().moveTo(to.x, to.y, to.z, deer.speedModifier(3)), "no way"))
+				.thenWaitUntil(() -> helper.assertTrue(deer.distanceToSqr(to) < 4,
+						"not there: " + helper.relativeVec(deer.position())))
+				.thenSucceed();
 	}
 
 	private static void crawlsRound(GameTestHelper helper, boolean mirrored) {

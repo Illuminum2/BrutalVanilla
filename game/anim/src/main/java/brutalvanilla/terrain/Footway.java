@@ -45,7 +45,7 @@ public record Footway(double far, int y, int climbs, int drops, int highest, int
 				continue;
 			}
 			int next = standing(terrain, nextX, y, nextZ, gait);
-			if (next == NOWHERE) {
+			if (next == NOWHERE || next > y && !rises(terrain, x, y, z, next - y, gait.tall)) {
 				return new Footway(far * (i - 1) / steps, y, climbs, drops, highest, deepest,
 						stops(terrain, nextX, y, nextZ, gait));
 			}
@@ -58,6 +58,16 @@ public record Footway(double far, int y, int climbs, int drops, int highest, int
 			z = nextZ;
 		}
 		return new Footway(far, y, climbs, drops, highest, deepest, null);
+	}
+
+	/** Whether there is room over its head to go up so many blocks where it stands. */
+	private static boolean rises(Terrain terrain, int x, int y, int z, int up, int tall) {
+		for (int at = y + tall; at < y + tall + up; at++) {
+			if (terrain.at(x, at, z) != Stuff.OPEN) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** The height its feet stand at in a column, coming from {@code y} beside it: the highest it gets to, or {@link #NOWHERE}. */

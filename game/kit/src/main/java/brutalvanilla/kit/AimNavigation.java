@@ -12,6 +12,7 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
@@ -62,6 +63,12 @@ final class AimNavigation extends GroundPathNavigation {
 
 	AimNavigation(Mob mob, Level level) {
 		super(mob, level);
+	}
+
+	@Override
+	protected PathFinder createPathFinder(int maxVisitedNodes) {
+		nodeEvaluator = new HeadroomEvaluator();
+		return new PathFinder(nodeEvaluator, maxVisitedNodes);
 	}
 
 	/**

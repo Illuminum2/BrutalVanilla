@@ -44,6 +44,16 @@ class TerrainTest {
 	}
 
 	@Test
+	void aStepUpFromUnderALowBranchStopsIt() {
+		Land land = new Land((x, z) -> 0).set(5, 0, 0, Stuff.SOLID).set(4, 2, 0, Stuff.SOLID);
+		assertTrue(follow(land, 0, 10.5).arrives());
+		land.set(4, 1, 0, Stuff.SOLID);
+		Footway way = follow(land, 0, 10.5);
+		assertEquals(Stuff.SOLID, way.stop());
+		assertEquals(4, way.far(), 0.6);
+	}
+
+	@Test
 	void aLowBeamAtADropStopsIt() {
 		Land land = new Land((x, z) -> x < 5 ? 3 : 0).set(5, 3, 0, Stuff.SOLID).set(5, 4, 0, Stuff.SOLID);
 		assertFalse(follow(land, 3, 10.5).arrives());
