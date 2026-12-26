@@ -120,7 +120,8 @@ may be at most 5 seconds, because the game forgets the attacker then.
 It is answered as the plan's `hurt` says, but calls nobody: `distress` is
 sent only for another species. A hit that is itself such an answer is
 forgotten by the one it strikes (`AnimatedMob.hurtServer`), so an accident
-in a pride costs one blow back and no fight (`OwnKindGameTest`). Rut and
+in a pride costs one blow back and no fight (`OwnKindGameTest`). Once it has
+answered, the other is no threat to it any more, also without an `alert`. Rut and
 squabble are pastimes and hurt nobody.
 
 ## Death
