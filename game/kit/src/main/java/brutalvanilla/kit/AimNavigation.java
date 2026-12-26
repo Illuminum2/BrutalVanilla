@@ -45,7 +45,7 @@ final class AimNavigation extends GroundPathNavigation {
 	 * Places, the nearest first, that one search looks for a way to at once: enough for the edge of a pool where a wide
 	 * body has no room and for the water behind it. Provisional, for its cost.
 	 */
-	private static final int PLACES = 100;
+	static final int PLACES = 100;
 
 	/** Where it goes before the next node, and on which path; null with nothing between. */
 	private @Nullable Vec3 via;

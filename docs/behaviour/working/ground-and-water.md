@@ -24,6 +24,13 @@ so that place must have those 0.3 blocks to spare on all sides. It takes the nea
 `bank` block that holds it. With none it takes dry ground behind a `bank` block, as far inland as its body reaches from
 the water, then the nearest `bank` block of any size. With no `bank` in reach it swims on.
 
+A whole colony may look for places at the same moment, so a search for a place (to lie, to rest, a home, and a diver's
+open water to breathe in) goes nearest first, ends at the first good one and is spread over the ticks: about 300 blocks a
+tick and animal, a likely one counting for 20 (`PlaceSearch`, carried on by `PlaceSearches`; provisional). The animal goes
+on with what it does meanwhile and chooses as the search ends. With nothing in 16 blocks that takes up to two seconds.
+`PlaceCostGameTest` has thirty animals look at once and fails when one of them reads more than 2500 blocks in a tick;
+with `BV_COST=1` it also prints times.
+
 ## Running tires
 
 An animal on the ground has a strength that a run spends, as a bird has for

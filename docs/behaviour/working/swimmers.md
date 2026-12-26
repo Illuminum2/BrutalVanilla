@@ -81,7 +81,8 @@ It looks up to the surface beside what is over it, however far above that lies,
 and finds its way round an edge that hangs down. With no open water in reach it goes up
 through falling water that has air on top, such as a layer left in still water
 where the ground gave way; else it swims about and looks again, so it never waits
-where it cannot breathe (`SwimAirGameTest`).
+where it cannot breathe (`SwimAirGameTest`). The look round is spread over up to half a second
+([lying by the water](ground-and-water.md#lying-by-the-water)).
 With `surface = false` it is a fish: it
 swims at any depth with its whole body under water and needs no air. A meal it breaks off for that has fed it
 for its share. A feed whose clip has no loop (the orca's and the great
