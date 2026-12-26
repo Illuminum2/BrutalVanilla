@@ -9,6 +9,7 @@ import brutalvanilla.kit.ThreatStart.Facts;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.function.Predicate;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -180,6 +181,8 @@ public final class SwimThreats {
 	/** Whether it last sensed in its sleep. */
 	private boolean asleep;
 	private String reason = "calm";
+	/** Whether it is time to set out for a refuge from the hunter that is after it. */
+	private Predicate<AnimatedMob> leaves = hunter -> false;
 
 	/** @param threats tells what counts as a threat; {@code turns}: its head while it is awake */
 	SwimThreats(Plan plan, GroundPlan.@Nullable Young young, AnimatedMob mob, HitRecovery threats, Random random,
@@ -199,6 +202,10 @@ public final class SwimThreats {
 	private boolean spotted(Entity hunter) {
 		return response != null && alarmAbout == hunter.getId()
 				|| response != null && threat == hunter && (response != Response.ALERT || mob.looksAt(hunter));
+	}
+
+	void leavesWhen(Predicate<AnimatedMob> leaves) {
+		this.leaves = leaves;
 	}
 
 	Plan plan() {
@@ -350,6 +357,11 @@ public final class SwimThreats {
 		warned &= plan.warn != null && distance <= plan.warn.within();
 		Facts facts = facts();
 		Response next = plan.respond(facts, sinceSensed, alarm, response != null);
+		// The farther its refuge, the sooner it goes.
+		if (next == Response.ALERT && threat instanceof AnimatedMob hunter && hunter.getTarget() == mob
+				&& leaves.test(hunter)) {
+			next = Response.FLEE;
+		}
 		// A more specific reason to stand its ground than that its group runs keeps it there (the owner on #385).
 		boolean stays = next == Response.FLEE || plan.stands(facts) > ThreatStart.GROUP_STATE;
 		HerdEscape.Decision group = stays || plan.flee.group == null ? null

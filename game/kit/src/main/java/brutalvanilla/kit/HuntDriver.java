@@ -208,7 +208,7 @@ public final class HuntDriver {
 		mob.showHunt(other -> (phase == Phase.STALK || phase == Phase.POUNCE && !leaps()) && takes(other),
 				other -> (phase == Phase.POUNCE && leaps() || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
 				other -> !active() && takes(other), this::takes,
-				other -> Wading.beside(mob, other.position(), routine.takesIn()));
+				routine.takesIn());
 		// The crouch before its leap holds still too.
 		mob.showFreeze(other -> phase == Phase.STALK && (holdsStill() || !faces(other, SEES))
 				|| phase == Phase.POUNCE && !leaps() && !rushes());

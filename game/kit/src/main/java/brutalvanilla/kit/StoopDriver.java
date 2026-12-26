@@ -216,7 +216,7 @@ public final class StoopDriver {
 		this.random = random;
 		// Up on its circle it is no more than any bird up there; diving it is a threat to all it could take.
 		mob.showHunt(other -> false, other -> phase == Phase.DIVE && !killed && notices(other) && takes(other), other -> false,
-				other -> false, other -> true);
+				other -> false, null);
 		runIn = new RunIn(plan.height(), (Plan.LEAST + Plan.MOST) / 2, FACES);
 		hitTicks = AnimatedMob.ticks(mob.rig().clip(routine.hunt().finish()).marks().get(HIT));
 	}
