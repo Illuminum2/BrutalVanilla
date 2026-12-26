@@ -152,6 +152,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	/** Beside the {@link Surface} in its byte: it climbs at its fastest. */
 	private static final byte IN_HASTE = 64;
+	/** The bit of it for one that keeps its body {@link #setAlong along} a branch. */
+	private static final byte ALONG = (byte) 128;
 	/** What carries it off the ground, a {@link Surface#pack packed} surface. */
 	private static final EntityDataAccessor<Byte> DATA_SURFACE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
@@ -208,8 +210,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** The rigs with its gaits in the water and off the ground ({@link #movesBy}); null where it has none of its own. */
 	private @Nullable AnimRig waterRig;
 	private @Nullable AnimRig airRig;
-	/** Server: set by the {@link TreeClimb} that moves it. */
-	boolean climbsTrees;
+	/** Server: what moves it in a tree, null for one that does not climb. */
+	@Nullable TreeClimb treeClimb;
 	/** Server; null for an animal that does not tire on the ground. */
 	private final @Nullable Exertion exertion;
 	/** Server. */
@@ -253,7 +255,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable Predicate<LivingEntity> prey;
-	private @Nullable Predicate<LivingEntity> reached;
+	private @Nullable Set<String> takesIn;
 	private @Nullable RutDriver rut;
 	private FoodSignal.@Nullable Holder food;
 	/** Whom it left its last kill to, and which one that was. */
@@ -435,13 +437,19 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Both sides: what it holds on to with its paws, null on a floor, in water or in the air. */
 	public final @Nullable Surface surface() {
-		return Surface.unpack((byte) (entityData.get(DATA_SURFACE) & ~IN_HASTE));
+		return Surface.unpack((byte) (entityData.get(DATA_SURFACE) & ~(IN_HASTE | ALONG)));
 	}
 
 	/** @param speed blocks per second it climbs at, its ease or its fastest */
 	final void setSurface(@Nullable Surface surface, float speed) {
 		byte haste = surface != null && speed > offGround(0) ? IN_HASTE : 0;
 		entityData.set(DATA_SURFACE, (byte) (Surface.pack(surface) | haste));
+	}
+
+	/** Whether it stands along a narrow branch: its body keeps to its yaw, and only its head turns, as far as it can. */
+	final void setAlong(boolean along) {
+		byte packed = entityData.get(DATA_SURFACE);
+		entityData.set(DATA_SURFACE, (byte) (along ? packed | ALONG : packed & ~ALONG));
 	}
 
 	/**
@@ -833,7 +841,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	@Override
 	protected void tickHeadTurn(float yBodyRotT) {
 		Clip action = action();
-		if (action == null || !action.with().isEmpty()) {
+		if ((entityData.get(DATA_SURFACE) & ALONG) != 0) {
+			yBodyRot = getYRot();
+			yHeadRot = Mth.rotateIfNecessary(yHeadRot, yBodyRot, getMaxHeadYRot());
+		} else if (action == null || !action.with().isEmpty()) {
 			super.tickHeadTurn(yBodyRotT);
 		} else if (level().isClientSide() && getYRot() != yRotO) {
 			yBodyRot = getYRot();
@@ -1350,16 +1361,27 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * never on land, and that does not hunt it either. One that does not hunt by a drive of the kit may.
 	 */
 	boolean mayGetAt(LivingEntity other) {
-		return reached == null || getTarget() == other || reached.test(other);
+		return getTarget() == other || mayGetAt(other.position());
 	}
 
+	/** Server: whether it takes prey there or right beside there. One that does not hunt by a drive of the kit may. */
+	boolean mayGetAt(Vec3 at) {
+		return takesIn == null || Wading.beside(this, at, takesIn);
+	}
+
+	/** Server: whether it is a hunter that takes prey in this zone, as an otter does in the water. */
+	boolean takesIn(String zone) {
+		return takesIn != null && takesIn.contains(zone);
+	}
+
+	/** @param takesIn the zones it takes prey in, null for anywhere */
 	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm,
-			Predicate<LivingEntity> prey, Predicate<LivingEntity> reached) {
+			Predicate<LivingEntity> prey, @Nullable Set<String> takesIn) {
 		this.stalking = stalking;
 		this.charging = charging;
 		this.calm = calm;
 		this.prey = prey;
-		this.reached = reached;
+		this.takesIn = takesIn;
 	}
 
 	/** Server: whether {@code other} does not notice its stalk: it holds still, or creeps where {@code other} does not look. */
@@ -1625,9 +1647,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return null;
 	}
 
-	/** Server: whether it can climb a trunk. */
+	/** Server: whether it can climb a trunk and on into its crown. */
 	final boolean climbsTrees() {
-		return climbsTrees;
+		return treeClimb != null && !treeClimb.low();
 	}
 
 	/** Higher where its way leads up two blocks at once, as only one of the cliffs is sent. */

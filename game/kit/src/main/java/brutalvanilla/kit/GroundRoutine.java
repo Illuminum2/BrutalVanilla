@@ -2277,9 +2277,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	private void sense(double range) {
 		boolean down = headDown() || turns.down();
 		// Without an alert's memory, what it is answering stays in mind while in sight, whatever that does now. Not a player,
-		// who is a threat until trusted or offering food.
+		// who is a threat until trusted or offering food, nor its own kind, which counts only by a hit not answered yet.
 		LivingEntity held = response != null && response != Response.FLEE && plan.threats() != null
-				&& plan.threats().alert() == null && !(threat instanceof Player) ? threat : null;
+				&& plan.threats().alert() == null && threat != null && !(threat instanceof Player)
+				&& threat.getType() != mob.getType() ? threat : null;
 		LivingEntity nearest = null;
 		double best = range;
 		List<LivingEntity> around = mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range));
@@ -2562,7 +2563,8 @@ public final class GroundRoutine implements AnimalRoutine {
 				watched++;
 				String clip = threats.alert() == null ? null : threats.alert().clip();
 				if (target != null && !mob.isInWater() && action != null && action.name().equals(clip)
-						&& action.with().isEmpty() && Math.abs(turnTo(lookedAt(target))) > mob.getMaxHeadYRot()) {
+						&& action.with().isEmpty()
+						&& (footed() ? !faces : Math.abs(turnTo(lookedAt(target))) > mob.getMaxHeadYRot())) {
 					mob.release();	// gone round further than its head turns: out of the pose that holds its body, and round
 					break;
 				}
@@ -2866,6 +2868,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	private boolean turnBody(float off) {
+		if (footed()) {
+			return climb.faces(off);
+		}
 		Clip action = mob.action();
 		if (action == null || !action.with().isEmpty()) {
 			float turn = Mth.clamp(off, -TURN, TURN);
@@ -2874,6 +2879,11 @@ public final class GroundRoutine implements AnimalRoutine {
 			off -= turn;
 		}
 		return Math.abs(off) <= FACING;
+	}
+
+	/** Whether it stands along a narrow branch, where its head alone turns to the target. */
+	private boolean footed() {
+		return climb != null && climb.footed();
 	}
 
 	/** Degrees its body is turned away from the target, positive clockwise from above. */

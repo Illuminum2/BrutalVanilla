@@ -38,8 +38,15 @@ public final class ClimbGameTest {
 	/** The grass, the lowest log over it and the trunk's column. */
 	private static final int GRASS = 1, FOOT = 2, TRUNK = 12;
 	private static final int LOGS = 4;
+	/** Blocks an animal may read in one tick. */
+	private static final int MOST_READS = 2500;
+	/** The logs of a {@link #fork}. */
+	private static final int LOW = 3;
 	/** Over the leaves on the {@link #branch}. */
 	private static final int ON_BRANCH = FOOT + 6;
+	/** Ticks an animal has to turn along the branch it got onto, and blocks of its muzzle and rump that may stick out. */
+	private static final int SETTLES = 40;
+	private static final double ENDS = 0.3;
 	/** The bear's length on its card, in blocks. */
 	private static final double BEAR_LENGTH = 2.1;
 	/** The widest an edge may be off the underside that slides over it, in body lengths: 0.08 blocks for the bear. */
@@ -591,6 +598,65 @@ public final class ClimbGameTest {
 		aCatFleesUpATree(helper, Species.OCELOT, LabAnimal.YOUNG);
 	}
 
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theLynxFleesUpATreeAndComesDown(GameTestHelper helper) {
+		aCatFleesUpATree(helper, Species.EURASIAN_LYNX, LabAnimal.MAIN);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void aYoungLynxFleesUpATreeAndComesDown(GameTestHelper helper) {
+		aCatFleesUpATree(helper, Species.EURASIAN_LYNX, LabAnimal.YOUNG);
+	}
+
+	/** The young of the heavy cats still get into any crown. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void aLionCubFleesUpATreeAndComesDown(GameTestHelper helper) {
+		aCatFleesUpATree(helper, Species.LION, LabAnimal.YOUNG);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void aTigerCubFleesUpATreeAndComesDown(GameTestHelper helper) {
+		aCatFleesUpATree(helper, Species.TIGER, LabAnimal.YOUNG);
+	}
+
+	/** Grown they are too heavy for it: from something heavier they get onto low wood, and come down once it is gone. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theLionFleesOntoLowWood(GameTestHelper helper) {
+		aHeavyCatFleesOntoLowWood(helper, Species.LION);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theTigerFleesOntoLowWood(GameTestHelper helper) {
+		aHeavyCatFleesOntoLowWood(helper, Species.TIGER);
+	}
+
+	private static void aHeavyCatFleesOntoLowWood(GameTestHelper helper, EntityType<? extends LabAnimal> type) {
+		fork(helper);
+		LabAnimal cat = helper.spawn(type, new Vec3(TRUNK + 5.5, FOOT, TRUNK + 0.5));
+		cat.automatic("morning");
+		LabAnimal bear = helper.spawnWithNoFreeWill(Species.POLAR_BEAR, new Vec3(TRUNK + 11.5, FOOT, TRUNK + 0.5));
+		bear.manual();
+		double fork = helper.absoluteVec(new Vec3(0, FOOT + LOW, 0)).y;
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> seen.add(cat.behaviour() + ": " + cat.reason()));
+		Set<String> along = standsAlongTheBranch(helper, cat);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cat.gait().equals("scramble") && cat.isNoGravity(),
+						"does not scramble up: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(cat.getY() == fork && !cat.isNoGravity(), "not on the wood: " + seen))
+				// Near enough for either to warn it.
+				.thenExecute(() -> bear.setPos(helper.absoluteVec(new Vec3(TRUNK + 5.5, FOOT, TRUNK + 0.5))))
+				.thenExecuteFor(300, () -> helper.assertTrue(cat.getY() == fork, "does not stay there: " + seen))
+				.thenExecute(() -> {
+					helper.assertTrue(along.contains("warn"), "does not warn up there: " + along);
+					bear.discard();
+					cat.automatic("morning");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(along.contains("idle"), "does not idle up there: " + along))
+				.thenWaitUntil(() -> isDown(helper, cat, seen))
+				.thenSucceed();
+	}
+
 	private static void aCatFleesUpATree(GameTestHelper helper, EntityType<? extends LabAnimal> type, String form) {
 		tree(helper);
 		LabAnimal cat = helper.spawn(type, new Vec3(TRUNK + 5.5, FOOT, TRUNK + 0.5));
@@ -982,6 +1048,109 @@ public final class ClimbGameTest {
 		sleepsInTheTree(helper, Species.OCELOT, "tired", 0);
 	}
 
+	/** The lynx does so now and then. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void theLynxRestsUpInItsTreeNowAndThen(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal lynx = tiredWithAClimbDue(helper, Species.EURASIAN_LYNX);
+		helper.succeedWhen(() -> helper.assertTrue(holds(lynx, "sleep") && onLeaves(helper, lynx),
+				"does not sleep up there: " + lynx.behaviour() + ", " + lynx.reason()));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theLionRestsOnLowWoodNowAndThen(GameTestHelper helper) {
+		fork(helper);
+		LabAnimal lion = tiredWithAClimbDue(helper, Species.LION);
+		Set<String> along = standsAlongTheBranch(helper, lion);
+		helper.succeedWhen(() -> helper.assertTrue(holds(lion, "sleep") && along.contains("sleep"),
+				"does not sleep up there: " + lion.behaviour() + ", " + lion.reason()));
+	}
+
+	/** Where the branch only goes to one side of the trunk, it stands a block out on it. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theLionRestsOutOnABranchToOneSide(GameTestHelper helper) {
+		fork(helper);
+		for (int out = 1; out < 4; out++) {
+			helper.setBlock(TRUNK, FOOT + LOW - 1, TRUNK - out, Blocks.AIR);
+		}
+		LabAnimal lion = tiredWithAClimbDue(helper, Species.LION);
+		Set<String> along = standsAlongTheBranch(helper, lion);
+		helper.succeedWhen(() -> helper.assertTrue(holds(lion, "sleep") && along.contains("sleep"),
+				"does not sleep up there: " + lion.behaviour() + ", " + lion.reason()));
+	}
+
+	/** So does the bear, which climbs higher too. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theBearStandsAlongABranch(GameTestHelper helper) {
+		fork(helper);
+		LabAnimal bear = helper.spawn(Species.BEAR, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		bear.automatic("idle");
+		bear.drives(0, 0, true);
+		Set<String> along = standsAlongTheBranch(helper, bear);
+		helper.succeedWhen(() -> helper.assertTrue(along.contains("idle"),
+				"does not idle up there: " + bear.behaviour() + ", " + bear.reason()));
+	}
+
+	/**
+	 * From {@link #SETTLES} ticks after it is up on the {@link #fork} until it goes on, both ends of its body are over the
+	 * wood, on the middle of it. All it does there meanwhile.
+	 */
+	private static Set<String> standsAlongTheBranch(GameTestHelper helper, LabAnimal animal) {
+		double fork = helper.absoluteVec(new Vec3(0, FOOT + LOW, 0)).y;
+		double middle = helper.absoluteVec(new Vec3(TRUNK + 0.5, 0, 0)).x;
+		var does = new LinkedHashSet<String>();
+		int[] stands = {0};
+		helper.onEachTick(() -> {
+			boolean up = animal.getY() == fork && !animal.isNoGravity();
+			stands[0] = up && (stands[0] < SETTLES || !animal.behaviour().equals("climb")) ? stands[0] + 1 : 0;
+			if (stands[0] <= SETTLES) {
+				return;
+			}
+			does.add(animal.behaviour());
+			Vec3 half = Vec3.directionFromRotation(0, animal.yBodyRot).scale(animal.bodyLength() / 2 - ENDS);
+			for (Vec3 end : List.of(animal.position().add(half), animal.position().subtract(half))) {
+				helper.assertTrue(helper.getLevel().getBlockState(BlockPos.containing(end).below()).is(Blocks.OAK_LOG),
+						"an end over the air at " + end + ", turned " + animal.yBodyRot + ": " + animal.behaviour());
+			}
+			helper.assertTrue(Math.abs(animal.getX() - middle) < 0.1, "at the edge: " + animal.position());
+		});
+		return does;
+	}
+
+	/** A wood of trunks too high for it: a tired lion looks at them all, cheaply, and sleeps on the ground. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32, skyAccess = true)
+	public void theLionLeavesTallTreesAlone(GameTestHelper helper) {
+		Walls.open(helper);
+		ground(helper);
+		for (int x = 0; x < PAD_SIZE; x += 4) {
+			for (int z = 0; z < PAD_SIZE; z += 4) {
+				for (int y = 0; y < 8; y++) {
+					helper.setBlock(x, FOOT + y, z, Blocks.OAK_LOG);
+				}
+			}
+		}
+		LabAnimal lion = helper.spawn(Species.LION, new Vec3(TRUNK + 2.5, FOOT, TRUNK + 2.5));
+		lion.automatic("idle");
+		lion.drives(0, 0.9, true);
+		TickCost cost = TickCost.watch(lion);
+		helper.onEachTick(() -> helper.assertFalse(lion.isNoGravity(), "climbs: " + lion.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(holds(lion, "sleep"),
+						"does not sleep: " + lion.behaviour() + ", " + lion.reason()))
+				.thenExecute(() -> {
+					TickCost.forget(List.of(lion));
+					helper.assertTrue(cost.mostReads <= MOST_READS, "read " + cost.mostReads + " blocks in one tick");
+				})
+				.thenSucceed();
+	}
+
+	private static LabAnimal tiredWithAClimbDue(GameTestHelper helper, EntityType<? extends LabAnimal> type) {
+		LabAnimal animal = helper.spawn(type, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		animal.automatic("idle");
+		animal.drives(0, 0.9, true);
+		return animal;
+	}
+
 	private static void sleepsInTheTree(GameTestHelper helper, EntityType<? extends LabAnimal> type, String setting,
 			double hunger) {
 		tree(helper);
@@ -1061,6 +1230,16 @@ public final class ClimbGameTest {
 	public void theOcelotClimbsAtItsEase(GameTestHelper helper) {
 		LabAnimal ocelot = helper.spawn(Species.OCELOT, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
 		climbsAt(helper, ocelot, "tired", "climb", 1.4);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void theLionClimbsSlowly(GameTestHelper helper) {
+		LabAnimal lion = helper.spawn(Species.LION, new Vec3(TRUNK + 4.5, FOOT, TRUNK + 0.5));
+		ground(helper);
+		trunk(helper, LOW + 1);
+		lion.automatic("idle");
+		lion.drives(0, 0.9, true);
+		climbsAt(helper, lion, "climb", 0.8);
 	}
 
 	/** From danger the young bear bends over the top as fast as it scrambles up. */
@@ -1161,6 +1340,10 @@ public final class ClimbGameTest {
 		ground(helper);
 		trunk(helper, 8);
 		animal.automatic(setting);
+		climbsAt(helper, animal, gait, speed);
+	}
+
+	private static void climbsAt(GameTestHelper helper, LabAnimal animal, String gait, double speed) {
 		var heights = new ArrayList<Double>();
 		helper.onEachTick(() -> {
 			// On any side: one in danger may climb the side away from it.
@@ -1170,7 +1353,8 @@ public final class ClimbGameTest {
 		});
 		helper.succeedWhen(() -> {
 			helper.assertTrue(heights.size() > 25, "does not " + gait + ": " + animal.gait() + ", " + animal.reason());
-			double climbed = (heights.get(25) - heights.get(15)) * 2;
+			// The first block also goes in to the bark, so it rises slower there.
+			double climbed = (heights.getLast() - heights.get(heights.size() - 11)) * 2;
 			helper.assertTrue(Math.abs(climbed - speed) < 0.05, "climbs " + climbed + " blocks a second");
 		});
 	}
@@ -1271,6 +1455,16 @@ public final class ClimbGameTest {
 	private static void trunk(GameTestHelper helper, int height) {
 		for (int y = 0; y < height; y++) {
 			helper.setBlock(TRUNK, FOOT + y, TRUNK, Blocks.OAK_LOG);
+		}
+	}
+
+	/** A low trunk that ends in a level branch to either side. */
+	private static void fork(GameTestHelper helper) {
+		ground(helper);
+		trunk(helper, LOW);
+		for (int out = 1; out < 4; out++) {
+			helper.setBlock(TRUNK, FOOT + LOW - 1, TRUNK + out, Blocks.OAK_LOG);
+			helper.setBlock(TRUNK, FOOT + LOW - 1, TRUNK - out, Blocks.OAK_LOG);
 		}
 	}
 

@@ -816,10 +816,10 @@ def catches(a, b, d, zone, vocab):
         return False
     if how == "ambush":
         return mine >= 0.5 * theirs
-    if "air" in b.zones - b.escape and "air" not in a.zones:
+    if "air" in b.zones - b.escape and "air" not in a.zones - a.escape:
         return False                      # a flier takes off from a hunter that runs it down
     # Steep rock is walked: there the ground itself decides who gets away.
-    refuge = (b.zones & REFUGE_ZONES) - {"cliff"} - b.escape - a.zones
+    refuge = (b.zones & REFUGE_ZONES) - {"cliff"} - b.escape - (a.zones - a.escape)
     need = {"rush": 0.8, "pursuit": 1.0}[how]
     return mine >= (1.5 if refuge else need) * theirs
 
@@ -851,7 +851,7 @@ def take(a, b, vocab, archetypes):
         if any(matches(s, b, archetypes) for s in d.get("prefers", [])):
             appeal = min(1.0, appeal * 1.5)
         # a short escape flight costs a chasing hunter one grade; an ambush is over before it
-        worse = d["how"] in ("rush", "pursuit") and bool(b.escape - a.zones)
+        worse = d["how"] in ("rush", "pursuit") and bool(b.escape - (a.zones - a.escape))
         found = (caught, appeal, (d["how"], caught, sorted(reach), grade(appeal, worse)))
         if best is None or found[:2] > best[:2]:
             best = found

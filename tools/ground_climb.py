@@ -63,8 +63,9 @@ def compile_ground_climb(plan, vocab, behaviours):
     gait, ground = climb["move"].get("gait"), moves.get("ground", {})
     walks = [b["move"]["gait"] for b in behaviours.values() if b.get("template") == "wander"
              and ground.get(b["move"]["gait"], 0) > 0]
-    waits = [f"{name}.{key}" for key in sorted(climb.keys() - {"template", "starts", "move", "to"})]
+    waits = [f"{name}.{key}" for key in sorted(climb.keys() - {"template", "starts", "move", "to", "height"})]
     waits += [f"{name}.{key}" for key, ok in (("to", climb.get("to", TREE) == TREE),
+                                              ("height", isinstance(climb.get("height", 0), int)),
                                               ("move.gait", moves.get("climb", {}).get(gait, 0) > 0 and walks)) if not ok]
     if waits:
         return None, behaviours, waits
@@ -91,5 +92,6 @@ def compile_ground_climb(plan, vocab, behaviours):
     if wander:
         blocks = rest.pop(wander).get("range", vocab.templates["wander"]["numbers"]["range"])
         crown = f", new GroundClimb.About({json.dumps(wander)}, {blocks})"
+    height = f".upTo({climb['height']})" if "height" in climb else ""
     return (f"new GroundClimb.Plan({json.dumps(name)}, {json.dumps(gait)}, {moves['climb'][gait]}F, "
-            f"{max(ground.values())}F, {ground[walks[0]]}F, List.of({', '.join(starts)}), {stay}{crown})"), rest, deferred
+            f"{max(ground.values())}F, {ground[walks[0]]}F, List.of({', '.join(starts)}), {stay}{crown}){height}"), rest, deferred

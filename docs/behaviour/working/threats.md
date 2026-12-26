@@ -268,6 +268,14 @@ refuge drives it out, and that flight goes to no refuge. With none in
 reach it runs away as above and looks again every second. In the lab it
 stays visible on the mark.
 
+**From a hunter in the water.** An animal knows the zones that a hunter of the kit takes prey in (its diet's `where`). The
+water is no refuge from one that takes prey there: the frog runs on from an otter, or swims to the nearest land. A
+swimmer that walks (`flee.run` over 0) gets ashore from one that takes nothing on land, as the seal does from the orca
+(`Shore`). It looks along 16 bearings over at most 24 blocks of water for a bank no more than a block high, and goes 4
+blocks up it, out of reach from the water: to the nearest it reaches before the hunter, else to that where the hunter is
+the least ahead. While it only watches a hunter that is after it, it sets out once its lead to that shore is down to half
+a second, so the sooner the farther the shore is. It stays there until its flight ends. With no such shore it flees through the water as before.
+
 **Water as a refuge** (capybara, beaver, hippo, frog) is open to view, so there it does not hide (`OpenWater`). It swims on
 until it is 12 blocks from its danger with 3 blocks of water on every side, as far as the water allows, then turns to
 watch it and paddles a block or so every 2 to 6 s: back towards the danger once it is well clear of it, else, or where

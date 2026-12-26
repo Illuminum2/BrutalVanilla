@@ -264,4 +264,5 @@ slice = "climbing"
 does = "Climbs a trunk or rock to rest, feed or escape"
 state = "moving"
 slots.move = { takes = ["gait"], required = true, means = "The climbing gait" }
+numbers = { height = 64 }             # the most blocks up a grown one gets, and then only onto wood
 names = { to = "place" }
