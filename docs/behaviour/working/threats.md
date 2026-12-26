@@ -197,7 +197,9 @@ the alert does. Neither ends the flight while one that is after it comes on
 (3 blocks a second or more towards it, within `distance`) or did in the last
 2 seconds: it runs on from the nearest of those without a halt, also where it
 fled another of the pack. Once it is spent (`Exertion`), distance and time
-end it all the same. Deferred on foot are a flight to a tree by an animal
+end it all the same. Nothing else limits a flight before one that comes on: animals give up a hunt by its time and
+length, and every animal with a run tires, so only a player who keeps after one that does not could go on for ever. The
+flight would start anew at once if it ended then. Deferred on foot are a flight to a tree by an animal
 that does not climb, an `arrive` action without a refuge, and a start by any `signal` but `alarm`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is
@@ -274,7 +276,9 @@ swimmer that walks (`flee.run` over 0) gets ashore from one that takes nothing o
 (`Shore`). It looks along 16 bearings over at most 24 blocks of water for a bank no more than a block high, and goes 4
 blocks up it, out of reach from the water: to the nearest it reaches before the hunter, else to that where the hunter is
 the least ahead. While it only watches a hunter that is after it, it sets out once its lead to that shore is down to half
-a second, so the sooner the farther the shore is. It stays there until its flight ends. With no such shore it flees through the water as before.
+a second, so the sooner the farther the shore is. It stays there until its flight ends, or until
+something else that gets at it there comes near or it is hit: then it flees that, farther up the land
+from a hunter of the water. With no such shore it flees through the water as before.
 
 **Water as a refuge** (capybara, beaver, hippo, frog) is open to view, so there it does not hide (`OpenWater`). It swims on
 until it is 12 blocks from its danger with 3 blocks of water on every side, as far as the water allows, then turns to

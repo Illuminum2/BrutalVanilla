@@ -32,7 +32,10 @@ import org.jspecify.annotations.Nullable;
  * {@link #carcasses}, as the agreement on #450 has it.
  */
 public final class Marks implements GroundSite {
-	public static final Marks SITE = new Marks();
+	/** The lab's pad and plateaus. */
+	public static final Marks SITE = new Marks(0, 0);
+	/** The same marks on ground with slopes, strolled on and searched as AOA has its animals do. */
+	static final Marks HILLS = new Marks(3, 200);
 	/** By source (style/sources.toml) or place (style/places.toml). */
 	static final Map<String, Block> BLOCKS = Map.ofEntries(Map.entry("browse", Blocks.CARPET.green()),
 			Map.entry("fruit", Blocks.CARPET.red()),
@@ -61,7 +64,21 @@ public final class Marks implements GroundSite {
 	private static final Map<String, String> PLACES = Map.of("ledge", "cliff", "cover", "ground", "burrow", "burrow",
 			"den", "burrow", "roost", "perch", "bank", "ground", "tree", "ground");
 
-	private Marks() {
+	private final int strollHeight, searchPause;
+
+	private Marks(int strollHeight, int searchPause) {
+		this.strollHeight = strollHeight;
+		this.searchPause = searchPause;
+	}
+
+	@Override
+	public int strollHeight() {
+		return strollHeight;
+	}
+
+	@Override
+	public int searchPause() {
+		return searchPause;
 	}
 
 	@Override

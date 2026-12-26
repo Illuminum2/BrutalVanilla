@@ -410,6 +410,43 @@ public final class ClimbGameTest {
 				"does not hang: " + sloth.behaviour() + ", " + sloth.reason() + " at " + helper.relativeVec(sloth.position())));
 	}
 
+	/**
+	 * On a wide closed crown the only way down is far off, along a trunk two logs thick: it looks for it over several
+	 * thinks, none of them dear, goes to hang there and comes back up.
+	 */
+	@GameTest(structure = PAD, maxTicks = 8000, padding = 48)
+	public void theSlothLooksOverAWideCrownInTurns(GameTestHelper helper) {
+		Walls.open(helper);
+		ground(helper);
+		int under = FOOT + 6, top = under + 3, reach = 20;
+		for (int dx = -reach; dx <= reach; dx++) {
+			for (int dz = -reach; dz <= reach; dz++) {
+				boolean trunk = (dx == 8 || dx == 9) && (dz == 8 || dz == 9);
+				for (int y = trunk ? FOOT : under; y < top; y++) {
+					helper.setBlock(TRUNK + dx, y, TRUNK + dz, trunk && y < top - 1 ? Blocks.OAK_LOG.defaultBlockState()
+							: Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+				}
+			}
+		}
+		LabAnimal sloth = helper.spawn(Species.BROWN_THROATED_SLOTH, new Vec3(TRUNK + 0.5, top, TRUNK + 0.5));
+		sloth.automatic("morning");
+		TickCost cost = TickCost.watch(sloth);
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> seen.add(sloth.behaviour() + ": " + sloth.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(holds(sloth, "hang"), "does not hang: " + seen))
+				.thenExecute(() -> helper.assertTrue(cost.mostReads <= MOST_READS,
+						"read " + cost.mostReads + " blocks in one tick on its way down"))
+				.thenWaitUntil(() -> helper.assertTrue(onLeaves(helper, sloth) && !sloth.isNoGravity(), "not back up: " + seen))
+				.thenExecute(() -> {
+					TickCost.forget(List.of(sloth));
+					helper.assertTrue(cost.mostReads <= MOST_READS, "read " + cost.mostReads + " blocks in one tick");
+					helper.assertTrue(seen.stream().anyMatch(did -> did.contains("looks for a branch")),
+							"found it at the first look, which proves nothing: " + seen);
+				})
+				.thenSucceed();
+	}
+
 	/** Up its trunk, over the corner to the underside of a branch and round its edge up onto the leaves. */
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
 	public void theSlothClimbsRoundTheCornersOfABranch(GameTestHelper helper) {

@@ -137,6 +137,29 @@ public final class LakeShoreGameTest {
 				.thenSucceed();
 	}
 
+	/** What it gave up on the dry bank it does not wait for, and leaves alone for its 30 s, though right beside it. */
+	@GameTest(structure = PAD, maxTicks = 140 * SECOND, padding = 32)
+	public void aPolarBearLeavesTheSealItGaveUpOnTheBank(GameTestHelper helper) {
+		lake(helper);
+		LabAnimal seal = helper.spawnWithNoFreeWill(Species.GREY_SEAL, new Vec3(SHORE - 1.5, TOP + 1, 12.5));
+		seal.manual();
+		LabAnimal bear = helper.spawn(Species.POLAR_BEAR, new Vec3(3.5, TOP + 1, 12.5));
+		bear.automatic("day");
+		Vec3 bank = seal.position();
+		helper.onEachTick(() -> {
+			bear.drives(0.9, 0, false);
+			// It outlives every bite and stays where it is, so the hunt runs out of time beside it.
+			seal.setHealth(seal.getMaxHealth());
+			seal.setPos(bank);
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bear.behaviour().equals("hunt"), state(bear)))
+				.thenWaitUntil(() -> helper.assertFalse(bear.behaviour().equals("hunt"), "never gives up: " + state(bear)))
+				.thenExecuteFor(28 * SECOND, () -> helper.assertFalse(bear.behaviour().equals("hunt")
+						|| bear.reason().startsWith("waits at the edge"), "after it again: " + state(bear)))
+				.thenSucceed();
+	}
+
 	/** A deer bitten on the bank does not get off: the crocodile's jaws hold it, bite by bite, until it is dead. */
 	@GameTest(structure = PAD, maxTicks = 60 * SECOND, padding = 32)
 	public void aCrocodileHoldsWhatItBitOnTheBank(GameTestHelper helper) {

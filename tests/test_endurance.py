@@ -18,9 +18,9 @@ def plan(kinds=("mammal",), how=None, mass=100, own=None, moves=None):
 
 class EnduranceTests(unittest.TestCase):
     def test_a_pursuer_tires_before_its_prey_and_then_keeps_more_of_its_speed(self):
-        _, sprint, spent = endurance.endurance(plan(how="ambush"), VOCAB)
-        _, prey, held = endurance.endurance(plan(("mammal", "hoofed")), VOCAB)
-        _, hunt, long = endurance.endurance(plan(how="pursuit"), VOCAB)
+        _, sprint, spent, _ = endurance.endurance(plan(how="ambush"), VOCAB)
+        _, prey, held, _ = endurance.endurance(plan(("mammal", "hoofed")), VOCAB)
+        _, hunt, long, _ = endurance.endurance(plan(how="pursuit"), VOCAB)
         self.assertTrue(sprint < hunt < prey and spent < held < long)
 
     def test_a_heavier_one_lasts_longer(self):
@@ -28,7 +28,8 @@ class EnduranceTests(unittest.TestCase):
         self.assertEqual(bursts, sorted(set(bursts)))
 
     def test_its_own_figures_go_first(self):
-        self.assertEqual(endurance.endurance(plan(own={"burst": 40}), VOCAB)[1:], (40, VOCAB.profile["endurance"]["other"]["stamina"]))
+        self.assertEqual(endurance.endurance(plan(own={"burst": 40, "drop": 6}), VOCAB)[1:],
+                         (40, VOCAB.profile["endurance"]["other"]["stamina"], 6))
 
     def test_one_that_does_not_run_does_not_tire(self):
         self.assertEqual(endurance.java(plan(moves={"swim": {"swim": 2}}), VOCAB), "")

@@ -2967,6 +2967,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		reason = "idle in its tree";
 		climb.about();
+		if (climb.searching()) {
+			nextWalk = 0;
+		}
 		return true;
 	}
 

@@ -177,6 +177,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	public static final double GROUND_SPEED = 20.0 * 0.98 / (1.0 - 0.6 * 0.91);
 	/** An animal that falls further than this unhurt need not brake before any slope. */
 	private static final int DEEP_FALL = 8;
+	/** What the air leaves of a speed forward in a tick. */
+	private static final double AIR_KEEPS = 0.91;
 	/** Closer than this, a move has arrived. */
 	static final double ARRIVED = 0.2;
 	private static final String TAG_HELD_ACTION = "HeldAction";
@@ -689,7 +691,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** That speed of the move control, or the most of it at which the ground before it lets it down unhurt ({@link Downhill}). */
 	private double landing(double speed) {
 		Vec3 way = getDeltaMovement().horizontal();
-		int fall = (int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
+		int fall = Math.max((int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE), drop());
 		if (!(level() instanceof ServerLevel here) || !onGround() || fall > DEEP_FALL || way.lengthSqr() < Mth.EPSILON) {
 			return speed;
 		}
@@ -1374,6 +1376,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return takesIn != null && takesIn.contains(zone);
 	}
 
+	/** Server: whether it is a hunter that takes nothing on land, as an orca. */
+	boolean staysOffLand() {
+		return takesIn != null && !takesIn.contains(GroundSite.GROUND);
+	}
+
 	/** @param takesIn the zones it takes prey in, null for anywhere */
 	void showHunt(Predicate<LivingEntity> stalking, Predicate<LivingEntity> charging, Predicate<LivingEntity> calm,
 			Predicate<LivingEntity> prey, @Nullable Set<String> takesIn) {
@@ -1665,6 +1672,24 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 */
 	protected boolean sureFooted() {
 		return false;
+	}
+
+	/** Blocks it drops in its run unhurt and at its pace by its plan ({@link Endurance#drop}), 0 for most. */
+	private int drop() {
+		return shape.endurance() == null ? 0 : shape.endurance().drop();
+	}
+
+	@Override
+	protected int calculateFallDamage(double fallDistance, float damageModifier) {
+		double deeper = Math.max(0, drop() - getAttributeValue(Attributes.SAFE_FALL_DISTANCE));
+		return super.calculateFallDamage(fallDistance - deeper, damageModifier);
+	}
+
+	/** One that bounds down slopes keeps its pace from step to step; any other loses some of it to the air. */
+	@Override
+	protected float getFlyingSpeed() {
+		return drop() > 0 && getDeltaMovement().y < 0 && runs()
+				? (float) ((1 - AIR_KEEPS) * GROUND_SPEED / TICKS_PER_SECOND * getSpeed()) : super.getFlyingSpeed();
 	}
 
 	/** Server: how its plan says it defends itself in the form it has ({@code defence}); empty where that is not known. */

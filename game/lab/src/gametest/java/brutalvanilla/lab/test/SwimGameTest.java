@@ -39,6 +39,8 @@ public final class SwimGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
 	private static final int FLOOR_Y = 1;
+	/** A range whose blocks take a search seconds, and ticks within which a flight over land is under way. */
+	private static final int FAR = 32, SETS_OUT = 8;
 	private static final int SECOND = 20;
 	/** The pool: 11 by 11 blocks in the middle of the pad, 3 deep, with grass round it. */
 	private static final int POOL_FROM = 7, POOL_TO = 17, POOL_DEPTH = 3;
@@ -431,6 +433,25 @@ public final class SwimGameTest {
 						"came no farther from the wolf: " + swimmer.trace))
 				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.zone().equals("water"),
 						"did not turn to the water: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** It does not stand while it looks for water: on land with none, the search takes seconds. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 32)
+	public void runsWhileItLooksForWater(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, new Vec3(2.5, FLOOR_Y + 1.0, 2.5), GroundSite.GRASS, 0, 0, LabAnimal.DAY,
+				new SwimRoutine(ROUTINE.stayIn(), FAR, ROUTINE.feed(), ROUTINE.rest()), threats(8));
+		for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, PAD_SIZE - 1, FLOOR_Y, PAD_SIZE - 1)) {
+			helper.setBlock(pos, Blocks.DIRT);
+		}
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(0.5, FLOOR_Y + 1.0, 0.5));
+		Vec3 start = swimmer.mob.position();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("flee"),
+						"never flees: " + swimmer.trace))
+				.thenIdle(SETS_OUT)
+				.thenExecute(() -> helper.assertTrue(horizontal(swimmer.mob.position(), start) > 0.2,
+						"stands " + SETS_OUT + " ticks: " + horizontal(swimmer.mob.position(), start) + ", " + swimmer.trace))
 				.thenSucceed();
 	}
 

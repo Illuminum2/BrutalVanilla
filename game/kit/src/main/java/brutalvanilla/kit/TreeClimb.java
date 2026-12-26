@@ -53,6 +53,8 @@ final class TreeClimb {
 	private static final int RING = 16;
 	/** Blocks its searches read in one tick before they stop where they are: it bounds their cost. */
 	private static final int READS = 1800;
+	/** Ticks after which a search along the tree that had to stop is not carried on any more. */
+	private static final int LAPSES = 20;
 	/** Blocks wide up to which a trunk of one log hides an animal: half of it. */
 	private static final double SLIM = 0.5;
 	/** Ticks a client sees it move later than its surface change, so that it is round a corner as its drawn turn ends. */
@@ -115,6 +117,28 @@ final class TreeClimb {
 	private record Step(Place from, List<Place> stops) {
 	}
 
+	/** A search along the tree for {@code what} from one place, which goes on where it stopped. */
+	private static final class Search {
+		private final Object what;
+		private final Place start;
+		private final Map<Place, Step> cameFrom = new HashMap<>();
+		private final Deque<Place> open = new ArrayDeque<>();
+		/** When it last had to stop. */
+		private int last;
+
+		private Search(Object what, Place start, int now) {
+			this.what = what;
+			this.start = start;
+			last = now;
+			cameFrom.put(start, new Step(start, List.of()));
+			open.add(start);
+		}
+
+		private boolean done() {
+			return open.isEmpty() || cameFrom.size() >= HOLDS;
+		}
+	}
+
 	private final AnimatedMob mob;
 	private float speed;
 	/** How many blocks over the foot of a trunk a grown one gets, as in {@link GroundClimb.Plan}. */
@@ -126,6 +150,10 @@ final class TreeClimb {
 	/** The blocks it has read in the tick {@code seenAt}. */
 	private final Long2ObjectOpenHashMap<BlockState> seen = new Long2ObjectOpenHashMap<>();
 	private int seenAt = -1;
+	/** The search along the tree that found nothing yet, or nothing at all; null with none. */
+	private @Nullable Search search;
+	/** The tick its last look had to stop in before it knew, -1 if it did not, see {@link #searching}. */
+	private int stopped = -1;
 	/** On its way along a floor or hopping to the next, on its own feet. */
 	private boolean level;
 	private @Nullable Hop hop;
@@ -667,7 +695,7 @@ final class TreeClimb {
 	 * blocks across of {@code home}. Only an empty one when it is at such a place, none with no such place.
 	 */
 	List<List<Place>> toBranches(BlockPos home, double range) {
-		return along(at -> at.side == Direction.UP && underBranch(at.feet), BRANCHES,
+		return along(List.of(home, range), at -> at.side == Direction.UP && underBranch(at.feet), BRANCHES,
 				at -> Math.hypot(at.feet.getX() - home.getX(), at.feet.getZ() - home.getZ()) <= range);
 	}
 
@@ -676,13 +704,22 @@ final class TreeClimb {
 	 * every side, else the shortest through free blocks and leaves. One too heavy for the crown only goes up its trunk.
 	 */
 	@Nullable List<Place> toFloor() {
+		stopped = -1;
 		if (low()) {
 			return up(mob.blockPosition());
 		}
 		if (!mob.position().equals(place(Place.at(feet()))) || !floor(feet())) {
-			List<List<Place>> ways = along(at -> at.side == null && inTree(at.feet) && floor(at.feet), 1, at -> true);
+			List<List<Place>> ways = along("floor", at -> at.side == null && inTree(at.feet) && floor(at.feet), 1,
+					at -> true);
 			if (!ways.isEmpty()) {
 				return ways.getFirst();
+			}
+			// The way through the leaves has a tick to itself.
+			if (spent()) {
+				stopped = mob.tickCount;
+			}
+			if (searching()) {
+				return null;
 			}
 		}
 		return round(at -> inTree(at) && floor(at));
@@ -693,8 +730,20 @@ final class TreeClimb {
 		return round(at -> !inTree(at) && floor(at));
 	}
 
-	/** The ways along the tree to the nearest places that are {@code there}, so many at most, over places {@code within}. */
-	private List<List<Place>> along(Predicate<Place> there, int most, Predicate<Place> within) {
+	/**
+	 * Whether the last {@link #toBranches} or {@link #toFloor} read all it may in a tick and found nothing yet: asked again
+	 * at the next think, from the same place, it goes on.
+	 */
+	boolean searching() {
+		return stopped >= 0 && mob.tickCount - stopped <= LAPSES;
+	}
+
+	/**
+	 * The ways along the tree to the nearest places that are {@code there}, so many at most, over places {@code within}:
+	 * those it finds in a tick, or in the next ones if that is none. {@code what} tells its searches apart.
+	 */
+	private List<List<Place>> along(Object what, Predicate<Place> there, int most, Predicate<Place> within) {
+		stopped = -1;
 		List<List<Place>> ways = new ArrayList<>();
 		if (mob.bodyLength() > 1) {
 			return ways;
@@ -703,10 +752,13 @@ final class TreeClimb {
 		if (there.test(start)) {
 			return List.of(List.of());
 		}
-		Map<Place, Step> cameFrom = new HashMap<>();
-		cameFrom.put(start, new Step(start, List.of()));
-		Deque<Place> open = new ArrayDeque<>(List.of(start));
-		while (!open.isEmpty() && cameFrom.size() < HOLDS && ways.size() < most) {
+		if (search == null || !search.what.equals(what) || !search.start.equals(start)
+				|| mob.tickCount - search.last > LAPSES) {
+			search = new Search(what, start, mob.tickCount);
+		}
+		Map<Place, Step> cameFrom = search.cameFrom;
+		Deque<Place> open = search.open;
+		while (!search.done() && ways.size() < most && !spent()) {
 			Place at = open.remove();
 			if (there.test(at)) {
 				Deque<Place> way = new ArrayDeque<>();
@@ -722,6 +774,12 @@ final class TreeClimb {
 					open.add(next);
 				}
 			}
+			search.last = mob.tickCount;
+		}
+		if (!ways.isEmpty()) {
+			search = null;
+		} else if (!search.done()) {
+			stopped = mob.tickCount;
 		}
 		return ways;
 	}
