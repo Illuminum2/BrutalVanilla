@@ -714,8 +714,9 @@ public final class FlightDriver implements AnimalRoutine {
 	private Decision choose(long dayTime) {
 		food = carcass();
 		double carcass = food == null ? Double.POSITIVE_INFINITY : at(food).distanceTo(mob.position());
-		if (food != null && food.called()) {
-			// The signal brings it, however near its feed asks a carcass to be.
+		if (food != null && (food.called() || aloft())) {
+			// The signal brings it, however near its feed asks a carcass to be. And from the air it looks from the
+			// ground under it, so its own height does not count.
 			carcass = Math.min(carcass, routine.feed().carcassWithin());
 		}
 		boolean window = times.flyTo.openAt(dayTime);

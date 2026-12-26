@@ -357,6 +357,26 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** A carcass is as near as it lies across, however high over it the bird soars. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 48, skyAccess = true)
+	public void comesDownToACarcassFartherBelowThanItSees(GameTestHelper helper) {
+		double height = 32, sees = 20;
+		FlightRoutine routine = PLAN.routine();
+		var plan = new FlightDriver.Plan(new FlightRoutine(
+				new FlightRoutine.Soar("soar", height, new GroundPlan.Duration(30 * SECOND, 30 * SECOND), 0.2),
+				new FlightRoutine.Feed(action("eat_held", 60), 0.3, sees), routine.flyTo(), routine.rest()),
+				PLAN.times(), PLAN.soar(), PLAN.fly(), PLAN.walk());
+		Flier flier = new Flier(helper, plan, ON_GROUND, 0.5, 0, DAY);
+		double up = helper.absoluteVec(ON_GROUND).y + sees;
+		Walls.open(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.getY() > up, "did not climb: " + flier.trace))
+				.thenExecute(() -> flier.carcass = helper.absoluteVec(new Vec3(4.5, FLOOR_Y + 1.0, 18.5)))
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.action() != null
+						&& flier.mob.action().name().equals("eat_held"), "not eating: " + flier.trace))
+				.thenSucceed();
+	}
+
 	/**
 	 * Flying down to one carcass when it goes and another is now the nearest: it turns to the new one, lands there and
 	 * eats it, never landing at the first.
@@ -764,7 +784,7 @@ public final class FlightGameTest {
 			tickAround(helper, AROUND + (int) blocks);
 			home = helper.absolutePos(LEDGE).offset((int) blocks, 0, 0);
 			FlightDriver.Carrion carrion = (level, from, within) ->
-					carcass != null && carcass.distanceTo(from) <= within ? carcass : null;
+					carcass != null && Math.hypot(carcass.x - from.x, carcass.z - from.z) <= within ? carcass : null;
 			driver = new FlightDriver(plan, mob, home, carrion, 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {

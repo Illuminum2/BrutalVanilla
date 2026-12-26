@@ -82,15 +82,19 @@ public final class LabSpeciesGameTest {
 	}
 
 	/** It soars by day, then flies to the ledge mark and rests there. A reload aloft does not drop it. */
-	@GameTest(structure = PAD, maxTicks = 2000, padding = 48, skyAccess = true)
+	// It may start with a watch from a perch, which takes up to 6000 ticks.
+	@GameTest(structure = PAD, maxTicks = 8500, padding = 48, skyAccess = true)
 	public void theGoldenEagleSoarsAndRestsAtItsLedge(GameTestHelper helper) {
 		ground(helper);
 		for (int y = FLOOR_Y + 1; y < LEDGE.getY(); y++) {
 			helper.setBlock(LEDGE.getX(), y, LEDGE.getZ(), Blocks.STONE);
 		}
 		helper.setBlock(LEDGE, Blocks.CARPET.gray());
+		Walls.open(helper);
 		Grazer eagle = helper.spawnWithNoFreeWill(Species.GOLDEN_EAGLE, ON_GROUND);
 		eagle.automatic("day");
+		// Hungry enough to soar, and not to hunt what lives in the rooms next to this one.
+		eagle.drives(0.4, 0, false);
 		double soaring = helper.absoluteVec(ON_GROUND).y + 20;
 		Vec3 ledge = Vec3.atBottomCenterOf(helper.absolutePos(LEDGE));
 		helper.startSequence()
@@ -117,6 +121,8 @@ public final class LabSpeciesGameTest {
 	@GameTest(structure = PAD, maxTicks = 2000, padding = 48, skyAccess = true)
 	public void theGriffonVultureComesDownToACarrionMark(GameTestHelper helper) {
 		ground(helper);
+		// It soars so high over whatever stands round it, and from over the walls it would not see the ground.
+		Walls.open(helper);
 		Grazer vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, ON_GROUND);
 		vulture.automatic("day");
 		double soaring = helper.absoluteVec(ON_GROUND).y + 20;

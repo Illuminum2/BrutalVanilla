@@ -97,7 +97,8 @@ public final class FlierThreatGameTest {
 	public void aBaskingVultureHurriesOffFromAWolf(GameTestHelper helper) {
 		stage(helper, true).discard();
 		Grazer vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, Vec3.atBottomCenterOf(PERCH));
-		vulture.automatic("morning");
+		// Before its day: rested, it would look for a higher perch by day, away from the wolf.
+		vulture.automatic("dawn");
 		int[] came = {0};
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(vulture.action() != null && vulture.action().name().equals("bask")
