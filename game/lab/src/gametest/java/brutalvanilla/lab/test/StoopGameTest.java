@@ -78,8 +78,9 @@ public final class StoopGameTest {
 		Hunt hunt = new Hunt(helper);
 		Skid skid = new Skid(helper, hunt);
 		helper.onEachTick(() -> {
-			if (hunt.prey.isAlive() && hunt.eagle.reason().startsWith("stoops")) {
-				hunt.prey.setDeltaMovement(0.2, hunt.prey.getDeltaMovement().y, 0);
+			// Towards the pad's far edge, or it runs off it before the strike.
+			if (hunt.prey.isAlive() && hunt.stoops()) {
+				hunt.prey.setDeltaMovement(-0.2, hunt.prey.getDeltaMovement().y, 0);
 			}
 		});
 		helper.succeedWhen(() -> {

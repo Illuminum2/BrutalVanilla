@@ -95,7 +95,7 @@ public final class YoungFliersGameTest {
 	}
 
 	/** Grown up in the air behind its parent, it follows it no longer and soars on its own. */
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, environment = APART, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void onceGrownItSoarsOnItsOwn(GameTestHelper helper) {
 		pad(helper);
 		Grazer parent = grown(helper, Species.GRIFFON_VULTURE, PARENT);
@@ -125,7 +125,7 @@ public final class YoungFliersGameTest {
 	}
 
 	/** Its parent goes on soaring, and it is tired: it leaves it, comes down to its ledge and sleeps. */
-	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, environment = APART, maxTicks = 1600, padding = 48, skyAccess = true)
 	public void aTiredYoungVultureSleepsWhileItsParentSoars(GameTestHelper helper) {
 		Walls.open(helper);
 		pad(helper);

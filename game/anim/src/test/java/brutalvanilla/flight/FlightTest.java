@@ -376,6 +376,45 @@ class FlightTest {
 		assertTrue(patches >= 600 / 50 && patches <= 600 / 18, patches + " patches");
 	}
 
+	/** Off the ground, to one that circles low or high over it: its climb away ends, and it has the bank and the speed to join. */
+	@Test
+	void comesUpToAnotherThatSoars() {
+		Airframe frame = Airframe.of(8, 2.55, 1, 11, 15, 1.4, Airframe.Style.SOARER);
+		for (double height : new double[]{4, 8, 30}) {
+			for (double rises : new double[]{0, 0.6}) {
+				for (int seed = 0; seed < 24; seed++) {
+					comesUpTo(frame, height, rises, seed);
+				}
+			}
+		}
+	}
+
+	private static void comesUpTo(Airframe frame, double height, double rises, int seed) {
+		Random random = new Random(seed);
+		double radius = 1.3 * square(frame.cruise()) / (Airframe.GRAVITY * Math.tan(Math.toRadians(27)));
+		Flight leads = new Flight(frame, height), follows = new Flight(frame, 0);
+		leads.flyer.start(6 * random.nextDouble(), frame.cruise(), 0);
+		follows.x = 8 * random.nextDouble();
+		follows.z = 8 * random.nextDouble();
+		follows.look(0);
+		follows.pilot.leap(6 * random.nextDouble(), 3, 2, height, 30, 0);
+		int side = seed % 2 == 0 ? 1 : -1;
+		for (double t = 0; t < 60; t += DT) {
+			leads.look(rises);
+			leads.pilot.circle(-leads.x, height - leads.y, height + 10 - leads.y, -leads.z, radius, side,
+					frame.cruise(), 0.6);
+			leads.moved();
+			follows.look(rises);
+			follows.pilot.along(leads.x - follows.x, leads.y - follows.y, leads.z - follows.z,
+					leads.flyer.dx() / DT, leads.flyer.dy() / DT, leads.flyer.dz() / DT,
+					leads.flyer.bend() * leads.flyer.forward(), 1.35 * frame.cruise(), 1);
+			follows.moved();
+			double off = Math.hypot(Math.hypot(leads.x - follows.x, leads.z - follows.z), leads.y - follows.y);
+			assertTrue(t < 30 || off < 30, off + " off its place at " + t + ", " + height + " up in air that rises "
+					+ rises + ", seed " + seed);
+		}
+	}
+
 	@Test
 	void keepsItsPlaceByAnotherThatSoars() {
 		for (Airframe frame : BIRDS) {

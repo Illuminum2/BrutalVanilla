@@ -2,8 +2,12 @@ package brutalvanilla.flight;
 
 /** How a bird gets away from what it leapt off: it falls for its first speed, or climbs with all it has. */
 final class Departure {
-	/** It gives all it has until it is so many blocks up and at so many times its stall speed. */
-	private static final double GETS_UP = 6, GETS_FAST = 1.3;
+	/**
+	 * It gives all it has until it is so many blocks up and at so many times its stall speed: less than what a climb
+	 * leaves it ({@link Envelope#mostClimb}), or one that wants to go on up never gets there. At its cruise it is away
+	 * at any height, as its goal may be lower than that.
+	 */
+	private static final double GETS_UP = 6, GETS_FAST = 1.2;
 	/** Blocks a bird that bursts up goes steeply, no more than this share of the way: a hop stays low. */
 	private static final double BURSTS_UP = 5, OF_THE_WAY = 0.2;
 	/** Seconds in which it flies straight on rather than onto a circle. */
@@ -60,8 +64,9 @@ final class Departure {
 	/** The effort it makes in this step, as far as its strength goes. */
 	double strive(double effort) {
 		since += dt;
-		won += flyer.up() * dt;
-		climbing &= won < GETS_UP || flyer.speed() < GETS_FAST * flyer.frame().stall();
+		won += flyer.dy();
+		double speed = flyer.speed();
+		climbing &= speed < flyer.frame().cruise() && (won < GETS_UP || speed < GETS_FAST * flyer.frame().stall());
 		return Math.min(climbing ? 1 : effort, flyer.strength());
 	}
 

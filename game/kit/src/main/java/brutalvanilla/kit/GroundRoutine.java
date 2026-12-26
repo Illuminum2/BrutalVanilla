@@ -80,6 +80,11 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final double FORAGES_WITHIN = 16;
 	/** Blocks within which a beaten hunter with no way out fights: it does not charge one farther off; provisional. */
 	private static final double PRESSED = 4;
+	/**
+	 * How near a hunter that stoops at it counts, as a share of how far off it is: it comes faster than one on its
+	 * feet, for which the plans' distances are meant. An estimate.
+	 */
+	private static final double STOOPS = 0.65;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** The fear a neighbour's alarm gives: it wakes a sleeper whose wake_above is lower. */
 	private static final double ALARM_FEAR = 0.75;
@@ -2287,7 +2292,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			fear = 1;
 		}
 		threat = nearest;
-		distance = nearest == null ? Double.POSITIVE_INFINITY : mob.distanceTo(nearest);
+		distance = nearest == null ? Double.POSITIVE_INFINITY : countsAt(nearest, mob);
 		if (nearest != null) {
 			sinceSensed = 0;
 			fear = Math.max(fear, 1 - distance / range);
@@ -2385,6 +2390,11 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	static boolean charges(LivingEntity other, AnimatedMob mob) {
 		return other instanceof AnimatedMob hunter && hunter.charges(mob);
+	}
+
+	/** Blocks at which a threat counts for the plan's distances: nearer than it is for one that stoops at it. */
+	static double countsAt(LivingEntity threat, AnimatedMob mob) {
+		return mob.distanceTo(threat) * (charges(threat, mob) && aerial(threat) ? STOOPS : 1);
 	}
 
 	/** A hunter that could take this animal counts by what it does ({@link #stalks}, {@link #wary}), not by the tag. */

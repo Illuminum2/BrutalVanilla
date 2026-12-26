@@ -12,6 +12,8 @@ import net.minecraft.world.phys.Vec3;
 /** Birds and bats saved in the air do not drop out of the sky after the load (#385). Each on its own compiled plan. */
 public final class ReloadAloftGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
+	/** An environment of its own: a vulture is drawn to the carcass of any test within 96 blocks. */
+	private static final String APART = "brutalvanilla-lab-test:apart_soaring";
 	private static final int PAD_SIZE = 25;
 	private static final Vec3 CENTRE = new Vec3(12.5, 2, 12.5);
 	private static final BlockPos CENTRE_BLOCK = new BlockPos(12, 2, 12);
@@ -19,7 +21,7 @@ public final class ReloadAloftGameTest {
 	/** Blocks a tick no flier here comes down as fast as, but one that falls does within a second. */
 	private static final double FALL = 0.6;
 
-	@GameTest(structure = PAD, maxTicks = 4800, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, environment = APART, maxTicks = 4800, padding = 48, skyAccess = true)
 	public void aSoaringVultureSoarsOn(GameTestHelper helper) {
 		LabAnimal vulture = flier(helper, Species.GRIFFON_VULTURE, "day");
 		LabAnimal[] copy = reloadedAt(helper, vulture, 15);
