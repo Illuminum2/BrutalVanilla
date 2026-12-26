@@ -84,6 +84,41 @@ public final class TreeHuntGameTest {
 				.thenSucceed();
 	}
 
+	/** Up a trunk that takes it longer than it waits for prey out of its reach: it waits as long once it is up there. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void theOcelotWaitsAtTheTopOfAHighTrunk(GameTestHelper helper) {
+		crowns(helper);
+		int high = 9;
+		for (int y = 0; y < high; y++) {
+			helper.setBlock(TRUNK, FOOT + y, ROW, Blocks.OAK_LOG);
+		}
+		int perch = FOOT + high + 5;
+		helper.setBlock(TRUNK, perch - 1, ROW, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+		LabAnimal prey = helper.spawnWithNoFreeWill(Species.RED_SQUIRREL, new Vec3(TRUNK + 2.5, FOOT, ROW + 0.5));
+		prey.manual();
+		var seen = new LinkedHashSet<String>();
+		LabAnimal cat = hunter(helper, Species.OCELOT, new Vec3(TRUNK + 6.5, FOOT, ROW + 0.5), seen);
+		double top = helper.absoluteVec(new Vec3(0, FOOT + high, 0)).y;
+		int[] began = {-1}, arrived = {-1};
+		helper.onEachTick(() -> {
+			began[0] = began[0] < 0 && cat.isNoGravity() ? cat.tickCount : began[0];
+			arrived[0] = arrived[0] < 0 && cat.getY() >= top ? cat.tickCount : arrived[0];
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cat.behaviour().equals("hunt"), "does not hunt: " + seen))
+				.thenExecute(() -> prey.setPos(helper.absoluteVec(new Vec3(TRUNK + 0.5, perch, ROW + 0.5))))
+				.thenWaitUntil(() -> helper.assertTrue(arrived[0] >= 0, "does not get up: " + seen))
+				.thenWaitUntil(() -> helper.assertTrue(cat.reason().equals("down from its hunt"),
+						"does not give up: " + seen))
+				.thenExecute(() -> {
+					int climbed = arrived[0] - began[0], waited = cat.tickCount - arrived[0];
+					helper.assertTrue(climbed > 3 * SECOND, "was up in " + climbed + " ticks, which proves nothing");
+					helper.assertTrue(waited >= 3 * SECOND && waited <= 5 * SECOND, "gave up after " + waited + " ticks: " + seen);
+				})
+				.thenWaitUntil(() -> isDown(helper, cat, seen))
+				.thenSucceed();
+	}
+
 	/** Chased by a cat, the squirrel runs out over the leaves and across to the next tree; the cat stays behind. */
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 32)
 	public void theSquirrelEscapesIntoTheNextTree(GameTestHelper helper) {

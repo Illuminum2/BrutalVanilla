@@ -197,7 +197,9 @@ the alert does. Neither ends the flight while one that is after it comes on
 (3 blocks a second or more towards it, within `distance`) or did in the last
 2 seconds: it runs on from the nearest of those without a halt, also where it
 fled another of the pack. Once it is spent (`Exertion`), distance and time
-end it all the same. Deferred on foot are a flight to a tree by an animal
+end it all the same. Nothing else limits a flight before one that comes on: animals give up a hunt by its time and
+length, and every animal with a run tires, so only a player who keeps after one that does not could go on for ever. The
+flight would start anew at once if it ended then. Deferred on foot are a flight to a tree by an animal
 that does not climb, an `arrive` action without a refuge, and a start by any `signal` but `alarm`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
 nearer threat is answered at once, however short the alert was. A flight is

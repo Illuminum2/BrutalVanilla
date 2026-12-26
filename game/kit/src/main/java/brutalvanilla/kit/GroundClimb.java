@@ -290,7 +290,11 @@ public final class GroundClimb {
 			gotOn = mob.tickCount;
 		}
 		goes = true;
-		if (climb.moving() || !mob.thinks()) {
+		if (climb.moving()) {
+			gotOn = mob.tickCount;
+			return true;
+		}
+		if (!mob.thinks()) {
 			return true;
 		}
 		if (huntsUpThere()) {
@@ -298,7 +302,7 @@ public final class GroundClimb {
 			if (way != null) {
 				go(way, false, "after its prey up there");
 				hurry(true);
-				gotOn = mob.tickCount;
+				return true;
 			}
 			return mob.tickCount - gotOn <= WAITS;
 		}
@@ -344,7 +348,7 @@ public final class GroundClimb {
 		if (climb.holding()) {
 			// A branch over it ended its climb.
 			List<Place> on = looks ? climb.toFloor() : null;
-			looks = false;
+			looks &= climb.searching();
 			return on == null || on.isEmpty() ? null : on;
 		}
 		BlockPos feet = climb.feet();
@@ -394,8 +398,14 @@ public final class GroundClimb {
 		}
 		// Once for each place it stops at, as a branch over it or a load ends its climb on the trunk.
 		if (looks && climb.holding() && !climb.moving()) {
-			looks = false;
+			if (climb.searching() && !think) {
+				return true;
+			}
 			List<Place> top = climb.toFloor();
+			looks = climb.searching();
+			if (looks) {
+				return true;
+			}
 			if (top != null && !top.isEmpty()) {
 				go(top, false, "on to its crown");
 				return true;
@@ -685,8 +695,11 @@ public final class GroundClimb {
 		}
 		List<List<Place>> ways = List.of();
 		if (mob.tickCount >= nextUnder) {
-			nextUnder = mob.tickCount + UNDER + random.nextInt(UNDER);
 			ways = climb.toBranches(home, plan.about().range());
+			if (climb.searching()) {
+				return;
+			}
+			nextUnder = mob.tickCount + UNDER + random.nextInt(UNDER);
 		}
 		if (ways.isEmpty()) {
 			ways = List.copyOf(climb.crown(home, plan.about().range()).values());
@@ -696,6 +709,11 @@ public final class GroundClimb {
 			wanders = true;
 			hurry(false);
 		}
+	}
+
+	/** Whether it has not found out yet where to go, and is to be asked again at its next think. */
+	boolean searching() {
+		return climb.searching();
 	}
 
 	/** Starts down the nearest trunk, or round the branches over its foot; false with no way down. */

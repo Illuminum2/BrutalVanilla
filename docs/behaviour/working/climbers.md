@@ -168,7 +168,7 @@ Every ground hunter with a climb follows prey that goes up a tree while it hunts
 blocks of that, climbs in its fastest climbing gait and strikes from its hold on the bark as on the ground. In the crown
 it steps to the place nearest to its prey, within 6 blocks. One heavier than 2 kg keeps to the thick wood there: a log, or
 leaves right beside one, so small prey is out of its reach at the end of a branch, and the way from crown to crown is
-closed to it. It gives up with no trunk to take, after 3 seconds without a place nearer to its prey, or once its prey has
+closed to it. It gives up with no trunk to take, after 3 seconds at rest up there without a place nearer to its prey, or once its prey has
 been up a tree for 15 seconds of the hunt, climbs down the nearest trunk, and leaves that animal alone as after any
 hunt. It comes down to its kill too, which fell. All these figures are estimates.
 
@@ -178,4 +178,6 @@ tree. With no better place left and the hunter within 3 blocks it climbs down an
 climber is after it up there it neither feeds nor rests, and hungry or tired it does not come down past one within 10
 blocks of its trunk.
 
-A search in a tree reads each block once a tick and ends at 1,800 blocks, with the best it has found by then.
+A search in a tree reads each block once a tick and ends at 1,800 blocks, with the best it has found by then. The one
+along the bark and the undersides, for a branch to hang under or a way back up to the crown, goes on at the next think
+where it stopped if it has found nothing yet, up to 2,048 places in all; the animal stays where it is that long.
