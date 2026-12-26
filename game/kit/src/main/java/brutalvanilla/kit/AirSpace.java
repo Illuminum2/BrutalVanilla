@@ -16,6 +16,8 @@ final class AirSpace {
 	static final double NEAR = 3;
 	/** Blocks it stays short of the chunks whose animals stand still. */
 	static final double SHORT_OF = 4;
+	/** Blocks down it looks for the ground under a roof. */
+	private static final double DOWN = 32;
 
 	private final AnimatedMob mob;
 
@@ -104,10 +106,11 @@ final class AirSpace {
 	/** A free place on dry ground short of the ticking edge, as near to a heading as there is one; null with none. */
 	@Nullable Vec3 groundAhead(double heading) {
 		double way = Math.clamp(4 * below(), 6, 24);
+		boolean covered = covered();
 		for (int i = 0; i < 8; i++) {
 			double turned = heading + turn(i);
 			double x = mob.getX() - Math.sin(turned) * way, z = mob.getZ() + Math.cos(turned) * way;
-			BlockPos ground = BlockPos.containing(x, height(x, z) - 0.5, z);
+			BlockPos ground = covered ? floor(x, z) : BlockPos.containing(x, height(x, z) - 0.5, z);
 			Vec3 spot = Vec3.atBottomCenterOf(ground).add(0, mob.level().getBlockState(ground)
 					.getCollisionShape(mob.level(), ground).max(Direction.Axis.Y), 0);
 			if (reaches(x, z) && mob.level().getFluidState(ground).isEmpty() && Double.isFinite(spot.y)
@@ -116,6 +119,13 @@ final class AirSpace {
 			}
 		}
 		return null;
+	}
+
+	/** The first block under its height in a column: what it lands on under a roof. */
+	private BlockPos floor(double x, double z) {
+		Vec3 from = new Vec3(x, mob.getY(), z);
+		return mob.level().clip(new ClipContext(from, from.add(0, -DOWN, 0), ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.ANY, mob)).getBlockPos();
 	}
 
 	/** The heading from it to a place, radians; the way it faces for one right above or below it. */
