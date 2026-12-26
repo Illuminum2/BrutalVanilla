@@ -97,7 +97,9 @@ public final class HuntStatsGameTest {
 			new Pair("wolves_ibex", Species.GREY_WOLF, 3, Species.ALPINE_IBEX, 21),
 			new Pair("sabre_muskox", Species.SABRE_TOOTHED_TIGER, 1, Species.MUSK_OX, 13),
 			new Pair("lynx_chamois", Species.EURASIAN_LYNX, 1, Species.ALPINE_CHAMOIS, 16),
-			new Pair("croc_deer", Species.CROCODILE, 1, Species.RED_DEER, 5));
+			new Pair("croc_deer", Species.CROCODILE, 1, Species.RED_DEER, 5),
+			new Pair("cat_squirrel", Species.DOMESTIC_CAT, 1, Species.RED_SQUIRREL, 11),
+			new Pair("ocelot_rabbit", Species.OCELOT, 1, Species.EUROPEAN_RABBIT, 16));
 
 	@GameTest(structure = ARENA, maxTicks = CAP + SECOND, padding = PADDING, skyAccess = true)
 	public void hunt(GameTestHelper helper) {

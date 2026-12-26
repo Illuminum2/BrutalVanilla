@@ -27,6 +27,8 @@ public final class SwimFoodGameTest {
 	private static final int FOOD_FROM = 15;
 	/** Ticks of a meal after which its body has come to rest at the bed. */
 	private static final int SETTLED = 40;
+	/** Blocks over the bed its mouth may stay: the game drops a motion under 0.003, so it stops a little over its aim. */
+	private static final double STOPS_SHORT = 0.003;
 	private static final Vec3 START = new Vec3(8.5, FLOOR_Y, 8.5);
 
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
@@ -93,7 +95,7 @@ public final class SwimFoodGameTest {
 					.contains(food), "eats away from its food at " + swimmer.position());
 			helper.assertTrue(++eating[0] > SETTLED, "just began");
 			double mouth = swimmer.getY() - swimmer.shape().grub() * swimmer.getBbWidth() / swimmer.shape().side() - bed;
-			helper.assertTrue(mouth <= 0 && mouth >= -2 / 16.0, "its mouth is " + mouth + " over the bed");
+			helper.assertTrue(mouth <= STOPS_SHORT && mouth >= -2 / 16.0, "its mouth is " + mouth + " over the bed");
 		});
 	}
 

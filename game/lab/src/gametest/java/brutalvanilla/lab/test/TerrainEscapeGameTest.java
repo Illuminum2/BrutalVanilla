@@ -275,6 +275,74 @@ public final class TerrainEscapeGameTest {
 		});
 	}
 
+	/** Between two wolves on opposite sides, with no side of its trunk out of sight of both, a squirrel goes on up to its crown. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48)
+	public void aSquirrelBetweenTwoGoesUp(GameTestHelper helper) {
+		land(helper, (x, z) -> 0);
+		tree(helper, 0, 12);
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, at(2, 0, 0));
+		squirrel.automatic("day");
+		Mob[] wolves = {hunter(helper, 7, 0, 0), hunter(helper, -7, 0, 0)};
+		TreeSet<String> seen = new TreeSet<>();
+		Vec3 trunk = helper.absoluteVec(at(0, 0, 0));
+		int[] ticks = {0, 0, 0};    // so far, those it was in the crown at first, its turns round the trunk
+		String[] last = {""};
+		for (Mob wolf : wolves) {
+			wolf.setNoAi(true);
+		}
+		helper.onEachTick(() -> {
+			String reason = squirrel.reason();
+			seen.add(reason);
+			ticks[0]++;
+			double off = Math.max(3.5, 7 - ticks[0] * 0.05);
+			wolves[0].snapTo(trunk.x + off, trunk.y, trunk.z);
+			wolves[1].snapTo(trunk.x - off, trunk.y, trunk.z);
+			ticks[2] += reason.equals("round the trunk from it") && !reason.equals(last[0]) ? 1 : 0;
+			last[0] = reason;
+			if (ticks[1] == 0 && squirrel.getY() - trunk.y > 8) {
+				ticks[1] = ticks[0];
+			}
+		});
+		helper.runAfterDelay(400, () -> {
+			measured("squirrel_between up %.1f after %d ticks, %d times round %s", squirrel.getY() - trunk.y, ticks[1],
+					ticks[2], seen);
+			helper.assertTrue(ticks[1] > 0, "still on its trunk, " + ticks[2] + " times round it: " + seen);
+			helper.assertTrue(ticks[2] <= 2, "round its trunk " + ticks[2] + " times: " + seen);
+			helper.succeed();
+		});
+	}
+
+	/** Two wolves a quarter of the trunk apart: a squirrel holds on where neither has a line to it. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48)
+	public void aSquirrelHidesFromTwo(GameTestHelper helper) {
+		land(helper, (x, z) -> 0);
+		tree(helper, 0, 12);
+		LabAnimal squirrel = helper.spawn(Species.RED_SQUIRREL, at(2, 0, 0));
+		squirrel.automatic("day");
+		Mob[] wolves = {hunter(helper, 7, 0, 2), hunter(helper, 7, 0, -2)};
+		TreeSet<String> seen = new TreeSet<>();
+		Vec3 trunk = helper.absoluteVec(at(0, 0, 0));
+		int[] ticks = {0, 0};
+		for (Mob wolf : wolves) {
+			wolf.setNoAi(true);
+		}
+		helper.onEachTick(() -> {
+			seen.add(squirrel.reason());
+			double off = Math.max(3.5, 7 - ticks[0]++ * 0.05);
+			wolves[0].snapTo(trunk.x + off, trunk.y, trunk.z + 2);
+			wolves[1].snapTo(trunk.x + off, trunk.y, trunk.z - 2);
+			if (ticks[0] > 160 && (wolves[0].hasLineOfSight(squirrel) || wolves[1].hasLineOfSight(squirrel))) {
+				ticks[1]++;
+			}
+		});
+		helper.runAfterDelay(500, () -> {
+			measured("squirrel_from_two seen %d of 340 up %.1f %s", ticks[1], squirrel.getY() - trunk.y, seen);
+			helper.assertTrue(squirrel.getY() - trunk.y > 2, "not up: " + seen);
+			helper.assertTrue(ticks[1] < 34, "in sight for " + ticks[1] + " of 340 ticks: " + seen);
+			helper.succeed();
+		});
+	}
+
 	/** From what comes up into its crown after it a squirrel goes through the branches to the next tree. */
 	@GameTest(structure = PAD, maxTicks = 700, padding = 48)
 	public void aSquirrelLeavesByTheNextTree(GameTestHelper helper) {

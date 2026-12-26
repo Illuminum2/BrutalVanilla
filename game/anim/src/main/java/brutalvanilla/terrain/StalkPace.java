@@ -14,12 +14,17 @@ public final class StalkPace {
 	private static final double CLOSE = 8;
 	/** Ticks it holds still on end at most, as long as a head stays up: then it creeps on until the prey looks elsewhere. */
 	private static final int FREEZE = 160;
+	/** Blocks nearer the prey has to come meanwhile for that time to begin anew: it waits for prey on its way to it. */
+	private static final double COMES = 0.5;
 	/** Ticks it keeps to a pace. */
 	private static final int KEEPS = 20;
 
 	private Pace pace;
 	private int kept;
 	private int seen;
+	/** Ticks it has held still since the prey came nearer, and how far off that was then. */
+	private int frozen;
+	private double from;
 
 	public StalkPace() {
 		reset();
@@ -30,6 +35,7 @@ public final class StalkPace {
 		pace = Pace.CREEP;
 		kept = KEEPS;
 		seen = 0;
+		frozen = 0;
 	}
 
 	/**
@@ -41,7 +47,12 @@ public final class StalkPace {
 	 */
 	public Pace next(double off, boolean unseen, int reacts) {
 		seen = unseen ? 0 : seen + 1;
-		boolean freezes = off <= NEAR && seen > reacts && seen <= reacts + FREEZE;
+		if (seen <= reacts || frozen < FREEZE && off <= from - COMES) {
+			frozen = 0;
+		}
+		from = frozen == 0 ? off : from;
+		boolean freezes = off <= NEAR && seen > reacts && frozen < FREEZE;
+		frozen += freezes ? 1 : 0;
 		Pace wants = freezes ? Pace.STILL : unseen && off > CLOSE ? Pace.WALK : Pace.CREEP;
 		if (wants != pace && (kept >= KEEPS || wants == Pace.STILL)) {
 			pace = wants;

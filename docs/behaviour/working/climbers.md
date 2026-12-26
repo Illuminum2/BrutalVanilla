@@ -130,7 +130,8 @@ blocks, from danger at its fastest ground gait. A flee `to` a tree runs to the n
 to the threat, and away as any other flee without one. Up there it goes on once to the nearest place of the crown,
 within 4 blocks (provisional), from where it sees what it fled from. An animal no longer than a block and at most half
 a block wide keeps its trunk between it and the danger on the way: seen from below it goes level round the trunk to a side out of sight and on up,
-again each time the danger walks round, and 4 blocks over it holds on there. It goes on to its crown 4 seconds after
+again each time the danger walks round, and 4 blocks over it holds on there. It minds every danger within 10 blocks, also
+one its trunk hides: with no side out of sight of them all, as between two hunters, it goes on up to its crown. It goes on to its crown 4 seconds after
 the danger is dead or more than 10 blocks off, or after 40, also where two take turns as the nearest. In the crown it goes to the far side as the danger walks
 round below, and through the branches to the next tree, where the crowns meet, from one that climbs after it. It
 watches as its alert does, but neither flees, warns nor defends, and rests where it stands. The format has no word for

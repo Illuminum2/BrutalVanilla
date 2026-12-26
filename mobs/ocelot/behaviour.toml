@@ -15,7 +15,7 @@ defence = ["claws"]
 senses = { sight = "good", eyes = "front", hearing = "good" }
 
 [profile.moves]
-ground = { walk = 0.4, stalk = 0.12, run = 7.3 }   # run from profile.top; stalk has no stride: estimate
+ground = { walk = 0.4, stalk = 0.2, run = 7.3 }   # run from profile.top; stalk has no stride: estimate, below its hunting walk of 0.3 m/s
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 11                     # estimate
