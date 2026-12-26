@@ -6,12 +6,13 @@
     "GameTestInfoMixin",
     "GameTestServerMixin",
     "LabAnimalMixin",
-    "LevelMixin",
+    "LevelChunkMixin",
     "PathFinderMixin",
     "RandomSupportMixin",
     "ServerLevelMixin",
     "StructureGridSpawnerMixin",
-    "TestInstanceBlockEntityMixin"
+    "TestInstanceBlockEntityMixin",
+    "WorldTerrainMixin"
   ],
   "injectors": {
     "defaultRequire": 1

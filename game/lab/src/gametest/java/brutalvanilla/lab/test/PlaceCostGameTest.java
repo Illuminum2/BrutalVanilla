@@ -1,5 +1,6 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.Wings;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
@@ -12,6 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -28,6 +30,7 @@ public final class PlaceCostGameTest {
 	private static final int MOST_READS = 2500;
 	/** The top of the ground and of the water, and how far both go. */
 	private static final int TOP = 4, LAND = -20, LAKE = 20, SIDE = 20;
+	private static final int MIDDLE = 12;
 
 	/** What a herd is put back with, and the time of day it lives in. */
 	private record Drives(String day, double hunger, double tired) {}
@@ -186,6 +189,81 @@ public final class PlaceCostGameTest {
 				.thenSucceed();
 	}
 
+	/** Its place lies under a wide roof on no walls: many ways lead in from the sides, none from above. */
+	@GameTest(structure = PAD, maxTicks = 70 * SECOND, padding = 48, skyAccess = true)
+	public void anEagleComesDownUnderARoof(GameTestHelper helper) {
+		cover(helper, 7, Blocks.STONE, false);
+		comeDown(helper, Species.GOLDEN_EAGLE, 1, "an eagle, a roof");
+	}
+
+	/** Its place lies in a crown that is closed all round. */
+	@GameTest(structure = PAD, maxTicks = 70 * SECOND, padding = 48, skyAccess = true)
+	public void anEagleComesDownIntoAClosedCrown(GameTestHelper helper) {
+		cover(helper, 4, Blocks.OAK_LEAVES, true);
+		comeDown(helper, Species.GOLDEN_EAGLE, 1, "an eagle, a closed crown");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 70 * SECOND, padding = 48, skyAccess = true)
+	public void eightVulturesComeDownUnderARoof(GameTestHelper helper) {
+		cover(helper, 7, Blocks.STONE, false);
+		comeDown(helper, Species.GRIFFON_VULTURE, 8, "8 vultures, a roof");
+	}
+
+	/** Covers the middle of the pad, 5 blocks up, with walls or none. */
+	private static void cover(GameTestHelper helper, int wide, Block block, boolean walls) {
+		Walls.open(helper);
+		for (int x = -wide; x <= wide; x++) {
+			for (int z = -wide; z <= wide; z++) {
+				boolean wall = walls && (Math.abs(x) == wide || Math.abs(z) == wide);
+				for (int y = wall ? 1 : 5; y <= 5; y++) {
+					helper.setBlock(MIDDLE + x, y, MIDDLE + z, block.defaultBlockState()
+							.trySetValue(LeavesBlock.PERSISTENT, true));
+				}
+			}
+		}
+	}
+
+	/** Birds that would land at one place, for a minute: one that is down or gives up is put back over it. */
+	private static void comeDown(GameTestHelper helper, EntityType<? extends LabAnimal> species, int many, String what) {
+		Vec3 place = helper.absoluteVec(new Vec3(MIDDLE + 0.5, 1, MIDDLE + 0.5));
+		List<LabAnimal> birds = new ArrayList<>();
+		List<TickCost> costs = new ArrayList<>();
+		for (int i = 0; i < many; i++) {
+			LabAnimal bird = helper.spawnWithNoFreeWill(species, new Vec3(MIDDLE, 14 + 2 * i, MIDDLE));
+			bird.manual();
+			bird.setNoGravity(true);
+			birds.add(bird);
+			costs.add(TickCost.watch(bird));
+		}
+		int[] ends = {0, 0, 0};    // landed, gave up, blocks all of them read in one tick
+		helper.onEachTick(() -> {
+			int all = 0;
+			for (int i = 0; i < many; i++) {
+				LabAnimal bird = birds.get(i);
+				Wings.Landing[] landing = {Wings.Landing.FLYING};
+				TickCost.of(bird, () -> landing[0] = bird.wings().land(place, bird.wings().cruise(), Wings.CALM));
+				all += costs.get(i).reads;
+				if (landing[0] != Wings.Landing.FLYING) {
+					ends[landing[0] == Wings.Landing.LANDED ? 0 : 1]++;
+					bird.wings().stop();
+					bird.setPos(place.add(0, 13 + 2 * i, 0));
+					bird.setNoGravity(true);
+				}
+			}
+			ends[2] = Math.max(ends[2], all);
+		});
+		helper.runAfterDelay(60 * SECOND, () -> {
+			int most = costs.stream().mapToInt(cost -> cost.mostReads).max().orElse(0);
+			System.out.printf("COST %s: %d blocks read in one tick at most, %d by all of them, %d of its own terrain, %.0f us at"
+					+ " most; landed %d times, gave up %d times%n", what, most, ends[2],
+					costs.stream().mapToInt(cost -> cost.mostTerrainReads).max().orElse(0),
+					costs.stream().mapToLong(cost -> cost.mostNanos).max().orElse(0) / 1e3, ends[0], ends[1]);
+			TickCost.forget(birds);
+			helper.assertTrue(most <= MOST_READS, what + ": one read " + most + " blocks in one tick");
+			helper.succeed();
+		});
+	}
+
 	private static void mark(GameTestHelper helper, int x, int z, Block mark) {
 		helper.setBlock(x, TOP + 1, z, mark);
 	}
@@ -248,9 +326,13 @@ public final class PlaceCostGameTest {
 			long[] sorted = single.stream().mapToLong(Long::longValue).sorted().toArray();
 			int most = costs.stream().mapToInt(cost -> cost.mostReads).max().orElse(0);
 			List<TickCost> dearest = costs.stream().sorted(Comparator.comparingLong(cost -> -cost.mostNanos)).limit(4).toList();
-			System.out.printf("COST %s: %d blocks read in one tick at most; one animal's tick %.1f us in the mean, 99.9 %% %.0f us,"
-					+ " %.0f us at most; all of them %.2f ms at most; dearest ticks and their blocks %s; %s%n",
-					what, most, Arrays.stream(sorted).average().orElse(0) / 1e3, sorted[(int) (sorted.length * 0.999)] / 1e3,
+			System.out.printf("COST %s: %d blocks read in one tick at most, %d more by path searches, of which"
+					+ " %d, %d of its own terrain; one animal's tick %.1f us in the mean, 99.9 %% %.0f us, %.0f us at most;"
+					+ " all of them %.2f ms at most; dearest ticks and their blocks %s; %s%n",
+					what, most, costs.stream().mapToInt(cost -> cost.mostPathReads).max().orElse(0),
+					costs.stream().mapToInt(cost -> cost.mostPaths).max().orElse(0),
+					costs.stream().mapToInt(cost -> cost.mostTerrainReads).max().orElse(0),
+					Arrays.stream(sorted).average().orElse(0) / 1e3, sorted[(int) (sorted.length * 0.999)] / 1e3,
 					sorted[sorted.length - 1] / 1e3, all[0] / 1e6,
 					dearest.stream().map(cost -> cost.mostNanos / 1000 + " us/" + cost.readsThen).toList(),
 					herd.getFirst().behaviour() + ": " + herd.getFirst().reason());
