@@ -31,10 +31,13 @@ public final class WarnedOffGameTest {
 		tiger.mob.drives(0.9, 0, false);
 		helper.onEachTick(() -> {
 			deer.mob.drives(1, 0, false);
-			// It would else graze, head down, or walk to the tiger.
+			// It would else graze, head down, look away or walk to the tiger.
 			ox.mob.drives(0, 0, false);
 			if (!ox.said("tiger at ")) {
 				ox.mob.getNavigation().stop();
+				ox.mob.setYRot(135);
+				ox.mob.setYBodyRot(135);
+				ox.mob.setYHeadRot(135);
 				// With its head lowered it would let the tiger walk past; any clip that claims the head stops that.
 				SpottedGameTest.keepHeadUp(ox.mob, "graze");
 			}

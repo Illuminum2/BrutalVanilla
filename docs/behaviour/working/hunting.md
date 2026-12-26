@@ -44,10 +44,12 @@ so that a game can let that one hit kill. The kill is a place, where the prey fe
 `PredatorFeedDriver` eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey
 is gone, out of reach, [closed in its armour](threat-answers.md#armour), past `chase_max` or its time, and then leaves
 that animal alone for 30 seconds; a hit ends the hunt too, but not a blow by the prey it holds. The 30 seconds are
-provisional. Once its prey has spotted it, a stalk is over: from strike range the hunter strikes at once, from up to twice that
-(`HuntRoutine.RUSHES`, provisional) it runs at the prey, and from farther a plan that `ends` by `spotted` gives up. Prey
-has spotted a hunter while it looks at it in its alert or runs from it, or still answers an alarm whose caller's ears are
-on the hunter (`AnimatedMob.hasSpotted`, ground animals and swimmers; fliers and vanilla animals never spot).
+provisional. Once its prey has spotted it and it has taken that in (`Reaction`), a stalk is over: from up to twice its
+strike range (`HuntRoutine.RUSHES`, provisional) the hunter runs at the prey, and from farther a plan that `ends` by
+`spotted` gives up. Prey that [fights back](#the-ground-on-its-way) it leaves alone from any distance. Within strike
+range it strikes at any other, spotted or not. Prey has spotted a hunter while it looks at it in its alert or runs from
+it, or still answers an alarm whose caller's ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and
+swimmers; fliers and vanilla animals never spot).
 
 A hunter on land that stalks waits for prey that got away into the water: it goes up to the edge, not into the water, and stays
 there in its creeping pose for 20 to 60 s (`EdgeWait`, provisional). Prey that comes out again within 8 blocks of it is hunted anew.

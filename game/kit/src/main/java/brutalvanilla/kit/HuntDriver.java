@@ -118,8 +118,10 @@ public final class HuntDriver {
 	private @Nullable Phase phase;
 	/** How fast its stalk goes, whether something hides it from its prey, and whether it waits for that to look away. */
 	private final StalkPace pace = new StalkPace();
-	/** Ticks it takes to hold still the next time its prey could see it. */
+	/** Ticks it takes to answer its prey the next time: to hold still once that could see it, to act on being spotted. */
 	private int reacts;
+	/** Ticks since its prey spotted it. */
+	private int spotted;
 	private boolean hidden;
 	private boolean waits;
 	private @Nullable LivingEntity prey;
@@ -523,6 +525,7 @@ public final class HuntDriver {
 		stalked = 0;
 		pace.reset();
 		reacts = Reaction.ticks(GroundRoutine.mass(mob), true, random.nextDouble());
+		spotted = 0;
 		hidden = false;
 		waits = false;
 		farthest = Double.POSITIVE_INFINITY;
@@ -587,15 +590,18 @@ public final class HuntDriver {
 			reason = NO_NEARER + ": rushes the " + name(target);
 			stalled = false;
 		}
+		spotted = target instanceof AnimatedMob other && other.hasSpotted(mob) ? spotted + 1 : 0;
+		String spotter = spotted > reacts ? name(target) : null;
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, pathless >= NO_PATH,
 				// It runs on under prey that takes off, which may land in reach; with no path it gives up.
 				phase == Phase.STALK && since >= MAX_STALK ? "stalked for " + MAX_STALK / 20 + " s"
 						: stalled ? NO_NEARER
+						: phase == Phase.STALK && fights && spotter != null ? "spotted by the " + spotter + ", which fights back"
 						: shutOut.refuses() != null ? shutOut.refuses()
 						: seen == null || seen.zone().equals(AIR) ? null : routine.refuses(seen), distance, inReach,
 				playing, chased,
 				since - stalked, limit,
-				target instanceof AnimatedMob other && other.hasSpotted(mob) ? name(target) : null));
+				spotter));
 		if (next.reason() != null) {
 			reason = next.reason() + (next.phase() == Phase.GIVEN_UP ? ": gave up the " + name(target) : "");
 		}

@@ -62,7 +62,7 @@ public final class SpottedGameTest {
 		creepsUp(helper, Species.SABRE_TOOTHED_TIGER, SabreToothedTigerPlan.PLAN, Species.RED_DEER, RedDeerPlan.PLAN, 270);
 	}
 
-	/** It stands for no longer than a freeze lasts, and its stalk ends in a leap or a run at the prey. */
+	/** It stands for no longer than a freeze lasts, and its stalk ends in a leap or a run at the prey, or once a boar has seen it. */
 	private static void creepsUp(GameTestHelper helper, EntityType<Grazer> type, GroundPlan plan, EntityType<Grazer> preyType,
 			GroundPlan preyPlan, int angle) {
 		grass(helper);
@@ -82,7 +82,8 @@ public final class SpottedGameTest {
 					.formatted(stood[0], hunter.mob.distanceTo(prey.mob), hunter.trace, prey.trace));
 			helper.assertFalse(hunter.said("no nearer for 25 s: gave up"), "gave up: " + hunter.trace);
 		});
-		helper.succeedWhen(() -> helper.assertTrue(hunter.said("close enough to strike") || hunter.said("rushes"),
+		helper.succeedWhen(() -> helper.assertTrue(
+				hunter.said("close enough to strike") || hunter.said("rushes") || hunter.said("which fights back"),
 				"%.1f off: %s, prey %s".formatted(hunter.mob.distanceTo(prey.mob), hunter.trace, prey.trace)));
 	}
 
