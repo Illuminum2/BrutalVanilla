@@ -199,8 +199,11 @@ public final class FoodSignalGameTest {
 				.thenSucceed();
 	}
 
-	/** 2.5 kg against 22: it keeps off while the lynx is there, and eats what the lynx leaves. */
-	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	/**
+	 * 2.5 kg against 22: it keeps off while the lynx is there, and eats what the lynx leaves. Its walk there takes up to
+	 * half a minute, as far as it strolled off meanwhile.
+	 */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40)
 	public void aSkunkEatsWhatALynxLeaves(GameTestHelper helper) {
 		var lynx = new Animal(helper, Species.EURASIAN_LYNX, EurasianLynxPlan.PLAN, HUNTER, LabAnimal.NIGHT);
 		var skunk = new Animal(helper, Species.STRIPED_SKUNK, StripedSkunkPlan.PLAN, COMER, LabAnimal.NIGHT);

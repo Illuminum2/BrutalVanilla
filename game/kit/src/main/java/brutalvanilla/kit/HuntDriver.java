@@ -100,8 +100,6 @@ public final class HuntDriver {
 	/** Blocks its last blow may fling the body, which it walks to even when it starts on nearer prey only. */
 	private static final double FLUNG = 8;
 	private static final String HIT = "hit";
-	/** Blocks around it a place for its kill is looked for, as {@link GroundRoutine} looks for a rest place, and layers. */
-	private static final int PLACE_SEARCH = 16, LAYERS = 2;
 	/** Walks to its place before it sets the kill down where it is, and blocks from the place's centre that count as there. */
 	private static final int CARRY_TRIES = 4;
 	private static final double PLACED = 0.5;
@@ -154,6 +152,8 @@ public final class HuntDriver {
 	/** Whether it chose where to eat this kill, the place it carries it to, and the walks it made there. */
 	private boolean decided;
 	private @Nullable BlockPos destination;
+	/** Its search for that place, spread over ticks: it stands by its kill meanwhile. */
+	private @Nullable PlaceSearch carries;
 	private int carryTries;
 	/** Ticks since its pounce left the crouch. */
 	private int leapTicks;
@@ -975,8 +975,20 @@ public final class HuntDriver {
 			return hunger;
 		}
 		if (!eating && !decided) {
+			if (carries == null || !carries.isFrom(mob.blockPosition(), PlaceSearches.MOVED)) {
+				carries = placeSearch();
+			}
+			if (carries != null) {
+				carries.goOn();
+				if (!carries.done()) {
+					mob.stopMove();
+					reason = "looks for its " + routine.carry().to().place() + " with its kill";
+					return hunger;
+				}
+			}
 			decided = true;
-			destination = carryTo();
+			destination = carries == null ? null : carryTo(carries.best());
+			carries = null;
 			if (destination != null) {
 				pickUp();
 				mob.stopMove();
@@ -1041,6 +1053,7 @@ public final class HuntDriver {
 		killTries = 0;
 		decided = eatsHere;
 		destination = null;
+		carries = null;
 		stand.reset();
 		meals = 0;
 		left = null;
@@ -1065,8 +1078,8 @@ public final class HuntDriver {
 		return destination != null;
 	}
 
-	/** The marked place it carries its kill to; null (with the reason) when it eats where it killed. */
-	private @Nullable BlockPos carryTo() {
+	/** Its search for the marked place it carries its kill to; null (with the reason) when it eats where it killed. */
+	private @Nullable PlaceSearch placeSearch() {
 		Carry carry = routine.carry();
 		if (carry == null) {
 			return null;
@@ -1076,14 +1089,19 @@ public final class HuntDriver {
 			reason = refused;
 			return null;
 		}
-		BlockPos place = KillCarry.nearest(mob.blockPosition(), (int) Math.min(routine.hunt().within(), PLACE_SEARCH),
-				LAYERS, pos -> carry.to().passes(site.place(mob.level(), pos)));
+		return KillCarry.search(mob.blockPosition(), routine.hunt().within(),
+				pos -> carry.to().passes(site.place(mob.level(), pos)));
+	}
+
+	/** That place, null (with the reason) with none or no way there. */
+	private @Nullable BlockPos carryTo(@Nullable BlockPos place) {
+		String to = routine.carry().to().place();
 		Path path = place == null ? null : mob.getNavigation().createPath(place, 0);
 		if (path == null || !path.canReach()) {
-			reason = "no " + carry.to().place() + " in reach, eats where it killed";
+			reason = "no " + to + " in reach, eats where it killed";
 			return null;
 		}
-		reason = "carrying its kill to the " + carry.to().place();
+		reason = "carrying its kill to the " + to;
 		return place;
 	}
 

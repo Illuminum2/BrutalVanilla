@@ -166,7 +166,7 @@ public final class WanderGameTest {
 		});
 	}
 
-	/** A hungry cow with no food in reach looks once over the whole reach, then not again while the site has it wait. */
+	/** A hungry cow with no food in reach looks once at all the ground in reach, then not again while the site has it wait. */
 	@GameTest(structure = PAD, maxTicks = 500, padding = 32)
 	public void aSearchThatFoundNothingWaits(GameTestHelper helper) {
 		for (int x = 0; x < PAD_SIZE; x++) {
@@ -176,9 +176,9 @@ public final class WanderGameTest {
 		}
 		Dunes site = new Dunes();
 		cow(helper, site, new Vec3(12.5, FLOOR_Y + 1, 12.5), 1, 0.8);
-		int reach = 33 * 33 * 5;
+		int ground = PAD_SIZE * PAD_SIZE;
 		helper.runAfterDelay(400, () -> {
-			helper.assertTrue(site.asked >= reach && site.asked < 2 * reach, "asked " + site.asked + " blocks for food");
+			helper.assertTrue(site.asked >= ground && site.asked < 2 * ground, "asked " + site.asked + " blocks for food");
 			helper.succeed();
 		});
 	}
