@@ -97,7 +97,8 @@ public final class TreeHuntGameTest {
 		LabAnimal prey = helper.spawnWithNoFreeWill(Species.RED_SQUIRREL, new Vec3(TRUNK + 2.5, FOOT, ROW + 0.5));
 		prey.manual();
 		var seen = new LinkedHashSet<String>();
-		LabAnimal cat = hunter(helper, Species.OCELOT, new Vec3(TRUNK + 6.5, FOOT, ROW + 0.5), seen);
+		// Close by the trunk: the climb counts as part of its short chase.
+		LabAnimal cat = hunter(helper, Species.OCELOT, new Vec3(TRUNK + 4.5, FOOT, ROW + 0.5), seen);
 		double top = helper.absoluteVec(new Vec3(0, FOOT + high, 0)).y;
 		int[] began = {-1}, arrived = {-1};
 		helper.onEachTick(() -> {
