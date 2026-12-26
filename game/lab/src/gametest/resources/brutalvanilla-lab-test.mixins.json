@@ -5,6 +5,8 @@
   "mixins": [
     "GameTestInfoMixin",
     "GameTestServerMixin",
+    "LabAnimalMixin",
+    "LevelMixin",
     "PathFinderMixin",
     "RandomSupportMixin",
     "ServerLevelMixin",

@@ -1,0 +1,158 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
+import brutalvanilla.lab.Species;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * What a colony costs that looks for places to lie at the same time: no animal reads many blocks in one tick. With
+ * {@code BV_COST=1} in the environment it goes on for minutes and prints the times of the second half, one test at a time on
+ * a quiet computer.
+ */
+public final class PlaceCostGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int MANY = 30, SECOND = 20, ROUND = 15 * SECOND;
+	private static final boolean TIMED = System.getenv("BV_COST") != null;
+	private static final int ROUNDS = TIMED ? 12 : 1, TICKS = ROUNDS * ROUND + 5 * SECOND;
+	/** Blocks one animal may read in a tick, whatever it looks for. */
+	private static final int MOST_READS = 2500;
+	/** The top of the ground and of the water, and how far both go. */
+	private static final int TOP = 4, LAND = -20, LAKE = 20, SIDE = 20;
+
+	/** The bank is near and good. */
+	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
+	public void thirtySealsComeOut(GameTestHelper helper) {
+		shore(helper);
+		for (int z = -SIDE; z <= SIDE; z++) {
+			mark(helper, -1, z, Blocks.CARPET.cyan());
+		}
+		measure(helper, Species.GREY_SEAL, 8, "seals, a good bank");
+	}
+
+	/** Its bank is single blocks in the water, too small for it. */
+	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
+	public void thirtySealsFindNoRoomToLie(GameTestHelper helper) {
+		shore(helper);
+		for (int z = -SIDE + 2; z <= SIDE; z += 4) {
+			helper.setBlock(3, TOP, z, Blocks.STONE);
+			mark(helper, 3, z, Blocks.CARPET.cyan());
+		}
+		measure(helper, Species.GREY_SEAL, 8, "seals, a bank too small");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
+	public void thirtySealsFindNoBank(GameTestHelper helper) {
+		shore(helper);
+		measure(helper, Species.GREY_SEAL, 8, "seals, no bank");
+	}
+
+	/** Ice on the whole lake: they look for air and find none. */
+	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
+	public void thirtySealsFindNoAir(GameTestHelper helper) {
+		shore(helper);
+		for (int x = 0; x < LAKE; x++) {
+			for (int z = -SIDE; z <= SIDE; z++) {
+				helper.setBlock(x, TOP, z, Blocks.PACKED_ICE);
+			}
+		}
+		measure(helper, Species.GREY_SEAL, 8, TOP - 2, "seals, under ice");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
+	public void thirtyAddaxGoToCover(GameTestHelper helper) {
+		shore(helper);
+		for (int z = -SIDE; z <= SIDE; z++) {
+			mark(helper, LAND + 2, z, Blocks.CARPET.blue());
+		}
+		measure(helper, Species.ADDAX, -5, "addax, cover");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
+	public void thirtyAddaxFindNoCover(GameTestHelper helper) {
+		shore(helper);
+		measure(helper, Species.ADDAX, -5, "addax, no cover");
+	}
+
+	private static void mark(GameTestHelper helper, int x, int z, Block mark) {
+		helper.setBlock(x, TOP + 1, z, mark);
+	}
+
+	/** Land and a lake side by side, in a rim that holds its water. */
+	private static void shore(GameTestHelper helper) {
+		Walls.open(helper);
+		for (int x = LAND; x <= LAKE; x++) {
+			for (int z = -SIDE - 1; z <= SIDE + 1; z++) {
+				boolean water = x >= 0 && x < LAKE && Math.abs(z) <= SIDE;
+				for (int y = 1; y <= TOP; y++) {
+					helper.setBlock(x, y, z, water ? Blocks.WATER : y == TOP ? Blocks.GRASS_BLOCK : Blocks.DIRT);
+				}
+			}
+		}
+	}
+
+	private static void measure(GameTestHelper helper, EntityType<Grazer> species, int from, String what) {
+		measure(helper, species, from, from > 0 ? TOP : TOP + 1, what);
+	}
+
+	/** Two rows of them along the shore, put back tired at the start of each round. */
+	private static void measure(GameTestHelper helper, EntityType<Grazer> species, int from, int y, String what) {
+		List<LabAnimal> herd = new ArrayList<>();
+		List<Vec3> starts = new ArrayList<>();
+		List<TickCost> costs = new ArrayList<>();
+		for (int i = 0; i < MANY; i++) {
+			Vec3 start = new Vec3(from + 0.5 + i % 2 * 3, y, (i / 2 - MANY / 4) * 2.5 + 0.5);
+			LabAnimal animal = helper.spawn(species, start);
+			animal.automatic("tired");
+			herd.add(animal);
+			starts.add(helper.absoluteVec(start));
+			costs.add(TickCost.watch(animal));
+		}
+		int[] ticks = {0};
+		long[] all = {0, 0, 0};    // their dearest tick together, the sum of all, the dearest of one
+		List<Long> single = new ArrayList<>();
+		helper.onEachTick(() -> {
+			int tick = ticks[0]++;
+			if (tick % ROUND == 0) {
+				for (int i = 0; i < MANY; i++) {
+					herd.get(i).setPos(starts.get(i));
+					herd.get(i).drives(0, 1, false);
+				}
+			}
+			if (tick == ROUNDS * ROUND / 2) {
+				costs.forEach(TickCost::warm);
+			} else if (tick > ROUNDS * ROUND / 2) {
+				long sum = costs.stream().mapToLong(cost -> cost.nanos).sum();
+				all[0] = Math.max(all[0], sum);
+				all[1] += sum;
+				costs.forEach(cost -> {
+					single.add(cost.nanos);
+					cost.nanos = 0;    // one that has died costs nothing
+				});
+			}
+		});
+		helper.runAfterDelay(TICKS, () -> {
+			long[] sorted = single.stream().mapToLong(Long::longValue).sorted().toArray();
+			int most = costs.stream().mapToInt(cost -> cost.mostReads).max().orElse(0);
+			List<TickCost> dearest = costs.stream().sorted(Comparator.comparingLong(cost -> -cost.mostNanos)).limit(4).toList();
+			System.out.printf("COST %s: %d blocks read in one tick at most; one animal's tick %.1f us in the mean, 99.9 %% %.0f us,"
+					+ " %.0f us at most; all of them %.2f ms at most; dearest ticks and their blocks %s; %s%n",
+					what, most, Arrays.stream(sorted).average().orElse(0) / 1e3, sorted[(int) (sorted.length * 0.999)] / 1e3,
+					sorted[sorted.length - 1] / 1e3, all[0] / 1e6,
+					dearest.stream().map(cost -> cost.mostNanos / 1000 + " us/" + cost.readsThen).toList(),
+					herd.getFirst().behaviour() + ": " + herd.getFirst().reason());
+			TickCost.forget(herd);
+			helper.assertTrue(most <= MOST_READS, what + ": one read " + most + " blocks in one tick");
+			helper.succeed();
+		});
+	}
+}
