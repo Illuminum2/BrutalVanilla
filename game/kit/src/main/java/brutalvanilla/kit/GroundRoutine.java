@@ -26,6 +26,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -156,6 +157,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Until when a search that found nothing is not repeated, by what it looked for ({@link GroundSite#searchPause}). */
 	private final Map<Object, Integer> missedUntil = new HashMap<>();
 	private final PlaceSearches searches;
+	/** Ticks since its last think, fewer where the end of a search brought this one on: what comes up now and then goes by them. */
+	private int passed = THINK;
 	/** Where it last found no place of a kind near it. */
 	private final Map<String, Miss> nearMisses = new HashMap<>();
 	/** By the nearest block it looked for: until when a walk onto it that found no way is not searched again. */
@@ -1246,14 +1249,16 @@ public final class GroundRoutine implements AnimalRoutine {
 			reason = "turns to its " + serving.feed().source().name();
 			return;
 		}
+		passed = THINK;
 		if (searches.goOn()) {
+			passed = Math.clamp(THINK + 1 - nextChoice, 1, THINK);
 			nextChoice = 0;
 		}
 		if (lying.turns() || --nextChoice > 0) {
 			return;
 		}
 		nextChoice = THINK;
-		nextWalk -= THINK;
+		nextWalk -= passed;
 		if (!grazesAfloat() && (!mob.onGround() || mob.isInWater() && !wades())) {
 			// A hop on its way does not end a walk, so the walk's reason stands.
 			if (mob.isInWater()) {
@@ -1289,7 +1294,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			findHome();
 		}
 		for (GroundPlan.Feed f : plan.feeds()) {
-			if (f.minutes() > 0 && random.nextDouble() < THINK / (f.minutes() * 60 * SECOND)) {
+			if (f.minutes() > 0 && random.nextDouble() < (double) passed / (f.minutes() * 60 * SECOND)) {
 				dueFeeds.add(f);
 			}
 		}
@@ -1326,7 +1331,7 @@ public final class GroundRoutine implements AnimalRoutine {
 				&& LyingPlace.way(mob, mob.position(), mob.getYRot()) == null) {
 			noRest = "too little dry ground for its length";
 		}
-		calls.roll(THINK, now, random);
+		calls.roll(passed, now, random);
 		boolean restElsewhere = noRest != null && !recovering && !tooAfraid() && plan.wantsRest(tired, now);
 		noBed &= restsFirst;
 		// Its rest comes first on the way to its place too, else it stops at every bite there.
@@ -1432,10 +1437,12 @@ public final class GroundRoutine implements AnimalRoutine {
 			if (searches.looking()) {
 				return;
 			}
-			restTries += restFirst ? 1 : 0;
 			// With no rest place to go to, it hunts rather than starve.
-			if (toRest || restFirst && (toRoost() || startsHunt() || startsDig()) || toFood(now)
-					|| restElsewhere && !restFirst && toRestPlace() || toGoing() || toWater()) {
+			boolean goes = toRest || restFirst && (toRoost() || startsHunt() || startsDig()) || toFood(now)
+					|| restElsewhere && !restFirst && toRestPlace() || toGoing() || toWater();
+			// While it still looks for food this think comes again, and counts then.
+			restTries += restFirst && !searches.looking() ? 1 : 0;
+			if (goes) {
 				return;
 			}
 			// Nothing better to do than walk about: it may take off on a patrol instead.
@@ -3573,7 +3580,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		homePlace = null;
 		// Its own key: a rest at the same kind of place is searched round its home, not round where it started.
-		homePlace = search(List.of("home", at), pos -> at.passes(site.place(mob.level(), pos)), pos -> true, spawn).good();
+		homePlace = search(List.of("home", at), new PlaceSearch.Pass(pos -> at.passes(site.place(mob.level(), pos)),
+				pos -> true, pos -> true), spawn, plan.wander().radius(), 0).good();
 	}
 
 	/**
@@ -3654,8 +3662,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (at.place() == null) {
 			return false;
 		}
-		PlaceSearch search = search(at, pos -> at.passes(site.place(mob.level(), pos)),
-				pos -> LyingPlace.way(mob, Vec3.atBottomCenterOf(pos), mob.getYRot()) != null, home());
+		PlaceSearch search = search(at, new PlaceSearch.Pass(pos -> at.passes(site.place(mob.level(), pos)),
+				pos -> LyingPlace.way(mob, Vec3.atBottomCenterOf(pos), mob.getYRot()) != null, pos -> true), home(),
+				plan.wander().radius(), 0);
 		BlockPos place = search.good();
 		if (!search.done()) {
 			reason = "looks for its " + at.place();
@@ -3667,14 +3676,18 @@ public final class GroundRoutine implements AnimalRoutine {
 		}, why + ", going to its " + at.place());
 	}
 
-	/** Its search for the nearest such places within its wander's range of {@code home}; one that just missed waits as {@link #nearest}. */
-	private PlaceSearch search(Object what, Predicate<BlockPos> likely, Predicate<BlockPos> good, BlockPos home) {
+	/**
+	 * Its search for the nearest such places within {@code radius} of {@code home}, {@code up} blocks up whatever is there:
+	 * leaves hang over no ground. One that just missed waits as {@link #nearest}.
+	 */
+	private PlaceSearch search(Object what, PlaceSearch.Pass pass, BlockPos home, double radius, int up) {
 		boolean waits = mob.tickCount < missedUntil.getOrDefault(what, 0);
-		int layers = placeLayers(0);
+		int layers = placeLayers(up);
 		PlaceSearch search = searches.of(what, mob.blockPosition(), () -> new PlaceSearch(mob.blockPosition(),
 				Double.POSITIVE_INFINITY, layers, layers, waits ? List.of() : List.of(new PlaceSearch.Pass(
-						inReach(mob.blockPosition(), home, plan.wander().radius(), 0).and(likely), good, pos -> true))));
-		if (!waits && search.done() && search.good() == null && site.searchPause() > 0) {
+						inReach(mob.blockPosition(), home, radius, up).and(pass.likely()), pass.place(), pass.good(),
+						pass.looks()))));
+		if (!waits && search.done() && search.best() == null && site.searchPause() > 0) {
 			missedUntil.put(what, mob.tickCount + site.searchPause());
 		}
 		return search;
@@ -3703,7 +3716,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		GroundPastimes.Inputs in = new GroundPastimes.Inputs(now, hunger, tired, ended, this::placeWithin, this::groupDoes,
 				false, mob.form(), this::preyWithin);
-		GroundPastimes.roll(all, due, THINK, SECOND, random);
+		GroundPastimes.roll(all, due, passed, SECOND, random);
 		if (walking()) {
 			return null;
 		}
@@ -3746,22 +3759,49 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * Hungry with none of its food under it: it walks to the nearest that a feed whose hunger and time of day passed may
 	 * eat, of several such feeds the one {@link #worthTheWay} takes, and eats on arrival. With no way to any food of
 	 * that feed it goes for the next feed's. False as for its rest place. {@link #carcass} looks for carrion (#450).
-	 * A feed with a range looks that far from its home, one without as far as its wander does.
+	 * A feed with a range looks that far from its home, one without as far as its wander does. The search is spread over
+	 * ticks: it stands until those of the feeds it asks for are done.
 	 */
 	private boolean toFood(Phase now) {
 		foraging = false;
-		Map<GroundPlan.Feed, Optional<BlockPos>> places = new HashMap<>();
+		Season season = seasons.apply(mob.blockPosition());
+		int feeds = Math.max(1, (int) plan.feeds().stream().filter(f -> hunger > f.hungerAbove() && f.when().open(now)
+				&& f.season().open(season) && paced(f)).count());
+		Set<GroundPlan.Feed> looks = new HashSet<>();
 		Set<GroundPlan.Feed> tried = new HashSet<>();
 		while (true) {
-			GroundPlan.Feed meal = worthTheWay(now, f -> tried.contains(f) || !due(f) ? Optional.empty()
-					: places.computeIfAbsent(f, k -> Optional.ofNullable(nearestFood(k))));
+			GroundPlan.Feed meal = worthTheWay(now, f -> {
+				if (tried.contains(f) || !due(f)) {
+					return Optional.empty();
+				}
+				PlaceSearch search = foodSearch(f, feeds);
+				if (!search.done()) {
+					looks.add(f);
+					return Optional.empty();
+				}
+				return Optional.ofNullable(search.best());
+			});
+			if (!looks.isEmpty()) {
+				reason = "hungry, looks for " + looks.stream().map(f -> f.source().name()).distinct().sorted()
+						.collect(Collectors.joining(" and "));
+				foraging = mob.parent() != null;
+				return true;
+			}
 			if (meal == null) {
 				return false;
 			}
-			BlockPos place = places.get(meal).orElseThrow();
-			FoodReach.Serving beside = grows(meal, place) ? null : serve(meal, place);
-			if (beside != null ? goTo(beside) : walkOnto(place,
-					() -> places(pos -> grows(meal, pos), home(), range(meal)), "hungry, going to its " + meal.source().name())) {
+			PlaceSearch search = foodSearch(meal, feeds);
+			BlockPos place = search.best();
+			boolean on = grows(meal, place);
+			FoodReach.Serving beside = on ? null : serve(meal, place);
+			if (!on && beside == null) {
+				tried.add(meal);    // gone since it looked
+				continue;
+			}
+			if (beside != null ? goTo(beside) : walkOnto(place, () -> {
+				search.wants(AimNavigation.PLACES);
+				return search.done() ? search.all().filter(pos -> grows(meal, pos)) : null;
+			}, "hungry, going to its " + meal.source().name())) {
 				foraging = mob.parent() != null;
 				return true;
 			}
@@ -3814,44 +3854,30 @@ public final class GroundRoutine implements AnimalRoutine {
 	}
 
 	/**
-	 * The nearest block it stands on to eat or that it eats from beside or below, with no other animal at it, else the
-	 * nearest: two at one spot push each other off it.
+	 * Its search for the nearest block it stands on to eat or that it eats from beside or below, with no other animal at
+	 * it, else the nearest: two at one spot push each other off it. It looks for a stand at a limited number of blocks.
+	 * With {@code feeds} looked for at once each gets its share of a tick.
 	 */
-	private @Nullable BlockPos nearestFood(GroundPlan.Feed feed) {
-		BlockPos nearest = nearest(feed, eats(feed, false), home(), range(feed), reach.top(feed));
-		BlockPos stand = nearest == null ? null : standFor(feed, nearest);
-		if (stand == null || !taken(stand)) {
-			return nearest;
-		}
-		BlockPos free = nearest(List.of(feed, "free"), eats(feed, true), home(), range(feed), reach.top(feed));
-		return free == null ? nearest : free;
-	}
-
-	/** Whether it can eat this block or on it, for one search: it looks for a stand at a limited number of blocks. */
-	private Predicate<BlockPos> eats(GroundPlan.Feed feed, boolean free) {
+	private PlaceSearch foodSearch(GroundPlan.Feed feed, int feeds) {
 		int[] left = {SERVINGS};
-		return pos -> {
-			if (!nearParent(pos)) {
-				return false;
-			}
+		boolean ashore = !feed.afloat() && !feed.wades();
+		Predicate<BlockPos> beside = pos -> left[0] > 0 && reach.offers(feed, pos);
+		Predicate<BlockPos> under = pos -> (!ashore || onGround(pos)) && sources(feed, pos).contains(feed.source().name());
+		return search(feed, new PlaceSearch.Pass(pos -> nearParent(pos) && (beside.test(pos) || under.test(pos)), pos -> {
 			if (grows(feed, pos)) {
-				return !free || !taken(pos);
+				return true;
 			}
-			if (left[0] == 0 || !reach.offers(feed, pos)) {
+			if (!beside.test(pos)) {
 				return false;
 			}
 			left[0]--;
-			FoodReach.Serving serving = serve(feed, pos);
-			return serving != null && !(free && taken(BlockPos.containing(serving.stand())));
-		};
+			return serve(feed, pos) != null;
+		}, pos -> !taken(standFor(feed, pos)), feeds), home(), range(feed), reach.top(feed));
 	}
 
-	private @Nullable BlockPos standFor(GroundPlan.Feed feed, BlockPos food) {
-		if (grows(feed, food)) {
-			return food;
-		}
-		FoodReach.Serving serving = serve(feed, food);
-		return serving == null ? null : BlockPos.containing(serving.stand());
+	/** Where it stands to eat that food, which is one it can eat. */
+	private BlockPos standFor(GroundPlan.Feed feed, BlockPos food) {
+		return grows(feed, food) ? food : BlockPos.containing(serve(feed, food).stand());
 	}
 
 	/** Whether another animal stands where this one's body would be on that block. */
@@ -3927,15 +3953,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * {@code what} that found nothing looked at the whole reach, so the next waits as long as the site says.
 	 */
 	private @Nullable BlockPos nearest(Object what, Predicate<BlockPos> passes, BlockPos centre, double radius) {
-		return nearest(what, passes, centre, radius, 0);
-	}
-
-	/** The same, that looks {@code up} blocks up whatever is there: leaves hang over no ground. */
-	private @Nullable BlockPos nearest(Object what, Predicate<BlockPos> passes, BlockPos centre, double radius, int up) {
 		if (mob.tickCount < missedUntil.getOrDefault(what, 0)) {
 			return null;
 		}
-		BlockPos found = places(passes, centre, radius, up).findFirst().orElse(null);
+		BlockPos found = places(passes, centre, radius).findFirst().orElse(null);
 		if (found == null && site.searchPause() > 0) {
 			missedUntil.put(what, mob.tickCount + site.searchPause());
 		}
@@ -3944,14 +3965,10 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** Every place {@link #nearest} chooses from, the nearest first; it looks no further than it is asked for. */
 	private Stream<BlockPos> places(Predicate<BlockPos> passes, BlockPos centre, double radius) {
-		return places(passes, centre, radius, 0);
-	}
-
-	private Stream<BlockPos> places(Predicate<BlockPos> passes, BlockPos centre, double radius, int up) {
 		BlockPos feet = mob.blockPosition();
-		int layers = placeLayers(up);
+		int layers = placeLayers(0);
 		return PlaceSearch.offsets(layers, layers).stream().map(feet::offset)
-				.filter(inReach(feet, centre, radius, up).and(passes));
+				.filter(inReach(feet, centre, radius, 0).and(passes));
 	}
 
 	/** How many layers up and down it looks. */

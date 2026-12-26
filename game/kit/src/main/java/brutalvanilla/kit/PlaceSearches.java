@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 final class PlaceSearches {
 	/** Ticks after which a search broken off or finished holds no more, and blocks the animal may have moved. Provisional. */
 	private static final int HOLDS = 20;
-	private static final double MOVED = 4;
+	static final double MOVED = 4;
 
 	private final AnimatedMob mob;
 	private final Map<Object, Running> running = new HashMap<>();
@@ -39,21 +39,20 @@ final class PlaceSearches {
 		return run.search;
 	}
 
-	/** Each tick it may look round: carries them on; true as one ends, so that it goes there without a pause. */
+	/** Each tick it may look round: carries them on; true as the last ends, so that it goes there without a pause. */
 	boolean goOn() {
 		if (running.isEmpty()) {
 			return false;
 		}
 		running.values().removeIf(run -> mob.tickCount - run.last > HOLDS);
-		boolean ended = false;
-		for (Running run : running.values()) {
-			if (!run.search.done()) {
-				run.search.goOn();
-				run.last = mob.tickCount;
-				ended |= run.search.done();
-			}
+		if (!looking()) {
+			return false;
 		}
-		return ended;
+		for (Running run : running.values()) {
+			run.search.goOn();
+			run.last = mob.tickCount;    // one that ended before is held for those that go on
+		}
+		return !looking();
 	}
 
 	/** Whether one still goes on. */
