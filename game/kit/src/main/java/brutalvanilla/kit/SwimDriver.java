@@ -1687,6 +1687,8 @@ public final class SwimDriver implements AnimalRoutine {
 			}
 			if (woken != null) {
 				reason = woken;
+				// Its look may end in this very tick: what woke it keeps its head up.
+				turns.tick(false);
 				if (!mob.isInWater() && LyingPlace.byWater(mob, mob.position())) {
 					// On its belly at the edge it does not get up first: it slides in, once it has come to itself.
 					if (looksUp()) {

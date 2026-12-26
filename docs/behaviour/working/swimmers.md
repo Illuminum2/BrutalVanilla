@@ -127,7 +127,8 @@ its head to the land before it lies down. Asleep there it lifts its head in turn
 minds what it would awake. One with no such pastime sleeps on: the walrus's scratching is done on its feet, and would
 lift the sleeper off the ground. Nowhere does an animal [lie over the water](ground-and-water.md#lying-by-the-water).
 Woken there it does not get up first but slides in: at once with its head up, else after 9 ticks, in which it comes to
-itself (`ROUSES`, provisional).
+itself (`ROUSES`, provisional). What wakes it keeps its head up: before, a look that ended in that very tick had it doze
+off again beside the hunter.
 
 ## Threats
 
