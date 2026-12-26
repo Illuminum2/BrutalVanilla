@@ -60,6 +60,19 @@ class EscapeTest {
 		assertTrue(past < 1 - 0.35 || past > 2 + 0.35, "passes it at " + past + ": " + to);
 	}
 
+	/** A bush of one block it could hop over, which would cost it its speed. */
+	@Test
+	void itRunsRoundABushAndNotOverIt() {
+		Land land = new Land((x, z) -> 0);
+		land.set(6, 0, 0, Stuff.SOLID);
+		for (Kind kind : List.of(DEER, OX)) {
+			Escape to = found(flees(land, kind, 0));
+			Footway way = Footway.follow(land, 0.5, 0, 0.5, to.x(), to.z(), kind.gait());
+			assertEquals(0, way.climbs(), kind + " " + to);
+			assertTrue(to.x() > 12, kind + " " + to);
+		}
+	}
+
 	@Test
 	void aSmallOneRunsBehindTheOnlyHedgeAndADeerPastIt() {
 		Land land = new Land((x, z) -> 0);

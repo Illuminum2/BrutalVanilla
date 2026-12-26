@@ -44,6 +44,31 @@ class TerrainTest {
 	}
 
 	@Test
+	void aStepUpFromUnderALowBranchStopsIt() {
+		Land land = new Land((x, z) -> 0).set(5, 0, 0, Stuff.SOLID).set(4, 2, 0, Stuff.SOLID);
+		assertTrue(follow(land, 0, 10.5).arrives());
+		land.set(4, 1, 0, Stuff.SOLID);
+		Footway way = follow(land, 0, 10.5);
+		assertEquals(Stuff.SOLID, way.stop());
+		assertEquals(4, way.far(), 0.6);
+	}
+
+	/** On the diagonal its box, which does not turn, reaches 0.92 blocks to each side of its middle, along an axis 0.65. */
+	@Test
+	void aBodyIsWiderOnADiagonal() {
+		Land land = new Land((x, z) -> 0).set(5, 0, 3, Stuff.SOLID).set(5, 1, 3, Stuff.SOLID);
+		Gait deer = new Gait(1, 3, 2);
+		Footway.Feet from = new Footway.Feet(0.5, 0, 0.6);
+		// The trunk's nearest corner lies 0.78 blocks beside this way.
+		assertTrue(Footway.follow(land, 0.5, 0, 0.6, 10.5, 10.6, deer).arrives());
+		assertFalse(Footway.wideEnough(land, from, 10.5, 10.6, 1.3, deer));
+		assertTrue(Footway.wideEnough(land, from, 10.5, 10.6, 0.9, deer));
+		// And 0.7 beside this one.
+		assertTrue(Footway.wideEnough(land, new Footway.Feet(0.5, 0, 2.3), 10.5, 2.3, 1.3, deer));
+		assertFalse(Footway.wideEnough(land, new Footway.Feet(0.5, 0, 2.3), 10.5, 2.3, 1.5, deer));
+	}
+
+	@Test
 	void aLowBeamAtADropStopsIt() {
 		Land land = new Land((x, z) -> x < 5 ? 3 : 0).set(5, 3, 0, Stuff.SOLID).set(5, 4, 0, Stuff.SOLID);
 		assertFalse(follow(land, 3, 10.5).arrives());

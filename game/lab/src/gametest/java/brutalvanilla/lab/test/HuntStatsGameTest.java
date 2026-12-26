@@ -71,18 +71,21 @@ public final class HuntStatsGameTest {
 
 	/**
 	 * SHORE and EDGE have a lake beside the prey, which starts 4 to 8 or 1 to 2 blocks from it. The two of ROCK are slopes
-	 * under rock in steps of two blocks, up which only the sure-footed get.
+	 * under rock in steps of two blocks, up which only the sure-footed get. WATER is one pool, wall to wall.
 	 */
 	private enum Ground {
-		FLAT, PREY_ABOVE, PREY_BELOW, WOOD, SHORE, EDGE, ROCK_PREY_ABOVE, ROCK_PREY_BELOW;
+		FLAT, PREY_ABOVE, PREY_BELOW, WOOD, SHORE, EDGE, ROCK_PREY_ABOVE, ROCK_PREY_BELOW, WATER;
 
 		boolean slopes() {
-			return this != FLAT && this != WOOD && this != SHORE && this != EDGE;
+			return this != FLAT && this != WOOD && this != SHORE && this != EDGE && this != WATER;
 		}
 	}
 
 	/** Where the rock starts along the hunt, above the prey or at the hunters' backs, and how many of its steps there are. */
 	private static final int ROCK_ABOVE = 43, ROCK_BEHIND = 23, ROCK = 12;
+
+	/** Blocks of water in the pool, and how far over its ground the animals start. */
+	private static final int DEEP = 8, AFLOAT = 5;
 
 	private static final List<Pair> PAIRS = List.of(
 			new Pair("wolves_deer", Species.GREY_WOLF, 3, Species.RED_DEER, 21),
@@ -99,7 +102,10 @@ public final class HuntStatsGameTest {
 			new Pair("lynx_chamois", Species.EURASIAN_LYNX, 1, Species.ALPINE_CHAMOIS, 16),
 			new Pair("croc_deer", Species.CROCODILE, 1, Species.RED_DEER, 5),
 			new Pair("cat_squirrel", Species.DOMESTIC_CAT, 1, Species.RED_SQUIRREL, 11),
-			new Pair("ocelot_rabbit", Species.OCELOT, 1, Species.EUROPEAN_RABBIT, 16));
+			new Pair("ocelot_rabbit", Species.OCELOT, 1, Species.EUROPEAN_RABBIT, 16),
+			new Pair("otter_frog", Species.EURASIAN_OTTER, 1, Species.COMMON_FROG, 8),
+			new Pair("seal_platypus", Species.GREY_SEAL, 1, Species.PLATYPUS, 21),
+			new Pair("orcas_seal", Species.ORCA, 2, Species.GREY_SEAL, 21));
 
 	@GameTest(structure = ARENA, maxTicks = CAP + SECOND, padding = PADDING, skyAccess = true)
 	public void hunt(GameTestHelper helper) {
@@ -168,6 +174,10 @@ public final class HuntStatsGameTest {
 			build(new Random(31L * rep + 7), from, to);
 			int number = (ground.ordinal() * 100 + PAIRS.indexOf(pair)) * 10_000 + rep;
 			var chances = new Random(1_000_003L * number + 11);
+			if (ground == Ground.WATER) {
+				from = from.add(0, AFLOAT, 0);
+				to = to.add(0, AFLOAT, 0);
+			}
 			int bank = -1;
 			if (ground == Ground.SHORE || ground == Ground.EDGE) {
 				bank = (int) Math.round(to.z) + (ground == Ground.SHORE ? 4 + rep % 5 : 1 + rep % 2);
@@ -227,12 +237,15 @@ public final class HuntStatsGameTest {
 				for (int z = -1; z <= WIDTH; z++) {
 					int y = FLOOR_Y + height(x);
 					if (x < 0 || x == length || z < 0 || z == WIDTH) {
-						for (int up = -1; up <= 8; up++) {
+						for (int up = -1; up <= DEEP + 4; up++) {
 							set(x, y + up, z, Blocks.BARRIER.defaultBlockState());
 						}
 					} else {
 						set(x, y - 1, z, Blocks.DIRT.defaultBlockState());
 						set(x, y, z, Blocks.GRASS_BLOCK.defaultBlockState());
+						for (int up = 1; ground == Ground.WATER && up <= DEEP; up++) {
+							set(x, y + up, z, Blocks.WATER.defaultBlockState());
+						}
 					}
 				}
 			}
