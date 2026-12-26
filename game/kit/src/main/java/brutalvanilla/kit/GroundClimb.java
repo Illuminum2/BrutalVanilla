@@ -72,17 +72,29 @@ public final class GroundClimb {
 	 * @param walk   the same with no threat, its wander's
 	 * @param stay   how long its flee stays at the foot of a tree, its {@code to}; null for a flee that goes elsewhere
 	 * @param about  its wander in the tree, in the same gait; null for one that stays where it got to
+	 * @param height the most blocks over the foot of a trunk a grown one gets, and then only onto wood
 	 */
 	public record Plan(String name, String gait, float speed, float hurry, float walk, List<Start> starts,
-			@Nullable Duration stay, @Nullable About about) {
+			@Nullable Duration stay, @Nullable About about, int height) {
 		public Plan {
 			starts = List.copyOf(starts);
+		}
+
+		/** Into any crown. */
+		public Plan(String name, String gait, float speed, float hurry, float walk, List<Start> starts,
+				@Nullable Duration stay, @Nullable About about) {
+			this(name, gait, speed, hurry, walk, starts, stay, about, TreeClimb.HIGHEST);
 		}
 
 		/** One that stays where it got to. */
 		public Plan(String name, String gait, float speed, float hurry, float walk, List<Start> starts,
 				@Nullable Duration stay) {
 			this(name, gait, speed, hurry, walk, starts, stay, null);
+		}
+
+		/** The same for a grown one too heavy to climb higher than this. */
+		public Plan upTo(int blocks) {
+			return new Plan(name, gait, speed, hurry, walk, starts, stay, about, blocks);
 		}
 
 		/** The furthest threat that starts it for a young or a grown one, 0 with none. */
@@ -193,7 +205,7 @@ public final class GroundClimb {
 		this.plan = plan;
 		this.mob = mob;
 		this.random = random;
-		climb = new TreeClimb(mob, plan.speed());
+		climb = new TreeClimb(mob, plan.speed(), plan.height());
 		climb.resume();
 		looks = climb.holding();
 	}
@@ -551,10 +563,10 @@ public final class GroundClimb {
 		return a.subtract(b).horizontalDistance();
 	}
 
-	/** About to rest where it is: up a tree first, if it climbs one when this tired and finds one. */
+	/** About to rest where it is: up a tree first, if it climbs one when this tired, or then now and then, and finds one. */
 	boolean beforeRest(double tired, Phase time) {
 		return !climb.inTree() && mob.tickCount >= nextStart
-				&& start(new Now(false, Double.POSITIVE_INFINITY, tired, false, mob.isYoung(), true, time), null);
+				&& start(new Now(false, Double.POSITIVE_INFINITY, tired, due, mob.isYoung(), true, time), null);
 	}
 
 	/** Off to a trunk if one of its starts holds. */

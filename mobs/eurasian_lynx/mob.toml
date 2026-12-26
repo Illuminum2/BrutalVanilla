@@ -24,6 +24,8 @@ eat_ground = "Crouched over the kill: tearing tugs with the head tilted (the loo
 sleep = "Lies down like a cat, the chin on the forepaws; asleep with slow breathing, an ear twitch and a tail flick (the loop); wakes and looks round, gets up front first, stretches"
 ear_flick = "An ear flicks back and out"
 tail_swish = "The tip of the stub tail flicks to one side"
+climb = "Along a tree trunk, up or head first down, flat on the bark: one leg after the other reaches ahead and grips"
+scramble = "Up a tree trunk from danger in bounds: both forelegs, then both hind legs, the ears back"
 
 [play]
 pounce = { loop = [0.6, 1.6], claims = ["ear_right", "ear_left", "tail"] }

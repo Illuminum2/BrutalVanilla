@@ -28,6 +28,12 @@ What the idea leaves open:
   push off and the front legs reach forward with the paws spread. The
   game moves it; the animation is the crouch, the leap and the landing.
 - The ruffs and tufts are fixed to the head and ears; no jaw part.
+- Climbing: a good climber. It saves itself from wolves up a tree
+  ([Wikipedia](https://en.wikipedia.org/wiki/Eurasian_lynx)), and now and
+  then lies up there by day
+  ([animalia.bio](https://animalia.bio/eurasian-lynx?letter=l)). It follows
+  prey up the trunk, not out on thin branches, and gives up after 15
+  seconds. The speeds are the ocelot's, an estimate.
 
 ## Animations
 
@@ -44,6 +50,8 @@ What the idea leaves open:
 | `attack` | the hit | `head` draws back and bites forward and down; ears flat |
 | `eat_ground` | eating a kill | crouched, `head` down tearing and tilting (loop) |
 | `sleep` | night, resting | sits, lies down like a cat with the chin on the forepaws; breathing, an ear twitch, a tail flick (loop); wakes and looks round, gets up front first, stretches |
+| `climb` | on a tree trunk | `body` low and level, turned to the bark by the game; one leg after the other, splayed round the trunk, reaches ahead and grips; `head` a little up; `tail` straight out behind |
+| `scramble` | on a tree trunk, from danger | as `climb`, both forelegs and then both hind legs in bounds; `ear_*` back |
 
 ## Gait
 

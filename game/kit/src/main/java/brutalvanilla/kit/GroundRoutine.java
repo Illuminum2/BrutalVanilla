@@ -2257,9 +2257,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	private void sense(double range) {
 		boolean down = headDown() || turns.down();
 		// Without an alert's memory, what it is answering stays in mind while in sight, whatever that does now. Not a player,
-		// who is a threat until trusted or offering food.
+		// who is a threat until trusted or offering food, nor its own kind, which counts only by a hit not answered yet.
 		LivingEntity held = response != null && response != Response.FLEE && plan.threats() != null
-				&& plan.threats().alert() == null && !(threat instanceof Player) ? threat : null;
+				&& plan.threats().alert() == null && threat != null && !(threat instanceof Player)
+				&& threat.getType() != mob.getType() ? threat : null;
 		LivingEntity nearest = null;
 		double best = range;
 		List<LivingEntity> around = mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range));

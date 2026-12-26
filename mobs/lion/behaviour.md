@@ -27,6 +27,14 @@ What the idea leaves open:
 - Eating: crouched over the kill, tearing with sideways tugs of the head.
 - No tail wag; the tail hangs in a low curve and only its tip moves.
 - Blinking is a texture swap (`lion_blink`).
+- Climbing: a poor climber, too heavy and with its weight too far forward;
+  it is the shape of the tree that lets it up, and young lions do it more
+  often ([Panthera](https://www.panthera.org/blog-post/wild-cats-101-why-do-lions-climb-trees)).
+  Where it does, it lies on low, level branches of figs and umbrella
+  acacias ([bdnews24](https://bdnews24.com/wildlife/why-dont-all-lions-climb-trees)).
+  So a grown one only gets onto a log at most 4 blocks up, slowly, to
+  rest by day now and then or from something heavier; a cub climbs on
+  into the crown. Height, speeds and how often are estimates.
 
 ## Animations
 
@@ -44,6 +52,8 @@ What the idea leaves open:
 | `pounce` | prey in reach after a stalk | crouch, hind legs tread (the loop); a rush and a leap, forelegs reaching; `tail` up as a counterweight |
 | `eat_ground` | at food on the ground | front crouched; `head` tears sideways; `jaw` chews |
 | `sleep` | resting | lies down, rolls onto its side (all legs, `body`, `head`, `tail`); slow breathing; gets up, stretches, yawns with the `jaw` |
+| `climb` | on a tree trunk | `body` low and level, turned to the bark by the game; one leg after the other, splayed round the trunk, reaches ahead and grips; `head` a little up; `tail` straight out behind |
+| `scramble` | on a tree trunk, from danger | as `climb`, both forelegs and then both hind legs in bounds; `ear_*` back |
 
 ## Gait
 

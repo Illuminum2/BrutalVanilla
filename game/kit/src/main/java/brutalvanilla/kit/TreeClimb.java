@@ -42,8 +42,9 @@ import org.jspecify.annotations.Nullable;
 final class TreeClimb {
 	/** Blocks up or down that it looks for the foot of a trunk in, as the ground routine for food. */
 	private static final int LAYERS = 2;
-	/** Highest climb in blocks, and the most blocks of a crown, and in and round one, looked at for a way: they only bound the cost of looking. */
-	private static final int HIGHEST = 64, CROWN = 256, AROUND = 2048;
+	/** Highest climb in blocks. This and the most blocks of a crown, and in and round one, looked at for a way only bound the cost of looking. */
+	static final int HIGHEST = 64;
+	private static final int CROWN = 256, AROUND = 2048;
 	/** The most places of a tree looked at for one to hang at, and how many of the nearest it may choose from. The first bounds the cost, the second is provisional. */
 	private static final int HOLDS = 2048, BRANCHES = 8;
 	/** The most places round a trunk looked at for a hidden one: all of one three logs thick. */
@@ -104,6 +105,8 @@ final class TreeClimb {
 
 	private final AnimatedMob mob;
 	private float speed;
+	/** How many blocks over the foot of a trunk a grown one gets, as in {@link GroundClimb.Plan}. */
+	private final int height;
 	/** The places it still goes to, in order. */
 	private final Deque<Place> way = new ArrayDeque<>();
 	/** Without gravity, on its way or holding on to the trunk. */
@@ -119,9 +122,19 @@ final class TreeClimb {
 
 	/** @param speed blocks per second, its {@code profile.moves.climb} gait's */
 	TreeClimb(AnimatedMob mob, float speed) {
-		mob.climbsTrees = true;
+		this(mob, speed, HIGHEST);
+	}
+
+	TreeClimb(AnimatedMob mob, float speed, int height) {
+		mob.treeClimb = this;
 		this.mob = mob;
 		this.speed = speed;
+		this.height = height;
+	}
+
+	/** Whether it is too heavy for a crown: it only climbs onto wood no more than its {@link #height} up, and stays there. */
+	boolean low() {
+		return height < HIGHEST && !mob.isYoung();
 	}
 
 	/** From now on at this speed. */
@@ -548,9 +561,12 @@ final class TreeClimb {
 
 	/**
 	 * The way to a place of the tree that carries it, null with none: along the tree for one that {@link #holds} on to
-	 * every side, else the shortest through free blocks and leaves.
+	 * every side, else the shortest through free blocks and leaves. One too heavy for the crown only goes up its trunk.
 	 */
 	@Nullable List<Place> toFloor() {
+		if (low()) {
+			return up(mob.blockPosition());
+		}
 		if (!mob.position().equals(place(Place.at(feet()))) || !floor(feet())) {
 			List<List<Place>> ways = along(at -> at.side == null && inTree(at.feet) && floor(at.feet), 1, at -> true);
 			if (!ways.isEmpty()) {
@@ -806,7 +822,7 @@ final class TreeClimb {
 	/**
 	 * The way up the trunk beside these feet, null with none: up along the logs and the leaves over them, and over the edge
 	 * onto their top. With no room there it goes on through the leaves beside them, and under something solid it ends,
-	 * holding on.
+	 * holding on. One too heavy for the crown takes only a way onto wood that is low enough.
 	 */
 	@Nullable List<Place> up(BlockPos foot) {
 		for (Direction towards : Direction.Plane.HORIZONTAL) {
@@ -814,26 +830,41 @@ final class TreeClimb {
 				// A stump or a fallen log is no trunk.
 				continue;
 			}
-			List<Place> up = new ArrayList<>();
-			BlockPos at = foot;
-			while (up.size() < HIGHEST && fits(at.above())) {
-				BlockPos above = at.above(), top = above.relative(towards);
-				if (!carries(top) && carries(top.below()) && fits(top)) {
-					up.add(Place.at(above));
-					up.add(Place.at(top));
-					return up;
-				}
-				if (!carries(top) && !leaves(at) && !leaves(above)) {
-					break;
-				}
-				up.add(Place.at(above));
-				at = above;
-			}
-			if (!up.isEmpty()) {
+			List<Place> up = up(foot, towards);
+			if (!up.isEmpty() && (!low() || lowWood(up.getLast().feet, foot))) {
 				return up;
 			}
 		}
 		return null;
+	}
+
+	private List<Place> up(BlockPos foot, Direction towards) {
+		List<Place> up = new ArrayList<>();
+		BlockPos at = foot;
+		int most = low() ? height : HIGHEST;
+		while (up.size() < most && fits(at.above())) {
+			BlockPos above = at.above(), top = above.relative(towards);
+			if (!carries(top) && carries(top.below()) && fits(top)) {
+				up.add(Place.at(above));
+				up.add(Place.at(top));
+				return up;
+			}
+			if (!carries(top) && !leaves(at) && !leaves(above)) {
+				break;
+			}
+			up.add(Place.at(above));
+			at = above;
+		}
+		return up;
+	}
+
+	/** Whether this end of a way up from {@code from}, at the foot of the trunk or on it, is wood within its height. */
+	private boolean lowWood(BlockPos end, BlockPos from) {
+		BlockPos ground = from;
+		while (!floor(ground) && end.getY() - ground.getY() <= height) {
+			ground = ground.below();
+		}
+		return log(end.below()) && end.getY() - ground.getY() <= height;
 	}
 
 	/**
@@ -857,14 +888,17 @@ final class TreeClimb {
 		return stops.subList(1, stops.size());
 	}
 
-	/** Each place of the crown it can get to within {@code range} blocks across of {@code home}, with the way there. */
+	/**
+	 * Each place of the crown it can get to within {@code range} blocks across of {@code home}, with the way there; none for
+	 * one too heavy for it.
+	 */
 	Map<BlockPos, List<Place>> crown(BlockPos home, double range) {
-		return others(crown(home, range, place -> true, place -> false));
+		return low() ? Map.of() : others(crown(home, range, place -> true, place -> false));
 	}
 
 	/** The same by nothing but the thick wood: a log or leaves right beside one under its feet. */
 	Map<BlockPos, List<Place>> thickWood(BlockPos home, double range) {
-		return others(crown(home, range, this::thick, place -> false));
+		return low() ? Map.of() : others(crown(home, range, this::thick, place -> false));
 	}
 
 	private Map<BlockPos, List<Place>> others(LinkedHashMap<BlockPos, List<Place>> places) {

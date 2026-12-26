@@ -12,13 +12,16 @@ social = { form = "family", size = [3, 15] }   # estimate: a pride
 active = "night"                # rests most of the day
 bold = 0.8                      # roars to hold its ground; seldom gives way
 defence = ["size", "claws", "group"]
+escape = ["climb"]              # into low wood; too heavy to follow prey up a tree
 senses = { sight = "good", eyes = "front", hearing = "good" }
 
 [profile.moves]
 ground = { walk = 0.6, stalk = 0.15, run = 8.5 }   # run from profile.top; stalk has no stride: estimate
+climb = { climb = 0.8, scramble = 1.4 }   # estimates: heavier and slower than the bear, a born climber
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 15                     # behaviour.md: sprints up to about 15 m/s
+climb = 1.6                     # estimate: goes up at a run, for a few blocks
 
 [profile.forms.female]
 sex = "female"
@@ -57,8 +60,16 @@ move = { gait = "walk" }
 to = "cover"
 starts = { all = [{ has_food = true }, { not = { at_place = "cover" } }, { threat_within = 16 }] }   # only drags a kill off when pressed
 
-[behaviours.flee]
+[behaviours.flee]               # to a trunk it can climb; away as any other without one
 starts = { all = [{ threat_heavier = true }, { threat_within = 8 }] }   # gives way only to the heavier
+to = "tree"
+stay = [1, 2]
+
+[behaviours.climb]              # poor and heavy: from the heavier, and now and then to rest by day (behaviour.md)
+template = "climb"
+move = { gait = "climb" }
+height = 4                      # estimate: a low fork or branch; its cubs go on to the crown
+starts = { any = [{ after = "flee" }, { all = [{ form_is = "young" }, { threat_within = 10 }, { not = { in_zone = "tree" } }, { place_within = { place = "tree", blocks = 2 } }] }, { all = [{ now_and_then = 10 }, { tired_above = 0.3 }, { time_is = "day" }, { not = { in_zone = "tree" } }] }, { all = [{ form_is = "young" }, { now_and_then = 10 }, { not = { in_zone = "tree" } }] }] }
 
 [behaviours.sleep]
 lie = { action = "sleep" }      # flat on its side for hours

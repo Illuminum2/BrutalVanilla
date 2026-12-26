@@ -119,36 +119,41 @@ all four are provisional. To see it, summon a sloth on a tree and one with
 
 ## Ground animals that climb
 
-A ground animal climbs by `GroundClimb`, compiled by
-`tools/ground_climb.py`, and moved by the same `TreeClimb`. It climbs in the gait
-its climb names, and from a threat in the fastest gait of `profile.moves.climb`:
-the `scramble` of the bear and the cats, the squirrel's one `climb`. A climb starts
-`after` its flee, from a threat within `threat_within`, `tired_above` or
-`now_and_then`, each alone or with `place_within` a tree, `form_is` young,
-`time_is`, idle and not `in_zone` tree. Any other start waits by its key. It goes to the foot of the nearest trunk within 16
+A ground animal climbs by `GroundClimb`, compiled by `tools/ground_climb.py`, and moved by the same `TreeClimb`. It
+climbs in the gait its climb names, and from a threat in the fastest gait of `profile.moves.climb`: the `scramble` of
+the bear and the cats, the squirrel's one `climb`. A climb starts `after` its flee, from a threat within
+`threat_within`, `tired_above` or `now_and_then`, each alone or with `place_within` a tree, `form_is` young, `time_is`,
+idle and not `in_zone` tree. Any other start waits by its key. It goes to the foot of the nearest trunk within 16
 blocks, from danger at its fastest ground gait. A flee `to` a tree runs to the nearest trunk that is nearer to it than
-to the threat, and away as any other flee without one. It climbs from no threat that can climb too and weighs at most four times
-as much (an estimate): that one would come after it, so a cat runs from an ocelot over the ground. Up there it goes on once to the nearest place of the crown,
-within 4 blocks (provisional), from where it sees what it fled from. An animal no longer than a block and at most half
-a block wide keeps its trunk between it and the danger on the way: seen from below it goes level round the trunk to a side out of sight and on up,
-again each time the danger walks round, and 4 blocks over it holds on there. It minds every danger within 10 blocks, also
-one its trunk hides: with no side out of sight of them all, as between two hunters, it goes on up to its crown. It goes on to its crown 4 seconds after
-the danger is dead or more than 10 blocks off, or after 40, also where two take turns as the nearest. In the crown it goes to the far side as the danger walks
-round below, and through the branches to the next tree, where the crowns meet, from one that climbs after it. It
-watches as its alert does, but neither flees, warns nor defends, and rests where it stands. The format has no word for
-coming down. Provisionally it climbs down the nearest trunk when it is hungry, its rest place is on the ground, its
-season to sleep has come or its parent is far off, and up again from a threat below. One whose plan has no wander about
-the crown also comes down after a minute with nothing to do there (an estimate), so no cat stays up. The red squirrel flees up a tree
-this way and climbs one when tired. The domestic cat flees up one too, and the ocelot, which also rests up there by day
-only. An animal about to rest on the ground asks such a `tired_above` start first,
-whatever its hunger, and sleeps where it is only with no trunk it can get to. With nothing to do up there it goes about
-the crown (`scamper`, a wander at the climb's speed that stays in the tree) within its `range`. Every one or two
-minutes that way goes [along the underside](#along-undersides) of a branch instead, and on to the crown at once, for an
-animal no longer than a block. The bear climbs one now and then; its young do so from a threat. One loaded on a trunk
-holds on and climbs up to the crown. So does one that a branch over it stops on its way up: it climbs round it, and
-round it again where no side of a trunk is free to come down by. With no way to the crown it holds on, and comes down
-once it senses no threat, hungry or not. The climb clip plays while the animal has no gravity, and starts without a
-fade.
+to the threat, and away as any other flee without one. It climbs from no threat that can climb too and weighs at most
+four times as much (an estimate): that one would come after it, so a cat runs from an ocelot over the ground. Up there
+it goes on once to the nearest place of the crown, within 4 blocks (provisional), from where it sees what it fled from.
+An animal no longer than a block and at most half a block wide keeps its trunk between it and the danger on the way:
+seen from below it goes level round the trunk to a side out of sight and on up, again each time the danger walks round,
+and 4 blocks over it holds on there. It minds every danger within 10 blocks, also one its trunk hides: with no side out
+of sight of them all, as between two hunters, it goes on up to its crown. It goes on to its crown 4 seconds after the
+danger is dead or more than 10 blocks off, or after 40, also where two take turns as the nearest. In the crown it goes
+to the far side as the danger walks round below, and through the branches to the next tree, where the crowns meet, from
+one that climbs after it. It watches as its alert does, but neither flees, warns nor defends, and rests where it stands.
+The format has no word for coming down. Provisionally it climbs down the nearest trunk when it is hungry, its rest place
+is on the ground, its season to sleep has come or its parent is far off, and up again from a threat below. One whose
+plan has no wander about the crown also comes down after a minute with nothing to do there (an estimate), so no cat
+stays up. The red squirrel flees up a tree this way and climbs one when tired. The domestic cat, the ocelot and the lynx
+flee up one too. By day the ocelot also rests up there, and now and then the lynx. An animal about to rest on the ground
+asks such a `tired_above` start first, with a `now_and_then` beside it only once that has come up, whatever its hunger,
+and sleeps where it is only with no trunk it can get to. With nothing to do up there it goes about the crown (`scamper`,
+a wander at the climb's speed that stays in the tree) within its `range`. Every one or two minutes that way goes [along
+the underside](#along-undersides) of a branch instead, and on to the crown at once, for an animal no longer than a
+block. The bear climbs one now and then; its young do so from a threat. One loaded on a trunk holds on and climbs up to
+the crown. So does one that a branch over it stops on its way up: it climbs round it, and round it again where no side
+of a trunk is free to come down by. With no way to the crown it holds on, and comes down once it senses no threat,
+hungry or not. The climb clip plays while the animal has no gravity, and starts without a fade.
+
+A climb with a `height`, as the lion's and the tiger's, is that of an animal too heavy for a crown. Grown, it only takes
+a trunk it can get off onto wood at most that many blocks over the foot: a low fork or a level branch, never leaves. It
+stays there, and goes neither on to the crown nor after prey in it. Its young climb as any other. Such a grown one does
+not count as a climber for an animal it is after, which so is safe from it up a tree. The lion flees and now and then
+rests by day on such wood; the grown tiger only flees onto it. The height is an estimate, as no source gives one.
 
 ## A hunt up a tree
 

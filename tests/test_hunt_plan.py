@@ -18,7 +18,8 @@ RODENT = 'List.of(new Selector("kind", "rodent"))'
 NONE = "List.of()"
 # Where a hunter can follow prey besides the ground.
 ZONES = {"domestic_cat": 'Set.of("ground", "tree")', "ocelot": 'Set.of("ground", "tree")',
-         "tiger": 'Set.of("ground", "water")', "sand_cat": 'Set.of("burrow", "ground")'}
+         "eurasian_lynx": 'Set.of("ground", "tree")', "tiger": 'Set.of("ground", "water")',
+         "sand_cat": 'Set.of("burrow", "ground")'}
 
 
 def carry(speed, to="cover", zone="ground", threat="null", returns=0):
@@ -178,7 +179,7 @@ class HuntPlanTests(unittest.TestCase):
                          self.profile("european_rabbit", "main"))
         lynx = hunt_plan.prey_profiles(ROOT, "eurasian_lynx")
         self.assertEqual(lynx["main"], 'new Profile("eurasian_lynx", "stalker", 22, Set.of("carnivore", "mammal"), '
-                                       'Set.of("claws"), 8.5F, Set.of(), 0.6, Set.of(), 0.4, Set.of())')
+                                       'Set.of("claws"), 8.5F, Set.of("tree"), 0.6, Set.of(), 0.4, Set.of())')
         self.assertIn('"stalker", 2, ', lynx["young"])
 
     def profile(self, mob, form):

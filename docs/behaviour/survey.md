@@ -48,7 +48,7 @@ Special needs, as letters:
 | donkey | farm_grazer | ground; ground | small herd | grass | R (ride, chest), D (bray), O: stands its ground |
 | dromedary | farm_grazer | ground; ground | small herd | browse | R (two riders, kneels), O: dash |
 | eurasian_beaver | bank_builder | ground, water; ground, swim | family | browse, *wood* | S, B (lodge), O: fells trees, tail-slap alarm |
-| eurasian_lynx | ambush_hunter | ground, tree; ground | alone | animal 0.5 to 30 kg, carrion | K, C (no clip) |
+| eurasian_lynx | ambush_hunter | ground, tree; ground | alone | animal 0.5 to 30 kg, carrion | K, C |
 | eurasian_otter | water_hunter | ground, water; ground, swim | alone | water_catch, animal 0.1 to 2 kg | W (underwater), S, B (holt), O: eats on the bank |
 | european_herring_gull | shore_scavenger | air, water, ground; fly, glide, swim | flock | water_catch, carrion, scraps | F, S (floats), W, O: comes to anyone who fishes, steals |
 | european_rabbit | colony_burrower | ground, burrow; ground, burrow | colony | grass | B, O: zigzag flight, thump alarm |
@@ -62,7 +62,7 @@ Special needs, as letters:
 | griffon_vulture | soaring_scavenger | air, perch; fly, glide | colony | carrion | F, P (cliff ledge), O: finds carcasses from the air |
 | heron | wading_fisher | shallows, ground, air, perch; ground, fly | alone | water_catch, animal 0.01 to 0.5 kg | W, F, P (no clip) |
 | horse | farm_grazer | ground; ground | herd | grass | R (tame, saddle, armour, ride), D (rear) |
-| lion | ambush_hunter | ground; ground | pride | animal 20 to 500 kg, carrion | G, D (roar), K |
+| lion | ambush_hunter | ground; ground | pride | animal 20 to 500 kg, carrion | G, D (roar), K, C (low; cubs any tree) |
 | moose | bold_large_grazer | ground, shallows, water; ground, swim (no clip) | alone | browse, *water plants* | D (warn, thrust), O: wading browser |
 | musk_ox | bold_large_grazer | ground; ground | herd | grass, *lichen* | G (defensive ring) |
 | northern_pike | water_ambusher | water; swim | alone | water_catch, animal 0.01 to 2 kg (fish, ducklings) | S, O: needs a fish mob or the source; lurking among weeds |
@@ -82,7 +82,7 @@ Special needs, as letters:
 | spotted_hyena | pursuit_pack_hunter | ground; ground | clan | animal 5 to 250 kg, carrion | G, K, D (whoop), O: steals kills |
 | striped_skunk | nose_down_forager | ground, burrow; ground | alone | *insects*, fruit, animal 0.01 to 0.5 kg | B (den), D (warn), O: spray defence |
 | three_banded_armadillo | nose_down_forager | ground; ground | alone | *insects* | O: rolls up as defence, digs |
-| tiger | ambush_hunter | ground, water; ground, swim | alone | animal 20 to 300 kg | S, K, D (roar, rub, scratch marks) |
+| tiger | ambush_hunter | ground, water; ground, swim | alone | animal 20 to 300 kg | S, K, D (roar, rub, scratch marks), C (low; cubs any tree) |
 | walrus | hauling_out_swimmer | water, ground (shore, ice); swim, ground | herd | *shellfish* (seabed) | S, D (warn, roar), O: hauls out, feeds on the bottom |
 | western_capercaillie | ground_bird | ground, air, tree; ground, fly | alone; leks | browse (pine shoots), seeds | F (short burst), D (lek display), P (roosts in trees, no clip) |
 | white_rhinoceros | bold_large_grazer | ground; ground | small group | grass | D (warn), O: charge, wallow |
@@ -121,7 +121,7 @@ Special needs (a mob counts once per need):
 | F flight | pipistrelle, gull, golden_eagle, griffon_vulture, heron, parrot, capercaillie (chicken flutters, ostrich does not fly) | 7 |
 | R riding, taming, farm duties | cattle, chicken, cat, sheep, donkey, dromedary, wolf, horse, ocelot, parrot | 10 |
 | P perching | sloth (hangs), pipistrelle, golden_eagle, griffon_vulture, heron, parrot, capercaillie | 7 |
-| C climbing (tree or rock) | chamois, ibex, bear, sloth, lynx, ocelot, red_squirrel | 7 (the lynx has no clip) |
+| C climbing (tree or rock) | chamois, ibex, bear, sloth, domestic_cat, lynx, lion, ocelot, red_squirrel, tiger | 10 |
 | W fishing (`water_catch`) | bear, otter, gull, seal, heron, pike, orca | 7 |
 
 Other needs that recur: seasons (rut, hibernation, migration, nesting: at least 8 mobs), a held or
