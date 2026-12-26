@@ -22,6 +22,12 @@ public record Footway(double far, int y, int climbs, int drops, int highest, int
 	/** No place to stand in reach of a step. */
 	public static final int NOWHERE = Integer.MIN_VALUE;
 
+	/** Blocks a body that only touches something stays clear of it. */
+	private static final double EDGE = 1.0E-4;
+
+	/** Blocks before what stops it at which its way ends. */
+	private static final double SHORT = 0.25;
+
 	/** How an animal goes: blocks it steps or hops up, lets itself down, and is tall. */
 	public record Gait(int up, int down, int tall) {}
 
@@ -36,17 +42,17 @@ public record Footway(double far, int y, int climbs, int drops, int highest, int
 	public static Footway follow(Terrain terrain, double fromX, double fromY, double fromZ, double toX, double toZ, Gait gait) {
 		double wayX = toX - fromX, wayZ = toZ - fromZ, far = Math.hypot(wayX, wayZ);
 		int x = Sight.floor(fromX), z = Sight.floor(fromZ), y = Sight.floor(fromY + 0.01);
+		int toBlockX = Sight.floor(toX), toBlockZ = Sight.floor(toZ);
 		int climbs = 0, drops = 0, highest = 0, deepest = 0;
-		int steps = Math.max(1, (int) Math.ceil(far * 2));
-		for (int i = 1; i <= steps; i++) {
-			double part = (double) i / steps;
-			int nextX = Sight.floor(fromX + part * wayX), nextZ = Sight.floor(fromZ + part * wayZ);
-			if (nextX == x && nextZ == z) {
-				continue;
-			}
+		while (x != toBlockX || z != toBlockZ) {
+			// Into the next column, over a corner into the one diagonally across.
+			double partX = leaves(x, toBlockX, fromX, wayX), partZ = leaves(z, toBlockZ, fromZ, wayZ);
+			double part = Math.min(partX, partZ);
+			int nextX = partX - part < EDGE ? x + (toBlockX > x ? 1 : -1) : x;
+			int nextZ = partZ - part < EDGE ? z + (toBlockZ > z ? 1 : -1) : z;
 			int next = standing(terrain, nextX, y, nextZ, gait);
-			if (next == NOWHERE) {
-				return new Footway(far * (i - 1) / steps, y, climbs, drops, highest, deepest,
+			if (next == NOWHERE || next > y && !rises(terrain, x, y, z, next - y, gait.tall)) {
+				return new Footway(Math.max(0, far * part - SHORT), y, climbs, drops, highest, deepest,
 						stops(terrain, nextX, y, nextZ, gait));
 			}
 			climbs += Math.max(0, next - y);
@@ -58,6 +64,56 @@ public record Footway(double far, int y, int climbs, int drops, int highest, int
 			z = nextZ;
 		}
 		return new Footway(far, y, climbs, drops, highest, deepest, null);
+	}
+
+	/** The part of a way after which it leaves a block along one axis, infinite in its last. */
+	private static double leaves(int block, int last, double from, double way) {
+		return block == last ? Double.POSITIVE_INFINITY : ((last > block ? block + 1 : block) - from) / way;
+	}
+
+	/**
+	 * How far to the side of its middle the lines lie on which a body goes this way, from one side to the other and a block
+	 * apart at most. The body's box does not turn with it: on a diagonal it is wider than its width.
+	 */
+	public static double[] lines(double width, double wayX, double wayZ) {
+		double reach = width / 2 * (Math.abs(wayX) + Math.abs(wayZ)) / Math.hypot(wayX, wayZ) - EDGE;
+		int gaps = (int) Math.ceil(2 * reach);
+		double[] lines = new double[gaps + 1];
+		for (int i = 0; i <= gaps; i++) {
+			lines[i] = reach * (2.0 * i / gaps - 1);
+		}
+		return lines;
+	}
+
+	/** Whether a body this wide runs against nothing on a way its middle can go. Its sides may hang over an edge. */
+	public static boolean wideEnough(Terrain terrain, Feet from, double toX, double toZ, double width, Gait gait) {
+		double far = Math.hypot(toX - from.x, toZ - from.z);
+		if (far < EDGE) {
+			return true;
+		}
+		double wayX = (toX - from.x) / far, wayZ = (toZ - from.z) / far, on = Math.min(width, far);
+		for (double aside : lines(width, wayX, wayZ)) {
+			// From its middle, as its side may touch a trunk that it runs away from.
+			double atX = from.x + on * wayX - aside * wayZ, atZ = from.z + on * wayZ + aside * wayX;
+			Footway way = follow(terrain, from.x, from.y, from.z, atX, atZ, gait);
+			if (way.arrives()) {
+				way = follow(terrain, atX, way.y, atZ, toX - aside * wayZ, toZ + aside * wayX, gait);
+			}
+			if (!way.arrives() && way.stop != Stuff.WATER && way.stop != Stuff.OPEN) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Whether there is room over its head to go up so many blocks where it stands. */
+	private static boolean rises(Terrain terrain, int x, int y, int z, int up, int tall) {
+		for (int at = y + tall; at < y + tall + up; at++) {
+			if (terrain.at(x, at, z) != Stuff.OPEN) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** The height its feet stand at in a column, coming from {@code y} beside it: the highest it gets to, or {@link #NOWHERE}. */

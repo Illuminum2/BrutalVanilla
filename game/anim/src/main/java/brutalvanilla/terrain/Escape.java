@@ -47,7 +47,7 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 
 	/** What each thing is worth beside running straight away from the threat, which is worth 2. Estimates, tuned on tests. */
 	private static final double BEARING = 0.4, SAME = 0.3, GROUP = 2, SHELTERED = 1.7, UNSEEN = 0.9, UNSEEN_LARGE = 0.3,
-			OPEN = 0.15, ENDS = 1.2, TRAP = 4.5, ROUND = 0.4;
+			OPEN = 0.15, ENDS = 1.2, TRAP = 4.5, ROUND = 0.4, HUMP = 0.4;
 	static final double AWAY = 2, FAR = 0.4, STOPS = 0.5, WATER = 2, REFUGE = 3;
 
 	/**
@@ -83,11 +83,15 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 	/** A place on the way of its group, that its members run towards. */
 	public record Point(double x, double z) {}
 
-	/** @param high whether a step on the way there is too high for a threat */
-	private record Place(double x, int y, double z, double far, int climbs, boolean stops, boolean high, boolean shelter,
-			boolean water, boolean straight, double score) {
+	/**
+	 * @param climbs blocks up on the way there, all together
+	 * @param humps  those of them it goes down again, as over a bush: each hop costs it speed
+	 * @param high   whether a step on the way there is too high for a threat
+	 */
+	private record Place(double x, int y, double z, double far, int climbs, int humps, boolean stops, boolean high,
+			boolean shelter, boolean water, boolean straight, double score) {
 		Place scored(double score) {
-			return new Place(x, y, z, far, climbs, stops, high, shelter, water, straight, score);
+			return new Place(x, y, z, far, climbs, humps, stops, high, shelter, water, straight, score);
 		}
 	}
 
@@ -212,7 +216,7 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 				return;
 			}
 			double x = from.x, z = from.z, far = 0;
-			int y = Sight.floor(from.y + 0.01), climbs = 0;
+			int y = Sight.floor(from.y + 0.01), climbs = 0, drops = 0;
 			boolean high = false;
 			List<Place> on = new ArrayList<>(STAGES);
 			Stuff stop = null;
@@ -225,18 +229,21 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 				z = from.z + far * wayZ;
 				y = way.y();
 				climbs += way.climbs();
+				drops += way.drops();
 				high |= way.highest() > stepped();
 				// A ledge under a wall is as good a place as any before it.
 				if ((stop == null || high && way.climbs() > 0) && far >= SHORTEST) {
-					on.add(new Place(x, y, z, far, climbs, false, high, false, false, true, 0));
+					on.add(new Place(x, y, z, far, climbs, Math.min(climbs, drops), false, high, false, false, true, 0));
 				}
 			}
 			if (stop == Stuff.WATER && kind.swims && round) {
-				add(new Place(x + 2 * wayX, y, z + 2 * wayZ, far + 2, climbs, false, false, false, true, false, 0));
+				add(new Place(x + 2 * wayX, y, z + 2 * wayZ, far + 2, climbs, Math.min(climbs, drops), false, false, false, true,
+						false, 0));
 			}
 			for (Place place : on) {
 				boolean stops = stop != null && far - place.far < ONWARD && !place.high;
-				add(new Place(place.x, place.y, place.z, place.far, place.climbs, stops, place.high, false, false, true, 0));
+				add(new Place(place.x, place.y, place.z, place.far, place.climbs, place.humps, stops, place.high, false, false,
+						true, 0));
 			}
 		}
 
@@ -258,12 +265,13 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 		private void straight(double x, double z, boolean shelter, boolean refuge) {
 			Footway way = Footway.follow(terrain, from.x, from.y, from.z, x, z, kind.gait);
 			if (way.arrives()) {
-				add(new Place(x, way.y(), z, way.far(), way.climbs(), false,
+				add(new Place(x, way.y(), z, way.far(), way.climbs(), Math.min(way.climbs(), way.drops()), false,
 						refuge || way.highest() > stepped(), shelter, false, true, 0));
 			} else if (shelter && round) {
 				int ground = terrain.ground(Sight.floor(x), Sight.floor(z));
 				if (Math.abs(ground - from.y) <= ABOVE && terrain.at(Sight.floor(x), ground, Sight.floor(z)) == Stuff.OPEN) {
-					add(new Place(x, ground, z, Math.hypot(x - from.x, z - from.z), 0, false, false, true, false, false, 0));
+					add(new Place(x, ground, z, Math.hypot(x - from.x, z - from.z), 0, 0, false, false, true, false,
+							false, 0));
 				}
 			}
 		}
@@ -299,7 +307,7 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 			}
 			score += kind.climb * (kind.climb > 0 ? Math.max(0, place.y - from.y) : place.climbs) / place.far;
 			score += (place.water ? WATER : 0) + (place.shelter ? SHELTERED : 0) - (place.stops ? STOPS : 0)
-					- (place.shelter && !place.straight ? ROUND : 0);
+					- (place.shelter && !place.straight ? ROUND : 0) - HUMP * place.humps;
 			places.add(place.scored(score));
 		}
 
@@ -440,26 +448,10 @@ public record Escape(double x, int y, double z, boolean hidden, boolean shelter,
 			return threats.stream().allMatch(threat -> Math.hypot(threat.x - x, threat.z - z) > place.far + on);
 		}
 
-		/** Whether its body gets there too: the lines its sides go along touch nothing. They may hang over an edge. */
+		/** Whether its body gets there too. */
 		private boolean wideEnough(Escape to) {
-			if (!to.straight) {
-				return true;
-			}
-			double far = Math.hypot(to.x - from.x, to.z - from.z), half = kind.width / 2;
-			double wayX = (to.x - from.x) / far, wayZ = (to.z - from.z) / far;
-			for (int side = -1; side <= 1; side += 2) {
-				double asideX = -side * half * wayZ, asideZ = side * half * wayX;
-				// From its middle, as its side may touch a trunk that it runs away from.
-				double atX = from.x + kind.width * wayX + asideX, atZ = from.z + kind.width * wayZ + asideZ;
-				Footway way = Footway.follow(terrain, from.x, from.y, from.z, atX, atZ, kind.gait);
-				if (way.arrives()) {
-					way = Footway.follow(terrain, atX, way.y(), atZ, to.x + asideX, to.z + asideZ, kind.gait);
-				}
-				if (!way.arrives() && way.stop() != Stuff.WATER && way.stop() != Stuff.OPEN) {
-					return false;
-				}
-			}
-			return true;
+			return !to.straight || Footway.wideEnough(terrain, new Footway.Feet(from.x, from.y, from.z), to.x, to.z,
+					kind.width, kind.gait);
 		}
 	}
 
