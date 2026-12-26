@@ -117,6 +117,8 @@ public final class HuntDriver {
 	private @Nullable Phase phase;
 	/** How fast its stalk goes, whether something hides it from its prey, and whether it waits for that to look away. */
 	private final StalkPace pace = new StalkPace();
+	/** Ticks it takes to hold still the next time its prey could see it. */
+	private int reacts;
 	private boolean hidden;
 	private boolean waits;
 	private @Nullable LivingEntity prey;
@@ -192,7 +194,8 @@ public final class HuntDriver {
 				other -> !active() && takes(other), this::takes,
 				other -> Wading.beside(mob, other.position(), routine.takesIn()));
 		// The crouch before its leap holds still too.
-		mob.showFreeze(other -> phase == Phase.STALK && (holdsStill() || other == prey) || phase == Phase.POUNCE && !leaps() && !rushes());
+		mob.showFreeze(other -> phase == Phase.STALK && (holdsStill() || !faces(other, SEES))
+				|| phase == Phase.POUNCE && !leaps() && !rushes());
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. False while away from a kill it may return to. */
@@ -518,6 +521,7 @@ public final class HuntDriver {
 		began = mob.tickCount;
 		stalked = 0;
 		pace.reset();
+		reacts = Reaction.ticks(GroundRoutine.mass(mob), true, random.nextDouble());
 		hidden = false;
 		waits = false;
 		farthest = Double.POSITIVE_INFINITY;
@@ -605,10 +609,10 @@ public final class HuntDriver {
 					hidden = way.hiddenFrom(target);
 				}
 				Pace before = pace.pace();
-				boolean walks = pace.next(mob.distanceTo(target), hidden || !faces(target, SEES),
-						target instanceof AnimatedMob other && other.watches(mob)) == Pace.WALK;
+				boolean walks = pace.next(mob.distanceTo(target), hidden || !faces(target, SEES), reacts) == Pace.WALK;
 				float speed = stalkGait().speed();
 				if (pace.pace() != before) {
+					reacts = Reaction.ticks(GroundRoutine.mass(mob), true, random.nextDouble());
 					way.pace(speed);
 				}
 				if (!walks || waits) {
