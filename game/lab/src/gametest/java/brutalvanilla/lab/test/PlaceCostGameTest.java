@@ -29,6 +29,12 @@ public final class PlaceCostGameTest {
 	/** The top of the ground and of the water, and how far both go. */
 	private static final int TOP = 4, LAND = -20, LAKE = 20, SIDE = 20;
 
+	/** What a herd is put back with, and the time of day it lives in. */
+	private record Drives(String day, double hunger, double tired) {}
+
+	private static final Drives TIRED = new Drives("tired", 0, 1), HUNGRY = new Drives("day", 0.9, 0),
+			IDLE = new Drives("day", 0, 0);
+
 	/** The bank is near and good. */
 	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
 	public void thirtySealsComeOut(GameTestHelper helper) {
@@ -65,7 +71,7 @@ public final class PlaceCostGameTest {
 				helper.setBlock(x, TOP, z, Blocks.PACKED_ICE);
 			}
 		}
-		measure(helper, Species.GREY_SEAL, 8, TOP - 2, "seals, under ice");
+		measure(helper, Species.GREY_SEAL, 8, TOP - 2, TIRED, "seals, under ice");
 	}
 
 	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
@@ -81,6 +87,40 @@ public final class PlaceCostGameTest {
 	public void thirtyAddaxFindNoCover(GameTestHelper helper) {
 		shore(helper);
 		measure(helper, Species.ADDAX, -5, "addax, no cover");
+	}
+
+	/** Divers look for food down to the bed, and there is none. */
+	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
+	public void thirtyOttersFindNoFish(GameTestHelper helper) {
+		shore(helper);
+		measure(helper, Species.EURASIAN_OTTER, 8, TOP, HUNGRY, "otters, no fish");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
+	public void thirtyPikeFindNoFish(GameTestHelper helper) {
+		shore(helper);
+		measure(helper, Species.NORTHERN_PIKE, 8, TOP - 1, HUNGRY, "pike, no fish");
+	}
+
+	/** Ashore with the lake gone, neither tired nor hungry: they want to go back. */
+	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
+	public void thirtySealsFindNoWater(GameTestHelper helper) {
+		shore(helper);
+		for (int x = 0; x < LAKE; x++) {
+			for (int z = -SIDE; z <= SIDE; z++) {
+				for (int y = 1; y <= TOP; y++) {
+					helper.setBlock(x, y, z, Blocks.DIRT);
+				}
+			}
+		}
+		measure(helper, Species.GREY_SEAL, -5, TOP + 1, IDLE, "seals, no water");
+	}
+
+	/** Idle ashore they stroll about their bank, which is not there. */
+	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
+	public void thirtyOttersStrollWithNoBank(GameTestHelper helper) {
+		shore(helper);
+		measure(helper, Species.EURASIAN_OTTER, -5, TOP + 1, IDLE, "otters, no bank");
 	}
 
 	private static void mark(GameTestHelper helper, int x, int z, Block mark) {
@@ -101,18 +141,19 @@ public final class PlaceCostGameTest {
 	}
 
 	private static void measure(GameTestHelper helper, EntityType<Grazer> species, int from, String what) {
-		measure(helper, species, from, from > 0 ? TOP : TOP + 1, what);
+		measure(helper, species, from, from > 0 ? TOP : TOP + 1, TIRED, what);
 	}
 
-	/** Two rows of them along the shore, put back tired at the start of each round. */
-	private static void measure(GameTestHelper helper, EntityType<Grazer> species, int from, int y, String what) {
+	/** Two rows of them along the shore, put back with these drives at the start of each round. */
+	private static void measure(GameTestHelper helper, EntityType<Grazer> species, int from, int y, Drives drives,
+			String what) {
 		List<LabAnimal> herd = new ArrayList<>();
 		List<Vec3> starts = new ArrayList<>();
 		List<TickCost> costs = new ArrayList<>();
 		for (int i = 0; i < MANY; i++) {
 			Vec3 start = new Vec3(from + 0.5 + i % 2 * 3, y, (i / 2 - MANY / 4) * 2.5 + 0.5);
 			LabAnimal animal = helper.spawn(species, start);
-			animal.automatic("tired");
+			animal.automatic(drives.day);
 			herd.add(animal);
 			starts.add(helper.absoluteVec(start));
 			costs.add(TickCost.watch(animal));
@@ -125,7 +166,7 @@ public final class PlaceCostGameTest {
 			if (tick % ROUND == 0) {
 				for (int i = 0; i < MANY; i++) {
 					herd.get(i).setPos(starts.get(i));
-					herd.get(i).drives(0, 1, false);
+					herd.get(i).drives(drives.hunger, drives.tired, false);
 				}
 			}
 			if (tick == ROUNDS * ROUND / 2) {

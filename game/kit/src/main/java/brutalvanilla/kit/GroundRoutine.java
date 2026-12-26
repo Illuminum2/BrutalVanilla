@@ -213,6 +213,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private GroundPlan.@Nullable Pastime going;
 	/** Walks to its rest place or food since it last rested, fed or gave up. */
 	private int placeTries;
+	/** It found no way to its rest place this sleep, so until it no longer wants to rest first it eats where it stands. */
+	private boolean noBed;
 	/** Whether its move is the last step onto its rest place or food. */
 	private boolean stepping;
 	private String reason = "settling";
@@ -1321,6 +1323,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		calls.roll(THINK, now, random);
 		boolean restElsewhere = noRest != null && !recovering && !tooAfraid() && plan.wantsRest(tired, now);
+		noBed &= restsFirst;
+		// Its rest comes first on the way to its place too, else it stops at every bite there.
+		if (restElsewhere && restsFirst && !noBed) {
+			meal = then;
+		}
 		// Its hunt and its dig had nothing to start on above: hungry for those alone, it may wait for prey.
 		GroundPlan.Pastime pastime = pastime(now,
 				restElsewhere || plan.feedFor(hunger, now, season, this::due) != null,
@@ -1416,6 +1423,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && restsFirst;
 			boolean toRest = restFirst && toRestPlace();
+			noBed |= restFirst && !toRest;
 			if (searches.looking()) {
 				return;
 			}
@@ -2243,7 +2251,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		LivingEntity nearest = null;
 		double best = range;
 		List<LivingEntity> around = mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range));
-		boolean flees = flee != null && flee.fleeing();
+		boolean flees = flee != null && flee.fleeing(), climbs = climb != null && (climb.busy() || climb.inTree());
 		List<LivingEntity> all = new ArrayList<>();
 		for (LivingEntity other : around) {
 			boolean keeps = other == held && other.isAlive();
@@ -2251,8 +2259,8 @@ public final class GroundRoutine implements AnimalRoutine {
 				continue;
 			}
 			double d = mob.distanceTo(other);
-			// In flight all of them count, else only the nearest.
-			if (d <= Math.min(seenFrom(other, mob, range, down), flees ? range : best) && mob.hasLineOfSight(other)) {
+			// In flight and up a tree all of them count, else only the nearest.
+			if (d <= Math.min(seenFrom(other, mob, range, down), flees || climbs ? range : best) && mob.hasLineOfSight(other)) {
 				all.add(other);
 				if (d <= best) {
 					nearest = other;
@@ -2262,6 +2270,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (flees) {
 			flee.others(all);
+		}
+		if (climbs) {
+			climb.sees(all);
 		}
 		raid = raid(around, range, down);
 		LivingEntity attacker = mob.getLastHurtByMob();
