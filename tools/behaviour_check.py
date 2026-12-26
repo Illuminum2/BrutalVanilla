@@ -30,7 +30,8 @@ WING_STYLES = {"flapper", "soarer", "burster"}   # brutalvanilla.flight.Airframe
 WING_NUMBERS = {"span": "metres", "area": "square metres", "burst": "seconds at full power",
                 "stamina": "the power it can hold, in times that of level flight"}
 ENDURANCE_NUMBERS = {"burst": (120, "seconds at its top speed, up to 120"),
-                     "stamina": (0.99, "the share of its top speed it can hold, below 1")}
+                     "stamina": (0.99, "the share of its top speed it can hold, below 1"),
+                     "drop": (12, "whole blocks it drops in its run unhurt, up to 12")}
 FLIGHT_GAITS = {"fly", "glide", "brake", "dive"}  # a flight blends them by itself, whatever the plan's moves are
 FLIGHT_ACTIONS = {"take_off", "land", "skid"}   # what every flight plays itself, brutalvanilla.kit.FlightClips
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
@@ -353,7 +354,8 @@ class Checker:
         for key, value in endurance.items():
             if self.expect(key in ENDURANCE_NUMBERS, f"profile.endurance.{key}", "not a field of endurance"):
                 most, meaning = ENDURANCE_NUMBERS[key]
-                self.expect(isinstance(value, (int, float)) and 0 < value <= most, f"profile.endurance.{key}", meaning)
+                self.expect(isinstance(value, (int, float)) and 0 < value <= most
+                            and (key != "drop" or isinstance(value, int)), f"profile.endurance.{key}", meaning)
 
     def check_mass(self, key, mass):
         self.expect(isinstance(mass, (int, float)) and mass > 0, key, "kilograms, a positive number")

@@ -48,8 +48,8 @@ public abstract class LabAnimal extends AnimatedMob {
 	private @Nullable Needs saved;
 	/** A young one's age in ticks of live time. */
 	private int age;
-	/** Whether its hits on its prey are a game's, see {@link #asInGame}. */
-	private boolean bites;
+	/** Whether it lives as in a game, see {@link #asInGame}. */
+	private boolean inGame;
 
 	LabAnimal(EntityType<? extends LabAnimal> type, Level level, AnimRig rig, BodyShape shape,
 			LabRoutine.Factory factory) {
@@ -136,18 +136,25 @@ public abstract class LabAnimal extends AnimatedMob {
 		}
 	}
 
-	/** Server: gives it the health, the attack and the bite of a game that goes by {@link Strength} and {@link Bite}. */
+	/**
+	 * Server, before its first tick: gives it the health, the attack and the bite of a game that goes by {@link Strength}
+	 * and {@link Bite}, and on land lets it stroll up and down slopes.
+	 */
 	public void asInGame() {
 		double kilograms = Objects.requireNonNull(kilograms());
 		getAttribute(Attributes.MAX_HEALTH).setBaseValue(Strength.health(kilograms));
 		getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Strength.attack(kilograms));
 		setHealth(getMaxHealth());
-		bites = true;
+		inGame = true;
+	}
+
+	boolean isInGame() {
+		return inGame;
 	}
 
 	@Override
 	public boolean doHurtTarget(ServerLevel level, Entity target) {
-		return bites && target == getTarget() ? Bite.land(this, getTarget(), () -> super.doHurtTarget(level, target))
+		return inGame && target == getTarget() ? Bite.land(this, getTarget(), () -> super.doHurtTarget(level, target))
 				: super.doHurtTarget(level, target);
 	}
 

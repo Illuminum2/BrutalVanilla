@@ -38,6 +38,7 @@ prefers = [{ kind = "bird" }]   # the chicken hunter
 approach = { gait = "stalk" }
 strike = { action = "pounce" }
 finish = { action = "attack" }
+chase_max = 16                  # a short burst from cover, long enough to follow up a tree
 
 [behaviours.eat_kill]
 eat = { action = "eat_ground" }

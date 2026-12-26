@@ -13,7 +13,7 @@ def kind(plan):
 
 
 def endurance(plan, vocab):
-    """(top speed, burst, stamina), None for an animal that does not run on the ground."""
+    """(top speed, burst, stamina, drop), None for an animal that does not run on the ground."""
     profile = plan["profile"]
     run = profile["moves"].get("ground", {}).get("run")
     if run is None:
@@ -21,10 +21,10 @@ def endurance(plan, vocab):
     usual = vocab.profile["endurance"][kind(plan)]
     burst = usual["burst"] * min(MOST, max(LEAST, (profile["mass"] / 100) ** BY_MASS))
     own = profile.get("endurance", {})
-    return run, own.get("burst", round(burst, 1)), own.get("stamina", usual["stamina"])
+    return run, own.get("burst", round(burst, 1)), own.get("stamina", usual["stamina"]), own.get("drop", 0)
 
 
 def java(plan, vocab):
     """The same as the kit takes it (Endurance), empty for one that does not run."""
     figures = endurance(plan, vocab)
-    return "" if figures is None else ".running(new Endurance({}F, {}F, {}F))".format(*figures)
+    return "" if figures is None else ".running(new Endurance({}F, {}F, {}F, {}))".format(*figures)

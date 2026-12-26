@@ -38,12 +38,20 @@ on for 5 seconds to prey of up to three times its weight, which then hardly gets
 provisional). Prey that is knocked or carried off, farther than its reach and a block, is free of that at once. A blow
 by the prey it holds does not make the hunter let go or run; one by anyone else does, and so does being badly hurt
 (`beaten`). A strike without a crouch has no leap and no such hit. The rest of the clip is then hurried out, so the
-finish or the chase follows at once. A pursuit runs from the start. The finish lands at its `hit` mark as the game's own
+finish or the chase follows at once.
+
+A hunter that has not leapt yet in its hunt also leaps out of its run, with no crouch and as fast as it runs, when that
+would land on the prey: from within `strike_within`, with the prey no more than a block above or below it (provisional)
+and not on leaves. This is how a rush at prey
+that has noticed it may still kill. A finish is carried on by the run as well until its `hit` mark, as a hunter that
+stopped to strike would hit where its prey was. Both make for where the prey will be when they land (`Grab`).
+
+A pursuit runs from the start. The finish lands at its `hit` mark as the game's own
 melee hit, so the animal needs `ATTACK_DAMAGE`, and it strikes until the prey is dead. Out of a full stoop, from 12
 blocks a second, a bird's hit on prey up to 1.5 times its weight, never a player, says so (`AnimatedMob.strikesDown`),
 so that a game can let that one hit kill. The kill is a place, where the prey fell (`HuntDriver.kill`), and
 `PredatorFeedDriver` eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey
-is gone, out of reach, [closed in its armour](threat-answers.md#armour), past `chase_max` or its time, and then leaves
+is gone, out of reach, [closed in its armour](threat-answers.md#armour), past `chase_max` (blocks run, up and down included) or its time, and then leaves
 that animal alone for 30 seconds; a hit ends the hunt too, but not a blow by the prey it holds. The 30 seconds are
 provisional. Once its prey has spotted it and it has taken that in (`Reaction`), a stalk is over: from up to twice its
 strike range (`HuntRoutine.RUSHES`, provisional) the hunter runs at the prey, and from farther a plan that `ends` by
@@ -89,8 +97,8 @@ else to the prey itself. Where that carries it, over steps of a block and slopes
 step just before it; the game searches a path only where not. A rush always keeps to paths.
 
 **The leap** goes up or down a slope and off a ledge onto the prey, in a bow, and never out over a drop of more than 3
-blocks. From above it leaps from `strike_within` blocks across, however far down its prey stands. No stalk pounces
-across a gap it would fall into.
+blocks. `strike_within` is the true distance, down a slope too; only what falls away steeper than 45 degrees costs
+nothing, so off a ledge it leaps at prey far below. No stalk pounces across a gap it would fall into.
 
 All its weights are provisional.
 
@@ -145,7 +153,9 @@ see it: something solid stands between them, the prey's head is down, or it look
 open it creeps, in its `approach` gait, and so it does over the last 8 blocks even unseen, as a head comes up any moment.
 Within 12 blocks it holds still, and nobody sees it then, once it has taken in that its prey could see it: that takes it
 as long as any animal takes to react (`Reaction`), and till then it can be spotted. It holds still for 8 s on end at
-most, as long as a head stays up, and longer while its prey comes nearer: the 8 s begin anew with every half block. Every other change of pace waits until the pace is a second old. All these figures are
+most, as long as a head stays up, and longer while its prey comes nearer: the 8 s begin anew with every half block. Every
+other change of pace waits until the pace is a second old. Down a slope it goes no faster over the ground than on the
+flat, so it gets on less across (`HuntWay.downTo`): its prey has as long to notice it. All these figures are
 provisional. It strikes at once if the prey comes within 4 blocks, unless that
 [fights back](#the-ground-on-its-way). Frozen, it stays in
 the pose of its creeping clip and does not stand up (`AnimatedMob.holdGait`; any gait can be held so). An animal that rests its head in no work and minds
