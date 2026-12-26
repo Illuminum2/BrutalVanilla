@@ -46,7 +46,7 @@ class HerdEscapeTest {
 	}
 
 	private static Seen direct(Vec3 danger, long at) {
-		return new Seen(Flight.DIRECT, danger, at);
+		return new Seen(Flight.DIRECT, danger, at, false);
 	}
 
 	/** The direct triggers stay GroundFlee's, with or without a group start in the plan. */
@@ -72,7 +72,7 @@ class HerdEscapeTest {
 	/** Three in a chain: C sees only B, whose flight is second-hand; it is never relayed. */
 	@Test
 	void secondHandFlightIsNeverRelayed() {
-		Seen b = new Seen(Flight.GROUP, WOLF, 100);
+		Seen b = new Seen(Flight.GROUP, WOLF, 100, false);
 		Decision c = HerdEscape.decide(RED_DEER, Flight.NONE, NONE, NEVER, List.of(b), FRESH);
 		assertEquals(Start.NONE, c.start(), c.reason());
 		assertNull(c.source());
@@ -84,11 +84,11 @@ class HerdEscapeTest {
 	@Test
 	void anUnknownDangerPositionDefersGroupOnlyMovement() {
 		Decision deferred = HerdEscape.decide(RED_DEER, Flight.NONE, NONE, NEVER,
-				List.of(new Seen(Flight.DIRECT, null, 100)), FRESH);
+				List.of(new Seen(Flight.DIRECT, null, 100, false)), FRESH);
 		assertEquals(Start.DEFERRED, deferred.start());
 		assertTrue(deferred.reason().contains(HerdEscape.MISSING), deferred.reason());
 		assertEquals(Start.GROUP, start(RED_DEER, Flight.NONE, NONE, NEVER,
-				List.of(new Seen(Flight.DIRECT, null, 120), direct(WOLF, 100))), "a known position wins");
+				List.of(new Seen(Flight.DIRECT, null, 120, false), direct(WOLF, 100))), "a known position wins");
 	}
 
 	/** With several members it runs from the freshest known observation. */
@@ -111,7 +111,7 @@ class HerdEscapeTest {
 		assertEquals(Start.GROUP, HerdEscape.decide(RED_DEER, Flight.NONE, NONE, NEVER, List.of(direct(WOLF, 101)),
 				100).start(), "sensed again");
 		assertEquals(Start.NONE, HerdEscape.decide(RED_DEER, Flight.NONE, NONE, NEVER,
-				List.of(new Seen(Flight.DIRECT, null, 100)), 100).start(), "stale and unknown");
+				List.of(new Seen(Flight.DIRECT, null, 100, false)), 100).start(), "stale and unknown");
 	}
 
 	/** A real threat or hit wins over the group, and takes over a flight that only the group started. */
@@ -170,7 +170,7 @@ class HerdEscapeTest {
 		Seen[] shows = new Seen[animals];
 		long[] answered = new long[animals];
 		java.util.Arrays.fill(answered, FRESH);
-		java.util.Arrays.fill(shows, new Seen(Flight.NONE, null, 0));
+		java.util.Arrays.fill(shows, new Seen(Flight.NONE, null, 0, false));
 		List<String> starts = new ArrayList<>();
 		for (int think = 0; think < THINKS; think++) {
 			Seen[] before = shows.clone();
@@ -192,21 +192,21 @@ class HerdEscapeTest {
 				switch (d.start()) {
 					case RUNNING -> {
 						if (senses) {
-							shows[i] = new Seen(Flight.DIRECT, WOLF, think);
+							shows[i] = new Seen(Flight.DIRECT, WOLF, think, false);
 						}
 						if (--left[i] == 0) {
-							shows[i] = new Seen(Flight.NONE, null, 0);
+							shows[i] = new Seen(Flight.NONE, null, 0, false);
 						}
 					}
 					case FLEE -> {
 						left[i] = i == 0 ? LONG_FLIGHT : FLIGHT;
-						shows[i] = new Seen(Flight.DIRECT, WOLF, think);
+						shows[i] = new Seen(Flight.DIRECT, WOLF, think, false);
 						starts.add(at + "direct " + i);
 					}
 					case GROUP -> {
 						left[i] = FLIGHT;
 						answered[i] = d.source().sensedAt();
-						shows[i] = new Seen(Flight.GROUP, d.source().danger(), d.source().sensedAt());
+						shows[i] = new Seen(Flight.GROUP, d.source().danger(), d.source().sensedAt(), false);
 						starts.add(at + "group " + i);
 					}
 					default -> {

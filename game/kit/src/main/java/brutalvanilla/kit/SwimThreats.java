@@ -173,6 +173,8 @@ public final class SwimThreats {
 	private @Nullable Vec3 danger;
 	/** The game tick of that sight; once a flight is over, the newest it has answered. */
 	private long sensedAt = Long.MIN_VALUE;
+	/** Whether what it flees is a hunter that takes nothing on land. */
+	private boolean offLand;
 	/** A warning ran its hold at this threat, which has not left its distance since, and the ticks it has stayed. */
 	private boolean warned;
 	private int stayed;
@@ -183,7 +185,7 @@ public final class SwimThreats {
 	private String reason = "calm";
 	/** Whether it is time to set out for a refuge from the hunter that is after it. */
 	private Predicate<AnimatedMob> leaves = hunter -> false;
-	/** What to do once something gets at it where it got ashore from a hunter of the water. */
+	/** What to do once it flees something else than before: its way led from the other. */
 	private Runnable foundOut = () -> { };
 
 	/** @param threats tells what counts as a threat; {@code turns}: its head while it is awake */
@@ -229,6 +231,11 @@ public final class SwimThreats {
 	/** Where the danger it flees is, null while it does not flee. */
 	@Nullable Vec3 danger() {
 		return flight == Flight.NONE ? null : danger;
+	}
+
+	/** Whether it runs from a hunter that takes nothing on land, one its group showed it too. */
+	boolean fromTheWater() {
+		return flight != Flight.NONE && offLand;
 	}
 
 	String reason() {
@@ -317,7 +324,7 @@ public final class SwimThreats {
 		if (woken || mob.thinks()) {
 			woken = false;
 			think();
-			mob.showFlight(flight == Flight.NONE ? null : new HerdEscape.Seen(flight, danger, sensedAt));
+			mob.showFlight(flight == Flight.NONE ? null : new HerdEscape.Seen(flight, danger, sensedAt, offLand));
 		}
 		return response != null;
 	}
@@ -344,9 +351,10 @@ public final class SwimThreats {
 		}
 		if (flight != Flight.NONE) {
 			double off = danger == null ? Double.POSITIVE_INFINITY : danger.distanceTo(mob.position());
-			boolean found = flight == Flight.DIRECT && !mob.isInWater()
-					&& fled instanceof AnimatedMob hunter && hunter.staysOffLand() && isFoundOut(fled);
-			// A threat of its own takes over from one its group showed it, and where it shelters one that gets at it there.
+			boolean found = flight == Flight.DIRECT && fled != null
+					&& (mob.isInWater() ? isPressed(fled, off) : offLand && isFoundOut(fled));
+			// A threat of its own takes over from one its group showed it, where it shelters one that gets at it there, and
+			// in the water one that presses it harder.
 			Response now = plan.respond(facts(), sinceSensed, false, false);
 			boolean own = (flight == Flight.GROUP || found) && now == Response.FLEE;
 			if (own) {
@@ -430,12 +438,14 @@ public final class SwimThreats {
 			if (group != null) {
 				flight = Flight.GROUP;
 				danger = group.source().danger();
+				offLand = group.source().offLand();
 				sensedAt = group.source().sensedAt();
 				reason = group.reason();
 			} else {
 				flight = Flight.DIRECT;
 				danger = threat.position();
 				sensedAt = mob.level().getGameTime();
+				offLand = threat instanceof AnimatedMob hunter && hunter.staysOffLand();
 			}
 		}
 		// The alert's once, when it first senses the threat itself: a passed-on alarm is not passed on again.
@@ -488,6 +498,15 @@ public final class SwimThreats {
 		if (threat != null) {
 			sinceSensed = 0;
 		}
+	}
+
+	/**
+	 * Whether another in the water is more urgent than what it flees, {@code off} blocks away: one that just hit it, or one
+	 * less than half as far. The half keeps it from turning back and forth between two.
+	 */
+	private boolean isPressed(LivingEntity fled, double off) {
+		return threat != null && threat != fled && (freshHit()
+				|| mob.distanceTo(threat) < off / 2 && !(threat instanceof AnimatedMob hunter && !hunter.mayGetAt(mob.position())));
 	}
 
 	/** Whether something gets at it where it shelters from what it fled: then that is the threat. */

@@ -198,7 +198,8 @@ the alert does. Neither ends the flight while one that is after it comes on
 2 seconds: it runs on from the nearest of those without a halt, also where it
 fled another of the pack. Once it is spent (`Exertion`), distance and time
 end it all the same. Nothing else limits a flight before one that comes on: animals give up a hunt by its time and
-length, and every animal with a run tires, so only a player who keeps after one that does not could go on for ever. The
+length, and every animal with a run tires, so only a player who keeps after one that does not could go on for ever,
+unless it comes back out beside a hunter that waits at the edge. The
 flight would start anew at once if it ended then. Deferred on foot are a flight to a tree by an animal
 that does not climb, an `arrive` action without a refuge, and a start by any `signal` but `alarm`. An alert's `hold`
 is checked but not played: watching ends with `ends.threat_gone`, and a
@@ -278,7 +279,9 @@ blocks up it, out of reach from the water: to the nearest it reaches before the 
 the least ahead. While it only watches a hunter that is after it, it sets out once its lead to that shore is down to half
 a second, so the sooner the farther the shore is. It stays there until its flight ends, or until
 something else that gets at it there comes near or it is hit: then it flees that, farther up the land
-from a hunter of the water. With no such shore it flees through the water as before.
+from a hunter of the water. One ashore that only its group shows such a hunter runs over land too. With no such shore it flees through the water as before.
+In the water another takes over from the one it flees once it hits it, or is less than half as far off and can get at it
+there, as an orca may be to a seal that a bear drove off the bank.
 
 **Water as a refuge** (capybara, beaver, hippo, frog) is open to view, so there it does not hide (`OpenWater`). It swims on
 until it is 12 blocks from its danger with 3 blocks of water on every side, as far as the water allows, then turns to

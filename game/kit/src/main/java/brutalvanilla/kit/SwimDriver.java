@@ -183,6 +183,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private @Nullable Vec3 landing;
 	/** Whether it flees over land, with no water in reach to flee to. */
 	private boolean inland;
+	/** When it may look for its next way over land: with none, or a blocked one, it does not ask on every think. */
+	private int nextInland;
 	/** Where on land it flees to from a hunter that takes nothing there, null without. */
 	private @Nullable Vec3 haven;
 	private int nextPath;
@@ -293,7 +295,11 @@ public final class SwimDriver implements AnimalRoutine {
 		this.threats = threats == null ? null : new SwimThreats(threats, routine.young(), mob, recovery, random, turns);
 		if (this.threats != null) {
 			this.threats.leavesWhen(this::leavesFor);
-			this.threats.onFoundOut(() -> haven = null);
+			this.threats.onFoundOut(() -> {
+				haven = null;
+				target = null;
+				nextInland = 0;
+			});
 		}
 		this.hunt = hunt == null ? null : new WaterHuntDriver(hunt, mob, profiles, seed, site);
 		hunger = random.nextDouble();
@@ -1448,7 +1454,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Whether it runs from a hunter that takes nothing on land. */
 	private boolean fromTheWater() {
-		return threats.plan().flee().run() > 0 && threats.threat() instanceof AnimatedMob hunter && hunter.staysOffLand();
+		return threats.plan().flee().run() > 0 && threats.fromTheWater();
 	}
 
 	private void setsOutFor(Vec3 to) {
@@ -1476,9 +1482,10 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Away from the threat over land, as a ground animal finds its way, to one point after the next. */
 	private void runInland(@Nullable Vec3 danger) {
-		if (danger == null || inland && !mob.getNavigation().isDone()) {
+		if (danger == null || inland && !mob.getNavigation().isDone() || mob.tickCount < nextInland) {
 			return;
 		}
+		nextInland = mob.tickCount + SECOND;
 		Vec3 to = GroundFlee.wayFrom(mob, threats.plan().flee().distance(), danger);
 		if (to != null) {
 			mob.stopMove();

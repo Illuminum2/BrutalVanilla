@@ -239,14 +239,14 @@ public final class GroundFlee {
 	/** Starts a flight its group shows ({@link HerdEscape.Start#GROUP}): away from the danger {@code source} fled. */
 	public void join(Seen source, String why, Plan run) {
 		plan = run;
-		show(new Seen(Flight.GROUP, source.danger(), source.sensedAt()));
+		show(new Seen(Flight.GROUP, source.danger(), source.sensedAt(), source.offLand()));
 		reason = why;
 		start();
 	}
 
 	/** Its own flight senses the threat now: what its group sees of the danger is up to date again. */
 	public void sensed(LivingEntity threat) {
-		show(new Seen(Flight.DIRECT, threat.position(), mob.level().getGameTime()));
+		show(Seen.from(threat));
 	}
 
 	/** All that threatens it and that it sees now, beside what it runs from. */
