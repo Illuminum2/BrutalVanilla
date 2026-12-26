@@ -56,9 +56,9 @@ rider. It is not saved: a loaded animal is rested.
 
 No plan needs figures. `tools/endurance.py` takes them from
 `style/profile.toml` (`[endurance.*]`) by how it lives: one that hunts by
-pursuit holds nearly its full speed for long, one that hunts only by ambush
-is spent in seconds, hoofed animals lie between, and all others tire a little
-sooner than those. A heavy animal lasts longer than a light one. A plan where
+pursuit tires a little sooner than a hoofed animal but holds more of its speed
+after, one that hunts only by ambush is spent in seconds, and all others tire a little
+sooner than the hoofed. A heavy animal lasts longer than a light one. A plan where
 this does not fit says its own ([`endurance`](../plan-format/profile-and-diet.md#profile)).
 
 No two are alike: by its id one lasts up to 1.8 times as long as the middle
