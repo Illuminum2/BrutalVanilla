@@ -1846,7 +1846,8 @@ public final class SwimDriver implements AnimalRoutine {
 			} else if (target != null && (current == Choice.WANDER || current == Choice.TO_FOOD
 					|| current == Choice.FOLLOW || current == Choice.COME || current == Choice.TEMPT)) {
 				floatY = Math.min(floatY, straight ? target.y : to.y);
-			} else if (routine.gills()) {
+			} else if (routine.gills() || current == null && (larder != null || searches.looking())) {
+				// One that only looks for a place stays at its depth: a diver would else rise and dive again for each look.
 				floatY = Math.min(floatY, mob.getY());
 			}
 		} else if (routine.gills() && !charging()) {
