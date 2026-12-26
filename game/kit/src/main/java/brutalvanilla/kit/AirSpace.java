@@ -1,11 +1,13 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.terrain.Terrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -83,6 +85,29 @@ final class AirSpace {
 	boolean clear(Vec3 from, Vec3 to) {
 		return mob.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob))
 				.getType() == HitResult.Type.MISS;
+	}
+
+	/**
+	 * Whether there is only air and water in a box, by one cheap look at each of its blocks. Where not, the shapes there
+	 * may still leave room. It sees no boats.
+	 */
+	boolean isEmpty(AABB box) {
+		WorldTerrain terrain = WorldTerrain.of((ServerLevel) mob.level());
+		int low = Mth.floor(box.minY);
+		for (int x = Mth.floor(box.minX); x < box.maxX; x++) {
+			for (int z = Mth.floor(box.minZ); z < box.maxZ; z++) {
+				for (int y = low; y < box.maxY; y++) {
+					Terrain.Stuff stuff = terrain.at(x, y, z);
+					if (stuff != Terrain.Stuff.OPEN && stuff != Terrain.Stuff.WATER) {
+						return false;
+					}
+				}
+				if (terrain.fence(x, low - 1, z)) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	/** A place, or the top of the snow or slab that lies in its block. */

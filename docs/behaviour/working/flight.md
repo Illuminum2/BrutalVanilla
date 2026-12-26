@@ -108,7 +108,8 @@ time it gives up and lands on the ground that was below it then; for a minute it
 A place between crowns or in a yard has no such side. A bird that has been near above one for 4 seconds, or would
 give it up from close by, drops in (`DropIn`): down on hard beats at 3.5 blocks per second, straight or by a place in
 a gap beside it and from there in under what is over it. It flies that way ahead in its head first, so it sets out
-only where its body has room all the way.
+only where its body has room all the way. It tries 2 of its 34 ways a tick and remembers for this place which last
+stretches are shut. With no way in it waits 1 second before it looks again, twice as long after each up to 8.
 
 After a flight from a threat it comes down on dry ground ahead, but not at the foot of a cliff: on its long way down
 there it would land in what lies before that, such as water.
@@ -388,7 +389,11 @@ no wing passes through the body.
 | `FlightView` and weights, per bird and frame | 2 µs | 0.4 to 0.8 µs with a hundred eagles, 1.6 to 1.9 with one |
 | Sent | 60 bytes a second | one long every 3 ticks |
 
-Measured on an Apple M2 Pro. The physics allocates nothing, but for one copy of the bird for each look ahead near the edge of
+`Weave` reads each block of the world once a look, though its ways cross it many times: at most 690 blocks a tick for a
+vulture that comes in under a roof (`PlaceCostGameTest`, which fails over 2500). There a bird's tick takes 15 µs in the
+mean and up to 0.7 ms, on the build PC (Windows, Java 25).
+
+Measured on an Apple M2 Pro but for that. The physics allocates nothing, but for one copy of the bird for each look ahead near the edge of
 the ticking chunks and for each dive it flies ahead.
 
 ## Perches

@@ -165,6 +165,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private final Map<String, Miss> nearMisses = new HashMap<>();
 	/** By the nearest block it looked for: until when a walk onto it that found no way is not searched again. */
 	private final Map<BlockPos, Integer> noWayUntil = new HashMap<>();
+	/** The nearest place of its last search, once there is no way to it: at its next think it takes another. */
+	private @Nullable BlockPos shut;
 	private int dropsRefused;
 	/** How often it looked for its rest place since rest was due. */
 	private int restTries;
@@ -3715,14 +3717,18 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * leaves hang over no ground. One that just missed waits as {@link #nearest}.
 	 */
 	private PlaceSearch search(Object what, PlaceSearch.Pass pass, BlockPos home, double radius, int up) {
-		boolean waits = mob.tickCount < missedUntil.getOrDefault(what, 0);
+		if (mob.tickCount < missedUntil.getOrDefault(what, 0)) {
+			return new PlaceSearch(mob.blockPosition(), 0, 0, 0, List.of());
+		}
 		int layers = placeLayers(up);
 		PlaceSearch search = searches.kept(what, () -> new PlaceSearch(mob.blockPosition(),
-				Double.POSITIVE_INFINITY, layers, layers, waits ? List.of() : List.of(new PlaceSearch.Pass(
+				Double.POSITIVE_INFINITY, layers, layers, List.of(new PlaceSearch.Pass(
 						inReach(mob.blockPosition(), home, radius, up).and(pass.likely()), pass.place(), pass.good(),
 						pass.looks()))));
-		if (!waits && search.done() && search.best() == null && site.searchPause() > 0) {
+		if (search.done() && search.best() == null && site.searchPause() > 0) {
 			missedUntil.put(what, mob.tickCount + site.searchPause());
+			// Kept, it would answer for the next one and begin another pause.
+			searches.forget(what);
 		}
 		return search;
 	}
@@ -3945,19 +3951,27 @@ public final class GroundRoutine implements AnimalRoutine {
 	/**
 	 * Walks in its wander's gait onto this block, the nearest that passes, or with no whole path there onto the one of the
 	 * {@code others} that it gets to; false when it gets to none or tried often enough. With {@code others} null it still
-	 * looks for them.
+	 * looks for them. It has the game search one path a think: one that ends nowhere is the dearest.
 	 */
 	private boolean walkOnto(BlockPos nearest, Supplier<@Nullable Stream<BlockPos>> others, String why) {
 		if (mob.tickCount < noWayUntil.getOrDefault(nearest, 0)) {
 			return false;
 		}
-		Path path = mob.getNavigation().createPath(nearest, 0);
-		if (path == null || !path.canReach()) {
+		Path path;
+		if (nearest.equals(shut)) {
 			Stream<BlockPos> places = others.get();
 			if (places == null) {
 				return true;
 			}
+			shut = null;
 			path = AimNavigation.toAny(mob, places);
+		} else {
+			path = mob.getNavigation().createPath(nearest, 0);
+			if (path != null && !path.canReach()) {
+				shut = nearest;
+				others.get();
+				return true;
+			}
 		}
 		if (path == null || !path.canReach()) {
 			// With no path at all it could not search, in the air say: that is no answer.

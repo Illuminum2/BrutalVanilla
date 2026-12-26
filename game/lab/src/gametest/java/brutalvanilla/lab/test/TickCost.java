@@ -6,12 +6,14 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import net.minecraft.world.entity.Entity;
+import org.jspecify.annotations.Nullable;
 
 /** What an animal's own tick costs, for those a test watches: blocks it reads of the world, and time. */
 public final class TickCost {
 	private static final Map<UUID, TickCost> WATCHED = new ConcurrentHashMap<>();
-	/** Counted on the server's thread alone, null while no watched animal ticks. */
-	private static volatile TickCost now;
+	/** The animal whose tick runs, null while none does, and the thread it runs on: others read the world meanwhile. */
+	private static volatile @Nullable TickCost now;
+	private static volatile @Nullable Thread on;
 
 	/** Blocks read in its last tick, and in its dearest one, those of the game's own path searches apart. */
 	int reads, mostReads, pathReads, mostPathReads, terrainReads, mostTerrainReads;
@@ -38,9 +40,14 @@ public final class TickCost {
 		mostNanos = 0;
 	}
 
+	private static @Nullable TickCost counting() {
+		TickCost cost = now;
+		return cost != null && Thread.currentThread() == on ? cost : null;
+	}
+
 	/** A block or fluid of the world was read. */
 	public static void read() {
-		TickCost cost = now;
+		TickCost cost = counting();
 		if (cost == null) {
 			return;
 		}
@@ -53,7 +60,7 @@ public final class TickCost {
 
 	/** A block was read by the animals' own cheap way, past the game's. */
 	public static void readTerrain() {
-		TickCost cost = now;
+		TickCost cost = counting();
 		if (cost != null) {
 			cost.terrainReads++;
 		}
@@ -61,7 +68,7 @@ public final class TickCost {
 
 	/** Runs a path search of the game. */
 	public static <T> T ofPath(Supplier<T> search) {
-		TickCost cost = now;
+		TickCost cost = counting();
 		if (cost == null) {
 			return search.get();
 		}
@@ -85,6 +92,7 @@ public final class TickCost {
 		cost.pathReads = 0;
 		cost.paths = 0;
 		cost.terrainReads = 0;
+		on = Thread.currentThread();
 		now = cost;
 		long from = System.nanoTime();
 		try {

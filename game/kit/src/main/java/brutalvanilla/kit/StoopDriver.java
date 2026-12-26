@@ -89,6 +89,9 @@ public final class StoopDriver {
 			if (now.refused != null) {
 				return now.refused;
 			}
+			if (now.held > HELD) {
+				return "held up at its prey";
+			}
 			if (now.distance > now.nearest + PASSED) {
 				return "missed";
 			}
@@ -105,11 +108,12 @@ public final class StoopDriver {
 	 * @param refused  why its diet no longer allows the prey where it is, null while it does
 	 * @param clear    whether its line to the prey is
 	 * @param blocked  whether it ran into something
+	 * @param held     ticks it has been at its prey with something in between or in its way
 	 * @param distance blocks to the prey
 	 * @param nearest  the least it was in this dive
 	 */
-	public record Dive(boolean alive, @Nullable String refused, boolean clear, boolean blocked, double distance,
-			double nearest) {}
+	public record Dive(boolean alive, @Nullable String refused, boolean clear, boolean blocked, int held,
+			double distance, double nearest) {}
 
 	public enum Phase { ABOVE, DIVE }
 
@@ -120,6 +124,8 @@ public final class StoopDriver {
 	private static final int TRIES = 2;
 	/** Blocks to its prey at which nothing stops a dive any more. */
 	private static final double AT_PREY = 1.5;
+	/** Ticks at its prey after which something in its way ends a dive after all, and ticks a dive lasts at most. */
+	private static final int HELD = 10, LASTS = 5 * SECOND;
 	/** Blocks to its prey within which it skims on over the ground, after prey that runs from under its dive. An estimate. */
 	private static final double SKIMS = 4;
 	/** The most blocks its prey climbs before the dive meets it. */
@@ -189,6 +195,8 @@ public final class StoopDriver {
 	/** The tick from which on it looks again whether a dive's way is free. */
 	private int nextDive;
 	private double nearest;
+	/** The tick its dive began, and the ticks it has been held up at its prey. */
+	private int dives, held;
 	/** Where it comes down, once it no longer follows its prey; null before. */
 	private @Nullable Vec3 commits;
 	private boolean struck, killed;
@@ -410,6 +418,8 @@ public final class StoopDriver {
 			dived = true;
 			struck = false;
 			nearest = Double.POSITIVE_INFINITY;
+			dives = mob.tickCount;
+			held = 0;
 			commits = null;
 			reason = "stoops at the " + name(target);
 			return dive(target, true, null);
@@ -456,8 +466,11 @@ public final class StoopDriver {
 			}
 		}
 		nearest = Math.min(nearest, distance);
-		String over = struck ? "its prey lives" : plan.breaksOff(new Dive(alive, refused, alive && clear(target),
-				mob.horizontalCollision || mob.verticalCollision && distance > SKIMS, distance, nearest));
+		boolean clear = alive && clear(target);
+		boolean blocked = mob.horizontalCollision || mob.verticalCollision && distance > SKIMS;
+		held = distance <= AT_PREY && (blocked || !clear) ? held + 1 : 0;
+		String over = struck ? "its prey lives" : mob.tickCount - dives >= LASTS ? "did not get to its prey"
+				: plan.breaksOff(new Dive(alive, refused, clear, blocked, held, distance, nearest));
 		if (over == null) {
 			// Its feet come forward as it gets there.
 			if (mob.action() == null && !mob.hasWaiting() && distance <= mob.wings().speed() * hitTicks / SECOND) {

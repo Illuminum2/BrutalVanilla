@@ -4,7 +4,9 @@ import static brutalvanilla.flight.Airframe.GRAVITY;
 import static brutalvanilla.flight.Airframe.square;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Steeply down on hard beats to a place that a glide does not get to, between crowns or into a yard: straight there, or by
@@ -30,14 +32,22 @@ public final class DropIn {
 	/** Seconds it takes at most, steps between two looks at whether its body has room, and blocks between them on a line. */
 	private static final double LONGEST = 8, APART = 0.4;
 	private static final int LOOKS = 2;
+	/** The places it goes by, null for the straight way, and how many of these ways it tries in a tick. */
+	private static final List<double[]> WAYS = ways();
+	private static final int A_TICK = 2;
+
+	/** What came of a look for a way. */
+	public enum Look { GOES, LOOKS_ON, NO_WAY }
 
 	private final double dt;
 	/** Where it is, and its speed. */
 	private double x, y, z, east, up, south;
 	/** The place it goes by, null once it is past it. */
 	private double[] by;
-	/** Those from which its goal has a free way in; null until it has looked. */
-	private List<double[]> gaps;
+	/** Of each of {@link #WAYS} whether the last stretch to its goal is free, as far as it has looked. */
+	private final @Nullable Boolean[] free = new Boolean[WAYS.size()];
+	/** The way it tries next. */
+	private int next;
 	private boolean goes;
 
 	public DropIn(double dt) {
@@ -46,7 +56,8 @@ public final class DropIn {
 
 	/** For another goal. */
 	public void anew() {
-		gaps = null;
+		Arrays.fill(free, null);
+		next = 0;
 		goes = false;
 	}
 
@@ -56,19 +67,38 @@ public final class DropIn {
 	}
 
 	/**
-	 * Sets out from a place at a speed if there is a way.
+	 * Tries the next few ways from a place at a speed and sets out on the first that is free: called each tick, it has
+	 * tried all of them after some. That the last stretch of one is shut it remembers for this goal.
 	 *
 	 * @param room where its body has room
 	 */
-	public boolean begin(double x, double y, double z, double east, double up, double south, Pilot.Room room) {
-		if (gaps == null) {
-			gaps = gaps(room);
+	public Look begin(double x, double y, double z, double east, double up, double south, Pilot.Room room) {
+		goes = false;
+		for (int tries = 0; tries < A_TICK && next < WAYS.size(); next++) {
+			double[] gap = WAYS.get(next);
+			if (gap != null && (gap[1] >= y + CLIMBS || Boolean.FALSE.equals(free[next]))) {
+				continue;
+			}
+			tries++;
+			if (gap != null && free[next] == null) {
+				free[next] = isFree(gap, room);
+			}
+			if ((gap == null || free[next]) && flies(gap, x, y, z, east, up, south, room)) {
+				next = 0;
+				goes = true;
+				return Look.GOES;
+			}
 		}
-		goes = flies(null, x, y, z, east, up, south, room);
-		for (int i = 0; i < gaps.size() && !goes; i++) {
-			goes = gaps.get(i)[1] < y + CLIMBS && flies(gaps.get(i), x, y, z, east, up, south, room);
+		if (next < WAYS.size()) {
+			return Look.LOOKS_ON;
 		}
-		return goes;
+		next = 0;
+		return Look.NO_WAY;
+	}
+
+	/** Whether it has tried some of its ways, but not all. */
+	public boolean looks() {
+		return next > 0;
 	}
 
 	private boolean flies(double[] gap, double x, double y, double z, double east, double up, double south, Pilot.Room room) {
@@ -97,23 +127,18 @@ public final class DropIn {
 		this.south = south;
 	}
 
-	private static List<double[]> gaps(Pilot.Room room) {
-		List<double[]> gaps = new ArrayList<>();
-		double[] above = {0, OVER, 0};
-		if (isFree(above, room)) {
-			gaps.add(above);
-		}
+	private static List<double[]> ways() {
+		List<double[]> ways = new ArrayList<>();
+		ways.add(null);
+		ways.add(new double[] {0, OVER, 0});
 		for (double far : BESIDE) {
 			for (double high : HIGH) {
 				for (int side = 0; side < 8; side++) {
-					double[] gap = {far * Math.cos(side * Math.PI / 4), high, far * Math.sin(side * Math.PI / 4)};
-					if (isFree(gap, room)) {
-						gaps.add(gap);
-					}
+					ways.add(new double[] {far * Math.cos(side * Math.PI / 4), high, far * Math.sin(side * Math.PI / 4)});
 				}
 			}
 		}
-		return gaps;
+		return ways;
 	}
 
 	private static boolean isFree(double[] from, Pilot.Room room) {

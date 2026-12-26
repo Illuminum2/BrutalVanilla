@@ -53,10 +53,10 @@ public final class Wings {
 	/** Blocks per second it comes down at in circles, at least. */
 	private static final double CIRCLES_DOWN = 3;
 	/**
-	 * Ticks near above a place that things stand round after which it drops in, those to another try, and blocks off that
-	 * way at which it gives it up.
+	 * Ticks near above a place that things stand round after which it drops in, those to another try, twice as many after
+	 * each up to a most, and blocks off that way at which it gives it up.
 	 */
-	private static final int CIRCLES_OVER = 4 * SECOND, LOOKS_AGAIN = SECOND;
+	private static final int CIRCLES_OVER = 4 * SECOND, LOOKS_AGAIN = SECOND, LOOKS_SELDOM = 8 * SECOND;
 	private static final double PUSHED = 0.3;
 	/** Blocks over its place below which it only drops in when it would give up else. */
 	private static final double DROPS_FROM = 1.5;
@@ -99,6 +99,9 @@ public final class Wings {
 	/** The place it drops in to, and the ticks it has been over one that things stand round. */
 	private Vec3 dropsTo = Vec3.ZERO;
 	private int over;
+	/** Ticks it waits after its next look for a way in that finds none, and the place it looked at last. */
+	private int looksAgain = LOOKS_AGAIN;
+	private @Nullable Vec3 lastLook;
 
 	/** Between {@link #takeOff} and its landing, and between its leap and its landing. */
 	private boolean flying;
@@ -418,13 +421,20 @@ public final class Wings {
 			return Landing.LANDED;
 		}
 		round = null;
-		if (!headway(spot, speed)) {
+		boolean looksLast = spot.equals(lastLook);
+		lastLook = null;
+		if (looksLast || !headway(spot, speed)) {
 			// Held close by it, or circling over it to the end of its time.
-			if (DropIn.isNear(across, under, 0) && drops(spot)) {
+			DropIn.Look look = DropIn.isNear(across, under, 0) ? drops(spot) : DropIn.Look.NO_WAY;
+			if (look == DropIn.Look.GOES) {
 				return dropOn();
 			}
 			coast();
-			return Landing.BLOCKED;
+			if (look == DropIn.Look.NO_WAY) {
+				return Landing.BLOCKED;
+			}
+			lastLook = spot;
+			return Landing.FLYING;
 		}
 		if (dropsIn(spot)) {
 			return dropOn();
@@ -458,15 +468,19 @@ public final class Wings {
 	private boolean dropsIn(Vec3 spot) {
 		Vec3 off = mob.position().subtract(spot);
 		if (pilot.settling() || off.y < DROPS_FROM || !DropIn.isNear(off.x, off.y, off.z) || ++over < CIRCLES_OVER
-				|| !lookout.looks(age) || approach.isOpen(spot)) {
+				|| !drop.looks() && (!lookout.looks(age) || approach.isOpen(spot))) {
 			return false;
 		}
-		over -= LOOKS_AGAIN;
-		return drops(spot);
+		DropIn.Look look = drops(spot);
+		if (look == DropIn.Look.NO_WAY) {
+			over = CIRCLES_OVER - looksAgain;
+			looksAgain = Math.min(2 * looksAgain, LOOKS_SELDOM);
+		}
+		return look == DropIn.Look.GOES;
 	}
 
-	/** Sets out to drop in to a spot if there is a way from here. */
-	private boolean drops(Vec3 spot) {
+	/** Looks for a way to drop in to a spot from here and sets out if there is one. */
+	private DropIn.Look drops(Vec3 spot) {
 		Vec3 off = mob.position().subtract(spot), way = mob.getDeltaMovement().scale(SECOND);
 		dropsTo = spot;
 		return drop.begin(off.x, off.y, off.z, way.x, way.y, way.z, roomBy(spot));
@@ -527,8 +541,9 @@ public final class Wings {
 		return (x, y, z) -> {
 			// Low down it comes past what stands by its goal.
 			double off = y > PASSES_BY ? DIVES_CLEAR : 0;
-			return mob.level().hasChunkAt(BlockPos.containing(goal.x + x, goal.y + y, goal.z + z))
-					&& mob.level().noCollision(mob, body.move(x, y, z).inflate(off, 0, off));
+			AABB there = body.move(x, y, z).inflate(off, 0, off);
+			return space.isEmpty(there) || mob.level().hasChunkAt(BlockPos.containing(goal.x + x, goal.y + y, goal.z + z))
+					&& mob.level().noCollision(mob, there);
 		};
 	}
 
@@ -714,6 +729,7 @@ public final class Wings {
 			approach.newGoal();
 			drop.anew();
 			over = 0;
+			looksAgain = LOOKS_AGAIN;
 			stuck = 0;
 			stuckAt = mob.position();
 			way = to.distanceTo(mob.position());

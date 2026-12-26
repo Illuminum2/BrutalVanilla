@@ -72,6 +72,11 @@ final class PlaceSearches {
 		return running.containsKey(what);
 	}
 
+	/** Its next search for {@code what} begins anew. */
+	void forget(Object what) {
+		running.remove(what);
+	}
+
 	/** Whether one still goes on. */
 	boolean looking() {
 		return running.values().stream().anyMatch(run -> !run.search.done());

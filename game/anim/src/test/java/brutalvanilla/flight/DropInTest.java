@@ -27,12 +27,47 @@ class DropInTest {
 
 	@Test
 	void doesNotSetOutWithNoWayIn() {
-		assertFalse(new DropIn(DT).begin(1, 7, 0, 5, 0, 0, SHUT));
+		var drop = new DropIn(DT);
+		assertFalse(finds(drop, SHUT, 1, 7, 0));
+		assertFalse(drop.looks(), "goes on with a look that has ended");
+	}
+
+	@Test
+	void looksAtAFewWaysInATick() {
+		int[] asked = {0};
+		Pilot.Room counted = (x, y, z) -> {
+			asked[0]++;
+			return SHUT.at(x, y, z);
+		};
+		var drop = new DropIn(DT);
+		int most = 0, first = 0, second = 0;
+		while (first == 0 || drop.looks()) {
+			asked[0] = 0;
+			drop.begin(1, 7, 0, 5, 0, 2, counted);
+			most = Math.max(most, asked[0]);
+			first += asked[0];
+		}
+		assertTrue(most < first / 3, "asked " + most + " of " + first + " times in one tick");
+		while (second == 0 || drop.looks()) {
+			asked[0] = 0;
+			drop.begin(1, 7, 0, 5, 0, 2, counted);
+			second += asked[0];
+		}
+		assertTrue(second < first / 3, "forgot which ways are shut: " + second + " after " + first);
+	}
+
+	private static boolean finds(DropIn drop, Pilot.Room room, double x, double y, double z) {
+		DropIn.Look look = DropIn.Look.LOOKS_ON;
+		for (int tick = 0; look == DropIn.Look.LOOKS_ON; tick++) {
+			assertTrue(tick < 20, "never done");
+			look = drop.begin(x, y, z, 5, 0, 2, room);
+		}
+		return look == DropIn.Look.GOES;
 	}
 
 	private static void arrives(Pilot.Room room, double x, double y, double z) {
 		var drop = new DropIn(DT);
-		assertTrue(drop.begin(x, y, z, 5, 0, 2, room), "found no way");
+		assertTrue(finds(drop, room, x, y, z), "found no way");
 		int ticks = 0;
 		while (!drop.arrived()) {
 			drop.step();

@@ -223,7 +223,10 @@ public final class PlaceCostGameTest {
 		}
 	}
 
-	/** Birds that would land at one place, for a minute: one that is down or gives up is put back over it. */
+	/**
+	 * Birds that would land at one place, for a minute: one that is down is put back over it at once, one that gives up
+	 * after 10 s, sooner than any would come back to a place it gave up.
+	 */
 	private static void comeDown(GameTestHelper helper, EntityType<? extends LabAnimal> species, int many, String what) {
 		Vec3 place = helper.absoluteVec(new Vec3(MIDDLE + 0.5, 1, MIDDLE + 0.5));
 		List<LabAnimal> birds = new ArrayList<>();
@@ -236,15 +239,26 @@ public final class PlaceCostGameTest {
 			costs.add(TickCost.watch(bird));
 		}
 		int[] ends = {0, 0, 0};    // landed, gave up, blocks all of them read in one tick
+		int[] waits = new int[many];
+		List<Long> times = new ArrayList<>();
 		helper.onEachTick(() -> {
 			int all = 0;
 			for (int i = 0; i < many; i++) {
 				LabAnimal bird = birds.get(i);
+				if (waits[i] > 0) {
+					waits[i]--;
+					continue;
+				}
 				Wings.Landing[] landing = {Wings.Landing.FLYING};
 				TickCost.of(bird, () -> landing[0] = bird.wings().land(place, bird.wings().cruise(), Wings.CALM));
 				all += costs.get(i).reads;
+				if (helper.getTick() > 20 * SECOND) {
+					times.add(costs.get(i).nanos);
+				}
 				if (landing[0] != Wings.Landing.FLYING) {
-					ends[landing[0] == Wings.Landing.LANDED ? 0 : 1]++;
+					boolean landed = landing[0] == Wings.Landing.LANDED;
+					ends[landed ? 0 : 1]++;
+					waits[i] = landed ? 0 : 10 * SECOND;
 					bird.wings().stop();
 					bird.setPos(place.add(0, 13 + 2 * i, 0));
 					bird.setNoGravity(true);
@@ -254,11 +268,16 @@ public final class PlaceCostGameTest {
 		});
 		helper.runAfterDelay(60 * SECOND, () -> {
 			int most = costs.stream().mapToInt(cost -> cost.mostReads).max().orElse(0);
-			System.out.printf("COST %s: %d blocks read in one tick at most, %d by all of them, %d of its own terrain, %.0f us at"
-					+ " most; landed %d times, gave up %d times%n", what, most, ends[2],
+			long[] sorted = times.stream().mapToLong(Long::longValue).sorted().toArray();
+			System.out.printf("COST %s: %d blocks read in one tick at most, %d by all of them, %d of its own"
+					+ " terrain; one bird's tick once warm %.1f us in the mean, 99.9 %% %.0f us, %.0f us at most;"
+					+ " landed %d times, gave up %d times%n", what, most, ends[2],
 					costs.stream().mapToInt(cost -> cost.mostTerrainReads).max().orElse(0),
-					costs.stream().mapToLong(cost -> cost.mostNanos).max().orElse(0) / 1e3, ends[0], ends[1]);
+					Arrays.stream(sorted).average().orElse(0) / 1e3, sorted[(int) (sorted.length * 0.999)] / 1e3,
+					sorted[sorted.length - 1] / 1e3, ends[0], ends[1]);
 			TickCost.forget(birds);
+			int own = costs.stream().mapToInt(cost -> cost.mostTerrainReads).max().orElse(0);
+			helper.assertTrue(own <= MOST_READS, what + ": one read " + own + " blocks of its own terrain in one tick");
 			helper.assertTrue(most <= MOST_READS, what + ": one read " + most + " blocks in one tick");
 			helper.succeed();
 		});
