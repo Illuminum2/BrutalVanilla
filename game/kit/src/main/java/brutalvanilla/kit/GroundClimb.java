@@ -304,7 +304,7 @@ public final class GroundClimb {
 				hurry(true);
 				return true;
 			}
-			return mob.tickCount - gotOn <= WAITS;
+			return climb.searching() || mob.tickCount - gotOn <= WAITS;
 		}
 		if (foot == null || across(Vec3.atBottomCenterOf(foot), prey.position()) > ITS_TREE) {
 			foot = mob.tickCount < nextStart ? null
