@@ -1996,9 +1996,16 @@ public final class SwimDriver implements AnimalRoutine {
 		return SwimRoutine.Place.IN_REACH;
 	}
 
-	/** The nearest block of this place on land where it lies well ({@link #liesAt}), else the nearest of any; null with none. */
+	/**
+	 * The nearest block of this place on land where it lies well ({@link #liesWell}), else one behind it ({@link #liesAt}),
+	 * else the nearest of any; null with none.
+	 */
 	private @Nullable BlockPos nearestToLie(GroundRestPlace at) {
-		BlockPos best = nearestOnLand(pos -> liesAt(pos, at) && !inVain(noShore, pos));
+		BlockPos best = nearestOnLand(pos -> atPlace(pos, at) && liesWell(Vec3.atBottomCenterOf(pos), at, CLOSE)
+				&& !inVain(noShore, pos));
+		if (best == null && BANK.equals(at.place())) {
+			best = nearestOnLand(pos -> liesAt(pos, at) && !inVain(noShore, pos));
+		}
 		return best != null ? best : nearestOnLand(pos -> atPlace(pos, at) && !inVain(noShore, pos));
 	}
 
@@ -2024,10 +2031,10 @@ public final class SwimDriver implements AnimalRoutine {
 		return liesAtPlace(pos, going != null ? going.at() : routine.rest().ashore().at());
 	}
 
-	/** The same as {@link #atPlace}, but a bank reaches as far inland as its body does from the water, not one block. */
+	/** The same as {@link #atPlace}, but behind a bank's blocks it reaches as far inland as its body does from the water. */
 	private boolean liesAtPlace(BlockPos pos, GroundRestPlace at) {
 		return atPlace(pos, at) || BANK.equals(at.place()) && !water(mob.level(), pos) && site.walkable(mob.level(), pos)
-				&& roomOnLand(pos) && LyingPlace.byWater(mob, Vec3.atBottomCenterOf(pos));
+				&& roomOnLand(pos) && LyingPlace.behind(mob, Vec3.atBottomCenterOf(pos), block -> atPlace(block, at));
 	}
 
 	/** Whether a dry block is this place on land: the marked place, or any ground its body has room on. */

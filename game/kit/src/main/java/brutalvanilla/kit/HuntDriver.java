@@ -58,7 +58,8 @@ public final class HuntDriver {
 	/** Ticks a stalk goes on without coming a block nearer; shortcut: provisional. */
 	private static final int STALLED = 25 * 20;
 	/** Degrees to each side of its head within which prey can see it come, and within which one that fights back meets it. */
-	private static final double SEES = 100, FACES = 60;
+	static final double SEES = 100;
+	private static final double FACES = 60;
 	private static final String NO_NEARER = "no nearer for " + STALLED / 20 + " s";
 	/** Ticks after the crouch between which every {@code pounce} clip has the body in the air. */
 	private static final int LEAP_FROM = 4, LEAP_TO = 14;

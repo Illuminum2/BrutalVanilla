@@ -10,6 +10,9 @@ public final class Reaction {
 	/** Kilograms from which an animal is as slow as any, by the logarithm; one kilogram is as quick as any. */
 	private static final double LARGE = 200;
 
+	/** Ticks it takes longer to make out what bursts out of the water. Provisional. */
+	static final int FROM_WATER = 1;
+
 	private Reaction() {}
 
 	/**

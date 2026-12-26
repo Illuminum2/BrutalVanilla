@@ -29,9 +29,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A hunter that stalks holds still for moments, unseen, while its prey stands and looks its way. The stalk ends once the prey has spotted it
- * ({@code spotted}), as when another animal saw it creep, from a third of its threats' range, and called. Prey without a routine never notices:
- * {@link HunterGameTest}.
+ * A hunter that stalks holds still for moments, unseen, while its prey could see it. Creeping it is seen from a third of its
+ * prey's range for threats. Spotted near it runs at its prey, from farther it gives up ({@code spotted}), as when another
+ * animal saw it and called. Prey without a routine never notices: {@link HunterGameTest}.
  */
 public final class SpottedGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -87,8 +87,8 @@ public final class SpottedGameTest {
 	}
 
 	/**
-	 * Of a deer that only stands about it creeps up on the one that looks away or lowers its head, and holds still for the
-	 * one that looks its way, but not for longer than a head stays up.
+	 * It creeps up on a deer that looks away or lowers its head, and holds still unseen for one that looks its way, but not
+	 * for longer than a head stays up.
 	 */
 	@GameTest(structure = PAD, maxTicks = 3600, padding = 40)
 	public void aTigerFreezesWhileAnIdleDeerLooksItsWay(GameTestHelper helper) {
@@ -109,23 +109,24 @@ public final class SpottedGameTest {
 			if (frozen[0] == 0) {
 				keepHeadUp(deer.mob, "clash");
 			}
-			boolean stalks = tiger.routine.behaviour().equals("hunt") && !tiger.said("close enough to strike");
+			boolean stalks = tiger.routine.behaviour().equals("hunt") && !tiger.said("close enough to strike") && !tiger.said("rushes");
 			watched[0] = stalks && deer.mob.watches(tiger.mob) ? watched[0] + 1 : 0;
 			if (watched[0] > SECOND && watched[0] < 7 * SECOND) {
 				frozen[0]++;
 				helper.assertTrue(tiger.mob.position().distanceTo(last[0]) < 0.01, "crept: " + tiger.trace);
 				helper.assertTrue(tiger.mob.heldGait() != null, "stands up from its crouch: " + tiger.trace);
+				helper.assertFalse(deer.said("tiger at "), "seen: " + deer.trace);
 			}
-			helper.assertFalse(stalks && deer.said("tiger at "), "seen: " + deer.trace);
 			last[0] = tiger.mob.position();
 		});
 		helper.succeedWhen(() -> {
-			helper.assertTrue(tiger.said("close enough to strike"), "no strike at " + tiger.mob.distanceTo(deer.mob) + ": " + tiger.trace);
+			helper.assertTrue(tiger.said("close enough to strike") || tiger.said("rushes"),
+					"no strike at " + tiger.mob.distanceTo(deer.mob) + ": " + tiger.trace);
 			helper.assertTrue(frozen[0] > 0, "never froze: " + tiger.trace);
 		});
 	}
 
-	/** It freezes for its prey only: another deer with its head up sees it creep, from a third of its alert's 24 blocks. */
+	/** It freezes for its prey only: another deer that faces its way sees it creep, from a third of its alert's 24 blocks. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
 	public void anotherDeerSeesTheTigerCreep(GameTestHelper helper) {
 		grass(helper);
@@ -138,6 +139,9 @@ public final class SpottedGameTest {
 			if (!sentry.said("tiger at ")) {
 				sentry.routine.drives(0, 0, false);
 				sentry.mob.getNavigation().stop();
+				sentry.mob.setYRot(90);
+				sentry.mob.setYBodyRot(90);
+				sentry.mob.setYHeadRot(90);
 				keepHeadUp(sentry.mob, "clash");
 				helper.assertTrue(tiger[0] == null || tiger[0].mob.distanceTo(sentry.mob) > 7.5, "not seen: " + sentry.trace);
 			} else if (sentry.seenAt == 0) {
@@ -287,7 +291,7 @@ public final class SpottedGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(since[0] > BY_NOW, "no leap: " + lion.trace));
 	}
 
-	/** Behind a deer that never looks round, a tiger walks up and does not creep, and keeps to its pace. */
+	/** Behind a deer that never looks round, a tiger walks up, creeps only the last blocks, and keeps to its pace. */
 	@GameTest(structure = PAD, maxTicks = 700, padding = 40)
 	public void aTigerWalksUpWhileUnseen(GameTestHelper helper) {
 		grass(helper);
@@ -301,14 +305,14 @@ public final class SpottedGameTest {
 			if (tiger.routine.behaviour().equals("hunt") && !tiger.said("close enough to strike")) {
 				String now = tiger.routine.gait();
 				paces[0] += now.equals(last[0]) ? 0 : 1;
-				paces[1] += now.equals("walk") ? 0 : 1;
+				paces[1] += now.equals("walk") || tiger.mob.distanceTo(deer.mob) < 8.5 ? 0 : 1;
 				last[0] = now;
 			}
 		});
 		helper.succeedWhen(() -> {
 			helper.assertTrue(tiger.said("close enough to strike"), "not there yet: " + tiger.trace);
 			helper.assertTrue(paces[0] <= 6 && paces[1] <= 3 * SECOND,
-					paces[0] + " changes of pace, " + paces[1] + " ticks not at a walk: " + tiger.trace);
+					paces[0] + " changes of pace, " + paces[1] + " ticks not at a walk from afar: " + tiger.trace);
 		});
 	}
 
@@ -348,7 +352,7 @@ public final class SpottedGameTest {
 				.thenSucceed();
 	}
 
-	/** Its clip holds this deer's head up and towards the tiger, which creeps on after a freeze all the same. */
+	/** Its clip holds this deer's head up and towards the tiger, which creeps on after a freeze, is seen near it and runs. */
 	@GameTest(structure = PAD, maxTicks = 1800, padding = 40)
 	public void aTigerCreepsOnAtADeerThatWatchesOnAndOn(GameTestHelper helper) {
 		grass(helper);
@@ -365,11 +369,11 @@ public final class SpottedGameTest {
 				keepHeadUp(deer.mob, "clash");
 			}
 		});
-		helper.succeedWhen(() -> helper.assertTrue(tiger.said("close enough to strike"), "no strike at "
+		helper.succeedWhen(() -> helper.assertTrue(tiger.said("spotted by the red_deer: rushes it"), "no rush at "
 				+ tiger.mob.distanceTo(deer.mob) + ": " + tiger.trace));
 	}
 
-	/** Prey that walks on is faster than a stalk: the tiger runs at it from where it is. */
+	/** Prey that walks on, its back to the hunter, is faster than a stalk: the tiger runs at it from where it is. */
 	@GameTest(structure = PAD, maxTicks = 1400, padding = 40)
 	public void aTigerRushesADeerThatWalksOn(GameTestHelper helper) {
 		grass(helper);
@@ -380,7 +384,7 @@ public final class SpottedGameTest {
 		int[] since = {0};
 		helper.onEachTick(() -> {
 			if (!tiger.said("rushes")) {
-				deer.routine.drives(0, 0, false);
+				staysTurnedAway(deer);
 				keepsAhead(tiger.mob, deer.mob, 8);
 			} else if (++since[0] == BY_NOW) {
 				helper.assertTrue(deer.mob.hasSpotted(tiger.mob), "does not know of the rush yet: " + deer.trace);

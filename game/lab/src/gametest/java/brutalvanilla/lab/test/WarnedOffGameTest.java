@@ -25,7 +25,7 @@ public final class WarnedOffGameTest {
 	@GameTest(structure = PAD, maxTicks = 1600, padding = 40)
 	public void aMuskOxDrivesAStalkingTigerOff(GameTestHelper helper) {
 		var tiger = new Animal(helper, Species.TIGER, HUNTER);
-		// Its own prey never sees it creep, another animal beside its way does.
+		// It holds still for its own prey only: another animal beside its way sees it creep.
 		var deer = new Animal(helper, Species.RED_DEER, new Vec3(20.5, 2, 12.5));
 		var ox = new Animal(helper, Species.MUSK_OX, new Vec3(13.5, 2, 16.5));
 		tiger.mob.drives(0.9, 0, false);

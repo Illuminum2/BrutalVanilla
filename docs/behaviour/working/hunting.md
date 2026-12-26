@@ -44,10 +44,10 @@ so that a game can let that one hit kill. The kill is a place, where the prey fe
 `PredatorFeedDriver` eats it by `eat_kill`; what is seen there is [its carcass](#the-carcass). It gives up when the prey
 is gone, out of reach, [closed in its armour](threat-answers.md#armour), past `chase_max` or its time, and then leaves
 that animal alone for 30 seconds; a hit ends the hunt too, but not a blow by the prey it holds. The 30 seconds are
-provisional. A plan that `ends` by `spotted` also gives up its stalk (not its chase) once the prey has spotted it, also
-from strike range: the prey looks at the hunter in its alert or runs from it, or it still answers an alarm whose
-caller's ears are on the hunter (`AnimatedMob.hasSpotted`, ground animals and swimmers; fliers and vanilla animals never
-spot).
+provisional. Once its prey has spotted it, a stalk is over: from strike range the hunter strikes at once, from up to twice that
+(`HuntRoutine.RUSHES`, provisional) it runs at the prey, and from farther a plan that `ends` by `spotted` gives up. Prey
+has spotted a hunter while it looks at it in its alert or runs from it, or still answers an alarm whose caller's ears are
+on the hunter (`AnimatedMob.hasSpotted`, ground animals and swimmers; fliers and vanilla animals never spot).
 
 A hunter on land that stalks waits for prey that got away into the water: it goes up to the edge, not into the water, and stays
 there in its creeping pose for 20 to 60 s (`EdgeWait`, provisional). Prey that comes out again within 8 blocks of it is hunted anew.
@@ -149,21 +149,23 @@ with its head down, eating or asleep. The third is provisional.
 
 A stalk has three paces (`StalkPace` in `:anim`, `HuntDriver`). It walks, in the plan's `walk`, while its prey cannot
 see it: something solid stands between them, the prey's head is down, or it looks more than 100 degrees away. In the
-open it creeps, in its `approach` gait. Within 12 blocks it holds still, and nobody sees it then, while the prey stands
-with its head up and turned within 60 degrees of it (`AnimatedMob.watches`, after the owner on #385), but for 8 s on
-end at most, as long as a head stays up. It holds still at once; every other change waits until the pace is a second
-old. It strikes at once if the prey comes within 4 blocks, unless that [fights back](#the-ground-on-its-way). Frozen, it
-stays in
+open it creeps, in its `approach` gait, and so it does over the last 8 blocks even unseen, as a head comes up any moment.
+Within 12 blocks it holds still, and nobody sees it then, once it has taken in that its prey could see it: that takes it
+as long as any animal takes to react (`Reaction`), and till then it can be spotted. It holds still for 8 s on end at
+most, as long as a head stays up. Every other change of pace waits until the pace is a second old. All these figures are
+provisional. It strikes at once if the prey comes within 4 blocks, unless that
+[fights back](#the-ground-on-its-way). Frozen, it stays in
 the pose of its creeping clip and does not stand up (`AnimatedMob.holdGait`; any gait can be held so). An animal that rests its head in no work and minds
 nothing looks about and lowers its head in turns (`HeadTurns`: up 4 to 8 s, down 8 to 20 s, estimates after
 hauled-out seals), so the stalk gets on in steps; what makes it start or flee puts the head up at once. An animal
 shut in its shell or ball looks at nothing.
 A stalk does not count toward the hunt's time, so a slow creeper gets to its prey over a long or steep way too; but once a stalk has come no block nearer for 25 s, as at prey that walks on faster than the hunter creeps, the hunter runs at the
 prey from where it is. Prey farther off than its chase goes it gives up and leaves alone for 30 s. The whole stalk ends after 3 minutes
-(all provisional). So its prey spots it only through another animal
-that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
-(32) from 10. A swimmer ashore that lies for a minute and more in a clip that holds its head, such as the seal's basking, dozes in its
-sleep's clip for the turns its head is down; fliers and vanilla
+(all provisional). Its prey and every other animal see a creeping hunter by the same rule: with the head up, within 100
+degrees to each side of where the head points, a zebra or deer (alert at 24) from 8 blocks, a rabbit (32) from 10. A
+swimmer ashore that lies for a minute and more in a clip that holds its head, such as the seal's basking, dozes in its
+sleep's clip for the turns its head is down. One that lifts its head from its sleep to look round has its head up like
+any other (`AnimatedMob.headUp`). Fliers and vanilla
 animals never spot, so nothing holds still for them. The crouch before a pounce
 is still the stalk, and unseen as it holds still, until its feet leave the ground.
 Once a ground hunter leaps or runs, it is a threat like any other to every animal its diet takes, not
