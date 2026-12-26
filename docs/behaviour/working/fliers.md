@@ -86,7 +86,8 @@ Prey that runs from under the dive is chased on over the ground for the last 4 b
 when its feet reach the prey, 0.45 blocks out of its body (`REACH`, which decides how often prey gets away). It
 breaks a dive off when the prey is gone, gets where its diet does not take
 it (water, a burrow, a tree), is under cover or too fast, or when something is in
-its way, and then pulls out and climbs away. So it does after a hit that did not
+its way, and then pulls out and climbs away. Within 1.5 blocks of its prey that ends it only after half a second, and
+no dive lasts over 5 seconds. So it does after a hit that did not
 kill, to stoop again. It gives the prey up for 30 seconds when its time is up (30 to 60
 seconds since it began or last hit) or when the prey is as far as its
 `prey_within` from where the hunt began. It lands on its kill as on a

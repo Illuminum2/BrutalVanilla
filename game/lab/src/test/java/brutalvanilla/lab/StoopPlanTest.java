@@ -67,12 +67,14 @@ class StoopPlanTest {
 
 	@Test
 	void aDiveIsBrokenOffWhenItCannotGetThere() {
-		assertNull(EAGLE.breaksOff(new Dive(true, null, true, false, 14, 14)));
-		assertEquals("missed", EAGLE.breaksOff(new Dive(true, null, true, false, 4, 2)));
-		assertEquals("lost sight of its prey", EAGLE.breaksOff(new Dive(true, null, false, false, 10, 10)));
-		assertEquals("something in its way", EAGLE.breaksOff(new Dive(true, null, true, true, 10, 10)));
-		assertEquals("in water", EAGLE.breaksOff(new Dive(true, "in water", true, false, 10, 10)));
-		assertEquals("prey gone", EAGLE.breaksOff(new Dive(false, null, false, false, 10, 10)));
-		assertNull(EAGLE.breaksOff(new Dive(true, null, false, true, 1, 1)), "at its prey the ground under it is no obstacle");
+		assertNull(EAGLE.breaksOff(new Dive(true, null, true, false, 0, 14, 14)));
+		assertEquals("missed", EAGLE.breaksOff(new Dive(true, null, true, false, 0, 4, 2)));
+		assertEquals("lost sight of its prey", EAGLE.breaksOff(new Dive(true, null, false, false, 0, 10, 10)));
+		assertEquals("something in its way", EAGLE.breaksOff(new Dive(true, null, true, true, 0, 10, 10)));
+		assertEquals("in water", EAGLE.breaksOff(new Dive(true, "in water", true, false, 0, 10, 10)));
+		assertEquals("prey gone", EAGLE.breaksOff(new Dive(false, null, false, false, 0, 10, 10)));
+		assertNull(EAGLE.breaksOff(new Dive(true, null, false, true, 0, 1, 1)),
+				"at its prey the ground under it is no obstacle");
+		assertEquals("held up at its prey", EAGLE.breaksOff(new Dive(true, null, false, true, 11, 1, 1)));
 	}
 }

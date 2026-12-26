@@ -1,5 +1,6 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.Wings;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
@@ -12,6 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -21,13 +23,14 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class PlaceCostGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
-	private static final int MANY = 30, PACK = 8, SECOND = 20, ROUND = 15 * SECOND;
+	private static final int MANY = 30, SECOND = 20, ROUND = 15 * SECOND;
 	private static final boolean TIMED = System.getenv("BV_COST") != null;
 	private static final int ROUNDS = TIMED ? 12 : 1, TICKS = ROUNDS * ROUND + 5 * SECOND;
 	/** Blocks one animal may read in a tick, whatever it looks for. */
 	private static final int MOST_READS = 2500;
 	/** The top of the ground and of the water, and how far both go. */
 	private static final int TOP = 4, LAND = -20, LAKE = 20, SIDE = 20;
+	private static final int MIDDLE = 12;
 
 	/** What a herd is put back with, and the time of day it lives in. */
 	private record Drives(String day, double hunger, double tired) {}
@@ -142,11 +145,10 @@ public final class PlaceCostGameTest {
 		measure(helper, Species.LION, -5, TOP + 1, HUNGRY, "lions, no food");
 	}
 
-	/** A pack, not thirty: each looks at every other for the hunt, and that count is not one of a search. */
 	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
-	public void aWolfPackFindsNoFood(GameTestHelper helper) {
+	public void thirtyWolvesFindNoFood(GameTestHelper helper) {
 		shore(helper);
-		measure(helper, Species.GREY_WOLF, PACK, -5, TOP + 1, HUNGRY, "wolves, no food");
+		measure(helper, Species.GREY_WOLF, -5, TOP + 1, HUNGRY, "wolves, no food");
 	}
 
 	@GameTest(structure = PAD, maxTicks = 12 * ROUND + 10 * SECOND, padding = 48, skyAccess = true)
@@ -168,7 +170,9 @@ public final class PlaceCostGameTest {
 		cat.automatic("day");
 		helper.spawnWithNoFreeWill(Species.RED_SQUIRREL, new Vec3(-7.5, TOP + 1, 0.5));
 		TickCost cost = TickCost.watch(cat);
+		int[] looks = {0};
 		helper.onEachTick(() -> {
+			looks[0] += cat.reason().startsWith("looks for its") ? 1 : 0;
 			if (!cat.behaviour().equals("eat_kill")) {
 				cat.drives(0.9, 0, false);
 			}
@@ -179,9 +183,104 @@ public final class PlaceCostGameTest {
 				.thenExecuteAfter(SECOND, () -> {
 					System.out.printf("COST cat, no cover for its kill: %d blocks read in one tick at most%n", cost.mostReads);
 					TickCost.forget(List.of(cat));
+					helper.assertTrue(looks[0] > 0 && looks[0] <= SECOND, "looked for cover for " + looks[0] + " ticks");
 					helper.assertTrue(cost.mostReads <= MOST_READS, "read " + cost.mostReads + " blocks in one tick");
 				})
 				.thenSucceed();
+	}
+
+	/** Its place lies under a wide roof on no walls: many ways lead in from the sides, none from above. */
+	@GameTest(structure = PAD, maxTicks = 70 * SECOND, padding = 48, skyAccess = true)
+	public void anEagleComesDownUnderARoof(GameTestHelper helper) {
+		cover(helper, 7, Blocks.STONE, false);
+		comeDown(helper, Species.GOLDEN_EAGLE, 1, "an eagle, a roof");
+	}
+
+	/** Its place lies in a crown that is closed all round. */
+	@GameTest(structure = PAD, maxTicks = 70 * SECOND, padding = 48, skyAccess = true)
+	public void anEagleComesDownIntoAClosedCrown(GameTestHelper helper) {
+		cover(helper, 4, Blocks.OAK_LEAVES, true);
+		comeDown(helper, Species.GOLDEN_EAGLE, 1, "an eagle, a closed crown");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 70 * SECOND, padding = 48, skyAccess = true)
+	public void eightVulturesComeDownUnderARoof(GameTestHelper helper) {
+		cover(helper, 7, Blocks.STONE, false);
+		comeDown(helper, Species.GRIFFON_VULTURE, 8, "8 vultures, a roof");
+	}
+
+	/** Covers the middle of the pad, 5 blocks up, with walls or none. */
+	private static void cover(GameTestHelper helper, int wide, Block block, boolean walls) {
+		Walls.open(helper);
+		for (int x = -wide; x <= wide; x++) {
+			for (int z = -wide; z <= wide; z++) {
+				boolean wall = walls && (Math.abs(x) == wide || Math.abs(z) == wide);
+				for (int y = wall ? 1 : 5; y <= 5; y++) {
+					helper.setBlock(MIDDLE + x, y, MIDDLE + z, block.defaultBlockState()
+							.trySetValue(LeavesBlock.PERSISTENT, true));
+				}
+			}
+		}
+	}
+
+	/**
+	 * Birds that would land at one place, for a minute: one that is down is put back over it at once, one that gives up
+	 * after 10 s, sooner than any would come back to a place it gave up.
+	 */
+	private static void comeDown(GameTestHelper helper, EntityType<? extends LabAnimal> species, int many, String what) {
+		Vec3 place = helper.absoluteVec(new Vec3(MIDDLE + 0.5, 1, MIDDLE + 0.5));
+		List<LabAnimal> birds = new ArrayList<>();
+		List<TickCost> costs = new ArrayList<>();
+		for (int i = 0; i < many; i++) {
+			LabAnimal bird = helper.spawnWithNoFreeWill(species, new Vec3(MIDDLE, 14 + 2 * i, MIDDLE));
+			bird.manual();
+			bird.setNoGravity(true);
+			birds.add(bird);
+			costs.add(TickCost.watch(bird));
+		}
+		int[] ends = {0, 0, 0};    // landed, gave up, blocks all of them read in one tick
+		int[] waits = new int[many];
+		List<Long> times = new ArrayList<>();
+		helper.onEachTick(() -> {
+			int all = 0;
+			for (int i = 0; i < many; i++) {
+				LabAnimal bird = birds.get(i);
+				if (waits[i] > 0) {
+					waits[i]--;
+					continue;
+				}
+				Wings.Landing[] landing = {Wings.Landing.FLYING};
+				TickCost.of(bird, () -> landing[0] = bird.wings().land(place, bird.wings().cruise(), Wings.CALM));
+				all += costs.get(i).reads;
+				if (helper.getTick() > 20 * SECOND) {
+					times.add(costs.get(i).nanos);
+				}
+				if (landing[0] != Wings.Landing.FLYING) {
+					boolean landed = landing[0] == Wings.Landing.LANDED;
+					ends[landed ? 0 : 1]++;
+					waits[i] = landed ? 0 : 10 * SECOND;
+					bird.wings().stop();
+					bird.setPos(place.add(0, 13 + 2 * i, 0));
+					bird.setNoGravity(true);
+				}
+			}
+			ends[2] = Math.max(ends[2], all);
+		});
+		helper.runAfterDelay(60 * SECOND, () -> {
+			int most = costs.stream().mapToInt(cost -> cost.mostReads).max().orElse(0);
+			long[] sorted = times.stream().mapToLong(Long::longValue).sorted().toArray();
+			System.out.printf("COST %s: %d blocks read in one tick at most, %d by all of them, %d of its own"
+					+ " terrain; one bird's tick once warm %.1f us in the mean, 99.9 %% %.0f us, %.0f us at most;"
+					+ " landed %d times, gave up %d times%n", what, most, ends[2],
+					costs.stream().mapToInt(cost -> cost.mostTerrainReads).max().orElse(0),
+					Arrays.stream(sorted).average().orElse(0) / 1e3, sorted[(int) (sorted.length * 0.999)] / 1e3,
+					sorted[sorted.length - 1] / 1e3, ends[0], ends[1]);
+			TickCost.forget(birds);
+			int own = costs.stream().mapToInt(cost -> cost.mostTerrainReads).max().orElse(0);
+			helper.assertTrue(own <= MOST_READS, what + ": one read " + own + " blocks of its own terrain in one tick");
+			helper.assertTrue(most <= MOST_READS, what + ": one read " + most + " blocks in one tick");
+			helper.succeed();
+		});
 	}
 
 	private static void mark(GameTestHelper helper, int x, int z, Block mark) {
@@ -205,19 +304,14 @@ public final class PlaceCostGameTest {
 		measure(helper, species, from, from > 0 ? TOP : TOP + 1, TIRED, what);
 	}
 
-	private static void measure(GameTestHelper helper, EntityType<Grazer> species, int from, int y, Drives drives,
-			String what) {
-		measure(helper, species, MANY, from, y, drives, what);
-	}
-
 	/** Two rows of them along the shore, put back with these drives at the start of each round. */
-	private static void measure(GameTestHelper helper, EntityType<Grazer> species, int many, int from, int y, Drives drives,
+	private static void measure(GameTestHelper helper, EntityType<Grazer> species, int from, int y, Drives drives,
 			String what) {
 		List<LabAnimal> herd = new ArrayList<>();
 		List<Vec3> starts = new ArrayList<>();
 		List<TickCost> costs = new ArrayList<>();
-		for (int i = 0; i < many; i++) {
-			Vec3 start = new Vec3(from + 0.5 + i % 2 * 3, y, (i / 2 - many / 4) * 2.5 + 0.5);
+		for (int i = 0; i < MANY; i++) {
+			Vec3 start = new Vec3(from + 0.5 + i % 2 * 3, y, (i / 2 - MANY / 4) * 2.5 + 0.5);
 			LabAnimal animal = helper.spawn(species, start);
 			animal.automatic(drives.day);
 			herd.add(animal);
@@ -230,7 +324,7 @@ public final class PlaceCostGameTest {
 		helper.onEachTick(() -> {
 			int tick = ticks[0]++;
 			if (tick % ROUND == 0) {
-				for (int i = 0; i < many; i++) {
+				for (int i = 0; i < MANY; i++) {
 					herd.get(i).setPos(starts.get(i));
 					herd.get(i).drives(drives.hunger, drives.tired, false);
 				}
@@ -251,9 +345,13 @@ public final class PlaceCostGameTest {
 			long[] sorted = single.stream().mapToLong(Long::longValue).sorted().toArray();
 			int most = costs.stream().mapToInt(cost -> cost.mostReads).max().orElse(0);
 			List<TickCost> dearest = costs.stream().sorted(Comparator.comparingLong(cost -> -cost.mostNanos)).limit(4).toList();
-			System.out.printf("COST %s: %d blocks read in one tick at most; one animal's tick %.1f us in the mean, 99.9 %% %.0f us,"
-					+ " %.0f us at most; all of them %.2f ms at most; dearest ticks and their blocks %s; %s%n",
-					what, most, Arrays.stream(sorted).average().orElse(0) / 1e3, sorted[(int) (sorted.length * 0.999)] / 1e3,
+			System.out.printf("COST %s: %d blocks read in one tick at most, %d more by path searches, of which"
+					+ " %d, %d of its own terrain; one animal's tick %.1f us in the mean, 99.9 %% %.0f us, %.0f us at most;"
+					+ " all of them %.2f ms at most; dearest ticks and their blocks %s; %s%n",
+					what, most, costs.stream().mapToInt(cost -> cost.mostPathReads).max().orElse(0),
+					costs.stream().mapToInt(cost -> cost.mostPaths).max().orElse(0),
+					costs.stream().mapToInt(cost -> cost.mostTerrainReads).max().orElse(0),
+					Arrays.stream(sorted).average().orElse(0) / 1e3, sorted[(int) (sorted.length * 0.999)] / 1e3,
 					sorted[sorted.length - 1] / 1e3, all[0] / 1e6,
 					dearest.stream().map(cost -> cost.mostNanos / 1000 + " us/" + cost.readsThen).toList(),
 					herd.getFirst().behaviour() + ": " + herd.getFirst().reason());

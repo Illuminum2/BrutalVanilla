@@ -3,6 +3,7 @@ package brutalvanilla.lab.test;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.GroundTime;
 import brutalvanilla.lab.LabAnimal;
@@ -138,7 +139,8 @@ public final class HillGameTest {
 		live(helper, Species.CATTLE, CattlePlan.PLAN);
 	}
 
-	@GameTest(structure = PAD, maxTicks = MAX_TICKS, padding = 32)
+	/** Slow, it takes 40 seconds across the hill to its roost. */
+	@GameTest(structure = PAD, maxTicks = MAX_TICKS + 1000, padding = 32)
 	public void chicken(GameTestHelper helper) {
 		live(helper, Species.CHICKEN, ChickenPlan.PLAN);
 	}
@@ -329,6 +331,57 @@ public final class HillGameTest {
 	@GameTest(structure = PAD, maxTicks = MAX_TICKS, padding = 32)
 	public void woollyRhinoceros(GameTestHelper helper) {
 		live(helper, Species.WOOLLY_RHINOCEROS, WoollyRhinocerosPlan.PLAN);
+	}
+
+	/**
+	 * With two foods to look for and neither there, its search takes the longest: it strolls meanwhile, and stands for it
+	 * no longer than a second.
+	 */
+	@GameTest(structure = PAD, maxTicks = 1700, padding = 32)
+	public void aReindeerLooksForFoodOnItsFeet(GameTestHelper helper) {
+		hill(helper);
+		LabAnimal mob = helper.spawnWithNoFreeWill(Species.REINDEER, START);
+		mob.manual();
+		GroundRoutine routine = new GroundRoutine(ReindeerPlan.PLAN, mob, new Bare(), 1);
+		routine.seasons(place -> GroundSeason.Season.WINTER);
+		int[] looked = {0}, stood = {0}, longest = {0};
+		Vec3[] last = {mob.position()};
+		helper.onEachTick(() -> {
+			if (mob.tickCount % 200 == 1) {
+				routine.drives(0.9, 0, false);    // not each tick: it thinks at once then
+			}
+			routine.tick(6000);
+			boolean looks = routine.reason().startsWith("hungry, looks for");
+			looked[0] += looks ? 1 : 0;
+			stood[0] = looks && mob.position().distanceTo(last[0]) < 0.005 ? stood[0] + 1 : 0;
+			longest[0] = Math.max(longest[0], stood[0]);
+			last[0] = mob.position();
+		});
+		helper.runAfterDelay(1600, () -> {
+			System.out.printf("COST reindeer on a hill, no food: looked for %d ticks, stood %d at most%n", looked[0],
+					longest[0]);
+			helper.assertTrue(looked[0] > 60, "looked for food for " + looked[0] + " ticks only: " + routine.reason());
+			helper.assertTrue(longest[0] <= 20, "stood " + longest[0] + " ticks looking for food");
+			helper.succeed();
+		});
+	}
+
+	/** Nothing to eat anywhere. */
+	private record Bare() implements GroundSite {
+		@Override
+		public Set<String> food(Level level, BlockPos feet) {
+			return Set.of();
+		}
+
+		@Override
+		public int strollHeight() {
+			return 3;
+		}
+
+		@Override
+		public int searchPause() {
+			return 100;
+		}
 	}
 
 	/** Its plan's food grows on {@link #FOOD}, grass everywhere; its rest place is on {@link #PLACE}. */

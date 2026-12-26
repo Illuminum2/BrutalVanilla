@@ -27,10 +27,22 @@ final class PlaceSearches {
 		this.mob = mob;
 	}
 
-	/** Its search for {@code what} from {@code feet}: the one that goes on or just ended, else one begun now. */
+	/** As {@link #kept}, but one that began too far from {@code feet} begins anew. */
 	PlaceSearch of(Object what, BlockPos feet, Supplier<PlaceSearch> begins) {
 		Running run = running.get(what);
-		if (run == null || mob.tickCount - run.last > HOLDS || !run.search.isFrom(feet, MOVED)) {
+		if (run != null && !run.search.isFrom(feet, MOVED)) {
+			running.remove(what);
+		}
+		return kept(what, begins);
+	}
+
+	/**
+	 * Its search for {@code what}: the one that goes on or just ended, wherever the animal has walked since, else one
+	 * begun now. Who asks must check that the place found still serves.
+	 */
+	PlaceSearch kept(Object what, Supplier<PlaceSearch> begins) {
+		Running run = running.get(what);
+		if (run == null || mob.tickCount - run.last > HOLDS) {
 			run = new Running(begins.get());
 			running.put(what, run);
 			run.last = mob.tickCount;
@@ -53,6 +65,16 @@ final class PlaceSearches {
 			run.last = mob.tickCount;    // one that ended before is held for those that go on
 		}
 		return !looking();
+	}
+
+	/** Whether its search for {@code what} goes on or just ended. */
+	boolean has(Object what) {
+		return running.containsKey(what);
+	}
+
+	/** Its next search for {@code what} begins anew. */
+	void forget(Object what) {
+		running.remove(what);
 	}
 
 	/** Whether one still goes on. */

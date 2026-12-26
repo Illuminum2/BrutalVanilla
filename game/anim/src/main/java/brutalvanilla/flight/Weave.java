@@ -23,6 +23,8 @@ final class Weave {
 	private static final double[] BANKS = {0, 0.35, -0.35, 0.7, -0.7, 1, -1}, THEN = {0, 0.75, -0.75};
 	/** Ways it goes on from for a second bend. */
 	private static final int KEPT = 4;
+	/** Blocks a look remembers, as a power of 2. */
+	private static final int SEEN_BITS = 10;
 	/** Blocks in a step from which on it also looks half way, or it would step over a trunk. */
 	private static final double STRIDE = 0.6;
 	/** Seconds in which its path bends to another climb. */
@@ -95,6 +97,11 @@ final class Weave {
 	/** What it lets off its margin at first, close by something already. */
 	private double close;
 	private double startX, startZ;
+	/** The blocks read, each in the slot its place gives: in which look, and whether they are air. */
+	private final long[] seen = new long[1 << SEEN_BITS];
+	private final int[] seenIn = new int[1 << SEEN_BITS];
+	private final boolean[] seenOpen = new boolean[1 << SEEN_BITS];
+	private int look;
 	private double floor;
 	private double most;
 	private double speed;
@@ -256,6 +263,7 @@ final class Weave {
 	void look(Terrain terrain, Envelope.Open open, double x, double y, double z, Outlook.@Nullable Goal to, double room,
 			double least, boolean covered, boolean over, boolean nowhere) {
 		this.terrain = terrain;
+		look++;
 		this.open = open;
 		this.covered = covered;
 		this.over = over && !covered;
@@ -637,7 +645,7 @@ final class Weave {
 				if (covered || terrain.top(x, z) > bottom) {
 					way.toll += over ? BENEATH : 0;
 					for (int y = bottom; y <= top; y++) {
-						if (terrain.at(x, y, z) != Terrain.Stuff.OPEN) {
+						if (!isOpen(x, y, z)) {
 							return true;
 						}
 					}
@@ -650,7 +658,19 @@ final class Weave {
 	private boolean brushes(double x, double y, double z) {
 		int blockX = floor(x), blockY = floor(y), blockZ = floor(z);
 		return (covered || terrain.top(blockX, blockZ) > blockY)
-				&& terrain.at(blockX, blockY, blockZ) != Terrain.Stuff.OPEN;
+				&& !isOpen(blockX, blockY, blockZ);
+	}
+
+	/** Whether a block is air, read of the world once a look: its ways begin at one place and cross the same blocks. */
+	private boolean isOpen(int x, int y, int z) {
+		long block = (long) x << 38 | (z & 0x3FFFFFFL) << 12 | y & 0xFFF;
+		int slot = (int) (block * 0x9E3779B97F4A7C15L >>> 64 - SEEN_BITS);
+		if (seenIn[slot] != look || seen[slot] != block) {
+			seenIn[slot] = look;
+			seen[slot] = block;
+			seenOpen[slot] = terrain.at(x, y, z) == Terrain.Stuff.OPEN;
+		}
+		return seenOpen[slot];
 	}
 
 	private static int floor(double value) {

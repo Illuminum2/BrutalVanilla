@@ -28,11 +28,16 @@ A whole colony may look for places at the same moment, so a search for a place (
 ground or beside it, cover for a kill, a bank for a catch, and a diver's open water to breathe in) goes nearest first,
 ends at the first good one and is spread over the ticks: about 300 blocks a tick and animal, a likely one counting for
 20 (`PlaceSearch`, carried on by `PlaceSearches`; provisional). The animal goes on with what it does meanwhile and
-chooses as the search ends; one that is hungry, or has a kill or a catch, stands until then. Several feeds are looked
-for side by side and share the tick, and it chooses as the last of them ends. With nothing in 16 blocks one search
-takes a second on level ground and two and a half on hills, times the number of feeds looked for. `PlaceCostGameTest`
-has thirty animals look at once and fails when one of them reads more than 2500 blocks in a tick; with `BV_COST=1` it
-also prints times.
+chooses as the search ends. One that is hungry strolls slowly until then, after half a second at most, its head low,
+so that it sees no stalker, and turns to its food in mid-walk; the search keeps the place it began at, and the food
+found is only checked again. One with a kill or a catch stands by it for a second at most, then eats where it is if it
+knows of no better place. Several feeds are looked for side by side and share the tick, and it chooses as the last of
+them ends. With nothing in 16 blocks one search takes a second on level ground and two and a half on hills, times the
+number of feeds looked for. After one in vain it looks for that no more for the site's `searchPause`, then anew.
+`PlaceCostGameTest` has thirty animals look at once and fails when one of them reads more
+than 2500 blocks in a tick, those its collisions read among them; with `BV_COST=1` it also prints times. The game's own
+path searches count apart: an animal starts one a think on its way to a place, and one that finds no way reads up to
+17,000 blocks (mostly 1 to 2 ms on the build PC, 6.5 ms once).
 
 ## Running tires
 

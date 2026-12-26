@@ -535,9 +535,12 @@ public final class HuntDriver {
 		List<Prey> sensed = new ArrayList<>();
 		// Looking costs a pass over the animals near: not while it is not hungry.
 		if (hunger > hunt.hungerAbove()) {
-			for (LivingEntity other : near(LivingEntity.class, hunt.within())) {
+			List<LivingEntity> around = near(LivingEntity.class, hunt.within());
+			around.sort(Comparator.comparingDouble(mob::distanceTo));
+			for (LivingEntity other : around) {
 				Prey seen = avoid.containsKey(other.getId()) || !mob.canAttack(other) || wouldEnd(other) ? null : sense(other);
-				if (seen != null && mob.hasLineOfSight(other)) {
+				// Its line of sight last, as it reads every block on its way: of those it refuses only the nearest is named.
+				if (seen != null && (sensed.isEmpty() || routine.refuses(seen) == null) && mob.hasLineOfSight(other)) {
 					sensed.add(seen);
 				}
 			}
@@ -984,15 +987,14 @@ public final class HuntDriver {
 				.orElse(Double.POSITIVE_INFINITY);
 	}
 
-	/** The members of its group in sight and what each hunts, as it shows by its target; asked only for a group hunt. */
+	/** The members of its group in sight that hunt, and what, as each shows by its target; asked only for a group hunt. */
 	private List<GroupHunt.Mate> mates() {
 		if (!routine.hunt().group()) {
 			return List.of();
 		}
 		return near(AnimatedMob.class, routine.hunt().within()).stream()
-				.filter(o -> o.getType() == mob.getType() && mob.hasLineOfSight(o))
-				.map(o -> new GroupHunt.Mate(o.getId(), o.getTarget() == null ? null : o.getTarget().getId(),
-						mob.distanceTo(o)))
+				.filter(o -> o.getType() == mob.getType() && o.getTarget() != null && mob.hasLineOfSight(o))
+				.map(o -> new GroupHunt.Mate(o.getId(), o.getTarget().getId(), mob.distanceTo(o)))
 				.toList();
 	}
 

@@ -231,26 +231,29 @@ public final class StoopGameTest {
 				.thenSucceed();
 	}
 
-	/** The marmot runs up and down the pad: the dive follows it, though it may just miss, as a hunt may. */
+	/** The marmot runs up and down the pad: the dive follows it and gets it. The next two may just miss. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
 	public void aStoopFollowsPreyThatRuns(GameTestHelper helper) {
-		followsPreyThatRuns(helper, 0);
+		followsPreyThatRuns(helper, 0, true);
 	}
 
 	/** The same with prey that sets off later, as each start gives another hunt and a repeat only the same one. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
 	public void aStoopFollowsPreyThatRunsALittleLater(GameTestHelper helper) {
-		followsPreyThatRuns(helper, 30);
+		followsPreyThatRuns(helper, 30, false);
 	}
 
 	/** And later still. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 64, skyAccess = true)
 	public void aStoopFollowsPreyThatRunsLater(GameTestHelper helper) {
-		followsPreyThatRuns(helper, 60);
+		followsPreyThatRuns(helper, 60, false);
 	}
 
-	/** @param setsOff the tick on which the prey sets off */
-	private static void followsPreyThatRuns(GameTestHelper helper, int setsOff) {
+	/**
+	 * @param setsOff the tick on which the prey sets off
+	 * @param kills   whether it must get its prey, not just near it
+	 */
+	private static void followsPreyThatRuns(GameTestHelper helper, int setsOff, boolean kills) {
 		Hunt hunt = new Hunt(helper);
 		Vec3 one = helper.absoluteVec(new Vec3(14.5, FLOOR_Y + 1.0, 2.5));
 		Vec3 other = helper.absoluteVec(new Vec3(14.5, FLOOR_Y + 1.0, 22.5));
@@ -267,8 +270,8 @@ public final class StoopGameTest {
 				nearest[0] = Math.min(nearest[0], hunt.eagle.position().distanceTo(hunt.prey.position()));
 			}
 		});
-		helper.succeedWhen(() -> helper.assertTrue(!hunt.prey.isAlive() || nearest[0] < FOLLOWS,
-				"no nearer than " + nearest[0] + ": " + hunt.trace));
+		helper.succeedWhen(() -> helper.assertTrue(!hunt.prey.isAlive() || !kills && nearest[0] < FOLLOWS,
+				"alive, no nearer than " + nearest[0] + ": " + hunt.trace));
 	}
 
 	/** A roof over the marmot in mid-dive: it breaks off well above it, and stoops again once the roof is gone. */
