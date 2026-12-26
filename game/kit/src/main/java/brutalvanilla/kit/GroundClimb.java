@@ -308,7 +308,7 @@ public final class GroundClimb {
 			}
 			return climb.moving();
 		}
-		due |= think && calm && random.nextDouble() < THINK / (plan.minutes() * 60 * SECOND);
+		due |= think && calm && plan.minutes() > 0 && random.nextDouble() < THINK / (plan.minutes() * 60 * SECOND);
 		boolean after = fled;
 		fled = false;
 		if (mob.tickCount < nextStart || !mob.onGround() || mob.isInWater()) {
