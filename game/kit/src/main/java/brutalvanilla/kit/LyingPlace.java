@@ -1,5 +1,7 @@
 package brutalvanilla.kit;
 
+import java.util.function.Predicate;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -115,10 +117,35 @@ final class LyingPlace {
 		return beside(mob, feet).horizontalDistance() >= 0.01;
 	}
 
+	/** Whether such a block lies between these feet and water beside its length there. */
+	static boolean behind(AnimatedMob mob, Vec3 feet, Predicate<BlockPos> bank) {
+		int reach = reach(mob);
+		for (int i = 0; i < SIDES; i++) {
+			Vec3 to = Vec3.directionFromRotation(0, i * 360.0F / SIDES);
+			boolean passed = false;
+			for (int blocks = 1; blocks <= reach; blocks++) {
+				BlockPos pos = BlockPos.containing(feet.x + to.x * blocks, feet.y + 0.1, feet.z + to.z * blocks);
+				if (water(mob.level(), pos) || water(mob.level(), pos.below())) {
+					if (passed) {
+						return true;
+					}
+					break;
+				}
+				passed |= bank.test(pos);
+			}
+		}
+		return false;
+	}
+
+	/** Blocks from its middle within which water is beside it. */
+	private static int reach(AnimatedMob mob) {
+		return Mth.ceil(mob.bodyLength() / 2 + BY_WATER);
+	}
+
 	/** The sum of the directions in which water lies beside its length there. */
 	private static Vec3 beside(AnimatedMob mob, Vec3 feet) {
 		Vec3 sum = Vec3.ZERO;
-		int reach = Mth.ceil(mob.bodyLength() / 2 + BY_WATER);
+		int reach = reach(mob);
 		for (int i = 0; i < SIDES; i++) {
 			Vec3 to = Vec3.directionFromRotation(0, i * 360.0F / SIDES);
 			for (int blocks = 1; blocks <= reach; blocks++) {

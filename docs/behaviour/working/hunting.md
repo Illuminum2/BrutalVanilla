@@ -160,10 +160,12 @@ hauled-out seals), so the stalk gets on in steps; what makes it start or flee pu
 shut in its shell or ball looks at nothing.
 A stalk does not count toward the hunt's time, so a slow creeper gets to its prey over a long or steep way too; but once a stalk has come no block nearer for 25 s, as at prey that walks on faster than the hunter creeps, the hunter runs at the
 prey from where it is. Prey farther off than its chase goes it gives up and leaves alone for 30 s. The whole stalk ends after 3 minutes
-(all provisional). So its prey spots it only through another animal
+(all provisional). So its prey, awake, spots it only through another animal
 that saw it creep: a zebra or deer (alert at 24) from 8 blocks, a rabbit
 (32) from 10. A swimmer ashore that lies for a minute and more in a clip that holds its head, such as the seal's basking, dozes in its
-sleep's clip for the turns its head is down; fliers and vanilla
+sleep's clip for the turns its head is down. A swimmer
+that lifts its head from its sleep looks round on purpose: it sees one that stalks it, unless that holds still, even
+as its prey (`AnimatedMob.looksRound`, provisional). Fliers and vanilla
 animals never spot, so nothing holds still for them. The crouch before a pounce
 is still the stalk, and unseen as it holds still, until its feet leave the ground.
 Once a ground hunter leaps or runs, it is a threat like any other to every animal its diet takes, not

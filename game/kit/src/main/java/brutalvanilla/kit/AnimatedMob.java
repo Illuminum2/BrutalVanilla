@@ -247,6 +247,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private @Nullable Predicate<LivingEntity> unseenBy;
 	private @Nullable BooleanSupplier headDown;
 	private @Nullable HeadTurns turns;
+	private boolean looksRound;
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
 	private @Nullable Predicate<LivingEntity> prey;
@@ -1299,8 +1300,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * it has taken that in ({@link Reaction}), and not before; whether it sees that hunter goes by its own senses as ever.
 	 */
 	public void rushedBy(AnimatedMob hunter) {
+		rushed(hunter, 0);
+	}
+
+	/** Server: {@link #rushedBy} for a burst out of the water, which takes longer to make out. */
+	void rushedFromWater(AnimatedMob hunter) {
+		rushed(hunter, Reaction.FROM_WATER);
+	}
+
+	private void rushed(AnimatedMob hunter, int longer) {
 		if (startsAt == 0 && !hunter.stalks(this)) {
-			startsAt = tickCount + Reaction.ticks(GroundRoutine.mass(this), headUp(), getRandom().nextDouble());
+			startsAt = tickCount + longer + Reaction.ticks(GroundRoutine.mass(this), headUp(), getRandom().nextDouble());
 		}
 	}
 
@@ -1362,6 +1372,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return upAndAbout() && !turns.down() && !isShut();
 	}
 
+	/** Server: whether it has lifted its head from its sleep to look round, or does what that look had it wake for. */
+	boolean looksRound() {
+		return looksRound;
+	}
+
+	void showLooksRound(boolean looksRound) {
+		this.looksRound = looksRound;
+	}
+
 	/** Whether it neither eats nor sleeps. */
 	private boolean upAndAbout() {
 		return headDown != null && !headDown.getAsBoolean();
@@ -1380,7 +1399,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/** Whether it could notice a stalker now: it stands with its head up and turned to the stalker's side. */
 	public boolean watches(Entity other) {
-		return headUp() && !isMoving() && getNavigation().isDone() && headOff(other) <= WATCHED;
+		return headTowards(other, WATCHED) && !isMoving() && getNavigation().isDone();
+	}
+
+	/** Whether its head is up and turned to within so many degrees of the other, standing or on its way. */
+	boolean headTowards(Entity other, double within) {
+		return headUp() && headOff(other) <= within;
 	}
 
 	/** Degrees between where its head points and the other. */
