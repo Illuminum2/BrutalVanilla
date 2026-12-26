@@ -17,7 +17,8 @@ HOOFED = 'List.of(new Selector("kind", "hoofed"))'
 RODENT = 'List.of(new Selector("kind", "rodent"))'
 NONE = "List.of()"
 # Where a hunter can follow prey besides the ground.
-ZONES = {"tiger": 'Set.of("ground", "water")', "sand_cat": 'Set.of("burrow", "ground")'}
+ZONES = {"domestic_cat": 'Set.of("ground", "tree")', "ocelot": 'Set.of("ground", "tree")',
+         "tiger": 'Set.of("ground", "water")', "sand_cat": 'Set.of("burrow", "ground")'}
 
 
 def carry(speed, to="cover", zone="ground", threat="null", returns=0):
