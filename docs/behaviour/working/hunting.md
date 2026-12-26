@@ -151,7 +151,8 @@ see it: something solid stands between them, the prey's head is down, or it look
 open it creeps, in its `approach` gait, and so it does over the last 8 blocks even unseen, as a head comes up any moment.
 Within 12 blocks it holds still, and nobody sees it then, once it has taken in that its prey could see it: that takes it
 as long as any animal takes to react (`Reaction`), and till then it can be spotted. It holds still for 8 s on end at
-most, as long as a head stays up. Every other change of pace waits until the pace is a second old. All these figures are
+most, as long as a head stays up. Every other change of pace waits until the pace is a second old. Down a slope it goes
+no faster over the ground than on the flat, so it gets on less across (`HuntWay.downTo`): its prey has as long to notice it. All these figures are
 provisional. It strikes at once if the prey comes within 4 blocks, unless that
 [fights back](#the-ground-on-its-way). Frozen, it stays in
 the pose of its creeping clip and does not stand up (`AnimatedMob.holdGait`; any gait can be held so). An animal that rests its head in no work and minds

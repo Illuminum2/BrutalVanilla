@@ -155,6 +155,13 @@ final class HuntWay {
 		return mob.getY() - target.getY() > across ? across * Mth.SQRT_OF_TWO : mob.distanceTo(target);
 	}
 
+	/** The share of its pace it gets on across in a stalk down to its prey: it goes no faster over the ground than on the flat. */
+	float downTo(LivingEntity target) {
+		double off = mob.distanceTo(target);
+		return mob.getY() <= target.getY() || off == 0 ? 1
+				: (float) (target.position().subtract(mob.position()).horizontalDistance() / off);
+	}
+
 	/** Whether there is ground close enough under it one step of its leap on, from a height it could have left from. */
 	boolean landsAfter(Vec3 step, double from) {
 		Vec3 to = mob.position().add(step);

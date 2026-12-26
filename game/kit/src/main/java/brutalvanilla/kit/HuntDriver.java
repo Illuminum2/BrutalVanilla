@@ -630,7 +630,7 @@ public final class HuntDriver {
 				}
 				Pace before = pace.pace();
 				boolean walks = pace.next(mob.distanceTo(target), hidden || !faces(target, SEES), reacts) == Pace.WALK;
-				float speed = stalkGait().speed();
+				float speed = stalkGait().speed() * way.downTo(target);
 				if (pace.pace() != before) {
 					reacts = Reaction.ticks(GroundRoutine.mass(mob), true, random.nextDouble());
 					way.pace(speed);
