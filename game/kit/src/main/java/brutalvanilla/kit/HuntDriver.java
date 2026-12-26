@@ -584,7 +584,8 @@ public final class HuntDriver {
 		LivingEntity target = prey;
 		Hunt hunt = routine.hunt();
 		Phase was = phase;
-		if (phase == Phase.CHASE || phase == Phase.FINISH) {
+		// On a trunk it has no weight; how long it goes on up there has its own limit (treed).
+		if ((phase == Phase.CHASE || phase == Phase.FINISH) && !mob.isNoGravity()) {
 			chased += mob.position().distanceTo(last);
 		}
 		last = mob.position();
