@@ -16,9 +16,11 @@ senses = { sight = "good", eyes = "front", hearing = "good" }
 
 [profile.moves]
 ground = { walk = 0.4, stalk = 0.12, run = 7.9 }   # run from profile.top; stalk from behaviour.md (played by time)
+climb = { climb = 1.4, scramble = 2.8 }   # estimate: climb at its ease; scramble from profile.top, in the first bounds from danger
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 13                     # behaviour.md: up to 13 m/s in a sprint
+climb = 3.2                     # estimate: slower up a trunk than the squirrel (4.05)
 
 [profile.young]
 mass = 0.8                      # estimate: a kitten of two or three months, met in villages
@@ -43,6 +45,15 @@ eat = { action = "eat_ground" }
 
 [behaviours.carry]
 to = "cover"                    # a cat often carries a catch off before eating; home to the village is a wish
+
+[behaviours.flee]               # to the nearest trunk; away as any other without one
+to = "tree"
+stay = [1, 2]
+
+[behaviours.climb]              # and straight up it
+template = "climb"
+move = { gait = "climb" }
+starts = { any = [{ after = "flee" }, { all = [{ threat_within = 10 }, { not = { in_zone = "tree" } }, { place_within = { place = "tree", blocks = 2 } }] }] }
 
 [behaviours.sleep]
 lie = { action = "sleep" }      # curled nose to tail; gets up with the cat stretch

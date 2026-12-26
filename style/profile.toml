@@ -286,9 +286,9 @@ rising = ["walk", "trot", "run"]   # where a mode has these gaits, their speeds 
 #   stamina  the share of its top speed it holds after that
 # The figures are estimates, set by how many hunts succeed and how far they go.
 [endurance.pursuit]
-means = "Hunts by pursuit: made to run long at nearly full speed"
-burst = 25
-stamina = 0.9
+means = "Hunts by pursuit: at its top speed not for as long as a hoofed one, but it holds more of it after"
+burst = 12
+stamina = 0.8
 
 [endurance.ambush]
 means = "Hunts by ambush only: a sprinter, spent soon"
@@ -296,7 +296,7 @@ burst = 5
 stamina = 0.6
 
 [endurance.hoofed]
-means = "Hoofed, and hunts neither way: fast and lasting, but not for as long as what runs it down"
+means = "Hoofed, and hunts neither way: fast for long, but slower than what runs it down once it is spent"
 burst = 14
 stamina = 0.75
 

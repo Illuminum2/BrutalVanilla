@@ -222,3 +222,10 @@ seagrass, light blue for water catch, magenta for shellfish, green for
 water plants and black for insects. The capybara and the moose, whose ground
 routine feeds in water, have a `water-feed` scene of their own. `water_catch` counts in all the water above it, as fish swim, the
 others only in the block above the floor, so an animal dives for them.
+
+## What a look round costs
+
+No animal reads more than 2500 blocks in a tick (`PlaceCostGameTest`). A swimmer looks for water, a bank, a place to lie
+and food nearest first, about 300 blocks a tick (`PlaceSearch`). It waits for the first three, up to half a second. A look
+for food reads the water down to the bed and takes seconds where there is none, so after three seconds it wanders on meanwhile and turns to
+the food as it finds some. On land in flight it waits for the water it looks for before it runs inland.

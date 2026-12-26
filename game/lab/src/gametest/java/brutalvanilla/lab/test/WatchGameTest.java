@@ -18,6 +18,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class WatchGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
+	/** An environment of its own: a hungry vulture is drawn to the carcass of any test within 96 blocks. */
+	private static final String APART = "brutalvanilla-lab-test:apart_watch";
 	private static final int SECOND = 20;
 	private static final int AROUND = 64;
 	/** Ticks the land round it has to load. */
@@ -55,7 +57,7 @@ public final class WatchGameTest {
 		takesTurns(helper, Species.GOLDEN_EAGLE, 300);
 	}
 
-	@GameTest(structure = PAD, maxTicks = 13000, padding = 64, skyAccess = true)
+	@GameTest(structure = PAD, environment = APART, maxTicks = 13000, padding = 64, skyAccess = true)
 	public void aHungryVultureTakesTurnsAtItsPerch(GameTestHelper helper) {
 		takesTurns(helper, Species.GRIFFON_VULTURE, 200);
 	}

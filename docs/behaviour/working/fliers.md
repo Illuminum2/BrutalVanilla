@@ -77,10 +77,13 @@ carrion in reach come first. It gets about 20 blocks above the prey,
 circles there while no line down is clear, wide enough for its body and
 flat enough to turn into, and dives with folded wings,
 following prey that runs, up to the last 0.35 seconds: then its feet are out and
-it no longer turns, so prey that jinks late gets away. Prey with its head up notices the dive within 16 blocks, any
-other within 4, and flees in that tick (`rushedBy`), but runs only once the eagle is within
-its plan's `threat_within`. It strikes when its feet reach the prey, 0.7 blocks
-out of its body (`REACH`, which decides how often prey gets away). It
+it no longer turns, so prey that jinks late gets away. It aims at where the prey will be when it gets there, up on
+the step that this climbs. Prey that looks its way with its head up (within 100 degrees to each side) sees the dive
+from 32 blocks, dark against the sky; any other, and all with their heads down, hears it within 4. It
+turns to flee in that tick (`rushedBy`). It runs once the eagle is within its plan's `threat_within`, where a
+stooping hunter counts as at 0.65 of its distance (`GroundRoutine.countsAt`), as it comes faster than one on its feet.
+Prey that runs from under the dive is chased on over the ground for the last 4 blocks (`SKIMS`). The eagle strikes
+when its feet reach the prey, 0.45 blocks out of its body (`REACH`, which decides how often prey gets away). It
 breaks a dive off when the prey is gone, gets where its diet does not take
 it (water, a burrow, a tree), is under cover or too fast, or when something is in
 its way, and then pulls out and climbs away. So it does after a hit that did not

@@ -1,11 +1,15 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.kit.GroundPlan.Duration;
+import brutalvanilla.kit.GroundTime.Gate;
+import brutalvanilla.kit.GroundTime.Phase;
 import brutalvanilla.kit.TreeClimb.Place;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -45,6 +49,19 @@ public final class GroundClimb {
 	 */
 	private static final double STIRS = 2, BETTER = 2;
 	private static final int ASIDE = 5, NEXT_TREE = 16;
+	/** Blocks from what climbs after it at which it leaves a crown with no better place. Estimate. */
+	private static final double CORNERED = 3;
+	/** Times its weight up to which one that climbs too comes after it wherever it climbs. Estimate. */
+	private static final double FOLLOWS = 4;
+	/** Ticks with nothing to do up there after which one that does not wander about its crown comes down. Estimate. */
+	private static final int IDLES = 60 * SECOND;
+	/**
+	 * In a hunt: blocks across from its prey within which a trunk is of the tree that is in, blocks across it looks for a
+	 * place nearer to it up there and how much nearer that must be, ticks it waits where there is none, and the kilograms up
+	 * to which it goes out on thin branches, about a marten's. Estimates.
+	 */
+	private static final int ITS_TREE = 5, NEARER_WITHIN = 6, WAITS = 3 * SECOND;
+	private static final double NEARER = 1, LIGHT = 2;
 
 	/**
 	 * The plan's climb row.
@@ -96,9 +113,16 @@ public final class GroundClimb {
 	 * @param minutes      its {@code now_and_then}, 0 without one
 	 * @param trunkWithin  its {@code place_within} a tree in blocks, infinite without one
 	 * @param young        only the young ({@code form_is})
+	 * @param time         the times of day it holds at
 	 */
 	public record Start(boolean afterFlee, double threatWithin, double tiredAbove, double minutes, double trunkWithin,
-			boolean young) {
+			boolean young, Gate time) {
+		/** At any time of day. */
+		public Start(boolean afterFlee, double threatWithin, double tiredAbove, double minutes, double trunkWithin,
+				boolean young) {
+			this(afterFlee, threatWithin, tiredAbove, minutes, trunkWithin, young, Gate.ANY);
+		}
+
 		/** It climbs from danger, whatever it is doing; otherwise only when nothing else is wanted. */
 		public boolean urgent() {
 			return afterFlee || threatWithin < Double.POSITIVE_INFINITY;
@@ -107,7 +131,7 @@ public final class GroundClimb {
 		/** Whether it holds with a trunk within {@link #trunkWithin}. */
 		boolean holds(Now now) {
 			return (!afterFlee || now.fled) && now.threat <= threatWithin && now.tired > tiredAbove
-					&& (minutes == 0 || now.due) && (!young || now.young)
+					&& (minutes == 0 || now.due) && (!young || now.young) && time.open(now.time)
 					&& (urgent() || now.calm);
 		}
 	}
@@ -120,7 +144,7 @@ public final class GroundClimb {
 	 * @param due    its {@code now_and_then} came up
 	 * @param calm   it answers no threat, does nothing and wants no food
 	 */
-	public record Now(boolean fled, double threat, double tired, boolean due, boolean young, boolean calm) {}
+	public record Now(boolean fled, double threat, double tired, boolean due, boolean young, boolean calm, Phase time) {}
 
 	private final Plan plan;
 	private final AnimatedMob mob;
@@ -132,23 +156,37 @@ public final class GroundClimb {
 	/** What it climbs from, until that has been gone for a while. */
 	private @Nullable LivingEntity danger;
 	private int near;
+	/** All it knows of below, that among them; those its trunk now hides stay in mind while they are about. */
+	private final Set<LivingEntity> dangers = new HashSet<>();
 	/** Whether it has looked for it from the crown, and where it was when it last went out of its way up there. */
 	private boolean looked;
 	private Vec3 stirred = Vec3.ZERO;
+	/** Whether it had what climbs after it in mind then. */
+	private boolean followed;
+	/** Whether it found no better place from that one. */
+	private boolean cornered;
 	private int clingsUntil;
 	/** Whether it keeps the trunk between them, as it last thought: on its way round that or holding on behind it. */
 	private boolean dodging;
 	private boolean down;
+	/** Its next search for a way down is the one round the branches. */
+	private boolean roundabout;
 	/** Holding on where its way ended or it was loaded, it has not looked yet for a way on to the crown. */
 	private boolean looks;
 	/** On its wander about the crown, and where it got up to; null until it wanders there. */
 	private boolean wanders;
 	private @Nullable BlockPos home;
+	/** The tick since which it has had nothing to do up there, below 0 while it has. */
+	private int idleFrom = -1;
 	private int nextUnder;
 	private boolean fled;
 	private boolean due;
 	private int tries;
 	private int nextStart;
+	/** The prey its hunt follows up a tree, whether the hunt wants it to move this tick, and the tick it last got on. */
+	private @Nullable LivingEntity quarry;
+	private boolean goes;
+	private int gotOn;
 	private String reason = "";
 
 	GroundClimb(Plan plan, AnimatedMob mob, Random random) {
@@ -207,16 +245,106 @@ public final class GroundClimb {
 		fled = true;
 	}
 
+	// --- After prey ------------------------------------------------------------------------------------------
+
+	/** What its hunt follows up a tree, null with none. Until {@link #leaves} the hunt decides where it climbs. */
+	@Nullable LivingEntity quarry() {
+		return quarry;
+	}
+
+	/** Whether its hunt has it off the ground. */
+	boolean huntsUpThere() {
+		return quarry != null && (climb.holding() || TreeClimb.up(mob));
+	}
+
+	/**
+	 * Each tick that its hunt runs after this prey, which is up a tree: to a trunk of that, up it and as near as the wood
+	 * carries it. False where it has got no nearer for a while.
+	 */
+	boolean after(LivingEntity prey) {
+		if (quarry != prey) {
+			quarry = prey;
+			foot = null;
+			gotOn = mob.tickCount;
+		}
+		goes = true;
+		if (climb.moving() || !mob.thinks()) {
+			return true;
+		}
+		if (huntsUpThere()) {
+			List<Place> way = nearer(prey);
+			if (way != null) {
+				go(way, false, "after its prey up there");
+				hurry(true);
+				gotOn = mob.tickCount;
+			}
+			return mob.tickCount - gotOn <= WAITS;
+		}
+		if (foot == null || across(Vec3.atBottomCenterOf(foot), prey.position()) > ITS_TREE) {
+			foot = mob.tickCount < nextStart ? null
+					: climb.foot(prey.blockPosition().atY(mob.getBlockY()), ITS_TREE, null);
+			tries = 0;
+			home = null;
+			hurry(true);
+			reason = "up a tree after its prey";
+		}
+		return foot != null;
+	}
+
+	/** Each tick of such a hunt, before that decides: on along its way, and only holding on while it strikes. False once it fell. */
+	boolean hunts() {
+		boolean on = goes;
+		goes = false;
+		if (!climb.tick(on)) {
+			reason = "lost its hold";
+			quarry = null;
+			foot = null;
+			return false;
+		}
+		if (on && foot != null) {
+			approach(false);
+		}
+		return true;
+	}
+
+	/** Its hunt up there is over: down again. */
+	void leaves() {
+		boolean up = huntsUpThere();
+		quarry = null;
+		foot = null;
+		if (up) {
+			down("down from its hunt");
+		}
+	}
+
+	/** To the place up there that is nearest to its prey, null with none nearer than its own. A heavy one keeps to the thick wood. */
+	private @Nullable List<Place> nearer(LivingEntity prey) {
+		if (climb.holding()) {
+			// A branch over it ended its climb.
+			List<Place> on = looks ? climb.toFloor() : null;
+			looks = false;
+			return on == null || on.isEmpty() ? null : on;
+		}
+		BlockPos feet = climb.feet();
+		var places = GroundRoutine.mass(mob) <= LIGHT ? climb.crown(feet, NEARER_WITHIN) : climb.thickWood(feet, NEARER_WITHIN);
+		return places.entrySet().stream()
+				.min(Comparator.comparingDouble(place -> Vec3.atBottomCenterOf(place.getKey()).distanceTo(prey.position())))
+				.filter(place -> Vec3.atBottomCenterOf(place.getKey()).distanceTo(prey.position())
+						<= mob.distanceTo(prey) - NEARER)
+				.map(Map.Entry::getValue).orElse(null);
+	}
+
 	/** Lets go: on a trunk it falls. */
 	void stop() {
 		foot = null;
+		quarry = null;
 		dodging = false;
 		climb.stop();
 	}
 
-	/** Where to flee to: the foot of the nearest trunk it is nearer to than the danger, null with none. */
-	@Nullable BlockPos refuge(Vec3 danger) {
-		return climb.foot(SEARCH, danger);
+	/** Where to flee to: the foot of the nearest trunk it is nearer to than the danger, null with none or no use in it. */
+	@Nullable BlockPos refuge(@Nullable LivingEntity from, Vec3 danger) {
+		return from != null && follows(from) ? null : climb.foot(SEARCH, danger);
 	}
 
 	/**
@@ -224,8 +352,9 @@ public final class GroundClimb {
 	 *
 	 * @param threat the nearest threat sensed, null with none
 	 * @param calm   as {@link Now#calm}
+	 * @param time   as it is there now
 	 */
-	boolean tick(@Nullable LivingEntity threat, double tired, boolean calm) {
+	boolean tick(@Nullable LivingEntity threat, double tired, boolean calm, Phase time) {
 		boolean think = mob.thinks();
 		double distance = threat == null ? Double.POSITIVE_INFINITY : mob.distanceTo(threat);
 		if (!climb.tick()) {
@@ -252,7 +381,7 @@ public final class GroundClimb {
 		}
 		if (climb.moving()) {
 			if (think && distance <= plan.threatWithin(mob.isYoung())) {
-				List<Place> up = down ? climb.up(mob.blockPosition()) : null;
+				List<Place> up = down && !climbsAfter(threat) ? climb.up(mob.blockPosition()) : null;
 				if (up != null) {
 					flees(threat);
 					go(up, false, "a threat below, up again");
@@ -265,7 +394,7 @@ public final class GroundClimb {
 			return approach(threat != null);
 		}
 		if (danger != null && climb.inTree() && !climb.holding()) {
-			if (!looked) {
+			if (!looked && !climbsAfter(danger)) {
 				looked = true;
 				stirred = danger.position();
 				List<Place> lookout = lookout(danger);
@@ -274,7 +403,8 @@ public final class GroundClimb {
 					return true;
 				}
 			}
-			if (think && stirs()) {
+			if (think && stirs() || climbsAfter(danger)) {
+				// Hungry or tired, it does nothing else with that one up there too.
 				return true;
 			}
 		}
@@ -288,13 +418,18 @@ public final class GroundClimb {
 			}
 			return climb.moving();
 		}
-		due |= think && calm && random.nextDouble() < THINK / (plan.minutes() * 60 * SECOND);
+		due |= think && calm && plan.minutes() > 0 && random.nextDouble() < THINK / (plan.minutes() * 60 * SECOND);
 		boolean after = fled;
 		fled = false;
 		if (mob.tickCount < nextStart || !mob.onGround() || mob.isInWater()) {
 			return false;
 		}
-		return start(new Now(after, distance, tired, due, mob.isYoung(), calm), threat);
+		return start(new Now(after, distance, tired, due, mob.isYoung(), calm, time), threat);
+	}
+
+	/** All that threatens it and that it sees now. */
+	void sees(List<LivingEntity> threats) {
+		dangers.addAll(threats);
 	}
 
 	/** Keeps in mind what it climbs or climbed from, until that is dead or has been far off for a while. */
@@ -308,17 +443,23 @@ public final class GroundClimb {
 			}
 		}
 		if (danger == null) {
+			dangers.clear();
 			return;
 		}
-		double far = Math.max(NEAR, plan.threatWithin(mob.isYoung()));
-		if (danger.isAlive() && danger.level() == mob.level() && across(danger.position(), mob.position()) <= far
-				|| foot != null || climb.moving()) {
+		dangers.add(danger);
+		dangers.removeIf(other -> !about(other) && other != danger);
+		if (about(danger) || foot != null || climb.moving()) {
 			// It gets where it is going first.
 			near = mob.tickCount;
 		} else if (mob.tickCount - near > CALMS) {
 			danger = null;
 			hurry(false);
 		}
+	}
+
+	private boolean about(LivingEntity other) {
+		return other.isAlive() && other.level() == mob.level()
+				&& across(other.position(), mob.position()) <= Math.max(NEAR, plan.threatWithin(mob.isYoung()));
 	}
 
 	private void flees(@Nullable LivingEntity threat) {
@@ -329,16 +470,18 @@ public final class GroundClimb {
 	}
 
 	/**
-	 * On the bark: round the trunk to where the danger does not see it and on up, again each time that walks round, and high
-	 * enough there it holds on. True while it does; false for one on its way up and one that climbs on to its crown.
+	 * On the bark: round the trunk to where none of the dangers sees it and on up, again each time one walks round, and high
+	 * enough there it holds on; with no such side, as between two of them, on up. True while it does; false for one on its
+	 * way up and one that climbs on to its crown.
 	 */
 	private boolean dodges() {
-		if (!clings() || climbsAfter(danger)) {
+		if (!clings() || dangers.stream().anyMatch(this::climbsAfter)) {
 			return false;
 		}
 		LivingEntity from = danger;
-		List<Place> way = across(from.position(), mob.position()) > NEAR ? List.of()
-				: climb.aside(at -> !sees(at, from), FURTHER_UP);
+		List<LivingEntity> close = dangers.stream().filter(other -> across(other.position(), mob.position()) <= NEAR).toList();
+		List<Place> way = close.isEmpty() ? List.of()
+				: climb.aside(at -> close.stream().noneMatch(other -> sees(at, other)), FURTHER_UP);
 		if (way != null && !way.isEmpty()) {
 			go(way, false, "round the trunk from it");
 			hurry(true);
@@ -362,9 +505,16 @@ public final class GroundClimb {
 	private boolean stirs() {
 		Vec3 at = danger.position();
 		boolean chased = climbsAfter(danger);
-		if (!chased && (across(at, stirred) < STIRS || across(at, mob.position()) > ASIDE)) {
+		if (cornered) {
+			// At the end of its branches with a hunter that they carry too: down and away.
+			cornered = false;
+			return chased && at.distanceTo(mob.position()) <= CORNERED && down("down from what climbs after it");
+		}
+		if (chased ? followed && at.distanceTo(stirred) < STIRS : across(at, stirred) < STIRS || across(at, mob.position()) > ASIDE) {
+			followed &= chased;
 			return false;
 		}
+		followed = chased;
 		stirred = at;
 		double now = across(at, mob.position());
 		if (chased && now > NEAR) {
@@ -373,11 +523,24 @@ public final class GroundClimb {
 		Map.Entry<BlockPos, List<Place>> best = climb.crown(climb.feet(), chased ? NEXT_TREE : ASIDE).entrySet().stream()
 				.max(Comparator.comparingDouble(place -> across(at, Vec3.atBottomCenterOf(place.getKey())))).orElse(null);
 		if (best == null || across(at, Vec3.atBottomCenterOf(best.getKey())) < now + BETTER) {
+			cornered = chased;
+			followed = false;
 			return false;
 		}
 		go(best.getValue(), false, chased ? "through the branches from what climbs after it" : "to the far side of its crown");
 		hurry(true);
 		return true;
+	}
+
+	/** Whether it is no safer from that one up a tree: a climber too, and not so much heavier that thin branches stop it. */
+	private boolean follows(LivingEntity threat) {
+		return threat instanceof AnimatedMob other && other.climbsTrees()
+				&& GroundRoutine.mass(threat) <= FOLLOWS * GroundRoutine.mass(mob);
+	}
+
+	/** Whether what it climbed from is still close and climbs trees too: it does not come down past that one, hungry or not. */
+	boolean besieged() {
+		return danger instanceof AnimatedMob other && other.climbsTrees() && across(other.position(), mob.position()) <= NEAR;
 	}
 
 	private boolean climbsAfter(LivingEntity other) {
@@ -389,15 +552,15 @@ public final class GroundClimb {
 	}
 
 	/** About to rest where it is: up a tree first, if it climbs one when this tired and finds one. */
-	boolean beforeRest(double tired) {
+	boolean beforeRest(double tired, Phase time) {
 		return !climb.inTree() && mob.tickCount >= nextStart
-				&& start(new Now(false, Double.POSITIVE_INFINITY, tired, false, mob.isYoung(), true), null);
+				&& start(new Now(false, Double.POSITIVE_INFINITY, tired, false, mob.isYoung(), true, time), null);
 	}
 
 	/** Off to a trunk if one of its starts holds. */
 	private boolean start(Now now, @Nullable LivingEntity threat) {
 		Start start = plan.starts(now);
-		if (start == null) {
+		if (start == null || start.urgent() && threat != null && follows(threat)) {
 			return false;
 		}
 		BlockPos trunk = climb.foot(Math.min(SEARCH, start.trunkWithin()), start.urgent() && threat != null ? threat.position() : null);
@@ -427,6 +590,10 @@ public final class GroundClimb {
 		}
 		if (mob.action() != null) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			return true;
+		}
+		if (!mob.onGround() && !mob.isInWater()) {
+			// Still in its leap at the prey it now follows: in the air it finds no way.
 			return true;
 		}
 		if (mob.blockPosition().equals(to)) {
@@ -478,10 +645,16 @@ public final class GroundClimb {
 
 	/**
 	 * Idle up there: on to another place of the crown, if its plan wanders there and it can get to one. Now and then that is
-	 * one under a branch, from where it climbs on to the crown at once.
+	 * one under a branch, from where it climbs on to the crown at once. One that does not wander there comes down after a while.
 	 */
 	void about() {
 		if (plan.about() == null) {
+			if (idleFrom < 0) {
+				idleFrom = mob.tickCount;
+			} else if (danger == null && mob.tickCount - idleFrom > IDLES) {
+				idleFrom = mob.tickCount;
+				down("nothing to do up there, down its tree");
+			}
 			return;
 		}
 		if (home == null) {
@@ -505,8 +678,10 @@ public final class GroundClimb {
 
 	/** Starts down the nearest trunk, or round the branches over its foot; false with no way down. */
 	boolean down(String why) {
-		List<Place> way = climb.down(SEARCH);
-		if (way == null) {
+		List<Place> way = roundabout ? null : climb.down(SEARCH);
+		// In a wide crown the first search takes all it may read in a tick: the other one has the next try to itself.
+		roundabout = way == null && !roundabout && climb.spent();
+		if (way == null && !roundabout) {
 			way = climb.toGround();
 		}
 		if (way != null) {
@@ -523,6 +698,7 @@ public final class GroundClimb {
 	}
 
 	private void go(List<Place> way, boolean down, String why) {
+		idleFrom = -1;
 		this.down = down;
 		wanders = false;
 		looks = true;

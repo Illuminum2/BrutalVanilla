@@ -7,13 +7,10 @@ import brutalvanilla.terrain.Sight;
 import brutalvanilla.terrain.Terrain;
 import brutalvanilla.terrain.Terrain.Stuff;
 import java.util.List;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * How a hunter uses the ground on its way to its prey: whether something hides it, a straight run wherever the ground
@@ -126,19 +123,9 @@ final class HuntWay {
 		if (!running || !mob.isMoving() || !mob.onGround()) {
 			return;
 		}
-		Vec3 way = goal.subtract(mob.position()).horizontal();
-		if (way.horizontalDistance() < STEP_AHEAD) {
-			return;
-		}
-		Vec3 front = mob.position().add(way.normalize().scale(mob.getBbWidth() / 2 + STEP_AHEAD));
-		if (mob.horizontalCollision || steps(BlockPos.containing(front))) {
+		if (mob.horizontalCollision || StraightWay.stepAhead(mob, goal, STEP_AHEAD)) {
 			mob.getJumpControl().jump();
 		}
-	}
-
-	private boolean steps(BlockPos at) {
-		VoxelShape shape = mob.level().getBlockState(at).getCollisionShape(mob.level(), at);
-		return !shape.isEmpty() && at.getY() + shape.max(Direction.Axis.Y) - mob.getY() > mob.maxUpStep();
 	}
 
 	// --- Its leap --------------------------------------------------------------------------------------------

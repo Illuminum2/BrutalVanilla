@@ -232,7 +232,9 @@
       "with": [
         "walk",
         "run",
-        "stalk"
+        "stalk",
+        "climb",
+        "scramble"
       ],
       "marks": {
         "hit": 0.3
@@ -301,6 +303,50 @@
         "to": 12.4,
         "least": 1.0
       }
+    },
+    "climb": {
+      "play": "gait",
+      "length": 0.335,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ]
+    },
+    "scramble": {
+      "play": "gait",
+      "length": 0.24,
+      "loops": true,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ]
     }
   }
 }

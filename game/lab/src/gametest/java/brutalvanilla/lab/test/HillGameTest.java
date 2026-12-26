@@ -437,8 +437,24 @@ public final class HillGameTest {
 					from[0] = mob.position();
 				})
 				.thenWaitUntil(() -> helper.assertTrue(mob.position().distanceTo(from[0]) > 6
-						|| standsUpTo(plan.threats(), routine), "does not answer the wolf: " + routine.reason()))
+						|| plan.climb() != null && mob.getY() > from[0].y + 2 || standsUpTo(plan.threats(), routine),
+						"does not answer the wolf: " + routine.reason()))
 				.thenSucceed();
+	}
+
+	/** At its sleep time it goes to its burrow over the grass it is hungry for, and eats none of it on the way. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void itsBedComesBeforeTheFoodOnTheWay(GameTestHelper helper) {
+		hill(helper);
+		GroundPlan plan = AlpineMarmotPlan.PLAN;
+		LabAnimal mob = helper.spawnWithNoFreeWill(Species.ALPINE_MARMOT, START);
+		long[] time = {at(plan.rest().time())};
+		GroundRoutine routine = routine(helper, mob, plan, time);
+		routine.drives(0.9, 0.95, false);
+		String eats = plan.feeds().getFirst().action().name();
+		helper.onEachTick(() -> helper.assertFalse(routine.behaviour().equals(eats), "eats on its way to bed"));
+		helper.succeedWhen(() -> helper.assertTrue(routine.behaviour().equals(plan.rest().action().name()),
+				"does not sleep: " + routine.reason()));
 	}
 
 	/** It strikes back, or hides where it is or in its refuge. */

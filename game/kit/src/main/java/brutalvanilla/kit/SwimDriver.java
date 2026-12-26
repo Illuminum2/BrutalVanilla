@@ -17,7 +17,6 @@ import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -115,6 +114,10 @@ public final class SwimDriver implements AnimalRoutine {
 	/** Share of its swim speed at which it goes on at the surface until it has its breath back, and how far at a time. Provisional. */
 	private static final float SLOWLY = 0.25F;
 	private static final int ON = 6;
+	/** Blocks of the world one look for food reads, about: down to the bed. */
+	private static final int FOOD_LOOKS = 8;
+	/** Ticks it waits for that search before it wanders on meanwhile. Provisional. */
+	private static final int WAITS = 60;
 	private static final String LOOKS = "looks for a place on land";
 	/** Longest search for water, a rest place and a column's floor, in blocks. */
 	private static final int SEARCH = PlaceSearch.REACH;
@@ -204,6 +207,9 @@ public final class SwimDriver implements AnimalRoutine {
 	/** The food last found elsewhere, and the tick it may look for some again. */
 	private @Nullable BlockPos meal;
 	private int nextMeal;
+	/** Its search for that, over the ticks; null while it does not look. */
+	private @Nullable PlaceSearch larder;
+	private int larderFrom;
 	/** Whether this way ashore has played its haul-out, and when that clip began and ends. */
 	private boolean hauled;
 	private int haulFrom, haulTo;
@@ -357,6 +363,7 @@ public final class SwimDriver implements AnimalRoutine {
 		noAir.clear();
 		nextAir = 0;
 		nextMeal = 0;
+		larder = null;
 	}
 
 	/** As above; {@code pastimeDue} makes its pastimes due and its urge full. */
@@ -656,6 +663,11 @@ public final class SwimDriver implements AnimalRoutine {
 		if (searches.goOn() && current == null) {
 			nextChoice = 0;
 		}
+		if (looksForFood() && (current == null
+				|| larder.best() != null && current == Choice.WANDER && comeTo == null && !lured())) {
+			current = null;
+			nextChoice = 0;
+		}
 		if (current == Choice.CALL) {
 			if (calls.play(!mob.isInWater() || routine.gills() || afloat())) {
 				return;
@@ -796,6 +808,10 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		boolean tooDeep = mob.isInWater() && zone.equals("deep") && !routine.stayIn().contains(zone);
 		Vec3 water = tooDeep || routine.stayIn().contains(zone) ? null : nearestWater();
+		if (searches.looking()) {
+			reason = "looks for water";
+			return;
+		}
 		SwimRoutine.Feed feed = routine.feed();
 		// Its feed's not prey_within: with prey near it sees no food of its own.
 		boolean preyNear = hunt != null && feed != null && feed.preyWithin() > 0 && hunger > feed.hungerAbove()
@@ -805,8 +821,13 @@ public final class SwimDriver implements AnimalRoutine {
 			reason = LOOKS;
 			return;
 		}
+		boolean food = !preyNear && foodElsewhere(zone);
+		if (!preyNear && larder != null && mob.tickCount - larderFrom < WAITS) {
+			reason = "looks for food";
+			return;
+		}
 		Decision decision = routine.choose(hunger, tired, open, zone, preyNear ? List.of() : seen(zone), water != null,
-				place, !preyNear && foodElsewhere(zone));
+				place, food);
 		reason = preyNear ? "prey near, does not fish" : decision.reason();
 		reason = noRest == null ? reason : reason + "; " + noRest;
 		// Between two dives of one meal it is still hungry, but it has its time at the surface (the platypus chews there).
@@ -977,17 +998,31 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/**
 	 * Idle on land, whether it wanders there instead of going back to the water: its plan starts both when idle and names
-	 * no order, so it takes either as often as the other. Hungry it goes back, as its food is in the water.
+	 * no order, so it takes either as often as the other. Hungry it goes back, as its food is in the water. True also while
+	 * it looks for the place it strolls about.
 	 * shortcut: even odds, until a plan can weigh its wanders.
 	 */
 	private boolean strolls() {
 		GroundPlan.Wander stroll = routine.stroll();
-		if (stroll == null || routine.feed() != null && hunger > routine.feed().hungerAbove() || random.nextBoolean()) {
+		if (stroll == null || routine.feed() != null && hunger > routine.feed().hungerAbove()) {
 			return false;
 		}
 		if (bank == null) {
-			BlockPos place = stroll.home().place() == null ? null : nearest(pos -> atPlace(pos, stroll.home()));
+			BlockPos place = null;
+			if (stroll.home().place() != null) {
+				PlaceSearch search = onLand(stroll, List.of(new PlaceSearch.Pass(pos -> atPlace(pos, stroll.home()),
+						pos -> true, pos -> true)));
+				if (!search.done()) {
+					reason = LOOKS;
+					return true;
+				}
+				place = search.best();
+			}
 			bank = place != null ? place : mob.blockPosition();
+		}
+		// Only now, so that a search over several ticks does not have it toss twice.
+		if (random.nextBoolean()) {
+			return false;
 		}
 		BlockPos feet = mob.blockPosition();
 		for (int i = 0; i < 6; i++) {
@@ -1098,6 +1133,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private void giveUp(Map<BlockPos, Integer> places, Vec3 place) {
 		places.values().removeIf(until -> until <= mob.tickCount);
 		places.put(BlockPos.containing(place), mob.tickCount + TRY_AGAIN);
+		// One just ended may still name this place.
+		searches.forget();
 	}
 
 	/** Whether it just could not get to one of these places here. */
@@ -1355,8 +1392,12 @@ public final class SwimDriver implements AnimalRoutine {
 		Vec3 danger = threats.danger();
 		if (!mob.isInWater()) {
 			target = null;
-			if ((inland || !walksToWater()) && mob.thinks()) {
+			searches.goOn();
+			if ((inland || !walksToWater()) && (mob.thinks() || searches.looking())) {
 				Vec3 water = nearestWater();
+				if (searches.looking()) {
+					return;
+				}
 				if (water != null) {
 					if (inland) {
 						inland = false;
@@ -1805,7 +1846,8 @@ public final class SwimDriver implements AnimalRoutine {
 			} else if (target != null && (current == Choice.WANDER || current == Choice.TO_FOOD
 					|| current == Choice.FOLLOW || current == Choice.COME || current == Choice.TEMPT)) {
 				floatY = Math.min(floatY, straight ? target.y : to.y);
-			} else if (routine.gills()) {
+			} else if (routine.gills() || current == null && (larder != null || searches.looking())) {
+				// One that only looks for a place stays at its depth: a diver would else rise and dive again for each look.
 				floatY = Math.min(floatY, mob.getY());
 			}
 		} else if (routine.gills() && !charging()) {
@@ -1930,19 +1972,42 @@ public final class SwimDriver implements AnimalRoutine {
 	}
 
 	/**
-	 * Whether food lies elsewhere, at its own level or for one that dives also below it; looks around only while it seeks
-	 * some, and keeps the nearest in {@link #meal}.
+	 * Whether food lies elsewhere, at its own level or for one that dives also below it: the nearest, kept in {@link #meal}.
+	 * It looks around only while it seeks some, waits for that a moment and then goes on with what it does.
 	 */
 	private boolean foodElsewhere(String zone) {
 		if (mob.tickCount < nextMeal || !routine.seeksFood(hunger, zone, seen(zone))) {
+			larder = null;
 			return false;
 		}
-		int y = mob.blockPosition().getY();
-		meal = routine.dives() ? nearest((int) DEEP, this::eatsAt) : nearest(pos -> pos.getY() == y && eatsAt(pos));
+		if (larder == null) {
+			boolean dives = routine.dives();
+			String source = routine.feed().source().name();
+			var food = new PlaceSearch.Pass(pos -> site.food(mob.level(), pos).contains(source), this::eatsAt, pos -> true,
+					FOOD_LOOKS);
+			larder = new PlaceSearch(mob.blockPosition(), Math.min(routine.range(), SEARCH), dives ? (int) DEEP : 0,
+					dives ? 1 : 0, List.of(food));
+			larder.goOn();
+			larderFrom = mob.tickCount;
+		}
+		if (!larder.done()) {
+			return false;
+		}
+		meal = larder.best();
+		larder = null;
 		if (meal == null) {
 			nextMeal = mob.tickCount + LOOK_AGAIN;
 		}
 		return meal != null;
+	}
+
+	/** Carries on its search for food; true as that ends. */
+	private boolean looksForFood() {
+		if (larder == null || larder.done()) {
+			return false;
+		}
+		larder.goOn();
+		return larder.done();
 	}
 
 	private boolean atFood(Vec3 to) {
@@ -2185,22 +2250,22 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/**
 	 * Where to get into the nearest water within its wander's range whose zone it may swim in, null with none. Water with
-	 * {@link #room} for all of its body comes first: at the edge block a wide one stays lying on the shore.
+	 * {@link #room} for all of its body comes first: at the edge block a wide one stays lying on the shore. Null also while
+	 * it still looks.
 	 */
 	private @Nullable Vec3 nearestWater() {
-		Predicate<BlockPos> swims = pos -> routine.stayIn().contains(
-				zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site)) && !inVain(noWater, pos);
-		return nearestInto(mob.blockPosition(), swims, mob.getBbWidth() / 2 + AnimatedMob.ARRIVED);
-	}
-
-	/** Where to get into the nearest such water seen from {@code feet}, first where it has {@link #room}. */
-	private @Nullable Vec3 nearestInto(BlockPos feet, Predicate<BlockPos> wanted, double half) {
-		BlockPos roomy = nearest(feet, 2, pos -> wanted.test(pos) && room(pos, half) != null);
-		if (roomy != null) {
-			return room(roomy, half);
+		double half = mob.getBbWidth() / 2 + AnimatedMob.ARRIVED;
+		BlockPos feet = mob.blockPosition();
+		PlaceSearch search = searches.of("water", feet, () -> new PlaceSearch(feet, Math.min(routine.range(), SEARCH), 2, 1,
+				List.of(new PlaceSearch.Pass(pos -> water(mob.level(), pos) && !inVain(noWater, pos),
+						pos -> routine.stayIn().contains(zoneAt(mob.level(), Vec3.atBottomCenterOf(pos), mob.getBbHeight(), site)),
+						pos -> room(pos, half) != null))));
+		BlockPos water = search.done() ? search.best() : null;
+		if (water == null) {
+			return null;
 		}
-		BlockPos any = nearest(feet, 2, wanted);
-		return any == null ? null : Vec3.atBottomCenterOf(any);
+		Vec3 roomy = room(water, half);
+		return roomy != null ? roomy : Vec3.atBottomCenterOf(water);
 	}
 
 	/**
@@ -2228,23 +2293,6 @@ public final class SwimDriver implements AnimalRoutine {
 	/** The top block of the water over its feet, or on land its feet's own. */
 	private BlockPos atSurface(BlockPos feet) {
 		return water(mob.level(), feet) ? feet.atY((int) surface(mob.level(), mob.position()) - 1) : feet;
-	}
-
-	/** The nearest such block within its wander's range, null with none. */
-	private @Nullable BlockPos nearest(Predicate<BlockPos> wanted) {
-		return nearest(2, wanted);
-	}
-
-	/** The same, up to {@code down} blocks below its feet. */
-	private @Nullable BlockPos nearest(int down, Predicate<BlockPos> wanted) {
-		return nearest(mob.blockPosition(), down, wanted);
-	}
-
-	/** The same, seen from {@code feet}. */
-	private @Nullable BlockPos nearest(BlockPos feet, int down, Predicate<BlockPos> wanted) {
-		double range = Math.min(routine.range(), SEARCH);
-		return PlaceSearch.offsets(down, 1).stream().takeWhile(offset -> offset.distSqr(Vec3i.ZERO) <= range * range)
-				.map(feet::offset).filter(wanted).findFirst().orElse(null);
 	}
 
 	private double horizontal(Vec3 to) {

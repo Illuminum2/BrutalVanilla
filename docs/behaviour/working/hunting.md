@@ -19,7 +19,8 @@ place's zone if its plan lists the zone or goes to such a place (a zebra on
 a burrow is simply on the ground, for a dig too): one in its burrow, on a ledge or on its roost is left by a
 hunter whose `where` does not name the zone, and a chase that ends there is
 given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
-two high, is in the `tree` zone (`TreeClimb.up`). No hunt starts on prey in
+two high, is in the `tree` zone (`TreeClimb.up`). Only a hunter that climbs
+[goes up after it](climbers.md#a-hunt-up-a-tree). No hunt starts on prey in
 the air, but a chase runs on under prey that takes off, until it lands or no
 path leads to it. Beside its prey and still too far off to strike, as below one over the edge of a step, a hunter
 goes on right up to it.
@@ -151,8 +152,9 @@ see it: something solid stands between them, the prey's head is down, or it look
 open it creeps, in its `approach` gait, and so it does over the last 8 blocks even unseen, as a head comes up any moment.
 Within 12 blocks it holds still, and nobody sees it then, once it has taken in that its prey could see it: that takes it
 as long as any animal takes to react (`Reaction`), and till then it can be spotted. It holds still for 8 s on end at
-most, as long as a head stays up. Every other change of pace waits until the pace is a second old. Down a slope it goes
-no faster over the ground than on the flat, so it gets on less across (`HuntWay.downTo`): its prey has as long to notice it. All these figures are
+most, as long as a head stays up, and longer while its prey comes nearer: the 8 s begin anew with every half block. Every
+other change of pace waits until the pace is a second old. Down a slope it goes no faster over the ground than on the
+flat, so it gets on less across (`HuntWay.downTo`): its prey has as long to notice it. All these figures are
 provisional. It strikes at once if the prey comes within 4 blocks, unless that
 [fights back](#the-ground-on-its-way). Frozen, it stays in
 the pose of its creeping clip and does not stand up (`AnimatedMob.holdGait`; any gait can be held so). An animal that rests its head in no work and minds
@@ -186,9 +188,10 @@ pursuit keeps up with prey as fast as itself and wins if that prey is spent
 before `chase_max`: a weak, young or wounded one, or one with little
 strength by nature. Rested prey with a good start gets away. One that hunts
 by ambush has only its first seconds, so its leap decides: a lion that lands on a zebra or a deer mostly has it.
-Of 32 hunts each from different starts, one hyena took a zebra as fast as itself in 5 to 7 and
-three did in 19, one wolf a deer in 13 and three in 26, after 100 to 200 blocks;
-without tiring it was one in ten or fewer.
+Of 48 hunts each from different starts, a pack of three wolves took a deer in 21 on the flat and 28 in a wood, three
+hyenas a zebra in 18 and 30, and three wolves an ibex in 24 on the flat, 10 below them on a mountain and none above
+them. A kill on the flat comes once the prey is spent. In a wood the prey loses its lead where trunks and low crowns
+hold it up. The aim is 30 to 45 in a hundred for a pack, 50 for ibex on the flat and 10 to 20 on a mountain.
 
 ## Giving way to a warning
 

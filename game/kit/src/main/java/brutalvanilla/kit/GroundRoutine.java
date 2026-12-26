@@ -80,6 +80,11 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final double FORAGES_WITHIN = 16;
 	/** Blocks within which a beaten hunter with no way out fights: it does not charge one farther off; provisional. */
 	private static final double PRESSED = 4;
+	/**
+	 * How near a hunter that stoops at it counts, as a share of how far off it is: it comes faster than one on its
+	 * feet, for which the plans' distances are meant. An estimate.
+	 */
+	private static final double STOOPS = 0.65;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** The fear a neighbour's alarm gives: it wakes a sleeper whose wake_above is lower. */
 	private static final double ALARM_FEAR = 0.75;
@@ -213,6 +218,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private GroundPlan.@Nullable Pastime going;
 	/** Walks to its rest place or food since it last rested, fed or gave up. */
 	private int placeTries;
+	/** It found no way to its rest place this sleep, so until it no longer wants to rest first it eats where it stands. */
+	private boolean noBed;
 	/** Whether its move is the last step onto its rest place or food. */
 	private boolean stepping;
 	private String reason = "settling";
@@ -419,7 +426,7 @@ public final class GroundRoutine implements AnimalRoutine {
 				: new GroundCrossing(plan.crossing(), mob, walk.speed()).pathing();
 		water = plan.crossing() == null || plan.crossing().wander() == null ? null
 				: new GroundWaterWander(plan.crossing().wander(), mob, random);
-		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed, site);
+		hunter = plan.hunt() == null ? null : new HuntDriver(plan.hunt(), mob, prey, seed, site, climb);
 		digger = plan.dig() == null ? null : new DigOutDriver(plan.dig(), mob, prey, site, seed);
 	}
 
@@ -1321,6 +1328,11 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		calls.roll(THINK, now, random);
 		boolean restElsewhere = noRest != null && !recovering && !tooAfraid() && plan.wantsRest(tired, now);
+		noBed &= restsFirst;
+		// Its rest comes first on the way to its place too, else it stops at every bite there.
+		if (restElsewhere && restsFirst && !noBed) {
+			meal = then;
+		}
 		// Its hunt and its dig had nothing to start on above: hungry for those alone, it may wait for prey.
 		GroundPlan.Pastime pastime = pastime(now,
 				restElsewhere || plan.feedFor(hunger, now, season, this::due) != null,
@@ -1328,7 +1340,7 @@ public final class GroundRoutine implements AnimalRoutine {
 						|| digger != null && hunger > plan.dig().dig().hungerAbove());
 		Action choice = plan.choose(hunger, tired, now, meal, carcass != null && carcass.kind() != null,
 				noRest == null, pastime);
-		if (choice == plan.rest().action() && climb != null && climb.beforeRest(tired)) {
+		if (choice == plan.rest().action() && climb != null && climb.beforeRest(tired, now)) {
 			dropForClimb();
 			reason = climb.reason();
 			return;
@@ -1416,6 +1428,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			// The order plan.choose has where it stands: its sleep time before any hunger, else the stronger drive.
 			boolean restFirst = restElsewhere && restsFirst;
 			boolean toRest = restFirst && toRestPlace();
+			noBed |= restFirst && !toRest;
 			if (searches.looking()) {
 				return;
 			}
@@ -2243,7 +2256,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		LivingEntity nearest = null;
 		double best = range;
 		List<LivingEntity> around = mob.level().getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(range));
-		boolean flees = flee != null && flee.fleeing();
+		boolean flees = flee != null && flee.fleeing(), climbs = climb != null && (climb.busy() || climb.inTree());
 		List<LivingEntity> all = new ArrayList<>();
 		for (LivingEntity other : around) {
 			boolean keeps = other == held && other.isAlive();
@@ -2251,8 +2264,8 @@ public final class GroundRoutine implements AnimalRoutine {
 				continue;
 			}
 			double d = mob.distanceTo(other);
-			// In flight all of them count, else only the nearest.
-			if (d <= Math.min(seenFrom(other, mob, range, down), flees ? range : best) && mob.hasLineOfSight(other)) {
+			// In flight and up a tree all of them count, else only the nearest.
+			if (d <= Math.min(seenFrom(other, mob, range, down), flees || climbs ? range : best) && mob.hasLineOfSight(other)) {
 				all.add(other);
 				if (d <= best) {
 					nearest = other;
@@ -2262,6 +2275,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (flees) {
 			flee.others(all);
+		}
+		if (climbs) {
+			climb.sees(all);
 		}
 		raid = raid(around, range, down);
 		LivingEntity attacker = mob.getLastHurtByMob();
@@ -2276,7 +2292,7 @@ public final class GroundRoutine implements AnimalRoutine {
 			fear = 1;
 		}
 		threat = nearest;
-		distance = nearest == null ? Double.POSITIVE_INFINITY : mob.distanceTo(nearest);
+		distance = nearest == null ? Double.POSITIVE_INFINITY : countsAt(nearest, mob);
 		if (nearest != null) {
 			sinceSensed = 0;
 			fear = Math.max(fear, 1 - distance / range);
@@ -2374,6 +2390,11 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	static boolean charges(LivingEntity other, AnimatedMob mob) {
 		return other instanceof AnimatedMob hunter && hunter.charges(mob);
+	}
+
+	/** Blocks at which a threat counts for the plan's distances: nearer than it is for one that stoops at it. */
+	static double countsAt(LivingEntity threat, AnimatedMob mob) {
+		return mob.distanceTo(threat) * (charges(threat, mob) && aerial(threat) ? STOOPS : 1);
 	}
 
 	/** A hunter that could take this animal counts by what it does ({@link #stalks}, {@link #wary}), not by the tag. */
@@ -2839,6 +2860,13 @@ public final class GroundRoutine implements AnimalRoutine {
 
 	/** Its way to a trunk and up or down it ({@link GroundClimb}), which then owns the mob; before its threats. */
 	private boolean climbs(Phase now) {
+		if (climb.quarry() != null) {
+			if (hunter.hunts(climb.quarry())) {
+				climb.hunts();
+				return false;
+			}
+			climb.leaves();
+		}
 		boolean busy = climb.busy();
 		if (!busy && (current == plan.rest().action() || hibernating())) {
 			return false;
@@ -2849,7 +2877,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		boolean calm = response == null && current == null && mob.action() == null && !scavenging() && !hunting()
 				&& !fishing() && !digging() && stepsNow() == null && !hungry(now)
 				&& !wintering(seasons.apply(mob.blockPosition()));
-		boolean owns = climb.tick(threat, tired, calm);
+		boolean owns = climb.tick(threat, tired, calm, now);
 		if (owns && !busy) {
 			dropForClimb();
 		}
@@ -2893,7 +2921,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		// As between two walks on the ground.
 		nextWalk = random.nextInt(3, 7) * SECOND;
 		boolean toRest = !recovering && !tooAfraid() && noRestHere() != null && plan.wantsRest(tired, now);
-		if (hungry(now) || toRest) {
+		if ((hungry(now) || toRest) && !climb.besieged()) {
 			return climb.down(toRest ? "down to rest" : "hungry, down its tree");
 		}
 		reason = "idle in its tree";

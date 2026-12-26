@@ -43,10 +43,10 @@ import org.jspecify.annotations.Nullable;
 public final class HuntStatsGameTest {
 	private static final String ARENA = "brutalvanilla-lab-test:hunt_arena";
 	/**
-	 * Along the hunt and across it. On the level it is longer than the plans' longest chase, or the prey runs into the
-	 * end wall and is caught there; a slope would leave the world.
+	 * Along the hunt and across it. Both are longer than the plans' longest chase, or the prey runs into the end wall and
+	 * is caught there; a slope rises as far as it is long, and longer it would leave the world.
 	 */
-	private static final int LEVEL = 304, SLOPE = 112, WIDTH = 64;
+	private static final int LEVEL = 304, SLOPE = 272, WIDTH = 64;
 	/**
 	 * Between arenas. Loading them is most of a run's cost, so it is small: barrier walls close each arena, and a
 	 * hunter's own prey is nearer to it than any neighbour's. A hunt that targeted another's prey is reported.
@@ -97,7 +97,9 @@ public final class HuntStatsGameTest {
 			new Pair("wolves_ibex", Species.GREY_WOLF, 3, Species.ALPINE_IBEX, 21),
 			new Pair("sabre_muskox", Species.SABRE_TOOTHED_TIGER, 1, Species.MUSK_OX, 13),
 			new Pair("lynx_chamois", Species.EURASIAN_LYNX, 1, Species.ALPINE_CHAMOIS, 16),
-			new Pair("croc_deer", Species.CROCODILE, 1, Species.RED_DEER, 5));
+			new Pair("croc_deer", Species.CROCODILE, 1, Species.RED_DEER, 5),
+			new Pair("cat_squirrel", Species.DOMESTIC_CAT, 1, Species.RED_SQUIRREL, 11),
+			new Pair("ocelot_rabbit", Species.OCELOT, 1, Species.EUROPEAN_RABBIT, 16));
 
 	@GameTest(structure = ARENA, maxTicks = CAP + SECOND, padding = PADDING, skyAccess = true)
 	public void hunt(GameTestHelper helper) {
