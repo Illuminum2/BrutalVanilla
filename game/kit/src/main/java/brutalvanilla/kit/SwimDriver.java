@@ -122,9 +122,6 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final String LOOKS = "looks for a place on land";
 	/** Longest search for water, a rest place and a column's floor, in blocks. */
 	private static final int SEARCH = PlaceSearch.REACH;
-	/** Blocks read to see whether it could breathe at a column of water, about. */
-	private static final int COLUMN = 5;
-	private static final String AIR = "air";
 	/** Seconds it keeps in hand to a shore: until its next look at the hunter. */
 	private static final double HEAD_START = 0.5;
 	private final SwimRoutine routine;
@@ -169,8 +166,6 @@ public final class SwimDriver implements AnimalRoutine {
 	private boolean surfacing;
 	/** Whether it has taken its breath since it came up. */
 	private boolean breathed;
-	/** Ticks across to open water, and the height it breathes at, as last looked. */
-	private double across, breathY = Double.NaN;
 	/** With no open water beside it, it comes up through the falling water over it. */
 	private boolean upFall;
 	/** With no air in reach at all it swims about under what is over it, and looks again from elsewhere. */
@@ -200,15 +195,14 @@ public final class SwimDriver implements AnimalRoutine {
 	private int nextShore;
 	private final PlaceSearches searches;
 	/** Its search for open water to breathe in, apart as it goes on whatever it does and holds up no choice. */
-	private final PlaceSearches airs;
+	private final Breath breath;
 	/** The pastime it looks for a place for. */
 	private GroundPlan.@Nullable Pastime sought;
 	/** Where it last got on on its way ashore, and when. */
 	private Vec3 gotTo = Vec3.ZERO;
 	private int gotOn;
-	/** The places ashore, those in the water from land and those to breathe at it could not get to, each with the tick until which it looks for another. */
-	private final Map<BlockPos, Integer> noShore = new HashMap<>(), noWater = new HashMap<>(),
-			noAir = new HashMap<>();
+	/** The places ashore and those in the water from land it could not get to, each with the tick until which it looks for another. */
+	private final Map<BlockPos, Integer> noShore = new HashMap<>(), noWater = new HashMap<>();
 	/** The tick it may look for a place to breathe at again. */
 	private int nextAir;
 	/** The food last found elsewhere, and the tick it may look for some again. */
@@ -283,7 +277,7 @@ public final class SwimDriver implements AnimalRoutine {
 		turns = new HeadTurns(mob, routine.rest().action().clip(), seed);
 		lying = new LyingPlace(mob);
 		searches = new PlaceSearches(mob);
-		airs = new PlaceSearches(mob);
+		breath = new Breath(mob, () -> Math.min(routine.range(), SEARCH));
 		SwimRoutine.Ashore ashore = routine.rest().ashore();
 		looksUp = ashore == null || threats == null ? null : routine.pastimes().stream()
 				.filter(p -> p.at().equals(ashore.at()) && mob.rig().clip(p.action().clip()).hasLoop()
@@ -372,10 +366,10 @@ public final class SwimDriver implements AnimalRoutine {
 		nextShore = 0;
 		noShore.clear();
 		searches.forget();
-		airs.forget();
+		breath.forget();
 		sought = null;
 		noWater.clear();
-		noAir.clear();
+		breath.triesAgain();
 		nextAir = 0;
 		nextMeal = 0;
 		larder = null;
@@ -1146,16 +1140,25 @@ public final class SwimDriver implements AnimalRoutine {
 	}
 
 	private void giveUp(Map<BlockPos, Integer> places, Vec3 place) {
-		places.values().removeIf(until -> until <= mob.tickCount);
-		places.put(BlockPos.containing(place), mob.tickCount + TRY_AGAIN);
+		giveUp(places, place, mob.tickCount);
 		// One just ended may still name this place.
 		searches.forget();
 	}
 
+	/** Notes among these places that it could not get to this one. */
+	static void giveUp(Map<BlockPos, Integer> places, Vec3 place, int now) {
+		places.values().removeIf(until -> until <= now);
+		places.put(BlockPos.containing(place), now + TRY_AGAIN);
+	}
+
 	/** Whether it just could not get to one of these places here. */
 	private boolean inVain(Map<BlockPos, Integer> places, BlockPos pos) {
+		return inVain(places, pos, mob.tickCount);
+	}
+
+	static boolean inVain(Map<BlockPos, Integer> places, BlockPos pos, int now) {
 		return places.entrySet().stream()
-				.anyMatch(e -> mob.tickCount < e.getValue() && e.getKey().closerThan(pos, SAME_SHORE));
+				.anyMatch(e -> now < e.getValue() && e.getKey().closerThan(pos, SAME_SHORE));
 	}
 
 	/** Sets out for {@link #shore}. */
@@ -1515,7 +1518,7 @@ public final class SwimDriver implements AnimalRoutine {
 		if (!routine.dives() || routine.gills()) {
 			return false;
 		}
-		airs.goOn();
+		breath.goOn();
 		double air = mob.getAirSupply() / (double) mob.getMaxAirSupply();
 		if (surfacing && air >= 1) {
 			surfacing = false;
@@ -1523,7 +1526,7 @@ public final class SwimDriver implements AnimalRoutine {
 			floatsStill();
 		} else if (!surfacing && (air < routine.airBelow()
 				// Far down, whatever it does there, it turns up while its breath still lasts the way.
-				|| air < 1 && mob.getAirSupply() <= wayToBreath())) {
+				|| air < 1 && mob.getAirSupply() <= breath.way(swimSpeed()))) {
 			if (current == Choice.FEED) {
 				breakOffMeal();
 				ended = action.name();
@@ -1557,14 +1560,14 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** A few blocks on at the surface, rather ahead than back, with room and air all the way; null with none. */
 	private @Nullable Vec3 onAtSurface() {
-		BlockPos top = atSurface(mob.blockPosition());
+		BlockPos top = atSurface(mob);
 		for (int turn = 0; turn < 8; turn++) {
 			// Ahead, then more and more to either side.
 			double yaw = Math.toRadians(mob.getYRot() + (turn % 2 == 0 ? 1 : -1) * (22.5 * turn + random.nextInt(23)));
 			Vec3 step = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
 			Vec3 from = new Vec3(mob.getX(), top.getY(), mob.getZ());
 			if (IntStream.rangeClosed(1, ON).mapToObj(i -> BlockPos.containing(from.add(step.scale(i))))
-					.allMatch(pos -> breathesAt(pos) && room(pos, mob.getBbWidth() / 2) != null)) {
+					.allMatch(pos -> breath.at(pos) && room(pos, mob.getBbWidth() / 2) != null)) {
 				return from.add(step.scale(ON));
 			}
 		}
@@ -1577,25 +1580,24 @@ public final class SwimDriver implements AnimalRoutine {
 			target = null;
 			nextAir = mob.tickCount;
 		} else if (!seeking && target != null && stuckForAir()) {
-			giveUp(noAir, target);
-			airs.forget();
+			breath.giveUp(target);
 			target = null;
 		}
 		if (target != null && !seeking || !mob.thinks() || mob.tickCount < nextAir) {
 			return;
 		}
-		PlaceSearch search = openAir();
+		PlaceSearch search = breath.search();
 		boolean looking = !search.done();
 		if (looking && target != null) {
 			return;
 		}
-		Vec3 open = looking ? null : airAt(search);
+		Vec3 open = looking ? null : breath.found(search);
 		if (!looking) {
-			airs.forget();
-			upFall = open == null && !mob.verticalCollision && breathesAt(fallTop());
+			breath.forget();
+			upFall = open == null && !mob.verticalCollision && breath.at(breath.fallTop());
 			if (open == null) {
 				// With no other left it tries those it gave up again.
-				noAir.clear();
+				breath.triesAgain();
 				nextAir = mob.tickCount + LOOK_AGAIN;
 			}
 		}
@@ -1626,79 +1628,9 @@ public final class SwimDriver implements AnimalRoutine {
 		return stuck(STUCK_FOR_AIR);
 	}
 
-	/** Ticks its way to a breath takes: up, and with something over it also across to open water; a second to spare. */
-	private double wayToBreath() {
-		if (mob.thinks()) {
-			PlaceSearch search = mob.isInWater() && !breathesAt(atSurface(mob.blockPosition())) ? openAir() : null;
-			// While it still looks, what it last knew holds.
-			if (search == null || search.done()) {
-				Vec3 open = search == null ? null : airAt(search);
-				across = open == null ? 0 : horizontal(open) / (swimSpeed() / SECOND);
-				breathY = open == null ? fallTop().getY() + 1 : open.y + 1;
-			}
-		}
-		return (breathY - mob.getY()) / CLIMB + across + SECOND;
-	}
-
 	/** Whether it is as far up as it gets and cannot breathe there: under a waterfall, or stopped by ice or a ledge. */
 	private boolean noAirAbove() {
-		return mob.verticalCollision && !mob.verticalCollisionBelow || afloat() && !breathesAt(atSurface(mob.blockPosition()));
-	}
-
-	/**
-	 * Its search for the nearest open water to come up in, first where its whole body has room. It looks in the water
-	 * beside it, at the height of what is over it, and up to the surface there: under a deep ledge that lies far above.
-	 */
-	private PlaceSearch openAir() {
-		BlockPos under = atSurface(mob.blockPosition());
-		Predicate<BlockPos> open = pos -> {
-			BlockPos top = topBeside(pos);
-			return top != null && breathesAt(top) && !inVain(noAir, top);
-		};
-		return airs.of(AIR, under, () -> new PlaceSearch(under, Math.min(routine.range(), SEARCH), 0, 0,
-				List.of(new PlaceSearch.Pass(open, pos -> true, pos -> comesUpAt(pos) != null, COLUMN))));
-	}
-
-	/** Where to come up in the open water this search found; null with none. */
-	private @Nullable Vec3 airAt(PlaceSearch search) {
-		BlockPos beside = search.best();
-		BlockPos top = beside == null ? null : topBeside(beside);
-		if (top == null) {
-			return null;
-		}
-		Vec3 roomy = comesUpAt(beside);
-		return roomy != null ? roomy : Vec3.atBottomCenterOf(top);
-	}
-
-	/** Where its whole body comes up in the water at this block, clear of the edge of what is over it all the way. */
-	private @Nullable Vec3 comesUpAt(BlockPos beside) {
-		BlockPos top = topBeside(beside);
-		return top == null ? null : room(top, Math.min(beside.getY() + 1, top.getY()), mob.getBbWidth() / 2);
-	}
-
-	/** The top block of the water in this column, from up to a block above to two below; null with none there. */
-	private @Nullable BlockPos topBeside(BlockPos pos) {
-		for (int up = 1; up >= -2; up--) {
-			BlockPos at = pos.above(up);
-			if (water(mob.level(), at) && !falling(mob.level(), at)) {
-				return at.atY((int) surface(mob.level(), Vec3.atBottomCenterOf(at)) - 1);
-			}
-		}
-		return null;
-	}
-
-	/** The top block of the water over its feet, through any falling water in it. */
-	private BlockPos fallTop() {
-		BlockPos pos = mob.blockPosition();
-		while (water(mob.level(), pos.above())) {
-			pos = pos.above();
-		}
-		return pos;
-	}
-
-	/** Whether it can breathe at a block of water: air above it, no ice or waterfall. */
-	private boolean breathesAt(BlockPos pos) {
-		return water(mob.level(), pos) && mob.level().getBlockState(pos.above()).isAir();
+		return mob.verticalCollision && !mob.verticalCollisionBelow || afloat() && breath.covered();
 	}
 
 	/** That place at the height it floats at. */
@@ -1914,7 +1846,7 @@ public final class SwimDriver implements AnimalRoutine {
 		if (surfacing && !way.isEmpty()) {
 			floatY = Math.min(floatY, way.peek().y);
 		} else if (surfacing && upFall) {
-			floatY = fallTop().getY() + 1 - draught(mob);
+			floatY = breath.fallTop().getY() + 1 - draught(mob);
 		}
 		// A charge leads it up the far bank too (its cross_water).
 		double up = (ashore || charging()) && mob.horizontalCollision ? CLIMB_OUT
@@ -2184,7 +2116,7 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Its search on land, up to a block above the water. In the water it looks from the surface, where it climbs out, however deep it is. */
 	private PlaceSearch onLand(Object what, List<PlaceSearch.Pass> passes) {
-		BlockPos feet = atSurface(mob.blockPosition());
+		BlockPos feet = atSurface(mob);
 		return searches.of(what, feet, () -> new PlaceSearch(feet, Math.min(routine.range(), SEARCH), 2, mob.isInWater() ? 2 : 1,
 				passes));
 	}
@@ -2328,16 +2260,16 @@ public final class SwimDriver implements AnimalRoutine {
 	 * body, and as near to the point as its move ends; null with none.
 	 */
 	private @Nullable Vec3 room(BlockPos pos, double half) {
-		return room(pos, pos.getY(), half);
+		return room(mob.level(), pos, pos.getY(), half);
 	}
 
 	/** The same with water also below it, down to this height. */
-	private @Nullable Vec3 room(BlockPos pos, int down, double half) {
+	static @Nullable Vec3 room(Level level, BlockPos pos, int down, double half) {
 		for (double dx : WITHIN) {
 			for (double dz : WITHIN) {
 				Vec3 at = Vec3.atLowerCornerWithOffset(pos, dx, 0, dz);
 				if (BlockPos.betweenClosedStream(BlockPos.containing(at.add(-half, 0, -half)).atY(down),
-						BlockPos.containing(at.add(half, 0, half))).allMatch(p -> water(mob.level(), p))) {
+						BlockPos.containing(at.add(half, 0, half))).allMatch(p -> water(level, p))) {
 					return at;
 				}
 			}
@@ -2346,7 +2278,8 @@ public final class SwimDriver implements AnimalRoutine {
 	}
 
 	/** The top block of the water over its feet, or on land its feet's own. */
-	private BlockPos atSurface(BlockPos feet) {
+	static BlockPos atSurface(AnimatedMob mob) {
+		BlockPos feet = mob.blockPosition();
 		return water(mob.level(), feet) ? feet.atY((int) surface(mob.level(), mob.position()) - 1) : feet;
 	}
 
@@ -2386,11 +2319,11 @@ public final class SwimDriver implements AnimalRoutine {
 		return top + 1;
 	}
 
-	private static boolean falling(Level level, BlockPos pos) {
+	static boolean falling(Level level, BlockPos pos) {
 		return level.getFluidState(pos).getValueOrElse(FlowingFluid.FALLING, false);
 	}
 
-	private static boolean water(Level level, BlockPos pos) {
+	static boolean water(Level level, BlockPos pos) {
 		return level.getFluidState(pos).is(FluidTags.WATER);
 	}
 }

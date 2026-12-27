@@ -1132,7 +1132,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (current == null) {
 			plan = base.napping(hunger, tired, now);
 		}
-		boolean wading = water != null && water.tick(now, ashore,
+		// Its next breath comes before all else it does in the water.
+		boolean comesUp = crossing.comesUp(response == Response.FLEE);
+		boolean wading = !comesUp && water != null && water.tick(now, ashore,
 				current == null && response == null && mob.action() == null);
 		if (wading) {
 			walkLeft = 0;
@@ -1143,13 +1145,13 @@ public final class GroundRoutine implements AnimalRoutine {
 		// In the water it stays in, the crossing only keeps it afloat, unless it walks somewhere.
 		// Fishing in the shallows it stands on the bottom: its crossing would take it ashore or across.
 		// One that never crosses water stands in all the shallows it goes into.
-		boolean fishes = (fishing() || plan.crossing() == null) && wades();
+		boolean fishes = !comesUp && (fishing() || plan.crossing() == null) && wades();
 		if (!fishes || !walking() || !mob.horizontalCollision || wadedTo.distanceToSqr(mob.position()) > 0.25) {
 			wadedTo = mob.position();
 			wadedAt = mob.tickCount;
 		} else if (mob.tickCount - wadedAt > 2 * SECOND) {
 			leaveShallows();
-			fishes = wades();
+			fishes = !comesUp && wades();
 		}
 		if (fishes) {
 			crossing.stand();
