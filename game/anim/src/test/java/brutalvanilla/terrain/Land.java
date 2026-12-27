@@ -12,7 +12,7 @@ public final class Land implements Terrain {
 
 	private final IntBinaryOperator height;
 	private final Map<Block, Stuff> blocks = new HashMap<>();
-	private final Set<Block> plants = new HashSet<>();
+	private final Set<Block> plants = new HashSet<>(), lows = new HashSet<>();
 	private int highest = Integer.MIN_VALUE;
 
 	/** @param height the height an animal's feet stand at in a column */
@@ -30,6 +30,12 @@ public final class Land implements Terrain {
 	public Land plant(int x, int y, int z) {
 		plants.add(new Block(x, y, z));
 		return this;
+	}
+
+	/** A carpet or thin snow. */
+	public Land carpet(int x, int y, int z) {
+		lows.add(new Block(x, y, z));
+		return set(x, y, z, Stuff.SOLID);
 	}
 
 	/** A trunk of one block with a round crown on it. */
@@ -75,5 +81,10 @@ public final class Land implements Terrain {
 	@Override
 	public boolean hides(int x, int y, int z) {
 		return plants.contains(new Block(x, y, z));
+	}
+
+	@Override
+	public boolean low(int x, int y, int z) {
+		return lows.contains(new Block(x, y, z));
 	}
 }

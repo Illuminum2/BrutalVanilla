@@ -116,6 +116,27 @@ class DownhillTest {
 		}
 	}
 
+	/** From a carpet or up to four layers of snow a way of three blocks down leads on, from a slab one of two. */
+	@Test
+	void whatLiesOnTheRimMakesTheDropNoDeeper() {
+		for (double lies : new double[] {0, 0.0625, 0.125, 0.375}) {
+			assertTrue(leavesTheRim(3, lies), "stays at the rim on " + lies);
+			assertTrue(!leavesTheRim(4, lies), "goes over a drop too deep from " + lies);
+		}
+	}
+
+	/** Whether one that creeps over a rim so deep, with something lying on it, goes on at any pace. */
+	private static boolean leavesTheRim(int deep, double lies) {
+		Land rim = new Land((x, z) -> x < 0 ? 60 : 60 - deep);
+		for (int x = -4; x < 0 && lies > 0; x++) {
+			for (int z = -1; z <= 1; z++) {
+				rim.carpet(x, 60, z);
+			}
+		}
+		return Downhill.share(rim, new Downhill.Mover(HALF - 0.05, 60 + lies, 0.5, 0, -0.0784, 0, 1, 0, FAST, HALF, true, 0,
+				FALL, false)) > 0;
+	}
+
 	/** It goes down onto a ledge a block wide over a drop too deep, from the rim and from another ledge, and stays there. */
 	@Test
 	void itLandsOnANarrowLedgeSoThatItCanStopThere() {

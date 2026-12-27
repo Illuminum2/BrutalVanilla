@@ -55,7 +55,8 @@ public final class Downhill {
 	private Downhill(Terrain terrain, Mover mover) {
 		this.terrain = terrain;
 		this.mover = mover;
-		from = (int) Math.ceil(mover.y - 0.01);
+		// On the ground as its way counts it: on a slab it stands a block higher, on a carpet or thin snow in that block.
+		from = mover.onGround ? Sight.floor(mover.y + 0.5) : (int) Math.ceil(mover.y - 0.01);
 	}
 
 	/** The share of its pace to run at now, from 0 to 1. */
@@ -78,7 +79,7 @@ public final class Downhill {
 	/** Whether it comes to rest unhurt if it goes on at this share of its pace for a tick and then brakes. */
 	private boolean stops(double share) {
 		x = mover.x;
-		y = mover.onGround ? from : mover.y;	// a slab or snow counts as a whole block, as its column does
+		y = mover.onGround ? from : mover.y;
 		z = mover.z;
 		velX = mover.velX;
 		velY = mover.onGround ? -PULL * FALL_DRAG : mover.velY;
@@ -175,7 +176,8 @@ public final class Downhill {
 		for (int at = open.getOrDefault(key, from); at >= down; at--) {
 			Stuff stuff = terrain.at(column, at, row);
 			if (stuff != Stuff.OPEN) {
-				int height = stuff == Stuff.WATER ? Math.min(from, at + 1) : at + 1;	// it wades in water at its feet
+				int height = stuff == Stuff.WATER ? Math.min(from, at + 1)	// it wades in water at its feet
+						: stuff == Stuff.SOLID && terrain.low(column, at, row) ? at : at + 1;
 				heights.put(key, height);
 				return height;
 			}

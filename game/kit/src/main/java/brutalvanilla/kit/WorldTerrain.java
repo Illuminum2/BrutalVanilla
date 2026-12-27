@@ -125,6 +125,13 @@ public final class WorldTerrain implements Terrain {
 				&& state.getCollisionShape(chunk(x >> 4, z >> 4), pos.set(x, y, z)).max(Direction.Axis.Y) > 1;
 	}
 
+	@Override
+	public boolean low(int x, int y, int z) {
+		BlockState state = state(x, y, z);
+		return state != null && !state.isAir()
+				&& state.getCollisionShape(chunk(x >> 4, z >> 4), pos.set(x, y, z)).max(Direction.Axis.Y) < 0.5;
+	}
+
 	/** The block there, null where nothing is loaded. */
 	private @Nullable BlockState state(int x, int y, int z) {
 		int section = y - minY >> 4;

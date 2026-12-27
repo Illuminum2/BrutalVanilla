@@ -101,6 +101,23 @@ public final class SlopeGameTest {
 		gallopsOntoALedge(helper, Species.GREY_WOLF);
 	}
 
+	/** Three blocks down, as deep as a way leads, from under two layers of snow onto bare ground. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32, skyAccess = true)
+	public void aWolfGoesDownFromASnowyRim(GameTestHelper helper) {
+		ground(helper, x -> x < 5 ? HEIGHT : HEIGHT - 3);
+		for (int x = -8; x < 5; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, HEIGHT + 1, z, Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 2));
+			}
+		}
+		List<Gallop> pack = gallops(helper, Species.GREY_WOLF);
+		helper.succeedWhen(() -> pack.forEach(wolf -> {
+			wolf.isUnhurt();
+			double at = helper.relativeVec(wolf.mob.position()).x;
+			helper.assertTrue(at > 8, "got only to " + at);
+		}));
+	}
+
 	/** The others that run with it fall onto the same ledge and shove it on as it falls and stands there. */
 	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
 	public void aCrowdDoesNotShoveAnIbexOffItsLedge(GameTestHelper helper) {

@@ -64,7 +64,9 @@ animal's whole body and gives the most of its pace after which it still comes to
 tick on, over every step it goes down until then, each no deeper than its `SAFE_FALL_DISTANCE`. So it runs at full pace on level
 ground, off a single step and down an ordinary slope, brakes on a steep one, creeps over the rim onto a narrow ledge and
 stops on it, and stands before a drop too deep. It holds for whatever runs by the move control, prey and hunter, on a path or straight
-on. Water counts by its surface, not its bed. One whose plan
+on. Water counts by its surface, not its bed, and what lies less than half a block high, as a carpet or thin snow, by the
+ground under it, as the game's own ways count it: a way three blocks down from a snowy rim is no deeper than one from a bare
+rim. One whose plan
 has a `drop` (`[profile.endurance]`, the chamois) lands unhurt from that many blocks and gains speed forward as it falls,
 so it goes faster down a slope than its hunter. `Downhill` reckons with both.
 
