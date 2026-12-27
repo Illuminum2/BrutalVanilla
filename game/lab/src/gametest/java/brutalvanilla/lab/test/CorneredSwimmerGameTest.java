@@ -37,6 +37,57 @@ public final class CorneredSwimmerGameTest {
 		bitesBack(helper, new Vec3(12, 4, 14.5), new Vec3(14.5, 4, 11));
 	}
 
+	/** Its hunter climbs out after it and stands on the bank behind it, or beside it. */
+	@GameTest(structure = PAD, maxTicks = 60 * SECOND, padding = 32)
+	public void itStaysOutWithTheHippoOnTheBank(GameTestHelper helper) {
+		staysOut(helper, new Vec3(10, 4, 10), new Vec3(14, 4, 14), 5, 0);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 60 * SECOND, padding = 32)
+	public void itStaysOutWithTheHippoSoonOnTheBank(GameTestHelper helper) {
+		staysOut(helper, new Vec3(12, 4, 14.5), new Vec3(14.5, 4, 11), 2, 0);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 60 * SECOND, padding = 32)
+	public void itStaysOutWithTheHippoLaterOnTheBank(GameTestHelper helper) {
+		staysOut(helper, new Vec3(14, 4, 10), new Vec3(10.5, 4, 13.5), 10, 0);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 60 * SECOND, padding = 32)
+	public void itStaysOutWithTheHippoAlongTheBank(GameTestHelper helper) {
+		staysOut(helper, new Vec3(10, 4, 10), new Vec3(14, 4, 14), 5, 2.5);
+	}
+
+	/** Some ticks after the crocodile is out the hippo is put on the bank where that left the pool, or so far along it. */
+	private static void staysOut(GameTestHelper helper, Vec3 hippoAt, Vec3 at, int later, double along) {
+		pool(helper, TOP);
+		LabAnimal crocodile = animal(helper, Species.CROCODILE, at);
+		LabAnimal hippo = animal(helper, Species.COMMON_HIPPOPOTAMUS, hippoAt);
+		List<String> trace = trace(helper, crocodile, hippo);
+		int[] ashore = {0};
+		Vec3[] bank = {null};
+		helper.onEachTick(() -> {
+			if (ashore[0] == 0 && (!crocodile.onGround() || crocodile.isInWater())) {
+				return;
+			}
+			if (++ashore[0] == later) {
+				Vec3 now = helper.relativeVec(crocodile.position());
+				boolean overX = now.x < FROM || now.x > TO + 1;
+				bank[0] = helper.absoluteVec(new Vec3(
+						Math.clamp(now.x, FROM - 0.8, TO + 1.8) + (overX ? 0 : along * Math.signum(12.5 - now.x)), TOP,
+						Math.clamp(now.z, FROM - 0.8, TO + 1.8) + (overX ? along * Math.signum(12.5 - now.z) : 0)));
+			}
+			if (bank[0] != null && ashore[0] < 10 * SECOND) {
+				hippo.snapTo(bank[0].x, bank[0].y, bank[0].z);
+			}
+			helper.assertFalse(ashore[0] > later && crocodile.isInWater(), "back in the water after " + ashore[0] + ", "
+					+ crocodile.distanceTo(hippo) + " from the hippo: " + trace);
+			if (ashore[0] > 10 * SECOND) {
+				helper.succeed();
+			}
+		});
+	}
+
 	private static void getsOut(GameTestHelper helper, Vec3 hippoAt, Vec3 at) {
 		pool(helper, TOP);
 		LabAnimal crocodile = animal(helper, Species.CROCODILE, at);
@@ -61,7 +112,7 @@ public final class CorneredSwimmerGameTest {
 			String now = crocodile.behaviour() + ": " + crocodile.reason() + " / " + hippo.behaviour();
 			if (trace.isEmpty() || !trace.getLast().endsWith(now)) {
 				trace.add(crocodile.tickCount + " " + helper.relativeVec(crocodile.position()) + " "
-						+ crocodile.getHealth() + " " + now);
+						+ crocodile.getHealth() + " from " + helper.relativeVec(hippo.position()) + " " + now);
 			}
 		});
 		return trace;

@@ -164,7 +164,8 @@ its wander's, for the flee's `distance` or `time`.
 
 With the threat within 4 blocks and no swim that takes it 4 blocks farther off,
 one whose `move` gait walks leaves over the best bank (`Shore`) and runs on over
-land; water the threat is nearer to is no refuge then. With no bank either it is
+land; water the threat is nearer to is no refuge then, whether the threat is in
+it or has climbed out behind it. With no bank either it is
 cornered for 3 seconds and defends itself if its plan's `defend` holds, else it
 stays: the ground routine's rule ([Warn and defend](threats.md#warn-and-defend),
 `CorneredSwimmerGameTest`).

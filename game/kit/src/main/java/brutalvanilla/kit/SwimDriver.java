@@ -1525,10 +1525,13 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 	}
 
-	/** Whether what it flees is itself in the water and would be at this place in it first. */
+	/**
+	 * Whether that water is no refuge: what it flees is in it and nearer to that place than to the animal, or stands on
+	 * land and is nearer to that place than the animal is, as after it climbed out behind it.
+	 */
 	private boolean guards(Vec3 water, @Nullable Vec3 danger) {
-		return danger != null && threats.threat() != null && threats.threat().isInWater()
-				&& danger.distanceTo(water) < danger.distanceTo(mob.position());
+		return danger != null && threats.threat() != null && danger.distanceTo(water)
+				< (threats.threat().isInWater() ? danger : water).distanceTo(mob.position());
 	}
 
 	/** Whether it runs from a hunter that takes nothing on land. */
