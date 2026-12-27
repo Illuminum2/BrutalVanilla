@@ -3602,6 +3602,9 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (decision.eligible() && feed.range() > 0 && feet.distSqr(home()) > feed.range() * feed.range()) {
 			return new GroundFood.Decision(false, feed.source().name() + " too far from home");
 		}
+		if (decision.eligible() && Breath.lidded(mob.level(), feet)) {
+			return new GroundFood.Decision(false, feed.source().name() + " under a cover");
+		}
 		return decision;
 	}
 

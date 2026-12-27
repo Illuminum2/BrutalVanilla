@@ -12,6 +12,10 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
@@ -62,6 +66,20 @@ final class AimNavigation extends GroundPathNavigation {
 
 	AimNavigation(Mob mob, Level level) {
 		super(mob, level);
+	}
+
+	/** No way of one that floats leads through water with a lid on it: the game leads a body below a block high there. */
+	@Override
+	protected PathFinder createPathFinder(int maxVisitedNodes) {
+		nodeEvaluator = new WalkNodeEvaluator() {
+			@Override
+			public PathType getPathType(PathfindingContext context, int x, int y, int z) {
+				PathType type = super.getPathType(context, x, y, z);
+				return type == PathType.WATER && canFloat() && Breath.lidded(context.level(), new BlockPos(x, y, z))
+						? PathType.BLOCKED : type;
+			}
+		};
+		return new PathFinder(nodeEvaluator, maxVisitedNodes);
 	}
 
 	/**

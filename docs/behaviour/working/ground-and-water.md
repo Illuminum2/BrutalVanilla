@@ -125,6 +125,10 @@ looks again from there. Then it crosses to land as above. Afloat it does not get
 itself, as its head is above the water: only a push, a dive or water that freezes
 puts it there. `UnderIceGameTest` covers it.
 
+Nor does it go there for food: what lies in water with something solid on it is no food for an animal on a
+ground plan (`GroundRoutine.food`), and no way of one that crosses water leads through such water
+(`AimNavigation`). Swimmers dive for theirs under ice as before. `ShoreLidGameTest` covers it.
+
 ## Change mode
 
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right
