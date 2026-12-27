@@ -977,7 +977,15 @@ public final class FlightDriver implements AnimalRoutine {
 	private boolean avoided(Vec3 place) {
 		BlockPos feet = BlockPos.containing(place);
 		return avoid != null && avoid.distanceTo(place) <= ARRIVED || shuns(place)
-				|| mob.level().isLoaded(feet) && GroundRefuge.deep(mob, feet);
+				|| mob.level().isLoaded(feet) && GroundRefuge.deep(mob, sinksTo(feet));
+	}
+
+	/** The block its feet get to at this place: the water's top right below, where one that started out there rests. */
+	private BlockPos sinksTo(BlockPos feet) {
+		Level level = mob.level();
+		BlockPos below = feet.below();
+		return level.getFluidState(feet).isEmpty() && !level.getFluidState(below).isEmpty()
+				&& level.getBlockState(below).getCollisionShape(level, below).isEmpty() ? below : feet;
 	}
 
 	private boolean shuns(Vec3 place) {

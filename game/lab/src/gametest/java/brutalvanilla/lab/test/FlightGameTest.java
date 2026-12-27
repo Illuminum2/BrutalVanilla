@@ -108,6 +108,16 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** Its rest place is the air right above a pool, as for one that started out there: it stays out of the water. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void doesNotRestOnDeepWater(GameTestHelper helper) {
+		Flier flier = new Flier(helper, PLAN, ON_LEDGE, 0, 0, DUSK, new BlockPos(6, FLOOR_Y + POOL_DEEP + 1, 12), 0);
+		pool(helper, POOL_DEEP);
+		helper.startSequence()
+				.thenExecuteFor(60 * SECOND, () -> helper.assertFalse(flier.mob.isInWater(), "in the pool: " + flier.trace))
+				.thenSucceed();
+	}
+
 	/** A pool from the pad's one side to a wall {@code height} blocks high before the ledge's pillar. */
 	private static void pool(GameTestHelper helper, int height) {
 		for (int x = 1; x <= 12; x++) {
@@ -796,6 +806,11 @@ public final class FlightGameTest {
 		/** @param off how many of its common circles its rest place lies off the pad's ledge */
 		Flier(GameTestHelper helper, FlightDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime,
 				double off) {
+			this(helper, plan, at, hunger, tired, dayTime, LEDGE, off);
+		}
+
+		private Flier(GameTestHelper helper, FlightDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime,
+				BlockPos rest, double off) {
 			this.dayTime = dayTime;
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
@@ -809,7 +824,7 @@ public final class FlightGameTest {
 			mob.manual();
 			double blocks = off * mob.wings().soarRadius();
 			tickAround(helper, AROUND + (int) blocks);
-			home = helper.absolutePos(LEDGE).offset((int) blocks, 0, 0);
+			home = helper.absolutePos(rest).offset((int) blocks, 0, 0);
 			FlightDriver.Carrion carrion = (level, from, within) ->
 					carcass != null && Math.hypot(carcass.x - from.x, carcass.z - from.z) <= within ? carcass : null;
 			driver = new FlightDriver(plan, mob, home, carrion, 1);

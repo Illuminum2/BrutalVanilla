@@ -39,7 +39,8 @@ Carrion, a due rest and its stoop take it off as they do from the air, so it
 hunts from its perch: `StoopDriver` takes off, and a perch high over the
 prey saves it the climb. `WatchGameTest` shows it on a crag.
 
-A bird that would have to swim there goes to no perch, rest place or carcass in deep water (`FlightDriver.avoided`).
+A bird that would have to swim there goes to no perch, rest place or carcass in deep water or right above it
+(`FlightDriver.avoided`). One that started out over a pool with no ledge near has its rest place there: it does without.
 
 ## Carrion from the air
 
