@@ -103,7 +103,7 @@ shorter way: a small flier by its parent would else go the long way round at eve
 Where something stands round its landing place, a bird that has circled down to it, or has
 come too low, flies out to an open side first: three turning circles off, where nothing
 stands under a glide of 0.3, the one most nearly ahead. If it finds no way in within its
-time it gives up and lands on the ground that was below it then; for a minute it does not try its ledge again.
+time it gives up and comes down wherever it can; for a minute it does not try its ledge again.
 
 A place between crowns or in a yard has no such side. A bird that has been near above one for 4 seconds, or would
 give it up from close by, drops in (`DropIn`): down on hard beats at 3.5 blocks per second, straight or by a place in
@@ -111,8 +111,27 @@ a gap beside it and from there in under what is over it. It flies that way ahead
 only where its body has room all the way. It tries 2 of its 34 ways a tick and remembers for this place which last
 stretches are shut. With no way in it waits 1 second before it looks again, twice as long after each up to 8.
 
-After a flight from a threat it comes down on dry ground ahead, but not at the foot of a cliff: on its long way down
-there it would land in what lies before that, such as water.
+### Coming down with no place in mind
+
+After a flight from a threat, with its ledge given up, or hemmed in, a bird comes down wherever it can reach the ground
+(`Wings.comeDown`, `ComingDown`). It looks at 4 places a tick, only while it wants down, and takes the first that will do:
+
+1. the ground 6 to 24 blocks ahead by its height, then to the sides and behind, if it sees the way there: it glides to it;
+2. the ground 5 and 2.5 blocks off all round, and right below: it drops in (`DropIn`), if it has a way;
+3. the ground ahead even if it sees no way there.
+
+The place is dry and has room to stand, and is not at the foot of a cliff: on its long way down there it would land in
+what lies before that, such as water. Under a roof the ground is the first block below its height. The first two are also
+6 blocks from what it fled. If it finds no way in to a place it takes the next.
+
+### Hemmed in
+
+Under closed crowns or in a cave a big bird gets nowhere. It is hemmed in (`HemmedIn`) once it has flown for 10 seconds
+and got no farther than a third of what it flies in them, and no way 16 blocks long and as wide as its wings leads out
+under the open sky at a slope it climbs. It asks for that way at 8 headings, twice a second at most. Whatever it flew
+for, it then comes down. It takes off again only once there is a way out from where it stands, it has walked 16 blocks,
+or two minutes have passed; until then it walks where a flight was due. From a threat it walks away too, but it takes to
+its wings before one within 3 blocks, and when it is hurt.
 
 ### Between trees and rock
 
@@ -211,9 +230,6 @@ down it goes beyond: with air enough to pull out in, the bird tips over the edge
 falls on still wings until it has its speed, and swings up or glides on. It lands by gliding down to just above the place, then opening wings and
 tail (`flare`) until it hangs just over it. A landing that gets too fast or too
 high is flown again; that is a go-round, not a failure.
-
-With no place in mind it comes down on the ground ahead: the top of the column there, and under a roof the first
-block below its own height, or it would only ever find the roof.
 
 An animal with wings that falls without flying, pushed off a roof or with its flight
 given up in the air, beats them against the fall (`AnimatedMob.flutterDown`): after 1.5 blocks it comes

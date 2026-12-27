@@ -39,6 +39,8 @@ Carrion, a due rest and its stoop take it off as they do from the air, so it
 hunts from its perch: `StoopDriver` takes off, and a perch high over the
 prey saves it the climb. `WatchGameTest` shows it on a crag.
 
+A bird that would have to swim there goes to no perch, rest place or carcass in deep water (`FlightDriver.avoided`).
+
 ## Carrion from the air
 
 Hungry, a soaring bird also comes
@@ -110,7 +112,11 @@ no water is below, and goes on with its routine. A place high over it, such as a
 cliff's top, which it would have to circle up to before the threat, it takes only for want of another. In the air it only turns away. An alert that
 starts on an `alarm` (the bat's) watches at a neighbour's too, or when one
 that `GroundRoutine.hears` minds is hurt, for its `threat_gone`; in the air
-that changes nothing. A sleeper senses and hears nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
+that changes nothing. For a minute after its flight it keeps off its rest place, any perch and any carcass within its
+flee's `threat_within` of where the threat was, or of where it was itself when something hit it from farther off
+(`FlightThreats.shuns`), as a beaten hunter keeps off where it was wounded. It takes another perch or sits where it came
+down. The minute ends sooner once it sees that place from 64 blocks or nearer and no threat is within twice that
+distance of it. A sleeper senses and hears nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
 for itself and the player's; other animals' is the ground routine's, their
 plan's or else an estimate from their box (a vanilla wolf is about 35 kg, so
 the raptors flee it). `tools/air_threats_plan.py` compiles it.
