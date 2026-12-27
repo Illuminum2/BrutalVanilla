@@ -1159,7 +1159,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (lookTicks > 0 && lookTicks-- > 0 && response == null && !hunting() && lookAt.isAlive()) {
 			mob.getLookControl().setLookAt(lookAt);
 		}
-		turns.tick(lookTicks == 0 && response == null && !hunting() && !headDown() && !onWatch());
+		turns.tick(lookTicks == 0 && response == null && !movingOff && !hunting() && !headDown() && !onWatch());
 		if (seeksOnFoot()) {
 			turns.lower();
 		}
@@ -1350,13 +1350,8 @@ public final class GroundRoutine implements AnimalRoutine {
 				return;
 			}
 		}
-		if (movingOff) {
-			movingOff = false;
-			if (crowded(plan.threats())) {
-				// Not far enough yet, as last seen: it looks again before it lowers its head and sees nothing more.
-				return;
-			}
-		}
+		// Its next walk leads to something else.
+		movingOff = false;
 		if (yielded != null) {
 			Path off = yielded.isAlive() && mob.distanceTo(yielded) <= WARNING_RANGE ? outOfTheWay(yielded) : null;
 			if (off != null && walksOff(off)) {

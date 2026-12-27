@@ -31,7 +31,8 @@ It does not get used to one that crowds it (`GroundRoutine.crowded`,
 by it, able to take it or heavier than it, and within its warning's distance or a third of the
 distance it senses threats at, from where it notices a calm hunter at all. Its
 patience over, it walks off out of the way at its wander's pace, as from one
-that warned it off, and goes about its day from there. With no way that leads 2
+that warned it off, with its head up, and goes about its day from there; still too near,
+it goes on. With no way that leads 2
 blocks farther off it stays on guard and looks for one again every 3 s
 (provisional). While a hunter has it as its prey the vigil does not end at all.
 Ground animals only: fliers and swimmers that watch a threat flee it from close
