@@ -645,8 +645,8 @@ public final class FlightDriver implements AnimalRoutine {
 			decision = new Decision(Choice.SOAR, routine.soar().name(), null, !aloft(), "away from the water");
 		}
 		if (decision.choice() == Choice.FLY_TO_LEDGE && !aloft() && avoided(ledge())) {
-			// It gave its ledge up and came down: it stays down until it tries again.
-			decision = new Decision(null, null, null, false, "its " + routine.flyTo().to() + " is out of reach for now");
+			// It gave its ledge up or was driven off and came down: it stays down until it tries again.
+			decision = new Decision(null, null, null, false, ledgeShut());
 		}
 		String noRest = recovery.noRest();
 		if (decision.choice() != null) {
@@ -737,7 +737,7 @@ public final class FlightDriver implements AnimalRoutine {
 				if (to != null) {
 					aim(to);
 				} else if (choice == Choice.FLY_TO_LEDGE) {
-					reason += ": its " + routine.flyTo().to() + " is out of reach for now, coming down here";
+					reason += ": " + ledgeShut() + ", coming down here";
 				} else {
 					current = null;
 					behaviour = null;
@@ -973,8 +973,19 @@ public final class FlightDriver implements AnimalRoutine {
 		return !mob.level().getFluidState(top).isEmpty();
 	}
 
+	/** A place it does not go to now: it gave it up, a threat drove it from there, or it would have to swim there. */
 	private boolean avoided(Vec3 place) {
-		return avoid != null && avoid.distanceTo(place) <= ARRIVED;
+		return avoid != null && avoid.distanceTo(place) <= ARRIVED || shuns(place)
+				|| GroundRefuge.deep(mob, BlockPos.containing(place));
+	}
+
+	private boolean shuns(Vec3 place) {
+		return threats != null && threats.shuns(place);
+	}
+
+	/** Why it does not go to its ledge now. */
+	private String ledgeShut() {
+		return "its " + routine.flyTo().to() + (shuns(ledge()) ? " is where a threat was" : " is out of reach for now");
 	}
 
 	/**

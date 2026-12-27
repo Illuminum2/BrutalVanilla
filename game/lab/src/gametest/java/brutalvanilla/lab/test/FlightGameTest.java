@@ -96,6 +96,18 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** Hungry, a carcass at the bottom of a pool: it leaves that alone and does not drown. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void leavesACarcassInDeepWaterAlone(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_LEDGE, 0.8, 0, DAY);
+		pool(helper, POOL_DEEP);
+		flier.carcass = helper.absoluteVec(ON_GROUND);
+		neverDrowns(helper, flier);
+		helper.startSequence()
+				.thenExecuteFor(60 * SECOND, () -> helper.assertFalse(flier.mob.isInWater(), "in the pool: " + flier.trace))
+				.thenSucceed();
+	}
+
 	/** A pool from the pad's one side to a wall {@code height} blocks high before the ledge's pillar. */
 	private static void pool(GameTestHelper helper, int height) {
 		for (int x = 1; x <= 12; x++) {

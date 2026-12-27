@@ -11,7 +11,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -104,9 +107,13 @@ public final class FlightThreats {
 
 	public enum Response { ALERT, GUARD, FLEE }
 
+	private static final int SECOND = 20;
 	/** Blocks from a threat below which it takes to its wings even with no room for a flight (estimate). */
 	private static final double ON_IT = 3;
-	private static final int SECOND = 20;
+	/** Ticks it keeps off where a threat was, as from a place it gave up, unless it sees it gone before (estimate). */
+	private static final int SHUNS = 60 * SECOND;
+	/** Blocks from which it sees that a threat is gone (estimate). */
+	private static final double SEES = 64;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** Blocks over the ground it flees at, at least, and how far ahead it aims. shortcut: provisional lab numbers. */
 	private static final double LIFT = 3, FAR = 24;
@@ -127,6 +134,9 @@ public final class FlightThreats {
 	/** The signal it heard since its last think that starts its alert, null without one. */
 	private @Nullable String heard;
 	private boolean flying, descending;
+	/** Where the threat was that it last flew from, null once that is over; and the tick it was down again. */
+	private @Nullable Vec3 drivenFrom;
+	private int drivenAt;
 	/** It has no room to take off and what it would flee is not on it yet: it gets away on its feet. */
 	private boolean onFoot;
 	/** Its display ran its hold: not again while the threat stays that near, as on the ground. */
@@ -153,6 +163,24 @@ public final class FlightThreats {
 	/** Where it left the animal after a tick that returned true. */
 	boolean aloft() {
 		return mob.isNoGravity() || mob.wings().flying();
+	}
+
+	/** Whether that is where it flew from a threat, so near that it would again; for a while, or until it sees it gone. */
+	boolean shuns(Vec3 at) {
+		return drivenFrom != null && drivenFrom.closerThan(at, plan.flee.within);
+	}
+
+	/** Whether what drove it off is over: after a while, or it sees the place with no threat round it. */
+	private boolean seesItGone() {
+		if (mob.tickCount - drivenAt >= SHUNS) {
+			return true;
+		}
+		Vec3 eye = mob.getEyePosition(), there = drivenFrom.add(0, 1, 0);
+		return eye.closerThan(there, SEES)
+				&& mob.level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(drivenFrom, 1, 1, 1).inflate(2 * plan.flee.within),
+						o -> o.isAlive() && threats.isThreat(o) && (!plan.flee.heavier || outweighs(o))).isEmpty()
+				&& mob.level().clip(new ClipContext(eye, there, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob))
+						.getType() == HitResult.Type.MISS;
 	}
 
 	/** What it is to walk away from, null with nothing. */
@@ -249,6 +277,9 @@ public final class FlightThreats {
 	}
 
 	private void think(BooleanSupplier atFood) {
+		if (drivenFrom != null && seesItGone()) {
+			drivenFrom = null;
+		}
 		sense();
 		String signal = heard;
 		heard = null;
@@ -378,6 +409,8 @@ public final class FlightThreats {
 			limit = plan.flee.time.sample(random);
 			goal = plan.flee.least + random.nextDouble() * (plan.flee.most - plan.flee.least);
 			away = facing();
+			// Hit from afar it is its own place that is bad.
+			drivenFrom = threat != null && mob.distanceTo(threat) <= plan.flee.within ? threat.position() : mob.position();
 			climbTo = Math.max(mob.getY(), mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, mob.getBlockX(),
 					mob.getBlockZ()) + LIFT);
 			mob.wings().takeOff();
@@ -410,6 +443,7 @@ public final class FlightThreats {
 	}
 
 	private void finish() {
+		drivenAt = mob.tickCount;
 		response = null;
 		heard = null;
 		threat = null;

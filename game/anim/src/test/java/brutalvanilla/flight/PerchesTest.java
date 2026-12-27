@@ -17,7 +17,7 @@ class PerchesTest {
 	private static final int WITHIN = 64;
 
 	private static Perch find(Terrain land, int x, int z) {
-		return new Perches(land, SPAN).find(x, z, WITHIN, false);
+		return new Perches(land, SPAN).find(x, z, WITHIN, false, p -> true);
 	}
 
 	@Test
@@ -68,10 +68,10 @@ class PerchesTest {
 	void takesTheNearerOfTwoAlikeAndStaysOnItsOwn() {
 		Land two = new Land((x, z) -> 64).tree(-20, 0, 9, 3).tree(44, 0, 9, 3);
 		assertEquals(-20, find(two, 0, 0).x(), 1);
-		assertEquals(44, new Perches(two, SPAN).find(44, 0, WITHIN, true).x(), 1);
+		assertEquals(44, new Perches(two, SPAN).find(44, 0, WITHIN, true, p -> true).x(), 1);
 		// One clearly better draws it off.
 		two.tree(4, 0, 22, 3);
-		assertEquals(4, new Perches(two, SPAN).find(44, 0, WITHIN, true).x(), 1);
+		assertEquals(4, new Perches(two, SPAN).find(44, 0, WITHIN, true, p -> true).x(), 1);
 	}
 
 	@Test

@@ -73,15 +73,19 @@ final class PerchWatch {
 				&& Math.abs(place.y - mob.getY()) <= ON;
 	}
 
-	/** Looks for a place if it has none in this turn; {@code home} where it finds none. */
+	/** Looks for a place if it has none in this turn, none that it avoids; {@code home} where it finds none. */
 	void look(Vec3 home, Predicate<Vec3> avoided) {
 		if (place != null) {
 			return;
 		}
 		Perch perch = new Perches(WorldTerrain.of((ServerLevel) mob.level()), mob.wings().span())
-				.find(mob.getBlockX(), mob.getBlockZ(), plan.within(), !mob.wings().flying());
-		Vec3 at = perch == null ? home : new Vec3(perch.x() + 0.5, perch.top(), perch.z() + 0.5);
-		settle(avoided.test(at) || !mob.wings().reaches(at.x, at.z) ? home : at);
+				.find(mob.getBlockX(), mob.getBlockZ(), plan.within(), !mob.wings().flying(), p -> !avoided.test(at(p)));
+		Vec3 at = perch == null ? home : at(perch);
+		settle(mob.wings().reaches(at.x, at.z) ? at : home);
+	}
+
+	private static Vec3 at(Perch perch) {
+		return new Vec3(perch.x() + 0.5, perch.top(), perch.z() + 0.5);
 	}
 
 	/** Every tick. @param headFree whether nothing else has its head */
