@@ -130,7 +130,7 @@ Under closed crowns or in a cave a big bird gets nowhere. It is hemmed in (`Hemm
 and got no farther than a third of what it flies in them, and no way 16 blocks long and as wide as its wings leads out
 under the open sky at a slope it climbs. It asks for that way at 8 headings, twice a second at most. Whatever it flew
 for, it then comes down. It takes off again only once there is a way out from where it stands, it has walked 16 blocks,
-or two minutes have passed; until then it walks where a flight was due. From a threat it walks away too, but it takes to
+or two minutes have passed; until then it walks where a flight was due. From a threat it walks away too, breaking off its meal or pastime, but it takes to
 its wings before one within 3 blocks, and when it is hurt.
 
 On a tree or a rock it first gets down, as it would only land there again. It looks round it, up to 16 blocks away, for

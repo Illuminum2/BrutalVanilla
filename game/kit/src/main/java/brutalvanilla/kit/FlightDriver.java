@@ -616,6 +616,12 @@ public final class FlightDriver implements AnimalRoutine {
 			}
 			flyOn();
 		}
+		if (current != Choice.REST && walksFrom() != null && mob.action() != null) {
+			// Out of what it was doing first, as before a flight.
+			reason = "no room to take off: up to walk away";
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			return;
+		}
 		if (current == Choice.FEED || current == Choice.REST) {
 			if (mob.action() != null) {
 				hold(dayTime, near);

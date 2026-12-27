@@ -1,12 +1,17 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.kit.FlightDriver;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.Marks;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.GoldenEagleFlight;
+import brutalvanilla.lab.gen.GriffonVultureFlight;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
@@ -20,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 public final class TightPlaceGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int SECOND = 20, FLOOR_Y = 1, SIZE = 25;
+	private static final long DAY = 6000;
 	/** Blocks of air between floor and roof. */
 	private static final int HIGH = 8;
 	/** The height of a rock in the cave, and the blocks between it and the walls. */
@@ -115,6 +121,74 @@ public final class TightPlaceGameTest {
 				.thenExecuteFor(WATCHED * SECOND, () -> helper.assertTrue(eagle.getY() > top - 1, "down in the hole"))
 				.thenExecute(() -> helper.assertTrue(walked[0], "never walked"))
 				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aVultureEatingInACaveWalksFromAWolf(GameTestHelper helper) {
+		leavesItsMeal(helper, Species.GRIFFON_VULTURE, GriffonVultureFlight.PLAN, new Vec3(12.5, FLOOR_Y + 1, 12.5), 6);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aVultureEatingInACornerOfACaveWalksFromAWolf(GameTestHelper helper) {
+		leavesItsMeal(helper, Species.GRIFFON_VULTURE, GriffonVultureFlight.PLAN, new Vec3(6.5, FLOOR_Y + 1, 18.5), 7);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void anEagleEatingInACaveWalksFromAWolf(GameTestHelper helper) {
+		leavesItsMeal(helper, Species.GOLDEN_EAGLE, GoldenEagleFlight.PLAN, new Vec3(12.5, FLOOR_Y + 1, 12.5), 11);
+	}
+
+	/** Come down in a cave it cannot fly out of, it eats; a wolf that comes up to {@code off} blocks drives it off on foot. */
+	private static void leavesItsMeal(GameTestHelper helper, EntityType<? extends Grazer> type, FlightDriver.Plan plan, Vec3 at,
+			double off) {
+		cave(helper, 0, 0);
+		Grazer bird = helper.spawnWithNoFreeWill(type, at);
+		bird.manual();
+		Vec3[] food = {null};
+		var driver = new FlightDriver(plan, bird, bird.blockPosition(), (level, from, within) -> food[0], other -> null,
+				Marks.SITE, 1);
+		driver.drives(0, 0);
+		List<String> trace = new ArrayList<>();
+		helper.onEachTick(() -> {
+			driver.tick(DAY);
+			String now = driver.behaviour() + " " + driver.where() + ": " + driver.reason().replaceAll(" at [0-9.]+", "");
+			if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
+				trace.add(bird.tickCount + " " + now);
+			}
+		});
+		Mob first = wolf(helper, helper.absoluteVec(at.add(4, 0, 0)));
+		Mob[] second = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bird.isNoGravity(), "does not fly: " + trace))
+				.thenExecute(first::discard)
+				.thenWaitUntil(() -> helper.assertTrue(bird.onGround() && !bird.isNoGravity()
+						&& driver.reason().startsWith("no room to take off"), "not down on its feet: " + trace))
+				.thenExecute(() -> {
+					driver.drives(0.9, 0);
+					food[0] = bird.position();
+				})
+				.thenWaitUntil(() -> helper.assertTrue(driver.behaviour().startsWith("feed") && bird.isHeld(),
+						"does not eat: " + trace))
+				.thenExecute(() -> {
+					Vec3 middle = helper.absoluteVec(new Vec3(12.5, FLOOR_Y + 1, 12.5));
+					Vec3 side = middle.subtract(bird.position()).multiply(1, 0, 1);
+					side = side.length() < 1 ? new Vec3(1, 0, 0) : side.normalize();
+					second[0] = wolf(helper, bird.position().add(side.scale(off)));
+				})
+				.thenIdle(4 * SECOND)
+				.thenExecute(() -> {
+					helper.assertFalse(driver.behaviour().startsWith("feed"), "eats on: " + trace);
+					helper.assertFalse(bird.isNoGravity(), "flies: " + trace);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bird.distanceTo(second[0]) > off + 2,
+						"not away, " + bird.distanceTo(second[0]) + " off: " + trace))
+				.thenSucceed();
+	}
+
+	private static Mob wolf(GameTestHelper helper, Vec3 at) {
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, helper.relativeVec(at));
+		wolf.setNoAi(true);
+		return wolf;
 	}
 
 	/** An eagle that a wolf beside it makes take off; from there on it is the cave alone that keeps it. */
