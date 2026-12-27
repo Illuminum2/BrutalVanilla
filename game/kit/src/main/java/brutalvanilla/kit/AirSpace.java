@@ -1,6 +1,8 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.terrain.Terrain;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -20,6 +22,10 @@ final class AirSpace {
 	static final double SHORT_OF = 4;
 	/** Blocks across to the open sky that count as a way out (estimate). */
 	private static final double OUT = 16;
+	/** Blocks round it in which it looks for lower ground, those down that are a mere step, and the most (estimates). */
+	private static final int AROUND = 16;
+	private static final double STEP = 1.5;
+	static final int FLUTTERS_DOWN = 16;
 	/** Blocks down it looks for the ground under a roof. */
 	private static final double DOWN = 32;
 
@@ -152,6 +158,16 @@ final class AirSpace {
 		AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(spot);
 		return mob.level().getFluidState(ground).isEmpty() && Double.isFinite(spot.y)
 				&& mob.level().noCollision(mob, body.move(0, 0.1, 0)) && !Harm.at(mob, body) ? spot : null;
+	}
+
+	/** Dry ground round it that lies more than a step below it, the nearest columns first. */
+	Stream<BlockPos> groundBelow() {
+		var around = BlockPos.withinBoxByManhattanDistance(mob.blockPosition(), AROUND, 0, AROUND);
+		return StreamSupport.stream(around.spliterator(), false)
+				.filter(pos -> mob.level().hasChunkAt(pos))
+				.map(pos -> groundAt(pos.getX() + 0.5, pos.getZ() + 0.5, true))
+				.filter(spot -> spot != null && mob.getY() - spot.y > STEP && mob.getY() - spot.y <= FLUTTERS_DOWN)
+				.map(BlockPos::containing);
 	}
 
 	/**

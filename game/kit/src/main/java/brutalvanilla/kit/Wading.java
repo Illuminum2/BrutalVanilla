@@ -99,7 +99,7 @@ final class Wading {
 	}
 
 	/** How high in its block what stands there reaches, 0 with nothing. */
-	private static double top(Level level, BlockPos pos) {
+	static double top(Level level, BlockPos pos) {
 		var shape = level.getBlockState(pos).getCollisionShape(level, pos);
 		return shape.isEmpty() ? 0 : shape.max(Direction.Axis.Y);
 	}

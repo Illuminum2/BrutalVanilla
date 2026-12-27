@@ -39,8 +39,19 @@ Carrion, a due rest and its stoop take it off as they do from the air, so it
 hunts from its perch: `StoopDriver` takes off, and a perch high over the
 prey saves it the climb. `WatchGameTest` shows it on a crag.
 
-A bird that would have to swim there goes to no perch, rest place or carcass in deep water or right above it
-(`FlightDriver.avoided`). One that started out over a pool with no ledge near has its rest place there: it does without.
+### Water over its head
+
+A bird with a flight plan does not live in water, but may get into some. As soon as it is under water, or on its feet or
+afloat in water too deep to stand in with its head out, it breaks off whatever it does and gets out first
+(`OutOfWater`): it floats up and swims ashore as a ground animal does (`GroundCrossing`), at one block a second or its
+walk if that is faster. If it has reached no bank after 20 seconds, it takes off from the surface: it leaps and runs on
+over the water until its wings carry it. It chooses again once it is 3 blocks up. Where it cannot fly up, as under a low
+roof, it swims on after 15 seconds and tries again.
+
+It goes to no perch, rest place, carcass or place beside one where the water is that deep, nor right above it. The depth
+is measured from the bottom to the surface against its eyes, so a vulture stands in half a block of water and not in a
+whole one. One that started out in a pool has its rest place there: it does without. Nor does it walk through such water:
+it takes off to what lies behind, and while it is hemmed in it looks for another way.
 
 ## Carrion from the air
 
