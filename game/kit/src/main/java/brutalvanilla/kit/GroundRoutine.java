@@ -139,6 +139,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final int PLACE_TRIES = 6;
 	/** Strolls in a row that only a drop it could not climb back leads to, before it takes one rather than stay there. */
 	private static final int DROP_TRIES = 8;
+	/** Places near by a stroll tries on natural ground, and then on whatever else carries it. */
+	private static final int STROLL_TRIES = 6;
 	/** The share of its stroll's speed at which it goes while it looks for food. Provisional. */
 	private static final float SEEKS = 0.6F;
 	/** Times it sets out for its rest place, or finds none, before the ground will do where its plan allows that. */
@@ -625,7 +627,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (response != null && threats != null) {
 			return switch (response) {
 				case ALERT -> threats.alert() != null ? threats.alert().name()
-						: threats.warn() != null ? threats.warn().action().name() : threats.defend().name();
+						: threats.warn() != null ? threats.warn().action().name()
+						: threats.defend() != null ? threats.defend().name() : "watch";
 				case WARN -> threats.warn().action().name();
 				case DEFEND -> threats.defend().name();
 				case HIDE -> threats.hide().name();
@@ -1898,7 +1901,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (feeding && serving == null && holdLeft == 2 * SECOND && feed.stepSpeed() > 0) {
 			var target = mob.position().add(mob.heading());
-			if (food(feed, BlockPos.containing(target)).eligible() && mob.mayMoveAt(feed.stepSpeed())) {
+			if (food(feed, BlockPos.containing(target)).eligible() && mob.mayMoveAt(feed.stepSpeed())
+					&& StraightWay.safe(mob, target)) {
 				mob.move(target, feed.stepSpeed());
 			}
 		}
@@ -4158,17 +4162,20 @@ public final class GroundRoutine implements AnimalRoutine {
 		int height = site.strollHeight();
 		boolean mayStepDown = height == 0 && !site.walkable(mob.level(), feet);
 		boolean endedShort = false;
-		for (int i = 0; i < 6; i++) {
+		for (int i = 0; i < 2 * STROLL_TRIES; i++) {
+			// Natural ground first; with none, whatever carries it.
+			Predicate<BlockPos> ground = i < STROLL_TRIES ? at -> site.walkable(mob.level(), at)
+					: at -> site.carries(mob.level(), feet, at);
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
 			BlockPos lower = target.below();
 			if (height > 0) {
-				target = slopeAt(target, height);
-			} else if (mayStepDown && !site.walkable(mob.level(), target)
+				target = slopeAt(target, height, ground);
+			} else if (mayStepDown && !ground.test(target)
 					&& !mob.level().getBlockState(lower).isCollisionShapeFullBlock(mob.level(), lower)) {
 				target = lower;
 			}
 			if (target == null || target.distSqr(feet) < 4 || target.distSqr(home) > reach * reach
-					|| !site.walkable(mob.level(), target)) {
+					|| !ground.test(target)) {
 				continue;
 			}
 			Path path = mob.getNavigation().createPath(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1);
@@ -4199,11 +4206,11 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * The feet in this column that a stroll may lead to, nearest its own height; null with none. Whether it looks above
 	 * or below first is even, so an overhang or a cave draws it neither way.
 	 */
-	private @Nullable BlockPos slopeAt(BlockPos column, int height) {
+	private @Nullable BlockPos slopeAt(BlockPos column, int height, Predicate<BlockPos> ground) {
 		int first = random.nextBoolean() ? 1 : -1;
 		for (int i = 0; i <= 2 * height; i++) {
 			BlockPos feet = column.above((i + 1) / 2 * (i % 2 == 0 ? -first : first));
-			if (site.walkable(mob.level(), feet)
+			if (ground.test(feet)
 					&& !mob.level().getBlockState(feet).isCollisionShapeFullBlock(mob.level(), feet)) {
 				return feet;
 			}

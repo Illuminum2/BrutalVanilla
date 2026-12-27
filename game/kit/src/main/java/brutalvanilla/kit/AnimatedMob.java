@@ -267,6 +267,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	private record GaveWay(AnimatedMob to, int kill) {}
 
+	private final Harm harm = new Harm(this);
 	private @Nullable Vec3 moveTarget;
 	private float moveSpeed;
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
@@ -283,6 +284,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (!is(EntityTypeTags.POWDER_SNOW_WALKABLE_MOBS)) {
 			// The game leads paths over powder snow, where an animal sinks in and freezes (#385).
 			setPathfindingMalus(PathType.ON_TOP_OF_POWDER_SNOW, -1);
+		}
+		if (!fireImmune()) {
+			// As the game's own animals: else fire, a campfire or magma is a long way to a path, but a way.
+			setPathfindingMalus(PathType.FIRE, -1);
+			setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 16);
 		}
 	}
 
@@ -463,6 +469,21 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	@Override
 	public boolean isPushable() {
 		return super.isPushable() && surface() == null && (wings == null || !wings.aloft());
+	}
+
+	/** The others that crowd it do not shove it into what harms it, nor off a cliff. */
+	@Override
+	public void push(double x, double y, double z) {
+		if (y != 0 || level().isClientSide()) {
+			super.push(x, y, z);
+			return;
+		}
+		// Each way apart, for a shove along the edge of it moves it over too; together, for what lies at the corner.
+		double sideways = harm.lies(x, 0) ? 0 : x;
+		double along = harm.lies(0, z) ? 0 : z;
+		if (!harm.lies(sideways, along)) {
+			super.push(sideways, 0, along);
+		}
 	}
 
 	/** Whether it is on its way through the air to that place. */
@@ -754,6 +775,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		super.customServerAiStep(level);
 		if (ride != null) {
 			ride.tames();
+		}
+		if (harm.leaves()) {
+			return;
 		}
 		Vec3 target = moveTarget;
 		if (target == null) {

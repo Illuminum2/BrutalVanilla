@@ -18,13 +18,18 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -42,6 +47,9 @@ import org.jspecify.annotations.Nullable;
  * not saved, only that it has no gravity and its {@link Surface}: its owner calls {@link #resume} or gives it its gravity back.
  */
 final class TreeClimb {
+	/** Roots that stand free of the ground and carry a trunk: a climber gets over them to that. */
+	private static final TagKey<Block> ROOTS = TagKey.create(Registries.BLOCK,
+			Identifier.fromNamespaceAndPath("brutalvanilla-kit", "climbed_roots"));
 	/** Blocks up or down that it looks for the foot of a trunk in, as the ground routine for food. */
 	private static final int LAYERS = 2;
 	/** Highest climb in blocks. This and the most blocks of a crown, and in and round one, looked at for a way only bound the cost of looking. */
@@ -61,6 +69,8 @@ final class TreeClimb {
 	private static final int LAG = 3;
 	/** Blocks up or down between two neighbouring places of a crown it still climbs. Provisional: no plan gives one. */
 	private static final int STEP = 2;
+	/** Blocks high up to which what lies on a floor is no obstacle: a carpet of moss. */
+	private static final double CARPET = 1 / 16.0;
 	/** Ticks of a hop and how high in blocks it arches, about a jump up one block. Provisional, by eye. */
 	private static final int HOP_TICKS = 10;
 	private static final double HOP_ARCH = 0.4;
@@ -117,6 +127,10 @@ final class TreeClimb {
 	private record Step(Place from, List<Place> stops) {
 	}
 
+	/** The way it found from this foot over the roots and up their trunk, null with none, and when. */
+	private record OverRoots(BlockPos foot, int at, @Nullable List<Place> way) {
+	}
+
 	/** A search along the tree for {@code what} from one place, which goes on where it stopped. */
 	private static final class Search {
 		private final Object what;
@@ -154,6 +168,8 @@ final class TreeClimb {
 	private @Nullable Search search;
 	/** The tick its last look had to stop in before it knew, -1 if it did not, see {@link #searching}. */
 	private int stopped = -1;
+	/** What its last search over roots came to, which its walk to that foot asks for again and again; null with none. */
+	private @Nullable OverRoots overRoots;
 	/** On its way along a floor or hopping to the next, on its own feet. */
 	private boolean level;
 	private @Nullable Hop hop;
@@ -641,7 +657,7 @@ final class TreeClimb {
 			if (level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, log.getX(), log.getZ()) < log.getY() + 2) {
 				continue;
 			}
-			if (!log(log) || !log(log.above())) {
+			if (!roots(log) && (!log(log) || !log(log.above()))) {
 				continue;
 			}
 			for (Direction side : Direction.Plane.HORIZONTAL) {
@@ -669,7 +685,7 @@ final class TreeClimb {
 		return way;
 	}
 
-	/** The way from a place of the crown to the ground, straight down its own column or one beside it, null with none. */
+	/** The way from a place of the crown to the ground, down its own column or one beside it and over the roots under that, null with none. */
 	private @Nullable List<Place> below(BlockPos place) {
 		List<BlockPos> tops = new ArrayList<>(List.of(place));
 		Direction.Plane.HORIZONTAL.forEach(side -> tops.add(place.relative(side)));
@@ -680,6 +696,13 @@ final class TreeClimb {
 				way.add(Place.at(at));
 				if (floor(at) && !inTree(at)) {
 					return way;
+				}
+				if (roots(at.below())) {
+					List<Place> over = round(at, next -> !inTree(next) && floor(next));
+					if (over != null) {
+						way.addAll(over);
+						return way;
+					}
 				}
 				at = at.below();
 				if (!leaves(at) && besideLog(at) == null) {
@@ -903,7 +926,10 @@ final class TreeClimb {
 	}
 
 	private @Nullable List<Place> round(Predicate<BlockPos> there) {
-		BlockPos start = feet();
+		return round(feet(), there);
+	}
+
+	private @Nullable List<Place> round(BlockPos start, Predicate<BlockPos> there) {
 		Map<BlockPos, BlockPos> cameFrom = new HashMap<>();
 		cameFrom.put(start, start);
 		Deque<BlockPos> open = new ArrayDeque<>(List.of(start));
@@ -992,9 +1018,28 @@ final class TreeClimb {
 	/**
 	 * The way up the trunk beside these feet, null with none: up along the logs and the leaves over them, and over the edge
 	 * onto their top. With no room there it goes on through the leaves beside them, and under something solid it ends,
-	 * holding on. One too heavy for the crown takes only a way onto wood that is low enough.
+	 * holding on. One too heavy for the crown takes only a way onto wood that is low enough. The others also get up a trunk
+	 * that begins above its roots, over those.
 	 */
 	@Nullable List<Place> up(BlockPos foot) {
+		List<Place> up = upTrunk(foot);
+		if (up != null || low() || inTree(foot) || !floor(foot)
+				|| Direction.Plane.HORIZONTAL.stream().noneMatch(side -> roots(foot.relative(side)))) {
+			return up;
+		}
+		if (overRoots == null || !overRoots.foot.equals(foot) || mob.tickCount - overRoots.at > LAPSES) {
+			List<Place> way = round(foot, at -> upTrunk(at) != null);
+			if (way != null) {
+				way = new ArrayList<>(way);
+				way.addAll(upTrunk(way.isEmpty() ? foot : way.getLast().feet));
+			}
+			overRoots = new OverRoots(foot, mob.tickCount, way);
+		}
+		return overRoots.way;
+	}
+
+	/** The way up the trunk right beside these feet, null with none. */
+	private @Nullable List<Place> upTrunk(BlockPos foot) {
 		for (Direction towards : Direction.Plane.HORIZONTAL) {
 			if (!log(foot.relative(towards)) || !log(foot.above().relative(towards))) {
 				// A stump or a fallen log is no trunk.
@@ -1139,10 +1184,9 @@ final class TreeClimb {
 		return near(feet(), true);
 	}
 
-	/** Whether something carries it in this block, so that it need not hold on. */
+	/** Whether something carries it in this block, so that it need not hold on; on a carpet its feet are in the carpet's own. */
 	boolean floor(BlockPos feet) {
-		BlockPos under = feet.below();
-		return !leaves(feet) && !state(under).getCollisionShape(level(), under).isEmpty();
+		return !leaves(feet) && !flat(feet.below());
 	}
 
 	/**
@@ -1233,16 +1277,21 @@ final class TreeClimb {
 		}
 	}
 
-	/** Whether its body has room with its feet in this block; leaves give way. */
+	/** Whether its body has room with its feet in this block; leaves give way, and moss it steps on. */
 	private boolean fits(BlockPos feet) {
 		for (int y = 0; y < Math.ceil(mob.getBbHeight()); y++) {
 			BlockPos pos = feet.above(y);
-			BlockState state = state(pos);
-			if (!state.is(BlockTags.LEAVES) && !state.getCollisionShape(level(), pos).isEmpty()) {
+			if (!leaves(pos) && !(y == 0 ? flat(pos) : state(pos).getCollisionShape(level(), pos).isEmpty())) {
 				return false;
 			}
 		}
 		return true;
+	}
+
+	/** Whether nothing in this block stands higher than a carpet. */
+	private boolean flat(BlockPos pos) {
+		VoxelShape shape = state(pos).getCollisionShape(level(), pos);
+		return shape.isEmpty() || shape.max(Direction.Axis.Y) <= CARPET;
 	}
 
 	/** The side of these feet a log is on, null with none. */
@@ -1272,7 +1321,11 @@ final class TreeClimb {
 	}
 
 	private static boolean carries(BlockState state) {
-		return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
+		return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(ROOTS);
+	}
+
+	private boolean roots(BlockPos pos) {
+		return state(pos).is(ROOTS);
 	}
 
 	private boolean log(BlockPos pos) {

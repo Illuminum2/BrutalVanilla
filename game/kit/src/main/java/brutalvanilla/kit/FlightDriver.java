@@ -987,6 +987,7 @@ public final class FlightDriver implements AnimalRoutine {
 		// A little up, over the carpet or slab edge it may stand on.
 		AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(to.add(0, 0.1, 0));
 		return mob.level().noCollision(mob, body) && !mob.level().noCollision(mob, body.move(0, -0.5, 0))
+				&& !Harm.at(mob, body)
 				&& mob.level().getEntitiesOfClass(LivingEntity.class, body.inflate(ELBOW, 0, ELBOW).expandTowards(0, CLEAR, 0), o -> o != mob
 						&& o.isAlive() && !o.isSpectator() && (!o.isNoGravity() || o.getId() < mob.getId())).isEmpty();
 	}

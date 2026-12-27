@@ -9,11 +9,13 @@ import brutalvanilla.lab.gen.CattlePlan;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntFunction;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -113,6 +115,59 @@ public final class WanderGameTest {
 		routine.drives(hunger, 0, false);
 		helper.onEachTick(() -> routine.tick(LabAnimal.DAY));
 		return cow;
+	}
+
+	/** Sand where there is any, else sandstone too. */
+	private static final class SandFirst implements GroundSite {
+		@Override
+		public boolean walkable(Level level, BlockPos feet) {
+			return level.getBlockState(feet.below()).is(Blocks.SAND);
+		}
+
+		@Override
+		public boolean carries(Level level, BlockPos from, BlockPos feet) {
+			return walkable(level, feet) || level.getBlockState(feet.below()).is(Blocks.SANDSTONE);
+		}
+	}
+
+	/** On a wide floor of what only carries them, three cows stroll all the same. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void cattleStrollWhereNoNaturalGroundIsNear(GameTestHelper helper) {
+		floor(helper, x -> Blocks.SANDSTONE);
+		List<Vec3> starts = Stream.of(6.5, 12.5, 18.5).map(z -> new Vec3(12.5, FLOOR_Y + 1, z)).toList();
+		List<Grazer> cows = starts.stream().map(at -> cow(helper, new SandFirst(), at, (long) at.z, 0)).toList();
+		var went = new HashSet<Grazer>();
+		helper.succeedWhen(() -> {
+			for (int i = 0; i < cows.size(); i++) {
+				if (cows.get(i).position().distanceTo(helper.absoluteVec(starts.get(i))) > 3) {
+					went.add(cows.get(i));
+				}
+			}
+			helper.assertTrue(went.size() == cows.size(), went.size() + " of " + cows.size() + " strolled");
+		});
+	}
+
+	/** Half sand and half sandstone: three cows on the sand keep to it. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void cattleKeepToNaturalGround(GameTestHelper helper) {
+		floor(helper, x -> x < 14 ? Blocks.SAND : Blocks.SANDSTONE);
+		List<Grazer> cows = Stream.of(6.5, 12.5, 18.5)
+				.map(z -> cow(helper, new SandFirst(), new Vec3(8.5, FLOOR_Y + 1, z), z.longValue(), 0)).toList();
+		int[] off = {0};
+		helper.onEachTick(() -> off[0] += (int) cows.stream()
+				.filter(cow -> helper.getLevel().getBlockState(cow.blockPosition().below()).is(Blocks.SANDSTONE)).count());
+		helper.runAfterDelay(2300, () -> {
+			helper.assertTrue(off[0] < 2300 * cows.size() / 10, off[0] + " ticks off the sand");
+			helper.succeed();
+		});
+	}
+
+	private static void floor(GameTestHelper helper, IntFunction<Block> ground) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, FLOOR_Y, z, ground.apply(x));
+			}
+		}
 	}
 
 	/** On a hillside of sand, a block up every three, three cows get both above and below where they started. */

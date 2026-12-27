@@ -1259,7 +1259,7 @@ public final class WaterHuntDriver {
 			return;
 		}
 		if (!mob.isInWater()) {
-			if (to != null && blocksPerSecond > 0 && mob.thinks()) {
+			if (to != null && blocksPerSecond > 0 && mob.thinks() && StraightWay.safe(mob, to)) {
 				mob.move(to, plan.landSpeed() > 0 ? plan.landSpeed() : blocksPerSecond);
 			}
 			return;

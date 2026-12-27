@@ -27,6 +27,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -728,7 +729,11 @@ public final class AirEscape {
 		boolean wood = below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS);
 		boolean fits = tree ? wood || roost(feet)
 				: !wood && below.isFaceSturdy(level, feet.below(), Direction.UP);
-		return fits ? Vec3.atBottomCenterOf(feet) : null;
+		return fits && !harms(feet) ? Vec3.atBottomCenterOf(feet) : null;
+	}
+
+	private boolean harms(BlockPos feet) {
+		return Harm.at(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(feet)));
 	}
 
 	/** The highest bough or tier of leaves under the top of this column's crown that it fits on; null with none. */
@@ -757,8 +762,7 @@ public final class AirEscape {
 		for (int y = mob.getBlockY() + UNDER_UP; y >= mob.getBlockY() - UNDER_DOWN; y--) {
 			feet.setY(y);
 			if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() && level.getFluidState(feet).isEmpty()
-					&& level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(),
-							Direction.UP)) {
+					&& level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP) && !harms(feet)) {
 				return Vec3.atBottomCenterOf(feet);
 			}
 		}
@@ -891,7 +895,8 @@ public final class AirEscape {
 		int steps = (int) Math.ceil(a.distanceTo(b) * 2);
 		for (int i = 0; i <= steps; i++) {
 			Vec3 at = a.lerp(b, steps == 0 ? 0 : (double) i / steps).subtract(mob.position());
-			if (!mob.level().noCollision(mob, mob.getBoundingBox().move(at.x, at.y + 0.1, at.z))) {
+			AABB body = mob.getBoundingBox().move(at.x, at.y + 0.1, at.z);
+			if (!mob.level().noCollision(mob, body) || Harm.kills(mob, body)) {
 				return false;
 			}
 		}

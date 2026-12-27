@@ -53,7 +53,7 @@ final class MealPlace {
 		if (mob.thinks() || !mob.isMoving()) {
 			double round = Math.max(away, stands + mob.bodyLength() / 2 + BEHIND);
 			Vec3 to = at(food, side + Mth.clamp(Mth.wrapDegrees(free - side), -ARC, ARC), round);
-			if (!open(to)) {
+			if (!open(to) || !StraightWay.safe(mob, to)) {
 				left = 0;
 				return false;
 			}

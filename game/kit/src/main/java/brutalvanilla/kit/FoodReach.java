@@ -9,6 +9,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -116,11 +117,12 @@ final class FoodReach {
 	/** Whether it has dry ground and room there. */
 	private boolean standable(Vec3 stand) {
 		Level level = mob.level();
+		AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(stand).deflate(ROOM / 2);
 		BlockPos feet = BlockPos.containing(stand);
 		BlockState at = level.getBlockState(feet);
 		return at.getFluidState().isEmpty() && at.getCollisionShape(level, feet).isEmpty()
 				&& !level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty()
-				&& level.noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(stand).deflate(ROOM / 2));
+				&& level.noCollision(mob, body) && !Harm.kills(mob, body);
 	}
 
 	/** Whether nothing solid is between its mouth and that block. */
