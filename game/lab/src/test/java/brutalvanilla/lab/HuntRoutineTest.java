@@ -107,6 +107,18 @@ class HuntRoutineTest {
 		assertTrue(choose(LYNX, 0.9, mate, prey(2, profile("elk", 61, 1, "hoofed"), 9)).reason().contains("elk"));
 	}
 
+	/** At a tenth of the mass a tenth of the diet's limits count, and never prey heavier than the young one itself. */
+	@Test
+	void aYoungOneHuntsWhatFitsItsOwnWeight() {
+		HuntRoutine cub = LYNX.weighs(20).forYoung(2);
+		assertNull(cub.refuses(prey(1, profile("vole", 0.9, 1, "rodent"), 5)));
+		assertNull(cub.refuses(prey(1, profile("leveret", 2, 1, "rodent"), 5)));
+		assertNotNull(cub.refuses(prey(1, profile("hen", 2.1, 1, "bird"), 5)));
+		assertNotNull(cub.refuses(prey(1, HARE, 5)));
+		assertNotNull(cub.refuses(prey(1, DEER, 5)));
+		assertNull(LYNX.weighs(20).refuses(prey(1, DEER, 5)));
+	}
+
 	@Test
 	void aPursuerNeedsTheSpeedAndMoreForPreyWithARefuge() {
 		var burrower = new Profile("marmot", "burrower", 5, Set.of("rodent"), Set.of(), 5.6F, Set.of("burrow"));

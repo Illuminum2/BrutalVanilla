@@ -261,6 +261,11 @@ public final class HuntDriver {
 		return Math.round(clip.loopEnd() * SECOND) + LEAP_FROM;
 	}
 
+	/** Its hunt in the form it has now, which a young one grows out of. */
+	private HuntRoutine own() {
+		return routine.of(mob);
+	}
+
 	/** Whether its diet allows this animal as prey where it is ({@code i_can_take_it}, style/signals.toml). */
 	boolean takes(LivingEntity other) {
 		Prey seen = sense(other);
@@ -269,7 +274,7 @@ public final class HuntDriver {
 
 	/** Why its diet does not allow it, null if it does. One that climbs keeps to its prey as that goes up a tree. */
 	private @Nullable String refuses(LivingEntity other, Prey seen) {
-		return routine.refuses(other == prey && follows(seen)
+		return own().refuses(other == prey && follows(seen)
 				? new Prey(seen.id(), seen.profile(), GroundSite.GROUND, seen.distance()) : seen);
 	}
 
@@ -531,7 +536,11 @@ public final class HuntDriver {
 			return;
 		}
 		avoid.values().removeIf(until -> until <= mob.tickCount);
-		Hunt hunt = routine.hunt();
+		HuntRoutine own = own();
+		Hunt hunt = own.hunt();
+		if (mob.isYoung() && hunger > hunt.hungerAbove() && comeToKill()) {
+			return;
+		}
 		List<Prey> sensed = new ArrayList<>();
 		// Looking costs a pass over the animals near: not while it is not hungry.
 		if (hunger > hunt.hungerAbove()) {
@@ -541,13 +550,13 @@ public final class HuntDriver {
 				Prey seen = avoid.containsKey(other.getId()) || !mob.canAttack(other) || wouldEnd(other) ? null : sense(other);
 				// Its line of sight last, as it reads every block on its way: of those it refuses only the nearest is named,
 				// and none of its own species.
-				if (seen != null && (routine.refuses(seen) == null || sensed.isEmpty() && other.getType() != mob.getType())
+				if (seen != null && (own.refuses(seen) == null || sensed.isEmpty() && other.getType() != mob.getType())
 						&& mob.hasLineOfSight(other)) {
 					sensed.add(seen);
 				}
 			}
 		}
-		var decision = GroupHunt.choose(routine.of(mob), new Now(hunger, member(), sensed), mates());
+		var decision = GroupHunt.choose(own, new Now(hunger, member(), sensed), mates());
 		reason = decision.reason();
 		if (decision.prey() == null) {
 			returnToKill(hunger);
@@ -947,7 +956,7 @@ public final class HuntDriver {
 	boolean preyWithin(double blocks) {
 		return near(LivingEntity.class, blocks).stream().anyMatch(other -> {
 			Prey seen = mob.canAttack(other) ? sense(other) : null;
-			return seen != null && routine.refuses(seen) == null && mob.hasLineOfSight(other);
+			return seen != null && own().refuses(seen) == null && mob.hasLineOfSight(other);
 		});
 	}
 
@@ -1150,6 +1159,19 @@ public final class HuntDriver {
 			decided = true;
 			reason = "hungry again, going back to its kill";
 		}
+	}
+
+	/** A young one to what another of its kind has killed, to eat with it; false with no such kill in sight. */
+	private boolean comeToKill() {
+		Entity lies = body.shares(routine.hunt().within(), c -> !avoid.containsKey(c.getId()) && mob.hasLineOfSight(c));
+		if (lies == null) {
+			return false;
+		}
+		avoid.put(lies.getId(), mob.tickCount + AVOID);
+		kill = at(lies);
+		newKill(true);
+		reason = "comes to eat with its kind";
+		return true;
 	}
 
 	// --- Carrying it -----------------------------------------------------------------------------------------

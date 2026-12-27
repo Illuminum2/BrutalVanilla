@@ -30,6 +30,18 @@ has a use for it (`RutRoutineGameTest.hindsTakeNoPartInTheRut`). The lab gives a
 animal the main form or the one it is summoned with; a game with sexes picks the
 form by `AnimalSpecies.grownForm(female)`.
 
+## Young hunters
+
+A young hunter hunts by its plan's own diet with the limits of its weight (`HuntRoutine.forYoung`): both limits of each
+`[[diet]]` shrink by its mass over the grown one's, and it takes nothing heavier than itself. So a wolf pup or a lion cub
+leaves deer and zebra, joins no hunt of its group on them, and still catches a marmot, with or without parents. It holds on
+the ground, in the water and for a stoop from the air.
+
+It lives off its group's kills: hungry enough to hunt, it first goes to a carcass in sight, no farther than its hunt looks
+for prey, that another of its species has killed and keeps (`Remains.shares`), and eats there with it. One it did not
+reach it tries again after half a minute. This is for hunters on the ground; in the water only a plan with `comes`
+[shares a kill](carrion-and-fishing.md), and young fliers share none. `YoungHunterGameTest` runs a wolf pup and a lion cub.
+
 ## Young that only swim
 
 Young whose plan names a `stay_in` (the tadpole) swim until they are grown

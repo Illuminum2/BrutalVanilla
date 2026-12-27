@@ -376,7 +376,7 @@ public final class StoopDriver {
 		boolean alive = target.isAlive() && !target.isRemoved() && mob.level().hasChunkAt(target.blockPosition());
 		Prey seen = alive ? sense(target) : null;
 		// Prey that flutters up for a moment is followed, as in a chase on the ground.
-		String refused = seen == null || seen.zone().equals(HuntDriver.AIR) ? null : routine.refuses(seen);
+		String refused = seen == null || seen.zone().equals(HuntDriver.AIR) ? null : routine.of(mob).refuses(seen);
 		return phase == Phase.DIVE ? dive(target, seen != null, refused) : above(target, seen != null, refused);
 	}
 
@@ -513,7 +513,7 @@ public final class StoopDriver {
 
 	private boolean takes(LivingEntity other) {
 		Prey seen = other == prey ? null : sense(other);
-		return other == prey || seen != null && routine.refuses(seen) == null;
+		return other == prey || seen != null && routine.of(mob).refuses(seen) == null;
 	}
 
 	private void strike(LivingEntity target) {
