@@ -18,6 +18,8 @@ final class AirSpace {
 	static final double NEAR = 3;
 	/** Blocks it stays short of the chunks whose animals stand still. */
 	static final double SHORT_OF = 4;
+	/** Blocks across to the open sky that count as a way out (estimate). */
+	private static final double OUT = 16;
 	/** Blocks down it looks for the ground under a roof. */
 	private static final double DOWN = 32;
 
@@ -67,7 +69,12 @@ final class AirSpace {
 
 	/** Whether it is under a roof or a crown, where the ground's height says nothing. */
 	boolean covered() {
-		return height(mob.getX(), mob.getZ()) > mob.getEyeY();
+		return covered(mob.getX(), mob.getZ());
+	}
+
+	/** Whether a column has something in it that is higher than it is itself. */
+	boolean covered(double x, double z) {
+		return height(x, z) > mob.getEyeY();
 	}
 
 	/** Whether something over a goal keeps it from being reached from above. */
@@ -128,24 +135,42 @@ final class AirSpace {
 		return top;
 	}
 
-	/** A free place on dry ground short of the ticking edge, as near to a heading as there is one; null with none. */
-	@Nullable Vec3 groundAhead(double heading) {
-		double below = below(), way = Math.clamp(4 * below, 6, 24);
-		boolean covered = covered();
+	/** Blocks ahead that it comes down at from its height on a glide. */
+	double landsAhead() {
+		return Math.clamp(4 * below(), 6, 24);
+	}
+
+	/**
+	 * Where it could stand on dry ground in a column, null if it could not.
+	 *
+	 * @param under on the first ground below its height, not on the column's top
+	 */
+	@Nullable Vec3 groundAt(double x, double z, boolean under) {
+		BlockPos ground = under ? floor(x, z) : BlockPos.containing(x, height(x, z) - 0.5, z);
+		Vec3 spot = Vec3.atBottomCenterOf(ground).add(0, mob.level().getBlockState(ground)
+				.getCollisionShape(mob.level(), ground).max(Direction.Axis.Y), 0);
+		return mob.level().getFluidState(ground).isEmpty() && Double.isFinite(spot.y)
+				&& mob.level().noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(spot.add(0, 0.1, 0)))
+						? spot : null;
+	}
+
+	/**
+	 * Whether a way as wide as its wings leads out under the open sky from here, on some heading, at a slope it climbs.
+	 *
+	 * @param slope blocks up per block across
+	 */
+	boolean leadsOut(double slope, double span) {
 		for (int i = 0; i < 8; i++) {
-			double turned = heading + turn(i);
-			double x = mob.getX() - Math.sin(turned) * way, z = mob.getZ() + Math.cos(turned) * way;
-			BlockPos ground = covered ? floor(x, z) : BlockPos.containing(x, height(x, z) - 0.5, z);
-			Vec3 spot = Vec3.atBottomCenterOf(ground).add(0, mob.level().getBlockState(ground)
-					.getCollisionShape(mob.level(), ground).max(Direction.Axis.Y), 0);
-			// Not at the foot of a cliff: it would come down in what lies before that.
-			boolean deep = mob.getY() - spot.y > below + way;
-			if (!deep && reaches(x, z) && mob.level().getFluidState(ground).isEmpty() && Double.isFinite(spot.y)
-					&& mob.level().noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(spot.add(0, 0.1, 0)))) {
-				return spot;
+			double heading = i * Math.PI / 4, ahead = Math.cos(heading), aside = Math.sin(heading);
+			Vec3 way = new Vec3(-aside * OUT, slope * OUT, ahead * OUT);
+			Vec3 to = mob.position().add(way);
+			Vec3 wing = new Vec3(ahead * span / 2, 0, aside * span / 2);
+			if (height(to.x, to.z) <= to.y && seen(mob.position().add(wing), to.add(wing))
+					&& seen(mob.position().subtract(wing), to.subtract(wing))) {
+				return true;
 			}
 		}
-		return null;
+		return false;
 	}
 
 	/** The first block under its height in a column: what it lands on under a roof. */

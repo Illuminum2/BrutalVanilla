@@ -104,6 +104,8 @@ public final class FlightThreats {
 
 	public enum Response { ALERT, GUARD, FLEE }
 
+	/** Blocks from a threat below which it takes to its wings even with no room for a flight (estimate). */
+	private static final double ON_IT = 3;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** Blocks over the ground it flees at, at least, and how far ahead it aims. shortcut: provisional lab numbers. */
@@ -125,8 +127,8 @@ public final class FlightThreats {
 	/** The signal it heard since its last think that starts its alert, null without one. */
 	private @Nullable String heard;
 	private boolean flying, descending;
-	/** Where it comes down after its flight. */
-	private @Nullable Vec3 landing;
+	/** It has no room to take off and what it would flee is not on it yet: it gets away on its feet. */
+	private boolean onFoot;
 	/** Its display ran its hold: not again while the threat stays that near, as on the ground. */
 	private boolean guarded;
 	private int guardLeft;
@@ -153,6 +155,11 @@ public final class FlightThreats {
 		return mob.isNoGravity() || mob.wings().flying();
 	}
 
+	/** What it is to walk away from, null with nothing. */
+	@Nullable Vec3 walksFrom() {
+		return onFoot && threat != null && threat.isAlive() ? threat.position() : null;
+	}
+
 	String behaviour() {
 		return switch (response) {
 			case FLEE -> plan.flee.name;
@@ -177,7 +184,7 @@ public final class FlightThreats {
 		threat = null;
 		wokenBy = null;
 		heard = null;
-		flying = descending = guarded = false;
+		flying = descending = guarded = onFoot = false;
 		mob.earTarget(null);
 	}
 
@@ -258,7 +265,9 @@ public final class FlightThreats {
 				: plan.respond(distance, heavier, sinceSensed, hurt, alerted);
 		boolean usedTo = plan.alert != null
 				&& vigil.over(distance, signal != null, sinceSensed, mob.tickCount, plan.alert.goneTicks());
-		if (usedTo && next == Response.ALERT) {
+		onFoot = next == Response.FLEE && !aloft() && hurt >= plan.flee.hurtTicks && distance > ON_IT
+				&& mob.wings().isHemmedIn();
+		if (onFoot || usedTo && next == Response.ALERT) {
 			next = null;
 		}
 		if (next == null && response != null) {
@@ -373,7 +382,7 @@ public final class FlightThreats {
 					mob.getBlockZ()) + LIFT);
 			mob.wings().takeOff();
 		}
-		if (!descending && (++ran >= limit || threat == null || !threat.isAlive()
+		if (!descending && (++ran >= limit || threat == null || !threat.isAlive() || mob.wings().isHemmedIn()
 				// Across the ground: it comes down again, so height gets it nowhere.
 				|| Math.hypot(mob.getX() - threat.getX(), mob.getZ() - threat.getZ()) >= goal)) {
 			if (!plan.flee.lands || FlightDriver.overWater(mob)) {
@@ -381,10 +390,12 @@ public final class FlightThreats {
 				return;
 			}
 			descending = true;
-			landing = null;
 		}
 		if (descending) {
-			comeDown();
+			Vec3 danger = threat == null || !threat.isAlive() ? null : threat.position();
+			if (mob.wings().comeDown(plan.flee.fly, Wings.CALM, danger)) {
+				finish();
+			}
 			return;
 		}
 		if (threat.distanceToSqr(mob.getX(), threat.getY(), mob.getZ()) > 1.0E-4) {
@@ -392,23 +403,6 @@ public final class FlightThreats {
 		}
 		mob.wings().toward(new Vec3(mob.getX() + away.x * FAR, climbTo, mob.getZ() + away.z * FAR), plan.flee.fly,
 				Wings.HARD);
-	}
-
-	/** Down to the ground ahead; over water or trees it flies on until there is some. */
-	private void comeDown() {
-		if (landing == null) {
-			landing = mob.wings().groundAhead();
-		}
-		if (landing == null) {
-			mob.wings().coast();
-			return;
-		}
-		switch (mob.wings().land(landing, plan.flee.fly, Wings.CALM)) {
-			case LANDED -> finish();
-			case BLOCKED -> landing = null;
-			case FLYING -> {
-			}
-		}
 	}
 
 	private Vec3 facing() {

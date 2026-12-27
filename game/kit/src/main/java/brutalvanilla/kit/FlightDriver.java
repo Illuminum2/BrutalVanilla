@@ -468,6 +468,34 @@ public final class FlightDriver implements AnimalRoutine {
 	}
 
 	/**
+	 * On its feet to where there is room to take off: away from what threatens it, else from where it came
+	 * down.
+	 */
+	private void walksOut() {
+		if (mob.getNavigation().isDone()) {
+			Vec3 from = walksFrom() == null ? mob.wings().hemmedInAt() : walksFrom();
+			Vec3 to = DefaultRandomPos.getPosAway(mob, 16, 4, from);
+			if (to == null) {
+				to = DefaultRandomPos.getPos(mob, 16, 4);
+			}
+			mob.stopMove();
+			if (to != null) {
+				mob.getNavigation().moveTo(to.x, to.y, to.z, mob.speedModifier(walk));
+			}
+		}
+		landing = null;
+		current = null;
+		behaviour = null;
+		leavePerch();
+		reason = "no room to take off here: on foot to where there is";
+	}
+
+	/** What it is to walk away from, null with nothing. */
+	private @Nullable Vec3 walksFrom() {
+		return threats == null ? null : threats.walksFrom();
+	}
+
+	/**
 	 * One tick of the routine.
 	 *
 	 * @param dayTime the time of day in ticks, as the dimension's clock gives it; its {@link GroundTime#phase} opens or
@@ -536,6 +564,12 @@ public final class FlightDriver implements AnimalRoutine {
 			watch.tick(!glance.on() && mob.action() == null);
 		}
 		if (aloft()) {
+			if (mob.wings().isHemmedIn()) {
+				chooseAfresh();
+				reason = "hemmed in: coming down";
+				mob.wings().comeDown(fly.speed, Wings.CALM, null);
+				return;
+			}
 			flyOn();
 		}
 		if (current == Choice.FEED || current == Choice.REST) {
@@ -573,7 +607,12 @@ public final class FlightDriver implements AnimalRoutine {
 		if (food != null && (decision.choice() == Choice.GO_TO_FOOD || decision.choice() == Choice.FEED)) {
 			take(food);
 		}
-		if (stoop != null && stoop.kill() == null && routine.mayHunt(now) && stoop.look(hunger)) {
+		if (!aloft() && (decision.takeOff() || walksFrom() != null) && mob.wings().isHemmedIn()) {
+			walksOut();
+			return;
+		}
+		if (stoop != null && stoop.kill() == null && routine.mayHunt(now) && (aloft() || !mob.wings().isHemmedIn())
+				&& stoop.look(hunger)) {
 			landing = null;
 			mob.stopMove();
 			current = null;
@@ -633,14 +672,16 @@ public final class FlightDriver implements AnimalRoutine {
 			}
 			if (choice == Choice.GO_TO_FOOD && !aloft() && to != null && !mob.isMoving()
 					&& to.distanceTo(mob.position()) > ARRIVED) {
+				if (mob.wings().isHemmedIn()) {
+					giveUp(to);
+					return;
+				}
 				mob.wings().takeOff();
 				aim(to);
 				reason += ": cannot walk there";
 				return;
 			}
-			// While its ledge is out of reach it comes down where it first meant to: what lies below moves along with it.
-			boolean staysWithIt = choice == Choice.FLY_TO_LEDGE && avoided(ledge());
-			if (landing != null && to != null && !staysWithIt && to.distanceTo(landing) > ARRIVED) {
+			if (to != null && (landing == null || to.distanceTo(landing) > ARRIVED)) {
 				// Its carcass is gone and another is the nearest, or it may try its ledge again: there instead.
 				aim(to);
 				reason += choice == Choice.GO_TO_FOOD ? ": to the nearest carcass" : ": trying its "
@@ -693,14 +734,13 @@ public final class FlightDriver implements AnimalRoutine {
 			}
 			case FLY_TO_LEDGE, GO_TO_FOOD, WATCH -> {
 				Vec3 to = target(choice);
-				if (to == null) {
+				if (to != null) {
+					aim(to);
+				} else if (choice == Choice.FLY_TO_LEDGE) {
+					reason += ": its " + routine.flyTo().to() + " is out of reach for now, coming down here";
+				} else {
 					current = null;
 					behaviour = null;
-				} else {
-					aim(to);
-					if (choice == Choice.FLY_TO_LEDGE && avoided(ledge())) {
-						reason += ": its " + routine.flyTo().to() + " is out of reach for now, coming down here";
-					}
 				}
 			}
 			case FOLLOW -> {
@@ -938,8 +978,8 @@ public final class FlightDriver implements AnimalRoutine {
 	}
 
 	/**
-	 * Where a {@code fly_to} or a feed's flight or walk ends now: its ledge, or the ground straight below it while it
-	 * avoids the ledge, or the nearest carcass at the last think.
+	 * Where a {@code fly_to} or a feed's flight or walk ends now: its ledge, or the nearest carcass at the last think; null
+	 * while it avoids the ledge and comes down wherever it can.
 	 */
 	private @Nullable Vec3 target(Choice choice) {
 		if (choice == Choice.GO_TO_FOOD) {
@@ -952,14 +992,7 @@ public final class FlightDriver implements AnimalRoutine {
 		if (choice == Choice.WATCH) {
 			return watch.place();
 		}
-		if (choice != Choice.FLY_TO_LEDGE) {
-			return null;
-		}
-		if (!avoided(ledge())) {
-			return ledge();
-		}
-		return new Vec3(mob.getX(), mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, mob.getBlockX(),
-				mob.getBlockZ()), mob.getZ());
+		return choice == Choice.FLY_TO_LEDGE && !avoided(ledge()) ? ledge() : null;
 	}
 
 	/** On the carcass, or with another there on the nearest free block round it, still at it; null with none free. */
@@ -1098,6 +1131,10 @@ public final class FlightDriver implements AnimalRoutine {
 			if (!follow.fly()) {
 				reason = follow.reason();
 				chooseAfresh();
+			}
+		} else if (current == Choice.FLY_TO_LEDGE) {
+			if (wings.comeDown(fly.speed, Wings.CALM, null)) {
+				landed();
 			}
 		} else {
 			wings.coast();
