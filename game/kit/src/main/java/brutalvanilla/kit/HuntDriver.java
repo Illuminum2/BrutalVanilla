@@ -817,7 +817,7 @@ public final class HuntDriver {
 			face(target.position());
 			Grab.Step on = grab(target).step(ticks, runs(), mob.reach(target));
 			Vec3 step = new Vec3(on.x(), 0, on.z());
-			if (way.landsAfter(step, mob.getY())) {
+			if (way.landsAfter(step, mob.getY()) && mob.restsAfter(step)) {
 				mob.move(MoverType.SELF, step);
 			}
 		}
@@ -848,7 +848,7 @@ public final class HuntDriver {
 				leapY = mob.getY();
 				leapsUpOrDown = Math.abs(target.getY() - leapY) > mob.maxUpStep();
 			}
-			step = way.landsAfter(step, leapY) ? step : Vec3.ZERO;
+			step = way.landsAfter(step, leapY) && (leapsUpOrDown || mob.restsAfter(step)) ? step : Vec3.ZERO;
 			mob.move(MoverType.SELF, leapsUpOrDown ? bowed(target, step, (leapTicks + 1.0 - from) / (to - from)) : step);
 		} else if (leapTicks == to) {
 			// Down: one hit if it landed on prey it may still take, then the bite or the chase at once.

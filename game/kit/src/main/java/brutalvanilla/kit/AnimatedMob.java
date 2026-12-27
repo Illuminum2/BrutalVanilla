@@ -490,6 +490,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 				mover(position(), getDeltaMovement().add(x, 0, z), 0)));
 	}
 
+	/** Whether it comes to rest unhurt after this step, with the pace it has besides. */
+	final boolean restsAfter(Vec3 step) {
+		return !mindsFalls() || Downhill.rests(WorldTerrain.of((ServerLevel) level()),
+				mover(position().add(step), getDeltaMovement(), 0));
+	}
+
 	/** Whether it is on its way through the air to that place. */
 	final boolean landsAt(Vec3 at) {
 		return wings != null && wings.landsAt(at);

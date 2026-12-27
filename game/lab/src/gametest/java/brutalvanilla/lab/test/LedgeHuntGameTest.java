@@ -2,6 +2,7 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -18,6 +19,8 @@ public final class LedgeHuntGameTest {
 	/** The first block past the ledge, from which the way round leads down along one side. */
 	private static final int EDGE = 7;
 	private static final int WAY_WIDTH = 3;
+	/** How high the rim is over the pad, too deep to fall from. */
+	private static final int RIM = 20;
 
 	@GameTest(structure = PAD, maxTicks = 40 * SECOND, padding = 40, skyAccess = true)
 	public void staysUpOnSixBlocks(GameTestHelper helper) {
@@ -49,6 +52,44 @@ public final class LedgeHuntGameTest {
 		helper.onEachTick(() -> assertUnhurt(helper, wolf));
 		helper.succeedWhen(() -> helper.assertTrue(prey.getHealth() < prey.getMaxHealth(),
 				"not at its prey but at " + helper.relativeVec(wolf.position()) + ": " + wolf.reason()));
+	}
+
+	/**
+	 * Its prey runs over a rim onto a ledge one block wide, and it strikes at it on the run, each from another distance, as
+	 * where it is in its run when it strikes hangs on that.
+	 */
+	@GameTest(structure = PAD, maxTicks = 20 * SECOND, padding = 40, skyAccess = true)
+	public void aStrikeOnTheRunEndsOnTheLedge(GameTestHelper helper) {
+		for (int x = -9; x <= EDGE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				for (int y = 1; y <= (x < EDGE ? RIM : RIM - 2); y++) {
+					helper.setBlock(x, y, z, Blocks.STONE);
+				}
+			}
+		}
+		List<Grazer> prey = new ArrayList<>(), wolves = new ArrayList<>();
+		for (int i = 0; i < 5; i++) {
+			double z = 2.5 + 5 * i;
+			Grazer runs = helper.spawnWithNoFreeWill(Species.DOMESTIC_SHEEP, new Vec3(1, RIM + 1, z));
+			runs.manual();
+			prey.add(runs);
+			Grazer wolf = helper.spawnWithNoFreeWill(Species.GREY_WOLF, new Vec3(-2 - 1.3 * i, RIM + 1, z));
+			wolf.automatic("morning");
+			wolf.drives(0.9, 0, false);
+			wolves.add(wolf);
+			helper.onEachTick(() -> {
+				if (runs.isAlive()) {
+					double x = Math.min(1 + 0.2 * runs.tickCount, EDGE + 0.5);
+					runs.setPos(helper.absoluteVec(new Vec3(x, x < EDGE ? RIM + 1 : RIM - 1, z)));
+				}
+			});
+		}
+		helper.onEachTick(() -> wolves.forEach(wolf -> assertUnhurt(helper, wolf)));
+		helper.runAfterDelay(15 * SECOND, () -> {
+			helper.assertTrue(prey.stream().anyMatch(runs -> runs.getHealth() < runs.getMaxHealth()),
+					"none struck: " + wolves.stream().map(Grazer::reason).toList());
+			helper.succeed();
+		});
 	}
 
 	/** Three of them, along the ledge: each hunts, gives the prey up and is still up there, unhurt. */
