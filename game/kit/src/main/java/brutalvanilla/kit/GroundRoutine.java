@@ -1350,8 +1350,13 @@ public final class GroundRoutine implements AnimalRoutine {
 				return;
 			}
 		}
-		// Its next walk leads to something else.
-		movingOff = false;
+		if (movingOff) {
+			movingOff = false;
+			if (crowded(plan.threats())) {
+				// Not far enough yet, as last seen: it looks again before it lowers its head and sees nothing more.
+				return;
+			}
+		}
 		if (yielded != null) {
 			Path off = yielded.isAlive() && mob.distanceTo(yielded) <= WARNING_RANGE ? outOfTheWay(yielded) : null;
 			if (off != null && walksOff(off)) {
