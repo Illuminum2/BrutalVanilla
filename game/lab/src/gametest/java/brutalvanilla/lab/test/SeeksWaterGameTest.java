@@ -20,6 +20,9 @@ public final class SeeksWaterGameTest {
 	/** The pool lies in one corner of the walled pad. */
 	private static final int POOL_FROM = 1, POOL_TO = 5;
 	private static final Vec3 POOL = new Vec3(3.5, GROUND - 0.5, 3.5);
+	/** A field with that pool at its west end, a wall across it out of sight of the pool, and a river at its east end. */
+	private static final String FIELD = "brutalvanilla-lab-test:hunt_arena";
+	private static final int FIELD_LONG = 64, FIELD_WIDE = 40, WALL = 24, RIVER = 58;
 	private static final Vec3 FAR = new Vec3(21.5, GROUND + 1, 21.5);
 
 	@GameTest(structure = PAD, maxTicks = 180 * SECOND, padding = 32)
@@ -48,6 +51,55 @@ public final class SeeksWaterGameTest {
 			mob.snapTo(far.x, far.y, far.z);
 			returns(helper, mob);
 		});
+	}
+
+	@GameTest(structure = FIELD, maxTicks = 900 * SECOND, padding = 24)
+	public void aWalrusCutOffInTheNorthFindsOtherWater(GameTestHelper helper) {
+		cutOff(helper, Species.WALRUS, 8);
+	}
+
+	@GameTest(structure = FIELD, maxTicks = 900 * SECOND, padding = 24)
+	public void aWalrusCutOffInTheMiddleFindsOtherWater(GameTestHelper helper) {
+		cutOff(helper, Species.WALRUS, 20);
+	}
+
+	@GameTest(structure = FIELD, maxTicks = 900 * SECOND, padding = 24)
+	public void aWalrusCutOffInTheSouthFindsOtherWater(GameTestHelper helper) {
+		cutOff(helper, Species.WALRUS, 32);
+	}
+
+	@GameTest(structure = FIELD, maxTicks = 900 * SECOND, padding = 24)
+	public void anOtterCutOffInTheNorthFindsOtherWater(GameTestHelper helper) {
+		cutOff(helper, Species.EURASIAN_OTTER, 8);
+	}
+
+	@GameTest(structure = FIELD, maxTicks = 900 * SECOND, padding = 24)
+	public void anOtterCutOffInTheMiddleFindsOtherWater(GameTestHelper helper) {
+		cutOff(helper, Species.EURASIAN_OTTER, 20);
+	}
+
+	@GameTest(structure = FIELD, maxTicks = 900 * SECOND, padding = 24)
+	public void anOtterCutOffInTheSouthFindsOtherWater(GameTestHelper helper) {
+		cutOff(helper, Species.EURASIAN_OTTER, 32);
+	}
+
+	/** A wall it cannot get round keeps it from the water it left: it is not to go to and fro before that for good. */
+	private static void cutOff(GameTestHelper helper, EntityType<Grazer> species, int row) {
+		for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, FIELD_LONG - 1, GROUND + 3, FIELD_WIDE - 1)) {
+			int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+			boolean stone = x == 0 || z == 0 || x == FIELD_LONG - 1 || z == FIELD_WIDE - 1 || x == WALL || y == 0;
+			boolean water = inPool(x, z) || x >= RIVER;
+			helper.setBlock(pos, stone ? Blocks.STONE : y > GROUND ? Blocks.AIR : water ? Blocks.WATER : Blocks.STONE);
+		}
+		Grazer mob = helper.spawnWithNoFreeWill(species, POOL);
+		mob.automatic("day");
+		List<String> trace = traced(helper, mob, 20 * SECOND);
+		helper.startSequence().thenIdle(3 * SECOND).thenExecute(() -> {
+			Vec3 beyond = helper.absoluteVec(new Vec3(WALL + 4, GROUND + 1, row + 0.5));
+			mob.stopMove();
+			mob.snapTo(beyond.x, beyond.y, beyond.z);
+		}).thenWaitUntil(() -> helper.assertTrue(mob.isInWater() && helper.relativeVec(mob.position()).x > RIVER - 1,
+				"not in the river: " + trace)).thenSucceed();
 	}
 
 	/** Tied up it does not look for water: each tick has the one path search of the lead that holds it there. */
@@ -105,23 +157,33 @@ public final class SeeksWaterGameTest {
 	}
 
 	private static void returns(GameTestHelper helper, Grazer mob) {
-		List<String> trace = new ArrayList<>();
-		helper.onEachTick(() -> {
-			if (mob.tickCount % (2 * SECOND) == 0) {
-				trace.add(helper.relativeVec(mob.position()) + " " + mob.behaviour() + ", " + mob.reason());
-			}
-		});
+		List<String> trace = traced(helper, mob, 2 * SECOND);
 		helper.succeedWhen(() -> {
 			Vec3 at = helper.relativeVec(mob.position());
 			helper.assertTrue(mob.isInWater() && at.x < POOL_TO + 1 && at.z < POOL_TO + 1, "not in the pool: " + trace);
 		});
 	}
 
+	/** Where it is and what it is about, noted now and then. */
+	private static List<String> traced(GameTestHelper helper, Grazer mob, int every) {
+		List<String> trace = new ArrayList<>();
+		helper.onEachTick(() -> {
+			if (mob.tickCount % every == 0) {
+				trace.add(helper.relativeVec(mob.position()) + " " + mob.behaviour() + ", " + mob.reason());
+			}
+		});
+		return trace;
+	}
+
+	private static boolean inPool(int x, int z) {
+		return x >= POOL_FROM && x <= POOL_TO && z >= POOL_FROM && z <= POOL_TO;
+	}
+
 	private static void ground(GameTestHelper helper) {
 		for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, PAD_SIZE - 1, GROUND + 3, PAD_SIZE - 1)) {
 			int x = pos.getX(), y = pos.getY(), z = pos.getZ();
 			boolean edge = x == 0 || z == 0 || x == PAD_SIZE - 1 || z == PAD_SIZE - 1;
-			boolean pool = x >= POOL_FROM && x <= POOL_TO && z >= POOL_FROM && z <= POOL_TO && y > 0;
+			boolean pool = inPool(x, z) && y > 0;
 			Block block = edge ? Blocks.STONE : y > GROUND ? Blocks.AIR : pool ? Blocks.WATER : Blocks.STONE;
 			helper.setBlock(pos, block);
 		}

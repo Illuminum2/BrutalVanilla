@@ -131,6 +131,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final int SEARCH = PlaceSearch.REACH;
 	/** Provisional: blocks it walks on with no water in reach before it looks again, less than it sees water. */
 	private static final int STRETCH = 12;
+	/** Provisional: stretches that took it no nearer to the water it left until it looks for other water. */
+	private static final int TRIES = 6;
 	/** Seconds it keeps in hand to a shore: until its next look at the hunter. */
 	private static final double HEAD_START = 0.5;
 	private final SwimRoutine routine;
@@ -187,6 +189,9 @@ public final class SwimDriver implements AnimalRoutine {
 	private @Nullable Vec3 landing;
 	/** Where it last was in its water, which it walks back to from out of reach; null once it has looked there in vain. */
 	private @Nullable Vec3 lastWater;
+	/** The nearest it got to that on its way back, and how many stretches since then took it no nearer. */
+	private double nearest;
+	private int noNearer;
 	/** Its way on while no water is in reach: which way, where its last stretch began, and how many there were. */
 	private @Nullable Vec3 heading;
 	private Vec3 stretchFrom = Vec3.ZERO;
@@ -2377,12 +2382,13 @@ public final class SwimDriver implements AnimalRoutine {
 	}
 
 	/**
-	 * On land with no water in reach, one stretch on, from where it looks again: towards the water it left, else in a
-	 * widening spiral, so that it comes by water on any side. After a stretch that took it nowhere it goes on another way.
+	 * On land with no water in reach, one stretch on, from where it looks again: towards the water it left while that gets
+	 * it nearer, else in a widening spiral, so that it comes by water on any side. After a stretch that took it nowhere it
+	 * goes on another way.
 	 */
 	private void seeksWater() {
 		Vec3 here = mob.position();
-		if (lastWater != null && horizontal(lastWater) <= Math.min(routine.range(), SEARCH)) {
+		if (lastWater != null && (horizontal(lastWater) <= Math.min(routine.range(), SEARCH) || !getsNearer(lastWater))) {
 			lastWater = null;
 		}
 		if (heading != null && stretchFrom.subtract(here).horizontalDistance() < STRETCH / 4.0) {
@@ -2408,6 +2414,18 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		current = Choice.SEEK;
 		targetUntil = mob.tickCount + (int) (2 * path.getNodeCount() / landSpeed() * SECOND) + SECOND;
+	}
+
+	/** Whether it still gets nearer to the water it left, asked before each stretch: what it finds no way round may lie between. */
+	private boolean getsNearer(Vec3 water) {
+		double left = horizontal(water);
+		if (heading == null || left < nearest - STRETCH / 4.0) {
+			nearest = left;
+			noNearer = 0;
+		} else {
+			noNearer++;
+		}
+		return noNearer < TRIES;
 	}
 
 	/** The ground it has room on at this point, or a few blocks above or below; null with none, or where nothing is loaded. */

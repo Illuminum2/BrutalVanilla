@@ -13,7 +13,8 @@ swims to its wander targets at its `profile.moves.swim` speed and keeps
 afloat at the depth its [body](#how-deep-it-floats) lies at. Out of its zones it walks
 back to the nearest water in reach (16 blocks). With none there it walks on
 12 blocks and looks again from there (`Choice.SEEK`): towards the water it
-last was in, and once that is not there either, or it never was in any (a
+last was in, and once that is not there either, six stretches took it no nearer
+(a wall it finds no way round), or it never was in any (a
 summoned or reloaded one: the place is not saved), in a widening spiral. After
 a stretch that got it nowhere it takes another way. One that rests, waits
 ashore for a hunter to leave or is on a lead stays, and so does one that does not walk on land
