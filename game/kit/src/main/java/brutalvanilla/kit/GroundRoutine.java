@@ -623,7 +623,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (response != null && threats != null) {
 			return switch (response) {
 				case ALERT -> threats.alert() != null ? threats.alert().name()
-						: threats.warn() != null ? threats.warn().action().name() : threats.defend().name();
+						: threats.warn() != null ? threats.warn().action().name()
+						: threats.defend() != null ? threats.defend().name() : "watch";
 				case WARN -> threats.warn().action().name();
 				case DEFEND -> threats.defend().name();
 				case HIDE -> threats.hide().name();

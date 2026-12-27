@@ -14,7 +14,10 @@ the climb's speed for its crown (provisional). Onto a leaf or log top one
 block higher or lower beside it, it hops, in 10 ticks (provisional) and in
 the same gait; two blocks it climbs. An animal faster on a trunk than on the
 ground, as the sloth, does not hop and climbs one block too. A trunk is a
-column of logs, two or more high, with free blocks or leaves beside it. The
+column of logs, two or more high, with free blocks or leaves beside it. One may
+stand on roots above the ground: those in the kit's block tag `climbed_roots` carry
+a climber as wood does, and it gets over them to the trunk and back to the ground by
+the shortest way. An animal too heavy for the crown takes no trunk on roots. The
 animal goes straight up beside it, through the leaves, and bends over the
 edge onto the top of the trunk or of the leaves on it. It comes down as far out from the foot
 as its body behind it is long, where there is room. Under something solid it holds on.
@@ -134,7 +137,7 @@ and 4 blocks over it holds on there. It minds every danger within 10 blocks, als
 of sight of them all, as between two hunters, it goes on up to its crown. It goes on to its crown 4 seconds after the
 danger is dead or more than 10 blocks off, or after 40, also where two take turns as the nearest. In the crown it goes
 to the far side as the danger walks round below, and through the branches to the next tree, where the crowns meet, from
-one that climbs after it. It watches as its alert does, but neither flees, warns nor defends, and rests where it stands.
+one that climbs after it. It watches as its alert does (with a flight alone in its plan, as the lynx, its behaviour is `watch`), but neither flees, warns nor defends, and rests where it stands.
 The format has no word for coming down. Provisionally it climbs down the nearest trunk when it is hungry, its rest place
 is on the ground, its season to sleep has come or its parent is far off, and up again from a threat below. One whose
 plan has no wander about the crown also comes down after a minute with nothing to do there (an estimate), so no cat

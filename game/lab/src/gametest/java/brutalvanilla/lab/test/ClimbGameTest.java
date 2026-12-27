@@ -17,12 +17,16 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.LongStream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.worldgen.features.TreeFeatures;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -38,6 +42,8 @@ public final class ClimbGameTest {
 	/** The grass, the lowest log over it and the trunk's column. */
 	private static final int GRASS = 1, FOOT = 2, TRUNK = 12;
 	private static final int LOGS = 4;
+	/** Blocks the {@link #stilts} hold a trunk above the ground. */
+	private static final int STILTS = 4;
 	/** Blocks an animal may read in one tick. */
 	private static final int MOST_READS = 2500;
 	/** The logs of a {@link #fork}. */
@@ -717,6 +723,82 @@ public final class ClimbGameTest {
 				.thenSucceed();
 	}
 
+	/** The trunk of a tall mangrove begins above its roots, as each grows them: a climber gets up over those and down again. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theSquirrelFleesUpAMangrove(GameTestHelper helper) {
+		mangrove(helper, 1);
+		fleesUpOverRoots(helper, Species.RED_SQUIRREL);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theSquirrelFleesUpAnotherMangrove(GameTestHelper helper) {
+		mangrove(helper, 2);
+		fleesUpOverRoots(helper, Species.RED_SQUIRREL);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theDomesticCatFleesUpAMangrove(GameTestHelper helper) {
+		mangrove(helper, 3);
+		fleesUpOverRoots(helper, Species.DOMESTIC_CAT);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theOcelotFleesUpAMangrove(GameTestHelper helper) {
+		mangrove(helper, 4);
+		fleesUpOverRoots(helper, Species.OCELOT);
+	}
+
+	/** The same up roots that only touch at their corners, as a stilt-rooted tree of the library has them. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theSquirrelFleesUpATreeOnStilts(GameTestHelper helper) {
+		stilts(helper);
+		fleesUpOverRoots(helper, Species.RED_SQUIRREL);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 32)
+	public void theDomesticCatFleesUpATreeOnStilts(GameTestHelper helper) {
+		stilts(helper);
+		fleesUpOverRoots(helper, Species.DOMESTIC_CAT);
+	}
+
+	private static void fleesUpOverRoots(GameTestHelper helper, EntityType<? extends LabAnimal> type) {
+		LabAnimal climber = helper.spawn(type, new Vec3(TRUNK + 8.5, FOOT, TRUNK + 0.5));
+		climber.automatic("morning");
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TRUNK + 12.0, FOOT, TRUNK + 0.5));
+		double foot = helper.absoluteVec(BESIDE).y;
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> seen.add(climber.behaviour() + ": " + climber.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!climber.behaviour().equals("climb") && !climber.isNoGravity()
+						&& climber.onGround() && climber.getY() > foot + 2, "not up its trunk: " + seen))
+				.thenExecute(() -> {
+					wolf.discard();
+					climber.automatic("morning");
+				})
+				.thenWaitUntil(() -> isDown(helper, climber, seen))
+				.thenSucceed();
+	}
+
+	/** The lynx's plan has a flight alone, no alert to name what it does up there with the wolf in sight. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void oneWithNoAlertWatchesTheWolfFromItsTree(GameTestHelper helper) {
+		tree(helper);
+		LabAnimal lynx = helper.spawn(Species.EURASIAN_LYNX, new Vec3(TRUNK + 5.5, FOOT, TRUNK + 0.5));
+		lynx.automatic("morning");
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(TRUNK + 10.5, FOOT, TRUNK + 0.5));
+		var seen = new LinkedHashSet<String>();
+		helper.onEachTick(() -> seen.add(lynx.behaviour() + ": " + lynx.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!lynx.behaviour().equals("climb") && onLeaves(helper, lynx),
+						"is not in the crown: " + seen))
+				.thenExecute(() -> {
+					wolf.setNoGravity(true);
+					wolf.snapTo(lynx.position().add(3, 0.5, 0));
+				})
+				.thenWaitUntil(() -> helper.assertTrue(lynx.behaviour().equals("watch"), "does not watch: " + seen))
+				.thenSucceed();
+	}
+
 	/** An ocelot could come after it up a tree, so a cat wary of one runs over the ground. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void aCatFleesFromAClimberOnTheGround(GameTestHelper helper) {
@@ -786,7 +868,8 @@ public final class ClimbGameTest {
 
 	private static void isDown(GameTestHelper helper, LabAnimal squirrel, LinkedHashSet<String> seen) {
 		helper.assertTrue(squirrel.getY() == helper.absoluteVec(BESIDE).y && squirrel.onGround() && !squirrel.isNoGravity(),
-				"did not come down: " + seen);
+				"did not come down, at " + helper.relativeVec(squirrel.position()) + " on " + squirrel.getInBlockState()
+						+ " over " + squirrel.getBlockStateOn() + ": " + seen);
 		helper.assertTrue(squirrel.getHealth() == squirrel.getMaxHealth(), "was hurt: " + seen);
 	}
 
@@ -1539,8 +1622,38 @@ public final class ClimbGameTest {
 	/** A small oak, its leaves closed round the trunk: two wide layers, two narrow ones over them. */
 	private static void tree(GameTestHelper helper) {
 		ground(helper);
-		for (int y = FOOT + LOGS - 2; y < FOOT + LOGS + 2; y++) {
-			int radius = y < FOOT + LOGS ? 2 : 1;
+		crown(helper, FOOT + LOGS);
+		trunk(helper, LOGS);
+	}
+
+	/** The game's own tall mangrove, as the {@code nth} seed that grows one there does it: not every one finds room for its roots. */
+	private static void mangrove(GameTestHelper helper, int nth) {
+		ground(helper);
+		var level = helper.getLevel();
+		var tree = level.registryAccess().lookupOrThrow(Registries.FEATURE).getOrThrow(TreeFeatures.TALL_MANGROVE).value();
+		BlockPos trunk = helper.absolutePos(new BlockPos(TRUNK, FOOT, TRUNK));
+		helper.assertTrue(LongStream.range(100L * nth, 100L * nth + 100).anyMatch(seed -> tree.place(level,
+				level.getChunkSource().getGenerator(), RandomSource.create(seed), trunk)), "no mangrove grows");
+	}
+
+	/** A trunk held up by four roots, each a step out for a step down. */
+	private static void stilts(GameTestHelper helper) {
+		ground(helper);
+		crown(helper, FOOT + STILTS + LOGS);
+		for (int y = 0; y < LOGS; y++) {
+			helper.setBlock(TRUNK, FOOT + STILTS + y, TRUNK, Blocks.MANGROVE_LOG);
+		}
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			for (int y = 0; y < STILTS; y++) {
+				helper.setBlock(new BlockPos(TRUNK, FOOT + y, TRUNK).relative(side, Math.min(STILTS - y, STILTS - 1)), Blocks.MANGROVE_ROOTS);
+			}
+		}
+	}
+
+	/** Leaves about the top of a trunk, whose logs end below {@code top}. */
+	private static void crown(GameTestHelper helper, int top) {
+		for (int y = top - 2; y < top + 2; y++) {
+			int radius = y < top ? 2 : 1;
 			for (int dx = -radius; dx <= radius; dx++) {
 				for (int dz = -radius; dz <= radius; dz++) {
 					if (Math.abs(dx) + Math.abs(dz) < 2 * radius) {
@@ -1550,6 +1663,5 @@ public final class ClimbGameTest {
 				}
 			}
 		}
-		trunk(helper, LOGS);
 	}
 }
