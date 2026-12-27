@@ -476,12 +476,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			super.push(x, y, z);
 			return;
 		}
-		// Each way apart, for a shove along the edge of it moves it over too; together, for what lies at the corner.
-		double sideways = staysSafe(x, 0) ? x : 0;
-		double along = staysSafe(0, z) ? z : 0;
-		if (staysSafe(sideways, along)) {
-			super.push(sideways, 0, along);
+		if (staysSafe(x, z)) {
+			super.push(x, 0, z);
+			return;
 		}
+		// Else what of it goes along the edge.
+		double sideways = staysSafe(x, 0) ? x : 0, along = sideways == 0 && staysSafe(0, z) ? z : 0;
+		super.push(sideways, 0, along);
 	}
 
 	/** Whether a shove leaves it out of harm, and lets it still come to rest unhurt where it slides or falls just now. */
