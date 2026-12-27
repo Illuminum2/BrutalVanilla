@@ -176,6 +176,8 @@ public final class SwimThreats {
 	private long sensedAt = Long.MIN_VALUE;
 	/** Whether what it flees is a hunter that takes nothing on land. */
 	private boolean offLand;
+	/** The hunter it last answered that takes nothing on land. */
+	private @Nullable LivingEntity lurker;
 	/** A warning ran its hold at this threat, which has not left its distance since, and the ticks it has stayed. */
 	private boolean warned;
 	private int stayed;
@@ -247,6 +249,12 @@ public final class SwimThreats {
 
 	String reason() {
 		return reason;
+	}
+
+	/** The hunter that keeps it out of the water, null with none: one it minded, still about in there. */
+	@Nullable LivingEntity lurker() {
+		return lurker != null && lurker.isAlive() && lurker.isInWater() && mob.distanceTo(lurker) <= plan.senses()
+				? lurker : null;
 	}
 
 	String behaviour() {
@@ -425,6 +433,9 @@ public final class SwimThreats {
 		}
 		boolean starting = response == null;
 		response = next;
+		if (threat instanceof AnimatedMob hunter && hunter.staysOffLand()) {
+			lurker = hunter;
+		}
 		mob.earTarget(threat);
 		if (next == null) {
 			reason = bored || usedTo ? Vigil.USED_TO : plan.alert == null ? "out of its reach"

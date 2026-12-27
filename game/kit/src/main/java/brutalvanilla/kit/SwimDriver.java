@@ -832,7 +832,8 @@ public final class SwimDriver implements AnimalRoutine {
 			return;
 		}
 		boolean tooDeep = mob.isInWater() && zone.equals("deep") && !routine.stayIn().contains(zone);
-		Vec3 water = tooDeep || routine.stayIn().contains(zone) ? null : nearestWater();
+		LivingEntity lurker = waitsAshore();
+		Vec3 water = tooDeep || lurker != null || routine.stayIn().contains(zone) ? null : nearestWater();
 		if (searches.looking()) {
 			reason = "looks for water";
 			return;
@@ -854,13 +855,17 @@ public final class SwimDriver implements AnimalRoutine {
 		Decision decision = routine.choose(hunger, tired, open, zone, preyNear ? List.of() : seen(zone), water != null,
 				place, food);
 		reason = preyNear ? "prey near, does not fish" : decision.reason();
+		if (lurker != null && decision.choice() == null) {
+			reason = "waits ashore, " + EntityType.getKey(lurker.getType()).getPath() + " in the water";
+		}
 		reason = noRest == null ? reason : reason + "; " + noRest;
 		// Between two dives of one meal it is still hungry, but it has its time at the surface (the platypus chews there).
 		// One fed by its hunt alone has no meal here: wandering, its pastimes' own starts say when.
 		boolean idle = !routine.seeksPlace(tired, open) && ((feed == null ? decision.choice() == Choice.WANDER
 				: feed.action().name().equals(ended)
 						|| decision.choice() == Choice.WANDER && hunger <= feed.hungerAbove())
-				// Out of the water it is idle only as it gets up, before it heads back.
+				|| decision.choice() == null && lurker != null
+				// Else out of the water it is idle only as it gets up, before it heads back.
 				|| decision.choice() == Choice.RETURN && routine.rest().action().name().equals(ended));
 		boolean plays = idle && (startsPastime(dayTime) || startsCall(dayTime));
 		ended = null;
@@ -956,6 +961,16 @@ public final class SwimDriver implements AnimalRoutine {
 			}
 			case TO_BED, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT -> throw new IllegalStateException("the driver's own");
 		}
+	}
+
+	/**
+	 * What keeps one out of the water ashore, null with nothing: the hunter in it that it minded, while that is near and
+	 * until it is hungry enough to hunt, or with no hunt to feed. One that never walks goes back in.
+	 */
+	private @Nullable LivingEntity waitsAshore() {
+		double waits = hunt != null ? hunt.hungerAbove() : routine.feed() != null ? routine.feed().hungerAbove() : 1;
+		return mob.isInWater() || threats == null || threats.plan().flee().run() == 0 || hunger > waits ? null
+				: threats.lurker();
 	}
 
 	/** Deeper than its plan's zones: on up to where they begin, across to a wander's place there or else straight. */

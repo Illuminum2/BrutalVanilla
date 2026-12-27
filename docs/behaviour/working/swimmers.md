@@ -172,6 +172,12 @@ ground, while its threat responses run. With a `group_state` of `fleeing`
 (the grey seal) it also flees what another of its species in sight fled
 first-hand, from where that was last seen (`HerdEscape`, #381).
 
+One ashore stays there while a hunter that takes nothing on land and that it
+answered is still in the water within its senses, though that is no threat
+there: until it is hungry enough to hunt (with no hunt, its feed's
+`hunger_above`), the hunter has gone, or
+something drives it in (`HauledOutGameTest`). One that never walks goes back in.
+
 ## Depth of the zones
 
 Zones follow style/places.toml: `shallows` where the water is no deeper
