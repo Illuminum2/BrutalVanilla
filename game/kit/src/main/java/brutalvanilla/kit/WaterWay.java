@@ -6,6 +6,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
@@ -41,12 +43,18 @@ final class WaterWay {
 		BlockPos goal = dives ? BlockPos.containing(to) : BlockPos.containing(to.x, top, to.z);
 		// From a block's floor to its feet.
 		double above = dives ? SwimDriver.IN_BLOCK : Math.max(0, 1 - draught);
-		if (!dives) {
-			draught = 0;
-		}
-		if (goal.equals(start)) {
-			return List.of();
-		}
+		return goal.equals(start) ? List.of() : find(mob, start, goal::equals, pos -> pos.distManhattan(goal), dives, above,
+				dives ? draught : 0);
+	}
+
+	/** The turning points afloat to the nearest of these blocks of water, and the last of them there; empty when none is found. */
+	static List<Vec3> afloat(AnimatedMob mob, Predicate<BlockPos> there, double draught) {
+		int top = (int) SwimDriver.surface(mob.level(), mob.position()) - 1;
+		return find(mob, mob.blockPosition().atY(top), there, pos -> 0, false, Math.max(0, 1 - draught), 0);
+	}
+
+	private static List<Vec3> find(AnimatedMob mob, BlockPos start, Predicate<BlockPos> there, ToIntFunction<BlockPos> left,
+			boolean dives, double above, double draught) {
 		// A body wider than its block may lie where the middle of that block has no room for it.
 		boolean centred = fits(mob, start, above, draught)
 				&& straight(mob, mob.position(), feet(mob, start, above, draught));
@@ -57,8 +65,8 @@ final class WaterWay {
 		costs.put(start, 0.0);
 		for (int looked = 0; looked < MOST && !open.isEmpty(); looked++) {
 			Open next = open.poll();
-			if (next.pos.equals(goal)) {
-				return turns(mob, goal, from, above, draught, centred);
+			if (there.test(next.pos)) {
+				return turns(mob, next.pos, from, above, draught, centred);
 			}
 			if (next.cost > costs.get(next.pos)) {
 				continue;
@@ -75,7 +83,7 @@ final class WaterWay {
 				}
 				costs.put(pos, cost);
 				from.put(pos, next.pos);
-				open.add(new Open(pos, cost, cost + pos.distManhattan(goal)));
+				open.add(new Open(pos, cost, cost + left.applyAsInt(pos)));
 			}
 		}
 		return List.of();
