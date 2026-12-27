@@ -84,7 +84,7 @@ public final class SeeksWaterGameTest {
 		});
 	}
 
-	/** Ashore to sleep it stays, though it could not say where water is. */
+	/** Its search for water is not to go too far: ashore to sleep it stays, though it could not say where water is. */
 	@GameTest(structure = PAD, maxTicks = 40 * SECOND, padding = 32)
 	public void aTiredWalrusStaysAshore(GameTestHelper helper) {
 		ground(helper);
