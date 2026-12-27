@@ -777,6 +777,11 @@ public final class WaterHuntDriver {
 		return new Prey(other.getId(), profile, zone, distance);
 	}
 
+	/** How hungry it is before it hunts. */
+	double hungerAbove() {
+		return routine.hunt().hungerAbove();
+	}
+
 	/**
 	 * Where it lies in wait while it is hungry: the water nearest to the nearest animal in sight on land that it would take
 	 * at the edge; null with none.

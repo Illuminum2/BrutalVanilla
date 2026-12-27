@@ -112,6 +112,19 @@ its wander's gait (provisional). It gets up a bank one block above the water, al
 one that waded in (the moose) and finds no walk out. The pad's
 `CrossWaterGameTest` and `HighBankGameTest` cover it.
 
+### Its breath under a cover
+
+An animal that breathes and got its head under water with something over it
+(ice, rock, a ledge) swims to the nearest open water before anything else, by
+the same search as a swimmer ([diving and breath](swimmers.md#diving-and-breath),
+`Breath`). It looks only while its eyes are under water, over several ticks,
+and again after 5 seconds or once it got nowhere for 2; at the surface it looks for
+nothing. On a way to land that is open all along, and in a flight, it goes on until its
+breath only just lasts for the way up. With no open water in reach it swims on ahead and
+looks again from there. Then it crosses to land as above. Afloat it does not get under a cover by
+itself, as its head is above the water: only a push, a dive or water that freezes
+puts it there. `UnderIceGameTest` covers it.
+
 ## Change mode
 
 A ground plan's `change_mode` runs in the routine (`ChangeMode`, right

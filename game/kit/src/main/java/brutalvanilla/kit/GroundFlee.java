@@ -43,7 +43,7 @@ public final class GroundFlee {
 	private static final double TOGETHER = Math.PI / 12;
 	private static final int SECOND = 20;
 	/** How long it then counts as cornered, so it does not turn at every think; provisional. */
-	private static final int CORNERED = 3 * SECOND;
+	static final int CORNERED = 3 * SECOND;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	/** Blocks from its refuge that count as there, as a walk ends a little short of its last block. */
 	private static final double AT_REFUGE = 1.5;
