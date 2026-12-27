@@ -214,7 +214,7 @@ public final class FlightGameTest {
 	}
 
 	/** Into a corner of the ticking chunks, at which neither side is the better one: over the edge it would hang still. */
-	@GameTest(structure = PAD, maxTicks = 700, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, environment = APART, maxTicks = 700, padding = 48, skyAccess = true)
 	public void eaglesTurnBackFromACornerOfTheTickingChunks(GameTestHelper helper) {
 		BlockPos.MutableBlockPos edge = helper.absolutePos(new BlockPos(12, 0, 12)).mutable();
 		for (Direction way : new Direction[] {Direction.EAST, Direction.SOUTH}) {
@@ -222,6 +222,7 @@ public final class FlightGameTest {
 				edge.move(way);
 			}
 		}
+		holds(helper, edge);
 		RandomSource random = helper.getLevel().getRandom();
 		List<LabAnimal> eagles = new ArrayList<>();
 		int[] tick = {0};
@@ -248,6 +249,17 @@ public final class FlightGameTest {
 		helper.runAfterDelay(30 * SECOND, helper::succeed);
 	}
 
+	/** The edge of the ticking chunks stays where it is when other tests' chunks come and go. */
+	private static void holds(GameTestHelper helper, BlockPos edge) {
+		for (int x = edge.getX() - 64 >> 4; x <= edge.getX() >> 4; x++) {
+			for (int z = edge.getZ() - 64 >> 4; z <= edge.getZ() + 64 >> 4; z++) {
+				if (helper.getLevel().isPositionEntityTicking(new BlockPos(x << 4, edge.getY(), z << 4))) {
+					helper.getLevel().setChunkForced(x, z, true);
+				}
+			}
+		}
+	}
+
 	/**
 	 * Its ledge lies behind it, and the edge of the ticking chunks on the side on which it would turn back the shorter way:
 	 * it goes round the other way, and does not fly on along the edge, off from its ledge.
@@ -258,14 +270,7 @@ public final class FlightGameTest {
 		while (helper.getLevel().isPositionEntityTicking(edge.relative(Direction.EAST))) {
 			edge.move(Direction.EAST);
 		}
-		// The edge stays where it is when other tests' chunks come and go.
-		for (int x = edge.getX() - 64 >> 4; x <= edge.getX() >> 4; x++) {
-			for (int z = edge.getZ() - 64 >> 4; z <= edge.getZ() + 64 >> 4; z++) {
-				if (helper.getLevel().isPositionEntityTicking(new BlockPos(x << 4, edge.getY(), z << 4))) {
-					helper.getLevel().setChunkForced(x, z, true);
-				}
-			}
-		}
+		holds(helper, edge);
 		RandomSource random = helper.getLevel().getRandom();
 		List<LabAnimal> vultures = new ArrayList<>();
 		List<Vec3> ledges = new ArrayList<>();
