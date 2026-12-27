@@ -216,7 +216,8 @@ that are not loaded, and only a flight that got stuck for 2 seconds starts one. 
 11 by 6 by 23 blocks cost about 3000 blocks in 3 ticks; ten bats in it each look for
 themselves. After a miss, or a way it got stuck on, the next search waits 1 minute, then 2,
 4 and at most 8. Until then it is shut in: it hawks between places the search came to and
-hangs at its roost while it has nothing to do. The numbers are provisional.
+hangs at its roost while it has nothing to do, but as anywhere not after a hit until no threat was sensed for a while,
+nor with a threat so near that it would wake. The numbers are provisional.
 
 A threat in sight does not end its search or its flight along the way: that is how it flees. Under a roof it first
 flies straight off as anywhere; once it is hemmed in there, it looks for its way out, and shut in it picks of a

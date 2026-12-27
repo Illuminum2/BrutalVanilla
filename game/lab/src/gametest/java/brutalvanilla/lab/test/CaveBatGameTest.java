@@ -2,6 +2,7 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.FlitDriver;
 import brutalvanilla.kit.FlitRoutine;
+import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.CommonPipistrelleFlit;
@@ -152,6 +153,48 @@ public final class CaveBatGameTest {
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(bat.outAt > 0, "is not out: " + bat))
 				.thenExecute(() -> System.out.println("CAVE out from a wolf: " + bat))
+				.thenSucceed();
+	}
+
+	/** Shut in and hit: it does not hang again until it has sensed no threat for a while. */
+	@GameTest(structure = PAD, maxTicks = 4000, padding = 48, skyAccess = true)
+	public void aBatShutInDoesNotHangRightAfterAHit(GameTestHelper helper) {
+		cave(helper, false);
+		FlitRoutine routine = FlightGameTest.BAT.routine();
+		FlitRoutine.Rest rest = routine.rest();
+		var recovery = new GroundPlan.Recovery(20, 10 * SECOND);
+		Bat bat = new Bat(helper, new FlitDriver.Plan(new FlitRoutine(routine.flit(), routine.hawk(),
+				new FlitRoutine.Rest(rest.action(), rest.tiredAbove(), rest.at(), false, recovery), routine.airborne()),
+				FlightGameTest.BAT.rest(), FlightGameTest.BAT.fly()), Vec3.atBottomCenterOf(ROOST), NIGHT);
+		Mob[] wolf = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.searches > 0 && bat.hangs(helper) && bat.mob.isHeld(),
+						"does not hang shut in: " + bat))
+				.thenExecute(() -> {
+					wolf[0] = wolf(helper, new Vec3(18.5, FLOOR_Y + 1, 12.5));
+					bat.mob.hurtServer(helper.getLevel(), bat.mob.damageSources().mobAttack(wolf[0]), 1.0F);
+				})
+				.thenWaitUntil(() -> helper.assertFalse(bat.hangs(helper), "slept through the hit: " + bat))
+				.thenExecuteFor(20 * SECOND, () -> helper.assertFalse(bat.hangs(helper)
+						|| bat.driver.behaviour().startsWith("to its"), "back to rest beside the wolf: " + bat))
+				.thenExecute(() -> wolf[0].discard())
+				.thenWaitUntil(() -> helper.assertTrue(bat.hangs(helper), "does not hang again: " + bat))
+				.thenSucceed();
+	}
+
+	/** Shut in with a threat right at its roost: it does not hang there and wake again and again. */
+	@GameTest(structure = PAD, maxTicks = 4000, padding = 48, skyAccess = true)
+	public void aBatShutInDoesNotHangBesideAThreat(GameTestHelper helper) {
+		cave(helper, false);
+		Bat bat = new Bat(helper, CommonPipistrelleFlit.PLAN, Vec3.atBottomCenterOf(ROOST), NIGHT);
+		int[] hung = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.searches > 0 && bat.hangs(helper) && bat.mob.isHeld(),
+						"does not hang shut in: " + bat))
+				.thenExecute(() -> wolf(helper, new Vec3(20.5, FLOOR_Y + 4, 12.5)))
+				.thenIdle(3 * SECOND)
+				.thenExecuteFor(40 * SECOND, () -> hung[0] += bat.hangs(helper) ? 1 : 0)
+				.thenExecute(() -> helper.assertTrue(hung[0] == 0, "hung there for " + hung[0] + " ticks: " + bat))
 				.thenSucceed();
 	}
 

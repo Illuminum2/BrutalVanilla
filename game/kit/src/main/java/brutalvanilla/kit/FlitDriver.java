@@ -443,7 +443,7 @@ public final class FlitDriver implements AnimalRoutine {
 		boolean may = recovery.noRest() == null && (threats == null || !threats.tooAfraid());
 		Decision decision = routine.choose(new Now(where, hunger, may ? tired : 0, may && rest.openAt(dayTime),
 				avoidLeft == 0, airborneDue));
-		if (decision.choice() == Choice.FLIT && current != Choice.HAWK && avoidLeft == 0 && isShutIn()) {
+		if (may && decision.choice() == Choice.FLIT && current != Choice.HAWK && avoidLeft == 0 && isShutIn()) {
 			String why = "shut in, nothing to do";
 			decision = where == Where.ROOST ? new Decision(Choice.REST, routine.rest().action().name(), why)
 					: new Decision(Choice.TO_ROOST, "to its " + routine.rest().at(), why);
