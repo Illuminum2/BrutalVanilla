@@ -4,6 +4,7 @@ import brutalvanilla.kit.FlitDriver;
 import brutalvanilla.kit.FlitRoutine;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.CommonPipistrelleFlit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -11,6 +12,8 @@ import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -89,6 +92,76 @@ public final class CaveBatGameTest {
 				.thenSucceed();
 	}
 
+	/** With a wolf in sight in a closed cave: they are on the far side from it, and still look for a way out. */
+	@GameTest(structure = PAD, maxTicks = 2000, padding = 48, skyAccess = true)
+	public void batsInAClosedCaveKeepAwayFromAWolfAtItsEnd(GameTestHelper helper) {
+		keepsAway(helper, new Vec3(18.5, FLOOR_Y + 1, 3.5), Vec3.atBottomCenterOf(ROOST), SECOND);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2000, padding = 48, skyAccess = true)
+	public void batsInAClosedCaveKeepAwayFromAWolfInItsMiddle(GameTestHelper helper) {
+		keepsAway(helper, new Vec3(18.5, FLOOR_Y + 1, 12.5), new Vec3(20.5, FLOOR_Y + 3, 9.5), 6 * SECOND);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2000, padding = 48, skyAccess = true)
+	public void batsInAClosedCaveGetAwayFromAWolfInItsCorner(GameTestHelper helper) {
+		keepsAway(helper, new Vec3(14.5, FLOOR_Y + 1, 21.5), new Vec3(16.5, FLOOR_Y + 3, 20.5), SECOND);
+	}
+
+	/**
+	 * Ten at once: one alone now and then turns round only close by it.
+	 *
+	 * @param most the ticks of a minute each is near it on average, once they have had time to find out that they are shut in
+	 */
+	private static void keepsAway(GameTestHelper helper, Vec3 threat, Vec3 from, int most) {
+		cave(helper, false);
+		wolf(helper, threat);
+		List<Bat> bats = Stream.generate(() -> new Bat(helper, CommonPipistrelleFlit.PLAN, from, NIGHT)).limit(10).toList();
+		Vec3 wolf = helper.absoluteVec(threat);
+		int[] near = {0};
+		helper.startSequence()
+				.thenIdle(20 * SECOND)
+				.thenExecuteFor(60 * SECOND, () -> near[0] += (int) bats.stream()
+						.filter(bat -> bat.mob.position().closerThan(wolf, 4)).count())
+				.thenExecute(() -> {
+					System.out.println("CAVE from a wolf, near it for " + near[0] + " ticks in all, searches "
+							+ bats.stream().map(bat -> bat.searches + "/" + bat.reads).toList());
+					helper.assertTrue(near[0] <= most * bats.size(), "near it for " + near[0] + " ticks in all: " + bats);
+					// The second is due a minute after the first.
+					bats.forEach(bat -> helper.assertTrue(bat.reads > 1000 && bat.searches <= 2,
+							"did not end its search: " + bat));
+				})
+				.thenSucceed();
+	}
+
+	/** With a wolf in sight and a way out it takes that. */
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void aBatGetsOutOfACaveFromAWolfUnderItsRoost(GameTestHelper helper) {
+		getsOutFrom(helper, new Vec3(18.5, FLOOR_Y + 1, 12.5));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void aBatGetsOutOfACaveFromAWolfAtItsEnd(GameTestHelper helper) {
+		getsOutFrom(helper, new Vec3(18.5, FLOOR_Y + 1, 20.5));
+	}
+
+	private static void getsOutFrom(GameTestHelper helper, Vec3 threat) {
+		cave(helper, true);
+		wolf(helper, threat);
+		Bat bat = new Bat(helper, CommonPipistrelleFlit.PLAN, Vec3.atBottomCenterOf(ROOST), NIGHT);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bat.outAt > 0, "is not out: " + bat))
+				.thenExecute(() -> System.out.println("CAVE out from a wolf: " + bat))
+				.thenSucceed();
+	}
+
+	private static Mob wolf(GameTestHelper helper, Vec3 at) {
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, at);
+		wolf.setNoAi(true);
+		wolf.setNoGravity(true);
+		return wolf;
+	}
+
 	/** Hungry by night in a cave with a way out, each of the bats is out under the open sky within the time. */
 	private static void getsOut(GameTestHelper helper, Vec3... starts) {
 		cave(helper, true);
@@ -124,10 +197,14 @@ public final class CaveBatGameTest {
 		int reads, mostReads, searches;
 
 		Bat(GameTestHelper helper, Vec3 at, long dayTime) {
+			this(helper, FlightGameTest.BAT, at, dayTime);
+		}
+
+		Bat(GameTestHelper helper, FlitDriver.Plan plan, Vec3 at, long dayTime) {
 			mob = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, at);
 			mob.manual();
 			mob.setNoGravity(helper.getLevel().getBlockState(mob.blockPosition().below()).isAir());
-			driver = new FlitDriver(FlightGameTest.BAT, mob, helper.absolutePos(ROOST), 1);
+			driver = new FlitDriver(plan, mob, helper.absolutePos(ROOST), 1);
 			driver.drives(0.9, 0);
 			TickCost cost = TickCost.watch(mob);
 			helper.onEachTick(() -> {

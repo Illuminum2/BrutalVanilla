@@ -122,6 +122,8 @@ public final class FlightThreats {
 	private final AnimatedMob mob;
 	private final HitRecovery threats;
 	private final Random random;
+	/** For one that finds its own way inside: whether it is where straight away leads nowhere. Null for one that does not. */
+	private final @Nullable BooleanSupplier inside;
 	private @Nullable Response response;
 	private @Nullable LivingEntity threat;
 	private boolean heavier;
@@ -134,6 +136,8 @@ public final class FlightThreats {
 	/** The signal it heard since its last think that starts its alert, null without one. */
 	private @Nullable String heard;
 	private boolean flying, descending;
+	/** It flees where straight away leads nowhere: its driver flies it. */
+	private boolean shutIn;
 	/** Where the threat was that it last flew from, null once that is over; and the tick it was down again. */
 	private @Nullable Vec3 drivenFrom;
 	private int drivenAt;
@@ -149,10 +153,16 @@ public final class FlightThreats {
 
 	/** @param threats tells what counts as a threat */
 	FlightThreats(Plan plan, AnimatedMob mob, HitRecovery threats, Random random) {
+		this(plan, mob, threats, random, null);
+	}
+
+	/** @param inside for a driver that asks {@link #fleesInside}: whether straight away leads nowhere from where it is */
+	FlightThreats(Plan plan, AnimatedMob mob, HitRecovery threats, Random random, @Nullable BooleanSupplier inside) {
 		this.plan = plan;
 		this.mob = mob;
 		this.threats = threats;
 		this.random = random;
+		this.inside = inside;
 	}
 
 	/** It is answering a threat: what it does and why are this class's. */
@@ -188,6 +198,11 @@ public final class FlightThreats {
 		return onFoot && threat != null && threat.isAlive() ? threat.position() : null;
 	}
 
+	/** What its driver is to keep it away from in there after a {@link #tick} that returned false, null with nothing. */
+	@Nullable Vec3 fleesInside() {
+		return shutIn && threat != null && threat.isAlive() ? threat.position() : null;
+	}
+
 	String behaviour() {
 		return switch (response) {
 			case FLEE -> plan.flee.name;
@@ -212,7 +227,7 @@ public final class FlightThreats {
 		threat = null;
 		wokenBy = null;
 		heard = null;
-		flying = descending = guarded = onFoot = false;
+		flying = descending = guarded = onFoot = shutIn = false;
 		mob.earTarget(null);
 	}
 
@@ -261,7 +276,7 @@ public final class FlightThreats {
 		if (!flying && (wokenBy != null || mob.thinks())) {
 			think(atFood);
 		}
-		if (response == Response.FLEE) {
+		if (response == Response.FLEE && fleesInside() == null) {
 			flee();
 			return true;
 		}
@@ -296,7 +311,12 @@ public final class FlightThreats {
 				: plan.respond(distance, heavier, sinceSensed, hurt, alerted);
 		boolean usedTo = plan.alert != null
 				&& vigil.over(distance, signal != null, sinceSensed, mob.tickCount, plan.alert.goneTicks());
-		onFoot = next == Response.FLEE && !aloft() && hurt >= plan.flee.hurtTicks && distance > ON_IT
+		shutIn = next == Response.FLEE && threat != null && aloft() && getsNowhere();
+		if (shutIn) {
+			// A hit counts for as long as its plan says, not until a flight that does not begin.
+			wokenBy = null;
+		}
+		onFoot = inside == null && next == Response.FLEE && !aloft() && hurt >= plan.flee.hurtTicks && distance > ON_IT
 				&& mob.wings().isHemmedIn();
 		if (onFoot || usedTo && next == Response.ALERT) {
 			next = null;
@@ -393,6 +413,11 @@ public final class FlightThreats {
 		}
 	}
 
+	/** Whether straight away leads nowhere: only some fliers look for another way. */
+	private boolean getsNowhere() {
+		return inside != null && inside.getAsBoolean();
+	}
+
 	private void flee() {
 		if (!flying) {
 			mob.stopMove();
@@ -415,7 +440,8 @@ public final class FlightThreats {
 					mob.getBlockZ()) + LIFT);
 			mob.wings().takeOff();
 		}
-		if (!descending && (++ran >= limit || threat == null || !threat.isAlive() || mob.wings().isHemmedIn()
+		if (!descending && (++ran >= limit || threat == null || !threat.isAlive()
+				|| (inside == null ? mob.wings().isHemmedIn() : getsNowhere())
 				// Across the ground: it comes down again, so height gets it nowhere.
 				|| Math.hypot(mob.getX() - threat.getX(), mob.getZ() - threat.getZ()) >= goal)) {
 			if (!plan.flee.lands || FlightDriver.overWater(mob)) {

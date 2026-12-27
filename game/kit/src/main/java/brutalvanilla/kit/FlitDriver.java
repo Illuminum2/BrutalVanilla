@@ -9,13 +9,16 @@ import brutalvanilla.kit.FlitRoutine.Where;
 import brutalvanilla.kit.GroundTime.Gate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -63,6 +66,8 @@ public final class FlitDriver implements AnimalRoutine {
 	private static final float TURNS_BY = 30;
 	/** Blocks of such a way that it looks ahead for a straight line, and how often a block it looks along one. */
 	private static final int CUTS = 8, SAMPLES = 3;
+	/** How many places it weighs for the farthest from a threat, shut in with it (estimate). */
+	private static final int DRAWS = 8;
 	/** Blocks from its roost at which it leaves its wings for the straight way in. */
 	private static final double DOCKS = 2.5;
 	/**
@@ -211,7 +216,7 @@ public final class FlitDriver implements AnimalRoutine {
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		glance = new Glance(mob);
-		threats = plan.threats == null ? null : new FlightThreats(plan.threats, mob, recovery, random);
+		threats = plan.threats == null ? null : new FlightThreats(plan.threats, mob, recovery, random, this::isInside);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -347,6 +352,12 @@ public final class FlitDriver implements AnimalRoutine {
 				return;
 			}
 			// It would drown watching: up first.
+		}
+		if (threats != null && threats.fleesInside() != null) {
+			glance.stop();
+			where = Where.AIR;
+			fleeInside(threats.fleesInside());
+			return;
 		}
 		// Only now: fleeing flies it too, and two steps in a tick stop each other.
 		if (where == Where.AIR) {
@@ -500,6 +511,28 @@ public final class FlitDriver implements AnimalRoutine {
 		}
 	}
 
+	/** Under a roof with a threat in sight: on its way out or in search of it, else about in there, away from the threat. */
+	private void fleeInside(Vec3 from) {
+		if (!leaves()) {
+			if (current != Choice.FLIT) {
+				choose(Choice.FLIT, routine.flit().name());
+			}
+			if (!out.waits()) {
+				lookOut();
+			} else if (target == null || mob.thinks() && comesNear(target, from) < mob.position().distanceTo(from) / 2) {
+				nextPoint();
+			}
+		}
+		flyOn();
+	}
+
+	/** How near its straight way to a place comes to another. */
+	private double comesNear(Vec3 to, Vec3 other) {
+		Vec3 way = to.subtract(mob.position());
+		double share = other.subtract(mob.position()).dot(way) / Math.max(way.lengthSqr(), 1.0E-6);
+		return mob.position().add(way.scale(Math.clamp(share, 0, 1))).distanceTo(other);
+	}
+
 	/** In the air, each tick: on to its point, and to the next one on arrival or when blocked. */
 	private void flyOn() {
 		mob.resetFallDistance();
@@ -535,16 +568,16 @@ public final class FlitDriver implements AnimalRoutine {
 		if (outOfWater()) {
 			return;
 		}
-		if (target == null) {
-			mob.wings().coast();
-			return;
-		}
 		if (search != null) {
 			lookRound(search);
 			return;
 		}
 		if (looksFor != null) {
 			lookFor(looksFor);
+			return;
+		}
+		if (target == null) {
+			mob.wings().coast();
 			return;
 		}
 		Vec3 way = target.subtract(mob.position());
@@ -621,8 +654,7 @@ public final class FlitDriver implements AnimalRoutine {
 		}
 		if (current != Choice.TO_ROOST) {
 			if (along == null && space.covered() && !out.waits()) {
-				looksFor = out;
-				out.begin(mob.blockPosition(), null);
+				lookOut();
 			} else {
 				onward();
 			}
@@ -631,6 +663,11 @@ public final class FlitDriver implements AnimalRoutine {
 		} else {
 			lookHome(left > FAR);
 		}
+	}
+
+	private void lookOut() {
+		looksFor = out;
+		out.begin(mob.blockPosition(), null);
 	}
 
 	/** Looks for the way from its roost to where it is itself in there or out to the sky; not yet, it gives it up. */
@@ -738,6 +775,11 @@ public final class FlitDriver implements AnimalRoutine {
 		return out.waits() && space.covered();
 	}
 
+	/** Whether it is where a straight flight from a threat would only end at a wall. */
+	private boolean isInside() {
+		return leaves() || space.covered() && (out.waits() || mob.wings().isHemmedIn());
+	}
+
 	/** Where it heads now on its way: aside of it, over or under it, the less the nearer it is. */
 	private Vec3 jink(Vec3 way, double left) {
 		if (--jinkLeft <= 0) {
@@ -765,7 +807,7 @@ public final class FlitDriver implements AnimalRoutine {
 
 	/** Whether it goes after its parent instead of to its next point, idle or feeding. */
 	private boolean following() {
-		return follow != null && follow.going()
+		return follow != null && follow.going() && (threats == null || threats.fleesInside() == null)
 				&& (current == Choice.FLIT || current == Choice.HAWK || current == Choice.TAKE_OFF);
 	}
 
@@ -929,8 +971,18 @@ public final class FlitDriver implements AnimalRoutine {
 			aim(new Vec3(to[0], parent.y, to[1]));
 			return;
 		}
-		Vec3 inside = isShutIn() ? out.somewhere(random) : null;
+		Vec3 inside = isShutIn() ? placeInside() : null;
 		aim(inside != null ? inside : aboveGround(routine.flitTarget(random, home.getX() + 0.5, home.getZ() + 0.5)));
+	}
+
+	/** One of the places it found in there; with a threat in sight one far from it, and rather not past it, out of a few. */
+	private @Nullable Vec3 placeInside() {
+		Vec3 from = threats == null ? null : threats.fleesInside();
+		if (from == null) {
+			return out.somewhere(random);
+		}
+		return Stream.generate(() -> out.somewhere(random)).limit(DRAWS).filter(Objects::nonNull)
+				.max(Comparator.comparingDouble(at -> at.distanceTo(from) + comesNear(at, from))).orElse(null);
 	}
 
 	/** A point of its routine's: x, blocks above the ground there, z. */
