@@ -35,11 +35,16 @@ public final class HarmGameTest {
 		strollsBeside(helper, Blocks.MAGMA_BLOCK.defaultBlockState(), FLOOR_Y);
 	}
 
-	/** Four starts on either side of the strip, for a minute and a quarter. */
+	/** Two on either side of the strip stroll for a minute and a quarter, and some of them come up to it. */
 	private static void strollsBeside(GameTestHelper helper, BlockState harm, int y) {
 		ground(helper);
 		for (int z = 1; z < PAD_SIZE - 1; z++) {
 			if (Math.abs(z - GAP) > 1) {
+				if (harm.is(Blocks.FIRE)) {
+					// It burns on for ever.
+					helper.setBlock(new BlockPos(STRIP, y - 1, z), Blocks.NETHERRACK);
+					helper.setBlock(new BlockPos(STRIP + 1, y - 1, z), Blocks.NETHERRACK);
+				}
 				helper.setBlock(new BlockPos(STRIP, y, z), harm);
 				helper.setBlock(new BlockPos(STRIP + 1, y, z), harm);
 			}
@@ -51,7 +56,15 @@ public final class HarmGameTest {
 		}
 		animals.forEach(animal -> animal.automatic("morning"));
 		helper.onEachTick(() -> animals.forEach(animal -> unhurt(helper, animal)));
-		helper.startSequence().thenIdle(1500).thenSucceed();
+		double[] nearest = {PAD_SIZE};
+		helper.onEachTick(() -> animals.forEach(animal -> {
+			Vec3 at = helper.relativeVec(animal.position());
+			if (at.z < GAP - 1) {
+				nearest[0] = Math.min(nearest[0], Math.abs(at.x - STRIP - 1) - 1 - animal.getBbWidth() / 2);
+			}
+		}));
+		helper.startSequence().thenIdle(1500)
+				.thenExecute(() -> helper.assertTrue(nearest[0] < 1, "none came nearer than " + nearest[0])).thenSucceed();
 	}
 
 	/** Six deer stand in each other at the edge of lava: as they shove apart, none is shoved in. */
