@@ -42,6 +42,11 @@ public interface GroundSite {
 		return level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK);
 	}
 
+	/** Whether a stroll that finds no {@link #walkable} ground may lead on from one place to these feet. */
+	default boolean carries(Level level, BlockPos from, BlockPos feet) {
+		return walkable(level, feet);
+	}
+
 	/**
 	 * Blocks up or down from its own height that a stroll may lead. 0 keeps an animal on its plateau; a world with
 	 * slopes needs more, or one that stands on a hillside has nowhere to go (#385). Its food and places are looked for
