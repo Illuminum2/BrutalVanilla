@@ -6,7 +6,7 @@ package brutalvanilla.kit;
  */
 final class Vigil {
 	/** Blocks a threat must come nearer to be news again. Provisional. */
-	private static final double NEWS_STEP = 2;
+	static final double NEWS_STEP = 2;
 	/** Ticks without a think on it, as in a flight or a burrow, after which it looks afresh: two thinks. */
 	private static final int AWAY = 20;
 

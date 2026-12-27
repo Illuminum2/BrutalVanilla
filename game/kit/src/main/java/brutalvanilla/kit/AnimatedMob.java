@@ -1426,9 +1426,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return headDown != null;
 	}
 
-	/** Whether it neither eats nor sleeps. */
+	/** Server: whether it neither eats nor sleeps, as far as it says. */
 	private boolean upAndAbout() {
 		return headDown != null && !headDown.getAsBoolean();
+	}
+
+	/** Server: whether it eats or sleeps; false for one that never says. */
+	boolean eatsOrSleeps() {
+		return headDown != null && headDown.getAsBoolean();
 	}
 
 	/** @param headDown while it eats or sleeps; {@code turns}: while it does neither */

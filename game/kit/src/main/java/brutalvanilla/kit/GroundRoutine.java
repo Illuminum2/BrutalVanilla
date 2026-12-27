@@ -351,6 +351,10 @@ public final class GroundRoutine implements AnimalRoutine {
 	private @Nullable Seen taken;
 	/** The one it left its kill to, or that warned it off, and it has yet to walk away from. */
 	private @Nullable AnimatedMob yielded;
+	/** Its way off from a threat it has watched long enough, until it takes it; whether it walks it; when it looks for one again. */
+	private @Nullable Path wayOff;
+	private boolean movingOff;
+	private int nextWayOff;
 	/** Its hunt and its meal at the kill; null without one in its plan (#450). */
 	private final @Nullable HuntDriver hunter;
 	/** Its digging prey out of a burrow and its meal at the kill; null without one in its plan (#450). */
@@ -940,8 +944,54 @@ public final class GroundRoutine implements AnimalRoutine {
 		yielded = other;
 	}
 
+	/** It walks off as it wanders, and only then chooses again: a slow one is still beside the other after 3 seconds. */
+	private boolean walksOff(Path off) {
+		float speed = plan.wander().speed();
+		if (!mob.getNavigation().moveTo(off, mob.speedModifier(speed))) {
+			return false;
+		}
+		walkLeft = 15 * SECOND;
+		nextChoice = Math.clamp((int) (off.getNodeCount() / speed * SECOND), 3 * SECOND, walkLeft);
+		return true;
+	}
+
+	/**
+	 * Whether the threat is too near to go about its day beside, however long it has watched it: one that is awake and
+	 * that it has warned off, or could take it or outweighs it, within its warning or as near as it would notice a hunter
+	 * that only stands about. A hunter just warned off may take it no more for now, so that alone does not do. It does
+	 * get used to a player.
+	 */
+	private boolean crowded(Threats threats) {
+		LivingEntity by = threat;
+		if (by == null || by instanceof Player || !mob.onGround() || climb != null && climb.inTree()) {
+			return false;
+		}
+		double near = Math.max(threats.warn() == null ? 0 : threats.warn().within(), HuntRoutine.stalkSeen(threats.senses(), false));
+		return distance <= near && !(by instanceof AnimatedMob animal ? animal.eatsOrSleeps() : by.isSleeping())
+				&& (warned || hunts(by, mob) || mass(by) > mass(mob));
+	}
+
+	/** Whether it goes off from the threat: it is on its way or finds one, for which it looks only now and then. */
+	private boolean goesOff() {
+		movingOff &= response == null && walking();
+		if (wayOff != null || movingOff) {
+			return true;
+		}
+		if (mob.tickCount < nextWayOff) {
+			return false;
+		}
+		Path off = outOfTheWay(threat);
+		if (off == null || threat.position().distanceTo(Vec3.atBottomCenterOf(off.getTarget()))
+				< mob.distanceTo(threat) + Vigil.NEWS_STEP) {
+			nextWayOff = mob.tickCount + 3 * SECOND;
+			return false;
+		}
+		wayOff = off;
+		return true;
+	}
+
 	/** A way off from the other one: of a few draws the first that is no mere step aside, else the farthest, if any. */
-	private @Nullable Path outOfTheWay(AnimatedMob from) {
+	private @Nullable Path outOfTheWay(LivingEntity from) {
 		Path found = null;
 		double farthest = 0;
 		// Many draws find no place at all, so fewer would now and then all miss.
@@ -1286,14 +1336,19 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (hibernate(seasons.apply(mob.blockPosition()))) {
 			return;
 		}
+		if (wayOff != null) {
+			Path off = wayOff;
+			wayOff = null;
+			// Something else, such as its owner, may have led it elsewhere since.
+			movingOff = off.getNodePos(0).closerToCenterThan(mob.position(), 2) && walksOff(off);
+			if (movingOff) {
+				return;
+			}
+		}
 		if (yielded != null) {
 			Path off = yielded.isAlive() && mob.distanceTo(yielded) <= WARNING_RANGE ? outOfTheWay(yielded) : null;
-			float speed = plan.wander().speed();
-			if (off != null && mob.getNavigation().moveTo(off, mob.speedModifier(speed))) {
-				// It walks off as it wanders, and only then chooses again: a slow one is still beside it after 3 seconds.
+			if (off != null && walksOff(off)) {
 				yielded = null;
-				walkLeft = 15 * SECOND;
-				nextChoice = Math.clamp((int) (off.getNodeCount() / speed * SECOND), 3 * SECOND, walkLeft);
 				return;
 			}
 			// With no way it looks again at its next think, while that one is still near.
@@ -2025,7 +2080,10 @@ public final class GroundRoutine implements AnimalRoutine {
 		ThreatStart.Facts facts = facts(sinceHurt);
 		Response next = plan.respond(facts, sinceSensed, alarm, response != null);
 		boolean usedTo = vigil.over(distance, alarm, sinceSensed, mob.tickCount, threats.watches());
-		if (usedTo && next == Response.ALERT) {
+		Path before = wayOff;
+		boolean crowded = usedTo && next == Response.ALERT && crowded(threats);
+		if (usedTo && next == Response.ALERT && !(threat instanceof Mob hunter && hunter.getTarget() == mob)
+				&& (!crowded || goesOff())) {
 			next = null;
 		}
 		if (escape != null && escape.start() == Start.FLEE) {
@@ -2072,7 +2130,11 @@ public final class GroundRoutine implements AnimalRoutine {
 				stoodUpTo = null;
 			}
 		}
-		if (next == response) {
+		if (next != null) {
+			wayOff = null;
+		}
+		// With a way off just found it ends what it does, though it is already back to its day.
+		if (next == response && (next != null || wayOff == before)) {
 			return;
 		}
 		var refuge = threats.flee() == null ? null : threats.flee().refuge();
@@ -2143,7 +2205,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (next == null) {
 			watched = 0;
 			alarmCalled = false;
-			reason = usedTo ? Vigil.USED_TO : threats.alert() == null ? "no threat it answers"
+			reason = crowded ? "moves off from the " + EntityType.getKey(threat.getType()).getPath()
+					: usedTo ? Vigil.USED_TO : threats.alert() == null ? "no threat it answers"
 					: "no threat for " + threats.alert().goneTicks() / SECOND + " s";
 			mob.earTarget(null);
 			if (action != null && threats.alert() != null && action.name().equals(threats.alert().clip())) {

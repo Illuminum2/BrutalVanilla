@@ -24,7 +24,20 @@ The responses are the plan's `alert`, `warn`, `defend` and `flee`. The alert wat
 neighbour's alarm, until it has been gone for `threat_gone`. A threat that has
 come no nearer for that long ends it too (`Vigil`, #385): the animal goes about
 its day, and watches again once the threat is 2 blocks nearer (provisional) or
-an alarm is heard. An animal turns its body to the threat before its alert's
+an alarm is heard.
+
+It does not get used to one that crowds it (`GroundRoutine.crowded`,
+`CloseWatchGameTest`): awake, neither eating nor asleep, no player, warned off
+by it, able to take it or heavier than it, and within its warning's distance or a third of the
+distance it senses threats at, from where it notices a calm hunter at all. Its
+patience over, it walks off out of the way at its wander's pace, as from one
+that warned it off, and goes about its day from there. With no way that leads 2
+blocks farther off it stays on guard and looks for one again every 3 s
+(provisional). While a hunter has it as its prey the vigil does not end at all.
+Ground animals only: fliers and swimmers that watch a threat flee it from close
+by.
+
+An animal turns its body to the threat before its alert's
 clip, as before a warning. A clip that holds the body (an empty `with`) ends
 once the threat has gone round further than the head turns, and the animal
 faces it and starts the clip again.
@@ -55,7 +68,8 @@ A ground plan without an alert stays on what it has answered: after a warning or
 a strike it goes on facing the threat while that is within the reach of its warn
 or defend (`Threats.reach`), and keeps it in mind while in sight, whatever a
 hunter does then. A threat that comes no nearer holds it for 10 s (`Vigil`, as
-with an alert's `threat_gone`); gone or farther off, it goes back to its life.
+with an alert's `threat_gone`, and with the same walk out of the way of one that
+crowds it); gone or farther off, it goes back to its life.
 
 The
 warning faces the threat first, then holds for `hold`. Once a warning has
