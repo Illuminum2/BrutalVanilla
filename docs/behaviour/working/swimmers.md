@@ -11,8 +11,14 @@ its feet, whether water of its `stay_in` zones lies within its wander's
 rest is due, where its rest place on land (`at`) lies in that range. It
 swims to its wander targets at its `profile.moves.swim` speed and keeps
 afloat at the depth its [body](#how-deep-it-floats) lies at. Out of its zones it walks
-back to the nearest water in reach, or stays and says there is none;
-only a flight moves it on from there ([Threats](#threats)).
+back to the nearest water in reach (16 blocks). With none there it walks on
+12 blocks and looks again from there (`Choice.SEEK`): towards the water it
+last was in, and once that is not there either, or it never was in any (a
+summoned or reloaded one: the place is not saved), in a widening spiral. After
+a stretch that got it nowhere it takes another way. One that rests or waits
+ashore for a hunter to leave stays, and so does one that does not walk on land
+at all (a fish, a whale): it says there is none, and only a flight moves it on
+([Threats](#threats)). `SeeksWaterGameTest` covers it.
 Hungry with none of its food under it, it swims to the nearest within
 that range at its own level, and leaves food it cannot get to for 30
 seconds.

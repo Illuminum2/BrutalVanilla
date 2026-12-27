@@ -129,13 +129,13 @@ class SwimRoutineTest {
 		assertFalse(RestRule.TIRED_OR_WINDOW.due(false, false));
 	}
 
-	/** Out of its zones (a wave, a flee onto the beach, a drained pool) it heads back while water is in reach. */
+	/** Out of its zones (a wave, a flee onto the beach, a drained pool) it heads back, or on to look for water with none in reach. */
 	@Test
-	void outOfTheWaterItReturnsWhileWaterIsInReach() {
+	void outOfTheWaterItReturnsOrLooksForWater() {
 		var d = TURTLE.choose(0.9, 0.9, true, "ground", SEAGRASS_HERE, true, Place.NONE);
 		assertEquals(Choice.RETURN, d.choice());
 		var stranded = TURTLE.choose(0.1, 0.1, false, "ground", List.of(), false, Place.NONE);
-		assertNull(stranded.choice());
+		assertEquals(Choice.SEEK, stranded.choice());
 		assertTrue(stranded.reason().contains("no water"), stranded.reason());
 	}
 

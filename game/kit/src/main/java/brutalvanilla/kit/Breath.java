@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.function.DoubleSupplier;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -53,6 +55,18 @@ final class Breath {
 	/** It tries those it gave up again. */
 	void triesAgain() {
 		inVain.clear();
+	}
+
+	/**
+	 * Whether something solid lies on the water over these feet: an animal that floats or wades there has no room for its
+	 * head above the water.
+	 */
+	static boolean lidded(BlockGetter level, BlockPos feet) {
+		BlockPos over = feet;
+		while (level.getFluidState(over).is(FluidTags.WATER)) {
+			over = over.above();
+		}
+		return !over.equals(feet) && !level.getBlockState(over).getCollisionShape(level, over).isEmpty();
 	}
 
 	/** Whether it cannot breathe at the top of the water it is in: ice, rock or falling water is there. */

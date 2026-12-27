@@ -49,6 +49,8 @@ public final class GroundCrossing {
 	private static final int KEEP = 3 * SECOND;
 	/** Blocks from a step of its way at which it goes on to the next. */
 	private static final double REACHED = 0.3;
+	/** Blocks from a turn of its way round something: any earlier, and its body catches on the corner. */
+	private static final double TURNED = 0.05;
 	/** Ticks without getting on after which it tries another way to its breath, and those between two looks with none found. */
 	private static final int STUCK = 2 * SECOND, LOOK_AGAIN = 5 * SECOND;
 
@@ -71,12 +73,17 @@ public final class GroundCrossing {
 	private Vec3 last = Vec3.ZERO;
 	/** Ticks it goes on over the edge after it was stopped at the bank on its way to land. */
 	private int leaving;
+	/** Whether something stood between it and all land when it last looked, and the turns of its way round that. */
+	private boolean barred;
+	private final ArrayDeque<Vec3> turns = new ArrayDeque<>();
 	private final Breath breath;
 	/** The open water it makes for to breathe, null for none, and the turns of its way round what stopped it there. */
 	private @Nullable Vec3 air;
 	private final ArrayDeque<Vec3> round = new ArrayDeque<>();
 	/** The tick it looks for open water again after it found none. */
 	private int nextAir;
+	/** The tick it looks for a way round to land again. */
+	private int nextRound;
 	/** Where it last got on on its way there, and when. */
 	private Vec3 gotTo = Vec3.ZERO;
 	private int gotOn;
@@ -220,6 +227,7 @@ public final class GroundCrossing {
 			swimming = false;
 			leaving = 0;
 			nextLook = 0;
+			barred &= !mob.onGround();
 			BlockPos last = goal;
 			goal = null;
 			if (last != null && navigation.isDone() && !navigation.moveTo(last.getX() + 0.5, last.getY(),
@@ -259,6 +267,12 @@ public final class GroundCrossing {
 				nextLook = 0;
 			}
 		}
+		if (mob.tickCount < nextLook && !turns.isEmpty()
+				&& Math.hypot(turns.peek().x - here.x, turns.peek().z - here.z) < TURNED) {
+			turns.poll();
+			to = turns.peek();
+			nextLook = turns.isEmpty() ? 0 : nextLook;
+		}
 		if (mob.tickCount >= nextLook) {
 			to = look(level);
 		}
@@ -289,6 +303,7 @@ public final class GroundCrossing {
 	/** The first step of its way to the goal if it has a whole path, else the nearest land it can swim straight to; and when it looks again. */
 	private Vec3 look(Level level) {
 		way = null;
+		turns.clear();
 		nextLook = mob.tickCount + KEEP;
 		BlockPos goal = this.goal;
 		if (goal != null) {
@@ -328,7 +343,8 @@ public final class GroundCrossing {
 			if (blocked[line] || nearsDanger(Vec3.atBottomCenterOf(pos)) || !clear(level, pos)) {
 				continue;
 			}
-			if (open(level, Vec3.atBottomCenterOf(pos))) {
+			if (open(level, mob.position(), Vec3.atBottomCenterOf(pos))) {
+				barred = false;
 				return Vec3.atBottomCenterOf(pos);
 			}
 			// What stops it there stops it from what lies behind as well.
@@ -342,7 +358,31 @@ public final class GroundCrossing {
 			return danger == null ? farther(level, top)
 					: mob.position().add(mob.position().subtract(danger).horizontal().normalize().scale(REACH));
 		}
+		if (barred && danger == null && mob.tickCount >= nextRound) {
+			nextRound = mob.tickCount + LOOK_AGAIN;
+			turns.addAll(WaterWay.afloat(mob, water -> landsFrom(level, water, land), SwimDriver.draught(mob)));
+			if (!turns.isEmpty()) {
+				double length = 0;
+				Vec3 from = mob.position();
+				for (Vec3 turn : turns) {
+					length += turn.distanceTo(from);
+					from = turn;
+				}
+				nextLook = mob.tickCount + SECOND + (int) (2 * length / plan.speed() * SECOND);
+				return turns.peek();
+			}
+		}
+		// It may get over what is there, if it is low; if it still has not when it looks again, it goes round.
+		barred = true;
 		return Vec3.atBottomCenterOf(nearest);
+	}
+
+	/** Whether it gets straight from that block of water onto land beside it. */
+	private boolean landsFrom(Level level, BlockPos water, List<BlockPos> land) {
+		double beside = mob.getBbWidth() / 2 + 1.5;
+		Vec3 from = Vec3.atBottomCenterOf(water);
+		return land.stream().anyMatch(pos -> flat(water, pos) <= beside * beside && clear(level, pos)
+				&& open(level, from, Vec3.atBottomCenterOf(pos)));
 	}
 
 	/** Whether that is nearer to what it flees from than it is now. */
@@ -356,9 +396,9 @@ public final class GroundCrossing {
 		return dx * dx + dz * dz;
 	}
 
-	/** Whether its body, once up at the height of that land, has room all the straight way to it. */
-	private boolean open(Level level, Vec3 land) {
-		Vec3 from = new Vec3(mob.getX(), land.y, mob.getZ());
+	/** Whether its body, once up at the height of that land, has room all the straight way to it from there. */
+	private boolean open(Level level, Vec3 start, Vec3 land) {
+		Vec3 from = new Vec3(start.x, land.y, start.z);
 		int steps = (int) Math.ceil(from.distanceTo(land) / LOOK);
 		for (int i = 1; i <= steps; i++) {
 			if (!level.noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(from.lerp(land, (double) i / steps))
