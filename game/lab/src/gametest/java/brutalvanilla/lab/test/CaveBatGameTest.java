@@ -198,6 +198,43 @@ public final class CaveBatGameTest {
 				.thenSucceed();
 	}
 
+	/** Each way out it finds is shut before it is through: it waits longer from one search to the next. */
+	@GameTest(structure = PAD, maxTicks = 6500, padding = 48, skyAccess = true)
+	public void aBatStuckOnItsWayOutWaitsLongerEachTime(GameTestHelper helper) {
+		stuck(helper, Vec3.atBottomCenterOf(ROOST));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 6500, padding = 48, skyAccess = true)
+	public void aBatStuckOnItsWayOutFromAFarCornerWaitsLongerEachTime(GameTestHelper helper) {
+		stuck(helper, new Vec3(22.5, FLOOR_Y + 2, 21.5));
+	}
+
+	private static void stuck(GameTestHelper helper, Vec3 from) {
+		cave(helper, true);
+		Bat bat = new Bat(helper, from, NIGHT);
+		BlockPos hole = PASSAGE.getFirst();
+		List<Integer> found = new ArrayList<>();
+		boolean[] looked = {false};
+		helper.onEachTick(() -> {
+			boolean looks = bat.driver.looksForWay();
+			if (looked[0] && !looks) {
+				found.add(bat.mob.tickCount);
+			}
+			looked[0] = looks;
+			helper.setBlock(hole, looks ? Blocks.AIR : Blocks.STONE);
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(found.size() == 3, "has not searched thrice: " + found + bat))
+				.thenExecute(() -> {
+					System.out.println("CAVE stuck, found at " + found + ": " + bat);
+					helper.assertTrue(bat.outAt == 0, "is out: " + bat);
+					int first = found.get(1) - found.get(0), second = found.get(2) - found.get(1);
+					helper.assertTrue(first >= 60 * SECOND && second >= 120 * SECOND,
+							"searched again after " + first + " and " + second + " ticks: " + bat);
+				})
+				.thenSucceed();
+	}
+
 	private static Mob wolf(GameTestHelper helper, Vec3 at) {
 		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, at);
 		wolf.setNoAi(true);

@@ -36,6 +36,8 @@ final class AirWay {
 	private @Nullable BlockPos goal;
 	private @Nullable BlockPos sky;
 	private final List<Vec3> found = new ArrayList<>();
+	/** Places all about the room its last search read. */
+	private final List<Vec3> places = new ArrayList<>();
 	private int waits = WAITS, until;
 
 	AirWay(AnimatedMob mob) {
@@ -109,24 +111,32 @@ final class AirWay {
 			at = at.relative(SIDES[side].getOpposite());
 			found.add(middle(at));
 		}
-		waits = WAITS;
-		forget();
+		remember();
 		return true;
 	}
 
 	/** It found no way, or could not fly the one it found. */
 	void miss() {
 		found.clear();
-		long[] free = read.keySet().longStream().filter(at -> read.get(at) != SHUT).toArray();
-		for (int i = 0; i < free.length; i += Math.max(1, free.length / PLACES)) {
-			found.add(middle(BlockPos.of(free[i])));
+		if (!read.isEmpty()) {
+			remember();
 		}
 		until = mob.tickCount + waits;
 		waits = Math.min(2 * waits, WAITS_LONGEST);
-		forget();
 	}
 
-	private void forget() {
+	/** It flew the way to its end: after the next miss it waits as after a first one. */
+	void flown() {
+		waits = WAITS;
+	}
+
+	/** The search is over: of all it read it keeps some places. */
+	private void remember() {
+		places.clear();
+		long[] free = read.keySet().longStream().filter(at -> read.get(at) != SHUT).toArray();
+		for (int i = 0; i < free.length; i += Math.max(1, free.length / PLACES)) {
+			places.add(middle(BlockPos.of(free[i])));
+		}
 		read = new Long2ByteOpenHashMap();
 		next = new LongArrayFIFOQueue();
 	}
@@ -141,8 +151,8 @@ final class AirWay {
 		return List.copyOf(found);
 	}
 
-	/** A place in the room it found no way out of, null if it knows none. */
+	/** A place in the room its last search read, null if it knows none. */
 	@Nullable Vec3 somewhere(Random random) {
-		return found.isEmpty() ? null : found.get(random.nextInt(found.size()));
+		return places.isEmpty() ? null : places.get(random.nextInt(places.size()));
 	}
 }

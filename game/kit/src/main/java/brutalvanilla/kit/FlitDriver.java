@@ -633,10 +633,17 @@ public final class FlitDriver implements AnimalRoutine {
 		if (climbs) {
 			climbs = false;
 			aim(legs.poll());
-		} else if (!legs.isEmpty()) {
+			return;
+		}
+		if (!legs.isEmpty()) {
 			wentRound = true;
 			aim(nextLeg());
-		} else if (current == Choice.TO_ROOST) {
+			return;
+		}
+		if (along != null) {
+			along.flown();
+		}
+		if (current == Choice.TO_ROOST) {
 			where = Where.ROOST;
 			failed = 0;
 			mob.wings().letGo();
