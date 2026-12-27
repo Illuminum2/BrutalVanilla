@@ -5,6 +5,7 @@ import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.SwimRoutine.Choice;
 import brutalvanilla.kit.SwimRoutine.Decision;
+import brutalvanilla.terrain.Escape.Threat;
 import brutalvanilla.terrain.Shore;
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -117,6 +118,8 @@ public final class SwimDriver implements AnimalRoutine {
 	/** Share of its swim speed at which it goes on at the surface until it has its breath back, and how far at a time. Provisional. */
 	private static final float SLOWLY = 0.25F;
 	private static final int ON = 6;
+	/** Blocks a swim has to take it farther from a threat that is close by to count as a way out. Provisional. */
+	private static final double GAINS = 4;
 	/** Blocks of the world one look for food reads, about: down to the bed. */
 	private static final int FOOD_LOOKS = 8;
 	/** Ticks it waits for that search before it wanders on meanwhile. Provisional. */
@@ -184,6 +187,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private int nextInland;
 	/** Where on land it flees to from a hunter that takes nothing there, null without. */
 	private @Nullable Vec3 haven;
+	/** Until when it counts as cornered: no way out in the water or over a bank. */
+	private int corneredUntil;
 	private int nextPath;
 	private final Edge edge = new Edge();
 	private @Nullable Vec3 target;
@@ -299,6 +304,7 @@ public final class SwimDriver implements AnimalRoutine {
 		this.threats = threats == null ? null : new SwimThreats(threats, routine.young(), mob, recovery, random, turns);
 		if (this.threats != null) {
 			this.threats.leavesWhen(this::leavesFor);
+			this.threats.corneredWhen(() -> mob.tickCount < corneredUntil);
 			this.threats.onFoundOut(() -> {
 				haven = null;
 				target = null;
@@ -1416,22 +1422,24 @@ public final class SwimDriver implements AnimalRoutine {
 	/**
 	 * On land to the nearest water, and away from the threat over land while it looks for some or finds none, or where
 	 * the threat is one of the water; in the water from one point to the next, each farther from the threat. One that
-	 * never walks stays out of the water where it is.
+	 * never walks stays out of the water where it is. With the threat close by and no way out in the water it leaves over a
+	 * bank and runs on from there; with none it is cornered.
 	 * From a hunter that takes nothing on land it gets ashore, where there is a shore in reach, and waits there until
 	 * something else gets at it there.
 	 */
 	private void flee() {
 		Vec3 danger = threats.danger();
-		if (haven != null && !mob.isInWater()) {
+		if (haven != null && !mob.isInWater() && (fromTheWater() || !mob.onGround())) {
 			target = haven;
 			return;
 		}
 		if (!mob.isInWater()) {
+			haven = null;
 			target = null;
 			searches.goOn();
 			if ((inland || !walksToWater()) && (mob.thinks() || searches.looking())) {
 				Vec3 water = fromTheWater() ? null : nearestWater();
-				if (water != null) {
+				if (water != null && !guards(water, danger)) {
 					if (inland) {
 						inland = false;
 						mob.getNavigation().stop();
@@ -1460,9 +1468,27 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		double[] to = routine.fleeTarget(random, mob.getX(), mob.getY(), mob.getZ(), danger.x, danger.z,
 				this::zoneOnWay);
-		if (to != null) {
-			setsOutFor(new Vec3(to[0], to[1], to[2]));
+		Vec3 on = to == null ? null : new Vec3(to[0], to[1], to[2]);
+		double off = danger.distanceTo(mob.position());
+		if (off <= GroundRoutine.PRESSED && mob.tickCount >= corneredUntil
+				&& (on == null || danger.distanceTo(on) < off + GAINS)) {
+			shore = threats.plan().flee().run() == 0 ? null : bank(new Threat(danger.x, danger.y, danger.z, 0, 0, 1));
+			if (shore != null) {
+				haven = new Vec3(shore.x(), shore.y(), shore.z());
+				setsOutFor(haven);
+				return;
+			}
+			corneredUntil = mob.tickCount + GroundFlee.CORNERED;
 		}
+		if (on != null) {
+			setsOutFor(on);
+		}
+	}
+
+	/** Whether what it flees is itself in the water and would be at this place in it first. */
+	private boolean guards(Vec3 water, @Nullable Vec3 danger) {
+		return danger != null && threats.threat() != null && threats.threat().isInWater()
+				&& danger.distanceTo(water) < danger.distanceTo(mob.position());
 	}
 
 	/** Whether it runs from a hunter that takes nothing on land. */
@@ -1487,11 +1513,15 @@ public final class SwimDriver implements AnimalRoutine {
 				|| !hunter.staysOffLand()) {
 			return null;
 		}
+		Shore shore = bank(EscapeRun.threat(hunter));
+		return shore == null || hunter.mayGetAt(new Vec3(shore.x(), shore.y(), shore.z())) ? null : shore;
+	}
+
+	/** The bank it best leaves the water by from this threat, null with none it gets up. */
+	private @Nullable Shore bank(Threat threat) {
 		Shore shore = Shore.plan(WorldTerrain.of((ServerLevel) mob.level()), mob.getX(),
-				(int) surface(mob.level(), mob.position()), mob.getZ(), threats.plan().flee().swim(),
-				EscapeRun.threat(hunter));
-		Vec3 at = shore == null ? null : new Vec3(shore.x(), shore.y(), shore.z());
-		return at == null || hunter.mayGetAt(at) || heldUpTowards(at) ? null : shore;
+				(int) surface(mob.level(), mob.position()), mob.getZ(), threats.plan().flee().swim(), threat);
+		return shore == null || heldUpTowards(new Vec3(shore.x(), shore.y(), shore.z())) ? null : shore;
 	}
 
 	/** Away from the threat over land, as a ground animal finds its way, to one point after the next. */
@@ -1504,6 +1534,8 @@ public final class SwimDriver implements AnimalRoutine {
 		if (to != null) {
 			mob.stopMove();
 			inland = mob.getNavigation().moveTo(to.x, to.y, to.z, 1, mob.speedModifier(landSpeed()));
+		} else if (!fromTheWater() && danger.distanceTo(mob.position()) <= GroundRoutine.PRESSED) {
+			corneredUntil = mob.tickCount + GroundFlee.CORNERED;
 		}
 	}
 

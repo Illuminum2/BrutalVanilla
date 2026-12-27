@@ -80,7 +80,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	/** Blocks from its parent within which a young one goes to food, short of where it would hurry back; provisional. */
 	private static final double FORAGES_WITHIN = 16;
 	/** Blocks within which a beaten hunter with no way out fights: it does not charge one farther off; provisional. */
-	private static final double PRESSED = 4;
+	static final double PRESSED = 4;
 	/**
 	 * How near a hunter that stoops at it counts, as a share of how far off it is: it comes faster than one on its
 	 * feet, for which the plans' distances are meant. An estimate.

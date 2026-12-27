@@ -9,6 +9,7 @@ import brutalvanilla.kit.ThreatStart.Facts;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -185,6 +186,8 @@ public final class SwimThreats {
 	private String reason = "calm";
 	/** Whether it is time to set out for a refuge from the hunter that is after it. */
 	private Predicate<AnimatedMob> leaves = hunter -> false;
+	/** Whether what it flees leaves it no way out. */
+	private BooleanSupplier cornered = () -> false;
 	/** What to do once it flees something else than before: its way led from the other. */
 	private Runnable foundOut = () -> { };
 
@@ -210,6 +213,10 @@ public final class SwimThreats {
 
 	void leavesWhen(Predicate<AnimatedMob> leaves) {
 		this.leaves = leaves;
+	}
+
+	void corneredWhen(BooleanSupplier cornered) {
+		this.cornered = cornered;
 	}
 
 	void onFoundOut(Runnable foundOut) {
@@ -355,7 +362,7 @@ public final class SwimThreats {
 					&& (mob.isInWater() ? isPressed(fled, off) : offLand && isFoundOut(fled));
 			// A threat of its own takes over from one its group showed it, where it shelters one that gets at it there, and
 			// in the water one that presses it harder.
-			Response now = plan.respond(facts(), sinceSensed, false, false);
+			Response now = answer(facts(), false, false);
 			boolean own = (flight == Flight.GROUP || found) && now == Response.FLEE;
 			if (own) {
 				foundOut.run();
@@ -375,7 +382,7 @@ public final class SwimThreats {
 		double distance = distance();
 		warned &= plan.warn != null && distance <= plan.warn.within();
 		Facts facts = facts();
-		Response next = plan.respond(facts, sinceSensed, alarm, response != null);
+		Response next = answer(facts, alarm, response != null);
 		// The farther its refuge, the sooner it goes.
 		if (next == Response.ALERT && threat instanceof AnimatedMob hunter && hunter.getTarget() == mob
 				&& leaves.test(hunter)) {
@@ -454,6 +461,13 @@ public final class SwimThreats {
 			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(plan.senses()),
 					o -> o != mob).forEach(o -> o.hear(GroundRoutine.ALARM, mob));
 		}
+	}
+
+	/** Its plan's response, but cornered with the threat close by it defends itself, by the ground routine's rule. */
+	private @Nullable Response answer(Facts facts, boolean alarm, boolean alerted) {
+		Response next = plan.respond(facts, sinceSensed, alarm, alerted);
+		return next == Response.FLEE && facts.distance() <= GroundRoutine.PRESSED && plan.defends(facts) > 0
+				&& cornered.getAsBoolean() ? Response.DEFEND : next;
 	}
 
 	/** What its responses decide by. No plan of a swimmer tests how far its group or a place is. */
