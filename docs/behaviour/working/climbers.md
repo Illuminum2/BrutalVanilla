@@ -17,8 +17,9 @@ ground, as the sloth, does not hop and climbs one block too. A trunk is a
 column of logs, two or more high, with free blocks or leaves beside it. One may
 stand on roots above the ground: those in the kit's block tag `climbed_roots` carry
 a climber as wood does, and it gets over them to the trunk and back to the ground by
-the shortest way. An animal too heavy for the crown takes no trunk on roots. The
-animal goes straight up beside it, through the leaves, and bends over the
+the shortest way. An animal too heavy for the crown takes no trunk on roots. To a hunter
+prey on such roots is not up a tree, as any animal gets onto them. The
+animal goes straight up beside the trunk, through the leaves, and bends over the
 edge onto the top of the trunk or of the leaves on it. It comes down as far out from the foot
 as its body behind it is long, where there is room. Under something solid it holds on.
 There it has gravity again, feeds with leaves in reach as its `browse`,

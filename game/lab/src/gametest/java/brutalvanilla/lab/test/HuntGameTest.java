@@ -157,6 +157,20 @@ public final class HuntGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(!pig.isAlive(), "not killed: " + hunter.trace));
 	}
 
+	/** Nor are the roots of a mangrove a tree: prey on them, two high, is hunted over them. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void preyOnRootsIsHunted(GameTestHelper helper) {
+		var hunter = new Hunter(helper, pursuer(null), 0.8);
+		for (int x = 12; x <= 16; x++) {
+			for (int z = 10; z <= 14; z++) {
+				helper.setBlock(x, 2, z, Blocks.MANGROVE_ROOTS);
+			}
+		}
+		helper.setBlock(14, 3, 12, Blocks.MANGROVE_ROOTS);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR.add(0, 2, 0));
+		helper.succeedWhen(() -> helper.assertTrue(!pig.isAlive(), "not killed: " + hunter.trace));
+	}
+
 	/** Prey that takes off for a moment in a chase is followed and caught where it lands. */
 	@GameTest(structure = PAD, maxTicks = 500, padding = 32)
 	public void aChaseGoesOnUnderPreyThatFlutters(GameTestHelper helper) {

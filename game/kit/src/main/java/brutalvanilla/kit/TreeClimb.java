@@ -246,18 +246,19 @@ final class TreeClimb {
 
 	/**
 	 * Whether any animal is up a tree, out of reach from the ground: without gravity at a trunk or branch, or on leaves or
-	 * logs at least two high. One on a fallen log is not.
+	 * logs at least two high. One on a fallen log is not, nor one on roots, which any animal gets onto.
 	 */
 	static boolean up(LivingEntity animal) {
 		Level level = animal.level();
 		BlockPos feet = animal.blockPosition();
 		if (animal.isNoGravity() && !animal.onGround()) {
 			return BlockPos.betweenClosedStream(feet.offset(-1, -1, -1), feet.offset(1, 1, 1))
-					.anyMatch(pos -> carries(level, pos));
+					.anyMatch(pos -> crown(level.getBlockState(pos)));
 		}
 		BlockPos under = feet.below(), lower = under.below();
-		return (carries(level, under) || level.getBlockState(feet).is(BlockTags.LEAVES)) && (carries(level, lower)
-				|| level.getBlockState(lower).getCollisionShape(level, lower).isEmpty());
+		BlockState beneath = level.getBlockState(lower);
+		return (crown(level.getBlockState(under)) || level.getBlockState(feet).is(BlockTags.LEAVES))
+				&& (crown(beneath) || beneath.getCollisionShape(level, lower).isEmpty());
 	}
 
 	/** Holding on where nothing carries it. */
@@ -1321,7 +1322,12 @@ final class TreeClimb {
 	}
 
 	private static boolean carries(BlockState state) {
-		return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(ROOTS);
+		return crown(state) || state.is(ROOTS);
+	}
+
+	/** Whether this is trunk, branch or leaves. */
+	private static boolean crown(BlockState state) {
+		return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
 	}
 
 	private boolean roots(BlockPos pos) {
