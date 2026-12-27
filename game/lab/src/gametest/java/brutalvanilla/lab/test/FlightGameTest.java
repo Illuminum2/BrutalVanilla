@@ -835,7 +835,7 @@ public final class FlightGameTest {
 	 * hunger, a roost tired or by day, and up again from the ground. The parrot's sleep stands in for the roost clip;
 	 * the range and times are shorter, to keep the tests short and over the pad.
 	 */
-	private static final FlitDriver.Plan BAT = new FlitDriver.Plan(
+	static final FlitDriver.Plan BAT = new FlitDriver.Plan(
 			new FlitRoutine(new FlitRoutine.Flit("wander", 8),
 					new FlitRoutine.Hawk("hawk_insects", 0.3, new GroundPlan.Duration(8 * SECOND, 8 * SECOND)),
 					new FlitRoutine.Rest(action("roost", 100), 0.6, "roost"),

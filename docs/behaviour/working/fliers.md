@@ -179,13 +179,32 @@ rest's `wake` is `hurry`: hit as it hangs, it drops at once; a rest that ends
 of itself lets go at its clip's own pace. On
 the ground only its `fly_to` that starts there runs, towards its roost if it is
 tired. A point it stops coming nearer to for 2 seconds is dropped, its roost only
-after 6, as it may have to turn about first. Blocked more than 12 blocks from its
-roost it flits on and tries again after 8 seconds. Near its roost it comes in from a side
-with a free way, so it can get under a ceiling;
-with no such way it flits on for 8 seconds and tries from elsewhere, and after
-four such tries leaves its roost alone for a minute. In water it takes off
+after 6, as it may have to turn about first. Near its roost it comes in from a side
+with a free way, so it can get under a ceiling; with no such way, or blocked more
+than 12 blocks off, it looks for a way through the cave (below). With none it flits on
+for 8 seconds and tries from elsewhere, and after four such tries leaves its roost
+alone for a minute. In water it takes off
 at once, a threat to watch or not. It is given its roost and keeps it over a
 save and load; one that is gone by then gives way to another marked near where
 it was loaded. `tools/flit_plan.py` compiles the plan and names what is deferred.
 The common pipistrelle runs it in the lab, with the nearest `roost` mark as
 its roost, found as a bird's ledge is.
+
+### Out of a cave and home
+
+Blocked under a roof, `AirWay` looks for its way out: from where it is through the free
+air, block by block, to the nearest one under the open sky. The way home is the same
+search from its roost, to the open sky or, if it is under a roof itself, to where it is.
+It keeps no way: one that was placed in a cave leaves it as one that flew in does. It
+hovers while it looks, then is led along the way, cutting corners it can see past. To the
+mouth from outside it climbs over what is between and comes down from above.
+
+A search reads 1000 blocks a tick and 20 000 in all at most, each once, none in chunks
+that are not loaded, and only a flight that got stuck for 2 seconds starts one. A hall of
+11 by 6 by 23 blocks cost about 3000 blocks in 3 ticks; ten bats in it each look for
+themselves. After a miss, or a way it got stuck on, the next search waits 1 minute, then 2,
+4 and at most 8. Until then it is shut in: it hawks between places the search came to and
+hangs at its roost while it has nothing to do. The numbers are provisional.
+
+Only whole free blocks count as free, so it does not find a way past a slab, a carpet or an
+open door, nor one longer than the cap lets it look.
