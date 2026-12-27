@@ -464,11 +464,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/**
 	 * Nobody pushes one off what it holds on to, as nobody pushes one off a ladder: two on the same branch pass. Nor does
-	 * one in flight lose its speed to another that takes off beside it.
+	 * one in flight, on its wings or led along, lose its speed to another beside it.
 	 */
 	@Override
 	public boolean isPushable() {
-		return super.isPushable() && surface() == null && (wings == null || !wings.aloft());
+		return super.isPushable() && surface() == null && (wings == null || !wings.aloft() && !isNoGravity());
 	}
 
 	/** The others that crowd it do not shove it into what harms it, nor off a cliff. */
