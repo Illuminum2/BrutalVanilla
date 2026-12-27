@@ -165,7 +165,7 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 	 * idle wander ({@link GroundPastimes}), {@code CALL} ({@link SwimCalls}), {@code STROLL}, on land in place of an idle
 	 * way back to the water, and {@code TO_BED}, down to the floor it sleeps on.
 	 */
-	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT, TO_BED }
+	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT, TO_BED, SEEK }
 
 	/** The choice, null when there is nothing it can do; the action for a feed or rest; {@code reason} for the review. */
 	public record Decision(@Nullable Choice choice, @Nullable Action action, String reason) {}
@@ -309,7 +309,7 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 		}
 		if (!swims) {
 			return waterInReach ? new Decision(Choice.RETURN, null, "out of the water (" + zone + "): back")
-					: new Decision(null, null, "out of the water (" + zone + "), no water in reach");
+					: new Decision(Choice.SEEK, null, "out of the water (" + zone + "), no water in reach");
 		}
 		if (feeds) {
 			return new Decision(Choice.FEED, feed.action, "hungry, " + feed.source.name() + " here");
@@ -335,7 +335,7 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 			case FEED -> feed != null && swims && feed.food.decide(feed.source, zone, seen).eligible()
 					&& !restFirst(hunger, tired, window, false, true, place);
 			case REST -> swims == (rest.ashore == null) && rest.rule.due(tired > rest.tiredAbove, window);
-			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT, TO_BED -> false;
+			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT, TO_BED, SEEK -> false;
 		};
 	}
 
