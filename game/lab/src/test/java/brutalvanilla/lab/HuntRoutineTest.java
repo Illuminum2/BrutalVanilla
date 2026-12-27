@@ -87,7 +87,6 @@ class HuntRoutineTest {
 				prey(1, profile("vole", 0.9, 1, "rodent"), 5),
 				prey(1, profile("elk", 61, 1, "hoofed"), 5),
 				prey(1, profile("fox", 6, 1, "mammal", "carnivore"), 5),
-				prey(1, profile("eurasian_lynx", 2, 1), 5),
 				new Prey(1, HARE, "water", 5),
 				// More than twice its speed: gone before the pounce lands.
 				prey(1, profile("swift", 4, 17.1F), 5))) {
@@ -97,6 +96,27 @@ class HuntRoutineTest {
 			assertTrue(decision.reason().contains(left.profile().mob()), decision.reason());
 		}
 		assertNull(LYNX.refuses(prey(1, profile("mark", 1, 17), 5)));
+	}
+
+	/** A pack mate is no prey it leaves: the reason names the nearest other animal, or none. */
+	@Test
+	void itsOwnSpeciesIsLeftUnnamed() {
+		Prey mate = prey(1, profile("eurasian_lynx", 2, 1), 5);
+		assertNotNull(LYNX.refuses(mate));
+		assertEquals("no prey within 24.0 blocks", choose(LYNX, 0.9, mate).reason());
+		assertTrue(choose(LYNX, 0.9, mate, prey(2, profile("elk", 61, 1, "hoofed"), 9)).reason().contains("elk"));
+	}
+
+	/** At a tenth of the mass a tenth of the diet's limits count, and never prey heavier than the young one itself. */
+	@Test
+	void aYoungOneHuntsWhatFitsItsOwnWeight() {
+		HuntRoutine cub = LYNX.weighs(20).forYoung(2);
+		assertNull(cub.refuses(prey(1, profile("vole", 0.9, 1, "rodent"), 5)));
+		assertNull(cub.refuses(prey(1, profile("leveret", 2, 1, "rodent"), 5)));
+		assertNotNull(cub.refuses(prey(1, profile("hen", 2.1, 1, "bird"), 5)));
+		assertNotNull(cub.refuses(prey(1, HARE, 5)));
+		assertNotNull(cub.refuses(prey(1, DEER, 5)));
+		assertNull(LYNX.weighs(20).refuses(prey(1, DEER, 5)));
 	}
 
 	@Test

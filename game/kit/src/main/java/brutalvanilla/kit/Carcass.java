@@ -235,6 +235,11 @@ public final class Carcass extends Entity {
 		unkept = 0;
 	}
 
+	/** Server: whether a hunter of this species keeps it. */
+	boolean isKillOf(EntityType<?> species) {
+		return keepers.stream().anyMatch(keeper -> keeper.isOf(species) && keeper.keeps(this));
+	}
+
 	/** Server, each tick of a meal: it goes down evenly to this share of it, over the ticks the meal still takes. */
 	void eatenTo(double share, int ticksLeft) {
 		if (eatenAt != tickCount) {

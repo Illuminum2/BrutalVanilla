@@ -218,8 +218,6 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private final @Nullable Exertion exertion;
 	/** Server. */
 	private final SlopePace slope = new SlopePace();
-	/** The speed it last ran at on the ground, which one that bounds down slopes does not exceed in the air. */
-	private double leftAt = Double.POSITIVE_INFINITY;
 	private final Odometer odometer = new Odometer();
 	private final BodyTurn bodyTurn = new BodyTurn(this);
 	/** Server, made on its first flight; null for one that has not flown. */
@@ -471,7 +469,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return super.isPushable() && surface() == null && (wings == null || !wings.aloft());
 	}
 
-	/** The others that crowd it do not shove it into what harms it, nor off a cliff. */
+	/** The others that crowd it do not shove it into what harms it, nor off a cliff, nor past the ledge it falls towards. */
 	@Override
 	public void push(double x, double y, double z) {
 		if (y != 0 || level().isClientSide()) {
@@ -479,11 +477,23 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			return;
 		}
 		// Each way apart, for a shove along the edge of it moves it over too; together, for what lies at the corner.
-		double sideways = harm.lies(x, 0) ? 0 : x;
-		double along = harm.lies(0, z) ? 0 : z;
-		if (!harm.lies(sideways, along)) {
+		double sideways = staysSafe(x, 0) ? x : 0;
+		double along = staysSafe(0, z) ? z : 0;
+		if (staysSafe(sideways, along)) {
 			super.push(sideways, 0, along);
 		}
+	}
+
+	/** Whether a shove leaves it out of harm, and lets it still come to rest unhurt where it slides or falls just now. */
+	private boolean staysSafe(double x, double z) {
+		return !harm.lies(x, z) && (!mindsFalls() || Downhill.rests(WorldTerrain.of((ServerLevel) level()),
+				mover(position(), getDeltaMovement().add(x, 0, z), 0)));
+	}
+
+	/** Whether it comes to rest unhurt after this step, with the pace it has besides. */
+	final boolean restsAfter(Vec3 step) {
+		return !mindsFalls() || Downhill.rests(WorldTerrain.of((ServerLevel) level()),
+				mover(position().add(step), getDeltaMovement(), 0));
 	}
 
 	/** Whether it is on its way through the air to that place. */
@@ -705,30 +715,31 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (runs()) {
 			double most = exertion == null ? speed
 					: Math.min(speed, speedModifier(exertion.top()) * getAttributeValue(Attributes.MOVEMENT_SPEED));
-			most *= Math.sqrt(slope.factor());
-			if (onGround()) {
-				leftAt = landing(most);
-				super.setSpeed((float) leftAt);
-			} else {
-				super.setSpeed((float) (drop() > 0 ? Math.min(most, leftAt) : most));
-			}
+			super.setSpeed((float) landing(most * Math.sqrt(slope.factor())));
 		} else {
 			super.setSpeed(speed);
 		}
 	}
 
-	/** That speed of the move control, or the most of it at which the ground before it lets it down unhurt ({@link Downhill}). */
+	/**
+	 * That speed of the move control, or the most of it at which it comes to rest unhurt on the ground before and below it
+	 * ({@link Downhill}). One with wings flutters down from anywhere.
+	 */
 	private double landing(double speed) {
-		Vec3 way = getDeltaMovement().horizontal();
-		int fall = (int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
-		if (!(level() instanceof ServerLevel here) || fall > DEEP_FALL || way.lengthSqr() < Mth.EPSILON) {
-			return speed;
-		}
-		double run = GROUND_SPEED * speed * speed / TICKS_PER_SECOND;
-		double kept = way.length();
-		way = way.normalize();
-		return speed * Math.sqrt(Downhill.speed(WorldTerrain.of(here), getX(), getY(), getZ(), way.x, way.z, kept, run,
-				getBbWidth() / 2, Math.max(fall, drop()), drop() > 0) / Math.max(run, Mth.EPSILON));
+		return level() instanceof ServerLevel here && mindsFalls()
+				? speed * Math.sqrt(Downhill.share(WorldTerrain.of(here), mover(position(), getDeltaMovement(), speed))) : speed;
+	}
+
+	/** Whether a fall may hurt it: it has no wings and is on its own feet. */
+	private boolean mindsFalls() {
+		return runs() && shape.wings() == null && getAttributeValue(Attributes.SAFE_FALL_DISTANCE) <= DEEP_FALL;
+	}
+
+	private Downhill.Mover mover(Vec3 at, Vec3 velocity, double speed) {
+		Vec3 way = Vec3.directionFromRotation(0, getYRot());
+		int fall = Math.max((int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE), drop());
+		return new Downhill.Mover(at.x, at.y, at.z, velocity.x, velocity.y, velocity.z, way.x, way.z,
+				GROUND_SPEED * speed * speed / TICKS_PER_SECOND, getBbWidth() / 2, onGround(), fallDistance, fall, drop() > 0);
 	}
 
 	/**

@@ -5,120 +5,181 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * How fast an animal may run where the ground falls away before it. Off a step it flies on while it falls, and down a
- * steep slope the ground falls away under it almost as fast, so that a fast one comes down several steps lower. It runs no
- * faster than lets it land after a fall it takes unhurt. All in blocks and ticks.
+ * How fast an animal may run on where the ground falls away. Off a step it flies on while it falls, and where it lands it
+ * still slides on. So it goes only as fast as lets it come to rest unhurt if it brakes from the next tick on, over every
+ * step it would still go down until then: at full pace down a slope, slowly over a rim with a narrow ledge under it, and not
+ * at all over one that is too deep. All in blocks and ticks.
  *
- * <p>It reads each column once: on level ground two blocks for each of its next few ticks, on a slope some 20 in all for one
- * that falls three blocks unhurt, and up to 90 for one that falls ten.
+ * <p>It follows the game's own movement tick by tick, for the animal's whole body, and reads each block once: on level
+ * ground those under the few ticks it takes to stop, on a slope some 20 to 90.
  */
 public final class Downhill {
-	/** Ticks of its run in which it can brake: it looks at the steps it leaves in them. */
-	private static final int AHEAD = 3;
-	/** The shares of its speed it tries, fastest first; the last is for a drop that is too deep at any speed. */
-	private static final double[] SHARES = {1, 0.85, 0.7, 0.55, 0.4, 0.2};
-	/** At this speed a fall down any slope ends soon enough; it is not asked for a slower one. */
-	private static final double SLOW = 0.2;
-	/** Half of what the game's pull adds to the speed of a fall in a tick, after its drag. */
-	private static final double PULL = 0.039;
-	/** What the air leaves of its speed forward in a tick. */
-	private static final double DRAG = 0.91;
-	/** How much of the speed it means to run at the ground gives it in a tick; it keeps the rest of what it has. */
-	private static final double GRIP = 0.454;
+	/** The shares of its pace it tries, fastest first. */
+	private static final double[] SHARES = {1, 0.85, 0.7, 0.55, 0.4, 0.25, 0.12, 0.05, 0};
+	/** What the game's pull adds to the speed of a fall in a tick, and what the air leaves of that. */
+	private static final double PULL = 0.08, FALL_DRAG = 0.98;
+	/** What the ground and the air leave of its speed forward in a tick. */
+	private static final double SLIDES = 0.546, DRAG = 0.91;
+	/** What it gains in a tick in the air for the square root of its pace: the game's 0.02 of its speed. */
+	private static final double STEERS = 0.0133;
+	/** Slower than this it gets over no step any more, and slides on by that much of its last movement in all. */
+	private static final double SLOW = 0.01, SLIDES_ON = SLIDES / (1 - SLIDES);
+	/** What is left to an edge it slides towards: the game's movement differs from this by some thousandths of a block. */
+	private static final double SPARE = 0.03;
+	/** How far into a block a body may reach before it is in it. */
+	private static final double EDGE = 1.0E-4;
+
+	/**
+	 * An animal on the move.
+	 *
+	 * @param velX   what it has left of its last tick's movement, after the ground's friction
+	 * @param headX  where it steers, a unit vector with {@code headZ}
+	 * @param pace   the speed it wants to run at on level ground
+	 * @param half   half its body's width: it leaves a step only once all of it is past the edge
+	 * @param fallen blocks it has fallen already, 0 on the ground
+	 * @param fall   blocks it falls unhurt
+	 * @param keeps  whether it keeps its pace in the air
+	 */
+	public record Mover(double x, double y, double z, double velX, double velY, double velZ, double headX, double headZ,
+			double pace, double half, boolean onGround, double fallen, int fall, boolean keeps) {}
 
 	private final Terrain terrain;
-	/** Blocks it falls unhurt. */
-	private final int fall;
-	/** Where its feet are before the step it looks at, and the heights of the columns it read from there down. */
-	private int foot;
-	private final Map<Long, Integer> columns = new HashMap<>();
+	private final Mover mover;
+	/** The highest block it reads: that before its feet. */
+	private final int from;
+	/** The blocks it read: how high each column stands, or how far down it is open. */
+	private final Map<Long, Integer> heights = new HashMap<>(), open = new HashMap<>();
+	private double x, y, z, velX, velY, velZ, top;
+	private boolean onGround;
 
-	private Downhill(Terrain terrain, int fall, int foot) {
+	private Downhill(Terrain terrain, Mover mover) {
 		this.terrain = terrain;
-		this.fall = fall;
-		this.foot = foot;
+		this.mover = mover;
+		from = (int) Math.ceil(mover.y - 0.01);
 	}
 
-	/**
-	 * Its speed in this direction, a unit vector, of the one it would run at.
-	 *
-	 * @param kept  the speed it has left of its last tick, after the ground's friction
-	 * @param half  half its body's width: it leaves a step only once all of it is past the edge
-	 * @param fall  blocks it falls unhurt
-	 * @param keeps whether it keeps in the air the pace it was to leave at
-	 */
-	public static double speed(Terrain terrain, double x, double y, double z, double wayX, double wayZ, double kept,
-			double speed, double half, int fall, boolean keeps) {
-		if (speed <= SLOW) {
-			return speed;
-		}
-		double fromX = x - half * wayX, fromZ = z - half * wayZ, ahead = half + AHEAD * speed;
-		Downhill down = new Downhill(terrain, fall, Sight.floor(y + 0.01));
-		for (int i = 1; i <= Math.ceil(ahead); i++) {
-			double edge = Math.min(i, ahead);
-			int next = down.column(fromX + edge * wayX, fromZ + edge * wayZ);
-			if (next < down.foot) {
-				double from = Math.max(0, edge - 1);
-				for (double share : SHARES) {
-					double off = Math.min(speed, kept + GRIP * share * speed);
-					if (down.lands(fromX + from * wayX, fromZ + from * wayZ, off * wayX, off * wayZ,
-							(edge - from + 1) / off, keeps ? share * speed / off : 0)) {
-						return share * speed;
-					}
-				}
-				return SHARES[SHARES.length - 1] * speed;
-			}
-			if (next > down.foot) {
-				down.foot = next;
-				down.columns.clear();
+	/** The share of its pace to run at now, from 0 to 1. */
+	public static double share(Terrain terrain, Mover mover) {
+		Downhill down = new Downhill(terrain, mover);
+		for (double share : SHARES) {
+			if (down.stops(share)) {
+				return share;
 			}
 		}
-		return speed;
+		// It falls whatever it does: back, if it already turns that way.
+		return mover.velX * mover.headX + mover.velZ * mover.headZ < 0 ? 1 : 0;
 	}
 
-	/**
-	 * Whether the flight off a step ends no more than that much lower.
-	 *
-	 * @param most  ticks on the ground after which it is past the step: its line only clipped a corner of what is lower
-	 * @param air   the pace it keeps up in the air, as a share of that at which it leaves, 0 for none
-	 */
-	private boolean lands(double x, double z, double byX, double byZ, double most, double air) {
-		int falls = 0;
-		double flown = 0, share = 1;
+	/** Whether it comes to rest unhurt if it brakes from now on. */
+	public static boolean rests(Terrain terrain, Mover mover) {
+		return new Downhill(terrain, mover).stops(0);
+	}
+
+	/** Whether it comes to rest unhurt if it goes on at this share of its pace for a tick and then brakes. */
+	private boolean stops(double share) {
+		x = mover.x;
+		y = mover.onGround ? from : mover.y;	// a slab or snow counts as a whole block, as its column does
+		z = mover.z;
+		velX = mover.velX;
+		velY = mover.onGround ? -PULL * FALL_DRAG : mover.velY;
+		velZ = mover.velZ;
+		onGround = mover.onGround;
+		top = y + mover.fallen;
+		double pace = share * mover.pace;
 		while (true) {
-			flown += share;
-			int deep = foot - column(x + flown * byX, z + flown * byZ);
-			if (falls == 0 && deep <= 0) {
-				if (flown > most) {
+			boolean grips = onGround;
+			double gains = grips ? (1 - SLIDES) * pace
+					: mover.keeps && velY < 0 ? (1 - DRAG) * pace : STEERS * Math.sqrt(pace);
+			velX += gains * mover.headX;
+			velZ += gains * mover.headZ;
+			pace = 0;
+			if (!moves()) {
+				return false;
+			}
+			double speed = Math.hypot(velX, velZ);
+			if (onGround && speed < SLOW) {
+				// The rest of its slide at once; if that takes it over an edge, it falls straight down from there.
+				double on = speed == 0 ? 0 : SLIDES_ON + SPARE / speed;
+				if (highest(x + on * velX, z + on * velZ) >= y) {
 					return true;
 				}
-				continue;	// not past the edge yet
+				x += on * velX;
+				z += on * velZ;
+				velX = velZ = 0;
 			}
-			falls++;
-			share = falls > 1 ? air + DRAG * (share - air) : share;	// the tick that takes it over the edge begins on the ground
-			double fallen = PULL * falls * (falls - 1);
-			if (deep <= fallen) {
-				return deep <= fall;
+			double left = grips ? SLIDES : DRAG;
+			velX *= left;
+			velZ *= left;
+			velY = (velY - PULL) * FALL_DRAG;
+		}
+	}
+
+	/** A tick of its movement, first down and then to either side, as the game does it. False once its fall is too deep. */
+	private boolean moves() {
+		int ground = highest(x, z);
+		double low = y + velY;
+		onGround = low <= ground;
+		if (onGround) {
+			if (top - ground > mover.fall) {
+				return false;
 			}
-			if (fallen > fall) {
+			y = top = ground;
+			velY = 0;
+		} else {
+			y = low;
+			top = Math.max(top, y);
+			if (top - y > mover.fall) {
 				return false;
 			}
 		}
+		if (blocked(x + velX, z)) {
+			velX = 0;
+		}
+		x += velX;
+		if (blocked(x, z + velZ)) {
+			velZ = 0;
+		}
+		z += velZ;
+		if (onGround && highest(x, z) > y) {
+			y = top = highest(x, z);
+		}
+		return true;
 	}
 
-	/** The height of the feet in a column: a step up at most, and one block deeper than it falls unhurt at least. */
-	private int column(double x, double z) {
-		int atX = Sight.floor(x), atZ = Sight.floor(z);
-		return columns.computeIfAbsent((long) atX << 32 | atZ & 0xFFFFFFFFL, at -> read(atX, atZ));
+	/** Whether something stands there that it does not get up: more than a step from the ground, anything in the air. */
+	private boolean blocked(double toX, double toZ) {
+		return highest(toX, toZ) > y + (onGround ? 1 : 0);
 	}
 
-	private int read(int x, int z) {
-		for (int y = foot; y >= foot - fall - 1; y--) {
-			Stuff stuff = terrain.at(x, y, z);
-			if (stuff != Stuff.OPEN) {
-				return stuff == Stuff.WATER ? Math.min(foot, y + 1) : y + 1;	// it wades in water at its feet
+	/** The highest ground under its body, as far down as its fall may take it. */
+	private int highest(double atX, double atZ) {
+		double reach = mover.half - EDGE;
+		int highest = Integer.MIN_VALUE;
+		for (int column = Sight.floor(atX - reach); column <= Sight.floor(atX + reach); column++) {
+			for (int row = Sight.floor(atZ - reach); row <= Sight.floor(atZ + reach); row++) {
+				highest = Math.max(highest, height(column, row));
 			}
 		}
-		return foot - fall - 1;
+		return highest;
+	}
+
+	/** The height a column carries it at, the lowest number where it is open for as far as it may fall. */
+	private int height(int column, int row) {
+		long key = (long) column << 32 | row & 0xFFFFFFFFL;
+		Integer known = heights.get(key);
+		if (known != null) {
+			return known;
+		}
+		int down = (int) Math.floor(top) - mover.fall - 1;
+		for (int at = open.getOrDefault(key, from); at >= down; at--) {
+			Stuff stuff = terrain.at(column, at, row);
+			if (stuff != Stuff.OPEN) {
+				int height = stuff == Stuff.WATER ? Math.min(from, at + 1) : at + 1;	// it wades in water at its feet
+				heights.put(key, height);
+				return height;
+			}
+			open.put(key, at - 1);
+		}
+		return Integer.MIN_VALUE;
 	}
 }
