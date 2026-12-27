@@ -17,6 +17,12 @@ Hungry with none of its food under it, it swims to the nearest within
 that range at its own level, and leaves food it cannot get to for 30
 seconds.
 
+Its targets lie only where water leads straight there: water behind a wall is
+none. Whatever still stops it on the way to anything, after 3 seconds without
+getting on (`heldUp`) it leaves that target and for 30 seconds does not set out
+that way from there (`SwimWallGameTest`). Its ways to land, back to the water
+and to a breath look to that themselves, and a player with its food leads it on.
+
 It swims there at its `profile.cruise`, and at its `moves.swim` without one; only its flight, its charge and its hunt
 are at `moves.swim`. A young one or one left behind by its group follows at up to twice its cruise. A wander's `pause`
 ([from, to] in seconds) lets it float still that long after each stretch; one that dives does so only at the

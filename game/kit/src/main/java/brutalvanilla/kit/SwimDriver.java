@@ -96,6 +96,8 @@ public final class SwimDriver implements AnimalRoutine {
 	private static final int STUCK = 5 * SECOND, SAME_SHORE = 3;
 	/** The same on its way to a place to breathe, where its breath is already low. Provisional. */
 	private static final int STUCK_FOR_AIR = 2 * SECOND;
+	/** The same for any other swim, after which it leaves off that way, and blocks from there within which it does. Provisional. */
+	private static final int HELD_UP = 3 * SECOND, HELD_NEAR = 2;
 	/** Upward speed out of the water at a shore that stops it, blocks per tick: the game's own for a swimming mob. */
 	static final double CLIMB_OUT = 0.3;
 	/** Longest it goes on over the edge of a bank above the water: shortcut, a guess of about a second. */
@@ -190,6 +192,14 @@ public final class SwimDriver implements AnimalRoutine {
 	private final ArrayDeque<Vec3> way = new ArrayDeque<>();
 	private Vec3 wayTo = Vec3.ZERO;
 	private int nextWay;
+	/** Where it last got on as it swam, and when. */
+	private Vec3 swamTo = Vec3.ZERO;
+	private int swamOn;
+	/** Where something last held it up, which way it was going, and until when it does not go that way from there. */
+	private Vec3 heldAt = Vec3.ZERO, heldWay = Vec3.ZERO;
+	private int heldUntil;
+	/** When it may go after its group again. */
+	private int nextFollow;
 	/** The rest place on land last found in reach, and the tick it may look for one again. */
 	private @Nullable BlockPos shore;
 	private int nextShore;
@@ -484,7 +494,7 @@ public final class SwimDriver implements AnimalRoutine {
 		Vec3 to = null;
 		if (mob.isInWater()) {
 			double[] point = routine.fleeTarget(random, mob.getX(), mob.getY(), mob.getZ(), from.getX(), from.getZ(),
-					(x, y, z) -> zoneAt(mob.level(), new Vec3(x, y, z), mob.getBbHeight(), site));
+					this::zoneOnWay);
 			to = point == null ? null : new Vec3(point[0], point[1], point[2]);
 		} else if (threats == null || threats.plan().flee().run() > 0) {
 			to = DefaultRandomPos.getPosAway(mob, 8, 2, from.position());
@@ -907,7 +917,7 @@ public final class SwimDriver implements AnimalRoutine {
 						+ 2 * Math.abs(target.y - mob.getY()) / CLIMB) + 5 * SECOND;
 			}
 			case WANDER -> {
-				Vec3 ambush = hunt == null ? null : hunt.ambush(hunger, routine.stayIn());
+				Vec3 ambush = ambush();
 				if (ambush != null) {
 					reason = "lies in wait at the bank";
 					if (horizontal(ambush) > ARRIVED) {
@@ -923,7 +933,7 @@ public final class SwimDriver implements AnimalRoutine {
 					return;
 				}
 				double[] to = routine.wanderTarget(random, mob.getX(), mob.getY(), mob.getZ(),
-						(x, y, z) -> zoneAt(mob.level(), new Vec3(x, y, z), mob.getBbHeight(), site));
+						this::zoneOnWay);
 				if (to == null) {
 					reason += ", no water to swim to";
 					return;
@@ -946,7 +956,7 @@ public final class SwimDriver implements AnimalRoutine {
 	private void swimsUp() {
 		double y = surface(mob.level(), mob.position()) - DEEP + 2 * IN_BLOCK;
 		double[] to = routine.wanderTarget(random, mob.getX(), y, mob.getZ(),
-				(x, ty, z) -> zoneAt(mob.level(), new Vec3(x, ty, z), mob.getBbHeight(), site));
+				this::zoneOnWay);
 		current = Choice.WANDER;
 		reason = "too deep, swims up";
 		target = to == null ? new Vec3(mob.getX(), y, mob.getZ()) : new Vec3(to[0], to[1], to[2]);
@@ -1181,7 +1191,7 @@ public final class SwimDriver implements AnimalRoutine {
 		boolean land = !mob.isInWater() && routine.rest().ashore() != null;
 		mob.parent(land ? null : parent());
 		GroundPlan.Follow follow = follow();
-		if (follow == null || !land && !routine.stayIn().contains(zone)) {
+		if (follow == null || !land && (!routine.stayIn().contains(zone) || mob.tickCount < nextFollow)) {
 			following = false;
 			return false;
 		}
@@ -1449,7 +1459,7 @@ public final class SwimDriver implements AnimalRoutine {
 			return;
 		}
 		double[] to = routine.fleeTarget(random, mob.getX(), mob.getY(), mob.getZ(), danger.x, danger.z,
-				(x, y, z) -> zoneAt(mob.level(), new Vec3(x, y, z), mob.getBbHeight(), site));
+				this::zoneOnWay);
 		if (to != null) {
 			setsOutFor(new Vec3(to[0], to[1], to[2]));
 		}
@@ -1480,7 +1490,8 @@ public final class SwimDriver implements AnimalRoutine {
 		Shore shore = Shore.plan(WorldTerrain.of((ServerLevel) mob.level()), mob.getX(),
 				(int) surface(mob.level(), mob.position()), mob.getZ(), threats.plan().flee().swim(),
 				EscapeRun.threat(hunter));
-		return shore == null || hunter.mayGetAt(new Vec3(shore.x(), shore.y(), shore.z())) ? null : shore;
+		Vec3 at = shore == null ? null : new Vec3(shore.x(), shore.y(), shore.z());
+		return at == null || hunter.mayGetAt(at) || heldUpTowards(at) ? null : shore;
 	}
 
 	/** Away from the threat over land, as a ground animal finds its way, to one point after the next. */
@@ -1671,9 +1682,15 @@ public final class SwimDriver implements AnimalRoutine {
 
 	/** Whether prey on the bank draws it elsewhere than it swims: it turns there at once, not after this stretch. */
 	private boolean lured() {
-		Vec3 ambush = hunt == null ? null : hunt.ambush(hunger, routine.stayIn());
+		Vec3 ambush = ambush();
 		return ambush != null && horizontal(ambush) > ARRIVED
 				&& (target == null || ambush.subtract(target).horizontalDistance() > ARRIVED);
+	}
+
+	/** Where prey on the bank draws it, null with none or no way there. */
+	private @Nullable Vec3 ambush() {
+		Vec3 at = hunt == null ? null : hunt.ambush(hunger, routine.stayIn());
+		return at == null || heldUpTowards(at) ? null : at;
 	}
 
 	/** Whether it dozes off in a long pastime on land that holds its head, or looks up from such a doze. */
@@ -1824,6 +1841,10 @@ public final class SwimDriver implements AnimalRoutine {
 				}
 			}
 		}
+		if (heldUp(velocity)) {
+			turnsAway(to);
+			return;
+		}
 		double floatY = floatY(mob, routine.gills());
 		if (routine.dives() && !surfacing && !answering) {
 			if (current == Choice.FEED) {
@@ -1852,6 +1873,67 @@ public final class SwimDriver implements AnimalRoutine {
 		double up = (ashore || charging()) && mob.horizontalCollision ? CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -CLIMB, CLIMB);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
+	}
+
+	/**
+	 * Whether it wants to get on and has not for a while, whatever stops it. The ways to land, back to the water and to a
+	 * breath look to that themselves, and a player it follows leads it on.
+	 */
+	private boolean heldUp(Vec3 velocity) {
+		if (velocity == Vec3.ZERO || surfacing || current == Choice.RETURN || current == Choice.ASHORE
+				|| current == Choice.TEMPT || swamTo.distanceTo(mob.position()) > 0.5) {
+			swamTo = mob.position();
+			swamOn = mob.tickCount;
+		}
+		return mob.tickCount - swamOn > HELD_UP;
+	}
+
+	/** Leaves off what it does not get to and chooses anew, for a while not that way. */
+	private void turnsAway(Vec3 to) {
+		heldAt = mob.position();
+		heldWay = to.subtract(heldAt).horizontal().normalize();
+		heldUntil = mob.tickCount + TRY_AGAIN;
+		swamOn = mob.tickCount;
+		way.clear();
+		if (charging()) {
+			halt();
+			threats.charged();
+			return;
+		}
+		if (current == Choice.TO_FOOD) {
+			nextMeal = heldUntil;
+		} else if (current == Choice.FOLLOW) {
+			nextFollow = heldUntil;
+		} else if (current == Choice.COME) {
+			comeTo = null;
+		}
+		haven = null;
+		target = null;
+		if (!answering) {
+			current = null;
+			nextChoice = 0;
+		}
+	}
+
+	/** Whether that is the way on which something just held it up here. */
+	private boolean heldUpTowards(Vec3 to) {
+		return mob.tickCount < heldUntil && heldAt.distanceTo(mob.position()) < HELD_NEAR
+				&& to.subtract(mob.position()).horizontal().normalize().dot(heldWay) > 0.5;
+	}
+
+	/** The zone of a point it may swim to; none of its own where no water leads straight there. */
+	private String zoneOnWay(double x, double y, double z) {
+		Vec3 to = new Vec3(x, y, z);
+		String zone = zoneAt(mob.level(), to, mob.getBbHeight(), site);
+		return routine.stayIn().contains(zone) && !heldUpTowards(to) && leadsTo(to) ? zone : "";
+	}
+
+	/** Whether there is water at each block straight on to a point. */
+	private boolean leadsTo(Vec3 to) {
+		Vec3 from = mob.position();
+		int blocks = Mth.ceil(from.distanceTo(to));
+		return IntStream.range(1, blocks)
+				.allMatch(i -> water(mob.level(), BlockPos.containing(from.lerp(to, i / (double) blocks))));
 	}
 
 	/** Where it swims next on its way there: straight at it, or once something stopped it, the next turn of a way round. */
