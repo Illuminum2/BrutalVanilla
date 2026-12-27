@@ -98,7 +98,7 @@ else to the prey itself. Where that carries it, over steps of a block and slopes
 step just before it; the game searches a path only where not. A rush always keeps to paths.
 
 **The leap** goes up or down a slope and off a ledge onto the prey, in a bow, and never out over a drop of more than 3
-blocks. `strike_within` is the true distance, down a slope too; only what falls away steeper than 45 degrees costs
+blocks, at prey on its own level too. `strike_within` is the true distance, down a slope too; only what falls away steeper than 45 degrees costs
 nothing, so off a ledge it leaps at prey far below. No stalk pounces across a gap it would fall into.
 
 **No health for depth.** The game lets a mob with a target take paths down a drop that hurts it, the deeper the more

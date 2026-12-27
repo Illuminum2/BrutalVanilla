@@ -218,8 +218,6 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private final @Nullable Exertion exertion;
 	/** Server. */
 	private final SlopePace slope = new SlopePace();
-	/** The speed it last ran at on the ground, which one that bounds down slopes does not exceed in the air. */
-	private double leftAt = Double.POSITIVE_INFINITY;
 	private final Odometer odometer = new Odometer();
 	private final BodyTurn bodyTurn = new BodyTurn(this);
 	/** Server, made on its first flight; null for one that has not flown. */
@@ -705,30 +703,25 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (runs()) {
 			double most = exertion == null ? speed
 					: Math.min(speed, speedModifier(exertion.top()) * getAttributeValue(Attributes.MOVEMENT_SPEED));
-			most *= Math.sqrt(slope.factor());
-			if (onGround()) {
-				leftAt = landing(most);
-				super.setSpeed((float) leftAt);
-			} else {
-				super.setSpeed((float) (drop() > 0 ? Math.min(most, leftAt) : most));
-			}
+			super.setSpeed((float) landing(most * Math.sqrt(slope.factor())));
 		} else {
 			super.setSpeed(speed);
 		}
 	}
 
-	/** That speed of the move control, or the most of it at which the ground before it lets it down unhurt ({@link Downhill}). */
+	/**
+	 * That speed of the move control, or the most of it at which it comes to rest unhurt on the ground before and below it
+	 * ({@link Downhill}). One with wings flutters down from anywhere.
+	 */
 	private double landing(double speed) {
-		Vec3 way = getDeltaMovement().horizontal();
 		int fall = (int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
-		if (!(level() instanceof ServerLevel here) || fall > DEEP_FALL || way.lengthSqr() < Mth.EPSILON) {
+		if (!(level() instanceof ServerLevel here) || fall > DEEP_FALL || shape.wings() != null) {
 			return speed;
 		}
-		double run = GROUND_SPEED * speed * speed / TICKS_PER_SECOND;
-		double kept = way.length();
-		way = way.normalize();
-		return speed * Math.sqrt(Downhill.speed(WorldTerrain.of(here), getX(), getY(), getZ(), way.x, way.z, kept, run,
-				getBbWidth() / 2, Math.max(fall, drop()), drop() > 0) / Math.max(run, Mth.EPSILON));
+		Vec3 on = getDeltaMovement(), way = Vec3.directionFromRotation(0, getYRot());
+		return speed * Math.sqrt(Downhill.share(WorldTerrain.of(here), new Downhill.Mover(getX(), getY(), getZ(), on.x, on.y,
+				on.z, way.x, way.z, GROUND_SPEED * speed * speed / TICKS_PER_SECOND, getBbWidth() / 2, onGround(),
+				fallDistance, Math.max(fall, drop()), drop() > 0)));
 	}
 
 	/**

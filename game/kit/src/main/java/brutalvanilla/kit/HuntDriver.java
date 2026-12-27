@@ -837,7 +837,8 @@ public final class HuntDriver {
 				leapY = mob.getY();
 				leapsUpOrDown = Math.abs(target.getY() - leapY) > mob.maxUpStep();
 			}
-			mob.move(MoverType.SELF, leapsUpOrDown ? along(target, step, (leapTicks + 1.0 - from) / (to - from)) : step);
+			step = way.landsAfter(step, leapY) ? step : Vec3.ZERO;
+			mob.move(MoverType.SELF, leapsUpOrDown ? bowed(target, step, (leapTicks + 1.0 - from) / (to - from)) : step);
 		} else if (leapTicks == to) {
 			// Down: one hit if it landed on prey it may still take, then the bite or the chase at once.
 			if (takes(target) && hit(target) && sense(target).profile().mass() <= HOLDS * routine.hunt().mass()) {
@@ -859,17 +860,15 @@ public final class HuntDriver {
 	}
 
 	/**
-	 * This step of a leap to prey higher or lower than it, in a bow over the steps between and without a fall, and none
-	 * out over a drop.
+	 * This step of a leap to prey higher or lower than it, in a bow over the steps between and without a fall.
 	 *
 	 * @param part how much of the leap is over after it
 	 */
-	private Vec3 along(LivingEntity target, Vec3 step, double part) {
+	private Vec3 bowed(LivingEntity target, Vec3 step, double part) {
 		mob.setDeltaMovement(mob.getDeltaMovement().horizontal());
 		mob.resetFallDistance();
 		double y = Mth.lerp(part, leapY, target.getY()) + 4 * LEAP_BOW * part * (1 - part);
-		Vec3 on = way.landsAfter(step, leapY) ? step : Vec3.ZERO;
-		return new Vec3(on.x, Mth.clamp(y - mob.getY(), -LEAP_CLIMB, LEAP_CLIMB), on.z);
+		return new Vec3(step.x, Mth.clamp(y - mob.getY(), -LEAP_CLIMB, LEAP_CLIMB), step.z);
 	}
 
 	/**

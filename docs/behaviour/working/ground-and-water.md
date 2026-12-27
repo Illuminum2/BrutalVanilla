@@ -58,12 +58,15 @@ uphill. The figures are provisional.
 
 Off a step a fast animal flies on while it falls, and down a steep slope the ground falls away under it, so a gallop
 came down 5 and more blocks lower where the ground falls three in two, and was hurt; one in one it takes unhurt.
-`Downhill` (`:anim`) looks at the steps it leaves in its next three ticks and gives the speed at which it still lands
-within its `SAFE_FALL_DISTANCE`. It holds for whatever runs by the move control, on the ground and above 4 blocks a
-second. Before a drop too deep at any speed it slows to a fifth of its speed. Water counts by its surface, not its bed. One whose plan
-has a `drop` (`[profile.endurance]`, the chamois) lands unhurt from that many blocks and keeps in the air the pace it
-left the step at, so it goes faster down a slope than its hunter. `Downhill` reckons with both: one in one it takes at
-its full pace, and on a steeper slope it brakes too where it would fall deeper than its `drop`.
+And where it lands it still slides on, so a ledge a block wide under a rim did not hold it.
+`Downhill` (`:anim`) knows both. In each tick, on the ground and in the air, it follows the game's own movement ahead for the
+animal's whole body and gives the most of its pace after which it still comes to rest unhurt if it brakes from the next
+tick on, over every step it goes down until then, each no deeper than its `SAFE_FALL_DISTANCE`. So it runs at full pace on level
+ground, off a single step and down an ordinary slope, brakes on a steep one, creeps over the rim onto a narrow ledge and
+stops on it, and stands before a drop too deep. It holds for whatever runs by the move control, prey and hunter, on a path or straight
+on. Water counts by its surface, not its bed. One whose plan
+has a `drop` (`[profile.endurance]`, the chamois) lands unhurt from that many blocks and gains speed forward as it falls,
+so it goes faster down a slope than its hunter. `Downhill` reckons with both.
 
 One that flees does not halt at a step (`AimNavigation`). It jumps before it runs into one, as its hunter does
 (`HuntWay`). And once it is over a point of its way, it goes on to the next, though that point lies a step below: the

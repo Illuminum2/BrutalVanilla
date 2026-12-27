@@ -5,6 +5,7 @@ import brutalvanilla.lab.LabMod;
 import brutalvanilla.lab.Species;
 import java.util.List;
 import java.util.function.IntFunction;
+import java.util.function.IntUnaryOperator;
 import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.Direction;
@@ -76,12 +77,40 @@ public final class SlopeGameTest {
 		chamoisGallopDown(helper, 3, 1);
 	}
 
-	/** Several, as how deep one falls hangs on where before the edge it takes off. */
 	private static void chamoisGallopDown(GameTestHelper helper, int fall, int along) {
 		slope(helper, fall, along);
-		List<Gallop> herd = IntStream.range(0, 5)
-				.mapToObj(i -> new Gallop(helper, Species.ALPINE_CHAMOIS, -7 + 0.2 * i, 2.5 + 5 * i)).toList();
+		List<Gallop> herd = gallops(helper, Species.ALPINE_CHAMOIS);
 		helper.succeedWhen(() -> herd.forEach(Gallop::endsUnhurt));
+	}
+
+	/** Over a rim at full gallop onto a ledge one block wide, with a deadly drop behind it. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void anIbexComesToRestOnALedge(GameTestHelper helper) {
+		gallopsOntoALedge(helper, Species.ALPINE_IBEX);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aChamoisComesToRestOnALedge(GameTestHelper helper) {
+		gallopsOntoALedge(helper, Species.ALPINE_CHAMOIS);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aWolfComesToRestOnALedge(GameTestHelper helper) {
+		gallopsOntoALedge(helper, Species.GREY_WOLF);
+	}
+
+	private static void gallopsOntoALedge(GameTestHelper helper, EntityType<? extends LabAnimal> species) {
+		ground(helper, x -> x < 0 ? HEIGHT : x == 0 ? HEIGHT - 2 : 1);
+		List<Gallop> herd = gallops(helper, species);
+		helper.runAfterDelay(200, () -> {
+			herd.forEach(Gallop::standsOnTheLedge);
+			helper.succeed();
+		});
+	}
+
+	/** Several, as where one lands and how deep it falls hang on where before the edge it takes off. */
+	private static List<Gallop> gallops(GameTestHelper helper, EntityType<? extends LabAnimal> species) {
+		return IntStream.range(0, 5).mapToObj(i -> new Gallop(helper, species, -7 + 0.2 * i, 2.5 + 5 * i)).toList();
 	}
 
 	/** Its plan has a {@code drop}, that of the ibex none, and both are at home on cliffs. */
@@ -133,6 +162,16 @@ public final class SlopeGameTest {
 		void endsUnhurt() {
 			Vec3 at = helper.relativeVec(mob.position());
 			helper.assertTrue(at.x > 24, "got only to " + at);
+			isUnhurt();
+		}
+
+		void standsOnTheLedge() {
+			isUnhurt();
+			Vec3 at = helper.relativeVec(mob.position());
+			helper.assertTrue(mob.onGround() && Math.abs(at.y - (HEIGHT - 1)) < 0.1, "not on the ledge but at " + at);
+		}
+
+		private void isUnhurt() {
 			helper.assertTrue(mob.getHealth() == mob.getMaxHealth(),
 					"down to " + mob.getHealth() + " by a fall of " + deepest);
 		}
@@ -140,8 +179,13 @@ public final class SlopeGameTest {
 
 	/** Level ground that falls away from x = 0 on by so many blocks in so many, down to the pad. */
 	private static void slope(GameTestHelper helper, int fall, int along) {
+		ground(helper, x -> Math.max(1, HEIGHT - fall * Math.max(x, 0) / along));
+	}
+
+	/** @param height that of the highest block at each x */
+	private static void ground(GameTestHelper helper, IntUnaryOperator height) {
 		for (int x = -8; x < 26; x++) {
-			int top = Math.max(1, HEIGHT - fall * Math.max(x, 0) / along);
+			int top = height.applyAsInt(x);
 			for (int z = 0; z < PAD_SIZE; z++) {
 				for (int y = 0; y <= top; y++) {
 					helper.setBlock(x, y, z, Blocks.GRASS_BLOCK);
