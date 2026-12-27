@@ -469,7 +469,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return super.isPushable() && surface() == null && (wings == null || !wings.aloft());
 	}
 
-	/** The others that crowd it do not shove it into what harms it, nor off a cliff. */
+	/** The others that crowd it do not shove it into what harms it, nor off a cliff, nor past the ledge it falls towards. */
 	@Override
 	public void push(double x, double y, double z) {
 		if (y != 0 || level().isClientSide()) {
@@ -477,11 +477,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 			return;
 		}
 		// Each way apart, for a shove along the edge of it moves it over too; together, for what lies at the corner.
-		double sideways = harm.lies(x, 0) ? 0 : x;
-		double along = harm.lies(0, z) ? 0 : z;
-		if (!harm.lies(sideways, along)) {
+		double sideways = staysSafe(x, 0) ? x : 0;
+		double along = staysSafe(0, z) ? z : 0;
+		if (staysSafe(sideways, along)) {
 			super.push(sideways, 0, along);
 		}
+	}
+
+	/** Whether a shove leaves it out of harm, and lets it still come to rest unhurt where it slides or falls just now. */
+	private boolean staysSafe(double x, double z) {
+		return !harm.lies(x, z) && (!mindsFalls() || Downhill.rests(WorldTerrain.of((ServerLevel) level()),
+				mover(position(), getDeltaMovement().add(x, 0, z), 0)));
 	}
 
 	/** Whether it is on its way through the air to that place. */
@@ -714,14 +720,20 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * ({@link Downhill}). One with wings flutters down from anywhere.
 	 */
 	private double landing(double speed) {
-		int fall = (int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
-		if (!(level() instanceof ServerLevel here) || fall > DEEP_FALL || shape.wings() != null) {
-			return speed;
-		}
-		Vec3 on = getDeltaMovement(), way = Vec3.directionFromRotation(0, getYRot());
-		return speed * Math.sqrt(Downhill.share(WorldTerrain.of(here), new Downhill.Mover(getX(), getY(), getZ(), on.x, on.y,
-				on.z, way.x, way.z, GROUND_SPEED * speed * speed / TICKS_PER_SECOND, getBbWidth() / 2, onGround(),
-				fallDistance, Math.max(fall, drop()), drop() > 0)));
+		return level() instanceof ServerLevel here && mindsFalls()
+				? speed * Math.sqrt(Downhill.share(WorldTerrain.of(here), mover(position(), getDeltaMovement(), speed))) : speed;
+	}
+
+	/** Whether a fall may hurt it: it has no wings and is on its own feet. */
+	private boolean mindsFalls() {
+		return runs() && shape.wings() == null && getAttributeValue(Attributes.SAFE_FALL_DISTANCE) <= DEEP_FALL;
+	}
+
+	private Downhill.Mover mover(Vec3 at, Vec3 velocity, double speed) {
+		Vec3 way = Vec3.directionFromRotation(0, getYRot());
+		int fall = Math.max((int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE), drop());
+		return new Downhill.Mover(at.x, at.y, at.z, velocity.x, velocity.y, velocity.z, way.x, way.z,
+				GROUND_SPEED * speed * speed / TICKS_PER_SECOND, getBbWidth() / 2, onGround(), fallDistance, fall, drop() > 0);
 	}
 
 	/**

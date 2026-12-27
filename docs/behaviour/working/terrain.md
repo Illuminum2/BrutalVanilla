@@ -27,7 +27,8 @@ terrain's `HARM`. One that is hungry or flees keeps out all the same. An animal 
 
 - A straight walk keeps out only of what kills, burning blocks and powder snow, as food may lie among berry bushes.
 - Others of its group that crowd in do not shove an animal into what harms it, into water or over an edge: it stands
-  its ground on that side.
+  its ground on that side. One that falls is not shoved on either where it would then miss the ledge under it or slide
+  off it (`Downhill.rests`, see [ground and water](ground-and-water.md)).
 - One that stands in what harms it leaves by the shortest way, at its fastest gait and before anything else it does: to the
   nearest free ground within 8 blocks, a block up or down. In water, in the air and on a tree it does not look.
 - A wither rose and dripstone are not known as harm yet, nor magma to an animal that walks on the bottom of a water.

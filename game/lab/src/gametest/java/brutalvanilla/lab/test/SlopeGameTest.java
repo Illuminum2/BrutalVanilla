@@ -27,6 +27,8 @@ public final class SlopeGameTest {
 	/** Blocks the top of a slope to gallop down is above the pad, and those of its length over which the pace is taken. */
 	private static final int HEIGHT = 24;
 	private static final double MEASURED = 18;
+	/** Blocks per tick. */
+	private static final double SHOVE = 0.04;
 
 	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
 	public void aWolfWalksUpSnow(GameTestHelper helper) {
@@ -99,9 +101,29 @@ public final class SlopeGameTest {
 		gallopsOntoALedge(helper, Species.GREY_WOLF);
 	}
 
+	/** The others that run with it fall onto the same ledge and shove it on as it falls and stands there. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aCrowdDoesNotShoveAnIbexOffItsLedge(GameTestHelper helper) {
+		crowdShovesOnALedge(helper, Species.ALPINE_IBEX);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aCrowdDoesNotShoveAWolfOffItsLedge(GameTestHelper helper) {
+		crowdShovesOnALedge(helper, Species.GREY_WOLF);
+	}
+
 	private static void gallopsOntoALedge(GameTestHelper helper, EntityType<? extends LabAnimal> species) {
-		ground(helper, x -> x < 0 ? HEIGHT : x == 0 ? HEIGHT - 2 : 1);
+		endsOnALedge(helper, gallops(helper, species));
+	}
+
+	private static void crowdShovesOnALedge(GameTestHelper helper, EntityType<? extends LabAnimal> species) {
 		List<Gallop> herd = gallops(helper, species);
+		herd.forEach(Gallop::isShovedBelowTheRim);
+		endsOnALedge(helper, herd);
+	}
+
+	private static void endsOnALedge(GameTestHelper helper, List<Gallop> herd) {
+		ground(helper, x -> x < 0 ? HEIGHT : x == 0 ? HEIGHT - 2 : 1);
 		helper.runAfterDelay(200, () -> {
 			herd.forEach(Gallop::standsOnTheLedge);
 			helper.succeed();
@@ -150,6 +172,15 @@ public final class SlopeGameTest {
 					level = Math.max(level, mob.getX() - mob.xo);
 				} else if (at < MEASURED) {
 					ticks++;
+				}
+			});
+		}
+
+		/** As hard as the game lets one push another that it overlaps. */
+		void isShovedBelowTheRim() {
+			helper.onEachTick(() -> {
+				if (helper.relativeVec(mob.position()).y < HEIGHT + 0.99) {
+					mob.push(SHOVE, 0, SHOVE / 2);
 				}
 			});
 		}

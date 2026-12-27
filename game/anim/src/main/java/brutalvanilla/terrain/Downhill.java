@@ -70,6 +70,11 @@ public final class Downhill {
 		return mover.velX * mover.headX + mover.velZ * mover.headZ < 0 ? 1 : 0;
 	}
 
+	/** Whether it comes to rest unhurt if it brakes from now on. */
+	public static boolean rests(Terrain terrain, Mover mover) {
+		return new Downhill(terrain, mover).stops(0);
+	}
+
 	/** Whether it comes to rest unhurt if it goes on at this share of its pace for a tick and then brakes. */
 	private boolean stops(double share) {
 		x = mover.x;
