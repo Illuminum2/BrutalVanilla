@@ -124,7 +124,7 @@ no water is below, and goes on with its routine. A place high over it, such as a
 cliff's top, which it would have to circle up to before the threat, it takes only for want of another. In the air it only turns away. An alert that
 starts on an `alarm` (the bat's) watches at a neighbour's too, or when one
 that `GroundRoutine.hears` minds is hurt, for its `threat_gone`; in the air
-that changes nothing. For a minute after its flight it keeps off its rest place, any perch and any carcass within its
+that changes nothing. For a minute after its flight, also one that something else broke off, it keeps off its rest place, any perch and any carcass within its
 flee's `threat_within` of where the threat was, or of where it was itself when something hit it from farther off
 (`FlightThreats.shuns`), as a beaten hunter keeps off where it was wounded. It takes another perch or sits where it came
 down. The minute ends sooner once it sees that place from 64 blocks or nearer and no threat is within twice that

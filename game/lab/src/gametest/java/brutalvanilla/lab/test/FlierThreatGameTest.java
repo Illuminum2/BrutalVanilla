@@ -69,7 +69,23 @@ public final class FlierThreatGameTest {
 		keepsOff(helper, new Vec3(18.5, FLOOR_Y + 1.0, 6.5));
 	}
 
+	/** Something else moves it for a moment on its flight, as a pause of its routine does: it still knows what is there. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aBirdStoppedOnItsFlightKeepsOffItsLedge(GameTestHelper helper) {
+		keepsOff(helper, WOLF, true);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aBirdStoppedOnItsFlightKeepsOffItsLedgeWithAThreatBeforeIt(GameTestHelper helper) {
+		keepsOff(helper, new Vec3(18.5, FLOOR_Y + 1.0, 6.5), true);
+	}
+
 	private static void keepsOff(GameTestHelper helper, Vec3 threat) {
+		keepsOff(helper, threat, false);
+	}
+
+	/** @param stopped whether its routine is stopped for a second on its flight, out of its flee's distance */
+	private static void keepsOff(GameTestHelper helper, Vec3 threat, boolean stopped) {
 		Walls.open(helper);
 		Grazer mob = stage(helper, true);
 		// Down on the plain far below the pad it would neither see its ledge nor be back soon.
@@ -78,9 +94,17 @@ public final class FlierThreatGameTest {
 			helper.getLevel().setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
 		}
 		FlightDriver driver = bird(helper, mob, 8, 20, Gate.ANY);
-		int[] flights = {0};
+		int[] flights = {0}, pause = {stopped ? SECOND : 0};
 		boolean[] fled = {false};
+		// Older than it keeps off a place, as if it had flown from nothing for long.
+		mob.tickCount = 100 * SECOND;
 		List<String> trace = trace(helper, mob, () -> {
+			if (pause[0] > 0 && fled[0] && mob.position().distanceTo(helper.absoluteVec(threat)) > 12) {
+				if (pause[0]-- == SECOND) {
+					driver.stop();
+				}
+				return;
+			}
 			// Fed and rested all the time: all it wants is to be at its ledge.
 			driver.drives(0, 0);
 			driver.tick(DAY);

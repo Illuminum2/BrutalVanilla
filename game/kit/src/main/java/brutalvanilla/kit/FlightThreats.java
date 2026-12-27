@@ -223,6 +223,9 @@ public final class FlightThreats {
 	}
 
 	void stop() {
+		if (flying) {
+			drivenAt = mob.tickCount;
+		}
 		response = null;
 		threat = null;
 		wokenBy = null;
