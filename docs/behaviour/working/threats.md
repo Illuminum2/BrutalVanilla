@@ -34,8 +34,8 @@ stalks nor charges it does not crowd it, so penned livestock feeds beside a tame
 patience over, it walks off out of the way at its wander's pace, as from one
 that warned it off, with its head up, and goes about its day from there; still too near,
 it goes on. With no way that leads 2
-blocks farther off it stays on guard and looks for one again every 3 s
-(provisional). While a hunter has it as its prey the vigil does not end at all.
+blocks farther off it stays on guard and looks for one again after 3, 6 and then every 12 s
+(provisional), from 3 again once the threat stands 2 blocks elsewhere. While a hunter has it as its prey the vigil does not end at all.
 Ground animals only: fliers and swimmers that watch a threat flee it from close
 by.
 

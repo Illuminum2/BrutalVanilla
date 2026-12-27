@@ -72,14 +72,7 @@ public final class CloseWatchGameTest {
 	@GameTest(structure = PAD, maxTicks = 60 * SECOND, padding = 40)
 	public void staysOnGuardInACorner(GameTestHelper helper) {
 		floor(helper);
-		for (int x = 6; x <= 14; x++) {
-			for (int z = 10; z <= 14; z++) {
-				if (x == 6 || x == 14 || z == 10 || z == 14) {
-					helper.setBlock(x, 2, z, Blocks.STONE);
-					helper.setBlock(x, 3, z, Blocks.STONE);
-				}
-			}
-		}
+		pen(helper);
 		Grazer wolf = wolf(helper);
 		helper.onEachTick(() -> stands(wolf));
 		Grazer donkey = donkey(helper, new Vec3(4.2, 0, 0));
@@ -192,6 +185,18 @@ public final class CloseWatchGameTest {
 		Grazer donkey = helper.spawnWithNoFreeWill(Species.DONKEY, WOLF.add(away));
 		donkey.automatic("morning");
 		return donkey;
+	}
+
+	/** Round the wolf, three wide and seven long. */
+	private static void pen(GameTestHelper helper) {
+		for (int x = 6; x <= 14; x++) {
+			for (int z = 10; z <= 14; z++) {
+				if (x == 6 || x == 14 || z == 10 || z == 14) {
+					helper.setBlock(x, 2, z, Blocks.STONE);
+					helper.setBlock(x, 3, z, Blocks.STONE);
+				}
+			}
+		}
 	}
 
 	private static void floor(GameTestHelper helper) {

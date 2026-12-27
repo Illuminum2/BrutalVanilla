@@ -153,6 +153,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final int REGROUP_PAUSE = 30 * SECOND;
 	/** Ticks before it searches again for a path to a block it found no way to; up to twice that by its id, so a herd does not search in one tick. */
 	private static final int PATH_PAUSE = 5 * SECOND;
+	/** Its pauses between looks for a way off from what crowds it: the first, doubled after each miss up to the most. */
+	private static final int WAY_OFF_FIRST = 3 * SECOND;
+	private static final int WAY_OFF_MOST = 12 * SECOND;
 	private GroundPlan plan;
 	/** The plan as compiled; {@link #plan} has its nap as its rest while that holds. */
 	private final GroundPlan base;
@@ -359,6 +362,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	private @Nullable Path wayOff;
 	private boolean movingOff;
 	private int nextWayOff;
+	/** The pause after its next miss, and where the threat stood at its last one; null after a find. */
+	private int wayOffPause = WAY_OFF_FIRST;
+	private @Nullable Vec3 noWayOffFrom;
 	/** Its hunt and its meal at the kill; null without one in its plan (#450). */
 	private final @Nullable HuntDriver hunter;
 	/** Its digging prey out of a burrow and its meal at the kill; null without one in its plan (#450). */
@@ -990,15 +996,24 @@ public final class GroundRoutine implements AnimalRoutine {
 		if (wayOff != null || movingOff) {
 			return true;
 		}
+		if (noWayOffFrom != null && threat.position().distanceTo(noWayOffFrom) >= Vigil.NEWS_STEP) {
+			noWayOffFrom = null;
+			wayOffPause = WAY_OFF_FIRST;
+			nextWayOff = Math.min(nextWayOff, mob.tickCount + WAY_OFF_FIRST);
+		}
 		if (mob.tickCount < nextWayOff) {
 			return false;
 		}
 		Path off = outOfTheWay(threat);
 		if (off == null || threat.position().distanceTo(Vec3.atBottomCenterOf(off.getTarget()))
 				< mob.distanceTo(threat) + Vigil.NEWS_STEP) {
-			nextWayOff = mob.tickCount + 3 * SECOND;
+			nextWayOff = mob.tickCount + wayOffPause;
+			wayOffPause = Math.min(2 * wayOffPause, WAY_OFF_MOST);
+			noWayOffFrom = threat.position();
 			return false;
 		}
+		noWayOffFrom = null;
+		wayOffPause = WAY_OFF_FIRST;
 		wayOff = off;
 		return true;
 	}
