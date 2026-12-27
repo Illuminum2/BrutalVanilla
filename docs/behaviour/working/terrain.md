@@ -30,7 +30,8 @@ terrain's `HARM`. One that is hungry or flees keeps out all the same. An animal 
   its ground on that side. One that falls is not shoved on either where it would then miss the ledge under it or slide
   off it (`Downhill.rests`, see [ground and water](ground-and-water.md)).
 - One that stands in what harms it leaves by the shortest way, at its fastest gait and before anything else it does: to the
-  nearest free ground within 8 blocks, a block up or down. In water, in the air and on a tree it does not look.
+  nearest free ground within 8 blocks, a block up or down. With none there it looks again after 2.5 s, or at once from
+  another block. Thorns do not drive it out while it eats, or is about to, with its mouth at its food there. In water, in the air and on a tree it does not look.
 - A wither rose and dripstone are not known as harm yet, nor magma to an animal that walks on the bottom of a water.
 
 ## Rules for a planner

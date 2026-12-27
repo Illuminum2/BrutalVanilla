@@ -4,19 +4,23 @@ import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.AfricanBushElephantPlan;
+import brutalvanilla.lab.gen.BearPlan;
 import brutalvanilla.lab.gen.DromedaryPlan;
 import brutalvanilla.lab.gen.EurasianBeaverPlan;
 import brutalvanilla.lab.gen.EuropeanRabbitPlan;
 import brutalvanilla.lab.gen.MoosePlan;
 import brutalvanilla.lab.gen.ReticulatedGiraffePlan;
+import brutalvanilla.lab.gen.WesternCapercailliePlan;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,6 +30,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -147,6 +152,60 @@ public final class FoodReachGameTest {
 		helper.runAfterDelay(390, helper::succeed);
 	}
 
+	/** What its meal excuses goes no farther than where it stands: it walks up to a berry bush without a scratch. */
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
+	public void theMooseEatsOfABerryBushToTheSouth(GameTestHelper helper) {
+		eatsOfABush(helper, Species.MOOSE, MoosePlan.PLAN, START.south(6));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
+	public void theBearEatsOfABerryBushToTheNorth(GameTestHelper helper) {
+		eatsOfABush(helper, Species.BEAR, BearPlan.PLAN, START.north(6));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
+	public void theCapercaillieEatsOfABerryBushToTheSouth(GameTestHelper helper) {
+		eatsOfABush(helper, Species.WESTERN_CAPERCAILLIE, WesternCapercailliePlan.PLAN, START.south(4));
+	}
+
+	/** Hungry with its mouth at the berries and its body among the thorns, it eats there, neither driven out nor hurt. */
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
+	public void theCapercaillieAmongThornsEatsWhereItStandsToTheEast(GameTestHelper helper) {
+		eatsAmongThorns(helper, 90);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
+	public void theCapercaillieAmongThornsEatsWhereItStandsToTheWest(GameTestHelper helper) {
+		eatsAmongThorns(helper, -90);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
+	public void theCapercaillieAmongThornsEatsWhereItStandsToTheSouth(GameTestHelper helper) {
+		eatsAmongThorns(helper, 180);
+	}
+
+	private static void eatsAmongThorns(GameTestHelper helper, float yaw) {
+		Animal animal = besideBerries(helper, Species.WESTERN_CAPERCAILLIE, WesternCapercailliePlan.PLAN, START);
+		Vec3 at = animal.mob.position().subtract(Vec3.directionFromRotation(0, yaw).scale(0.6));
+		animal.mob.snapTo(at.x, at.y, at.z, yaw, 0);
+		helper.onEachTick(() -> helper.assertTrue(animal.mob.position().subtract(at).horizontalDistance() < 0.1,
+				"moved before it ate: " + animal.state()));
+		helper.succeedWhen(() -> helper.assertTrue(animal.mob.action() != null && animal.mob.phase() == Phase.HOLD, animal.state()));
+	}
+
+	private static void eatsOfABush(GameTestHelper helper, EntityType<Grazer> species, GroundPlan plan, BlockPos bush) {
+		besideBerries(helper, species, plan, bush).eats();
+	}
+
+	private static Animal besideBerries(GameTestHelper helper, EntityType<Grazer> species, GroundPlan plan, BlockPos bush) {
+		var animal = new Animal(helper, species, plan, LabAnimal.DAY);
+		animal.routine.seasons(place -> GroundSeason.Season.AUTUMN);
+		animal.stand(Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 3), bush, 1);
+		helper.onEachTick(() -> helper.assertTrue(animal.mob.getHealth() == animal.mob.getMaxHealth(),
+				"the thorns hurt it: " + animal.state()));
+		return animal;
+	}
+
 	/** What it stands on it eats as it stands, with neither a turn nor a step. */
 	@GameTest(structure = PAD, maxTicks = 200, padding = 32)
 	public void theRabbitGrazesWhereItStands(GameTestHelper helper) {
@@ -169,9 +228,11 @@ public final class FoodReachGameTest {
 		private final GameTestHelper helper;
 		final Grazer mob;
 		final GroundRoutine routine;
+		private final GroundPlan plan;
 
 		Animal(GameTestHelper helper, EntityType<Grazer> species, GroundPlan plan, long time) {
 			this.helper = helper;
+			this.plan = plan;
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
 					helper.setBlock(x, 1, z, Blocks.COARSE_DIRT);
@@ -215,9 +276,18 @@ public final class FoodReachGameTest {
 
 		/** It comes to eat, and for a second of that its mouth is at its food. */
 		void eats(String behaviour) {
+			eats(Set.of(behaviour));
+		}
+
+		/** The same by whichever of its feeds. */
+		void eats() {
+			eats(plan.feeds().stream().map(feed -> feed.action().name()).collect(Collectors.toSet()));
+		}
+
+		private void eats(Set<String> behaviours) {
 			int[] ticks = {0};
 			helper.succeedWhen(() -> {
-				boolean eating = routine.behaviour().equals(behaviour) && mob.action() != null && mob.phase() == Phase.HOLD;
+				boolean eating = behaviours.contains(routine.behaviour()) && mob.action() != null && mob.phase() == Phase.HOLD;
 				helper.assertTrue(eating, state());
 				double gap = gap(mob.shape().mouth(mob.action().name()));
 				helper.assertTrue(gap <= GAP, "eats " + gap + " off its food: " + state());
@@ -245,6 +315,7 @@ public final class FoodReachGameTest {
 			BlockState state = level.getBlockState(pos);
 			return state.is(BlockTags.LEAVES) || state.is(BlockTags.SAPLINGS) || state.is(Blocks.AZALEA)
 					|| state.is(Blocks.DEAD_BUSH) ? Set.of("browse")
+					: state.is(Blocks.SWEET_BERRY_BUSH) ? Set.of("browse", "fruit")
 					: state.is(BlockTags.LOGS) ? Set.of("wood") : state.is(Blocks.GRASS_BLOCK) ? Set.of("grass") : Set.of();
 		}
 

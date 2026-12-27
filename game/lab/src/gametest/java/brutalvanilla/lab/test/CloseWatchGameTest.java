@@ -7,7 +7,9 @@ import brutalvanilla.lab.gen.MuskOxPlan;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -70,14 +72,7 @@ public final class CloseWatchGameTest {
 	@GameTest(structure = PAD, maxTicks = 60 * SECOND, padding = 40)
 	public void staysOnGuardInACorner(GameTestHelper helper) {
 		floor(helper);
-		for (int x = 6; x <= 14; x++) {
-			for (int z = 10; z <= 14; z++) {
-				if (x == 6 || x == 14 || z == 10 || z == 14) {
-					helper.setBlock(x, 2, z, Blocks.STONE);
-					helper.setBlock(x, 3, z, Blocks.STONE);
-				}
-			}
-		}
+		pen(helper);
 		Grazer wolf = wolf(helper);
 		helper.onEachTick(() -> stands(wolf));
 		Grazer donkey = donkey(helper, new Vec3(4.2, 0, 0));
@@ -87,6 +82,52 @@ public final class CloseWatchGameTest {
 				.thenExecuteFor(3 * GONE, () -> helper.assertTrue(donkey.behaviour().equals("alert"),
 						donkey.behaviour() + ": " + donkey.reason()))
 				.thenSucceed();
+	}
+
+	/** It never goes off to feed from a corner, and looks for a way ever more seldom. */
+	@GameTest(structure = PAD, maxTicks = 90 * SECOND, padding = 40)
+	public void looksForAWayOffEverMoreSeldom(GameTestHelper helper) {
+		floor(helper);
+		pen(helper);
+		Grazer wolf = wolf(helper);
+		helper.onEachTick(() -> stands(wolf));
+		Grazer donkey = donkey(helper, new Vec3(4.2, 0, 0));
+		TickCost cost = TickCost.watch(donkey);
+		int[] looks = {0}, first = {0};
+		helper.onEachTick(() -> {
+			if (donkey.reason().startsWith("watches") || donkey.behaviour().equals("alert")) {
+				looks[0] += cost.paths > 0 ? 1 : 0;
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(looks[0] > 0, "has not looked: " + donkey.reason()))
+				.thenExecuteAfter(18 * SECOND, () -> first[0] = looks[0])
+				.thenExecuteAfter(36 * SECOND, () -> {
+					TickCost.forget(List.of(donkey));
+					helper.assertTrue(first[0] <= 4 && looks[0] - first[0] <= 4, first[0] + " looks in 18 s, then "
+							+ (looks[0] - first[0]) + " in 36 s");
+				})
+				.thenSucceed();
+	}
+
+	/** One that follows a player does no harm to the livestock beside it: while that hunts nothing it feeds there. */
+	@GameTest(structure = PAD, maxTicks = 90 * SECOND, padding = 40)
+	public void aDonkeyGrazesBesideAnOwnedWolfThatStands(GameTestHelper helper) {
+		floor(helper);
+		pen(helper);
+		Grazer wolf = wolf(helper);
+		ServerPlayer player = TemptGameTest.player(helper, 22, Items.STICK);
+		wolf.setOwner(player);
+		helper.onEachTick(() -> stands(wolf));
+		Grazer donkey = donkey(helper, new Vec3(3.5, 0, 0));
+		helper.onEachTick(() -> donkey.drives(1, 0, false));
+		int[] ate = {0};
+		helper.onEachTick(() -> ate[0] += donkey.behaviour().startsWith("graze") && donkey.distanceTo(wolf) < NEAR ? 1 : 0);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(ate[0] > 5 * SECOND, "grazed " + ate[0] + " ticks: " + donkey.behaviour() + ", "
+					+ donkey.reason() + ", " + donkey.distanceTo(wolf) + " from the wolf, " + wolf.behaviour() + " " + wolf.reason());
+			TemptGameTest.remove(helper, player);
+		});
 	}
 
 	private static void movesOff(GameTestHelper helper, Vec3 away) {
@@ -144,6 +185,18 @@ public final class CloseWatchGameTest {
 		Grazer donkey = helper.spawnWithNoFreeWill(Species.DONKEY, WOLF.add(away));
 		donkey.automatic("morning");
 		return donkey;
+	}
+
+	/** Round the wolf, three wide and seven long. */
+	private static void pen(GameTestHelper helper) {
+		for (int x = 6; x <= 14; x++) {
+			for (int z = 10; z <= 14; z++) {
+				if (x == 6 || x == 14 || z == 10 || z == 14) {
+					helper.setBlock(x, 2, z, Blocks.STONE);
+					helper.setBlock(x, 3, z, Blocks.STONE);
+				}
+			}
+		}
 	}
 
 	private static void floor(GameTestHelper helper) {

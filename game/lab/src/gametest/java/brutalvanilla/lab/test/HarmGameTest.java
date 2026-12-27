@@ -105,6 +105,49 @@ public final class HarmGameTest {
 		leaves(helper, Blocks.LAVA.defaultBlockState(), FLOOR_Y);
 	}
 
+	/** Young thorns, which hurt none, so that nothing else moves it: only one at its meal may stay, and cattle eat no berries. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void oneInThornsLeavesThem(GameTestHelper helper) {
+		leaves(helper, Blocks.SWEET_BERRY_BUSH.defaultBlockState(), FEET);
+	}
+
+	/** Thorns as far as it looks: it does not look over all of that again at each thought. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void oneWithNoWayOutLooksForItNowAndThen(GameTestHelper helper) {
+		Grazer cow = inWideThorns(helper);
+		TickCost cost = TickCost.watch(cow);
+		int[] looks = {0};
+		helper.onEachTick(() -> looks[0] += cost.reads > 1000 ? 1 : 0);
+		helper.runAfterDelay(200, () -> {
+			TickCost.forget(List.of(cow));
+			helper.assertTrue(looks[0] >= 3 && looks[0] <= 6, looks[0] + " looks in ten seconds");
+			helper.succeed();
+		});
+	}
+
+	/** Its pause is not to hold it: carried to where there is a way out, it sees that at once. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void oneWithNoWayOutLooksAgainWhereItIsMovedTo(GameTestHelper helper) {
+		Grazer cow = inWideThorns(helper);
+		helper.startSequence().thenIdle(61).thenExecute(() -> {
+			Vec3 near = helper.absoluteVec(new Vec3(4.5, FEET, 12.5));
+			cow.snapTo(near.x, near.y, near.z);
+		}).thenExecuteAfter(15, () -> helper.assertTrue(cow.getX() < helper.absoluteVec(new Vec3(4.2, 0, 0)).x,
+				"still at " + helper.relativeVec(cow.position()))).thenSucceed();
+	}
+
+	private static Grazer inWideThorns(GameTestHelper helper) {
+		ground(helper);
+		for (int x = 3; x < PAD_SIZE - 1; x++) {
+			for (int z = 1; z < PAD_SIZE - 1; z++) {
+				helper.setBlock(new BlockPos(x, FEET, z), Blocks.SWEET_BERRY_BUSH);
+			}
+		}
+		Grazer cow = helper.spawnWithNoFreeWill(Species.CATTLE, new Vec3(12.5, FEET, 12.5));
+		cow.manual();
+		return cow;
+	}
+
 	/** Three fields five blocks square, with an animal in the middle, at a corner and off the middle of one. */
 	private static void leaves(GameTestHelper helper, BlockState harm, int y) {
 		ground(helper);

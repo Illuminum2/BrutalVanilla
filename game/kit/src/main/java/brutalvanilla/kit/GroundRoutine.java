@@ -153,6 +153,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	private static final int REGROUP_PAUSE = 30 * SECOND;
 	/** Ticks before it searches again for a path to a block it found no way to; up to twice that by its id, so a herd does not search in one tick. */
 	private static final int PATH_PAUSE = 5 * SECOND;
+	/** Its pauses between looks for a way off from what crowds it: the first, doubled after each miss up to the most. */
+	private static final int WAY_OFF_FIRST = 3 * SECOND;
+	private static final int WAY_OFF_MOST = 12 * SECOND;
 	private GroundPlan plan;
 	/** The plan as compiled; {@link #plan} has its nap as its rest while that holds. */
 	private final GroundPlan base;
@@ -207,6 +210,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private int holdLeft;
 	/** Its occasional feeds whose {@code now_and_then} came up, until it eats them. */
 	private final Set<GroundPlan.Feed> dueFeeds = new HashSet<>();
+	/** The time of day of its last tick; null before its first. */
+	private @Nullable Phase time;
 	/** One per pastime of the plan: its {@code now_and_then} came up, or the lab asked for it, and it has not played yet. */
 	private final boolean[] due;
 	/** The lab asked for a pastime: an idle one is then taken instead of the walk. */
@@ -357,6 +362,9 @@ public final class GroundRoutine implements AnimalRoutine {
 	private @Nullable Path wayOff;
 	private boolean movingOff;
 	private int nextWayOff;
+	/** The pause after its next miss, and where the threat stood at its last one; null after a find. */
+	private int wayOffPause = WAY_OFF_FIRST;
+	private @Nullable Vec3 noWayOffFrom;
 	/** Its hunt and its meal at the kill; null without one in its plan (#450). */
 	private final @Nullable HuntDriver hunter;
 	/** Its digging prey out of a burrow and its meal at the kill; null without one in its plan (#450). */
@@ -388,6 +396,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		mob.showKill(new Kill());
 		mob.showWary(this::spotted);
 		mob.showHead(this::headDown, turns);
+		mob.showMeal(this::eatsWhereItStands);
 		spawn = mob.blockPosition();
 		stroll = plan.wander();
 		random = new Random(seed);
@@ -962,11 +971,11 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * Whether the threat is too near to go about its day beside, however long it has watched it: one that is awake and
 	 * that it has warned off, or could take it or outweighs it, within its warning or as near as it would notice a hunter
 	 * that only stands about. A hunter just warned off may take it no more for now, so that alone does not do. It does
-	 * get used to a player.
+	 * get used to a player, and to a hunter that belongs to one while that does not hunt.
 	 */
 	private boolean crowded(Threats threats) {
 		LivingEntity by = threat;
-		if (by == null || by instanceof Player || !mob.onGround() || climb != null && climb.inTree()) {
+		if (by == null || by instanceof Player || keptQuiet(by) || !mob.onGround() || climb != null && climb.inTree()) {
 			return false;
 		}
 		double near = Math.max(threats.warn() == null ? 0 : threats.warn().within(), HuntRoutine.stalkSeen(threats.senses(), false));
@@ -974,11 +983,23 @@ public final class GroundRoutine implements AnimalRoutine {
 				&& (warned || hunts(by, mob) || mass(by) > mass(mob));
 	}
 
-	/** Whether it goes off from the threat: it is on its way or finds one, for which it looks only now and then. */
+	private boolean keptQuiet(LivingEntity by) {
+		return by instanceof AnimatedMob hunter && hunter.ownerId() != null && !hunter.stalks(mob) && !hunter.charges(mob);
+	}
+
+	/**
+	 * Whether it goes off from the threat: it is on its way or finds one. It looks ever more seldom while it finds none,
+	 * until the threat stands elsewhere.
+	 */
 	private boolean goesOff() {
 		movingOff &= response == null && walking();
 		if (wayOff != null || movingOff) {
 			return true;
+		}
+		if (noWayOffFrom != null && threat.position().distanceTo(noWayOffFrom) >= Vigil.NEWS_STEP) {
+			noWayOffFrom = null;
+			wayOffPause = WAY_OFF_FIRST;
+			nextWayOff = Math.min(nextWayOff, mob.tickCount + WAY_OFF_FIRST);
 		}
 		if (mob.tickCount < nextWayOff) {
 			return false;
@@ -986,9 +1007,13 @@ public final class GroundRoutine implements AnimalRoutine {
 		Path off = outOfTheWay(threat);
 		if (off == null || threat.position().distanceTo(Vec3.atBottomCenterOf(off.getTarget()))
 				< mob.distanceTo(threat) + Vigil.NEWS_STEP) {
-			nextWayOff = mob.tickCount + 3 * SECOND;
+			nextWayOff = mob.tickCount + wayOffPause;
+			wayOffPause = Math.min(2 * wayOffPause, WAY_OFF_MOST);
+			noWayOffFrom = threat.position();
 			return false;
 		}
+		noWayOffFrom = null;
+		wayOffPause = WAY_OFF_FIRST;
 		wayOff = off;
 		return true;
 	}
@@ -1155,6 +1180,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	public void tick(long dayTime) {
 		Phase now = GroundTime.phase(dayTime);
+		time = now;
 		// The look control forgets its target after a tick or two, so a glance is renewed; a threat or a hunt has its own.
 		if (lookTicks > 0 && lookTicks-- > 0 && response == null && !hunting() && lookAt.isAlive()) {
 			mob.getLookControl().setLookAt(lookAt);
@@ -3512,6 +3538,23 @@ public final class GroundRoutine implements AnimalRoutine {
 				&& (scavenging() || hunting() && hunter.phase() == null || digging() && digger.phase() == null
 				|| current != null && (plan.feeds().stream().anyMatch(f -> f.action() == current)
 						|| plan.chained().stream().anyMatch(t -> t.feed().action() == current)));
+	}
+
+	/** Whether it eats, or is about to, what it chose this place for, so that thorns there do not drive it out ({@link Harm}). */
+	private boolean eatsWhereItStands() {
+		if (response != null) {
+			return false;
+		}
+		if (time == null) {
+			return true;    // it has not looked for a meal yet
+		}
+		if (serving != null && (current != null ? feeding() : stepping || hunger > serving.feed().hungerAbove())) {
+			return stepping || reach.at(serving);
+		}
+		return current == null && plan.feedFor(hunger, time, seasons.apply(mob.blockPosition()), f -> {
+			FoodReach.Serving beside = due(f) ? beside(f) : null;
+			return beside != null && reach.at(beside);
+		}) != null;
 	}
 
 	/** The rule it regroups by: a young one's while it has a parent, else its group's. */

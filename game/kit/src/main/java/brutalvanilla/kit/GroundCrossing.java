@@ -4,6 +4,8 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
@@ -360,7 +362,8 @@ public final class GroundCrossing {
 		}
 		if (barred && danger == null && mob.tickCount >= nextRound) {
 			nextRound = mob.tickCount + LOOK_AGAIN;
-			turns.addAll(WaterWay.afloat(mob, water -> landsFrom(level, water, land), SwimDriver.draught(mob)));
+			Map<BlockPos, BlockPos> columns = land.stream().collect(Collectors.toMap(pos -> pos.atY(0), pos -> pos));
+			turns.addAll(WaterWay.afloat(mob, water -> landsFrom(level, water, columns), SwimDriver.draught(mob)));
 			if (!turns.isEmpty()) {
 				double length = 0;
 				Vec3 from = mob.position();
@@ -377,12 +380,14 @@ public final class GroundCrossing {
 		return Vec3.atBottomCenterOf(nearest);
 	}
 
-	/** Whether it gets straight from that block of water onto land beside it. */
-	private boolean landsFrom(Level level, BlockPos water, List<BlockPos> land) {
+	/** Whether it gets straight from that block of water onto land beside it, of which {@code land} has one to a column. */
+	private boolean landsFrom(Level level, BlockPos water, Map<BlockPos, BlockPos> land) {
 		double beside = mob.getBbWidth() / 2 + 1.5;
+		int columns = Mth.floor(beside);
 		Vec3 from = Vec3.atBottomCenterOf(water);
-		return land.stream().anyMatch(pos -> flat(water, pos) <= beside * beside && clear(level, pos)
-				&& open(level, from, Vec3.atBottomCenterOf(pos)));
+		return BlockPos.betweenClosedStream(water.offset(-columns, 0, -columns).atY(0), water.offset(columns, 0, columns).atY(0))
+				.map(land::get).anyMatch(pos -> pos != null && flat(water, pos) <= beside * beside && clear(level, pos)
+						&& open(level, from, Vec3.atBottomCenterOf(pos)));
 	}
 
 	/** Whether that is nearer to what it flees from than it is now. */

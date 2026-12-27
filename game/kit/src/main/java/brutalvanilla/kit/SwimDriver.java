@@ -50,7 +50,8 @@ import org.jspecify.annotations.Nullable;
  * <p>It goes straight. On land, on its way back to the water or to a place ashore, it walks round what stops it, and in
  * the water it finds its way round ({@link WaterWay}), but not up a shore, in a flight or a charge.
  * shortcut: elsewhere it gives a place up for a while when something is in the way.
- * A swimmer with no water in reach walks to the water it left, or on until it finds some ({@link #seeksWater}).
+ * A swimmer with no water in reach walks to the water it left, or on until it finds some ({@link #seeksWater}); on a lead
+ * it waits.
  */
 public final class SwimDriver implements AnimalRoutine {
 	private static final int THINK = 10;
@@ -874,7 +875,7 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		Decision decision = routine.choose(hunger, tired, open, zone, preyNear ? List.of() : seen(zone), water != null,
 				place, food);
-		if (decision.choice() == Choice.SEEK && (lurker != null || mob.isInWater() || !walksOnLand())) {
+		if (decision.choice() == Choice.SEEK && (lurker != null || mob.isInWater() || !walksOnLand() || mob.isLeashed())) {
 			decision = new Decision(null, null, decision.reason());
 		}
 		reason = preyNear ? "prey near, does not fish" : decision.reason();
@@ -1525,10 +1526,13 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 	}
 
-	/** Whether what it flees is itself in the water and would be at this place in it first. */
+	/**
+	 * Whether that water is no refuge: what it flees is in it and nearer to that place than to the animal, or stands on
+	 * land and is nearer to that place than the animal is, as after it climbed out behind it.
+	 */
 	private boolean guards(Vec3 water, @Nullable Vec3 danger) {
-		return danger != null && threats.threat() != null && threats.threat().isInWater()
-				&& danger.distanceTo(water) < danger.distanceTo(mob.position());
+		return danger != null && threats.threat() != null && danger.distanceTo(water)
+				< (threats.threat().isInWater() ? danger : water).distanceTo(mob.position());
 	}
 
 	/** Whether it runs from a hunter that takes nothing on land. */

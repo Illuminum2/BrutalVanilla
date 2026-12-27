@@ -25,6 +25,8 @@ import org.jspecify.annotations.Nullable;
 final class Harm {
 	/** Blocks it looks for a way out. */
 	private static final int LOOKS = 8;
+	/** Ticks until it looks again where it found none. */
+	private static final int AGAIN = 50;
 	/** How far below its feet a block carries it, or would let it in. */
 	private static final double UNDER = 0.1;
 	/** How far a body lies in a block to be in it. */
@@ -40,6 +42,9 @@ final class Harm {
 
 	private final AnimatedMob mob;
 	private @Nullable Vec3 out;
+	/** Where it found no way out, and when it looks again from there. */
+	private @Nullable BlockPos shutIn;
+	private int nextLook;
 
 	Harm(AnimatedMob mob) {
 		this.mob = mob;
@@ -73,7 +78,12 @@ final class Harm {
 	}
 
 	private static boolean in(Mob mob, BlockState state) {
-		return kills(mob, state) || state.is(Blocks.CACTUS) || state.is(Blocks.SWEET_BERRY_BUSH);
+		return kills(mob, state) || state.is(Blocks.CACTUS) || thorns(state);
+	}
+
+	/** Whether it hurts only what moves in it. */
+	private static boolean thorns(BlockState state) {
+		return state.is(Blocks.SWEET_BERRY_BUSH);
 	}
 
 	private static boolean kills(Mob mob, BlockState state) {
@@ -95,13 +105,14 @@ final class Harm {
 
 	/**
 	 * Before the move control: heads out of what harms it, whatever it is about. It looks at the blocks its body is in when
-	 * it thinks, and from inside of them at up to 200 columns round it until one is free.
+	 * it thinks, and from inside of them at up to 200 columns round it until one is free; with none free it looks again
+	 * from another block, or after a while. Thorns it stands in to eat do not drive it out.
 	 *
 	 * @return whether it is on its way out
 	 */
 	boolean leaves() {
 		if (mob.thinks()) {
-			out = isIn() ? wayOut() : null;
+			looks();
 		}
 		if (out == null) {
 			return false;
@@ -120,11 +131,27 @@ final class Harm {
 		return true;
 	}
 
+	private void looks() {
+		BlockPos here = mob.blockPosition();
+		if (!isIn()) {
+			out = null;
+			shutIn = null;
+		} else if (!here.equals(shutIn) || mob.tickCount >= nextLook) {
+			out = wayOut();
+			shutIn = out == null ? here : null;
+			nextLook = mob.tickCount + AGAIN;
+		}
+	}
+
 	/** One in water, on its wings or holding on to a tree is steered by others. */
 	private boolean isIn() {
 		return !mob.isInWater() && !mob.isNoGravity() && mob.surface() == null && !mob.isPassenger()
-				&& (touches(mob, mob.getBoundingBox(), state -> in(mob, state) && !state.is(Blocks.MAGMA_BLOCK))
-						|| in(mob, mob.level().getBlockState(mob.getOnPos())));
+				&& (isIn(state -> in(mob, state) && !thorns(state)) || isIn(Harm::thorns) && !mob.eatsWhereItStands());
+	}
+
+	private boolean isIn(Predicate<BlockState> harms) {
+		return touches(mob, mob.getBoundingBox(), state -> harms.test(state) && !state.is(Blocks.MAGMA_BLOCK))
+				|| harms.test(mob.level().getBlockState(mob.getOnPos()));
 	}
 
 	private @Nullable Vec3 wayOut() {
