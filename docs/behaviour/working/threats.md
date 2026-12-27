@@ -29,7 +29,8 @@ an alarm is heard.
 It does not get used to one that crowds it (`GroundRoutine.crowded`,
 `CloseWatchGameTest`): awake, neither eating nor asleep, no player, warned off
 by it, able to take it or heavier than it, and within its warning's distance or a third of the
-distance it senses threats at, from where it notices a calm hunter at all. Its
+distance it senses threats at, from where it notices a calm hunter at all. One that has an owner and neither
+stalks nor charges it does not crowd it, so penned livestock feeds beside a tame wolf. Its
 patience over, it walks off out of the way at its wander's pace, as from one
 that warned it off, with its head up, and goes about its day from there; still too near,
 it goes on. With no way that leads 2

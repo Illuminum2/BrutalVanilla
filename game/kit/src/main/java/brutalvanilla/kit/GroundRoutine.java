@@ -965,11 +965,11 @@ public final class GroundRoutine implements AnimalRoutine {
 	 * Whether the threat is too near to go about its day beside, however long it has watched it: one that is awake and
 	 * that it has warned off, or could take it or outweighs it, within its warning or as near as it would notice a hunter
 	 * that only stands about. A hunter just warned off may take it no more for now, so that alone does not do. It does
-	 * get used to a player.
+	 * get used to a player, and to a hunter that belongs to one while that does not hunt.
 	 */
 	private boolean crowded(Threats threats) {
 		LivingEntity by = threat;
-		if (by == null || by instanceof Player || !mob.onGround() || climb != null && climb.inTree()) {
+		if (by == null || by instanceof Player || keptQuiet(by) || !mob.onGround() || climb != null && climb.inTree()) {
 			return false;
 		}
 		double near = Math.max(threats.warn() == null ? 0 : threats.warn().within(), HuntRoutine.stalkSeen(threats.senses(), false));
@@ -977,7 +977,14 @@ public final class GroundRoutine implements AnimalRoutine {
 				&& (warned || hunts(by, mob) || mass(by) > mass(mob));
 	}
 
-	/** Whether it goes off from the threat: it is on its way or finds one, for which it looks only now and then. */
+	private boolean keptQuiet(LivingEntity by) {
+		return by instanceof AnimatedMob hunter && hunter.ownerId() != null && !hunter.stalks(mob) && !hunter.charges(mob);
+	}
+
+	/**
+	 * Whether it goes off from the threat: it is on its way or finds one. It looks ever more seldom while it finds none,
+	 * until the threat stands elsewhere.
+	 */
 	private boolean goesOff() {
 		movingOff &= response == null && walking();
 		if (wayOff != null || movingOff) {
