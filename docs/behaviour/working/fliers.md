@@ -50,7 +50,7 @@ roof, it swims on after 15 seconds and tries again.
 
 It goes to no perch, rest place, carcass or place beside one where the water is that deep, nor right above it. The depth
 is measured from the bottom to the surface against its eyes, so a vulture stands in half a block of water and not in a
-whole one. One that started out in a pool has its rest place there: it does without. Nor does it walk through such water:
+whole one. One that started out in a pool or over it has its rest place there: the first dry ground it stands on becomes its rest place instead. Nor does it walk through such water:
 it takes off to what lies behind, and while it is hemmed in it looks for another way.
 
 ## Carrion from the air

@@ -43,7 +43,8 @@ import org.jspecify.annotations.Nullable;
  * the nearest of {@link Carrion}'s is one it gave up, it does not see one of those farther off.
  *
  * <p>Its rest place is given ({@code home}): finding one is deferred, as {@link FlightRoutine} says. A bird that starts
- * there rests there; one elsewhere flies there first. A hit wakes it, and it does not rest again until it has recovered
+ * there rests there; one elsewhere flies there first. With water over its head there, the first dry ground it stands on
+ * with room to fly takes its place. A hit wakes it, and it does not rest again until it has recovered
  * ({@link HitRecovery}); with no alert in its plan it may at once. A threat is answered by {@link FlightThreats}, over
  * whatever it was doing.
  *
@@ -149,7 +150,7 @@ public final class FlightDriver implements AnimalRoutine {
 	private final Gait fly;
 	private final float walk;
 	private final AnimatedMob mob;
-	private final BlockPos home;
+	private BlockPos home;
 	private final Carrion carrion;
 	private final GroundSite site;
 	/** What a diet asks of an animal, for the mass of two at one carcass. */
@@ -633,6 +634,10 @@ public final class FlightDriver implements AnimalRoutine {
 		nextChoice = THINK;
 		if (walksOff()) {
 			return;
+		}
+		if (mob.onGround() && !aloft() && !mob.wings().isHemmedIn() && mob.level().isLoaded(home)
+				&& OutOfWater.overHead(mob, home)) {
+			home = mob.blockPosition();
 		}
 		double minutes = routine.flyTo().minutes();
 		if (where() == Where.LEDGE || perched() || current == Choice.WATCH) {

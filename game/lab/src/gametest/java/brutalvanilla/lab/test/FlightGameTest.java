@@ -120,6 +120,31 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** Tired by night, its rest place in a pool: it sleeps on dry ground, wherever it started. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aVultureWhoseRestPlaceIsUnderWaterSleepsWhereItStands(GameTestHelper helper) {
+		sleepsAshore(helper, ON_LEDGE, false);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aVultureSleepsWhereItGotOutOfThePool(GameTestHelper helper) {
+		sleepsAshore(helper, ON_GROUND, false);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aVultureThatStartsOverAPoolComesDownAndSleepsAshore(GameTestHelper helper) {
+		sleepsAshore(helper, ON_GROUND.add(0, POOL_DEEP + 6, 0), true);
+	}
+
+	private static void sleepsAshore(GameTestHelper helper, Vec3 at, boolean aloft) {
+		Flier flier = new Flier(helper, Species.GRIFFON_VULTURE, GriffonVultureFlight.PLAN, at, 0, 1, NIGHT,
+				new BlockPos(6, FLOOR_Y + POOL_DEEP + 1, 12), 0);
+		pool(helper, POOL_DEEP);
+		flier.mob.setNoGravity(aloft);
+		neverDrowns(helper, flier);
+		helper.succeedWhen(() -> helper.assertTrue(flier.sleeps() && !flier.mob.isInWater(), "awake: " + flier.trace));
+	}
+
 	/** Its rest place is the bottom of the pool it starts in, too deep for its head by an inch. */
 	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
 	public void aVultureSwimsOutOfAPoolJustOverItsHead(GameTestHelper helper) {
