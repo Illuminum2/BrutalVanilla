@@ -722,7 +722,8 @@ public final class FlitDriver implements AnimalRoutine {
 		int steps = Mth.ceil(line.length() * 4);
 		for (int i = 1; i <= steps; i++) {
 			swept++;
-			if (!mob.level().noCollision(mob, body.move(line.scale((double) i / steps)))) {
+			AABB at = body.move(line.scale((double) i / steps));
+			if (!mob.level().noCollision(mob, at) || Harm.kills(mob, at)) {
 				return false;
 			}
 		}

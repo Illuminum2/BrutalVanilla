@@ -78,7 +78,7 @@ final class Skid {
 		for (double way = SLIDES; way < far + SLIDES; way += SLIDES) {
 			AABB at = mob.getBoundingBox().move(x * way, step - down, z * way);
 			if (!mob.level().noCollision(mob, at) || mob.level().noCollision(mob, at.move(0, -step - 1.1, 0))
-					|| mob.level().containsAnyLiquid(at.move(0, -step, 0))
+					|| mob.level().containsAnyLiquid(at.move(0, -step, 0)) || Harm.at(mob, at.move(0, -step, 0))
 					|| !space.ticks(mob.getX() + x * way, mob.getZ() + z * way)) {
 				return way - SLIDES + 0.01;
 			}

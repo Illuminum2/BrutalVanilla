@@ -9,14 +9,10 @@ import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.FluidTags;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
@@ -88,15 +84,13 @@ public final class WorldTerrain implements Terrain {
 	}
 
 	private static Stuff look(LevelChunk chunk, BlockState state, BlockPos at) {
-		FluidState fluid = state.getFluidState();
-		if (fluid.is(FluidTags.LAVA) || state.is(BlockTags.FIRE) || state.is(Blocks.CACTUS) || state.is(Blocks.MAGMA_BLOCK)
-				|| state.is(Blocks.SWEET_BERRY_BUSH) || state.is(Blocks.POWDER_SNOW)) {
+		if (Harm.in(state)) {
 			return Stuff.HARM;
 		}
 		if (!state.getCollisionShape(chunk, at).isEmpty()) {
 			return Stuff.SOLID;
 		}
-		return fluid.isEmpty() ? Stuff.OPEN : Stuff.WATER;
+		return state.getFluidState().isEmpty() ? Stuff.OPEN : Stuff.WATER;
 	}
 
 	@Override

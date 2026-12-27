@@ -1841,7 +1841,8 @@ public final class GroundRoutine implements AnimalRoutine {
 		}
 		if (feeding && serving == null && holdLeft == 2 * SECOND && feed.stepSpeed() > 0) {
 			var target = mob.position().add(mob.heading());
-			if (food(feed, BlockPos.containing(target)).eligible() && mob.mayMoveAt(feed.stepSpeed())) {
+			if (food(feed, BlockPos.containing(target)).eligible() && mob.mayMoveAt(feed.stepSpeed())
+					&& StraightWay.safe(mob, target)) {
 				mob.move(target, feed.stepSpeed());
 			}
 		}
