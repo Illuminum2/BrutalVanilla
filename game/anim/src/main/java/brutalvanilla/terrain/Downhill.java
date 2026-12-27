@@ -99,12 +99,13 @@ public final class Downhill {
 			double speed = Math.hypot(velX, velZ);
 			if (onGround && speed < SLOW) {
 				// The rest of its slide at once; if that takes it over an edge, it falls straight down from there.
-				double on = speed == 0 ? 0 : SLIDES_ON + SPARE / speed;
-				if (highest(x + on * velX, z + on * velZ) >= y) {
+				double onX = speed == 0 ? 0 : SLIDES_ON * velX + SPARE * (velX / speed);
+				double onZ = speed == 0 ? 0 : SLIDES_ON * velZ + SPARE * (velZ / speed);
+				if (highest(x + onX, z + onZ) >= y) {
 					return true;
 				}
-				x += on * velX;
-				z += on * velZ;
+				x += onX;
+				z += onZ;
 				velX = velZ = 0;
 			}
 			double left = grips ? SLIDES : DRAG;

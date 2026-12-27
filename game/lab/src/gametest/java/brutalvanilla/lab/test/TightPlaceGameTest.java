@@ -73,7 +73,6 @@ public final class TightPlaceGameTest {
 				.thenExecuteFor(WATCHED * SECOND, () -> helper.assertTrue(flown[0] < ALOFT * SECOND,
 						"on the wing for " + ALOFT + " s: " + trace))
 				.thenExecute(() -> {
-					System.out.println("TIGHT longest " + flown[1] + " of " + flown[2] + " ticks aloft: " + trace);
 					helper.assertTrue(flown[1] > 0, "never flew: " + trace);
 					helper.assertTrue(flown[2] < WATCHED * SECOND / 2, "mostly on the wing, " + flown[2] + " ticks: " + trace);
 				})

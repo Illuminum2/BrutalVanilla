@@ -257,6 +257,23 @@ public final class SlopeGameTest {
 				"got only to " + helper.relativeVec(mob.position())));
 	}
 
+	/** An attribute of 0, as a command sets it, leaves no speed to reckon with. */
+	@GameTest(structure = PAD, maxTicks = 100, padding = 32)
+	public void oneHeldByItsAttributeStaysWhereItIs(GameTestHelper helper) {
+		ground(helper, along -> 1);
+		Vec3 start = new Vec3(12.5, 2, 12.5);
+		LabAnimal mob = helper.spawnWithNoFreeWill(Species.GREY_WOLF, start);
+		mob.manual();
+		mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+		Vec3 far = helper.absoluteVec(start.add(8, 0, 0));
+		helper.onEachTick(() -> mob.getNavigation().moveTo(far.x, far.y, far.z, mob.speedModifier(SPEED)));
+		helper.runAfterDelay(60, () -> {
+			helper.assertTrue(helper.relativeVec(mob.position()).distanceTo(start) < 0.5,
+					"went to " + helper.relativeVec(mob.position()));
+			helper.succeed();
+		});
+	}
+
 	private static Vec3 on(int along, Direction up) {
 		double x = along + 0.5;
 		return new Vec3(up == Direction.EAST ? x : PAD_SIZE - x, ground(along) + 1.25, 12.5);

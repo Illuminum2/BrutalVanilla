@@ -222,6 +222,14 @@ class DownhillTest {
 		}
 	}
 
+	/** What is left of a movement after a minute of friction is too small to divide by. */
+	@Test
+	void theLeastMovementSlidesNoFarther() {
+		Land rim = new Land((x, z) -> x < 1 ? 60 : 40);
+		assertTimeoutPreemptively(Duration.ofSeconds(10), () -> assertTrue(Downhill.rests(rim,
+				new Downhill.Mover(0.4, 60, 0.5, Double.MIN_VALUE, -0.0784, 0, 1, 0, FAST, HALF, true, 0, FALL, false))));
+	}
+
 	/** Its steps can jump over the corner of a hole that its line only clips, with nothing lower behind it. */
 	@Test
 	void aHoleItsLineOnlyClipsEndsItsLook() {

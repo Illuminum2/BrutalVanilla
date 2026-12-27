@@ -728,7 +728,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	 * ({@link Downhill}). One with wings flutters down from anywhere.
 	 */
 	private double landing(double speed) {
-		return level() instanceof ServerLevel here && mindsFalls()
+		return speed > 0 && level() instanceof ServerLevel here && mindsFalls()
 				? speed * Math.sqrt(Downhill.share(WorldTerrain.of(here), mover(position(), getDeltaMovement(), speed))) : speed;
 	}
 
@@ -1139,9 +1139,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return exertion != null && exertion.spent();
 	}
 
-	/** Speed modifier for the move control or navigation that makes the mob cover {@code blocksPerSecond}. */
+	/**
+	 * Speed modifier for the move control or navigation that makes the mob cover {@code blocksPerSecond}; 0 for one whose
+	 * attribute holds it in place.
+	 */
 	public double speedModifier(float blocksPerSecond) {
-		return Math.sqrt(blocksPerSecond / GROUND_SPEED) / getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+		double base = getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+		return base == 0 ? 0 : Math.sqrt(blocksPerSecond / GROUND_SPEED) / base;
 	}
 
 	@Override

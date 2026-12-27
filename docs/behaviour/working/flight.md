@@ -131,7 +131,8 @@ and got no farther than a third of what it flies in them, and no way 16 blocks l
 under the open sky at a slope it climbs. It asks for that way at 8 headings, twice a second at most. Whatever it flew
 for, it then comes down. It takes off again only once there is a way out from where it stands, it has walked 16 blocks,
 or two minutes have passed; until then it walks where a flight was due. From a threat it walks away too, but it takes to
-its wings before one within 3 blocks, and when it is hurt.
+its wings before one within 3 blocks, and when it is hurt. This walking is that of birds with a flight plan; one that only
+takes wing to escape (`AirEscape`) comes down alike and stays where it is.
 
 ### Between trees and rock
 

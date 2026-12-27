@@ -428,6 +428,10 @@ public final class AirEscape {
 	private void flyOn() {
 		Wings wings = mob.wings();
 		boolean soars = patrolling() && --patrolLeft > 0;
+		if (blocked >= GIVES_UP && comesDown && !wings.comesDown() && mob.thinks()) {
+			// No ground in its reach either, as over a lake: a tree or a roost farther off will do again.
+			blocked = 0;
+		}
 		if (wings.isHemmedIn() || blocked >= GIVES_UP) {
 			landing = null;
 			comesDown = true;

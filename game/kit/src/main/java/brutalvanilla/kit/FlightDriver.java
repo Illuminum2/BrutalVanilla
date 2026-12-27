@@ -975,8 +975,9 @@ public final class FlightDriver implements AnimalRoutine {
 
 	/** A place it does not go to now: it gave it up, a threat drove it from there, or it would have to swim there. */
 	private boolean avoided(Vec3 place) {
+		BlockPos feet = BlockPos.containing(place);
 		return avoid != null && avoid.distanceTo(place) <= ARRIVED || shuns(place)
-				|| GroundRefuge.deep(mob, BlockPos.containing(place));
+				|| mob.level().isLoaded(feet) && GroundRefuge.deep(mob, feet);
 	}
 
 	private boolean shuns(Vec3 place) {
