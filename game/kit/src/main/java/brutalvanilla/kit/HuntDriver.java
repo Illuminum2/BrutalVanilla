@@ -539,8 +539,10 @@ public final class HuntDriver {
 			around.sort(Comparator.comparingDouble(mob::distanceTo));
 			for (LivingEntity other : around) {
 				Prey seen = avoid.containsKey(other.getId()) || !mob.canAttack(other) || wouldEnd(other) ? null : sense(other);
-				// Its line of sight last, as it reads every block on its way: of those it refuses only the nearest is named.
-				if (seen != null && (sensed.isEmpty() || routine.refuses(seen) == null) && mob.hasLineOfSight(other)) {
+				// Its line of sight last, as it reads every block on its way: of those it refuses only the nearest is named,
+				// and none of its own species.
+				if (seen != null && (routine.refuses(seen) == null || sensed.isEmpty() && other.getType() != mob.getType())
+						&& mob.hasLineOfSight(other)) {
 					sensed.add(seen);
 				}
 			}

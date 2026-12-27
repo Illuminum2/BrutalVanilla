@@ -22,7 +22,8 @@ given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
 two high, is in the `tree` zone (`TreeClimb.up`). Only a hunter that climbs
 [goes up after it](climbers.md#a-hunt-up-a-tree). No hunt starts on prey in
 the air, but a chase runs on under prey that takes off, until it lands or no
-path leads to it. Beside its prey and still too far off to strike, as below one over the edge of a step, a hunter
+path leads to it. The reason of a hungry hunter without prey names the nearest animal it leaves, never one of its own
+species. Beside its prey and still too far off to strike, as below one over the edge of a step, a hunter
 goes on right up to it.
 
 ## Ambush, pursuit and kill

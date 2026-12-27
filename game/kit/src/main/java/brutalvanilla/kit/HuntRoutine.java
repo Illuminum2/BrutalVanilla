@@ -285,8 +285,9 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			return new Decision(null, "not hungry enough for the " + first.profile().mob() + " (appeal "
 					+ grade(first).word + ")");
 		}
-		return new Decision(null, near.isEmpty() ? "no prey within " + hunt.within() + " blocks"
-				: "leaves the " + refuses(near.getFirst()));
+		// Those of its own species are its company, not prey it leaves.
+		return new Decision(null, near.stream().filter(p -> !p.profile().mob().equals(hunt.mob())).findFirst()
+				.map(p -> "leaves the " + refuses(p)).orElse("no prey within " + hunt.within() + " blocks"));
 	}
 
 	/**
