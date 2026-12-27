@@ -92,14 +92,19 @@ public final class CloseWatchGameTest {
 	private static void movesOff(GameTestHelper helper, Vec3 away) {
 		floor(helper);
 		Grazer wolf = wolf(helper);
-		helper.onEachTick(() -> stands(wolf));
 		Grazer donkey = donkey(helper, away);
+		int[] near = {0};
+		helper.onEachTick(() -> {
+			stands(wolf);
+			near[0] = donkey.behaviour().equals("graze") && donkey.distanceTo(wolf) < NEAR ? near[0] + 1 : 0;
+			// It may bow its head before its next look at the wolf.
+			helper.assertTrue(near[0] <= 2 * SECOND, "grazes on " + donkey.distanceTo(wolf) + " from the wolf: " + donkey.reason());
+		});
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("alert"), "not alert: " + donkey.reason()))
 				.thenExecute(() -> donkey.drives(1, 0, false))
-				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("graze"), "does not graze: " + donkey.reason()))
-				.thenExecute(() -> helper.assertTrue(donkey.distanceTo(wolf) >= NEAR,
-						"grazes " + donkey.distanceTo(wolf) + " from the wolf: " + donkey.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("graze") && donkey.distanceTo(wolf) >= NEAR,
+						donkey.behaviour() + " " + donkey.distanceTo(wolf) + " from the wolf: " + donkey.reason()))
 				.thenSucceed();
 	}
 
