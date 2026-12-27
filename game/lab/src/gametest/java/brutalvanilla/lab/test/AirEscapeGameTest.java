@@ -130,7 +130,7 @@ public final class AirEscapeGameTest {
 			if (aloft[0] && !parrot.isNoGravity()) {
 				double up = parrot.getY() - grass;
 				landings[0]++;
-				helper.assertTrue(hungry[0] || up > bough - 1.5, "landed " + up + " up, not in a tree");
+				helper.assertTrue(hungry[0] || up > bough - 1.5, "landed " + up + " up, not in a tree: " + seen);
 				on[up > bough + 1.5 ? 0 : 1] = true;
 			}
 			aloft[0] = parrot.isNoGravity();
