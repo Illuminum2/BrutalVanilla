@@ -73,7 +73,12 @@ final class Harm {
 	}
 
 	private static boolean in(Mob mob, BlockState state) {
-		return kills(mob, state) || state.is(Blocks.CACTUS) || state.is(Blocks.SWEET_BERRY_BUSH);
+		return kills(mob, state) || state.is(Blocks.CACTUS) || thorns(state);
+	}
+
+	/** Whether it hurts only what moves in it. */
+	private static boolean thorns(BlockState state) {
+		return state.is(Blocks.SWEET_BERRY_BUSH);
 	}
 
 	private static boolean kills(Mob mob, BlockState state) {
@@ -123,8 +128,12 @@ final class Harm {
 	/** One in water, on its wings or holding on to a tree is steered by others. */
 	private boolean isIn() {
 		return !mob.isInWater() && !mob.isNoGravity() && mob.surface() == null && !mob.isPassenger()
-				&& (touches(mob, mob.getBoundingBox(), state -> in(mob, state) && !state.is(Blocks.MAGMA_BLOCK))
-						|| in(mob, mob.level().getBlockState(mob.getOnPos())));
+				&& (isIn(state -> in(mob, state) && !thorns(state)) || isIn(Harm::thorns) && !mob.eatsWhereItStands());
+	}
+
+	private boolean isIn(Predicate<BlockState> harms) {
+		return touches(mob, mob.getBoundingBox(), state -> harms.test(state) && !state.is(Blocks.MAGMA_BLOCK))
+				|| harms.test(mob.level().getBlockState(mob.getOnPos()));
 	}
 
 	private @Nullable Vec3 wayOut() {

@@ -39,7 +39,8 @@ animal has under it (`underfoot`).
 - **In front, beside or overhead**, a trunk, a plant or leaves: it stands so
   that its mouth is in the plant or on the side of the solid block, from the
   side it comes from if there is room, and turns to it before the clip starts:
-  "turns to its wood". It needs dry ground, room for its body and nothing
+  "turns to its wood". At a berry bush its body may touch the thorns, which
+  hurt only what moves in them ([What harms](terrain.md#what-harms)). It needs dry ground, room for its body and nothing
   solid between mouth and food.
 - **Out of reach**, a shrub far below the lowest point of the mouth or leaves
   over its highest: no food to it with that clip. A plan gives an animal a

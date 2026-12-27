@@ -258,6 +258,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private boolean looksRound;
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
+	private @Nullable BooleanSupplier atMeal;
 	private @Nullable Predicate<LivingEntity> prey;
 	private @Nullable Set<String> takesIn;
 	private @Nullable RutDriver rut;
@@ -1464,6 +1465,15 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	void showHead(BooleanSupplier headDown, HeadTurns turns) {
 		this.headDown = headDown;
 		this.turns = turns;
+	}
+
+	/** Server: whether it is at a meal, or about to begin one, for which it stands where it is on purpose. */
+	boolean eatsWhereItStands() {
+		return atMeal != null && atMeal.getAsBoolean();
+	}
+
+	void showMeal(BooleanSupplier atMeal) {
+		this.atMeal = atMeal;
 	}
 
 	/** Whether its head is turned to the other, as close as it turns before a display. */

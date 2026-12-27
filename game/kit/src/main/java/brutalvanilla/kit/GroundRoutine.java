@@ -207,6 +207,8 @@ public final class GroundRoutine implements AnimalRoutine {
 	private int holdLeft;
 	/** Its occasional feeds whose {@code now_and_then} came up, until it eats them. */
 	private final Set<GroundPlan.Feed> dueFeeds = new HashSet<>();
+	/** The time of day of its last tick; null before its first. */
+	private @Nullable Phase time;
 	/** One per pastime of the plan: its {@code now_and_then} came up, or the lab asked for it, and it has not played yet. */
 	private final boolean[] due;
 	/** The lab asked for a pastime: an idle one is then taken instead of the walk. */
@@ -388,6 +390,7 @@ public final class GroundRoutine implements AnimalRoutine {
 		mob.showKill(new Kill());
 		mob.showWary(this::spotted);
 		mob.showHead(this::headDown, turns);
+		mob.showMeal(this::eatsWhereItStands);
 		spawn = mob.blockPosition();
 		stroll = plan.wander();
 		random = new Random(seed);
@@ -1155,6 +1158,7 @@ public final class GroundRoutine implements AnimalRoutine {
 	 */
 	public void tick(long dayTime) {
 		Phase now = GroundTime.phase(dayTime);
+		time = now;
 		// The look control forgets its target after a tick or two, so a glance is renewed; a threat or a hunt has its own.
 		if (lookTicks > 0 && lookTicks-- > 0 && response == null && !hunting() && lookAt.isAlive()) {
 			mob.getLookControl().setLookAt(lookAt);
@@ -3512,6 +3516,23 @@ public final class GroundRoutine implements AnimalRoutine {
 				&& (scavenging() || hunting() && hunter.phase() == null || digging() && digger.phase() == null
 				|| current != null && (plan.feeds().stream().anyMatch(f -> f.action() == current)
 						|| plan.chained().stream().anyMatch(t -> t.feed().action() == current)));
+	}
+
+	/** Whether it eats, or is about to, what it chose this place for, so that thorns there do not drive it out ({@link Harm}). */
+	private boolean eatsWhereItStands() {
+		if (response != null) {
+			return false;
+		}
+		if (time == null) {
+			return true;    // it has not looked for a meal yet
+		}
+		if (serving != null && (current != null ? feeding() : stepping || hunger > serving.feed().hungerAbove())) {
+			return stepping || reach.at(serving);
+		}
+		return current == null && plan.feedFor(hunger, time, seasons.apply(mob.blockPosition()), f -> {
+			FoodReach.Serving beside = due(f) ? beside(f) : null;
+			return beside != null && reach.at(beside);
+		}) != null;
 	}
 
 	/** The rule it regroups by: a young one's while it has a parent, else its group's. */
