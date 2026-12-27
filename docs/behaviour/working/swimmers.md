@@ -15,8 +15,8 @@ back to the nearest water in reach (16 blocks). With none there it walks on
 12 blocks and looks again from there (`Choice.SEEK`): towards the water it
 last was in, and once that is not there either, or it never was in any (a
 summoned or reloaded one: the place is not saved), in a widening spiral. After
-a stretch that got it nowhere it takes another way. One that rests or waits
-ashore for a hunter to leave stays, and so does one that does not walk on land
+a stretch that got it nowhere it takes another way. One that rests, waits
+ashore for a hunter to leave or is on a lead stays, and so does one that does not walk on land
 at all (a fish, a whale): it says there is none, and only a flight moves it on
 ([Threats](#threats)). `SeeksWaterGameTest` covers it.
 Hungry with none of its food under it, it swims to the nearest within

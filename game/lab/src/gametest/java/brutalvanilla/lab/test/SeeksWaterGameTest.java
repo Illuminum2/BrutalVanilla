@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -46,6 +47,40 @@ public final class SeeksWaterGameTest {
 			mob.stopMove();
 			mob.snapTo(far.x, far.y, far.z);
 			returns(helper, mob);
+		});
+	}
+
+	/** Tied up it does not look for water: each tick has the one path search of the lead that holds it there. */
+	@GameTest(structure = PAD, maxTicks = 100 * SECOND, padding = 32)
+	public void aTiedWalrusStaysAtItsPost(GameTestHelper helper) {
+		stays(helper, Species.WALRUS);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 100 * SECOND, padding = 32)
+	public void aTiedOtterStaysAtItsPost(GameTestHelper helper) {
+		stays(helper, Species.EURASIAN_OTTER);
+	}
+
+	private static void stays(GameTestHelper helper, EntityType<Grazer> species) {
+		ground(helper);
+		BlockPos post = new BlockPos(20, GROUND + 1, 20);
+		helper.setBlock(post, Blocks.OAK_FENCE);
+		Grazer mob = helper.spawnWithNoFreeWill(species, new Vec3(18.5, GROUND + 1, 18.5));
+		mob.automatic("day");
+		mob.setLeashedTo(LeashFenceKnotEntity.getOrCreateKnot(helper.getLevel(), helper.absolutePos(post)), true);
+		int[] before = {PathCount.of(mob)}, own = {0};
+		List<String> trace = new ArrayList<>();
+		helper.onEachTick(() -> {
+			helper.assertTrue(mob.isLeashed(), "its lead broke: " + trace);
+			own[0] += Math.max(0, PathCount.of(mob) - before[0] - 1);
+			before[0] = PathCount.of(mob);
+			if (mob.tickCount % (2 * SECOND) == 0) {
+				trace.add(helper.relativeVec(mob.position()) + " " + mob.behaviour() + ", " + mob.reason());
+			}
+		});
+		helper.runAfterDelay(90 * SECOND, () -> {
+			helper.assertTrue(own[0] < 10, own[0] + " path searches of its own: " + trace);
+			helper.succeed();
 		});
 	}
 

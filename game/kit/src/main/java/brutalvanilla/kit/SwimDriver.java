@@ -50,7 +50,8 @@ import org.jspecify.annotations.Nullable;
  * <p>It goes straight. On land, on its way back to the water or to a place ashore, it walks round what stops it, and in
  * the water it finds its way round ({@link WaterWay}), but not up a shore, in a flight or a charge.
  * shortcut: elsewhere it gives a place up for a while when something is in the way.
- * A swimmer with no water in reach walks to the water it left, or on until it finds some ({@link #seeksWater}).
+ * A swimmer with no water in reach walks to the water it left, or on until it finds some ({@link #seeksWater}); on a lead
+ * it waits.
  */
 public final class SwimDriver implements AnimalRoutine {
 	private static final int THINK = 10;
@@ -874,7 +875,7 @@ public final class SwimDriver implements AnimalRoutine {
 		}
 		Decision decision = routine.choose(hunger, tired, open, zone, preyNear ? List.of() : seen(zone), water != null,
 				place, food);
-		if (decision.choice() == Choice.SEEK && (lurker != null || mob.isInWater() || !walksOnLand())) {
+		if (decision.choice() == Choice.SEEK && (lurker != null || mob.isInWater() || !walksOnLand() || mob.isLeashed())) {
 			decision = new Decision(null, null, decision.reason());
 		}
 		reason = preyNear ? "prey near, does not fish" : decision.reason();
