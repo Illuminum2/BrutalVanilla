@@ -1687,6 +1687,12 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return shape.endurance() == null ? 0 : shape.endurance().drop();
 	}
 
+	/** Its paths and runs lead down no deeper with a prey as its target: vanilla would trade health for it. */
+	@Override
+	public int getMaxFallDistance() {
+		return getComfortableFallDistance(0);
+	}
+
 	@Override
 	protected int calculateFallDamage(double fallDistance, float damageModifier) {
 		double deeper = Math.max(0, drop() - getAttributeValue(Attributes.SAFE_FALL_DISTANCE));

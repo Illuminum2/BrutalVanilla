@@ -101,6 +101,11 @@ step just before it; the game searches a path only where not. A rush always keep
 blocks. `strike_within` is the true distance, down a slope too; only what falls away steeper than 45 degrees costs
 nothing, so off a ledge it leaps at prey far below. No stalk pounces across a gap it would fall into.
 
+**No health for depth.** The game lets a mob with a target take paths down a drop that hurts it, the deeper the more
+health it has. Ours do not (`AnimatedMob.getMaxFallDistance`): with a prey, a path, a straight run and a flight lead
+down no deeper than without one, 3 blocks for most. A hunter above its prey takes the way round, or finds no path and
+gives that prey up (`LedgeHuntGameTest`).
+
 All its weights are provisional.
 
 ## A badly hurt hunter
