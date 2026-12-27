@@ -74,6 +74,8 @@ public final class FlightDriver implements AnimalRoutine {
 	private static final double AT_HOME = 1;
 	/** Ticks it leaves a place alone that it found no way to. shortcut: provisional lab number. */
 	private static final int AVOID = 60 * SECOND;
+	/** Columns of low ground round it that are no more than a hole: it does not go down there (estimate). */
+	private static final int HOLE = 16;
 	/** Blocks a hunter may be from the kill it left and still be found with it. shortcut: provisional. */
 	private static final double HUNTER_AWAY = 32;
 	/** Blocks from its place at which it looks each tick whether that is still free. */
@@ -482,11 +484,11 @@ public final class FlightDriver implements AnimalRoutine {
 	}
 
 	/**
-	 * On its feet to where there is room to take off: away from what threatens it, else from where it came
-	 * down.
+	 * On its feet to where there is room to take off: off the tree or rock it is on, else away from what threatens it or
+	 * from where it came down.
 	 */
 	private void walksOut() {
-		if (mob.getNavigation().isDone()) {
+		if (mob.getNavigation().isDone() && !walksDown()) {
 			Vec3 from = walksFrom() == null ? mob.wings().hemmedInAt() : walksFrom();
 			Vec3 to = DefaultRandomPos.getPosAway(mob, 16, 4, from);
 			if (to == null) {
@@ -504,9 +506,25 @@ public final class FlightDriver implements AnimalRoutine {
 		reason = "no room to take off here: on foot to where there is";
 	}
 
+	/** Sets off to the nearest ground below, closer to it than to what it walks away from; false with none it gets to. */
+	private boolean walksDown() {
+		Vec3 from = walksFrom();
+		List<BlockPos> below = mob.wings().groundBelow()
+				.filter(pos -> from == null || pos.distToCenterSqr(mob.position()) < pos.distToCenterSqr(from))
+				.limit(AimNavigation.PLACES).toList();
+		if (below.size() < HOLE) {
+			return false;
+		}
+		Path way = AimNavigation.toAny(mob, below.stream());
+		return way != null && way.canReach() && walkAlong(way);
+	}
+
 	/** Sets off there on foot; false with no way, or with none but through water over its head. */
 	private boolean walkTo(Vec3 to) {
-		Path way = mob.getNavigation().createPath(to.x, to.y, to.z, 1);
+		return walkAlong(mob.getNavigation().createPath(to.x, to.y, to.z, 1));
+	}
+
+	private boolean walkAlong(@Nullable Path way) {
 		return way != null
 				&& IntStream.range(0, way.getNodeCount()).noneMatch(i -> OutOfWater.overHead(mob, way.getNodePos(i)))
 				&& mob.getNavigation().moveTo(way, mob.speedModifier(walk));

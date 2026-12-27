@@ -1742,10 +1742,14 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return shape.endurance() == null ? 0 : shape.endurance().drop();
 	}
 
-	/** Its paths and runs lead down no deeper with a prey as its target: vanilla would trade health for it. */
+	/**
+	 * Its paths and runs lead down no deeper with a prey as its target: vanilla would trade health for it. A bird that
+	 * walks as it has no room to fly gets off a tree or a ledge that way too, as it flutters down unhurt.
+	 */
 	@Override
 	public int getMaxFallDistance() {
-		return getComfortableFallDistance(0);
+		return wings != null && !wings.aloft() && wings.isHemmedIn() ? AirSpace.FLUTTERS_DOWN
+				: getComfortableFallDistance(0);
 	}
 
 	@Override

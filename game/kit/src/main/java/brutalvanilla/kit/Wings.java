@@ -8,6 +8,7 @@ import brutalvanilla.flight.Flyer;
 import brutalvanilla.flight.Pilot;
 import brutalvanilla.flight.Roaming;
 import java.util.Random;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -199,6 +200,11 @@ public final class Wings {
 	/** Where it came down as it did not get out. */
 	Vec3 hemmedInAt() {
 		return hemmedIn.where();
+	}
+
+	/** Ground it can get down to on foot from a tree or a rock, the nearest first. */
+	Stream<BlockPos> groundBelow() {
+		return space.groundBelow();
 	}
 
 	private boolean leadsOut() {
