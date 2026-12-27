@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -32,6 +33,8 @@ public final class HerdFlightGameTest {
 	private static final Vec3 WOLF = new Vec3(1.5, 2.0, 1.5);
 	private static final Vec3 NEAR = new Vec3(7.5, 2.0, 7.5);
 	private static final Vec3 FAR = new Vec3(18.5, 2.0, 19.5);
+	/** The red deer's {@code group_beyond}: further than this from its group it goes back to it. */
+	private static final double GROUP_BEYOND = 16;
 	/** A wall across the pad between the two deer. */
 	private static final int WALL_X = 14;
 	private static final int WALL_TOP = 6;
@@ -64,7 +67,10 @@ public final class HerdFlightGameTest {
 				.thenSucceed();
 	}
 
-	/** Two pairs that fled apart, each content with itself, find together again; neither sees the other over the wall. */
+	/**
+	 * Two pairs that fled apart, each content with itself, find together again: all of them near one member, their midst.
+	 * Two on either side of it may stand further from each other than from it, and are together all the same.
+	 */
 	@GameTest(structure = PAD, maxTicks = 1800, padding = 64)
 	public void aScatteredHerdFindsTogether(GameTestHelper helper) {
 		openField(helper);
@@ -76,15 +82,21 @@ public final class HerdFlightGameTest {
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(ran.size() == herd.size(), ran.size() + " ran"))
 				.thenExecuteAfter(30, wolf::discard)
-				.thenWaitUntil(() -> helper.assertTrue(apart(herd) > 20 && herd.stream().noneMatch(HerdFlightGameTest::flees),
-						"not scattered: " + apart(herd)))
-				.thenWaitUntil(() -> helper.assertTrue(apart(herd) < 16, "still " + apart(herd) + " apart"))
+				.thenWaitUntil(() -> helper.assertTrue(fromMidst(herd) > 20 && herd.stream().noneMatch(HerdFlightGameTest::flees),
+						"not scattered: " + told(helper, herd)))
+				.thenWaitUntil(() -> helper.assertTrue(fromMidst(herd) <= GROUP_BEYOND, "still apart: " + told(helper, herd)))
 				.thenSucceed();
 	}
 
-	/** Blocks between the two of these that are furthest apart. */
-	private static double apart(List<Grazer> herd) {
-		return herd.stream().flatMapToDouble(a -> herd.stream().mapToDouble(a::distanceTo)).max().orElse(0);
+	/** Blocks from the member closest to all of these to the one furthest from it. */
+	private static double fromMidst(List<Grazer> herd) {
+		return herd.stream().mapToDouble(a -> herd.stream().mapToDouble(a::distanceTo).max().orElse(0)).min().orElse(0);
+	}
+
+	/** Where each of these stands and what it does, for a failure. */
+	private static String told(GameTestHelper helper, List<Grazer> herd) {
+		return fromMidst(herd) + " from their midst; " + herd.stream()
+				.map(a -> helper.relativeVec(a.position()) + " " + a.behaviour() + ", " + a.reason()).collect(Collectors.joining("; "));
 	}
 
 	/** Two that came in the same tick and see the same wolf do not think, and so do not flee, in the same tick. */
