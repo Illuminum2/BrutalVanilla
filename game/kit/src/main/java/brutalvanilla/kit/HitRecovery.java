@@ -9,8 +9,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * A hit on a resting animal that has no {@link GroundRoutine} (#448): it wakes it, and keeps it from resting again until
  * no threat was sensed for its plan's {@link Recovery}, by the ground routine's rule (the owner on #385). Its attacker
- * counts as a threat, whatever it is. It may do anything else meanwhile. An animal that {@link #watch}es keeps from
- * resting the same way while it is awake and senses a threat, hit or not (the sloth's alert, #385).
+ * counts as a threat, whatever it is, unless of its own kind. It may do anything else meanwhile. An animal that
+ * {@link #watch}es keeps from resting the same way while it is awake and senses a threat, hit or not (the sloth's alert,
+ * #385).
  * shortcut: the ground routine still has its own copy of this rule; it can take this one once its file is free.
  */
 final class HitRecovery {
@@ -19,6 +20,8 @@ final class HitRecovery {
 	private final @Nullable Recovery plan;
 	/** Null for one no food in a player's hand draws. */
 	@Nullable Tempt tempt;
+	/** Set for a swimmer: a hunter that could take it counts by its hunt alone, as on the ground. */
+	boolean huntersByDeed;
 	/** Hits before this tick do not wake it: when it lay down, or the hit after the one that woke it. */
 	private int from;
 	private boolean recovering;
@@ -48,7 +51,7 @@ final class HitRecovery {
 		if (plan != null) {
 			recovering = true;
 			hit = true;
-			attacker = by;
+			attacker = GroundRoutine.keepsUp(mob);
 			sinceThreat = 0;
 		}
 		return "woken: hit by " + EntityType.getKey(by.getType()).getPath();
@@ -97,9 +100,12 @@ final class HitRecovery {
 		return other != null && other.isAlive() && mob.distanceTo(other) <= plan.within() && mob.hasLineOfSight(other);
 	}
 
-	/** What a swimmer or flier fears: a player who can be hurt, a type in the ground routine's tag, or a hunter that charges. */
+	/**
+	 * What a swimmer or flier fears: a player who can be hurt, another type in the tag, or a hunter that charges. With
+	 * {@link #huntersByDeed}, a hunter that could take it is not feared for its type.
+	 */
 	boolean isThreat(LivingEntity other) {
 		return other != mob && (GroundRoutine.charges(other, mob) || (other instanceof Player player
-				? !player.isCreative() && !player.isSpectator() && (tempt == null || !tempt.offers(player)) : other.typeHolder().is(GroundRoutine.THREATS)));
+				? !player.isCreative() && !player.isSpectator() && (tempt == null || !tempt.offers(player)) : GroundRoutine.fears(mob, other) && !(huntersByDeed && GroundRoutine.hunts(other, mob))));
 	}
 }

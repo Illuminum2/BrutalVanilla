@@ -45,7 +45,7 @@ Face (front of the skull, 8 wide x 7 high, top row first; E eye, M muzzle, J jaw
 
 import numpy as np
 
-from brutalvanilla import gait
+from brutalvanilla import climb, gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
@@ -147,6 +147,7 @@ def build(form=None):
 
     for animate in (walk, run, stalk, breathe, sway, gestures, roar, attack, pounce, eat_ground, sleep):
         animate(mob)
+    climb.write_clips(mob, ease=0.8, haste=1.4)     # the plan's speeds
 
     name = mob.name if form is None else f"{mob.name}_{form}"
     for coat in COATS:

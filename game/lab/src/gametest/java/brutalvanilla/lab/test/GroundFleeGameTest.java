@@ -4,6 +4,7 @@ import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundPlan.Duration;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import java.util.List;
 import java.util.Random;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -140,6 +141,68 @@ public final class GroundFleeGameTest {
 					helper.assertTrue(Math.abs(donkey.getX() - start.x) < 4 && Math.abs(donkey.getZ() - start.z) < 4,
 							"left the walls");
 				})
+				.thenSucceed();
+	}
+
+	/** Its time is up after a second, but a wolf runs after it for four, held up twice: it flees until that lets up. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 48)
+	public void aFlightGoesOnWhileItsHunterComesOn(GameTestHelper helper) {
+		followed(helper, true);
+	}
+
+	/** The wolf it fled from stands still far behind, and another comes on: it flees that one without a halt. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 48)
+	public void aFlightGoesOnFromTheNextHunter(GameTestHelper helper) {
+		followed(helper, false);
+	}
+
+	/** A wolf that never lets up: the donkey runs on long past its second, but not for ever, as it tires. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48)
+	public void aFlightEndsOnceItIsSpent(GameTestHelper helper) {
+		Grazer donkey = donkey(helper);
+		Mob wolf = wolf(helper, 2);
+		GroundFlee flee = new GroundFlee(new GroundFlee.Plan("flee", "run", 7.6F, 3, 0, 9, new Duration(20, 20)), donkey,
+				new Random(1));
+		helper.assertTrue(flee.consider(wolf), "did not start: " + flee.reason());
+		int[] ticks = {0};
+		helper.onEachTick(() -> {
+			comesOn(wolf, donkey);
+			if (flee.tick()) {
+				ticks[0]++;
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertFalse(flee.fleeing(), "still fleeing"))
+				.thenExecute(() -> helper.assertTrue(ticks[0] > 5 * 20, "ended after " + ticks[0] + " ticks: " + flee.reason()))
+				.thenSucceed();
+	}
+
+	/** One tick of a run after it, up to 3 blocks from it. */
+	private static void comesOn(Mob wolf, Grazer donkey) {
+		Vec3 way = donkey.position().subtract(wolf.position());
+		wolf.setPos(wolf.position().add(way.scale(Math.max(0.2, Math.min(0.4, way.length() - 3)) / way.length())));
+	}
+
+	private static void followed(GameTestHelper helper, boolean first) {
+		Grazer donkey = donkey(helper);
+		donkey.setPos(helper.absoluteVec(CENTRE.add(-15, 0, 0)));
+		Mob wolf = wolf(helper, -17);
+		Mob comes = first ? wolf : wolf(helper, -18);
+		GroundFlee flee = new GroundFlee(new GroundFlee.Plan("flee", "run", 4, 3, 0, 9, new Duration(20, 20)), donkey,
+				new Random(1));
+		helper.assertTrue(flee.consider(wolf), "did not start: " + flee.reason());
+		flee.others(List.of(wolf, comes));
+		int follows = 4 * 20;
+		int[] ticks = {0};
+		helper.onEachTick(() -> {
+			if (ticks[0]++ < follows && ticks[0] % 30 < 20) {
+				comesOn(comes, donkey);
+			}
+			boolean flees = flee.tick();
+			helper.assertTrue(flees || ticks[0] > follows, "ended after " + ticks[0] + " ticks: " + flee.reason());
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertFalse(flee.fleeing(), "still fleeing"))
 				.thenSucceed();
 	}
 

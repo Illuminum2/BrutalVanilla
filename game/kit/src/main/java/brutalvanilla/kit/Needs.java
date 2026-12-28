@@ -21,7 +21,7 @@ public record Needs(double hunger, double tired, double urge, @Nullable Kill kil
 	private static final String TAG_ROOST = "Roost";
 
 	/**
-	 * A kill, which is no entity, so only its hunter knows where it lies.
+	 * A kill, which is its hunter's own: the {@link Carcass} lying there does not know whose it is.
 	 *
 	 * @param zone  the zone it lies in
 	 * @param meals meals eaten from it so far

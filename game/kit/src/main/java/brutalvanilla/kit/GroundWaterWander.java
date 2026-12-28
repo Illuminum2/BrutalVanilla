@@ -3,6 +3,7 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
 import java.util.Random;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
@@ -129,7 +130,7 @@ public final class GroundWaterWander {
 		}
 		double dx = to == null ? 0 : to.x - here.x;
 		double dz = to == null ? 0 : to.z - here.z;
-		double rise = surface - SwimDriver.AFLOAT * mob.getBbHeight() - mob.getY();
+		double rise = surface - SwimDriver.draught(mob) - mob.getY();
 		mob.setDeltaMovement(GroundCrossing.velocity(dx, dz, rise, false, false, plan.speed()));
 		if (Math.hypot(dx, dz) > 1e-6) {
 			GroundCrossing.head(mob, dx, dz);
@@ -143,9 +144,9 @@ public final class GroundWaterWander {
 		return water(level, pos) && level.getBlockState(pos.above()).isAir();
 	}
 
-	/** From land: walks to {@code water} at {@code walk} blocks per second; false when no whole path leads there. */
-	boolean go(BlockPos water, float walk) {
-		Path path = mob.getNavigation().createPath(water, 0);
+	/** From land: walks to one of these {@code waters} at {@code walk} blocks per second; false when no whole path leads to any. */
+	boolean go(Stream<BlockPos> waters, float walk) {
+		Path path = AimNavigation.toAny(mob, waters);
 		going = path != null && path.canReach() && mob.getNavigation().moveTo(path, mob.speedModifier(walk));
 		return going;
 	}
@@ -167,7 +168,7 @@ public final class GroundWaterWander {
 	 * edge it came in by has none at first: it may leave that, but not meet another.
 	 */
 	private boolean open(Level level, Vec3 from, Vec3 to, double surface) {
-		double feet = surface - SwimDriver.AFLOAT * mob.getBbHeight();
+		double feet = surface - SwimDriver.draught(mob);
 		if (mob.onGround()) {
 			feet = Math.max(feet, from.y);
 		}

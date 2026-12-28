@@ -132,10 +132,11 @@ Agents or scripts without MCP support can call the same tools with
 
 ## 8. The skills
 
-The four stage skills (`mob-concept`, `mob-model`, `mob-texture`,
-`mob-animation`) and the two that lead into them (`mob-continue`,
-`mob-update`) live in `.agents/skills/<name>/SKILL.md`. Each agent finds
-them in its own place:
+The skills live in `.agents/skills/<name>/SKILL.md`: for mobs one per stage
+(`mob-concept`, `mob-model`, `mob-texture`, `mob-animation`) and the two that
+lead into them (`mob-continue`, `mob-update`); for items `item-concept`,
+`item-icon`, `item-held`, `item-continue`; for trees `object-tree`. Each agent
+finds them in its own place:
 
 - **Codex** reads repository skills from `.agents/skills/`, from the
   folder it starts in up to the repository root. Nothing to do.
@@ -160,11 +161,8 @@ An agent without skill support can read the `SKILL.md` files directly;
 
 ## Pull request checks
 
-CI runs on Linux. It validates changed mob and item folders, and follows
-changed palette or rig files to the cards that refer to them. It renders a
-preview only for changed model files, and runs the behaviour or game checks
-when their inputs change. Workflow and tool edits run the tool tests rather
-than rebuilding the catalog. There is no separate block generator yet.
+CI runs on Linux and checks only what a change can break
+([which path starts what](tools/tests-and-ci.md#which-path-starts-what)).
 
 For shared tool or vocabulary changes that need a catalog-wide verification,
 use **Actions → check → Run workflow** on the branch, with no filter. This is the same full

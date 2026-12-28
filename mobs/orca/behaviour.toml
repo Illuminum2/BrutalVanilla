@@ -14,6 +14,7 @@ zones = ["deep"]
 social = { form = "family", size = [3, 15] }   # estimate: the pod
 active = "any"
 bold = 0.9
+dive = 300                      # estimate: a longer dive; behaviour.md's 30 s is between breaths at the surface
 defence = ["size", "claws", "group"]
 senses = { sight = "good", eyes = "side", hearing = "keen" }   # estimate; keen stands for echolocation
 
@@ -22,6 +23,9 @@ swim = { swim = 7.6 }           # swim from profile.top
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 swim = 12                       # behaviour.md: bursts up to about 12 m/s
+
+[profile.cruise]                # real speed in m/s when nothing hurries it
+swim = 2.3                      # behaviour.md: 1.5 to 3
 
 [profile.forms]
 female = { sex = "female", mass = 3500 }   # estimate

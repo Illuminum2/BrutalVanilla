@@ -1,6 +1,7 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.FlightDriver.Gait;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRestPlace;
@@ -21,6 +22,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -56,6 +58,7 @@ public final class KillCarryGameTest {
 				carried[0] = true;
 				helper.assertTrue(hunter.mob.carried() == EntityTypes.PIG, "carries no pig to draw: " + hunter.mob.carried());
 				helper.assertTrue(pig.isRemoved(), "in its mouth and still on the ground");
+				helper.assertTrue(hunter.carcass().holder() == hunter.mob, "its carcass is not in its jaws");
 				var kill = hunter.driver.kill();
 				helper.assertTrue(new Vec3(kill.x(), kill.y(), kill.z()).distanceTo(hunter.mob.position()) < 0.5,
 						"the kill is not with it: " + hunter.trace);
@@ -73,6 +76,103 @@ public final class KillCarryGameTest {
 				.thenExecute(() -> helper.assertTrue(carried[0] && hunter.said("set its kill down at the cover"),
 						"never set it down: " + hunter.trace))
 				.thenSucceed();
+	}
+
+	/**
+	 * The tick it dies the prey becomes a carcass where it stood, so no dead pig turns red and puffs away. The carcass
+	 * is at the kill, goes down over the meal, and is gone soon after it.
+	 */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void theKillLiesAsACarcassUntilItIsEatenUp(GameTestHelper helper) {
+		var hunter = new Hunter(helper, 0, false);
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
+		double[] left = {1};
+		double[] atMeal = {-1};
+		helper.onEachTick(() -> {
+			helper.assertTrue(pig.isAlive() || pig.isRemoved(), "a dead pig is still in the world");
+			if (!hunter.eating()) {
+				return;
+			}
+			Carcass carcass = hunter.carcass();
+			helper.assertTrue(carcass.preyType() == EntityTypes.PIG && carcass.holder() == null, "no pig lying: " + carcass);
+			var kill = hunter.driver.kill();
+			helper.assertTrue(new Vec3(kill.x(), kill.y(), kill.z()).distanceTo(carcass.position()) < 0.1,
+					"the kill is not where its carcass lies: " + hunter.trace);
+			helper.assertTrue(carcass.left() <= left[0], "grew again");
+			left[0] = carcass.left();
+			atMeal[0] = atMeal[0] < 0 ? carcass.left() : atMeal[0];
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!pig.isAlive(), "not killed: " + hunter.trace))
+				.thenExecute(() -> helper.assertTrue(hunter.carcass().position().distanceTo(pig.position()) < 1,
+						"the carcass is not where the pig fell"))
+				.thenWaitUntil(() -> helper.assertTrue(hunter.hunger < 0.01 && !hunter.driver.active(),
+						"not fed: " + hunter.trace))
+				.thenExecute(() -> helper.assertTrue(atMeal[0] > 0.9 && left[0] < 0.1,
+						"from " + atMeal[0] + " of it down to " + left[0]))
+				.thenIdle(SECOND + Carcass.VANISH + 2)
+				.thenExecute(() -> helper.assertTrue(hunter.carcasses().isEmpty(), "eaten up and still there"))
+				.thenSucceed();
+	}
+
+	/** Its hunter gone, the carcass lies on where it was, half eaten, and goes when nobody has come for a minute. */
+	@GameTest(structure = PAD, maxTicks = 2600, padding = 32)
+	public void aKillOutlastsItsHunter(GameTestHelper helper) {
+		var hunter = new Hunter(helper, 0, false);
+		helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
+		Vec3[] lay = {null};
+		double[] left = {1};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunter.eating() && hunter.carcass().left() < 0.6,
+						"not half eaten: " + hunter.trace))
+				.thenExecute(() -> {
+					lay[0] = hunter.carcass().position();
+					left[0] = hunter.carcass().left();
+					hunter.gone = true;
+					hunter.mob.discard();
+				})
+				.thenIdle(Carcass.ABANDONED / 2)
+				.thenExecute(() -> helper.assertTrue(hunter.carcass().position().equals(lay[0])
+						&& hunter.carcass().left() == left[0], "moved or was eaten with nobody there"))
+				.thenIdle(Carcass.ABANDONED / 2 + Carcass.VANISH + 2 * SECOND)
+				.thenExecute(() -> helper.assertTrue(hunter.carcasses().isEmpty(), "never goes"))
+				.thenSucceed();
+	}
+
+	/** A saved carcass is the same after a reload: its prey, what is left of it and where it lies. */
+	@GameTest(structure = PAD, maxTicks = 1500, padding = 32)
+	public void aCarcassIsSaved(GameTestHelper helper) {
+		var hunter = new Hunter(helper, 0, false);
+		helper.spawnWithNoFreeWill(EntityTypes.PIG, NEAR);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(hunter.eating() && hunter.carcass().left() < 0.6,
+						"not half eaten: " + hunter.trace))
+				.thenExecute(() -> {
+					Carcass carcass = hunter.carcass();
+					var registries = helper.getLevel().registryAccess();
+					var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+					carcass.saveWithoutId(out);
+					var again = new Carcass(Carcass.TYPE, helper.getLevel());
+					again.load(TagValueInput.create(ProblemReporter.DISCARDING, registries, out.buildResult()));
+					helper.assertTrue(!again.isRemoved() && again.preyType() == EntityTypes.PIG
+							&& again.left() == carcass.left() && again.position().equals(carcass.position()),
+							"reloaded as " + again + " with " + again.left() + " left");
+				})
+				.thenSucceed();
+	}
+
+	/** What a player kills dies as the game has it. */
+	@GameTest(structure = PAD, maxTicks = 100)
+	public void aPlayersKillLeavesNoCarcass(GameTestHelper helper) {
+		var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(6.5, 2, 6.5));
+		var player = helper.makeMockPlayer(GameType.SURVIVAL);
+		pig.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 100);
+		helper.assertTrue(pig.isDeadOrDying() && !pig.isRemoved(), "not dying as the game's animals do");
+		helper.runAfterDelay(SECOND + 5, () -> {
+			helper.assertTrue(pig.isRemoved() && helper.getLevel()
+					.getEntitiesOfClass(Carcass.class, helper.getBounds()).isEmpty(), "left a carcass");
+			helper.succeed();
+		});
 	}
 
 	/** One meal, and it leaves; hungry again it comes back for the one more that its returns allow, and then no more. */
@@ -233,6 +333,7 @@ public final class KillCarryGameTest {
 		final HuntDriver driver;
 		final List<String> trace = new ArrayList<>();
 		double hunger = 0.8;
+		boolean gone;
 
 		Hunter(GameTestHelper helper, int returns, boolean cover) {
 			this.helper = helper;
@@ -254,6 +355,9 @@ public final class KillCarryGameTest {
 				}
 			});
 			helper.onEachTick(() -> {
+				if (gone) {
+					return;
+				}
 				this.hunger = driver.tick(this.hunger);
 				String now = driver.behaviour() + " " + driver.phase() + ": " + driver.reason();
 				if (trace.isEmpty() || !trace.getLast().endsWith(" " + now)) {
@@ -266,6 +370,17 @@ public final class KillCarryGameTest {
 			String name = EntityType.getKey(other.getType()).getPath();
 			return name.equals("pig")
 					? new HuntRoutine.Profile(name, null, 80, Set.of("mammal"), Set.of(), 4, Set.of()) : null;
+		}
+
+		List<Carcass> carcasses() {
+			return helper.getLevel().getEntitiesOfClass(Carcass.class, helper.getBounds().inflate(4));
+		}
+
+		/** The one carcass on the pad. */
+		Carcass carcass() {
+			List<Carcass> all = carcasses();
+			helper.assertTrue(all.size() == 1, all.size() + " carcasses: " + trace);
+			return all.getFirst();
 		}
 
 		boolean said(String reason) {

@@ -16,6 +16,7 @@ import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -115,6 +116,31 @@ public final class PastimeGameTest {
 				.thenSucceed();
 	}
 
+	/** A clip that leaves the head free lets a calm animal lower it, but not while it keeps the lookout. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void keepsItsHeadUpOnWatch(GameTestHelper helper) {
+		var watch = new GroundPlan.Pastime(new GroundPlan.Action("lookout", "alert", new GroundPlan.Duration(600, 600)), 0,
+				new GroundPastimes.Idle(), GroundRestPlace.ANYWHERE);
+		var sentry = new Cow(helper, CattlePlan.PLAN.withPastimes(List.of(watch.watching())), Site.NONE,
+				new Vec3(12.5, 2.0, 12.5), Species.PLAINS_ZEBRA);
+		var idler = new Cow(helper, CattlePlan.PLAN.withPastimes(List.of(watch)), Site.NONE,
+				new Vec3(8.5, 2.0, 12.5), Species.PLAINS_ZEBRA);
+		sentry.routine.drives(0, 0, true);
+		idler.routine.drives(0, 0, true);
+		// One that had its head down as the watch began raises it on the next tick.
+		int[] onWatch = {0};
+		helper.onEachTick(() -> {
+			onWatch[0] = sentry.routine.behaviour().equals("lookout") ? onWatch[0] + 1 : 0;
+			helper.assertTrue(onWatch[0] <= 2 || sentry.mob.headUp(), "the sentry looks at the ground");
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(idler.routine.behaviour().equals("lookout") && !idler.mob.headUp(),
+						"the idler never looks down"))
+				.thenIdle(400)
+				.thenExecute(() -> helper.assertTrue(sentry.seen.contains("lookout"), "no lookout: " + sentry.seen))
+				.thenSucceed();
+	}
+
 	/** It waits for a member of its group to feed, and alone it never starts. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void aLookoutWaitsForAFeedingGroup(GameTestHelper helper) {
@@ -157,12 +183,17 @@ public final class PastimeGameTest {
 		}
 
 		Cow(GameTestHelper helper, GroundPlan plan, Site site, Vec3 at) {
+			this(helper, plan, site, at, Species.CATTLE);
+		}
+
+		/** Another grazer by the same plan, for a clip that cattle have not. */
+		Cow(GameTestHelper helper, GroundPlan plan, Site site, Vec3 at, EntityType<? extends Grazer> species) {
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
 					helper.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
 				}
 			}
-			mob = helper.spawnWithNoFreeWill(Species.CATTLE, at);
+			mob = helper.spawnWithNoFreeWill(species, at);
 			mob.manual();
 			routine = new GroundRoutine(plan, mob, site, 1);
 			helper.onEachTick(() -> {

@@ -43,11 +43,15 @@ public final class AnimalRoutines {
 	}
 
 	public static AnimalRoutine.Factory ground(World world, GroundPlan plan) {
-		return world.rated((animal, seed) -> {
+		AnimalRoutine.Factory grown = (animal, seed) -> {
 			GroundRoutine routine = new GroundRoutine(plan, animal, world.site(), world.prey()::apply, seed);
 			routine.seasons(place -> world.season().apply(animal, place));
 			return routine;
-		});
+		};
+		boolean waterYoung = plan.young() != null && !plan.young().stayIn().isEmpty();
+		return world.rated((animal, seed) -> waterYoung && animal.isYoung()
+				? new WaterYoung(plan, animal, world.site(), seed, () -> grown.create(animal, seed))
+				: grown.create(animal, seed));
 	}
 
 	public static AnimalRoutine.Factory swim(World world, SwimRoutine swim, GroundTime.Gate window, float speed,
@@ -103,8 +107,9 @@ public final class AnimalRoutines {
 	 */
 	private static @Nullable Vec3 carcass(GroundSite site, Level level, Vec3 from, double within) {
 		BlockPos under = BlockPos.containing(from);
-		Vec3 ground = new Vec3(from.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, under.getX(), under.getZ()),
-				from.z);
+		int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, under.getX(), under.getZ());
+		// Below a crown or a roof, from where it is.
+		Vec3 ground = new Vec3(from.x, Math.min(top, from.y), from.z);
 		return site.carcasses(level, ground, within).stream().map(seen -> new Vec3(seen.x(), seen.y(), seen.z()))
 				.min(Comparator.comparingDouble(from::distanceToSqr)).orElse(null);
 	}

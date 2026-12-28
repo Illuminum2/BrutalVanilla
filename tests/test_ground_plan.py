@@ -104,6 +104,23 @@ class GroundPlanTests(unittest.TestCase):
         self.assertFalse([d for d in deferred if d.startswith("sleep.at")])
         self.assertNotIn("Time.NIGHT, true, true", ground_plan.compile_plan(ROOT, "cattle")[0]["rest"])    # tired and night
 
+    def test_a_rest_that_makes_do_with_the_ground(self):
+        for mob, place in (("chicken", '"roost", "perch"'), ("alpine_chamois", '"ledge", "cliff"'),
+                           ("european_rabbit", '"burrow", "burrow"')):    # the rabbit's place is its archetype's
+            with self.subTest(mob=mob):
+                rest = ground_plan.compile_plan(ROOT, mob)[0]["rest"]
+                self.assertIn(f"new GroundRestPlace({place}).orGround()", rest)
+        for mob in ("parrot", "alpine_marmot"):
+            with self.subTest(mob=mob):
+                self.assertNotIn("orGround", ground_plan.compile_plan(ROOT, mob)[0]["rest"])
+
+    def test_the_marmot_keeps_to_its_colony_and_no_other_burrower_is_herded(self):
+        follows = 'new Follow("follow_colony"'
+        self.assertIn(follows, str(ground_plan.compile_plan(ROOT, "alpine_marmot")[0]))
+        for mob in ("badger", "fennec_fox", "bear", "striped_skunk", "three_banded_armadillo"):
+            with self.subTest(mob=mob):
+                self.assertNotIn("follow_group", ground_plan.compile_plan(ROOT, mob)[0])
+
     def test_only_tired_or_one_time_of_day_is_either(self):
         tired, night = {"tired_above": 0.6}, {"time_is": "night"}
         for starts in ([tired], [night], [tired, night, {"idle": True}], [tired, {"time_is": "dusk"}], [tired, tired],
@@ -380,7 +397,8 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "common_hippopotamus")
         self.assertIn('.wandering(new brutalvanilla.kit.GroundWaterWander.Plan("day_in_water", "swim", 1.9F, 16, '
                       'Gate.of(List.of("dawn", "day", "dusk"))))', routines["crossing"])
-        self.assertEqual(["surface (it swims afloat with its head out, so it never runs low on air)"], deferred)
+        self.assertEqual(["surface (it swims afloat with its head out, so it never runs low on air)",
+                          "young.bold (0.2: only 0.1 and less, one that always runs, is read)"], deferred)
         _, deferred = self.compiled_with("common_hippopotamus", "day_in_water", {"move": {"gait": "walk"}})
         self.assertIn("day_in_water (move.gait: walk has no profile.moves.swim speed)", deferred)
 
@@ -501,6 +519,7 @@ class GroundPlanTests(unittest.TestCase):
                 routines, deferred = ground_plan.compile_plan(ROOT, mob)
                 self.assertIn(f'new Pastime(new Action("lookout", "{clip}", new Duration(100, 800)), 2, ', routines["pastime"])
                 self.assertIn('new GroundPastimes.NoneRunning("lookout", 32)', routines["pastime"])
+                self.assertIn(").watching()", routines["pastime"])
                 self.assertEqual(feeds, "new GroundPastimes.GroupFeeds(32)" in routines["pastime"])
                 self.assertFalse([d for d in deferred if d.startswith("lookout")])
 
@@ -620,8 +639,18 @@ class GroundPlanTests(unittest.TestCase):
         self.assertNotIn("defend", deferred)
         routines, deferred = ground_plan.compile_plan(ROOT, "horse")   # beside its flee, by its own starts (#385)
         self.assertIn('new Defend("buck", "rear", 1.0F, 60, 6, 0.5, ThreatStart.any(ThreatStart.all('
-                      'ThreatStart.hurt(60), ThreatStart.within(3))))', routines["threats"])
+                      'ThreatStart.hurt(60), ThreatStart.within(3)))).hindFirst()', routines["threats"])
         self.assertEqual([], deferred)
+
+    def test_only_a_strike_behind_turns_the_hindquarters(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "common_ostrich")   # it kicks forward
+        self.assertNotIn("hindFirst", routines["threats"])
+        with self.assertRaisesRegex(ValueError, "behaviours.defend.strike.gait: a blow behind it"):
+            self.compiled_with("woolly_rhinoceros", "defend", {"behind": True})
+
+    def test_a_strike_without_its_hit_mark_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "striped_skunk.*behaviours.spray.strike.action: 'spray' has no mark 'hit'"):
+            self.compiled_with("striped_skunk", "spray", {"harmless": False})
 
     def test_of_two_flees_the_slower_comes_first_and_only_it_follows_the_group(self):
         routines, _ = ground_plan.compile_plan(ROOT, "cattle")
@@ -685,7 +714,8 @@ class GroundPlanTests(unittest.TestCase):
         routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
         self.assertEqual({"alert.hold (ends.threat_gone decides)",
                           "bray.state (nothing shows a public state yet)", "bray.call.gait (it stands to call)",
-                          "bray_at_threat.state (nothing shows a public state yet)"}, set(deferred))
+                          "bray_at_threat.state (nothing shows a public state yet)",
+                          "young.bold (0.2: only 0.1 and less, one that always runs, is read)"}, set(deferred))
         self.assertEqual('new Threats(new Alert("alert", null, 24, true, true, 200), null, null, new Flee('
                          'new GroundFlee.Plan("flee", "run", 7.6F, 3, 100, 12, new Duration(80, 160)), true))',
                          routines["threats"])
@@ -858,7 +888,7 @@ class GroundPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "behaviours.wander.starts: expected idle"):   # it does walk the ground
             self.compiled_with("red_squirrel", "wander", {"starts": {"all": [{"idle": True}, {"not": {"in_zone": "ground"}}]}})
         with self.assertRaisesRegex(ValueError, "behaviours.wander.stay_in: not supported"):   # its only wander swims
-            ground_plan.compile_plan(ROOT, "crocodile")
+            ground_plan.compile_plan(ROOT, "great_white_shark")
 
     def compiled_with(self, mob, behaviour, changes, **more):
         plan = ROOT / "mobs" / mob / "behaviour.toml"
@@ -994,7 +1024,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_a_squirrel_flees_to_a_tree_and_climbs_it(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "red_squirrel")
         inf = "Double.POSITIVE_INFINITY"
-        self.assertEqual('new GroundClimb.Plan("climb", "climb", 1.7F, 4.3F, 0.5F, List.of('
+        self.assertEqual('new GroundClimb.Plan("climb", "climb", 3.5F, 4.3F, 0.5F, List.of('
                          f"new GroundClimb.Start(true, {inf}, -1, 0, {inf}, false), "
                          "new GroundClimb.Start(false, 12, -1, 0, 2, false), "
                          f"new GroundClimb.Start(false, {inf}, 0.5, 0, {inf}, false)), new Duration(20, 40), "
@@ -1007,12 +1037,19 @@ class GroundPlanTests(unittest.TestCase):
     def test_a_bear_climbs_beside_its_threat_responses(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bear")
         inf = "Double.POSITIVE_INFINITY"
-        self.assertEqual('new GroundClimb.Plan("climb", "climb", 0.43F, 7.9F, 0.5F, List.of('
+        self.assertEqual('new GroundClimb.Plan("climb", "climb", 1.3F, 7.9F, 0.5F, List.of('
                          f"new GroundClimb.Start(false, 16, -1, 0, {inf}, true), "
                          f"new GroundClimb.Start(false, {inf}, -1, 30, {inf}, false)), null)", routines["climb"])
         self.assertIn('new Defend("defend", ', routines["threats"])
         self.assertIn("winter", routines)
         self.assertFalse(any(d.startswith(("climb", "threat")) for d in deferred), deferred)
+
+    def test_a_climb_with_a_height_goes_no_higher(self):
+        routines, _ = self.compiled_with("bear", "climb", {"height": 4})
+        self.assertTrue(routines["climb"].endswith(", null).upTo(4)"), routines["climb"])
+        routines, deferred = self.compiled_with("bear", "climb", {"height": [2, 4]})
+        self.assertNotIn("climb", routines)
+        self.assertIn("climb.height", deferred)
 
     def test_a_climb_start_it_cannot_run_waits_by_its_key(self):
         tired = {"tired_above": 0.5}
@@ -1083,10 +1120,13 @@ class GroundPlanTests(unittest.TestCase):
             with self.subTest(mob=mob):
                 self.assertIn(", 0.6, Time.NIGHT, true, 0.4, ", ground_plan.compile_plan(ROOT, mob)[0]["rest"])
 
-    def test_young_that_would_follow_another_form_than_main_say_so(self):
-        waits = "young.follows (female: it follows the parent named at its birth, else the nearest grown one of any form)"
-        self.assertIn(waits, ground_plan.compile_plan(ROOT, "bison")[1])
-        self.assertFalse([d for d in ground_plan.compile_plan(ROOT, "cattle")[1] if d.startswith("young.")])
+    def test_young_name_the_form_they_follow(self):
+        self.assertTrue(ground_plan.compile_plan(ROOT, "bison")[0]["young"].endswith('.after("female")'))
+        self.assertNotIn(".after(", ground_plan.compile_plan(ROOT, "cattle")[0]["young"])
+
+    def test_the_young_that_only_swim_name_their_water(self):
+        self.assertTrue(ground_plan.compile_plan(ROOT, "common_frog")[0]["young"].endswith('.in(Set.of("shallows", "water"))'))
+        self.assertNotIn(".in(", ground_plan.compile_plan(ROOT, "cattle")[0]["young"])
 
     def test_a_den_in_winter_names_its_state(self):
         _, deferred = self.compiled_with("bear", "den", {"state": "resting"})
@@ -1109,7 +1149,8 @@ class GroundPlanTests(unittest.TestCase):
 
     def test_the_young_come_from_the_profile(self):
         routines, _ = ground_plan.compile_plan(ROOT, "cattle")   # 80 of 600 kg, sight fair
-        self.assertEqual('new Young(0.511, new Follow("follow_parent", "walk", 0.6F, null, 6, 3, 24))', routines["young"])
+        self.assertEqual('new Young(0.511, new Follow("follow_parent", "walk", 0.6F, null, 6, 3, 24), Young.Stand.WITH_GROUP)',
+                         routines["young"])
         routines, _ = ground_plan.compile_plan(ROOT, "bear")     # lives alone, but its cubs follow it
         self.assertNotIn("follow_group", routines)
         self.assertIn('new Follow("follow_parent", ', routines["young"])
@@ -1129,8 +1170,34 @@ class GroundPlanTests(unittest.TestCase):
             with self.subTest(care=care), \
                     patch.object(bc, "load_toml", lambda p, c=changed: c if p == plan else load(p)):
                 routines, deferred = ground_plan.compile_plan(ROOT, "cattle")
-                self.assertRegex(routines["young"], r"^new Young\([\d.]+, null\)$")
+                self.assertRegex(routines["young"], r"^new Young\([\d.]+, null, Young\.Stand\.WITH_GROUP\)$")
                 self.assertEqual(waits, any(d.startswith("young.care") for d in deferred))
+
+    def test_the_young_stand_their_ground_as_their_plan_says(self):
+        for young, stand, waits in (
+                ({}, "NEVER", []),
+                ({"defence": []}, "NEVER", []),
+                ({"defence": ["group"]}, "WITH_GROUP", []),
+                ({"defence": ["group"], "bold": 0.1}, "NEVER", []),
+                ({"bold": 0.1}, "NEVER", []),
+                ({"defence": ["group", "horns"]}, "AS_GROWN", []),
+                ({"bold": 0.2}, "NEVER", ["young.bold (0.2: "]),
+                ({"defence": [], "bold": 0.2}, "NEVER", ["young.bold (0.2: "]),
+                ({"defence": ["group"], "bold": 0.2}, "WITH_GROUP", ["young.bold (0.2: "])):
+            with self.subTest(young=young):
+                got, deferred = ground_plan.young_stand(young)
+                self.assertEqual(stand, got)
+                self.assertEqual(len(waits), len(deferred))
+                self.assertTrue(all(d.startswith(w) for d, w in zip(deferred, waits)))
+
+    def test_only_young_that_may_stand_say_so(self):
+        self.assertNotIn("Stand", ground_plan.compile_plan(ROOT, "lion")[0]["young"])
+        self.assertIn("Stand.AS_GROWN", ground_plan.compile_plan(ROOT, "striped_skunk")[0]["young"])
+
+    def test_a_driver_that_reads_no_defence_of_the_young_says_so(self):
+        self.assertEqual([], ground_plan.unread_stand({"mass": 1}))
+        self.assertEqual(["young.defence", "young.bold"],
+                         [d.split(" ")[0] for d in ground_plan.unread_stand({"defence": [], "bold": 0.1})])
 
     def test_sex_is_a_matter_of_forms(self):
         profile = lambda mob: bc.load_toml(ROOT / f"mobs/{mob}/behaviour.toml")["profile"]

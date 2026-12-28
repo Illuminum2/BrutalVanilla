@@ -55,10 +55,34 @@ public final class ListenAndDigNoiseGameTest {
 	public void withPreyNearItDoesNotStartToListen(GameTestHelper helper) {
 		var cat = new Cat(helper);
 		chicken(helper);
-		// As hungry at every tick: more, and the dig's need alone would keep it from listening.
+		// As hungry at every tick: more, and it would dig or hunt the chicken.
 		helper.onEachTick(() -> cat.routine.drives(0.45, 0, true));
 		helper.startSequence()
 				.thenExecuteFor(200, () -> helper.assertTrue(!cat.routine.behaviour().equals("listen"), "listens"))
+				.thenSucceed();
+	}
+
+	/** Over the thresholds of its hunt and its dig, with nothing to start them on, it walks and listens in turn. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 40)
+	public void aHungrySandCatWithNoPreyListensBetweenWalks(GameTestHelper helper) {
+		var cats = List.of(new Cat(helper, START, 0.9, 1), new Cat(helper, START.add(8, 0, -6), 0.7, 2),
+				new Cat(helper, START.add(10, 0, 6), 1.0, 3));
+		var sequence = helper.startSequence();
+		for (Cat cat : cats) {
+			sequence.thenWaitUntil(() -> helper.assertTrue(cat.listened > 1 && cat.walkedSince,
+					cat.listened + " times, " + cat.routine.behaviour() + ": " + cat.routine.reason()));
+		}
+		sequence.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aHungrySandCatHuntsPreyThatComesWhileItListens(GameTestHelper helper) {
+		var cat = new Cat(helper, START, 0.9, 1);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cat.listens(), cat.routine.behaviour() + ": " + cat.routine.reason()))
+				.thenExecute(() -> chicken(helper))
+				.thenWaitUntil(() -> helper.assertTrue(cat.routine.behaviour().equals("hunt"),
+						cat.routine.behaviour() + ": " + cat.routine.reason()))
 				.thenSucceed();
 	}
 
@@ -109,19 +133,33 @@ public final class ListenAndDigNoiseGameTest {
 	private static final class Cat {
 		final Grazer mob;
 		final GroundRoutine routine;
+		/** How often it began to listen, and whether it walked after the first time. */
+		int listened;
+		boolean walkedSince;
+		private boolean listening;
 
+		/** Below the 0.5 at which the dig comes first; hunger fills slowly enough to choose listen before then. */
 		Cat(GameTestHelper helper) {
+			this(helper, START, 0.45, 1);
+		}
+
+		Cat(GameTestHelper helper, Vec3 start, double hunger, long seed) {
 			grass(helper);
-			mob = helper.spawnWithNoFreeWill(Species.SAND_CAT, START);
+			mob = helper.spawnWithNoFreeWill(Species.SAND_CAT, start);
 			mob.manual();
 			var plan = SandCatPlan.PLAN.withPastimes(SandCatPlan.PLAN.pastimes().stream()
 					.filter(p -> p.action().name().equals("listen")).toList());
 			routine = new GroundRoutine(plan, mob, GroundSite.GRASS, other -> other.getType() == Species.CHICKEN
 					? new HuntRoutine.Profile("chicken", "ground_bird", 2, Set.of("bird"), Set.of(), 3.0F, Set.of())
-					: null, 1);
-			// Below the 0.5 at which the dig comes first; hunger fills slowly enough to choose listen before then.
-			routine.drives(0.45, 0, true);
-			helper.onEachTick(() -> routine.tick(LabAnimal.NIGHT));
+					: null, seed);
+			routine.drives(hunger, 0, true);
+			helper.onEachTick(() -> {
+				routine.tick(LabAnimal.NIGHT);
+				boolean now = routine.behaviour().equals("listen");
+				listened += now && !listening ? 1 : 0;
+				walkedSince |= listened > 0 && routine.behaviour().equals("wander");
+				listening = now;
+			});
 		}
 
 		boolean listens() {

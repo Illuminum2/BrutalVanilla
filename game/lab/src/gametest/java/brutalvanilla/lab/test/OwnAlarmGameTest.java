@@ -52,7 +52,8 @@ public final class OwnAlarmGameTest {
 		grass(helper);
 		Grazer bear = spawn(helper, Species.BEAR, BEAR, 0);
 		Grazer sheep = spawn(helper, Species.DOMESTIC_SHEEP, SHEEP, 0);
-		Grazer wolf = helper.spawnWithNoFreeWill(Species.GREY_WOLF, SHEEP.add(6, 0, 0));
+		// Too far for either to mind it by sight.
+		Grazer wolf = helper.spawnWithNoFreeWill(Species.GREY_WOLF, new Vec3(23.5, 2, 20.5));
 		wolf.manual();
 		helper.onEachTick(() -> {
 			note(trace, bear);

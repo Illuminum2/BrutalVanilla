@@ -7,6 +7,7 @@ import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.LabMod;
 import brutalvanilla.lab.Species;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -279,8 +280,14 @@ public final class NeedsGameTest {
 
 	/** Saves, removes and loads an animal into the world, with its drives compared before its first tick. */
 	static LabAnimal reload(GameTestHelper helper, LabAnimal animal) {
+		return reload(helper, animal, tag -> { });
+	}
+
+	/** The same with something of what was saved changed before the load. */
+	static LabAnimal reload(GameTestHelper helper, LabAnimal animal, Consumer<CompoundTag> change) {
 		Needs before = animal.needs();
 		CompoundTag tag = save(helper, animal);
+		change.accept(tag);
 		animal.discard();
 		LabAnimal copy = load(helper, animal, tag);
 		expect(helper, before, copy);

@@ -61,15 +61,17 @@ public final class DeathGameTest {
 	/** A vulture that dies in the air falls. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 48, skyAccess = true)
 	public void aDeadFlierFalls(GameTestHelper helper) {
+		Walls.open(helper);
 		Grazer vulture = spawn(helper, Species.GRIFFON_VULTURE, PREY);
 		vulture.automatic("day");
-		Grazer lion = spawn(helper, Species.LION, HUNTER);
-		lion.manual();
 		double[] height = {0};
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(vulture.isNoGravity()
 						&& vulture.getY() > helper.absoluteVec(PREY).y + 8, "does not soar: " + vulture.reason()))
 				.thenExecute(() -> {
+					// It comes only now: the sight of it drives the vulture off.
+					Grazer lion = spawn(helper, Species.LION, HUNTER);
+					lion.manual();
 					bite(helper, lion, vulture);
 					height[0] = vulture.getY();
 				})

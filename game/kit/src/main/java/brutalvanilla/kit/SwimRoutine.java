@@ -38,7 +38,7 @@ import org.jspecify.annotations.Nullable;
 public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow,
 		@Nullable String breathe, GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes,
 		List<SwimCalls.Own> calls, GroundPlan.@Nullable Wander stroll, @Nullable Urged urged,
-		GroundPlan.@Nullable Young young, List<String> tempt) {
+		GroundPlan.@Nullable Young young, List<String> tempt, GroundPlan.@Nullable Duration pause) {
 	/** The {@code airBelow} of a plan with {@code surface = false}: it stays under with its whole body and needs no air. */
 	public static final double GILLS = -1;
 
@@ -162,10 +162,10 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 
 	/**
 	 * {@code FOLLOW} is the driver's own, before any other: only it sees the group. So are {@code PASTIME}, in place of an
-	 * idle wander ({@link GroundPastimes}), {@code CALL} ({@link SwimCalls}), and {@code STROLL}, on land in place of an
-	 * idle way back to the water.
+	 * idle wander ({@link GroundPastimes}), {@code CALL} ({@link SwimCalls}), {@code STROLL}, on land in place of an idle
+	 * way back to the water, and {@code TO_BED}, down to the floor it sleeps on.
 	 */
-	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT }
+	public enum Choice { RETURN, ASHORE, TO_FOOD, FEED, REST, WANDER, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT, TO_BED }
 
 	/** The choice, null when there is nothing it can do; the action for a feed or rest; {@code reason} for the review. */
 	public record Decision(@Nullable Choice choice, @Nullable Action action, String reason) {}
@@ -201,27 +201,32 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 	/** One that does not wander on land and has no seasonal urge. */
 	public SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed, Rest rest, double airBelow, @Nullable String breathe,
 			GroundPlan.@Nullable Follow follow, List<GroundPlan.Pastime> pastimes, List<SwimCalls.Own> calls) {
-		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, null, null, null, List.of());
+		this(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, null, null, null, List.of(), null);
 	}
 
 	/** The same with a wander on land. */
 	public SwimRoutine strolling(GroundPlan.Wander stroll) {
-		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt);
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt, pause);
 	}
 
 	/** This routine, whose animal also goes ashore when its urge asks for it. */
 	public SwimRoutine with(Urged urged) {
-		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt);
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt, pause);
 	}
 
 	/** This routine with its young's part. */
 	public SwimRoutine with(GroundPlan.Young young) {
-		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt);
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt, pause);
 	}
 
 	/** This routine, whose animal follows a player holding one of these items ({@link Tempt}). */
 	public SwimRoutine tempting(List<String> tempt) {
-		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt);
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt, pause);
+	}
+
+	/** This routine, whose animal floats still this long between two wanders. */
+	public SwimRoutine pausing(GroundPlan.Duration pause) {
+		return new SwimRoutine(stayIn, range, feed, rest, airBelow, breathe, follow, pastimes, calls, stroll, urged, young, tempt, pause);
 	}
 
 	public SwimRoutine {
@@ -330,7 +335,7 @@ public record SwimRoutine(Set<String> stayIn, double range, @Nullable Feed feed,
 			case FEED -> feed != null && swims && feed.food.decide(feed.source, zone, seen).eligible()
 					&& !restFirst(hunger, tired, window, false, true, place);
 			case REST -> swims == (rest.ashore == null) && rest.rule.due(tired > rest.tiredAbove, window);
-			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT -> false;
+			case RETURN, ASHORE, TO_FOOD, WANDER, FOLLOW, COME, PASTIME, CALL, STROLL, TEMPT, TO_BED -> false;
 		};
 	}
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import bbmodel, build, gait, geometry, modelspace, play, preview, texture
+from . import bbmodel, build, flight, gait, geometry, modelspace, play, preview, texture
 from .texture import read_ramp
 
 SNAKE = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
@@ -502,6 +502,14 @@ def check_animations(r: Report, path: Path, model, mob_id: str, parts: set) -> s
     return found
 
 
+def flies(folder: Path) -> bool:
+    """Whether the mob's plan has a gait in the air; one that only flaps as it falls, an ostrich, has none."""
+    plan = folder / "behaviour.toml"
+    if not plan.exists():
+        return False
+    return "fly" in tomllib.loads(plan.read_text(encoding="utf-8")).get("profile", {}).get("moves", {})
+
+
 def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
     """The problems, one line each. Given a list, `warnings` gets the lines that do not fail
     the check (a texture that reads flat or uses many colours)."""
@@ -576,6 +584,9 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
         if vocabulary is not None:
             play.check_clips(r, folder / "mob.toml", model_path, card, model, vocabulary, parts, warnings)
             check_play_file(r, folder, card, model, vocabulary, warnings)
+        if flies(folder):
+            for problem in flight.problems(model):
+                r.add(model_path, problem, "See docs/behaviour/working/flight.md#the-clips-of-a-flight")
         if stage == "animated":
             made = set(named.values()) | {n for n in card_animations if play.vocabulary_name(n, vocabulary or {}) != n}
             for name in sorted(set(card_animations) - made):

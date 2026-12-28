@@ -5,7 +5,7 @@ def repo = rootDir.parentFile
 def generated = layout.buildDirectory.dir('generated/species')
 // lab_species.py and what it imports.
 def generators = ['lab_species.py', '*_plan.py', 'ground_time.py', 'ground_season.py', 'ground_climb.py', 'threat_start.py',
-		'behaviour_check.py', 'bb2java.py']
+		'behaviour_check.py', 'bb2java.py', 'body_heights.py']
 
 tasks.register('generateSpecies', Exec) {
 	inputs.files(fileTree(new File(repo, 'tools')) { include generators },
@@ -50,6 +50,9 @@ fabricApi {
 // -PgtFilter='*otter*' runs only the tests whose id matches: the class and method in snake case, * and ? as wildcards.
 def gtFilter = System.getenv('LAB_SCENES') ? 'review_game_test_given_scenes' : findProperty('gtFilter')
 tasks.matching { it.name == 'runGameTest' }.configureEach {
+	// The tests stand where the last run's stood, whose animals are saved there.
+	def world = layout.buildDirectory.dir('run/gameTest/world')
+	doFirst { project.delete(world) }
 	if (gtFilter) {
 		jvmArgs "-Dfabric-api.gametest.filter=*:$gtFilter"
 		def log = layout.buildDirectory.file('run/gameTest/logs/latest.log')
@@ -58,6 +61,10 @@ tasks.matching { it.name == 'runGameTest' }.configureEach {
 			if (log.get().asFile.text.contains('found no tests')) {
 				throw new GradleException("No GameTest matches $gtFilter")
 			}
+		}
+		// -PgtRepeat=50 runs each of them that often in the one server, each time with other seeds and ids.
+		if (findProperty('gtRepeat')) {
+			jvmArgs "-Dbrutalvanilla.gametest.repeat=${findProperty('gtRepeat')}"
 		}
 	}
 }

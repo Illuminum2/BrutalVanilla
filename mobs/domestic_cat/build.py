@@ -46,7 +46,7 @@ Face (front of the skull, 6 wide x 4 high, top row first; E eye, M muzzle in fro
 
 import numpy as np
 
-from brutalvanilla import gait
+from brutalvanilla import climb, gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
@@ -264,6 +264,7 @@ def build(form=None):
     p, k = poses(mob, FORMS[form]), scale_of(mob)
     for animate in (walk, run, stalk, breathe, sway, gestures, sit, groom, sleep, eat_ground, attack, pounce, rub):
         animate(mob, p, k)
+    climb.write_clips(mob, ease=1.4, haste=2.8)     # the plan's speeds
 
     name, young = (mob.name if form is None else f"{mob.name}_{form}"), form == "young"
     for coat in texture.COATS:

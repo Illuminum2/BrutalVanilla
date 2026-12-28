@@ -52,6 +52,48 @@ public final class YoungGameTest {
 				.thenSucceed();
 	}
 
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aHungryCalfEatsAwayFromItsMotherAndGoesBack(GameTestHelper helper) {
+		eatsAwayFromItsMother(helper, 7.5, 18.5);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aHungryCalfFarFromBothEatsAndGoesBack(GameTestHelper helper) {
+		eatsAwayFromItsMother(helper, 13.5, 16.5);
+	}
+
+	/** The nearest grass is too far from its mother: it goes to the other, farther from itself. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aHungryCalfPassesOverGrassTooFarFromItsMother(GameTestHelper helper) {
+		floor(helper);
+		helper.setBlock(24, 1, 23, Blocks.GRASS_BLOCK);
+		helper.setBlock(1, 1, 2, Blocks.GRASS_BLOCK);
+		Grazer cow = grown(helper, Species.CATTLE, 12.5);
+		Grazer calf = young(helper, Species.CATTLE, 15.5);
+		calf.setBornTo(cow);
+		calf.drives(0.95, 0, false);
+		helper.succeedWhen(() -> helper.assertTrue(calf.needs().hunger() < 0.8,
+				"hunger " + calf.needs().hunger() + " at " + calf.distanceTo(cow) + ", " + calf.reason()));
+	}
+
+	/** Its mother stands at 4.5 and never moves, on stone; the only grass is over there. */
+	private static void eatsAwayFromItsMother(GameTestHelper helper, double from, double food) {
+		floor(helper);
+		helper.setBlock((int) food, 1, 13, Blocks.GRASS_BLOCK);
+		Grazer cow = grown(helper, Species.CATTLE, 4.5);
+		cow.manual();
+		Grazer calf = young(helper, Species.CATTLE, from);
+		calf.setBornTo(cow);
+		calf.drives(0.95, 0, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(calf.needs().hunger() < 0.8,
+						"hunger " + calf.needs().hunger() + " at " + calf.distanceTo(cow) + ", " + calf.reason()))
+				.thenExecute(() -> calf.drives(0, 0, false))
+				.thenWaitUntil(() -> helper.assertTrue(calf.distanceTo(cow) <= 3.5,
+						calf.behaviour() + " at " + calf.distanceTo(cow) + ", " + calf.reason()))
+				.thenSucceed();
+	}
+
 	/** Named at its birth, its mother is the farther cow: it walks past the near one, also once reloaded; with her gone the other will do. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
 	public void aCalfKeepsToTheCowItWasBornTo(GameTestHelper helper) {
@@ -70,6 +112,22 @@ public final class YoungGameTest {
 				.thenExecute(mother::discard)
 				.thenWaitUntil(() -> helper.assertTrue(calf.distanceTo(other) <= 3.5,
 						calf.behaviour() + " at " + calf.distanceTo(other) + " from the other cow, " + calf.reason()))
+				.thenSucceed();
+	}
+
+	/** Its plan follows the hind: with no parent of its own a fawn walks past the nearer stag, and goes to him once she is gone. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aFawnWithoutAMotherTakesAHindBeforeAStag(GameTestHelper helper) {
+		floor(helper);
+		Grazer stag = grown(helper, Species.RED_DEER, 5.5);
+		Grazer hind = grown(helper, Species.RED_DEER, 19.5);
+		hind.setForm("female");
+		Grazer fawn = young(helper, Species.RED_DEER, 9.5);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(fawn.parent() != null, "no parent: " + fawn.reason()))
+				.thenExecute(() -> helper.assertTrue(fawn.parent() == hind, "it took the stag"))
+				.thenExecute(hind::discard)
+				.thenWaitUntil(() -> helper.assertTrue(fawn.parent() == stag, "the stag will not do: " + fawn.reason()))
 				.thenSucceed();
 	}
 
@@ -144,6 +202,73 @@ public final class YoungGameTest {
 		helper.runAfterDelay(200, helper::succeed);
 	}
 
+	/** The tadpole swims about and keeps to the water, whatever the frogs on the bank do. */
+	@GameTest(structure = PAD, maxTicks = 1300, padding = 40)
+	public void aTadpoleStaysInTheWater(GameTestHelper helper) {
+		pool(helper);
+		grown(helper, Species.COMMON_FROG, 23.5);
+		staysInTheWater(helper, tadpole(helper, 12.5), 1200);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1300, padding = 40)
+	public void aTadpoleAtTheBankStaysInTheWater(GameTestHelper helper) {
+		pool(helper);
+		grown(helper, Species.COMMON_FROG, 1.5);
+		staysInTheWater(helper, tadpole(helper, 3.5), 1200);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 40)
+	public void aTadpoleOnLandGoesBackToTheWater(GameTestHelper helper) {
+		pool(helper);
+		Grazer tadpole = tadpole(helper, 1.5);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(tadpole.isInWater(), "on land: " + tadpole.reason()))
+				.thenExecuteFor(400, () -> helper.assertTrue(tadpole.isInWater(), "left the water: " + tadpole.reason()))
+				.thenSucceed();
+	}
+
+	/** From the tick it is a frog it lives as one: out of the pond, with the needs it had. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 40)
+	public void aTadpoleGrowsIntoAFrogThatComesOut(GameTestHelper helper) {
+		pool(helper);
+		Grazer tadpole = growing(helper, Species.COMMON_FROG, 12.5, 40);
+		// Hungry, then on live time again to grow.
+		tadpole.automatic("evening");
+		tadpole.automatic("live");
+		Needs before = tadpole.needs();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertFalse(tadpole.isYoung(), "still young"))
+				.thenExecuteAfter(2, () -> {
+					Needs now = tadpole.needs();
+					helper.assertTrue(Math.abs(now.hunger() - before.hunger()) < 0.1 && Math.abs(now.tired() - before.tired()) < 0.1,
+							"had " + before + ", has " + now);
+					tadpole.automatic("evening");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(tadpole.onGround() && !tadpole.isInWater(), "in the water: " + tadpole.reason()))
+				.thenSucceed();
+	}
+
+	/** Hungry at night, when the frogs are about. */
+	private static Grazer tadpole(GameTestHelper helper, double x) {
+		Grazer mob = young(helper, Species.COMMON_FROG, x);
+		mob.automatic("evening");
+		return mob;
+	}
+
+	private static void staysInTheWater(GameTestHelper helper, Grazer tadpole, int ticks) {
+		Vec3 from = tadpole.position();
+		double[] farthest = {0};
+		helper.startSequence()
+				// It drops in first.
+				.thenIdle(20)
+				.thenExecuteFor(ticks, () -> {
+					helper.assertTrue(tadpole.isInWater(), "left the water: " + tadpole.behaviour() + ", " + tadpole.reason());
+					farthest[0] = Math.max(farthest[0], tadpole.position().distanceTo(from));
+				})
+				.thenExecute(() -> helper.assertTrue(farthest[0] > 2, "swam only " + farthest[0]))
+				.thenSucceed();
+	}
+
 	/** Water two blocks deep between banks, from x 3 to 21; the banks are as high as the other tests' floor. */
 	private static void pool(GameTestHelper helper) {
 		for (int x = 0; x < 25; x++) {
@@ -162,7 +287,7 @@ public final class YoungGameTest {
 		floor(helper);
 		var scales = Map.of(Species.GOLDEN_EAGLE, GoldenEagleFlight.PLAN.young().scale(), Species.GRIFFON_VULTURE,
 				GriffonVultureFlight.PLAN.young().scale(), Species.COMMON_PIPISTRELLE, CommonPipistrelleFlit.PLAN.young().scale(),
-				Species.BROWN_THROATED_SLOTH, BrownThroatedSlothClimb.ROUTINE.young());
+				Species.BROWN_THROATED_SLOTH, BrownThroatedSlothClimb.ROUTINE.young().scale());
 		Map<Grazer, Grazer> pairs = new HashMap<>();
 		scales.keySet().forEach(type -> pairs.put(young(helper, type, 4.5), grown(helper, type, 14.5)));
 		// The game fits the box to the size a tick later.

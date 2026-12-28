@@ -31,7 +31,8 @@ What the idea leaves open, or the real animal does differently:
 - Blinking is a texture swap (`crocodile_blink`).
 - The belly slide and the gallop are left out; `run` is a short dash in the high walk.
 - It swallows with the head tossed back, as it cannot chew.
-- The death roll is two turns about its length; the game draws the prey.
+- The death roll is two turns about its length; the game draws the prey's carcass
+  in its jaws.
 - It sleeps flat on the bank as it basks, but with the jaws nearly shut and
   the head low, nothing moving but the breath, so the two read apart.
 

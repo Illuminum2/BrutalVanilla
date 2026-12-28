@@ -12,6 +12,7 @@ zones = ["shallows"]
 social = { form = "alone" }     # tolerates others at a kill or a bank, hunts alone
 active = "any"                  # basks by day, hunts mostly at night
 bold = 0.8
+dive = 600                      # estimate: a usual dive of about 10 minutes
 defence = ["size", "armour", "claws"]
 senses = { sight = "good", eyes = "front", hearing = "fair" }   # estimate
 
@@ -23,11 +24,15 @@ swim = { swim = 6.2 }           # swim from profile.top
 ground = 4                      # estimate: a short gallop or high-walk dash
 swim = 8                        # estimate: a burst of about 30 km/h
 
+[profile.cruise]                # real speed in m/s when nothing hurries it
+swim = 0.6                      # estimate: patrols at a slow swim
+
 [profile.forms]
 old = { mass = 600, bold = 0.9 }     # estimate: the big old male
 
 [profile.young]
 mass = 1                        # estimate: a hatchling in its first months
+defence = ["claws"]             # its teeth; estimate: it snaps at what seizes it
 follows = "main"
 months = 60                     # estimate
 
@@ -47,6 +52,7 @@ source = "carrion"
 
 [behaviours.wander]
 move = { gait = "swim" }
+pause = [20, 90]                # it floats still far longer than it swims
 
 [behaviours.hunt]
 move = { gait = "swim" }

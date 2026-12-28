@@ -41,12 +41,37 @@ GATES = {"season", "time_is", "after"}
 YOUNG_BEYOND, YOUNG_KEEP = 6, 3
 
 
-def other_parent(young):
-    """What is deferred of the `follows` of young that follow: the kit asks for no form (GroundRoutine.parent)."""
+# `bold` of animals that always run (docs/behaviour/plan-format/numbers-and-checker.md).
+ALWAYS_RUNS = 0.1
+
+
+def young_stand(young):
+    """When a young one warns or defends, the constant of GroundPlan.Young.Stand, and what of its `bold` waits. A plan that
+    says nothing of its defence says there is none."""
+    bold = young.get("bold", 0)
+    waits = ([f"young.bold ({bold}: only {ALWAYS_RUNS} and less, one that always runs, is read)"]
+             if bold > ALWAYS_RUNS else [])
+    defence = young.get("defence", [])
+    if not defence or "bold" in young and not waits:
+        return "NEVER", waits
+    return "WITH_GROUP" if defence == ["group"] else "AS_GROWN", waits
+
+
+def young_java(young, scale, follow, record):
+    """The Java Young, in the short form where it never warns or defends or takes the main form for its parent, and what
+    waits."""
+    stand, waits = young_stand(young)
+    last = f", {record}.Stand.{stand}" if stand != "NEVER" else ""
     form = young.get("follows", "main")
-    if young.get("care", "follow") != "follow" or form == "main":
-        return []
-    return [f"young.follows ({form}: it follows the parent named at its birth, else the nearest grown one of any form)"]
+    after = f'.after("{form}")' if form != "main" and follow != "null" else ""
+    water = "".join(f", {json.dumps(zone)}" for zone in sorted(young.get("stay_in", [])))[2:]
+    return f"new {record}({scale:.3f}, {follow}{last}){after}{f'.in(Set.of({water}))' if water else ''}", waits
+
+
+def unread_stand(young):
+    """What waits of a young flier's `defence` and `bold`: FlightThreats reads neither."""
+    return [f"young.{key} (no flier reads it)" for key in ("defence", "bold")
+            if key in young]
 
 
 # GroundPlan.Follow.HURRY_BEYOND: blocks from its group beyond which an animal hurries back (owner).
@@ -336,7 +361,7 @@ def compile_plan(root, mob):
             require("hunt" in routines, "steps.until.prey_within", "needs a hunt that runs, which senses its prey")
             until = f", {positive(b['until_prey'], 'steps.until.prey_within')}"
         place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
-        value = f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place}{until})"
+        value = f"new Pastime({action(act, 'hold')}, {minutes}, {starts}, {place}{until})" + (".watching()" if act == "watch" else "")
         deferred.extend(f"{name}.starts.after ({other} does not run, so it never just ended)" for other in never)
         return value
 
@@ -396,7 +421,7 @@ def compile_plan(root, mob):
             starts = b.get("starts", {})
             common = ["template", "starts"]
             if kind == "alert":
-                only(b, common + ["watch", "ends", "sends", "hold"])
+                only(b, common + ["watch", "gather", "ends", "sends", "hold"])
                 if "hold" in b:
                     # The template gives every alert a hold, but the format does not say what it means beside ends.
                     duration("hold")
@@ -414,6 +439,9 @@ def compile_plan(root, mob):
                 sends = b.get("sends", vocab.templates[kind]["sends"])
                 require(sends in ("alarm", ""), "sends", "only alarm can be sent")
                 clip = None
+                if "gather" in b:
+                    only(b["gather"], ["gait"], "gather.")
+                    require(plan["profile"]["social"]["form"] != "alone", "gather", "it has no herd")
                 if "watch" in b:
                     only(b["watch"], ["action"], "watch.")
                     clip = b["watch"]["action"]
@@ -423,8 +451,9 @@ def compile_plan(root, mob):
                             if b.get("template") == "flee")
                 own, waiting = threat_start.reactions(plan, noise, flees, looks=True)
                 deferred.extend(waiting)
+                gathers = f".gathering({speed(b['gather']['gait'], 'gather.gait')})" if "gather" in b else ""
                 threat[kind] = (f"new Alert({quote(name)}, {quote(clip) if clip else 'null'}, {within}, "
-                                f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)}{own})")
+                                f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)}{own}){gathers}")
             elif kind == "warn":
                 only(b, common + ["display", "hold", "sends"])
                 _, custom, _, within, _ = threat_starts(kind, *watched)
@@ -460,7 +489,7 @@ def compile_plan(root, mob):
                     f"{within}, {hurt}, {distance}, {duration('time')}), {str(sends == 'alarm').lower()}{group}"
                     f"{f', {custom}' if custom else ''}){refuge}")))
             else:
-                only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
+                only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff", "behind", "harmless"])
                 bluff = b.get("bluff", 0)
                 own, custom, _, _, hurt = threat_starts(kind, 0)
                 ends = any_of(b.get("ends", {"beyond": b.get("give_up_beyond", defaults["give_up_beyond"])}),
@@ -473,21 +502,22 @@ def compile_plan(root, mob):
                 only(b["strike"], ["action", "gait"], "strike.")
                 strike = b["strike"]["action"]
                 require(clips[strike].get("play") == "action", "strike.action", f"{strike} is not an action")
-                running = ""
+                way = ".hindFirst()" if b.get("behind") else ""
+                require(not (way and "gait" in b["strike"]), "strike.gait", "a blow behind it is not struck on the run")
                 if gait := b["strike"].get("gait"):
                     # It strikes in its charge if the clip plays over that gait and says when it hits.
                     if (gait == b["move"]["gait"] and gait in clips[strike].get("with", [])
                             and "hit" in clips[strike].get("marks", {})):
-                        running = ".onTheRun()"
+                        way = ".onTheRun()"
                     else:
                         deferred.append(f"{name}.strike.gait (it stops to strike)")
                 charge = f"{quote(name)}, {quote(strike)}, {speed(b['move']['gait'], 'move.gait')}"
                 if custom:
-                    threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom}{f', {alone}' if alone else ''}){running}"
+                    threat[kind] = f"new Defend({charge}, {hurt}, {beyond}, {bluff}, {custom}{f', {alone}' if alone else ''}){way}"
                 else:
                     found = {k: v for tests in own for k, v, _ in tests}
                     stays = round(found["threat_stays"] * 20) if "threat_stays" in found else "Integer.MAX_VALUE"
-                    threat[kind] = f"new Defend({charge}, {stays}, {hurt}, {beyond}{f', {bluff}' if bluff else ''}){running}"
+                    threat[kind] = f"new Defend({charge}, {stays}, {hurt}, {beyond}{f', {bluff}' if bluff else ''}){way}"
             continue
         if kind == "follow_group" and plan["profile"].get("social", {}).get("form") == "alone":
             # A plan that lives alone but inherits follow_group from its archetype has no group to follow (#327).
@@ -717,8 +747,11 @@ def compile_plan(root, mob):
             if "home" in b and b["home"] not in wander_homes:
                 defer_home()
         elif kind == "rest":
-            only(b, common + ["lie", "hold", "wake", "wake_above", "at"])
+            only(b, common + ["lie", "hold", "wake", "wake_above", "at", "or_ground"])
+            require("at" in b or "or_ground" not in b, "or_ground", "needs the place it goes to first (at)")
             place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
+            if b.get("or_ground"):
+                place += ".orGround()"
             if "at" in b and vocab.places[b["at"]]["zone"] == "burrow":
                 deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']}; going inside waits)")
             conditions = nap or rest_tests(starts)
@@ -881,10 +914,12 @@ def compile_plan(root, mob):
     care = young.get("care", "follow")
     if care == "carried":
         deferred.append("young.care (carried: riding on its parent waits)")
-    deferred += other_parent(young)
     sight = vocab.profile["sight"][plan["profile"]["senses"]["sight"]]["range"]
     follow = f'new Follow("follow_parent", {walk}, null, {YOUNG_BEYOND}, {YOUNG_KEEP}, {sight})' if care == "follow" else "null"
-    routines["young"] = f"new Young({(young['mass'] / plan['profile']['mass']) ** (1 / 3):.3f}, {follow})"
+    require("stay_in" not in young or "crossing" in routines, "profile.young.stay_in",
+            "expected a cross_water, whose gait the young swim in")
+    routines["young"], unread = young_java(young, (young["mass"] / plan["profile"]["mass"]) ** (1 / 3), follow, "Young")
+    deferred += unread
     if "feed" in routines:
         routines["feed"] = f"List.of({', '.join(routines['feed'])})"
     else:

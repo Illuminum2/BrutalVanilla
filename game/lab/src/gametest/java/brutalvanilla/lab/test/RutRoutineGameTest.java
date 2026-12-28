@@ -6,6 +6,7 @@ import brutalvanilla.kit.GroundSite;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.RedDeerPlan;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityTypes;
@@ -38,6 +39,26 @@ public final class RutRoutineGameTest {
 		Stag a = new Stag(helper, 16.5, Season.SPRING), b = new Stag(helper, 24.5, Season.SPRING);
 		helper.startSequence()
 				.thenExecuteFor(400, () -> helper.assertTrue(!a.fights() && !b.fights(), a + " / " + b))
+				.thenSucceed();
+	}
+
+	/** A hind has no use for the rut's urge: she neither fights nor roars nor keeps one a scene gave her. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48)
+	public void hindsTakeNoPartInTheRut(GameTestHelper helper) {
+		floor(helper);
+		Stag stag = new Stag(helper, 12.5, Season.AUTUMN), a = new Stag(helper, 20.5, Season.AUTUMN),
+				b = new Stag(helper, 28.5, Season.AUTUMN);
+		a.mob.setForm("female");
+		b.mob.setForm("female");
+		helper.startSequence()
+				.thenIdle(40)  // the first thoughts empty the urge the test gave them
+				.thenExecuteFor(600, () -> {
+					for (Stag hind : List.of(a, b)) {
+						helper.assertTrue(!hind.fights() && !hind.routine.behaviour().equals("roar"), hind.toString());
+						helper.assertTrue(hind.routine.needs().urge() == 0, "urge " + hind.routine.needs().urge());
+					}
+					helper.assertTrue(!stag.fights() && stag.routine.needs().urge() > 0, "the stag: " + stag);
+				})
 				.thenSucceed();
 	}
 

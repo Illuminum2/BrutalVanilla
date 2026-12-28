@@ -6,6 +6,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.CattlePlan;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -47,6 +48,33 @@ public final class WanderGameTest {
 		});
 		helper.runAfterDelay(1200, () -> {
 			helper.assertTrue(walked[0], "never walked: " + cow.reason());
+			helper.succeed();
+		});
+	}
+
+	/** In a pen three blocks wide a hen shuffles from block to block; in the open its walks lead further. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 32)
+	public void aHenShufflesAboutInASmallPen(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(0, FLOOR_Y, 0, PAD_SIZE - 1, FLOOR_Y, PAD_SIZE - 1)) {
+			helper.setBlock(pos, Blocks.GRASS_BLOCK);
+			if (Math.max(Math.abs(pos.getX() - 6), Math.abs(pos.getZ() - 6)) == 2) {
+				helper.setBlock(pos.above(), Blocks.OAK_FENCE);
+			}
+		}
+		Grazer penned = helper.spawnWithNoFreeWill(Species.CHICKEN, new Vec3(6.5, 2.0, 6.5));
+		Grazer free = helper.spawnWithNoFreeWill(Species.CATTLE, new Vec3(16.5, 2.0, 16.5));
+		penned.automatic("morning");
+		free.automatic("morning");
+		Set<BlockPos> stood = new HashSet<>();
+		boolean[] walked = {false};
+		helper.onEachTick(() -> {
+			stood.add(penned.blockPosition());
+			walked[0] |= free.reason().startsWith("wandering");
+			helper.assertFalse(free.reason().startsWith("shuffling"), "tiny steps in the open");
+		});
+		helper.runAfterDelay(1200, () -> {
+			helper.assertTrue(stood.size() >= 4, "stood on " + stood.size() + " blocks: " + penned.reason());
+			helper.assertTrue(walked[0], "the cow never walked");
 			helper.succeed();
 		});
 	}
@@ -138,7 +166,7 @@ public final class WanderGameTest {
 		});
 	}
 
-	/** A hungry cow with no food in reach looks once over the whole reach, then not again while the site has it wait. */
+	/** A hungry cow with no food in reach looks once at all the ground in reach, then not again while the site has it wait. */
 	@GameTest(structure = PAD, maxTicks = 500, padding = 32)
 	public void aSearchThatFoundNothingWaits(GameTestHelper helper) {
 		for (int x = 0; x < PAD_SIZE; x++) {
@@ -148,9 +176,9 @@ public final class WanderGameTest {
 		}
 		Dunes site = new Dunes();
 		cow(helper, site, new Vec3(12.5, FLOOR_Y + 1, 12.5), 1, 0.8);
-		int reach = 33 * 33 * 5;
+		int ground = PAD_SIZE * PAD_SIZE;
 		helper.runAfterDelay(400, () -> {
-			helper.assertTrue(site.asked >= reach && site.asked < 2 * reach, "asked " + site.asked + " blocks for food");
+			helper.assertTrue(site.asked >= ground && site.asked < 2 * ground, "asked " + site.asked + " blocks for food");
 			helper.succeed();
 		});
 	}

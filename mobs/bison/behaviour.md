@@ -13,6 +13,8 @@
 
 What the idea leaves open, or what the real animal does differently:
 
+- In the wild cows with their calves and bulls are in herds of their own,
+  about one in three of bulls (estimate).
 - The charge has a warning first, as real bison do: head lowered,
   tail raised, one front hoof paws the ground, stroke after stroke for
   as long as the threat lasts. Then the rush:

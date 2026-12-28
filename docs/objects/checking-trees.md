@@ -4,7 +4,7 @@ Two things answer whether a tree is right: the collage, which you and the
 owner look at, and the shape's tests, which hold every rule that can be
 measured over many seeds. What a good tree is, is in
 [building a tree](trees.md). Looking closer, in the viewer, at single
-seeds and stands: [reviewing tree shape](../../game/objects/README.md#reviewing-tree-shape).
+seeds and stands: [reviewing tree shape](reviewing-tree-shape.md).
 
 ## The collage
 
@@ -60,7 +60,7 @@ anything. In this order:
   over many seeds, so it holds without looking again.
 - **Stop and show the owner** when the collage looks presentable to you,
   when the owner's remark and the species' real form disagree, or when a
-  fix needs a shared file ([adding a shape](../../game/objects/README.md#adding-a-shape)).
+  fix needs a shared file ([adding a shape](adding-a-shape.md)).
 
 ## Measurable checks
 

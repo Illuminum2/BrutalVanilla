@@ -1,5 +1,6 @@
 """The inputs of a lone ground hunter come from its real plan (#450)."""
 import copy
+import tomllib
 import unittest
 from contextlib import contextmanager
 from unittest.mock import patch
@@ -16,7 +17,9 @@ HOOFED = 'List.of(new Selector("kind", "hoofed"))'
 RODENT = 'List.of(new Selector("kind", "rodent"))'
 NONE = "List.of()"
 # Where a hunter can follow prey besides the ground.
-ZONES = {"tiger": 'Set.of("ground", "water")', "sand_cat": 'Set.of("burrow", "ground")'}
+ZONES = {"domestic_cat": 'Set.of("ground", "tree")', "ocelot": 'Set.of("ground", "tree")',
+         "eurasian_lynx": 'Set.of("ground", "tree")', "tiger": 'Set.of("ground", "water")',
+         "sand_cat": 'Set.of("burrow", "ground")'}
 
 
 def carry(speed, to="cover", zone="ground", threat="null", returns=0):
@@ -28,23 +31,24 @@ def carry(speed, to="cover", zone="ground", threat="null", returns=0):
 
 def stalker(mob, within, mass, where, never, prefers, stalk, run, chase, hold, tail=""):
     zones = ZONES.get(mob, 'Set.of("ground")')
+    walk = tomllib.loads((ROOT / "mobs" / mob / "behaviour.toml").read_text())["profile"]["moves"]["ground"]["walk"]
     return (f'new HuntRoutine(new Hunt("hunt", 0.6, {within}, null, "{mob}", '
             f'{zones}, '
             f'List.of(new Diet({mass}, Map.of({where}), How.AMBUSH, {never}, {prefers}, false)), '
-            f'new Stalk(new Gait("stalk", {stalk}F), "pounce", 4, true), new Chase(new Gait("run", {run}F), {chase}), '
+            f'new Stalk(new Gait("stalk", {stalk}F), "pounce", 4, true, new Gait("walk", {walk}F)), new Chase(new Gait("run", {run}F), {chase}), '
             f'"attack", false, new Duration(1200, 1800)), new Action("eat_kill", "eat_ground", new Duration({hold})){tail})')
 
 
 REAL = {
     "domestic_cat": stalker("domestic_cat", 16, "0.01, 1", '"ground", 7.9F', NONE, RODENT, 0.12, 7.9, 30, "400, 1200", carry(0.4)),
-    "eurasian_lynx": stalker("eurasian_lynx", 24, "1, 60", '"ground", 8.5F', CARNIVORE, HOOFED, 0.3, 8.5, 30, "600, 1800", carry(0.5, returns=2)),
+    "eurasian_lynx": stalker("eurasian_lynx", 24, "1, 60", '"cliff", 8.5F, "ground", 8.5F', CARNIVORE, HOOFED, 0.25, 8.5, 30, "600, 1800", carry(0.5, returns=2)),
     "sabre_toothed_tiger": stalker("sabre_toothed_tiger", 20, "100, 1500", '"ground", 7.6F', CARNIVORE, HOOFED, 0.15, 7.6, 12, "600, 1800", carry(0.4)),
-    "lion": stalker("lion", 24, "30, 600", '"ground", 8.5F', CARNIVORE, HOOFED, 0.2, 8.5, 30, "600, 1800", carry(0.6, threat=16.0)),
+    "lion": stalker("lion", 24, "30, 600", '"ground", 8.5F', CARNIVORE, HOOFED, 0.15, 8.5, 30, "600, 1800", carry(0.6, threat=16.0)),
     "tiger": stalker("tiger", 24, "20, 900", '"ground", 8.5F, "shallows", 8.5F', CARNIVORE, HOOFED, 0.2, 8.5, 30, "600, 1800", carry(0.5, returns=2)),
-    "ocelot": stalker("ocelot", 24, "0.05, 10", '"ground", 7.3F', NONE, 'List.of(new Selector("kind", "bird"))', 0.12, 7.3, 30, "400, 1200", carry(0.4)),
+    "ocelot": stalker("ocelot", 24, "0.05, 10", '"ground", 7.3F', NONE, 'List.of(new Selector("kind", "bird"))', 0.2, 7.3, 16, "400, 1200", carry(0.4)),
     "sand_cat": stalker("sand_cat", 16, "0.01, 2", '"ground", 7.3F', NONE, RODENT, 0.1, 7.3, 30, "400, 1200", carry(0.4, to="burrow", zone="burrow")),
     "grey_wolf": ('new HuntRoutine(new Hunt("hunt", 0.6, 32, null, "grey_wolf", Set.of("ground", "water"), '
-                  'List.of(new Diet(1, 500, Map.of("ground", 8.5F, "shallows", 8.5F), How.PURSUIT, '
+                  'List.of(new Diet(1, 500, Map.of("cliff", 8.5F, "ground", 8.5F, "shallows", 8.5F), How.PURSUIT, '
                   f'{CARNIVORE}, {HOOFED}, false)), null, new Chase(new Gait("run", 8.5F), 200), "attack", true, '
                   'new Duration(600, 1800), true), new Action("eat_kill", "eat_ground", new Duration(600, 1800)), null, 1)'),
     "goblin": ('new HuntRoutine(new Hunt("hunt", 0.6, 32, 10.0, "goblin", Set.of("ground"), '
@@ -99,7 +103,7 @@ class HuntPlanTests(unittest.TestCase):
             p["behaviours"].setdefault("hunt", {})["ends"] = {"time": [60, 90]}
         with changed_lynx(change):
             java, _ = hunt_plan.compile_hunt(ROOT, "eurasian_lynx")
-        self.assertIn('"pounce", 4), new Chase', java)
+        self.assertIn('"pounce", 4, false, new Gait(', java)
 
     def test_what_waits_is_named(self):
         for mob, names in {
@@ -175,7 +179,7 @@ class HuntPlanTests(unittest.TestCase):
                          self.profile("european_rabbit", "main"))
         lynx = hunt_plan.prey_profiles(ROOT, "eurasian_lynx")
         self.assertEqual(lynx["main"], 'new Profile("eurasian_lynx", "stalker", 22, Set.of("carnivore", "mammal"), '
-                                       'Set.of("claws"), 8.5F, Set.of(), 0.6, Set.of(), 0.4, Set.of())')
+                                       'Set.of("claws"), 8.5F, Set.of("tree"), 0.6, Set.of(), 0.4, Set.of())')
         self.assertIn('"stalker", 2, ', lynx["young"])
 
     def profile(self, mob, form):

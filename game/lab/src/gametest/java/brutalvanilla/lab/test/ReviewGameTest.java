@@ -310,7 +310,7 @@ public final class ReviewGameTest {
 			helper.succeed();
 			return;
 		}
-		openWalls(helper);
+		Walls.open(helper);
 		Path folder = folder("given");
 		write(folder.resolve("scenes.json"), read(Path.of(file)));
 		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
@@ -366,7 +366,7 @@ public final class ReviewGameTest {
 	/** Another mob than the bison goes through a scene: the musk ox, which has no clip for being alert. */
 	@GameTest(structure = PAD, maxTicks = 2400, padding = THREAT_PADDING)
 	public void muskOxAnswersTheWolfInAScene(GameTestHelper helper) {
-		openWalls(helper);
+		Walls.open(helper);
 		Path folder = folder("musk-ox");
 		write(folder.resolve("scenes.json"), """
 				[{"id":"wolf", "title":"Wolf", "what":"A wolf comes", "mob":"musk_ox",
@@ -391,7 +391,7 @@ public final class ReviewGameTest {
 	/** Cattle's flight from a wolf this near is their {@code panic}: a scene waits for its end as for a {@code flee}'s. */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = THREAT_PADDING)
 	public void aSceneTakesAFlightOfAnyNameForNoCalm(GameTestHelper helper) {
-		openWalls(helper);
+		Walls.open(helper);
 		Path folder = folder("panic");
 		write(folder.resolve("scenes.json"), """
 				[{"id":"panic", "title":"Panic", "what":"A wolf appears", "mob":"cattle",
@@ -446,7 +446,7 @@ public final class ReviewGameTest {
 
 	@SafeVarargs
 	private static void runScene(GameTestHelper helper, String id, Consumer<Bison> after, Consumer<Bison>... each) {
-		openWalls(helper);
+		Walls.open(helper);
 		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder(id));
 		for (int left = review.view().scene().count(); left > 0 && !review.view().scene().id().equals(id); left--) {
 			review.previous();
@@ -463,13 +463,6 @@ public final class ReviewGameTest {
 				.thenWaitUntil(() -> after.accept(bison))
 				.thenExecute(review::close)
 				.thenSucceed();
-	}
-
-	/** Takes down the test's barrier walls, which would hide a stand-in beyond the pad from the bison. */
-	private static void openWalls(GameTestHelper helper) {
-		BlockPos.betweenClosedStream(helper.getBounds().inflate(1))
-				.filter(pos -> helper.getLevel().getBlockState(pos).is(Blocks.BARRIER))
-				.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
 	}
 
 	private static Wolf wolf(GameTestHelper helper, Bison bison) {

@@ -140,7 +140,7 @@ def build(form=None):
     box(tail, "tail", s["tail"])                       # its front half in the rump's back
 
     p = poses(s)
-    for animate in (walk, run, breathe, sway, gestures, browse, kneel, sleep, dash):
+    for animate in (walk, run, breathe, sway, gestures, browse, graze, kneel, sleep, dash):
         animate(mob, p)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
@@ -257,6 +257,9 @@ def poses(s):
     # Browsing: the neck stretched up into a tree's branches, the nose tipped up (note 3).
     browse = Pose(neck=rot(48), neck_upper=rot(-6), head=rot(-30))
     browse_pull = browse | Pose(neck=rot(43), head=rot(-20))
+    # Grazing: the neck hangs down in front of the forelegs, the nose just over the ground.
+    graze = Pose(neck=rot(-55) + pos(0, -k, -k), neck_upper=rot(-58), head=rot(62))
+    graze_pull = graze | Pose(neck=rot(-48) + pos(0, -k, -k), head=rot(49))
     # Dash: a crouch on the hind legs, the push, one long galloping bound, the landing on the fore legs.
     crouch = (Pose(body=rot(5, about=front_shoulders), neck=rot(-6), head=rot(-4)) |
               legs(front=rot(-5), hind=rot(20) + pos(0, 0.5 * k, 0), hind_shin=rot(-30)))
@@ -267,6 +270,7 @@ def poses(s):
     reach = (Pose(body=rot(4, about=front_shoulders), neck=rot(-8), neck_upper=rot(-6), head=rot(12)) |
              legs(front=rot(20), hind=rot(-28)))
     return {"front_down": front_down, "kneeling": kneeling, "asleep": asleep, "browse": browse, "browse_pull": browse_pull,
+            "graze": graze, "graze_pull": graze_pull,
             "crouch": crouch, "push": push, "flight": flight, "reach": reach}
 
 
@@ -289,6 +293,20 @@ def browse(mob, p=None):
         t.at(start + 0.8, p["browse_pull"], ease="out").at(start + 1.4, p["browse"], ease="in")
     t.at(4.9, REST, ease="in_out", lag=EARS_LATE)
     t.add("jaw", "rotation", **chewing(1.0, 4.3, period=0.7))     # 4 chews in the loop section 1.2..4.0
+    t.write()
+
+
+def graze(mob, p=None):
+    """At a low shrub or grass: the neck swings down in one long arc (the way in), the head tears off a mouthful
+    twice and the jaw grinds sideways (the loop section 1.6..4.4 s, as browse), then up. Legs and body stay free."""
+    anim = mob.animation("graze", 6.0, "once")
+    t = Timeline(anim, tolerance=CLOSE)
+    t.at(0, REST).at(1.4, p["graze"], ease="in_out", lag=EARS_LATE)
+    t.hold(until=1.6, lag={})
+    for start in (1.6, 3.0):
+        t.at(start + 0.8, p["graze_pull"], ease="out").at(start + 1.4, p["graze"], ease="in")
+    t.at(5.9, REST, ease="in_out", lag=EARS_LATE)
+    t.add("jaw", "rotation", **chewing(1.4, 4.7, period=0.7))
     t.write()
 
 

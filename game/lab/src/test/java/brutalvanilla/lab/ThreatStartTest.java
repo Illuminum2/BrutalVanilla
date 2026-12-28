@@ -11,6 +11,7 @@ import brutalvanilla.kit.ThreatStart;
 import brutalvanilla.kit.ThreatStart.Facts;
 import brutalvanilla.lab.gen.AddaxPlan;
 import brutalvanilla.lab.gen.BadgerPlan;
+import brutalvanilla.lab.gen.BearPlan;
 import brutalvanilla.lab.gen.CattlePlan;
 import brutalvanilla.lab.gen.CommonOstrichPlan;
 import brutalvanilla.lab.gen.DomesticSheepPlan;
@@ -19,6 +20,7 @@ import brutalvanilla.lab.gen.HorsePlan;
 import brutalvanilla.lab.gen.ThreeBandedArmadilloPlan;
 import brutalvanilla.lab.gen.WhiteRhinocerosPlan;
 import brutalvanilla.lab.gen.WildBoarPlan;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Which response a threat gets in a plan with a flee beside a warn or defend, or with two (the owner on #385). */
@@ -126,6 +128,34 @@ class ThreatStartTest {
 		assertEquals(0, gives.strength(wolfTo(0)));
 		assertEquals(0, gives.strength(wolfTo(190)));
 		assertEquals(1, gives.strength(wolfTo(15)));
+	}
+
+	/** What its plan leaves a young one that may not stand its ground: here its alert, or its flight where it has one. */
+	@Test
+	void aYoungOneThatMayNotStandNeitherWarnsNorDefends() {
+		var near = new Facts(5, NEVER, false, 0);
+		var hit = new Facts(5, 0, false, 0);
+		assertEquals(Response.WARN, BearPlan.PLAN.respond(near, 0, false, false));
+		assertEquals(Response.DEFEND, BearPlan.PLAN.respond(hit, 0, false, false));
+		for (Facts facts : List.of(near, hit)) {
+			assertEquals(Response.ALERT, BearPlan.PLAN.respond(facts.withMayStand(false), 0, false, false));
+			assertEquals(0, BearPlan.PLAN.stands(facts.withMayStand(false)));
+		}
+		assertEquals(Response.DEFEND, WildBoarPlan.PLAN.respond(hit, 0, false, false));
+		assertEquals(Response.FLEE, WildBoarPlan.PLAN.respond(hit.withMayStand(false), 0, false, false));
+	}
+
+	/** Where the flight starts farther off than what it does for its young, one with young holds in between. */
+	@Test
+	void oneThatStandsByItsYoungDoesNotFleeFromFartherOff() {
+		for (GroundPlan plan : List.of(WildBoarPlan.PLAN, CommonOstrichPlan.PLAN)) {
+			assertEquals(Response.FLEE, respond(plan, facts(11, NEVER, WOLF, false)));
+			assertEquals(Response.GUARD, respond(plan, facts(11, NEVER, WOLF, true)));
+			assertEquals(Response.FLEE, respond(plan, facts(11, NEVER, WOLF, true).withMayStand(false)), "itself young");
+		}
+		assertEquals(Response.DEFEND, respond(WildBoarPlan.PLAN, facts(8, NEVER, WOLF, true)));
+		assertEquals(Response.WARN, respond(CommonOstrichPlan.PLAN, facts(9, NEVER, WOLF, true)));
+		assertEquals(Response.FLEE, respond(HorsePlan.PLAN, facts(11, NEVER, WOLF, true)), "its plan names no young");
 	}
 
 	private static Facts wolfTo(double own) {

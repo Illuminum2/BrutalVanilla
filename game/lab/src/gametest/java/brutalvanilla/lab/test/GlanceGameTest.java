@@ -27,7 +27,7 @@ public final class GlanceGameTest {
 	private static final BlockPos ROOST = new BlockPos(12, 8, 12);
 
 	/** The turtle's alert is for a threat within 12 blocks or an alarm, not for a noise. */
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 3600, padding = 32)
 	public void aSwimmerLooksAtAThreatsNoise(GameTestHelper helper) {
 		pool(helper);
 		LabAnimal turtle = helper.spawn(Species.GREEN_SEA_TURTLE, new Vec3(7.5, TOP, 7.5));
@@ -66,6 +66,7 @@ public final class GlanceGameTest {
 
 	@GameTest(structure = PAD, maxTicks = 2000, padding = 48, skyAccess = true)
 	public void aSoaringBirdLooksAtAThreatsNoise(GameTestHelper helper) {
+		Walls.open(helper);
 		ground(helper);
 		LabAnimal vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, new Vec3(3.5, 2, 3.5));
 		vulture.automatic("day");

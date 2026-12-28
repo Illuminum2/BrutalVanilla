@@ -36,7 +36,7 @@ start({
   texts: TEXTS,
   tabs: TABS,
   // the kinds of clip the play data knows, in the dropdown's order (docs/mobs/animating.md#how-the-game-plays-a-clip)
-  clipKinds: ["gait", "action", "ambient", "gesture", "base"],
+  clipKinds: ["gait", "trim", "action", "ambient", "gesture", "base"],
   relabel() {
     $("reopennote").placeholder = t("reopen_note");
     if (state.info) showStage();

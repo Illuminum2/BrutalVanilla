@@ -19,12 +19,12 @@ import org.jspecify.annotations.Nullable;
  * {@code land} when {@link Decision#takeOff} or a landing asks), finding the place, who is at a carcass, the hunt
  * itself ({@link StoopDriver}), fleeing by air, pastimes, and wing timing (#253).
  */
-public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
-	/**
-	 * Blocks from the centre of a soaring circle. shortcut: no plan or template gives one; a vulture's thermal is some
-	 * tens of metres across, so this is a provisional lab number.
-	 */
-	public static final double SOAR_RADIUS = 16;
+public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest, @Nullable Watch watch) {
+	/** That watches from no perch. */
+	public FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
+		this(soar, feed, flyTo, rest, null);
+	}
+
 	/**
 	 * Blocks within which it stands at the food: also at a corner beside it, 1.41 off, where another is on it, as a walk
 	 * ends up to 0.2 short of its goal.
@@ -99,6 +99,14 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 		}
 	}
 
+	/**
+	 * A watch from a high perch in its soar's time of day: hungry, it takes turns at it with soaring; else it stays there.
+	 *
+	 * @param within blocks to each side it looks for a perch in
+	 * @param hold   how long one turn lasts in ticks
+	 */
+	public record Watch(String name, int within, Duration hold) {}
+
 	public enum Where { AIR, GROUND, LEDGE }
 
 	/**
@@ -109,12 +117,19 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 	 * @param night       its rest's time of day holds
 	 * @param flyToWindow its {@code fly_to}'s other start holds (the vulture's dusk, the eagle's {@code now_and_then})
 	 * @param carcass     blocks to the nearest carcass it may eat, infinite with none
+	 * @param watches     it is its turn to watch rather than to soar
+	 * @param perched     it stands where it watches from
 	 */
 	public record Now(Where where, double hunger, double tired, boolean day, boolean night, boolean flyToWindow,
-			double carcass) {}
+			double carcass, boolean watches, boolean perched) {
+		public Now(Where where, double hunger, double tired, boolean day, boolean night, boolean flyToWindow,
+				double carcass) {
+			this(where, hunger, tired, day, night, flyToWindow, carcass, false, false);
+		}
+	}
 
 	/** {@code FOLLOW} is a young one's, by {@link AirFollow}. */
-	public enum Choice { SOAR, GO_TO_FOOD, FEED, FLY_TO_LEDGE, REST, FOLLOW }
+	public enum Choice { SOAR, GO_TO_FOOD, FEED, FLY_TO_LEDGE, WATCH, REST, FOLLOW }
 
 	/**
 	 * The choice, null to stay as it is; the plan behaviour it runs, the action for a feed or rest, whether it takes off
@@ -142,8 +157,17 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 							!aloft && (now.where != Where.GROUND || now.carcass > WALKS),
 							"hungry, carcass within " + feed.carcassWithin);
 		}
-		if ((now.tired > flyTo.tiredAbove || now.flyToWindow) && now.where != Where.LEDGE) {
+		boolean homeTired = now.tired > flyTo.tiredAbove;
+		if ((homeTired || now.flyToWindow) && now.where != Where.LEDGE) {
 			return new Decision(Choice.FLY_TO_LEDGE, flyTo.name, null, !aloft, "time for its " + flyTo.to);
+		}
+		if (homeTired) {
+			// What sends it home keeps it there: soaring would only bring it straight back.
+			return new Decision(null, null, null, false, "tired, staying at its " + flyTo.to);
+		}
+		if (watch != null && now.day && (now.watches || now.hunger <= soar.hungerAbove)) {
+			return now.perched ? new Decision(null, null, null, false, "watching from its perch")
+					: new Decision(Choice.WATCH, watch.name, null, !aloft, "to a perch with a view");
 		}
 		if (now.day && now.hunger > soar.hungerAbove) {
 			return new Decision(Choice.SOAR, soar.name, null, !aloft, "hungry by day: circling");
@@ -169,17 +193,11 @@ public record FlightRoutine(Soar soar, Feed feed, FlyTo flyTo, Rest rest) {
 
 	/** The same bird at its own kill, which it eats whatever its hunger ({@code has_food}) while it is this near. */
 	public FlightRoutine atKill(Action eatKill, double within) {
-		return new FlightRoutine(soar, new Feed(eatKill, -1, within), flyTo, rest);
+		return new FlightRoutine(soar, new Feed(eatKill, -1, within), flyTo, rest, watch);
 	}
 
-	/** The point on its circle at {@code angle} (radians) round a centre, {@code height} above {@code groundY}. */
-	public double[] soarTarget(double centreX, double groundY, double centreZ, double angle) {
-		return new double[] {centreX + Math.cos(angle) * SOAR_RADIUS, groundY + soar.height,
-				centreZ + Math.sin(angle) * SOAR_RADIUS};
-	}
-
-	/** The angle one tick later at {@code speed} blocks per tick, always the same way round. */
-	public double nextAngle(double angle, double speed) {
-		return angle + speed / SOAR_RADIUS;
+	/** Blocks over the ground it soars at. */
+	public double soarHeight() {
+		return soar.height;
 	}
 }

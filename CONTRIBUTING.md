@@ -35,7 +35,7 @@ branch `mob/<id>` with a draft pull request, work through the stages
 `concept`, `model`, `texture` and `animated` on the local review page,
 and ship when you are happy. To pick a mob up again, ask the agent to
 continue it; to change one that is merged, ask for an update
-([updating a merged mob](docs/mobs/workflow.md#updating-a-merged-mob)).
+([updating a merged mob](docs/mobs/workflow/update.md#updating-a-merged-mob)).
 
 One pull request holds one new mob, from the claim to the end, and touches
 only that mob's folder, plus the backlog file the claim moves, a new
@@ -52,7 +52,7 @@ done: CI runs then, and again on each push after that.
 Issues use forms: **Mob idea** for an animal not in the backlog, **New
 rig** for a body plan no rig fits, **Tool or docs problem** for a command,
 page or guide that goes wrong. Every backlog mob already has its own issue
-([the mob's issue](docs/mobs/workflow.md#the-mobs-issue)).
+([the mob's issue](docs/mobs/workflow/issue.md)).
 
 ## Shared work
 
@@ -77,7 +77,7 @@ page or guide that goes wrong. Every backlog mob already has its own issue
   component. Keep related follow-ups together. Never push to another
   contributor's branch. Link partial work with `Refs #123`. Close the tracker
   only after all parts are verified, including any combined review it requires.
-- For changes across existing mobs, follow [bulk updates](docs/mobs/workflow.md#bulk-updates).
+- For changes across existing mobs, follow [bulk updates](docs/mobs/workflow/update.md#bulk-updates).
   New mobs still get one PR each.
 
 ## The review gate

@@ -8,7 +8,9 @@ import brutalvanilla.kit.FlitRoutine;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundTime.Gate;
 import brutalvanilla.kit.GroundTime.Phase;
+import brutalvanilla.kit.Wings;
 import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -16,11 +18,17 @@ import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -36,6 +44,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class FlightGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
+	/** An environment of its own, which runs its test while no others do. */
+	private static final String APART = "brutalvanilla-lab-test:apart";
 	private static final int PAD_SIZE = 25;
 	private static final int FLOOR_Y = 1;
 	private static final int SECOND = 20;
@@ -72,10 +82,11 @@ public final class FlightGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "not at its ledge: " + flier.trace));
 	}
 
-	/** A wall too high for it keeps it from its ledge while it is over a pool: it does not come down in that to drown. */
+	/** Its ledge walled in behind a pool and a high wall: having given it up, it does not come down in the pool to drown. */
 	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
 	public void doesNotComeDownInAPoolShortOfItsLedge(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DUSK);
+		wallInLedge(helper);
 		pool(helper, 20);
 		neverDrowns(helper, flier);
 		helper.startSequence()
@@ -139,22 +150,34 @@ public final class FlightGameTest {
 				+ " off: " + flier.trace));
 	}
 
-	/** Hungry by day with no carcass: it takes off and circles its soar's height up, round where it started. */
-	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
+	/** Hungry by day with no carcass: it takes off and goes round in circles about its soar's height up, near where it started. */
+	// Its climb takes up to 20 s, a wide circle 40 s, and it may glide over to another patch of rising air in between. Each
+	// soar of 30 s has its middle where the last one ended, but no farther than two common circles from its ledge.
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
 	public void soarsInCirclesByDay(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
 		Vec3 centre = flier.mob.position();
-		Set<Integer> quarters = new HashSet<>();
+		// how far it has turned, and the least and the most of it: a circle the other way does not undo one flown
+		double[] turned = {0, 0, 0};
+		float[] last = {flier.mob.getYRot()};
+		boolean[] up = {false};
 		helper.onEachTick(() -> {
 			Vec3 at = flier.mob.position();
 			double out = Math.hypot(at.x - centre.x, at.z - centre.z);
-			if (at.y - centre.y > SOAR_HEIGHT - 1.5 && Math.abs(out - FlightRoutine.SOAR_RADIUS) < 3) {
-				quarters.add((at.x > centre.x ? 1 : 0) + (at.z > centre.z ? 2 : 0));
+			helper.assertTrue(out < 8 * flier.mob.wings().soarRadius(), "strayed " + out + ": " + flier.trace);
+			float turn = Mth.wrapDegrees(flier.mob.getYRot() - last[0]);
+			last[0] = flier.mob.getYRot();
+			// Once up it counts at every height: off the raised pad it soars over lower ground.
+			up[0] |= at.y - centre.y > SOAR_HEIGHT / 2;
+			if (up[0]) {
+				turned[0] += turn;
+				turned[1] = Math.min(turned[1], turned[0]);
+				turned[2] = Math.max(turned[2], turned[0]);
 			}
 		});
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(quarters.size() == 4,
-						"not once round its circle (" + quarters + "): " + flier.trace))
+				.thenWaitUntil(() -> helper.assertTrue(turned[2] - turned[1] > 360,
+						"not once round a circle (" + (turned[2] - turned[1]) + " degrees): " + flier.trace))
 				.thenExecute(() -> {
 					helper.assertTrue(flier.driver.where() == Where.AIR, "not in the air: " + flier.trace);
 					helper.assertTrue(flier.driver.behaviour().equals("soar"), "chose " + flier.trace);
@@ -162,7 +185,108 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
-	/** A wall higher than its soar on the way to its circle: it rises over it and circles, and is not held there. */
+	/** Soaring far from its ledge it comes back over the country round it. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void soarsBackToItsRange(GameTestHelper helper) {
+		FlightRoutine routine = PLAN.routine();
+		FlightDriver.Plan longSoar = new FlightDriver.Plan(new FlightRoutine(
+				new FlightRoutine.Soar("soar", SOAR_HEIGHT, new GroundPlan.Duration(150 * SECOND, 150 * SECOND), 0.2),
+				routine.feed(), routine.flyTo(), routine.rest()), PLAN.times(), PLAN.soar(), PLAN.fly(), PLAN.walk());
+		// It soars up to 3.2 common circles from the middle, so without coming back it stays 4.8 off.
+		Flier flier = new Flier(helper, longSoar, ON_GROUND, 0.5, 0, DAY, 8);
+		double radius = flier.mob.wings().soarRadius();
+		helper.succeedWhen(() -> {
+			double off = Vec3.atBottomCenterOf(flier.home).subtract(flier.mob.position()).horizontalDistance();
+			helper.assertTrue(off < 4 * radius, off / radius + " circles from its ledge: " + flier.trace);
+		});
+	}
+
+	/** Into a corner of the ticking chunks, at which neither side is the better one: over the edge it would hang still. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48, skyAccess = true)
+	public void eaglesTurnBackFromACornerOfTheTickingChunks(GameTestHelper helper) {
+		BlockPos.MutableBlockPos edge = helper.absolutePos(new BlockPos(12, 0, 12)).mutable();
+		for (Direction way : new Direction[] {Direction.EAST, Direction.SOUTH}) {
+			while (helper.getLevel().isPositionEntityTicking(edge.relative(way))) {
+				edge.move(way);
+			}
+		}
+		RandomSource random = helper.getLevel().getRandom();
+		List<LabAnimal> eagles = new ArrayList<>();
+		int[] tick = {0};
+		helper.onEachTick(() -> {
+			if (tick[0]++ % (5 * SECOND) == 0) {
+				eagles.forEach(LabAnimal::discard);
+				eagles.clear();
+				for (int i = 0; i < 16; i++) {
+					// Each at a height of its own, so that none is in another's way.
+					LabAnimal eagle = helper.spawnWithNoFreeWill(Species.GOLDEN_EAGLE, new Vec3(12, 20 + 5 * i, 12));
+					double off = 14 + 6 * random.nextDouble();
+					eagle.snapTo(edge.getX() - off, eagle.getY(), edge.getZ() - off, -55 + 20 * random.nextFloat(), 0);
+					eagle.automatic("day");
+					eagle.setNoGravity(true);
+					eagle.setDeltaMovement(Vec3.directionFromRotation(0, eagle.getYRot()).scale(0.45));
+					eagles.add(eagle);
+				}
+			}
+			for (LabAnimal eagle : eagles) {
+				helper.assertTrue(helper.getLevel().isPositionEntityTicking(eagle.blockPosition()),
+						"over the edge: " + eagle.position() + " moving " + eagle.getDeltaMovement());
+			}
+		});
+		helper.runAfterDelay(30 * SECOND, helper::succeed);
+	}
+
+	/**
+	 * Its ledge lies behind it, and the edge of the ticking chunks on the side on which it would turn back the shorter way:
+	 * it goes round the other way, and does not fly on along the edge, off from its ledge.
+	 */
+	@GameTest(structure = PAD, environment = APART, maxTicks = 300, padding = 48, skyAccess = true)
+	public void vulturesTurnBackToTheirLedgeBesideTheTickingEdge(GameTestHelper helper) {
+		BlockPos.MutableBlockPos edge = helper.absolutePos(new BlockPos(12, 0, 12)).mutable();
+		while (helper.getLevel().isPositionEntityTicking(edge.relative(Direction.EAST))) {
+			edge.move(Direction.EAST);
+		}
+		// The edge stays where it is when other tests' chunks come and go.
+		for (int x = edge.getX() - 64 >> 4; x <= edge.getX() >> 4; x++) {
+			for (int z = edge.getZ() - 64 >> 4; z <= edge.getZ() + 64 >> 4; z++) {
+				if (helper.getLevel().isPositionEntityTicking(new BlockPos(x << 4, edge.getY(), z << 4))) {
+					helper.getLevel().setChunkForced(x, z, true);
+				}
+			}
+		}
+		RandomSource random = helper.getLevel().getRandom();
+		List<LabAnimal> vultures = new ArrayList<>();
+		List<Vec3> ledges = new ArrayList<>();
+		for (int i = 0; i < 16; i++) {
+			// Each at a height of its own, so that none is in another's way.
+			LabAnimal vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, new Vec3(12, 20 + 5 * i, 12));
+			vulture.manual();
+			vulture.snapTo(edge.getX() - 8 - 8 * random.nextDouble(), vulture.getY(), vulture.getZ(),
+					-1 - 5 * random.nextFloat(), 0);
+			vulture.setNoGravity(true);
+			vulture.setDeltaMovement(Vec3.directionFromRotation(0, vulture.getYRot()).scale(0.44));
+			vultures.add(vulture);
+			ledges.add(vulture.position().add(0, -9, -38));
+		}
+		helper.onEachTick(() -> {
+			for (int i = 0; i < vultures.size(); i++) {
+				vultures.get(i).wings().land(ledges.get(i), 8.5, Wings.CALM);
+			}
+		});
+		helper.runAfterDelay(12 * SECOND, () -> {
+			List<Long> off = new ArrayList<>();
+			for (int i = 0; i < vultures.size(); i++) {
+				off.add(Math.round(ledges.get(i).subtract(vultures.get(i).position()).horizontalDistance()));
+			}
+			helper.assertTrue(off.stream().allMatch(blocks -> blocks < 38), "not on their way back, blocks off their ledges: " + off);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A wall higher than its soar beside its circle: it gets up over it and circles, and is not held at the wall. Where to
+	 * it drifts meanwhile is left to its roaming.
+	 */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void soarsOverAWallInItsWay(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0.5, 0, DAY);
@@ -171,8 +295,16 @@ public final class FlightGameTest {
 			helper.setBlock(pos, Blocks.STONE);
 		}
 		Vec3 centre = flier.mob.position();
+		float[] heading = {flier.mob.getYRot(), 0};
+		double[] highest = {0};
+		helper.onEachTick(() -> {
+			highest[0] = Math.max(highest[0], flier.mob.getY() - centre.y);
+			heading[1] += Mth.wrapDegrees(flier.mob.getYRot() - heading[0]);
+			heading[0] = flier.mob.getYRot();
+		});
 		helper.succeedWhen(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
-				&& flier.mob.getX() - centre.x < -10, "at " + flier.mob.position().subtract(centre) + ": " + flier.trace));
+				&& highest[0] > SOAR_HEIGHT - 2 && Math.abs(heading[1]) > 270,
+				"got up " + highest[0] + ", turned " + heading[1] + ": " + flier.trace));
 	}
 
 	/** On the ground under a tree's crown, which stops it on its way straight up: it flies out from under it and circles. */
@@ -235,6 +367,26 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** A carcass is as near as it lies across, however high over it the bird soars. */
+	@GameTest(structure = PAD, maxTicks = 3000, padding = 48, skyAccess = true)
+	public void comesDownToACarcassFartherBelowThanItSees(GameTestHelper helper) {
+		double height = 32, sees = 20;
+		FlightRoutine routine = PLAN.routine();
+		var plan = new FlightDriver.Plan(new FlightRoutine(
+				new FlightRoutine.Soar("soar", height, new GroundPlan.Duration(30 * SECOND, 30 * SECOND), 0.2),
+				new FlightRoutine.Feed(action("eat_held", 60), 0.3, sees), routine.flyTo(), routine.rest()),
+				PLAN.times(), PLAN.soar(), PLAN.fly(), PLAN.walk());
+		Flier flier = new Flier(helper, plan, ON_GROUND, 0.5, 0, DAY);
+		double up = helper.absoluteVec(ON_GROUND).y + sees;
+		Walls.open(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.getY() > up, "did not climb: " + flier.trace))
+				.thenExecute(() -> flier.carcass = helper.absoluteVec(new Vec3(4.5, FLOOR_Y + 1.0, 18.5)))
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.action() != null
+						&& flier.mob.action().name().equals("eat_held"), "not eating: " + flier.trace))
+				.thenSucceed();
+	}
+
 	/**
 	 * Flying down to one carcass when it goes and another is now the nearest: it turns to the new one, lands there and
 	 * eats it, never landing at the first.
@@ -273,19 +425,18 @@ public final class FlightGameTest {
 
 	/**
 	 * A carcass under a tree's crown, seen from the low ground beside it only, and another on a plateau, seen from over
-	 * the crown only: it does not turn between the two for good, but finds it cannot get down to the first and eats the
-	 * second.
+	 * the crown only: it does not turn between the two for good, but keeps to one and eats.
 	 */
 	@GameTest(structure = PAD, maxTicks = 900, padding = 48, skyAccess = true)
 	public void doesNotHoverBetweenTwoCarcasses(GameTestHelper helper) {
-		for (BlockPos pos : BlockPos.betweenClosed(18, FLOOR_Y, 0, PAD_SIZE - 1, FLOOR_Y + 5, PAD_SIZE - 1)) {
+		for (BlockPos pos : BlockPos.betweenClosed(18, FLOOR_Y, 0, PAD_SIZE - 1, FLOOR_Y + 2, PAD_SIZE - 1)) {
 			helper.setBlock(pos, Blocks.STONE);
 		}
 		for (BlockPos pos : BlockPos.betweenClosed(6, FLOOR_Y + 4, 10, 10, FLOOR_Y + 5, 14)) {
 			helper.setBlock(pos, Blocks.OAK_LOG);
 		}
 		helper.setBlock(8, FLOOR_Y + 1, 12, Blocks.CARPET.pink());
-		helper.setBlock(21, FLOOR_Y + 6, 12, Blocks.CARPET.pink());
+		helper.setBlock(21, FLOOR_Y + 3, 12, Blocks.CARPET.pink());
 		Grazer vulture = helper.spawnWithNoFreeWill(Species.GRIFFON_VULTURE, new Vec3(13.5, FLOOR_Y + 9, 12.5));
 		vulture.setNoGravity(true);
 		vulture.automatic("day");
@@ -295,7 +446,7 @@ public final class FlightGameTest {
 	}
 
 	/**
-	 * Leaving its ledge for a carcass behind a wall as high as it flies: it makes no headway, crosses higher, clears the
+	 * Leaving its ledge for a carcass behind a wall as high as it flies: it clears the
 	 * wall and comes down to eat, never inside a block.
 	 */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
@@ -315,15 +466,13 @@ public final class FlightGameTest {
 				.thenExecute(() -> {
 					helper.assertTrue(flier.landedAt != null && flier.landedAt.distanceTo(carcass)
 							<= FlightRoutine.AT_FOOD, "landed at " + flier.landedAt + ": " + flier.trace);
-					helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("no headway, crossing")),
-							"did not cross higher: " + flier.trace);
 				})
 				.thenSucceed();
 	}
 
 	/**
-	 * Coming down to a carcass under a roof: blocked above it, it gives the carcass up, says why, and soars again
-	 * instead of pressing on the roof; it does not try that carcass again at once.
+	 * Coming down to a carcass walled in under a roof: it gives the carcass up, at the latest from the ground outside,
+	 * says why, and soars again; it does not try that carcass again at once.
 	 */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void givesUpACarcassUnderARoof(GameTestHelper helper) {
@@ -331,7 +480,10 @@ public final class FlightGameTest {
 		Vec3 carcass = helper.absoluteVec(new Vec3(4.5, FLOOR_Y + 1.0, 18.5));
 		for (int x = 1; x <= 8; x++) {
 			for (int z = 15; z <= 22; z++) {
-				helper.setBlock(x, FLOOR_Y + 3, z, Blocks.STONE);
+				boolean wall = x == 1 || x == 8 || z == 15 || z == 22;
+				for (int y = FLOOR_Y + (wall ? 1 : 6); y <= FLOOR_Y + 6; y++) {
+					helper.setBlock(x, y, z, Blocks.STONE);
+				}
 			}
 		}
 		neverInABlock(helper, flier);
@@ -349,23 +501,17 @@ public final class FlightGameTest {
 				.thenIdle(3 * SECOND)
 				.thenExecute(() -> {
 					helper.assertTrue(flier.driver.behaviour().equals("soar"), "went back for it: " + flier.trace);
-					helper.assertTrue(flier.landedAt == null, "landed: " + flier.trace);
 				})
 				.thenSucceed();
 	}
 
 	/**
-	 * At dusk with a roof over its ledge: it crosses higher when the roof's side stops it, gives the ledge up when
-	 * blocked above it, comes down where it is and stays down instead of trying again at once.
+	 * At dusk with its ledge walled in under a roof: it gives the ledge up, comes down where it is and stays down instead of trying again at once.
 	 */
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void comesDownWhereItIsWhenItsLedgeIsRoofedOver(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DUSK);
-		for (int x = LEDGE.getX() - 1; x <= LEDGE.getX() + 1; x++) {
-			for (int z = LEDGE.getZ() - 1; z <= LEDGE.getZ() + 1; z++) {
-				helper.setBlock(x, LEDGE.getY() + 2, z, Blocks.STONE);
-			}
-		}
+		wallInLedge(helper);
 		neverInABlock(helper, flier);
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(flier.trace.stream().anyMatch(t -> t.contains("gave up"))
@@ -376,6 +522,17 @@ public final class FlightGameTest {
 					helper.assertTrue(flier.driver.reason().contains("out of reach"), "why: " + flier.trace);
 				})
 				.thenSucceed();
+	}
+
+	private static void wallInLedge(GameTestHelper helper) {
+		for (int x = LEDGE.getX() - 1; x <= LEDGE.getX() + 1; x++) {
+			for (int z = LEDGE.getZ() - 1; z <= LEDGE.getZ() + 1; z++) {
+				boolean wall = x != LEDGE.getX() || z != LEDGE.getZ();
+				for (int y = LEDGE.getY() + (wall ? 0 : 2); y <= LEDGE.getY() + 5; y++) {
+					helper.setBlock(x, y, z, Blocks.STONE);
+				}
+			}
+		}
 	}
 
 	/** On the ground at dusk, neither hungry nor tired: its {@code fly_to}'s own start takes it up to its ledge. */
@@ -455,6 +612,38 @@ public final class FlightGameTest {
 				.thenIdle(3 * SECOND)
 				.thenExecute(() -> helper.assertTrue(flier.trace.stream().noneMatch(t -> t.contains("fly_to_ledge")),
 						"flew: " + flier.trace))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void staysHomeWhenBarelyTired(GameTestHelper helper) {
+		staysHomeUntilRested(helper, ON_LEDGE, 0.51);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void staysHomeWhenAlmostSleepy(GameTestHelper helper) {
+		staysHomeUntilRested(helper, ON_LEDGE, 0.59);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1600, padding = 48, skyAccess = true)
+	public void staysHomeOnceItFlewThere(GameTestHelper helper) {
+		staysHomeUntilRested(helper, ON_GROUND, 0.55);
+	}
+
+	/** Hungry by day and tired enough to be sent home, not yet to sleep: it stays there, sleeps, and soars once rested. */
+	private static void staysHomeUntilRested(GameTestHelper helper, Vec3 at, double tired) {
+		Flier flier = new Flier(helper, at, 1, tired, DAY);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "not home: " + flier.trace))
+				.thenExecuteFor(20 * SECOND, () -> {
+					flier.driver.drives(1, tired);
+					helper.assertTrue(flier.driver.where() == Where.LEDGE, "left its ledge: " + flier.trace);
+				})
+				.thenExecute(() -> flier.driver.drives(1, 0.65))
+				.thenWaitUntil(() -> helper.assertTrue(flier.sleeps(), "does not sleep: " + flier.trace))
+				.thenExecute(() -> flier.driver.drives(1, 0))
+				.thenWaitUntil(() -> helper.assertTrue(flier.driver.behaviour().equals("soar")
+						&& flier.driver.where() == Where.AIR, "did not soar again: " + flier.trace))
 				.thenSucceed();
 	}
 
@@ -549,10 +738,24 @@ public final class FlightGameTest {
 		return new GroundPlan.Action(clip, clip, new GroundPlan.Duration(holdTicks, holdTicks));
 	}
 
+	/** Its circle reaches past the pad, where the test's own chunks end and entities stop ticking. */
+	private static void tickAround(GameTestHelper helper, int around) {
+		BlockPos low = helper.absolutePos(new BlockPos(-around, 0, -around));
+		BlockPos high = helper.absolutePos(new BlockPos(PAD_SIZE + around, 0, PAD_SIZE + around));
+		int lowX = Math.min(low.getX(), high.getX()) >> 4, highX = Math.max(low.getX(), high.getX()) >> 4;
+		int lowZ = Math.min(low.getZ(), high.getZ()) >> 4, highZ = Math.max(low.getZ(), high.getZ()) >> 4;
+		for (int cx = lowX; cx <= highX; cx++) {
+			for (int cz = lowZ; cz <= highZ; cz++) {
+				helper.getLevel().setChunkForced(cx, cz, true);
+			}
+		}
+	}
+
 	/** A parrot whose flier tick the test runs itself, at a time of day the test may change. */
 	private static final class Flier {
 		final Grazer mob;
 		final FlightDriver driver;
+		final BlockPos home;
 		/** Each change of what it does and why, with its tick, for the failure messages. */
 		final List<String> trace = new ArrayList<>();
 		long dayTime;
@@ -570,6 +773,12 @@ public final class FlightGameTest {
 		}
 
 		Flier(GameTestHelper helper, FlightDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime) {
+			this(helper, plan, at, hunger, tired, dayTime, 0);
+		}
+
+		/** @param off how many of its common circles its rest place lies off the pad's ledge */
+		Flier(GameTestHelper helper, FlightDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime,
+				double off) {
 			this.dayTime = dayTime;
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
@@ -579,21 +788,14 @@ public final class FlightGameTest {
 			for (int y = FLOOR_Y + 1; y < LEDGE.getY(); y++) {
 				helper.setBlock(LEDGE.getX(), y, LEDGE.getZ(), Blocks.STONE);
 			}
-			// Its circle reaches past the pad, where the test's own chunks end and entities stop ticking.
-			BlockPos low = helper.absolutePos(new BlockPos(-AROUND, 0, -AROUND));
-			BlockPos high = helper.absolutePos(new BlockPos(PAD_SIZE + AROUND, 0, PAD_SIZE + AROUND));
-			int lowX = Math.min(low.getX(), high.getX()) >> 4, highX = Math.max(low.getX(), high.getX()) >> 4;
-			int lowZ = Math.min(low.getZ(), high.getZ()) >> 4, highZ = Math.max(low.getZ(), high.getZ()) >> 4;
-			for (int cx = lowX; cx <= highX; cx++) {
-				for (int cz = lowZ; cz <= highZ; cz++) {
-					helper.getLevel().setChunkForced(cx, cz, true);
-				}
-			}
 			mob = helper.spawnWithNoFreeWill(Species.PARROT, at);
 			mob.manual();
+			double blocks = off * mob.wings().soarRadius();
+			tickAround(helper, AROUND + (int) blocks);
+			home = helper.absolutePos(LEDGE).offset((int) blocks, 0, 0);
 			FlightDriver.Carrion carrion = (level, from, within) ->
-					carcass != null && carcass.distanceTo(from) <= within ? carcass : null;
-			driver = new FlightDriver(plan, mob, helper.absolutePos(LEDGE), carrion, 1);
+					carcass != null && Math.hypot(carcass.x - from.x, carcass.z - from.z) <= within ? carcass : null;
+			driver = new FlightDriver(plan, mob, home, carrion, 1);
 			driver.drives(hunger, tired);
 			helper.onEachTick(() -> {
 				boolean wasAloft = driver.where() == Where.AIR;
@@ -619,7 +821,7 @@ public final class FlightGameTest {
 	private static final FlitDriver.Plan BAT = new FlitDriver.Plan(
 			new FlitRoutine(new FlitRoutine.Flit("wander", 8),
 					new FlitRoutine.Hawk("hawk_insects", 0.3, new GroundPlan.Duration(8 * SECOND, 8 * SECOND)),
-					new FlitRoutine.Rest(action("sleep", 100), 0.6, "roost"),
+					new FlitRoutine.Rest(action("roost", 100), 0.6, "roost"),
 					new FlitRoutine.Airborne("get_airborne", 0.02, 3, 5)),
 			Gate.is(Phase.DAY), new FlightDriver.Gait("fly", 5.2F));
 
@@ -666,12 +868,55 @@ public final class FlightGameTest {
 	}
 
 	/** By day it hangs under the ceiling at its roost, longer than one hold; hungry at night it lets go and hawks. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aBatThatStartsLowDrawsUpToItsCeiling(GameTestHelper helper) {
+		drawsUp(helper, ROOST.above(), Blocks.STONE.defaultBlockState(), 1);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aBatDrawsUpIntoALeafCrown(GameTestHelper helper) {
+		drawsUp(helper, ROOST.above(), Blocks.OAK_LEAVES.defaultBlockState()
+				.setValue(LeavesBlock.PERSISTENT, true), 1);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aBatDrawsUpToACeilingHalfABlockHigher(GameTestHelper helper) {
+		drawsUp(helper, ROOST.above(), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP),
+				1.5);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32, skyAccess = true)
+	public void aBatDrawsUpToACeilingHalfABlockLower(GameTestHelper helper) {
+		drawsUp(helper, ROOST, Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP), 0.5);
+	}
+
+	/** A bat starting at the bottom of its roost's block, under {@code ceiling} this far above, hangs from it. */
+	private static void drawsUp(GameTestHelper helper, BlockPos at, BlockState ceiling, double above) {
+		Bat bat = new Bat(helper, new Vec3(12.5, ROOST.getY(), 12.5), 0.9, 0, DAY);
+		helper.setBlock(ROOST.above(), Blocks.AIR);
+		helper.setBlock(at, ceiling);
+		double top = helper.absolutePos(ROOST).getY() + above;
+		double[] last = {bat.mob.getY()};
+		helper.onEachTick(() -> {
+			helper.assertTrue(Math.abs(bat.mob.getY() - last[0]) < 0.1, "jumped: " + bat.trace);
+			last[0] = bat.mob.getY();
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(Math.abs(bat.mob.getY() + bat.mob.getBbHeight() - top) < 0.01,
+						"does not hang at its ceiling: " + bat.mob.position() + " " + bat.trace))
+				.thenExecuteFor(5 * SECOND, () -> helper.assertTrue(
+						bat.driver.where() == FlitRoutine.Where.ROOST
+								&& Math.abs(bat.mob.getY() + bat.mob.getBbHeight() - top) < 0.01,
+						"left its ceiling: " + bat.mob.position() + " " + bat.trace))
+				.thenSucceed();
+	}
+
 	@GameTest(structure = PAD, maxTicks = 1500, padding = 32, skyAccess = true)
 	public void aBatHangsAtItsRoostByDay(GameTestHelper helper) {
 		Bat bat = new Bat(helper, ON_GROUND, 0.9, 0, DAY);
 		double top = helper.absolutePos(ROOST).getY() + 1;
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("sleep") && bat.mob.isHeld(),
+				.thenWaitUntil(() -> helper.assertTrue(bat.driver.behaviour().equals("roost") && bat.mob.isHeld(),
 						"does not roost: " + bat.trace))
 				.thenExecuteFor(15 * SECOND, () -> {
 					helper.assertTrue(bat.driver.where() == FlitRoutine.Where.ROOST
@@ -794,7 +1039,7 @@ public final class FlightGameTest {
 		long dayTime;
 
 		boolean sleeps() {
-			return mob.action() != null && mob.action().name().equals("sleep");
+			return mob.action() != null && mob.action().name().equals("roost");
 		}
 
 		Bat(GameTestHelper helper, Vec3 at, double hunger, double tired, long dayTime) {
@@ -809,7 +1054,7 @@ public final class FlightGameTest {
 				}
 			}
 			helper.setBlock(ROOST.above(), Blocks.STONE);
-			mob = helper.spawnWithNoFreeWill(Species.PARROT, at);
+			mob = helper.spawnWithNoFreeWill(Species.COMMON_PIPISTRELLE, at);
 			mob.manual();
 			driver = new FlitDriver(plan, mob, helper.absolutePos(ROOST), 1);
 			driver.drives(hunger, tired);

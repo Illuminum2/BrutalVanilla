@@ -112,6 +112,27 @@ public final class RefugeGameTest {
 		});
 	}
 
+	/** Its leap carries it away from the wolf: when the clip ends it is some blocks on and runs, not where it stood. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 64)
+	public void theLeapThatStartsItsFlightCarriesItOff(GameTestHelper helper) {
+		Grazer chamois = animal(helper, Species.ALPINE_CHAMOIS);
+		Mob wolf = wolf(helper);
+		double[] at = {Double.NaN, Double.NaN};    // its distance from the wolf as the leap starts and as it ends
+		helper.onEachTick(() -> {
+			boolean leaps = chamois.action() != null && chamois.action().name().equals("leap");
+			if (leaps && Double.isNaN(at[0])) {
+				at[0] = chamois.distanceTo(wolf);
+			} else if (!leaps && !Double.isNaN(at[0]) && Double.isNaN(at[1])) {
+				at[1] = chamois.distanceTo(wolf);
+				helper.assertTrue(at[1] - at[0] > 2, "leapt from " + at[0] + " to only " + at[1] + " blocks off");
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertFalse(Double.isNaN(at[1]), "no leap over: " + chamois.reason());
+			helper.assertTrue(chamois.distanceTo(wolf) > at[1] + 1, "stands after its leap: " + chamois.reason());
+		});
+	}
+
 	/** A wolf outweighs the badger: with its den near it goes there, although the wolf is still too far off to warn. */
 	@GameTest(structure = PAD, maxTicks = 700, padding = 64)
 	public void theBadgerGoesToADenThatIsNear(GameTestHelper helper) {

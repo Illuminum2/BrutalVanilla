@@ -24,6 +24,19 @@ public interface GroundSite {
 		return level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK) ? Set.of("grass") : Set.of();
 	}
 
+	/**
+	 * What it eats of the ground it stands on, for an animal that is known to take what is beside or above it with its mouth
+	 * ({@link #foodAt}). A site that does not tell the two apart gives all it has at these feet.
+	 */
+	default Set<String> underfoot(Level level, BlockPos feet) {
+		return food(level, feet);
+	}
+
+	/** The sources this block itself is: a plant, a trunk, leaves overhead. None by default. */
+	default Set<String> foodAt(Level level, BlockPos block) {
+		return Set.of();
+	}
+
 	/** Whether a stroll may lead to these feet. Whether it fits there and gets there is the navigation's to say. */
 	default boolean walkable(Level level, BlockPos feet) {
 		return level.getBlockState(feet.below()).is(Blocks.GRASS_BLOCK);
@@ -53,8 +66,8 @@ public interface GroundSite {
 
 	/**
 	 * The carcasses within {@code within} blocks of {@code from}, each with an id that stays the same while it lies there,
-	 * the zone it lies in and whose kill it is (#450); none by default. shortcut: until hunting exists a carcass is
-	 * nobody's kill and no hunter is at it.
+	 * the zone it lies in and whose kill it is (#450); none by default. Those a site reports are
+	 * nobody's kill with no hunter at them; a kill a hunter keeps is found through that hunter ({@link FoodSignal}).
 	 */
 	default List<PredatorFeedDriver.Seen> carcasses(Level level, Vec3 from, double within) {
 		return List.of();

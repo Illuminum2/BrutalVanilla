@@ -1,5 +1,6 @@
 package brutalvanilla.lab;
 
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.kit.GroundSite;
 import brutalvanilla.kit.PredatorFeedDriver;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -30,7 +32,10 @@ import org.jspecify.annotations.Nullable;
  * {@link #carcasses}, as the agreement on #450 has it.
  */
 public final class Marks implements GroundSite {
-	public static final Marks SITE = new Marks();
+	/** The lab's pad and plateaus. */
+	public static final Marks SITE = new Marks(0, 0);
+	/** The same marks on ground with slopes, strolled on and searched as AOA has its animals do. */
+	static final Marks HILLS = new Marks(3, 200);
 	/** By source (style/sources.toml) or place (style/places.toml). */
 	static final Map<String, Block> BLOCKS = Map.ofEntries(Map.entry("browse", Blocks.CARPET.green()),
 			Map.entry("fruit", Blocks.CARPET.red()),
@@ -59,7 +64,21 @@ public final class Marks implements GroundSite {
 	private static final Map<String, String> PLACES = Map.of("ledge", "cliff", "cover", "ground", "burrow", "burrow",
 			"den", "burrow", "roost", "perch", "bank", "ground", "tree", "ground");
 
-	private Marks() {
+	private final int strollHeight, searchPause;
+
+	private Marks(int strollHeight, int searchPause) {
+		this.strollHeight = strollHeight;
+		this.searchPause = searchPause;
+	}
+
+	@Override
+	public int strollHeight() {
+		return strollHeight;
+	}
+
+	@Override
+	public int searchPause() {
+		return searchPause;
 	}
 
 	@Override
@@ -82,6 +101,13 @@ public final class Marks implements GroundSite {
 		return food;
 	}
 
+	/** Leaves and trunks are what they are in the game; all other food is a mark at the feet. */
+	@Override
+	public Set<String> foodAt(Level level, BlockPos block) {
+		BlockState state = level.getBlockState(block);
+		return state.is(BlockTags.LEAVES) ? Set.of("browse") : state.is(BlockTags.LOGS) ? Set.of("wood") : Set.of();
+	}
+
 	@Override
 	public GroundRestPlace.@Nullable Observation place(Level level, BlockPos feet) {
 		String mark = mark(level, feet);
@@ -89,12 +115,11 @@ public final class Marks implements GroundSite {
 	}
 
 	/**
-	 * The carcasses within {@code within} blocks of {@code from}: one per carrion carpet, its id from where it lies, in
-	 * the ground zone. It overrides {@code GroundSite.carcasses} once #487 adds it. shortcut: until hunting exists a
-	 * carcass is nobody's kill and no hunter is at it (#450); a kill of the lab's own needs hunting first.
+	 * The carcasses within {@code within} blocks of {@code from}: one per carrion carpet, its id from where it lies, and
+	 * the bodies of kills that no hunter keeps, all in the ground zone, nobody's kill and with no hunter at it (#450).
 	 */
 	public List<PredatorFeedDriver.Seen> carcasses(Level level, Vec3 from, double within) {
-		List<PredatorFeedDriver.Seen> seen = new ArrayList<>();
+		List<PredatorFeedDriver.Seen> seen = new ArrayList<>(Carcass.free(level, from, within, at -> GROUND));
 		// shortcut: the lab pad is flat, so only its width and the layers a mark can lie on are searched, not a cube of
 		// the reach (99 ms a tick at 32 blocks); a carcass off the pad needs an entity or a level index instead.
 		int reach = Math.min((int) Math.ceil(within), 2 * Stage.HALF);

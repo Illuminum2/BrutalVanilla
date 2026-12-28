@@ -34,18 +34,23 @@ each downstroke and the head stays level.
 
 ## Shape
 
-A loop of whole wingbeats on top of a spread pose; claim the wings
+**One whole beat, 0 s in the middle of the downstroke, and the body where it
+is.** The game sets the rate and the depth of the beats and the way of the
+bird from its flight; the clip has only the stroke. The rules and the check
+that holds a clip to them: [flight](../../behaviour/working/flight.md#the-clips-of-a-flight).
+
+A bird that cannot fly and only flaps as it falls is free of the rules: a loop of
+whole wingbeats on a spread pose, claiming the wings
 (`fly = { claims = ["wing_right", "wing_left"] }`). The common ostrich's:
 the wings out to 85 degrees, `wave(25, 0.3)` on their roll, the legs
 dangling `wave(6, 0.6)` against each other, the neck and tail following.
 
-A loop of two wing beats; the wings' roll is a formula, `z` on the right
-wing and its negative on the left:
+The wings' roll is a formula, `z` on the right wing and its negative on the left:
 
-- chicken: beat 0.16 s, `50 + 38 * sin(2 pi t / 0.16)`; body pitched up
-  `18 + wave(3, 0.16, 0.1)`, head `-14 + wave(2, 0.16, 0.2)` to stay
-  level, legs hanging forward -8, tail `12 + wave(4, 0.16, 0.15)`;
-- capercaillie: beat 0.3 s, `30 + 25 * sin(...)`, body `4 * sin`, legs
+- chicken: beat 0.16 s, `50 - 38 * sin(2 pi t / 0.16)`; body pitched up
+  `18 + wave(-3, 0.16, 0.1)`, head `-14 + wave(-2, 0.16, 0.2)` to stay
+  level, legs hanging forward -8, tail `12 + wave(-4, 0.16, 0.15)`;
+- capercaillie: beat 0.3 s, `30 - 25 * sin(...)`, body `-4 * sin`, legs
   tucked -35.
 
 `[play]` claims the two wings.
@@ -53,7 +58,7 @@ wing and its negative on the left:
 Formulas on a beat angle, the golden eagle's with a faster beat:
 
 ```python
-beat, length = 0.36, 0.72
+length = 0.36                                                 # angle(t) = 2 pi t / length
 stroke = lambda t: np.sin(angle(t) + 0.2 * np.sin(angle(t)))   # quicker downstroke
 up = lambda t: (1 - np.cos(angle(t))) / 2                     # 0 at 0 s: so take_off and land join
 wing z = s * (-82 - 30 * stroke(t)); wing y = s * (90 - 8 * up(t)); tip z = s * (-8 - 18 * up(t))
@@ -61,10 +66,8 @@ wing z = s * (-82 - 30 * stroke(t)); wing y = s * (90 - 8 * up(t)); tip z = s * 
 
 - Every term must be 0 at t = 0 where the glide pose has none: `90 - 8 * (1 - up)` left the wing 8 degrees off GLIDE and `check` warned on both `take_off` and `land`.
 
-A loop of two beats, written as formulas of the beat's angle: the
-stroke with a little skew so it is fastest going down, the wing sweeping
-forward at the bottom, the hand folding on the upstroke, the body and
-legs rising with the upstroke's opposite. Slowed for big birds so they
+The stroke has a little skew so it is fastest going down, the wing sweeps
+forward at the bottom, the hand folds on the upstroke. Slowed for big birds so they
 read as heavy (eagle 0.6 s a beat, vulture 0.7 s).
 
 ```toml
@@ -72,15 +75,10 @@ read as heavy (eagle 0.6 s a beat, vulture 0.7 s).
 fly = { claims = ["body", "wing_right", "wing_left"] }
 ```
 
-- A loop of whole beats; at 0 s every part in the pose `take_off` ends
-  in and `land` starts from (the spread pose), so they join.
 - Downstroke and upstroke as one sine on the wing's roll; the hand bends
-  on the upstroke only; the body rises with each downstroke (0.4 texel on
-  a 3-high bat body). Feet at the root get the body's rise too.
-- Erratic flight (bats): two body-roll waves of different period plus a
-  slow yaw, each minus its value at 0 so the clip starts in the spread pose.
+  on the upstroke only.
 
-A loop of whole beats, the body laid level from the perch angle:
+The body laid level from the perch angle:
 
 ```python
 stroke = lambda t: np.sin(angle(t) + 0.25 * np.sin(angle(t)))     # +1 bottom, -1 top, fastest going down
@@ -88,17 +86,14 @@ curve(anim, "wing_right", "rotation", x=lambda t: 8 * up(t), y=90, z=lambda t: -
 curve(anim, "wing_right", "position", x=lambda t: 0.4 * np.sin(angle(t)) ** 2)   # the shoulder gives
 ```
 
-- Frame 0 is exactly the pose `take_off` ends in and `land` starts from
-  (the parrot's `SPREAD`, the eagle's `GLIDE`): every formula is at its
-  rest value there, so no phase on the tail's or body's waves.
-- Legs at the root fly with the body: give them the body's rise.
+- Frame 0 is exactly the spread pose (the parrot's `SPREAD`, the eagle's
+  `GLIDE`): every formula is at its rest value there.
 - Claims: body and both wings (`[play]`).
 
 ## What went wrong before
 
-Nothing recorded yet.
-
-Nothing yet.
+- **The body lifted on each beat** (golden eagle, heron, parrot and others): the
+  whole bird bobbed. The way it flies is the game's now.
 
 - Gull: see the last line of Shape.
 

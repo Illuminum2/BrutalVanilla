@@ -27,6 +27,7 @@ swim = 10                       # behaviour.md: the charge, often quoted 10 m/s
 
 [profile.young]
 mass = 30                       # estimate: a pup of 1.5 m
+defence = ["claws"]             # its teeth: a capable predator on its own from birth (https://animaldiversity.org/accounts/Carcharodon_carcharias/)
 care = "none"                   # the pups are on their own from birth
 months = 150                    # estimate
 

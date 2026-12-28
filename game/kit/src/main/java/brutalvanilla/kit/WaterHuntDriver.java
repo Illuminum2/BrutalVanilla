@@ -26,6 +26,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -37,13 +40,15 @@ import org.jspecify.annotations.Nullable;
  * has no loop to hold. A hunt whose prey it takes by {@link HuntRoutine.How#STRIKE} (the pike's) lurks instead: it
  * glides to within its {@code strike_within}, holds the stalk's clip still and strikes once its way in is over and the
  * prey is that near, swallowing what it kills. A miss or the hold's end gives the hunt up. In water it keeps afloat at the surface as {@link SwimDriver} does, and one whose zones take in
- * {@code deep} goes down to prey and kill below it; out of it the ground move control walks it at its {@code landSpeed}.
+ * {@code deep} goes down to prey and kill below it, one that takes prey by {@link HuntRoutine.How#PURSUIT} (the seal, the
+ * otter) to its prey; out of it the ground move control walks it at its {@code landSpeed}.
  *
  * <p>It owns the animal only while {@link #active()}. The caller ticks it every tick in which nothing more urgent runs,
  * and calls {@link #stop} when a threat or another drive takes over. A hit ends a hunt or a meal by itself. The animal
  * needs an {@code ATTACK_DAMAGE} attribute, and its owner must pass the marks of its clips to {@link #mark}.
  *
- * <p>A kill it does not swallow leaves no entity: {@link #kill()} is the carcass, where the prey fell. It is saved with the animal ({@link #saved}). A
+ * <p>{@link #kill()} is its kill where that lies, and a {@link Carcass} what is seen of it ({@link Remains}), in its jaws while it
+ * rolls, carries or swallows it. The kill is saved with the animal ({@link #saved}). A
  * hunt its plan hunts together (the orca's) is a {@link GroupHunt}: a member joins the prey a mate in sight hunts, and
  * eats from the kill that mate makes. Deferred, as {@link HuntDriver}: signals but its chase's noise. shortcut: it swims
  * straight at its prey without a path (to its kill, and with it to a place, it finds its way round), and up or down at {@link SwimDriver}'s 2 blocks per second whatever its gait, so
@@ -82,18 +87,25 @@ public final class WaterHuntDriver {
 	private static final int AVOID = 30 * SECOND, SHAKEN = 3 * SECOND;
 	/** Straight walks to its kill on land, and ticks it swims for it, before it leaves it as out of reach. */
 	private static final int KILL_TRIES = 3, KILL_SWIM = 10 * SECOND;
-	/** Blocks around it a place for its kill is looked for, layers up and down, and ticks of its way there: as {@link HuntDriver}. */
-	private static final int PLACE_SEARCH = 16, LAYERS = 2, CARRY_TIME = 30 * SECOND;
+	/** Ticks of its way to the place for its kill: as {@link HuntDriver}. */
+	private static final int CARRY_TIME = 30 * SECOND;
 	/** Provisional: ticks it gets no further with its kill before it takes another place, none this near to the one it left. */
 	private static final int STUCK = 5 * SECOND, SAME_PLACE = 3;
 	/** Blocks from the place's centre that count as there. */
 	private static final double PLACED = 0.5;
-	/** The horizontal blocks to its kill at which it stops, as {@link SwimDriver}'s. */
+	/** The horizontal blocks to its kill at which a short one stops, as {@link SwimDriver}'s; a long one see {@link #ahead}. */
 	private static final double AT_KILL = 0.6;
+	/** Provisional: blocks per second a long one drifts back from a kill it floats over. */
+	private static final double BACKWARDS = 2;
 	/** Provisional: blocks its last blow throws its prey on, from as far as it strikes. */
 	private static final double THROWN = 0.75;
-	/** Blocks above its sunk kill to which a hunter of the surface goes down: near enough to eat, no deeper than it must. */
-	private static final double OVER_KILL = 1;
+	/** How near a block must be before its body to stop it. */
+	private static final double TOUCH = 0.05;
+	/**
+	 * Blocks above its sunk kill to which a hunter that does not go {@code deep} goes down: no deeper than it must, which
+	 * at {@link #AT_KILL} is just within {@link PredatorFeed#AT_FOOD}.
+	 */
+	private static final double OVER_KILL = 1.3;
 	/** Blocks to a turn of its way round at which it takes the next, ticks between two looks for one, and after a vain one. */
 	private static final double AT_TURN = 0.3;
 	private static final int LOOK_ROUND = SECOND, NO_WAY = 10 * SECOND;
@@ -101,7 +113,7 @@ public final class WaterHuntDriver {
 	private static final int SHORE = 6;
 	/** Blocks a chase is heard (style/signals.toml, noise). */
 	private static final double NOISE_RANGE = 8;
-	private static final String HIT = "hit";
+	private static final String HIT = "hit", SHALLOWS = "shallows";
 
 	private final Plan plan;
 	private final HuntRoutine routine;
@@ -120,10 +132,11 @@ public final class WaterHuntDriver {
 	/** Its way up a bank above the water, with its kill or to one. */
 	private final SwimDriver.Edge edge = new SwimDriver.Edge();
 	private int limit;
+	private final ShutOut shutOut = new ShutOut();
 	/** The tick it began to lurk beside its prey. */
 	private int lurkFrom;
 	private @Nullable Seen kill;
-	private @Nullable LivingEntity body;
+	private final Remains body;
 	private int killTries;
 	/** How far from its middle it still eats this kill where a shore or shelf keeps it from it: as far as its last blow throws it. */
 	private double shoreReach = PredatorFeed.AT_FOOD;
@@ -143,6 +156,8 @@ public final class WaterHuntDriver {
 	/** Whether it chose where to eat this kill, the place it carries it to, and the tick it sets it down at the latest. */
 	private boolean decided;
 	private @Nullable BlockPos destination;
+	/** Its search for that place, spread over ticks. */
+	private @Nullable PlaceSearch carries;
 	private int carryUntil;
 	/** Where it last got on with its kill, the ticks it has carried it since, and the places it could not get to with it. */
 	private Vec3 gotTo = Vec3.ZERO;
@@ -155,6 +170,20 @@ public final class WaterHuntDriver {
 	private boolean drawn;
 	private final Map<Integer, Integer> avoid = new HashMap<>();
 	private int nextLook;
+	/** Whether it takes what stands on the bank ({@link WaterEdge}), and the tick it was last in the water. */
+	private final boolean takesAtEdge;
+	private int wetAt = Integer.MIN_VALUE / 2;
+	/** Where it lies in wait for what stands on land, looked for again from this tick, and where it drags its kill to. */
+	private @Nullable Vec3 ambush;
+	/** Whom it lies in wait for: low in the water it need not see it over the bank all the time. */
+	private @Nullable LivingEntity lurksFor;
+	private int nextAmbush;
+	/** The age until which its jaws hold what it bit on the bank, and the water it pulls that to. */
+	private int heldUntil;
+	private @Nullable Vec3 pullTo;
+	private @Nullable Vec3 haulTo;
+	/** Whether it has set out with this kill once: what then drifts off again it eats where it is. */
+	private boolean hauled;
 	private String reason = "settling";
 
 	/** @param profiles what a diet asks of an animal; null for one that is nobody's prey */
@@ -169,17 +198,19 @@ public final class WaterHuntDriver {
 		this.plan = plan;
 		routine = plan.routine();
 		this.mob = mob;
+		takesAtEdge = plan.landSpeed() > 0 && routine.hunt().diet().stream()
+				.anyMatch(diet -> diet.how() == HuntRoutine.How.AMBUSH && diet.where().containsKey(SHALLOWS));
+		body = new Remains(mob);
 		this.profiles = profiles;
 		random = new Random(seed);
 		meal = new PredatorFeedDriver(new PredatorFeed(null, swallows() ? "" : routine.eatKill().name()),
 				behaviour -> eatLeft);
-		mob.showHunt(this::closesInOn, other -> false, other -> false, other -> false);
-	}
-
-	/** Whether it swims at its prey and could take this animal too, which then sees it from near; lurking still it is not seen. */
-	private boolean closesInOn(LivingEntity other) {
-		Prey seen = phase == Phase.STALK || phase == Phase.CHASE ? sense(other) : null;
-		return seen != null && routine.refuses(seen) == null;
+		// Calm, it is not wary of at all: one that lies in wait is not to be noticed. Nor is a lurker's strike a charge,
+		// or it would lose its surprise; nor is a burst, until it breaks out of the water, to what does not look its way.
+		mob.showHunt(other -> phase == Phase.STALK && takes(other), other -> !routine.waits()
+				&& !(bursts() && mob.isInWater() && !sees(other, mob)) && (phase == Phase.POUNCE || phase == Phase.CHASE || phase == Phase.FINISH) && takes(other),
+				other -> false, other -> takes(other) || mob.isInWater() && takesOnceAtEdge(other),
+				routine.takesIn());
 	}
 
 	/** Whether it hunts, or is at its kill: then it owns the animal's moves and actions. */
@@ -274,6 +305,13 @@ public final class WaterHuntDriver {
 			// Broken off on the way, its kill lies where it dropped it, still its own.
 			setDown("dropped its kill: " + why);
 		}
+		if (haulTo != null) {
+			haulTo = null;
+			body.letGo();
+		}
+		if (rolling) {
+			body.letGo();
+		}
 		boolean acted = playing || rolling || meal.phase() == PredatorFeedDriver.Phase.EATING;
 		phase = null;
 		prey = null;
@@ -317,10 +355,49 @@ public final class WaterHuntDriver {
 	public void mark(String mark) {
 		LivingEntity target = prey;
 		if (mark.equals(HIT) && phase == Phase.FINISH && target != null && target.isAlive()
-				&& mob.distanceTo(target) <= reach(target) + 1 && mob.hasLineOfSight(target)) {
-			mob.doHurtTarget((ServerLevel) mob.level(), target);
+				&& mob.distanceTo(target) <= mob.reach(target) + 1 && mob.hasLineOfSight(target)) {
+			shutOut.strikes(target);
+			boolean hurt = mob.doHurtTarget((ServerLevel) mob.level(), target);
 			killed = !target.isAlive();
+			if (killed) {
+				Carcass.of(target);
+			} else if (hurt) {
+				seize(target);
+			}
 		}
+	}
+
+	/**
+	 * Its jaws close on prey on the bank that is not too heavy to hold; each bite after that holds it anew. A player it
+	 * only bites: the server cannot pull one.
+	 */
+	private void seize(LivingEntity target) {
+		if (heldUntil == 0) {
+			Prey seen = bursts() && !(target instanceof Player) ? sense(target) : null;
+			if (seen == null || seen.profile().mass() > HuntDriver.HOLDS * routine.hunt().mass()) {
+				return;
+			}
+			pullTo = WaterEdge.nearest(mob, target.blockPosition(), routine.takesIn());
+		}
+		heldUntil = mob.tickCount + HuntDriver.HOLD;
+	}
+
+	/** Whether it still has it in its jaws: knocked or carried off, it is out of them for good. */
+	private boolean holds(LivingEntity target) {
+		if (mob.tickCount >= heldUntil || mob.distanceTo(target) > mob.reach(target) + 1) {
+			heldUntil = 0;
+		}
+		return heldUntil > 0 && target.isAlive();
+	}
+
+	/** One tick backwards into the water with the prey in its jaws. */
+	private void pull(LivingEntity target) {
+		mob.stopMove();
+		Vec3 flat = pullTo == null ? Vec3.ZERO : pullTo.subtract(mob.position()).multiply(1, 0, 1);
+		Vec3 step = flat.normalize().scale(Math.min(flat.length(), WaterEdge.DRAGS / SECOND));
+		mob.setDeltaMovement(step.x, mob.getDeltaMovement().y, step.z);
+		target.move(MoverType.SELF, step);
+		target.makeStuckInBlock(Blocks.COBWEB.defaultBlockState(), HuntDriver.DRAG);
 	}
 
 	/** One tick at this hunger (0 to 1); returns the hunger to keep, which falls while it eats its kill. */
@@ -328,6 +405,9 @@ public final class WaterHuntDriver {
 		if (active() && mob.getLastHurtByMob() != null && mob.getLastHurtByMobTimestamp() >= mob.tickCount - 1) {
 			stop("hit by " + name(mob.getLastHurtByMob()));
 			nextLook = mob.tickCount + SHAKEN;
+		}
+		if (left != null) {
+			left = body.lying(left, false, this::zoneOf);
 		}
 		if (!active() && mob.tickCount < nextLook) {
 			return hunger;
@@ -386,6 +466,7 @@ public final class WaterHuntDriver {
 		last = mob.position();
 		began = mob.tickCount;
 		limit = hunt.time().sample(random);
+		shutOut.reset();
 		halt();
 	}
 
@@ -414,7 +495,7 @@ public final class WaterHuntDriver {
 				.min(Comparator.comparingDouble(this::distance)).ifPresent(k -> {
 					kill = new Seen(k.id(), k.x(), k.y(), k.z(), k.zone(), true, true);
 					drawn = true;
-					body = null;
+					body.drawnTo(k.id());
 					killTries = 0;
 					shoreReach = PredatorFeed.AT_FOOD;
 					eatLeft = routine.eatKill().hold().sample(random);
@@ -525,11 +606,18 @@ public final class WaterHuntDriver {
 			lurk(target, seen);
 			return;
 		}
+		boolean holds = holds(target);
+		if (holds) {
+			// What it has in its jaws it does not let go because its hunt has taken long.
+			began++;
+		}
 		// A lurker strikes from its strike_within, which is further than its side.
-		double strikes = routine.waits() ? hunt.stalk().strikeWithin() : reach(target);
+		// The burst at prey on the bank is its strike: the jaws shut as it arrives, not some time after it.
+		double strikes = routine.waits() ? hunt.stalk().strikeWithin() : bursts() ? WaterEdge.LUNGE : mob.reach(target);
 		boolean inReach = mob.distanceTo(target) <= strikes && mob.hasLineOfSight(target);
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, false,
-				seen == null ? null : routine.refuses(seen), mob.distanceTo(target), inReach, playing, chased,
+				shutOut.refuses() != null ? shutOut.refuses() : seen == null ? null : routine.refuses(seen),
+				mob.distanceTo(target), inReach, playing, chased,
 				mob.tickCount - began, limit));
 		// It does not swim after what its strike missed.
 		if (routine.waits() && next.phase() == Phase.CHASE) {
@@ -541,7 +629,7 @@ public final class WaterHuntDriver {
 		phase = next.phase();
 		switch (phase) {
 			case STALK, CHASE -> {
-				go(target.position(), hunt.chase().gait().speed(), reach(target) - 0.5);
+				go(target.position(), hunt.chase().gait().speed(), mob.reach(target) - 0.5);
 				if (routine.noisy() && mob.thinks()) {
 					near(NOISE_RANGE).forEach(o -> {
 						if (o instanceof AnimatedMob other) {
@@ -566,41 +654,50 @@ public final class WaterHuntDriver {
 				if (!playing) {
 					strike(target, hunt.finish());
 				}
-				if (hunt.finishOnTheRun() && !inReach) {
-					go(target.position(), hunt.chase().gait().speed(), reach(target) - 0.5);
+				if (hunt.finishOnTheRun() && !inReach || bursts() && mob.distanceTo(target) > mob.reach(target)) {
+					go(target.position(), hunt.chase().gait().speed(), mob.reach(target) - 0.5);
 				} else {
 					go(target.position(), 0, 0);
 				}
 			}
 			case KILLED -> {
 				endHunt();
-				body = target;
-				if (!swallows()) {
-					newKill(target, false);
+				Entity lies = body.take(target);
+				if (swallows()) {
+					body.hold();
+					body.eatenUp();
+				} else {
+					newKill(lies == null ? target : lies, false);
 				}
 			}
 			case GIVEN_UP -> {
-				if (hunt.group() && !target.isAlive() && !target.isRemoved()) {
+				Entity lies = hunt.group() && !target.isAlive() ? body.take(target) : null;
+				if (lies != null) {
 					// A mate made the kill: one kill, and the group eats from it. Only that mate rolls or carries it.
 					endHunt();
-					body = target;
-					newKill(target, true);
+					newKill(lies, true);
 				} else {
 					giveUp(target);
 				}
 			}
 		}
+		if (holds && (phase == Phase.CHASE || phase == Phase.FINISH)) {
+			pull(target);
+		}
 	}
 
 	/** A kill just made; one of a mate's it eats where it lies. */
-	private void newKill(LivingEntity dead, boolean mates) {
+	private void newKill(Entity dead, boolean mates) {
 		kill = at(dead);
+		haulTo = null;
+		hauled = false;
 		killTries = 0;
-		shoreReach = Math.max(PredatorFeed.AT_FOOD, reach(dead) + THROWN);
+		shoreReach = Math.max(PredatorFeed.AT_FOOD, mob.reach(dead) + THROWN);
 		eatLeft = routine.eatKill().hold().sample(random);
 		rolled = mates;
 		rolling = false;
 		decided = mates;
+		carries = null;
 		meals = 0;
 		left = null;
 	}
@@ -612,6 +709,7 @@ public final class WaterHuntDriver {
 
 	private void endHunt() {
 		phase = null;
+		heldUntil = 0;
 		prey = null;
 		mob.setTarget(null);
 		playing = false;
@@ -643,11 +741,24 @@ public final class WaterHuntDriver {
 		}
 	}
 
+	/** Whether what it hunts stands on the bank, to be taken by a burst over the edge. */
+	private boolean bursts() {
+		return takesAtEdge && prey != null && !prey.isInWater();
+	}
+
+	/** Whether that one has its head up and this one in its field of view: it sees the burst in the water already. */
+	private static boolean sees(LivingEntity other, AnimatedMob mob) {
+		return other instanceof AnimatedMob animal && animal.headTowards(mob, HuntDriver.SEES);
+	}
+
 	private boolean swallows() {
 		return routine.eatKill() == null;
 	}
 
 	private void strike(LivingEntity target, String clip) {
+		if (bursts() && mob.isInWater() && target instanceof AnimatedMob animal) {
+			animal.rushedFromWater(mob);
+		}
 		face(target.position());
 		mob.play(clip);
 		playing = true;
@@ -655,7 +766,44 @@ public final class WaterHuntDriver {
 
 	private @Nullable Prey sense(LivingEntity other) {
 		Profile profile = profiles.apply(other);
-		return profile == null ? null : new Prey(other.getId(), profile, zoneOf(other), mob.distanceTo(other));
+		if (profile == null) {
+			return null;
+		}
+		String zone = zoneOf(other);
+		double distance = mob.distanceTo(other);
+		if (takesAtEdge && zone.equals(GroundSite.GROUND) && (phase != null || distance <= WaterEdge.LUNGE) && WaterEdge.at(other)) {
+			zone = SHALLOWS;
+		}
+		return new Prey(other.getId(), profile, zone, distance);
+	}
+
+	/**
+	 * Where it lies in wait while it is hungry: the water nearest to the nearest animal in sight on land that it would take
+	 * at the edge; null with none.
+	 */
+	@Nullable Vec3 ambush(double hunger, Set<String> zones) {
+		if (!takesAtEdge || active() || hunger <= routine.hunt().hungerAbove()) {
+			return null;
+		}
+		if (mob.tickCount >= nextAmbush) {
+			nextAmbush = mob.tickCount + 3 * SECOND;
+			lurksFor = near(WaterEdge.NOTICES).stream().filter(this::wouldTakeAtEdge)
+					.min(Comparator.comparingDouble(mob::distanceTo)).orElse(null);
+			ambush = lurksFor == null ? null : WaterEdge.nearest(mob, lurksFor.blockPosition(), zones);
+		}
+		return ambush;
+	}
+
+	private boolean wouldTakeAtEdge(LivingEntity other) {
+		return mob.canAttack(other) && !avoid.containsKey(other.getId()) && takesOnceAtEdge(other)
+				&& (other == lurksFor || mob.hasLineOfSight(other));
+	}
+
+	/** Whether this animal on land is prey to it as soon as it comes to the edge. */
+	private boolean takesOnceAtEdge(LivingEntity other) {
+		Profile profile = takesAtEdge ? profiles.apply(other) : null;
+		return profile != null && zoneOf(other).equals(GroundSite.GROUND) && !GroundRoutine.aerial(other)
+				&& routine.refuses(new Prey(other.getId(), profile, SHALLOWS, mob.distanceTo(other))) == null;
 	}
 
 	/**
@@ -690,27 +838,42 @@ public final class WaterHuntDriver {
 
 	// --- Its kill --------------------------------------------------------------------------------------------
 
+	/** Whether it has its kill at its mouth: a long animal in water stops before it, not over it. */
+	private boolean atKill(Vec3 kill) {
+		return mob.position().distanceTo(kill) <= PredatorFeed.AT_FOOD || mob.isInWater()
+				&& kill.subtract(mob.position()).horizontalDistance() <= ahead() && Math.abs(kill.y - mob.getY()) <= PredatorFeed.AT_FOOD;
+	}
+
+	/** Whether it floats so far over its kill, as after a bite that travels, that its mouth is past it, with room behind it. */
+	private boolean overKill(Vec3 kill) {
+		return mob.isInWater() && kill.subtract(mob.position()).horizontalDistance() < ahead() - PLACED
+				&& mob.level().noCollision(mob, mob.getBoundingBox()
+						.move(Vec3.directionFromRotation(0, mob.getYRot()).scale(-BACKWARDS / SECOND)));
+	}
+
+	/** Blocks from its middle to its mouth. */
+	private double ahead() {
+		return mob.bodyLength() / 2;
+	}
+
 	private double eat(Seen at, double hunger) {
 		// Also just before its first bite, which may come between two thinks: else it eats beside the one it drives off.
 		if (drawn && (mob.thinks()
-				|| meal.phase() != PredatorFeedDriver.Phase.EATING && distance(at) <= PredatorFeed.AT_FOOD)) {
+				|| meal.phase() != PredatorFeedDriver.Phase.EATING && atKill(new Vec3(at.x(), at.y(), at.z())))) {
 			if (!open(at.id(), true)) {
 				leaveKill("the kill that drew it is gone or a heavier one's");
 				return hunger;
 			}
 			take(at);
 		}
-		if (body != null) {
-			if (body.isRemoved()) {
-				body = null;
-			} else {
-				at = kill = at(body);
-			}
-		}
 		boolean eating = meal.phase() == PredatorFeedDriver.Phase.EATING;
 		boolean bites = Float.isNaN(mob.rig().clip(routine.eatKill().clip()).loopStart());
 		boolean free = mob.action() == null && !mob.hasWaiting();
-		rolling &= !free;
+		if (rolling && free) {
+			rolling = false;
+			body.letGo();
+		}
+		at = kill = body.lying(at, eating, this::zoneOf);
 		Vec3 to = new Vec3(at.x(), at.y(), at.z());
 		// Down and up again at SwimDriver's speed would take all its breath: it would swim for this kill forever.
 		double depth = SwimDriver.surface(mob.level(), to) - to.y;
@@ -731,11 +894,15 @@ public final class WaterHuntDriver {
 			carryOn();
 			return hunger;
 		}
+		if (haulTo != null) {
+			haul(haulTo);
+			return hunger;
+		}
 		// At it within the feed's reach: a kill on a shelf or a bank may lie where its body cannot float.
 		// A bite's travel may carry it past its kill: it swims back between two bites, the meal under way.
 		// Its last blow may throw its prey ashore or into the shallows: one that never walks eats it from where it is stopped.
-		boolean stopped = plan.landSpeed() <= 0 && mob.isInWater() && mob.horizontalCollision;
-		if ((!eating || bites && free) && to.distanceTo(mob.position()) > (stopped ? shoreReach : PredatorFeed.AT_FOOD)) {
+		boolean stopped = plan.landSpeed() <= 0 && mob.isInWater() && mob.horizontalCollision && blocked(to);
+		if ((!eating || bites && free) && (stopped ? to.distanceTo(mob.position()) > shoreReach : !atKill(to))) {
 			if (to.distanceTo(mob.position()) > (drawn ? 2 * plan.comes().signal().range() : routine.hunt().within())) {
 				leaveKill("left its kill");
 				return hunger;
@@ -749,7 +916,7 @@ public final class WaterHuntDriver {
 				}
 				float speed = routine.hunt().chase().gait().speed();
 				Vec3 next = round(to, speed);
-				go(next, speed, way.isEmpty() ? AT_KILL : 0);
+				go(next, speed, way.isEmpty() ? Math.max(AT_KILL, ahead() - PLACED) : 0);
 			} else if (plan.landSpeed() > 0 && edge.over(mob, to, routine.hunt().chase().gait().speed())) {
 				return hunger;
 			} else if (plan.landSpeed() > 0 && !mob.onGround()) {
@@ -764,6 +931,13 @@ public final class WaterHuntDriver {
 			}
 			return hunger;
 		}
+		if ((!eating || bites && free) && overKill(to)) {
+			reason = "backs off its kill";
+			face(to);
+			Vec3 back = Vec3.directionFromRotation(0, mob.getYRot()).scale(-BACKWARDS / SECOND);
+			mob.setDeltaMovement(back.x, mob.getDeltaMovement().y, back.z);
+			return hunger;
+		}
 		swimFrom = -1;
 		go(to, 0, 0);
 		Roll roll = plan.roll();
@@ -773,28 +947,48 @@ public final class WaterHuntDriver {
 			halt();
 			face(to);
 			mob.play(roll.clip());
+			body.hold();
 			reason = "rolls its kill";
 			return hunger;
 		}
-		if (!eating && !decided) {
-			decided = true;
-			inVain.clear();
+		if (!eating && roll != null && !rolled && plan.landSpeed() > 0) {
+			// It rolls its kill only in the water, so it takes it there first.
+			haulTo = hauled ? null : WaterEdge.nearest(mob, mob.blockPosition(), roll.zones());
+			hauled = true;
+			rolled = haulTo == null;
 			gotNowhere = 0;
-			destination = carryTo();
+			return hunger;
+		}
+		if (!eating && !decided) {
+			if (carries == null || !carries.isFrom(mob.blockPosition(), PlaceSearches.MOVED)) {
+				inVain.clear();
+				carries = placeSearch();
+			}
+			if (carries != null) {
+				carries.goOn();
+				if (!carries.done()) {
+					reason = "looks for its " + routine.carry().to().place() + " with its kill";
+					return hunger;
+				}
+			}
+			decided = true;
+			gotNowhere = 0;
+			destination = carries == null ? null : carries.best();
+			carries = null;
 			if (destination != null) {
-				body = null;
 				pickUp();
 				carryUntil = mob.tickCount + CARRY_TIME;
 				return hunger;
 			}
 		}
 		// In bites it is at its kill until the next one.
-		Vec3 from = bites && eating || stopped ? to : mob.position();
+		Vec3 from = bites && eating || stopped || atKill(to) ? to : mob.position();
 		var step = meal.tick(from.x, from.y, from.z, hunger, List.of(at));
 		reason = step.reason();
 		switch (step.phase()) {
 			case EATING -> {
 				eatLeft = Math.max(1, eatLeft - 1);
+				body.eat(meals, routine.returns(), eatLeft);
 				if (!eating) {
 					halt();
 					killTries = 0;
@@ -813,9 +1007,12 @@ public final class WaterHuntDriver {
 				mob.release();
 			}
 			case IDLE -> {
-				if (!drawn && step.behaviour() != null && ++meals <= routine.returns()) {
-					// A finished meal: the kill stays where it lies for the next.
+				boolean finished = !drawn && step.behaviour() != null;
+				if (finished && ++meals <= routine.returns()) {
+					// The kill stays where it lies for the next meal.
 					left = at;
+				} else if (finished) {
+					body.eatenUp();
 				}
 				leaveKill(step.reason());
 			}
@@ -823,14 +1020,13 @@ public final class WaterHuntDriver {
 		return step.hunger();
 	}
 
-	/** The marked place it carries its kill to; null when it eats where it killed. */
-	private @Nullable BlockPos carryTo() {
+	/** Its search for the marked place it carries its kill to; null when it eats where it killed. */
+	private @Nullable PlaceSearch placeSearch() {
 		Carry carry = routine.carry();
 		if (carry == null || KillCarry.refuses(carry, site.place(mob.level(), mob.blockPosition()), Double.POSITIVE_INFINITY) != null) {
 			return null;
 		}
-		return KillCarry.nearest(mob.blockPosition(), (int) Math.min(routine.hunt().within(), PLACE_SEARCH), LAYERS,
-				pos -> carry.to().passes(site.place(mob.level(), pos))
+		return KillCarry.search(mob.blockPosition(), routine.hunt().within(), pos -> carry.to().passes(site.place(mob.level(), pos))
 						&& inVain.stream().noneMatch(place -> place.closerThan(pos, SAME_PLACE)));
 	}
 
@@ -845,10 +1041,18 @@ public final class WaterHuntDriver {
 			gotTo = mob.position();
 			gotNowhere = 0;
 		}
-		if (gotNowhere > STUCK) {
-			gotNowhere = 0;
+		if (gotNowhere > STUCK && carries == null) {
 			inVain.add(destination);
-			destination = carryTo();
+			carries = placeSearch();
+		}
+		if (carries != null) {
+			// It keeps on as it was until it knows of another.
+			carries.goOn();
+		}
+		if (carries == null ? gotNowhere > STUCK : carries.done()) {
+			gotNowhere = 0;
+			destination = carries == null ? null : carries.best();
+			carries = null;
 			if (destination == null) {
 				setDown("could not reach its " + routine.carry().to().place() + ", set its kill down");
 				return;
@@ -871,6 +1075,32 @@ public final class WaterHuntDriver {
 				walk(goal, plan.landSpeed() > 0 ? plan.landSpeed() : speed);
 			}
 		}
+	}
+
+	/** One tick backwards with its kill to the water it rolls it in; stuck on the way it eats it where it is. */
+	private void haul(Vec3 to) {
+		gotNowhere++;
+		if (gotTo.subtract(mob.position()).horizontalDistance() > 0.5) {
+			gotTo = mob.position();
+			gotNowhere = 0;
+		}
+		mob.stopMove();
+		pickUp();
+		Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
+		double length = flat.length();
+		boolean in = length <= PLACED && plan.roll().zones().contains(zone());
+		if (in || gotNowhere > STUCK) {
+			reason = in ? "has its kill in the water" : "could not drag its kill into the water";
+			rolled = !in;
+			haulTo = null;
+			body.letGo();
+			halt();
+			return;
+		}
+		reason = "drags its kill into the water";
+		Vec3 step = flat.normalize().scale(Math.min(length, WaterEdge.DRAGS / SECOND));
+		mob.setDeltaMovement(step.x, mob.isInWater()
+				? Mth.clamp((SwimDriver.floatY(mob, plan.gills()) - mob.getY()) * 0.2, -0.1, 0.1) : mob.getDeltaMovement().y, step.z);
 	}
 
 	/** On land to its kill: straight over safe ground, else by a path round; false with neither. */
@@ -908,14 +1138,16 @@ public final class WaterHuntDriver {
 	/** Its kill is where it is. */
 	private void pickUp() {
 		kill = new Seen(kill.id(), mob.getX(), mob.getY(), mob.getZ(), zone(), true, true);
-		mob.carry(carrying());
+		body.hold();
 	}
 
 	private void setDown(String why) {
 		reason = why;
 		destination = null;
+		carries = null;
 		halt();
 		pickUp();
+		body.letGo();
 	}
 
 	private void leaveKill(String why) {
@@ -924,11 +1156,15 @@ public final class WaterHuntDriver {
 			avoid.put(kill.id(), mob.tickCount + AVOID);
 		}
 		destination = null;
-		mob.carry(false);
+		haulTo = null;
 		reason = why;
 		swimFrom = -1;
 		kill = null;
-		body = null;
+		if (left == null) {
+			body.forget();
+		} else {
+			body.letGo();
+		}
 		rolling = false;
 		meal.stop();
 		halt();
@@ -955,15 +1191,14 @@ public final class WaterHuntDriver {
 			nextWay = 0;
 		}
 		if (way.isEmpty() && mob.horizontalCollision && mob.tickCount >= nextWay) {
-			boolean dives = plan.gills() || routine.hunt().zones().contains("deep");
+			boolean dives = dives();
 			BlockPos goal = BlockPos.containing(to);
 			if (!water(goal)) {
 				goal = KillCarry.nearest(BlockPos.containing(to.x, mob.getY(), to.z), SHORE, 0, this::water);
 			}
 			if (goal != null) {
 				way.addAll(WaterWay.find(mob, goal.equals(BlockPos.containing(to)) ? to : Vec3.atBottomCenterOf(goal), dives,
-						dives ? SwimDriver.IN_BLOCK : mob.getY() - mob.getBlockY(),
-						dives ? SwimDriver.draught(mob, plan.gills()) : 0));
+						SwimDriver.draught(mob, plan.gills())));
 			}
 			nextWay = mob.tickCount + (way.isEmpty() ? NO_WAY : LOOK_ROUND);
 			double length = 0;
@@ -983,16 +1218,46 @@ public final class WaterHuntDriver {
 		return way.isEmpty() ? to : way.peek();
 	}
 
+	/** Whether what it touches stands in its way to {@code to}, not beside it like a wall it swims along. */
+	private boolean blocked(Vec3 to) {
+		double x = to.x - mob.getX(), z = to.z - mob.getZ();
+		boolean alongX = Math.abs(x) > Math.abs(z);
+		return !mob.level().noCollision(mob, mob.getBoundingBox().move(
+				alongX ? Math.copySign(TOUCH, x) : 0, 0, alongX ? 0 : Math.copySign(TOUCH, z)));
+	}
+
 	private boolean water(BlockPos pos) {
 		return mob.level().getFluidState(pos).is(FluidTags.WATER);
 	}
 
 	/**
+	 * Whether it goes all the way down to what it is after: a fish and one of the {@code deep} always, one that pursues its
+	 * prey while it hunts. One that ambushes it stays at the surface.
+	 */
+	private boolean dives() {
+		return plan.gills() || routine.hunt().zones().contains("deep")
+				|| phase != null && routine.hunt().diet().stream().anyMatch(diet -> diet.how() == HuntRoutine.How.PURSUIT);
+	}
+
+	/**
 	 * One tick of its body in water: towards a point at this many blocks per second until it is within {@code stopAt}
-	 * blocks across, afloat at the surface or down at a point below that where it goes {@code deep} or has gills, with none to
-	 * stay where it is. Out of water it walks there on its own.
+	 * blocks across, afloat at the surface or down at a point below that where it goes {@code deep}, has gills or pursues its
+	 * prey, with none to stay where it is. Out of water it walks there on its own.
 	 */
 	private void go(@Nullable Vec3 to, float blocksPerSecond, double stopAt) {
+		boolean lunges = bursts() && (phase == Phase.CHASE || phase == Phase.FINISH);
+		if (lunges && to != null && !mob.isInWater() && mob.tickCount - wetAt <= WaterEdge.CARRIES) {
+			// Its burst carries it over the edge.
+			mob.stopMove();
+			face(to);
+			if (blocksPerSecond <= 0 || !edge.over(mob, to, blocksPerSecond)) {
+				Vec3 flat = new Vec3(to.x - mob.getX(), 0, to.z - mob.getZ());
+				double length = flat.length();
+				Vec3 on = length <= stopAt ? Vec3.ZERO : flat.scale(Math.min(length - stopAt, blocksPerSecond / SECOND) / length);
+				mob.setDeltaMovement(on.x, mob.getDeltaMovement().y, on.z);
+			}
+			return;
+		}
 		if (!mob.isInWater()) {
 			if (to != null && blocksPerSecond > 0 && mob.thinks()) {
 				mob.move(to, plan.landSpeed() > 0 ? plan.landSpeed() : blocksPerSecond);
@@ -1000,6 +1265,7 @@ public final class WaterHuntDriver {
 			return;
 		}
 		edge.wet(mob);
+		wetAt = mob.tickCount;
 		mob.stopMove();
 		mob.getNavigation().stop();
 		Vec3 velocity = Vec3.ZERO;
@@ -1014,7 +1280,7 @@ public final class WaterHuntDriver {
 		}
 		boolean toKill = kill != null && phase == null && !carrying();
 		double floatY = SwimDriver.floatY(mob, plan.gills());
-		if (to != null && (plan.gills() || routine.hunt().zones().contains("deep"))) {
+		if (to != null && dives()) {
 			floatY = Math.min(floatY, to.y);
 		} else if (to != null && toKill) {
 			floatY = Math.min(floatY, to.y + OVER_KILL);
@@ -1023,7 +1289,7 @@ public final class WaterHuntDriver {
 		}
 		// Up the shore with its kill, or to one that lies there.
 		boolean ashore = carrying() || toKill && plan.landSpeed() > 0 && !water(BlockPos.containing(kill.x(), kill.y(), kill.z()));
-		double up = ashore && way.isEmpty() && mob.horizontalCollision ? SwimDriver.CLIMB_OUT
+		double up = (ashore || lunges) && way.isEmpty() && mob.horizontalCollision ? SwimDriver.CLIMB_OUT
 				: Mth.clamp((floatY - mob.getY()) * 0.2, -0.1, 0.1);
 		mob.setDeltaMovement(velocity.x, up, velocity.z);
 	}
@@ -1036,11 +1302,6 @@ public final class WaterHuntDriver {
 			Vec3 now = mob.getDeltaMovement();
 			mob.setDeltaMovement(0, now.y, 0);
 		}
-	}
-
-	/** Centre to centre, where a strike meets the other's side, as {@link HuntDriver}'s. */
-	private double reach(Entity target) {
-		return (mob.getBbWidth() + target.getBbWidth()) / 2 + 1.0;
 	}
 
 	private void face(Vec3 to) {

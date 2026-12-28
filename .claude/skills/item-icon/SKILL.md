@@ -14,7 +14,10 @@ member of the family. Its result is `items/<id>/icon.py`, the card's
 ## Read first
 
 - `items/<id>/concept.md` and the card.
-- [Icons](../../../docs/items/icons.md): the `Sprite` library.
+- [The `icon.py` reference](../../../docs/reference/item/icon-py.md): the
+  `Sprite` calls, legend and overlays, with an example.
+- For a cut of meat: [meat](../../../docs/items/meat.md) and
+  [its ramps](../../../docs/items/meat-ramps.md).
 - The [style guide](../../../style/style-guide.md), section Textures,
   and [the palettes](../../../style/palettes/README.md).
 
@@ -35,7 +38,7 @@ four roles is usual.
   flesh) is named once in the one value and taken with `"@<name>"` in
   the other: `bison = { flesh = "meat_bison_raw", cooked =
   "meat_bison_cooked" }`, `cooked = { flesh = "@cooked" }`
-  ([families along axes](../../../docs/items/layout.md#families-along-axes)).
+  ([families along axes](../../../docs/reference/item/item-toml.md#families-along-axes)).
   Ramps of one role should have the same number of
   shades; where they do not, a step lands at the same place between
   darkest and lightest
@@ -59,7 +62,7 @@ from character to `(role, step)`.
   a darker rim like its vanilla neighbours, and draw what they answer.
 - What only the members with one axis value have (grill lines on the
   cooked, a zebra's stripes) is an overlay named after that value, not
-  a folder of its own ([overlays](../../../docs/items/icons.md#overlays)).
+  a folder of its own ([overlays](../../../docs/reference/item/icon-py.md#overlays)).
 - Never copy or trace a vanilla sprite; draw the item's own shape.
 
 ## 3. Build and check

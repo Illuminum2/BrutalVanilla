@@ -271,7 +271,11 @@
         "tail"
       ],
       "claims": [],
-      "with": []
+      "with": [],
+      "marks": {
+        "leave": 0.4,
+        "touch": 1.0
+      }
     }
   }
 }

@@ -12,14 +12,24 @@ import org.jspecify.annotations.Nullable;
  *
  * @param place the plan's {@code at}, null when it may rest anywhere
  * @param zone  the zone {@code style/places.toml} gives that place, null with no place
+ * @param groundWillDo whether it rests on the ground where it is once it got to no such place ({@code or_ground})
  */
-public record GroundRestPlace(@Nullable String place, @Nullable String zone) {
+public record GroundRestPlace(@Nullable String place, @Nullable String zone, boolean groundWillDo) {
 	public static final GroundRestPlace ANYWHERE = new GroundRestPlace(null, null);
+
+	public GroundRestPlace(@Nullable String place, @Nullable String zone) {
+		this(place, zone, false);
+	}
 
 	public GroundRestPlace {
 		if ((place == null) != (zone == null)) {
 			throw new IllegalArgumentException("a rest place needs its zone, and only a place has one: " + place);
 		}
+	}
+
+	/** The same place, for one that also rests on the ground when it gets to none. */
+	public GroundRestPlace orGround() {
+		return new GroundRestPlace(place, zone, true);
 	}
 
 	/**

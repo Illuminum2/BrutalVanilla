@@ -31,12 +31,19 @@ final class WaterWay {
 	 * The turning points from the mob to {@code to}, without its start and {@code to} itself; empty when none is found
 	 * or needed.
 	 *
-	 * @param above blocks from a block's floor to the feet of an animal that swims in it
-	 * @param draught blocks its feet stay below the surface at least: over a shelf with less water it does not get
+	 * @param dives whether it swims below the surface too; else it floats, and stands where the water is too thin for that
+	 * @param draught blocks its feet are below the surface where it swims highest: a diver does not get over a shelf with
+	 *     less water
 	 */
-	static List<Vec3> find(AnimatedMob mob, Vec3 to, boolean dives, double above, double draught) {
-		BlockPos start = mob.blockPosition();
-		BlockPos goal = dives ? BlockPos.containing(to) : BlockPos.containing(to.x, mob.getY(), to.z);
+	static List<Vec3> find(AnimatedMob mob, Vec3 to, boolean dives, double draught) {
+		int top = (int) SwimDriver.surface(mob.level(), mob.position()) - 1;
+		BlockPos start = dives ? mob.blockPosition() : mob.blockPosition().atY(top);
+		BlockPos goal = dives ? BlockPos.containing(to) : BlockPos.containing(to.x, top, to.z);
+		// From a block's floor to its feet.
+		double above = dives ? SwimDriver.IN_BLOCK : Math.max(0, 1 - draught);
+		if (!dives) {
+			draught = 0;
+		}
 		if (goal.equals(start)) {
 			return List.of();
 		}

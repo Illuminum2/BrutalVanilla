@@ -58,7 +58,7 @@ public final class AnimRig {
 				}
 				case GESTURE -> gestureList.add(c);
 				case AMBIENT -> ambientList.add(c);
-				case ACTION -> {
+				case ACTION, TRIM -> {
 				}
 			}
 		}
@@ -118,6 +118,12 @@ public final class AnimRig {
 	/** Index of a part, -1 if no clip names it. */
 	public int part(String name) {
 		return parts.indexOf(name);
+	}
+
+	/** Whether the part at this index is one of a pair, as a leg, foot or fin is and a body or tail is not. */
+	boolean paired(int part) {
+		String name = parts.get(part);
+		return name.endsWith("_left") || name.endsWith("_right");
 	}
 
 	/**

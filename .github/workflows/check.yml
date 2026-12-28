@@ -198,13 +198,10 @@ jobs:
           FILTER: ${{ inputs.filter }}
           REPEAT: ${{ inputs.repeat }}
         run: |
-          passed=0
-          for ((i = 1; i <= REPEAT; i++)); do
-            if ./gradlew :lab:runGameTest -PgtFilter="$FILTER" 2>&1 | tee run.log; then passed=$((passed + 1)); fi
-            grep -E 'brutalvanilla-lab-test:.*: |No GameTest matches' run.log | sed "s/^/run $i: /" >> "$GITHUB_STEP_SUMMARY" || true
-          done
-          echo "$passed of $REPEAT runs passed" | tee -a "$GITHUB_STEP_SUMMARY"
-          [ "$REPEAT" -ge 1 ] && [ "$passed" -eq "$REPEAT" ]
+          status=0
+          ./gradlew :lab:runGameTest -PgtFilter="$FILTER" -PgtRepeat="$REPEAT" 2>&1 | tee run.log || status=$?
+          grep -E 'GAME TESTS COMPLETE|required tests|   - brutalvanilla-lab-test:.*: |No GameTest matches' run.log | sed 's/^.*(Minecraft) //' >> "$GITHUB_STEP_SUMMARY" || true
+          exit $status
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

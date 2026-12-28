@@ -60,7 +60,9 @@ SNAP = Pose(body=pos(0, -0.6, -4), head=rot(3), front_leg_right=pos(0, 0.6, 0), 
 STEP_BACK = Pose(body=pos(0, 0, -1.8), front_leg_right=rot(6) + pos(0, 1.2, 0), front_leg_left=rot(-4) + pos(0, 1.2, 0))
 HISS = Pose(body=rot(5, about=HIPS), head=rot(16), jaw=rot(-30), tail=rot(-4, 5), tail_mid=rot(0, 8), tail_tip=rot(0, 10))
 # Flat on the bank: the belly down, the legs spread, the jaws a little open (the lower one on the ground).
-_FLAT_RIGHT = Pose(front_leg_right=rot(0, 0, 75) + pos(0, 2.47, 0), hind_leg_right=rot(0, 0, 78) + pos(0, 1.41, 0))
+# The legs lie on their sides with the upper half in the flank: a leg is 5 texels thick, so only level does it stay
+# lower than the back, and pushed in it does not show beyond the back to someone standing on the other side.
+_FLAT_RIGHT = Pose(front_leg_right=rot(0, 0, 90) + pos(-2.5, 1, 0), hind_leg_right=rot(0, 0, 90) + pos(-3, 0, 0))
 FLAT = Pose(body=pos(0, -DROP, 0), head=rot(1) + pos(0, 1.05, 0), jaw=rot(-1), tail=rot(0, 2), tail_mid=rot(0, 5),
             tail_tip=rot(0, 8) + pos(0, 1.05, 0)) | _FLAT_RIGHT | _FLAT_RIGHT.mirrored()
 # Asleep it lies as in bask, but the jaws are nearly shut (4 degrees apart) and the head lies low.

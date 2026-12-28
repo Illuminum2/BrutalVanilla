@@ -25,6 +25,13 @@ fly = { fly = 5.2 }             # fly from profile.top
 ground = 0.2                    # behaviour.md: the crawl, about 0.2
 fly = 6                         # behaviour.md: about 4 to 6 m/s
 
+[profile.wings]
+span = 0.21                        # m; Norberg and Rayner 1987: 0.218
+area = 0.0063                      # m2, wings and tail membrane; Norberg and Rayner 1987
+burst = 30                         # s at full power; estimate
+stamina = 8                        # times the power of level flight it can hold; estimate
+style = "flapper"
+
 [profile.young]
 mass = 0.003                    # estimate: a pup near fledging; pups stay in the roost
 follows = "main"
@@ -80,8 +87,9 @@ starts = { all = [{ tired_above = 0.85 }, { place_beyond = { place = "roost", bl
 [behaviours.sleep]
 lie = { action = "roost" }
 at = "roost"
-wake = "release"                # the roost clip has no hurried way out: it lets go and drops
+wake = "hurry"                  # a hit: it unwraps and drops, hurried; the night lets go at ease
 starts = { any = [{ tired_above = 0.6 }, { time_is = "day" }] }
+wake_above = 0.8                # something within 4 blocks of its 20 gets it up (behaviour.md: a player near)
 
 [sounds]
 call     = { how = "High twittering squeaks at the roost", loud = "quiet" }

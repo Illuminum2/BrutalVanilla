@@ -19,14 +19,22 @@ senses = { sight = "raptor", eyes = "front", hearing = "fair" }
 
 [profile.moves]
 ground = { walk = 0.43 }        # walk from profile.top
-fly = { fly = 7.0, glide = 8.2 }   # glide from profile.top; glide is the top; flapping slower (estimate)
+fly = { fly = 8.5, glide = 10.0 }   # glide from profile.top; glide is the top; flapping slower (estimate)
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 0.5                    # estimate: a walk; the hop (run) is planned
 fly = 14                        # behaviour.md: soaring about 45 to 52 km/h
 
+[profile.wings]
+span = 2.04                        # m, Wikipedia: 1.8 to 2.3 m, mean about 2.04
+area = 0.6                         # m2, both wings and the body between; Lish et al. 2016: wings alone 0.50 (male) and 0.59 (female)
+burst = 30                         # s at full power; estimate
+stamina = 2.7                      # times the power of level flight it can hold; estimate
+style = "soarer"
+
 [profile.young]
 mass = 3.5                      # estimate: leaves the nest near adult size
+defence = ["claws", "beak"]     # estimate: as armed as the grown by then, and mantles over its food
 follows = "main"
 months = 4                      # estimate
 
@@ -44,9 +52,12 @@ where = ["ground"]              # estimate: carcasses in winter
 
 [behaviours.soar]
 move = { gait = "glide" }
-height = 32
+height = 50                     # over the highest ground below; estimate, low for a soaring bird so that a player makes it out
 
 [behaviours.hunt]
+# estimate: from the height it soars at, 50 up, it takes prey up to 80 blocks across
+starts = { all = [{ hunger_above = 0.5 }, { prey_within = 96 }] }
+start_within = 96
 dive = { action = "stoop" }
 finish = { action = "mantle" }
 

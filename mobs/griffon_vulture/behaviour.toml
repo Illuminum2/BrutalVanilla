@@ -19,14 +19,22 @@ senses = { sight = "raptor", eyes = "front", hearing = "fair" }
 
 [profile.moves]
 ground = { walk = 0.43 }        # walk from profile.top
-fly = { fly = 7.0, glide = 8.8 }   # glide from profile.top; glide is the top
+fly = { fly = 8.5, glide = 11.0 }   # glide from profile.top; glide is the top
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 0.5                    # estimate: a walk; the hop (run) is planned
 fly = 16                        # estimate: soaring; flapping is rare and slow
 
+[profile.wings]
+span = 2.55                        # m, estimate: 2.3 to 2.8 m
+area = 1.0                         # m2, both wings and the body between; estimate
+burst = 15                         # s at full power; estimate
+stamina = 1.4                      # times the power of level flight it can hold; estimate
+style = "soarer"
+
 [profile.young]
 mass = 7                        # estimate: leaves the ledge full-sized after about four months
+defence = ["size", "beak"]      # full-sized; the young squabble at a carcass too, below the grown (https://pmc.ncbi.nlm.nih.gov/articles/PMC7015885/)
 follows = "main"
 months = 4
 
@@ -40,7 +48,7 @@ eat_kill = false
 
 [behaviours.soar]
 move = { gait = "glide" }
-height = 40
+height = 60                     # over the highest ground below; estimate, low for a soaring bird so that a player makes it out
 time = [60, 300]                # soars for hours
 
 # Down to a carcass it spotted, or to one where others have come down. Sends food, which draws

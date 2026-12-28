@@ -1,13 +1,26 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.anim.Clip;
+import brutalvanilla.kit.Carcass;
+import brutalvanilla.kit.MobAnimation;
+import brutalvanilla.kit.WaterHuntDriver;
+import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.CrocodileSwim;
+import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.phys.Vec3;
@@ -56,6 +69,200 @@ public final class CrocodileGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(crocodile.needs().hunger() < 0.05
 						&& !crocodile.behaviour().equals("eat_kill"), "not fed: " + crocodile.needs() + ", " + trace))
 				.thenExecute(() -> helper.assertTrue(crocodile.isInWater(), "left the water: " + trace))
+				.thenSucceed();
+	}
+
+	/** A zebra on the dry bank, a block from the water: it drifts up, bursts out over the edge, and takes its kill back in. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void itTakesAZebraFromTheBankIntoTheWater(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal zebra = helper.spawn(Species.PLAINS_ZEBRA, new Vec3(FROM - 1.5, TOP + 1, 12.5));
+		zebra.manual();
+		zebra.setHealth(ONE_BITE);
+		LabAnimal crocodile = helper.spawn(Species.CROCODILE, IN_POOL);
+		crocodile.automatic("day");
+		List<String> trace = trace(helper, crocodile);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(!zebra.isAlive(), "not killed: " + trace))
+				.thenWaitUntil(() -> helper.assertTrue(said(trace, "death_roll: rolls its kill"), "no roll: " + trace))
+				.thenExecute(() -> helper.assertTrue(crocodile.isInWater(), "rolls on land: " + trace))
+				.thenWaitUntil(() -> helper.assertTrue(crocodile.behaviour().equals("eat_kill") && crocodile.isHeld(),
+						"not eating: " + trace))
+				.thenSucceed();
+	}
+
+	/** A player on the bank it only bites, for its plain attack damage each time, and nothing of the hunt stays with them. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void itBitesAPlayerAndHoldsNone(GameTestHelper helper) {
+		pool(helper);
+		ServerPlayer player = TemptGameTest.player(helper, 0, Items.AIR);
+		// The server spares one whose client still loads.
+		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+		player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+		player.setHealth(1000);
+		Vec3 bank = helper.absoluteVec(new Vec3(FROM - 1.5, TOP + 1, 12.5));
+		player.snapTo(bank);
+		player.setOnGround(true);
+		player.getAbilities().invulnerable = false;
+		Biter biter = new Biter(helper, player);
+		helper.onEachTick(() -> {
+			helper.assertTrue(player.position().equals(bank), "moved to " + helper.relativeVec(player.position()));
+			helper.assertTrue(Math.abs(1000 - biter.landed * biter.damage() - player.getHealth()) < 0.01,
+					player.getHealth() + " after " + biter.landed + " bites of " + biter.damage());
+		});
+		int[] bites = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(biter.landed >= 2 && !biter.driver.active(),
+						biter.landed + " bites, " + biter.driver.phase() + ": " + biter.driver.reason()
+								+ ", " + helper.getLevel().getDifficulty()))
+				.thenExecute(() -> {
+					biter.hunger = 0;
+					bites[0] = biter.landed;
+				})
+				.thenIdle(3 * SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(biter.landed == bites[0] && player.isAlive() && biter.mob.getTarget() == null,
+							"goes on: " + biter.landed + " bites, target " + biter.mob.getTarget());
+					player.setPos(bank.add(0, 2, 0));
+					player.move(MoverType.SELF, new Vec3(-0.5, 0, 0));
+					double moved = bank.x - player.getX();
+					player.snapTo(bank);
+					helper.assertTrue(Math.abs(moved - 0.5) < 0.01, "still slowed: moved " + moved);
+					TemptGameTest.remove(helper, player);
+				})
+				.thenSucceed();
+	}
+
+	/** Prey that no longer has a profile when the jaws shut is bitten, not held, and given up. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void itHoldsNoPreyWithoutAProfile(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal zebra = helper.spawn(Species.PLAINS_ZEBRA, new Vec3(FROM - 1.5, TOP + 1, 12.5));
+		zebra.manual();
+		Biter biter = new Biter(helper, zebra);
+		biter.forgets = true;
+		double[] from = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(biter.landed == 1, "no bite: " + biter.driver.reason()))
+				.thenExecute(() -> from[0] = zebra.getX())
+				.thenIdle(2 * SECOND)
+				.thenExecute(() -> helper.assertTrue(!biter.driver.active() && zebra.isAlive() && zebra.getX() <= from[0] + 0.1,
+						"held or hunted on: " + biter.driver.phase() + ", moved " + (zebra.getX() - from[0])))
+				.thenSucceed();
+	}
+
+	/** A hungry crocodile in the pool, hunting by its own plan one animal the lab gives it no profile of: a zebra's. */
+	private static final class Biter {
+		final Grazer mob;
+		final WaterHuntDriver driver;
+		double hunger = 0.9;
+		/** Bites that hurt. */
+		int landed;
+		/** From its first bite on the prey has no profile. */
+		boolean forgets;
+		private boolean forgot;
+
+		Biter(GameTestHelper helper, LivingEntity prey) {
+			mob = helper.spawnWithNoFreeWill(Species.CROCODILE, new Vec3(FROM + 2.5, TOP, 12.5));
+			mob.manual();
+			driver = new WaterHuntDriver(CrocodileSwim.WATER_HUNT, mob,
+					other -> other == prey && !forgot ? PreyProfiles.of("plains_zebra", "main") : null, 1);
+			mob.listen(new MobAnimation.ActionListener() {
+				@Override
+				public void mark(Clip action, String mark) {
+					forgot |= forgets;
+					float before = prey.getHealth();
+					driver.mark(mark);
+					landed += prey.getHealth() < before ? 1 : 0;
+				}
+			});
+			double afloat = helper.absoluteVec(IN_POOL).y - 0.5 * mob.getBbHeight();
+			helper.onEachTick(() -> {
+				if (!driver.active() && mob.isInWater()) {
+					mob.setDeltaMovement(0, Math.clamp((afloat - mob.getY()) * 0.2, -0.1, 0.1), 0);
+				}
+				hunger = driver.tick(hunger);
+			});
+		}
+
+		double damage() {
+			return mob.getAttributeValue(Attributes.ATTACK_DAMAGE);
+		}
+	}
+
+	/** Its kill, washed back onto the bank once it has it in the water, it drags in no second time: it eats it there. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 32)
+	public void itDragsItsKillInOnlyOnce(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal zebra = helper.spawn(Species.PLAINS_ZEBRA, new Vec3(FROM - 1.5, TOP + 1, 12.5));
+		zebra.manual();
+		zebra.setHealth(ONE_BITE);
+		LabAnimal crocodile = helper.spawn(Species.CROCODILE, IN_POOL);
+		crocodile.automatic("day");
+		List<String> trace = trace(helper, crocodile);
+		boolean[] washed = {false};
+		helper.onEachTick(() -> {
+			if (crocodile.reason().equals("has its kill in the water")) {
+				washed[0] = true;
+				Vec3 bank = helper.absoluteVec(new Vec3(FROM - 2.5, TOP + 1, 12.5));
+				crocodile.setPos(bank);
+				helper.getLevel().getEntitiesOfClass(Carcass.class, helper.getBounds()).forEach(c -> c.setPos(bank));
+			}
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(washed[0] && crocodile.behaviour().equals("eat_kill") && crocodile.isHeld(),
+					"not eating: " + trace);
+			helper.assertTrue(trace.stream().filter(t -> t.contains("drags its kill")).count() == 1,
+					"more than once: " + trace);
+		});
+	}
+
+	/** One that stands 4 blocks inland it only waits for, at the bank and in the water. */
+	@GameTest(structure = PAD, maxTicks = 1300, padding = 32)
+	public void itLiesInWaitForAZebraInland(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal zebra = helper.spawn(Species.PLAINS_ZEBRA, new Vec3(FROM - 4, TOP + 1, 12.5));
+		zebra.manual();
+		LabAnimal crocodile = helper.spawn(Species.CROCODILE, IN_POOL);
+		crocodile.automatic("day");
+		List<String> trace = trace(helper, crocodile);
+		helper.onEachTick(() -> {
+			helper.assertTrue(crocodile.tickCount < 10 || crocodile.isInWater(), "left the water: " + trace);
+			helper.assertFalse(crocodile.behaviour().equals("hunt"), "hunted: " + trace);
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(crocodile.reason().equals("lies in wait at the bank"), "no wait: " + trace))
+				.thenIdle(10 * SECOND)
+				.thenExecute(() -> helper.assertTrue(crocodile.distanceTo(zebra) < 7, "went off: " + trace))
+				.thenSucceed();
+	}
+
+	/**
+	 * Fed and with nothing to do it swims slowly and floats still in between: for half of the time in the mean of 60 seeds,
+	 * from 23 s to 110 s of these 120.
+	 */
+	@GameTest(structure = PAD, maxTicks = 2500, padding = 32)
+	public void itFloatsStillBetweenItsSwims(GameTestHelper helper) {
+		pool(helper);
+		LabAnimal crocodile = helper.spawn(Species.CROCODILE, IN_POOL);
+		crocodile.automatic("morning");
+		Vec3[] last = {crocodile.position()};
+		double[] swum = {0, 0};
+		int[] still = {0};
+		helper.onEachTick(() -> {
+			crocodile.drives(0, 0, false);
+			double step = crocodile.position().subtract(last[0]).horizontalDistance();
+			last[0] = crocodile.position();
+			swum[0] += step;
+			swum[1] = Math.max(swum[1], step);
+			still[0] += step < 0.005 ? 1 : 0;
+		});
+		helper.startSequence()
+				.thenIdle(120 * SECOND)
+				.thenExecute(() -> {
+					String what = swum[0] + " blocks, at most " + swum[1] + " a tick, still " + still[0] + " ticks";
+					helper.assertTrue(swum[0] > 1 && swum[0] < 60 && swum[1] < 0.1 && still[0] > 15 * SECOND, what);
+				})
 				.thenSucceed();
 	}
 

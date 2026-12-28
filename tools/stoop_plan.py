@@ -66,9 +66,12 @@ def compile_stoop(root, mob):
     within = positive(f"{key}.starts.prey_within", found["prey_within"])
     within = min(within, positive(f"{key}.start_within", hunt.get("start_within", within)))
 
-    # It gets above its prey as it soars.
-    gaits = [b["move"]["gait"] for b in behaviours.values() if b.get("template") == "soar"]
+    # It gets above its prey as it soars, and must see it from up there.
+    soars = [b for b in behaviours.values() if b.get("template") == "soar"]
+    gaits = [b["move"]["gait"] for b in soars]
     require(len(gaits) == 1, "behaviours", f"expected one soar beside a stoop, found {len(gaits)}")
+    height = soars[0].get("height", 0)
+    require(within > height, f"{key}.starts.prey_within", f"expected more than the {height} blocks it soars at, got {within}")
     glide = positive(f"profile.moves.fly.{gaits[0]}", profile["moves"].get("fly", {}).get(gaits[0], 0))
     only(f"{key}.dive", hunt["dive"], ["action"])
     dive = hunt["dive"]["action"]

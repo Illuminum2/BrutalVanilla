@@ -19,15 +19,23 @@ graze = "The body tips forward, pecks pine shoots and berries from the ground wi
 display = "Cock: tail fanned vertical, neck up, wings drooping, a slow turn (the loop)"
 take_off = "A crouch, the legs push off and a burst of whirring wing beats into fly"
 fly = "A short, heavy whirring flight, up to a low branch"
+glide = "On stiff, slightly bowed wings between two bursts of beats"
+brake = "Reared up, the feet forward, the fan half spread, big strokes against the way"
+trim_turn = "The tail twists into the turn, the head stays more level, the inner wing is drawn in"
+trim_stall = "The wing of that side drops and the body twists after it"
+trim_strain = "Under load the wings bend up"
+trim_push = "Just off the ground the legs still hang from the push"
 land = "Braking wing strokes with the body tipped up and the feet swung forward, touching down with a dip"
 sleep = "Roosting on its belly, legs drawn in, the head drawn into the shoulders, breathing slowly (the loop); the head comes up, it stands and shakes its feathers"
 
 [play]
+brake = { claims = ["body", "wing_right", "wing_left"] }
+glide = { claims = ["wing_right", "wing_left"] }
 graze = { loop = [1.0, 5.0], claims = ["head"] }
 display = { loop = [1.75, 4.95], claims = ["head", "tail", "tail_outer_left", "tail_left", "tail_right", "tail_outer_right", "wing_right", "wing_left"], marks = { sound = 2.65 } }
-take_off = { claims = ["wing_right", "wing_left"], marks = { sound = 0.5 } }
+take_off = { claims = ["wing_right", "wing_left"], marks = { sound = 0.5, leave = 0.45 } }
 fly = { claims = ["wing_right", "wing_left"], marks = { sound = 0.15 } }
-land = { claims = ["wing_right", "wing_left"] }
+land = { claims = ["wing_right", "wing_left"], marks = { touch = 0.8 } }
 sleep = { loop = [1.6, 5.6], height = 0.5, hurry = { from = 6.8, to = 8.2, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
 
 [forms]

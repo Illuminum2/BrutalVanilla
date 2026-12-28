@@ -101,6 +101,9 @@ class FlitRoutineTest {
 			double[] up = BAT.airborneTarget(random, 0, 0);
 			double away = Math.hypot(up[0], up[2]);
 			assertTrue(away >= 5 - 1e-9 && away <= 20 + 1e-9, "distance " + away);
+			double[] home = BAT.homewardTarget(random, 0, 0, 60, -80);
+			double nearer = 100 - Math.hypot(home[0] - 60, home[2] + 80);
+			assertTrue(nearer >= 5 - 1e-9 && nearer <= 20 + 1e-9, "tired, straight towards its roost: " + nearer);
 		}
 	}
 

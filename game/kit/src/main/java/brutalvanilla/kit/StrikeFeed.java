@@ -7,7 +7,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A {@code wait_and_strike} feed on {@code water_catch} (#450): goes to a spot of the source, holds the wait for the
- * plan's {@code hold}, strikes, plays the {@code finish} if it has one, and hunger falls. It never looks at the world:
+ * plan's {@code hold}, strikes, plays the {@code finish} if it has one, and hunger falls. One that waits standing in
+ * the water ({@code waitZone}) carries the catch out before the finish. It never looks at the world:
  * each tick the caller says where the animal is, its zone, its hunger, how long its action still runs and the spots it
  * senses, moves it towards {@link Step#target} at the plan's speed while the step is {@link Phase#GOING}, and does what
  * {@link Step#cue} says with {@link Step#clip}.
@@ -53,7 +54,7 @@ public final class StrikeFeed {
 	/** A spot of a source as the caller senses it: a stable id, the source, its position and its zone. */
 	public record Spot(int id, String source, double x, double y, double z, String zone) {}
 
-	public enum Phase { IDLE, GOING, WAITING, STRIKING, FINISHING }
+	public enum Phase { IDLE, GOING, WAITING, STRIKING, CARRYING, FINISHING }
 
 	/** What to do with the clip this tick, as the {@link MobAnimation} call of the same name; given once. */
 	public enum Cue { NONE, START, RELEASE, PLAY, HURRY }
@@ -74,6 +75,8 @@ public final class StrikeFeed {
 	private int hold;
 	/** Ticks the finish runs, as first reported; 0 before. */
 	private int finishTicks;
+	/** Whether the caller has brought the catch to where it is eaten. */
+	private boolean ashore;
 
 	public StrikeFeed(Plan plan, Random random) {
 		this.plan = plan;
@@ -90,6 +93,11 @@ public final class StrikeFeed {
 		target = null;
 	}
 
+	/** While {@link Phase#CARRYING}: it is where it eats the catch, on the bank or wherever it got. */
+	public void ashore() {
+		ashore = true;
+	}
+
 	/**
 	 * {@code actionTicks}: 0 with no action playing or waiting, else the ticks the one playing runs if released now
 	 * ({@code ceil(secondsLeftIfReleased() * 20)}, at least 1).
@@ -99,6 +107,7 @@ public final class StrikeFeed {
 			case IDLE -> begin(x, y, z, zone, hunger, sensed);
 			case GOING, WAITING -> atSpot(x, y, z, zone, hunger, sensed);
 			case STRIKING -> struck(hunger, actionTicks);
+			case CARRYING -> ashore ? eat(hunger) : step(Cue.NONE, null, hunger, "carrying the catch to the bank");
 			case FINISHING -> finishing(hunger, actionTicks);
 		};
 	}
@@ -161,6 +170,15 @@ public final class StrikeFeed {
 		if (plan.finishClip() == null) {
 			return done("swallowed the catch");
 		}
+		if (plan.waitZone() != null) {
+			phase = Phase.CARRYING;
+			ashore = false;
+			return step(Cue.NONE, null, hunger, "carrying the catch to the bank");
+		}
+		return eat(hunger);
+	}
+
+	private Step eat(double hunger) {
 		phase = Phase.FINISHING;
 		startHunger = hunger;
 		finishTicks = 0;

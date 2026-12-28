@@ -31,6 +31,8 @@ sleep = "Lies down and rolls onto its side; asleep with slow breathing and a tai
 rub = "Leans into a tree trunk and rubs the cheek and neck along it, back and forth (the loop), to mark it"
 roar = "Head forward and down, jaw wide, the flanks pushing the call out"
 scratch = "Stands up at a trunk, forepaws high, and rakes the claws down the bark in turns (the loop), then drops back"
+climb = "Along a tree trunk, up or head first down, flat on the bark: one leg after the other reaches ahead and grips"
+scramble = "Up a tree trunk from danger in bounds: both forelegs, then both hind legs, the ears back"
 
 [play]
 pounce = { loop = [0.75, 1.95], hit = { head = { bottom = 0.2, top = 0.7 } }, claims = ["ear_right", "ear_left", "tail", "tail_mid", "tail_tip"] }

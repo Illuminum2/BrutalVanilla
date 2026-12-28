@@ -75,7 +75,7 @@ class WaterHuntPlanTests(unittest.TestCase):
 
     def test_the_otter_and_seal_eat_with_the_clip_that_kills(self):
         otter, deferred = water_hunt_plan.compile_water_hunt(ROOT, "eurasian_otter")
-        self.assertIn('"eat_ground", false, new Duration(200, 400)), new Action("eat_kill", "eat_ground", '
+        self.assertIn('"eat_ground", true, new Duration(200, 400)), new Action("eat_kill", "eat_ground", '
                       'new Duration(300, 800)), new Carry("carry", new Gait("swim", 2.6F), '
                       'new GroundRestPlace("bank", "ground"), null), 0).weighs(8), null, 0.5F)', otter)
         self.assertFalse([d for d in deferred if d.startswith("carry")], deferred)

@@ -47,6 +47,13 @@ source = "grass"
 lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
+[behaviours.follow_colony]
+template = "follow_group"       # estimate: a colony feeds close by its burrows
+move = { gait = "walk" }
+hurry = { gait = "run" }
+keep_within = 6
+starts = { group_beyond = 10 }
+
 [behaviours.lookout]
 template = "sentry"
 watch = { action = "lookout" }

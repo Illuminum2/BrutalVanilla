@@ -138,6 +138,23 @@ public final class GroundPastimes {
 		};
 	}
 
+	/**
+	 * Whether a hungry animal with no prey to go for may still play it: its {@code starts} asks for hunger, or prey that
+	 * comes near ends it ({@link Pastime#untilPrey}).
+	 */
+	public static boolean awaitsPrey(Pastime pastime) {
+		return pastime.untilPrey() > 0 || asksHunger(pastime.starts());
+	}
+
+	private static boolean asksHunger(Cond cond) {
+		return switch (cond) {
+			case HungerAbove h -> true;
+			case Any any -> any.of.stream().anyMatch(GroundPastimes::asksHunger);
+			case All all -> all.of.stream().anyMatch(GroundPastimes::asksHunger);
+			default -> false;
+		};
+	}
+
 	public static boolean holds(Cond cond, Inputs in, boolean due) {
 		return switch (cond) {
 			case Idle i -> true;
@@ -155,6 +172,16 @@ public final class GroundPastimes {
 			case FormIs f -> f.forms.contains(in.form);
 			case Any any -> any.of.stream().anyMatch(c -> holds(c, in, due));
 			case All all -> all.of.stream().allMatch(c -> holds(c, in, due));
+		};
+	}
+
+	/** Whether the condition can hold for an animal of this form at all. */
+	static boolean openTo(String form, Cond cond) {
+		return switch (cond) {
+			case FormIs f -> f.forms.contains(form);
+			case Any any -> any.of.stream().anyMatch(c -> openTo(form, c));
+			case All all -> all.of.stream().allMatch(c -> openTo(form, c));
+			default -> true;
 		};
 	}
 

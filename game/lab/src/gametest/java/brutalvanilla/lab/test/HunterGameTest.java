@@ -2,6 +2,7 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.Carcass;
 import brutalvanilla.kit.GroundCalls;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
@@ -73,7 +74,7 @@ public final class HunterGameTest {
 		int[] held = {0};
 		helper.onEachTick(() -> {
 			if (wolf.behaviour().equals("eat_kill") && held[0] < 18) {
-				helper.getLevel().getEntitiesOfClass(Grazer.class, wolf.getBoundingBox().inflate(6), o -> !o.isAlive())
+				helper.getLevel().getEntitiesOfClass(Carcass.class, wolf.getBoundingBox().inflate(6))
 						.forEach(body -> {
 							lies[0] = lies[0] == null ? body.position() : lies[0];
 							body.setPos(++held[0] < 18 ? lies[0].add(0, 2.5, 0) : lies[0]);
@@ -177,6 +178,46 @@ public final class HunterGameTest {
 				})
 				.thenWaitUntil(() -> helper.assertTrue(!zebra.isAlive(), "not killed: " + lion.trace))
 				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aLeapLetsGoOfPreyCarriedOffAFewBlocks(GameTestHelper helper) {
+		letsGo(helper, 5, 3);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 40)
+	public void aLeapLetsGoOfPreyCarriedFarOff(GameTestHelper helper) {
+		letsGo(helper, 4, 11);
+	}
+
+	/** Its leap has landed and holds the prey; carried off, that moves as before, whatever the hunter does. */
+	private static void letsGo(GameTestHelper helper, double from, double off) {
+		var lion = new Hunter(helper, Species.LION, LionPlan.PLAN);
+		var zebra = still(helper, Species.PLAINS_ZEBRA, from);
+		lion.routine.drives(0.8, 0, false);
+		Vec3 step = new Vec3(0, 0, 0.2);
+		Vec3[] at = {null};
+		double[] ran = {0, 0};
+		helper.onEachTick(() -> {
+			if (zebra.getHealth() == zebra.getMaxHealth()) {
+				return;
+			}
+			int since = at[0] == null ? 0 : (int) (helper.getTick() - (long) ran[1]);
+			if (at[0] == null) {
+				ran[1] = helper.getTick();
+				at[0] = lion.mob.position().add(off + 1, 0, 0);
+				zebra.setPos(at[0]);
+			} else if (since == 2) {
+				at[0] = zebra.position();
+			} else if (since == 8) {
+				ran[0] = zebra.position().distanceTo(at[0]);
+			}
+			zebra.setDeltaMovement(step);
+		});
+		helper.succeedWhen(() -> {
+			helper.assertTrue(at[0] != null && helper.getTick() - ran[1] > 8, "no leap: " + lion.trace);
+			helper.assertTrue(ran[0] > 0.5, "slowed from afar, ran " + ran[0] + ": " + lion.trace);
+		});
 	}
 
 	/** A pounce that lands in reach costs one hit of its normal damage, then the bite costs another. */
@@ -487,11 +528,16 @@ public final class HunterGameTest {
 	}
 
 	/** Hungry by its own generated routine, it kills {@code prey} that stands still, and eats until it is fed. */
-	/** A grey wolf is no threat to it by sight, so only the noise of the chase stops it. */
+	/** A wall hides the grey wolf, a threat to it, so only the noise of the chase stops it. */
 	@GameTest(structure = PAD, maxTicks = 600, padding = 40)
 	public void anOcelotFreezesAtTheNoiseOfAChase(GameTestHelper helper) {
 		var wolf = new Hunter(helper, GreyWolfPlan.PLAN);
 		still(helper, Species.DOMESTIC_SHEEP, 12);
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int y = 2; y < 5; y++) {
+				helper.setBlock(x, y, 15, Blocks.STONE);
+			}
+		}
 		Grazer ocelot = helper.spawnWithNoFreeWill(Species.OCELOT, START.add(5, 0, 5));
 		ocelot.automatic("morning");
 		wolf.routine.drives(0.8, 0, false);

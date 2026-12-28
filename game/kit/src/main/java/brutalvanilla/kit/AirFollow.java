@@ -3,7 +3,6 @@ package brutalvanilla.kit;
 import brutalvanilla.kit.FlightRoutine.Choice;
 import brutalvanilla.kit.FlightRoutine.Decision;
 import brutalvanilla.kit.FlightRoutine.Where;
-import java.util.Comparator;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -14,9 +13,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Server-side, a young flier after its parent (#385), by the rule of the ground routine ({@link GroundPlan.Follow}): the
- * nearest grown one of its species it sees within the rule's range (for a flier the
- * further of its sight and hearing), once that is {@code beyond} blocks off, until within {@code keepWithin}. It
+ * Server-side, a young flier after its parent (#385), by the rule of the ground routine ({@link GroundPlan.Follow}): within
+ * the rule's range (for a flier the further of its sight and hearing), once that is {@code beyond} blocks off, until within {@code keepWithin}. It
  * stays that much short of its parent, never on it. {@link FlightDriver} and {@link FlitDriver} move it, and ask only
  * when no threat, rest that is due or food in reach comes first.
  *
@@ -27,27 +25,39 @@ final class AirFollow {
 	private static final int SECOND = 20;
 	/** How long it leaves a parent it cannot get to alone, as the ground routine does. Provisional. */
 	private static final int PAUSE = 30 * SECOND;
-	/**
-	 * A tick on which something is in its way counts 2, a free one takes 1 back, so climbing along a wall counts half of
-	 * being held: at this much it gives up. Provisional.
-	 */
-	private static final int BLOCKED = 4 * SECOND;
 	/** Blocks nearer than {@code keepWithin} it flies to, so that it gets within it. */
 	private static final double INSIDE = 0.5;
+	/** Seconds in which it closes a gap, and how much faster than it cruises it flies for that at most (estimates). */
+	private static final double CLOSES = 4, HURRIES = 1.35;
+	/** Seconds of its parent's way it flies ahead: to where that will be, not to where it is. */
+	private static final double LEADS = 1.5;
+	/** Its own turning circles within which it flies along with its parent, and beyond which it chases it again. */
+	private static final double JOINS = 4, LOSES = 6;
+	/**
+	 * Its place by its parent, in that one's wing spans: so far behind, or further where the rule keeps it further, and so
+	 * much lower, so that their wings do not meet where the parent turns across its way.
+	 */
+	private static final double SPANS = 2, LOWER = 0.75;
+	/** Behind one that goes down this fast, blocks per second, it is no lower, so as not to come down before it. */
+	private static final double SINKS = 1;
+	/** Behind its parent it drifts from side to side: so far round it, once in so many seconds (estimates). */
+	private static final double DRIFTS = Math.toRadians(50), DRIFT = 25;
 
+	private final GroundPlan.Young young;
 	private final GroundPlan.Follow rule;
 	private final AnimatedMob mob;
 	private boolean going;
+	/** Whether it flies along with its parent rather than after it. */
+	private boolean along;
 	/** The tick from which it may follow again. */
 	private int from;
-	private int blocked;
-	private @Nullable Vec3 last;
 	/** Where it lands by its parent, null while that is in the air. */
 	private @Nullable Vec3 spot;
 	private String reason = "";
 
-	private AirFollow(GroundPlan.Follow rule, AnimatedMob mob) {
-		this.rule = rule;
+	private AirFollow(GroundPlan.Young young, AnimatedMob mob) {
+		this.young = young;
+		this.rule = young.follow();
 		this.mob = mob;
 	}
 
@@ -57,7 +67,7 @@ final class AirFollow {
 			return null;
 		}
 		mob.sizeYoung(young.scale());
-		return young.follow() == null ? null : new AirFollow(young.follow(), mob);
+		return young.follow() == null ? null : new AirFollow(young, mob);
 	}
 
 	GroundPlan.Follow rule() {
@@ -116,26 +126,57 @@ final class AirFollow {
 		return going;
 	}
 
-	/** Each tick in the air: how it moves after its parent now; null when it gives up, as something is in its way. */
-	@Nullable Vec3 step() {
+	/** Where a bat's young flits about: its parent, null while it has none by it. */
+	@Nullable Vec3 about() {
+		AnimatedMob parent = parent();
+		return parent == null || mob.tickCount < from ? null : parent.position();
+	}
+
+	/** Each tick in the air: flies after its parent, or along with it once by it. False when it gives up. */
+	boolean fly() {
 		AnimatedMob parent = mob.parent();
 		if (parent == null) {
-			return Vec3.ZERO;
+			mob.wings().coast();
+			return true;
 		}
-		double step = rule.speed() / SECOND;
-		Vec3 way = parent.position().subtract(mob.position());
-		double left = way.length() - (rule.keepWithin() - INSIDE);
-		boolean held = last != null && last.distanceTo(mob.position()) < step / 4;
-		last = left > step ? mob.position() : null;
-		blocked = mob.horizontalCollision || held ? blocked + 2 : Math.max(0, blocked - 1);
-		if (blocked >= BLOCKED) {
+		Vec3 flies = parent.isNoGravity() ? parent.getDeltaMovement().scale(SECOND) : Vec3.ZERO;
+		double across = Math.hypot(parent.getX() - mob.getX(), parent.getZ() - mob.getZ());
+		boolean slow = flies.horizontalDistance() < rule.speed() / 2;
+		along = !slow && across < Math.max(rule.keepWithin(), (along ? LOSES : JOINS) * mob.wings().turningCircle());
+		boolean gets = along ? along(parent, flies) : after(parent, flies, across, slow);
+		if (!gets) {
 			giveUp();
-			return null;
 		}
-		if (mob.horizontalCollision) {
-			return new Vec3(0, step, 0);    // over what stands in its way
+		return gets;
+	}
+
+	/** In a loose place behind its parent, at its speed and round the same curves. */
+	private boolean along(AnimatedMob parent, Vec3 flies) {
+		double span = parent.wings().span();
+		double off = Math.max(rule.keepWithin() - INSIDE, SPANS * span);
+		double seconds = (mob.tickCount + mob.getId()) / (double) SECOND;
+		float drift = (float) (DRIFTS * Math.sin(2 * Math.PI * seconds / DRIFT));
+		Vec3 behind = new Vec3(-flies.x, 0, -flies.z).normalize().scale(off).yRot(drift);
+		// In a curve the outer place goes faster than the inner one.
+		double turns = parent.wings().turns();
+		double lower = LOWER * span * Math.clamp(1 + flies.y / SINKS, 0, 1);
+		Vec3 goes = flies.add(-behind.z * turns, 0, behind.x * turns);
+		return mob.wings().along(parent.position().add(behind.x, -lower, behind.z), goes, turns, fastest());
+	}
+
+	private boolean after(AnimatedMob parent, Vec3 flies, double across, boolean slow) {
+		if (slow && mob.distanceTo(parent) <= rule.keepWithin() - INSIDE) {
+			mob.wings().coast();
+			return true;
 		}
-		return left <= 0 ? Vec3.ZERO : way.normalize().scale(Math.min(left, step));
+		// Height is not won by haste: only what lies ahead beyond the climb hurries it.
+		double ahead = across - Math.abs(parent.getY() - mob.getY());
+		double speed = Math.clamp(flies.horizontalDistance() + ahead / CLOSES, rule.speed(), fastest());
+		return mob.wings().after(parent.position().add(flies.scale(LEADS)), speed);
+	}
+
+	private double fastest() {
+		return Math.max(rule.speed(), HURRIES * mob.wings().cruise());
 	}
 
 	/** It cannot get to its parent: for a while it lives as with none in sight. */
@@ -143,8 +184,6 @@ final class AirFollow {
 		reason = "gets no nearer to its parent";
 		going = false;
 		from = mob.tickCount + PAUSE;
-		blocked = 0;
-		last = null;
 		spot = null;
 	}
 
@@ -153,8 +192,8 @@ final class AirFollow {
 	}
 
 	/**
-	 * Its parent, as the ground routine picks it: its own, else the one it has while that is alive and in range, else the nearest grown
-	 * one it sees. shortcut: any grown one of its species, not the {@code follows} form (#385).
+	 * Its parent, as the ground routine picks it: its own, else the one it has while that is alive and in
+	 * range, else one it {@link GroundPlan.Young#adopt adopts}.
 	 */
 	private @Nullable AnimatedMob parent() {
 		if (!mob.isYoung()) {
@@ -168,10 +207,9 @@ final class AirFollow {
 		AnimatedMob parent = mob.parent();
 		if (parent == null || !parent.isAlive() || parent.isYoung() || parent.level() != mob.level()
 				|| mob.distanceTo(parent) > rule.sight()) {
-			parent = mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(rule.sight()),
-					o -> o != mob && o.isAlive() && !o.isYoung() && o.getType() == mob.getType()
-							&& mob.distanceTo(o) <= rule.sight() && mob.hasLineOfSight(o)).stream()
-					.min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
+			parent = young.adopt(mob, mob.level().getEntitiesOfClass(AnimatedMob.class,
+					mob.getBoundingBox().inflate(rule.sight()),
+					o -> o != mob && o.isAlive() && o.getType() == mob.getType()));
 			mob.parent(parent);
 		}
 		return parent;
@@ -194,10 +232,10 @@ final class AirFollow {
 		return nearest;
 	}
 
-	/** Whether it can come straight down there, by its parent and on nobody. */
+	/** Whether it has room to come down there, by its parent and on nobody. */
 	private boolean lands(Vec3 to, AnimatedMob parent) {
 		AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(to);
-		return to.distanceTo(parent.position()) <= rule.keepWithin()
+		return to.distanceTo(parent.position()) <= rule.keepWithin() - INSIDE
 				&& mob.level().getFluidState(BlockPos.containing(to)).isEmpty()
 				&& mob.level().noCollision(mob, body.expandTowards(0, FlightDriver.CLEAR, 0).deflate(1.0E-3))
 				&& mob.level().getEntitiesOfClass(LivingEntity.class, body, o -> o != mob && o.isAlive()).isEmpty();

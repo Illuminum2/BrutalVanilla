@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -95,8 +96,18 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 		}
 	}
 
-	/** Its approach unseen, and the clip it strikes with from {@code strikeWithin} blocks. */
-	public record Stalk(Gait approach, String strike, double strikeWithin, boolean endsSpotted) {
+	/**
+	 * Its approach, and the clip it strikes with from {@code strikeWithin} blocks.
+	 *
+	 * @param approach how it creeps in the open
+	 * @param unseen   how it goes while its prey cannot see it
+	 */
+	public record Stalk(Gait approach, String strike, double strikeWithin, boolean endsSpotted, Gait unseen) {
+		/** One that creeps all the way. */
+		public Stalk(Gait approach, String strike, double strikeWithin, boolean endsSpotted) {
+			this(approach, strike, strikeWithin, endsSpotted, approach);
+		}
+
 		/** One whose plan does not end by {@code spotted}. */
 		public Stalk(Gait approach, String strike, double strikeWithin) {
 			this(approach, strike, strikeWithin, false);
@@ -105,6 +116,10 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 
 	/** Provisional: the share of its threats' range within which an animal sees one that stalks it (#385). */
 	private static final double STALK_SEEN = 1.0 / 3;
+	/** Provisional: within how many times the distance it strikes from it runs at prey that has spotted it. */
+	private static final double RUSHES = 2;
+	/** Provisional: how bold prey is that fights back, and the least share of the hunter's mass it then must have. */
+	private static final double FIGHTS_BACK = 0.5, HURTS = 1.0 / 3;
 
 	/**
 	 * Blocks within which prey that senses a threat at {@code range} sees a hunter that stalks it. With its head down,
@@ -181,6 +196,14 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 		 */
 		public boolean givesWayTo(Profile other) {
 			return mass <= other.mass && (bold < other.bold || defences.stream().allMatch("group"::equals));
+		}
+
+		/**
+		 * Whether a hunter of this mass must not meet it face to face: it is bold, armed with more than its group, and big
+		 * enough to hurt it.
+		 */
+		public boolean fightsBack(double hunter) {
+			return bold >= FIGHTS_BACK && mass >= HURTS * hunter && !defences.stream().allMatch("group"::equals);
 		}
 	}
 
@@ -293,6 +316,11 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 		return best;
 	}
 
+	/** The zones in which it takes any prey at all. */
+	Set<String> takesIn() {
+		return hunt.diet().stream().flatMap(diet -> diet.where().keySet().stream()).collect(Collectors.toSet());
+	}
+
 	/** Why its diet does not allow this prey where it is, null when it does. */
 	public @Nullable String refuses(Prey prey) {
 		String why = null;
@@ -328,11 +356,17 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			if (profile.refuges().contains("air") && !hunt.zones().contains("air")) {
 				return "that would fly off";
 			}
-			if (!hunt.zones().containsAll(profile.refuges())) {
+			// Steep rock is walked: there the ground itself decides who gets away.
+			if (profile.refuges().stream().anyMatch(zone -> !zone.equals("cliff") && !hunt.zones().contains(zone))) {
 				need *= 1.5;
 			}
 		}
 		return speed >= need * profile.speed() ? null : "too fast for it";
+	}
+
+	/** Whether it takes prey from an ambush, so that it may lie in wait at an edge. */
+	boolean ambushes() {
+		return hunt.diet().stream().anyMatch(d -> d.how() == How.AMBUSH);
 	}
 
 	private boolean prefers(Prey prey) {
@@ -369,11 +403,15 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			return new Next(Phase.GIVEN_UP, over);
 		}
 		if (now.phase() == Phase.STALK) {
-			if (hunt.stalk().endsSpotted() && now.spottedBy() != null) {
-				return new Next(Phase.GIVEN_UP, "spotted by the " + now.spottedBy());
-			}
 			boolean close = now.inReach() || now.distance() <= hunt.stalk().strikeWithin();
-			return close ? new Next(Phase.POUNCE, "close enough to strike") : new Next(Phase.STALK, null);
+			if (close) {
+				return new Next(Phase.POUNCE, "close enough to strike");
+			}
+			if (now.spottedBy() != null && now.distance() <= RUSHES * hunt.stalk().strikeWithin()) {
+				return new Next(Phase.CHASE, "spotted by the " + now.spottedBy() + ": rushes it");
+			}
+			return hunt.stalk().endsSpotted() && now.spottedBy() != null
+					? new Next(Phase.GIVEN_UP, "spotted by the " + now.spottedBy()) : new Next(Phase.STALK, null);
 		}
 		if (now.inReach()) {
 			return new Next(Phase.FINISH, "prey in reach");

@@ -14,8 +14,8 @@ import org.jspecify.annotations.Nullable;
  * Pure decisions; {@link GroundRoutine} looks round, walks there and makes the lighter one give way.
  *
  * <p>It is sent for as long as the animal is at the kill, so a receiver asks when it is hungry instead of having to
- * catch one moment. A kill in the water is shown to swimmers alone ({@link WaterHuntDriver}). Not here: a carcass being
- * eaten up.
+ * catch one moment. A kill in the water is shown to swimmers alone ({@link WaterHuntDriver}). The id a kill
+ * goes by is its {@link Carcass}'s, which lies and is eaten up as long as one {@link Holder#goesFor goes for} it.
  */
 public final class FoodSignal {
 	/** The reactions of style/signals.toml that bring a receiver: whoever is at the kill, or only a lighter one. */
@@ -45,6 +45,24 @@ public final class FoodSignal {
 
 		/** It leaves the carcass for good to this one. */
 		void giveWay(AnimatedMob to);
+
+		/** Whether the signal brings it to the kill this one is at, or it goes there or eats there already. */
+		default boolean comesTo(AnimatedMob holder) {
+			return false;
+		}
+
+		/** Whether it goes to this carcass or eats there. */
+		default boolean goesFor(int carcass) {
+			return false;
+		}
+	}
+
+	/**
+	 * Whether one of the two is at its kill and the other comes to it, or left it that kill. Who gives way there is the
+	 * signal's to say, so neither is a threat to the other by being near.
+	 */
+	static boolean between(AnimatedMob one, AnimatedMob other) {
+		return one.comesTo(other) || other.comesTo(one) || one.gaveWayTo(other) || other.gaveWayTo(one);
 	}
 
 	/** {@code UNAWARE}: the signal does not reach it; {@code STAYS_AWAY}: it does, but it does not come. */

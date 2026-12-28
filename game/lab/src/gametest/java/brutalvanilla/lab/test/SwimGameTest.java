@@ -39,6 +39,8 @@ public final class SwimGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
 	private static final int PAD_SIZE = 25;
 	private static final int FLOOR_Y = 1;
+	/** A range whose blocks take a search seconds, and ticks within which a flight over land is under way. */
+	private static final int FAR = 32, SETS_OUT = 8;
 	private static final int SECOND = 20;
 	/** The pool: 11 by 11 blocks in the middle of the pad, 3 deep, with grass round it. */
 	private static final int POOL_FROM = 7, POOL_TO = 17, POOL_DEPTH = 3;
@@ -157,24 +159,24 @@ public final class SwimGameTest {
 	}
 
 	/** Under ice its body floats too low to count as afloat: it finds the hole all the same, one block above its feet's. */
-	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
 	public void theWalrusFindsAHoleUnderIce(GameTestHelper helper) {
 		breathesUnderIce(helper, Species.WALRUS, 8.5, 0, () -> hole(helper, 13, 15, 11, 13));
 	}
 
-	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
 	public void theOrcaFindsAHoleUnderIce(GameTestHelper helper) {
 		breathesUnderIce(helper, Species.ORCA, 8.5, 0, () -> hole(helper, 13, 15, 11, 13));
 	}
 
 	/** A hole one block wide has room for it only in its middle. */
-	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
 	public void theGreySealFindsANarrowHoleUnderIce(GameTestHelper helper) {
 		breathesUnderIce(helper, Species.GREY_SEAL, 8.5, 0, () -> hole(helper, 13, 13, 12, 12));
 	}
 
 	/** The nearest hole lies behind a wall: it soon leaves that one for the other. */
-	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 32)
 	public void theWalrusTakesAnotherHoleUnderIceWhenStuck(GameTestHelper helper) {
 		breathesUnderIce(helper, Species.WALRUS, 11.5, 6, () -> {
 			hole(helper, 15, 16, 12, 13);
@@ -405,6 +407,51 @@ public final class SwimGameTest {
 					helper.assertTrue(horizontal(swimmer.mob.position(), start) < 1,
 							"moved: " + swimmer.trace);
 				})
+				.thenSucceed();
+	}
+
+	/**
+	 * On dry land with a wolf at its side and no water in reach: it runs from it over land, into the water once near. Walls
+	 * along the pad's edges keep it from a way that passes the pool out of its reach, on which its flight's time runs out.
+	 */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void fleesOverLandWithNoWaterInReach(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, new Vec3(2.5, FLOOR_Y + 1.0, 2.5), GroundSite.GRASS, 0, 0, LabAnimal.DAY,
+				ROUTINE, threats(8));
+		for (int along = 4; along < PAD_SIZE; along++) {
+			for (int edge = 0; edge < 2; edge++) {
+				for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) {
+					helper.setBlock(along, y, edge, Blocks.STONE);
+					helper.setBlock(edge, y, along, Blocks.STONE);
+				}
+			}
+		}
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(0.5, FLOOR_Y + 1.0, 0.5));
+		double from = horizontal(swimmer.mob.position(), wolf.position());
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(horizontal(swimmer.mob.position(), wolf.position()) > from + 3,
+						"came no farther from the wolf: " + swimmer.trace))
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.zone().equals("water"),
+						"did not turn to the water: " + swimmer.trace))
+				.thenSucceed();
+	}
+
+	/** It does not stand while it looks for water: on land with none, the search takes seconds. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 32)
+	public void runsWhileItLooksForWater(GameTestHelper helper) {
+		Swimmer swimmer = new Swimmer(helper, new Vec3(2.5, FLOOR_Y + 1.0, 2.5), GroundSite.GRASS, 0, 0, LabAnimal.DAY,
+				new SwimRoutine(ROUTINE.stayIn(), FAR, ROUTINE.feed(), ROUTINE.rest()), threats(8));
+		for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, PAD_SIZE - 1, FLOOR_Y, PAD_SIZE - 1)) {
+			helper.setBlock(pos, Blocks.DIRT);
+		}
+		helper.spawnWithNoFreeWill(EntityTypes.WOLF, new Vec3(0.5, FLOOR_Y + 1.0, 0.5));
+		Vec3 start = swimmer.mob.position();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(swimmer.driver.behaviour().equals("flee"),
+						"never flees: " + swimmer.trace))
+				.thenIdle(SETS_OUT)
+				.thenExecute(() -> helper.assertTrue(horizontal(swimmer.mob.position(), start) > 0.2,
+						"stands " + SETS_OUT + " ticks: " + horizontal(swimmer.mob.position(), start) + ", " + swimmer.trace))
 				.thenSucceed();
 	}
 

@@ -7,12 +7,13 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One clip's play data (play file format 2): what the {@link AnimPlayer} needs to know to play it. The keyframes
+ * One clip's play data (play file format 3): what the {@link AnimPlayer} needs to know to play it. The keyframes
  * stay with the client's {@code AnimationDefinition}; this is plain Java, so the server uses the same timing (when an
  * action has played out, its marks and travel). Seconds and blocks; absent numbers are {@link Float#NaN}.
  *
  * @param name the clip's name, the model's animation of that name
- * @param play its slot: a gait (carrier), an action, a gesture (one-shot adder) or an ambient (looping adder)
+ * @param play its slot: a gait (carrier), an action, a gesture (one-shot adder), an ambient (looping adder) or a
+ *     trim (offsets a {@link GaitSource} lays on its gaits by weight)
  * @param length length in seconds
  * @param loops whether its keyframes loop (gaits and ambients)
  * @param parts the model parts its keyframes move
@@ -34,7 +35,7 @@ public record Clip(String name, Play play, float length, boolean loops, Set<Stri
 
 	/** A clip's slot in the player. */
 	public enum Play {
-		GAIT, ACTION, GESTURE, AMBIENT
+		GAIT, ACTION, GESTURE, AMBIENT, TRIM
 	}
 
 	/** The server moves the mob {@code forward} blocks between {@code from} and {@code to} seconds into the clip. */
@@ -103,6 +104,12 @@ public record Clip(String name, Play play, float length, boolean loops, Set<Stri
 	/** An ambient: loops on top of everything, claims nothing. */
 	public static Clip ambient(String name, float length, List<String> parts, String anchor) {
 		return new Clip(name, Play.AMBIENT, length, true, Set.copyOf(parts), Set.of(), anchor, Float.NaN, Float.NaN,
+				Float.NaN, Set.of(), Map.of(), null, Float.NaN, Float.NaN, null);
+	}
+
+	/** A trim: a still pose, weighed by the source of the gaits it lies on. */
+	public static Clip trim(String name, float length, List<String> parts) {
+		return new Clip(name, Play.TRIM, length, false, Set.copyOf(parts), Set.of(), null, Float.NaN, Float.NaN,
 				Float.NaN, Set.of(), Map.of(), null, Float.NaN, Float.NaN, null);
 	}
 

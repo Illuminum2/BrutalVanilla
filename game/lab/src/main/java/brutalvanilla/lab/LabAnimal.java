@@ -4,18 +4,23 @@ import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimalRoutine;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.Bite;
 import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.GroundSeason;
 import brutalvanilla.kit.GroundSeason.Season;
 import brutalvanilla.kit.HuntRoutine;
 import brutalvanilla.kit.Needs;
+import brutalvanilla.kit.Strength;
 import brutalvanilla.lab.gen.Childhoods;
 import brutalvanilla.lab.gen.PreyProfiles;
 import java.util.Objects;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -28,8 +33,8 @@ import org.jspecify.annotations.Nullable;
 public abstract class LabAnimal extends AnimatedMob {
 	/** The middle of the day and of the night, as {@code /time set noon} and {@code midnight} give them. */
 	public static final long DAY = 6000, NIGHT = 18000;
-	/** Between sunset and night ({@code GroundTime}): when the lion roars. */
-	public static final long DUSK = 12500;
+	/** Between night and day ({@code GroundTime}), and between sunset and night: when the lion roars. */
+	public static final long DAWN = 500, DUSK = 12500;
 	private static final String TAG_AGE = "Age";
 	private final LabRoutine.Factory factory;
 	/** The gait of the lab's last move. */
@@ -43,6 +48,8 @@ public abstract class LabAnimal extends AnimatedMob {
 	private @Nullable Needs saved;
 	/** A young one's age in ticks of live time. */
 	private int age;
+	/** Whether it lives as in a game, see {@link #asInGame}. */
+	private boolean inGame;
 
 	LabAnimal(EntityType<? extends LabAnimal> type, Level level, AnimRig rig, BodyShape shape,
 			LabRoutine.Factory factory) {
@@ -75,14 +82,18 @@ public abstract class LabAnimal extends AnimatedMob {
 
 	/**
 	 * Server: live time and drives, or a scene's inputs ({@code evening}: hungry at night, {@code night}: tired at night,
-	 * {@code tired}: tired by day, {@code dusk}: rested with a pastime or call due at dusk). Every other scene's input
-	 * sets the middle of the day.
+	 * {@code tired}: tired by day, {@code dusk} and {@code dawn}: rested with a pastime or call due then). Every other
+	 * scene's input sets the middle of the day.
 	 */
 	public void automatic(String setting) {
+		automatic(setting, setting.equals("live") ? getUUID().getLeastSignificantBits() : 1);
+	}
+
+	/** The same with what its routine draws its chances from: every scene's animal else does the same at the same time. */
+	public void automatic(String setting, long seed) {
 		if (routine == null) {
 			stopMove();
 			cut();
-			long seed = setting.equals("live") ? getUUID().getLeastSignificantBits() : 1;
 			routine = factory.create(this, seed);
 			if (saved != null) {
 				routine.restore(saved);
@@ -90,12 +101,12 @@ public abstract class LabAnimal extends AnimatedMob {
 			}
 		}
 		dayTime = setting.equals("live") ? null : setting.equals("night") || setting.equals("evening") ? NIGHT
-				: setting.equals("dusk") ? DUSK : DAY;
+				: setting.equals("dusk") ? DUSK : setting.equals("dawn") ? DAWN : DAY;
 		switch (setting) {
 			case "day", "evening" -> routine.drives(0.8, 0, false);
 			case "night", "tired" -> routine.drives(0, 0.9, false);
 			case "morning" -> routine.drives(0, 0, false);
-			case "idle", "dusk" -> routine.drives(0, 0, true);
+			case "idle", "dusk", "dawn" -> routine.drives(0, 0, true);
 			case "live" -> {}
 			default -> throw new IllegalArgumentException("Unknown setting " + setting);
 		}
@@ -125,11 +136,45 @@ public abstract class LabAnimal extends AnimatedMob {
 		}
 	}
 
+	/**
+	 * Server, before its first tick: gives it the health, the attack and the bite of a game that goes by {@link Strength}
+	 * and {@link Bite}, and on land lets it stroll up and down slopes.
+	 */
+	public void asInGame() {
+		double kilograms = Objects.requireNonNull(kilograms());
+		getAttribute(Attributes.MAX_HEALTH).setBaseValue(Strength.health(kilograms));
+		getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(Strength.attack(kilograms));
+		setHealth(getMaxHealth());
+		inGame = true;
+	}
+
+	boolean isInGame() {
+		return inGame;
+	}
+
+	@Override
+	public boolean doHurtTarget(ServerLevel level, Entity target) {
+		return inGame && target == getTarget() ? Bite.land(this, getTarget(), () -> super.doHurtTarget(level, target))
+				: super.doHurtTarget(level, target);
+	}
+
 	/** Its plan's, for the form it has. */
 	@Override
 	public @Nullable Double kilograms() {
 		HuntRoutine.Profile profile = PreyProfiles.of(name(), form());
 		return profile == null ? null : profile.mass();
+	}
+
+	@Override
+	protected boolean sureFooted() {
+		HuntRoutine.Profile profile = PreyProfiles.of(name(), form());
+		return profile != null && profile.refuges().contains("cliff");
+	}
+
+	@Override
+	protected Set<String> defences() {
+		HuntRoutine.Profile profile = PreyProfiles.of(name(), form());
+		return profile == null ? Set.of() : profile.defences();
 	}
 
 	@Override

@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.kit.HuntRoutine.Carry;
+import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import org.jspecify.annotations.Nullable;
@@ -11,6 +12,9 @@ import org.jspecify.annotations.Nullable;
  * senses the world and {@link HuntDriver} does the walking.
  */
 public final class KillCarry {
+	/** Blocks up and down it looks for a place to carry its kill to. */
+	private static final int LAYERS = 2;
+
 	private KillCarry() {
 	}
 
@@ -32,7 +36,15 @@ public final class KillCarry {
 		return null;
 	}
 
-	/** The nearest block within {@code radius} (and {@code layers} up and down) of {@code from} that passes; null with none. */
+	/** The search for the nearest place of its {@code carry} within its hunt's range of where it stands with its kill. */
+	static PlaceSearch search(BlockPos from, double within, Predicate<BlockPos> passes) {
+		return new PlaceSearch(from, within, LAYERS, LAYERS, List.of(new PlaceSearch.Pass(passes, pos -> true, pos -> true)));
+	}
+
+	/**
+	 * The nearest block within {@code radius} (and {@code layers} up and down) of {@code from} that passes; null with none.
+	 * It looks in one tick, so for a few blocks only.
+	 */
 	public static @Nullable BlockPos nearest(BlockPos from, int radius, int layers, Predicate<BlockPos> passes) {
 		BlockPos best = null;
 		double bestDistance = Double.POSITIVE_INFINITY;
