@@ -41,6 +41,10 @@ capercaillie) and a `fly_to` that starts within `threat_within` (the
 chicken's `flutter_up`, before its run), `now_and_then` (`fly_about`) or
 hungry outside a zone (the heron's `fly_to_water`): that one lands in the
 zone or on the bank beside it, as near as it lies (provisional: no plan names the place).
+Only when no such place has a way over at most 8 blocks above the higher
+end does it cross above whatever ridge or wood lies between, and only from
+where it has room for a circle, as it climbs in circles: at the bottom of a
+narrow gorge it stays. The others never go higher than those 8 blocks for a way.
 A `soar` that starts `hunger_above` with a `time_is` is a patrol (the gull's
 `patrol_shore`): where it would only walk about, it takes off, glides a ring
 of 16 blocks round its spawn point, `height` over the ground or water, for

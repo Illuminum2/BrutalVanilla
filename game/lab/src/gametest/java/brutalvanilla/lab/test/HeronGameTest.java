@@ -131,6 +131,107 @@ public final class HeronGameTest {
 				&& helper.relativeVec(heron.position()).x > HILL_X + 1, trace.toString()));
 	}
 
+	/** Low walls round it, as the way over them always was. */
+	@GameTest(structure = PAD, maxTicks = 500, padding = 48, skyAccess = true)
+	public void fliesOutOfALowHollow(GameTestHelper helper) {
+		Grazer heron = heron(helper, ON_LAND, "day");
+		hollow(helper, 6);
+		landsAtAPool(helper, heron);
+	}
+
+	/** Higher than the 8 blocks a short flight tries first: it crosses at the height the ridge asks for. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48, skyAccess = true)
+	public void fliesOverARidge(GameTestHelper helper) {
+		fliesOverARidge(helper, 12);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1000, padding = 48, skyAccess = true)
+	public void fliesOverAHighRidge(GameTestHelper helper) {
+		fliesOverARidge(helper, 30);
+	}
+
+	/** On a cliff above the pool. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 48, skyAccess = true)
+	public void fliesDownFromACliff(GameTestHelper helper) {
+		Grazer heron = heron(helper, ON_LAND.add(0, 20, 0), "day");
+		for (int x = 0; x < HILL_X; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 20; y++) {
+					helper.setBlock(x, y, z, Blocks.STONE);
+				}
+			}
+		}
+		landsAtAPool(helper, heron);
+	}
+
+	/** No room to climb in circles: it stays on the ground instead of flying about between the walls. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 48, skyAccess = true)
+	public void staysInANarrowGorge(GameTestHelper helper) {
+		Grazer heron = heron(helper, ON_LAND, "day");
+		hollow(helper, 30);
+		helper.onEachTick(() -> helper.assertFalse(heron.isNoGravity(), "flies: " + state(heron)));
+		helper.runAfterDelay(300, helper::succeed);
+	}
+
+	private static void fliesOverARidge(GameTestHelper helper, int height) {
+		Walls.open(helper);
+		Grazer heron = heron(helper, ON_LAND, "day");
+		for (int z = 0; z < PAD_SIZE; z++) {
+			for (int y = FLOOR_Y + 1; y <= FLOOR_Y + height; y++) {
+				helper.setBlock(HILL_X, y, z, Blocks.STONE);
+			}
+		}
+		landsAtAPool(helper, heron);
+	}
+
+	private static void hollow(GameTestHelper helper, int height) {
+		for (int x = 0; x <= HILL_X; x++) {
+			for (int z = 5; z <= 19; z++) {
+				if (x == 0 || x == HILL_X || z == 5 || z == 19) {
+					for (int y = FLOOR_Y + 1; y <= FLOOR_Y + height; y++) {
+						helper.setBlock(x, y, z, Blocks.STONE);
+					}
+				}
+			}
+		}
+	}
+
+	/** A pool behind a ridge and one farther off with an open way: it takes the open way. */
+	@GameTest(structure = PAD, maxTicks = 500, padding = 48, skyAccess = true)
+	public void takesTheLowWayToOtherWater(GameTestHelper helper) {
+		Walls.open(helper);
+		Grazer heron = heron(helper, ON_LAND, "day");
+		for (int z = POOL_FROM; z < PAD_SIZE; z++) {
+			for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 30; y++) {
+				helper.setBlock(HILL_X, y, z, Blocks.STONE);
+			}
+		}
+		for (int x = POOL_FROM; x <= POOL_TO; x++) {
+			for (int z = 1; z <= 5; z++) {
+				helper.setBlock(x, FLOOR_Y - 1, z, Blocks.WOOL.lightBlue());
+				helper.setBlock(x, FLOOR_Y, z, Blocks.WATER);
+			}
+		}
+		helper.succeedWhen(() -> {
+			Vec3 at = helper.relativeVec(heron.position());
+			helper.assertTrue(heron.onGround() && !heron.isNoGravity() && at.x > HILL_X + 1, at + " " + state(heron));
+			helper.assertTrue(at.z < POOL_FROM - 2, "went to the pool behind the ridge: " + at);
+		});
+	}
+
+	/** It comes down on the far side of the hill, at the water. */
+	private static void landsAtAPool(GameTestHelper helper, Grazer heron) {
+		List<String> trace = new ArrayList<>();
+		helper.onEachTick(() -> {
+			if (heron.tickCount % 20 == 0) {
+				trace.add(String.format(Locale.ROOT, "%d %s %s%s", heron.tickCount, helper.relativeVec(heron.position()),
+						heron.isNoGravity() ? "aloft " : "", heron.reason()));
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue((heron.onGround() || heron.isInWater()) && !heron.isNoGravity()
+				&& helper.relativeVec(heron.position()).x > HILL_X + 1, trace.toString()));
+	}
+
 	/** Fed on land, it does not fly to the water. */
 	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
 	public void staysOnLandWhenFed(GameTestHelper helper) {

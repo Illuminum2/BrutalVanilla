@@ -52,7 +52,9 @@ feed, rest or wander, it walks in the `move` gait towards the nearest
 member it can see when that one is further than `group_beyond`, until a
 member is within `keep_within`. It sees as far as its
 `profile.senses.sight` range; with no member in sight it counts as alone
-and stays. When a path brings it no nearer, as across a cliff or a river,
+and stays. Once on its way it goes on to the last member it saw while a
+dip or a tree hides them all, as long as that one is within that range.
+When a path brings it no nearer, as across a cliff or a river,
 it gives up and sees to its other needs for 30 seconds before it tries
 again. For a minute after a flight it goes to the member nearest to the
 middle of all within 64 blocks, seen or not, as two that fled together
