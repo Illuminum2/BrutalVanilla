@@ -1,6 +1,7 @@
 package brutalvanilla.kit;
 
 import brutalvanilla.terrain.Terrain;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -126,6 +127,21 @@ final class AirSpace {
 			top = Math.max(top, height(mob.getX() + way * Math.cos(side), mob.getZ() + way * Math.sin(side)));
 		}
 		return top;
+	}
+
+	/** Whether a circle of that radius leads through here with nothing on it that is higher than {@code top}. */
+	boolean isCircleOpen(double radius, double top) {
+		// Every half a block, so that no wall slips through between two points.
+		int points = (int) Math.ceil(4 * Math.PI * radius);
+		for (int i = 0; i < 16; i++) {
+			double centre = i * Math.PI / 8;
+			double x = mob.getX() + radius * Math.cos(centre), z = mob.getZ() + radius * Math.sin(centre);
+			if (IntStream.range(0, points).mapToDouble(j -> 2 * Math.PI * j / points)
+					.allMatch(side -> height(x + radius * Math.cos(side), z + radius * Math.sin(side)) <= top)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** A free place on dry ground short of the ticking edge, as near to a heading as there is one; null with none. */

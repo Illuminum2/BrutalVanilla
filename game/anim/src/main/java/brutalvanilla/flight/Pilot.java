@@ -407,6 +407,11 @@ public final class Pilot {
 		return envelope;
 	}
 
+	/** Radius of the circles it climbs in, low and slow after its leap. */
+	public double windingCircle() {
+		return envelope.circleAt(WINDS);
+	}
+
 	/** Whether it circles up to a goal above. */
 	public boolean ascending() {
 		return winding != 0 && !down;
