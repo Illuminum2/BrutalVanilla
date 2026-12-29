@@ -22,7 +22,7 @@ class BrokenTreeTest {
 	private static final int SEEDS = 120;
 	private static final List<Definition> TREES = Definitions.bundled().ids().stream().sorted()
 			.map(Definitions.bundled()::get)
-			.filter(definition -> definition.family().equals("tree")).toList();
+			.filter(Definition::hasTrunk).toList();
 
 	@Test
 	void everyTreeBreaksWithinItsOwnReachInOnePiece() {

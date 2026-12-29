@@ -40,8 +40,8 @@ A request:
 | `definition` | required | a loaded or inline definition ID |
 | `seed` | required | decimal string, signed 64-bit |
 | `age` | standing trees: required, in [0, 1]; the other tree forms: optional, the age the tree had; boulders: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old. Without it a stump, broken or fallen tree draws one, see [stumps, broken and fallen trees](dead-forms.md); `meta.age` stays `null` |
-| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` or, with a `krummholz` block, [`wind_beaten`](conifer.md#krummholz) (conifer), `crown.stands` (rainforest) or `stands` (umbrella, bottle), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
-| `form` | optional, `standing` (default), `fallen`, `stump` or `broken` | `fallen` needs a definition with a `fallen` block; `stump` and `broken` work for every tree |
+| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` or, with a `krummholz` block, [`wind_beaten`](conifer.md#krummholz) (conifer), `crown.stands` (rainforest) or `stands` (umbrella, bottle, shrub), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
+| `form` | optional, `standing` (default), `fallen`, `stump` or `broken` | `fallen` needs a definition with a `fallen` block; `stump` and `broken` work for every tree with a trunk, so not for a shrub |
 | `condition` | optional, fallen, stump and broken only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the weights in the definition's `fallen` block (0.25, 0.5, 0.25 without one) |
 
 Response line: `{"id", "results": [...]}` where each result is

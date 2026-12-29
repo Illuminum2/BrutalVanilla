@@ -36,7 +36,7 @@ Each shape has `<Shape>Parameters` (its JSON fields, read and checked),
 | `tree` / `umbrella` | `Umbrella*` | [umbrella](umbrella.md) |
 | `tree` / `bottle` | `Bottle*` | [bottle](bottle.md) |
 | `tree` / `stilt` | `Stilt*` | [stilt](stilt.md) |
-| `tree` / `shrub` | `ShrubGenerator`, `ShrubParameters`: a placeholder | **Not built** |
+| `tree` / `shrub` | `ShrubGenerator`, `ShrubParameters` | [shrub](shrub.md) |
 | `boulder` / `rounded`, `fieldstone` | `BoulderGenerator`, `FieldstoneGenerator` | [boulders](boulders.md) |
 
 The dead forms work on every tree shape: `FormerTree` takes a standing tree

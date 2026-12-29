@@ -7,7 +7,7 @@ Each new tree shape is built in its own files, so several shapes can be built at
 once without touching a shared file. The dispatch (`Generator`, `ShapeParameters`,
 `DefinitionReader`), the generated definition index and the `tree` slots in
 `roles.json` already cover `broadleaf`, `rainforest`, `stilt`, `umbrella`,
-`bottle` and `shrub`. A shape worker owns, and replaces the placeholder in:
+`bottle` and `shrub`. A shape worker owns:
 
 | File | |
 |---|---|

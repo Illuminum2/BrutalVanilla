@@ -11,7 +11,8 @@ import java.util.Set;
 /**
  * Conifers (083): a straight column of bark-sided logs under a needle leader, with tiers of flat needle fans. Tiers
  * are anchored to trunk heights from the base and drawn once per seed and tier, so a tree keeps its trunk and the
- * identity of its surviving boughs as it ages; a stand sheds its low boughs as the skirt rises.
+ * identity of its surviving boughs as it ages; a stand sheds its low boughs as the skirt rises. Giants may have a
+ * trunk two logs wide, root flares and wood in their longest boughs.
  */
 final class TreeGenerator {
 	/** The trunk's branch ID; boughs are {@code b<tier>.<slot>}, tiers counted from the lowest. */
@@ -49,6 +50,16 @@ final class TreeGenerator {
 			trunk.add(geometry.add(0, y, 0, definition.role("trunk"), Orientation.Y, TRUNK,
 					definition.role("surface")));
 		}
+		for (TreeProportions.Column column : tree.foot()) {
+			boolean root = tree.flares.containsKey(column);
+			int top = root ? tree.flares.get(column) : tree.wideTop;
+			for (int y = 0; y < top; y++) {
+				if (column.x() != 0 || column.z() != 0) {
+					trunk.add(geometry.add(column.x(), y, column.z(), definition.role(root ? "root" : "trunk"),
+							Orientation.Y, TRUNK, definition.role("surface")));
+				}
+			}
+		}
 		for (int y = Math.max(0, trunkTop + 1); y < tree.height(); y++) {
 			if (tree.shoot == null || y == trunkTop + 1) {
 				leader(geometry, 0, y, 0, needles, trunk, foliage);
@@ -57,14 +68,22 @@ final class TreeGenerator {
 				leader(geometry, tree.shoot.dx, y, tree.shoot.dz, needles, trunk, foliage);
 			}
 		}
-		List<Branch> branches = new ArrayList<>();
+		if (tree.nodding > 0 && tree.shoot == null && tree.boughsShow()) {
+			// A small tree bends less of its tip.
+			nod(geometry, tree, Math.clamp(tree.height() / 4, 1, tree.nodding), needles, trunk, foliage);
+		}
+		List<Fan> boughs = new ArrayList<>();
 		for (ConiferProportions.Tier tier : tree.tiers()) {
-			List<Fan> fans = tier.boughs().stream().map(Fan::new).toList();
-			addTier(geometry, p, tier, fans, needles);
-			for (Fan fan : fans) {
-				branches.add(new Branch(fan.id, TRUNK, List.copyOf(fan.blocks)));
-				foliage.addAll(fan.blocks);
-			}
+			int out = tree.wideTop > tier.y() ? 2 : 1;
+			List<Fan> fans = tier.boughs().stream().map(bough -> new Fan(tier.y(), out, bough)).toList();
+			addTier(geometry, definition, p, tree, tier, fans);
+			boughs.addAll(fans);
+		}
+		List<Branch> branches = new ArrayList<>();
+		for (Fan fan : boughs) {
+			coverWood(geometry, fan, needles);
+			branches.add(new Branch(fan.id, TRUNK, List.copyOf(fan.blocks)));
+			foliage.addAll(fan.blocks.stream().filter(index -> !fan.wood.contains(index)).toList());
 		}
 		if (p.collar() && trunkTop >= tree.crownBase() && tree.boughsShow()) {
 			// Cover the sides of the top log that no tier reached, so no bare log shows under the leader.
@@ -72,7 +91,9 @@ final class TreeGenerator {
 		}
 		if (tree.boughsShow()) {
 			for (int y = Math.max(0, trunkTop) + 1; y <= trunkTop + p.tipCover(); y++) {
-				collar(geometry, y, needles, trunk, foliage);
+				if (!tree.stepsIn(y)) {
+					collar(geometry, y, needles, trunk, foliage);
+				}
 			}
 		}
 		branches.addFirst(new Branch(TRUNK, null, List.copyOf(trunk)));
@@ -88,6 +109,28 @@ final class TreeGenerator {
 		int leader = geometry.add(x, y, z, needles, Orientation.NONE, TRUNK, null);
 		trunk.add(leader);
 		foliage.add(leader);
+	}
+
+	/** Bends the leader's end over to one side; each block further out hangs one lower. */
+	private static void nod(Geometry geometry, ConiferProportions tree, int blocks, String needles,
+			List<Integer> trunk, List<Integer> foliage) {
+		int y = tree.height() - 1;
+		for (int out = 1; out <= blocks; out++, y--) {
+			leader(geometry, tree.nod.dx * out, y, tree.nod.dz * out, needles, trunk, foliage);
+			if (out < blocks) {
+				leader(geometry, tree.nod.dx * out, y - 1, tree.nod.dz * out, needles, trunk, foliage);
+			}
+		}
+	}
+
+	/** Lays needles over a bough's wood, once every tier has its place; next to the trunk its tiers cover it. */
+	private static void coverWood(Geometry geometry, Fan fan, String needles) {
+		for (int index : fan.wood) {
+			Block log = geometry.block(index);
+			if (Math.abs(log.x()) + Math.abs(log.z()) > 1 && !geometry.occupied(log.x(), log.y() + 1, log.z())) {
+				fan.blocks.add(geometry.add(log.x(), log.y() + 1, log.z(), needles, Orientation.NONE, fan.id, null));
+			}
+		}
 	}
 
 	/** Puts needles on the four sides of the trunk's column at a height. */
@@ -106,65 +149,62 @@ final class TreeGenerator {
 	 * Each of the four blocks beside the trunk starts the bough nearest in angle, so every block has a face-connected
 	 * path through its own fan to the trunk. A bough that gets none of them keeps its identity but shows nothing.
 	 */
-	private static void addTier(Geometry geometry, ConiferParameters p, ConiferProportions.Tier tier, List<Fan> fans,
-			String role) {
+	private static void addTier(Geometry geometry, Definition definition, ConiferParameters p, ConiferProportions tree,
+			ConiferProportions.Tier tier, List<Fan> fans) {
+		String role = definition.role("needles");
 		int y = tier.y();
 		Map<ConiferProportions.Bough, List<int[]>> roots = new HashMap<>();
 		for (Face face : Face.HORIZONTAL) {
 			ConiferProportions.Bough bough = tier.at(face, p.ownRoots());
 			if (bough != null) {
-				roots.computeIfAbsent(bough, key -> new ArrayList<>()).add(new int[] {face.dx, face.dz});
+				roots.computeIfAbsent(bough, key -> new ArrayList<>()).add(new int[] {face.dx * tree.out(face, y),
+						face.dz * tree.out(face, y)});
 			}
 		}
 		for (Fan fan : fans) {
-			grow(geometry, fan, roots.getOrDefault(fan.bough, List.of()), y, role, false);
+			grow(geometry, fan, roots.getOrDefault(fan.bough, List.of()), y, definition, false);
 		}
 		for (Fan fan : fans) {
-			List<int[]> cells = new ArrayList<>();
-			for (int index : fan.blocks) {
-				Block block = geometry.block(index);
-				cells.add(new int[] {block.x(), block.z()});
-			}
-			grow(geometry, fan, cells, y, role, true);
+			grow(geometry, fan, List.copyOf(fan.cells), y, definition, true);
 		}
 		for (Fan fan : fans) {
-			if (fan.lift && fan.length >= LONG && !fan.blocks.isEmpty()) {
-				Block tip = null;
-				for (int index : fan.blocks) {
-					Block block = geometry.block(index);
-					if (tip == null || fan.along(block.x(), block.z()) > fan.along(tip.x(), tip.z())) {
-						tip = block;
+			if (fan.lift && fan.length >= LONG && !fan.cells.isEmpty()) {
+				int[] tip = null;
+				for (int[] cell : fan.cells) {
+					if (tip == null || fan.along(cell[0], cell[1]) > fan.along(tip[0], tip[1])) {
+						tip = cell;
 					}
 				}
-				for (int up = 1; up <= p.tipLift() && !geometry.occupied(tip.x(), y + up, tip.z()); up++) {
-					fan.blocks.add(geometry.add(tip.x(), y + up, tip.z(), role, Orientation.NONE, fan.id,
+				for (int up = 1; up <= p.tipLift() && !geometry.occupied(tip[0], tip[2] + up, tip[1]); up++) {
+					fan.blocks.add(geometry.add(tip[0], tip[2] + up, tip[1], role, Orientation.NONE, fan.id,
 							null));
 				}
 			}
 		}
 		for (Fan fan : fans) {
-			droop(geometry, fan, y, role);
+			droop(geometry, fan, role);
 		}
 	}
 
 	/** Hang a long drooping fan's outer edge: the tip by the full droop, each block further in by one less. */
-	private static void droop(Geometry geometry, Fan fan, int y, String role) {
+	private static void droop(Geometry geometry, Fan fan, String role) {
 		if (fan.droop == 0 || fan.length < LONG) {
 			return;
 		}
-		for (int index : List.copyOf(fan.blocks)) {
-			Block block = geometry.block(index);
-			int hang = block.y() != y ? 0 : fan.droop - (int) (fan.length - fan.along(block.x(), block.z()));
-			for (int down = 1; down <= hang && y - down >= 0 && !geometry.occupied(block.x(), y - down, block.z()); down++) {
-				fan.blocks.add(geometry.add(block.x(), y - down, block.z(), role, Orientation.NONE, fan.id,
-						null));
+		for (int[] cell : fan.cells) {
+			int hang = fan.droop - (int) (fan.length - fan.along(cell[0], cell[1]));
+			for (int y = cell[2] - 1; y >= Math.max(0, cell[2] - hang) && !geometry.occupied(cell[0], y, cell[1]); y--) {
+				fan.blocks.add(geometry.add(cell[0], y, cell[1], role, Orientation.NONE, fan.id, null));
 			}
 		}
 	}
 
 	/**
-	 * Grow from the trunk faces first, then from the spine through the rest of the fan. */
-	private static void grow(Geometry geometry, Fan fan, List<int[]> starts, int y, String role, boolean widening) {
+	 * Grow from the trunk faces first, then from the spine through the rest of the fan. A sloping fan steps up or down
+	 * on its way out, with a block at both heights where it steps.
+	 */
+	private static void grow(Geometry geometry, Fan fan, List<int[]> starts, int y, Definition definition,
+			boolean widening) {
 		ArrayDeque<int[]> open = new ArrayDeque<>();
 		Set<Long> seen = new HashSet<>();
 		for (int[] start : starts) {
@@ -172,27 +212,46 @@ final class TreeGenerator {
 			if (widening) {
 				open.add(start);
 			} else if (!geometry.occupied(start[0], y, start[1])) {
-				place(geometry, fan, start, y, role);
-				open.add(start);
+				open.add(place(geometry, fan, start[0], y, start[1], definition, widening));
 			}
 		}
 		while (!open.isEmpty()) {
 			int[] cell = open.poll();
 			for (Face face : Face.HORIZONTAL) {
-				int[] next = {cell[0] + face.dx, cell[1] + face.dz};
-				if (!seen.add(Geometry.key(next[0], 0, next[1])) || geometry.occupied(next[0], y, next[1])) {
+				int x = cell[0] + face.dx, z = cell[1] + face.dz;
+				if (!seen.add(Geometry.key(x, 0, z)) || geometry.occupied(x, cell[2], z)) {
 					continue;
 				}
-				if (fan.fits(next[0], next[1], widening ? fan.wide : NARROW)) {
-					place(geometry, fan, next, y, role);
-					open.add(next);
+				if (fan.fits(x, z, widening ? fan.wide : NARROW)) {
+					open.add(place(geometry, fan, x, cell[2], z, definition, widening));
 				}
 			}
 		}
 	}
 
-	private static void place(Geometry geometry, Fan fan, int[] cell, int y, String role) {
-		fan.blocks.add(geometry.add(cell[0], y, cell[1], role, Orientation.NONE, fan.id, null));
+	/**
+	 * Places a column of a fan, reached at a height, and returns it as {x, z, height at which the fan goes on}: logs on
+	 * the inner part of its spine where the bough has wood, needles elsewhere.
+	 */
+	private static int[] place(Geometry geometry, Fan fan, int x, int y, int z, Definition definition,
+			boolean widening) {
+		boolean wood = !widening && fan.along(x, z) <= fan.bough.wood();
+		int level = Math.max(0, y + Integer.signum(fan.rise(x, z) - (y - fan.root)));
+		if (geometry.occupied(x, level, z)) {
+			level = y;
+		}
+		for (int at = Math.min(y, level); at <= Math.max(y, level); at++) {
+			int block = wood ? geometry.add(x, at, z, definition.role("branch"), fan.grain, fan.id,
+					definition.role("surface"))
+					: geometry.add(x, at, z, definition.role("needles"), Orientation.NONE, fan.id, null);
+			fan.blocks.add(block);
+			if (wood) {
+				fan.wood.add(block);
+			}
+		}
+		int[] cell = {x, z, level};
+		fan.cells.add(cell);
+		return cell;
 	}
 
 	/** The angle between two directions, in [0, pi]. */
@@ -202,6 +261,10 @@ final class TreeGenerator {
 
 	/** A bough's fan of needles as it grows. */
 	private static final class Fan {
+		/** The height at which it leaves the trunk. */
+		final int root;
+		/** Blocks from the origin's column to where it starts, level with its root. */
+		final int out;
 		final ConiferProportions.Bough bough;
 		final String id;
 		final double length;
@@ -211,10 +274,17 @@ final class TreeGenerator {
 		final int droop;
 		/** Its block indices as they are placed. */
 		final List<Integer> blocks = new ArrayList<>();
+		/** Its columns {x, z, height} as they are placed, without what its tip lifts or hangs. */
+		final List<int[]> cells = new ArrayList<>();
+		/** Those of the blocks that are wood, and the way its grain runs. */
+		final List<Integer> wood = new ArrayList<>();
+		final Orientation grain;
 		private final double ux;
 		private final double uz;
 
-		Fan(ConiferProportions.Bough bough) {
+		Fan(int root, int out, ConiferProportions.Bough bough) {
+			this.root = root;
+			this.out = out;
 			this.bough = bough;
 			id = "b" + bough.tier() + "." + bough.slot();
 			length = bough.length();
@@ -223,6 +293,7 @@ final class TreeGenerator {
 			droop = bough.droop();
 			ux = StrictMath.cos(bough.angle());
 			uz = StrictMath.sin(bough.angle());
+			grain = Math.abs(ux) > Math.abs(uz) ? Orientation.X : Orientation.Z;
 		}
 
 		double along(int x, int z) {
@@ -231,6 +302,11 @@ final class TreeGenerator {
 
 		private double across(int x, int z) {
 			return Math.abs(z * ux - x * uz);
+		}
+
+		/** Blocks the fan has climbed, or fallen if negative, by a column. */
+		int rise(int x, int z) {
+			return (int) Math.round(bough.slope() * Math.max(0, along(x, z) - out));
 		}
 
 		boolean fits(int x, int z, double halfWidth) {

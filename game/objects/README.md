@@ -19,12 +19,11 @@ through a JSON process. Nothing here places anything in a world.
   wind-beaten stand), `BroadleafGenerator` (tree /
   broadleaf, standing), `RainforestGenerator` (tree / rainforest, standing),
   `UmbrellaGenerator` (tree / umbrella, standing), `BottleGenerator` (tree / bottle,
-  standing), `StiltGenerator` (tree / stilt, standing), `BrokenTreeGenerator`
-  (the stump and the broken trunk of every tree), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
+  standing), `StiltGenerator` (tree / stilt, standing), `ShrubGenerator` (tree / shrub,
+  standing), `BrokenTreeGenerator`
+  (the stump and the broken trunk of every tree but a shrub), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
   block), `BoulderGenerator` (boulder / rounded), `FieldstoneGenerator` (boulder /
-  fieldstone). The tree shape `shrub` is
-  registered with a placeholder that is not built yet
-  ([Adding a shape](../../docs/objects/adding-a-shape.md)).
+  fieldstone).
 - `review/` is the only JSON boundary: `ReviewJson` (request and object encoding)
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
@@ -75,6 +74,10 @@ Mangroves on prop roots: [tree / stilt](../../docs/reference/objects/stilt.md).
 ### tree / broadleaf
 
 Oaks, birch, aspen, poplar, magnolia: [tree / broadleaf](../../docs/reference/objects/broadleaf.md).
+
+### tree / shrub
+
+Gambel oak thickets use the [shrub generator](../../docs/reference/objects/shrub.md).
 
 ### boulder / rounded
 
