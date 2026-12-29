@@ -97,7 +97,10 @@ public final class AirEscape {
 	/** Ticks between two looks for a zone to fly to: it looks far, so not often. Provisional. */
 	private static final int LOOK = 5 * SECOND;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
-	/** Blocks above the higher end at which there must be open air across, tried in this order. Provisional. */
+	/**
+	 * Blocks above the higher end, or above the highest thing between ({@link #wayOver}), at which there must be open air
+	 * across, tried in this order. Provisional.
+	 */
 	private static final double[] LIFTS = {FlightDriver.CLEAR, FlightDriver.CLEAR + 3, FlightDriver.CLEAR + 6};
 	/** Bearings off straight away from the threat, in degrees: the nearest to straight first. */
 	private static final double[] AWAY = {0, 22.5, -22.5, 45, -45, 67.5, -67.5, 90, -90};
@@ -674,21 +677,29 @@ public final class AirEscape {
 	}
 
 	/**
-	 * The nearest landing point in the flight's zone with a clear way to it, null with none.
+	 * The nearest landing point in the flight's zone with a clear way to it, null with none. Only when none has a low way
+	 * does it climb over what lies between, if it has the room to: it goes up in circles.
 	 * shortcut: samples bearings, turned anew at each look, so it may find a small far pond only after some looks.
 	 */
 	private @Nullable Vec3 findZone(Flight flight) {
-		Vec3 from = mob.position();
-		Level level = mob.level();
 		double turn = random.nextDouble() * Math.PI / 8;
 		Map<Double, Optional<Vec3>> rises = new HashMap<>();
+		Vec3 low = findZone(flight, turn, false, rises);
+		return low == null && mob.wings().hasRoomToWind() ? findZone(flight, turn, true, rises) : low;
+	}
+
+	/** @param high it looks for a way over what lies between ({@link #wayOver}) */
+	private @Nullable Vec3 findZone(Flight flight, double turn, boolean high, Map<Double, Optional<Vec3>> rises) {
+		Vec3 from = mob.position();
+		Level level = mob.level();
 		for (double d = flight.min; d <= flight.max; d++) {
 			for (int i = 0; i < 16; i++) {
 				double angle = turn + i * Math.PI / 8;
 				int x = Mth.floor(from.x + Math.cos(angle) * d), z = Mth.floor(from.z + Math.sin(angle) * d);
 				int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
 				Vec3 to = Vec3.atBottomCenterOf(new BlockPos(x, y, z));
-				Vec3 way = y > level.getMinY() && flight.zone.equals(zoneAt(to)) ? way(to, rises) : null;
+				Vec3 way = y <= level.getMinY() || !flight.zone.equals(zoneAt(to)) ? null
+						: high ? wayOver(to, rises) : way(to, rises);
 				if (way != null) {
 					return way;
 				}
@@ -706,9 +717,29 @@ public final class AirEscape {
 	 * their own way through that air. {@code rises}: where it comes out at the heights above it already looked at.
 	 */
 	private @Nullable Vec3 way(Vec3 to, Map<Double, Optional<Vec3>> rises) {
+		return way(to, Math.max(mob.getY(), to.y), rises);
+	}
+
+	/**
+	 * As {@link #way}, but above the highest thing between, such as a ridge or a wood: a hungry bird has the time to climb
+	 * as high as that, and from the same spot it would never find another way.
+	 */
+	private @Nullable Vec3 wayOver(Vec3 to, Map<Double, Optional<Vec3>> rises) {
+		Vec3 from = mob.position();
+		double ends = Math.max(from.y, to.y), top = ends;
+		int steps = (int) Math.ceil(across(from, to) * 2);
+		for (int i = 0; i <= steps; i++) {
+			Vec3 at = from.lerp(to, steps == 0 ? 0 : (double) i / steps);
+			top = Math.max(top, mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(at.x), Mth.floor(at.z)));
+		}
+		return top > ends ? way(to, top, rises) : null;
+	}
+
+	/** @param base the height it crosses above, by one of {@link #LIFTS} */
+	private @Nullable Vec3 way(Vec3 to, double base, Map<Double, Optional<Vec3>> rises) {
 		Vec3 from = mob.position();
 		for (double lift : LIFTS) {
-			double cruise = Math.max(from.y, to.y) + lift;
+			double cruise = base + lift;
 			Vec3 up = rises.computeIfAbsent(cruise, height -> Optional.ofNullable(open(from, height))).orElse(null);
 			Vec3 over = up == null ? null : open(to, cruise);
 			if (over != null && clear(up, over)) {

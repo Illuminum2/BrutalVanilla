@@ -178,6 +178,11 @@ public final class Wings {
 		return place.y - mob.getY() <= STRAIGHT_UP * across * Math.tan(pilot.envelope().steepestClimb(HARD));
 	}
 
+	/** Whether it has room to climb in circles from here: over nothing it would not be above after its leap. */
+	boolean hasRoomToWind() {
+		return space.isCircleOpen(pilot.windingCircle(), mob.getY() + FlightDriver.CLEAR);
+	}
+
 	/** Whether a perch is so close above it that it only gets up to it at a flutter; {@link #fluttersTo} says if it can. */
 	boolean isCloseUnder(Vec3 perch) {
 		return flutter.isNear(space.onTop(perch));
