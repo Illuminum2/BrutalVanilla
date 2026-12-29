@@ -13,6 +13,7 @@ Code: `game/objects/src/main/java/brutalvanilla/objects/BroadleafParameters.java
 | `trunk.lean` | the most the trunk steps sideways per block up, inside the crown only |
 | `trunk.flare_age`, `trunk.flare_roots` | the age from which root flares show, and how many of the four sides get one |
 | `trunk.flare_height` | optional, 1: integer range, 1–8: blocks each root flare rises against the trunk at age 1, drawn per flare; it starts one block high at `flare_age` |
+| `trunk.smooth` | optional, none: range, 0–1: the share of the old trunk's height from which its logs have the role `branch` (smooth bark) instead of `wood`; a seed draws one height and keeps it for life |
 | `crown.clearance` | `[[age, blocks], ...]` per stand, never falling: no limb leaves the trunk and no leaf hangs below it (limbs below are shed). It is at most 0.8 of the leader's height, so a short old tree keeps a crown. Once 3 or more, leaves keep one more block clear so the tree can be walked under; `open` is required |
 | `crown.spread` | optional: `{stand: factor}`, 0.25–2, on the limbs' reach and `leaves.radius` in that stand; 1 for a stand it leaves out |
 | `crown.gap` | 0–8: blocks between the clearance and the lowest leaf, so low limbs show under the crown; a short tree keeps two leaf layers above it |
@@ -22,11 +23,13 @@ Code: `game/objects/src/main/java/brutalvanilla/objects/BroadleafParameters.java
 | `crown.fusion` | 0–1: 1 is one closed leaf shell, lower loses two-block clumps of it so the crown reads as loose masses |
 | `crown.clefts` | `[min, max]`, 0–6: clefts between the outer lobes from age 0.5 |
 | `crown.round` | optional, none: `{width, middle, clearance}`, a closed crown, round from above and centred on the leader, without lobes or hollow. Each is a range a seed draws from: a factor on `leaves.radius` (0.5–2), the share of the crown's height at which the middle of `crown.envelope` lies (0.2–0.8), and a factor on `crown.clearance` (0–2) |
+| `crown.tufts` | optional, none: `[min, max]`, 0.2–1.5: an open crown of a tuft at every living limb's end and the leader's top instead of one leaf crown. The range is a tuft's half height as a share of its radius; the crown's other fields then only shape the limbs |
 | `crown.under` | optional, none: `{chance, depth}`, small leaf masses in the hollow: how likely one is right under the shell, and how many blocks below it the chance reaches 0; it falls fastest near the shell. One also wraps each living limb's end |
 | `limbs.lowest`, `limbs.tier_spacing`, `limbs.per_tier` | height of the lowest tier, blocks between tiers, limbs per tier |
 | `limbs.reach` | a limb's length as a share of the local crown radius |
 | `limbs.rise`, `limbs.rise_jitter`, `limbs.bend` | degrees above level where a limb leaves the trunk (at the crown's base and its top), how far that strays, and degrees it levels out per block |
 | `limbs.climb` | optional, 0–80, 0: degrees at which a limb that leaves the trunk below the leaves climbs at least until it is among them, each to its own height; it reaches as far out as without. The lowest limbs then leave the trunk one by one |
+| `limbs.overtop` | optional, 0–8, 1: blocks limbs may climb over the old tree's top log before they level out |
 | `limbs.split_at`, `limbs.split_angle` | where along a limb it forks once, in blocks, and the angle of the fork |
 | `dead.age`, `dead.chance`, `dead.stub` | from which age, and how likely, one low limb below the leaf crown is dead: a bare stub of `stub` logs; a tree with fewer than four limbs from the trunk loses none |
 | `leaves.radius` | blocks the leaf crown reaches past a limb's end, by age |
@@ -55,5 +58,9 @@ an upright ellipse about twice as high as wide from a third of the height, 2–3
 slits), `aspen` (*Populus tremuloides*, a compact ovoid on a bare trunk for about
 60% of the height), `poplar` (Lombardy poplar, a closed `round` column)
 and `southern_magnolia` (*Magnolia grandiflora*, a dense broad cone to low down,
-narrower over a high stem in a stand). The oaks' limbs climb into the leaves,
+narrower over a high stem in a stand). Two have an open crown of `tufts`, with sky
+between them and their forks in view: `japanese_mountain_cherry` (*Prunus
+jamasakura*, wide and irregular over low forks) and `darwin_woollybutt`
+(*Eucalyptus miniata*, a long bare trunk, rough below and smooth above, that divides
+high up into steep limbs). The oaks' limbs climb into the leaves,
 and a few leaf masses hang in their hollow.

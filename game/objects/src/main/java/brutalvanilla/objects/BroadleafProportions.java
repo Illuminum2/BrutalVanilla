@@ -24,8 +24,6 @@ final class BroadleafProportions implements TreeProportions {
 	private static final int DEAD_TIERS = 2;
 	/** The fewest limbs from the trunk a tree has when it loses one, so that the crown does not shrink to a side. */
 	private static final int DEAD_FEWEST_LIMBS = 4;
-	/** How far above the top log a limb may rise: no limb stands out above the crown. */
-	private static final int LOBE_RISE = 1;
 	/** Once a crown is high enough to walk under, its leaves keep the species' gap above the lowest limbs. */
 	private static final int WALK_HEIGHT = 3;
 	/** The highest clearance as a share of the leader's height, so that a short old tree keeps a crown. */
@@ -178,6 +176,12 @@ final class BroadleafProportions implements TreeProportions {
 		return logs;
 	}
 
+	/** The height from which the trunk's bark is smooth; it stays there while the tree grows. */
+	int smoothFrom() {
+		return p.smooth() == null ? Integer.MAX_VALUE
+				: (int) Math.round(Rng.of(seed, "smooth").range(p.smooth()) * topAt(1));
+	}
+
 	/**
 	 * Root flares on a few sides of the base, drawn once per seed; none on a young tree. Each rises against the trunk
 	 * from one block when it first shows to its full height on the oldest tree.
@@ -214,19 +218,23 @@ final class BroadleafProportions implements TreeProportions {
 		return limbs;
 	}
 
-	/** The one crown around the leader's top and the living limbs' ends. */
-	BroadleafCrown crown(List<Limb> limbs) {
+	/** The crown around the leader's top and the living limbs' ends. */
+	LeafCrown crown(List<Limb> limbs) {
 		double leafRadius = p.leafRadius().at(age) * roundWidth * spread;
-		List<BroadleafCrown.Tip> tips = new ArrayList<>();
+		List<LeafCrown.Tip> tips = new ArrayList<>();
 		for (Limb limb : limbs) {
 			if (!limb.bare) {
 				Cell tip = limb.cells.getLast();
-				tips.add(new BroadleafCrown.Tip(tip.x, tip.y, tip.z, limb.id,
+				tips.add(new LeafCrown.Tip(tip.x, tip.y, tip.z, limb.id,
 						p.round() != null ? LIMB_COVER : leafRadius * limb.massScale));
 			}
 		}
-		BroadleafCrown.Tip leader = new BroadleafCrown.Tip(trunkX(top), top, trunkZ(top), TreeGenerator.TRUNK,
+		LeafCrown.Tip leader = new LeafCrown.Tip(trunkX(top), top, trunkZ(top), TreeGenerator.TRUNK,
 				leafRadius);
+		if (p.tufts() != null) {
+			tips.add(leader);
+			return new TuftedCrown(seed, p.tufts(), p.roughness(), tips, floor);
+		}
 		return new BroadleafCrown(p, seed, tips, leader, floor, age >= CLEFT_AGE, roundMiddle);
 	}
 
@@ -329,7 +337,7 @@ final class BroadleafProportions implements TreeProportions {
 		int finalTop = Math.max(finalClearance + 1, topAt(1));
 		// Limbs level out just above the old tree's top log; the old tree's figure keeps a limb's path the same at
 		// every age.
-		double ceiling = topAt(1) + LOBE_RISE;
+		double ceiling = topAt(1) + p.overtop();
 		// The old tree's figure here too.
 		double leaves = p.climb() > 0 ? floorOver(finalClearance, topAt(1)) : 0;
 		List<Stage> stages = stages();

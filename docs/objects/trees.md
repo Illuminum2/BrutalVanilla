@@ -109,7 +109,7 @@ inspiration."
 
 ## Per shape
 
-Conifer, rainforest, umbrella, bottle, stilt, broadleaf. [Trees by shape](per-shape.md#per-shape).
+Conifer, rainforest, umbrella, bottle, stilt, broadleaf and shrub. [Trees by shape](per-shape.md#per-shape).
 
 ### Later rounds
 
