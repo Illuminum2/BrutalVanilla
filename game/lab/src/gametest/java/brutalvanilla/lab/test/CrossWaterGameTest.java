@@ -3,6 +3,7 @@ package brutalvanilla.lab.test;
 import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -78,6 +79,49 @@ public final class CrossWaterGameTest {
 					helper.assertTrue(at.x < 9 || at.x > 16 || at.z < 9 || at.z > 16, "on the pool's floor: " + at);
 				})
 				.thenSucceed();
+	}
+
+	/** The only land it gets onto lies behind a wall in the water: it swims round that. */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void bearGoesRoundTheWallBeforeTheLand(GameTestHelper helper) {
+		goesRound(helper, Species.BEAR, new Vec3(9.5, GRASS_Y + 0.5, 12.5));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void deerGoesRoundTheWallBeforeTheLand(GameTestHelper helper) {
+		goesRound(helper, Species.RED_DEER, new Vec3(12.5, GRASS_Y + 0.5, 9.5));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void sheepGoesRoundTheWallBeforeTheLand(GameTestHelper helper) {
+		goesRound(helper, Species.DOMESTIC_SHEEP, new Vec3(13.5, GRASS_Y + 0.5, 15.5));
+	}
+
+	/** A walled pool with its one bank in the east, and a wall that leaves 4 blocks of water at each end before it. */
+	private static void goesRound(GameTestHelper helper, EntityType<Grazer> species, Vec3 at) {
+		Grazer mob = spawn(helper, species, 2.5, Blocks.AIR);
+		for (int x = 1; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean bank = x > 20 && z >= 11 && z <= 13;
+				boolean wall = !bank && (x == 1 || x > 20 || z < 2 || z > 22) || x == 16 && z >= 6 && z <= 18;
+				if (!bank && !wall) {
+					water(helper, x, z);
+				}
+				for (int y = GRASS_Y + 1; y <= GRASS_Y + 4; y++) {
+					helper.setBlock(x, y, z, wall ? Blocks.STONE : Blocks.AIR);
+				}
+			}
+		}
+		Vec3 start = helper.absoluteVec(at);
+		mob.snapTo(start.x, start.y, start.z);
+		List<String> trace = new ArrayList<>();
+		helper.onEachTick(() -> {
+			if (mob.tickCount % 20 == 0) {
+				trace.add(helper.relativeVec(mob.position()) + " " + mob.reason());
+			}
+		});
+		helper.succeedWhen(() -> helper.assertTrue(!mob.isInWater() && mob.onGround()
+				&& helper.relativeVec(mob.position()).x > 20, "not on the bank: " + trace));
 	}
 
 	/** Animals whose plans never cross water get out of a pool too, instead of standing in it until they drown. */

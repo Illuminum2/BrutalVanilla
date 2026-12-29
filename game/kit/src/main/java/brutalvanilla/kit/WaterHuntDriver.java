@@ -570,18 +570,18 @@ public final class WaterHuntDriver {
 	/** Whether it is hungry enough to hunt and its diet takes this animal where it is, unless it just gave it up. */
 	boolean wants(LivingEntity other, double hunger) {
 		Prey seen = hunger > routine.hunt().hungerAbove() && mob.canAttack(other) ? sense(other) : null;
-		return seen != null && routine.refuses(seen) == null && avoid.getOrDefault(other.getId(), 0) <= mob.tickCount;
+		return seen != null && routine.of(mob).refuses(seen) == null && avoid.getOrDefault(other.getId(), 0) <= mob.tickCount;
 	}
 
 	/** Whether prey its diet takes is this near, as a feed's {@code not prey_within} asks. */
 	public boolean preyWithin(double blocks) {
-		return sensed(blocks).stream().anyMatch(p -> routine.refuses(p) == null);
+		return sensed(blocks).stream().anyMatch(p -> routine.of(mob).refuses(p) == null);
 	}
 
 	/** Whether its diet allows this animal as prey where it is, as {@link HuntDriver#takes}. */
 	boolean takes(LivingEntity other) {
 		Prey seen = sense(other);
-		return seen != null && routine.refuses(seen) == null;
+		return seen != null && routine.of(mob).refuses(seen) == null;
 	}
 
 	private List<Prey> sensed(double within) {
@@ -616,7 +616,7 @@ public final class WaterHuntDriver {
 		double strikes = routine.waits() ? hunt.stalk().strikeWithin() : bursts() ? WaterEdge.LUNGE : mob.reach(target);
 		boolean inReach = mob.distanceTo(target) <= strikes && mob.hasLineOfSight(target);
 		Next next = routine.next(new Progress(phase, seen != null && !target.isRemoved(), killed, false,
-				shutOut.refuses() != null ? shutOut.refuses() : seen == null ? null : routine.refuses(seen),
+				shutOut.refuses() != null ? shutOut.refuses() : seen == null ? null : routine.of(mob).refuses(seen),
 				mob.distanceTo(target), inReach, playing, chased,
 				mob.tickCount - began, limit));
 		// It does not swim after what its strike missed.
@@ -719,7 +719,7 @@ public final class WaterHuntDriver {
 	/** Dead still beside its prey: it strikes once its wait's way in is over and the prey is near enough. */
 	private void lurk(LivingEntity target, @Nullable Prey seen) {
 		Stalk stalk = routine.hunt().stalk();
-		String over = seen == null ? "prey gone" : routine.refuses(seen) != null ? routine.refuses(seen)
+		String over = seen == null ? "prey gone" : routine.of(mob).refuses(seen) != null ? routine.of(mob).refuses(seen)
 				: mob.tickCount - began >= limit ? "lurked for " + limit / SECOND + " s"
 				: !playing ? "its wait was cut short" : null;
 		if (over != null) {
@@ -777,6 +777,11 @@ public final class WaterHuntDriver {
 		return new Prey(other.getId(), profile, zone, distance);
 	}
 
+	/** How hungry it is before it hunts. */
+	double hungerAbove() {
+		return routine.hunt().hungerAbove();
+	}
+
 	/**
 	 * Where it lies in wait while it is hungry: the water nearest to the nearest animal in sight on land that it would take
 	 * at the edge; null with none.
@@ -803,7 +808,7 @@ public final class WaterHuntDriver {
 	private boolean takesOnceAtEdge(LivingEntity other) {
 		Profile profile = takesAtEdge ? profiles.apply(other) : null;
 		return profile != null && zoneOf(other).equals(GroundSite.GROUND) && !GroundRoutine.aerial(other)
-				&& routine.refuses(new Prey(other.getId(), profile, SHALLOWS, mob.distanceTo(other))) == null;
+				&& routine.of(mob).refuses(new Prey(other.getId(), profile, SHALLOWS, mob.distanceTo(other))) == null;
 	}
 
 	/**
@@ -1259,7 +1264,7 @@ public final class WaterHuntDriver {
 			return;
 		}
 		if (!mob.isInWater()) {
-			if (to != null && blocksPerSecond > 0 && mob.thinks()) {
+			if (to != null && blocksPerSecond > 0 && mob.thinks() && StraightWay.safe(mob, to)) {
 				mob.move(to, plan.landSpeed() > 0 ? plan.landSpeed() : blocksPerSecond);
 			}
 			return;

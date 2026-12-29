@@ -5,6 +5,7 @@ import brutalvanilla.kit.GroundPlan.Action;
 import brutalvanilla.kit.GroundPlan.Duration;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -44,16 +45,34 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 		return new HuntRoutine(hunt, eatKill, carry, returns, true);
 	}
 
-	/** The same for this hunter in the form it has now: a young one's own mass counts until it grows up. */
+	/** The same for this hunter in the form it has now: until it grows up it hunts {@link #forYoung as a young one}. */
 	HuntRoutine of(AnimatedMob hunter) {
-		return hunt.mass() == Double.POSITIVE_INFINITY ? this : weighs(GroundRoutine.ownMass(hunter, hunt.mass()));
+		if (hunt.mass() == Double.POSITIVE_INFINITY) {
+			return this;
+		}
+		double own = GroundRoutine.ownMass(hunter, hunt.mass());
+		return hunter.isYoung() ? forYoung(own) : weighs(own);
+	}
+
+	/**
+	 * The same for a young one of this mass in kg. Its diet takes prey as much lighter as it is lighter than a grown one,
+	 * and none heavier than itself: it lives off what its parents kill, and alone off small prey.
+	 */
+	public HuntRoutine forYoung(double kg) {
+		double share = kg / hunt.mass();
+		return with(hunt.diet().stream().map(d -> new Diet(d.least() * share, Math.min(d.most() * share, kg), d.where(),
+				d.how(), d.never(), d.prefers(), d.ownSpecies())).toList(), kg);
 	}
 
 	/** The same for a hunter of this mass in kg: prey heavier than it is less appealing. */
 	public HuntRoutine weighs(double kg) {
+		return with(hunt.diet(), kg);
+	}
+
+	private HuntRoutine with(List<Diet> diet, double kg) {
 		Hunt h = hunt;
 		return new HuntRoutine(new Hunt(h.behaviour(), h.hungerAbove(), h.within(), h.packWithin(), h.mob(), h.zones(),
-				h.diet(), h.stalk(), h.chase(), h.finish(), h.finishOnTheRun(), h.time(), h.group(), kg), eatKill, carry,
+				diet, h.stalk(), h.chase(), h.finish(), h.finishOnTheRun(), h.time(), h.group(), kg), eatKill, carry,
 				returns, noisy);
 	}
 
@@ -285,8 +304,9 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			return new Decision(null, "not hungry enough for the " + first.profile().mob() + " (appeal "
 					+ grade(first).word + ")");
 		}
-		return new Decision(null, near.isEmpty() ? "no prey within " + hunt.within() + " blocks"
-				: "leaves the " + refuses(near.getFirst()));
+		// Those of its own species are its company, not prey it leaves.
+		return new Decision(null, near.stream().filter(p -> !p.profile().mob().equals(hunt.mob())).findFirst()
+				.map(p -> "leaves the " + refuses(p)).orElse("no prey within " + hunt.within() + " blocks"));
 	}
 
 	/**
@@ -341,7 +361,8 @@ public record HuntRoutine(Hunt hunt, Action eatKill, @Nullable Carry carry, int 
 			return "of its own species";
 		}
 		if (profile.mass() < diet.least() || profile.mass() > diet.most()) {
-			return "of " + profile.mass() + " kg, outside " + diet.least() + " to " + diet.most();
+			return "of " + profile.mass() + " kg, outside "
+					+ String.format(Locale.ROOT, "%.1f to %.1f", diet.least(), diet.most());
 		}
 		if (diet.never().stream().anyMatch(s -> s.matches(profile))) {
 			return "its diet never takes";

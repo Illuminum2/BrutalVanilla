@@ -236,7 +236,7 @@ final class AirFollow {
 	private boolean lands(Vec3 to, AnimatedMob parent) {
 		AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(to);
 		return to.distanceTo(parent.position()) <= rule.keepWithin() - INSIDE
-				&& mob.level().getFluidState(BlockPos.containing(to)).isEmpty()
+				&& mob.level().getFluidState(BlockPos.containing(to)).isEmpty() && !Harm.at(mob, body)
 				&& mob.level().noCollision(mob, body.expandTowards(0, FlightDriver.CLEAR, 0).deflate(1.0E-3))
 				&& mob.level().getEntitiesOfClass(LivingEntity.class, body, o -> o != mob && o.isAlive()).isEmpty();
 	}

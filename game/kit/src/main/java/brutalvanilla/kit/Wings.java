@@ -8,6 +8,7 @@ import brutalvanilla.flight.Flyer;
 import brutalvanilla.flight.Pilot;
 import brutalvanilla.flight.Roaming;
 import java.util.Random;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -51,7 +52,7 @@ public final class Wings {
 	/** Blocks over the ground from which the air rises at its full speed: near it, it only gathers. */
 	private static final double RISES_FROM = 8;
 	/** Blocks per second it comes down at in circles, at least. */
-	private static final double CIRCLES_DOWN = 3;
+	static final double CIRCLES_DOWN = 3;
 	/**
 	 * Ticks near above a place that things stand round after which it drops in, those to another try, twice as many after
 	 * each up to a most, and blocks off that way at which it gives it up.
@@ -96,6 +97,8 @@ public final class Wings {
 	private final Skid skid;
 	private final FlutterUp flutter;
 	private final DropIn drop = new DropIn(TICK);
+	private final HemmedIn hemmedIn;
+	private final ComingDown comingDown;
 	/** The place it drops in to, and the ticks it has been over one that things stand round. */
 	private Vec3 dropsTo = Vec3.ZERO;
 	private int over;
@@ -140,6 +143,8 @@ public final class Wings {
 		approach = new Approach(mob, flyer, pilot, space);
 		skid = new Skid(mob, flyer, pilot, space, clips);
 		flutter = new FlutterUp(mob, frame);
+		hemmedIn = new HemmedIn(mob);
+		comingDown = new ComingDown(mob, space);
 	}
 
 	/** Whether it is on its way to land at that place, from its crouch on. */
@@ -189,9 +194,26 @@ public final class Wings {
 		return flutter.isNear(spot) && !flutter.goes() && flutter.finds(spot);
 	}
 
-	/** A free place on dry ground short of the ticking edge, ahead of it if there is one; null with none. */
-	@Nullable Vec3 groundAhead() {
-		return space.groundAhead(airborne ? flyer.heading() : mob.getYRot() * Mth.DEG_TO_RAD);
+	/** Whether it does not get out of where it is by wing: in the air it is to {@link #comeDown}, on its feet to walk. */
+	boolean isHemmedIn() {
+		if (!airborne) {
+			hemmedIn.stands(this::leadsOut);
+		}
+		return hemmedIn.is();
+	}
+
+	/** Where it came down as it did not get out. */
+	Vec3 hemmedInAt() {
+		return hemmedIn.where();
+	}
+
+	/** Ground it can get down to on foot from a tree or a rock, the nearest first. */
+	Stream<BlockPos> groundBelow() {
+		return space.groundBelow();
+	}
+
+	private boolean leadsOut() {
+		return space.leadsOut(STRAIGHT_UP * Math.tan(pilot.envelope().steepestClimb(HARD)), span());
 	}
 
 	/** Whether it is taking off or in the air. */
@@ -401,8 +423,46 @@ public final class Wings {
 		return Mth.clamp(sinks + 0.25 * high, 0, sinks + LIFT) * Math.min(1, lookout.room() / RISES_FROM);
 	}
 
+	/**
+	 * Every tick while it wants down with no place in mind: to one it can reach from where it is ({@link ComingDown}). It
+	 * flies in circles while it finds none, as over water.
+	 *
+	 * @param danger where what it flees is, null without
+	 * @return whether it is down
+	 */
+	boolean comeDown(double speed, double effort, @Nullable Vec3 danger) {
+		Vec3 before = comingDown.spot();
+		if (before == null && drop.goes()) {
+			// It is on its way in to where it meant to land.
+			return land(dropsTo, speed, effort) == Landing.LANDED;
+		}
+		Vec3 spot = comingDown.find(airborne ? flyer.heading() : mob.getYRot() * Mth.DEG_TO_RAD, speed, danger);
+		if (spot == null) {
+			coast();
+			return false;
+		}
+		if (!spot.equals(before)) {
+			drop.anew();
+		}
+		Landing went = land(spot, speed, effort, comingDown.steep());
+		if (went != Landing.FLYING) {
+			comingDown.shut();
+		}
+		return went == Landing.LANDED;
+	}
+
+	/** Whether it has found where it {@link #comeDown comes down}. */
+	boolean comesDown() {
+		return flying && comingDown.spot() != null;
+	}
+
 	/** Flies to a spot and lands on it with its feet. */
 	public Landing land(Vec3 place, double speed, double effort) {
+		return land(place, speed, effort, false);
+	}
+
+	/** @param steep whether it only drops in to it, as soon as it finds a way */
+	private Landing land(Vec3 place, double speed, double effort, boolean steep) {
 		Vec3 spot = space.onTop(place);
 		if (flutter.goes() && (flutter.leadsTo(spot) || flutter.turnsTo(spot))) {
 			landing = spot;
@@ -424,6 +484,14 @@ public final class Wings {
 				|| grounded > GROUNDED) {
 			touchDown();
 			return Landing.LANDED;
+		}
+		if (steep) {
+			DropIn.Look look = drops(spot);
+			if (look == DropIn.Look.GOES) {
+				return dropOn();
+			}
+			coast();
+			return look == DropIn.Look.NO_WAY ? Landing.BLOCKED : Landing.FLYING;
 		}
 		round = null;
 		boolean looksLast = spot.equals(lastLook);
@@ -677,6 +745,7 @@ public final class Wings {
 		stuckAt = mob.position();
 		risingAir = 0;
 		approach.anew();
+		hemmedIn.anew();
 	}
 
 	/** What the last step came to: something may have stopped or pushed it. */
@@ -692,6 +761,7 @@ public final class Wings {
 	}
 
 	private void step() {
+		hemmedIn.flies(cruise(), this::leadsOut);
 		before = mob.position();
 		stepped = mob.tickCount;
 		mob.setDeltaMovement(flyer.dx(), flyer.dy(), flyer.dz());

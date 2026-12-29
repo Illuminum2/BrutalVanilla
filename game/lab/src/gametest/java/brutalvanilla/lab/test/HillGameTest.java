@@ -185,7 +185,7 @@ public final class HillGameTest {
 		live(helper, Species.EURASIAN_LYNX, EurasianLynxPlan.PLAN);
 	}
 
-	/** It takes its food only after its patrol, and lands after it under the pad's ceiling, as under a glass roof. */
+	/** It patrols first, and lands after it under the pad's ceiling, as under a glass roof. */
 	@GameTest(structure = PAD, maxTicks = 2 * MAX_TICKS, padding = 32)
 	public void europeanHerringGull(GameTestHelper helper) {
 		live(helper, Species.EUROPEAN_HERRING_GULL, EuropeanHerringGullPlan.PLAN);
@@ -459,8 +459,9 @@ public final class HillGameTest {
 		long[] time = {GroundTime.DAY_TICKS / 4};
 		GroundRoutine routine = routine(helper, mob, plan, time);
 		Vec3[] from = {mob.position()};
-		// Food it takes only in water is not on this hill.
-		List<GroundPlan.Feed> feeds = plan.feeds().stream().filter(feed -> !feed.wades() && !feed.afloat()).toList();
+		// Food it takes only in water is not on this hill, and what it takes now and then may be long in coming.
+		List<GroundPlan.Feed> feeds = plan.feeds().stream()
+				.filter(feed -> !feed.wades() && !feed.afloat() && feed.minutes() == 0).toList();
 		helper.startSequence()
 				.thenExecute(() -> {
 					if (!feeds.isEmpty()) {

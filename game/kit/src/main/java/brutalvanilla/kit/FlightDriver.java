@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -41,7 +43,8 @@ import org.jspecify.annotations.Nullable;
  * the nearest of {@link Carrion}'s is one it gave up, it does not see one of those farther off.
  *
  * <p>Its rest place is given ({@code home}): finding one is deferred, as {@link FlightRoutine} says. A bird that starts
- * there rests there; one elsewhere flies there first. A hit wakes it, and it does not rest again until it has recovered
+ * there rests there; one elsewhere flies there first. With water over its head there, the first dry ground it stands on
+ * with room to fly takes its place. A hit wakes it, and it does not rest again until it has recovered
  * ({@link HitRecovery}); with no alert in its plan it may at once. A threat is answered by {@link FlightThreats}, over
  * whatever it was doing.
  *
@@ -72,6 +75,8 @@ public final class FlightDriver implements AnimalRoutine {
 	private static final double AT_HOME = 1;
 	/** Ticks it leaves a place alone that it found no way to. shortcut: provisional lab number. */
 	private static final int AVOID = 60 * SECOND;
+	/** Columns of low ground round it that are no more than a hole: it does not go down there (estimate). */
+	private static final int HOLE = 16;
 	/** Blocks a hunter may be from the kill it left and still be found with it. shortcut: provisional. */
 	private static final double HUNTER_AWAY = 32;
 	/** Blocks from its place at which it looks each tick whether that is still free. */
@@ -145,7 +150,7 @@ public final class FlightDriver implements AnimalRoutine {
 	private final Gait fly;
 	private final float walk;
 	private final AnimatedMob mob;
-	private final BlockPos home;
+	private BlockPos home;
 	private final Carrion carrion;
 	private final GroundSite site;
 	/** What a diet asks of an animal, for the mass of two at one carcass. */
@@ -153,6 +158,7 @@ public final class FlightDriver implements AnimalRoutine {
 	private final Random random;
 	private final HitRecovery recovery;
 	private final Glance glance;
+	private final OutOfWater water;
 	private @Nullable FlightThreats threats;
 	private FlightThreats.@Nullable Guard guard;
 	private @Nullable PerchPastime pastime;
@@ -250,6 +256,7 @@ public final class FlightDriver implements AnimalRoutine {
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		glance = new Glance(mob);
+		water = new OutOfWater(mob, walk, soar.speed);
 		watch = routine.watch() == null ? null : new PerchWatch(routine.watch(), mob, random);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
@@ -333,6 +340,9 @@ public final class FlightDriver implements AnimalRoutine {
 	}
 
 	public String behaviour() {
+		if (water.isOn()) {
+			return water.name();
+		}
 		if (threats != null && threats.active()) {
 			return threats.behaviour();
 		}
@@ -365,6 +375,9 @@ public final class FlightDriver implements AnimalRoutine {
 
 	/** The gait it moves in, {@code stand} when it does not. */
 	public String gait() {
+		if (water.isOn()) {
+			return walks();
+		}
 		if (squabbling()) {
 			return squabble.driver().gait();
 		}
@@ -378,6 +391,10 @@ public final class FlightDriver implements AnimalRoutine {
 		if (landing == null && mob.getNavigation().isDone()) {
 			return "stand";
 		}
+		return walks();
+	}
+
+	private String walks() {
 		Clip gait = mob.rig().gaitFor(walk);
 		return gait == null ? "stand" : gait.name();
 	}
@@ -459,12 +476,64 @@ public final class FlightDriver implements AnimalRoutine {
 		Vec3 away = DefaultRandomPos.getPosAway(mob, 8, 2, yielded.position());
 		// One step aside is not out of its way.
 		if (away == null || away.distanceTo(mob.position()) < 4
-				|| !mob.getNavigation().moveTo(away.x, away.y, away.z, mob.speedModifier(walk))) {
+				|| !walkTo(away)) {
 			return false;
 		}
 		yielded = null;
 		nextChoice = 3 * SECOND;
 		return true;
+	}
+
+	/**
+	 * On its feet to where there is room to take off: off the tree or rock it is on, else away from what threatens it or
+	 * from where it came down.
+	 */
+	private void walksOut() {
+		if (mob.getNavigation().isDone() && !walksDown()) {
+			Vec3 from = walksFrom() == null ? mob.wings().hemmedInAt() : walksFrom();
+			Vec3 to = DefaultRandomPos.getPosAway(mob, 16, 4, from);
+			if (to == null) {
+				to = DefaultRandomPos.getPos(mob, 16, 4);
+			}
+			mob.stopMove();
+			if (to != null) {
+				walkTo(to);
+			}
+		}
+		landing = null;
+		current = null;
+		behaviour = null;
+		leavePerch();
+		reason = "no room to take off here: on foot to where there is";
+	}
+
+	/** Sets off to the nearest ground below, closer to it than to what it walks away from; false with none it gets to. */
+	private boolean walksDown() {
+		Vec3 from = walksFrom();
+		List<BlockPos> below = mob.wings().groundBelow()
+				.filter(pos -> from == null || pos.distToCenterSqr(mob.position()) < pos.distToCenterSqr(from))
+				.limit(AimNavigation.PLACES).toList();
+		if (below.size() < HOLE) {
+			return false;
+		}
+		Path way = AimNavigation.toAny(mob, below.stream());
+		return way != null && way.canReach() && walkAlong(way);
+	}
+
+	/** Sets off there on foot; false with no way, or with none but through water over its head. */
+	private boolean walkTo(Vec3 to) {
+		return walkAlong(mob.getNavigation().createPath(to.x, to.y, to.z, 1));
+	}
+
+	private boolean walkAlong(@Nullable Path way) {
+		return way != null
+				&& IntStream.range(0, way.getNodeCount()).noneMatch(i -> OutOfWater.overHead(mob, way.getNodePos(i)))
+				&& mob.getNavigation().moveTo(way, mob.speedModifier(walk));
+	}
+
+	/** What it is to walk away from, null with nothing. */
+	private @Nullable Vec3 walksFrom() {
+		return threats == null ? null : threats.walksFrom();
 	}
 
 	/**
@@ -486,6 +555,9 @@ public final class FlightDriver implements AnimalRoutine {
 			if (mob.isNoGravity()) {
 				mob.wings().takeOff();
 			}
+		}
+		if (leavesWater()) {
+			return;
 		}
 		String near = null;
 		if (threats != null) {
@@ -536,7 +608,19 @@ public final class FlightDriver implements AnimalRoutine {
 			watch.tick(!glance.on() && mob.action() == null);
 		}
 		if (aloft()) {
+			if (mob.wings().isHemmedIn()) {
+				chooseAfresh();
+				reason = "hemmed in: coming down";
+				mob.wings().comeDown(fly.speed, Wings.CALM, null);
+				return;
+			}
 			flyOn();
+		}
+		if (current != Choice.REST && walksFrom() != null && mob.action() != null) {
+			// Out of what it was doing first, as before a flight.
+			reason = "no room to take off: up to walk away";
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			return;
 		}
 		if (current == Choice.FEED || current == Choice.REST) {
 			if (mob.action() != null) {
@@ -557,6 +641,10 @@ public final class FlightDriver implements AnimalRoutine {
 		if (walksOff()) {
 			return;
 		}
+		if (mob.onGround() && !aloft() && !mob.wings().isHemmedIn() && mob.level().isLoaded(home)
+				&& OutOfWater.overHead(mob, home)) {
+			home = mob.blockPosition();
+		}
 		double minutes = routine.flyTo().minutes();
 		if (where() == Where.LEDGE || perched() || current == Choice.WATCH) {
 			// A perch is as good a place to sit as its ledge.
@@ -573,7 +661,12 @@ public final class FlightDriver implements AnimalRoutine {
 		if (food != null && (decision.choice() == Choice.GO_TO_FOOD || decision.choice() == Choice.FEED)) {
 			take(food);
 		}
-		if (stoop != null && stoop.kill() == null && routine.mayHunt(now) && stoop.look(hunger)) {
+		if (!aloft() && (decision.takeOff() || walksFrom() != null) && mob.wings().isHemmedIn()) {
+			walksOut();
+			return;
+		}
+		if (stoop != null && stoop.kill() == null && routine.mayHunt(now) && (aloft() || !mob.wings().isHemmedIn())
+				&& stoop.look(hunger)) {
 			landing = null;
 			mob.stopMove();
 			current = null;
@@ -600,14 +693,13 @@ public final class FlightDriver implements AnimalRoutine {
 		} else if (decision.choice() != null) {
 			leavePerch();
 		}
-		if (decision.choice() == null ? !aloft() && mob.isUnderWater()
-				: decision.choice() == Choice.FLY_TO_LEDGE && avoided(ledge()) && overWater(mob)) {
-			// It cannot swim: nothing else would bring it up, and it does not come down there.
+		if (decision.choice() == Choice.FLY_TO_LEDGE && avoided(ledge()) && overWater(mob)) {
+			// It does not come down there.
 			decision = new Decision(Choice.SOAR, routine.soar().name(), null, !aloft(), "away from the water");
 		}
 		if (decision.choice() == Choice.FLY_TO_LEDGE && !aloft() && avoided(ledge())) {
-			// It gave its ledge up and came down: it stays down until it tries again.
-			decision = new Decision(null, null, null, false, "its " + routine.flyTo().to() + " is out of reach for now");
+			// It gave its ledge up or was driven off and came down: it stays down until it tries again.
+			decision = new Decision(null, null, null, false, ledgeShut());
 		}
 		String noRest = recovery.noRest();
 		if (decision.choice() != null) {
@@ -633,14 +725,16 @@ public final class FlightDriver implements AnimalRoutine {
 			}
 			if (choice == Choice.GO_TO_FOOD && !aloft() && to != null && !mob.isMoving()
 					&& to.distanceTo(mob.position()) > ARRIVED) {
+				if (mob.wings().isHemmedIn()) {
+					giveUp(to);
+					return;
+				}
 				mob.wings().takeOff();
 				aim(to);
 				reason += ": cannot walk there";
 				return;
 			}
-			// While its ledge is out of reach it comes down where it first meant to: what lies below moves along with it.
-			boolean staysWithIt = choice == Choice.FLY_TO_LEDGE && avoided(ledge());
-			if (landing != null && to != null && !staysWithIt && to.distanceTo(landing) > ARRIVED) {
+			if (to != null && (landing == null || to.distanceTo(landing) > ARRIVED)) {
 				// Its carcass is gone and another is the nearest, or it may try its ledge again: there instead.
 				aim(to);
 				reason += choice == Choice.GO_TO_FOOD ? ": to the nearest carcass" : ": trying its "
@@ -693,14 +787,13 @@ public final class FlightDriver implements AnimalRoutine {
 			}
 			case FLY_TO_LEDGE, GO_TO_FOOD, WATCH -> {
 				Vec3 to = target(choice);
-				if (to == null) {
+				if (to != null) {
+					aim(to);
+				} else if (choice == Choice.FLY_TO_LEDGE) {
+					reason += ": " + ledgeShut() + ", coming down here";
+				} else {
 					current = null;
 					behaviour = null;
-				} else {
-					aim(to);
-					if (choice == Choice.FLY_TO_LEDGE && avoided(ledge())) {
-						reason += ": its " + routine.flyTo().to() + " is out of reach for now, coming down here";
-					}
 				}
 			}
 			case FOLLOW -> {
@@ -740,6 +833,22 @@ public final class FlightDriver implements AnimalRoutine {
 					"now and then: " + decision.reason());
 		}
 		return decision;
+	}
+
+	/** Out of water that is over its head it gets before all else, whatever took it there: true while it does. */
+	private boolean leavesWater() {
+		if (!water.isOn()) {
+			if (!water.isDue()) {
+				return false;
+			}
+			stop();
+			glance.stop();
+			leavePerch();
+			water.begin();
+			reason = "out of the water";
+		}
+		nextChoice = 0;
+		return water.tick();
 	}
 
 	/** Its squabble's turn on the ground, awake: true while it has the bird. */
@@ -933,13 +1042,25 @@ public final class FlightDriver implements AnimalRoutine {
 		return !mob.level().getFluidState(top).isEmpty();
 	}
 
+	/** A place it does not go to now: it gave it up, a threat drove it from there, or the water there is over its head. */
 	private boolean avoided(Vec3 place) {
-		return avoid != null && avoid.distanceTo(place) <= ARRIVED;
+		BlockPos feet = BlockPos.containing(place);
+		return avoid != null && avoid.distanceTo(place) <= ARRIVED || shuns(place)
+				|| mob.level().isLoaded(feet) && OutOfWater.overHead(mob, feet);
+	}
+
+	private boolean shuns(Vec3 place) {
+		return threats != null && threats.shuns(place);
+	}
+
+	/** Why it does not go to its ledge now. */
+	private String ledgeShut() {
+		return "its " + routine.flyTo().to() + (shuns(ledge()) ? " is where a threat was" : " is out of reach for now");
 	}
 
 	/**
-	 * Where a {@code fly_to} or a feed's flight or walk ends now: its ledge, or the ground straight below it while it
-	 * avoids the ledge, or the nearest carcass at the last think.
+	 * Where a {@code fly_to} or a feed's flight or walk ends now: its ledge, or the nearest carcass at the last think; null
+	 * while it avoids the ledge and comes down wherever it can.
 	 */
 	private @Nullable Vec3 target(Choice choice) {
 		if (choice == Choice.GO_TO_FOOD) {
@@ -952,14 +1073,7 @@ public final class FlightDriver implements AnimalRoutine {
 		if (choice == Choice.WATCH) {
 			return watch.place();
 		}
-		if (choice != Choice.FLY_TO_LEDGE) {
-			return null;
-		}
-		if (!avoided(ledge())) {
-			return ledge();
-		}
-		return new Vec3(mob.getX(), mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, mob.getBlockX(),
-				mob.getBlockZ()), mob.getZ());
+		return choice == Choice.FLY_TO_LEDGE && !avoided(ledge()) ? ledge() : null;
 	}
 
 	/** On the carcass, or with another there on the nearest free block round it, still at it; null with none free. */
@@ -982,11 +1096,15 @@ public final class FlightDriver implements AnimalRoutine {
 		return nearest;
 	}
 
-	/** Whether it can stand there with nobody on that place. Of two that come down on it, the one with the lower id has it. */
+	/**
+	 * Whether it can stand there, its head out of any water, with nobody on that place. Of two that come down on it, the
+	 * one with the lower id has it.
+	 */
 	private boolean free(Vec3 to) {
 		// A little up, over the carpet or slab edge it may stand on.
 		AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(to.add(0, 0.1, 0));
 		return mob.level().noCollision(mob, body) && !mob.level().noCollision(mob, body.move(0, -0.5, 0))
+				&& !Harm.at(mob, body) && !OutOfWater.overHead(mob, BlockPos.containing(to))
 				&& mob.level().getEntitiesOfClass(LivingEntity.class, body.inflate(ELBOW, 0, ELBOW).expandTowards(0, CLEAR, 0), o -> o != mob
 						&& o.isAlive() && !o.isSpectator() && (!o.isNoGravity() || o.getId() < mob.getId())).isEmpty();
 	}
@@ -994,9 +1112,24 @@ public final class FlightDriver implements AnimalRoutine {
 	/** Sets out for {@code to}, walking there when on the ground. */
 	private void aim(Vec3 to) {
 		landing = to;
-		if (!aloft()) {
-			mob.move(to, walk);
+		if (aloft()) {
+			return;
 		}
+		if (dryTo(to)) {
+			mob.move(to, walk);
+		} else if (mob.wings().isHemmedIn()) {
+			giveUp(to);
+		} else {
+			mob.wings().takeOff();
+		}
+	}
+
+	/** Whether it walks straight there with its head out of any water. */
+	private boolean dryTo(Vec3 to) {
+		Vec3 from = mob.position();
+		int steps = Mth.ceil(from.distanceTo(to));
+		return IntStream.range(0, steps)
+				.noneMatch(i -> OutOfWater.overHead(mob, BlockPos.containing(from.lerp(to, (double) i / steps))));
 	}
 
 	/** A bout under way: ended when its routine chooses otherwise, or at the end of its hold. */
@@ -1098,6 +1231,10 @@ public final class FlightDriver implements AnimalRoutine {
 			if (!follow.fly()) {
 				reason = follow.reason();
 				chooseAfresh();
+			}
+		} else if (current == Choice.FLY_TO_LEDGE) {
+			if (wings.comeDown(fly.speed, Wings.CALM, null)) {
+				landed();
 			}
 		} else {
 			wings.coast();

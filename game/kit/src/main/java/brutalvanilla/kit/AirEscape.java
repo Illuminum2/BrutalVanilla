@@ -27,6 +27,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -140,6 +141,8 @@ public final class AirEscape {
 	private static final double OUT = 6, OUT_UP = 3;
 	/** Blocks under the top of a crown in which it looks for a bough. */
 	private static final int BOUGHS = 12;
+	/** Landings it finds no way to in one flight before it takes any ground it can reach (estimate). */
+	private static final int GIVES_UP = 2;
 
 	private final List<Flight> flights;
 	private final AnimatedMob mob;
@@ -154,6 +157,9 @@ public final class AirEscape {
 	private @Nullable Predicate<BlockPos> roosting;
 	/** Where it lands, null while it soars or has yet to find a place. */
 	private @Nullable Vec3 landing;
+	/** It found no way to its landing, how often in this flight; and whether it now takes any ground it can reach. */
+	private int blocked;
+	private boolean comesDown;
 	private boolean fleeing;
 	private int wait;
 	private int nextLook;
@@ -402,6 +408,8 @@ public final class AirEscape {
 		answeredHit = mob.getLastHurtByMobTimestamp();
 		flying = flight;
 		landing = to;
+		blocked = 0;
+		comesDown = false;
 		fleeing = flees;
 		if (flees) {
 			mob.wings().flush();
@@ -423,23 +431,38 @@ public final class AirEscape {
 	private void flyOn() {
 		Wings wings = mob.wings();
 		boolean soars = patrolling() && --patrolLeft > 0;
-		if (!soars && landing == null && mob.thinks()) {
+		if (blocked >= GIVES_UP && comesDown && !wings.comesDown() && mob.thinks()) {
+			// No ground in its reach either, as over a lake: a tree or a roost farther off will do again.
+			blocked = 0;
+		}
+		// findZone checked a way over the rim, even when no straight climb leads out.
+		// Let Wings try that landing until it gets there or reports it blocked.
+		boolean toFeed = flying.zone != null && landing != null && blocked == 0;
+		if (!toFeed && wings.isHemmedIn() || blocked >= GIVES_UP) {
+			landing = null;
+			comesDown = true;
+		} else if (!soars && landing == null && !wings.comesDown() && mob.thinks()) {
 			landing = findAgain();
-			if (landing == null) {
-				landing = wings.groundAhead();
-			}
+			comesDown = landing == null;
 		} else if (landing != null && mob.thinks() && taken(landing)) {
 			landing = beside(landing);
 		}
 		if (soars) {
 			wings.soar(home.add(0, flying.patrol.height, 0), flying.speed);
-		} else if (landing == null) {
+		} else if (landing == null && !comesDown) {
 			wings.coast();
+		} else if (landing == null) {
+			if (wings.comeDown(flying.speed, fleeing ? Wings.HARD : Wings.CALM, null)) {
+				landed();
+			}
 		} else {
 			switch (wings.land(landing, flying.speed, fleeing ? Wings.HARD : Wings.CALM)) {
 				case LANDED -> landed();
-				// Something came in its way: it looks for another place.
-				case BLOCKED -> landing = null;
+				case BLOCKED -> {
+					// Something came in its way: it looks for another place.
+					landing = null;
+					blocked++;
+				}
 				case FLYING -> {
 					if (wings.comesRound() && !fleeing && flying.patrol == null && mob.thinks()
 							&& !roost(BlockPos.containing(landing))) {
@@ -759,7 +782,11 @@ public final class AirEscape {
 		boolean wood = below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS);
 		boolean fits = tree ? wood || roost(feet)
 				: !wood && below.isFaceSturdy(level, feet.below(), Direction.UP);
-		return fits ? Vec3.atBottomCenterOf(feet) : null;
+		return fits && !harms(feet) ? Vec3.atBottomCenterOf(feet) : null;
+	}
+
+	private boolean harms(BlockPos feet) {
+		return Harm.at(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(feet)));
 	}
 
 	/** The highest bough or tier of leaves under the top of this column's crown that it fits on; null with none. */
@@ -788,8 +815,7 @@ public final class AirEscape {
 		for (int y = mob.getBlockY() + UNDER_UP; y >= mob.getBlockY() - UNDER_DOWN; y--) {
 			feet.setY(y);
 			if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() && level.getFluidState(feet).isEmpty()
-					&& level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(),
-							Direction.UP)) {
+					&& level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP) && !harms(feet)) {
 				return Vec3.atBottomCenterOf(feet);
 			}
 		}
@@ -922,7 +948,8 @@ public final class AirEscape {
 		int steps = (int) Math.ceil(a.distanceTo(b) * 2);
 		for (int i = 0; i <= steps; i++) {
 			Vec3 at = a.lerp(b, steps == 0 ? 0 : (double) i / steps).subtract(mob.position());
-			if (!mob.level().noCollision(mob, mob.getBoundingBox().move(at.x, at.y + 0.1, at.z))) {
+			AABB body = mob.getBoundingBox().move(at.x, at.y + 0.1, at.z);
+			if (!mob.level().noCollision(mob, body) || Harm.kills(mob, body)) {
 				return false;
 			}
 		}

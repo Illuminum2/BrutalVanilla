@@ -22,7 +22,8 @@ given up. So is one that ends up a tree: prey on a trunk, or on leaves or logs
 two high, is in the `tree` zone (`TreeClimb.up`). Only a hunter that climbs
 [goes up after it](climbers.md#a-hunt-up-a-tree). No hunt starts on prey in
 the air, but a chase runs on under prey that takes off, until it lands or no
-path leads to it. Beside its prey and still too far off to strike, as below one over the edge of a step, a hunter
+path leads to it. The reason of a hungry hunter without prey names the nearest animal it leaves, never one of its own
+species. What a young one may hunt is [less](forms-and-young.md#young-hunters). Beside its prey and still too far off to strike, as below one over the edge of a step, a hunter
 goes on right up to it.
 
 ## Ambush, pursuit and kill
@@ -98,8 +99,14 @@ else to the prey itself. Where that carries it, over steps of a block and slopes
 step just before it; the game searches a path only where not. A rush always keeps to paths.
 
 **The leap** goes up or down a slope and off a ledge onto the prey, in a bow, and never out over a drop of more than 3
-blocks. `strike_within` is the true distance, down a slope too; only what falls away steeper than 45 degrees costs
+blocks, at prey on its own level too. A strike on the run and a leap on the level carry it on only as far as it still comes to
+rest unhurt (`Downhill.rests`), so on a rim it stops short of a narrow ledge or on it. `strike_within` is the true distance, down a slope too; only what falls away steeper than 45 degrees costs
 nothing, so off a ledge it leaps at prey far below. No stalk pounces across a gap it would fall into.
+
+**No health for depth.** The game lets a mob with a target take paths down a drop that hurts it, the deeper the more
+health it has. Ours do not (`AnimatedMob.getMaxFallDistance`): with a prey, a path, a straight run and a flight lead
+down no deeper than without one, 3 blocks for most. A hunter above its prey takes the way round, or finds no path and
+gives that prey up (`LedgeHuntGameTest`).
 
 All its weights are provisional.
 
@@ -215,7 +222,7 @@ when it may take that prey itself, else choose as a lone hunter does, so a
 lone member simply hunts alone. A member shows its prey as its target, which
 the others read; the lowest id of several mates is followed, and a hunt
 already under way is not changed. The one that lands the blow makes the kill;
-the mates that were on that prey eat from the same carcass. Each runs to a
+the mates that were on that prey eat from the same carcass, and so do [the young](forms-and-young.md#young-hunters). Each runs to a
 place of its own (`PackChase` in `:anim`): the one nearest to the prey drives it straight from behind, the others fan out to both
 sides and ahead of it, by up to 8 blocks and less the nearer they are. When the prey turns, the one on the inside of the bend is
 the nearest and goes in. At the prey they stand one and a half bodies' widths apart. Where the ground does not

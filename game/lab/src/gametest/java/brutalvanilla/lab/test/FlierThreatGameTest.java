@@ -19,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -49,6 +50,79 @@ public final class FlierThreatGameTest {
 						"not far off and down: " + mob.distanceTo(wolf) + " off, on ground " + mob.onGround() + ": " + trace))
 				.thenExecute(() -> helper.assertTrue(trace.stream().anyMatch(t -> t.contains("getting away from wolf")),
 						"does not say why: " + trace))
+				.thenSucceed();
+	}
+
+	/** A wolf stays at its ledge: having flown off it sits elsewhere, and is back soon after it sees the wolf gone. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aBirdKeepsOffItsLedgeWhileAThreatIsThere(GameTestHelper helper) {
+		keepsOff(helper, WOLF);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aBirdKeepsOffItsLedgeWithAThreatBehindIt(GameTestHelper helper) {
+		keepsOff(helper, new Vec3(18.5, FLOOR_Y + 1.0, 18.5));
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aBirdKeepsOffItsLedgeWithAThreatBeforeIt(GameTestHelper helper) {
+		keepsOff(helper, new Vec3(18.5, FLOOR_Y + 1.0, 6.5));
+	}
+
+	/** Something else moves it for a moment on its flight, as a pause of its routine does: it still knows what is there. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aBirdStoppedOnItsFlightKeepsOffItsLedge(GameTestHelper helper) {
+		keepsOff(helper, WOLF, true);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aBirdStoppedOnItsFlightKeepsOffItsLedgeWithAThreatBeforeIt(GameTestHelper helper) {
+		keepsOff(helper, new Vec3(18.5, FLOOR_Y + 1.0, 6.5), true);
+	}
+
+	private static void keepsOff(GameTestHelper helper, Vec3 threat) {
+		keepsOff(helper, threat, false);
+	}
+
+	/** @param stopped whether its routine is stopped for a second on its flight, out of its flee's distance */
+	private static void keepsOff(GameTestHelper helper, Vec3 threat, boolean stopped) {
+		Walls.open(helper);
+		Grazer mob = stage(helper, true);
+		// Down on the plain far below the pad it would neither see its ledge nor be back soon.
+		for (BlockPos pos : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(-AROUND, FLOOR_Y, -AROUND)),
+				helper.absolutePos(new BlockPos(PAD_SIZE + AROUND, FLOOR_Y, PAD_SIZE + AROUND)))) {
+			helper.getLevel().setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		FlightDriver driver = bird(helper, mob, 8, 20, Gate.ANY);
+		int[] flights = {0}, pause = {stopped ? SECOND : 0};
+		boolean[] fled = {false};
+		// Older than it keeps off a place, as if it had flown from nothing for long.
+		mob.tickCount = 100 * SECOND;
+		List<String> trace = trace(helper, mob, () -> {
+			if (pause[0] > 0 && fled[0] && mob.position().distanceTo(helper.absoluteVec(threat)) > 12) {
+				if (pause[0]-- == SECOND) {
+					driver.stop();
+				}
+				return;
+			}
+			// Fed and rested all the time: all it wants is to be at its ledge.
+			driver.drives(0, 0);
+			driver.tick(DAY);
+			boolean flees = "flee".equals(driver.behaviour());
+			flights[0] += flees && !fled[0] ? 1 : 0;
+			fled[0] = flees;
+		}, () -> driver.behaviour() + " " + driver.where() + ": " + driver.reason());
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, threat);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flights[0] > 0, "does not flee: " + trace))
+				.thenIdle(50 * SECOND)
+				.thenExecute(() -> {
+					helper.assertTrue(flights[0] == 1, "flew from it " + flights[0] + " times: " + trace);
+					helper.assertTrue(driver.where() == FlightRoutine.Where.GROUND, "does not sit: " + trace);
+					wolf.discard();
+				})
+				.thenIdle(25 * SECOND)
+				.thenExecute(() -> helper.assertTrue(driver.where() == FlightRoutine.Where.LEDGE, "not back: " + trace))
 				.thenSucceed();
 	}
 
@@ -337,12 +411,17 @@ public final class FlierThreatGameTest {
 
 	/** One that flies {@code least} to two blocks more from its threat. */
 	private static FlightDriver bird(GameTestHelper helper, Grazer mob, double mass, double least) {
+		return bird(helper, mob, mass, least, Gate.ANY.not());
+	}
+
+	/** @param home when it flies to its ledge for no other reason */
+	private static FlightDriver bird(GameTestHelper helper, Grazer mob, double mass, double least, Gate home) {
 		FlightDriver.Plan plan = new FlightDriver.Plan(
 				new FlightRoutine(new FlightRoutine.Soar("soar", 14, new GroundPlan.Duration(600, 600), 0.9),
 						new FlightRoutine.Feed(action("eat_held", 60), 0.9, 8),
 						new FlightRoutine.FlyTo("fly_to_ledge", "ledge", 0.9),
 						new FlightRoutine.Rest(action("sleep", 200), 0.9, false)),
-				new FlightDriver.Times(Gate.is(Phase.DAY), Gate.ANY.not(), Gate.ANY.not()),
+				new FlightDriver.Times(Gate.is(Phase.DAY), Gate.ANY.not(), home),
 				new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6), 1,
 				new FlightThreats.Plan(mass, 70, new FlightThreats.Flee("flee", 6, 10, true, 100, least, least + 2,
 						new GroundPlan.Duration(400, 400), true), null),

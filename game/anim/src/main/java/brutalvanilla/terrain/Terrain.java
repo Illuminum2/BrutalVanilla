@@ -39,4 +39,9 @@ public interface Terrain {
 	default boolean fence(int x, int y, int z) {
 		return false;
 	}
+
+	/** Whether a solid block fills less than half its height, so that what stands on it counts as in it: a carpet, thin snow. */
+	default boolean low(int x, int y, int z) {
+		return false;
+	}
 }

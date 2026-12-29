@@ -218,8 +218,6 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private final @Nullable Exertion exertion;
 	/** Server. */
 	private final SlopePace slope = new SlopePace();
-	/** The speed it last ran at on the ground, which one that bounds down slopes does not exceed in the air. */
-	private double leftAt = Double.POSITIVE_INFINITY;
 	private final Odometer odometer = new Odometer();
 	private final BodyTurn bodyTurn = new BodyTurn(this);
 	/** Server, made on its first flight; null for one that has not flown. */
@@ -258,6 +256,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	private boolean looksRound;
 	private @Nullable Predicate<LivingEntity> charging;
 	private @Nullable Predicate<LivingEntity> calm;
+	private @Nullable BooleanSupplier atMeal;
 	private @Nullable Predicate<LivingEntity> prey;
 	private @Nullable Set<String> takesIn;
 	private @Nullable RutDriver rut;
@@ -267,6 +266,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	private record GaveWay(AnimatedMob to, int kill) {}
 
+	private final Harm harm = new Harm(this);
 	private @Nullable Vec3 moveTarget;
 	private float moveSpeed;
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
@@ -283,6 +283,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (!is(EntityTypeTags.POWDER_SNOW_WALKABLE_MOBS)) {
 			// The game leads paths over powder snow, where an animal sinks in and freezes (#385).
 			setPathfindingMalus(PathType.ON_TOP_OF_POWDER_SNOW, -1);
+		}
+		if (!fireImmune()) {
+			// As the game's own animals: else fire, a campfire or magma is a long way to a path, but a way.
+			setPathfindingMalus(PathType.FIRE, -1);
+			setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 16);
 		}
 	}
 
@@ -458,11 +463,39 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 
 	/**
 	 * Nobody pushes one off what it holds on to, as nobody pushes one off a ladder: two on the same branch pass. Nor does
-	 * one in flight lose its speed to another that takes off beside it.
+	 * one in flight, on its wings or led along, lose its speed to another beside it.
 	 */
 	@Override
 	public boolean isPushable() {
-		return super.isPushable() && surface() == null && (wings == null || !wings.aloft());
+		return super.isPushable() && surface() == null && (wings == null || !wings.aloft() && !isNoGravity());
+	}
+
+	/** The others that crowd it do not shove it into what harms it, nor off a cliff, nor past the ledge it falls towards. */
+	@Override
+	public void push(double x, double y, double z) {
+		if (y != 0 || level().isClientSide()) {
+			super.push(x, y, z);
+			return;
+		}
+		if (staysSafe(x, z)) {
+			super.push(x, 0, z);
+			return;
+		}
+		// Else what of it goes along the edge.
+		double sideways = staysSafe(x, 0) ? x : 0, along = sideways == 0 && staysSafe(0, z) ? z : 0;
+		super.push(sideways, 0, along);
+	}
+
+	/** Whether a shove leaves it out of harm, and lets it still come to rest unhurt where it slides or falls just now. */
+	private boolean staysSafe(double x, double z) {
+		return !harm.lies(x, z) && (!mindsFalls() || Downhill.rests(WorldTerrain.of((ServerLevel) level()),
+				mover(position(), getDeltaMovement().add(x, 0, z), 0)));
+	}
+
+	/** Whether it comes to rest unhurt after this step, with the pace it has besides. */
+	final boolean restsAfter(Vec3 step) {
+		return !mindsFalls() || Downhill.rests(WorldTerrain.of((ServerLevel) level()),
+				mover(position().add(step), getDeltaMovement(), 0));
 	}
 
 	/** Whether it is on its way through the air to that place. */
@@ -684,30 +717,31 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		if (runs()) {
 			double most = exertion == null ? speed
 					: Math.min(speed, speedModifier(exertion.top()) * getAttributeValue(Attributes.MOVEMENT_SPEED));
-			most *= Math.sqrt(slope.factor());
-			if (onGround()) {
-				leftAt = landing(most);
-				super.setSpeed((float) leftAt);
-			} else {
-				super.setSpeed((float) (drop() > 0 ? Math.min(most, leftAt) : most));
-			}
+			super.setSpeed((float) landing(most * Math.sqrt(slope.factor())));
 		} else {
 			super.setSpeed(speed);
 		}
 	}
 
-	/** That speed of the move control, or the most of it at which the ground before it lets it down unhurt ({@link Downhill}). */
+	/**
+	 * That speed of the move control, or the most of it at which it comes to rest unhurt on the ground before and below it
+	 * ({@link Downhill}). One with wings flutters down from anywhere.
+	 */
 	private double landing(double speed) {
-		Vec3 way = getDeltaMovement().horizontal();
-		int fall = (int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
-		if (!(level() instanceof ServerLevel here) || fall > DEEP_FALL || way.lengthSqr() < Mth.EPSILON) {
-			return speed;
-		}
-		double run = GROUND_SPEED * speed * speed / TICKS_PER_SECOND;
-		double kept = way.length();
-		way = way.normalize();
-		return speed * Math.sqrt(Downhill.speed(WorldTerrain.of(here), getX(), getY(), getZ(), way.x, way.z, kept, run,
-				getBbWidth() / 2, Math.max(fall, drop()), drop() > 0) / Math.max(run, Mth.EPSILON));
+		return speed > 0 && level() instanceof ServerLevel here && mindsFalls()
+				? speed * Math.sqrt(Downhill.share(WorldTerrain.of(here), mover(position(), getDeltaMovement(), speed))) : speed;
+	}
+
+	/** Whether a fall may hurt it: it has no wings and is on its own feet. */
+	private boolean mindsFalls() {
+		return runs() && shape.wings() == null && getAttributeValue(Attributes.SAFE_FALL_DISTANCE) <= DEEP_FALL;
+	}
+
+	private Downhill.Mover mover(Vec3 at, Vec3 velocity, double speed) {
+		Vec3 way = Vec3.directionFromRotation(0, getYRot());
+		int fall = Math.max((int) getAttributeValue(Attributes.SAFE_FALL_DISTANCE), drop());
+		return new Downhill.Mover(at.x, at.y, at.z, velocity.x, velocity.y, velocity.z, way.x, way.z,
+				GROUND_SPEED * speed * speed / TICKS_PER_SECOND, getBbWidth() / 2, onGround(), fallDistance, fall, drop() > 0);
 	}
 
 	/**
@@ -754,6 +788,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		super.customServerAiStep(level);
 		if (ride != null) {
 			ride.tames();
+		}
+		if (harm.leaves()) {
+			return;
 		}
 		Vec3 target = moveTarget;
 		if (target == null) {
@@ -1102,9 +1139,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return exertion != null && exertion.spent();
 	}
 
-	/** Speed modifier for the move control or navigation that makes the mob cover {@code blocksPerSecond}. */
+	/**
+	 * Speed modifier for the move control or navigation that makes the mob cover {@code blocksPerSecond}; 0 for one whose
+	 * attribute holds it in place.
+	 */
 	public double speedModifier(float blocksPerSecond) {
-		return Math.sqrt(blocksPerSecond / GROUND_SPEED) / getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+		double base = getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+		return base == 0 ? 0 : Math.sqrt(blocksPerSecond / GROUND_SPEED) / base;
 	}
 
 	@Override
@@ -1426,15 +1467,29 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 		return headDown != null;
 	}
 
-	/** Whether it neither eats nor sleeps. */
+	/** Server: whether it neither eats nor sleeps, as far as it says. */
 	private boolean upAndAbout() {
 		return headDown != null && !headDown.getAsBoolean();
+	}
+
+	/** Server: whether it eats or sleeps; false for one that never says. */
+	boolean eatsOrSleeps() {
+		return headDown != null && headDown.getAsBoolean();
 	}
 
 	/** @param headDown while it eats or sleeps; {@code turns}: while it does neither */
 	void showHead(BooleanSupplier headDown, HeadTurns turns) {
 		this.headDown = headDown;
 		this.turns = turns;
+	}
+
+	/** Server: whether it is at a meal, or about to begin one, for which it stands where it is on purpose. */
+	boolean eatsWhereItStands() {
+		return atMeal != null && atMeal.getAsBoolean();
+	}
+
+	void showMeal(BooleanSupplier atMeal) {
+		this.atMeal = atMeal;
 	}
 
 	/** Whether its head is turned to the other, as close as it turns before a display. */
@@ -1685,6 +1740,16 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation,
 	/** Blocks it drops in its run unhurt and at its pace by its plan ({@link Endurance#drop}), 0 for most. */
 	private int drop() {
 		return shape.endurance() == null ? 0 : shape.endurance().drop();
+	}
+
+	/**
+	 * Its paths and runs lead down no deeper with a prey as its target: vanilla would trade health for it. A bird that
+	 * walks as it has no room to fly gets off a tree or a ledge that way too, as it flutters down unhurt.
+	 */
+	@Override
+	public int getMaxFallDistance() {
+		return wings != null && !wings.aloft() && wings.isHemmedIn() ? AirSpace.FLUTTERS_DOWN
+				: getComfortableFallDistance(0);
 	}
 
 	@Override

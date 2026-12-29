@@ -12,6 +12,7 @@ import brutalvanilla.kit.Wings;
 import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Species;
+import brutalvanilla.lab.gen.GriffonVultureFlight;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +23,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -73,13 +75,13 @@ public final class FlightGameTest {
 			new FlightDriver.Times(Gate.is(Phase.DAY), Gate.is(Phase.NIGHT), Gate.is(Phase.DUSK)),
 			new FlightDriver.Gait("fly", 6), new FlightDriver.Gait("fly", 6), 1);
 
-	/** Fed and rested at the bottom of a pool: it comes up, flies to its ledge and does not drown. */
-	@GameTest(structure = PAD, maxTicks = 800, padding = 48, skyAccess = true)
+	/** Fed and rested at the bottom of a pool: it swims to its bank, stays there and does not drown. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 48, skyAccess = true)
 	public void comesUpOutOfDeepWater(GameTestHelper helper) {
 		Flier flier = new Flier(helper, ON_GROUND, 0, 0, DAWN);
 		pool(helper, POOL_DEEP);
 		neverDrowns(helper, flier);
-		helper.succeedWhen(() -> helper.assertTrue(flier.driver.where() == Where.LEDGE, "not at its ledge: " + flier.trace));
+		staysOut(helper, flier);
 	}
 
 	/** Its ledge walled in behind a pool and a high wall: having given it up, it does not come down in the pool to drown. */
@@ -96,12 +98,152 @@ public final class FlightGameTest {
 				.thenSucceed();
 	}
 
+	/** Hungry, a carcass at the bottom of a pool: it leaves that alone and does not drown. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void leavesACarcassInDeepWaterAlone(GameTestHelper helper) {
+		Flier flier = new Flier(helper, ON_LEDGE, 0.8, 0, DAY);
+		pool(helper, POOL_DEEP);
+		flier.carcass = helper.absoluteVec(ON_GROUND);
+		neverDrowns(helper, flier);
+		helper.startSequence()
+				.thenExecuteFor(60 * SECOND, () -> helper.assertFalse(flier.mob.isInWater(), "in the pool: " + flier.trace))
+				.thenSucceed();
+	}
+
+	/** Its rest place is the air right above a pool, as for one that started out there: it stays out of the water. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void doesNotRestOnDeepWater(GameTestHelper helper) {
+		Flier flier = new Flier(helper, PLAN, ON_LEDGE, 0, 0, DUSK, new BlockPos(6, FLOOR_Y + POOL_DEEP + 1, 12), 0);
+		pool(helper, POOL_DEEP);
+		helper.startSequence()
+				.thenExecuteFor(60 * SECOND, () -> helper.assertFalse(flier.mob.isInWater(), "in the pool: " + flier.trace))
+				.thenSucceed();
+	}
+
+	/** Tired by night, its rest place in a pool: it sleeps on dry ground, wherever it started. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aVultureWhoseRestPlaceIsUnderWaterSleepsWhereItStands(GameTestHelper helper) {
+		sleepsAshore(helper, ON_LEDGE, false);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aVultureSleepsWhereItGotOutOfThePool(GameTestHelper helper) {
+		sleepsAshore(helper, ON_GROUND, false);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = 48, skyAccess = true)
+	public void aVultureThatStartsOverAPoolComesDownAndSleepsAshore(GameTestHelper helper) {
+		sleepsAshore(helper, ON_GROUND.add(0, POOL_DEEP + 6, 0), true);
+	}
+
+	private static void sleepsAshore(GameTestHelper helper, Vec3 at, boolean aloft) {
+		Flier flier = new Flier(helper, Species.GRIFFON_VULTURE, GriffonVultureFlight.PLAN, at, 0, 1, NIGHT,
+				new BlockPos(6, FLOOR_Y + POOL_DEEP + 1, 12), 0);
+		pool(helper, POOL_DEEP);
+		flier.mob.setNoGravity(aloft);
+		neverDrowns(helper, flier);
+		helper.succeedWhen(() -> helper.assertTrue(flier.sleeps() && !flier.mob.isInWater(), "awake: " + flier.trace));
+	}
+
+	/** Its rest place is the bottom of the pool it starts in, too deep for its head by an inch. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void aVultureSwimsOutOfAPoolJustOverItsHead(GameTestHelper helper) {
+		swimsOut(helper, ON_GROUND, 1, DAY, 0, false);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void aVultureSwimsOutFromTheMiddleOfAPool(GameTestHelper helper) {
+		swimsOut(helper, ON_GROUND, POOL_DEEP, DAY, 0, false);
+	}
+
+	/** By night it would sleep where it stands. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void aTiredVultureSwimsOutFromTheCornerOfAPool(GameTestHelper helper) {
+		swimsOut(helper, ON_GROUND.add(-4, 0, -11), 2, NIGHT, 0, false);
+	}
+
+	/** At a carcass on the bottom it would eat. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void aVultureLeavesTheCarcassItDrownsAt(GameTestHelper helper) {
+		swimsOut(helper, ON_GROUND, 1, DAY, 0.9, false);
+	}
+
+	/** Its wings carry it under water, as after a glide that ended there. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void aVultureOnTheWingUnderWaterSwimsOut(GameTestHelper helper) {
+		swimsOut(helper, ON_GROUND, POOL_DEEP, DAY, 0, true);
+	}
+
+	/** @param aloft whether it starts on its wings under water, not on the bottom */
+	private static void swimsOut(GameTestHelper helper, Vec3 at, int deep, long dayTime, double hunger, boolean aloft) {
+		Flier flier = new Flier(helper, Species.GRIFFON_VULTURE, GriffonVultureFlight.PLAN, at, hunger, 0, dayTime,
+				BlockPos.containing(at), 0);
+		pool(helper, 20, deep);
+		flier.mob.setNoGravity(aloft);
+		if (hunger > 0) {
+			flier.carcass = helper.absoluteVec(at);
+		}
+		neverDrowns(helper, flier);
+		staysOut(helper, flier);
+	}
+
+	/** It gets out of the water, and does not go back into it. */
+	private static void staysOut(GameTestHelper helper, Flier flier) {
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(flier.mob.tickCount > SECOND && !flier.mob.isInWater(),
+						"still in the pool: " + flier.trace))
+				.thenIdle(5 * SECOND)
+				.thenExecuteFor(30 * SECOND, () -> helper.assertFalse(flier.mob.isInWater(), "back in the pool: " + flier.trace))
+				.thenSucceed();
+	}
+
+	/** No bank it gets up: it takes off from the water and gets away over the walls. */
+	@GameTest(structure = PAD, maxTicks = 1800, padding = 48, skyAccess = true)
+	public void aVultureTakesOffFromAPoolItCannotClimbOutOf(GameTestHelper helper) {
+		Flier flier = new Flier(helper, Species.GRIFFON_VULTURE, GriffonVultureFlight.PLAN, ON_GROUND, 0, 0, DAY, LEDGE, 0);
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				boolean wall = x == 0 || z == 0 || x == PAD_SIZE - 1 || z == PAD_SIZE - 1;
+				for (int y = 1; y <= (wall ? POOL_DEEP + 4 : POOL_DEEP); y++) {
+					helper.setBlock(x, FLOOR_Y + y, z, wall ? Blocks.STONE : Blocks.WATER);
+				}
+			}
+		}
+		neverDrowns(helper, flier);
+		int over = helper.absolutePos(new BlockPos(0, FLOOR_Y + POOL_DEEP + 8, 0)).getY();
+		helper.succeedWhen(() -> helper.assertTrue(flier.mob.getY() > over, "still in there: " + flier.trace));
+	}
+
+	/** Hungry on its ledge, a carcass in water that is just over its head. */
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void aVultureLeavesACarcassJustUnderWaterAlone(GameTestHelper helper) {
+		leavesCarcass(helper, 1);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1400, padding = 48, skyAccess = true)
+	public void aVultureLeavesACarcassAtTheBottomOfAPoolAlone(GameTestHelper helper) {
+		leavesCarcass(helper, 2);
+	}
+
+	private static void leavesCarcass(GameTestHelper helper, int deep) {
+		Flier flier = new Flier(helper, Species.GRIFFON_VULTURE, GriffonVultureFlight.PLAN, ON_LEDGE, 0.8, 0, DAY, LEDGE, 0);
+		pool(helper, deep, deep);
+		flier.carcass = helper.absoluteVec(ON_GROUND);
+		helper.startSequence()
+				.thenExecuteFor(60 * SECOND, () -> helper.assertFalse(flier.mob.isInWater(), "in the pool: " + flier.trace))
+				.thenSucceed();
+	}
+
 	/** A pool from the pad's one side to a wall {@code height} blocks high before the ledge's pillar. */
 	private static void pool(GameTestHelper helper, int height) {
+		pool(helper, height, POOL_DEEP);
+	}
+
+	private static void pool(GameTestHelper helper, int height, int deep) {
 		for (int x = 1; x <= 12; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				boolean water = x > 1 && x < 12 && z > 0 && z < PAD_SIZE - 1;
-				for (int y = 1; y <= (x == 12 ? height : POOL_DEEP); y++) {
+				for (int y = 1; y <= (x == 12 ? height : deep); y++) {
 					helper.setBlock(x, FLOOR_Y + y, z, water ? Blocks.WATER : Blocks.STONE);
 				}
 			}
@@ -202,7 +344,7 @@ public final class FlightGameTest {
 	}
 
 	/** Into a corner of the ticking chunks, at which neither side is the better one: over the edge it would hang still. */
-	@GameTest(structure = PAD, maxTicks = 700, padding = 48, skyAccess = true)
+	@GameTest(structure = PAD, environment = APART, maxTicks = 700, padding = 48, skyAccess = true)
 	public void eaglesTurnBackFromACornerOfTheTickingChunks(GameTestHelper helper) {
 		BlockPos.MutableBlockPos edge = helper.absolutePos(new BlockPos(12, 0, 12)).mutable();
 		for (Direction way : new Direction[] {Direction.EAST, Direction.SOUTH}) {
@@ -210,6 +352,7 @@ public final class FlightGameTest {
 				edge.move(way);
 			}
 		}
+		holds(helper, edge);
 		RandomSource random = helper.getLevel().getRandom();
 		List<LabAnimal> eagles = new ArrayList<>();
 		int[] tick = {0};
@@ -236,6 +379,17 @@ public final class FlightGameTest {
 		helper.runAfterDelay(30 * SECOND, helper::succeed);
 	}
 
+	/** The edge of the ticking chunks stays where it is when other tests' chunks come and go. */
+	private static void holds(GameTestHelper helper, BlockPos edge) {
+		for (int x = edge.getX() - 64 >> 4; x <= edge.getX() >> 4; x++) {
+			for (int z = edge.getZ() - 64 >> 4; z <= edge.getZ() + 64 >> 4; z++) {
+				if (helper.getLevel().isPositionEntityTicking(new BlockPos(x << 4, edge.getY(), z << 4))) {
+					helper.getLevel().setChunkForced(x, z, true);
+				}
+			}
+		}
+	}
+
 	/**
 	 * Its ledge lies behind it, and the edge of the ticking chunks on the side on which it would turn back the shorter way:
 	 * it goes round the other way, and does not fly on along the edge, off from its ledge.
@@ -246,14 +400,7 @@ public final class FlightGameTest {
 		while (helper.getLevel().isPositionEntityTicking(edge.relative(Direction.EAST))) {
 			edge.move(Direction.EAST);
 		}
-		// The edge stays where it is when other tests' chunks come and go.
-		for (int x = edge.getX() - 64 >> 4; x <= edge.getX() >> 4; x++) {
-			for (int z = edge.getZ() - 64 >> 4; z <= edge.getZ() + 64 >> 4; z++) {
-				if (helper.getLevel().isPositionEntityTicking(new BlockPos(x << 4, edge.getY(), z << 4))) {
-					helper.getLevel().setChunkForced(x, z, true);
-				}
-			}
-		}
+		holds(helper, edge);
 		RandomSource random = helper.getLevel().getRandom();
 		List<LabAnimal> vultures = new ArrayList<>();
 		List<Vec3> ledges = new ArrayList<>();
@@ -751,7 +898,7 @@ public final class FlightGameTest {
 		}
 	}
 
-	/** A parrot whose flier tick the test runs itself, at a time of day the test may change. */
+	/** A bird, mostly a parrot, whose flier tick the test runs itself, at a time of day the test may change. */
 	private static final class Flier {
 		final Grazer mob;
 		final FlightDriver driver;
@@ -779,6 +926,16 @@ public final class FlightGameTest {
 		/** @param off how many of its common circles its rest place lies off the pad's ledge */
 		Flier(GameTestHelper helper, FlightDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime,
 				double off) {
+			this(helper, plan, at, hunger, tired, dayTime, LEDGE, off);
+		}
+
+		private Flier(GameTestHelper helper, FlightDriver.Plan plan, Vec3 at, double hunger, double tired, long dayTime,
+				BlockPos rest, double off) {
+			this(helper, Species.PARROT, plan, at, hunger, tired, dayTime, rest, off);
+		}
+
+		private Flier(GameTestHelper helper, EntityType<Grazer> species, FlightDriver.Plan plan, Vec3 at, double hunger,
+				double tired, long dayTime, BlockPos rest, double off) {
 			this.dayTime = dayTime;
 			for (int x = 0; x < PAD_SIZE; x++) {
 				for (int z = 0; z < PAD_SIZE; z++) {
@@ -788,11 +945,11 @@ public final class FlightGameTest {
 			for (int y = FLOOR_Y + 1; y < LEDGE.getY(); y++) {
 				helper.setBlock(LEDGE.getX(), y, LEDGE.getZ(), Blocks.STONE);
 			}
-			mob = helper.spawnWithNoFreeWill(Species.PARROT, at);
+			mob = helper.spawnWithNoFreeWill(species, at);
 			mob.manual();
 			double blocks = off * mob.wings().soarRadius();
 			tickAround(helper, AROUND + (int) blocks);
-			home = helper.absolutePos(LEDGE).offset((int) blocks, 0, 0);
+			home = helper.absolutePos(rest).offset((int) blocks, 0, 0);
 			FlightDriver.Carrion carrion = (level, from, within) ->
 					carcass != null && Math.hypot(carcass.x - from.x, carcass.z - from.z) <= within ? carcass : null;
 			driver = new FlightDriver(plan, mob, home, carrion, 1);
@@ -818,7 +975,7 @@ public final class FlightGameTest {
 	 * hunger, a roost tired or by day, and up again from the ground. The parrot's sleep stands in for the roost clip;
 	 * the range and times are shorter, to keep the tests short and over the pad.
 	 */
-	private static final FlitDriver.Plan BAT = new FlitDriver.Plan(
+	static final FlitDriver.Plan BAT = new FlitDriver.Plan(
 			new FlitRoutine(new FlitRoutine.Flit("wander", 8),
 					new FlitRoutine.Hawk("hawk_insects", 0.3, new GroundPlan.Duration(8 * SECOND, 8 * SECOND)),
 					new FlitRoutine.Rest(action("roost", 100), 0.6, "roost"),

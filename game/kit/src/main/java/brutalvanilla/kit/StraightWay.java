@@ -51,7 +51,8 @@ final class StraightWay {
 				at = at.below();
 				type = WalkNodeEvaluator.getPathTypeStatic(mob, at);
 			}
-			if (mob.getPathfindingMalus(type) < 0) {
+			if (mob.getPathfindingMalus(type) < 0 || Harm.killsBeyond(mob,
+					mob.getBoundingBox().move((to.x - from.x) * part, at.getY() - from.y, (to.z - from.z) * part))) {
 				return false;
 			}
 			y = at.getY();

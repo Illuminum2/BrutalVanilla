@@ -5,6 +5,7 @@ import brutalvanilla.terrain.Terrain.Stuff;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -57,13 +58,14 @@ public final class Perches {
 	 *
 	 * @param within blocks to each side
 	 * @param stands whether it stands on that column now: it stays unless another is clearly better
+	 * @param goes   whether it goes to a perch at all
 	 */
-	public @Nullable Perch find(int x, int z, int within, boolean stands) {
+	public @Nullable Perch find(int x, int z, int within, boolean stands, Predicate<Perch> goes) {
 		Perch best = stands ? judged(x, z, x, z, STAYS) : null;
-		for (Perch rough : standOut(x, z, within)) {
+		for (Perch rough : standOut(x, z, within, goes)) {
 			int[] spot = spot(rough);
 			Perch perch = spot == null ? null : judged(spot[0], spot[1], x, z, 0);
-			if (perch != null && (best == null || perch.score > best.score)) {
+			if (perch != null && goes.test(perch) && (best == null || perch.score > best.score)) {
 				best = perch;
 			}
 		}
@@ -71,7 +73,7 @@ public final class Perches {
 	}
 
 	/** The columns of the grid that stand out most, the best first. */
-	private List<Perch> standOut(int x, int z, int within) {
+	private List<Perch> standOut(int x, int z, int within, Predicate<Perch> goes) {
 		int cells = within / STEP, side = 2 * cells + 1;
 		int[] tops = new int[side * side];
 		for (int i = 0; i < tops.length; i++) {
@@ -97,8 +99,9 @@ public final class Perches {
 			double score = (seen == 0 ? 0 : drops / seen)
 					- STEP * Math.hypot(column - cells, row - cells) / WAY;
 			// The grid may have missed the very top by a little.
-			if (score > WORTH / 2) {
-				all.add(new Perch(x + (column - cells) * STEP, tops[i], z + (row - cells) * STEP, score));
+			Perch perch = new Perch(x + (column - cells) * STEP, tops[i], z + (row - cells) * STEP, score);
+			if (score > WORTH / 2 && goes.test(perch)) {
+				all.add(perch);
 			}
 		}
 		all.sort(Comparator.comparingDouble(p -> -p.score));

@@ -9,12 +9,16 @@ import brutalvanilla.kit.FlitRoutine.Where;
 import brutalvanilla.kit.GroundTime.Gate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -39,6 +43,10 @@ import org.jspecify.annotations.Nullable;
  * its roost, by its ceiling for one, it hovers while it looks for a way round by a few straight legs between points
  * about the roost; with none it tries again from elsewhere, and after a few tries leaves its roost alone for a while.
  *
+ * <p>Blocked under a roof it looks for its {@link AirWay way} out to the open sky, and blocked from its roost by more than
+ * such a few legs for that from there to itself or to the sky, and is led along it. Shut in, it hunts in there and hangs
+ * at its roost in between, until it looks again.
+ *
  * <p>Its roost is given; finding one is deferred. It keeps it over a save and load; one that is gone by then gives way to
  * another marked round it. On the ground in water it takes off at once. A hit wakes it, and it does not rest again until
  * it has recovered ({@link HitRecovery}). A threat is answered by {@link FlightThreats}, over whatever it was doing. A
@@ -51,6 +59,15 @@ public final class FlitDriver implements AnimalRoutine {
 	private static final double NEAR = 1, AT_ROOST = 0.1;
 	/** Blocks from a point in the air at which it has passed it: on its wings it hits none exactly. */
 	private static final double PASSES = 2;
+	/** Blocks from a corner of its way through a cave or round its roost at which it turns for the next. */
+	private static final double TURNS = 0.5;
+	/** The share of a turn there that it makes each tick, and the most its body turns with it, in degrees (estimates). */
+	private static final double BENDS = 0.35;
+	private static final float TURNS_BY = 30;
+	/** Blocks of such a way that it looks ahead for a straight line, and how often a block it looks along one. */
+	private static final int CUTS = 8, SAMPLES = 3;
+	/** How many places it weighs for the farthest from a threat, shut in with it (estimate). */
+	private static final int DRAWS = 8;
 	/** Blocks from its roost at which it leaves its wings for the straight way in. */
 	private static final double DOCKS = 2.5;
 	/**
@@ -125,6 +142,7 @@ public final class FlitDriver implements AnimalRoutine {
 	private final Gate rest;
 	private final FlightDriver.Gait fly;
 	private final AnimatedMob mob;
+	private final AirSpace space;
 	private BlockPos home;
 	/** Whether its rest place is marked at a block. */
 	private final Predicate<BlockPos> marked;
@@ -146,12 +164,17 @@ public final class FlitDriver implements AnimalRoutine {
 	private @Nullable Choice current;
 	private @Nullable String behaviour;
 	private @Nullable Vec3 target;
-	/** The legs of a way round to its roost that follow {@link #target}. */
+	/** The legs of a way round to its roost, home or out that follow {@link #target}. */
 	private final Deque<Vec3> legs = new ArrayDeque<>();
 	/** It looked for a way round on this flight to its roost, so blocked again it gives the roost up. */
 	private boolean wentRound;
 	/** The search for a way round under way, null without one. */
 	private @Nullable Search search;
+	/** Its ways out to the open sky and home from it: the one it looks for now and the one it flies, null for neither. */
+	private final AirWay out, in;
+	/** It climbs on its wings to the height of its target before it sets out for the way home. */
+	private boolean climbs;
+	private @Nullable AirWay looksFor, along;
 	/** The quarter-block steps {@link #clear} has tried. */
 	private int swept;
 	/** The least distance to its target so far, and the ticks since it last came nearer. */
@@ -184,13 +207,16 @@ public final class FlitDriver implements AnimalRoutine {
 		fly = plan.fly;
 		ground = plan.ground;
 		this.mob = mob;
+		space = new AirSpace(mob);
+		out = new AirWay(mob);
+		in = new AirWay(mob);
 		follow = AirFollow.of(plan.young, mob);
 		this.home = home;
 		this.marked = marked;
 		random = new Random(seed);
 		recovery = new HitRecovery(mob, routine.rest().recovery());
 		glance = new Glance(mob);
-		threats = plan.threats == null ? null : new FlightThreats(plan.threats, mob, recovery, random);
+		threats = plan.threats == null ? null : new FlightThreats(plan.threats, mob, recovery, random, this::isInside);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
 	}
@@ -327,6 +353,12 @@ public final class FlitDriver implements AnimalRoutine {
 			}
 			// It would drown watching: up first.
 		}
+		if (threats != null && threats.fleesInside() != null) {
+			glance.stop();
+			where = Where.AIR;
+			fleeInside(threats.fleesInside());
+			return;
+		}
 		// Only now: fleeing flies it too, and two steps in a tick stop each other.
 		if (where == Where.AIR) {
 			flyOn();
@@ -346,6 +378,10 @@ public final class FlitDriver implements AnimalRoutine {
 		Decision decision = decide(dayTime);
 		if (current == Choice.HAWK && decision.choice() == Choice.FLIT) {
 			// Its hunger_above starts a bout of feeding; its time ends it, or its rest.
+			return;
+		}
+		if (leaves() && (decision.choice() == Choice.HAWK || decision.choice() == Choice.FLIT)) {
+			reason = "on its way out";
 			return;
 		}
 		String noRest = recovery.noRest();
@@ -407,6 +443,11 @@ public final class FlitDriver implements AnimalRoutine {
 		boolean may = recovery.noRest() == null && (threats == null || !threats.tooAfraid());
 		Decision decision = routine.choose(new Now(where, hunger, may ? tired : 0, may && rest.openAt(dayTime),
 				avoidLeft == 0, airborneDue));
+		if (may && decision.choice() == Choice.FLIT && current != Choice.HAWK && avoidLeft == 0 && isShutIn()) {
+			String why = "shut in, nothing to do";
+			decision = where == Where.ROOST ? new Decision(Choice.REST, routine.rest().action().name(), why)
+					: new Decision(Choice.TO_ROOST, "to its " + routine.rest().at(), why);
+		}
 		return ground == null ? decision
 				: ground.choose(decision, where, may ? tired : 0, roost().distanceTo(mob.position()));
 	}
@@ -418,6 +459,9 @@ public final class FlitDriver implements AnimalRoutine {
 		target = null;
 		legs.clear();
 		search = null;
+		looksFor = null;
+		along = null;
+		climbs = false;
 		wentRound = false;
 		nextChoice = choice == null ? 0 : THINK;
 	}
@@ -467,12 +511,34 @@ public final class FlitDriver implements AnimalRoutine {
 		}
 	}
 
+	/** Under a roof with a threat in sight: on its way out or in search of it, else about in there, away from the threat. */
+	private void fleeInside(Vec3 from) {
+		if (!leaves()) {
+			if (current != Choice.FLIT) {
+				choose(Choice.FLIT, routine.flit().name());
+			}
+			if (!out.waits()) {
+				lookOut();
+			} else if (target == null || mob.thinks() && comesNear(target, from) < mob.position().distanceTo(from) / 2) {
+				nextPoint();
+			}
+		}
+		flyOn();
+	}
+
+	/** How near its straight way to a place comes to another. */
+	private double comesNear(Vec3 to, Vec3 other) {
+		Vec3 way = to.subtract(mob.position());
+		double share = other.subtract(mob.position()).dot(way) / Math.max(way.lengthSqr(), 1.0E-6);
+		return mob.position().add(way.scale(Math.clamp(share, 0, 1))).distanceTo(other);
+	}
+
 	/** In the air, each tick: on to its point, and to the next one on arrival or when blocked. */
 	private void flyOn() {
 		mob.resetFallDistance();
 		if (current == Choice.HAWK) {
 			hunger = Math.max(0, hunger - hawkFeeds);
-			if (--hawkLeft <= 0) {
+			if (--hawkLeft <= 0 && !leaves()) {
 				choose(null, null);
 			}
 		}
@@ -502,12 +568,16 @@ public final class FlitDriver implements AnimalRoutine {
 		if (outOfWater()) {
 			return;
 		}
-		if (target == null) {
-			mob.wings().coast();
-			return;
-		}
 		if (search != null) {
 			lookRound(search);
+			return;
+		}
+		if (looksFor != null) {
+			lookFor(looksFor);
+			return;
+		}
+		if (target == null) {
+			mob.wings().coast();
 			return;
 		}
 		Vec3 way = target.subtract(mob.position());
@@ -523,53 +593,198 @@ public final class FlitDriver implements AnimalRoutine {
 			}
 			return;
 		}
-		if (left <= (current == Choice.TO_ROOST ? AT_ROOST : PASSES)) {
-			if (current == Choice.TO_ROOST) {
-				if (!legs.isEmpty()) {
-					aim(legs.poll());
-					return;
-				}
-				where = Where.ROOST;
-				failed = 0;
-				mob.wings().letGo();
-				mob.setDeltaMovement(Vec3.ZERO);
-				choose(null, null);
-				return;
-			}
-			onward();
+		boolean atRoost = current == Choice.TO_ROOST && legs.isEmpty();
+		boolean there = climbs ? way.y <= PASSES : left <= (atRoost ? AT_ROOST : wentRound ? TURNS : PASSES);
+		if (there && (!wentRound || left <= AT_ROOST || legs.isEmpty() || fits(legs.peek()))) {
+			arrive();
 			return;
 		}
-		boolean straight = current == Choice.TO_ROOST && (left < DOCKS || wentRound);
+		boolean straight = wentRound || current == Choice.TO_ROOST && left < DOCKS;
 		if (left < best - HEADWAY) {
 			best = left;
 			stalled = 0;
 		} else if (++stalled >= (current == Choice.TO_ROOST && !straight ? COMES_ROUND : STALL)) {
-			if (current != Choice.TO_ROOST) {
-				onward();
-			} else if (left > FAR) {
-				leaveRoost(RETRY);
-			} else if (wentRound) {
-				giveUpRoost();
-			} else {
-				goRound();
-			}
+			blocked(left);
 			return;
 		}
-		if (current == Choice.TO_ROOST && !wentRound && left < LINES_UP && mob.tickCount % LOOKS == 0
+		if (current == Choice.TO_ROOST && !wentRound && legs.isEmpty() && left < LINES_UP && mob.tickCount % LOOKS == 0
 				&& !clear(mob.position(), target)) {
 			goRound();
 			return;
 		}
 		if (straight) {
 			double step = fly.speed() / SECOND;
-			Vec3 along = way.scale(Math.min(left, step) / left);
-			// Hardly lower than its goal it is up at once, or it would hang at the edge of a carpet it roosts on.
-			head(way.y > 0 && way.y <= step ? along.with(Direction.Axis.Y, way.y) : along);
+			Vec3 straightOn = way.scale(Math.min(left, step) / left);
+			if (!legs.isEmpty()) {
+				head(mob.getDeltaMovement().lerp(straightOn, BENDS));
+			} else {
+				// Hardly lower than its goal it is up at once, or it would hang at the edge of a carpet it roosts on.
+				head(way.y > 0 && way.y <= step ? straightOn.with(Direction.Axis.Y, way.y) : straightOn);
+			}
 		} else if (current == Choice.TO_ROOST && left < LINES_UP) {
 			mob.wings().toward(target, fly.speed(), Wings.HARD);
 		} else {
 			mob.wings().toward(mob.position().add(jink(way, left)), fly.speed(), Wings.HARD);
 		}
+	}
+
+	/** At its point: on by the next leg, or to its next point, or it hangs at its roost. */
+	private void arrive() {
+		if (climbs) {
+			climbs = false;
+			aim(legs.poll());
+			return;
+		}
+		if (!legs.isEmpty()) {
+			wentRound = true;
+			aim(nextLeg());
+			return;
+		}
+		if (along != null) {
+			along.flown();
+		}
+		if (current == Choice.TO_ROOST) {
+			where = Where.ROOST;
+			failed = 0;
+			mob.wings().letGo();
+			mob.setDeltaMovement(Vec3.ZERO);
+			choose(null, null);
+		} else {
+			onward();
+		}
+	}
+
+	/** It gets no nearer to its point, {@code left} blocks away. */
+	private void blocked(double left) {
+		if (along != null) {
+			along.miss();
+		}
+		if (current != Choice.TO_ROOST) {
+			if (along == null && space.covered() && !out.waits()) {
+				lookOut();
+			} else {
+				onward();
+			}
+		} else if (left <= FAR && !wentRound && along == null) {
+			goRound();
+		} else {
+			lookHome(left > FAR);
+		}
+	}
+
+	private void lookOut() {
+		looksFor = out;
+		out.begin(mob.blockPosition(), null);
+	}
+
+	/** Looks for the way from its roost to where it is itself in there or out to the sky; not yet, it gives it up. */
+	private void lookHome(boolean far) {
+		if (in.waits()) {
+			if (far) {
+				leaveRoost(RETRY);
+			} else {
+				giveUpRoost();
+			}
+			return;
+		}
+		legs.clear();
+		climbs = false;
+		wentRound = false;
+		looksFor = in;
+		in.begin(home, space.covered() ? mob.blockPosition() : null);
+	}
+
+	/** Hovers while it looks for its way out or home, and sets out on it. */
+	private void lookFor(AirWay way) {
+		mob.wings().letGo();
+		mob.setDeltaMovement(mob.getDeltaMovement().scale(1 - BENDS));
+		Boolean found = way.goOn();
+		if (found == null) {
+			return;
+		}
+		looksFor = null;
+		if (!found) {
+			if (way == in) {
+				giveUpRoost();
+			} else {
+				onward();
+			}
+			return;
+		}
+		along = way;
+		if (way == out) {
+			// From its middle to the sky, and up from there, off the walls about the hole.
+			way.way().forEach(legs::addFirst);
+			legs.add(legs.getLast().add(0, LOW, 0));
+			wentRound = true;
+			aim(nextLeg());
+			return;
+		}
+		legs.addAll(way.way());
+		legs.add(roost());
+		Vec3 begins = legs.getFirst();
+		wentRound = begins.closerThan(mob.position(), PASSES);
+		if (wentRound) {
+			aim(nextLeg());
+			return;
+		}
+		// From outside it flies over whatever is between and comes down to the hole, where nothing is in its way.
+		double over = Math.max(highestTo(begins) + 2 * LOW, mob.getY());
+		Vec3 above = begins.with(Direction.Axis.Y, over);
+		legs.addFirst(above);
+		if (mob.getY() < over - LOW) {
+			legs.addFirst(above);
+			climbs = true;
+			aim(mob.position().with(Direction.Axis.Y, over));
+		} else {
+			aim(above);
+		}
+	}
+
+	/** The highest ground, tree or roof under its straight way to a place. */
+	private double highestTo(Vec3 to) {
+		int steps = Mth.ceil(to.subtract(mob.position()).horizontalDistance());
+		return IntStream.rangeClosed(0, steps).map(i -> {
+			Vec3 at = mob.position().lerp(to, (double) i / Math.max(1, steps));
+			return mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(at.x), Mth.floor(at.z));
+		}).max().orElseThrow();
+	}
+
+	/** The farthest of its next legs that it can fly to straight from here. */
+	private Vec3 nextLeg() {
+		Vec3 next = legs.poll();
+		for (int i = 0; i < CUTS && !legs.isEmpty() && fits(legs.peek()); i++) {
+			next = legs.poll();
+		}
+		return next;
+	}
+
+	/** Whether only free blocks lie on its body's straight way to a place. */
+	private boolean fits(Vec3 to) {
+		Vec3 way = to.subtract(mob.position());
+		int steps = Mth.ceil(way.length() * SAMPLES);
+		return IntStream.rangeClosed(1, steps).allMatch(
+				i -> space.isEmpty(mob.getBoundingBox().move(way.scale((double) i / steps)).deflate(1.0E-3)));
+	}
+
+	/** Whether it looks for a way through the air, out of a cave or home, just now. */
+	public boolean looksForWay() {
+		return looksFor != null;
+	}
+
+	/** Whether it is on its way out or looks for it. */
+	private boolean leaves() {
+		return current != Choice.TO_ROOST && (along != null || looksFor != null);
+	}
+
+	/** Whether it found no way out from under the roof it is under. */
+	private boolean isShutIn() {
+		return out.waits() && space.covered();
+	}
+
+	/** Whether it is where a straight flight from a threat would only end at a wall. */
+	private boolean isInside() {
+		return leaves() || space.covered() && (out.waits() || mob.wings().isHemmedIn());
 	}
 
 	/** Where it heads now on its way: aside of it, over or under it, the less the nearer it is. */
@@ -599,7 +814,7 @@ public final class FlitDriver implements AnimalRoutine {
 
 	/** Whether it goes after its parent instead of to its next point, idle or feeding. */
 	private boolean following() {
-		return follow != null && follow.going()
+		return follow != null && follow.going() && (threats == null || threats.fleesInside() == null)
 				&& (current == Choice.FLIT || current == Choice.HAWK || current == Choice.TAKE_OFF);
 	}
 
@@ -608,7 +823,8 @@ public final class FlitDriver implements AnimalRoutine {
 		mob.wings().letGo();
 		mob.setDeltaMovement(velocity);
 		if (velocity.horizontalDistanceSqr() > 1.0E-6) {
-			float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90.0F;
+			float yaw = Mth.approachDegrees(mob.getYRot(),
+					(float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90.0F, TURNS_BY);
 			mob.setYRot(yaw);
 			mob.setYBodyRot(yaw);
 			if (!glance.on()) {
@@ -637,7 +853,7 @@ public final class FlitDriver implements AnimalRoutine {
 			reason = "blocked: going round to its " + routine.rest().at();
 			aim(legs.poll());
 		} else {
-			giveUpRoost();
+			lookHome(false);
 		}
 	}
 
@@ -722,7 +938,8 @@ public final class FlitDriver implements AnimalRoutine {
 		int steps = Mth.ceil(line.length() * 4);
 		for (int i = 1; i <= steps; i++) {
 			swept++;
-			if (!mob.level().noCollision(mob, body.move(line.scale((double) i / steps)))) {
+			AABB at = body.move(line.scale((double) i / steps));
+			if (!mob.level().noCollision(mob, at) || Harm.kills(mob, at)) {
 				return false;
 			}
 		}
@@ -734,6 +951,10 @@ public final class FlitDriver implements AnimalRoutine {
 		if (current == Choice.TAKE_OFF) {
 			choose(null, null);
 		} else {
+			legs.clear();
+			along = null;
+			climbs = false;
+			wentRound = false;
 			nextPoint();
 		}
 	}
@@ -757,7 +978,18 @@ public final class FlitDriver implements AnimalRoutine {
 			aim(new Vec3(to[0], parent.y, to[1]));
 			return;
 		}
-		aim(aboveGround(routine.flitTarget(random, home.getX() + 0.5, home.getZ() + 0.5)));
+		Vec3 inside = isShutIn() ? placeInside() : null;
+		aim(inside != null ? inside : aboveGround(routine.flitTarget(random, home.getX() + 0.5, home.getZ() + 0.5)));
+	}
+
+	/** One of the places it found in there; with a threat in sight one far from it, and rather not past it, out of a few. */
+	private @Nullable Vec3 placeInside() {
+		Vec3 from = threats == null ? null : threats.fleesInside();
+		if (from == null) {
+			return out.somewhere(random);
+		}
+		return Stream.generate(() -> out.somewhere(random)).limit(DRAWS).filter(Objects::nonNull)
+				.max(Comparator.comparingDouble(at -> at.distanceTo(from) + comesNear(at, from))).orElse(null);
 	}
 
 	/** A point of its routine's: x, blocks above the ground there, z. */

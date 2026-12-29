@@ -39,6 +39,20 @@ Carrion, a due rest and its stoop take it off as they do from the air, so it
 hunts from its perch: `StoopDriver` takes off, and a perch high over the
 prey saves it the climb. `WatchGameTest` shows it on a crag.
 
+### Water over its head
+
+A bird with a flight plan does not live in water, but may get into some. As soon as it is under water, or on its feet or
+afloat in water too deep to stand in with its head out, it breaks off whatever it does and gets out first
+(`OutOfWater`): it floats up and swims ashore as a ground animal does (`GroundCrossing`), at one block a second or its
+walk if that is faster. If it has reached no bank after 20 seconds, it takes off from the surface: it leaps and runs on
+over the water until its wings carry it. It chooses again once it is 3 blocks up. Where it cannot fly up, as under a low
+roof, it swims on after 15 seconds and tries again.
+
+It goes to no perch, rest place, carcass or place beside one where the water is that deep, nor right above it. The depth
+is measured from the bottom to the surface against its eyes, so a vulture stands in half a block of water and not in a
+whole one. One that started out in a pool or over it has its rest place there: the first dry ground it stands on becomes its rest place instead. Nor does it walk through such water:
+it takes off to what lies behind, and while it is hemmed in it looks for another way.
+
 ## Carrion from the air
 
 Hungry, a soaring bird also comes
@@ -110,7 +124,11 @@ no water is below, and goes on with its routine. A place high over it, such as a
 cliff's top, which it would have to circle up to before the threat, it takes only for want of another. In the air it only turns away. An alert that
 starts on an `alarm` (the bat's) watches at a neighbour's too, or when one
 that `GroundRoutine.hears` minds is hurt, for its `threat_gone`; in the air
-that changes nothing. A sleeper senses and hears nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
+that changes nothing. For a minute after its flight, also one that something else broke off, it keeps off its rest place, any perch and any carcass within its
+flee's `threat_within` of where the threat was, or of where it was itself when something hit it from farther off
+(`FlightThreats.shuns`), as a beaten hunter keeps off where it was wounded. It takes another perch or sits where it came
+down. The minute ends sooner once it sees that place from 64 blocks or nearer and no threat is within twice that
+distance of it. A sleeper senses and hears nothing; a hit wakes it. `threat_heavier` compares kilograms: the plan's
 for itself and the player's; other animals' is the ground routine's, their
 plan's or else an estimate from their box (a vanilla wolf is about 35 kg, so
 the raptors flee it). `tools/air_threats_plan.py` compiles it.
@@ -173,13 +191,38 @@ rest's `wake` is `hurry`: hit as it hangs, it drops at once; a rest that ends
 of itself lets go at its clip's own pace. On
 the ground only its `fly_to` that starts there runs, towards its roost if it is
 tired. A point it stops coming nearer to for 2 seconds is dropped, its roost only
-after 6, as it may have to turn about first. Blocked more than 12 blocks from its
-roost it flits on and tries again after 8 seconds. Near its roost it comes in from a side
-with a free way, so it can get under a ceiling;
-with no such way it flits on for 8 seconds and tries from elsewhere, and after
-four such tries leaves its roost alone for a minute. In water it takes off
+after 6, as it may have to turn about first. Near its roost it comes in from a side
+with a free way, so it can get under a ceiling; with no such way, or blocked more
+than 12 blocks off, it looks for a way through the cave (below). With none it flits on
+for 8 seconds and tries from elsewhere, and after four such tries leaves its roost
+alone for a minute. In water it takes off
 at once, a threat to watch or not. It is given its roost and keeps it over a
 save and load; one that is gone by then gives way to another marked near where
 it was loaded. `tools/flit_plan.py` compiles the plan and names what is deferred.
 The common pipistrelle runs it in the lab, with the nearest `roost` mark as
 its roost, found as a bird's ledge is.
+
+### Out of a cave and home
+
+Blocked under a roof, `AirWay` looks for its way out: from where it is through the free
+air, block by block, to the nearest one under the open sky. The way home is the same
+search from its roost, to the open sky or, if it is under a roof itself, to where it is.
+It keeps no way: one that was placed in a cave leaves it as one that flew in does. It
+hovers while it looks, then is led along the way, cutting corners it can see past. To the
+mouth from outside it climbs over what is between and comes down from above.
+
+A search reads 1000 blocks a tick and 20 000 in all at most, each once, none in chunks
+that are not loaded, and only a flight that got stuck for 2 seconds starts one. A hall of
+11 by 6 by 23 blocks cost about 3000 blocks in 3 ticks; ten bats in it each look for
+themselves. After a miss, or a way it got stuck on, the next search waits 1 minute, then 2,
+4 and at most 8; a way flown to its end starts that over. Until then it is shut in: it hawks between places the search came to and
+hangs at its roost while it has nothing to do, but as anywhere not after a hit until no threat was sensed for a while,
+nor with a threat so near that it would wake. The numbers are provisional.
+
+A threat in sight does not end its search or its flight along the way: that is how it flees. Under a roof it first
+flies straight off as anywhere; once it is hemmed in there, it looks for its way out, and shut in it picks of a
+few places in there one far from the threat, and rather not past it. With the threat in the middle of a small cave it
+still comes near it at times.
+
+Only whole free blocks count as free, so it does not find a way past a slab, a carpet or an
+open door, nor one longer than the cap lets it look.

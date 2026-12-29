@@ -11,11 +11,24 @@ its feet, whether water of its `stay_in` zones lies within its wander's
 rest is due, where its rest place on land (`at`) lies in that range. It
 swims to its wander targets at its `profile.moves.swim` speed and keeps
 afloat at the depth its [body](#how-deep-it-floats) lies at. Out of its zones it walks
-back to the nearest water in reach, or stays and says there is none;
-only a flight moves it on from there ([Threats](#threats)).
+back to the nearest water in reach (16 blocks). With none there it walks on
+12 blocks and looks again from there (`Choice.SEEK`): towards the water it
+last was in, and once that is not there either, six stretches took it no nearer
+(a wall it finds no way round), or it never was in any (a
+summoned or reloaded one: the place is not saved), in a widening spiral. After
+a stretch that got it nowhere it takes another way. One that rests, waits
+ashore for a hunter to leave or is on a lead stays, and so does one that does not walk on land
+at all (a fish, a whale): it says there is none, and only a flight moves it on
+([Threats](#threats)). `SeeksWaterGameTest` covers it.
 Hungry with none of its food under it, it swims to the nearest within
 that range at its own level, and leaves food it cannot get to for 30
 seconds.
+
+Its targets lie only where water leads straight there: water behind a wall is
+none. Whatever still stops it on the way to anything, after 3 seconds without
+getting on (`heldUp`) it leaves that target and for 30 seconds does not set out
+that way from there (`SwimWallGameTest`). Its ways to land, back to the water
+and to a breath look to that themselves, and a player with its food leads it on.
 
 It swims there at its `profile.cruise`, and at its `moves.swim` without one; only its flight, its charge and its hunt
 are at `moves.swim`. A young one or one left behind by its group follows at up to twice its cruise. A wander's `pause`
@@ -148,7 +161,16 @@ once the threat was gone for `threat_gone`. A plan without an alert (the
 pike) only flees. Within the flee's `threat_within`, or within `hurt` of
 a hit, it goes to the nearest water at its `move` gait and then swims from
 point to point away from the threat, at its `then` gait or without one at
-its wander's, for the flee's `distance` or `time`. Cornered, it stays.
+its wander's, for the flee's `distance` or `time`.
+
+With the threat within 4 blocks and no swim that takes it 4 blocks farther off,
+one whose `move` gait walks leaves over the best bank (`Shore`) and runs on over
+land; water the threat is nearer to is no refuge then, whether the threat is in
+it or has climbed out behind it. With no bank either it is
+cornered for 3 seconds and defends itself if its plan's `defend` holds, else it
+stays: the ground routine's rule ([Warn and defend](threats.md#warn-and-defend),
+`CorneredSwimmerGameTest`).
+
 On land with no water in reach, while it still looks for some, or from a hunter
 that takes nothing on land, one whose `move` gait walks runs from the
 threat over land instead, finding its way as a ground animal does
@@ -157,6 +179,12 @@ threat or an alarm wakes a sleeper by its rest's `wake_above`, as on the
 ground, while its threat responses run. With a `group_state` of `fleeing`
 (the grey seal) it also flees what another of its species in sight fled
 first-hand, from where that was last seen (`HerdEscape`, #381).
+
+One ashore stays there while a hunter that takes nothing on land and that it
+answered is still in the water within its senses, though that is no threat
+there: until it is hungry enough to hunt (with no hunt, its feed's
+`hunger_above`), the hunter has gone, or
+something drives it in (`HauledOutGameTest`). One that never walks goes back in.
 
 ## Depth of the zones
 

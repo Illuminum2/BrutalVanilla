@@ -2,7 +2,9 @@ package brutalvanilla.kit;
 
 import brutalvanilla.kit.PredatorFeedDriver.Seen;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +41,17 @@ final class Remains {
 		}
 		Carcass carcass = Carcass.near(mob.level(), prey.position(), FIND, c -> c.was(prey));
 		return carcass == null ? null : take((Entity) carcass);
+	}
+
+	/** Holds on to the nearest carcass within these blocks that passes and is the kill of others of its species; null with none. */
+	@Nullable Entity shares(double within, Predicate<Carcass> which) {
+		Carcass carcass = Carcass.near(mob.level(), mob.position(), within, c -> c.isKillOf(mob.getType()) && which.test(c));
+		return carcass == null ? null : take((Entity) carcass);
+	}
+
+	/** Whether its hunter is of this species. */
+	boolean isOf(EntityType<?> species) {
+		return mob.getType() == species;
 	}
 
 	/** The carcass of another's kill it came to. */
