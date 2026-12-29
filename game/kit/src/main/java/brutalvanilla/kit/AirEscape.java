@@ -435,7 +435,10 @@ public final class AirEscape {
 			// No ground in its reach either, as over a lake: a tree or a roost farther off will do again.
 			blocked = 0;
 		}
-		if (wings.isHemmedIn() || blocked >= GIVES_UP) {
+		// findZone checked a way over the rim, even when no straight climb leads out.
+		// Let Wings try that landing until it gets there or reports it blocked.
+		boolean toFeed = flying.zone != null && landing != null && blocked == 0;
+		if (!toFeed && wings.isHemmedIn() || blocked >= GIVES_UP) {
 			landing = null;
 			comesDown = true;
 		} else if (!soars && landing == null && !wings.comesDown() && mob.thinks()) {
